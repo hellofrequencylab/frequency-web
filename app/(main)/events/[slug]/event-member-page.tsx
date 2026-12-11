@@ -11,6 +11,8 @@ import { ListingAnswerButtons } from '@/app/events/claim/[token]/listing-answer-
 import { ListedForOrganizer } from '@/components/events/listed-for-organizer'
 import { UnclaimedListingNotice } from '@/components/events/unclaimed-listing-notice'
 import { originalPageUrl } from '@/lib/events/listing-consent'
+import { CLAIM_LINK_COOKIE, rememberedClaimToken } from '@/lib/events/remembered-claim'
+import { cookies } from 'next/headers'
 import { isLivePrivateDraft, readPrivateDraft } from '@/lib/events/private-draft'
 import { PrivateDraftPhotos } from '@/components/events/private-draft-photos'
 
@@ -349,7 +351,9 @@ export default async function EventDetailPage({
     searchParams,
     createClient(),
   ])
-  const { ticket, session_id, claimed, claim } = sp
+  const { ticket, session_id, claimed } = sp
+  // LIVE-3533: the claim link this browser opened for this event (remembered by ClaimButton), when the URL lost it.
+  const claim = sp.claim ?? rememberedClaimToken(slug, (await cookies()).get(CLAIM_LINK_COOKIE)?.value)
   // LIVE-3237: a signed-out organizer already tapped Claim before the sign-up, so the return finishes it.
   const claimGo = sp.claim_go === '1'
   // LIVE-3181: the outreach link's utm_* tags, carried on through the claim button and the sign-up
@@ -2252,7 +2256,7 @@ export default async function EventDetailPage({
               ) : (
                 // LIVE-3501: one tap. Signs the organizer in as the address we mailed this link to and claims;
                 // when that cannot be proven it takes the sign-up door (claimJoinHref) as before.
-                <ClaimButton token={extra.claim_token} size="lg" utm={claimUtm} auto={claimGo} label={privateDraftView ? 'Publish it' : undefined} oneTapFallbackHref={claimJoinHref ?? '/join'} />
+                <ClaimButton token={extra.claim_token} size="lg" utm={claimUtm} auto={claimGo} label={privateDraftView ? 'Publish it' : undefined} oneTapFallbackHref={claimJoinHref ?? '/join'} rememberSlug={event.slug} />
               )}
             </div>
           ) : isClaimable && !canManage ? (
@@ -2533,7 +2537,7 @@ export default async function EventDetailPage({
                 {myProfileId ? (
                   <ClaimButton token={extra.claim_token} size="lg" utm={claimUtm} auto={claimGo} label={privateDraftView ? 'Publish it' : undefined} />
                 ) : (
-                  <ClaimButton token={extra.claim_token} size="lg" utm={claimUtm} auto={claimGo} label={privateDraftView ? 'Publish it' : undefined} oneTapFallbackHref={claimJoinHref ?? '/join'} />
+                  <ClaimButton token={extra.claim_token} size="lg" utm={claimUtm} auto={claimGo} label={privateDraftView ? 'Publish it' : undefined} oneTapFallbackHref={claimJoinHref ?? '/join'} rememberSlug={event.slug} />
                 )}
               </div>
             </div>

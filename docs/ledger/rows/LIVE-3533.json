@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-3533",
+  "title": "An organizer who signs up from their claim link comes back to Claim, whichever sign-up door they used",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/events/remembered-claim.ts",
+    "ref": "Drop-off read 2026-12-11 (thread Find where visitors drop off): 0 claims in 14 days from about 14 claim-link taps. On Dec 11 17:49Z the named organizer of a WhatsApp listing opened her claim link (claim-dec11-whatsapp), signed up with Google, landed back on her event signed in, and the event is still unclaimed."
+  },
+  "detail": "The Is this your event? banner and its one-tap Claim only render while the URL carries ?claim=<token>. A sign-up by any door that drops the query (header Join, Google, a typed /join) returned the organizer to a page with no Claim. FIX: the signed-out ClaimButton on a claim link writes fq_claim_link=<slug>:<token> (7 days, samesite lax, secure on https). The member event page reads it when ?claim= is absent and the slug matches, so the banner and Claim show again. It re-offers only what the link already proved and never claims by itself (auto-claim still needs claim_go=1 and a signed-in session). Not proven: whether that organizer's return lost the query or her auto-claim errored; the page view log keeps no query string.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/live-3533-remembered-claim-link.mjs",
+    "evidence": "Fails on main (no remembered link). Passes on this branch.",
+    "checked": "2026-12-11"
+  },
+  "wave": "W7",
+  "closed": "2026-12-11"
+}

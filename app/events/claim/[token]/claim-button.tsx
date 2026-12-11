@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation'
 import { claimByLinkAction, claimEventAction } from './actions'
 import { buttonClasses } from '@/components/ui/button'
 import type { UtmCarry } from '@/lib/attribution/utm-carry'
+import { CLAIM_LINK_COOKIE, CLAIM_LINK_MAX_AGE, claimLinkCookieValue } from '@/lib/events/remembered-claim'
 
 // One automatic claim per page load, whichever banner mounts first (a theme can render two).
 let autoClaimStarted = false
@@ -19,6 +20,7 @@ export function ClaimButton({
   auto = false,
   label = 'Claim this event',
   oneTapFallbackHref,
+  rememberSlug,
 }: {
   token: string
   size?: 'md' | 'lg'
@@ -29,6 +31,9 @@ export function ClaimButton({
   /** LIVE-3501: set for a SIGNED-OUT organizer on their own claim link. The tap signs them in as the address
    *  we mailed the link to and claims at once; when that cannot be proven it goes here (the sign-up door). */
   oneTapFallbackHref?: string
+  /** LIVE-3533: the event's slug, set for a signed-out organizer on their claim link. The browser remembers the
+   *  link for a week so a sign-up by any door still comes back to Claim (lib/events/remembered-claim.ts). */
+  rememberSlug?: string
 }) {
   const router = useRouter()
   const [pending, startTransition] = useTransition()
@@ -49,6 +54,12 @@ export function ClaimButton({
       if (res?.error) setError(res.error)
     })
   }
+
+  useEffect(() => {
+    if (!rememberSlug) return
+    const secure = window.location.protocol === 'https:' ? '; secure' : ''
+    document.cookie = `${CLAIM_LINK_COOKIE}=${encodeURIComponent(claimLinkCookieValue(rememberSlug, token))}; path=/; max-age=${CLAIM_LINK_MAX_AGE}; samesite=lax${secure}`
+  }, [rememberSlug, token])
 
   useEffect(() => {
     if (!auto || autoClaimStarted) return
