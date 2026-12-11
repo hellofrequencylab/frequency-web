@@ -69,6 +69,8 @@ export interface StudioCopy {
   claimLine: string
   /** The save promise beside the clock ("Save a draft, post later"). Only builders with a save step pass it. */
   saveLine?: string
+  /** The other first job's builder, offered in one line under the first step (LIVE-3516). */
+  altDoor?: { lead: string; label: string; href: string }
 }
 
 export interface StudioDone {
@@ -462,6 +464,14 @@ export function FeatureStudio({ feature, steps: allSteps, copy, signedIn, done, 
               </div>
             ) : null}
           </div>
+          {/* ONE HOST DOOR (LIVE-3516): every builder is a way in, so the first step says where the other first job
+              starts. A host who only wants one date on the calendar is not walked through a whole Space, and the other
+              way round. One quiet line, not the builder ladder the strip-down cut (LIVE-2800). */}
+          {copy.altDoor && phase === 'build' && step === 0 ? (
+            <p className="fb-alt-door">
+              {copy.altDoor.lead} <Link href={copy.altDoor.href}>{copy.altDoor.label}</Link>
+            </p>
+          ) : null}
         </div>
 
         <div className="fb-preview" aria-label={`Preview of your ${entry.made}`}>

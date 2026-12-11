@@ -91,6 +91,7 @@ export function CreateASpaceStudio({ signedIn, done, error, next, seed }: { sign
         sub: CREATE_SPACE_SUB,
         publishLabel: 'Create my Space',
         claimLine: `Sign in with Google or your email and your Space is made straight away. ${newSpacePlanLine()}.`,
+        altDoor: { lead: 'Just want one date on the calendar?', label: 'Post your event in 3 minutes', href: '/post-your-event' },
       }}
       signedIn={signedIn}
       done={done}

@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-3516",
+  "title": "Each host builder offers the other first job on its first step",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "components/frequency/site/pages/feature-builder/feature-studio.tsx",
+    "ref": "Owner 2026-12-11 14:51Z on the user flow analysis (https://claude.ai/artifact/DeagxJ8smMRc6FEeBEzjRt): \"Zoom out and implement all of this.\""
+  },
+  "detail": "Live walk 2026-12-11: four creator starts (Post Your Event 3 min, Create a Space 5 min, Launch Your Business 12 min, Spotlight), and the home Host button opens Create a Space while the local group posts, the channel that converts (31 scans, 3 signups on 2026-12-10), open Post Your Event. Neither builder said the other existed, so a host who only wanted one date was walked through a whole Space. FIX: FeatureStudio takes copy.altDoor and shows it as one quiet line under the first step while building. Create a Space says \"Just want one date on the calendar? Post your event in 3 minutes\"; Post Your Event says \"Running classes, sessions or a weekly circle? Make a Space for all of it\". One line, not the builder ladder the 2026-12-02 strip-down cut (LIVE-2800). Reading taken: a light router inside the two doors people already reach, instead of a new chooser page. Expected lift: higher host start rate from the home page; event-first hosts reach the builder that converts.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3516.mjs",
+    "evidence": "Fails on main (no altDoor). Passes on this branch.",
+    "checked": "2026-12-11"
+  },
+  "wave": "W7",
+  "closed": "2026-12-11"
+}

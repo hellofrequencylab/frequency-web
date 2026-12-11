@@ -249,3 +249,7 @@
 @media (prefers-reduced-motion:reduce){
   .fb-ring-fg,.fb-ladder-card,.fb-step-dot,.fb-step-bar{transition:none}
 }
+
+/* LIVE-3516: the one-line way to the other first job, under the first step. */
+.fb-alt-door{margin:14px 4px 0;font-size:14.5px;line-height:1.45;color:var(--fq-text-muted)}
+.fb-alt-door a{color:var(--fq-text-strong);font-weight:600;text-decoration:underline;text-underline-offset:3px}
