@@ -194,7 +194,10 @@ export function PhotoHero({
           ))}
         </div>
       )}
-      <div className="light-strip absolute inset-x-0 bottom-0 z-10" />
+      {/* No z-10 here: the Frequency kit pads `section.mk-hero-photo > .z-10` (the content column) by
+          140px + 88px, and a z-10 seam matched it too, grew to ~230px and sat over the hero buttons,
+          eating every tap (LIVE-3581). Last in source order, it still paints over the photo. */}
+      <div aria-hidden="true" className="light-strip pointer-events-none absolute inset-x-0 bottom-0" />
     </section>
   )
 }
