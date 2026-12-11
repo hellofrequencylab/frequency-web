@@ -19,7 +19,8 @@ import { FrequencyJoin } from '@/components/frequency/site/pages/join/frequency-
 import FeatureFunnel from './feature-funnel'
 import { SITE_DESIGN } from '@/lib/theme/design'
 import { SiteShell } from '@/components/frequency/site/shell/site-shell'
-import { OG_SITE, ROOT_OG_IMAGES } from '@/lib/site'
+import { OG_SITE } from '@/lib/site'
+import { shareCardImages, twitterCardImages } from '@/lib/og/share-card-url'
 import { claimTitleFor } from '@/lib/events/event-drafts'
 
 // Under Frequency /join is the website's Get started page (Join.html's title and description), so it
@@ -29,18 +30,21 @@ import { claimTitleFor } from '@/lib/events/event-drafts'
 const JOIN_ROBOTS = { index: false, follow: true } as const
 const JOIN_TITLE = 'Get started'
 const JOIN_DESCRIPTION = 'Free for people, free to host. Tell us where you are and we’ll show you what’s happening.'
+// What a shared link says under its card (WhatsApp, Facebook, iMessage): frequ.co/signup lands here.
+const JOIN_SHARE_TITLE = 'You’re invited to Frequency'
+const JOIN_SHARE_DESCRIPTION = 'Circles and events across North County, and the people who host them. Free to join.'
 
 export async function generateMetadata(): Promise<Metadata> {
   if (SITE_DESIGN !== 'frequency') return { robots: JOIN_ROBOTS }
   // The share card is this page's own: /join is the link every CTA and every invite sends, and the
-  // root card it inherited said url "/" with the home title. Metadata merges per top-level key, so
-  // the image is restated (ROOT_OG_IMAGES) or the card ships without one.
+  // root card it inherited said url "/" with the home title. Since 2026-12-11 it draws its own card
+  // (page/join in lib/og/page-cards.ts) instead of the general one, for frequ.co/signup.
   return {
     robots: JOIN_ROBOTS,
     title: JOIN_TITLE,
     description: JOIN_DESCRIPTION,
-    openGraph: { ...OG_SITE, images: ROOT_OG_IMAGES, title: `${JOIN_TITLE} · Frequency`, description: JOIN_DESCRIPTION, url: '/join', type: 'website' },
-    twitter: { card: 'summary_large_image', title: `${JOIN_TITLE} · Frequency`, description: JOIN_DESCRIPTION },
+    openGraph: { ...OG_SITE, images: shareCardImages('page/join', JOIN_SHARE_TITLE), title: JOIN_SHARE_TITLE, description: JOIN_SHARE_DESCRIPTION, url: '/join', type: 'website' },
+    twitter: { card: 'summary_large_image', title: JOIN_SHARE_TITLE, description: JOIN_SHARE_DESCRIPTION, images: twitterCardImages('page/join') },
   }
 }
 

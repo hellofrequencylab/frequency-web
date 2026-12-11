@@ -1,0 +1,20 @@
+{
+  "id": "LIVE-3512",
+  "title": "A shared sign-up link (frequ.co/signup, /join) previews as its own invite card",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "app/join/(induction)/page.tsx",
+    "ref": "Owner 2026-12-11 14:53Z: \"I want to have a frequ.co share link that's generic and looks good. Like Frequ.co/signup\" and \"Make sure the share card is the best ever\""
+  },
+  "detail": "frequ.co/signup (qr_codes slug signup, source_tag share-signup, utm_source=share utm_campaign=signup) lands on /join, the general sign-up door. /join shared the general Frequency card titled \"Get started · Frequency\", so a link pasted in WhatsApp or a group read like the home page. It now draws page/join in the Stage layout over a group photo of members: \"You're invited\" / \"Your people are here\" / \"Circles and events across North County. Free to join.\" / Join free, with og:title \"You're invited to Frequency\". Every invite and CTA that lands on /join shares the same card. Core Frequency theme untouched.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3512.mjs",
+    "evidence": "Failed on main: /join named ROOT_OG_IMAGES and no page/join card existed. Passes now."
+  },
+  "closed": "2026-12-11",
+  "wave": "W7"
+}

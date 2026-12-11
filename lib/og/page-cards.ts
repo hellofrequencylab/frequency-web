@@ -27,6 +27,15 @@ const P = '/brand/frequency/photos'
 const S = '/images/site'
 
 export const PAGE_CARDS = {
+  // /join, the general sign-up door: frequ.co/signup and every invite land here. A group photo of
+  // real members so the card reads as people, not software (Daniel 12-11).
+  join: {
+    kicker: "You're invited",
+    title: 'Your people are here',
+    line: 'Circles and events across North County. Free to join.',
+    cta: 'Join free',
+    photo: `${P}/boc-group-blue-sky.jpg`,
+  },
   'the-community': {
     kicker: 'For people',
     title: 'Find your people',
