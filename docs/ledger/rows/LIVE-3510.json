@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-3510",
+  "title": "A new member lands on Pick one thing this week, not under Vera's slide deck",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "app/(main)/feed/page.tsx",
+    "ref": "Owner 2026-12-11 14:51Z on the user flow analysis (https://claude.ai/artifact/DeagxJ8smMRc6FEeBEzjRt): \"Zoom out and implement all of this.\""
+  },
+  "detail": "Prod 2026-12-11: 13 people joined in 14 days, 0 said Going to anything, 1 was active again after day one. Every arrival from Join lands on /feed?welcome=vera, which opened Vera's slide deck and chat over the Feed, covering the first-week card (LIVE-3270) that asks for one pick. FIX: a member arriving from Join who has never said Going (a head count of their going RSVPs) lands on the Feed with no deck over it, so Pick one thing this week is the first thing they see. Vera stays one tap away (Ask Vera, ?v=chat still opens her at once) and a member who has said Going before still gets the deck. Expected lift: first-session RSVP from 0% toward 20 to 30% of new members.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3510.mjs",
+    "evidence": "Fails on main (the deck opens for every arrival). Passes on this branch.",
+    "checked": "2026-12-11"
+  },
+  "wave": "W7",
+  "closed": "2026-12-11"
+}

@@ -107,10 +107,18 @@ export default async function FeedPage({
       .maybeSingle()
     primaryCircleId = (membership?.circle_id as string) ?? null
 
+    // PICK ONE THING FIRST (LIVE-3510, owner 2026-12-11 "implement all of this"): 13 people joined in the 14 days to
+    // 2026-12-11 and none said Going to anything; every one of them landed here under Vera's slide deck, which covered
+    // the "Pick one thing this week" card. A new member who has never said Going now lands on that card with nothing
+    // over it. Vera is still one tap away (Ask Vera), and "Ask Vera" (?v=chat) still opens her at once.
+    const firstPick = showVeraWelcome && !veraStartInChat
+      ? ((await admin.from('event_rsvps').select('id', { count: 'exact', head: true }).eq('profile_id', profile.id).eq('status', 'going')).count ?? 0) === 0
+      : false
+
     // Vera's onboarding lightbox continues from what induction already learned
     // (profiles.meta.beta), so she never opens cold. Built only when arriving
-    // straight from induction (?welcome=vera).
-    if (showVeraWelcome) {
+    // straight from induction (?welcome=vera), and not for a first pick (above).
+    if (showVeraWelcome && !firstPick) {
       const metaRec = (profile.meta as Record<string, unknown> | null) ?? {}
       const beta = (metaRec.beta ?? {}) as {
         intent?: string | null
