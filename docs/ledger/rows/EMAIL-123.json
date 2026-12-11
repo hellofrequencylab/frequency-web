@@ -1,0 +1,19 @@
+{
+  "id": "EMAIL-123",
+  "title": "Email replies sent as HTML only reach the inbox and Conversations as readable text, not raw code",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/comms/inbound.ts",
+    "ref": "Owner screenshot 2026-12-11 (project thread Fix forwarded replies showing raw HTML): a contact's Apple Mail reply to \"Bring on the witches!\" arrived in his inbox as html source"
+  },
+  "detail": "FOUND 2026-12-11. A contact replied from Apple Mail on Dec 10 9:04 PM PT with an html-only message (no text part). parseInboundMessage fell back to the RAW html as the message text (`data.text ?? data.html`), so the reply bridge forwarded the markup as plain text (escaped into the html part too): the owner saw `<html class=\"apple-mail-supports...` and the <meta>/<style> block of our own quoted reply template. The Conversations bubble and list snippet showed the same source. One stored message in production had this shape (comms_messages bc07bfa7, conversation ref 2938). Daniel's own replies from Apple Mail ride the same parser, so an html-only reply from him would have reached the member as code too.\n\nFIX. lib/comms/inbound-html.ts turns an html body (or a text part that is really markup) into readable text: cut at the client's quoted trail (blockquote type=cite, gmail_quote, Outlook reply div) when real content precedes it, strip style/script/comments/tags with the ReDoS-safe htmlToText, decode entities, collapse blank lines. inboundBodyText feeds the parser and the body heal, which still keeps the original html in body_html. The Conversations read model converts a stored markup body with no body_html at display time, so the existing message reads cleanly without a data edit.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/EMAIL-123.mjs"
+  },
+  "closed": "2026-12-11",
+  "wave": "W7"
+}
