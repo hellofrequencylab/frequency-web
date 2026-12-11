@@ -105,11 +105,8 @@ export function FrequencyWalkthrough({
             </div>
             <h1 className="fwk-title">{option.title}</h1>
             <p className="fwk-lede">{option.lede}</p>
-            <ul className="fwk-facts">
-              <li>{option.minutes} minutes</li>
-              <li>Video call</li>
-              <li>Link in your confirmation</li>
-            </ul>
+            {/* LIVE-3644 (owner 2026-12-11, "take out any extra stuff"): the length, video call and link chips repeated the
+                booking card beside them, so they are cut. */}
             <div className="fwk-cover">
               <p className="fwk-cover-label">What we&apos;ll cover</p>
               <ul>
