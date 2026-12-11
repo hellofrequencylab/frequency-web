@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-3534",
+  "title": "GA4 keeps the source of Frequency's own short links instead of filing them as direct",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/analytics/sanitize.ts",
+    "ref": "Drop-off read 2026-12-11 (thread Find where visitors drop off): 36 local-group taps, 10 frequ.co/signup taps and the outreach claim taps all showed in GA4 as (direct), so the best channel was invisible in Analytics."
+  },
+  "detail": "Cause: the GA4 head script passes page_location through pixelSafeAttributionQuery, which keeps utm_source/utm_medium only for a closed list of pairs. The pairs our own qr_codes target URLs carry (local-groups/social, share/social, outreach/email, outreach/whatsapp, nextdoor/social, flyer/print, deal_email/founder_email) were not on it, so GA4 saw no utm and fell back to direct. FIX: those pairs join the list in both the TS rule and its browser twin. utm_campaign stays ID-only and utm_content is still dropped (labels and names never reach a pixel). New test lib/analytics/sanitize.short-links.test.ts runs both twins.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/live-3534-short-link-utm-pairs.mjs",
+    "evidence": "Fails on main (pairs missing from both twins). Passes on this branch.",
+    "checked": "2026-12-11"
+  },
+  "wave": "W7",
+  "closed": "2026-12-11"
+}
