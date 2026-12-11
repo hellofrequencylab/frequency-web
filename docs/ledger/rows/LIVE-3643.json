@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-3643",
+  "title": "Pricing keeps the Network card and picture one click down",
+  "lane": "live",
+  "priority": "P2",
+  "size": "XS",
+  "status": "done",
+  "source": {
+    "file": "components/frequency/site/pages/pricing/frequency-pricing.tsx",
+    "ref": "Owner 2026-12-11 22:18Z (thread Simplify and polish every public page): \"Simplify things as much as possible. Take out any extra stuff.\" Owner card 2026-12-11 20:42Z: Crew/Collective/Network/Non Profit one click down."
+  },
+  "detail": "Premise re-tested live 2026-12-11: true. /pricing ran 9,247px on a phone; below the plan cards a full Running chapters? section showed a photo, the whole Network plan card ($476/mo, founding offer, Start a Network) and the animated Collective or Network picture to every visitor, most of whom run one Space. The heading and its one line stay (with the /for/networks link); the card and the picture move into a See Network and Collective disclosure, the same pattern as Compare every feature. The photo column is cut. Pin moved: marketing-evolution-story no longer requires the pb-people photo on /pricing. LIVE-2951 / LIVE-2751 / SCAN-961 still hold (Network section, OwnersMotion inside it).",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3643.mjs",
+    "evidence": "Fails on main (card and picture always open, photo column). Passes on this branch.",
+    "checked": "2026-12-11"
+  },
+  "wave": "W7",
+  "closed": "2026-12-11"
+}
