@@ -9,6 +9,7 @@ import type { TravelKitLayoutId } from '@/lib/spotlight/layouts'
 import type { TravelSpotlightContent, TravelSpotlightDoor } from '@/lib/spotlight/travel-kit-content'
 import { TRAVEL_SPACE_PAGE_CSS, type TravelSpaceLive } from '@/lib/spotlight/travel-space-page'
 import { TRAVEL_TOKENS_CSS } from '@/lib/theme/travel'
+import { TRAVEL_OWNER_ACCENT_CSS, travelOwnerAccentVars } from '@/lib/theme/travel-accent'
 
 // THE TRAVEL SPOTLIGHT (LIVE-3233): the six link-in-bio layouts of the design export (ui_kits/spotlight/spotlight.js): Stack,
 // Card wall, Story, Calendar first, Shop front and Profile, in Day or Night. The markup follows the export class for class and
@@ -19,7 +20,7 @@ import { TRAVEL_TOKENS_CSS } from '@/lib/theme/travel'
 
 type C = TravelSpotlightContent
 
-const SHEET = `${TRAVEL_TOKENS_CSS}${TRAVEL_KIT_CSS}${TRAVEL_SPOTLIGHT_CSS}`
+const SHEET = `${TRAVEL_TOKENS_CSS}${TRAVEL_OWNER_ACCENT_CSS}${TRAVEL_KIT_CSS}${TRAVEL_SPOTLIGHT_CSS}`
 
 /** The export's id(): the avatar, the name and the one line. */
 function Id({ c, left = false }: { c: C; left?: boolean }) {
@@ -229,12 +230,13 @@ function body(look: string, c: C): ReactNode {
   }
 }
 
-export function TravelKitSpotlightLayout({ layout, content }: { layout: TravelKitLayoutId; content: TravelSpotlightContent }) {
+/** `accent` is the owner's brand accent: Lagoon or none draws the export as is, anything else re-inks the accent (LIVE-3570). */
+export function TravelKitSpotlightLayout({ layout, content, accent }: { layout: TravelKitLayoutId; content: TravelSpotlightContent; accent?: string | null }) {
   const look = layout.split(':')[1] ?? 'stack'
   return (
     <div>
       <style>{SHEET}</style>
-      <div data-house-theme="travel" data-time={content.mode === 'night' ? 'night' : undefined} data-layout={layout} style={{ minHeight: '100vh' }}>
+      <div data-house-theme="travel" data-time={content.mode === 'night' ? 'night' : undefined} data-layout={layout} style={{ minHeight: '100vh', ...travelOwnerAccentVars(accent) }}>
         <div style={{ width: '100%', maxWidth: '480px', minHeight: '100vh', margin: '0 auto', display: 'grid' }}>
           <div className="sp tv">{body(look, content)}</div>
         </div>

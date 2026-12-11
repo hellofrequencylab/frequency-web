@@ -17,6 +17,8 @@ vi.mock('next/navigation', () => ({ useRouter: () => ({ push() {}, replace() {},
 vi.mock('@/lib/theme/design', async (orig) => ({ ...(await orig<object>()), SITE_DESIGN: 'frequency' }))
 
 const out = process.env.RENDER_OUT
+// TV_ACCENT (lagoon, coral, gold or a hex): the owner's accent on the Spotlight and the email (LIVE-3570).
+const TV_ACCENT = process.env.TV_ACCENT || null
 const NAME = 'Longtable'
 const LINE = 'Small trips with good people. Come as you are.'
 const FONTS = '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Funnel+Display:wght@400;500;600;700&family=Funnel+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap">'
@@ -62,13 +64,13 @@ it('renders the Travel theme page surfaces', async () => {
       shop: [{ id: 'guide', name: 'Coast path field guide', image: photo('cove'), href: '/spaces/longtable/shop' }, { id: 'cup', name: 'Clay cup from the pottery', image: photo('table'), href: '/spaces/longtable/shop' }],
       letterSlug: null,
     }
-    writeFileSync(`${out}/travel-spot${tag}.html`, bare(renderToStaticMarkup(h(TravelKitSpotlightLayout as never, { layout: 'travel-kit:story', content }))))
+    writeFileSync(`${out}/travel-spot${tag}.html`, bare(renderToStaticMarkup(h(TravelKitSpotlightLayout as never, { layout: 'travel-kit:story', content, accent: TV_ACCENT }))))
 
     // ---- Email: the "new dates" mail, the one a trip leader sends most.
     const mail = travelKitEmail(
       'event',
       mode,
-      { name: NAME, postalLine: `${NAME}, San Diego`, siteUrl: 'https://example.com', unsubscribeUrl: 'https://example.com/unsubscribe' },
+      { name: NAME, postalLine: `${NAME}, San Diego`, siteUrl: 'https://example.com', unsubscribeUrl: 'https://example.com/unsubscribe', accent: TV_ACCENT },
       {
         photo: { url: `https://frequencylocal.com${photo('cove')}`, alt: 'A small group walking down to a cove at golden hour' },
         trips: [

@@ -16,6 +16,7 @@ import { mindlessAccentVars } from '@/lib/theme/mindless'
 import { aidenTyackAccentVars } from '@/lib/theme/aiden-tyack'
 import { juvAccentVars } from '@/lib/theme/jack-up-the-vibe'
 import { servicesAccentVars } from '@/lib/theme/services'
+import { travelOwnerAccentVars } from '@/lib/theme/travel-accent'
 import type { WebsiteTheme } from './state'
 
 /** The `--font-*` variables next/font registers for each theme's display, body and mono (label) faces.
@@ -65,6 +66,8 @@ export function websiteThemeVars(theme: WebsiteTheme, brandAccent?: string | nul
     tokens['--th-accent-text'] = accent['--color-primary-strong']!
     tokens['--th-on-accent'] = accent['--color-text-on-primary']!
   }
+  // Travel's own skin reads the owner's accent through --tv-owner-* (lib/theme/travel-accent.ts, LIVE-3570).
+  if (theme === 'Travel') Object.assign(tokens, travelOwnerAccentVars(brandAccent) ?? {})
   // The theme's own accent under a name the editor sheet keeps (.we-shell re-declares --th-accent for its chrome).
   if (tokens['--th-accent']) tokens['--ed-accent'] = tokens['--th-accent']
   // next/font registers generated family names. Bind the handoff's named faces

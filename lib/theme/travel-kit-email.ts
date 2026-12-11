@@ -14,6 +14,8 @@
 // value, no welcome card without a real QR, no price unless an amount was passed in. Traveler form answers have no
 // field here and never reach an email. VOICE: the fixed words are the export's own.
 
+import { travelOwnerAccentVars } from '@/lib/theme/travel-accent'
+
 export const TRAVEL_EMAIL_TYPES = ['confirm', 'reminder', 'welcome', 'review', 'receipt', 'post', 'event', 'order', 'member', 'letter', 'inquiry'] as const
 type TravelEmailType = (typeof TRAVEL_EMAIL_TYPES)[number]
 type TravelEmailMode = 'day' | 'night'
@@ -37,6 +39,8 @@ export interface TravelEmailBrand {
   postalLine: string
   siteUrl: string
   unsubscribeUrl: string
+  /** The owner's brand accent: Lagoon or none keeps the export's ink; Coral, Gold or a hex re-inks it (LIVE-3570). */
+  accent?: string | null
 }
 
 interface Row { label: string; value: string }
@@ -102,7 +106,8 @@ const kept = (rows: Array<[string, string | undefined]>): Row[] => rows.filter((
 
 /** Build one of the eleven Travel emails. Pure: same input, same bytes. */
 export function travelKitEmail(type: TravelEmailType, mode: TravelEmailMode, brand: TravelEmailBrand, facts: TravelEmailFacts = {}): TravelEmail {
-  const c = PALETTE[mode]
+  const own = travelOwnerAccentVars(brand.accent)
+  const c = own ? { ...PALETTE[mode], accent: own[mode === 'night' ? '--tv-owner-accent-night' : '--tv-owner-accent']! } : PALETTE[mode]
   const f = facts
   const name = f.firstName?.trim()
   const host = f.host?.trim()
