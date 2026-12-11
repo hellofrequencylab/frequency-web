@@ -364,19 +364,21 @@
 [data-design="frequency"] [data-kit="site"] .jb-on{display:flex;flex-direction:column;gap:8px;padding-top:14px;border-top:1px solid var(--fq-border-hair)}
 [data-design="frequency"] [data-kit="site"] .jb-on-line{margin:0;font-size:var(--fq-text-body-s);line-height:1.4;color:var(--fq-text-muted)}
 [data-design="frequency"] [data-kit="site"] .jb-on-line b{color:var(--fq-text-strong);font-weight:600}
-[data-design="frequency"] [data-kit="site"] .jb-on-row{margin:0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
-[data-design="frequency"] [data-kit="site"] .jb-on-row a{display:flex;align-items:center;gap:6px;min-width:0;height:32px;padding:0 10px;border:1px solid var(--fq-border-hair);border-radius:999px;font-size:13px;font-weight:600;color:var(--fq-text-strong);text-decoration:none}
+[data-design="frequency"] [data-kit="site"] .jb-on-row{margin:0;padding:0;list-style:none;display:grid;grid-template-columns:minmax(0,1fr);gap:6px}
+[data-design="frequency"] [data-kit="site"] .jb-on-row a{display:flex;align-items:center;gap:10px;min-width:0;height:40px;padding:0 14px;border:1px solid var(--fq-border-hair);border-radius:var(--fq-radius-m);font-size:var(--fq-text-body-s);font-weight:600;color:var(--fq-text-strong);text-decoration:none;background:color-mix(in srgb,var(--fq-surface-card) 50%,transparent)}
 [data-design="frequency"] [data-kit="site"] .jb-on-row a:hover{border-color:var(--fq-text-faint)}
 [data-design="frequency"] [data-kit="site"] .jb-on-row svg{width:14px;height:14px;flex:none;color:var(--fq-text-faint)}
-[data-design="frequency"] [data-kit="site"] .jb-on-row span{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+[data-design="frequency"] [data-kit="site"] .jb-on-row span{flex:1 1 auto;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+[data-design="frequency"] [data-kit="site"] .jb-on-row small{flex:none;font-size:var(--fq-text-body-s);font-weight:500;color:var(--fq-text-muted)}
 /* LIVE-3592: the beta OFFER on a bare /join step 1. Phone: headline, then Google and the form, then what you get,
    live proof and why now. Desktop: the offer on the left, the form card on the right, one screen. */
-[data-design="frequency"] [data-kit="site"] .jx-panel.jb-stage[data-offer]{display:grid;grid-template-columns:minmax(0,1fr);grid-template-areas:"head" "card" "body";gap:20px;align-content:start;justify-content:center;max-width:480px;margin:0 auto;padding:20px 16px 48px}
+[data-design="frequency"] [data-kit="site"] .jx-panel.jb-stage[data-offer]{display:grid;grid-template-columns:minmax(0,1fr);grid-template-areas:"head" "card" "body";gap:20px;align-content:start;padding:20px max(16px,calc((100% - 480px) / 2)) 48px}
 [data-design="frequency"] [data-kit="site"] .jb-stage[data-offer] .jb-offer-head{grid-area:head;display:flex;flex-direction:column;gap:10px}
 [data-design="frequency"] [data-kit="site"] .jb-stage[data-offer] .jb-card{grid-area:card;max-width:none}
 [data-design="frequency"] [data-kit="site"] .jb-stage[data-offer] .jb-offer-body{grid-area:body;display:flex;flex-direction:column;gap:22px}
 [data-design="frequency"] [data-kit="site"] .jb-offer-head h1{margin:0;font:600 clamp(30px,4.6vw,58px)/1.02 var(--fq-font-display);letter-spacing:-0.04em;color:var(--fq-text-strong);text-wrap:balance}
 [data-design="frequency"] [data-kit="site"] .jb-offer-head .jb-sub{max-width:34em;font-size:clamp(15px,1.4vw,18px)}
+[data-design="frequency"] [data-kit="site"] .jb-offer-head{text-shadow:0 1px 14px var(--fq-bg-canvas),0 0 2px var(--fq-bg-canvas)}
 [data-design="frequency"] [data-kit="site"] .jb-gets{margin:0;padding:0;list-style:none;display:grid;gap:14px}
 [data-design="frequency"] [data-kit="site"] .jb-gets li{display:flex;align-items:flex-start;gap:12px}
 [data-design="frequency"] [data-kit="site"] .jb-gets svg{flex:none;box-sizing:border-box;width:36px;height:36px;padding:8px;border-radius:var(--fq-radius-m);background:color-mix(in srgb,var(--fq-side) 14%,transparent);color:var(--fq-side)}
@@ -390,7 +392,7 @@
 [data-design="frequency"] [data-kit="site"] .jb-early{display:flex;align-items:flex-start;gap:10px;margin:0;font-size:var(--fq-text-body-s);line-height:1.45;color:var(--fq-text-muted)}
 [data-design="frequency"] [data-kit="site"] .jb-early i{width:7px;height:7px;flex:none;margin-top:7px;border-radius:50%;background:var(--fq-side);box-shadow:0 0 10px var(--fq-side)}
 @media (min-width:960px){
-[data-design="frequency"] [data-kit="site"] .jx-panel.jb-stage[data-offer]{grid-template-columns:minmax(0,1fr) 420px;grid-template-areas:"head card" "body card";column-gap:clamp(40px,6vw,88px);row-gap:28px;align-content:center;align-items:start;max-width:1120px;padding:48px 32px}
+[data-design="frequency"] [data-kit="site"] .jx-panel.jb-stage[data-offer]{grid-template-columns:minmax(0,1fr) 420px;grid-template-areas:"head card" "body card";column-gap:clamp(40px,6vw,88px);row-gap:28px;align-content:center;align-items:start;padding:48px max(32px,calc((100% - 1120px) / 2))}
 [data-design="frequency"] [data-kit="site"] .jb-stage[data-offer] .jb-card{align-self:center}
 }
 [data-design="frequency"] [data-kit="site"] .jb-google{display:flex;flex-direction:column;gap:14px;margin:0}

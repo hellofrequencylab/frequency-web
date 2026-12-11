@@ -946,6 +946,7 @@ export function FrequencyJoin({
                       <Link href={e.href} aria-label={`${e.title}, ${e.when}`} title={`${e.title} · ${e.when}`}>
                         <FqIcon name={e.icon} />
                         <span>{e.title}</span>
+                        <small>{e.when}</small>
                       </Link>
                     </li>
                   ))}
