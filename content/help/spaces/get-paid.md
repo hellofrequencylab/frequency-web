@@ -66,7 +66,7 @@ Under **Your rate**, Get paid shows what Frequency takes. Two rules are the whol
 - **0% on your own people, always, on a paid Space plan, plus card processing.** A customer you brought here yourself costs you no Frequency fee. Card processing still applies, and from February 1, 2027 the seller pays it. Until then, Frequency covers it.
 - **One finder's fee, only when Frequency introduced the customer.** It is charged once, with a cap, on that customer's first purchase. After that first purchase the customer is yours: 0%, plus card processing. On a membership, the finder's fee applies to the first payment only, not to renewals.
 
-The finder's fee is the same on Business, Collective and Network. Non Profit pays no finder's fee. A Founding Business keeps its locked rate.
+The finder's fee is the same on Business, Collective and Network. Non Profit pays no finder's fee. A paid Founding Year keeps its locked rate.
 
 If your Space is not connected to the network, Frequency introduces no customers to it, so there is no finder's fee: **0% on everything, plus card processing**.
 

@@ -12,7 +12,8 @@ import {
 } from '@/lib/pricing/pricing-grid'
 import { MISSION_FRAMING, PLAN_STORY, paidWalls } from '@/lib/pricing/pricing-page'
 import { COLLECTIVE_FOUNDING_ENDS_LABEL } from '@/lib/pricing/beta'
-import { FOUNDING_YEAR } from '@/lib/billing/founding-year'
+import { FOUNDING_YEAR, FOUNDING_YEAR_REFUND_LINE, FOUNDING_YEAR_SETUP_LINE } from '@/lib/billing/founding-year'
+import { bocBonusLabel } from '@/lib/courses/boc-offer'
 import { BETA_ENDS_DAY_LABEL, BETA_ENDS_ON } from '@/lib/core/launch-dates'
 
 /** The beta's closing year, read off the closing date so no year is typed into an answer. */
@@ -68,7 +69,7 @@ export function pricingFaq(input: PricingGridInput): { q: string; a: string }[] 
       ? [
           {
             q: 'What is the Founding Year offer?',
-            a: `Pay for your first year now and hold one of ${FOUNDING_YEAR.seatCap} numbered Founding Year seats: Business ${formatCents(FOUNDING_YEAR.priceCents.business)} or Collective ${formatCents(FOUNDING_YEAR.priceCents.collective)}, for the year ${FOUNDING_YEAR.yearStartsLabel} to ${FOUNDING_YEAR.yearEndsLabel}. You pay today, with no trial, and the beta stays free until the paid year starts. Rather pay monthly? Founding Business takes the same seats: ${foundingMonthNote()} It closes ${COLLECTIVE_FOUNDING_ENDS_LABEL}, 2027, or sooner if the seats run out. Founding Member is different: free recognition for joining early.`,
+            a: `Pay for your first year now and hold one of ${FOUNDING_YEAR.seatCap} numbered Founding Year seats: Business ${formatCents(FOUNDING_YEAR.priceCents.business)} or Collective ${formatCents(FOUNDING_YEAR.priceCents.collective)}, for the year ${FOUNDING_YEAR.yearStartsLabel} to ${FOUNDING_YEAR.yearEndsLabel}. You pay today, with no trial, and the beta stays free until the paid year starts. ${FOUNDING_YEAR_SETUP_LINE}, and there is no finder's fee for the whole year.${bocBonusLabel() ? ` Included: ${bocBonusLabel()}.` : ''} ${FOUNDING_YEAR_REFUND_LINE}, and a refund gives the seat back. Rather pay monthly? ${foundingMonthNote()} It takes the same seats. It closes ${COLLECTIVE_FOUNDING_ENDS_LABEL}, 2027, or sooner if the seats run out. Founding Member is different: free recognition for joining early.`,
           },
         ]
       : []

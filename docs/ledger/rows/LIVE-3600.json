@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-3600",
+  "title": "/pricing leads with the Founding Year alone, with setup, refund and a two-stage course bonus",
+  "lane": "live",
+  "priority": "P1",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "components/frequency/site/pages/pricing/frequency-pricing.tsx",
+    "ref": "Owner cards 2026-12-11 (offer audit thread): \"Founding Year, two stages\", \"Founding Year only, rest below\", \"Refund until your year starts\", \"Build all five now\"."
+  },
+  "detail": "The 12-11 offer audit found one Founding Year sold through the page while /pricing put four ways to pay nothing until February beside it, plus a \"146 of 150 left\" counter that read as no demand. FIX: the hero is the one Founding Year ($441 against $490, year Feb 1 2027 to Jan 31 2028, setup call, course, full refund before Feb 1 2027, claim by Jan 31); Collective and the seat counter leave the hero and closer; the plan ladder sits below as Every plan. The Founding Year card gains Setup and Refund rows (FOUNDING_YEAR_SETUP_LINE, FOUNDING_YEAR_REFUND_LINE in lib/billing/founding-year.ts) and the FAQ states both. The course bonus runs in two stages (lib/courses/boc-offer.ts bocBonusStage): the live run when paid by Dec 31, then the recordings and a seat in the next live run through Jan 31; bocBonusLive now holds through Jan 31 so the Founding Year recorder seats January buyers too. Probes LIVE-3049 and LIVE-2952 re-pointed at the new hero and the Business card (their outcomes unchanged).",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3600.mjs",
+    "evidence": "Fails on main (seat counter, Collective in the hero, no setup/refund, no January stage). Passes on this branch.",
+    "checked": "2026-12-11"
+  },
+  "wave": "W7",
+  "closed": "2026-12-11"
+}

@@ -8,7 +8,7 @@ import { loadFeatureGateOverrides } from '@/lib/pricing/gates'
 import { annualDiscountNote } from '@/lib/pricing/display'
 import {
   memberOfferings,
-  spaceFeatureGrid,
+  pricingCompareGrid,
   spaceOfferings,
   type Offering,
   type PricingGridInput,
@@ -240,7 +240,7 @@ export default async function PricingPage() {
       <FrequencyPricing
         members={members}
         spaces={spaces}
-        grid={spaceFeatureGrid(input)}
+        grid={pricingCompareGrid(input)}
         faq={faq}
         yearlyNote={annualDiscountNote(input.values)}
         addOns={pricingAddOns(input)}

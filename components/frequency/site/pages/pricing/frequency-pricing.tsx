@@ -24,12 +24,12 @@ import { PLAN_STORY } from '@/lib/pricing/plan-story'
 import { NETWORK_PLAN } from '@/lib/pricing/plans'
 import type { AddOnGroups } from '@/lib/pricing/pricing-addons'
 import { COLLECTIVE_PARTNER_CAP, type FeatureGrid, type Offering } from '@/lib/pricing/pricing-grid'
-import { FOUNDING_MONTH, foundingMonthNote } from '@/lib/billing/founding-month'
-import { FOUNDING_YEAR } from '@/lib/billing/founding-year'
+import { FOUNDING_MONTH } from '@/lib/billing/founding-month'
+import { FOUNDING_YEAR, FOUNDING_YEAR_REFUND_LINE, FOUNDING_YEAR_SETUP_LINE } from '@/lib/billing/founding-year'
 import { OWN_AUDIENCE_BPS, yearlyFromMonthly } from '@/lib/billing/pricing-keys'
 import { COLLECTIVE_FOUNDING_ENDS_LABEL } from '@/lib/pricing/beta'
 import { foundingStartHref } from '@/lib/pricing/founding-links'
-import { bocBonusLive, BOC_PRICE } from '@/lib/courses/boc-offer'
+import { bocBonusLabel, bocBonusLive, bocBonusStage, BOC_PRICE } from '@/lib/courses/boc-offer'
 import { CREATOR_CALL_LABEL, CREATOR_CALL_URL } from '@/lib/events/creator-call'
 import { splitPrice } from './split-price'
 import { NonprofitScope, NonprofitSwitch, PeriodNudge, PlanPeriodScope, PlanPeriodSwitch } from './plan-period'
@@ -92,7 +92,7 @@ export interface FoundingSectionView {
   seatsLeft: number | null
 }
 
-/** The Founding clock, the Creator Beta offer's deadline (owner 2026-12-03: "a sense of urgency", and the card
+/** The Founding clock, the Founding Year's deadline (owner 2026-12-03: "a sense of urgency", and the card
  *  "Founding seats close Jan 31"). Read by the route at render; null once the offer stops selling. Real dates only. */
 export interface CreatorBetaView {
   /** The last day a Founder seat can be claimed, as people read it ("January 31"). */
@@ -117,16 +117,14 @@ const FOUNDING_CLOSES_LABEL = `${COLLECTIVE_FOUNDING_ENDS_LABEL}, 2027`
 /** The Founding Year price per plan, read from FOUNDING_YEAR (never typed). */
 const FOUNDING_PRICE = { business: FOUNDING_YEAR.priceCents.business, collective: FOUNDING_YEAR.priceCents.collective } as const
 
-/** The seat line, read off the live count. */
-function seatLine(f: FoundingSectionView): string {
-  return f.seatsLeft === null
-    ? `${FOUNDING_YEAR.seatCap} numbered Founder seats`
-    : `${f.seatsLeft} of ${FOUNDING_YEAR.seatCap} Founder seats left`
-}
-
-/** The Founding Year paid by December 31 includes the course (owner ruling 2026-12-01). Drops off by itself after. */
+/** The Founding Year includes the course in two stages (owner card 2026-12-11, "Founding Year, two stages"): the live
+ *  run when paid by December 31, then the recordings and a seat in the next live run through January 31. Drops off by
+ *  itself after. The live seat count is no longer shown (owner card 2026-12-11: no seat counter on /pricing). */
 function bocLine(): string | null {
-  return bocBonusLive() ? `Pay by December 31 and The Business of Community (${BOC_PRICE}) is included.` : null
+  if (!bocBonusLive()) return null
+  return bocBonusStage() === 'live'
+    ? `Pay by December 31 and The Business of Community (${BOC_PRICE}) is included, live from January 7.`
+    : `The Business of Community (${BOC_PRICE}) recordings and a seat in its next live run are included.`
 }
 
 /** A CSS custom property on a style prop. React types only know the standard properties. */
@@ -251,7 +249,7 @@ function listDeals(o: Offering): { month: Deal; year: Deal | null } | null {
   if (!list || list <= o.monthlyCents) return null
   const perMonth = list - o.monthlyCents
   const month: Deal = {
-    name: 'Founder price',
+    name: 'Founding price',
     regular: `${o.listAnchor}/mo`,
     price: o.monthly,
     rows: [
@@ -266,7 +264,7 @@ function listDeals(o: Offering): { month: Deal; year: Deal | null } | null {
   const year: Deal | null =
     o.yearly && yearCents && listYear > yearCents
       ? {
-          name: 'Founder price',
+          name: 'Business, free until February 1',
           regular: `${dollarsFromCents(listYear)}/yr`,
           price: o.yearly,
           rows: [
@@ -314,9 +312,9 @@ function cardView(o: Offering, hue: string, founding: FoundingSectionView | null
   const renewCents = FOUNDING_YEAR.renewalCents[plan]
   // The regular yearly price: the list price's year where there is one (Collective), else the plan's own year.
   const regularYear = yearlyFromMonthly(centsOf(o.listAnchor) ?? o.monthlyCents)
-  const seats = seatLine(founding)
   const closes = `Claim by ${FOUNDING_CLOSES_LABEL}.`
-  const boc = plan === 'business' && bocLine() ? [['Included', `The Business of Community (${BOC_PRICE}), paid by December 31`] as [string, string]] : []
+  const bonus = plan === 'business' ? bocBonusLabel() : null
+  const boc = bonus ? [['Included', bonus] as [string, string]] : []
   const yearDeal: Deal = {
     name: 'Founding Year',
     regular: `${dollarsFromCents(regularYear)}/yr`,
@@ -328,6 +326,8 @@ function cardView(o: Offering, hue: string, founding: FoundingSectionView | null
       // Paying the Founding Year is what locks the price (owner 2026-12-03).
       ['Then', `${dollarsFromCents(renewCents)} a year, locked while you keep the plan`],
       ['Finder’s fee', `None through ${FOUNDING_YEAR.yearEndsLabel}`],
+      ['Setup', FOUNDING_YEAR_SETUP_LINE],
+      ['Refund', FOUNDING_YEAR_REFUND_LINE],
     ],
     step:
       regularYear > foundingCents
@@ -340,7 +340,7 @@ function cardView(o: Offering, hue: string, founding: FoundingSectionView | null
     was: { month: null, year: null },
     ctaYear: { label: 'Claim a Founding Year seat', href: CLAIM_HREF[plan] },
     save: saveLine(o.monthlyCents, foundingYear, 'Pay yearly for your Founding Year'),
-    offer: { month: null, year: { tag: 'Creator Beta offer · Founding Year', lines: [`${seats}.`, closes] } },
+    offer: { month: null, year: { tag: 'Founding Year', lines: [closes] } },
     deal: { month: base.deal?.month ?? null, year: yearDeal },
   }
   if (plan === 'business') {
@@ -348,7 +348,7 @@ function cardView(o: Offering, hue: string, founding: FoundingSectionView | null
     // Monthly is NOT locked (owner 2026-12-03: "Business is not grandfathered in at $49 unless they pay the full year /
     // founding rate"), so the lock is the reason to pay for the Founding Year.
     view.deal!.month = {
-      name: 'Founder price',
+      name: 'Business, free until February 1',
       regular: o.monthly,
       price: '$0',
       until: `through ${FOUNDING_MONTH.freeThroughLabel}`,
@@ -356,12 +356,11 @@ function cardView(o: Offering, hue: string, founding: FoundingSectionView | null
         ['Then', `${o.monthly.replace('/mo', ' a month')}, month to month`],
         ['Lock it', 'Pay for the Founding Year to lock your price'],
         ['Finder’s fee', `None through ${FOUNDING_YEAR.yearEndsLabel}`],
-        ['Setup', 'We build your Space with you on a 15-minute call'],
       ],
       step: `Free through ${FOUNDING_MONTH.freeThroughLabel}, then ${o.monthly}`,
     }
-    view.offer!.month = { tag: 'Creator Beta offer · Founding Business', lines: [`${seats}.`, closes] }
-    view.cta = { label: 'Claim a Founding Business seat', href: foundingStartHref('business', 'month') }
+    view.offer!.month = { tag: 'Business, free until February 1', lines: [closes] }
+    view.cta = { label: 'Start Business free', href: foundingStartHref('business', 'month') }
     // Both periods are a Founding seat here, so the ordinary fine print (a 14-day trial, a finder's fee) would
     // contradict the offer box beside it (funnel scan 2026-12-03). Only the own-people line still holds.
     view.fine = [`Your own people: ${OWN_AUDIENCE_RATE} ${PLAN_STORY.plusProcessing}.`]
@@ -587,10 +586,11 @@ function Cell({ kind, text, feat }: { kind: 'yes' | 'no' | 'value'; text: string
   return <td className={`c pb-v${f}`}>{text}</td>
 }
 
-/** The grid columns the page compares, in front-card order: a Space that comes with Crew (the free Space
- *  plan's column, named for the plan that opens it), Business and Collective. Every other column stays in
- *  the model for the add-on and Network sections; the page compares only what it sells up front. */
-const GRID_COLUMNS: { id: string; label?: string }[] = [{ id: 'free', label: 'Crew' }, { id: 'business' }, { id: 'collective' }]
+/** The grid columns the page compares, in front-card order: Crew (its own column, the Space a billed
+ *  Crew owner runs: every tool, free Space limits, ADR-2006, LIVE-3601), Business and Collective. Every
+ *  other column stays in the model for the add-on and Network sections; the page compares only what it
+ *  sells up front. */
+const GRID_COLUMNS: { id: string; label?: string }[] = [{ id: 'crew' }, { id: 'business' }, { id: 'collective' }]
 
 export function FrequencyPricing({
   members,
@@ -645,12 +645,10 @@ export function FrequencyPricing({
   const opensOn: LadderStepId = (front.find((o) => o.featured)?.id as LadderStepId | undefined) ?? 'business'
   // The matrix compares the three front plans. Each header carries its price, read off the card it matches.
   const cols = GRID_COLUMNS.map((c) => ({ ...c, at: grid.columns.findIndex((g) => g.id === c.id) })).filter((c) => c.at >= 0)
-  const colPrice = (id: string) => (id === 'free' ? byId.get('crew')?.monthly : byId.get(id)?.monthly)
+  const colPrice = (id: string) => byId.get(id)?.monthly
   // The yearly deal in a few words for the switch ("two months free"), read off the same note.
   const yearlyBadge = /^Yearly is (.+)\.$/.exec(yearlyNote)?.[1] ?? null
-  const businessMonthly = business?.monthly.replace('/mo', ' a month') ?? null
-  const collective = byId.get('collective') ?? null
-  const collectiveDeal = collective ? (listDeals(collective)?.month ?? null) : null
+  const businessMonthly = business?.monthly ?? null
   return (
     <>
       <section className="phero pb-hero" data-energy="charge" data-screen-label="01 Hero">
@@ -670,13 +668,13 @@ export function FrequencyPricing({
           {beta && (
             <a className="pb-beta-pill" href="#plans">
               <i aria-hidden="true" />
-              {`Creator Beta · Founding seats close ${beta.endsLabel}`}
+              {`Founding Year · closes ${beta.endsLabel}`}
               <em>{beta.daysLeft === 1 ? 'Last day' : `${beta.daysLeft} days left`}</em>
             </a>
           )}
           {founding ? (
             <h1 className="h-xl">
-              Lock in a <em className="fq-iri-text">Founder price.</em>
+              Your Founding Year, <em className="fq-iri-text">{`${dollarsFromCents(FOUNDING_PRICE.business)}.`}</em>
             </h1>
           ) : (
             <h1 className="h-xl">
@@ -685,7 +683,7 @@ export function FrequencyPricing({
           )}
           <p>
             {founding
-              ? `Founder prices for the first ${FOUNDING_YEAR.seatCap} Spaces. Pay for your Founding Year and the price is locked for as long as you keep the plan. Members always join free, and your own people are ${OWN_AUDIENCE_RATE} ${PLAN_STORY.plusProcessing} on every plan.`
+              ? `Business for a year that starts ${FOUNDING_YEAR.yearStartsLabel.replace(/, \d{4}$/, '')}, so December and January cost nothing. The price is locked while you keep the plan, there is no finder’s fee all year, and your own people are ${OWN_AUDIENCE_RATE} ${PLAN_STORY.plusProcessing}.`
               : `Join free. Run your Space with Crew. Sell with Business. Grow with Collective. Your own people are always ${OWN_AUDIENCE_RATE} ${PLAN_STORY.plusProcessing}.`}
           </p>
           <div className="ctas">
@@ -704,42 +702,33 @@ export function FrequencyPricing({
               </a>
             )}
           </div>
-          {founding && businessMonthly && (
-            <ul className="pb-hero-facts" id="founding" aria-label="Founder prices">
+          {founding && business && (
+            // ONE OFFER ABOVE THE FOLD (owner card 2026-12-11, "Founding Year only, rest below"): the Founding Year
+            // against the regular year, what it includes, and the refund. Every other plan sits one click down.
+            <ul className="pb-hero-facts" id="founding" aria-label="The Founding Year">
               <li>
-                <span className="pb-hf-plan">Business</span>
+                <span className="pb-hf-plan">Founding Year</span>
                 <b>
-                  $0 <small>{`through ${FOUNDING_MONTH.freeThroughLabel}`}</small>
+                  {dollarsFromCents(FOUNDING_PRICE.business)} <small>a year</small>
                 </b>
                 <span>
-                  <s>{business!.monthly}</s>
-                  {` then ${business!.monthly}. Pay yearly to lock it.`}
+                  <s>{`${dollarsFromCents(yearlyFromMonthly(business.monthlyCents))}/yr`}</s>
+                  {` Your year runs ${FOUNDING_YEAR.yearStartsLabel} to ${FOUNDING_YEAR.yearEndsLabel}.`}
                 </span>
               </li>
-              {collectiveDeal && (
-                <li>
-                  <span className="pb-hf-plan">Collective</span>
-                  <b>
-                    {collectiveDeal.price.replace('/mo', '')} <small>a month</small>
-                  </b>
-                  <span>
-                    <s>{collectiveDeal.regular}</s>
-                    {` ${collectiveDeal.step.toLowerCase()}`}
-                  </span>
-                </li>
-              )}
               <li>
-                <span className="pb-hf-plan">Founder seats</span>
-                {founding.seatsLeft === null ? (
-                  <b>
-                    {FOUNDING_YEAR.seatCap} <small>numbered seats</small>
-                  </b>
-                ) : (
-                  <b>
-                    {founding.seatsLeft} <small>{`of ${FOUNDING_YEAR.seatCap} left`}</small>
-                  </b>
-                )}
-                <span>{`Claim by ${FOUNDING_CLOSES_LABEL}`}</span>
+                <span className="pb-hf-plan">Included</span>
+                <b>
+                  Setup <small>{bocBonusLive() ? 'and a workshop' : 'call'}</small>
+                </b>
+                <span>{`${FOUNDING_YEAR_SETUP_LINE}.${bocLine() ? ` ${bocLine()}` : ''}`}</span>
+              </li>
+              <li>
+                <span className="pb-hf-plan">No risk</span>
+                <b>
+                  Full refund <small>before your year</small>
+                </b>
+                <span>{`${FOUNDING_YEAR_REFUND_LINE}. Claim by ${FOUNDING_CLOSES_LABEL}.`}</span>
               </li>
             </ul>
           )}
@@ -755,15 +744,7 @@ export function FrequencyPricing({
             <div className="wrap">
               <div className="sh pb-sh-c">
                 <div className="label">
-                  {founding ? (
-                    <>
-                      <b>Creator Beta</b>Founding prices, while seats last
-                    </>
-                  ) : (
-                    <>
-                      <b>Four steps</b>Tap one to see what it gets you
-                    </>
-                  )}
+                  <b>Every plan</b>Tap one to see what it gets you
                 </div>
                 <h2 className="h-l">Member, Crew, Business or Collective.</h2>
               </div>
@@ -928,9 +909,9 @@ export function FrequencyPricing({
 
       {founding && businessMonthly ? (
         <KeepGoing
-          kicker={beta ? `Creator Beta · ${beta.daysLeft === 1 ? 'last day' : `${beta.daysLeft} days left`}` : 'Founder seats'}
-          title="Claim your Founder seat."
-          body={`${foundingMonthNote()}${collectiveDeal ? ` Collective is ${collectiveDeal.price.replace('/mo', ' a month')} instead of ${collectiveDeal.regular.replace('/mo', '')}.` : ''} ${seatLine(founding)}, and seats close ${FOUNDING_CLOSES_LABEL}.${bocLine() ? ` ${bocLine()}` : ''}`}
+          kicker={beta ? `Founding Year · ${beta.daysLeft === 1 ? 'last day' : `${beta.daysLeft} days left`}` : 'Founding Year'}
+          title="Claim your Founding Year."
+          body={`${dollarsFromCents(FOUNDING_PRICE.business)} for a year that starts ${FOUNDING_YEAR.yearStartsLabel}, price locked while you keep the plan. ${FOUNDING_YEAR_SETUP_LINE}.${bocLine() ? ` ${bocLine()}` : ''} ${FOUNDING_YEAR_REFUND_LINE}. Seats close ${FOUNDING_CLOSES_LABEL}.`}
           primary={{ href: CREATOR_CALL_URL, label: `${CREATOR_CALL_LABEL} →` }}
           secondary={{ href: CLAIM_HREF.business, label: 'Claim a Founding Year seat' }}
           quiet={{ href: '#plans', label: 'Or compare every plan' }}

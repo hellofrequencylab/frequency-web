@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { catalogConfigByKey, defaultCatalogConfig } from '@/lib/pricing/catalog-config'
 import { PRICING_DEFAULTS } from '@/lib/pricing/settings'
-import { memberOfferings, spaceFeatureGrid, spaceOfferings, type PricingGridInput } from '@/lib/pricing/pricing-grid'
+import { memberOfferings, pricingCompareGrid, spaceOfferings, type PricingGridInput } from '@/lib/pricing/pricing-grid'
 import { pricingFaq } from '@/app/(marketing)/pricing/pricing-faq'
 import { pricingAddOns } from '@/lib/pricing/pricing-addons'
 import { FrequencyPricing, splitPrice } from './frequency-pricing'
@@ -19,7 +19,7 @@ function render() {
     <FrequencyPricing
       members={memberOfferings(input)}
       spaces={spaceOfferings(input)}
-      grid={spaceFeatureGrid(input)}
+      grid={pricingCompareGrid(input)}
       faq={pricingFaq(input)}
       yearlyNote="Yearly is two months free."
       addOns={pricingAddOns(input)}
@@ -36,6 +36,23 @@ describe('the Frequency pricing body', () => {
     expect(count(html, 'Before you ask.</h2>')).toBe(1)
     expect(count(html, 'Member, Crew, Business or Collective.</h2>')).toBe(1)
     expect(count(html, '<table')).toBe(1)
+  })
+
+  it('compares a real Crew column: every tool, free Space limits, no selling (owner card 2026-12-11, LIVE-3601)', () => {
+    const grid = pricingCompareGrid(input)
+    const cell = (row: string, col: string) => {
+      const r = grid.groups.flatMap((g) => g.rows).find((x) => x.key === row)!
+      return r.cells[grid.columns.findIndex((c) => c.id === col)]!.text
+    }
+    for (const row of ['crm', 'crm.playbooks', 'reporting', 'space_full_website', 'team', 'program']) {
+      expect(cell(row, 'crew'), row).toBe('Included')
+      expect(cell(row, 'free'), row).toBe('Not included')
+    }
+    expect(cell('space_email_custom_identity', 'crew')).toBe('Not included')
+    expect(cell('space_storefront', 'crew')).toBe(cell('space_storefront', 'free'))
+    expect(cell('space_vera', 'crew')).toBe(cell('space_vera', 'free'))
+    const html = render()
+    expect(html).not.toMatch(/<th[^>]*>\s*Crew\s*<small>Free<\/small>/)
   })
 
   it('lists each question once', () => {
@@ -171,7 +188,7 @@ describe('the Founding Year on the cards (owner 2026-12-02)', () => {
     <FrequencyPricing
       members={memberOfferings(input)}
       spaces={spaceOfferings(input)}
-      grid={spaceFeatureGrid(input)}
+      grid={pricingCompareGrid(input)}
       faq={pricingFaq(input)}
       yearlyNote="Yearly is two months free."
       addOns={pricingAddOns(input)}
@@ -187,8 +204,15 @@ describe('the Founding Year on the cards (owner 2026-12-02)', () => {
     expect(html).toContain('href="/pricing/founding/collective"')
     expect(html).toContain('$441')
     expect(html).toContain('Pay yearly for your Founding Year and save $147')
-    expect(html).toContain('Creator Beta offer · Founding Business')
-    expect(html).toContain('147 of 150 Founder seats left')
+    // One paid name (owner card 2026-12-11, "One name: Founding Year").
+    expect(html).toContain('Business, free until February 1')
+    expect(html).not.toContain('Creator Beta offer')
+    expect(html).not.toContain('Founding Business')
+    // No seat counter (owner card 2026-12-11, "Founding Year only, rest below"); the setup call and the refund ride
+    // the Founding Year (owner cards 2026-12-11).
+    expect(html).not.toContain('147 of 150 Founder seats left')
+    expect(html).toContain('<dt>Setup</dt>')
+    expect(html).toContain('Full refund any time before February 1, 2027')
     // The Founder price is a deal against the regular price, in plain sight (owner 2026-12-03, LIVE-3049).
     expect(html).toContain('<s>$149/mo</s>')
     expect(html).toContain('Save $600 a year')

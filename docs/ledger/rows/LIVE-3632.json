@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-3632",
+  "title": "Every town card on the North County page opens a town page instead of a 404",
+  "lane": "live",
+  "priority": "P2",
+  "size": "XS",
+  "status": "done",
+  "source": {
+    "file": "app/discover/cities/[citySlug]/page.tsx",
+    "ref": "Owner 2026-12-11 funnel walk: \"make sure all the links are working\". Link check of 229 links on 23 funnel pages: 5 broken, all town cards on /north-county-san-diego."
+  },
+  "detail": "Premise re-tested (ADR-1082): true. /discover/cities/{cardiff,leucadia,del-mar,san-marcos,escondido} answered 404 on 2026-12-11 because resolveTown 404s a town with no public Circle or upcoming event, while /north-county-san-diego links every founding town (cards and CollectionPage JSON-LD). FIX: a NORTH_COUNTY_TOWNS slug with nothing listed renders the town page with an empty hub (its existing empty states and Start one note), noindex; any other unknown town still 404s.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/live-3632-founding-town-pages.mjs",
+    "checked": "2026-12-11",
+    "evidence": "Fails on main. Passes after; vitest app/discover + lib/marketing/north-county (6 files, 49 tests) pass."
+  },
+  "wave": "W7",
+  "closed": "2026-12-11"
+}

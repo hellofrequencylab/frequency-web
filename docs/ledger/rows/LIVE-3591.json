@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-3591",
+  "title": "The sign-up form comes first on /join, with the events as one line under it",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "components/frequency/site/pages/join/frequency-join.tsx",
+    "ref": "Owner 2026-12-11 20:50Z (thread Put the sign-up form first on /join): approved putting the form first and turning the events into one short line under it."
+  },
+  "detail": "LIVE-3531 put three upcoming event cards above the name box so a cold tap saw what it was joining. On a phone they pushed Continue with Google and \"Join free\" toward or below the fold, and every frequ.co/signup tap was a phone (LIVE-3580: 12 taps, 0 accounts). FIX: step 1 now reads heading, Continue with Google, name, email, Join free, consent; the events follow under a hairline as one line (\"Free local gatherings across North County San Diego, N this week.\", N = getWhatsOn's thisWeek, hidden at 0) and three small one-row chips (icon + title, linked, full title and time in the label). Claim joins still show no events. Re-measure share-signup taps vs accounts on 2026-12-18 with LIVE-3580.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/live-3591-join-form-first.mjs",
+    "evidence": "Fails on main (events above Google and Join free, no this-week count, cards not chips). Passes on this branch.",
+    "checked": "2026-12-11"
+  },
+  "wave": "W7",
+  "closed": "2026-12-11"
+}

@@ -7,6 +7,8 @@ import { sendGuestEventReminderEmail } from '@/lib/email'
 import { formatAbsolute } from '@/lib/events/follower-reminders'
 import { eventInstant } from '@/lib/time/zone'
 import { listingReminderDedupeKey, listingReminderSendAt } from '@/lib/events/listing-reminder'
+import { resolveAcquisition } from '@/lib/attribution/server'
+import { recordVerifiedLeadCapture } from '@/lib/analytics/leads'
 
 // "REMIND ME" ON AN UNCLAIMED LISTING (LIVE-3546, owner card 2026-12-11). The one step a visitor can take on
 // a listing Frequency put up for an organizer, where RSVP stays off (LIVE-3252). Not a seat, nothing sent to
@@ -95,5 +97,38 @@ export async function requestListingReminder(input: {
     console.error('[listing-reminder] enqueue failed', { eventId: ev.id, error: e instanceof Error ? e.message : String(e) })
     return { ok: false, error: 'We could not save your reminder. Please try again.' }
   }
+  // THE LEAD, BESIDE THE REMINDER (LIVE-3631). With 29 of 30 upcoming listings unclaimed, "Remind me" is the main
+  // thing a signed-out visitor does on an event page, and until now the address lived only on one queued email:
+  // no signup_leads row, no first-touch source, no generate_lead for Google Ads. Same door and source as the
+  // guest RSVP form (capture_signup_lead, anon-granted, SESSION client, `event_rsvp`), payload says which button.
+  // A signed-in member is already a person, so only a visitor is captured. Best-effort: never changes the reply.
+  if (!user) await captureReminderLead(supabase, email, ev.id)
   return GENERIC_OK
+}
+
+type UntypedRpc = {
+  rpc: (fn: string, args: Record<string, unknown>) => Promise<{ data: unknown; error: { message: string } | null }>
+}
+
+async function captureReminderLead(supabase: Awaited<ReturnType<typeof createClient>>, email: string, eventId: string): Promise<void> {
+  try {
+    const attribution = await resolveAcquisition().catch(() => ({}))
+    const { data, error } = await (supabase as unknown as UntypedRpc).rpc('capture_signup_lead', {
+      p_email: email,
+      p_source: 'event_rsvp',
+      p_step: 0,
+      p_first_name: null,
+      p_last_name: null,
+      p_display_name: null,
+      p_handle: null,
+      p_payload: { eventId, kind: 'listing_reminder' },
+      p_attribution: attribution,
+    })
+    if (error) console.error('[listing-reminder] capture_signup_lead failed', { eventId, error: error.message })
+    else if (data && typeof data === 'object' && 'id' in data && typeof data.id === 'string') {
+      await recordVerifiedLeadCapture(data.id, 'event_rsvp').catch(() => {})
+    }
+  } catch (e) {
+    console.error('[listing-reminder] capture_signup_lead threw', { eventId, error: e instanceof Error ? e.message : String(e) })
+  }
 }

@@ -46,6 +46,8 @@ export interface Signals {
   signups?: { last3d: number; prior14d: number }
   qrDatacenter?: { scans: number; cities: string[] }
   probes?: Array<{ url: string; status: number; ms: number; missingHeaders: string[] }>
+  /** HYG-268: what the site itself recorded this week for each GA4 key event, to check Google receives it. */
+  conversions?: Array<{ label: string; ga: string; last7: number }>
   /** HYG-264: the official AI-search guidance pages the weekly discovery-guidance-watch reads. */
   guidance?: Array<{ id: string; url: string; reviewRequired: boolean; lastSuccess: string | null }>
 }
@@ -206,6 +208,23 @@ export function evaluate(s: Signals, now: Date = new Date()): Finding[] {
     if (p.status !== 200) out.push({ fingerprint: `probe:status:${p.url}`, kind: 'uptime.down', severity: 'critical', title: `${p.url} answered ${p.status || 'nothing'}`, detail: 'A key public page is not loading for visitors.', evidence: { ...p } })
     else if (p.ms >= 5000) out.push({ fingerprint: `probe:slow:${p.url}`, kind: 'uptime.slow', severity: 'warn', title: `${p.url} took ${(p.ms / 1000).toFixed(1)} s to answer`, detail: 'Server response alone, before the page renders.', evidence: { ...p } })
     if (p.missingHeaders.length) out.push({ fingerprint: `probe:headers:${p.url}`, kind: 'security.headers', severity: 'warn', title: `${p.url} is missing ${p.missingHeaders.join(', ')}`, detail: 'Security headers set in next.config.ts or proxy.ts went missing.', evidence: { ...p } })
+  }
+
+  // TRACKING PARITY (HYG-268). Google Ads optimizes on the GA4 key events it imports (sign_up, generate_lead,
+  // event_rsvp, purchase), so a conversion the site records but Google never sees is spend steered blind. Compare
+  // this week's first-party count with GA4's. Zero in GA4 is a break (not starred as a key event, or the mirror is
+  // not firing); a big shortfall is expected in part (consent declines, browsers that never loaded the tag) and
+  // reads as info. Only judged once the site itself recorded a few, so a quiet week says nothing.
+  if (s.ga && s.conversions) {
+    for (const c of s.conversions) {
+      if (c.last7 < 3) continue
+      const seen = s.ga.keyEventsByName.find((k) => k.name === c.ga)?.last7 ?? 0
+      if (seen === 0) {
+        out.push({ fingerprint: `tracking:missing:${c.ga}`, kind: 'tracking.missing', severity: 'warn', title: `Google counted no ${c.ga} this week; the site recorded ${c.last7} ${c.label}`, detail: `Check GA4 Admin > Events that ${c.ga} is marked as a key event, then that the server mirror still fires (lib/analytics/track.ts). Ads cannot learn from a conversion Google never sees.`, evidence: { ...c, ga4: seen } })
+      } else if (seen < c.last7 * 0.3) {
+        out.push({ fingerprint: `tracking:gap:${c.ga}`, kind: 'tracking.gap', severity: 'info', title: `Google saw ${seen} of ${c.last7} ${c.label} this week`, detail: `Some gap is normal (visitors who declined analytics, browsers that never loaded the tag). Under a third is worth a look: check the door that produced most of them still sends ${c.ga} with the visitor's _ga cookie.`, evidence: { ...c, ga4: seen } })
+      }
+    }
   }
 
   // Deterministic order: worst first, then by fingerprint.

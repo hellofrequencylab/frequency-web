@@ -22,6 +22,13 @@ Beta access continues through January 31, 2027. A Space you open during the beta
 
 Founding Year is a paid first-year offer on the Business and Collective plans for eligible purchases during the beta. Pick Yearly on either plan and the Founding price shows on the card. It closes January 31, 2027. "Founding" is the one name for this offer. Check the [pricing page](/pricing) for current availability, price and terms.
 
+What comes with it:
+
+- Your paid year runs February 1, 2027 to January 31, 2028, so the rest of the beta costs nothing extra.
+- We build your Space with you on a 15-minute setup call.
+- The Business of Community workshop: the live run if you pay in December, or the recordings and a seat in the next live run if you pay in January.
+- A full refund any time before February 1, 2027. A refund gives up your Founding seat for good.
+
 Two things are easy to mix up:
 
 - Founding Member recognition is free and separate from a Founding Year purchase. Joining before launch does not by itself purchase a Founding Year.

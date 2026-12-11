@@ -70,20 +70,21 @@ export default async function OfferPage({ searchParams }: { searchParams: Promis
   )
 }
 
-/** The public Founders seat count, and this Space's own number once it holds one. */
+/** This Space's own Founder seat, or a plain line once every seat is taken. No running count: the owner
+ *  card of 2026-12-11 ("Founding Year only, rest below") took the seat counter off, because a low count
+ *  read as no demand. */
 function FounderSeats({ taken, mySeat }: { taken: number | null; mySeat: number | null }) {
   if (taken === null) return null
   const cap = FOUNDING_YEAR.seatCap
-  const left = founderSeatsLeft(taken)
-  const shown = Math.min(taken, cap)
-  const detail = mySeat
-    ? `Your Space is one of the Founders: seat ${mySeat} of ${cap}.`
-    : left > 0 && foundingYearOpen()
-      ? `${left} left. A seat is yours when you pay the Founding Year: pick Yearly below.`
-      : 'All 150 seats for Founders are taken.'
+  const full = founderSeatsLeft(taken) <= 0 || !foundingYearOpen()
+  if (!mySeat && !full) return null
   return (
     <section aria-label="Seats for Founders" className="mb-6 max-w-sm">
-      <StatCard label="Seats taken by Founders" value={`${shown} of ${cap}`} detail={detail} />
+      <StatCard
+        label="Founders"
+        value={mySeat ? `Seat ${mySeat}` : 'Closed'}
+        detail={mySeat ? 'Your Space is one of the Founders.' : `All ${cap} seats for Founders are taken.`}
+      />
     </section>
   )
 }

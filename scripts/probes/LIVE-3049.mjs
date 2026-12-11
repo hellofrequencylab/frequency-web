@@ -14,10 +14,13 @@ if (!/function DealBlock\(/.test(body) || !/<span>Regular price<\/span>/.test(bo
 if (!/\['You save',/.test(body)) bad.push('the plan card does not say what the Founder price saves')
 if (!/yearlyFromMonthly\(centsOf\(o\.listAnchor\) \?\? o\.monthlyCents\)/.test(body)) bad.push('the Founding Year is not set against the regular yearly price')
 if (!/<s>\{deal\.regular\}<\/s>/.test(body)) bad.push('the ladder steps do not strike the regular price above the Founder price')
-if (!/pb-hf-plan/.test(body) || !/collectiveDeal/.test(body)) bad.push('the hero does not set the Business and Collective Founder prices against their regular prices')
+// Since the owner card of 2026-12-11 ("Founding Year only, rest below") the hero carries the one Founding Year, struck
+// against the regular year; Collective's Founder price stays on its card one click down.
+if (!/pb-hf-plan/.test(body) || !/<s>\{`\$\{dollarsFromCents\(yearlyFromMonthly\(business\.monthlyCents\)\)\}\/yr`\}<\/s>/.test(body)) bad.push('the hero does not set the Founding Year against the regular year')
 if (/\.pl-step:nth-child\(4\)\{min-height/.test(css) || !/\.pl-steps\{[^}]*align-items:stretch/.test(css)) bad.push('the ladder steps are still different heights')
 if (!/COLLECTIVE_FOUNDING_ENDS_AT/.test(route) || /BETA_PHASES/.test(route)) bad.push('the countdown does not count to the day Founding seats close')
-if (!body.includes('Founding seats close')) bad.push('the pill does not say when Founding seats close')
+// Owner card 2026-12-11 "One name: Founding Year": the pill names the Founding Year, not "Creator Beta".
+if (!body.includes('Founding Year · closes')) bad.push('the pill does not say when the Founding Year closes')
 if (!/PLAN_STORY\.rate\.replace\(/.test(body)) bad.push('/pricing still tells a reader to see /pricing')
 
 // Monthly Business is not locked; only the Founding Year locks the price (owner 2026-12-03).

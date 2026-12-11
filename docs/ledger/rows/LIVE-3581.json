@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-3581",
+  "title": "Photo hero buttons take taps again: the bottom light seam no longer covers them",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/page-editor/templates/how-to-start-a-circle.ts",
+    "ref": "Owner 2026-12-11 20:14Z (thread Improve the How to start a circle page): \"The page How To Start a Circle has ZERO CTAs to start a circle ... Audit the entire thing. Do NOT fuck up the SEO. Make sure they can actually start a circle.\""
+  },
+  "detail": "Found walking the live Start a Circle guide after LIVE-3566: the hero's Host a Circle button could not be clicked at 390 or 1280 (elementFromPoint at its centre = the .light-strip seam). Cause: the Frequency kit rule `section.mk-hero-photo > .z-10` (site-blocks.css) gives the content column padding-top 140px and padding-bottom up to 88px; PhotoHero's bottom seam also carried z-10, so it matched, grew from 2px to ~196px (390) / 228px (1280) and sat over the bottom of the hero, where the buttons are. Every marketing page with a photo hero was affected. Fix in the component, not the theme: the seam drops z-10 (last in source order, it still paints over the photo and scrim), gets pointer-events-none and aria-hidden.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3581.mjs",
+    "evidence": "Fails on main (the PhotoHero seam carries z-10, which the kit's content-column rule pads). Passes on this branch.",
+    "checked": "2026-12-11"
+  },
+  "wave": "W7",
+  "closed": "2026-12-11"
+}

@@ -137,7 +137,7 @@ export function UpgradeMoment({
     offer.monthlyCents != null ? (
       list != null && list > offer.monthlyCents ? (
         <>
-          {offer.trialDays > 0 ? 'After the trial, ' : ''}Business is <s>{usd(list)}</s> {usd(offer.monthlyCents)} a month at the Founder price.
+          {offer.trialDays > 0 ? 'After the trial, ' : ''}Business is <s>{usd(list)}</s> {usd(offer.monthlyCents)} a month at the Founding price.
           You save {usd(list - offer.monthlyCents)} a month. Cancel anytime.
         </>
       ) : (
