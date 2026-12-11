@@ -162,7 +162,7 @@ export function FeedPlanner({
                 </span>
               )}
               <span className="fa-m13">
-                {friendsLine(hero.friends, hero.goingCount, hero.live)}
+                {friendsLine(hero.friends, hero.goingCount, hero.live, hero.hostName)}
                 {doorZaps > 0 ? ` · ⚡ ${doorZaps} at the door` : ''}
               </span>
             </span>
@@ -283,7 +283,7 @@ export function FeedPlanner({
                       {e.friends.slice(0, 3).map((f) => <FqAvatar key={f.id} url={f.avatarUrl} name={f.name} />)}
                     </span>
                   )}
-                  <span className="fa-whytag">{friendsLine(e.friends, e.goingCount, e.live)}</span>
+                  <span className="fa-whytag">{friendsLine(e.friends, e.goingCount, e.live, e.hostName)}</span>
                 </span>
               </span>
               {e.takesRsvp === false ? (

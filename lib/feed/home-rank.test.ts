@@ -108,6 +108,8 @@ describe('signals', () => {
 describe('copy', () => {
   it('friend lines read like the design', () => {
     expect(friendsLine([], 12, false)).toBe('12 going')
+    expect(friendsLine([], 0, false, 'The Group Encinitas')).toBe('Hosted by The Group Encinitas')
+    expect(friendsLine([], 0, false)).toBe('Open to everyone')
     expect(friendsLine([{ name: 'Ana Ruiz' }], 12, true)).toBe('Ana and 11 more here now')
     expect(friendsLine([{ name: 'Jonah' }, { name: 'Priya' }], 41, false)).toBe('Jonah, Priya and 39 more going')
     expect(friendsLine([{ name: 'A' }, { name: 'B' }, { name: 'C' }], 26, false)).toBe('A, B and 1 more friend going')

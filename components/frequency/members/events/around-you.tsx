@@ -119,7 +119,8 @@ export async function FqAroundYou({ data, mapItems }: { data: EventsIndexData; m
             <div className="ev-stats">
               <span>
                 <FqIcon name="contacts" />
-                {spot.goingCount > 0 ? `${spot.goingCount} going` : 'Be the first'}
+                {/* LIVE-3514: nobody yet reads as an open door, not an empty room. */}
+                {spot.goingCount > 0 ? `${spot.goingCount} going` : 'Open to everyone'}
                 {spot.spotsLeft != null && ` · ${spot.spotsLeft === 0 ? 'Waitlist' : `${spot.spotsLeft} left`}`}
               </span>
               {spot.price && (
