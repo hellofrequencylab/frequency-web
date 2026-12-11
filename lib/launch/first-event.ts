@@ -1,11 +1,10 @@
 import 'server-only'
-import { createAdminClient } from '@/lib/supabase/admin'
+import { createClient } from '@/lib/supabase/server'
 
 // THE FIRST EVENT AFTER GO LIVE (LIVE-3512, owner 2026-12-11 "implement all of this"): 6 of the 10 Spaces made in the
 // 14 days to 2026-12-11 had never put an event on the calendar, and nothing after Go live asked them to. The Spotlight's
 // published screen now leads with one ask, "Put your first event on the calendar", while the Space the person owns has
-// no event. Read with the admin client but only for a Space this profile owns, so it never says anything about anyone
-// else's Space.
+// no event. Read under the person's own session (RLS), and only for a Space this profile owns.
 
 interface FirstEventAsk {
   /** The /events/new address that opens the event form for this Space and comes back to it. */
@@ -16,10 +15,10 @@ interface FirstEventAsk {
 /** The ask when this owner's Space (by slug) has no event yet; null once it has one, or when it is not theirs. */
 export async function firstEventAsk(profileId: string, slug: string | null): Promise<FirstEventAsk | null> {
   if (!slug) return null
-  const admin = createAdminClient()
-  const { data: space } = await admin.from('spaces').select('id, slug, name, owner_profile_id').eq('slug', slug).maybeSingle()
+  const db = await createClient()
+  const { data: space } = await db.from('spaces').select('id, slug, name, owner_profile_id').eq('slug', slug).maybeSingle()
   if (!space || space.owner_profile_id !== profileId) return null
-  const { count, error } = await admin
+  const { count, error } = await db
     .from('events')
     .select('id', { count: 'exact', head: true })
     .or(`space_id.eq.${space.id},host_space_id.eq.${space.id}`)
