@@ -267,7 +267,7 @@ export function useKitShowcase(props: { heroKit?: string; alternate?: boolean; l
   const byId = (id: string) => all.find((x) => x.id === id)
   const heroKitId = byId(props.heroKit ?? 'new-world')?.shots ? (props.heroKit ?? 'new-world') : 'new-world'
   const MIX = { website: heroKitId }
-  const P = '/themes-index/s/accent/'
+  const NW = '/themes-index/s/themes/new-world/shots/'
   const HD: Any[] = [
     ['designer', 'website', 'isLap', [0, 0, 32, 1]],
     ['wildheart', 'space', 'isPad', [66, 0, 34, 1]],
@@ -276,14 +276,16 @@ export function useKitShowcase(props: { heroKit?: string; alternate?: boolean; l
     ['temple', 'email', 'isTab', [12, 66, 17, 5]],
     ['cyberwitch', 'website', 'isLivePad', [30, 66, 38, 4]],
     ['nocturne', 'spotlight', 'isPhone', [70, 30, 12.5, 6]],
-    ['new-world', 'spotlight', 'isPhone', [86, 36, 12, 5], P + 'new-world-magenta-spot.webp', 'Magenta'],
+    ['new-world', 'spotlight', 'isPhone', [86, 36, 12, 5], NW + 'bloom-spot.webp', 'Bloom'],
     ['network', 'email', 'isTab', [70, 70, 16, 5]],
-    ['new-world', 'email', 'isTab', [86, 74, 14, 4], P + 'new-world-sun-email.webp', 'Sun'],
+    ['new-world', 'email', 'isTab', [86, 74, 14, 4], NW + 'ember-email.webp', 'Ember'],
   ]
   const base = byId(MIX.website) as Any
   const hf = feat.hero as number | undefined
   const devs = HD.map(([id, s, kind, v, ov, accName]: Any, n: number) => {
     const k = byId(id) as Any
+    // A device that shows one named accent's picture wears that accent's dot too, not the kit's first one.
+    const dotHex = (accName && (k.accents as Any[] | undefined)?.find((x: Any) => x.label === accName)?.hex) || k.accent
     const on = hf === n
     const hU = v[2] * RT[kind]
     const cy = v[1] * 0.76 + hU / 2
@@ -302,7 +304,7 @@ export function useKitShowcase(props: { heroKit?: string; alternate?: boolean; l
       mailBg: k.mailBg,
       mailW: k.mailW,
       mailMask: k.mailMask,
-      accent: k.accent,
+      accent: dotHex,
       l: v[0] + '%',
       t: v[1] + '%',
       w: v[2] + '%',
@@ -319,7 +321,7 @@ export function useKitShowcase(props: { heroKit?: string; alternate?: boolean; l
       kit: k.label,
       name,
       device: kind === 'isLivePad' ? 'iPad' : DEV[s],
-      dot: k.accent,
+      dot: dotHex,
     }
   })
   const hero = {
