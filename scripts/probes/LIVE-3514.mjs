@@ -11,5 +11,6 @@ const planner = read('components/frequency/members/feed/planner.tsx')
 if ((planner.match(/\.goingCount, (hero|e)\.live, (hero|e)\.hostName\)/g) ?? []).length < 2) bad.push('the Feed does not pass the host to its going line')
 if (/'Be the first'/.test(read('components/frequency/members/events/around-you.tsx'))) bad.push('the events spotlight still says Be the first')
 if (/: 'Be the first'/.test(read('components/events/event-card.tsx'))) bad.push('event cards still say Be the first')
+if (/: 'Be the first'/.test(read('components/frequency/members/events/event-card.tsx'))) bad.push('the /events list cards still say Be the first')
 if (bad.length) { console.error(`LIVE-3514 FAIL:\n - ${bad.join('\n - ')}`); process.exit(1) }
 console.log('LIVE-3514 ok: an event with no RSVP yet names its host or reads open to everyone.')

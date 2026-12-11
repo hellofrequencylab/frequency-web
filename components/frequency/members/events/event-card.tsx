@@ -66,7 +66,8 @@ export function FqEventCard({
   const warm = left == null ? null : left === 0 ? 'Waitlist' : left <= (e.capacity ?? 0) * 0.2 ? 'Filling up' : null
   const repeat =
     e.recurrence_type && e.recurrence_type !== 'none' ? recurrenceLineFor(e) : e.parent_event_id ? 'Part of a series' : null
-  const attendance = e.capacity != null ? `${going} of ${e.capacity} going` : going > 0 ? `${going} going` : 'Be the first'
+  // LIVE-3514: no RSVP yet reads as an open door, never "Be the first" (the host is named on the chip below).
+  const attendance = e.capacity != null ? `${going} of ${e.capacity} going` : going > 0 ? `${going} going` : 'Open to everyone'
   const dist = miles(e.distance_m)
   const mode = e.attendance_mode === 'online' ? 'Online' : e.attendance_mode === 'hybrid' ? 'In person + online' : null
   const circle = e.scope_type === 'circle' ? circleNames[e.scope_id] : undefined
