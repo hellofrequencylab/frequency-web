@@ -13,12 +13,17 @@ import { rejectUnauthorizedCron } from '@/lib/cron-auth'
 import { withCronHeartbeat } from '@/lib/observability/cron-heartbeat'
 import { cronBudget } from '@/lib/cron/budget'
 import { log } from '@/lib/log'
+import { captureListedEventCovers } from '@/lib/events/source-cover'
 
 export const dynamic = 'force-dynamic'
 
 async function handler(req: NextRequest) {
   const denied = rejectUnauthorizedCron(req)
   if (denied) return denied
+
+  // LIVE-3521: listed events borrow their source page's picture, a few a run. Not AI, so before the switch.
+  const covers = await captureListedEventCovers(5)
+  if (covers.tried) log.info('cron.listed_event_covers', covers)
 
   // Respect the AI kill switch — no embedding spend while AI is off.
   if (!(await aiAvailable())) {
