@@ -1,0 +1,21 @@
+{
+  "id": "HYG-268",
+  "title": "Site Watch checks Google receives every conversion the site records, and probes the funnel doors daily",
+  "lane": "hygiene",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/site-watch/rules.ts",
+    "ref": "Owner 2026-12-11: \"make sure we are plugged into the analytics, analyzing the information and making it better as we go\"."
+  },
+  "detail": "Premise re-tested (ADR-1082): true. Site Watch (HYG-260) read GA4 key events by name and alerted only on a week-over-week drop, so a conversion Google never receives was invisible: the 12-11 run held sign_up 6, generate_lead 4, purchase 1 and no event_rsvp at all, against a ledger of 9 account.created, 11 lead.captured and 7 RSVPs (5 guest seats with no GA mirror, LIVE-3630). Its live self-check probed only /, /events and /pricing among the funnel doors. FIX: readConversions counts the ledger rows behind each Ads-imported key event (sign_up, generate_lead, event_rsvp incl. guest seats from event_rsvps, walkthrough_booked, event_claimed, purchase) for 7 days; rule tracking.missing (warn, GA4 0 while the site recorded 3+) and tracking.gap (info, GA4 under 30%); probes add /join, /post-your-event, /walkthrough, /discover/events, /launch-your-business.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/hyg-268-tracking-parity.mjs",
+    "checked": "2026-12-11",
+    "evidence": "Fails on main. Passes after; vitest lib/site-watch (13 tests, new parity test) and probes hyg-260/262/263/264 pass."
+  },
+  "wave": "W7",
+  "closed": "2026-12-11"
+}
