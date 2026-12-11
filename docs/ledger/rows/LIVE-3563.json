@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-3563",
+  "title": "The /themes gallery shows real Services renders in every accent",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "public/themes-index/s/themes/services/shots",
+    "ref": "Owner 2026-12-11 19:40Z: \"comb through every preview on /themes ... Make sure they are EXACT. There are many that are not representative of the theme layouts.\""
+  },
+  "detail": "Found by the 12-11 /themes preview audit. The Services pictures were the design's own surface pages (a photo-less hero, a different nav and Spotlight, a longer welcome email), not what a Services site draws today (the squeegee photo hero behind \"Good work, done right.\", the booking card, the Services kit welcome). The render harness also left every Services accent on Tide: it handed websiteThemeVars no accent, so the site's --color-primary stayed Tide under the accent scope, where a live site (site-page.tsx) passes the owner's accent. FIX: scripts/render/theme-pages-shots.render.tsx takes SV_ACCENT (tide, signal, bloom, ember, fern, iris) and paints the site (websiteThemeVars + servicesAccentVars, so the skin's ACCENT_BRIDGE carries it), the Spotlight preset and the kit welcome email; all six rendered into public/themes-index/s/themes/services/shots/ with phone copies.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3563.mjs",
+    "evidence": "Fails on main (every picture is a retired design-file picture). Passes on this branch.",
+    "checked": "2026-12-11"
+  },
+  "wave": "W7",
+  "closed": "2026-12-11"
+}

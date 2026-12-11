@@ -25,7 +25,10 @@ import { MINDLESS_ACCENTS } from '@/lib/theme/mindless'
 const FH = (process.env.FH_PROFILE && process.env.FH_PROFILE in FREE_HUMAN_PROFILES ? process.env.FH_PROFILE : 'general') as keyof typeof FREE_HUMAN_PROFILES
 const ML = (process.env.ML_ACCENT && process.env.ML_ACCENT in MINDLESS_ACCENTS ? process.env.ML_ACCENT : 'yellow') as keyof typeof MINDLESS_ACCENTS
 
-const SERVICES_TIDE = SERVICES_ACCENTS.tide.accent
+// SV_ACCENT=<tide|signal|bloom|ember|fern|iris> renders Services in that owner preset on every surface, for the /themes showcase's
+// accent picker; unset is Tide, the starting accent.
+const SV = (process.env.SV_ACCENT && process.env.SV_ACCENT in SERVICES_ACCENTS ? process.env.SV_ACCENT : 'tide') as keyof typeof SERVICES_ACCENTS
+const SERVICES_TIDE = SERVICES_ACCENTS[SV].accent
 // BOLD_ACCENT / WH_ACCENT=<hex> paint Bold or Wildheart in that owner accent, the way a live site does (siteRenderStyle:
 // mensworkAccentVars / wildheartAccentVars on the website, the Spotlight preset's accent, the email's brand accent), for the
 // /themes showcase's accent picker. Unset is the theme's own default (Bold's teal, Wildheart's violet), as a new Space starts.
@@ -161,7 +164,7 @@ it('renders the Bold, Wildheart and Services surfaces', async () => {
         body,
       ),
     )
-    const vars = Object.entries(websiteThemeVars(t.ed as never, t.mega === 'cyberwitch' || t.mega === 'free-human' || t.mega === 'mindless' ? t.accent : t.mega === 'bold' ? BOLD_ACCENT : t.mega === 'wildheart' ? WH_ACCENT : null, new Date('2026-10-15'))).map(([k, v]) => `${k}:${v}`).join(';').replace(/"/g, "'")
+    const vars = Object.entries(websiteThemeVars(t.ed as never, t.mega === 'cyberwitch' || t.mega === 'free-human' || t.mega === 'mindless' || (t.mega === 'services' && SV !== 'tide') ? t.accent : t.mega === 'bold' ? BOLD_ACCENT : t.mega === 'wildheart' ? WH_ACCENT : null, new Date('2026-10-15'))).map(([k, v]) => `${k}:${v}`).join(';').replace(/"/g, "'")
     const skinCss = t.skin === null ? FREQUENCY_PAGE_CSS : t.skin.theme === 'wildheart' ? FREQUENCY_PAGE_CSS + WILDHEART_CSS : t.skin.theme === 'services' ? FREQUENCY_PAGE_CSS + SERVICES_SITE_CSS : t.skin.theme === 'cyberwitch' ? FREQUENCY_PAGE_CSS + CYBERWITCH_CSS : t.skin.theme === 'free-human' ? FREQUENCY_PAGE_CSS + FREE_HUMAN_CSS : t.skin.theme === 'mindless' ? FREQUENCY_PAGE_CSS + MINDLESS_CSS : MENSWORK_CSS + MENSWORK_PAGE_CSS
     // Services draws the owner's accent from the accent scope above its skin, the way the live site does (AccentScope).
     const accentVars = t.mega === 'services' ? Object.entries(servicesAccentVars(t.accent) ?? {}).map(([k, v]) => `${k}:${v}`).join(';') + ';' : t.mega === 'free-human' ? Object.entries(freeHumanAccentVars(t.accent) ?? {}).map(([k, v]) => `${k}:${v}`).join(';') + ';' : t.mega === 'mindless' ? Object.entries(mindlessAccentVars(t.accent) ?? {}).map(([k, v]) => `${k}:${v}`).join(';') + ';' : t.mega === 'cyberwitch' ? Object.entries(cyberwitchAccentVars(t.accent) ?? {}).map(([k, v]) => `${k}:${v}`).join(';') + ';' : t.mega === 'bold' ? Object.entries(mensworkAccentVars(BOLD_ACCENT) ?? {}).map(([k, v]) => `${k}:${v}`).join(';') + ';' : t.mega === 'wildheart' ? Object.entries(wildheartAccentVars(WH_ACCENT) ?? {}).map(([k, v]) => `${k}:${v}`).join(';') + ';' : ''
@@ -172,7 +175,7 @@ it('renders the Bold, Wildheart and Services surfaces', async () => {
     const data = {
       profile: { display_name: 'Maya Torres', handle: 'maya', bio: 'I host small movement circles on the coast. Come as you are.', avatar_url: t.id === 'wildheart' ? '/brand/wildheart/photos/forest-witch.jpg' : t.id === 'cyberwitch' ? t.photo : null, header_image_url: t.cover, community_role: null, nexus_regions: { name: 'North County San Diego' }, profile_theme: null },
       hostedEvents: [], canTip: false, programs: { circles: [], journeys: [], spaces: [] }, layout: { blocks: [] },
-      background: { assetPath: null, dim: 0, focusX: 50, focusY: 50, zoom: 100 }, theme: t.mega === 'free-human' || t.mega === 'mindless' ? { ...preset, accent: t.accent.toLowerCase() } : t.mega === 'cyberwitch' ? { ...preset, layout: 'cyberwitch-kit:stack', kit: 'general', accent: t.accent.toLowerCase() } : t.mega === 'bold' && BOLD_ACCENT ? { ...preset, accent: BOLD_ACCENT.toLowerCase() } : t.mega === 'wildheart' && WH_ACCENT ? { ...preset, accent: WH_ACCENT.toLowerCase() } : preset, totalZaps: 0, contributionCounts: { eventsHosted: 0, journeysFinished: 0 }, guestbook: [], grid: null,
+      background: { assetPath: null, dim: 0, focusX: 50, focusY: 50, zoom: 100 }, theme: t.mega === 'free-human' || t.mega === 'mindless' ? { ...preset, accent: t.accent.toLowerCase() } : t.mega === 'cyberwitch' ? { ...preset, layout: 'cyberwitch-kit:stack', kit: 'general', accent: t.accent.toLowerCase() } : t.mega === 'services' && SV !== 'tide' ? { ...preset, accent: t.accent.toLowerCase() }: t.mega === 'bold' && BOLD_ACCENT ? { ...preset, accent: BOLD_ACCENT.toLowerCase() } : t.mega === 'wildheart' && WH_ACCENT ? { ...preset, accent: WH_ACCENT.toLowerCase() } : preset, totalZaps: 0, contributionCounts: { eventsHosted: 0, journeysFinished: 0 }, guestbook: [], grid: null,
     }
     const linkCards = ['Join the Thursday circle', 'This month’s dates', 'Book a first visit'].map((l) => h('a', { key: l, href: '#', style: { display: 'block', marginTop: 12, padding: 16, fontWeight: 600, color: 'var(--color-text)', background: 'var(--color-surface-elevated)', border: '1px solid color-mix(in srgb, var(--color-text) 18%, transparent)', borderRadius: ({ none: 0, sm: 6, md: 12, lg: 18, xl: 28 } as Record<string, number>)[preset.card.radius] ?? 18, textDecoration: 'none' } }, l))
     const spot = await html(h(Shell as never, { data, showBio: true, sampleContent: true } as never, h('div', null, linkCards)))
@@ -245,7 +248,7 @@ it('renders the Bold, Wildheart and Services surfaces', async () => {
     if (t.mega === 'services') {
       const { servicesKitEmail } = await import('@/lib/theme/services-kit-email')
       const { SERVICES_SURFACE } = await import('@/lib/theme/services')
-      const sv = servicesKitEmail('welcome', { name: 'Table Nine', descriptor: 'Home repair & maintenance', owner: 'Maya Torres', role: 'Owner', city: 'San Diego', accent: { fill: SERVICES_SURFACE.accent.accent, text: SERVICES_SURFACE.accent.text }, register: 'night', postalLine: 'Table Nine, San Diego', siteUrl: 'https://example.com', siteLabel: 'tablenine.example', unsubscribeUrl: 'https://example.com/unsubscribe' })
+      const sv = servicesKitEmail('welcome', { name: 'Table Nine', descriptor: 'Home repair & maintenance', owner: 'Maya Torres', role: 'Owner', city: 'San Diego', accent: SV === 'tide' ? { fill: SERVICES_SURFACE.accent.accent, text: SERVICES_SURFACE.accent.text } : { fill: SERVICES_ACCENTS[SV].accent, text: SERVICES_ACCENTS[SV].text }, register: 'night', postalLine: 'Table Nine, San Diego', siteUrl: 'https://example.com', siteLabel: 'tablenine.example', unsubscribeUrl: 'https://example.com/unsubscribe' })
       writeFileSync(`${out}/${t.id}-email.html`, sv.html)
       continue
     }
