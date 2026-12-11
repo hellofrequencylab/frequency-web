@@ -169,7 +169,7 @@ const GUIDES: { path: string; label: string; desc: string }[] = [
   // The course library (LIVE-2354): the free courses Frequency teaches, and the paid live workshop's sales page.
   { path: '/courses', label: 'Free courses', desc: 'Free courses from Frequency for people who gather others, grouped by track: business and leadership (a live workshop), and hosting (self-paced).' },
   { path: '/courses/business-of-community', label: 'The Business of Community 101', desc: `Frequency’s four-week live workshop for anyone who gathers people, ${BOC_PRICE}. Four simple meetings on the PULSE rhythm, live on Zoom and run several times a year.` },
-  { path: '/how-to-start-a-circle', label: 'How to start a Circle', desc: 'You do not have to build a community. Start one small Circle: one thing, a standing time, a few people, the same simple format each time you meet.' },
+  { path: '/how-to-start-a-circle', label: 'How to start a Circle', desc: 'What a Circle is (a small group, usually three to twelve people, meeting on a rhythm around one shared thing), why circles matter, and how to start one: one thing, a standing time, a few people, the same simple format each time you meet.' },
 ]
 
 // ── Live first-party stats (AIO citation lever, CONTENT-VOICE §8c) ───────────

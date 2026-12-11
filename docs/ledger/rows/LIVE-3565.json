@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-3565",
+  "title": "Start-a-Circle guide opens on a real circle photo and answers what a Circle is, why circles matter, the first gathering and where to meet",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/page-editor/templates/how-to-start-a-circle.ts",
+    "ref": "Owner 2026-12-11 (thread Improve the How to start a circle page): \"starting with a better hero, with a picture of people in a circle ... check the SEO and don't fuck that up. Fully audit it and improve on the content from a meaningful philosophical, seo and geo space.\""
+  },
+  "detail": "Premise re-tested (ADR-1082) on latest main: true. No published document shadows the slug (pages has no row), so the spec is the page. Baseline 2026-12-11: Search Console (sc-domain, 16 months) 84 impressions, 0 clicks, average position 10.1, queries 'frequency circle', 'group in circle', 'group circle'; GA4 90 days 118 views from 118 users at 1.00 views per user, 0s engagement, 0 key events (the crawler pattern). Title, meta description, canonical, index,follow, H1 and Article/HowTo/FAQPage/Breadcrumb nodes recorded before the change. The hero was a yoga-on-a-lawn photo with empty alt, because the Hero block never rendered alt at all.\n\nCHANGE (added, nothing cut): hero is /images/site/meditation-circle-outdoor.jpg (a North County Circle on a coastal terrace, also the page's share card) with alt text; the Hero block gains an optional alt field (image and split variants; empty stays decorative, so every other hero is unchanged) and the article generator passes a spec's alt. Four new answer sections: What is a Circle? (quotable definition), Why do circles matter? (the shape, belonging, a cited loneliness figure, no promises), What happens at a first Circle gathering? (five plain steps, no second HowTo node), Where should a Circle meet? (North County named once, any town or a call). Five new FAQ answers join the FAQPage node (7 to 12). Kept: URL, canonical, title, H1, meta description, every earlier question, the five HowTo steps, all seven earlier FAQ answers, the Join Crew close. Men's group photo alt corrected (it shows men standing around a fire pit). Article dateModified and the sitemap lastmod move to 2026-12-11; llms.txt line names the definition.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3565.mjs",
+    "evidence": "Fails on main (yoga hero, no alt rendered, none of the four sections, 7 FAQ answers). Passes on this branch.",
+    "checked": "2026-12-11"
+  },
+  "wave": "W7",
+  "closed": "2026-12-11"
+}
