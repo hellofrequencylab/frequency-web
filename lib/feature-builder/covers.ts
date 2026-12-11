@@ -37,3 +37,26 @@ export const EVENT_COVER_OPTIONS: readonly { value: string; label: string; image
   label: c.label,
   image: `/images/starter-circles/${c.id}.jpg`,
 }))
+
+/** Words in an event's title that pick its stand-in photo, first match wins (LIVE-3513). */
+const COVER_WORDS: readonly [RegExp, string][] = [
+  [/sound|music|song|drum|kirtan|choir|dj\b|dance|ecstatic/i, 'sound'],
+  [/hike|walk|trail|beach|outdoor|nature|garden/i, 'the-trailhead'],
+  [/run\b|running|5k|jog/i, 'run-club'],
+  [/book|read/i, 'the-reading-room'],
+  [/writ|journal|poet/i, 'the-writers-room'],
+  [/meditat|breath|yoga|still|circle|prayer|reiki|heal/i, 'still'],
+  [/game|trivia|play/i, 'game-night'],
+  [/craft|make|maker|art\b|paint|pottery|creative/i, 'the-makers'],
+  [/workshop|class|course|business|founder|network/i, 'compound'],
+  [/fire|bonfire|campfire/i, 'the-deep-end'],
+  [/skate|surf|bike|ride|roll/i, 'pickup'],
+]
+
+/** The photo an event card shows when the event has none of its own (LIVE-3513): one of the builder covers, picked
+ *  by a word in the title, else the default. A card with no picture drew a large empty grey box on a phone. */
+export function eventCoverFallback(title: string | null | undefined): string {
+  const t = title ?? ''
+  const hit = COVER_WORDS.find(([re]) => re.test(t))
+  return `/images/starter-circles/${hit ? hit[1] : DEFAULT_EVENT_COVER}.jpg`
+}

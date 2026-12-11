@@ -5,6 +5,7 @@ import type { EventMapPin } from '@/components/events/events-map'
 import { CATEGORY_OPTIONS } from '@/lib/events/options'
 import { HOME_TZ, dayInZone, eventInstant } from '@/lib/time/zone'
 import { chipTime } from './calendar-month'
+import { eventCoverFallback } from '@/lib/feature-builder/covers'
 
 // THE AROUND YOU ITEM (SCAN-975). One plain, serialisable row per event that the Around you feature, its
 // ticker and the map lightbox all read, built from the rows getEventsIndexData already loaded: no second
@@ -98,7 +99,8 @@ export function toAyItem(e: EventRow, data: ItemData): AyItem {
     miles: typeof e.distance_m === 'number' ? Math.round((e.distance_m / 1609.344) * 10) / 10 : null,
     place: circle ?? e.location ?? null,
     price: data.priceLabels[e.id] ?? null,
-    cover: data.coverUrls[e.id] ?? null,
+    // No picture of its own: a builder cover picked by the title, never an empty grey box (LIVE-3513).
+    cover: data.coverUrls[e.id] ?? eventCoverFallback(e.title),
     coverFocus: data.coverFocus[e.id] ?? null,
     featured: !!e.featured_at,
     online: e.attendance_mode === 'online' || e.category === 'online',
