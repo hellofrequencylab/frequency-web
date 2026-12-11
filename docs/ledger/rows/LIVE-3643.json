@@ -1,19 +1,21 @@
 {
   "id": "LIVE-3643",
-  "title": "The Business of Community shows a refund through Week 2 and 12 seats, and its Week 1 page and FAQ sell instead of booking a call",
+  "title": "Pricing keeps the Network card and picture one click down",
   "lane": "live",
-  "priority": "P1",
-  "size": "S",
+  "priority": "P2",
+  "size": "XS",
   "status": "done",
   "source": {
-    "file": "components/frequency/site/pages/courses/business-of-community.tsx",
-    "ref": "Owner card 2026-12-11 \"Refund thru Jan 14 + 12 seats\" (thread Audit Business of Community for sales)"
+    "file": "components/frequency/site/pages/pricing/frequency-pricing.tsx",
+    "ref": "Owner 2026-12-11 22:18Z (thread Simplify and polish every public page): \"Simplify things as much as possible. Take out any extra stuff.\" Owner card 2026-12-11 20:42Z: Crew/Collective/Network/Non Profit one click down."
   },
-  "detail": "VERIFIED 2026-12-11 (prod + live page): the course page showed no refund promise and no seat count; the Week 1 page's only buttons were \"Book a call to join\" (no checkout since the sale moved on-page 12-08); the FAQ said \"Book a 15-minute call and we will get you in\"; the thank-you screen promised Zoom details by email although journey-fulfilment.ts sends none (Zoom links go out by hand). Page had 29 loads and 0 orders since Nov 18.\n\nFIX. BOC_SEATS = 12 and BOC_REFUND_LINE (full refund through January 14, the end of Week 2) live in lib/courses/boc-offer.ts and show on the hero, the workshop card and the closing block. The FAQ gains \"What if it isn't for me?\" and its cost and dates answers say to join. The Week 1 page links \"Join for $398\" to the course page and repeats the seats and refund. The thank-you line says Daniel emails the Zoom link before the first session. The seat cap itself is data: journey_plans.enroll_cap = 13 (12 participants plus the guide's own open enrolment), applied by SQL; the checkout already refuses a full Journey (lib/commerce/checkout.ts). No migration.",
+  "detail": "Premise re-tested live 2026-12-11: true. /pricing ran 9,247px on a phone; below the plan cards a full Running chapters? section showed a photo, the whole Network plan card ($476/mo, founding offer, Start a Network) and the animated Collective or Network picture to every visitor, most of whom run one Space. The heading and its one line stay (with the /for/networks link); the card and the picture move into a See Network and Collective disclosure, the same pattern as Compare every feature. The photo column is cut. Pin moved: marketing-evolution-story no longer requires the pb-people photo on /pricing. LIVE-2951 / LIVE-2751 / SCAN-961 still hold (Network section, OwnersMotion inside it).",
   "verify": {
     "kind": "cmd",
-    "cmd": "node scripts/probes/LIVE-3643.mjs"
+    "cmd": "node scripts/probes/LIVE-3643.mjs",
+    "evidence": "Fails on main (card and picture always open, photo column). Passes on this branch.",
+    "checked": "2026-12-11"
   },
-  "closed": "2026-12-11",
-  "wave": "W7"
+  "wave": "W7",
+  "closed": "2026-12-11"
 }

@@ -33,7 +33,8 @@ const config = read('lib/page-editor/config.tsx')
 if (!/\.\.\.siteStoryComponents/.test(config)) bad.push('the site story blocks are not registered in the block config')
 
 const pricing = read('components/frequency/site/pages/pricing/frequency-pricing.tsx')
-need('/pricing body', pricing, ['pb-people', 'pb-people-ph fq-iri-rim', 'sec pb-sec pb-photo', 'pb-faq-side', 'pb-orb', 'st-sig', 'pop pb-plan', 'className="pb-flag"', "import '@/app/themes/active/site-pages-story'"])
+// LIVE-3643 (owner 2026-12-11, "take out any extra stuff"): the Network section lost its photo column (card one click down).
+need('/pricing body', pricing, ['sec pb-sec pb-photo', 'pb-faq-side', 'pb-orb', 'st-sig', 'pop pb-plan', 'className="pb-flag"', "import '@/app/themes/active/site-pages-story'"])
 oncePerPage('/pricing', pricing)
 
 const css = read('app/themes/frequency/site-pages-story.css')
