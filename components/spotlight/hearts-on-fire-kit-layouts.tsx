@@ -9,7 +9,8 @@ import type { HofSpotlightContent } from '@/lib/spotlight/hof-space-page'
 // wall, Story, Calendar first; Shop front and Profile draw the Stack, since the export's are a sample shop and a sample
 // host). The markup is the export's own, ported line for line by scripts/hof-port-spotlight.mjs; this resolves its doors
 // and fills Calendar first with the Space's real gatherings, by date only. With none, the calendar says so and points to
-// the Circles. The export's phone frame (390 by 844) becomes the page: full height, 480 wide at most. The theme dresses
+// the Circles. The export's phone frame (390 by 844) becomes the page's top: as tall as its doors, 480 wide at most, so the owner's
+// blocks below follow straight on (LIVE-3505: a forced full height left an empty band above them). The theme dresses
 // this page only: the core Frequency theme is never touched (owner 2026-12-10).
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
@@ -18,8 +19,8 @@ const DAY = new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', day: 'numeric' }
 const WKD = new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', weekday: 'short' })
 
 const A = '[data-house-theme="hearts-on-fire"]'
-const PAGE_CSS = `${A}.hof-sp{min-height:100vh;min-height:100dvh;background:var(--hf-depth-page,var(--hf-bg-page));color:var(--hf-text-primary)}` +
-  `${A}.hof-sp>div{width:100%;max-width:480px;min-height:100vh!important;min-height:100dvh!important;margin:0 auto;box-sizing:border-box;overflow-x:clip}` +
+const PAGE_CSS = `${A}.hof-sp{background:var(--hf-depth-page,var(--hf-bg-page));color:var(--hf-text-primary)}` +
+  `${A}.hof-sp>div{width:100%;max-width:480px;min-height:0!important;margin:0 auto;box-sizing:border-box;overflow-x:clip}` +
   `${A}.hof-sp a{text-decoration:none}${A} :is(h1,h2,h3,h4,h5,h6){color:inherit}`
 
 /** One row per real gathering, in the export's own row; the time stays with the host. */

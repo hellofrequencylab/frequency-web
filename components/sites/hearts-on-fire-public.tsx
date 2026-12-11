@@ -5,6 +5,7 @@ import { HOME_TZ } from '@/lib/time/home-zone'
 import { HOF_TOKENS_CSS } from '@/lib/theme/hearts-on-fire-tokens-css'
 import { HOF_KIT_CSS } from './hearts-on-fire-kit-css'
 import { HofBehaviour } from './hearts-on-fire-behaviour'
+import { ContactFormBlock, type ContactFormBlockProps } from '@/components/spaces/contact-form-block'
 import { HOF_FACES } from './hearts-on-fire-faces'
 
 // THE PUBLIC HEARTS ON FIRE SITE. SitePage hands a page here when the Space wears the private `hearts-on-fire` theme and
@@ -88,19 +89,24 @@ function fillCircles(main: string, circles: MwCircle[], origin: string): string 
 
 type HofKit = typeof import('./hearts-on-fire-pages')
 
-/** The page's markup, from the saved export screens and the live Space. PURE (no fetch), so a script can draw it too. */
-export function hofPageHtml(kit: HofKit, { page, slug, siteBase, origin, contactHref, events, circles, now }: {
-  page: HofPage; slug: string; siteBase: string; origin: string; contactHref: string; events: MwEvent[]; circles: MwCircle[]; now: Date
-}): { html: string; season: string } {
-  const { module, season } = hofModuleFor(now)
-  const next: MwEvent | undefined = events.slice().sort((a, b) => a.startsAt.localeCompare(b.startsAt))[0]
+/** The doors every page shares: a `hof:<door>` link to its real address. */
+function hofResolver({ slug, siteBase, origin, contactHref }: { slug: string; siteBase: string; origin: string; contactHref: string }) {
   const at = (p: string) => (p === 'home' ? siteBase || '/' : `${siteBase}/${p}`)
   const spaceUrl = `${origin}/spaces/${slug}`
   const doors: Record<string, string> = {
     home: at('home'), program: at('program'), 'the-year': at('the-year'), circles: at('circles'), 'desert-retreat': at('desert-retreat'), about: at('about'),
     calendar: `${spaceUrl}/calendar`, space: spaceUrl, contact: contactHref, rsvp: `${spaceUrl}/events`, visit: at('circles'),
   }
-  const resolve = (html: string) => html.replace(/href="hof:([a-z-]+)"/g, (_, d: string) => `href="${esc(doors[d] ?? doors.home)}"`)
+  return (html: string) => html.replace(/href="hof:([a-z-]+)"/g, (_, d: string) => `href="${esc(doors[d] ?? doors.home)}"`)
+}
+
+/** The page's markup, from the saved export screens and the live Space. PURE (no fetch), so a script can draw it too. */
+export function hofPageHtml(kit: HofKit, { page, slug, siteBase, origin, contactHref, events, circles, now }: {
+  page: HofPage; slug: string; siteBase: string; origin: string; contactHref: string; events: MwEvent[]; circles: MwCircle[]; now: Date
+}): { html: string; season: string } {
+  const { module, season } = hofModuleFor(now)
+  const next: MwEvent | undefined = events.slice().sort((a, b) => a.startsAt.localeCompare(b.startsAt))[0]
+  const resolve = hofResolver({ slug, siteBase, origin, contactHref })
   const mod = module as (typeof kit.HOF_SIGNS)[number]
 
   let main = kit.HOF_PAGES[page].html
@@ -134,6 +140,67 @@ export async function HofPublicPage({ space, page, siteBase, contactHref }: { sp
     <HofBehaviour />
   </div>
 }
+
+/** The words the Contact page leads with: the Space's own Contact form block (eyebrow, heading, intro), else the export's. */
+export interface HofContactWords { eyebrow: string | null; title: string | null; body: string[]; form: Omit<ContactFormBlockProps, 'eyebrow' | 'title' | 'body' | 'variant'> }
+
+/** THE CONTACT PAGE (LIVE-3505). The export draws no contact screen (its "Message on Frequency" door), so the site's Contact
+ *  page wears the export's own frame, header, module strip and footer, with the export's About-page heading and the
+ *  Space's live contact form in the kit's card. Before, /contact drew the old house site in another theme entirely. */
+export async function HofContactPage({ space, siteBase, words }: { space: { id: string; slug: string }; siteBase: string; words: HofContactWords }) {
+  const kit = await import('./hearts-on-fire-pages')
+  const live = await loadMensworkLive(space.id, { events: true, circles: false, journeys: false }).catch(() => null)
+  const now = new Date()
+  const { module, season } = hofModuleFor(now)
+  const mod = module as (typeof kit.HOF_SIGNS)[number]
+  const origin = appOrigin()
+  const resolve = hofResolver({ slug: space.slug, siteBase, origin, contactHref: `${siteBase}/contact` })
+  const next = (live?.events ?? []).slice().sort((a, b) => a.startsAt.localeCompare(b.startsAt))[0]
+  // No tab is current on Contact: the About header with its underline lifted.
+  const ACTIVE = 'border-bottom: 2px solid var(--hf-fill-primary); font: var(--hf-type-label); letter-spacing: var(--hf-tracking-label); text-transform: uppercase; color: var(--hf-text-primary);'
+  const header = resolve(kit.HOF_HEADER.about.replace(ACTIVE, ACTIVE.replace('var(--hf-fill-primary)', 'transparent').replace('var(--hf-text-primary)', 'var(--hf-text-muted)')))
+  const strip = fillSlot(resolve(kit.HOF_STRIP[mod]), 'next-night', next ? LONG.format(new Date(next.startsAt)).replace(',', '') : null)
+  const eyebrow = words.eyebrow?.trim() || 'Ask a question'
+  const title = words.title?.trim() || 'Talk to a host'
+  const body = words.body.length ? words.body : ['Ask anything before you come. A host writes back by email.']
+  return <div>
+    <link rel="preload" href="/sites/hearts-on-fire/fonts/SofiaSansExtraCondensed-600-800.woff2" as="font" type="font/woff2" crossOrigin="" />
+    <link rel="preload" href="/sites/hearts-on-fire/fonts/Barlow-400.woff2" as="font" type="font/woff2" crossOrigin="" />
+    <style>{`${HOF_PAGE_STYLES()}${HOF_CONTACT_CSS}`}</style>
+    <div className="hof-page" data-house-theme="hearts-on-fire" data-season={season} data-season-now={season}>
+      <div style={{ minHeight: '100vh', background: 'var(--hf-depth-page,var(--hf-bg-page))', color: 'var(--hf-text-primary)', display: 'flex', flexDirection: 'column' }}>
+        <div style={{ display: 'contents' }} dangerouslySetInnerHTML={{ __html: `${header}${strip}` }} />
+        <main style={{ flex: '1 1 0%', width: '100%', maxWidth: 1200, margin: '0 auto', padding: '56px 48px 96px', boxSizing: 'border-box' }} data-hof-m="pad">
+          <section style={{ display: 'grid', gridTemplateColumns: 'minmax(0,6fr) minmax(0,5fr)', gap: 48, alignItems: 'start' }} data-hof-m="stack gap">
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
+              <span style={{ display: 'flex', alignItems: 'center', gap: 10, font: 'var(--hf-type-label-s)', letterSpacing: 'var(--hf-tracking-label)', textTransform: 'uppercase', color: 'var(--hf-text-muted)' }}>
+                <span style={{ width: 18, height: 12, background: 'var(--hf-hof-teal)', clipPath: 'polygon(0px 0px, calc(100% - 3.47px) 0px, 100% 50%, calc(100% - 3.47px) 100%, 0px 100%, 3.47px 50%)', flex: '0 0 auto' }} />{eyebrow}
+              </span>
+              <h1 style={{ margin: 0, font: 'var(--hf-type-display-l)', textTransform: 'uppercase', letterSpacing: 'var(--hf-tracking-display)', textWrap: 'balance' }}>{title}</h1>
+              {body.map((p, i) => <p key={i} style={{ margin: 0, font: 'var(--hf-type-body-l)', color: 'var(--hf-text-secondary)', maxWidth: '58ch' }}>{p}</p>)}
+            </div>
+            <div className="hof-contact"><ContactFormBlock {...words.form} variant="house" /></div>
+          </section>
+        </main>
+        <div style={{ display: 'contents' }} dangerouslySetInnerHTML={{ __html: resolve(kit.HOF_FOOTER) }} />
+      </div>
+    </div>
+    <HofBehaviour />
+  </div>
+}
+
+// The live form in the kit's dress: the card is the export's raised panel with its chamfer, the fields its hairline boxes,
+// the button its teal fill with the charcoal label. Scoped to the Contact page's form only.
+const HOF_CONTACT_CSS = (() => {
+  const F = '[data-house-theme="hearts-on-fire"] .hof-contact'
+  return `${F} .hs-card{position:relative;padding:32px;background:var(--hf-depth-card,var(--hf-surface-card));border:1px solid var(--hf-border-hairline);clip-path:polygon(0 0,calc(100% - 24px) 0,100% 41.57px,100% 100%,0 100%);color:var(--hf-text-primary)}`
+    + `${F} label,${F} label span{font:var(--hf-type-label-s)!important;letter-spacing:var(--hf-tracking-label);text-transform:uppercase;color:var(--hf-text-muted)!important}`
+    + `${F} input:not([type=checkbox]),${F} textarea{width:100%;box-sizing:border-box;margin-top:8px;padding:12px 14px;background:var(--hf-depth-raised,var(--hf-surface-raised))!important;border:1px solid var(--hf-border-hairline)!important;border-radius:0!important;color:var(--hf-text-primary)!important;font:var(--hf-type-body)!important;box-shadow:none!important}`
+    + `${F} input:not([type=checkbox]):focus,${F} textarea:focus{outline:2px solid var(--hf-hof-teal);outline-offset:1px;border-color:var(--hf-hof-teal)!important}`
+    + `${F} input[type=checkbox]{accent-color:var(--hf-hof-teal)}`
+    + `${F} .hs-btn{display:inline-flex;align-items:center;gap:10px;height:44px;padding:0 22px 0 20px;border:1px solid var(--hf-fill-primary);border-radius:0;background:var(--hf-fill-primary);clip-path:var(--hf-clip-chamfer-sm);color:var(--hf-text-on-fill);font:600 16px/1 var(--hf-font-body);cursor:pointer;text-decoration:none}`
+    + `${F} [role=status] p,${F} [role=alert]{font:var(--hf-type-body)}`
+})()
 
 
 // The page sits inside Frequency's site frame: headings take their section's colour (the app-wide heading colour never
