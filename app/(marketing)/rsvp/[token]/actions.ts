@@ -6,6 +6,7 @@ import { verifyEventInviteToken } from '@/lib/qr/event-invite'
 import { captureEventGuest, type GuestRsvpStatus } from '@/lib/events/guests'
 import { createClient } from '@/lib/supabase/server'
 import { sendGuestRsvpReceipt } from '@/lib/events/guest-rsvp-email'
+import { recordGuestRsvpConversion } from '@/lib/analytics/rsvp-telemetry'
 
 export type RsvpResult = { ok: true } | { ok: false; error: string }
 
@@ -104,7 +105,10 @@ export async function submitEventGuest(input: {
           p_ticket_type_id: null,
         })
         if (error) console.error('[rsvp] capture_guest_rsvp failed', { eventId: invite.eventId, error: error.message })
-        else await sendGuestRsvpReceipt(invite.eventId, email)
+        else {
+          await sendGuestRsvpReceipt(invite.eventId, email)
+          await recordGuestRsvpConversion(invite.eventId) // GA4 event_rsvp, LIVE-3630
+        }
       } catch (e) {
         console.error('[rsvp] guest seat or receipt failed', { eventId: invite.eventId, error: e instanceof Error ? e.message : String(e) })
       }

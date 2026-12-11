@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-3630",
+  "title": "A signed-out guest's RSVP counts in Google Analytics and Google Ads as an RSVP",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "app/(main)/events/guest-rsvp-actions.ts",
+    "ref": "Owner 2026-12-11 funnel walk: \"make sure we are plugged into the analytics\". Live walk 21:54Z: a guest RSVP wrote the seat, the lead and lead.captured, but no event_rsvp."
+  },
+  "detail": "Premise re-tested (ADR-1082): true. Production 2026-11-28..12-11: 7 RSVPs, 5 by signed-out guests; only member seats ran recordConfirmedRsvp, so GA4 key event event_rsvp (imported by Google Ads as a primary conversion on 2026-12-09) never counted a guest seat, and the attendee ads (Demand Gen 'This weekend nearby', Search 'Things to do nearby') land signed out. FIX: recordGuestRsvpConversion (lib/analytics/rsvp-telemetry.ts) sends event_rsvp {eventId, guest:true} over the Measurement Protocol with the visitor's own _ga client and session id, only when requestGoogleAllowed(); called after the seat write on the event page guest door and on the /rsvp/<token> share page. No ledger row (event.rsvp in engagement_events stays one per member).",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/live-3630-guest-rsvp-ga.mjs",
+    "checked": "2026-12-11",
+    "evidence": "Fails on main (3 reasons). Passes after; vitest guest-rsvp-actions, rsvp/[token], rsvp-telemetry (5 files, 41 tests) pass."
+  },
+  "wave": "W7",
+  "closed": "2026-12-11"
+}
