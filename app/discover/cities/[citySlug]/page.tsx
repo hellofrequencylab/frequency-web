@@ -17,6 +17,7 @@ import { breadcrumbSchema, circleListSchema, cityEventListSchema, spaceListSchem
 import { OG_SITE, SITE_NAME, SITE_URL } from '@/lib/site'
 import { dayInZone, HOME_TZ } from '@/lib/time/zone'
 import { FrequencyTown } from '@/components/frequency/site/pages/discover/frequency-discover-places'
+import { NORTH_COUNTY_TOWNS } from '@/lib/marketing/north-county'
 
 export const revalidate = 3600
 
@@ -37,7 +38,14 @@ async function resolveTown(slug: string) {
   const dense = await getDensityCity(slug)
   if (dense) return { hub: dense, indexable: true }
   const town = await getCityHub(slug).catch(() => null)
-  if (!town) return null
+  if (!town) {
+    // A FOUNDING TOWN IS NEVER A 404 (LIVE-3632). /north-county-san-diego links every founding town here, and a town
+    // with nothing listed this week (Cardiff, Leucadia, Del Mar, San Marcos, Escondido on 2026-12-11) 404'd from that
+    // page's own cards and its JSON-LD. It renders with its empty states and the Start one note, noindex.
+    const founding = NORTH_COUNTY_TOWNS.find((t) => t.slug === slug.toLowerCase())
+    if (!founding) return null
+    return { hub: { city: founding.name, slug: founding.slug, circles: [], events: [], spaces: [] }, indexable: false }
+  }
   return { hub: town, indexable: meetsIndexFloor({ upcomingEvents: town.events.length, activeSpaces: town.spaces.length }) }
 }
 
