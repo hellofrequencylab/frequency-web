@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-3562",
+  "title": "The /themes gallery shows New World's real presets and real renders",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "components/frequency/site/pages/themes/kit-showcase/data.ts",
+    "ref": "Owner 2026-12-11 19:40Z: \"comb through every preview on /themes ... Make sure they are EXACT. There are many that are not representative of the theme layouts.\""
+  },
+  "detail": "Found by the 12-11 /themes preview audit. The New World kit (the theme every Space starts in, and the hero picture on /themes) showed design-file pictures: an all-caps \"SAY WHAT HAPPENS HERE\" hero with a flat nav, while a real New World site is \"Say what happens here and who it is for.\" in mixed case with a pill nav and a dated card on the photo. Its swatches were Tide plus Violet, Magenta, Sun and a brighter Ember, none of which is a New World preset (owner 2026-11-03: no violet); the theme's presets are Tide, Signal, Bloom, Ember and Fern. FIX: scripts/render/new-world-theme-shots.render.tsx takes NW_ACCENT and paints the site's accent scope, the Spotlight's data-accent and the welcome email in that preset; the General kit rendered in all five into public/themes-index/s/themes/new-world/shots/<preset>-{site,spot,email} with phone copies (scripts/render/theme-showcase-shots.mjs <dir> general new-world <preset>); data.ts lists the five presets. The old pictures (general-*, s/accent/new-world-*) are now unread and leave in a cleanup PR.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3562.mjs",
+    "evidence": "Fails on main (accents are not the presets, design-file pictures). Passes on this branch.",
+    "checked": "2026-12-11"
+  },
+  "wave": "W7",
+  "closed": "2026-12-11"
+}
