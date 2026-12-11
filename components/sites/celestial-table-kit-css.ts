@@ -48,10 +48,10 @@ export const CT_KIT_CSS = `
 [data-house-theme="celestial-table"] .r .r-row{display:grid;grid-template-columns:auto 1fr auto;gap:20px;align-items:center;padding:20px 0;border-bottom:1px solid var(--c-line)}
 [data-house-theme="celestial-table"] .r .r-row:first-child{border-top:1px solid var(--c-line)}
 @container (max-width:620px){[data-house-theme="celestial-table"] .r .r-row{grid-template-columns:auto 1fr}[data-house-theme="celestial-table"] .r .r-row>[data-part="actions"]{grid-column:1/-1}}
-[data-house-theme="celestial-table"] .r[data-variant="band"],[data-house-theme="celestial-table"] .r.r--cel-band{background:var(--c-band);color:var(--c-on-band)}
-[data-house-theme="celestial-table"] .r.r--cel-band [data-part="lead"],[data-house-theme="celestial-table"] .r[data-variant="band"] [data-part="lead"],[data-house-theme="celestial-table"] .r.r--cel-band [data-part="text"],[data-house-theme="celestial-table"] .r[data-variant="band"] [data-part="text"],[data-house-theme="celestial-table"] .r.r--cel-band [data-part="meta"],[data-house-theme="celestial-table"] .r[data-variant="band"] [data-part="meta"]{color:var(--cel-on-band-muted)}
-[data-house-theme="celestial-table"] .r.r--cel-band [data-part="eyebrow"],[data-house-theme="celestial-table"] .r[data-variant="band"] [data-part="eyebrow"]{color:var(--cel-on-band-accent)}
-[data-house-theme="celestial-table"] .r.r--cel-band [data-part="name"],[data-house-theme="celestial-table"] .r[data-variant="band"] [data-part="name"]{color:var(--c-on-band)}
+[data-house-theme="celestial-table"] .r[data-variant="band"],[data-house-theme="celestial-table"] .r.r--band{background:var(--c-band);color:var(--c-on-band)}
+[data-house-theme="celestial-table"] .r.r--band [data-part="lead"],[data-house-theme="celestial-table"] .r[data-variant="band"] [data-part="lead"],[data-house-theme="celestial-table"] .r.r--band [data-part="text"],[data-house-theme="celestial-table"] .r[data-variant="band"] [data-part="text"],[data-house-theme="celestial-table"] .r.r--band [data-part="meta"],[data-house-theme="celestial-table"] .r[data-variant="band"] [data-part="meta"]{color:var(--cel-on-band-muted)}
+[data-house-theme="celestial-table"] .r.r--band [data-part="eyebrow"],[data-house-theme="celestial-table"] .r[data-variant="band"] [data-part="eyebrow"]{color:var(--cel-on-band-accent)}
+[data-house-theme="celestial-table"] .r.r--band [data-part="name"],[data-house-theme="celestial-table"] .r[data-variant="band"] [data-part="name"]{color:var(--c-on-band)}
 [data-house-theme="celestial-table"] .r [data-part="index"]{font:800 56px/52px var(--f-display);letter-spacing:-.04em;color:var(--c-accent-text);font-variant-numeric:tabular-nums}
 [data-house-theme="celestial-table"] .r [data-part="date"],[data-house-theme="celestial-table"] .r [data-part="day"]{display:grid;justify-items:center;align-content:center;min-width:84px;padding:10px 12px;border-radius:var(--cel-radius-md);background:var(--c-sunken);line-height:1}
 [data-house-theme="celestial-table"] .r [data-part="date"] b,[data-house-theme="celestial-table"] .r [data-part="day"] b{font:800 40px/1 var(--f-display);letter-spacing:-.04em}
@@ -204,11 +204,11 @@ export const CT_KIT_CSS = `
 [data-house-theme="celestial-table"] .r .r-center [data-part="lead"]{margin:0 auto}
 [data-house-theme="celestial-table"] .r .r-center [data-part="actions"]{justify-content:center}
 /* token-ok: The Celestial Table export's own colour, ported unedited */
-[data-house-theme="celestial-table"] .r.r--cel-band{background-color:var(--c-band);background-image:radial-gradient(ellipse 70% 55% at 50% 0%,rgba(212,165,72,.12),transparent 70%),var(--ct-stars);color:var(--c-on-band)}
-[data-house-theme="celestial-table"] .r.r--cel-band [data-part="title"],[data-house-theme="celestial-table"] .r.r--cel-band [data-part="name"]{color:var(--c-on-band)}
-[data-house-theme="celestial-table"] .r.r--cel-band [data-part="title"] em{color:var(--cel-on-band-accent)}
-[data-house-theme="celestial-table"] .r.r--cel-band [data-part="lead"],[data-house-theme="celestial-table"] .r.r--cel-band [data-part="text"],[data-house-theme="celestial-table"] .r.r--cel-band [data-part="meta"]{color:var(--cel-on-band-muted)}
-[data-house-theme="celestial-table"] .r.r--cel-band [data-part="eyebrow"]{color:var(--cel-on-band-accent)}
+[data-house-theme="celestial-table"] .r.r--band{background-color:var(--c-band);background-image:radial-gradient(ellipse 70% 55% at 50% 0%,rgba(212,165,72,.12),transparent 70%),var(--ct-stars);color:var(--c-on-band)}
+[data-house-theme="celestial-table"] .r.r--band [data-part="title"],[data-house-theme="celestial-table"] .r.r--band [data-part="name"]{color:var(--c-on-band)}
+[data-house-theme="celestial-table"] .r.r--band [data-part="title"] em{color:var(--cel-on-band-accent)}
+[data-house-theme="celestial-table"] .r.r--band [data-part="lead"],[data-house-theme="celestial-table"] .r.r--band [data-part="text"],[data-house-theme="celestial-table"] .r.r--band [data-part="meta"]{color:var(--cel-on-band-muted)}
+[data-house-theme="celestial-table"] .r.r--band [data-part="eyebrow"]{color:var(--cel-on-band-accent)}
 [data-house-theme="celestial-table"] .r--sunk{background-color:var(--c-sunken)}
 [data-house-theme="celestial-table"] .r[data-role="hero"]{padding-top:clamp(var(--cel-space-8),5vw,var(--cel-space-12))}
 [data-house-theme="celestial-table"] .r[data-role="hero"] [data-part="title"]{font-size:clamp(52px,8.6cqi,116px);line-height:.94;letter-spacing:-.028em}
@@ -250,15 +250,15 @@ export const CT_KIT_CSS = `
 [data-house-theme="celestial-table"].ct-root .ct-btn--secondary,[data-house-theme="celestial-table"] .ct-root .ct-btn--secondary,[data-house-theme="celestial-table"] .ct-btn--secondary{background:transparent;color:var(--c-text);box-shadow:inset 0 0 0 1.5px var(--c-line-strong)}
 [data-house-theme="celestial-table"] .ct-btn--secondary:hover{box-shadow:inset 0 0 0 2px var(--c-text);background:var(--c-surface)}
 /* token-ok: The Celestial Table export's own colour, ported unedited */
-[data-house-theme="celestial-table"] .r--cel-band .ct-btn--primary{background:var(--cel-on-band-accent);color:var(--cel-band);box-shadow:0 0 0 1px rgba(212,165,72,.4),0 8px 28px -8px rgba(212,165,72,.55)}
-[data-house-theme="celestial-table"] .r--cel-band .ct-btn--secondary{color:var(--cel-on-band);box-shadow:inset 0 0 0 1.5px var(--cel-on-band-muted)}
+[data-house-theme="celestial-table"] .r--band .ct-btn--primary{background:var(--cel-on-band-accent);color:var(--cel-band);box-shadow:0 0 0 1px rgba(212,165,72,.4),0 8px 28px -8px rgba(212,165,72,.55)}
+[data-house-theme="celestial-table"] .r--band .ct-btn--secondary{color:var(--cel-on-band);box-shadow:inset 0 0 0 1.5px var(--cel-on-band-muted)}
 /* token-ok: The Celestial Table export's own colour, ported unedited */
-[data-house-theme="celestial-table"] .r--cel-band .ct-btn--secondary:hover{background:rgba(255,255,255,.06)}
+[data-house-theme="celestial-table"] .r--band .ct-btn--secondary:hover{background:rgba(255,255,255,.06)}
 [data-house-theme="celestial-table"] .ct-btn .ct-icon{width:20px;height:20px}
 [data-house-theme="celestial-table"] .ct-btn [data-icon="arrow"]{transition:transform var(--dur-fast) var(--ease)}
 [data-house-theme="celestial-table"] .ct-btn:hover [data-icon="arrow"]{transform:translateX(3px)}
 [data-house-theme="celestial-table"] .ct-voice{font-family:var(--f-voice);font-size:24px;line-height:32px;font-weight:400;letter-spacing:.01em;text-transform:lowercase;font-variant-ligatures:common-ligatures discretionary-ligatures;color:var(--c-accent-text);margin:0;text-wrap:balance}
-[data-house-theme="celestial-table"] .r--cel-band .ct-voice{color:var(--cel-on-band-accent)}
+[data-house-theme="celestial-table"] .r--band .ct-voice{color:var(--cel-on-band-accent)}
 [data-house-theme="celestial-table"] .ct-art-night{display:none!important}
 [data-house-theme="celestial-table"][data-theme="night"] .ct-art-parchment,[data-house-theme="celestial-table"] [data-theme="night"] .ct-art-parchment{display:none!important}
 [data-house-theme="celestial-table"][data-theme="night"] .ct-art-night,[data-house-theme="celestial-table"] [data-theme="night"] .ct-art-night{display:block!important}
@@ -294,7 +294,7 @@ export const CT_KIT_CSS = `
 @media (max-width:700px){[data-house-theme="celestial-table"] .ct-sky__bar{font-size:14px;gap:6px 16px}[data-house-theme="celestial-table"] .ct-sky__hide-sm{display:none}[data-house-theme="celestial-table"] .ct-sky__next{margin-left:0}}
 [data-house-theme="celestial-table"] .ct-moon__dark{fill:transparent;stroke:var(--c-accent);stroke-width:1.5}
 [data-house-theme="celestial-table"] .ct-moon__lit{fill:var(--c-accent)}
-[data-house-theme="celestial-table"] .r--cel-band .ct-moon__dark{stroke:var(--cel-on-band-accent)}[data-house-theme="celestial-table"] .r--cel-band .ct-moon__lit{fill:var(--cel-on-band-accent)}
+[data-house-theme="celestial-table"] .r--band .ct-moon__dark{stroke:var(--cel-on-band-accent)}[data-house-theme="celestial-table"] .r--band .ct-moon__lit{fill:var(--cel-on-band-accent)}
 [data-house-theme="celestial-table"] .ct-icon{width:24px;height:24px;flex:none;display:inline-block;vertical-align:middle;color:inherit}
 [data-house-theme="celestial-table"] [data-icon]{display:inline-flex;align-items:center}
 [data-house-theme="celestial-table"] .ct-icon--lg{width:32px;height:32px}
@@ -304,8 +304,8 @@ export const CT_KIT_CSS = `
 [data-house-theme="celestial-table"] .ct-sig__item .ct-icon{width:48px;height:48px;padding:11px;border-radius:50%;background:var(--c-canvas);box-shadow:inset 0 0 0 1.5px var(--season,var(--c-accent)),0 4px 10px -6px rgba(74,52,18,.35);color:var(--season,var(--c-accent))}
 [data-house-theme="celestial-table"] .ct-sig__item b{display:block;font:600 16px/22px var(--f-label);color:var(--c-text)}
 [data-house-theme="celestial-table"] .ct-sig__item small{display:block;font:380 17px/24px var(--f-body);color:var(--c-text-muted)}
-[data-house-theme="celestial-table"] .r--cel-band .ct-sig__item b{color:var(--cel-on-band)}[data-house-theme="celestial-table"] .r--cel-band .ct-sig__item small{color:var(--cel-on-band-muted)}
-[data-house-theme="celestial-table"] .r--cel-band .ct-sig__item .ct-icon{--season:var(--cel-on-band-accent);background:transparent}
+[data-house-theme="celestial-table"] .r--band .ct-sig__item b{color:var(--cel-on-band)}[data-house-theme="celestial-table"] .r--band .ct-sig__item small{color:var(--cel-on-band-muted)}
+[data-house-theme="celestial-table"] .r--band .ct-sig__item .ct-icon{--season:var(--cel-on-band-accent);background:transparent}
 /* token-ok: The Celestial Table export's own colour, ported unedited */
 [data-house-theme="celestial-table"] .ct-skypanel{position:relative;border-radius:var(--r-panel);padding:clamp(var(--cel-space-8),5cqi,var(--cel-space-16));background-color:var(--c-canvas);background-image:radial-gradient(ellipse 60% 50% at 30% 40%,rgba(212,165,72,.10),transparent 70%),var(--ct-stars);color:var(--c-text);box-shadow:var(--shadow-lift),inset 0 0 0 1px rgba(212,165,72,.16);overflow:hidden;display:grid;gap:var(--cel-space-8)}
 /* token-ok: The Celestial Table export's own colour, ported unedited */
@@ -357,11 +357,11 @@ export const CT_KIT_CSS = `
 [data-house-theme="celestial-table"] .ct-moons li:nth-child(3){background:linear-gradient(90deg,transparent 50%,var(--c-accent) 50%);box-shadow:inset 0 0 0 1.5px var(--c-accent)}
 [data-house-theme="celestial-table"] .ct-moons li:nth-child(5){background:linear-gradient(90deg,var(--c-accent) 50%,transparent 50%);box-shadow:inset 0 0 0 1.5px var(--c-accent)}
 [data-house-theme="celestial-table"] .ct-moons li:nth-child(6){background:radial-gradient(circle at 85% 50%,transparent 62%,var(--c-accent) 63%)}
-[data-house-theme="celestial-table"] .r--cel-band .ct-moons li{--c-accent:var(--cel-on-band-accent)}
+[data-house-theme="celestial-table"] .r--band .ct-moons li{--c-accent:var(--cel-on-band-accent)}
 [data-house-theme="celestial-table"] .ct-prompt{position:relative;background:var(--c-accent-soft);color:var(--cel-ink);border-radius:var(--r-card);padding:var(--cel-space-7) var(--cel-space-8);display:grid;gap:10px;box-shadow:var(--cel-shadow-deboss),var(--shadow-card)}
 [data-house-theme="celestial-table"] .ct-prompt p{font:italic 400 28px/38px var(--f-display);font-variation-settings:var(--ct-soft-it);margin:0}
 [data-house-theme="celestial-table"] .ct-prompt small{font:600 13px/16px var(--f-label);letter-spacing:.18em;text-transform:uppercase;color:var(--cel-gilt-text)}
-[data-house-theme="celestial-table"] .r--cel-band .ct-prompt{background:var(--cel-surface-200)}
+[data-house-theme="celestial-table"] .r--band .ct-prompt{background:var(--cel-surface-200)}
 [data-house-theme="celestial-table"] .ct-prompt--tilt{transform:rotate(-1.2deg)}[data-house-theme="celestial-table"] .ct-prompt--tilt-r{transform:rotate(1deg)}
 [data-house-theme="celestial-table"] .ct-feastcard{position:relative;background:var(--c-surface);border-radius:var(--r-card);box-shadow:var(--cel-shadow-deboss),var(--shadow-card);overflow:hidden;display:grid;color:var(--c-text)}
 [data-house-theme="celestial-table"] .ct-feastcard__head{padding:var(--cel-space-7) var(--cel-space-8) var(--cel-space-6);display:grid;gap:10px;border-bottom:1px solid var(--c-line)}
@@ -375,7 +375,7 @@ export const CT_KIT_CSS = `
 [data-house-theme="celestial-table"] .ct-facts{display:flex;flex-wrap:wrap;gap:8px 20px;list-style:none;margin:0;padding:0;font:500 16px/22px var(--f-label);color:var(--c-text);font-variant-numeric:lining-nums}
 [data-house-theme="celestial-table"] .ct-facts li{display:inline-flex;align-items:center;gap:8px}
 [data-house-theme="celestial-table"] .ct-facts .ct-icon{width:20px;height:20px;color:var(--c-accent)}
-[data-house-theme="celestial-table"] .r--cel-band .ct-facts{color:var(--cel-on-band)}[data-house-theme="celestial-table"] .r--cel-band .ct-facts .ct-icon{color:var(--cel-on-band-accent)}
+[data-house-theme="celestial-table"] .r--band .ct-facts{color:var(--cel-on-band)}[data-house-theme="celestial-table"] .r--band .ct-facts .ct-icon{color:var(--cel-on-band-accent)}
 [data-house-theme="celestial-table"] .ct-feast{display:grid;gap:22px;align-content:start}
 /* token-ok: The Celestial Table export's own colour, ported unedited */
 [data-house-theme="celestial-table"] .ct-spread{position:relative;display:grid;gap:22px;padding:var(--cel-space-8);border-radius:var(--r-panel);background:var(--c-sunken);box-shadow:inset 0 2px 10px rgba(74,52,18,.08),inset 0 0 0 1px rgba(137,97,25,.1)}
@@ -420,8 +420,8 @@ export const CT_KIT_CSS = `
 [data-house-theme="celestial-table"] .ct-field label{font:600 16px/22px var(--f-label)}
 /* token-ok: The Celestial Table export's own colour, ported unedited */
 [data-house-theme="celestial-table"] .ct-field input{min-height:54px;border-radius:var(--r-control);border:1.5px solid var(--c-line-strong);background:var(--c-surface);color:var(--c-text);font:400 18px/24px var(--f-label);padding:0 18px;box-shadow:inset 0 2px 4px rgba(74,52,18,.06)}
-[data-house-theme="celestial-table"] .r--cel-band .ct-field input{background:var(--cel-surface-200);color:var(--cel-ink)}
-[data-house-theme="celestial-table"] .r--cel-band .ct-field label{color:var(--cel-on-band)}
+[data-house-theme="celestial-table"] .r--band .ct-field input{background:var(--cel-surface-200);color:var(--cel-ink)}
+[data-house-theme="celestial-table"] .r--band .ct-field label{color:var(--cel-on-band)}
 [data-house-theme="celestial-table"] .ct-form{display:grid;gap:14px;grid-template-columns:1fr;align-items:end}
 @container (min-width:620px){[data-house-theme="celestial-table"] .ct-form{grid-template-columns:1fr auto}}
 [data-house-theme="celestial-table"] .ct-ftr{background-color:var(--c-sunken);background-image:var(--ct-grain);color:var(--c-text);padding:var(--cel-space-16) 0 var(--cel-space-8);box-shadow:inset 0 1px 0 var(--c-line)}
@@ -573,9 +573,9 @@ export const CT_KIT_CSS = `
 [data-house-theme="celestial-table"].ct-root details summary,[data-house-theme="celestial-table"] .ct-root details summary{font-size:21px;line-height:30px;padding-block:22px}
 [data-house-theme="celestial-table"].ct-root .ct-faq details p,[data-house-theme="celestial-table"] .ct-root .ct-faq details p{font-size:19px;line-height:31px}
 /* token-ok: The Celestial Table export's own colour, ported unedited */
-[data-house-theme="celestial-table"] .r:not(.r--cel-band):not(.r--sunk){background-image:radial-gradient(ellipse 60% 40% at 85% 0%,rgba(232,170,80,.10),transparent 70%),radial-gradient(ellipse 50% 40% at 0% 100%,rgba(180,71,28,.05),transparent 70%),var(--ct-grain)}
+[data-house-theme="celestial-table"] .r:not(.r--band):not(.r--sunk){background-image:radial-gradient(ellipse 60% 40% at 85% 0%,rgba(232,170,80,.10),transparent 70%),radial-gradient(ellipse 50% 40% at 0% 100%,rgba(180,71,28,.05),transparent 70%),var(--ct-grain)}
 /* token-ok: The Celestial Table export's own colour, ported unedited */
-[data-house-theme="celestial-table"][data-theme="night"] .r:not(.r--cel-band):not(.r--sunk),[data-house-theme="celestial-table"] [data-theme="night"] .r:not(.r--cel-band):not(.r--sunk){background-image:radial-gradient(ellipse 60% 40% at 85% 0%,rgba(232,170,80,.06),transparent 70%),var(--ct-grain)}
+[data-house-theme="celestial-table"][data-theme="night"] .r:not(.r--band):not(.r--sunk),[data-house-theme="celestial-table"] [data-theme="night"] .r:not(.r--band):not(.r--sunk){background-image:radial-gradient(ellipse 60% 40% at 85% 0%,rgba(232,170,80,.06),transparent 70%),var(--ct-grain)}
 [data-house-theme="celestial-table"] .ct-page{position:relative}
 [data-house-theme="celestial-table"] .ct-sky{background:transparent;border-bottom:0}
 [data-house-theme="celestial-table"] .ct-sky__bar{justify-content:center;padding:12px var(--sp-gutter) 0;font-size:14px;color:var(--c-text-muted)}
@@ -624,11 +624,11 @@ export const CT_KIT_CSS = `
 /* token-ok: The Celestial Table export's own colour, ported unedited */
 [data-house-theme="celestial-table"][data-theme="night"] .ct-root,[data-house-theme="celestial-table"] [data-theme="night"] .ct-root,[data-house-theme="celestial-table"][data-theme="night"],[data-house-theme="celestial-table"].ct-root[data-theme="night"],[data-house-theme="celestial-table"] .ct-root[data-theme="night"],[data-house-theme="celestial-table"].ct-root [data-theme="night"],[data-house-theme="celestial-table"] .ct-root [data-theme="night"]{--ct-sh-1:0 1px 2px rgba(0,0,0,.3);--ct-sh-2:0 2px 4px rgba(0,0,0,.25),0 18px 36px -20px rgba(0,0,0,.6);--ct-sh-3:0 2px 4px rgba(0,0,0,.3),0 34px 64px -30px rgba(0,0,0,.75);--ct-edge:inset 0 1px 0 rgba(255,255,255,.06),inset 0 0 0 1px rgba(212,165,72,.14)}
 /* token-ok: The Celestial Table export's own colour, ported unedited */
-[data-house-theme="celestial-table"] .r:not(.r--cel-band):not(.r--sunk){background-image:radial-gradient(ellipse 60% 40% at 85% 0%,rgba(232,170,80,.10),transparent 70%),radial-gradient(ellipse 50% 40% at 0% 100%,rgba(180,71,28,.05),transparent 70%),var(--ct-grain),var(--ct-paper)}
+[data-house-theme="celestial-table"] .r:not(.r--band):not(.r--sunk){background-image:radial-gradient(ellipse 60% 40% at 85% 0%,rgba(232,170,80,.10),transparent 70%),radial-gradient(ellipse 50% 40% at 0% 100%,rgba(180,71,28,.05),transparent 70%),var(--ct-grain),var(--ct-paper)}
 /* token-ok: The Celestial Table export's own colour, ported unedited */
 [data-house-theme="celestial-table"] .r--sunk{background-image:var(--ct-grain),var(--ct-paper);box-shadow:inset 0 14px 22px -18px rgba(74,52,18,.28),inset 0 -14px 22px -18px rgba(74,52,18,.2)}
 /* token-ok: The Celestial Table export's own colour, ported unedited */
-[data-house-theme="celestial-table"] .r--cel-band{box-shadow:inset 0 40px 80px -40px rgba(0,0,0,.45),inset 0 -40px 80px -40px rgba(0,0,0,.45)}
+[data-house-theme="celestial-table"] .r--band{box-shadow:inset 0 40px 80px -40px rgba(0,0,0,.45),inset 0 -40px 80px -40px rgba(0,0,0,.45)}
 [data-house-theme="celestial-table"] .r-card,[data-house-theme="celestial-table"] .ct-feastcard,[data-house-theme="celestial-table"] .ct-now,[data-house-theme="celestial-table"] .ct-choice .r-card,[data-house-theme="celestial-table"] .ct-faq [data-part="list"] details[open]{background-image:var(--ct-grain);box-shadow:var(--ct-edge),var(--ct-sh-2)}
 [data-house-theme="celestial-table"] .r-card--lift,[data-house-theme="celestial-table"] .r-card--feature,[data-house-theme="celestial-table"] .ct-choice .r-card--feature{box-shadow:var(--ct-edge),var(--ct-sh-3)}
 [data-house-theme="celestial-table"] .r-card:hover{box-shadow:var(--ct-edge),var(--ct-sh-3)}
@@ -723,7 +723,7 @@ export const CT_KIT_CSS = `
  [data-house-theme="celestial-table"] .ct-sigrow .ct-sig{grid-template-columns:1fr;justify-content:stretch}
  [data-house-theme="celestial-table"] .ct-page .ct-ftr__top{grid-template-columns:1fr}
 }
-[data-house-theme="celestial-table"] .ct-page .r:not(.r--cel-band):not(.r--sunk){background:none}
+[data-house-theme="celestial-table"] .ct-page .r:not(.r--band):not(.r--sunk){background:none}
 /* token-ok: The Celestial Table export's own colour, ported unedited */
 [data-house-theme="celestial-table"] .ct-page{background-image:radial-gradient(ellipse 70% 900px at 50% 0,rgba(232,170,80,.14),transparent 70%),var(--ct-grain),var(--ct-paper)}
 [data-house-theme="celestial-table"] .ct-spread--open{background:none;box-shadow:none}
@@ -918,7 +918,7 @@ export const CT_KIT_CSS = `
  [data-house-theme="celestial-table"] .ct-intro__photo img{aspect-ratio:4/3}
 }
 [data-house-theme="celestial-table"] .ct-mast__logo{width:clamp(130px,12vw,172px)}
-[data-house-theme="celestial-table"] .ct-page .r--cel-band [data-part="title"] em{color:var(--cel-on-band-accent)!important}
+[data-house-theme="celestial-table"] .ct-page .r--band [data-part="title"] em{color:var(--cel-on-band-accent)!important}
 [data-house-theme="celestial-table"] .ct-mast{border-bottom:0;--G:calc(clamp(130px,12vw,172px) / 2 + 16px)}
 [data-house-theme="celestial-table"] .ct-mast__bar{align-items:end;padding:30px var(--sp-gutter) 0}
 [data-house-theme="celestial-table"] .ct-mast__links{padding-bottom:20px}
@@ -994,7 +994,7 @@ export const CT_KIT_CSS = `
 /* token-ok: The Celestial Table export's own colour, ported unedited */
 [data-house-theme="celestial-table"][data-theme="night"] [data-season],[data-house-theme="celestial-table"] [data-theme="night"] [data-season],[data-house-theme="celestial-table"][data-theme="night"][data-season],[data-house-theme="celestial-table"] [data-theme="night"][data-season],[data-house-theme="celestial-table"][data-season] [data-theme="night"],[data-house-theme="celestial-table"] [data-season] [data-theme="night"]{--c-accent:var(--sea-n);--c-accent-hover:color-mix(in srgb,var(--sea-n) 85%,#fff);--c-accent-deep:var(--sea-n);--c-accent-text:var(--sea-n);--c-accent-soft:var(--sea-tint-n);--c-accent-bg:var(--sea-tint-n);--c-on-accent:#151a2b}
 /* token-ok: The Celestial Table export's own colour, ported unedited */
-[data-house-theme="celestial-table"][data-season] .r--cel-band .ct-btn--primary,[data-house-theme="celestial-table"] [data-season] .r--cel-band .ct-btn--primary{background:var(--sea-n);color:#151a2b;box-shadow:0 10px 26px -10px color-mix(in srgb,var(--sea-n) 60%,transparent)}
+[data-house-theme="celestial-table"][data-season] .r--band .ct-btn--primary,[data-house-theme="celestial-table"] [data-season] .r--band .ct-btn--primary{background:var(--sea-n);color:#151a2b;box-shadow:0 10px 26px -10px color-mix(in srgb,var(--sea-n) 60%,transparent)}
 /* token-ok: The Celestial Table export's own colour, ported unedited */
 [data-house-theme="celestial-table"][data-season] .ct-btn--primary,[data-house-theme="celestial-table"] [data-season] .ct-btn--primary{box-shadow:0 1px 2px rgba(0,0,0,.12),0 10px 22px -14px color-mix(in srgb,var(--c-accent) 80%,transparent)}
 [data-house-theme="celestial-table"][data-season] .ct-arches::before,[data-house-theme="celestial-table"] [data-season] .ct-arches::before{background:radial-gradient(ellipse at 50% 40%,color-mix(in srgb,var(--c-accent) 22%,transparent),transparent 65%)}
@@ -1043,9 +1043,9 @@ export const CT_KIT_CSS = `
 [data-house-theme="celestial-table"] .ct-intro__more.ct-on-band{color:var(--cel-on-band-muted);border-color:rgba(241,233,216,.3);font-size:14px}
 [data-house-theme="celestial-table"] .ct-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 @media (max-width:560px){[data-house-theme="celestial-table"] .ct-inline-form{flex-direction:column;border-radius:20px;gap:6px}[data-house-theme="celestial-table"] .ct-inline-form input{min-height:44px}}
-[data-house-theme="celestial-table"] .ct-page main > .r--cel-band:first-child{margin-top:calc(clamp(92px,12.5vh,132px) * .5 + 20px)}
+[data-house-theme="celestial-table"] .ct-page main > .r--band:first-child{margin-top:calc(clamp(92px,12.5vh,132px) * .5 + 20px)}
 [data-house-theme="celestial-table"] .ct-kit{background-color:var(--c-canvas);background-image:var(--ct-grain)}
-[data-house-theme="celestial-table"] .ct-kit .r:not(.r--cel-band){background:none}
+[data-house-theme="celestial-table"] .ct-kit .r:not(.r--band){background:none}
 [data-house-theme="celestial-table"] .ct-kit .r{padding-block:clamp(64px,7vw,104px)}
 [data-house-theme="celestial-table"] .ct-kit .r-label{background:transparent;padding:22px var(--sp-gutter) 0;font:600 12px/16px var(--f-label);letter-spacing:.16em;text-transform:uppercase}
 [data-house-theme="celestial-table"] .ct-kit .r-label b{font:600 13px/16px var(--f-label);letter-spacing:.16em;color:var(--c-accent-text)}
@@ -1086,10 +1086,10 @@ export const CT_KIT_CSS = `
 [data-house-theme="celestial-table"] .ct-inline-form--light input::placeholder{color:var(--c-text-subtle)}
 [data-house-theme="celestial-table"] .ct-inline-form--light .ct-btn{background:var(--c-accent);color:var(--c-on-accent)}
 /* token-ok: The Celestial Table export's own colour, ported unedited */
-[data-house-theme="celestial-table"] .r--cel-band .ct-inline-form--light{background:rgba(241,233,216,.08);box-shadow:inset 0 0 0 1px rgba(241,233,216,.22)}
-[data-house-theme="celestial-table"] .r--cel-band .ct-inline-form--light input{color:var(--cel-on-band)}
+[data-house-theme="celestial-table"] .r--band .ct-inline-form--light{background:rgba(241,233,216,.08);box-shadow:inset 0 0 0 1px rgba(241,233,216,.22)}
+[data-house-theme="celestial-table"] .r--band .ct-inline-form--light input{color:var(--cel-on-band)}
 /* token-ok: The Celestial Table export's own colour, ported unedited */
-[data-house-theme="celestial-table"] .r--cel-band .ct-inline-form--light .ct-btn{background:var(--cel-on-band-accent);color:#151a2b}
+[data-house-theme="celestial-table"] .r--band .ct-inline-form--light .ct-btn{background:var(--cel-on-band-accent);color:#151a2b}
 /* token-ok: The Celestial Table export's own colour, ported unedited */
 [data-house-theme="celestial-table"] .r[data-role="hero"][data-variant="full"] .r-full{min-height:620px;border-radius:0;align-items:end;background:#1a120a}
 [data-house-theme="celestial-table"] .r[data-role="hero"][data-variant="full"] .r-full [data-part="media"]{border-radius:0;box-shadow:none;aspect-ratio:auto}
@@ -1111,7 +1111,7 @@ export const CT_KIT_CSS = `
 [data-house-theme="celestial-table"] .r[data-role="hero"] [data-part="copy"]{display:grid;gap:22px;justify-items:start}
 [data-house-theme="celestial-table"] .r[data-role="hero"][data-variant="minimal"] [data-part="title"]{font-size:clamp(44px,6cqi,84px)}
 [data-house-theme="celestial-table"] .ct-kit [data-part="title"] em,[data-house-theme="celestial-table"] .ct-kit [data-part="heading"] em{font-style:italic;font-weight:440;font-variation-settings:var(--ct-soft-it);color:var(--c-accent)}
-[data-house-theme="celestial-table"] .ct-kit .r--cel-band [data-part="title"] em,[data-house-theme="celestial-table"] .ct-kit .r--cel-band [data-part="heading"] em{color:var(--cel-on-band-accent)}
+[data-house-theme="celestial-table"] .ct-kit .r--band [data-part="title"] em,[data-house-theme="celestial-table"] .ct-kit .r--band [data-part="heading"] em{color:var(--cel-on-band-accent)}
 [data-house-theme="celestial-table"] .ct-kit blockquote[data-part="quote"]{font:italic 400 clamp(26px,3.2cqi,40px)/1.3 var(--f-display);font-variation-settings:var(--ct-soft-it);color:var(--c-text);margin:0;max-width:28em;text-wrap:balance}
 [data-house-theme="celestial-table"] .ct-kit [data-part="person"]{display:flex;align-items:center;gap:12px}
 [data-house-theme="celestial-table"] .ct-kit [data-part="photo"]{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:var(--c-accent-soft);color:var(--c-accent-text);font:600 15px/1 var(--f-label)}
@@ -1145,8 +1145,8 @@ export const CT_KIT_CSS = `
 [data-house-theme="celestial-table"] .ct-kit .ct-tablewrap td,[data-house-theme="celestial-table"] .ct-kit .ct-tablewrap th{background:none!important;border-radius:0!important}
 [data-house-theme="celestial-table"] .ct-finder .ct-btn{white-space:nowrap}
 [data-house-theme="celestial-table"] .r[data-role="hero"][data-variant="full"] [data-part="copy"]{background:none!important;box-shadow:none!important;border-radius:0!important}
-[data-house-theme="celestial-table"] .ct-kit .r--cel-band [data-part="heading"],[data-house-theme="celestial-table"] .ct-kit .r--cel-band [data-part="value"]{color:var(--c-on-band)}
-[data-house-theme="celestial-table"] .ct-kit .r--cel-band [data-part="label"]{color:var(--cel-on-band-muted)}
+[data-house-theme="celestial-table"] .ct-kit .r--band [data-part="heading"],[data-house-theme="celestial-table"] .ct-kit .r--band [data-part="value"]{color:var(--c-on-band)}
+[data-house-theme="celestial-table"] .ct-kit .r--band [data-part="label"]{color:var(--cel-on-band-muted)}
 [data-house-theme="celestial-table"] .ct-map{position:relative!important;min-height:420px!important;width:100%}
 [data-house-theme="celestial-table"] .ct-map .r-pin{position:absolute!important}
 [data-house-theme="celestial-table"] .ct-kit [data-part="stat"]{display:grid;gap:4px;font:400 16px/22px var(--f-label);color:var(--c-text-muted)}
@@ -1349,9 +1349,9 @@ export const CT_KIT_CSS = `
 [data-house-theme="celestial-table"] .ct-kit .r[data-role="stats"] [data-part="value"]{font:italic 500 clamp(56px,6cqi,84px)/.95 var(--f-display)!important;font-variation-settings:var(--ct-soft-it);letter-spacing:-.02em;color:var(--c-accent)!important}
 [data-house-theme="celestial-table"] .ct-kit .r[data-role="stats"] [data-part="label"]{font:400 18px/27px var(--f-body)!important;color:var(--c-text-muted)!important;max-width:16em}
 /* token-ok: The Celestial Table export's own colour, ported unedited */
-[data-house-theme="celestial-table"] .ct-kit .r--cel-band[data-role="stats"] [data-part="item"]{border-color:rgba(241,233,216,.2)}
-[data-house-theme="celestial-table"] .ct-kit .r--cel-band[data-role="stats"] [data-part="value"]{color:var(--cel-on-band-accent)!important}
-[data-house-theme="celestial-table"] .ct-kit .r--cel-band[data-role="stats"] [data-part="label"]{color:var(--cel-on-band-muted)!important}
+[data-house-theme="celestial-table"] .ct-kit .r--band[data-role="stats"] [data-part="item"]{border-color:rgba(241,233,216,.2)}
+[data-house-theme="celestial-table"] .ct-kit .r--band[data-role="stats"] [data-part="value"]{color:var(--cel-on-band-accent)!important}
+[data-house-theme="celestial-table"] .ct-kit .r--band[data-role="stats"] [data-part="label"]{color:var(--cel-on-band-muted)!important}
 [data-house-theme="celestial-table"] .ct-kit .r[data-role="stats"][data-variant="bar"] [data-part="list"]{background:var(--c-surface);border-radius:var(--r-card);padding:24px 28px;box-shadow:inset 0 0 0 1px var(--c-line)}
 [data-house-theme="celestial-table"] .ct-kit .r[data-role="stats"][data-variant="bar"] [data-part="value"]{font-size:44px!important}
 [data-house-theme="celestial-table"] .ct-kit .r[data-role="stats"][data-variant="bar"] [data-part="item"]{border-left:0;padding:0;grid-template-columns:auto 1fr;align-items:center;gap:14px}
@@ -1454,7 +1454,7 @@ export const CT_KIT_CSS = `
 [data-house-theme="celestial-table"] .ct-kit .r[data-role="cta"][data-variant="split"] .ct-win--arch{max-width:400px;justify-self:end;width:100%}
 [data-house-theme="celestial-table"] .ct-kit .r[data-role="letter"] .r-card,[data-house-theme="celestial-table"] .ct-kit .r[data-role="letter"][data-variant="card"] [data-part="inner"] > div{background:var(--c-surface)!important;box-shadow:var(--ct-sh-2),inset 0 3px 0 var(--c-accent)!important}
 [data-house-theme="celestial-table"] .ct-kit .r[data-role="letter"] [data-part="fine"],[data-house-theme="celestial-table"] .ct-kit .r[data-role="letter"] small,[data-house-theme="celestial-table"] .ct-kit .r[data-role="letter"] [data-part="note"]{font:400 14px/20px var(--f-label);color:var(--c-text-muted);margin-top:10px;display:block}
-[data-house-theme="celestial-table"] .ct-kit .r--cel-band[data-role="letter"] [data-part="fine"],[data-house-theme="celestial-table"] .ct-kit .r--cel-band[data-role="letter"] small,[data-house-theme="celestial-table"] .ct-kit .r--cel-band[data-role="letter"] [data-part="note"]{color:var(--cel-on-band-muted)!important}
+[data-house-theme="celestial-table"] .ct-kit .r--band[data-role="letter"] [data-part="fine"],[data-house-theme="celestial-table"] .ct-kit .r--band[data-role="letter"] small,[data-house-theme="celestial-table"] .ct-kit .r--band[data-role="letter"] [data-part="note"]{color:var(--cel-on-band-muted)!important}
 [data-house-theme="celestial-table"] .ct-kit .r[data-role="letter"][data-variant="inline"] [data-part="inner"] > *{border-color:var(--c-line-strong)!important}
 [data-house-theme="celestial-table"] .ct-kit .r[data-role="letter"][data-variant="inline"] .r-inline,[data-house-theme="celestial-table"] .ct-kit .r[data-role="letter"][data-variant="inline"] [data-part="inner"] > div{border-top:1px solid var(--c-line-strong)!important;border-bottom:1px solid var(--c-line-strong)!important;padding:40px 0!important;display:grid;gap:14px}
 [data-house-theme="celestial-table"] .ct-kit .r[data-role="letter"][data-variant="inline"] [data-part="heading"]{font-size:clamp(36px,4cqi,52px)!important;line-height:1.05!important}
@@ -1463,8 +1463,8 @@ export const CT_KIT_CSS = `
 [data-house-theme="celestial-table"] .ct-kit .r[data-role="letter"] [data-part="note"]{margin:0}
 [data-house-theme="celestial-table"] .ct-kit .r[data-role="letter"][data-variant="inline"] .r-inline{grid-template-columns:1fr 1fr;align-items:center;gap:40px!important}
 [data-house-theme="celestial-table"] .ct-kit .r[data-role="letter"][data-variant="inline"] .r-inline > div{display:grid;gap:8px}
-[data-house-theme="celestial-table"] .ct-kit .r--cel-band[data-role="letter"] [data-part="note"]{color:var(--cel-on-band-muted)!important}
-[data-house-theme="celestial-table"] .ct-kit .r--cel-band[data-role="letter"] [data-part="side"]{display:grid;gap:12px}
+[data-house-theme="celestial-table"] .ct-kit .r--band[data-role="letter"] [data-part="note"]{color:var(--cel-on-band-muted)!important}
+[data-house-theme="celestial-table"] .ct-kit .r--band[data-role="letter"] [data-part="side"]{display:grid;gap:12px}
 [data-house-theme="celestial-table"] .ct-kit .r[data-role="contact"] form,[data-house-theme="celestial-table"] .ct-kit .r[data-role="contact"] .ct-form{display:grid!important;grid-template-columns:1fr 1fr;gap:16px 16px}
 [data-house-theme="celestial-table"] .ct-kit .r[data-role="contact"] form > :has(textarea),[data-house-theme="celestial-table"] .ct-kit .r[data-role="contact"] form > button,[data-house-theme="celestial-table"] .ct-kit .r[data-role="contact"] form > .ct-btn{grid-column:1 / -1}
 [data-house-theme="celestial-table"] .ct-kit .r[data-role="contact"] textarea{width:100%;min-height:120px;box-sizing:border-box}

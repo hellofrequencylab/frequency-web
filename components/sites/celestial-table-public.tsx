@@ -87,7 +87,8 @@ function drawSky(html: string, now: Date, nf: NextFeast | null): string {
   const s = sky.sky(now)
   const text: Record<string, string> = {
     phase: s.phaseName, 'phase-reading': s.phaseReading, 'sun-sign': s.sunSignName, 'moon-sign': s.moonSignName, 'season-reading': s.seasonReading,
-    ...(nf ? { 'next-name': nf.name, 'next-date': nf.date } : {}),
+    // Every `next-date` slot sits mid-sentence ("the Winter Solstice, date to come."), so an undated feast reads lower case.
+    ...(nf ? { 'next-name': nf.name, 'next-date': nf.event ? nf.date : nf.date.toLowerCase() } : {}),
   }
   return html
     .replace(/(<([a-z0-9]+)[^>]*\sdata-sky="([a-z-]+)"[^>]*>)([^<]*)(<\/\2>)/g, (m, open: string, _tag: string, key: string, _old: string, close: string) => {

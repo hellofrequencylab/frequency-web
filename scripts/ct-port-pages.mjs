@@ -134,7 +134,7 @@ function clean(root) {
   // follows the Program and its notes).
   for (const f of [...root.querySelectorAll('form')]) {
     const a = doc.createElement('a')
-    a.className = 'ct-btn'
+    a.className = 'ct-btn ct-btn--secondary'
     a.setAttribute('href', 'ct:notes')
     a.textContent = words(f.querySelector('button') ?? f) || 'Send me moon notes'
     f.replaceWith(a)
