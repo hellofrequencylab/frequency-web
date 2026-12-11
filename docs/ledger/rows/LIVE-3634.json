@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-3634",
+  "title": "The /themes Cyber Witch kit shows Ash & Ember, not Table Nine",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "public/themes-index/s/themes/cyberwitch/shots/hex-site.webp",
+    "ref": "Owner 2026-12-11 22:18Z: \"Fix the 3 theme issues and any others you find.\" (the Cyber Witch samples said \"Table Nine\")"
+  },
+  "detail": "Found in the 12-11 /themes audit: the Cyber Witch site header and Spotlight read Table Nine and Maya Torres (a movement-circle host) while its own kit email already said Ash & Ember and Mara Quill. FIX: SAMPLE.cyberwitch in scripts/render/theme-pages-shots.render.tsx names the site, Space and Spotlight Ash & Ember / Mara Quill (Readings, ritual and spellwork). All five Cyber Witch accents rendered again (site + Spotlight, phone copies).",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3634.mjs",
+    "evidence": "Fails on main (harness names the sample Table Nine; pictures are the Table Nine renders). Passes on this branch.",
+    "checked": "2026-12-11"
+  },
+  "wave": "W7",
+  "closed": "2026-12-11"
+}
