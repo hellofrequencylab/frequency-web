@@ -20,6 +20,7 @@ for (const c of closers) {
   assert.ok(/primary=\{\{ href: '\/pricing', label: 'See Founding Year pricing' \}\}/.test(c), 'a /vs closer is not the Founding Year step')
   assert.ok(/quiet=\{\{/.test(c) && !/secondary=/.test(c), 'a /vs closer does not keep free as a quiet link')
 }
-assert.ok(/BETA_ENDS_DAY_LABEL/.test(page), 'the Founding date is typed instead of read from launch-dates')
+// LIVE-3641: the date now rides in the shared plain Founding Year line, read off FOUNDING_YEAR.
+assert.ok(/FOUNDING_YEAR_PLAIN_LINE/.test(page), 'the Founding date is typed instead of read from launch-dates')
 assert.ok(!/\$\d|\d+\s?%\s+(fee|on|off|take)\b|0%/.test(code), '/vs types a price or a percentage')
 console.log('LIVE-2808: /vs names its readers, drops the room lines and the Where to start band, and ends on Founding Year pricing')

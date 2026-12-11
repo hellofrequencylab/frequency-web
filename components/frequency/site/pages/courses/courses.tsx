@@ -8,16 +8,15 @@
 // THE STRIP-DOWN (owner, 2026-12-02, LIVE-2823): the lede leads with the host's pain in two sentences and the
 // page ends on one paid step, Founding Year pricing, with free as a quiet text link. No price is typed here.
 
+import { FOUNDING_YEAR_PLAIN_LINE } from '@/lib/billing/founding-year'
 import Link from 'next/link'
 import type { CourseCard } from '@/lib/courses/library'
 import { CORE_COURSE_LABEL, COURSE_HUB, courseHref, LIBRARY_NAME, type CourseTrack } from '@/lib/courses/tracks'
 import { formatMinutes } from '@/components/journey/discovery-widgets'
-import { BETA_ENDS_DAY_LABEL } from '@/lib/core/launch-dates'
 import { SITE } from '../shared/links'
 import { aura } from '../shared/parts'
 import { count, DirCard, DirEmpty, DirGrid, DirHero, DirPage, DirSection, photo } from '../discover/dir-parts'
 
-const BETA_UNTIL = `${BETA_ENDS_DAY_LABEL}, 2027`
 
 const startFmt = new Intl.DateTimeFormat('en-US', { month: 'long', day: 'numeric', timeZone: 'UTC' })
 
@@ -111,7 +110,7 @@ export function FrequencyCourses({ shelves }: { shelves: { track: CourseTrack; c
             Learn it here. <em className="fq-iri-text">Run it on Frequency.</em>
           </h2>
           <p style={{ color: 'var(--fq-text-body)', fontSize: 'clamp(var(--fq-text-h4),1.7vw,var(--fq-text-h3))', lineHeight: 1.55, maxWidth: '44ch', margin: '28px auto 0' }}>
-            Business is for teachers and hosts who sell classes, tickets and memberships. Pay for your Founding Year by {BETA_UNTIL} to lock in the Founding price, and the Founding Member badge is yours for good.
+            {FOUNDING_YEAR_PLAIN_LINE}
           </p>
           <div className="ctas">
             <Link className="btn fq-iri-btn" href={SITE.pricing}>

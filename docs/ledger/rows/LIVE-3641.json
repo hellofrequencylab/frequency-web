@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-3641",
+  "title": "Every page closer says the Founding Year price, dates and refund in one plain line",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/billing/founding-year.ts",
+    "ref": "Owner 2026-12-11 22:18Z (thread Simplify and polish every public page): \"make sure the storyline of each page is clear, pricing is clear, everything is clear.\""
+  },
+  "detail": "Premise re-tested live 2026-12-11: true. The closer on home, /for, /for/<niche>, /vs, /features, /spaces, /courses and the how-to-build-community guide said \"Pay for your Founding Year by January 31, 2027 to lock in the Founding price, and the Founding Member badge is yours for good\", and the builder closers (/post-your-event, /create-a-space, /launch-your-business) said \"a Founding Year paid by January 31, 2027 locks the Founding price\". Neither said what it costs, when the year runs or that it is refundable. One shared line, FOUNDING_YEAR_PLAIN_LINE in lib/billing/founding-year.ts, read off FOUNDING_YEAR: Business is free until February 1; after that the Founding Year is $441 for a full year, with setup on a call and a full refund any time before February 1; claim it by January 31. The builder closer keeps its walkthrough lead and the course line. Probe pins moved with the owner's ask: home-final-voice (closer names Business through the shared line) and LIVE-2808 / LIVE-3219 (date and Founding Year read through the shared line).",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3641.mjs",
+    "evidence": "Fails on main (no shared line, closers say lock in the Founding price). Passes on this branch.",
+    "checked": "2026-12-11"
+  },
+  "wave": "W7",
+  "closed": "2026-12-11"
+}

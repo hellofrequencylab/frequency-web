@@ -19,6 +19,7 @@
 
 import { collectiveFoundingOpen } from '@/lib/pricing/beta'
 import type { BillingInterval } from './pricing-keys'
+import { formatCents } from '@/lib/pricing/display'
 
 /** The plans that sell a Founding Year. Network has its own first-year coupon (NETWORK_PLAN). */
 export type FoundingYearPlan = 'business' | 'collective'
@@ -51,6 +52,11 @@ export const FOUNDING_YEAR = {
  *  until your year starts"). A refund also gives up the Founder seat for good (LIVE-2740). */
 export const FOUNDING_YEAR_SETUP_LINE = 'We build your Space with you on a 15-minute call'
 export const FOUNDING_YEAR_REFUND_LINE = `Full refund any time before ${FOUNDING_YEAR.yearStartsLabel}`
+
+/** The one plain sentence every marketing closer says about paying (owner 2026-12-11, "make sure pricing is clear",
+ *  LIVE-3641): what is free now, what the Founding Year costs, what it covers and the two dates, read off the facts
+ *  above, never typed. Replaces "lock in the Founding price", which never said the price. */
+export const FOUNDING_YEAR_PLAIN_LINE = `Business is free until February 1. After that, the Founding Year is ${formatCents(FOUNDING_YEAR.priceCents.business)} for a full year, with setup on a call and a full refund any time before February 1. Claim it by January 31.`
 
 /** The metadata key a Founding Year session and its subscription carry. */
 export const FOUNDING_YEAR_METADATA_KEY = 'founding_year'

@@ -31,6 +31,7 @@
 // design's "212 people checked in at a Circle near you last week" has no public figure
 // behind it; the stat shows the network's active Circle count instead, and drops out if that read fails.
 
+import { FOUNDING_YEAR_PLAIN_LINE } from '@/lib/billing/founding-year'
 import { FreeSpotlightButton } from '@/components/marketing/free-spotlight-button'
 import '@/app/themes/active/site-pages-a'
 import type { CSSProperties, ReactNode } from 'react'
@@ -507,7 +508,7 @@ export async function FrequencyHome() {
           >
             <Sided
               p="Crew is pay what you want. It keeps Frequency independent and gives you the tools to lead a group of your own."
-              e={`Business is for hosts who sell tickets and memberships. Pay for your Founding Year by ${BETA_UNTIL} to lock in the Founding price, and the Founding Member badge is yours for good.`}
+              e={FOUNDING_YEAR_PLAIN_LINE}
             />
           </p>
           <div className="ctas">
