@@ -10,11 +10,11 @@ const bad = []
 const spec = code('lib/page-editor/templates/how-to-start-a-circle.ts')
 const gen = code('lib/page-editor/templates/article.ts')
 if (!spec.includes("const START_CIRCLE_HREF = '/join?next=/circles/new'")) bad.push('no door into /circles/new')
-if (!/heroCtaLabel: 'Start a Circle',\s*heroCtaHref: START_CIRCLE_HREF/.test(spec)) bad.push('the hero does not lead with Start a Circle')
-if (!/ctaLabel: 'Start a Circle',\s*ctaHref: START_CIRCLE_HREF,\s*secondaryLabel: 'Join Crew'/.test(spec)) bad.push('the close does not lead with Start a Circle')
-const buttons = (spec.match(/label: 'Start a Circle', href: START_CIRCLE_HREF/g) || []).length
+if (!/heroCtaLabel: HOST_CTA_LABEL,\s*heroCtaHref: START_CIRCLE_HREF/.test(spec)) bad.push('the hero does not lead with Start a Circle')
+if (!/ctaLabel: HOST_CTA_LABEL,\s*ctaHref: START_CIRCLE_HREF,\s*secondaryLabel: 'Join Crew'/.test(spec)) bad.push('the close does not lead with Start a Circle')
+const buttons = (spec.match(/label: HOST_CTA_LABEL, href: START_CIRCLE_HREF/g) || []).length
 if (buttons < 2) bad.push(`only ${buttons} in-section Start a Circle buttons (steps and Where to start need one each)`)
-if (!/ctaLabel: 'Start a Circle',\s*ctaHref: START_CIRCLE_HREF,\s*\},/.test(spec)) bad.push('the We hand you the rails beat has no Start a Circle button')
+if (!/ctaLabel: HOST_CTA_LABEL,\s*ctaHref: START_CIRCLE_HREF,\s*\},/.test(spec)) bad.push('the We hand you the rails beat has no Start a Circle button')
 if (/QUEST_HREF/.test(spec)) bad.push('the host-path link still points at the Quest feature anchor')
 if (!spec.includes("STARTERS_HREF = '/join?next=/circles/templates'")) bad.push('no link to the Starter Circles')
 if ((gen.match(/ctaSecondaryLabel: spec\.heroSecondaryLabel \?\? ''/g) || []).length !== 2) bad.push('the generator drops the hero second button in a layout')

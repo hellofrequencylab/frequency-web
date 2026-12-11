@@ -1,4 +1,5 @@
 import { articleTemplate, type ArticleSpec } from '@/lib/page-editor/templates/article'
+import { HOST_CTA_LABEL } from '@/lib/site'
 
 // ─────────────────────────────────────────────────────────────────────────────
 // HOW TO START A CIRCLE — the FIRST seeker article enrolled in the page editor
@@ -81,7 +82,7 @@ export const spec: ArticleSpec = {
     'You keep wishing this town had more going on. You can be the reason it does. Starting a Circle is smaller than it sounds: one thing, a standing time, a few people.',
   image: HERO_IMAGE,
   alt: 'A large circle of people sitting on cushions and blankets on a terrace by the ocean, palm trees behind them',
-  heroCtaLabel: 'Start a Circle',
+  heroCtaLabel: HOST_CTA_LABEL,
   heroCtaHref: START_CIRCLE_HREF,
   heroSecondaryLabel: 'See how Circles work',
   heroSecondaryHref: '/the-community',
@@ -141,7 +142,7 @@ export const spec: ArticleSpec = {
       question: 'What are the steps to start a Circle?',
       answer:
         'Pick one thing, set a standing time, invite a few people, run the same simple format, and keep showing up. Five plain steps:',
-      links: [{ label: 'Start a Circle', href: START_CIRCLE_HREF, variant: 'primary' }],
+      links: [{ label: HOST_CTA_LABEL, href: START_CIRCLE_HREF, variant: 'primary' }],
       beat: {
         kind: 'statement',
         text: 'You do not have to get it perfect. You have to hold the same time twice.',
@@ -191,7 +192,7 @@ export const spec: ArticleSpec = {
         title: 'We hand you the rails.',
         body: 'A Circle on Frequency is this small repeating group, with the format, the rhythm and the simple opening and closing already built.\n\nYou bring the one thing you want to gather around and the few people you want there. We hand you the structure that keeps it going after the first burst of energy fades.',
         side: 'right',
-        ctaLabel: 'Start a Circle',
+        ctaLabel: HOST_CTA_LABEL,
         ctaHref: START_CIRCLE_HREF,
       },
     },
@@ -213,7 +214,7 @@ export const spec: ArticleSpec = {
       answer:
         'Look at the Circles already meeting near you to see the shape of it, then pick one thing, one time, and a few people, and hold your first one. If you would rather find your people before you host, start there instead.',
       body: 'See [the Circles already meeting near you](/discover/circles). For the longer guide, from a first gathering to a group that runs itself, read [how to build community](/how-to-build-community).',
-      links: [{ label: 'Start a Circle', href: START_CIRCLE_HREF, variant: 'primary' }],
+      links: [{ label: HOST_CTA_LABEL, href: START_CIRCLE_HREF, variant: 'primary' }],
     },
   ],
 
@@ -303,7 +304,7 @@ export const spec: ArticleSpec = {
     heading: 'The town you wish you lived in starts with one Circle you hold.',
     body: 'Crew is pay what you want. It keeps Frequency independent and gives you the tools to start a Circle of your own.',
     // LIVE-3566: the close leads with the thing the page teaches. Join Crew to /pricing stays beside it.
-    ctaLabel: 'Start a Circle',
+    ctaLabel: HOST_CTA_LABEL,
     ctaHref: START_CIRCLE_HREF,
     secondaryLabel: 'Join Crew',
     secondaryHref: '/pricing',
