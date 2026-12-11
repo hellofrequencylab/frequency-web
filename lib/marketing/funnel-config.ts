@@ -35,7 +35,8 @@ import { priceStringsFrom, defaultPricingInput } from '@/lib/pricing/pricing-pag
 import type { PricingGridInput } from '@/lib/pricing/pricing-grid'
 import { formatBps, formatCents } from '@/lib/pricing/display'
 import { PLAN_STORY } from '@/lib/pricing/plan-story'
-import { openSpaceLine } from '@/lib/core/launch-dates'
+import { BETA_ENDS_FULL_LABEL, openSpaceLine } from '@/lib/core/launch-dates'
+import { FOUNDING_YEAR, FOUNDING_YEAR_REFUND_LINE } from '@/lib/billing/founding-year'
 import { networkTakeRateBpsForPlan, networkTakeRateFromStored } from '@/lib/billing/pricing-keys'
 
 // ── The small, consistent feature-icon set (drawn once, house tokens) ─────────────────────────────
@@ -217,10 +218,14 @@ function pricingIntro(stepUp: string): string {
   return `${PLAN_STORY.lines} Crew comes with every leadership tool on your own Space, and takes donations and tips with no platform fee, plus card processing. ${stepUp} The finder’s fee on a customer the network introduces is separate from your plan, charged once and capped.`
 }
 
+/** The one lead offer through the close (owner cards 2026-12-11, LIVE-3603): every door's cost answer names the
+ *  Founding Year the way /pricing does, read off FOUNDING_YEAR, never typed. Dated so it reads true after the close. */
+const FOUNDING_YEAR_LEAD = `Until ${BETA_ENDS_FULL_LABEL}, the Founding Year is ${formatCents(FOUNDING_YEAR.priceCents.business)} for a year of Business that starts ${FOUNDING_YEAR.yearStartsLabel}, with a setup call. ${FOUNDING_YEAR_REFUND_LINE}.`
+
 /** The shared what-does-it-cost FAQ answer, with the per-niche "no finder’s fee on ..." clause and an
  *  optional extra sentence (the community-builders Collective line). One template, five doors. */
 function costAnswer(keep: string, extra = ''): string {
-  return `${PLAN_STORY.crewSpace} You pay for Business when you start charging: Business is ${P.businessList} a month, or two months free if you pay for the year, and it opens paid tickets, memberships, bookings and your shop. Frequency takes one finder’s fee, ${RATE.business} and never more than ${RATE.cap}, on the first purchase from a customer the network introduces, and 0% on the people already yours. There's no fee on ${keep}, only card processing.${extra} Crew runs your page, contacts, email, bookings and events, and takes donations and tips with no platform fee, plus card processing. You always see the full number, nothing hidden.`
+  return `${PLAN_STORY.crewSpace} You pay for Business when you start charging: Business is ${P.businessList} a month, and it opens paid tickets, memberships, bookings and your shop. ${FOUNDING_YEAR_LEAD} Frequency takes one finder’s fee, ${RATE.business} and never more than ${RATE.cap}, on the first purchase from a customer the network introduces, and 0% on the people already yours. There's no fee on ${keep}, only card processing.${extra} Crew runs your page, contacts, email, bookings and events, and takes donations and tips with no platform fee, plus card processing. You always see the full number, nothing hidden.`
 }
 
 

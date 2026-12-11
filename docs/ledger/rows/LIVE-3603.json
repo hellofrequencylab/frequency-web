@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-3603",
+  "title": "One paid offer name on every pricing surface: the Founding Year",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "components/frequency/site/pages/pricing/frequency-pricing.tsx",
+    "ref": "Owner card 2026-12-11 \"One name: Founding Year\"; Daniel 2026-12-11 \"make sure it's all cohesive\"."
+  },
+  "detail": "Cohesion pass after LIVE-3600..3602. /pricing tagged offers \"Creator Beta offer · Founding Business/Year\" with a \"Creator Beta\" chip, the monthly card sold a \"Founding Business seat\" with the setup call that now rides only the Year, the FAQ and monthly note named \"Founding Business\", the Space builder said \"Your Founding Business seat\", the /for doors' cost answer said Business yearly is two months free with no Founding Year, and help said a Founding Business keeps a locked rate (monthly is not locked, owner 2026-12-03). FIX: tags and chip read Founding Year; monthly reads Business, free until February 1 (CTA Start Business free); setup row off monthly; FAQ, foundingMonthNote and builder line reworded; funnel-config costAnswer names the Founding Year from FOUNDING_YEAR; get-paid.md says a paid Founding Year keeps its locked rate; Founder price labels read Founding price. Probes LIVE-3047 and LIVE-3049 re-pointed at the new tags (outcomes unchanged). The Founding Business tier mark on existing Spaces is unchanged.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3603.mjs",
+    "evidence": "Fails on main. Passes on this branch.",
+    "checked": "2026-12-11"
+  },
+  "wave": "W7",
+  "closed": "2026-12-11"
+}

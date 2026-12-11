@@ -25,7 +25,8 @@ describe('the monthly Founding Business', () => {
     expect(foundingMonthFirstChargeUnix()).toBe(Date.parse('2027-02-01T08:00:00.000Z') / 1000)
     expect(FOUNDING_MONTH.monthlyRateCents).toBe(4900)
     expect(foundingMonthNote()).toContain('free through January 31, then $49 a month')
-    expect(foundingMonthNote()).toContain('15-minute call')
+    // The setup call rides the Founding Year (owner card 2026-12-11, "Founding Year, two stages").
+    expect(foundingMonthNote()).toContain('get the setup call')
     expect(isFoundingMonthMetadata({ founding_year: 'monthly' })).toBe(true)
     expect(isFoundingMonthMetadata({ founding_year: 'prepay' })).toBe(false)
   })

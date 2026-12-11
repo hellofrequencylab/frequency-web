@@ -4,7 +4,7 @@
 //   - Business is free through January 31, then $49 a month. The monthly price is NOT locked (owner 2026-12-03:
 //     "Business is not grandfathered in at $49 unless they pay the full year / founding rate"); paying the
 //     Founding Year is what locks the price.
-//   - We build their Space with them on a 15-minute call.
+//   - (Superseded 2026-12-11, owner card "Founding Year, two stages") The setup call now rides only the Founding Year.
 //   - No finder's fee in year one (the paid year, February 1, 2027 to January 31, 2028).
 //   - The $441 Founding Year prepay stays, and both share the same 150 Founder seats.
 //   - (owner card 2026-12-02, recommended option) A monthly Founder who cancels before the first $49 is
@@ -63,7 +63,7 @@ export function foundingMonthFirstChargeUnix(): number {
 /** The plain sentence beside the monthly Business price while it sells. PURE. */
 export function foundingMonthNote(): string {
   const rate = FOUNDING_MONTH.monthlyRateCents / 100
-  return `Founding Business: free through ${FOUNDING_MONTH.freeThroughLabel}, then $${rate} a month. We build your Space with you on a 15-minute call, and there is no finder's fee through ${FOUNDING_YEAR.yearEndsLabel}. Pay for the Founding Year instead to lock your price.`
+  return `Business is free through ${FOUNDING_MONTH.freeThroughLabel}, then $${rate} a month, with no finder's fee through ${FOUNDING_YEAR.yearEndsLabel}. Pay for the Founding Year instead to lock your price and get the setup call.`
 }
 
 /** The claim kept on `founding_members.meta.founding_month` until the first $49 is paid. */

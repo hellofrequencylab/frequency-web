@@ -92,7 +92,7 @@ export interface FoundingSectionView {
   seatsLeft: number | null
 }
 
-/** The Founding clock, the Creator Beta offer's deadline (owner 2026-12-03: "a sense of urgency", and the card
+/** The Founding clock, the Founding Year's deadline (owner 2026-12-03: "a sense of urgency", and the card
  *  "Founding seats close Jan 31"). Read by the route at render; null once the offer stops selling. Real dates only. */
 export interface CreatorBetaView {
   /** The last day a Founder seat can be claimed, as people read it ("January 31"). */
@@ -249,7 +249,7 @@ function listDeals(o: Offering): { month: Deal; year: Deal | null } | null {
   if (!list || list <= o.monthlyCents) return null
   const perMonth = list - o.monthlyCents
   const month: Deal = {
-    name: 'Founder price',
+    name: 'Founding price',
     regular: `${o.listAnchor}/mo`,
     price: o.monthly,
     rows: [
@@ -264,7 +264,7 @@ function listDeals(o: Offering): { month: Deal; year: Deal | null } | null {
   const year: Deal | null =
     o.yearly && yearCents && listYear > yearCents
       ? {
-          name: 'Founder price',
+          name: 'Business, free until February 1',
           regular: `${dollarsFromCents(listYear)}/yr`,
           price: o.yearly,
           rows: [
@@ -340,7 +340,7 @@ function cardView(o: Offering, hue: string, founding: FoundingSectionView | null
     was: { month: null, year: null },
     ctaYear: { label: 'Claim a Founding Year seat', href: CLAIM_HREF[plan] },
     save: saveLine(o.monthlyCents, foundingYear, 'Pay yearly for your Founding Year'),
-    offer: { month: null, year: { tag: 'Creator Beta offer · Founding Year', lines: [closes] } },
+    offer: { month: null, year: { tag: 'Founding Year', lines: [closes] } },
     deal: { month: base.deal?.month ?? null, year: yearDeal },
   }
   if (plan === 'business') {
@@ -348,7 +348,7 @@ function cardView(o: Offering, hue: string, founding: FoundingSectionView | null
     // Monthly is NOT locked (owner 2026-12-03: "Business is not grandfathered in at $49 unless they pay the full year /
     // founding rate"), so the lock is the reason to pay for the Founding Year.
     view.deal!.month = {
-      name: 'Founder price',
+      name: 'Business, free until February 1',
       regular: o.monthly,
       price: '$0',
       until: `through ${FOUNDING_MONTH.freeThroughLabel}`,
@@ -356,12 +356,11 @@ function cardView(o: Offering, hue: string, founding: FoundingSectionView | null
         ['Then', `${o.monthly.replace('/mo', ' a month')}, month to month`],
         ['Lock it', 'Pay for the Founding Year to lock your price'],
         ['Finder’s fee', `None through ${FOUNDING_YEAR.yearEndsLabel}`],
-        ['Setup', 'We build your Space with you on a 15-minute call'],
       ],
       step: `Free through ${FOUNDING_MONTH.freeThroughLabel}, then ${o.monthly}`,
     }
-    view.offer!.month = { tag: 'Creator Beta offer · Founding Business', lines: [closes] }
-    view.cta = { label: 'Claim a Founding Business seat', href: foundingStartHref('business', 'month') }
+    view.offer!.month = { tag: 'Business, free until February 1', lines: [closes] }
+    view.cta = { label: 'Start Business free', href: foundingStartHref('business', 'month') }
     // Both periods are a Founding seat here, so the ordinary fine print (a 14-day trial, a finder's fee) would
     // contradict the offer box beside it (funnel scan 2026-12-03). Only the own-people line still holds.
     view.fine = [`Your own people: ${OWN_AUDIENCE_RATE} ${PLAN_STORY.plusProcessing}.`]
@@ -669,7 +668,7 @@ export function FrequencyPricing({
           {beta && (
             <a className="pb-beta-pill" href="#plans">
               <i aria-hidden="true" />
-              {`Creator Beta · Founding seats close ${beta.endsLabel}`}
+              {`Founding Year · closes ${beta.endsLabel}`}
               <em>{beta.daysLeft === 1 ? 'Last day' : `${beta.daysLeft} days left`}</em>
             </a>
           )}
@@ -910,7 +909,7 @@ export function FrequencyPricing({
 
       {founding && businessMonthly ? (
         <KeepGoing
-          kicker={beta ? `Creator Beta · ${beta.daysLeft === 1 ? 'last day' : `${beta.daysLeft} days left`}` : 'Founder seats'}
+          kicker={beta ? `Founding Year · ${beta.daysLeft === 1 ? 'last day' : `${beta.daysLeft} days left`}` : 'Founding Year'}
           title="Claim your Founding Year."
           body={`${dollarsFromCents(FOUNDING_PRICE.business)} for a year that starts ${FOUNDING_YEAR.yearStartsLabel}, price locked while you keep the plan. ${FOUNDING_YEAR_SETUP_LINE}.${bocLine() ? ` ${bocLine()}` : ''} ${FOUNDING_YEAR_REFUND_LINE}. Seats close ${FOUNDING_CLOSES_LABEL}.`}
           primary={{ href: CREATOR_CALL_URL, label: `${CREATOR_CALL_LABEL} →` }}
