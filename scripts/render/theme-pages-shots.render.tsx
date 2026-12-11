@@ -81,6 +81,14 @@ const THEMES: { ed: 'Menswork' | 'Wildheart' | 'Services' | 'CyberWitch' | 'Free
   { ed: 'Mindless', id: 'mindless', mega: 'mindless', kit: 'mindless-general', skin: { theme: 'mindless', season: 'fall' }, photo: `/sites/mindless/photos/hero-${ML}.jpg`, cover: `/sites/mindless/photos/hero-${ML}.jpg`, accent: MINDLESS_ACCENTS[ML].accent },
 ]
 
+// The sample business each theme is shown with: Services and CyberWitch read as their own trades (the kit emails already use
+// these names), the gathering themes keep Table Nine.
+const SAMPLE: Record<string, { name: string; slug: string; blurb: string; owner: string; bio: string }> = {
+  services: { name: 'Harbor Home', slug: 'harbor-home', blurb: 'Home repair and maintenance, done right the first time.', owner: 'Maya Torres', bio: 'Home repair and upkeep on the coast. One call, a clear quote, a clean finish.' },
+  cyberwitch: { name: 'Ash & Ember', slug: 'ash-and-ember', blurb: 'Readings, ritual and spellwork.', owner: 'Mara Quill', bio: 'Readings, ritual and spellwork. Book a reading or come to a new moon circle.' },
+}
+const DEFAULT_SAMPLE = { name: 'Table Nine', slug: 'table-nine', blurb: 'Small groups, real people, every week.', owner: 'Maya Torres', bio: 'I host small movement circles on the coast. Come as you are.' }
+
 async function html(el: unknown): Promise<string> {
   const { prelude } = await prerenderToNodeStream(el as never)
   const chunks: Buffer[] = []
@@ -142,13 +150,14 @@ it('renders the Bold, Wildheart and Services surfaces', async () => {
     }
     // The Wildheart chrome already carries the sky line under the menu; the kit's own line block would print it twice in one frame.
     if (t.id === 'wildheart') home.doc.content = (home.doc.content as { type: string }[]).filter((b) => b.type !== 'WildheartNowLine') as never
-    const links = { origin: 'https://example.com', slug: 'table-nine', siteBase: '', pages: ['home'], contactHref: null, bookHref: null, email: null }
-    const body = h(WebsiteDocument as never, { doc: home.doc, theme: t.ed, config, live: { events: [], circles: [], journeys: [] }, links, origin: links.origin, title: 'Home', metadata: { space: { name: 'Table Nine', faqs: [] } } } as never)
+    const S = SAMPLE[t.id] ?? DEFAULT_SAMPLE
+    const links = { origin: 'https://example.com', slug: S.slug, siteBase: '', pages: ['home'], contactHref: null, bookHref: null, email: null }
+    const body = h(WebsiteDocument as never, { doc: home.doc, theme: t.ed, config, live: { events: [], circles: [], journeys: [] }, links, origin: links.origin, title: 'Home', metadata: { space: { name: S.name, faqs: [] } } } as never)
     const site = renderToStaticMarkup(
       h(
         SiteChrome as never,
         {
-          brandName: 'Table Nine',
+          brandName: S.name,
           homeHref: '/',
           links: [{ label: 'Offerings', href: '/services' }, { label: 'Events', href: '/events' }, { label: 'About', href: '/about' }, { label: 'Contact', href: '/contact' }],
           cta: { href: '/book', label: 'Book a visit', external: false },
@@ -156,7 +165,7 @@ it('renders the Bold, Wildheart and Services surfaces', async () => {
           skin: t.skin,
           tagline: null,
           seasonNow: null,
-          footer: { columns: [], blurb: 'Small groups, real people, every week.', line: null, note: null, copyright: null, suffix: null, subscribe: null, utility: null },
+          footer: { columns: [], blurb: S.blurb, line: null, note: null, copyright: null, suffix: null, subscribe: null, utility: null },
           credit: 'badge',
           spaceSlug: null,
           previewMega: null,
@@ -173,7 +182,7 @@ it('renders the Bold, Wildheart and Services surfaces', async () => {
     // ---- Spotlight: the real shell on the theme's own preset.
     const preset = THEME_PRESETS.find((p) => p.id === t.mega)!.theme
     const data = {
-      profile: { display_name: 'Maya Torres', handle: 'maya', bio: 'I host small movement circles on the coast. Come as you are.', avatar_url: t.id === 'wildheart' ? '/brand/wildheart/photos/forest-witch.jpg' : t.id === 'cyberwitch' ? t.photo : null, header_image_url: t.cover, community_role: null, nexus_regions: { name: 'North County San Diego' }, profile_theme: null },
+      profile: { display_name: S.owner, handle: S.owner.split(' ')[0]!.toLowerCase(), bio: S.bio, avatar_url: t.id === 'wildheart' ? '/brand/wildheart/photos/forest-witch.jpg' : t.id === 'cyberwitch' ? t.photo : null, header_image_url: t.cover, community_role: null, nexus_regions: { name: 'North County San Diego' }, profile_theme: null },
       hostedEvents: [], canTip: false, programs: { circles: [], journeys: [], spaces: [] }, layout: { blocks: [] },
       background: { assetPath: null, dim: 0, focusX: 50, focusY: 50, zoom: 100 }, theme: t.mega === 'free-human' || t.mega === 'mindless' ? { ...preset, accent: t.accent.toLowerCase() } : t.mega === 'cyberwitch' ? { ...preset, layout: 'cyberwitch-kit:stack', kit: 'general', accent: t.accent.toLowerCase() } : t.mega === 'services' && SV !== 'tide' ? { ...preset, accent: t.accent.toLowerCase() }: t.mega === 'bold' && BOLD_ACCENT ? { ...preset, accent: BOLD_ACCENT.toLowerCase() } : t.mega === 'wildheart' && WH_ACCENT ? { ...preset, accent: WH_ACCENT.toLowerCase() } : preset, totalZaps: 0, contributionCounts: { eventsHosted: 0, journeysFinished: 0 }, guestbook: [], grid: null,
     }
@@ -190,8 +199,8 @@ it('renders the Bold, Wildheart and Services surfaces', async () => {
       h(FqSpaceChrome, {
         back: { href: '/spaces', label: 'Spaces' },
         coverImage: t.cover,
-        name: 'Table Nine',
-        tagline: h('p', { className: 'fqs-tagline' }, 'Small groups, real people, every week.'),
+        name: S.name,
+        tagline: h('p', { className: 'fqs-tagline' }, S.blurb),
         actions: [h('button', { key: 'a', className: 'btn pa' }, 'Book a visit'), h('button', { key: 'b', className: 'btn' }, 'Follow')],
         nav,
         children: [
@@ -248,7 +257,7 @@ it('renders the Bold, Wildheart and Services surfaces', async () => {
     if (t.mega === 'services') {
       const { servicesKitEmail } = await import('@/lib/theme/services-kit-email')
       const { SERVICES_SURFACE } = await import('@/lib/theme/services')
-      const sv = servicesKitEmail('welcome', { name: 'Table Nine', descriptor: 'Home repair & maintenance', owner: 'Maya Torres', role: 'Owner', city: 'San Diego', accent: SV === 'tide' ? { fill: SERVICES_SURFACE.accent.accent, text: SERVICES_SURFACE.accent.text } : { fill: SERVICES_ACCENTS[SV].accent, text: SERVICES_ACCENTS[SV].text }, register: 'night', postalLine: 'Table Nine, San Diego', siteUrl: 'https://example.com', siteLabel: 'tablenine.example', unsubscribeUrl: 'https://example.com/unsubscribe' })
+      const sv = servicesKitEmail('welcome', { name: 'Harbor Home', descriptor: 'Home repair & maintenance', owner: 'Maya Torres', role: 'Owner', city: 'San Diego', accent: SV === 'tide' ? { fill: SERVICES_SURFACE.accent.accent, text: SERVICES_SURFACE.accent.text } : { fill: SERVICES_ACCENTS[SV].accent, text: SERVICES_ACCENTS[SV].text }, register: 'night', postalLine: 'Harbor Home, San Diego', siteUrl: 'https://example.com', siteLabel: 'harborhome.example', unsubscribeUrl: 'https://example.com/unsubscribe' })
       writeFileSync(`${out}/${t.id}-email.html`, sv.html)
       continue
     }
