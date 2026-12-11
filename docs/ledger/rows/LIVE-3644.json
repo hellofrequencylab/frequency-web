@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-3644",
+  "title": "Walkthrough page says the call facts once",
+  "lane": "live",
+  "priority": "P3",
+  "size": "XS",
+  "status": "done",
+  "source": {
+    "file": "components/frequency/site/pages/funnel/frequency-walkthrough.tsx",
+    "ref": "Owner 2026-12-11 22:18Z (thread Simplify and polish every public page): \"Simplify things as much as possible. Take out any extra stuff.\""
+  },
+  "detail": "Premise re-tested live 2026-12-11: true. /walkthrough's head showed three chips (15 minutes, Video call, Link in your confirmation) and the booking card right under it showed the same three facts (15 min, Video call. The link comes with your confirmation). The chips are cut; title, lede, what we'll cover and the length toggle stay.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3644.mjs",
+    "evidence": "Fails on main (chips rendered). Passes on this branch.",
+    "checked": "2026-12-11"
+  },
+  "wave": "W7",
+  "closed": "2026-12-11"
+}
