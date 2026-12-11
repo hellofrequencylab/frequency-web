@@ -12,7 +12,7 @@ if (!credit.includes("Date.parse('2027-02-01T08:00:00Z')")) bad.push('the credit
 if (!credit.includes('meta->founding_year->>')) bad.push('the credit does not check whether the order was already used')
 
 const checkout = read('lib/billing/space-plan-checkout.ts')
-if (!checkout.includes('bocCreditOrderFor(space.owner_profile_id)')) bad.push('the Founding Year checkout does not look for a course credit')
+if (!checkout.includes('bocCreditOrderFor(db, space.owner_profile_id)')) bad.push('the Founding Year checkout does not look for a course credit')
 if (!checkout.includes('unit_amount: yearCents')) bad.push('the Founding Year line does not use the credited amount')
 if (!checkout.includes('metadata[BOC_CREDIT_METADATA_KEY] = creditOrder')) bad.push('the session does not carry the credited order')
 

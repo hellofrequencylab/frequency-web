@@ -4,7 +4,7 @@
 // itself, so it is used once: the order id rides on the session metadata into founding_members.meta.founding_year
 // (lib/billing/founding-year-record.ts), and an order already named there is not offered again.
 
-import { createAdminClient } from '@/lib/supabase/admin'
+import type { SupabaseClient } from '@supabase/supabase-js'
 import { BOC_JOURNEY_SLUG } from './boc-offer'
 
 /** The credit, in cents: the course price ($398). */
@@ -31,11 +31,16 @@ const PAID_STATUSES = ['paid', 'fulfilled']
 
 /** The id of a paid, unrefunded course order this person bought on their own and has not yet put toward a Founding
  *  Year, or null. FAIL-CLOSED: any read error is null, so a broken lookup charges the full Year rather than giving away
- *  $398 twice. */
-export async function bocCreditOrderFor(profileId: string | null | undefined, nowMs: number = Date.now()): Promise<string | null> {
+ *  $398 twice. The caller passes the service client: this runs inside the Founding Year checkout
+ *  (lib/billing/space-plan-checkout.ts), which already holds one, and the used-order check reads every Space's
+ *  Founder record. */
+export async function bocCreditOrderFor(
+  db: SupabaseClient,
+  profileId: string | null | undefined,
+  nowMs: number = Date.now(),
+): Promise<string | null> {
   if (!profileId || !bocCreditOpen(nowMs)) return null
   try {
-    const db = createAdminClient()
     const { data: plan, error: planErr } = await db.from('journey_plans').select('id').eq('slug', BOC_JOURNEY_SLUG).maybeSingle()
     if (planErr || !plan) return null
     const { data: seats, error: seatErr } = await db

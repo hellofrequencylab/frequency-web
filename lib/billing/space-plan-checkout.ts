@@ -528,7 +528,7 @@ export async function createSpaceLoadoutCheckout(
     // THE COURSE CREDIT (owner card 2026-12-11, lib/courses/boc-credit.ts): an owner who bought The Business of
     // Community on its own pays the Year less the course price, by January 31. The order id rides on the metadata so
     // the Founder record marks it used. FAIL-CLOSED: no readable, unused, paid course order means the full price.
-    const creditOrder = await bocCreditOrderFor(space.owner_profile_id)
+    const creditOrder = await bocCreditOrderFor(db, space.owner_profile_id)
     const yearCents = creditOrder ? creditedYearCents(foundingYearCents(foundingYear)) : foundingYearCents(foundingYear)
     const yearName = creditOrder
       ? `${foundingYearLineName(foundingYear)}, less your Business of Community course (${BOC_PRICE})`
