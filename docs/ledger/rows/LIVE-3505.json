@@ -1,0 +1,20 @@
+{
+  "id": "LIVE-3505",
+  "title": "The Hearts on Fire website's Contact page wears the kit, and its Spotlight sits flush above the owner's blocks",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "components/sites/hearts-on-fire-public.tsx",
+    "ref": "Owner 2026-12-11 03:03Z on the Hearts on Fire build: \"fix and finish it all\""
+  },
+  "detail": "Found checking the published site as a stranger. theheartonfire.com/contact (where the Spotlight's Ask door, the About page's message door and the site's contact links land) still drew the old house website: another header and nav (Calendar, Retreat), cream ground, an orange pill button and form placeholders white on white. The export draws no contact screen, so HofContactPage now wears the export's own frame, header (no tab current), module strip and footer around the export's About heading (eyebrow, display h1, lead) and the Space's live contact form in the kit's raised chamfered card, hairline fields and teal button. Words come from the Space's Contact form block. The Spotlight's phone frame forced a full screen height, leaving an empty band above the owner's About, Journey and Contact blocks; it is now as tall as its doors. Core Frequency theme untouched.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3505.mjs",
+    "evidence": "Failed on main: no Hearts on Fire Contact page and a 100vh Spotlight frame. Passes now."
+  },
+  "closed": "2026-12-11",
+  "wave": "W7"
+}

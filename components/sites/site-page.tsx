@@ -54,7 +54,7 @@ import { DanielTyackPublicPage, danielTyackMeta, danielTyackPageOf } from '@/com
 import { CopperArmoryPublicPage, copperArmoryPageOf } from '@/components/sites/copper-armory-public'
 import { copperArmoryMeta } from '@/components/sites/copper-armory-pages'
 import { MeldPublicPage, meldMeta, meldPageOf } from '@/components/sites/meld-public'
-import { HofPublicPage, hofMeta, hofPageOf } from '@/components/sites/hearts-on-fire-public'
+import { HofContactPage, HofPublicPage, hofMeta, hofPageOf } from '@/components/sites/hearts-on-fire-public'
 import { CelestialTablePublicPage, ctMeta, ctPageOf } from '@/components/sites/celestial-table-public'
 import { SERVICES_SITE_CSS } from '@/components/sites/services-css'
 import { SERVICES_FONT_CLASS } from '@/components/sites/services-fonts'
@@ -364,6 +364,12 @@ export async function SitePage({
   if (hofPage) {
     const contactHref = siteServesContactPage(space.preferences) ? siteHref(siteBase, SITE_CONTACT_SLUG) : `${appOrigin()}/spaces/${space.slug}`
     return <HofPublicPage space={space} page={hofPage} siteBase={siteBase} contactHref={contactHref} />
+  }
+  // Its Contact page wears the kit's frame and the live form (LIVE-3505): the export has no contact screen of its own.
+  if (pageSlug === SITE_CONTACT_SLUG && siteServesContactPage(space.preferences) && hofPageOf(siteStyle.theme, space.slug, 'home')) {
+    const basics = await siteChromeBasics(space, siteBase)
+    const inquiry = buildHouseContact({ space, grid: profileGrid(space.preferences), links: basics.siteLinks, cta: basics.cta }).blocks[0]
+    if (inquiry?.kind === 'inquiry') return <HofContactPage space={space} siteBase={siteBase} words={{ eyebrow: inquiry.eyebrow, title: inquiry.title, body: inquiry.body, form: inquiry.form }} />
   }
 
   // The private Celestial Table kit (owner 2026-12-10): the export's home and feast pages, with today's sky and the next
