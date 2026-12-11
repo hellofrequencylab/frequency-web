@@ -723,6 +723,7 @@ app/calendar/private/[token]/route.ts
 app/events/[slug]/event.ics/route.ts
 app/events/calendar.ics/route.ts
 app/events/calendar/[token]/route.ts
+app/events/claim/[token]/actions.ts
 app/events/claim/[token]/opengraph-image.tsx
 app/events/claim/[token]/page.tsx
 app/join/(induction)/actions.ts
@@ -1072,6 +1073,7 @@ lib/events/broadcast-audience.ts
 lib/events/cancellation.ts
 lib/events/capacity.ts
 lib/events/claim-concierge.ts
+lib/events/claim-recipient.ts
 lib/events/claim-trust.ts
 lib/events/cohosts.ts
 lib/events/connectors.ts

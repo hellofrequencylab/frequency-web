@@ -2,7 +2,8 @@
 
 import { useEffect, useState, useTransition } from 'react'
 import { Loader2, Zap } from 'lucide-react'
-import { claimEventAction } from './actions'
+import { useRouter } from 'next/navigation'
+import { claimByLinkAction, claimEventAction } from './actions'
 import { buttonClasses } from '@/components/ui/button'
 import type { UtmCarry } from '@/lib/attribution/utm-carry'
 
@@ -17,6 +18,7 @@ export function ClaimButton({
   utm,
   auto = false,
   label = 'Claim this event',
+  oneTapFallbackHref,
 }: {
   token: string
   size?: 'md' | 'lg'
@@ -24,7 +26,11 @@ export function ClaimButton({
   auto?: boolean
   /** LIVE-3263: on a private claim draft the same claim is the organizer's Publish. */
   label?: string
+  /** LIVE-3501: set for a SIGNED-OUT organizer on their own claim link. The tap signs them in as the address
+   *  we mailed the link to and claims at once; when that cannot be proven it goes here (the sign-up door). */
+  oneTapFallbackHref?: string
 }) {
+  const router = useRouter()
   const [pending, startTransition] = useTransition()
   const [error, setError] = useState<string | null>(null)
 
@@ -32,7 +38,13 @@ export function ClaimButton({
     if (pending) return
     setError(null)
     startTransition(async () => {
-      // On success the action redirects to the event page; only errors return.
+      // On success the action redirects to the event page; only errors (or the one-tap fallback) return.
+      if (oneTapFallbackHref) {
+        const res = await claimByLinkAction(token, utm)
+        if (res && 'fallback' in res) router.push(oneTapFallbackHref)
+        else if (res?.error) setError(res.error)
+        return
+      }
       const res = await claimEventAction(token, utm)
       if (res?.error) setError(res.error)
     })
@@ -40,12 +52,14 @@ export function ClaimButton({
 
   useEffect(() => {
     if (!auto || autoClaimStarted) return
+    // A signed-out one-tap button never fires by itself: only a tap may sign someone in (LIVE-3501).
+    if (oneTapFallbackHref) return
     autoClaimStarted = true
     startTransition(async () => {
       const res = await claimEventAction(token, utm)
       if (res?.error) setError(res.error)
     })
-  }, [auto, token, utm, startTransition])
+  }, [auto, token, utm, startTransition, oneTapFallbackHref])
 
   const lg = size === 'lg'
 
