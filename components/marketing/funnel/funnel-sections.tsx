@@ -303,8 +303,6 @@ export function PricingBeat({ config }: { config: FunnelConfig }) {
         </div>
       </div>
 
-      <p className="mx-auto mt-6 max-w-2xl text-center text-body-sm leading-relaxed text-muted">{pricing.note}</p>
-
       <div className="mt-7 flex justify-center">
         <Button href={funnelStartHref(config)} size="lg">
           {FUNNEL_CTA_LABEL}

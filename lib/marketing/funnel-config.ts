@@ -115,7 +115,7 @@ export interface FunnelConfig {
   howItWorks: { header: string; steps: FunnelStep[]; caption: string }
   features: FunnelFeature[]
   /** The 3-row pricing beat + the break-even caption + the fee note. */
-  pricing: { header: string; intro: string; rows: FunnelPriceRow[]; breakEvenCaption: string; note: string }
+  pricing: { header: string; intro: string; rows: FunnelPriceRow[]; breakEvenCaption: string }
   faq: FunnelFaq[]
   finalCta: { header: string; subhead: string; microcopy?: string }
   /** The Loop section copy: a setup line ABOVE the diagram (intro) + a plain payoff line BELOW it, so a
@@ -225,7 +225,9 @@ const FOUNDING_YEAR_LEAD = `Until ${BETA_ENDS_FULL_LABEL}, the Founding Year is 
 /** The shared what-does-it-cost FAQ answer, with the per-niche "no finder’s fee on ..." clause and an
  *  optional extra sentence (the community-builders Collective line). One template, five doors. */
 function costAnswer(keep: string, extra = ''): string {
-  return `${PLAN_STORY.crewSpace} You pay for Business when you start charging: Business is ${P.businessList} a month, and it opens paid tickets, memberships, bookings and your shop. ${FOUNDING_YEAR_LEAD} Frequency takes one finder’s fee, ${RATE.business} and never more than ${RATE.cap}, on the first purchase from a customer the network introduces, and 0% on the people already yours. There's no fee on ${keep}, only card processing.${extra} Crew runs your page, contacts, email, bookings and events, and takes donations and tips with no platform fee, plus card processing. You always see the full number, nothing hidden.`
+  // LIVE-3642 (owner 2026-12-11, "simplify, pricing is clear"): the plan, the price, the offer, the one fee. Cut the
+  // restated Crew tool list and the "nothing hidden" tail the plan rows above already say.
+  return `${PLAN_STORY.crewSpace} Business is ${P.businessList} a month when you start charging, and it opens paid tickets, memberships, bookings and your shop. ${FOUNDING_YEAR_LEAD} There's no fee on ${keep}, only card processing. A customer Frequency introduces costs one finder’s fee on their first purchase, ${RATE.business} and never more than ${RATE.cap}.${extra}`
 }
 
 
@@ -298,7 +300,6 @@ const COACHES_FUNNEL: FunnelConfig = {
       { kind: 'resonance', name: '+ Vera AI', detail: 'AI that works for you' },
     ],
     breakEvenCaption: breakEvenCaption('the bookings you bring in yourself'),
-    note: "Your plan subscription is separate from card processing and the finder’s fee. The finder’s fee applies once, to the first purchase from a customer the network introduces. Review your plan and transaction fees before you confirm. You can export your contacts.",
   },
   faq: [
     { q: 'Do I need to be technical?', a: "No. Start with your name and a gathering. Add the rest when you’re ready." },
@@ -382,7 +383,6 @@ const STUDIOS_FUNNEL: FunnelConfig = {
       { kind: 'resonance', name: '+ Vera AI', detail: 'AI that works for you' },
     ],
     breakEvenCaption: breakEvenCaption('the memberships you sell yourself'),
-    note: 'Your plan subscription is separate from card processing and the finder’s fee. The finder’s fee applies once, to the first purchase from a customer the network introduces. Review your plan and transaction fees before you confirm. You can export your contacts.',
   },
   faq: [
     { q: 'Do I need to be technical?', a: "No. Start with your name and a gathering. Add the rest when you’re ready." },
@@ -466,7 +466,6 @@ const EVENTS_FUNNEL: FunnelConfig = {
       { kind: 'resonance', name: '+ Vera AI', detail: 'AI that works for you' },
     ],
     breakEvenCaption: breakEvenCaption('the tickets you sell yourself'),
-    note: 'Your plan subscription is separate from card processing and the finder’s fee. The finder’s fee applies once, to the first purchase from a customer the network introduces. Review your plan and transaction fees before you confirm. You can export your contacts.',
   },
   faq: [
     { q: 'Do I need to be technical?', a: "No. Start with your name and a gathering. Add the rest when you’re ready." },
@@ -550,7 +549,6 @@ const VENUES_FUNNEL: FunnelConfig = {
       { kind: 'resonance', name: '+ Vera AI', detail: 'AI that works for you' },
     ],
     breakEvenCaption: breakEvenCaption('the tickets and passes you sell yourself'),
-    note: 'Your plan subscription is separate from card processing and the finder’s fee. The finder’s fee applies once, to the first purchase from a customer the network introduces. Review your plan and transaction fees before you confirm. You can export your contacts.',
   },
   faq: [
     { q: 'Do I need to be technical?', a: "No. Start with your name and a gathering. Add the rest when you’re ready." },
@@ -634,11 +632,10 @@ const NONPROFITS_FUNNEL: FunnelConfig = {
       { kind: 'resonance', name: '+ Vera AI', detail: 'AI that works for you' },
     ],
     breakEvenCaption: 'No platform fee on what you raise, only card processing. Verified 501(c)(3) organizations pay no finder’s fee with Non Profit pricing.',
-    note: 'We never take a share of your donations. Your supporters export any time, so you are never locked in.',
   },
   faq: [
     { q: 'Do I need to be technical?', a: "No. Start with your name and a gathering. Add the rest when you’re ready." },
-    { q: 'What does it actually cost?', a: `${PLAN_STORY.crewSpace} Donations and tips come with Crew. Selling opens on Business, and verified 501(c)(3) organizations get Non Profit pricing on it, ${P.nonprofit} a month flat, never per seat, with no finder’s fee on what you raise. You always see the full number, nothing hidden.` },
+    { q: 'What does it actually cost?', a: `${PLAN_STORY.crewSpace} Donations and tips come with Crew. Selling opens on Business, and verified 501(c)(3) organizations get Non Profit pricing on it, ${P.nonprofit} a month flat, never per seat, with no finder’s fee on what you raise.` },
     { q: 'Where is Frequency available?', a: `Frequency is in open beta in ${FOUNDING_PLACE} now, so you can open your Space today. The official launch is ${OPENING_DATE_LABEL}.` },
     { q: 'Do you take a cut of donations?', a: 'No. We never take a share of a donation. Card processing is the only fee on a gift, and it goes to the card processor, not to us.' },
     { q: 'Can I take my supporters with me?', a: 'Yes, any time. Export your whole supporter list whenever you want.' },
@@ -719,7 +716,6 @@ const NETWORKS_FUNNEL: FunnelConfig = {
       { kind: 'network', name: 'Network', detail: NETWORK_ROW_DETAIL, featured: true },
     ],
     breakEvenCaption: breakEvenCaption('what your chapters sell to their own people'),
-    note: 'The Network plan joins your chapters under one home. Its price is on the pricing page, and you always see the full number.',
   },
   faq: [
     { q: 'Do I need all my chapters to start?', a: 'You can plan your chapter list before setting up the Network. Check the Network plan on the pricing page for included chapters and minimums.' },
@@ -804,7 +800,6 @@ const GENERAL_FUNNEL: FunnelConfig = {
       { kind: 'resonance', name: '+ Vera AI', detail: 'AI that works for you' },
     ],
     breakEvenCaption: breakEvenCaption('the customers you bring in yourself'),
-    note: "Your plan subscription is separate from card processing and the finder’s fee. The finder’s fee applies once, to the first purchase from a customer the network introduces. Review your plan and transaction fees before you confirm. You can export your contacts.",
   },
   faq: [
     { q: 'Do I need to be technical?', a: "No. Start with your name and your hours. Add the rest when you’re ready." },
@@ -888,7 +883,6 @@ const CLUBS_FUNNEL: FunnelConfig = {
       { kind: 'resonance', name: '+ Vera AI', detail: 'AI that works for you' },
     ],
     breakEvenCaption: breakEvenCaption('the members you bring in yourself'),
-    note: "Your plan subscription is separate from card processing and the finder’s fee. The finder’s fee applies once, to the first purchase from a customer the network introduces. Review your plan and transaction fees before you confirm. You can export your contacts.",
   },
   faq: [
     { q: 'Do I need to be technical?', a: "No. Start with your name and a meetup. Add the rest when you’re ready." },
@@ -971,11 +965,10 @@ const FAITH_FUNNEL: FunnelConfig = {
       { kind: 'resonance', name: '+ Vera AI', detail: 'AI that works for you' },
     ],
     breakEvenCaption: 'No platform fee on what you raise, only card processing. Verified 501(c)(3) organizations pay no finder’s fee with Non Profit pricing.',
-    note: 'We never take a share of your giving. Your people export any time, so you are never locked in.',
   },
   faq: [
     { q: 'Do I need to be technical?', a: "No. Start with your name and a gathering. Add the rest when you’re ready." },
-    { q: 'What does it actually cost?', a: `${PLAN_STORY.crewSpace} Giving and tips come with Crew. Selling opens on Business, and verified 501(c)(3) organizations get Non Profit pricing on it, ${P.nonprofit} a month flat, never per seat, with no finder’s fee on what you raise. You always see the full number, nothing hidden.` },
+    { q: 'What does it actually cost?', a: `${PLAN_STORY.crewSpace} Giving and tips come with Crew. Selling opens on Business, and verified 501(c)(3) organizations get Non Profit pricing on it, ${P.nonprofit} a month flat, never per seat, with no finder’s fee on what you raise.` },
     { q: 'Where is Frequency available?', a: `Frequency is in open beta in ${FOUNDING_PLACE} now, so you can open your Space today. The official launch is ${OPENING_DATE_LABEL}.` },
     { q: 'Do you take a cut of giving?', a: 'No. We never take a share of a gift. Card processing is the only fee, and it goes to the card processor, not to us.' },
     { q: 'Can I take my directory with me?', a: 'Yes, any time. Export your whole list whenever you want.' },

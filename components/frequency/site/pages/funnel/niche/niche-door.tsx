@@ -372,7 +372,6 @@ export function NicheDoor({ config, week }: { config: FunnelConfig; week: readon
             </div>
           </div>
           <p className="nk-be">{pricing.breakEvenCaption}</p>
-          <p className="nk-pnote">{pricing.note}</p>
           <ul className="nk-as">
             {assuranceItems(config).map((a) => (
               <li key={a}>{a}</li>

@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-3642",
+  "title": "The /for pages say the fee once and answer what it costs in four sentences",
+  "lane": "live",
+  "priority": "P2",
+  "size": "XS",
+  "status": "done",
+  "source": {
+    "file": "lib/marketing/funnel-config.ts",
+    "ref": "Owner 2026-12-11 22:18Z (thread Simplify and polish every public page): \"Simplify things as much as possible. Take out any extra stuff ... pricing is clear.\""
+  },
+  "detail": "Premise re-tested live on /for/coaches-and-healers 2026-12-11: true. The pricing band printed the finder's fee rule in the break-even line and again in a grey note under it (\"Your plan subscription is separate from card processing and the finder's fee ... Review your plan and transaction fees before you confirm\"), and the What does it cost answer ran eight sentences, restating the Crew tool list and ending \"You always see the full number, nothing hidden\". Cut the note (all nine doors, and the legacy funnel-sections renderer) and the restated sentences. The answer keeps the plan line, Business price, the Founding Year line, no fee on your own people and the one finder's fee.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3642.mjs",
+    "evidence": "Fails on main (note rendered, long answer). Passes on this branch.",
+    "checked": "2026-12-11"
+  },
+  "wave": "W7",
+  "closed": "2026-12-11"
+}
