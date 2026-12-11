@@ -86,7 +86,8 @@ export function AnonJoinGate() {
       dialogRef={dialog}
       title={<>Join the <span className="serif">movement.</span></>}
       joinHref={BETA_CTA_HREF}
-      joinLabel="Join the movement"
+      // LIVE-3517: the same words as every other join box on an event or the Feed ("Join free"), not a third label.
+      joinLabel="Join free"
       secondary={<Link href="/about" className="btn lg">Find out more</Link>}
       loginHref="/sign-in?next=%2Ffeed"
       footer={<Link href="/" className="btn txt sm fqm-join-home">Back to Home</Link>}
