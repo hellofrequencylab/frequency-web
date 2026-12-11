@@ -8,7 +8,9 @@ import assert from 'node:assert/strict'
 const src = readFileSync('lib/page-editor/templates/how-to-start-a-circle.ts', 'utf8')
 const code = src.replace(/^\s*\/\/.*$/gm, '')
 const close = code.slice(code.indexOf('close: {'))
-assert(/ctaLabel: 'Join Crew',\s*ctaHref: '\/pricing'/.test(close), 'the guide must close on Join Crew to /pricing')
+// LIVE-3566 (owner 2026-12-11, "ZERO CTAs to start a circle"): the close leads with Start a Circle and keeps
+// the one paid step, Join Crew to /pricing, beside it.
+assert(/(?:ctaLabel|secondaryLabel): 'Join Crew',\s*(?:ctaHref|secondaryHref): '\/pricing'/.test(close), 'the guide must still offer Join Crew to /pricing at the close')
 assert(!/\$\d|\d+ ?%|cut of your|one honest price/i.test(code), 'the guide must not type a price or fee; /pricing reads the catalog')
 assert(!/variant: 'secondary'/.test(code), 'no stacked second button rows')
 assert(!/ctaLabel: 'See how the community works'/.test(code), 'the media beat carries no second button')
