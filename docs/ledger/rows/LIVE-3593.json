@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-3593",
+  "title": "The /join beta offer names the visitor's area: North County, their own city, or a plain version",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "components/frequency/site/pages/join/join-area.ts",
+    "ref": "Owner 2026-12-11 21:32Z (thread Put the sign-up form first on /join): \"make sure it's geolocated for people who are not in North County. Maybe leave that title specifically for North County and a different version for everyone else... don't make it too complex.\""
+  },
+  "detail": "LIVE-3592 told every visitor \"Find your people in North County\" with North County proof, including visitors from anywhere else. FIX: join-area.ts reads Vercel's x-vercel-ip-city and x-vercel-ip-country-region. North County (FOUNDING_CITIES plus nearby towns, in CA) keeps the headline and copy. The rest of San Diego gets \"Find your people in <city>\" with the local promise (the calendar is a short drive). Any other city gets its name, \"Frequency started in North County San Diego and is growing from there... help bring it to <city>\", a \"Start something in <city>\" line instead of the local calendar line, and the counts labelled \"in North County\". No header gets \"Find your people near you\" with the same honest copy. Odd or missing headers read as unknown. A preview deploy (never production) takes ?geo=City,REGION so each version can be checked.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/live-3593-join-geo-offer.mjs",
+    "evidence": "Fails on main (no join-area module, one headline for everyone). Passes on this branch.",
+    "checked": "2026-12-11"
+  },
+  "wave": "W7",
+  "closed": "2026-12-11"
+}

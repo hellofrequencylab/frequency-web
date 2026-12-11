@@ -69,6 +69,7 @@ import { safeUploadPreviewSrc } from '@/lib/safe-image-src'
 import { getInitials } from '@/lib/utils'
 import { FOUNDING_PLACE } from '@/lib/site'
 import { FqIcon } from '@/components/frequency/icon'
+import type { JoinArea } from './join-area'
 import type { SiteEvent } from '@/components/frequency/site/pages/shared/data'
 
 /** The key /join/complete's finalizer uploads the parked photo from (complete/finalizer.tsx). */
@@ -148,6 +149,7 @@ export function FrequencyJoin({
   whatsOn,
   whatsOnWeek,
   activeCircles,
+  area,
 }: {
   /** RESUME: 2 = this browser already parked its name and sent a link, so step 1 reopens saved. */
   initialStep?: 1 | 2
@@ -170,6 +172,8 @@ export function FrequencyJoin({
   whatsOnWeek?: number
   /** LIVE-3592: active Circles on the network, shown beside this week's count as proof. */
   activeCircles?: number
+  /** LIVE-3593: where the visitor is (Vercel IP geo, join-area.ts). Absent reads as North County, the old copy. */
+  area?: JoinArea
 }) {
   const resumed = initialStep === 2
   const [side] = useSiteSide()
@@ -523,6 +527,17 @@ export function FrequencyJoin({
   // what you get, live proof and why now. Desktop splits it (offer left, form right); a phone stacks headline,
   // Google and the form, with the rest under it. A claim join keeps the plain card (it already knows why).
   const offer = current.id === 'join' && !claimFor
+  // LIVE-3593: North County (and an absent area) keeps the North County headline; the rest of San Diego is a short
+  // drive from the calendar so it keeps the local promise under its own city; anywhere else hears, honestly, that
+  // Frequency started in North County and can start something where they are; no location gets a plain version.
+  const local = !area || area.kind === 'north-county' || area.kind === 'nearby'
+  const town = area?.city && area.kind !== 'north-county' ? area.city : null
+  const headline =
+    !area || area.kind === 'north-county'
+      ? 'Find your people in North County'
+      : town
+        ? `Find your people in ${town}`
+        : 'Find your people near you'
 
   return (
     <div className="jb" data-screen-label={`0${step + 1} ${current.q}`}>
@@ -543,10 +558,17 @@ export function FrequencyJoin({
               <i className="fq-breathe" aria-hidden="true" />
               Beta open now · free, no card
             </span>
-            <h1 id={headingId}>Find your people in North County</h1>
-            <p className="jb-sub">
-              Sound baths, circles, workshops and meetups across {FOUNDING_PLACE}, on one free calendar.
-            </p>
+            <h1 id={headingId}>{headline}</h1>
+            {local ? (
+              <p className="jb-sub">
+                Sound baths, circles, workshops and meetups across {FOUNDING_PLACE}, on one free calendar.
+              </p>
+            ) : (
+              <p className="jb-sub">
+                Frequency started in {FOUNDING_PLACE} and is growing from there. Join the beta free and help bring it to{' '}
+                {town ?? 'your town'}.
+              </p>
+            )}
           </header>
         ) : null}
         <div className="jb-card">
@@ -889,13 +911,24 @@ export function FrequencyJoin({
         {offer ? (
           <div className="jb-offer-body">
             <ul className="jb-gets">
-              <li>
-                <FqIcon name="event" />
-                <span>
-                  <b>This week, in one place</b>
-                  Every free local gathering near you on one calendar.
-                </span>
-              </li>
+              {local ? (
+                <li>
+                  <FqIcon name="event" />
+                  <span>
+                    <b>This week, in one place</b>
+                    Every free local gathering near you on one calendar.
+                  </span>
+                </li>
+              ) : (
+                <li>
+                  <FqIcon name="host" />
+                  <span>
+                    <b>Start something in {town ?? 'your town'}</b>
+                    List a gathering for free and neighbors can RSVP in one tap.{' '}
+                    <Link href="/post-your-event">Post an event</Link>
+                  </span>
+                </li>
+              )}
               <li>
                 <FqIcon name="checkin" />
                 <span>
@@ -910,13 +943,15 @@ export function FrequencyJoin({
                   One email a week with what&rsquo;s happening near you.
                 </span>
               </li>
-              <li>
-                <FqIcon name="host" />
-                <span>
-                  <b>Hosting something?</b>
-                  Listing your event is always free. <Link href="/post-your-event">Post an event</Link>
-                </span>
-              </li>
+              {local ? (
+                <li>
+                  <FqIcon name="host" />
+                  <span>
+                    <b>Hosting something?</b>
+                    Listing your event is always free. <Link href="/post-your-event">Post an event</Link>
+                  </span>
+                </li>
+              ) : null}
             </ul>
 
             {/* LIVE-3591: the proof sits UNDER the form: live counts, one line and three small chips. Above it,
@@ -928,7 +963,7 @@ export function FrequencyJoin({
                     {!!whatsOnWeek && (
                       <div>
                         <dt>{whatsOnWeek}</dt>
-                        <dd>gatherings this week</dd>
+                        <dd>{local ? 'gatherings this week' : 'gatherings this week in North County'}</dd>
                       </div>
                     )}
                     {!!activeCircles && (
