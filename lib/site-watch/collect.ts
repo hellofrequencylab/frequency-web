@@ -105,7 +105,7 @@ export async function readSignups(db: Db, now: number): Promise<Signals['signups
 }
 
 /** HYG-268: the GA4 key events Ads imports, and what the site's own ledger counts for each (last 7 days). */
-export const CONVERSION_PAIRS: ReadonlyArray<{ label: string; ga: string; ledger: string }> = [
+const CONVERSION_PAIRS: ReadonlyArray<{ label: string; ga: string; ledger: string }> = [
   { label: 'sign-ups', ga: 'sign_up', ledger: 'account.created' },
   { label: 'leads', ga: 'generate_lead', ledger: 'lead.captured' },
   { label: 'RSVPs', ga: 'event_rsvp', ledger: 'event.rsvp' },
