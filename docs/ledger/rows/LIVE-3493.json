@@ -1,0 +1,20 @@
+{
+  "id": "LIVE-3493",
+  "title": "The Celestial Table website's night bands wear their band: the CSS port no longer renames .r--band",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "scripts/ct-port-css.mjs",
+    "ref": "Owner 2026-12-10, on the live celestialtable.com: \"this is NOT the website we designed\""
+  },
+  "detail": "Once the celestial-table Space wore its theme, the export's three night band sections (the wheel of the year, the feast page hero, the closing call) rendered as dark ink on a dim photo. scripts/ct-port-css.mjs prefixes export tokens with --cel-, and its pattern also matched `--band` inside the class `.r--band`, so all 56 band rules were written as `.r--cel-band` and never matched. The prefix now skips a `--name` preceded by a word character or a hyphen; regenerated from the same export, the only change to the kit sheet is the 56 band selectors. Two smaller fixes from the same review: the moon-notes door on the band is a secondary button (it read as an unreadable link), and an undated next feast reads 'date to come' in the two mid-sentence slots. Live data: the Space's siteStyle had never been set, so the site wore the default theme; it is now celestial-table.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3493.mjs",
+    "evidence": "Failed on main (all four checks). Passes now; home and feast rendered at 1440 and 390 against the export's own Website preview."
+  },
+  "closed": "2026-12-10",
+  "wave": "W7"
+}
