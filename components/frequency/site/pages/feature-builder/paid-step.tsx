@@ -9,7 +9,7 @@ import Link from 'next/link'
 import type { ReactNode } from 'react'
 import { FqIcon } from '@/components/frequency/icon'
 import { BETA_ENDS_DAY_LABEL } from '@/lib/core/launch-dates'
-import { bocBonusLive } from '@/lib/courses/boc-offer'
+import { bocBonusLive, bocBonusStage } from '@/lib/courses/boc-offer'
 import { CREATOR_CALL_LABEL, CREATOR_CALL_PATH } from '@/lib/events/creator-call'
 
 const CLOSE_STILL = '/brand/frequency/photos/night-yoga-rave-web.jpg'
@@ -17,9 +17,14 @@ const CLOSE_STILL = '/brand/frequency/photos/night-yoga-rave-web.jpg'
 /** The Founding Year link under the walkthrough button (LIVE-3218: the walkthrough leads, pricing follows). */
 export const PAID_STEP_CTA = 'See Founding Year pricing'
 
-/** The one December offer (LIVE-3219), said at render time so the course line drops off by itself after Dec 31. */
+/** The one offer (LIVE-3219), said at render time so the course line follows its two stages (owner card 2026-12-11):
+ *  the live run when paid by December 31, the recordings and the next live run in January, then nothing. */
 function foundingOffer(): string {
-  const course = bocBonusLive() ? ', and paid by December 31 it includes The Business of Community course' : ''
+  const course = !bocBonusLive()
+    ? ''
+    : bocBonusStage() === 'live'
+      ? ', and paid by December 31 it includes The Business of Community course'
+      : ', and it includes The Business of Community course recordings and a seat in the next live run'
   return `In a free 15-minute walkthrough, we'll set it up with you. When you're ready to sell, a Founding Year paid by ${BETA_ENDS_DAY_LABEL}, 2027 locks the Founding price${course}.`
 }
 

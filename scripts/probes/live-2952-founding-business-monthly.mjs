@@ -20,7 +20,9 @@ for (const fn of ['recordFoundingMonthFromSession', 'activateFoundingMonthFromIn
 if (!/status: 'lapsed', meta: \{ \.\.\.oldMeta, founding_month: \{ \.\.\.claim, released_at: now \} \}/.test(record)) bad.push('an unpaid cancel does not give the seat back')
 if (!/founding_year: \{\s*plan: 'business'/.test(record)) bad.push('the first payment does not write the Founding Year record the perks read')
 if (!/founderSeatInstant\(r\.meta\)/.test(seats) || !/meta->founding_month\.not\.is\.null/.test(seats)) bad.push('the seat count does not include live monthly claims')
-if (!/foundingMonthNote\(\)/.test(read('components/frequency/site/pages/pricing/frequency-pricing.tsx'))) bad.push('/pricing does not state the Founding Business')
+// Since the owner card of 2026-12-11 ("Founding Year only, rest below") the Founding Business is stated on the Business
+// card's Monthly side, read off FOUNDING_MONTH, not in the hero or closer.
+if (!/FOUNDING_MONTH\.freeThroughLabel/.test(read('components/frequency/site/pages/pricing/frequency-pricing.tsx'))) bad.push('/pricing does not state the Founding Business')
 if (!/month: foundingMonthNote\(\)/.test(read('lib/pricing/member-pricing.ts'))) bad.push('the plan box does not state the Founding Business on Monthly')
 
 if (bad.length) {
