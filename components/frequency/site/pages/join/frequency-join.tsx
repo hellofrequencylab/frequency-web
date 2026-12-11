@@ -826,7 +826,7 @@ export function FrequencyJoin({
           </section>
 
           <div className="jx-alt">
-            Already have an account? <Link href="/sign-in">Log in</Link>
+            Already have an account? <Link href={destinationUrl ? `/sign-in?next=${encodeURIComponent(destinationUrl)}` : '/sign-in'}>Log in</Link>
           </div>
         </div>
       </div>

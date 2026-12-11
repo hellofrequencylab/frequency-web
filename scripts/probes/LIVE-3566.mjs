@@ -19,5 +19,6 @@ if (/QUEST_HREF/.test(spec)) bad.push('the host-path link still points at the Qu
 if (!spec.includes("STARTERS_HREF = '/join?next=/circles/templates'")) bad.push('no link to the Starter Circles')
 if ((gen.match(/ctaSecondaryLabel: spec\.heroSecondaryLabel \?\? ''/g) || []).length !== 2) bad.push('the generator drops the hero second button in a layout')
 if ((gen.match(/ctaSecondaryLabel: spec\.close\.secondaryLabel \?\? ''/g) || []).length !== 2) bad.push('the generator drops the close second button in a layout')
+if (!code('components/frequency/site/pages/join/frequency-join.tsx').includes('`/sign-in?next=${encodeURIComponent(destinationUrl)}`')) bad.push('the sign-up card Log in link drops next, so a returning member loses the builder')
 if (bad.length) { console.error('LIVE-3566: ' + bad.join('; ')); process.exit(1) }
 console.log('LIVE-3566: the Start a Circle guide sends readers into the Circle builder from the hero, the steps, the beat, Where to start and the close')
