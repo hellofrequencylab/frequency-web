@@ -28,7 +28,7 @@ const BOC_JANUARY_ENDS_MS = Date.parse('2027-02-01T08:00:00Z')
 
 /** Which course bonus a Founding Year paid now carries: the live January run through December 31, the recordings and a
  *  seat in the next live run through January 31, then none. PURE. Call it at render time. */
-export type BocBonusStage = 'live' | 'recordings' | null
+type BocBonusStage = 'live' | 'recordings' | null
 export function bocBonusStage(nowMs: number = Date.now()): BocBonusStage {
   if (nowMs < BOC_BONUS_ENDS_MS) return 'live'
   if (nowMs < BOC_JANUARY_ENDS_MS) return 'recordings'
