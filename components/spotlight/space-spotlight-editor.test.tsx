@@ -76,4 +76,3 @@ describe('SpaceSpotlightEditor', () => {
     expect(container.textContent).toContain("Your Spotlight wears your Space's theme")
   })
 })
-})
