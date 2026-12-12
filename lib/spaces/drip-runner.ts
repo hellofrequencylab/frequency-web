@@ -602,7 +602,7 @@ async function sendPersonalStep(
   }
   const jitterMs = Math.floor(Math.random() * 90 * 60_000)
   // EMAIL-107: with the Gmail switch on, the lane is not known until the Space loads, so the first gate is
-  // the Gmail window (Mon to Fri, 8 to 12, a superset of Tue to Thu, 8 to 10); a Resend lane re-checks its
+  // the Gmail window (Mon to Sat, 8 to 12, a superset of Tue to Thu, 8 to 10); a Resend lane re-checks its
   // own narrower window once the lane is known. Held Gmail steps spread across the whole longer window.
   const gmailJitterMs = Math.floor(Math.random() * (GMAIL_OUTREACH_WINDOW_MS - 10 * 60_000))
   const nextWindowAt = (skipToday: boolean): Date =>

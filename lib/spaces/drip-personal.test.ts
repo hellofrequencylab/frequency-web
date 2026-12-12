@@ -25,16 +25,19 @@ import { PLATFORM_POSTAL_LINE } from '@/lib/email-studio/postal'
 const at = (iso: string) => new Date(iso)
 
 describe('the Gmail outreach window (EMAIL-107)', () => {
-  it('is open Mon to Fri from 8:00 up to 12:00 Pacific', () => {
+  it('is open Mon to Sat from 8:00 up to 12:00 Pacific', () => {
     expect(inGmailOutreachWindow(at('2026-11-30T16:00:00Z'))).toBe(true) // Mon 8:00
     expect(inGmailOutreachWindow(at('2026-12-04T19:59:00Z'))).toBe(true) // Fri 11:59
     expect(inGmailOutreachWindow(at('2026-12-04T20:00:00Z'))).toBe(false) // Fri 12:00
-    expect(inGmailOutreachWindow(at('2026-12-05T17:00:00Z'))).toBe(false) // Sat 9:00
+    expect(inGmailOutreachWindow(at('2026-12-05T17:00:00Z'))).toBe(true) // Sat 9:00
+    expect(inGmailOutreachWindow(at('2026-12-05T20:00:00Z'))).toBe(false) // Sat 12:00
+    expect(inGmailOutreachWindow(at('2026-12-06T17:00:00Z'))).toBe(false) // Sun 9:00
     expect(inGmailOutreachWindow(at('2026-11-30T15:59:00Z'))).toBe(false) // Mon 7:59
   })
 
-  it('holds Friday afternoon until Monday 8:00, and covers every hour of the personal window', () => {
-    expect(nextGmailOutreachSendAt(at('2026-12-04T21:00:00Z')).toISOString()).toBe('2026-12-07T16:00:00.000Z')
+  it('holds Friday afternoon until Saturday 8:00, Saturday afternoon until Monday 8:00, and covers every hour of the personal window', () => {
+    expect(nextGmailOutreachSendAt(at('2026-12-04T21:00:00Z')).toISOString()).toBe('2026-12-05T16:00:00.000Z')
+    expect(nextGmailOutreachSendAt(at('2026-12-05T21:00:00Z')).toISOString()).toBe('2026-12-07T16:00:00.000Z')
     for (const iso of ['2026-12-01T16:00:00Z', '2026-12-02T17:30:00Z', '2026-12-03T17:59:00Z']) {
       expect(inPersonalSendWindow(at(iso))).toBe(true)
       expect(inGmailOutreachWindow(at(iso))).toBe(true)
