@@ -87,10 +87,10 @@ export const FREQUENCY_PAGE_SEO = {
     // Not the bare word (SCAN-678): 'Features · Frequency' names nothing a query contains.
     title: 'Features for community gatherings and local groups',
     description:
-      'Find community gatherings or host one with Frequency. Explore local Circles, events, check-in and paid tickets and memberships.',
+      'Host community gatherings with Frequency: get found, gather, teach, get paid and keep in touch. Or find a local Circle or event to try, free.',
     shareTitle: 'Features · Frequency',
     headline: 'Five apps for one class? Use one.',
-    lede: 'For teachers, healers and hosts in North County. Your page, calendar, check-in, email and payments in one place. Open a feature to see the steps.',
+    lede: 'For teachers, healers and hosts in North County. Get found, gather, teach, get paid and keep in touch, all in one place. Open a feature to see the steps.',
     crumbs: [{ name: 'Features', path: '/features' }],
   },
   // /stories has no published story yet: the page is an empty state and an invitation ("No stories
