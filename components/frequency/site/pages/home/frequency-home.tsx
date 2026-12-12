@@ -63,6 +63,11 @@ const SEE_WEEK_CTA = 'See what’s happening this week'
 function hostsBetaCta(): string {
   return opensInHostsBeta(new Date()) ? 'Join the Creator Beta' : 'Open your Space'
 }
+/** LIVE-3663 (owner 2026-12-12: "I don't want people going to start a space from join creator beta. just the regular
+ *  beta"): while the button names the beta it opens the regular beta sign-up, /join, not the Space builder. */
+function hostsBetaHref(): string {
+  return opensInHostsBeta(new Date()) ? SITE.join : SITE.createSpace
+}
 
 /** The fold's floating photos: [file, data-d depth, position + size]. Verbatim from the design. */
 const FOLD_PHOTOS: [string, number, CSSProperties][] = [
@@ -115,6 +120,7 @@ export async function FrequencyHome() {
   const strip2 = on.events.length >= 8 ? [...on.events.slice(4), ...on.events.slice(0, 4)].slice(0, 8) : []
   const listTitle = on.city ? `This week in ${areaLabel(on.city)}` : 'Coming up'
   const hostCta = hostsBetaCta()
+  const hostHref = hostsBetaHref()
 
   return (
     <div className="pa-page pa-home" data-motion-scope style={{ display: 'contents' }}>
@@ -172,7 +178,7 @@ export async function FrequencyHome() {
               </div>
               {/* One primary per side: a host opens the Space builder, a visitor sees what is on. */}
               <div className="ctas">
-                <Link className="btn fq-iri-btn e-only" href={SITE.createSpace}>
+                <Link className="btn fq-iri-btn e-only" href={hostHref}>
                   {hostCta}
                 </Link>
                 {/* LIVE-3273 (owner pick 2026-12-08): the visitor's main button keeps the line above it and opens
@@ -285,7 +291,8 @@ export async function FrequencyHome() {
                   <span className="dk">Path two</span>
                   <b>I want to host an experience.</b>
                   <span className="dp">Teachers, studios, cafés and clubs. Put your next gathering in front of locals.</span>
-                  <span className="dg">{hostCta} →</span>
+                  {/* LIVE-3663: this door opens the builder, so it says so; it never names the beta. */}
+                  <span className="dg">Open your Space →</span>
                 </Link>
               </div>
             </div>
@@ -545,7 +552,7 @@ export async function FrequencyHome() {
             Host<span className="dk-w"> Community</span>
           </button>
         </div>
-        <Link className="btn fq-iri-btn e-only" href={SITE.createSpace}>
+        <Link className="btn fq-iri-btn e-only" href={hostHref}>
           {hostCta}
         </Link>
         <Link className="btn fq-iri-btn p-only" href={SITE.join}>
