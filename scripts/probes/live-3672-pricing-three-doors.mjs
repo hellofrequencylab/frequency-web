@@ -24,8 +24,10 @@ if (paidKeys.includes('vera_ai')) bad.push('Vera AI is still an add-on')
 if (!/<h3 className="pa-h">With Network<\/h3>/.test(read('components/frequency/site/pages/pricing/pricing-addons.tsx'))) bad.push('the Network extras are still mixed into the add-ons')
 
 const story = read('lib/pricing/plan-story.ts')
-if (!/paid:\s*\n\s*'Every paid plan has every tool, Vera included\./.test(story)) bad.push('PLAN_STORY.paid does not say every paid plan has every tool')
-if (/Vera AI included/.test(story)) bad.push('PLAN_STORY still sells Vera AI as a Collective extra')
+if (!/everyTool:\s*\n\s*'Every paid plan has every tool, Vera included\./.test(story)) bad.push('PLAN_STORY.everyTool does not say every paid plan has every tool')
+if (!/\$\{PLAN_STORY\.everyTool\}/.test(read('app/(marketing)/pricing/pricing-faq.ts'))) bad.push('the pricing FAQ does not read PLAN_STORY.everyTool')
+if (!/\$\{PLAN_STORY\.collectiveNow\} It is/.test(read('app/(marketing)/pricing/pricing-faq.ts'))) bad.push('the pricing FAQ still sells Vera AI as a Collective extra')
+if (/Vera AI included/.test(story.slice(story.indexOf('collectiveNow:')))) bad.push('PLAN_STORY.collectiveNow still sells Vera AI')
 
 if (bad.length) {
   console.error(`LIVE-3672 FAIL:\n - ${bad.join('\n - ')}`)
