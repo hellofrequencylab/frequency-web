@@ -1,0 +1,14 @@
+{
+  "id": "LIVE-253",
+  "patch": {
+    "verify": {
+      "kind": "cmd",
+      "cmd": "node scripts/probes/live-253-after-every-tool.mjs",
+      "evidence": "Same checks as before; /pricing may read PLAN_STORY.everyTool in place of PLAN_STORY.paid (LIVE-3672). Passes on the LIVE-3672 branch.",
+      "checked": "2026-12-12"
+    }
+  },
+  "append": {
+    "detail": "\n\nSUPERSEDED IN PART 2026-12-12 by LIVE-3672 (owner rulings: three doors, every tool inside): PLAN_STORY.paid says the pricing page shows which tools apply to each plan, which is no longer true, so the /pricing FAQ now reads PLAN_STORY.everyTool, still from the plan-story spine. The verify moved to scripts/probes/live-253-after-every-tool.mjs, which accepts either spine line on /pricing and keeps every other check of this row unchanged."
+  }
+}
