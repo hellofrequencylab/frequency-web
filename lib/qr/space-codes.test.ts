@@ -15,6 +15,12 @@ import { PLACEHOLDER_METER_LIMITS } from '@/lib/pricing/feature-meters'
 // ── Mock the caller identity + Space resolver + capability seam (toggled per test) ──────────────
 let currentProfileId: string | null = 'editor-0000-4000-a000-0000000editr'
 let currentWebRole: 'none' | 'admin' | 'janitor' = 'none'
+// Who pays for Crew (LIVE-3683): a free Space whose owner pays for Crew holds Crew's 1 editable code.
+const crewOwners = new Set<string>()
+vi.mock('@/lib/pricing/paying-accounts', () => ({
+  profilePaysForCrew: vi.fn(async (id: string | null) => !!id && crewOwners.has(id)),
+}))
+
 vi.mock('@/lib/auth', () => ({
   getCallerProfile: async () =>
     currentProfileId ? { id: currentProfileId, webRole: currentWebRole } : null,
@@ -361,10 +367,23 @@ describe('createSpaceCode (gating + cap + validation)', () => {
 
   it('a free Space has no editable codes and is told where they come from', async () => {
     db.spaces[0]!.plan = 'free'
+    crewOwners.clear()
     const r = await createSpaceCode('space-a', { title: 'First', targetUrl: 'https://x.com' })
     expect('error' in r).toBe(true)
-    if ('error' in r) expect(r.error).toMatch(/Editable QR codes come with Business/)
+    if ('error' in r) expect(r.error).toMatch(/Editable QR codes come with Business, and one comes with Crew/)
     expect(db.inserts).toHaveLength(0)
+  })
+
+  it('a free Space whose owner pays for Crew holds 1 editable code, and stops there (LIVE-3683)', async () => {
+    db.spaces[0]!.plan = 'free'
+    crewOwners.add('owner-a')
+    const first = await createSpaceCode('space-a', { title: 'Door', targetUrl: 'https://x.com' })
+    expect('error' in first).toBe(false)
+    expect(db.inserts).toHaveLength(1)
+    seedCode()
+    const second = await createSpaceCode('space-a', { title: 'Second', targetUrl: 'https://x.com' })
+    expect('error' in second).toBe(true)
+    crewOwners.clear()
   })
 
   it('a Business Space stops at its 3 editable codes', async () => {

@@ -66,7 +66,7 @@ If an item requires a paid plan, Frequency shows the available plans and trial. 
 
 **Your own people cost 0% on a paid Space plan, always, plus card processing.** Card processing still applies on every sale. From February 1, 2027 the seller pays it, and until then Frequency covers it. Whether guests cover it is the seller's choice: a ticket can be priced all-in, so the guest sees one price and the seller keeps what they typed. See [Get paid](/help/spaces/get-paid).
 
-**There is one finder's fee.** It is charged once, with a cap, on the first purchase from a customer Frequency introduced. See the [pricing page](/pricing) for the current rate and cap. After that first purchase that customer is yours: 0%, plus card processing. The finder's fee is the same on Business, Collective and Network. Non Profit pays no finder's fee. A Founding Business keeps its locked rate. On a membership, the finder's fee applies to the first payment only, not to renewals.
+**There is one finder's fee.** It is charged once, with a cap, on the first purchase from a customer Frequency introduced. See the [pricing page](/pricing) for the current rate and cap. After that first purchase that customer is yours: 0%, plus card processing. The finder's fee is the same on Business, Collective and Network. Non Profit pays no finder's fee. A paid Founding Year pays no finder's fee on any sale through January 31, 2028. On a membership, the finder's fee applies to the first payment only, not to renewals.
 
 **Only a paying account takes money.** A free Space sells nothing: no paid tickets, bookings, shop or paid memberships. Selling starts at Business.
 

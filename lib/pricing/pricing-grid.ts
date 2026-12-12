@@ -61,7 +61,7 @@ import {
   type PriceRow,
 } from './display'
 import { allowanceAt, allowanceLabel, currentMeterStepIndex, featureMeter, siblingAllowanceText } from './feature-meters'
-import { PLACEHOLDER_METER_LIMITS } from './meter-limits'
+import { CREW_SPACE_METER_FLOORS, PLACEHOLDER_METER_LIMITS } from './meter-limits'
 
 /** What every paid column says about Vera (owner ruling 2026-12-12, LIVE-3670). */
 export const VERA_FAIR_USE = 'Included, fair use'
@@ -550,6 +550,9 @@ function gateCell(feature: string, column: GridColumn, overrides: FeatureGateOve
 function meterCell(feature: string, column: GridColumn): GridCell {
   const ladder = featureMeter(feature)
   if (!ladder) return NO
+  // The Crew Space column (plan free, Crew's keys) shows Crew's own floor where the owner set one (LIVE-3683).
+  const crewFloor = column.id === 'crew' ? CREW_SPACE_METER_FLOORS[feature] : undefined
+  if (crewFloor != null) return { kind: 'value', text: allowanceLabel(crewFloor, ladder.unit, ladder.period) }
   // A sibling plan the row names (Non Profit's 5 QR codes, Network's 10 seats) shows ITS number, the
   // one allowanceAt and the gate use, never the rung it ranks with (LIVE-992).
   const own = siblingAllowanceText(feature, column.tier)
