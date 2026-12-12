@@ -696,7 +696,7 @@ const SPACE_GROUPS: GroupDef[] = [
       {
         key: 'crm',
         label: 'The full CRM',
-        detail: 'The pipeline, contact records, and private notes for your Space.',
+        detail: 'The pipeline, contact records, private notes and follow-up playbooks for your Space.',
         source: { from: 'entitlement', key: 'crm' },
       },
       {
@@ -705,12 +705,8 @@ const SPACE_GROUPS: GroupDef[] = [
         detail: 'How many people you can hold in the CRM.',
         source: { from: 'meter', feature: 'space_crm' },
       },
-      {
-        key: 'crm.playbooks',
-        label: 'Governed playbooks',
-        detail: 'Repeatable follow-up sequences with a human in the loop.',
-        source: { from: 'entitlement', key: 'crm.playbooks' },
-      },
+      // The Governed playbooks row left the page (LIVE-3671): it published a monthly run count nothing enforces,
+      // for a tool one Space uses. Playbooks ride the same depth as the CRM, so the CRM row shows them.
       // Multiple pipelines sat here and are off the page by owner ruling (2026-10-06): they come back
       // when the feature is built. The meter stays in feature-meters for the product itself.
       {
@@ -740,7 +736,7 @@ const SPACE_GROUPS: GroupDef[] = [
       {
         key: 'space_email',
         label: 'Email sends',
-        detail: 'How much you can send each month.',
+        detail: 'How much you can send each month, up to 500 a day per Space so your mail keeps landing in inboxes.',
         source: { from: 'meter', feature: 'space_email' },
       },
       {
@@ -1036,7 +1032,9 @@ const MEMBER_GROUPS: GroupDef[] = [
         key: 'vera_unlimited',
         label: 'Vera messages',
         detail: 'The assistant that helps you find people, places, and things to do.',
-        source: { from: 'meter', feature: 'vera_unlimited' },
+        // Crew reads "Included, fair use" (LIVE-3671), the same words as every paid Space plan: Crew members
+        // share one daily Vera budget, so "Unlimited" promised more than the product keeps.
+        source: { from: 'vera' },
       },
     ],
   },

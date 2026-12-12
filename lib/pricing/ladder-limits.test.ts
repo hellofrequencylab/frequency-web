@@ -10,7 +10,7 @@ type PersonalRow = [key: string, member: Allowance, crew: Allowance]
 
 const SPACE_LIMITS: SpaceRow[] = [
   ['space_crm', 250, 5_000, 25_000],
-  ['space_email', 1_000, 25_000, 100_000],
+  ['space_email', 1_000, 10_000, 15_000], // LIVE-3671 (owner 2026-12-12): fits the 500-a-day per-Space throttle
   ['space_automation', 100, 2_000, 10_000],
   ['space_multi_pipeline', 1, 5, null],
   ['space_journey_publish', 1, 10, null],

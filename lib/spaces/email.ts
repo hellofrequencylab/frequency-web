@@ -67,7 +67,8 @@ import { resolveSpaceEmailIdentity } from './email-identity-registry'
  *  a month against a published free allowance of 300: fifty times the number on the pricing page. The
  *  PLAN allowance is now enforced separately below (`space_email` in feature-meters.ts, per calendar
  *  month), so the two limits are the two different things they always were. Whichever binds first
- *  wins, which on the free plan is the monthly allowance and on Collective is this daily throttle. */
+ *  wins. Since LIVE-3671 every plan's monthly allowance (1,000 / 10,000 / 15,000) fits under this
+ *  throttle's ~15,000 a month, so the number on the pricing page is one a Space can actually send. */
 export const DAILY_SEND_CAP = 500
 
 /** Hard ceiling on recipients accepted in a single sendSpaceCampaign call, so one request can never

@@ -118,8 +118,8 @@ const RAW_METERS: Record<string, RawMeter> = {
     dimension: 'Email sends',
     unit: 'sends',
     period: 'month',
-    // Free 1,000 / mo, Business 25,000, Collective 100,000 shared (ADR-1709). Email is a real cost dial,
-    // never unlimited. The per-day throttle (email.ts) is separate.
+    // Free 1,000 / mo, Business 10,000, Collective 15,000 (LIVE-3671): each fits under the per-day throttle
+    // (email.ts, 500 a day per Space), so a published number is always one a Space can actually send.
     allowances: PLACEHOLDER_METER_LIMITS.space_email!,
   },
   space_bookings: {
