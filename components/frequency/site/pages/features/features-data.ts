@@ -15,7 +15,7 @@ export interface Feature {
   /** Spaces only: the plan that carries it. Every paid plan has every tool and the plans differ by size and
    *  selling (owner 2026-12-12, LIVE-3673), so Crew carries every tool and Business is where card payments start.
    *  The page shows a chip only for Business: selling is the one thing a visitor has to plan for. */
-  tier?: 'Crew' | 'Business'
+  tier?: 'Crew' | 'Business' | 'Collective' | 'Network'
   steps: [string, string, string]
   changes: string
 }
@@ -103,8 +103,8 @@ export const SPACES: Half = {
     {
       title: 'Gather',
       line: 'Run the dates and know who came.',
-      photo: 'gathering-08.jpg',
-      photoAlt: 'A crowd of friends in one big embrace',
+      photo: 'gathering-12.jpg',
+      photoAlt: 'A group dancing barefoot on a beach in the late sun',
       features: [
         { id: 'f-events-s', icon: 'ticket', name: 'Events and series', line: 'One-off dates and dates that repeat.', tier: 'Crew', steps: ['Add a date, a place and a capacity.', 'Repeat it as a series if it comes back.', 'It appears on the local calendar.'], changes: 'Share the details people need to take part.' },
         { id: 'f-doorqr', icon: 'qr', name: 'RSVPs and check-in', line: 'Guests RSVP, then scan your door QR to say they made it.', tier: 'Crew', steps: ['Guests RSVP from your event page.', 'Print your Space’s QR once. Guests scan it at the door.', 'Check-ins appear in your contacts.'], changes: 'Look back at who said yes and who made it.' },
@@ -151,6 +151,16 @@ export const SPACES: Half = {
         { id: 'f-automations', icon: 'settings', name: 'Automations', line: 'Rules and drip emails that run on their own.', tier: 'Crew', steps: ['Pick who it is for from your contacts.', 'Write the emails and set the gaps between them.', 'Turn it on, and it runs for each person it fits.'], changes: 'Follow up with new people without a reminder on your list.' },
         { id: 'f-conversations', icon: 'message', name: 'Conversations', line: 'One inbox for your Space. Assign a thread and reply as your Space.', tier: 'Crew', steps: ['Messages to your Space land in one inbox.', 'Assign a thread to someone on your team.', 'Reply as your Space. Their answer comes back to the same place.'], changes: 'Keep every conversation with your people in one place.' },
         { id: 'f-vera', icon: 'vera', name: 'Vera', line: 'The helper inside every tool, included with fair use.', tier: 'Crew', steps: ['Open any tool and ask Vera.', 'She helps you write, find and plan with what is already in your Space.', 'You read it and choose what to keep.'], changes: 'Get a first draft without starting from a blank page.' },
+      ],
+    },
+    {
+      title: 'Grow together',
+      line: 'More than one group? Same tools, more room.',
+      photo: 'gathering-08.jpg',
+      photoAlt: 'A crowd of friends in one big embrace',
+      features: [
+        { id: 'f-partners', icon: 'host', name: 'Partner hub', line: 'Separate groups that work together, each keeping its own members and payouts.', tier: 'Collective', steps: ['Invite the Spaces you partner with.', 'Share one calendar and cross-list each other’s Circles and Journeys.', 'Each partner keeps its own members, contacts and payouts.'], changes: 'Your groups show up as one scene without merging into one business.' },
+        { id: 'f-chapters', icon: 'space', name: 'Chapters', line: 'One organization, every chapter under one home.', tier: 'Network', steps: ['Add each chapter as its own Space.', 'Configure membership sharing and central administration across chapters.', 'A roll-up report shows the whole network.'], changes: 'Give each chapter its own tools and keep a view across the network.' },
       ],
     },
   ],

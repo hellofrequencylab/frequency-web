@@ -202,7 +202,7 @@ function HalfSection({ half, label }: { half: Half; label: string }) {
                       <span>{f.line}</span>
                     </span>
                     {/* Only selling gets a chip: every paid plan has every other tool (owner 2026-12-12, LIVE-3673). */}
-                    {f.tier === 'Business' && <i className="tier biz">Business</i>}
+                    {f.tier && f.tier !== 'Crew' && <i className={f.tier === 'Business' ? 'tier biz' : 'tier'}>{f.tier}</i>}
                     <span className="plus" aria-hidden="true" />
                   </summary>
                   <div className="fth">

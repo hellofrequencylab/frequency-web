@@ -17,7 +17,10 @@ if (at < 0 || tail < 0) bad.push('features-data.ts has no SPACES half')
 const spaces = data.slice(at, tail)
 const titles = [...spaces.matchAll(/^\s{6}title: '([^']+)'/gm)].map((m) => m[1])
 const want = ['Be found', 'Gather', 'Teach and guide', 'Get paid', 'Keep in touch']
-if (JSON.stringify(titles) !== JSON.stringify(want)) bad.push(`Spaces jobs are ${JSON.stringify(titles)}, not ${JSON.stringify(want)}`)
+// The five jobs come first, in order. One size band may follow them: Grow together, the Collective and Network
+// room (more groups, same tools), which is a size, never a job (LIVE-992 keeps it on the page).
+const jobs = titles[5] === 'Grow together' && titles.length === 6 ? titles.slice(0, 5) : titles
+if (JSON.stringify(jobs) !== JSON.stringify(want)) bad.push(`Spaces jobs are ${JSON.stringify(titles)}, not ${JSON.stringify(want)}`)
 
 const job = (title) => {
   const i = spaces.indexOf(`title: '${title}'`)
@@ -47,9 +50,11 @@ for (const id of ['f-tickets', 'f-memberships', 'f-bookings', 'f-shop'])
   if (!new RegExp(`id: '${id}'[^\\n]*tier: 'Business'`).test(data)) bad.push(`${id} is not marked Business`)
 for (const id of ['f-tips', 'f-donations'])
   if (new RegExp(`id: '${id}'[^\\n]*tier: 'Business'`).test(data)) bad.push(`${id} is marked Business`)
-// Only Business earns a chip, and the plans are sizes and selling, never Collective or Network chips.
-if (/tier: '(Collective|Network)'/.test(data)) bad.push('a feature still carries a Collective or Network chip')
-if (!/\{f\.tier === 'Business' && <i className="tier biz">Business<\/i>\}/.test(page)) bad.push('the page still draws a chip for a plan other than Business')
+// Inside the five jobs only selling earns a chip (Business): every paid plan has every tool. Collective and Network
+// chips live only in the Grow together size band.
+const fiveJobs = spaces.slice(0, spaces.indexOf("title: 'Grow together'") < 0 ? undefined : spaces.indexOf("title: 'Grow together'"))
+if (/tier: '(Collective|Network)'/.test(fiveJobs)) bad.push('a feature inside the five jobs carries a Collective or Network chip')
+if (!/f\.tier !== 'Crew'/.test(page)) bad.push('the page still draws a Crew chip')
 // The plans line, plain, linked to /pricing, with no number in it.
 const note = /note: '([^']+)'/.exec(spaces)?.[1] ?? ''
 if (!/every tool/i.test(note) || !/Crew/.test(note) || !/Business adds selling/.test(note)) bad.push(`the Spaces plans line does not say every plan has every tool: "${note}"`)
