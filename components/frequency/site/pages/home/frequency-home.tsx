@@ -285,13 +285,14 @@ export async function FrequencyHome() {
               </div>
               <div className="pdw r">
                 <span className="pdg" />
-                <Link className="pd r" href={hostHref}>
+                <Link className="pd r" href={SITE.createSpace}>
                   {/* eslint-disable-next-line @next/next/no-img-element -- decorative backdrop, sized by .pd img */}
                   <img loading="lazy" decoding="async" {...photoImg(photo('gathering-07.jpg'))} alt="" />
                   <span className="dk">Path two</span>
                   <b>I want to host an experience.</b>
                   <span className="dp">Teachers, studios, cafés and clubs. Put your next gathering in front of locals.</span>
-                  <span className="dg">{hostCta} →</span>
+                  {/* LIVE-3663: this door opens the builder, so it says so; it never names the beta. */}
+                  <span className="dg">Open your Space →</span>
                 </Link>
               </div>
             </div>
