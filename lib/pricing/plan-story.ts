@@ -52,6 +52,11 @@ export const PLAN_STORY = {
    *  where selling starts. Every surface interpolates this instead of arguing it again. */
   paid:
     'Crew runs your Space with every leadership tool, at a price you pick. Spaces opened during the beta stay free. Business is where selling starts, and the pricing page shows which tools, limits, selling options and fees apply to each plan.',
+  /** The doors in one line (owner rulings 2026-12-12, LIVE-3672): every paid plan has every tool; the plans
+   *  differ by size and selling. The /pricing body and its FAQ read this. (`paid` above stays as it is because
+   *  the editable /pricing template reads it and its words are pinned by visual baselines.) */
+  everyTool:
+    'Every paid plan has every tool, Vera included. Crew runs your Space at a price you pick, and Spaces opened during the beta stay free. Business is where selling starts and the limits grow, and Collective links partner groups.',
   /** The selling line (ADR-1709, ADR-1978): only a paying account takes money. Selling is Business
    *  and up; Crew takes donations and tips, and sells nothing. */
   selling:
@@ -75,6 +80,11 @@ export const PLAN_STORY = {
    *  one-owner-with-chapters plan). */
   collective:
     'Collective is for separate groups that partner: a hub that links partner Spaces, cross-listed Circles and Journeys, a shared calendar, and Vera AI included. Each partner keeps its own members and payouts.',
+  /** Collective in one breath since Vera is on every paid plan (LIVE-3672): the /pricing FAQ reads this.
+   *  (`collective` above stays as it is because the editable /pricing template reads it and its words are
+   *  pinned by visual baselines; retire it with the next baseline recapture.) */
+  collectiveNow:
+    'Collective is for separate groups that partner: a hub that links partner Spaces, cross-listed Circles and Journeys, a shared calendar, and a custom domain included. Each partner keeps its own members and payouts.',
   /** Network in one breath: one organization, many chapters. */
   network:
     'Network is for one organization with chapters: one membership that works in every chapter, central admins who see the whole network, chapter leaders who run their own, one network calendar and home, and a roll-up report.',

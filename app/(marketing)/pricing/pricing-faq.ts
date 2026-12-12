@@ -76,7 +76,7 @@ export function pricingFaq(input: PricingGridInput): { q: string; a: string }[] 
         {
           q: 'What is Collective?',
           // Price and availability read the catalog. Founding Year eligibility and the close date are separate from free Founding Member recognition.
-          a: `${PLAN_STORY.collective} It is ${collective.monthly}. A Founding Year is a paid first-year offer that closes ${COLLECTIVE_FOUNDING_ENDS_LABEL}, 2027; check /pricing for current availability, eligibility and terms. Its finder’s fee is the same as Business: ${feeFigure(collective)}, on a customer the network introduces. Your own audience costs 0%; card processing still applies. Collectives that already run member Spaces keep them${extraSpace ? `, and a member Space past the ones included stays ${formatCents(extraSpace.month.foundingCents)} a month each` : ''}; one organization with chapters takes Network instead.${npCollective ? ` A network of verified nonprofits can take Non Profit Collective at ${formatCents(npCollective.month.foundingCents)} a month, with no finder’s fee.` : ''}`,
+          a: `${PLAN_STORY.collectiveNow} It is ${collective.monthly}. A Founding Year is a paid first-year offer that closes ${COLLECTIVE_FOUNDING_ENDS_LABEL}, 2027; check /pricing for current availability, eligibility and terms. Its finder’s fee is the same as Business: ${feeFigure(collective)}, on a customer the network introduces. Your own audience costs 0%; card processing still applies. Collectives that already run member Spaces keep them${extraSpace ? `, and a member Space past the ones included stays ${formatCents(extraSpace.month.foundingCents)} a month each` : ''}; one organization with chapters takes Network instead.${npCollective ? ` A network of verified nonprofits can take Non Profit Collective at ${formatCents(npCollective.month.foundingCents)} a month, with no finder’s fee.` : ''}`,
         },
       ]
     : []
@@ -96,7 +96,7 @@ export function pricingFaq(input: PricingGridInput): { q: string; a: string }[] 
   return [
     {
       q: 'How does Frequency pricing work?',
-      a: `Joining is free. Then there are three plans. ${threePlans} ${PLAN_STORY.paid} ${annualDiscountNote(input.values)}`,
+      a: `Joining is free. Then there are three plans. ${threePlans} ${PLAN_STORY.everyTool} ${annualDiscountNote(input.values)}`,
     },
     {
       q: 'Do I need Crew to open a Space?',

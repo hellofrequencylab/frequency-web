@@ -26,8 +26,12 @@ export interface AddOnRow {
 }
 
 export interface AddOnGroups {
-  /** Things you pay for on top of a plan. */
+  /** Things you pay for on top of a plan: two at most (owner ruling 2026-12-12, LIVE-3672), the custom domain
+   *  on Business and an extra partner Space on Collective. */
   paid: AddOnRow[]
+  /** What a Network adds as it grows: chapters, the yearly package, chapter sites, and leaving the network. Its
+   *  own list, so the add-ons a one-Space owner reads stay at two. */
+  network: AddOnRow[]
   /** Things a plan carries, never sold on their own. */
   included: AddOnRow[]
 }
@@ -45,6 +49,7 @@ export function pricingAddOns(input: PricingGridInput): AddOnGroups {
   const team = PLACEHOLDER_METER_LIMITS.space_team ?? {}
 
   const paid: AddOnRow[] = []
+  const network: AddOnRow[] = []
   if (domain) {
     const [monthly, yearly] = domain.price.split(', or ')
     paid.push({
@@ -67,7 +72,7 @@ export function pricingAddOns(input: PricingGridInput): AddOnGroups {
       detail: 'Add another Space to your Collective hub. Each keeps its own members and payouts.',
     })
   }
-  paid.push({
+  network.push({
     key: 'network_chapter',
     name: 'Extra Network chapter',
     price: `${formatCents(NETWORK_PLAN.extraChapterCents)}/mo`,
@@ -75,7 +80,7 @@ export function pricingAddOns(input: PricingGridInput): AddOnGroups {
     who: `Network, up to ${NETWORK_PLAN.maxChapters} chapters`,
     detail: `Past ${NETWORK_PLAN.maxChapters} chapters, talk to us.`,
   })
-  paid.push({
+  network.push({
     key: 'network_package',
     name: 'Network yearly package',
     price: `${formatCents(networkPackageYearCents())}/yr`,
@@ -84,7 +89,7 @@ export function pricingAddOns(input: PricingGridInput): AddOnGroups {
     detail: 'Comes with an onboarding session, priority support and a yearly network health review. It does not stack with the Founding offer.',
   })
   if (s1 && s2 && s3) {
-    paid.push({
+    network.push({
       key: 'network_sites',
       name: 'Chapter websites',
       price: `${formatCents(s1.cents)}/mo`,
@@ -93,7 +98,7 @@ export function pricingAddOns(input: PricingGridInput): AddOnGroups {
       detail: `A website per chapter, on the plan you already pay. Remove the Frequency badge for ${formatCents(NETWORK_SITE_PLAN.badgeRemovalCents)} a site.`,
     })
   }
-  paid.push({
+  network.push({
     key: 'independent_network',
     name: 'Independent Network',
     price: `from ${formatCents(NETWORK_PLAN.independentYearFromCents)}/yr`,
@@ -144,5 +149,5 @@ export function pricingAddOns(input: PricingGridInput): AddOnGroups {
       detail: 'No platform fee on a tip, only card processing. Crew takes tips, and so does every plan above it.',
     },
   ]
-  return { paid, included }
+  return { paid, network, included }
 }

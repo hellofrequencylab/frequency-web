@@ -73,6 +73,20 @@ const LADDER_HUE: Record<LadderStepId, string> = {
   collective: HUES[2]!,
 }
 
+/** The doors in one line (owner ruling 2026-12-12, LIVE-3672): every paid plan has every tool; they differ by
+ *  size and selling. Copy only, no figures. */
+const DOORS_LINE =
+  'Join free. Every paid plan has every tool, Vera included. Crew runs your community at a price you pick, Business adds selling and room to grow, and Collective links partner groups.'
+
+/** The five jobs every paid plan does, the same five /features is built on (LIVE-3673). Copy only. */
+const FIVE_JOBS: readonly { name: string; tools: string }[] = [
+  { name: 'Be found', tools: 'Your Space page, a website and themes, Spotlight, listings, short links and QR codes.' },
+  { name: 'Gather', tools: 'Events and series, RSVPs and check-in, Circles, hosts and your calendar.' },
+  { name: 'Teach and guide', tools: 'Journeys, Practices, courses and Programs.' },
+  { name: 'Get paid', tools: 'Tips and donations on Crew. Tickets, memberships, bookings and a shop on Business.' },
+  { name: 'Keep in touch', tools: 'Contacts and CRM, email and automations, Conversations, and Vera.' },
+]
+
 /** What each step says on the ladder, and the chip that routes a person who is not sure. Copy only. */
 const LADDER_COPY: Record<LadderStepId, { job: string; want: string }> = {
   member: { job: 'Join Circles and Events near you.', want: 'join a community' },
@@ -194,11 +208,11 @@ function bullets(o: Offering): string[] {
     case 'member':
       return ['Find Circles and Events near you', 'RSVP and show up, free', 'Host a Circle and a couple of free Events']
     case 'crew':
-      return ['Every tool to lead your own Space', 'CRM, email, automations and a website', 'Team roles and Programs', 'Donations and tips (no selling)']
+      return ['Every tool to lead your own Space', 'Website, events, Circles and Programs', 'CRM, email, automations and Vera', 'Donations and tips (no selling)']
     case 'business':
     case 'nonprofit':
       return [
-        'Everything in Crew, with the limits lifted',
+        'Every tool, with room to grow',
         'Paid tickets and memberships',
         'A shop and booking deposits',
         `${OWN_AUDIENCE_RATE} on your own people`,
@@ -742,9 +756,10 @@ export function FrequencyPricing({
             <div className="wrap">
               <div className="sh pb-sh-c">
                 <div className="label">
-                  <b>Every plan</b>Tap one to see what it gets you
+                  <b>Every paid plan</b>has every tool
                 </div>
                 <h2 className="h-l">Member, Crew, Business or Collective.</h2>
+                <p className="pb-note">{DOORS_LINE}</p>
               </div>
               <div className="pl-ctl">
                 <PlanPeriodSwitch note={yearlyNote} badge={yearlyBadge} />
@@ -780,8 +795,18 @@ export function FrequencyPricing({
                   )
                 })}
               </PlanLadder>
+              {/* THE FIVE JOBS (owner ruling 2026-12-12, LIVE-3672): every paid plan has every tool, so the page names
+                  what the tools are for once, here, instead of a feature list per plan. Same five as /features. */}
+              <ul className="pa-grid pb-jobs" aria-label="What every paid plan does">
+                {FIVE_JOBS.map((j) => (
+                  <li key={j.name} className="pa-card">
+                    <h4>{j.name}</h4>
+                    <p className="pa-detail">{j.tools}</p>
+                  </li>
+                ))}
+              </ul>
               <p className="pb-note pb-note-c">
-                Running chapters? <a href="#network">See Network</a>. Need more? <a href="#addons">See add-ons</a>. Not sure?{' '}
+                <Link href="/features">See every tool</Link>. Running chapters? <a href="#network">See Network</a>. Not sure?{' '}
                 <a href={CREATOR_CALL_URL}>{CREATOR_CALL_LABEL}</a>.
               </p>
             </div>

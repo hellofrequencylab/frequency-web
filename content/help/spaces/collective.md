@@ -23,7 +23,7 @@ Collective is the top of the three plans: Crew, Business, Collective.
 Everything Business does, plus:
 
 - **A partner hub.** Invite up to ten Spaces you do not own to partner with yours. Each keeps its own members, payouts and settings.
-- **Vera AI included**, with no separate add-on.
+- **Vera included**, as on every paid plan, with no add-on.
 - **0% on your own people, always, plus card processing.** The finder's fee is the same as on Business and Network: charged once, with a cap, on the first purchase from a customer Frequency introduced. After that the customer is yours. See the [pricing page](/pricing) for the current rate and cap.
 - **Higher allowances** across the board, and five editable QR codes.
 - **A network page** with your member Spaces and one shared calendar of their events.

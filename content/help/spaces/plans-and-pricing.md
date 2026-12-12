@@ -22,11 +22,11 @@ The figures live in one place. The [pricing page](/pricing) reads every price, e
 
 ## Learn the three plans
 
-Crew runs your own Space. Business sells. Collective connects.
+Every paid plan has every tool, and Vera is included on all of them with fair use. The plans differ by size and by selling: Crew runs your own Space, Business sells, Collective connects. There is no AI add-on.
 
 - **Crew.** Pay what you want, and every amount gets the same Crew. Crew carries the tools to lead and manage your own Space: contacts, email, automations, your website, team roles and Programs, at the same allowances a free Space has today, plus donations and tips. Crew does not sell. These Space tools switch on for Crew as the rollout reaches your Space.
 - **Business.** Where selling starts: paid tickets, paid memberships, bookings and your shop, with higher allowances.
-- **Collective.** Separate groups that partner: a hub linking partner Spaces, a shared calendar, cross-listing, and Vera AI. Each partner keeps its own Space.
+- **Collective.** Separate groups that partner: a hub linking partner Spaces, a shared calendar, cross-listing, and a custom domain. Each partner keeps its own Space.
 
 Joining is free. Everyone can join Circles, go to Events and find their people without a plan.
 
@@ -56,7 +56,7 @@ If an item requires a paid plan, Frequency shows the available plans and trial. 
 
 ## See what Collective turns on
 
-**Collective is for separate groups that partner.** It includes the Business tools, plus shared listings and a shared calendar with your partners, Vera AI included, five editable QR codes, and higher allowances. The finder's fee is the same as on Business. See [Collective](/help/spaces/collective).
+**Collective is for separate groups that partner.** It includes the Business tools, plus shared listings and a shared calendar with your partners, a custom domain included, five editable QR codes, and higher allowances. The finder's fee is the same as on Business. See [Collective](/help/spaces/collective).
 
 ## See what Network turns on
 
