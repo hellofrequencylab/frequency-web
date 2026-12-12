@@ -9,10 +9,11 @@
     "file": "lib/core/launch-dates.ts",
     "ref": "Owner 2026-12-01 (project thread Audit the beta launch plan and funnel), decision card: Hosts Beta Real but light"
   },
-  "detail": "FOUND 2026-12-01 (beta launch audit). BETA_PHASES named a Hosts Beta (December 1 to 31) that only its own test read: no page, tag, email or counter used it. The home page's \"Path two: I want to host an experience\" card went to /join, the member induction that ends on the feed.\n\nFIX. The host path card opens the Space builder (SITE.createSpace) and reads \"Join the Hosts Beta\" while that phase is open (\"Open your Space\" after). createSpace tags the owner beta_hosts (registered marketing tag, context spaceId) when the Space opens on a Pacific December day, read from BETA_PHASES through opensInHostsBeta(); best-effort and logged. Unit tests pin the Pacific day boundaries.\n\nNEXT. The Dec 8 email draft names the Hosts Beta (data edit; Daniel approves the send). Spaces opened December 1 before this merged are tagged by hand the same day.",
+  "detail": "FOUND 2026-12-01 (beta launch audit). BETA_PHASES named a Hosts Beta (December 1 to 31) that only its own test read: no page, tag, email or counter used it. The home page's \"Path two: I want to host an experience\" card went to /join, the member induction that ends on the feed.\n\nFIX. The host path card opens the Space builder (SITE.createSpace) and reads \"Join the Hosts Beta\" while that phase is open (\"Open your Space\" after). createSpace tags the owner beta_hosts (registered marketing tag, context spaceId) when the Space opens on a Pacific December day, read from BETA_PHASES through opensInHostsBeta(); best-effort and logged. Unit tests pin the Pacific day boundaries.\n\nNEXT. The Dec 8 email draft names the Hosts Beta (data edit; Daniel approves the send). Spaces opened December 1 before this merged are tagged by hand the same day.\n\n2026-12-12 (LIVE-3663): superseded in part. The owner moved the home \"Join the Creator Beta\" buttons to the regular beta sign-up (/join); the Creator Beta tag on December Spaces stands.",
   "verify": {
     "kind": "cmd",
-    "cmd": "node scripts/probes/live-2646-hosts-beta.mjs"
+    "cmd": "node scripts/probes/live-3663-beta-button-to-join.mjs",
+    "note": "Superseded in part by LIVE-3663 on 2026-12-12 (owner: \"I don't want people going to start a space from join creator beta. just the regular beta\"): the home host path's beta buttons open /join, not the Space builder. The surviving half of this row, December Spaces tag their owners beta_hosts, is read by LIVE-3663's probe."
   },
   "wave": "W7",
   "closed": "2026-12-01"
