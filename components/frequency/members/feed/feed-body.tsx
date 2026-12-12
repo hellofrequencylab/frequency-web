@@ -17,6 +17,7 @@ import { FrequencyPhonePanels } from '../shell/right-rail'
 import { loadPostPublishList } from '@/lib/launch/get-started-io'
 import { LaunchGetStartedBox } from '@/components/launch/launch-get-started'
 import { loadGameStats } from '@/components/sidebar/right-sidebar'
+import { browsableAreas } from '@/lib/marketplace/visibility'
 
 // THE FREQUENCY MEMBER FEED (design_handoff/frequency/templates/members/README.md, the centre
 // column). THE WEEK'S PLAN, NOT A STREAM (owner 2026-12-09, feed rethink): greeting, the daily check-in
@@ -62,6 +63,8 @@ interface FrequencyFeedProps {
 export async function FrequencyFeed(p: FrequencyFeedProps) {
   // The viewer's own active Circles: their own membership rows, so the session client reads them under RLS.
   const supabase = await createClient()
+  // The composer's Listing door follows the Classifieds switch (operators still see a parked area).
+  const showListingP = browsableAreas().then((a) => a.includes('market')).catch(() => false)
   const now = new Date()
   const [{ data: memberships }, zapRows, practiceWeek, timezone] = await Promise.all([
     supabase
@@ -87,6 +90,7 @@ export async function FrequencyFeed(p: FrequencyFeedProps) {
   const rankOrder = SEASON_RANKS.find((r) => r.rank === p.standing.rank)?.order ?? 1
   const sort = p.sort === 'nearby' && !p.home ? 'relevant' : p.sort
   const nearby = p.home ? { ...p.home, radiusM: p.radiusM } : null
+  const showListing = await showListingP
 
   return (
     <div className="fa-col">
@@ -178,7 +182,7 @@ export async function FrequencyFeed(p: FrequencyFeedProps) {
       </Suspense>
 
       {/* The composer sits under the posts, as an invite to add to them, not as the Feed's first ask. */}
-      <FeedComposer scopeId={p.profileId} avatarUrl={p.avatarUrl} name={p.displayName} practiceHref={p.tuneOutHref} />
+      <FeedComposer scopeId={p.profileId} avatarUrl={p.avatarUrl} name={p.displayName} practiceHref={p.tuneOutHref} showListing={showListing} />
 
       <Suspense fallback={null}>
         <CaughtUp eventsP={eventsP} />

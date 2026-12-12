@@ -8,6 +8,7 @@ import type { FeedRow } from '@/lib/feed/feed-page'
 import { CreateButton, FeedComposer } from './islands'
 import { FeedPlanner } from './planner'
 import { PostItem, type FeedSort } from './posts'
+import { marketplaceVisibility } from '@/lib/marketplace/visibility'
 
 // THE FEED, SIGNED OUT, AS ANONYMOUS (SCAN-889; owner, 2026-10-14: "When a visitor goes to the feed, I
 // want them to see the actual feed with their account as Anonymous"). The member Feed's own body
@@ -32,7 +33,9 @@ const QUICK: { label: string; href: string; icon: FqIconName }[] = [
   { label: 'Practices', href: '/practices', icon: 'checkin' },
 ]
 
-export function FrequencyAnonFeed({ sort: asked }: { sort: FeedSort }) {
+export async function FrequencyAnonFeed({ sort: asked }: { sort: FeedSort }) {
+  // A visitor is never a marketplace operator, so the published flag alone decides the Listing doors.
+  const showListing = (await marketplaceVisibility()).market
   const sort: FeedSort = asked === 'nearby' ? 'relevant' : asked
   const eventsP = loadAnonPublicEvents()
     .then((rows) => rankAnonEvents(rows))
@@ -55,7 +58,7 @@ export function FrequencyAnonFeed({ sort: asked }: { sort: FeedSort }) {
             <ContextLine eventsP={eventsP} />
           </Suspense>
         </div>
-        <CreateButton />
+        <CreateButton showListing={showListing} />
       </div>
 
       <nav className="fa-quick" aria-label="Your shortcuts">
@@ -71,7 +74,7 @@ export function FrequencyAnonFeed({ sort: asked }: { sort: FeedSort }) {
         <PlannerSection eventsP={eventsP} />
       </Suspense>
 
-      <FeedComposer scopeId="" avatarUrl={null} name={ANON_FEED_PROFILE.display_name} practiceHref="/practices" />
+      <FeedComposer scopeId="" avatarUrl={null} name={ANON_FEED_PROFILE.display_name} practiceHref="/practices" showListing={showListing} />
 
       <nav className="tabs fa-lens" aria-label="Sort the feed">
         {SORTS.map(([k, label]) => (

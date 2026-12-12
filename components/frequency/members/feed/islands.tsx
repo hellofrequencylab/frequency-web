@@ -20,7 +20,8 @@ import { COMPOSE_EVENT } from './create-quick-action'
 
 // ── Composer ──────────────────────────────────────────────────────────────────
 
-export function FeedComposer({ scopeId, avatarUrl, name, practiceHref }: { scopeId: string; avatarUrl: string | null; name: string; practiceHref: string }) {
+/** `showListing` follows the Classifieds switch, like the Create menu: no door into a parked area. */
+export function FeedComposer({ scopeId, avatarUrl, name, practiceHref, showListing = true }: { scopeId: string; avatarUrl: string | null; name: string; practiceHref: string; showListing?: boolean }) {
   const [open, setOpen] = useState(false)
   useEffect(() => {
     const on = () => setOpen(true)
@@ -55,10 +56,12 @@ export function FeedComposer({ scopeId, avatarUrl, name, practiceHref }: { scope
           <FqIcon name="checkin" />
           Log practice
         </Link>
-        <Link href="/classifieds/new">
-          <FqIcon name="ticket" />
-          Listing
-        </Link>
+        {showListing && (
+          <Link href="/classifieds/new">
+            <FqIcon name="ticket" />
+            Listing
+          </Link>
+        )}
       </div>
     </div>
   )
