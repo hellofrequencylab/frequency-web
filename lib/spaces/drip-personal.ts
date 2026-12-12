@@ -34,11 +34,12 @@ interface SendWindow {
   end: number
 }
 const PERSONAL_WINDOW: SendWindow = { days: WINDOW_DAYS, start: WINDOW_START_HOUR, end: WINDOW_END_HOUR }
-/** EMAIL-107 (owner 2026-12-08): the founder lane's Gmail outreach inboxes send Monday to Friday, 8:00 to
- *  12:00 Pacific, so the warmed inboxes reach about 100 people every weekday. A superset of the personal
+/** EMAIL-107 (owner 2026-12-08): the founder lane's Gmail outreach inboxes send Monday to Saturday, 8:00 to
+ *  12:00 Pacific (Saturday mornings added by the owner 2026-12-12, "Let's add saturday mornings and track it"),
+ *  so the warmed inboxes reach about 100 people a send day. A superset of the personal
  *  window, so a runner that does not yet know its lane may gate on this one first. Resend lanes keep
  *  Tue to Thu, 8 to 10. */
-const GMAIL_OUTREACH_WINDOW: SendWindow = { days: new Set([1, 2, 3, 4, 5]), start: 8, end: 12 }
+const GMAIL_OUTREACH_WINDOW: SendWindow = { days: new Set([1, 2, 3, 4, 5, 6]), start: 8, end: 12 }
 /** The Gmail window's length, for spreading held steps across it. */
 export const GMAIL_OUTREACH_WINDOW_MS = (GMAIL_OUTREACH_WINDOW.end - GMAIL_OUTREACH_WINDOW.start) * 3_600_000
 
@@ -150,7 +151,7 @@ export function inPersonalSendWindow(now: Date): boolean {
   return inWindow(now, PERSONAL_WINDOW)
 }
 
-/** True when `now` is inside the Gmail outreach window: Mon to Fri, 8:00 to 12:00 Pacific (EMAIL-107). */
+/** True when `now` is inside the Gmail outreach window: Mon to Sat, 8:00 to 12:00 Pacific (EMAIL-107). */
 export function inGmailOutreachWindow(now: Date): boolean {
   return inWindow(now, GMAIL_OUTREACH_WINDOW)
 }
