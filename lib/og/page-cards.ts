@@ -32,7 +32,7 @@ export const PAGE_CARDS = {
   join: {
     kicker: "You're invited",
     title: 'Your people are here',
-    line: 'Circles and events across North County. Free to join.',
+    line: 'Circles and events near you. Free to join.',
     cta: 'Join free',
     photo: `${P}/boc-group-blue-sky.jpg`,
   },
