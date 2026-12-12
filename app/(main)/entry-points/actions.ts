@@ -128,7 +128,7 @@ export async function createEntryPoint(input: EntryPointInput): Promise<ActionRe
     }
   }
 
-  revalidatePath('/entry-points')
+  revalidatePath('/codes')
   revalidatePath('/admin/marketing/funnels')
   return ok({ id: (data as { id: string }).id })
 }
@@ -167,7 +167,7 @@ export async function updateEntryPoint(id: string, input: EntryPointInput): Prom
     .eq('id', id)
   if (error) return fail('Could not save changes.')
 
-  revalidatePath('/entry-points')
+  revalidatePath('/codes')
   revalidatePath('/admin/marketing/funnels')
   return ok()
 }
@@ -182,7 +182,7 @@ export async function deleteEntryPoint(id: string): Promise<ActionResult> {
   const { error } = await db.from('qr_codes').delete().eq('id', id)
   if (error) return fail('Could not delete the entry point.')
 
-  revalidatePath('/entry-points')
+  revalidatePath('/codes')
   revalidatePath('/admin/marketing/funnels')
   return ok()
 }

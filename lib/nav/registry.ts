@@ -502,7 +502,7 @@ const PROFILE_LINK_SEEDS: readonly {
   // No minAccess: entry points are open to any signed-in member (ADR-1294, LIVE-221). This row WAS
   // the real enforcement point once the declarative gate was retired, so the rung had to come off here
   // too or the page would be reachable only by typing the URL.
-  { id: 'entry-points', label: 'Entry points', href: '/entry-points', icon: 'Megaphone', section: 'Community' },
+  { id: 'entry-points', label: 'Entry points', href: '/codes#entry-points', icon: 'Megaphone', section: 'Community' },
   // Support (Report a bug is fixed chrome woven in by the renderer)
   { id: 'help', label: 'Help', href: '/help', icon: 'HelpCircle', section: 'Support' },
   { id: 'support', label: 'Support tickets', href: '/support', icon: 'LifeBuoy', section: 'Support' },

@@ -106,7 +106,7 @@ export async function reassignEntryPoint(
   if (error) return fail('Could not reassign the entry point.')
 
   revalidatePath(`/admin/marketing/funnels/${campaignId}`)
-  revalidatePath('/entry-points')
+  revalidatePath('/codes')
   return ok()
 }
 
@@ -122,6 +122,6 @@ export async function setTemplateEnabled(templateId: string, enabled: boolean): 
   if (error) return fail('Could not update the template.')
 
   revalidatePath('/admin/marketing/funnels')
-  revalidatePath('/entry-points')
+  revalidatePath('/codes')
   return ok()
 }

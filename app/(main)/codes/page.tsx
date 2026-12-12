@@ -16,6 +16,8 @@ import { loadRootSpaceId } from '@/lib/spaces/store'
 import { MemberCodes, type MemberCodeCard } from './member-codes'
 import { MarketingCodes, type MarketingCard } from './marketing-codes'
 import { VcardEditor } from './vcard-editor'
+import { loadEntryPoints } from '../entry-points/entry-points-data'
+import { EntryPointsManager } from '../entry-points/entry-points-client'
 import { updateMyVcard } from './actions'
 import { FocusTemplate } from '@/components/templates'
 
@@ -102,6 +104,8 @@ export default async function CodesPage() {
 
         <MarketingCodesSection profileId={profileId} qrConfig={qrConfig} />
 
+        <EntryPointsSection profileId={profileId} />
+
         <div className="rounded-card border border-border bg-surface-elevated/50 p-4">
           <h2 className="flex items-center gap-2 text-body-sm font-bold text-text">
             <ScanLine className="w-4 h-4 text-primary-strong" /> Scanning a code
@@ -163,4 +167,24 @@ async function MarketingCodesSection({ profileId, qrConfig }: { profileId: strin
   })
 
   return <MarketingCodes cards={cards} targets={targets} limit={MARKETING_CODE_LIMIT} qrConfig={qrConfig} />
+}
+
+// Entry points live here now (LIVE-3681, feature consolidation Wave A): they were a second personal
+// codes page at /entry-points doing the same job (a branded QR + short link that credits you), so a
+// member had two screens for one job. /entry-points 308s to this section; the operator door at
+// /admin/entry-points keeps its own shell over the same reads.
+async function EntryPointsSection({ profileId }: { profileId: string }) {
+  const { cards, templates, destinationGroups, totalScans, signups } = await loadEntryPoints(profileId)
+  return (
+    <section id="entry-points" aria-labelledby="entry-points-heading" className="space-y-3 scroll-mt-24">
+      <div>
+        <h2 id="entry-points-heading" className="text-body font-bold text-text">Entry points</h2>
+        <p className="text-body-sm text-muted">
+          Pick a template, name it, and get a QR code plus a short link. Every signup it brings in credits you.
+          {cards.length > 0 ? ` ${totalScans} ${totalScans === 1 ? 'scan' : 'scans'}, ${signups} ${signups === 1 ? 'signup' : 'signups'} so far.` : ''}
+        </p>
+      </div>
+      <EntryPointsManager cards={cards} destinationGroups={destinationGroups} templates={templates} />
+    </section>
+  )
 }
