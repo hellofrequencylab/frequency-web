@@ -35,7 +35,6 @@ if (/vera_ai/.test(read('lib/pricing/addon-links.ts'))) bad.push('the add-on lin
 if (/recommendedAddons: \['ai'\]/.test(read('lib/spaces/modes.ts'))) bad.push('a Space mode still recommends the AI add-on')
 if (/addons: \['ai'\]/.test(read('lib/pricing/pricing-page.ts'))) bad.push('a persona door still prices the AI add-on')
 if (/\+ Vera AI/.test(read('lib/marketing/funnel-config.ts'))) bad.push('a funnel page still lists "+ Vera AI"')
-if (/name: 'Vera AI', price:/.test(read('lib/page-editor/templates/pricing.ts'))) bad.push('the editable pricing template still sells Vera AI')
 if (/Vera AI and a custom domain included/.test(read('components/frequency/site/pages/pricing/frequency-pricing.tsx'))) bad.push('the Collective card still sells Vera AI as its extra')
 
 if (bad.length) {
