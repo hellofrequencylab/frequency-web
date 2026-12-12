@@ -77,7 +77,7 @@ The badge says who you are, not what you pay. Your rate stays between you and th
 
 ### Does anything charge me?
 
-Only if you choose to subscribe. Nothing charges a Space that has not signed up. Free is a real plan with real allowances, so you can run a Space on it for as long as you like and pay when you want more room.
+Only if you choose to subscribe. Nothing charges a Space that has not signed up. A Space that is open today stays free, and so does a Space you claim from a listing we made for you. From February 1, a new Space you open yourself comes with Crew, which you fund at whatever amount you choose. Pay for Business when you want to sell or need more room.
 
 ### What happens if I cancel?
 

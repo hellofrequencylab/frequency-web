@@ -16,6 +16,7 @@ const features = read('components/frequency/site/pages/features/features-data.ts
 if (!/id: 'f-domain'[^\n]*tier: 'Business'/.test(features)) bad.push('/features still marks Custom domain as Crew')
 for (const f of ['content/help/spaces/get-paid.md', 'content/help/spaces/plans-and-pricing.md'])
   if (/keeps its locked rate/.test(read(f))) bad.push(`${f} still promises a locked rate`)
+if (/for as long as you like/.test(read('content/help/spaces/billing.md'))) bad.push('help still promises every new Space is free for as long as you like')
 if (bad.length) { console.error('LIVE-3683 FAIL:\n  ' + bad.join('\n  ')); process.exit(1) }
 const run = spawnSync('pnpm', ['-s', 'vitest', 'run', 'lib/qr/space-codes.test.ts'], { stdio: 'inherit' })
 if (run.status !== 0) { console.error('LIVE-3683 FAIL: the QR cap tests fail'); process.exit(1) }
