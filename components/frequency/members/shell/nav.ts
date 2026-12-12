@@ -327,7 +327,7 @@ export const HUB_LINKS: Readonly<Record<string, readonly FqHubLink[]>> = {
   '/network': [
     { label: 'Friends', href: '/network/friends' },
     { label: 'My Contacts', href: '/network/contacts', navKey: 'connections' },
-    { label: 'Entry points', href: '/entry-points' },
+    { label: 'Entry points', href: '/codes#entry-points' },
   ],
   '/marketplace': [
     { label: 'Classifieds', href: '/classifieds', navKey: 'market' },

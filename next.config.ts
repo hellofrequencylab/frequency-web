@@ -588,6 +588,9 @@ const nextConfig: NextConfig = {
       { source: '/go/:path*', destination: '/launch-your-business', permanent: true },
       // The Vera page drafter at /spaces/launch is retired: the wizard is the one builder.
       { source: '/spaces/launch', destination: '/launch-your-business', permanent: true },
+      // Entry points are a section of Your codes (LIVE-3681, feature consolidation Wave A): one personal
+      // screen for every code a member shares. Saved links, sign-in bounces and old emails land on it.
+      { source: '/entry-points', destination: '/codes#entry-points', permanent: true },
       // The /free-spotlight landing is retired (same job as the Create a Space wizard); its link still works.
       // Founder-pricing retirement: the founders marketing funnel is gone and the beta
       // price framing is "Opening Beta" on /pricing. Permanent — the routes are deleted
