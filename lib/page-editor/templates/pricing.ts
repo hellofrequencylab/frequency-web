@@ -297,21 +297,9 @@ export const data: Data = {
       props: {
         id: 'pr-plan-addons',
         eyebrow: 'Add to any paid plan',
-        title: 'Add-ons for your plan.', titleAccent: '',
+        title: 'One add-on, if you want your own domain.', titleAccent: '',
         kicker: 'Flat, never a percentage. Add them to a paid Space plan.',
         items: [
-          {
-            name: 'Vera AI', price: `+${P.veraAi}`, strikePrice: '', cadence: '/mo',
-            priceNote: 'A flat add-on on Business and Non Profit. Collective includes it.',
-            tagline: 'The AI add-on. It turns the community signals into live matches and next-best actions.',
-            highlight: 'normal', badge: 'none',
-            features: [
-              { text: 'Live matches from the community signals' },
-              { text: 'Next-best actions for you and your members' },
-              { text: 'Included in Collective' },
-            ],
-            ctaLabel: 'Add it from your Space billing', ctaHref: '/spaces', ctaStyle: 'secondary',
-          },
           {
             name: 'Custom domain', price: `+${P.customDomain}`, strikePrice: '', cadence: '/mo',
             priceNote: DOMAIN.availability,

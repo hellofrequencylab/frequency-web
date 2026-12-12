@@ -13,7 +13,7 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { BOC_CREDIT_METADATA_KEY, bocCreditOrderFor, creditedYearCents } from '@/lib/courses/boc-credit'
 import { BOC_PRICE } from '@/lib/courses/boc-offer'
 import { billingLive, getPricingValues, loadPricingFlags, type PricingFlagKey } from '@/lib/pricing/settings'
-import { asAddonKey, asSpacePlan, networkCheckoutOpen, NETWORK_PLAN, type AddonKey, type SpacePlan } from '@/lib/pricing/plans'
+import { addonOnSale, asAddonKey, asSpacePlan, networkCheckoutOpen, NETWORK_PLAN, type AddonKey, type SpacePlan } from '@/lib/pricing/plans'
 import { resolveStripePriceId } from './pricing-prices'
 import {
   asCatalogItemKey,
@@ -300,7 +300,9 @@ function catalogKeysForLoadout(
   // reaches here, so it is never billed for an add-on it includes.
   const base: CatalogItemKey = loadout.plan === 'nonprofit' ? 'nonprofit_seat' : 'business_base'
   const out: { key: CatalogItemKey; perSeat: boolean }[] = [{ key: base, perSeat: false }]
-  const addons = [...new Set((loadout.addons ?? []).map((a) => asAddonKey(typeof a === 'string' ? a : null)).filter((a): a is AddonKey => a !== null))]
+  // Only an add-on still on sale is charged (LIVE-3670): a request for Vera AI is dropped, never billed,
+  // because Vera is included on every paid plan.
+  const addons = [...new Set((loadout.addons ?? []).map((a) => asAddonKey(typeof a === 'string' ? a : null)).filter((a): a is AddonKey => a !== null && addonOnSale(a)))]
   for (const addon of addons) {
     const catalogKey = asCatalogItemKey(`addon_${addon}`)
     if (!catalogKey) continue

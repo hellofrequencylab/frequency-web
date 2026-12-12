@@ -16,6 +16,7 @@ import {
   SPACE_PLAN_LABEL,
   ADDON_ENTITLEMENT_KEYS,
   ADDON_KEYS,
+  ADDONS_ON_SALE,
   BILLING_MANAGED_KEYS,
   spaceHasCustomDomain,
   limitsWaivedPlan,
@@ -135,7 +136,7 @@ describe('space tiers (Community Collective ladder · ADR-811)', () => {
     for (const plan of SPACE_PLANS) expect(planEntitlementKeys(plan)).not.toContain('crm.autonomy')
   })
 
-  it('Business depth; Non Profit matches; Independent adds branding; Collective adds Vera AI (ADR-1709)', () => {
+  it('Business depth carries Resonance (LIVE-3670); Non Profit matches; Independent adds branding; Collective adds the domain', () => {
     const businessDepth = [
       'crm',
       'crm.playbooks',
@@ -147,6 +148,9 @@ describe('space tiers (Community Collective ladder · ADR-811)', () => {
       'multi_pipeline',
       'team',
       'program',
+      // Vera AI left sale (owner ruling 2026-12-12, LIVE-3670): its Resonance keys ride every paid plan.
+      'crm.resonance',
+      'crm.resonance_ai',
     ]
     expect([...planEntitlementKeys('business')].sort()).toEqual([...businessDepth].sort())
     expect([...planEntitlementKeys('nonprofit')].sort()).toEqual([...businessDepth].sort())
@@ -154,24 +158,24 @@ describe('space tiers (Community Collective ladder · ADR-811)', () => {
     expect(planEntitlements('business').whitelabel).toBeUndefined()
     expect(planEntitlements('business').team).toBe(true)
     expect(planEntitlements('independent').whitelabel).toBe(true)
-    const collectiveDepth = [...businessDepth, 'crm.resonance', 'crm.resonance_ai', 'custom_domain'].sort()
+    const collectiveDepth = [...businessDepth, 'custom_domain'].sort()
     expect([...planEntitlementKeys('collective')].sort()).toEqual(collectiveDepth)
     expect([...planEntitlementKeys('nonprofit_collective')].sort()).toEqual(collectiveDepth)
-    for (const plan of ['free', 'business', 'nonprofit', 'independent'] as const) {
-      expect(planEntitlements(plan)['crm.resonance']).toBeUndefined()
-      expect(planEntitlements(plan)['crm.resonance_ai']).toBeUndefined()
-    }
+    expect(planEntitlements('free')['crm.resonance']).toBeUndefined()
+    expect(planEntitlements('free')['crm.resonance_ai']).toBeUndefined()
   })
 
-  it('the add-ons are Vera AI and the custom domain; only the Collective rungs include AI in their base (ADR-1709, LIVE-821)', () => {
+  it('only the custom domain is on sale; the old Vera AI add-on stays known so existing buyers keep it (LIVE-3670, LIVE-821)', () => {
     expect([...ADDON_KEYS]).toEqual(['ai', 'custom_domain'])
+    expect([...ADDONS_ON_SALE]).toEqual(['custom_domain'])
     expect(ADDON_ENTITLEMENT_KEYS.custom_domain).toEqual(['custom_domain'])
     expect(ADDON_ENTITLEMENT_KEYS.ai).toEqual(['crm.resonance', 'crm.resonance_ai'])
-    // No Business-depth base contains the AI keys; Collective includes Vera AI.
-    for (const plan of ['free', 'business', 'nonprofit', 'independent'] as const) {
-      expect(planEntitlementKeys(plan)).not.toContain('crm.resonance')
-      expect(planEntitlementKeys(plan)).not.toContain('crm.resonance_ai')
+    // Every paid base carries the Resonance keys; the free plan carries none.
+    for (const plan of ['business', 'nonprofit', 'independent', 'collective', 'nonprofit_collective', 'network'] as const) {
+      expect(planEntitlementKeys(plan)).toContain('crm.resonance')
+      expect(planEntitlementKeys(plan)).toContain('crm.resonance_ai')
     }
+    expect(planEntitlementKeys('free')).not.toContain('crm.resonance')
   })
 
   it('spaceHasCustomDomain: Collective rungs and Independent include it, Business needs the add-on (LIVE-821)', () => {

@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-3670",
+  "title": "Vera is included on every paid plan and the $20 Vera AI add-on is no longer sold",
+  "lane": "live",
+  "priority": "P1",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "lib/pricing/plans.ts",
+    "ref": "Owner ruling 2026-12-12 15:58Z (thread Strategize Frequency pricing and packages, card 3): Vera is included, fair use, on every paid plan, with the daily cost ceiling as the guard; drop the $20 Vera AI add-on. Built in thread Simplify pricing and features pages (owner 2026-12-12 16:00Z: \"Fan out and do all the top layer simplification and clarification work\")."
+  },
+  "detail": "FOUND (feature audit 2026-12-12): the $20 Vera AI add-on bought no AI usage. It only switched on the Resonance keys (crm.resonance, crm.resonance_ai), which are free graph math, and the /pricing grid called it Metered and published Vera and Resonance counts nothing enforces (Vera messages per Space 10/200/unlimited, Resonance matches 10/2,000/10,000). The Crew column read 10 Vera messages a day while help says Crew has no cap. FIX: ADDONS_ON_SALE (lib/pricing/plans.ts) is the custom domain alone, and catalogKeysForLoadout drops any add-on that is off sale, so no new checkout charges Vera AI. The Resonance keys move into the Business depth set, so every paid plan (and a Crew Space's tools) carries them; Collective is the Business depth plus the domain. The `ai` add-on key stays known, so a Space that already pays for it keeps billing and keeps its keys until it cancels (none outside our own Spaces today). The /pricing grid's AI group is one row, \"Vera, in every tool\": Included, fair use on Crew and every paid plan, and the member's 10 a day (vera_unlimited, the one Vera count the product enforces) on a free column. The add-ons list shows Vera under Comes with the plan; the question \"What is the Vera AI add-on?\" becomes \"Is Vera included?\". Also removed: the Vera AI link on Space billing and in the add-on link table, the AI add-on recommended by four Space modes, the +$20 on the Coaches and guides persona door (now $49 like the rest), the \"+ Vera AI\" row on eight funnel pages, the Vera AI card in the editable /pricing template, and \"Vera AI\" as the Collective card's extra. The meter numbers in meter-limits.ts are untouched (not published, not enforced). ADR-2018.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/live-3670-vera-addon-off-sale.mjs",
+    "evidence": "Fails on main (ADDONS_ON_SALE missing, Business depth has no Resonance keys). Passes on this branch.",
+    "checked": "2026-12-12"
+  },
+  "wave": "W7",
+  "closed": "2026-12-12"
+}

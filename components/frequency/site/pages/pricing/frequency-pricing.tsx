@@ -205,7 +205,7 @@ function bullets(o: Offering): string[] {
         ...(o.id === 'nonprofit' ? ['Donations built in, no finder’s fee'] : []),
       ]
     case 'collective':
-      return ['Everything in Business', `Link up to ${COLLECTIVE_PARTNER_CAP} partner Spaces`, 'A shared calendar and cross-listed Circles', 'Vera AI and a custom domain included']
+      return ['Everything in Business', `Link up to ${COLLECTIVE_PARTNER_CAP} partner Spaces`, 'A shared calendar and cross-listed Circles', 'A custom domain included']
     case 'network':
       return [
         'One membership that works in every chapter',

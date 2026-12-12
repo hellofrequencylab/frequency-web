@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { CREW_SPACE_TOOLS_FLAG, crewSpaceToolsOn, isBilledCrew } from './billed-crew'
 import {
   ADDON_ENTITLEMENT_KEYS,
+  ADDONS_ON_SALE,
   BUSINESS_DEPTH_ENTITLEMENT_KEYS,
   CREW_SPACE_ENTITLEMENT_KEYS,
   SPACE_EMAIL_CUSTOM_IDENTITY_KEY,
@@ -92,7 +93,9 @@ describe('CREW_SPACE_ENTITLEMENT_KEYS', () => {
     expect(CREW_SPACE_ENTITLEMENT_KEYS).not.toContain(SPACE_EMAIL_CUSTOM_IDENTITY_KEY)
     expect(CREW_SPACE_ENTITLEMENT_KEYS).not.toContain('custom_domain')
     expect(CREW_SPACE_ENTITLEMENT_KEYS).not.toContain('whitelabel')
-    for (const key of Object.values(ADDON_ENTITLEMENT_KEYS).flat()) expect(CREW_SPACE_ENTITLEMENT_KEYS).not.toContain(key)
+    // The add-on still ON SALE (the domain) never rides Crew. Vera AI left sale (LIVE-3670) and its Resonance
+    // keys are a tool every paid plan carries, Crew included.
+    for (const key of ADDONS_ON_SALE.flatMap((a) => [...ADDON_ENTITLEMENT_KEYS[a]])) expect(CREW_SPACE_ENTITLEMENT_KEYS).not.toContain(key)
     for (const key of CREW_SPACE_ENTITLEMENT_KEYS) expect(key).not.toMatch(/pay|sell|checkout|stripe|domain|identity|donat|tip/i)
   })
 

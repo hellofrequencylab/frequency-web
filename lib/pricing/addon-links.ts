@@ -22,7 +22,6 @@ interface AddOnTarget {
 
 const TARGETS: Record<string, AddOnTarget> = {
   custom_domain: { label: 'Add a domain', inSpace: '/manage/layout' },
-  vera_ai: { label: 'Turn on Vera', inSpace: '/settings/billing' },
   collective_space: { label: 'Add a Space', inSpace: '/settings/billing' },
   network_chapter: { label: 'Add a chapter', inSpace: '/settings/chapters' },
   network_package: { label: 'Choose yearly', inSpace: '/settings/billing' },

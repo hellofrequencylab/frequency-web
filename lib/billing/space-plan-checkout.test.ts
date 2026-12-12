@@ -215,20 +215,21 @@ describe('a granted Space checks out at the founding rate while everyone else pa
 
   it('the grant reaches EVERY item in the loadout, not only the base', async () => {
     grant.granted = true
-    await createSpaceLoadoutCheckout('space-1', { plan: 'business', interval: 'month', addons: ['ai'] })
-    expect(prices()).toEqual(['price_business_base_month', 'price_addon_ai_month'])
-    // Collective includes Vera AI, so no add-on line rides on its base (ADR-1709).
-    await createSpaceLoadoutCheckout('space-1', { plan: 'collective', interval: 'month', addons: ['ai'] })
+    await createSpaceLoadoutCheckout('space-1', { plan: 'business', interval: 'month', addons: ['custom_domain'] })
+    expect(prices()).toEqual(['price_business_base_month', 'price_addon_custom_domain_month'])
+    // Collective includes the domain, so no add-on line rides on its base (ADR-1709).
+    await createSpaceLoadoutCheckout('space-1', { plan: 'collective', interval: 'month', addons: ['custom_domain'] })
     expect(prices()).toEqual(['price_collective_base_month'])
   })
 
-  it('sells Vera AI and the custom domain add-on to Business and Non Profit, never to Collective (LIVE-821)', async () => {
+  it('sells the custom domain add-on to Business and Non Profit, never Vera AI, never to Collective (LIVE-821, LIVE-3670)', async () => {
     grant.granted = true
+    // Vera AI left sale (owner ruling 2026-12-12): a request for it is dropped, never charged.
     const addons = ['ai', 'custom_domain']
     await createSpaceLoadoutCheckout('space-1', { plan: 'business', interval: 'month', addons })
-    expect(prices()).toEqual(['price_business_base_month', 'price_addon_ai_month', 'price_addon_custom_domain_month'])
+    expect(prices()).toEqual(['price_business_base_month', 'price_addon_custom_domain_month'])
     await createSpaceLoadoutCheckout('space-1', { plan: 'nonprofit', interval: 'month', addons })
-    expect(prices()).toEqual(['price_nonprofit_seat_month', 'price_addon_ai_month', 'price_addon_custom_domain_month'])
+    expect(prices()).toEqual(['price_nonprofit_seat_month', 'price_addon_custom_domain_month'])
     await createSpaceLoadoutCheckout('space-1', { plan: 'collective', interval: 'month', addons })
     expect(prices()).toEqual(['price_collective_base_month'])
     await createSpaceLoadoutCheckout('space-1', { plan: 'nonprofit_collective', interval: 'month', addons })
@@ -388,7 +389,7 @@ describe('the Founding Year checkout', () => {
   })
 
   it('pays an add-on for the same year instead of holding it free', async () => {
-    await createSpaceLoadoutCheckout('space-1', { plan: 'business', interval: 'year', addons: ['ai'] })
+    await createSpaceLoadoutCheckout('space-1', { plan: 'business', interval: 'year', addons: ['custom_domain'] }) // the mocked Stripe price reads 20000 for any add-on
     expect(last().line_items.filter((l) => l.price_data).map((l) => l.price_data!.unit_amount)).toEqual([44100, 20000])
     vi.useRealTimers()
   })

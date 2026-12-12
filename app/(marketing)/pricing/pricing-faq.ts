@@ -5,7 +5,6 @@ import { foundingMonthNote } from '@/lib/billing/founding-month'
 import { annualDiscountNote, formatCents, trialNote } from '@/lib/pricing/display'
 import {
   memberOfferings,
-  planExtras,
   spaceOfferings,
   type Offering,
   type PricingGridInput,
@@ -41,8 +40,6 @@ function feeFigure(offering: Offering): string {
 export function pricingFaq(input: PricingGridInput): { q: string; a: string }[] {
   const spaces = spaceOfferings(input)
   const crew = memberOfferings(input).find((o) => o.id === 'crew')
-  const extras = planExtras(input)
-  const ai = extras.find((e) => e.key === 'ai')!
   // The three plans, each read off its own offering: Crew, Business, Collective (owner 2026-12-02).
   const threePlans = [crew, spaces.find((s) => s.id === 'business'), spaces.find((s) => s.id === 'collective')]
     .filter((o): o is Offering => Boolean(o))
@@ -137,8 +134,8 @@ export function pricingFaq(input: PricingGridInput): { q: string; a: string }[] 
       a: `${seatsAnswer()} Seats are never sold separately, and the plan price never multiplies by headcount.`,
     },
     {
-      q: 'What is the Vera AI add-on?',
-      a: `${ai.detail} ${ai.availability} It is ${ai.price}${trial ? `, with a ${trial.toLowerCase().replace(/\.$/, '')}` : ''}.${collective && network ? ' Collective and Network include it.' : collective ? ' Collective includes it.' : ''}`,
+      q: 'Is Vera included?',
+      a: 'Yes. Vera, the helper inside your tools, comes with every paid plan, fair use, and there is no AI add-on to buy. A free member gets a few Vera messages a day.',
     },
     {
       q: 'Is there a free trial?',

@@ -18,7 +18,7 @@ describe('add-on links', () => {
     expect(resolveAddOn('custom_domain', { signedIn: true, spaceSlugs: ['hof'] })).toBe('/spaces/hof/manage/layout')
   })
   it('asks which Space when they run several', () => {
-    expect(resolveAddOn('vera_ai', { signedIn: true, spaceSlugs: ['a', 'b'] })).toBe('/spaces/operating')
+    expect(resolveAddOn('custom_domain', { signedIn: true, spaceSlugs: ['a', 'b'] })).toBe('/spaces/operating')
   })
   it('sends Crew to the upgrade page and the Independent Network to email', () => {
     expect(resolveAddOn('crew', { signedIn: true, spaceSlugs: [] })).toBe('/upgrade')

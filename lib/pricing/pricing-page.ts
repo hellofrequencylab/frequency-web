@@ -197,7 +197,7 @@ export interface PricingTier {
 export const PRICING_ADDONS: readonly { key: AddonKey; glyph: string; label: string; turnsOn: string }[] = [
   // Listed as "Vera AI" (owner, 2026-07 pricing overhaul): Vera is the one system voice (ADR-231); the
   // Resonance Engine machinery powers it under the hood. The catalog key stays addon_ai.
-  { key: 'ai', glyph: '🧠', label: 'Vera AI', turnsOn: "Turns your community's signals into live matches and next-best actions." },
+  // Vera AI left sale (owner ruling 2026-12-12, LIVE-3670): included, fair use, on every paid plan.
   // LIVE-821 (owner ruling 2026-10-06): a flat add-on on Business, included with Collective.
   { key: 'custom_domain', glyph: '🌐', label: 'Custom domain', turnsOn: 'Your Space site on your own domain.' },
 ]
@@ -409,7 +409,7 @@ interface PersonaLoadout {
  *  never hardcoded, so a catalog change reflows every figure — the figures here moved on their own when
  *  the owner closed the beta window (ADR-1060) and the strip flipped to list. */
 export const PERSONA_LOADOUTS: readonly PersonaLoadout[] = [
-  { slug: 'coaches-and-healers', label: 'Coaches and guides', addons: ['ai'], note: 'Packages, scheduling, and a client CRM that suggests who to follow up with.' },
+  { slug: 'coaches-and-healers', label: 'Coaches and guides', addons: [], note: 'Packages, scheduling, and a client CRM that suggests who to follow up with.' },
   { slug: 'studios', label: 'Studios and instructors', addons: [], note: 'Classes, memberships, and check-in, whether you run the room or teach in several.' },
   { slug: 'event-hosts', label: 'Event hosts', addons: [], note: 'Tickets, check-in, and a message to everyone who has one.' },
   { slug: 'venues', label: 'Venues', addons: [], note: 'Your calendar, the groups that use your room, and the people who come.' },

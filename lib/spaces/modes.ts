@@ -183,7 +183,7 @@ const COACHING_PACKAGES: ModeProfile = {
     { name: 'Lapsed', kind: 'lost' },
   ],
   lexicon: { people: 'Clients', person: 'Client', offerings: 'Packages', offering: 'Package' },
-  recommendedAddons: ['ai'],
+  recommendedAddons: [],
   nextBestActions: [
     { label: 'Book more sessions', surface: 'space.offerings' },
     { label: 'Renew a client', surface: 'space.crm' },
@@ -208,7 +208,7 @@ const COACHING_COHORT: ModeProfile = {
     { name: 'Withdrew', kind: 'lost' },
   ],
   lexicon: { people: 'Students', person: 'Student', offerings: 'Programs', offering: 'Program' },
-  recommendedAddons: ['ai'],
+  recommendedAddons: [],
   nextBestActions: [
     { label: 'Open enrollment', surface: 'space.crm' },
     { label: 'Welcome your students', surface: 'space.comms' },
@@ -232,7 +232,7 @@ const PRACTITIONER_APPOINTMENTS: ModeProfile = {
     { name: 'Rebook', kind: 'won' },
   ],
   lexicon: { people: 'Clients', person: 'Client', offerings: 'Offerings', offering: 'Offering' },
-  recommendedAddons: ['ai'],
+  recommendedAddons: [],
   nextBestActions: [
     { label: 'Set your availability', surface: 'space.offerings' },
     { label: 'Follow up on an inquiry', surface: 'space.crm' },
@@ -256,7 +256,7 @@ const PRACTITIONER_PROGRAMS: ModeProfile = {
     { name: 'Lapsed', kind: 'lost' },
   ],
   lexicon: { people: 'Clients', person: 'Client', offerings: 'Programs', offering: 'Program' },
-  recommendedAddons: ['ai'],
+  recommendedAddons: [],
   nextBestActions: [
     { label: 'Open a program', surface: 'space.crm' },
     { label: 'Set your availability', surface: 'space.offerings' },

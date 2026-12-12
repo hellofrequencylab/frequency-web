@@ -7,7 +7,7 @@
 // evolved persona door /for/<niche> (short slugs, ADR-591), so these funnels ARE the /for pages.
 //
 // Voice + naming are locked (docs/CONTENT-VOICE §10, docs/NAMING): plain sentences, the skeptic test,
-// NO em dashes, never "AI Engine" (the add-on is listed as Vera AI, 2026-07 overhaul; the Resonance Engine is the machinery, ADR-590), marketing email is
+// NO em dashes, never "AI Engine" (Vera is included on every paid plan, LIVE-3670), marketing email is
 // "Email + Automations" (never "Dispatch", a reserved broadcast term), the Space site is "Profile and
 // brand" / "your page", the CRM tool is "Contacts", the scheduler is "Bookings", the code tool is
 // "QR Studio". Crew RUNS THE SPACE: every leadership tool, a contact list, donations and tips, on launch-sized
@@ -77,7 +77,7 @@ export interface FunnelFeature {
  *  take-rate / value wording. `kind` selects which catalog figure the component reads. */
 export interface FunnelPriceRow {
   kind: 'crew' | 'business' | 'nonprofit' | 'network' | 'resonance'
-  /** The plan name shown, e.g. "Crew", "Business", "+ Vera AI" (the add-on's public name; `kind`
+  /** The plan name shown, e.g. "Crew", "Business" (`kind`
    *  stays `resonance`, the machinery's id, ADR-590). */
   name: string
   /** The right-hand descriptor, e.g. "Every leadership tool on your own Space, with donations and tips at no platform fee", "AI that works
@@ -125,7 +125,7 @@ export interface FunnelConfig {
   assuranceBar?: readonly string[]
   /** Give the Loop diagram extra prominence (rendered again after HowItWorks). Community builders. */
   loopProminent?: boolean
-  /** The verified-501c3 route: pricing shows Crew / Business at Non Profit pricing / +Vera AI and "on what you raise". */
+  /** The verified-501c3 route: pricing shows Crew / Business at Non Profit pricing and "on what you raise". */
   nonprofit?: boolean
 }
 
@@ -297,7 +297,6 @@ const COACHES_FUNNEL: FunnelConfig = {
     rows: [
       { kind: 'crew', name: 'Crew', detail: CREW_ROW_DETAIL },
       { kind: 'business', name: 'Business', detail: BUSINESS_ROW_DETAIL, featured: true },
-      { kind: 'resonance', name: '+ Vera AI', detail: 'AI that works for you' },
     ],
     breakEvenCaption: breakEvenCaption('the bookings you bring in yourself'),
   },
@@ -380,7 +379,6 @@ const STUDIOS_FUNNEL: FunnelConfig = {
     rows: [
       { kind: 'crew', name: 'Crew', detail: CREW_ROW_DETAIL },
       { kind: 'business', name: 'Business', detail: BUSINESS_ROW_DETAIL, featured: true },
-      { kind: 'resonance', name: '+ Vera AI', detail: 'AI that works for you' },
     ],
     breakEvenCaption: breakEvenCaption('the memberships you sell yourself'),
   },
@@ -463,7 +461,6 @@ const EVENTS_FUNNEL: FunnelConfig = {
     rows: [
       { kind: 'crew', name: 'Crew', detail: CREW_ROW_DETAIL },
       { kind: 'business', name: 'Business', detail: BUSINESS_ROW_DETAIL, featured: true },
-      { kind: 'resonance', name: '+ Vera AI', detail: 'AI that works for you' },
     ],
     breakEvenCaption: breakEvenCaption('the tickets you sell yourself'),
   },
@@ -546,7 +543,6 @@ const VENUES_FUNNEL: FunnelConfig = {
     rows: [
       { kind: 'crew', name: 'Crew', detail: CREW_ROW_DETAIL },
       { kind: 'business', name: 'Business', detail: BUSINESS_ROW_DETAIL, featured: true },
-      { kind: 'resonance', name: '+ Vera AI', detail: 'AI that works for you' },
     ],
     breakEvenCaption: breakEvenCaption('the tickets and passes you sell yourself'),
   },
@@ -629,7 +625,6 @@ const NONPROFITS_FUNNEL: FunnelConfig = {
     rows: [
       { kind: 'crew', name: 'Crew', detail: CREW_ROW_DETAIL },
       { kind: 'nonprofit', name: 'Business, Non Profit pricing', detail: 'Selling opens here, for verified 501(c)(3) organizations, with no finder’s fee', featured: true },
-      { kind: 'resonance', name: '+ Vera AI', detail: 'AI that works for you' },
     ],
     breakEvenCaption: 'No platform fee on what you raise, only card processing. Verified 501(c)(3) organizations pay no finder’s fee with Non Profit pricing.',
   },
@@ -797,7 +792,6 @@ const GENERAL_FUNNEL: FunnelConfig = {
     rows: [
       { kind: 'crew', name: 'Crew', detail: CREW_ROW_DETAIL },
       { kind: 'business', name: 'Business', detail: BUSINESS_ROW_DETAIL, featured: true },
-      { kind: 'resonance', name: '+ Vera AI', detail: 'AI that works for you' },
     ],
     breakEvenCaption: breakEvenCaption('the customers you bring in yourself'),
   },
@@ -880,7 +874,6 @@ const CLUBS_FUNNEL: FunnelConfig = {
     rows: [
       { kind: 'crew', name: 'Crew', detail: CREW_ROW_DETAIL },
       { kind: 'business', name: 'Business', detail: BUSINESS_ROW_DETAIL, featured: true },
-      { kind: 'resonance', name: '+ Vera AI', detail: 'AI that works for you' },
     ],
     breakEvenCaption: breakEvenCaption('the members you bring in yourself'),
   },
@@ -962,7 +955,6 @@ const FAITH_FUNNEL: FunnelConfig = {
     rows: [
       { kind: 'crew', name: 'Crew', detail: CREW_ROW_DETAIL },
       { kind: 'nonprofit', name: 'Business, Non Profit pricing', detail: 'Selling opens here, for verified 501(c)(3) organizations, with no finder’s fee', featured: true },
-      { kind: 'resonance', name: '+ Vera AI', detail: 'AI that works for you' },
     ],
     breakEvenCaption: 'No platform fee on what you raise, only card processing. Verified 501(c)(3) organizations pay no finder’s fee with Non Profit pricing.',
   },

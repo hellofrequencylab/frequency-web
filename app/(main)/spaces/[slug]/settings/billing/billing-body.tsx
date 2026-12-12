@@ -24,7 +24,8 @@ import Link from 'next/link'
 import { addOnHref, addOnLabel } from '@/lib/pricing/addon-links'
 
 /** The add-ons a Space owner adds from inside the Space, in the order the /pricing add-ons section lists them. */
-const SPACE_ADDON_KEYS = ['custom_domain', 'vera_ai'] as const
+// Vera AI left sale (LIVE-3670): included on every paid plan, so the custom domain is the one add-on here.
+const SPACE_ADDON_KEYS = ['custom_domain'] as const
 
 // BILLING BODY — the chrome-free plan-and-usage hub, lifted out of the standalone /settings/billing page
 // (Stage D2) so it renders in TWO places from one source: (1) that page, wrapped in its FocusTemplate
