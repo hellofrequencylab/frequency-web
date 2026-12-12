@@ -127,9 +127,9 @@ describe('the add-ons', () => {
   const html = render()
   const rows = pricingAddOns(input)
   it('lists every extra with its catalog price', () => {
-    expect(rows.paid.map((r) => r.key)).toEqual([
-      'custom_domain',
-      'collective_space',
+    // Two add-ons at most (owner ruling 2026-12-12, LIVE-3672); the Network's extras are their own list.
+    expect(rows.paid.map((r) => r.key)).toEqual(['custom_domain', 'collective_space'])
+    expect(rows.network.map((r) => r.key)).toEqual([
       'network_chapter',
       'network_package',
       'network_sites',

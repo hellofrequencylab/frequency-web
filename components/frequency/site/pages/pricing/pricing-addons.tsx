@@ -62,14 +62,20 @@ export function PricingAddOns({ addOns, spaces }: { addOns: AddOnGroups; spaces:
             <div className="label">
               <b>Need more?</b>One click down
             </div>
-            <h2 className="h-l">Add-ons and fees, plainly.</h2>
-            <p className="pb-note">{`We only earn on a customer we introduce. Your own people are ${OWN_RATE} on every plan, ${PLAN_STORY.plusProcessing}. Every plan already runs the whole product; the extras are here.`}</p>
+            <h2 className="h-l">Two add-ons, and fees, plainly.</h2>
+            <p className="pb-note">{`Every paid plan already has every tool. The only add-ons are your own domain on Business and an extra partner Space on Collective. We only earn on a customer we introduce. Your own people are ${OWN_RATE} on every plan, ${PLAN_STORY.plusProcessing}.`}</p>
           </div>
           <details className="pb-compare">
             <summary className="btn btn-ghost fq-iri-rim">See add-ons and fees</summary>
             <h3 className="pa-h">Add to a plan</h3>
             <ul className="pa-grid">
               {addOns.paid.map((row) => (
+                <AddOnCard key={row.key} row={row} />
+              ))}
+            </ul>
+            <h3 className="pa-h">With Network</h3>
+            <ul className="pa-grid">
+              {addOns.network.map((row) => (
                 <AddOnCard key={row.key} row={row} />
               ))}
             </ul>

@@ -51,7 +51,7 @@ export const PLAN_STORY = {
   /** WHY a plan, in the model's own terms: Crew runs a Space with every leadership tool, and Business is
    *  where selling starts. Every surface interpolates this instead of arguing it again. */
   paid:
-    'Crew runs your Space with every leadership tool, at a price you pick. Spaces opened during the beta stay free. Business is where selling starts, and the pricing page shows which tools, limits, selling options and fees apply to each plan.',
+    'Every paid plan has every tool, Vera included. Crew runs your Space at a price you pick, and Spaces opened during the beta stay free. Business is where selling starts and the limits grow, and the pricing page shows the limits, selling options and fees for each plan.',
   /** The selling line (ADR-1709, ADR-1978): only a paying account takes money. Selling is Business
    *  and up; Crew takes donations and tips, and sells nothing. */
   selling:
@@ -74,7 +74,7 @@ export const PLAN_STORY = {
   /** Collective in one breath: separate groups that partner (the 2026-10-16 split; Network is the
    *  one-owner-with-chapters plan). */
   collective:
-    'Collective is for separate groups that partner: a hub that links partner Spaces, cross-listed Circles and Journeys, a shared calendar, and Vera AI included. Each partner keeps its own members and payouts.',
+    'Collective is for separate groups that partner: a hub that links partner Spaces, cross-listed Circles and Journeys, a shared calendar, and a custom domain included. Each partner keeps its own members and payouts.',
   /** Network in one breath: one organization, many chapters. */
   network:
     'Network is for one organization with chapters: one membership that works in every chapter, central admins who see the whole network, chapter leaders who run their own, one network calendar and home, and a roll-up report.',

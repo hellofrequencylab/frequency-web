@@ -30,7 +30,7 @@ Everything Collective does except Partners, plus the chapter tools below. A Netw
 - **One network calendar and home**, with every chapter's events in one place.
 - **A roll-up report** of members, Events and revenue across every chapter.
 - **Central admins**, who see the whole network, and chapter leaders, who see their own chapter.
-- **Vera AI and a custom domain**, included.
+- **Vera and a custom domain**, included.
 - **0% on your own people, always, plus card processing.** The finder's fee is the same as on Business and Collective: charged once, with a cap, on the first purchase from a customer Frequency introduced. After that the customer is yours. See the [pricing page](/pricing) for the current rate and cap.
 
 ## Pick how you run it

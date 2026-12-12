@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-3672",
+  "title": "Pricing says every paid plan has every tool, names the five jobs, and lists two add-ons",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "components/frequency/site/pages/pricing/frequency-pricing.tsx",
+    "ref": "Owner rulings 2026-12-12 15:57Z-15:58Z (pricing cards 1 and 3: three doors, every tool inside; Vera included, fair use) and 16:00Z (thread Simplify pricing and features pages): \"Fan out and do all the top layer simplification and clarification work\"."
+  },
+  "detail": "FOUND: /pricing still read as a feature ladder: the plan section said \"Tap one to see what it gets you\", the Business card said \"Everything in Crew, with the limits lifted\" without saying Crew already has every tool, PLAN_STORY.paid said the page shows \"which tools\" apply to each plan, Collective was sold on \"Vera AI included\", and the add-ons list mixed the domain and partner Space with four Network extras (six prices). FIX: the plans section reads \"Every paid plan has every tool\" with one line under the heading (Join free; every paid plan has every tool, Vera included; Crew runs your community at a price you pick, Business adds selling and room to grow, Collective links partner groups). Under the ladder, the same five jobs /features is built on (Be found, Gather, Teach and guide, Get paid, Keep in touch), each with its tools in one line, then See every tool to /features. Crew's card names the tools by job and Vera; Business reads \"Every tool, with room to grow\". PLAN_STORY.paid and .collective say the same, so the FAQ, llms.txt and every surface that reads them move together. Add-ons: two (custom domain on Business, extra partner Space on Collective); the Network's chapter, package, chapter sites and Independent rows are their own With Network list. The Founding Year hero and its facts stay the one offer above the fold (owner card 2026-12-11). Help (plans and pricing, Collective, Network) says Vera is included on every paid plan, no AI add-on.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/live-3672-pricing-three-doors.mjs",
+    "evidence": "Fails on main (no doors line, no five jobs, six add-ons, Vera AI as a Collective extra). Passes on this branch.",
+    "checked": "2026-12-12"
+  },
+  "wave": "W7",
+  "closed": "2026-12-12"
+}
