@@ -303,7 +303,7 @@ export async function createSpaceCode(
   const crewLift = !verdict.allowed && existing.length < (await spaceCodeCap({ plan: verdict.plan, ownerProfileId: space.ownerProfileId }))
   if (!verdict.allowed && !crewLift) {
     if ((verdict.effective ?? 0) === 0) {
-      return fail('Editable QR codes come with Crew and Business. You can download your stock Space code above.')
+      return fail('Editable QR codes come with Business, and one comes with Crew. You can download your stock Space code above.')
     }
     return fail(`Your plan allows ${(verdict.effective ?? existing.length).toLocaleString('en-US')} codes. Remove one or upgrade to add more.`)
   }

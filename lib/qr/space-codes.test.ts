@@ -370,7 +370,7 @@ describe('createSpaceCode (gating + cap + validation)', () => {
     crewOwners.clear()
     const r = await createSpaceCode('space-a', { title: 'First', targetUrl: 'https://x.com' })
     expect('error' in r).toBe(true)
-    if ('error' in r) expect(r.error).toMatch(/Editable QR codes come with Crew and Business/)
+    if ('error' in r) expect(r.error).toMatch(/Editable QR codes come with Business, and one comes with Crew/)
     expect(db.inserts).toHaveLength(0)
   })
 
