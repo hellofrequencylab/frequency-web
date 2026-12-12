@@ -44,7 +44,10 @@ export const SIBLING_PLAN_TIERS: readonly string[] = ['nonprofit', 'independent'
  *  not pricing. */
 export const PLACEHOLDER_METER_LIMITS: Record<string, Record<string, Allowance>> = {
   space_crm: { free: 250, business: 5_000, collective: 25_000 },
-  space_email: { free: 1_000, business: 25_000, collective: 100_000 },
+  // Email sends a month (LIVE-3671, owner 2026-12-12 "publish only limits the code delivers"): every Space is
+  // throttled to DAILY_SEND_CAP (500 a day, lib/spaces/email.ts), about 15,000 a month, so the published
+  // 25,000 and 100,000 could never be sent. Business 10,000 and Collective 15,000 both fit under it.
+  space_email: { free: 1_000, business: 10_000, collective: 15_000 },
   space_bookings: { free: 15, business: null, collective: null },
   space_journey: { free: 25, business: null, collective: null },
   space_journey_publish: { free: 1, business: 10, collective: null },

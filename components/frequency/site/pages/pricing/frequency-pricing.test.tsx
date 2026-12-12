@@ -44,7 +44,7 @@ describe('the Frequency pricing body', () => {
       const r = grid.groups.flatMap((g) => g.rows).find((x) => x.key === row)!
       return r.cells[grid.columns.findIndex((c) => c.id === col)]!.text
     }
-    for (const row of ['crm', 'crm.playbooks', 'reporting', 'space_full_website', 'team', 'program']) {
+    for (const row of ['crm', 'reporting', 'space_full_website', 'team', 'program']) {
       expect(cell(row, 'crew'), row).toBe('Included')
       expect(cell(row, 'free'), row).toBe('Not included')
     }

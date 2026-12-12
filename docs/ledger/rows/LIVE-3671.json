@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-3671",
+  "title": "Pricing publishes only the email, Playbooks and Vera limits the product keeps",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/pricing/meter-limits.ts",
+    "ref": "Owner 2026-12-12 16:00Z (thread Simplify pricing and features pages): \"Fan out and do all the top layer simplification and clarification work\", on the pricing rulings of the same morning (publish only limits the code delivers). Feature audit 2026-12-12 section on published limits."
+  },
+  "detail": "FOUND (feature audit 2026-12-12): /pricing published email sends of 25,000 a month on Business and 100,000 on Collective, but every Space is throttled to 500 sends a day (DAILY_SEND_CAP, lib/spaces/email.ts), about 15,000 a month. It published Governed playbooks as a plan line (one Space uses them; the monthly run counts are not enforced). The member grid showed Crew Vera as Unlimited while all Crew members share one daily Vera budget. FIX: space_email is Free 1,000, Business 10,000, Collective 15,000 a month, each under the daily throttle; the Email sends row says up to 500 a day per Space. The Governed playbooks row is gone and the CRM row names follow-up playbooks (same depth set). The member grid's Vera row reads the same words as the Space grid: Included, fair use on Crew, the member's 10 a day on Free. Owner picked these numbers on the decision card at 2026-12-12 16:25Z (Business 10,000, Collective 15,000). The Resend platform plan (RUNBOOKS says Transactional Free, project notes say Pro) is still unverified and binds every Space the same way.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/live-3671-pricing-honest-limits.mjs",
+    "evidence": "Fails on main (25,000 and 100,000 above the 500-a-day throttle, Playbooks row, Crew Vera Unlimited). Passes on this branch.",
+    "checked": "2026-12-12"
+  },
+  "wave": "W7",
+  "closed": "2026-12-12"
+}

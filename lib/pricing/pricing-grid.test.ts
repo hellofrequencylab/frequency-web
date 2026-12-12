@@ -358,7 +358,8 @@ describe('feature grid: cells derive from the tier depth key sets', () => {
     // The whole point: no cell is typed by hand, so each one must equal the key-set answer.
     const entitlementRows: [string, string][] = [
       ['crm', 'crm'],
-      ['crm.playbooks', 'crm.playbooks'],
+      // Playbooks are shown by the CRM row since LIVE-3671; both ride the same depth set.
+      ['crm', 'crm.playbooks'],
       ['reporting', 'reporting'],
       ['space_full_website', 'space_full_website'],
       ['team', 'team'],
@@ -387,6 +388,8 @@ describe('feature grid: cells derive from the tier depth key sets', () => {
     // (2026-10-06) until the feature is built, so that one key is exempt by name.
     const shownBy: Record<string, string> = {
       email: 'space_campaigns_month',
+      // Playbooks share the CRM's depth and are named in its row (LIVE-3671).
+      'crm.playbooks': 'crm',
       automation: 'space_automations_active',
       // Resonance is part of Vera, included on every paid plan since the add-on left sale (LIVE-3670).
       'crm.resonance': 'vera',
@@ -464,7 +467,9 @@ describe('feature grid: cells derive from the tier depth key sets', () => {
     expect(contacts.nonprofit).toBe('Up to 5,000 contacts')
     const sends = cellsByColumn(grid, 'space_email')
     expect(sends.free).toBe('Up to 1,000 sends/mo')
-    expect(sends.business).toBe('Up to 25,000 sends/mo')
+    // Every published allowance fits under the 500-a-day per-Space throttle (LIVE-3671).
+    expect(sends.business).toBe('Up to 10,000 sends/mo')
+    expect(sends.collective).toBe('Up to 15,000 sends/mo')
   })
 })
 
