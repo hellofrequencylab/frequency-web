@@ -1,19 +1,19 @@
 {
   "id": "LIVE-3663",
-  "title": "A Space's Cards tab shows only the Space's cards, not the viewer's own card",
+  "title": "Join the Creator Beta buttons open the regular beta sign-up, not the Space builder",
   "lane": "live",
   "priority": "P1",
-  "size": "S",
+  "size": "XS",
   "status": "done",
   "source": {
-    "file": "app/(main)/spaces/[slug]/settings/checkin/section.tsx",
-    "ref": "Owner 2026-12-12 15:17Z (thread Explain Toni's card scan notice), with a screenshot of House of Fates > Check in > Cards: \"Why does it say daniel tyack on the house of fates card\", then \"we gotta sort this... How can we make it make sense\"."
+    "file": "components/frequency/site/pages/home/frequency-home.tsx",
+    "ref": "Owner 2026-12-12 16:44Z (project chat): \"I don't want peopel going to start a space from join creator beta. just trhe regular beta\"."
   },
-  "detail": "Space settings > Offerings > Check in > Cards (?tab=checkin&view=card) opened with \"Your Crew card\": the SIGNED-IN viewer's personal member card (LIVE-1297 put it there), so Daniel, a team member on House of Fates, saw \"Daniel Tyack No. 0001\" linking to his own Spotlight inside Toni's Space and read it as the House of Fates card. Toni's card No. 2 was never changed. FIX: the Cards view shows only the Space's card face and the cards registered to the Space (MemberCardsSection, unchanged). The viewer's personal card is no longer mounted there; an \"Edit your personal card\" link under the Space's cards opens My card (/crew/card), where the personal card already lives. No migration, no data change.",
+  "detail": "The home page's three host buttons (hero, Path two card, closer) said \"Join the Creator Beta\" and opened /create-a-space. While the Creator Beta is open (opensInHostsBeta) they now open /join, the regular beta sign-up (LIVE-3662); after the phase they say \"Open your Space\" and open the builder again. The two Creator Beta invite emails (sent 2026-12-11) pointed their short links 43190e4 and 21a862c at /create-a-space; both qr_codes rows now point at /join with the same utm params (data change, 2026-12-12). Not changed: buttons that say Open your Space or Put yours on the calendar (they are Space doors by name), outreach links to /launch-your-business, the Spotlight posts, and the draft personal-list host email.",
   "verify": {
     "kind": "cmd",
-    "cmd": "node scripts/probes/live-3663-space-cards-only.mjs",
-    "evidence": "Fails on main (the Cards view mounts MyCardSection under \"Your Crew card\", no My card link). Passes on this branch.",
+    "cmd": "node scripts/probes/live-3663-beta-button-to-join.mjs",
+    "evidence": "Fails on main (the three host buttons link SITE.createSpace). Passes on this branch.",
     "checked": "2026-12-12"
   },
   "wave": "W7",
