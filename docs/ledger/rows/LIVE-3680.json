@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-3680",
+  "title": "The Feed's Listing doors close when Classifieds is parked",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "components/frequency/members/feed/create-quick-action.tsx",
+    "ref": "Owner 2026-12-12 (feature consolidation plan, card 'Start Wave A now'): park Classifieds and Housing. The existing operator switch (platform_flags marketplace_<area>_published, /admin/marketplace) already hides an area from nav, the area bar and its routes, but the Feed's Create menu and composer link /classifieds/new with no check, so a parked board would leave two doors that bounce to /feed."
+  },
+  "detail": "BEFORE: CREATE in create-quick-action.tsx and the FeedComposer action row in islands.tsx always drew 'Listing' -> /classifieds/new. The layout redirects a non-operator off a hidden area's prefix to /feed, so with marketplace_market_published false both doors would loop a member back to the Feed. FIX: CreateButton/CreateMenuContent and FeedComposer take showListing (default true, so nothing changes while Classifieds is published). The member Feed passes browsableAreas().includes('market') (an operator still sees it); the signed-out Feed passes marketplaceVisibility().market (a visitor is never an operator). Housing has no Feed door. The flags themselves are an operator toggle at /admin/marketplace and are not changed by this PR.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/live-3680.mjs",
+    "evidence": "Fails on main (no showListing; both doors unconditional). Passes on this branch.",
+    "checked": "2026-12-12"
+  },
+  "wave": "W7",
+  "closed": "2026-12-12"
+}
