@@ -104,6 +104,15 @@ export const PLACEHOLDER_METER_LIMITS: Record<string, Record<string, Allowance>>
   spotlight_blocks: { free: 12, crew: 40 },
 }
 
+/** CREW SPACE FLOORS (owner ruling 2026-12-12, LIVE-3683: "Give Crew 1 editable code"). A Crew Space keeps
+ *  plan `free` (CREW_SPACE_ENTITLEMENT_KEYS), so it reads the free rung of every meter. Where the owner gave
+ *  Crew its own number, it lives here: the cap a Crew owner's Space hits (lib/qr/space-codes.ts) and the
+ *  number the /pricing Crew column shows (pricing-grid meterCell) read this one map. A floor never lowers a
+ *  rung, it only lifts a free Space whose owner pays for Crew. */
+export const CREW_SPACE_METER_FLOORS: Readonly<Record<string, number>> = {
+  space_qr: 1,
+}
+
 /** A SIBLING plan's own number on a row whose rungs are settled by an owner decision, so the rung
  *  literal above stays exactly what that decision pinned. Folded into PLACEHOLDER_METER_LIMITS at load:
  *  readers see ONE map (ADR-837), and allowanceAt / siblingAllowanceText read the sibling's number off

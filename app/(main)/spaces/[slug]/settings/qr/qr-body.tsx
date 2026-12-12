@@ -4,7 +4,7 @@ import { getCallerProfile } from '@/lib/auth'
 import { getVisibleSpaceBySlug } from '@/lib/spaces/store'
 import { resolveSpaceManageAccess, getSpaceCapabilities } from '@/lib/spaces/entitlements'
 import { spaceFunctionAccess } from '@/lib/spaces/functions'
-import { listSpaceCodes, listSpaceScanRows, codeCapForPlan } from '@/lib/qr/space-codes'
+import { listSpaceCodes, listSpaceScanRows, spaceCodeCap } from '@/lib/qr/space-codes'
 import { summarizeScans } from '@/lib/qr/analytics'
 import { QrSplashForm } from '@/components/spaces/qr-splash-form'
 import { StaffPreviewBanner } from '@/components/spaces/staff-preview-banner'
@@ -75,7 +75,7 @@ export async function QrBody({ slug }: { slug: string }) {
   const codes = await listSpaceCodes(space.id)
   // The per-plan cap drives whether the create form shows. The plan rides the untyped Space read in
   // space-codes.ts; here we just need the cap number for the form's note + gate.
-  const codeCap = codeCapForPlan(spacePlan)
+  const codeCap = await spaceCodeCap({ plan: spacePlan, ownerProfileId: space.ownerProfileId })
   const capReached = codes.length >= codeCap
 
   return (

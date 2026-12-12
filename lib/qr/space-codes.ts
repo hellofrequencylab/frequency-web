@@ -61,6 +61,8 @@ import type { ScanRow } from './analytics'
 import { allowanceAt } from '@/lib/pricing/feature-meters'
 import { asSpacePlan } from '@/lib/pricing/plans'
 import { spaceAllowanceVerdict } from '@/lib/pricing/space-allowance'
+import { CREW_SPACE_METER_FLOORS } from '@/lib/pricing/meter-limits'
+import { profilePaysForCrew } from '@/lib/pricing/paying-accounts'
 
 /** The meter key the QR code ladder is published on. */
 const QR_METER_KEY = 'space_qr'
@@ -75,6 +77,18 @@ const UNLIMITED_CODE_CAP = 100_000
 export function codeCapForPlan(plan: string | null | undefined): number {
   const allowance = allowanceAt(QR_METER_KEY, asSpacePlan(plan ?? null))
   return allowance == null ? UNLIMITED_CODE_CAP : allowance
+}
+
+/** Crew's own editable-code number (owner ruling 2026-12-12, LIVE-3683): a Crew Space stays plan `free`,
+ *  so the floor lifts the free rung only. */
+const CREW_CODE_FLOOR = CREW_SPACE_METER_FLOORS[QR_METER_KEY] ?? 0
+
+/** The code cap for THIS Space: its plan's number, lifted to Crew's floor when it is a free Space whose
+ *  owner pays for Crew (any member while the beta exception holds). FAIL-CLOSED to the plan's number. */
+export async function spaceCodeCap(space: { plan?: string | null; ownerProfileId?: string | null }): Promise<number> {
+  const planCap = codeCapForPlan(space.plan)
+  if (planCap >= CREW_CODE_FLOOR || asSpacePlan(space.plan ?? null) !== 'free') return planCap
+  return (await profilePaysForCrew(space.ownerProfileId ?? null)) ? CREW_CODE_FLOOR : planCap
 }
 
 // ── Types ────────────────────────────────────────────────────────────────────────────────────────
@@ -285,9 +299,11 @@ export async function createSpaceCode(
   // today and Phase 3b must not switch a working limit off.
   const existing = await readSpaceCodes(spaceId)
   const verdict = await spaceAllowanceVerdict(spaceId, QR_METER_KEY, existing.length, { alwaysOn: true })
-  if (!verdict.allowed) {
+  // CREW FLOOR (LIVE-3683): a free Space whose owner pays for Crew may hold Crew's number of codes.
+  const crewLift = !verdict.allowed && existing.length < (await spaceCodeCap({ plan: verdict.plan, ownerProfileId: space.ownerProfileId }))
+  if (!verdict.allowed && !crewLift) {
     if ((verdict.effective ?? 0) === 0) {
-      return fail('Editable QR codes come with Business. You can download your stock Space code above.')
+      return fail('Editable QR codes come with Crew and Business. You can download your stock Space code above.')
     }
     return fail(`Your plan allows ${(verdict.effective ?? existing.length).toLocaleString('en-US')} codes. Remove one or upgrade to add more.`)
   }
