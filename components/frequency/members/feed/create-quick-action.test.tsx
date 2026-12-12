@@ -23,6 +23,13 @@ describe('Create quick actions', () => {
     expect(document.querySelector('[role="dialog"]')).toBeNull()
     expect(document.activeElement).toBe(trigger)
   })
+  it('drops the Listing door while Classifieds is parked', () => {
+    host = document.createElement('div'); document.body.append(host)
+    root = createRoot(host); act(() => root!.render(<CreateButton showListing={false} />))
+    act(() => host!.querySelector('button')!.click())
+    const hrefs = [...document.querySelectorAll('[role="dialog"] a')].map(a => a.getAttribute('href'))
+    expect(hrefs).toEqual(['#compose','/events/new','/circles/new','/practices/new','/journeys/new'])
+  })
   it('opens the existing composer once and closes the dialog', () => {
     const compose = vi.fn(); window.addEventListener(COMPOSE_EVENT, compose)
     open(); act(() => (document.querySelector('[role="dialog"] a') as HTMLAnchorElement).click())
