@@ -17,7 +17,6 @@ import { ConsoleFocusTemplate } from '@/components/templates/console-templates'
 import { StaffPreviewBanner } from '@/components/spaces/staff-preview-banner'
 import { spotlightLookOf, spotlightWearsTheme } from '@/components/spotlight/themed-space-spotlight'
 import { HOUSE_KIT_OPT_IN, spaceLooksFor } from '@/lib/spotlight/layouts'
-import { PREVIEW_KITS } from '@/lib/create-space/preview-site'
 import { readSiteStyle } from '@/lib/theme/site-style'
 import { SpaceSpotlightEditor } from '@/components/spotlight/space-spotlight-editor'
 import { getSpaceLayoutRailData } from '../rail-getters'
@@ -156,7 +155,6 @@ export default async function SpaceSpotlightEditorPage({ params }: { params: Pro
         upgrade={upgrade}
         ownLinks={ownLinks}
         clicks={canManage ? clicks : undefined}
-        themes={{ options: PREVIEW_KITS.filter((k) => spaceLooksFor(k.id).length > 0).map((k) => ({ id: k.id, label: k.label })), current: readSiteStyle(space.preferences).theme }}
         looks={spotlightLookPicker(space, themed)}
       />
     </ConsoleFocusTemplate>

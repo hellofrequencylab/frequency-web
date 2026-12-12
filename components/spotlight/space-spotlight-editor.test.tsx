@@ -8,7 +8,6 @@ vi.mock('@/app/(main)/spaces/[slug]/manage/spotlight/actions', () => ({
   saveSpaceSpotlightLayout: vi.fn(async () => ({})),
   setSpaceSpotlightPublished: vi.fn(),
   setSpaceSpotlightLook: vi.fn(async () => ({})),
-  setSpaceSpotlightTheme: vi.fn(async () => ({})),
 }))
 vi.mock('@/app/(main)/spaces/[slug]/settings/profile/actions', () => ({ saveSpaceGridLayout: vi.fn() }))
 vi.mock('@/app/(main)/settings/rail-getters', () => ({ getMemberLayoutRailData: vi.fn() }))
@@ -35,9 +34,10 @@ beforeEach(() => {
 })
 afterEach(async () => { await act(async () => root.unmount()); container.remove() })
 
-async function mount(seed: BuilderRailData, themes?: { options: { id: string; label: string }[]; current: string }) {
+type Looks = { options: { look: string; label: string; blurb: string }[]; current: string }
+async function mount(seed: BuilderRailData, looks?: Looks) {
   await act(async () => {
-    root.render(<SpaceSpotlightEditor slug="acme" seed={seed} initialPublished={false} readOnly={false} themes={themes} />)
+    root.render(<SpaceSpotlightEditor slug="acme" seed={seed} initialPublished={false} readOnly={false} looks={looks} />)
   })
 }
 
@@ -54,21 +54,25 @@ describe('SpaceSpotlightEditor', () => {
     expect(container.querySelector('button[aria-label="Edit Links"]')).not.toBeNull()
   })
 
-  // LIVE-2274: a Spotlight-only Space (no website, on the default theme, so no looks) still gets the theme row.
-  it('offers a theme row without a website, and presses the current theme', async () => {
-    await mount(legacySeed, { options: [{ id: 'new-world', label: 'New World' }, { id: 'designer', label: 'Designer' }], current: 'new-world' })
-    // The theme lives on the Look tab (LIVE-2455).
-    const lookTab = [...container.querySelectorAll('button')].find((b) => b.textContent === 'Look')
-    await act(async () => lookTab!.click())
-    const row = container.querySelector('section[aria-label="Theme"]')
-    expect(row).not.toBeNull()
+  // LIVE-3664: the Layout tab picks a layout only. No theme row, ever; the Spotlight wears the Space's theme.
+  const openLayoutTab = async () => {
+    const tab = [...container.querySelectorAll('button')].find((b) => b.textContent === 'Layout')
+    await act(async () => tab!.click())
+  }
+
+  it('offers layouts and presses the current one, with no theme row', async () => {
+    await mount(legacySeed, { options: [{ look: 'stack', label: 'Stack', blurb: 'Every way in, stacked' }, { look: 'story', label: 'Story', blurb: 'One photo' }], current: 'story' })
+    await openLayoutTab()
+    expect(container.querySelector('section[aria-label="Theme"]')).toBeNull()
+    const row = container.querySelector('section[aria-label="Look"]')
     const pressed = [...row!.querySelectorAll('button')].filter((b) => b.getAttribute('aria-pressed') === 'true')
-    expect(pressed.map((b) => b.textContent)).toEqual(['New World'])
-    expect(container.querySelector('section[aria-label="Look"]')).toBeNull()
+    expect(pressed.map((b) => b.querySelector('span')?.textContent)).toEqual(['Story'])
   })
 
-  it('shows no theme row when none are offered', async () => {
+  it('says the Spotlight wears the Space theme when the theme has no layouts', async () => {
     await mount(legacySeed)
+    await openLayoutTab()
     expect(container.querySelector('section[aria-label="Theme"]')).toBeNull()
+    expect(container.textContent).toContain("Your Spotlight wears your Space's theme")
   })
 })
