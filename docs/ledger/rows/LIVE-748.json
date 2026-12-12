@@ -1,0 +1,14 @@
+{
+  "id": "LIVE-748",
+  "patch": {
+    "verify": {
+      "kind": "cmd",
+      "cmd": "node scripts/probes/live-748-after-honest-email.mjs",
+      "evidence": "Same ladder checks as before, with the email allowance at the owner's 2026-12-12 numbers (Business 10,000, Collective 15,000 a month). Passes on the LIVE-3671 branch.",
+      "checked": "2026-12-12"
+    }
+  },
+  "append": {
+    "detail": "\n\nSUPERSEDED IN PART 2026-12-12 by LIVE-3671 (owner card 16:25Z): one Space sends at most 500 emails a day, so the Collective allowance of 100,000 a month could never be delivered. The ladder now reads Business 10,000 and Collective 15,000. The verify moved to scripts/probes/live-748-after-honest-email.mjs, which keeps every other check of this row unchanged."
+  }
+}
