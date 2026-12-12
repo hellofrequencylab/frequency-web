@@ -4,7 +4,6 @@
 
 import type { Metadata } from 'next'
 import { redirect } from 'next/navigation'
-import { headers } from 'next/headers'
 import { createClient } from '@/lib/supabase/server'
 import { resolveFunnel } from '@/lib/funnels/resolve'
 import { isPersonaId, type PersonaId } from '@/lib/onboarding/personas'
@@ -23,8 +22,7 @@ import { SiteShell } from '@/components/frequency/site/shell/site-shell'
 import { OG_SITE } from '@/lib/site'
 import { shareCardImages, twitterCardImages } from '@/lib/og/share-card-url'
 import { claimTitleFor } from '@/lib/events/event-drafts'
-import { getActiveCircleCount, getWhatsOn } from '@/components/frequency/site/pages/shared/data'
-import { joinAreaFrom } from '@/components/frequency/site/pages/join/join-area'
+import { JoinBar } from '@/components/frequency/site/pages/join/join-bar'
 
 // Under Frequency /join is the website's Get started page (Join.html's title and description), so it
 // names itself; DAWN's /join keeps the root defaults it always had. /join stays out of the index by
@@ -35,7 +33,7 @@ const JOIN_TITLE = 'Get started'
 const JOIN_DESCRIPTION = 'Free for people, free to host. Tell us where you are and we’ll show you what’s happening.'
 // What a shared link says under its card (WhatsApp, Facebook, iMessage): frequ.co/signup lands here.
 const JOIN_SHARE_TITLE = 'You’re invited to Frequency'
-const JOIN_SHARE_DESCRIPTION = 'Circles and events across North County, and the people who host them. Free to join.'
+const JOIN_SHARE_DESCRIPTION = 'Circles and events near you, and the people who host them. Free to join.'
 
 export async function generateMetadata(): Promise<Metadata> {
   if (SITE_DESIGN !== 'frequency') return { robots: JOIN_ROBOTS }
@@ -54,7 +52,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function FunnelInductionPage({
   searchParams,
 }: {
-  searchParams: Promise<{ seq?: string; persona?: string; next?: string; preview?: string; geo?: string }>
+  searchParams: Promise<{ seq?: string; persona?: string; next?: string; preview?: string }>
 }) {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
@@ -63,7 +61,7 @@ export default async function FunnelInductionPage({
   // flow, fully merged with the owner's edits: resolveFunnel layers the coded
   // copy, the legacy /admin/vera induction tweaks, and the `beta-default` override
   // saved by the Default Funnel editor (/pages/sequences?tab=default). DB-built versions resolve the same way.
-  const { seq: seqSlug, persona: personaSlug, next: nextParam, preview: previewParam, geo: geoParam } = await searchParams
+  const { seq: seqSlug, persona: personaSlug, next: nextParam, preview: previewParam } = await searchParams
   const seq = await resolveFunnel(seqSlug)
   // A `?next=` in-app path (e.g. an event-claim landing) overrides the sequence destination so
   // completion admits the new member (onboarding_completed) and lands them right back where they
@@ -122,42 +120,23 @@ export default async function FunnelInductionPage({
   // /join gets the short Beta launch sequence: name and email (saved, and the sign-in link sent), then a photo
   // and a town, then "check your email". It parks its answers through the induction's own stash, and the
   // emailed link finishes at /join/complete exactly as the deferred induction does. A run this browser already
-  // parked from the entry reopens on its second step. It wears the public site's chrome (header, footer, FX):
+  // parked from the entry reopens on its second step. It wears the site kit and FX with a quiet bar (LIVE-3662):
   // /join sits outside the (marketing) layout, so the shell is rendered here. DAWN never reaches this branch
   // (SITE_DESIGN is build-time).
   if (SITE_DESIGN === 'frequency' && !user && !seqSlug && !personaSlug && !nextParam) {
     const resumed = !!parked?.displayName && !!parked.handle
-    // LIVE-3531: three upcoming events, so a cold tap sees what it is joining. LIVE-3591: they sit under the
-    // form as one line with this week's count, so Google and "Join free" stay above the fold on a phone.
-    // LIVE-3592: the live Circle count sits beside this week's count as the offer's proof.
-    const circlesRead = getActiveCircleCount()
-    const whatsOn = await getWhatsOn(3)
-    const activeCircles = await circlesRead
-    // LIVE-3593: the offer speaks to where the visitor is (Vercel IP geo). North County keeps its headline.
-    // A preview deploy (never production) takes ?geo=City,REGION so each version can be checked from one place.
-    const reqHeaders = await headers()
-    const geoOverride = process.env.VERCEL_ENV !== 'production' && geoParam ? geoParam.split(',') : null
-    const area = joinAreaFrom((name) =>
-      geoOverride
-        ? name === 'x-vercel-ip-city'
-          ? (geoOverride[0] ?? null)
-          : name === 'x-vercel-ip-country-region'
-            ? (geoOverride[1] ?? null)
-            : null
-        : reqHeaders.get(name),
-    )
     return (
-      <SiteShell>
-        <FrequencyJoin
-          whatsOn={whatsOn.ok ? whatsOn.events : undefined}
-          whatsOnWeek={whatsOn.ok ? whatsOn.thisWeek : undefined}
-          activeCircles={activeCircles ?? undefined}
-          area={area}
-          initialStep={resumed ? 2 : 1}
-          initialName={parked?.displayName ?? ''}
-          initialHandle={resumed ? parked!.handle : ''}
-          initialPlace={parked?.location ?? ''}
-        />
+      // LIVE-3662: a quiet header (the wordmark home and Log in), no menu and no footer, so the one job is clear.
+      <SiteShell chrome={false}>
+        <div className="jb-page">
+          <JoinBar />
+          <FrequencyJoin
+            initialStep={resumed ? 2 : 1}
+            initialName={parked?.displayName ?? ''}
+            initialHandle={resumed ? parked!.handle : ''}
+            initialPlace={parked?.location ?? ''}
+          />
+        </div>
       </SiteShell>
     )
   }
