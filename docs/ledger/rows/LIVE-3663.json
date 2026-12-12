@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-3663",
+  "title": "A Space's Cards tab shows only the Space's cards, not the viewer's own card",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "app/(main)/spaces/[slug]/settings/checkin/section.tsx",
+    "ref": "Owner 2026-12-12 15:17Z (thread Explain Toni's card scan notice), with a screenshot of House of Fates > Check in > Cards: \"Why does it say daniel tyack on the house of fates card\", then \"we gotta sort this... How can we make it make sense\"."
+  },
+  "detail": "Space settings > Offerings > Check in > Cards (?tab=checkin&view=card) opened with \"Your Crew card\": the SIGNED-IN viewer's personal member card (LIVE-1297 put it there), so Daniel, a team member on House of Fates, saw \"Daniel Tyack No. 0001\" linking to his own Spotlight inside Toni's Space and read it as the House of Fates card. Toni's card No. 2 was never changed. FIX: the Cards view shows only the Space's card face and the cards registered to the Space (MemberCardsSection, unchanged). The viewer's personal card is no longer mounted there; an \"Edit your personal card\" link under the Space's cards opens My card (/crew/card), where the personal card already lives. No migration, no data change.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/live-3663-space-cards-only.mjs",
+    "evidence": "Fails on main (the Cards view mounts MyCardSection under \"Your Crew card\", no My card link). Passes on this branch.",
+    "checked": "2026-12-12"
+  },
+  "wave": "W7",
+  "closed": "2026-12-12"
+}
