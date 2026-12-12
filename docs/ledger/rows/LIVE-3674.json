@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-3674",
+  "title": "Niche doors and pricing say the setup for your kind of work is free, not a package",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "components/frequency/site/pages/funnel/niche/niche-door.tsx",
+    "ref": "Owner ruling 2026-12-12 15:58Z (pricing card 4: niche packages are free setup presets, never priced) and 16:00Z (thread Simplify pricing and features pages): \"Fan out and do all the top layer simplification and clarification work\"."
+  },
+  "detail": "FOUND: the /for niche doors priced plans but never said the setup for that kind of work costs nothing, and /pricing had no answer for a visitor looking for a package for their niche, so the niche pages read like separate products. FIX: every niche door's pricing table opens with a Free row, \"Setup for <who the door is for>\" (read off the door's eyebrow), saying the tools this work uses are switched on for you and every other tool is one switch away. The /pricing FAQ gains \"Is there a package for my kind of work?\": not a separate package or price; you pick what you do when you open a Space, Frequency switches on the tools that work uses, free; the plans and prices are the same for everyone.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/live-3674-niche-setup-presets.mjs",
+    "evidence": "Fails on main (no setup row, no package question). Passes on this branch.",
+    "checked": "2026-12-12"
+  },
+  "wave": "W7",
+  "closed": "2026-12-12"
+}

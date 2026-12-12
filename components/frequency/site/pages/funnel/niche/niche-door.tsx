@@ -135,6 +135,12 @@ function StepScreenView({ kind }: { kind: StepScreen }) {
   }
 }
 
+/** Who a door's free setup is for, read off its eyebrow ("For coaches and guides" -> "coaches and guides"). */
+function setupWho(config: FunnelConfig): string {
+  const who = config.hero.eyebrow.replace(/^For\s+/i, '').trim()
+  return who ? who.charAt(0).toLowerCase() + who.slice(1) : 'your kind of work'
+}
+
 /** The closing door's one line on what the paid plan is for. Names the plan, never its price (/pricing reads the catalog). */
 function paidLine(config: FunnelConfig): string {
   if (config.slug === 'networks') return 'Network gives every chapter its own Space under one home. The pricing page has the Founding Year plans.'
@@ -344,6 +350,15 @@ export function NicheDoor({ config, week }: { config: FunnelConfig; week: readon
               <p className="nk-pi">{pricing.intro}</p>
             </div>
             <div className="nk-tbl nk-rows">
+              {/* THE SETUP IS FREE (owner ruling 2026-12-12, pricing card 4, LIVE-3674): a niche is a setup preset that
+                  switches on the tools this kind of work uses, never a package with a price. Same plans for everyone. */}
+              <div key="setup">
+                <span className="pn">
+                  <b>{`Setup for ${setupWho(config)}`}</b>
+                  <small>The tools you use, switched on for you. Every other tool is one switch away.</small>
+                </span>
+                <span className="pv">Free</span>
+              </div>
               {pricing.rows.map((row) => {
                 const { price, anchor } = priceForRow(row)
                 return (

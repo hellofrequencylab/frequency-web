@@ -134,6 +134,11 @@ export function pricingFaq(input: PricingGridInput): { q: string; a: string }[] 
       a: `${seatsAnswer()} Seats are never sold separately, and the plan price never multiplies by headcount.`,
     },
     {
+      // LIVE-3674 (owner ruling 2026-12-12, pricing card 4): niches are free setup presets, never priced packages.
+      q: 'Is there a package for my kind of work?',
+      a: 'Not a separate package or price. When you open a Space you pick what you do, like a studio, a solo practice, gatherings, a venue, a workshop or music nights, and Frequency switches on the tools that work uses, free. Every other tool stays one switch away, and the plans and prices are the same for everyone.',
+    },
+    {
       q: 'Is Vera included?',
       a: 'Yes. Vera, the helper inside your tools, comes with every paid plan, fair use, and there is no AI add-on to buy. A free member gets a few Vera messages a day.',
     },
