@@ -17,6 +17,7 @@ const CREATE: { label: string; sub: string; href: string; icon: FqIconName }[] =
   { label: 'Journey', sub: 'Build a guided sequence', href: '/journeys/new', icon: 'program' },
   { label: 'Listing', sub: 'Offer something locally', href: '/classifieds/new', icon: 'ticket' },
 ]
+const LISTING_HREF = '/classifieds/new'
 
 /** Bound the desktop anchored panel to its own viewport, never the content column's width. */
 export function createMenuPosition(rect: Pick<DOMRect, 'right' | 'bottom'>, width: number, height: number) {
@@ -26,17 +27,20 @@ export function createMenuPosition(rect: Pick<DOMRect, 'right' | 'bottom'>, widt
   return { left, top, maxHeight: Math.max(120, height - top - 12) }
 }
 
-export function CreateMenuContent({ onClose, onPost, headingId }: { onClose: () => void; onPost: () => void; headingId: string }) {
+/** `showListing` follows the Classifieds switch (marketplace_market_published): a parked area
+ *  never keeps a Create door that would bounce the visitor to /feed. */
+export function CreateMenuContent({ onClose, onPost, headingId, showListing = true }: { onClose: () => void; onPost: () => void; headingId: string; showListing?: boolean }) {
+  const items = showListing ? CREATE : CREATE.filter((item) => item.href !== LISTING_HREF)
   return <div className={styles.content}>
     <div className={styles.heading}><div><h2 id={headingId}>Create</h2><p>Share, gather, or offer something.</p></div><IconButton label="Close Create" onClick={onClose}><FqIcon name="close" /></IconButton></div>
-    <nav aria-label="Create something" className={styles.actions}>{CREATE.map((item) => <Link key={item.label} href={item.href} onClick={(event) => {
+    <nav aria-label="Create something" className={styles.actions}>{items.map((item) => <Link key={item.label} href={item.href} onClick={(event) => {
       onClose()
       if (item.href === '#compose') { event.preventDefault(); onPost() }
     }}><FqIcon name={item.icon} /><span><b>{item.label}</b><small>{item.sub}</small></span><FqIcon name="chevron" /></Link>)}</nav>
   </div>
 }
 
-export function CreateButton() {
+export function CreateButton({ showListing = true }: { showListing?: boolean } = {}) {
   const [open, setOpen] = useState(false)
   const trigger = useRef<HTMLButtonElement>(null)
   const surface = useRef<HTMLDivElement>(null)
@@ -54,7 +58,7 @@ export function CreateButton() {
   return <>
     <Button ref={trigger} size="sm" className={styles.trigger} aria-haspopup="dialog" aria-expanded={open} aria-controls={id} onClick={() => setOpen(true)}><FqIcon name="plus" />Create</Button>
     <Dialog open={open} onClose={() => setOpen(false)} ariaLabelledBy={`${id}-heading`} align="bottom" className={styles.dialog}>
-      <div ref={mountSurface} id={id}><CreateMenuContent headingId={`${id}-heading`} onClose={() => setOpen(false)} onPost={() => window.dispatchEvent(new Event(COMPOSE_EVENT))} /></div>
+      <div ref={mountSurface} id={id}><CreateMenuContent showListing={showListing} headingId={`${id}-heading`} onClose={() => setOpen(false)} onPost={() => window.dispatchEvent(new Event(COMPOSE_EVENT))} /></div>
     </Dialog>
   </>
 }
