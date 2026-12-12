@@ -118,7 +118,7 @@ export const SITE_MAP: SiteMapColumn[] = [
       { label: 'Profile', href: '/profile' },
       { label: 'My Code', href: '/codes' },
       { label: 'Orders', href: '/orders', gate: MEMBER },
-      { label: 'Entry points', href: '/entry-points' },
+      { label: 'Entry points', href: '/codes#entry-points' },
       { label: 'Join Crew', href: '/upgrade' },
     ],
   },
