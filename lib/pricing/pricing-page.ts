@@ -243,11 +243,11 @@ const TIER_CORE_INCLUDED: Record<PricingTier['id'], string> = {
   business:
     'Selling opens: paid tickets, paid memberships, shop checkout and booking deposits. The limits lift, and you get your own website, team seats, automations, Programs, and hosting Collaborator Spaces.',
   collective:
-    'Everything in Business for separate groups that partner: a hub linking partner Spaces, cross-listed Circles and Journeys, a shared calendar, more team seats, and Vera AI included. Each partner keeps its own members and payouts.',
+    'Everything in Business for separate groups that partner: a hub linking partner Spaces, cross-listed Circles and Journeys, a shared calendar and more team seats. Each partner keeps its own members and payouts.',
   // "Everything in Business", not "in Collective": a Network has no partner hub or cross-listing
   // (lib/collective/partners.ts, one tab never both), so the superset claim would be untrue.
   network:
-    'Everything in Business for one organization with chapters: chapter leaders, central admins, one membership in every chapter, one network calendar and home, a roll-up report, and Vera AI included.',
+    'Everything in Business for one organization with chapters: chapter leaders, central admins, one membership in every chapter, one network calendar and home, and a roll-up report.',
   nonprofit:
     'Everything in Business for verified nonprofits, with donations built in and no finder’s fee. Flat, never per seat.',
 }
@@ -629,7 +629,8 @@ export function pricingLadderSummary(input: LadderSummaryInput = {}): string[] {
   const values = input.values ?? PRICING_DEFAULTS
   const catalog = input.catalog ?? pricingCatalog()
   const all = allOfferings({ values, catalog, betaActive: input.betaActive })
-  const lines: string[] = [`- ${PLAN_STORY.spine}`, `- ${PLAN_STORY.ladder}`, `- ${PLAN_STORY.selling}`]
+  // Every paid plan has every tool, Vera included (owner rulings 2026-12-12, ADR-2018, LIVE-3682).
+  const lines: string[] = [`- ${PLAN_STORY.spine}`, `- ${PLAN_STORY.ladder}`, `- ${PLAN_STORY.selling}`, `- ${PLAN_STORY.everyTool}`]
   for (const o of publicPlanOfferings(all)) {
     const price = o.listAnchor ? `${o.monthly} (list ${o.listAnchor})` : o.monthly
     // A pay-what-you-want rung carries "from" on BOTH figures, because each has to stand alone in a

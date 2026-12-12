@@ -104,7 +104,7 @@ function CatalogSection({ catalog }: { catalog: CatalogConfig }) {
 
       <FormSection
         title="Collective"
-        description="Separate groups that partner (ADR-1709, split 2026-10-16): a partner hub, a shared calendar, cross-listing and Vera AI included. The Founding amount is what a new Collective is charged while the intro is open (lib/pricing/beta.ts FOUNDING_OPEN_ITEMS); the list amount is the struck anchor. Existing Collectives keep their member Spaces, billed per extra Space. Non Profit Collective is for verified 501(c)(3)s. Sold only while the Collective switch is on. Run the catalog sync after changing an amount."
+        description="Separate groups that partner (ADR-1709, split 2026-10-16): a partner hub, a shared calendar and cross-listing (Vera is on every paid plan, ADR-2018). The Founding amount is what a new Collective is charged while the intro is open (lib/pricing/beta.ts FOUNDING_OPEN_ITEMS); the list amount is the struck anchor. Existing Collectives keep their member Spaces, billed per extra Space. Non Profit Collective is for verified 501(c)(3)s. Sold only while the Collective switch is on. Run the catalog sync after changing an amount."
       >
         <div className="space-y-4">
           <CatalogItemRow item={byKey.collective_base} />

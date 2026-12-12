@@ -205,7 +205,7 @@ const OFFERING_COPY: Record<string, { tagline: string; forWho: string }> = {
     tagline: 'Grow together without giving anything up.',
     // The "existing Collectives keep their member Spaces" note is a grandfathering fact, so it lives in
     // the FAQ (pricing-faq.ts), not on the card a new buyer reads.
-    forWho: `Separate groups that partner: a hub that links up to ${COLLECTIVE_PARTNER_CAP} partner Spaces, cross-listed Circles and Journeys, a shared calendar and Vera AI included. Each partner keeps its own members and payouts.`,
+    forWho: `Separate groups that partner: a hub that links up to ${COLLECTIVE_PARTNER_CAP} partner Spaces, cross-listed Circles and Journeys, and a shared calendar. Each partner keeps its own members and payouts.`,
   },
   network: {
     tagline: 'Run every chapter as one organization.',

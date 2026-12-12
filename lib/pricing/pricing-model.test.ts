@@ -127,7 +127,9 @@ describe('pricing table model', () => {
     expect(lines.some((l) => l.startsWith('- Member:'))).toBe(false)
     expect(lines.some((l) => l.includes('Joining is free, and it is not a plan.') && l.includes('Non Profit is a switch'))).toBe(true)
     expect(lines.some((l) => l.includes('Supporter'))).toBe(false)
-    expect(lines.some((l) => l.includes('Vera AI'))).toBe(true)
+    // Vera is included on every paid plan, no add-on (ADR-2018, LIVE-3682); this pinned the old "Vera AI included" Collective line.
+    expect(lines.some((l) => l.includes('Every paid plan has every tool, Vera included.'))).toBe(true)
+    expect(lines.some((l) => l.includes('Vera AI'))).toBe(false)
     expect(lines.some((l) => l.includes('Operator seats:'))).toBe(true)
     for (const l of lines) expect(hasEmDash(l)).toBe(false)
   })
