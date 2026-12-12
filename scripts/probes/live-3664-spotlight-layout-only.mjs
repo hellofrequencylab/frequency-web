@@ -1,4 +1,4 @@
-// LIVE-3663: the Space Spotlight editor picks a layout only, never a theme. The Spotlight wears the Space's theme, which is
+// LIVE-3664: the Space Spotlight editor picks a layout only, never a theme. The Spotlight wears the Space's theme, which is
 // chosen where themes are set (the Space's website). Supersedes LIVE-2274 (theme row) and carries LIVE-2455's tab checks.
 import { readFileSync } from 'node:fs'
 const ed = readFileSync('components/spotlight/space-spotlight-editor.tsx', 'utf8')

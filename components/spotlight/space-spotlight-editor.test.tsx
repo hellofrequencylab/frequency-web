@@ -54,7 +54,7 @@ describe('SpaceSpotlightEditor', () => {
     expect(container.querySelector('button[aria-label="Edit Links"]')).not.toBeNull()
   })
 
-  // LIVE-3663: the Layout tab picks a layout only. No theme row, ever; the Spotlight wears the Space's theme.
+  // LIVE-3664: the Layout tab picks a layout only. No theme row, ever; the Spotlight wears the Space's theme.
   const openLayoutTab = async () => {
     const tab = [...container.querySelectorAll('button')].find((b) => b.textContent === 'Layout')
     await act(async () => tab!.click())

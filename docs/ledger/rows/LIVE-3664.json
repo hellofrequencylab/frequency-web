@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-3664",
+  "title": "The Space Spotlight editor picks a layout only, never a theme",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "components/spotlight/space-spotlight-editor.tsx",
+    "ref": "Owner 2026-12-12 15:22Z on /spaces/house-of-fates/manage/spotlight (Look tab screenshot): \"Nobody should be able to pick a theme from spotlight. They should only be able to choose a layout.\""
+  },
+  "detail": "The Spotlight console's Look tab carried a Theme row (New World, Services, Honey, CyberWitch, Mindless, Designer, Nocturne, Network, Temple, Bold, Wildheart, Travel) with the line \"One theme for your Spotlight, Space and website\". Picking one ran applyMegaTheme and re-themed the whole Space from the Spotlight page. FIX: the Theme row, its copy, the setSpaceSpotlightTheme action and the page's theme list are removed. The tab is now called Layout and keeps only the layout choice (Blocks, Stack, Card wall, Story, Calendar first, Shop front, Profile, as the Space's theme offers them). The Spotlight keeps wearing the Space's theme, chosen where themes are set (the Space's website). A Space whose theme has no layouts sees one line saying so instead of an empty tab. No Space's stored theme changes; no migration. Supersedes LIVE-2274 (its verify now reads this probe) and carries LIVE-2455's tab checks, whose old probe pinned the theme row.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/live-3664-spotlight-layout-only.mjs",
+    "evidence": "Fails on main (6 checks: Theme row, copy, action, page theme list, Layout tab label, empty-state line). Passes on this branch.",
+    "checked": "2026-12-12"
+  },
+  "wave": "W7",
+  "closed": "2026-12-12"
+}

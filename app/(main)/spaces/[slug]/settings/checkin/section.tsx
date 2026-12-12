@@ -16,7 +16,7 @@ import { MemberCardsSection } from './member-cards-section'
 import { CheckinViews } from './checkin-views'
 import { asCheckinView } from '@/lib/spaces/offerings'
 import { Users } from 'lucide-react'
-import { MyCardSection } from '@/components/member-cards/my-card-section'
+import Link from 'next/link'
 import { memberCardsEnabled } from '@/lib/member-cards/store'
 import type { Space } from '@/lib/spaces/types'
 
@@ -64,26 +64,27 @@ export async function CheckinSection({
     )
   }
 
-  // THE CARDS VIEW (LIVE-1297): the viewer's one Crew card and the Space's own card, on their own page
-  // under Check in. Neither needs the door node, so this renders before one is ensured. Role based: only
-  // a real manager (not a staff preview) sees their own Crew card; the Space card follows its owner gate.
+  // THE CARDS VIEW (LIVE-1297, then LIVE-3663): the Space's own card and the cards registered to it, on
+  // their own page under Check in. It needs no door node, so it renders before one is ensured. The
+  // viewer's PERSONAL card is not shown here: inside a Space's settings a team member read their own name
+  // and link as the Space's card (owner 2026-12-12: "Why does it say daniel tyack on the house of fates
+  // card"). A personal card lives on My card only; one quiet line points there.
   if (asCheckinView(view) === 'card') {
-    const ownCard = viewerProfileId && !staffViewing && memberCardsEnabled()
+    const ownCardLink = viewerProfileId && !staffViewing && memberCardsEnabled()
     return (
       <div className="space-y-8">
         <CheckinViews active="card" />
-        {ownCard ? (
-          <section className="space-y-3">
-            <SectionHeader title="Your Crew card" />
-            <p className="text-body-sm text-muted">The same card and editor as on My card.</p>
-            <Suspense fallback={<RosterSkeleton />}>
-              <MyCardSection profileId={viewerProfileId} />
-            </Suspense>
-          </section>
-        ) : null}
         <Suspense fallback={<RosterSkeleton />}>
           <MemberCardsSection space={space} staffViewing={staffViewing} />
         </Suspense>
+        {ownCardLink ? (
+          <p data-personal-card-link className="text-body-sm text-muted">
+            Your own card is separate from this Space&apos;s.{' '}
+            <Link href="/crew/card" className="font-semibold text-text underline underline-offset-2">
+              Edit your personal card
+            </Link>
+          </p>
+        ) : null}
       </div>
     )
   }
