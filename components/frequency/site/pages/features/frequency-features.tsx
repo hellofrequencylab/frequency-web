@@ -16,6 +16,10 @@
 // the end. The Spaces half comes first (hero tour map, jump bar and sections), the hero names who it is for and
 // their pain, the plans note row is cut, and the closing band is the one paid step: Founding Year pricing at
 // /pricing, with free as a quiet link. No price is typed here: /pricing reads the catalog.
+//
+// FIVE JOBS (owner 2026-12-12, LIVE-3673, "simplification pass, top layer"): the Spaces half is Be found, Gather,
+// Teach and guide, Get paid and Keep in touch, and one line under its heading says every paid plan has every tool,
+// Crew runs your community and Business adds selling. Only selling wears a plan chip now.
 
 import { FOUNDING_YEAR_PLAIN_LINE } from '@/lib/billing/founding-year'
 import '@/app/themes/active/site-pages-a'
@@ -153,6 +157,11 @@ function HalfSection({ half, label }: { half: Half; label: string }) {
               {half.sub}
             </div>
             <h2 className="h-l">{half.heading}</h2>
+            {half.note && (
+              <p className="body-l">
+                {half.note} <Link href={SITE.pricing}>Compare plans →</Link>
+              </p>
+            )}
           </div>
         </div>
       </div>
@@ -192,7 +201,8 @@ function HalfSection({ half, label }: { half: Half; label: string }) {
                       <b>{f.name}</b>
                       <span>{f.line}</span>
                     </span>
-                    {f.tier && <i className={f.tier === 'Business' ? 'tier biz' : 'tier'}>{f.tier}</i>}
+                    {/* Only selling gets a chip: every paid plan has every other tool (owner 2026-12-12, LIVE-3673). */}
+                    {f.tier === 'Business' && <i className="tier biz">Business</i>}
                     <span className="plus" aria-hidden="true" />
                   </summary>
                   <div className="fth">
@@ -244,7 +254,7 @@ export function FrequencyFeatures() {
             <h1 className="h-xl">
               Five apps for one class? <em className="fq-iri-text">Use one.</em>
             </h1>
-            <p>For teachers, healers and hosts in North County. Your page, calendar, check-in, email and payments in one place. Open a feature to see the steps.</p>
+            <p>For teachers, healers and hosts in North County. Get found, gather, teach, get paid and keep in touch, all in one place. Open a feature to see the steps.</p>
           </div>
           <TourMap />
         </div>
