@@ -51,7 +51,8 @@ describe('the Year Wheel block', () => {
     expect(html).toContain('Our gatherings')
   })
   it('puts a Space gathering on the thread', () => {
-    const soon = new Date(Date.now() + 20 * 86_400_000).toISOString()
+    // the wheel draws only this year, so keep the gathering inside it (20 days out crosses New Year from mid-December)
+    const soon = new Date(Math.min(Date.now() + 20 * 86_400_000, Date.UTC(new Date().getUTCFullYear(), 11, 31, 23))).toISOString()
     const html = draw('FreeHumanYearWheel', {}, { links, space: { events: [{ id: 'a', slug: 'moon', title: 'Full moon gathering', startsAt: soon }] } })
     expect(html).toContain('Full moon gathering')
   })
