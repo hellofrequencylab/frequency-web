@@ -39,7 +39,6 @@ export function pricingAddOns(input: PricingGridInput): AddOnGroups {
   const extras = planExtras(input)
   const extra = (key: string) => extras.find((e) => e.key === key)
   const domain = extra('custom_domain')
-  const ai = extra('ai')
   const collectiveSpace = input.catalog.collective_space?.month
   const [s1, s2, s3] = NETWORK_SITE_PLAN.tiers
   const qr = PLACEHOLDER_METER_LIMITS.space_qr ?? {}
@@ -57,17 +56,7 @@ export function pricingAddOns(input: PricingGridInput): AddOnGroups {
       detail: 'Your Space site on your own domain. We show you the records to set, and it connects from your Space.',
     })
   }
-  if (ai) {
-    const [monthly, yearly] = ai.price.split(', or ')
-    paid.push({
-      key: 'vera_ai',
-      name: 'Vera AI',
-      price: monthly ?? ai.price,
-      unit: yearly ? `or ${yearly}` : '',
-      who: ai.availability,
-      detail: "Turns your community's signals into live matches and next best actions. Turn it on or off any time.",
-    })
-  }
+  // Vera AI left sale (owner ruling 2026-12-12, LIVE-3670). It is listed below as included, never as a price.
   if (collectiveSpace) {
     paid.push({
       key: 'collective_space',
@@ -114,6 +103,14 @@ export function pricingAddOns(input: PricingGridInput): AddOnGroups {
   })
 
   const included: AddOnRow[] = [
+    {
+      key: 'vera',
+      name: 'Vera',
+      price: 'Included',
+      unit: 'fair use, on every paid plan',
+      who: 'Crew and every plan above it',
+      detail: 'The helper inside your tools: drafts, answers, matches and next steps. No AI add-on to buy.',
+    },
     {
       key: 'qr',
       name: 'QR codes',

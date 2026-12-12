@@ -249,6 +249,11 @@ export const BUSINESS_DEPTH_ENTITLEMENT_KEYS: readonly string[] = [
   // While billing is OFF the seam stays permissive (the ADR-370 invariant); the
   // one-Program-per-Space unique index caps creation in the meantime.
   'program',
+  // Resonance (matches and next best actions) rides every paid plan since the Vera AI add-on left sale
+  // (owner ruling 2026-12-12, LIVE-3670: Vera is included, fair use, on every paid plan; every tool in every
+  // paid plan). It is free graph math, guarded by the AI money caps, never a meter a person pays for.
+  'crm.resonance',
+  'crm.resonance_ai',
 ]
 
 /** The keys that SELL or BRAND, never part of a Crew Space's tools: your own sending identity and your
@@ -267,13 +272,11 @@ export const CREW_SPACE_ENTITLEMENT_KEYS: readonly string[] = BUSINESS_DEPTH_ENT
   (key) => !CREW_SPACE_EXCLUDED_KEYS.has(key),
 )
 
-/** Collective depth (ADR-1709): the Business depth plus Vera AI, which the Collective plan includes
- *  instead of selling it as the add-on. Collective-only features (member Spaces, the network home)
- *  gate on the plan rank, not on a key here. Non Profit Collective grants the same set. */
+/** Collective depth (ADR-1709): the Business depth (Vera and Resonance included since LIVE-3670) plus the
+ *  custom domain. Collective-only features (member Spaces, the network home) gate on the plan rank, not on a
+ *  key here. Non Profit Collective grants the same set. */
 export const COLLECTIVE_DEPTH_ENTITLEMENT_KEYS: readonly string[] = [
   ...BUSINESS_DEPTH_ENTITLEMENT_KEYS,
-  'crm.resonance',
-  'crm.resonance_ai',
   // Custom domain (owner ruling 2026-10-06, LIVE-821): a paid add-on on Business, included here so the
   // step up to Collective carries it, the same way Vera AI rides along.
   'custom_domain',
@@ -308,6 +311,17 @@ export type AddonKey = keyof typeof ADDON_ENTITLEMENT_KEYS
 
 /** The add-on item keys, for iteration / validation: `ai` and `custom_domain` (LIVE-821). */
 export const ADDON_KEYS = Object.keys(ADDON_ENTITLEMENT_KEYS) as readonly AddonKey[]
+
+/** The add-ons a NEW checkout may buy (owner ruling 2026-12-12, LIVE-3670): the custom domain only. Vera AI
+ *  left sale: Vera is included, fair use, on every paid plan, and its Resonance keys ride the Business depth.
+ *  `ai` stays a known AddonKey so a Space that already bought it keeps billing and keeps its keys until it
+ *  cancels; nothing new is ever sold on it. */
+export const ADDONS_ON_SALE: readonly AddonKey[] = ['custom_domain']
+
+/** Can a new checkout add this add-on? PURE. */
+export function addonOnSale(addon: AddonKey): boolean {
+  return ADDONS_ON_SALE.includes(addon)
+}
 
 /** Narrow an arbitrary value to a known add-on key, or null (default-deny). PURE. */
 export function asAddonKey(raw: string | null | undefined): AddonKey | null {
@@ -358,8 +372,8 @@ const BASE_PLAN_KEYS: Record<SpacePlan, readonly string[]> = {
 // resolver writes them into `entitlements.billing` (set-to-target). free = nothing. business / nonprofit
 // = the full Business depth (marketing + team + branding folded in).
 //
-// AI-DEPTH note: crm.playbooks rides the Business depth; crm.resonance + crm.resonance_ai ride the AI
-// Engine METERED add-on and are in NO tier base (nonprofit does NOT bundle AI). The free wedge (Today
+// AI-DEPTH note: crm.playbooks, crm.resonance and crm.resonance_ai ride the Business depth (Resonance since
+// LIVE-3670, when the Vera AI add-on left sale); a Space that already holds the old add-on keeps its keys. The free wedge (Today
 // suggest-only + summaries + read-only scoring) is NEVER a key here, every Space gets it (fail-closed in
 // spaceAiDepth). crm.autonomy (Phase 3) is a per-Space DIAL, deliberately NOT in any map.
 const PLAN_ENTITLEMENT_KEYS: Record<SpacePlan, readonly string[]> = {

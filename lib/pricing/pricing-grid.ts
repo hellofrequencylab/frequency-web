@@ -61,6 +61,10 @@ import {
   type PriceRow,
 } from './display'
 import { allowanceAt, allowanceLabel, currentMeterStepIndex, featureMeter, siblingAllowanceText } from './feature-meters'
+import { PLACEHOLDER_METER_LIMITS } from './meter-limits'
+
+/** What every paid column says about Vera (owner ruling 2026-12-12, LIVE-3670). */
+export const VERA_FAIR_USE = 'Included, fair use'
 import { COLLECTIVE_FOUNDING_ENDS_LABEL, FOUNDING_RATE_NOTE, isBetaPricingActive, networkFoundingOpen } from './beta'
 import { meetsGate, mergeGate, type FeatureGateOverrides, type GateAxis } from './gates'
 import { planTakesPayments } from './payments-plan'
@@ -501,6 +505,9 @@ type RowSource =
   /** A capability that is on for every column on this ladder (the free core). One declaration, not a
    *  hand-typed cell per column. */
   | { from: 'always'; text?: string }
+  /** Vera (LIVE-3670): included, fair use, on Crew and every paid plan; a free column reads the member's daily
+   *  allowance off vera_unlimited, the one Vera count the product enforces. */
+  | { from: 'vera' }
 
 interface RowDef {
   key: string
@@ -625,6 +632,13 @@ function resolveCell(source: RowSource, column: GridColumn, input: PricingGridIn
     }
     case 'always':
       return { kind: 'yes', text: source.text ?? YES.text }
+    case 'vera': {
+      if (column.keys || (column.axis === 'tier' ? column.tier !== 'free' : isPaidColumn(column))) {
+        return { kind: 'yes', text: VERA_FAIR_USE }
+      }
+      const daily = PLACEHOLDER_METER_LIMITS.vera_unlimited?.free
+      return daily == null ? { kind: 'yes', text: VERA_FAIR_USE } : { kind: 'value', text: `${daily} messages a day` }
+    }
   }
 }
 
@@ -875,24 +889,17 @@ const SPACE_GROUPS: GroupDef[] = [
   {
     key: 'ai',
     label: 'AI',
+    // ONE ROW (owner ruling 2026-12-12, LIVE-3670): Vera is included, fair use, on every paid plan, and the
+    // Vera AI add-on left sale. The rows that sat here published counts nothing enforces (Vera messages per
+    // Space, Resonance matches) and an add-on price; the real guard is the AI money caps (lib/ai), so the
+    // page says "fair use" and never a number it cannot keep. Resonance (matches and next steps) is part of
+    // Vera and rides every paid depth set, so its keys are shown by this row.
     rows: [
       {
-        key: 'space_vera',
-        label: 'Vera messages',
-        detail: 'The assistant that answers questions about your Space.',
-        source: { from: 'meter', feature: 'space_vera' },
-      },
-      {
-        key: 'addon_ai',
-        label: 'Vera AI add-on',
-        detail: "Turns your community's signals into live matches and next-best actions. Metered, and you can turn it on or off any time.",
-        source: { from: 'addon', addon: 'ai' },
-      },
-      {
-        key: 'space_crm_resonance_ai',
-        label: 'Resonance matches',
-        detail: 'How many matches the AI add-on surfaces for you each month.',
-        source: { from: 'meter', feature: 'space_crm_resonance_ai' },
+        key: 'vera',
+        label: 'Vera, in every tool',
+        detail: 'The helper inside your tools: drafts, answers, matches and next steps. No AI add-on to buy.',
+        source: { from: 'vera' },
       },
     ],
   },
@@ -1129,7 +1136,6 @@ export interface PlanExtra {
  *  The AI add-on's availability is derived: its entitlement keys are in no tier base, so it reads as an
  *  add-on on every paid tier. */
 export function planExtras(input: PricingGridInput): PlanExtra[] {
-  const ai = input.catalog.addon_ai
   const domain = input.catalog.addon_custom_domain
   // 🔴 NAMED OVER THE ADVERTISED LADDER, NOT SPACE_PLANS. These sentences print plan names to a
   // visitor, so they are a public mention of every tier they list. Reading SPACE_PLANS here is how the
@@ -1137,17 +1143,9 @@ export function planExtras(input: PricingGridInput): PlanExtra[] {
   // and Independent" while the ladder above it had stopped showing Independent at all.
   const paidTiers = ADVERTISED_SPACE_PLANS.filter((p) => planEntitlementKeys(p).length > 0)
 
+  // Vera AI is not an extra any more (owner ruling 2026-12-12, LIVE-3670): it is included, fair use, on every
+  // paid plan. The custom domain is the one extra a Business plan can add.
   return [
-    {
-      key: 'ai',
-      label: 'Vera AI',
-      price: ai
-        ? `${formatCents(ai.month.foundingCents)}/mo, or ${formatCents(ai.year.foundingCents)}/yr`
-        : 'Not sold yet',
-      availability: addonAvailability('ai', paidTiers),
-      detail:
-        "Metered AI that turns your community's signals into live matches and next-best actions. Turn it on or off any time.",
-    },
     {
       key: 'custom_domain',
       label: 'Custom domain',

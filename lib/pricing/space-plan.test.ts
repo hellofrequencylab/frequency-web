@@ -80,6 +80,9 @@ const BUSINESS_DEPTH = {
   multi_pipeline: true,
   team: true,
   program: true,
+  // Vera AI left sale (owner ruling 2026-12-12, LIVE-3670): its Resonance keys ride every paid plan.
+  'crm.resonance': true,
+  'crm.resonance_ai': true,
 }
 const COLLECTIVE_DEPTH = BUSINESS_DEPTH
 const INDEPENDENT_DEPTH = { ...BUSINESS_DEPTH, whitelabel: true, custom_domain: true } // LIVE-821: Independent keeps its domain
@@ -90,10 +93,8 @@ describe('setSpacePlan, set-to-target the billing namespace (ADR-552)', () => {
     expect(res.ok).toBe(true)
     expect(res.plan).toBe('business')
     expect(lastUpdate?.plan).toBe('business')
-    // Business depth = the full paid set, written ONLY under the billing namespace (no AI keys).
+    // Business depth = the full paid set, Resonance included (LIVE-3670), written ONLY under the billing namespace.
     expect(writtenBilling()).toEqual(BUSINESS_DEPTH)
-    expect(writtenBilling()['crm.resonance']).toBeUndefined()
-    expect(writtenBilling()['crm.resonance_ai']).toBeUndefined()
   })
 
   it('narrows a retired legacy label to its new tier before writing (whitelabel -> independent, ADR-811)', async () => {
@@ -126,9 +127,9 @@ describe('setSpacePlan, set-to-target the billing namespace (ADR-552)', () => {
       entitlements: { [BILLING_NAMESPACE]: { crm: true, email: true, whitelabel: true, 'crm.resonance_ai': true } },
     }
     await setSpacePlan('space-1', 'business')
-    // Set-to-target: the AI resonance key is GONE (business base has no AI), replaced by the full depth.
+    // Set-to-target: the stale whitelabel key is GONE (Business carries no branding), replaced by the full depth.
     expect(writtenBilling()).toEqual(BUSINESS_DEPTH)
-    expect(spaceHasEntitlement(spaceRow, 'crm.resonance_ai')).toBe(false)
+    expect(spaceHasEntitlement(spaceRow, 'whitelabel')).toBe(false)
     expect(spaceHasEntitlement(spaceRow, 'email')).toBe(true)
   })
 
@@ -173,28 +174,26 @@ describe('setSpaceAddons, the AI add-on layers on a tier; toggle-off removes onl
     expect(billing['crm.resonance_ai']).toBe(true)
   })
 
-  it('toggling AI OFF removes ONLY its resonance keys (a manual grant of the same key survives)', async () => {
-    // Start: AI on (billing namespace carries the resonance keys) AND an operator hand-granted
-    // `crm.resonance_ai` at the top level.
+  it('toggling an add-on OFF removes ONLY its keys (a manual grant of the same key survives)', async () => {
+    // The AI add-on's Resonance keys now ride the Business depth (LIVE-3670), so the custom domain is the
+    // add-on whose toggle this pins. Start: the domain on (billing carries it) AND an operator hand-granted
+    // `custom_domain` at the top level.
     spaceRow = {
       id: 'space-1',
       entitlements: {
-        'crm.resonance_ai': true, // manual top-level grant
-        [BILLING_NAMESPACE]: { ...BUSINESS_DEPTH, 'crm.resonance': true, 'crm.resonance_ai': true },
+        custom_domain: true, // manual top-level grant
+        [BILLING_NAMESPACE]: { ...BUSINESS_DEPTH, custom_domain: true },
       },
     }
-    // Recompute with AI toggled OFF (no add-ons active).
+    // Recompute with the domain toggled OFF (no add-ons active).
     await setSpaceAddons('space-1', { plan: 'business', addons: [] })
     const billing = writtenBilling()
-    // The AI billing keys are gone from the namespace.
-    expect(billing['crm.resonance']).toBeUndefined()
-    expect(billing['crm.resonance_ai']).toBeUndefined()
-    // Business depth stays.
+    // The add-on's billing key is gone from the namespace; Business depth stays, Resonance included.
+    expect(billing.custom_domain).toBeUndefined()
     expect(billing).toEqual(BUSINESS_DEPTH)
-    // The union reader: crm.resonance is GONE (only billing had it), but crm.resonance_ai SURVIVES via
-    // the manual top-level grant.
-    expect(spaceHasEntitlement(spaceRow, 'crm.resonance')).toBe(false)
-    expect(spaceHasEntitlement(spaceRow, 'crm.resonance_ai')).toBe(true)
+    // The union reader: the domain SURVIVES via the manual top-level grant.
+    expect(spaceHasEntitlement(spaceRow, 'custom_domain')).toBe(true)
+    expect(spaceHasEntitlement(spaceRow, 'crm.resonance')).toBe(true)
   })
 
   it('drops the retired add-on keys (marketing/team/branding) and unknowns (default-deny), dedups AI', async () => {

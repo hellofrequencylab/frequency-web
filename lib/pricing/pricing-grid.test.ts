@@ -388,8 +388,9 @@ describe('feature grid: cells derive from the tier depth key sets', () => {
     const shownBy: Record<string, string> = {
       email: 'space_campaigns_month',
       automation: 'space_automations_active',
-      'crm.resonance': 'addon_ai',
-      'crm.resonance_ai': 'addon_ai',
+      // Resonance is part of Vera, included on every paid plan since the add-on left sale (LIVE-3670).
+      'crm.resonance': 'vera',
+      'crm.resonance_ai': 'vera',
     }
     const offPageByRuling = new Set(['multi_pipeline'])
     const missing = [...advertisedKeys].filter(
@@ -472,14 +473,12 @@ describe('feature grid: cells derive from the tier depth key sets', () => {
 describe('the add-ons and the included seats', () => {
   const grid = spaceFeatureGrid(input)
 
-  it('prices the AI add-on from the catalog on every paid tier, and never sells it on Free', () => {
-    const cells = cellsByColumn(grid, 'addon_ai')
-    const price = formatCents(input.catalog.addon_ai.month.foundingCents)
-    expect(cells.free).toBe('Not sold on the free plan')
-    for (const plan of ADVERTISED_SPACE_PLANS) {
-      // Collective includes Vera AI (its depth carries the add-on keys, ADR-1709).
-      expect(cells[plan]).toBe(plan === 'collective' ? 'Included' : `Add-on, ${price}/mo`)
-    }
+  it('shows Vera as included, fair use, on every column, and sells no AI add-on (LIVE-3670)', () => {
+    const cells = cellsByColumn(grid, 'vera')
+    expect(cells.free).toBe('10 messages a day')
+    for (const plan of ADVERTISED_SPACE_PLANS) expect(cells[plan], `vera @ ${plan}`).toBe('Included, fair use')
+    const rowKeys = grid.groups.flatMap((g) => g.rows).map((r) => r.key)
+    for (const gone of ['addon_ai', 'space_vera', 'space_crm_resonance_ai']) expect(rowKeys).not.toContain(gone)
   })
 
   it('prices the custom domain add-on from the catalog on Business and reads Included on Collective (LIVE-821)', () => {
@@ -495,30 +494,28 @@ describe('the add-ons and the included seats', () => {
     expect(domain.availability).not.toMatch(/\u2014/)
     // Non Profit buys both add-ons like Business (owner ruling 2026-10-06 22:37).
     expect(domain.availability).toBe('Optional on Business and Non Profit. Included with Collective.')
-    expect(planExtras(input).find((e) => e.key === 'ai')!.availability).toBe(
-      'Optional on Business and Non Profit. Included with Collective.',
-    )
+    expect(planExtras(input).some((e) => e.key === 'ai')).toBe(false)
   })
 
-  it('keeps the AI add-on keys out of every Business-depth base (only Collective and Network include it, ADR-1709)', () => {
-    for (const plan of SPACE_PLANS.filter((p) => p !== 'collective' && p !== 'nonprofit_collective' && p !== 'network')) {
+  it('carries the old AI add-on keys in every paid base, so Vera is a plan tool and never a purchase (LIVE-3670)', () => {
+    for (const plan of SPACE_PLANS.filter((p) => p !== 'free')) {
       const keys = planEntitlementKeys(plan)
-      for (const k of ADDON_ENTITLEMENT_KEYS.ai) expect(keys).not.toContain(k)
+      for (const k of ADDON_ENTITLEMENT_KEYS.ai) expect(keys, `${k} @ ${plan}`).toContain(k)
     }
   })
 
   it('sells no seats: the grid has no extra-seat row and the extras carry no seat card (ADR-1810)', () => {
     expect(grid.groups.flatMap((g) => g.rows).some((r) => r.key === 'seats')).toBe(false)
     expect(planExtras(input).some((e) => e.key === 'seats')).toBe(false)
-    expect(planExtras(input).map((e) => e.key)).toEqual(['ai', 'custom_domain'])
+    expect(planExtras(input).map((e) => e.key)).toEqual(['custom_domain'])
     const included = cellsByColumn(grid, 'space_team')
     for (const plan of SHOWN_SPACE_PLANS) expect(included[plan], `space_team @ ${plan}`).not.toMatch(/per seat/)
   })
 
-  it('states both extras with a price line and a derived availability line', () => {
-    const ai = planExtras(input).find((e) => e.key === 'ai')!
-    expect(ai.price).toContain(formatCents(input.catalog.addon_ai.month.foundingCents))
-    expect(ai.availability).toContain('Business')
+  it('states the extra with a price line and a derived availability line', () => {
+    const domain = planExtras(input).find((e) => e.key === 'custom_domain')!
+    expect(domain.price).toContain(formatCents(input.catalog.addon_custom_domain.month.foundingCents))
+    expect(domain.availability).toContain('Business')
     for (const e of planExtras(input)) expect(`${e.price} ${e.availability} ${e.detail}`).not.toContain('—')
   })
 })
@@ -608,18 +605,18 @@ describe('derivation guard: changing a depth key set changes the grid', () => {
     expect(cellsByColumn(spaceFeatureGrid(input), 'team').free).toBe('Not included')
   })
 
-  it('flips the AI add-on row to Included when its keys join a tier base', async () => {
+  it('flips the custom domain row to Included when its key joins a tier base', async () => {
     const actual = await vi.importActual<typeof import('./plans')>('./plans')
     vi.doMock('./plans', () => ({
       ...actual,
       planEntitlementKeys: (plan: SpacePlan) =>
         plan === 'business'
-          ? [...actual.BUSINESS_DEPTH_ENTITLEMENT_KEYS, ...actual.ADDON_ENTITLEMENT_KEYS.ai]
+          ? [...actual.BUSINESS_DEPTH_ENTITLEMENT_KEYS, ...actual.ADDON_ENTITLEMENT_KEYS.custom_domain]
           : actual.planEntitlementKeys(plan),
     }))
     const mod = await import('./pricing-grid')
     const moved = mod.spaceFeatureGrid(input)
-    const cells = Object.fromEntries(moved.columns.map((c, i) => [c.id, row(moved, 'addon_ai').cells[i]!.text]))
+    const cells = Object.fromEntries(moved.columns.map((c, i) => [c.id, row(moved, 'custom_domain').cells[i]!.text]))
     expect(cells.business).toBe('Included')
     expect(cells.nonprofit).toContain('Add-on')
   })

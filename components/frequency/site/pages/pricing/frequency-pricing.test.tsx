@@ -50,7 +50,9 @@ describe('the Frequency pricing body', () => {
     }
     expect(cell('space_email_custom_identity', 'crew')).toBe('Not included')
     expect(cell('space_storefront', 'crew')).toBe(cell('space_storefront', 'free'))
-    expect(cell('space_vera', 'crew')).toBe(cell('space_vera', 'free'))
+    // Vera is included, fair use, on Crew (LIVE-3670), where the free column reads the member's daily allowance.
+    expect(cell('vera', 'crew')).toBe('Included, fair use')
+    expect(cell('vera', 'free')).toBe('10 messages a day')
     const html = render()
     expect(html).not.toMatch(/<th[^>]*>\s*Crew\s*<small>Free<\/small>/)
   })
@@ -127,7 +129,6 @@ describe('the add-ons', () => {
   it('lists every extra with its catalog price', () => {
     expect(rows.paid.map((r) => r.key)).toEqual([
       'custom_domain',
-      'vera_ai',
       'collective_space',
       'network_chapter',
       'network_package',
@@ -142,7 +143,7 @@ describe('the add-ons', () => {
     expect(html).toContain('$5,000 once for setup')
   })
   it('says what comes with the plan, and the fee only on introductions', () => {
-    expect(rows.included.map((r) => r.key)).toEqual(['qr', 'boost', 'seats', 'tips'])
+    expect(rows.included.map((r) => r.key)).toEqual(['vera', 'qr', 'boost', 'seats', 'tips'])
     expect(html).toContain('We only earn on a customer we introduce.')
     expect(html).toContain('0% on a customer Frequency introduces, plus card processing')
   })

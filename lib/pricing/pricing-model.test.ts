@@ -27,10 +27,10 @@ function hasEmDash(s: string): boolean {
 }
 
 describe('loadout-strip math (computed from the catalog, never hardcoded)', () => {
-  // LIVE-228: Business is $49 flat; Vera AI (+$20/mo) is the only add-on.
-  it('matches the doors: +Vera AI personas $69, Business-only personas $49 (list)', () => {
+  // LIVE-228: Business is $49 flat. Vera AI left sale (LIVE-3670), so every Business persona is $49.
+  it('matches the doors: every Business persona is $49 (list), Vera included', () => {
     const expected: Record<string, string> = {
-      'coaches-and-healers': '$69/mo',
+      'coaches-and-healers': '$49/mo',
       studios: '$49/mo',
       'event-hosts': '$49/mo',
     }
