@@ -1,0 +1,19 @@
+{
+  "id": "LIVE-3661",
+  "title": "A Business of Community buyer can put the $398 toward a Founding Year by January 31",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/billing/space-plan-checkout.ts",
+    "ref": "Owner card 2026-12-11 \"Credit $398 thru Jan 31\" (thread Audit Business of Community for sales)"
+  },
+  "detail": "VERIFIED 2026-12-11: a Founding Year paid by Dec 31 includes the $398 course, so anyone who wanted a Space had no reason to buy the course alone, and a course buyer who later wanted a Space paid the full $441. The audit made the course the first step into the Year instead.\n\nFIX. lib/courses/boc-credit.ts finds the owner's paid, unrefunded course order (journey_enrollments.order_id -> commerce_orders status paid/fulfilled) not yet named on any founding_members.meta.founding_year.boc_credit_order. The Founding Year checkout takes $398 off the Year's one-time line (Business $441 -> $43, Collective $990 -> $592, never under $1), names the credit on the line, and stamps boc_credit_order on the session; the Founder recorder keeps it, so an order credits once. Open until the end of January 31 Pacific. FAIL-CLOSED: any read error charges the full Year. No Stripe coupon, no migration.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3661.mjs"
+  },
+  "closed": "2026-12-11",
+  "wave": "W7"
+}

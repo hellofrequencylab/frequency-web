@@ -10,6 +10,8 @@
 import { stripe, appUrl } from './stripe'
 import { portalConfigurationId } from './portal-config'
 import { createAdminClient } from '@/lib/supabase/admin'
+import { BOC_CREDIT_METADATA_KEY, bocCreditOrderFor, creditedYearCents } from '@/lib/courses/boc-credit'
+import { BOC_PRICE } from '@/lib/courses/boc-offer'
 import { billingLive, getPricingValues, loadPricingFlags, type PricingFlagKey } from '@/lib/pricing/settings'
 import { asAddonKey, asSpacePlan, networkCheckoutOpen, NETWORK_PLAN, type AddonKey, type SpacePlan } from '@/lib/pricing/plans'
 import { resolveStripePriceId } from './pricing-prices'
@@ -523,8 +525,17 @@ export async function createSpaceLoadoutCheckout(
     // paid year is over (`trial_end`, February 1, 2028), and renew at their yearly price from then. The
     // year itself is a ONE-TIME line charged today: the Founding Year price for the base, and each add-on's
     // own yearly amount (an add-on held to 2028 with nothing paid would be fourteen free months).
+    // THE COURSE CREDIT (owner card 2026-12-11, lib/courses/boc-credit.ts): an owner who bought The Business of
+    // Community on its own pays the Year less the course price, by January 31. The order id rides on the metadata so
+    // the Founder record marks it used. FAIL-CLOSED: no readable, unused, paid course order means the full price.
+    const creditOrder = await bocCreditOrderFor(db, space.owner_profile_id)
+    const yearCents = creditOrder ? creditedYearCents(foundingYearCents(foundingYear)) : foundingYearCents(foundingYear)
+    const yearName = creditOrder
+      ? `${foundingYearLineName(foundingYear)}, less your Business of Community course (${BOC_PRICE})`
+      : foundingYearLineName(foundingYear)
+    if (creditOrder) metadata[BOC_CREDIT_METADATA_KEY] = creditOrder
     const oneTime: { price_data: { currency: string; unit_amount: number; product_data: { name: string } }; quantity: number }[] = [
-      { price_data: { currency: 'usd', unit_amount: foundingYearCents(foundingYear), product_data: { name: foundingYearLineName(foundingYear) } }, quantity: 1 },
+      { price_data: { currency: 'usd', unit_amount: yearCents, product_data: { name: yearName } }, quantity: 1 },
     ]
     for (const line of lineItems.slice(1)) {
       const price = (await stripe.prices.retrieve(line.price)) as { unit_amount?: number | null; currency?: string; nickname?: string | null }
