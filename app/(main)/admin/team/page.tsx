@@ -28,7 +28,7 @@ const GROUP_OPTIONS = TEAM_GROUPS.map((g) => ({ value: g.key, label: g.one }))
 const day = (key: string) => new Date(`${key}T12:00:00Z`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' })
 
 function PositionInput({ value }: { value?: string }) {
-  return <Input name="position" defaultValue={value} list="team-positions" maxLength={60} placeholder="Position, like Steward" />
+  return <Input name="position" aria-label="Position" defaultValue={value} list="team-positions" maxLength={60} placeholder="Position, like Steward" />
 }
 
 function Card({ c }: { c: TeamCard }) {
