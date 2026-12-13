@@ -45,4 +45,20 @@ export const BUILD_PAGES: BuildPage[] = [
     image: '/images/site/lab-thermal.jpg',
     imageAlt: 'The thermal circuit of the Lab, a concept render',
   },
+  {
+    href: '/build/governance',
+    kicker: 'Owners and candidates',
+    title: 'Governance & Org Structure',
+    summary: "Who decides, who runs it, who holds it and who owns it: the Women's Council, the COO, the Janitor and the builders, with the org chart, personnel and open decisions.",
+    image: '/brand/frequency/photos/day-meditation-circle.jpg',
+    imageAlt: 'A meditation circle outdoors in daylight',
+  },
+  {
+    href: '/build/governance/coo',
+    kicker: 'Open seat',
+    title: 'Chief Operating Officer',
+    summary: 'The role and requirements for the first position after the Janitor: what the COO owns, decision rights, first-year outcomes, and earned ownership. Downloads as a PDF.',
+    image: '/brand/frequency/photos/gathering-04.jpg',
+    imageAlt: 'A Frequency gathering outdoors',
+  },
 ]

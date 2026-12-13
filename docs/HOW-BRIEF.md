@@ -14,6 +14,8 @@ kept out of `app/sitemap.ts`, the site nav and `app/robots.ts` DISALLOW (a block
 | `/build/how` | How Frequency works, and where the money comes from (the advisor brief) | `app/(brief)/build/how/` |
 | `/build/facilities` | Frequency third spaces: the facilities vision | `app/(marketing)/build/facilities/page.tsx` |
 | `/build/lab` | The Lab, the 2028 third-space plan | `app/(marketing)/build/lab/page.tsx` |
+| `/build/governance` | Governance & Org Structure: Council, COO, Janitor, owners, personnel, open decisions | `app/(brief)/build/governance/` (generated, below) |
+| `/build/governance/coo` | Chief Operating Officer, role and requirements, plus the PDF at `/downloads/frequency-coo-role-and-requirements.pdf` | `app/(brief)/build/governance/coo/` (generated) |
 
 The old `/how`, `/facilities` and `/lab` 308 to their `/build` paths (`next.config.ts`), query included, so
 a link already sent with `?r=` keeps its reader. **To add a page:** put it under `/build`, give it
@@ -33,6 +35,19 @@ any code through, is not ported: the page is link-only. The three generated file
 change the canvas and regenerate. The canvas's uploaded photos could not be exported, so each photo slot
 uses the same shoot already in `public/brand/frequency` and `public/images/site`. The opening date reads 2028
 (owner, 2026-11-18), matching /build/facilities and /build/lab.
+
+## /build/governance and /build/governance/coo
+
+Generated from the "Governance & Org Structure" design handoff (Claude Design, 2026-12-13): the two preview
+pages became `governance-html.ts` and `coo/coo-html.ts` (markup, served through `governance-doc.tsx`, which adds
+the tablist and the rail's scroll-spy) and `governance.css` / `coo/coo.css` (the preview styles scoped under
+`.gv-root` and `.gc-root`). Copy is verbatim from the handoff's `content/`. Regenerate rather than hand-edit;
+the handoff's header and footer are swapped for /build ones, photos load from `public/brand/frequency/photos`
+through `/_next/image`, and the Roadmap section is held back until its phase names exist (owner 2026-12-13).
+"Talk to us" emails hello@frequencylocal.com. The COO PDF is a static file built by the handoff's
+`pdf-source/build-pdf.sh`; if the COO copy changes, rebuild it there and replace
+`public/downloads/frequency-coo-role-and-requirements.pdf`. It carries `X-Robots-Tag: noindex` (next.config.ts)
+because it states the working valuation and buy-in terms.
 
 # /build/how: the Frequency overview brief
 

@@ -163,6 +163,11 @@ const ALLOWLIST = [
   (p) => p === 'app/(brief)/build/vision/vision-markup.tsx',
   //     vision-data.ts is that canvas's band data: each band's colour is part of what the band IS.
   (p) => p === 'app/(brief)/build/vision/vision-data.ts',
+  //     app/(brief)/build/governance/governance-html.ts and coo/coo-html.ts are the /build/governance and
+  //     /build/governance/coo markup, generated from the "Governance & Org Structure" design handoff
+  //     (docs/HOW-BRIEF.md): the org chart's inline positions, borders and colours ARE the design.
+  (p) => p === 'app/(brief)/build/governance/governance-html.ts',
+  (p) => p === 'app/(brief)/build/governance/coo/coo-html.ts',
 ]
 
 /**
