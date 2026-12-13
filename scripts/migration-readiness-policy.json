@@ -9980,6 +9980,231 @@
         "Real local service, anon and authenticated calendar suite API acceptance",
         "Always destroy dispatched staging containers and volumes"
       ]
+    },
+    {
+      "pullRequest": 6245,
+      "expiresAt": "2026-12-17T00:00:00Z",
+      "migrations": [
+        {
+          "file": "supabase/migrations/20270349300000_build_library.sql",
+          "sha256": "712ebb952fec5c49a48437930316dd76ff3ae564c67fd3698dd9ec72b5f677d1"
+        }
+      ],
+      "reviewedChanges": [
+        {
+          "file": "app/(brief)/build/_library/gate.tsx",
+          "status": "added",
+          "sha256": "e63401d91e718bdd5d92e51f35665f22e846bbc10117dab60b3a39757e1ee138",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "app/(brief)/build/_library/library-chrome.tsx",
+          "status": "added",
+          "sha256": "edd9befa1299b2656c11b3bc6c10cb5e6c80cef479186d5953fd95cf4b122fa7",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "app/(brief)/build/_library/library.css",
+          "status": "added",
+          "sha256": "2e61df9945c4a2b6e0db71837f40cbcf4c4fc713738a27af85774f190b3b12c4",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "app/(brief)/build/build-index.css",
+          "status": "removed",
+          "sha256": "4fc12232f4147200e7a56820d6c30da31052c49b80a0d7c02ec63a545d337ea8",
+          "baseMode": "100644",
+          "headMode": "000000"
+        },
+        {
+          "file": "app/(brief)/build/build-pages.ts",
+          "status": "modified",
+          "sha256": "23f8120baf2dd61fae68402e22b41a7a56ecfed0e42122960f2d8ce30d1f6dde",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "app/(brief)/build/governance/coo/page.tsx",
+          "status": "modified",
+          "sha256": "642f2d8e196618e59e8560381e86e0d71fc67f700bd1fae86ac7bd43005338ad",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "app/(brief)/build/governance/page.tsx",
+          "status": "modified",
+          "sha256": "e42b3f8056c08a2e6f576a1cc79091eb5c5bfc2ca92e32cac669d0173ed8b9b7",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "app/(brief)/build/how/page.tsx",
+          "status": "modified",
+          "sha256": "872ee7ac1423cc499daf23678f747c585f5824712f502153eda3947d7d89fe9f",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "app/(brief)/build/i/[token]/page.tsx",
+          "status": "added",
+          "sha256": "03185b09dd95e7847539b52af1555b108318c378f4a72e462fe841862c0d973a",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "app/(brief)/build/page.tsx",
+          "status": "modified",
+          "sha256": "87e17fe012cb1887c75a0005b7ecf7ea35df11e3a3bdf90e86ef63fea1e48e6b",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "app/(brief)/build/vision/page.tsx",
+          "status": "modified",
+          "sha256": "64884deddc40122ad75cfb9d630fdfd61fab94cd6ffea8094657d313b18142fb",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "app/(main)/admin/build-access/actions.ts",
+          "status": "added",
+          "sha256": "839538e68f082f76331d429f345994427a86adceae3ba086c090204760bac0e9",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "app/(main)/admin/build-access/copy-link.tsx",
+          "status": "added",
+          "sha256": "c9e3eb7287985635b58218838c69f360ae2a6c15468043f9142ed2fe36a0ca58",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "app/(main)/admin/build-access/page.tsx",
+          "status": "added",
+          "sha256": "9b1897b7cdc6f5a5249998f1b4a8b945bb082de7c4a1eff2f557e9733309cbfe",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "app/(marketing)/build/facilities/page.tsx",
+          "status": "modified",
+          "sha256": "33a3785a008c25081a063215737002897205d0b3c481da549ebc422e76874a1c",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "app/(marketing)/build/lab/page.tsx",
+          "status": "modified",
+          "sha256": "b6230f980c05939880d4f9206df695d06267fc09a1e5167afe1c48119365293c",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "docs/HOW-BRIEF.md",
+          "status": "modified",
+          "sha256": "0abcfe9bf0f950e83523e38be3b9d7d66b7493ab24f3f55eb1265492df8edead",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "docs/ledger/rows/LIVE-3691.json",
+          "status": "added",
+          "sha256": "57c9abbe72f515df28a8282130ded8c5eec206b08ed72b4e81626536d1af3b5c",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/build-access/access.ts",
+          "status": "added",
+          "sha256": "8b25c2b11741187432b13fac5caeb781e5bb1ec80a1cfb76be69c0f6a5130c89",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/build-access/store.ts",
+          "status": "added",
+          "sha256": "c6407ed7d96fbb11cf5ac3b64468fbd4a1ca76609bf479c024b83461f115431d",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/database.types.ts",
+          "status": "modified",
+          "sha256": "4d8ec7e93f22e35a454acc89a6df6770dc921ef9cf1aa3d16c611f780d3f010f",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/nav/studio.ts",
+          "status": "modified",
+          "sha256": "7b9a4a265b59ef4cf2aa1f0180a7478df78716dc916a0a8a91ef10c5f0039d0c",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/security/member-routes.generated.ts",
+          "status": "modified",
+          "sha256": "2e8a370ccc2f7ce328d040458cd0ea0c991639f808bb84855879704b5fa402fb",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "scripts/admin-client-baseline.txt",
+          "status": "modified",
+          "sha256": "235c7090ab23d81b86436859e027d560de9e8a3625bbd2ff90d2dfd5be6ba88e",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "scripts/probes/live-3691.mjs",
+          "status": "added",
+          "sha256": "01b68c23f8fdbb4d995bf282bcd2feb37b0b1f3173d86d3603c370d6d791be20",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "scripts/rls-deny-all.txt",
+          "status": "modified",
+          "sha256": "1934819940ecb19c242190b323c9962efbf87df2a6167034e40269593c20e860",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "scripts/table-grants.txt",
+          "status": "modified",
+          "sha256": "80851adf794848c637807f90135ec679a581faebd0d314de63732d46c3334800",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "scripts/token-baselines.json",
+          "status": "modified",
+          "sha256": "e92a49b353a60ce9eaf791c0091b007ad8f76ba0354d9e1111363398e344af92",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "supabase/migrations/20270349300000_build_library.sql",
+          "status": "added",
+          "sha256": "712ebb952fec5c49a48437930316dd76ff3ae564c67fd3698dd9ec72b5f677d1",
+          "baseMode": "000000",
+          "headMode": "100644"
+        }
+      ],
+      "workflowPath": ".github/workflows/db-tests.yml",
+      "workflowSha256": "c75247647a7fe4d4e032bc7afd7d5f2711747394d21d2390da5a8feb853c4fb7",
+      "apiAcceptanceStep": "Real local service, anon and authenticated calendar suite API acceptance",
+      "requiredSteps": [
+        "Start local Supabase (applies all migrations)",
+        "Run pgTAP RLS/RPC tests",
+        "Refuse an unstated permanent skip in the TAP output",
+        "Real local service, anon and authenticated calendar suite API acceptance",
+        "Always destroy dispatched staging containers and volumes"
+      ]
     }
   ]
 }
