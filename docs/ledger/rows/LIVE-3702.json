@@ -1,0 +1,19 @@
+{
+  "id": "LIVE-3702",
+  "title": "Astrological personality matching, work-based: readings per person and a match per pair",
+  "lane": "live",
+  "priority": "P2",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "lib/astrology/work-reading.ts",
+    "ref": "Owner 2026-12-13 (Player System thread): 'We can do the player prompt and work stuff but I want astrological personality matching' and 'I want to see worked based astrological stuff like north node'"
+  },
+  "detail": "ASKED 2026-12-13. Team and Player Cards need personality readings they can show as they are, and a work-based pair match, not lenses for a self-written card.\n\nBUILT (pure, over the stored sky from LIVE-3700/3701). lib/astrology/personality.ts personalityReading: Big Three (Moon only from a timed sky, Rising with a place), leading element, Human Design Type, Authority and Profile, Chinese year, as plain lines. personalityMatch: score, band (natural fit, good balance, growth pair), headline, strengths, things to watch, systems used. lib/astrology/work-reading.ts workReading: North Node (growth path, by sign and whole-sign house), South Node, Midheaven, 10th and 6th houses with their rulers, Sun, Moon, Mercury, Saturn, Jupiter, Mars as drive (solo only), Human Design, Chinese year. work-together.ts drops the Mars pair and adds North Node contacts (one person's Sun, Moon, Mercury, Jupiter or Saturn within 5 degrees of the other's Node). Houses and the Midheaven need a birth time and place and are left out rather than guessed. Chiron is not read: astronomy-engine has no Chiron ephemeris.\n\nNEXT. The Player System and Team threads call these from lib/team.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3702.mjs"
+  },
+  "wave": "W7",
+  "closed": "2026-12-13"
+}

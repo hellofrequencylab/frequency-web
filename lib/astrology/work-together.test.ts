@@ -37,7 +37,7 @@ describe('workTogether', () => {
   it('never reads a romance pair (owner 2026-12-13: no romantic matching on the Team tab)', () => {
     const src = readFileSync(join(__dirname, 'work-together.ts'), 'utf8')
     const pairs = src.slice(src.indexOf('const WORK_PAIRS'), src.indexOf(']\n\nfunction lonOf'))
-    expect(pairs).not.toMatch(/'venus'/)
+    expect(pairs).not.toMatch(/'venus'|'mars'/)
     const people = ['1985-06-15T14:30:00Z', '1972-11-03T02:10:00Z', '1999-02-20T21:45:00Z', '2004-09-09T09:09:00Z']
       .map((iso) => timed(iso, iso.slice(0, 10)))
     for (const a of people) for (const b of people) {
