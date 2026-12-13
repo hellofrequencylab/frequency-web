@@ -10403,6 +10403,147 @@
         "Real local service, anon and authenticated calendar suite API acceptance",
         "Always destroy dispatched staging containers and volumes"
       ]
+    },
+    {
+      "pullRequest": 6253,
+      "expiresAt": "2026-12-17T00:00:00Z",
+      "migrations": [
+        {
+          "file": "supabase/migrations/20270349520000_team_profiles.sql",
+          "sha256": "37d5cc086c1c0fec30b5fb5bebe1380c86c144fad0172421beb87b135891f79e"
+        }
+      ],
+      "reviewedChanges": [
+        {
+          "file": "app/(main)/admin/team/page.tsx",
+          "status": "modified",
+          "sha256": "44dc2c6a090146f66faad6a9799e26cb8e918e162b024f4e66914711f6e79ef0",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "app/(main)/team/actions.ts",
+          "status": "added",
+          "sha256": "6897f64ae6fcddb82ea6a7f1bea129c0215c33c41b9046f187beee21edb045b1",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "app/(main)/team/page.tsx",
+          "status": "added",
+          "sha256": "7c1fc625e54fca6a7f17b8e8b9fa21a23958a6360584855736fd897b1dd073ba",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "components/team/team-profile-face.tsx",
+          "status": "added",
+          "sha256": "843d8d81a2ae3411866d291e8f0e676290db3e98ffacc1132d785703504a2878",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "content/help/leading/your-team-profile.md",
+          "status": "added",
+          "sha256": "21595aa6831e786bf0d240859f4128a4df814d8652e23e26575d7070a539a9ac",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "docs/ledger/rows/LIVE-3710.json",
+          "status": "added",
+          "sha256": "660de23f723b1f83370dc1c7ba99f933b28e5c85f08e2f50887d91eaba278e24",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/database.types.ts",
+          "status": "modified",
+          "sha256": "8119fdbabfc7f67f904c5e8ad4a2cf7ff875b5dc095fa1e924ae9a5a0fea92b5",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/security/csp-nonce.ts",
+          "status": "modified",
+          "sha256": "c05ae9080b0be8a107987d813c1765627a0c4c99a1cce9075459682b558b266c",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/security/member-routes.generated.ts",
+          "status": "modified",
+          "sha256": "93026fc2aac462df97fd8cf73f9478ffbde03acb7d23af475248d61cc0087eaa",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/team/profile-core.test.ts",
+          "status": "added",
+          "sha256": "e4e115d56c9d57217a92808a5d2e2bf2ebf63198f7ba79092c02f90b471f012b",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/team/profile-core.ts",
+          "status": "added",
+          "sha256": "7733364f4daca47b68a155f1d2f20a07ccea6eb36e56d4aa240626e2f8b7017a",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/team/profile.ts",
+          "status": "added",
+          "sha256": "bdddcc057543e70e081b08a77f769a49d7ff79e5297d034812689f44989be745",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "scripts/admin-client-baseline.txt",
+          "status": "modified",
+          "sha256": "f062ab13bb344e279d44deeb6edd0a48b93bf4b4c23ae9c112b3f96d8d0403b0",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "scripts/probes/live-3710.mjs",
+          "status": "added",
+          "sha256": "1f2d8086a18f179e914f75c112223901591799680973bb4ed77444df051c32b0",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "scripts/rls-deny-all.txt",
+          "status": "modified",
+          "sha256": "124332c9e2a653305d20a28029a4ea0eb8d55d8ad9dfa58ecae402c7c795e2d7",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "scripts/table-grants.txt",
+          "status": "modified",
+          "sha256": "aaab43272f72451c490bd2a7f7c0a071293c0ecb1c20e9d85bc00f6bf9f646a5",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "supabase/migrations/20270349520000_team_profiles.sql",
+          "status": "added",
+          "sha256": "37d5cc086c1c0fec30b5fb5bebe1380c86c144fad0172421beb87b135891f79e",
+          "baseMode": "000000",
+          "headMode": "100644"
+        }
+      ],
+      "workflowPath": ".github/workflows/db-tests.yml",
+      "workflowSha256": "c75247647a7fe4d4e032bc7afd7d5f2711747394d21d2390da5a8feb853c4fb7",
+      "apiAcceptanceStep": "Real local service, anon and authenticated calendar suite API acceptance",
+      "requiredSteps": [
+        "Start local Supabase (applies all migrations)",
+        "Run pgTAP RLS/RPC tests",
+        "Refuse an unstated permanent skip in the TAP output",
+        "Real local service, anon and authenticated calendar suite API acceptance",
+        "Always destroy dispatched staging containers and volumes"
+      ]
     }
   ]
 }
