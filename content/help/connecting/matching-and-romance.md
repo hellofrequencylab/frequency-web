@@ -4,10 +4,10 @@ description: The optional signals that shape who we suggest, and how being open 
 category: connecting
 order: 10
 published: 2026-06-26
-updated: 2026-11-18
+updated: 2026-12-13
 audience: member
 featureKeys: [connections, resonance]
-keywords: [dating, zodiac, birth chart, star sign, suggestions, open to romance, resonance, opt in]
+keywords: [dating, zodiac, birth chart, star sign, human design, rising sign, chinese zodiac, birth time, suggestions, open to romance, resonance, opt in]
 status: published
 ---
 
@@ -21,10 +21,12 @@ Where to find it: your avatar menu, then **Settings**, then **Privacy**. Look fo
 
 1. Under **Matching**, switch on **Astrology signal**.
 2. Add **Your birth date**.
+3. Optional: add your **Birth time** and **Birth city**. With both, Frequency can also work out your Human Design and your rising sign. Without them, it uses your birth date only.
 
 Suggestions can then carry a quiet note like "your signs click", but only next to people who also opted in. It is a soft touch, not a verdict.
 
-- **Your chart is worked out, never shown.** Frequency builds a private birth chart from your birth date and uses it to spot overlaps. Nobody sees your birth date or your chart.
+- **Your chart is worked out, never shown.** Frequency builds a private birth chart from your birth details: your astrology chart, your Chinese zodiac year and, if you added a time and city, your Human Design. It uses them to spot overlaps. Nobody sees your birth details or your chart.
+- **Not sure of your birth time?** Leave it blank. A guessed time can give the wrong Human Design, so Frequency only works it out from a time you enter.
 - **Both sides choose it.** You only see the note next to someone who also turned it on.
 
 ## Say you are open to romance
