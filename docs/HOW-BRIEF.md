@@ -16,6 +16,7 @@ kept out of `app/sitemap.ts`, the site nav and `app/robots.ts` DISALLOW (a block
 | `/build/lab` | The Lab, the 2028 third-space plan | `app/(marketing)/build/lab/page.tsx` |
 | `/build/governance` | Governance & Org Structure: Council, COO, Janitor, owners, personnel, open decisions | `app/(brief)/build/governance/` (generated, below) |
 | `/build/governance/coo` | Chief Operating Officer, role and requirements, plus the PDF at `/downloads/frequency-coo-role-and-requirements.pdf` | `app/(brief)/build/governance/coo/` (generated) |
+| `/build/governance/coo/job-description` | Frequency COO Job Description (owner copy verbatim, LIVE-3693), plus the PDF at `/downloads/frequency-coo-job-description.pdf`; Job descriptions shelf, item `coo-job` | `app/(brief)/build/governance/coo/job-description/` (built on the COO page shell) |
 
 **Gated (LIVE-3691, owner 2026-12-13).** Every page here sits behind the library gate: `buildGate(slug)`
 (`app/(brief)/build/_library/gate.tsx`) runs first and the page is force-dynamic. Staff open everything; anyone else

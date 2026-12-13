@@ -63,4 +63,12 @@ export const BUILD_PAGES: BuildPage[] = [
     image: '/brand/frequency/photos/gathering-04.jpg',
     imageAlt: 'A Frequency gathering outdoors',
   },
+  {
+    href: '/build/governance/coo/job-description',
+    kicker: 'Job description',
+    title: 'Frequency COO Job Description',
+    summary: 'The vision, who the role is for, what the COO holds, how we know it is working, and the path. Downloads as a PDF.',
+    image: '/brand/frequency/photos/gathering-04.jpg',
+    imageAlt: 'A Frequency gathering outdoors',
+  },
 ]
