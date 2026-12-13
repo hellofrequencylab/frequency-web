@@ -22475,6 +22475,44 @@ export type Database = {
           },
         ]
       }
+      team_checkins: {
+        Row: {
+          answers: Json
+          created_at: string
+          energy: number
+          id: string
+          profile_id: string
+          updated_at: string
+          week_start: string
+        }
+        Insert: {
+          answers?: Json
+          created_at?: string
+          energy: number
+          id?: string
+          profile_id: string
+          updated_at?: string
+          week_start: string
+        }
+        Update: {
+          answers?: Json
+          created_at?: string
+          energy?: number
+          id?: string
+          profile_id?: string
+          updated_at?: string
+          week_start?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "team_checkins_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       team_members: {
         Row: {
           created_at: string
@@ -22497,6 +22535,32 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "team_members_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      team_player_cards: {
+        Row: {
+          card: Json
+          profile_id: string
+          updated_at: string
+        }
+        Insert: {
+          card?: Json
+          profile_id: string
+          updated_at?: string
+        }
+        Update: {
+          card?: Json
+          profile_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "team_player_cards_profile_id_fkey"
             columns: ["profile_id"]
             isOneToOne: true
             referencedRelation: "profiles"

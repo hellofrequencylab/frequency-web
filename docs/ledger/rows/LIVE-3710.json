@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-3710",
+  "title": "Every Team member writes a Player Card and answers a three-minute weekly PULSE check-in at /team",
+  "lane": "live",
+  "priority": "P2",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "lib/team/player-core.ts",
+    "ref": "Owner 2026-12-13 21:17Z cards on the Player System doc (https://claude.ai/artifact/S1yD14QwVt7Pa5hFyLyRSi): card first with lenses as prompts; cards visible to the whole team; start with phases 1 and 2 together. 21:22Z: astrological personality matching wanted (built next, on the Onesky engine)."
+  },
+  "detail": "BEFORE: nothing said how to work with a teammate, how much time a volunteer has, or how anyone was doing week to week. FIX: migration 20270349520000 adds team_player_cards (one card per person, jsonb, service role only) and team_checkins (one per person per Monday week, energy 1 to 5 + five PULSE answers, service role only). lib/team/player-core.ts (pure) defines the card (give, avoid, feedback, how I decide, how I like to be asked, best hours, weekly capacity, up to two of six volunteer motives, energy for five work stages Spark/Shape/Rally/Build/Finish, growth edge, accepted lens lines), sanitizes every write, and derives the ask hint, strong stages, check-in streak and a three-weeks-low flag. lib/team/player.ts reads and writes behind the session: actions take the caller's own profile id and need a live `team` tag. /team is the member page: the check-in first, then the card editor, with the ask hint teammates will see. No birth data is stored here.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/live-3710.mjs",
+    "evidence": "Fails on main (no tables, no /team page, no store). Passes on this branch.",
+    "checked": "2026-12-13"
+  },
+  "wave": "W7",
+  "closed": "2026-12-13"
+}
