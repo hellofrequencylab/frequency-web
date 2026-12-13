@@ -10,7 +10,7 @@
   "frozen": {
     "at": "2026-12-13",
     "direction": "raised",
-    "reason": "components/build/library.css is the /build library's Stage chrome (LIVE-3691): the design-system Stage tokens declared once as variables under .bl-root, the same values the generated /build sheets carry. Only /build loads it; the core in-app theme is untouched."
+    "reason": "app/(brief)/build/_library/library.css is the /build library's Stage chrome (LIVE-3691): the design-system Stage tokens declared once as variables under .bl-root, the same values the generated /build sheets carry. Only /build loads it; the core in-app theme is untouched."
   },
   "counts": {
     "tsx-style-colour": {},
@@ -27,7 +27,7 @@
       "app/(brief)/build/how/brief.css": 1192,
       "app/(brief)/build/vision/vision.css": 249,
       "app/themes/frequency.css": 3,
-      "components/build/library.css": 38,
+      "app/(brief)/build/_library/library.css": 38,
       "components/sites/editor/editor.css": 8
     },
     "css-font-family": {
@@ -172,7 +172,7 @@
     {
       "at": "2026-12-13",
       "direction": "raised",
-      "reason": "components/build/library.css is the /build library's Stage chrome (LIVE-3691): the design-system Stage tokens declared once as variables under .bl-root, the same values the generated /build sheets carry. Only /build loads it; the core in-app theme is untouched.",
+      "reason": "app/(brief)/build/_library/library.css is the /build library's Stage chrome (LIVE-3691): the design-system Stage tokens declared once as variables under .bl-root, the same values the generated /build sheets carry. Only /build loads it; the core in-app theme is untouched.",
       "totals": {
         "tsx-style-colour": 0,
         "tsx-style-font-size": 21,

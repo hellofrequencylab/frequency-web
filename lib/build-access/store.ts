@@ -29,7 +29,7 @@ async function grantsFor(profileId: string): Promise<BuildGrant[]> {
   return (data ?? []) as BuildGrant[]
 }
 
-export interface BuildViewer { profileId: string | null; isStaff: boolean; openable: Set<string>; library: BuildLibrary }
+interface BuildViewer { profileId: string | null; isStaff: boolean; openable: Set<string>; library: BuildLibrary }
 
 /** Who is looking at /build and what they may open. Request-cached. */
 export const getBuildViewer = cache(async (): Promise<BuildViewer> => {
@@ -62,7 +62,7 @@ export async function setRoleScope(slug: string, categorySlugs: string[], itemSl
   await db().from('build_roles').update({ category_slugs: categorySlugs, item_slugs: itemSlugs, all_access: allAccess }).eq('slug', slug)
 }
 
-export interface BuildGrantRow { id: string; scope: BuildScope; target: string; granted_via: string; granted_at: string; profile_id: string; name: string; handle: string | null }
+interface BuildGrantRow { id: string; scope: BuildScope; target: string; granted_via: string; granted_at: string; profile_id: string; name: string; handle: string | null }
 
 /** Every grant with the person's name, newest first, for /admin/build-access. */
 export async function readGrants(): Promise<BuildGrantRow[]> {

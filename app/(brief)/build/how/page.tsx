@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from 'next'
-import { buildGate } from '@/components/build/gate'
+import { buildGate } from '@/app/(brief)/build/_library/gate'
 import { HowBrief } from './how-brief'
 
 // /build/how (was /how, which now 308s here): the advisor briefing ("How Frequency works, and where the money comes from").
@@ -34,7 +34,7 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = { themeColor: '#0A0612', colorScheme: 'dark' } // token-ok: browser chrome colour is a meta tag value, it cannot read a CSS variable
 
-// Per viewer: every /build page sits behind the library gate (LIVE-3691, components/build/gate.tsx).
+// Per viewer: every /build page sits behind the library gate (LIVE-3691, app/(brief)/build/_library/gate.tsx).
 export const dynamic = 'force-dynamic'
 
 export default async function HowPage() {

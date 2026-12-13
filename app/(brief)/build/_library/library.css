@@ -1,7 +1,7 @@
 /* The /build library chrome in the Frequency Stage (dark) design system (LIVE-3691, owner 2026-12-13): the
    index, the locked screen and the invite landing. Values are the Stage tokens from the design system
    (design_handoff/frequency/tokens, the same ones /build/governance's generated sheet carries), declared once
-   below as variables and scoped under .bl-root. Only /build uses this sheet; the in-app core theme is untouched. */
+   below as variables and scoped under .bl-root. Only /build uses this sheet, so it lives with the brief group whose design palette it wears (violet-family BRIEF_DIR); the in-app core theme is untouched. */
 .bl-root{
   --void:#0A0612;--card:#140B22;--raised:#1E1232;--strong:#F6F0FF;--body:#D9CFEA;--muted:#A89BC2;
   --hair:rgba(246,240,255,.09);--bstrong:rgba(246,240,255,.22);--wing:#8B5CFF;--wing-lift:#B8A2FF;--aqua:#3DF2FF;--sun:#FFC46B;

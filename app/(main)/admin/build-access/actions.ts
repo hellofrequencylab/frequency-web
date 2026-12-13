@@ -50,11 +50,14 @@ export async function grantByHandleAction(formData: FormData): Promise<void> {
 
 export async function setRoleScopeAction(formData: FormData): Promise<void> {
   await requireAdmin('admin')
+  const input = parseInput(
+    z.object({ slug: z.string().min(1).max(60), category: z.array(z.string().max(60)).max(100), item: z.array(z.string().max(60)).max(200), all: z.boolean() }),
+    { slug: formData.get('slug'), category: formData.getAll('category'), item: formData.getAll('item'), all: formData.get('all') === 'on' },
+  )
   const lib = await readLibrary()
-  const slug = String(formData.get('slug') ?? '')
-  if (!lib.roles.some((r) => r.slug === slug)) return
-  const cats = formData.getAll('category').map(String).filter((c) => lib.categories.some((x) => x.slug === c))
-  const items = formData.getAll('item').map(String).filter((i) => lib.items.some((x) => x.slug === i))
-  await setRoleScope(slug, cats, items, formData.get('all') === 'on')
+  if (!lib.roles.some((r) => r.slug === input.slug)) return
+  const cats = input.category.filter((c) => lib.categories.some((x) => x.slug === c))
+  const items = input.item.filter((i) => lib.items.some((x) => x.slug === i))
+  await setRoleScope(input.slug, cats, items, input.all)
   revalidatePath(PATH)
 }

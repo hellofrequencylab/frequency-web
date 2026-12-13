@@ -3,15 +3,15 @@
 // directly, hold its shelf, or hold a role that covers either (a role with all_access covers every shelf,
 // including shelves added after the grant).
 
-export type BuildItemKind = 'page' | 'pdf' | 'doc' | 'link'
+type BuildItemKind = 'page' | 'pdf' | 'doc' | 'link'
 export type BuildScope = 'role' | 'category' | 'item'
 
-export interface BuildCategory { slug: string; title: string; summary: string | null; sort: number; invite_token: string }
-export interface BuildItem {
+interface BuildCategory { slug: string; title: string; summary: string | null; sort: number; invite_token: string }
+interface BuildItem {
   slug: string; category_slug: string; kind: BuildItemKind; title: string; kicker: string | null; summary: string | null
   href: string; image: string | null; image_alt: string | null; sort: number; invite_token: string
 }
-export interface BuildRole { slug: string; title: string; summary: string | null; all_access: boolean; category_slugs: string[]; item_slugs: string[]; invite_token: string }
+interface BuildRole { slug: string; title: string; summary: string | null; all_access: boolean; category_slugs: string[]; item_slugs: string[]; invite_token: string }
 export interface BuildGrant { scope: BuildScope; target: string }
 export interface BuildLibrary { categories: BuildCategory[]; items: BuildItem[]; roles: BuildRole[] }
 

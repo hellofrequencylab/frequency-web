@@ -2,13 +2,13 @@ import type { Metadata, Viewport } from 'next'
 import Link from 'next/link'
 import { LINK_ONLY_ROBOTS } from '@/lib/seo/link-only'
 import { PrivatePageTracker } from '@/components/frequency/site/shell/private-page-tracker'
-import { BuildShell, BuildPanel, BUILD_CONTACT } from '@/components/build/library-chrome'
+import { BuildShell, BuildPanel, BUILD_CONTACT } from '@/app/(brief)/build/_library/library-chrome'
 import { getBuildViewer } from '@/lib/build-access/store'
 import type { BuildItem } from '@/lib/build-access/access'
 
 // /build: the Frequency library (owner 2026-11-18; gated 2026-12-13, LIVE-3691). Shelves of pages, PDFs and
 // docs, each opened by an invite link (lib/build-access). A viewer sees only the shelves and items they hold;
-// staff see everything and a Manage access link. Stage dark chrome (components/build/library.css). LINK-ONLY
+// staff see everything and a Manage access link. Stage dark chrome (app/(brief)/build/_library/library.css). LINK-ONLY
 // like every page it lists: noindex, out of the nav and app/sitemap.ts, NOT in app/robots.ts DISALLOW (a
 // blocked page's noindex is never read). See docs/HOW-BRIEF.md.
 const TITLE = 'Frequency library'

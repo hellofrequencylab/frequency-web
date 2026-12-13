@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from 'next'
-import { buildGate } from '@/components/build/gate'
+import { buildGate } from '@/app/(brief)/build/_library/gate'
 import { LINK_ONLY_ROBOTS } from '@/lib/seo/link-only'
 import { PrivatePageTracker } from '@/components/frequency/site/shell/private-page-tracker'
 import { GovernanceDoc } from '../governance-doc'
@@ -26,7 +26,7 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = { themeColor: '#0A0612', colorScheme: 'dark' } // token-ok: browser chrome colour is a meta tag value, it cannot read a CSS variable
 
-// Per viewer: every /build page sits behind the library gate (LIVE-3691, components/build/gate.tsx).
+// Per viewer: every /build page sits behind the library gate (LIVE-3691, app/(brief)/build/_library/gate.tsx).
 export const dynamic = 'force-dynamic'
 
 export default async function BuildCooPage() {

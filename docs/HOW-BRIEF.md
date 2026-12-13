@@ -18,11 +18,11 @@ kept out of `app/sitemap.ts`, the site nav and `app/robots.ts` DISALLOW (a block
 | `/build/governance/coo` | Chief Operating Officer, role and requirements, plus the PDF at `/downloads/frequency-coo-role-and-requirements.pdf` | `app/(brief)/build/governance/coo/` (generated) |
 
 **Gated (LIVE-3691, owner 2026-12-13).** Every page here sits behind the library gate: `buildGate(slug)`
-(`components/build/gate.tsx`) runs first and the page is force-dynamic. Staff open everything; anyone else
+(`app/(brief)/build/_library/gate.tsx`) runs first and the page is force-dynamic. Staff open everything; anyone else
 needs a grant from an invite link (`/build/i/<token>`) for a role (collab, founder), a shelf or the page
 itself, recorded in `build_access_grants` and managed on `/admin/build-access`. Shelves and items are rows
 (`build_categories`, `build_items`); the index lists only what the viewer holds, in the Stage chrome of
-`components/build/library.css`. A page added under `/build` needs a `build_items` row and its gate call.
+`app/(brief)/build/_library/library.css`. A page added under `/build` needs a `build_items` row and its gate call.
 
 The old `/how`, `/facilities` and `/lab` 308 to their `/build` paths (`next.config.ts`), query included, so
 a link already sent with `?r=` keeps its reader. **To add a page:** put it under `/build`, give it

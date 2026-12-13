@@ -2,12 +2,12 @@
 // LINK-ONLY (owner 2026-11-17): noindex, out of the nav and app/sitemap.ts, like /how. The body is the
 // /vision page #4564 retired, restored here (components/frequency/site/pages/facilities).
 import type { Metadata } from 'next'
-import { buildGate } from '@/components/build/gate'
+import { buildGate } from '@/app/(brief)/build/_library/gate'
 import { FrequencyFacilities } from '@/components/frequency/site/pages/facilities/frequency-facilities'
 import { LINK_ONLY_ROBOTS } from '@/lib/seo/link-only'
 import { PrivatePageTracker } from '@/components/frequency/site/shell/private-page-tracker'
 
-// Per viewer: every /build page sits behind the library gate (LIVE-3691, components/build/gate.tsx).
+// Per viewer: every /build page sits behind the library gate (LIVE-3691, app/(brief)/build/_library/gate.tsx).
 export const dynamic = 'force-dynamic'
 
 const TITLE = 'Frequency third spaces'
