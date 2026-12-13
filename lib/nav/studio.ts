@@ -606,7 +606,7 @@ export const ADMIN_NAV_SPECS: readonly AdminNavSectionSpec[] = [
     groups: [
       { heading: 'Today', leaves: [{ leaf: 'today' }, { leaf: 'activity' }, { leaf: 'calendar' }, { leaf: 'plans' }] },
       { heading: 'Commerce', leaves: [{ leaf: 'marketplace', family: 'Market', tab: 'Catalog' }, { leaf: 'marketplace-orders', tabOf: 'marketplace', tab: 'Orders' }, { leaf: 'marketplace-reports', tabOf: 'marketplace', tab: 'Reports' }, { leaf: 'marketplace-disputes', tabOf: 'marketplace', tab: 'Disputes' }, { leaf: 'marketplace-reviews', tabOf: 'marketplace', tab: 'Reviews' }] },
-      { heading: 'Accounts', leaves: [{ leaf: 'spaces' }, { leaf: 'personas', family: 'Verification', tab: 'Partners' }, { leaf: 'nonprofit-verifications', tabOf: 'personas', tab: 'Non Profits' }] },
+      { heading: 'Accounts', leaves: [{ leaf: 'spaces' }, { leaf: 'personas', family: 'Verification', tab: 'Partners' }, { leaf: 'nonprofit-verifications', tabOf: 'personas', tab: 'Non Profits' }, { leaf: 'build-access' }] },
       { heading: 'Tools', leaves: [{ leaf: 'business-seeder', family: 'Seeders', tab: 'Businesses' }, { leaf: 'listing-seeder', tabOf: 'business-seeder', tab: 'Listings' }, { leaf: 'event-seeder', tabOf: 'business-seeder', tab: 'Events' }, { leaf: 'audit' }] },
       // SETTINGS (SCAN-1443, owner 2026-12-01, decision card "Settings group inside Platform"): every
       // platform switch and configuration page in ONE group. They sat in four sections (Community,

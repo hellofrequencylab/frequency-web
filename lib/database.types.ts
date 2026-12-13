@@ -831,6 +831,164 @@ export type Database = {
           },
         ]
       }
+      build_access_grants: {
+        Row: {
+          granted_at: string
+          granted_by: string | null
+          granted_via: string
+          id: string
+          profile_id: string
+          scope: string
+          target: string
+        }
+        Insert: {
+          granted_at?: string
+          granted_by?: string | null
+          granted_via?: string
+          id?: string
+          profile_id: string
+          scope: string
+          target: string
+        }
+        Update: {
+          granted_at?: string
+          granted_by?: string | null
+          granted_via?: string
+          id?: string
+          profile_id?: string
+          scope?: string
+          target?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "build_access_grants_granted_by_fkey"
+            columns: ["granted_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "build_access_grants_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      build_categories: {
+        Row: {
+          created_at: string
+          invite_token: string
+          slug: string
+          sort: number
+          summary: string | null
+          title: string
+        }
+        Insert: {
+          created_at?: string
+          invite_token?: string
+          slug: string
+          sort?: number
+          summary?: string | null
+          title: string
+        }
+        Update: {
+          created_at?: string
+          invite_token?: string
+          slug?: string
+          sort?: number
+          summary?: string | null
+          title?: string
+        }
+        Relationships: []
+      }
+      build_items: {
+        Row: {
+          category_slug: string
+          created_at: string
+          href: string
+          image: string | null
+          image_alt: string | null
+          invite_token: string
+          kicker: string | null
+          kind: string
+          slug: string
+          sort: number
+          summary: string | null
+          title: string
+        }
+        Insert: {
+          category_slug: string
+          created_at?: string
+          href: string
+          image?: string | null
+          image_alt?: string | null
+          invite_token?: string
+          kicker?: string | null
+          kind?: string
+          slug: string
+          sort?: number
+          summary?: string | null
+          title: string
+        }
+        Update: {
+          category_slug?: string
+          created_at?: string
+          href?: string
+          image?: string | null
+          image_alt?: string | null
+          invite_token?: string
+          kicker?: string | null
+          kind?: string
+          slug?: string
+          sort?: number
+          summary?: string | null
+          title?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "build_items_category_slug_fkey"
+            columns: ["category_slug"]
+            isOneToOne: false
+            referencedRelation: "build_categories"
+            referencedColumns: ["slug"]
+          },
+        ]
+      }
+      build_roles: {
+        Row: {
+          all_access: boolean
+          category_slugs: string[]
+          created_at: string
+          invite_token: string
+          item_slugs: string[]
+          slug: string
+          summary: string | null
+          title: string
+        }
+        Insert: {
+          all_access?: boolean
+          category_slugs?: string[]
+          created_at?: string
+          invite_token?: string
+          item_slugs?: string[]
+          slug: string
+          summary?: string | null
+          title: string
+        }
+        Update: {
+          all_access?: boolean
+          category_slugs?: string[]
+          created_at?: string
+          invite_token?: string
+          item_slugs?: string[]
+          slug?: string
+          summary?: string | null
+          title?: string
+        }
+        Relationships: []
+      }
       business_intake: {
         Row: {
           applied_at: string | null

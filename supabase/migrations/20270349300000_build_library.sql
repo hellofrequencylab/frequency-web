@@ -66,6 +66,7 @@ create table if not exists public.build_access_grants (
 
 create index if not exists build_access_grants_profile_idx on public.build_access_grants (profile_id);
 create index if not exists build_access_grants_target_idx on public.build_access_grants (scope, target);
+create index if not exists build_access_grants_granted_by_idx on public.build_access_grants (granted_by);
 
 comment on table public.build_categories is 'LIVE-3691: a shelf on the gated /build library. Service role only.';
 comment on table public.build_items is 'LIVE-3691: one page, PDF, doc or link on a /build shelf. Service role only.';

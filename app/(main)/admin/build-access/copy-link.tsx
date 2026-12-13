@@ -18,7 +18,7 @@ export function CopyLink({ url, label }: { url: string; label: string }) {
   }
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <code className="min-w-0 break-all rounded-card bg-surface-sunken px-2 py-1 text-meta text-muted">{url}</code>
+      <code className="min-w-0 break-all rounded-card bg-surface px-2 py-1 text-meta text-muted">{url}</code>
       <Button type="button" variant="secondary" size="sm" onClick={copy} aria-label={`Copy the ${label} link`}>
         {copied ? <Check className="h-4 w-4" aria-hidden /> : <Copy className="h-4 w-4" aria-hidden />}
         {copied ? 'Copied' : 'Copy link'}
