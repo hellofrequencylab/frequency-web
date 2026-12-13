@@ -10339,7 +10339,7 @@
         {
           "file": "app/(main)/team/page.tsx",
           "status": "added",
-          "sha256": "c280f5927f6235a9b52b8c20947f0bd3cc4a385ae61dc242f572ba630adbc75e",
+          "sha256": "7c1fc625e54fca6a7f17b8e8b9fa21a23958a6360584855736fd897b1dd073ba",
           "baseMode": "000000",
           "headMode": "100644"
         },
