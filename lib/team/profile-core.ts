@@ -20,7 +20,7 @@ export const WORK_STAGES = [
   { key: 'build', label: 'Build', blurb: 'Doing the work' },
   { key: 'finish', label: 'Finish', blurb: 'Over the line' },
 ] as const
-export type WorkStage = (typeof WORK_STAGES)[number]['key']
+type WorkStage = (typeof WORK_STAGES)[number]['key']
 
 export const ASK_STYLES = [
   { key: 'direct', label: 'Just ask me', hint: 'likes a plain, direct ask' },
