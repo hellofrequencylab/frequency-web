@@ -20,8 +20,11 @@
 // sign. That is acceptable for a quiet 5% matching signal and is recorded on the chart so a
 // future timed chart (birth_data reserves time + place for it) can supersede it cleanly.
 
-import { Body, Ecliptic, EclipticGeoMoon, GeoVector, SunPosition } from 'astronomy-engine'
+import {
+  Body, Ecliptic, EclipticGeoMoon, GeoMoonState, GeoVector, RotateState, Rotation_EQJ_ECT, SiderealTime, SunPosition,
+} from 'astronomy-engine'
 import { signFromLongitude, type ChartPoint, type NatalChart } from './chart-data'
+import { norm360, type BirthSky, type SkyLongitudes } from './sky-data'
 
 const round3 = (n: number) => Math.round(n * 1000) / 1000
 
@@ -58,6 +61,107 @@ export function computeNatalChart(birth: { date: string | null | undefined }): N
         saturn: planet(Body.Saturn),
       },
     }
+  } catch {
+    return null
+  }
+}
+
+// ── The FULL birth sky (Onesky port) ───────────────────────────────────────────────────
+// Ported from Onesky (hellofrequencylab/energetics), which computes with the Swiss Ephemeris.
+// That library is AGPL or paid-licence and a native module, so it is NOT imported here: the
+// same math runs on astronomy-engine, behind this same seam. Readers use ./sky-data.
+
+const DEG = Math.PI / 180
+const SOLAR_DEG_PER_DAY = 0.9856473
+const DAY_MS = 86_400_000
+
+/** True (osculating) lunar ascending node, degrees: the node of the plane the Moon's
+ *  instantaneous orbit sits in (angular momentum r x v, rotated to the ecliptic of date). This
+ *  is the "true node" Human Design and the Swiss Ephemeris use; the mean node can be ~1.7
+ *  degrees away, which is enough to move a gate. */
+function trueNode(dt: Date): number {
+  const state = RotateState(Rotation_EQJ_ECT(dt), GeoMoonState(dt))
+  const hx = state.y * state.vz - state.z * state.vy
+  const hy = state.z * state.vx - state.x * state.vz
+  return norm360(Math.atan2(hx, -hy) / DEG)
+}
+
+function longitudesAt(dt: Date): SkyLongitudes {
+  const planet = (b: Body) => round3(norm360(Ecliptic(GeoVector(b, dt, true)).elon))
+  return {
+    sun: round3(norm360(SunPosition(dt).elon)),
+    moon: round3(norm360(EclipticGeoMoon(dt).lon)),
+    mercury: planet(Body.Mercury),
+    venus: planet(Body.Venus),
+    mars: planet(Body.Mars),
+    jupiter: planet(Body.Jupiter),
+    saturn: planet(Body.Saturn),
+    uranus: planet(Body.Uranus),
+    neptune: planet(Body.Neptune),
+    pluto: planet(Body.Pluto),
+    northNode: round3(trueNode(dt)),
+  }
+}
+
+/** The Human Design Design instant: when the Sun stood 88 degrees of arc before birth. */
+function designInstant(birthMs: number, birthSun: number): number {
+  const target = norm360(birthSun - 88)
+  let t = birthMs - 88.5 * DAY_MS
+  for (let i = 0; i < 12; i++) {
+    let d = norm360(SunPosition(new Date(t)).elon - target)
+    if (d > 180) d -= 360
+    if (Math.abs(d) < 1e-6) break
+    t -= (d / SOLAR_DEG_PER_DAY) * DAY_MS
+  }
+  return t
+}
+
+/** Ascendant + Midheaven for a UTC instant and place (latitude north +, longitude east +). */
+function anglesAt(dt: Date, lat: number, lng: number): { asc: number; mc: number } {
+  const T = (dt.getTime() / DAY_MS + 2440587.5 - 2451545.0) / 36525
+  const eps = (23.4392911 - 0.0130042 * T) * DEG
+  const ramc = norm360(SiderealTime(dt) * 15 + lng) * DEG
+  const mc = norm360(Math.atan2(Math.sin(ramc), Math.cos(ramc) * Math.cos(eps)) / DEG)
+  const asc = norm360(
+    Math.atan2(Math.cos(ramc), -(Math.sin(ramc) * Math.cos(eps) + Math.tan(lat * DEG) * Math.sin(eps))) / DEG,
+  )
+  return { asc: round3(asc), mc: round3(mc) }
+}
+
+/**
+ * Compute the full birth sky. Pass `instantMs` (a real UTC birth instant, see
+ * localBirthToUtc) for a timed chart, or a 'YYYY-MM-DD' `date` alone for a date-only one.
+ * Deterministic; returns null on bad input or if the ephemeris throws.
+ */
+export function computeBirthSky(birth: {
+  date?: string | null
+  instantMs?: number | null
+  lat?: number | null
+  lng?: number | null
+}): BirthSky | null {
+  try {
+    if (typeof birth.instantMs === 'number' && Number.isFinite(birth.instantMs)) {
+      const dt = new Date(birth.instantMs)
+      const personality = longitudesAt(dt)
+      const design = longitudesAt(new Date(designInstant(birth.instantMs, personality.sun)))
+      const hasPlace =
+        typeof birth.lat === 'number' && typeof birth.lng === 'number' &&
+        Math.abs(birth.lat) <= 66 && Math.abs(birth.lng) <= 180
+      return {
+        v: 2,
+        precision: 'timed',
+        instantMs: birth.instantMs,
+        personality,
+        design,
+        ...(hasPlace ? { angles: anglesAt(dt, birth.lat as number, birth.lng as number) } : {}),
+      }
+    }
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec((birth.date ?? '').trim())
+    if (!m) return null
+    const [y, mo, d] = [Number(m[1]), Number(m[2]), Number(m[3])]
+    const dt = new Date(Date.UTC(y, mo - 1, d, 12, 0, 0))
+    if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== mo - 1 || dt.getUTCDate() !== d) return null
+    return { v: 2, precision: 'date-only', instantMs: dt.getTime(), personality: longitudesAt(dt) }
   } catch {
     return null
   }

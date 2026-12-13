@@ -1,0 +1,77 @@
+import { describe, expect, it } from 'vitest'
+import { buildTeamBoard, readTeamContext, teamAstro, teamChemistry } from './team-core'
+import type { NatalChart } from '@/lib/astrology/chart-data'
+
+const person = (id: string, name: string) => ({ id, name, handle: id, avatarUrl: null, lastSeenAt: null })
+
+function chart(sun: number, moon: number, mercury: number, venus = 0, mars = 0): NatalChart {
+  const p = (lon: number) => ({ lon, sign: 'aries' as const })
+  return { v: 1, precision: 'date-only', bodies: { sun: p(sun), moon: p(moon), mercury: p(mercury), venus: p(venus), mars: p(mars), jupiter: p(10), saturn: p(20) } }
+}
+
+describe('readTeamContext', () => {
+  it('reads a group and a trimmed position, and falls back to collaborator', () => {
+    expect(readTeamContext({ group: 'staff', position: '  COO ' })).toEqual({ group: 'staff', position: 'COO' })
+    expect(readTeamContext({ group: 'boss' })).toEqual({ group: 'collaborator', position: '' })
+    expect(readTeamContext(null)).toEqual({ group: 'collaborator', position: '' })
+  })
+})
+
+describe('buildTeamBoard', () => {
+  const board = buildTeamBoard({
+    tags: [
+      { profileId: 'b', context: { group: 'volunteer', position: 'Steward' } },
+      { profileId: 'a', context: { group: 'staff', position: 'Janitor' } },
+      { profileId: 'ghost', context: { group: 'staff' } },
+    ],
+    people: [person('a', 'Ana'), person('b', 'Bo')],
+    tasks: [
+      { id: 't1', title: 'Late one', dueAt: '2026-12-01', assigneeId: 'a', planId: 'p1', spaceSlug: 'hq' },
+      { id: 't2', title: 'Undated', dueAt: null, assigneeId: 'a', planId: null, spaceSlug: null },
+    ],
+    plans: [
+      { id: 'p1', title: 'Launch', status: 'active', dueOn: '2026-12-20', kind: 'general', spaceSlug: 'hq', ownerId: 'a', memberIds: ['b'] },
+      { id: 'p2', title: 'Done thing', status: 'done', dueOn: null, kind: 'general', spaceSlug: 'hq', ownerId: 'a', memberIds: [] },
+    ],
+    spaces: [{ profileId: 'a', name: 'Frequency', slug: 'hq', role: 'admin' }],
+    roles: [{ profileId: 'b', role: 'collab' }],
+    today: '2026-12-13',
+  })
+
+  it('lists only tagged people with a profile, staff first', () => {
+    expect(board.cards.map((c) => c.id)).toEqual(['a', 'b'])
+    expect(board.cards[0].position).toBe('Janitor')
+  })
+
+  it('counts to-dos and late ones, and links a project to-do to its drawer', () => {
+    const a = board.cards[0]
+    expect(a.todos).toMatchObject({ open: 2, overdue: 1 })
+    expect(a.todos.next[0].href).toBe('/spaces/hq/settings/plans?plan=p1')
+  })
+
+  it('shows active projects owned or helped on, and who works with whom', () => {
+    expect(board.cards[0].projects.list.map((p) => [p.id, p.owner])).toEqual([['p1', true]])
+    expect(board.cards[1].projects.list.map((p) => [p.id, p.owner])).toEqual([['p1', false]])
+    expect(board.cards[1].worksWith).toEqual([{ id: 'a', name: 'Ana' }])
+    expect(board.cards[1].libraryRoles).toEqual(['collab'])
+    expect(board.totals).toMatchObject({ people: 2, openTodos: 2, overdueTodos: 1, openProjects: 1 })
+  })
+})
+
+describe('team chemistry', () => {
+  it('never reads Venus or Mars (no romance pairs)', () => {
+    const a = teamAstro(chart(0, 0, 0, 0, 0), null)
+    const b1 = teamAstro(chart(120, 120, 120, 0, 0), null)
+    const b2 = teamAstro(chart(120, 120, 120, 180, 90), null)
+    expect(teamChemistry(a, b1)?.score).toBe(teamChemistry(a, b2)?.score)
+  })
+
+  it('is symmetric and falls back to Sun signs from a birth date', () => {
+    const a = teamAstro(chart(0, 30, 60), null)
+    const b = teamAstro(chart(120, 200, 300), null)
+    expect(teamChemistry(a, b)?.score).toBe(teamChemistry(b, a)?.score)
+    const s = teamChemistry(teamAstro(null, '1990-04-01'), teamAstro(null, '1990-08-01'))
+    expect(s?.basis).toBe('sun')
+    expect(teamChemistry(teamAstro(null, null), b)).toBeNull()
+  })
+})

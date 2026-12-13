@@ -1,19 +1,19 @@
 {
   "id": "LIVE-3710",
-  "title": "Every Team member writes a Player Card and answers a three-minute weekly PULSE check-in at /team",
+  "title": "Every Team member has a team profile: their chart for work plus six quick answers, at /team and on /admin/team",
   "lane": "live",
   "priority": "P2",
   "size": "M",
   "status": "done",
   "source": {
-    "file": "lib/team/player-core.ts",
-    "ref": "Owner 2026-12-13 21:17Z cards on the Player System doc (https://claude.ai/artifact/S1yD14QwVt7Pa5hFyLyRSi): card first with lenses as prompts; cards visible to the whole team; start with phases 1 and 2 together. 21:22Z: astrological personality matching wanted (built next, on the Onesky engine)."
+    "file": "lib/team/profile-core.ts",
+    "ref": "Owner 2026-12-13 21:26Z: \"the simplest astrological and basic questionnaire card thing system ever\"; concept https://claude.ai/artifact/8KmkUx5DRe9ovwzA67ZDCq approved 21:31Z (\"go\", \"get fancy\"). 21:30Z: it is a team profile, not a Player Card."
   },
-  "detail": "BEFORE: nothing said how to work with a teammate, how much time a volunteer has, or how anyone was doing week to week. FIX: migration 20270349520000 adds team_player_cards (one card per person, jsonb, service role only) and team_checkins (one per person per Monday week, energy 1 to 5 + five PULSE answers, service role only). lib/team/player-core.ts (pure) defines the card (give, avoid, feedback, how I decide, how I like to be asked, best hours, weekly capacity, up to two of six volunteer motives, energy for five work stages Spark/Shape/Rally/Build/Finish, growth edge, accepted lens lines), sanitizes every write, and derives the ask hint, strong stages, check-in streak and a three-weeks-low flag. lib/team/player.ts reads and writes behind the session: actions take the caller's own profile id and need a live `team` tag. /team is the member page: the check-in first, then the card editor, with the ask hint teammates will see. No birth data is stored here.",
+  "detail": "BEFORE: nothing said how to work with a teammate, which stages of work light them up, or how much time they have, and the chart only showed as a percentage on /admin/team. FIX: migration 20270349520000 adds team_profiles (one row per person, six answers as jsonb, service role only, no birth data). lib/team/profile-core.ts (pure) defines the six questions (stages that light you up and the one that drains you, how to ask you, best hours, hours a week, why you are here, one thing never to do), sanitizes every write, words the ask hint, and reads the chart half (Sun, Moon, Mercury, Jupiter, Saturn, Chinese year; never Venus or Mars) from the stored chart of members who opted into astrology. /team shows your profile as the team sees it, then the six questions; /admin/team shows each person's ask hint, stages and never line. Human Design, Nodes and Midheaven follow with the full birth sky work reading.",
   "verify": {
     "kind": "cmd",
     "cmd": "node scripts/probes/live-3710.mjs",
-    "evidence": "Fails on main (no tables, no /team page, no store). Passes on this branch.",
+    "evidence": "Fails on main (no table, no /team page, no store). Passes on this branch.",
     "checked": "2026-12-13"
   },
   "wave": "W7",

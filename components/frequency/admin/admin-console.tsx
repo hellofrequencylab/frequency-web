@@ -58,7 +58,9 @@ async function pendingReports(webRole: WebRole, staffRole: StaffRole | null): Pr
 export const PLATFORM_PLACES: readonly AdminNavItem[] = [
   { key: 'today', label: 'Today', href: '/admin/today', icon: 'sun' },
   { key: 'calendar', label: 'Calendar', href: '/admin/calendar', icon: 'event' },
-  { key: 'plans', label: 'Projects', href: '/admin/plans', icon: 'projects' },
+  // Team sits under Projects (owner 2026-12-13: "Create Team under Projects"): its row shows beneath Projects
+  // while either page is open, and lights Projects on /admin/team.
+  { key: 'plans', label: 'Projects', href: '/admin/plans', icon: 'projects', match: ['/admin/team'], children: [{ key: 'team', label: 'Team', href: '/admin/team' }] },
 ]
 
 /** The places with the root Space's own pages claimed, so the row stays lit on the page /admin/calendar and
@@ -66,7 +68,7 @@ export const PLATFORM_PLACES: readonly AdminNavItem[] = [
 export function platformPlaces(rootSlug: string | null): AdminNavItem[] {
   if (!rootSlug) return [...PLATFORM_PLACES]
   const own: Record<string, string> = { calendar: 'calendar', plans: 'plans' }
-  return PLATFORM_PLACES.map((p) => (own[p.key] ? { ...p, match: [`/spaces/${rootSlug}/settings/${own[p.key]}`] } : p))
+  return PLATFORM_PLACES.map((p) => (own[p.key] ? { ...p, match: [...(p.match ?? []), `/spaces/${rootSlug}/settings/${own[p.key]}`] } : p))
 }
 
 /** The whole rail, top to bottom: Today, then Overview (the /admin exec read), then Calendar and Projects,
@@ -74,7 +76,7 @@ export function platformPlaces(rootSlug: string | null): AdminNavItem[] {
  *  the top is not listed again inside its world. Without an Overview row (a viewer it is hidden from) the
  *  places keep their own order. PURE. */
 export function adminRail(places: readonly AdminNavItem[], worlds: readonly AdminNavItem[]): AdminNavItem[] {
-  const placed = new Set(places.map((p) => p.href))
+  const placed = new Set(places.flatMap((p) => [p.href, ...(p.children ?? []).map((c) => c.href)]))
   const rows = worlds.map((row) => ({ ...row, children: row.children?.filter((c) => !placed.has(c.href)) }))
   const overview = rows.find((row) => row.href === '/admin')
   const rest = rows.filter((row) => row !== overview)

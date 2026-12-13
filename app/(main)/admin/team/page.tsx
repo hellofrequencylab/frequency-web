@@ -1,0 +1,247 @@
+import Link from 'next/link'
+import { UsersRound } from 'lucide-react'
+import { requireAdmin } from '@/lib/admin/guard'
+import { AdminTemplate } from '@/components/templates'
+import { SectionHeader } from '@/components/ui/section-header'
+import { EmptyState } from '@/components/ui/empty-state'
+import { StatCard } from '@/components/ui/stat-card'
+import { Avatar } from '@/components/ui/avatar'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { Select } from '@/components/ui/select'
+import { Field, Input } from '@/components/ui/field'
+import { chipClasses } from '@/components/ui/chip'
+import { formatDateMedium } from '@/lib/format-date'
+import { POSITION_SUGGESTIONS, TEAM_GROUPS, groupLabel, type TeamCard, type TeamGroup } from '@/lib/team/team-core'
+import { loadTeamBoard, loadTeamSuggestions } from '@/lib/team/team'
+import { readTeamAnswers } from '@/lib/team/profile'
+import type { TeamProfileAnswers } from '@/lib/team/profile-core'
+import { TeamProfileStrip } from '@/components/team/team-profile-face'
+import { addTeamMemberAction, removeTeamMemberAction, updateTeamMemberAction } from './actions'
+
+// TEAM (owner 2026-12-13: "Create Team under Projects and make it the dashboard for our staff, volunteers, and
+// collaborators ... position, connections, to do and projects"). A rollup of people over what already exists,
+// never a second system (owner 2026-11-24, Frequency Space + Console rollup): each person is their CRM record
+// with a `team` tag (group + position), their to-dos are crm_tasks, their projects are space_plans they own or
+// collaborate on, and their connections are the Spaces they help run, their /build library roles and the
+// teammates they share projects with. Every card links back to the person in the CRM.
+export const dynamic = 'force-dynamic'
+
+const GROUP_OPTIONS = TEAM_GROUPS.map((g) => ({ value: g.key, label: g.one }))
+const day = (key: string) => new Date(`${key}T12:00:00Z`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' })
+
+function PositionInput({ value }: { value?: string }) {
+  return <Input name="position" aria-label="Position" defaultValue={value} list="team-positions" maxLength={60} placeholder="Position, like Steward" />
+}
+
+function Card({ c, answers }: { c: TeamCard; answers: TeamProfileAnswers | undefined }) {
+  return (
+    <li className="flex flex-col rounded-card border border-border bg-surface p-4">
+      <div className="flex items-start gap-3">
+        <Avatar src={c.avatarUrl} name={c.name} size="lg" />
+        <div className="min-w-0 flex-1">
+          <p className="truncate font-semibold text-text">{c.name}</p>
+          <p className="truncate text-body-sm text-muted">{c.position || 'No position yet'}</p>
+          <div className="mt-1 flex flex-wrap gap-1">
+            <Badge tone={c.group === 'staff' ? 'primary' : c.group === 'volunteer' ? 'success' : 'neutral'} size="sm">{groupLabel(c.group)}</Badge>
+            {c.libraryRoles.map((r) => <Badge key={r} size="sm">Library: {r}</Badge>)}
+          </div>
+        </div>
+      </div>
+
+      <div className="mt-4">
+        <TeamProfileStrip name={c.name} answers={answers} />
+      </div>
+
+      <dl className="mt-4 grid grid-cols-3 gap-2 text-center">
+        <div className="rounded-card bg-surface-elevated p-2">
+          <dt className="text-meta text-muted">To-dos</dt>
+          <dd className="font-semibold text-text">{c.todos.open}{c.todos.overdue > 0 && <span className="text-meta text-danger"> · {c.todos.overdue} late</span>}</dd>
+        </div>
+        <div className="rounded-card bg-surface-elevated p-2">
+          <dt className="text-meta text-muted">Projects</dt>
+          <dd className="font-semibold text-text">{c.projects.open}{c.projects.overdue > 0 && <span className="text-meta text-danger"> · {c.projects.overdue} late</span>}</dd>
+        </div>
+        <div className="rounded-card bg-surface-elevated p-2">
+          <dt className="text-meta text-muted">Spaces</dt>
+          <dd className="font-semibold text-text">{c.spaces.length}</dd>
+        </div>
+      </dl>
+
+      <div className="mt-4 space-y-4 text-body-sm">
+        <div>
+          <p className="text-meta font-semibold uppercase text-muted">Next to-dos</p>
+          {c.todos.next.length === 0 ? <p className="text-muted">Nothing open.</p> : (
+            <ul className="mt-1 space-y-1">
+              {c.todos.next.map((t) => (
+                <li key={t.id} className="flex justify-between gap-2">
+                  {t.href ? <Link href={t.href} className="block truncate text-text hover:underline">{t.title}</Link> : <span className="truncate text-text">{t.title}</span>}
+                  {t.dueDay && <span className={t.overdue ? 'shrink-0 text-danger' : 'shrink-0 text-muted'}>{day(t.dueDay)}</span>}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+        <div>
+          <p className="text-meta font-semibold uppercase text-muted">Projects</p>
+          {c.projects.list.length === 0 ? <p className="text-muted">No active projects.</p> : (
+            <ul className="mt-1 space-y-1">
+              {c.projects.list.map((p) => (
+                <li key={p.id} className="flex justify-between gap-2">
+                  {p.href ? <Link href={p.href} className="block truncate text-text hover:underline">{p.title}</Link> : <span className="truncate text-text">{p.title}</span>}
+                  <span className={p.overdue ? 'shrink-0 text-danger' : 'shrink-0 text-muted'}>{p.owner ? 'Owner' : 'Helping'}{p.dueDay ? ` · ${day(p.dueDay)}` : ''}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+        <div>
+          <p className="text-meta font-semibold uppercase text-muted">Connections</p>
+          {c.spaces.length === 0 && c.worksWith.length === 0 ? <p className="text-muted">No Spaces or shared projects yet.</p> : (
+            <div className="mt-1 flex flex-wrap gap-1">
+              {c.spaces.map((s) => <Link key={s.slug} href={`/spaces/${s.slug}`} className={chipClasses(false)}>{s.name} · {s.role}</Link>)}
+              {c.worksWith.map((w) => <span key={w.id} className={chipClasses(false)}>Works with {w.name}</span>)}
+            </div>
+          )}
+        </div>
+      </div>
+
+      <div className="mt-4 text-body-sm">
+        <p className="text-meta font-semibold uppercase text-muted">Chemistry</p>
+        {c.astro ? <p className="mt-1 text-text">{c.astro}</p> : <p className="mt-1 text-muted">No birth date shared yet. They add it, and opt in, under Settings, Connections.</p>}
+        {c.chemistry.length > 0 && (
+          <ul className="mt-1 space-y-1">
+            {c.chemistry.map((m) => (
+              <li key={m.id} className="flex justify-between gap-2">
+                <span className="truncate text-text">{m.name} <span className="text-muted">· {m.reason}</span></span>
+                <span className="shrink-0 font-semibold text-text">{Math.round(m.score * 100)}%</span>
+              </li>
+            ))}
+          </ul>
+        )}
+        <p className="mt-1 text-meta text-muted">Human Design: {c.humanDesign ?? 'coming soon'}</p>
+      </div>
+
+      <div className="mt-auto flex flex-wrap items-center gap-3 pt-4 text-body-sm">
+        <Link href={c.crmHref} className="font-semibold text-primary hover:underline">Open in CRM</Link>
+        {c.handle && <Link href={`/u/${c.handle}`} className="text-muted hover:underline">Profile</Link>}
+        {c.lastSeenAt && <span className="text-meta text-muted">Seen {formatDateMedium(c.lastSeenAt)}</span>}
+      </div>
+      <details className="mt-3 border-t border-border pt-3">
+        <summary className="cursor-pointer text-body-sm text-muted">Edit position</summary>
+        <form action={updateTeamMemberAction} className="mt-2 space-y-2">
+          <input type="hidden" name="id" value={c.id} />
+          <Field label="Group"><Select name="group" defaultValue={c.group} options={GROUP_OPTIONS} /></Field>
+          <Field label="Position"><PositionInput value={c.position} /></Field>
+          <Button type="submit" size="sm" variant="secondary">Save</Button>
+        </form>
+        <form action={removeTeamMemberAction} className="mt-2">
+          <input type="hidden" name="id" value={c.id} />
+          <Button type="submit" size="sm" variant="ghost">Take off the Team</Button>
+        </form>
+      </details>
+    </li>
+  )
+}
+
+export default async function TeamPage({ searchParams }: { searchParams: Promise<{ group?: string; missing?: string }> }) {
+  await requireAdmin('admin')
+  const sp = await searchParams
+  const board = await loadTeamBoard()
+  const [suggestions, answers] = await Promise.all([
+    loadTeamSuggestions(new Set(board.cards.map((c) => c.id))),
+    readTeamAnswers(board.cards.map((c) => c.id)),
+  ])
+  const active = TEAM_GROUPS.find((g) => g.key === sp.group)?.key as TeamGroup | undefined
+  const cards = active ? board.cards.filter((c) => c.group === active) : board.cards
+  const { totals } = board
+
+  return (
+    <AdminTemplate
+      eyebrow="Projects"
+      icon={UsersRound}
+      title="Team"
+      description="Staff, volunteers and collaborators: each person's position, to-dos, projects and connections. Everyone here is a CRM record with a Team tag."
+      width="wide"
+      actions={<Link href="/admin/plans" className="text-body-sm font-semibold text-primary underline-offset-4 hover:underline">Open Projects</Link>}
+    >
+      <datalist id="team-positions">{POSITION_SUGGESTIONS.map((p) => <option key={p} value={p} />)}</datalist>
+
+      <div className="mb-8 grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <StatCard label="On the team" value={totals.people} detail={TEAM_GROUPS.map((g) => `${totals.byGroup[g.key]} ${g.label.toLowerCase()}`).join(', ')} />
+        <StatCard label="Open to-dos" value={totals.openTodos} detail={totals.overdueTodos > 0 ? `${totals.overdueTodos} past due` : 'None past due'} />
+        <StatCard label="Active projects" value={totals.openProjects} detail="Owned or helping" />
+        <StatCard label="Could join" value={suggestions.length} detail="Library roles and Frequency Space editors" />
+      </div>
+
+      <nav aria-label="Filter by group" className="mb-6 flex flex-wrap gap-2">
+        <Link href="/admin/team" className={chipClasses(!active)}>Everyone · {totals.people}</Link>
+        {TEAM_GROUPS.map((g) => (
+          <Link key={g.key} href={`/admin/team?group=${g.key}`} className={chipClasses(active === g.key)}>{g.label} · {totals.byGroup[g.key]}</Link>
+        ))}
+      </nav>
+
+      <section className="mb-10">
+        {cards.length === 0 ? (
+          <EmptyState
+            icon={UsersRound}
+            title={active ? `No ${groupLabel(active, true).toLowerCase()} yet` : 'Nobody is on the Team yet'}
+            description="Add someone below by @handle or email. They stay one person in the CRM; the Team tag just puts them on this board."
+          />
+        ) : (
+          <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">{cards.map((c) => <Card key={c.id} c={c} answers={answers.get(c.id)} />)}</ul>
+        )}
+      </section>
+
+      {board.pairs.length > 0 && (
+        <section className="mb-10">
+          <SectionHeader title="Team chemistry" count={board.pairs.length} />
+          <p className="mb-3 text-body-sm text-muted">Work chemistry from each person&apos;s birth chart: Sun, Moon, Mercury, Jupiter and Saturn. No romance pairs. Only people who opted into astrology are read.</p>
+          <ul className="divide-y divide-border rounded-card border border-border bg-surface">
+            {board.pairs.slice(0, 12).map((p) => (
+              <li key={`${p.a}:${p.b}`} className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-body-sm">
+                <span className="text-text"><span className="font-semibold">{p.aName}</span> and <span className="font-semibold">{p.bName}</span> <span className="text-muted">· {p.reason}</span></span>
+                <span className="font-semibold text-text">{Math.round(p.score * 100)}%</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      <section className="mb-10">
+        <SectionHeader title="Add someone" />
+        {sp.missing && <p className="mb-3 text-body-sm text-danger">Nobody found for {sp.missing}. Try their @handle, or the email on their account.</p>}
+        <form action={addTeamMemberAction} className="flex flex-wrap items-end gap-2 rounded-card border border-border bg-surface p-4">
+          <Field label="Who"><Input name="who" required placeholder="@handle or email" /></Field>
+          <Field label="Group"><Select name="group" defaultValue="staff" options={GROUP_OPTIONS} /></Field>
+          <Field label="Position"><PositionInput /></Field>
+          <Button type="submit" size="sm">Add to Team</Button>
+        </form>
+      </section>
+
+      {suggestions.length > 0 && (
+        <section>
+          <SectionHeader title="Looks like team" count={suggestions.length} />
+          <ul className="divide-y divide-border rounded-card border border-border bg-surface">
+            {suggestions.map((s) => (
+              <li key={s.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
+                <div className="flex min-w-0 items-center gap-3">
+                  <Avatar src={s.avatarUrl} name={s.name} size="sm" />
+                  <div className="min-w-0">
+                    <p className="truncate font-semibold text-text">{s.name}</p>
+                    <p className="text-meta text-muted">{s.why}</p>
+                  </div>
+                </div>
+                <form action={updateTeamMemberAction} className="flex flex-wrap items-center gap-2">
+                  <input type="hidden" name="id" value={s.id} />
+                  <Select name="group" defaultValue="collaborator" options={GROUP_OPTIONS} aria-label={`Group for ${s.name}`} />
+                  <Button type="submit" size="sm" variant="secondary">Add</Button>
+                </form>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+    </AdminTemplate>
+  )
+}

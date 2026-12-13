@@ -281,6 +281,5 @@ program_kit_items
 # HYG-260 Site Watch: findings and run log; service role only (daily cron, requireAdmin('admin') page, staff-only Vera lookup).
 site_watch_findings
 site_watch_runs
-# LIVE-3710 Player System: Team Player Cards and weekly check-ins; service role only (lib/team/player.ts behind the session + team tag, and requireAdmin on /admin/team).
-team_checkins
-team_player_cards
+# LIVE-3710 Team profile answers; service role only (lib/team/profile.ts behind the session + team tag, and requireAdmin on /admin/team).
+team_profiles
