@@ -10372,6 +10372,13 @@
           "headMode": "100644"
         },
         {
+          "file": "lib/security/csp-nonce.ts",
+          "status": "modified",
+          "sha256": "c05ae9080b0be8a107987d813c1765627a0c4c99a1cce9075459682b558b266c",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
           "file": "lib/security/member-routes.generated.ts",
           "status": "modified",
           "sha256": "93026fc2aac462df97fd8cf73f9478ffbde03acb7d23af475248d61cc0087eaa",
@@ -10388,7 +10395,7 @@
         {
           "file": "lib/team/profile-core.ts",
           "status": "added",
-          "sha256": "bc1f67cd54fcc022f37081c00626cb4f88055198610bb8b174e376c8d5756314",
+          "sha256": "7733364f4daca47b68a155f1d2f20a07ccea6eb36e56d4aa240626e2f8b7017a",
           "baseMode": "000000",
           "headMode": "100644"
         },
@@ -10417,6 +10424,13 @@
           "file": "scripts/rls-deny-all.txt",
           "status": "modified",
           "sha256": "124332c9e2a653305d20a28029a4ea0eb8d55d8ad9dfa58ecae402c7c795e2d7",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "scripts/table-grants.txt",
+          "status": "modified",
+          "sha256": "aaab43272f72451c490bd2a7f7c0a071293c0ecb1c20e9d85bc00f6bf9f646a5",
           "baseMode": "100644",
           "headMode": "100644"
         },
