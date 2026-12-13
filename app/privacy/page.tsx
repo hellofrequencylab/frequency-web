@@ -28,7 +28,7 @@ export const metadata: Metadata = {
 
 export default function PrivacyPage() {
   return (
-    <LegalPage title="Privacy Policy" updated="December 8, 2026">
+    <LegalPage title="Privacy Policy" updated="December 13, 2026">
       <section>
         <h2>1. Who we are</h2>
         <p>
@@ -43,7 +43,7 @@ export default function PrivacyPage() {
         <p>
           <strong>Account information:</strong> When you sign up,
           we collect your email address, display name, and optional profile details (bio, avatar,
-          home area, website, and match preferences such as a birth date for astrology matching).
+          home area, website, and match preferences such as a birth date, and an optional birth time and city, for astrology and Human Design matching).
         </p>
         <p>
           <strong>Authentication data:</strong> If you sign in

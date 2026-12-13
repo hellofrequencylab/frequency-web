@@ -7,6 +7,9 @@ import { isError } from '@/lib/action-result'
 import { sunSign, SIGN_INFO } from '@/lib/astrology/signs'
 import { Input } from '@/components/ui/field'
 import { Switch } from '@/components/ui/switch'
+import { LocationAutocomplete } from '@/components/admin/location-autocomplete'
+
+type BirthPlace = { label: string; lat: number; lng: number }
 
 // Match preferences (Resonance Feed Phase 5, ADR-419). Opt into the astrology signal
 // (enter a birth date) and romance matching. Everything is OFF by default and saves on
@@ -15,11 +18,19 @@ import { Switch } from '@/components/ui/switch'
 export function MatchPrefsForm({
   initial,
 }: {
-  initial: { romanceMode: boolean; astrologyOptIn: boolean; birthDate: string }
+  initial: {
+    romanceMode: boolean
+    astrologyOptIn: boolean
+    birthDate: string
+    birthTime: string
+    birthPlace: BirthPlace | null
+  }
 }) {
   const [romance, setRomance] = useState(initial.romanceMode)
   const [astro, setAstro] = useState(initial.astrologyOptIn)
   const [birthDate, setBirthDate] = useState(initial.birthDate)
+  const [birthTime, setBirthTime] = useState(initial.birthTime)
+  const [birthPlace, setBirthPlace] = useState<BirthPlace | null>(initial.birthPlace)
   const [saved, setSaved] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [isPending, startTransition] = useTransition()
@@ -35,6 +46,13 @@ export function MatchPrefsForm({
   }
 
   const sign = sunSign(birthDate)
+  // Date, time and place always save together, so the chart is computed from one consistent set.
+  const saveBirth = (next: { date?: string; time?: string; place?: BirthPlace | null }) =>
+    persist({
+      birthDate: next.date ?? birthDate,
+      birthTime: next.time ?? birthTime,
+      birthPlace: next.place === undefined ? birthPlace : next.place,
+    })
 
   return (
     <section className="rounded-card border border-border bg-surface px-4 py-4 lift-1">
@@ -77,7 +95,7 @@ export function MatchPrefsForm({
               max="2025-12-31"
               min="1900-01-01"
               onChange={(e) => setBirthDate(e.target.value)}
-              onBlur={() => persist({ birthDate })}
+              onBlur={() => saveBirth({})}
               className="!w-auto !py-1.5"
             />
             {sign && (
@@ -86,9 +104,55 @@ export function MatchPrefsForm({
               </span>
             )}
           </div>
-          <p className="mt-1 text-2xs text-muted">
-            Your date becomes your sign and a private birth chart, used only to match you with
-            people who also opted in. We never show your birth date or your chart.
+          {birthDate && (
+            <div className="mt-3 grid gap-3 sm:grid-cols-[auto_1fr]">
+              <div>
+                <label htmlFor="birthTime" className="text-meta font-medium text-text">
+                  Birth time <span className="font-normal text-muted">(optional)</span>
+                </label>
+                <Input
+                  id="birthTime"
+                  type="time"
+                  value={birthTime}
+                  onChange={(e) => setBirthTime(e.target.value)}
+                  onBlur={() => saveBirth({})}
+                  className="mt-1.5 !w-auto !py-1.5"
+                />
+              </div>
+              <div className="min-w-0">
+                <p className="text-meta font-medium text-text">
+                  Birth city <span className="font-normal text-muted">(optional)</span>
+                </p>
+                <div className="mt-1.5">
+                  <LocationAutocomplete
+                    key={birthPlace?.label ?? 'no-place'}
+                    value={birthPlace?.label ?? ''}
+                    placeholder="Where you were born"
+                    onPick={(place) => {
+                      setBirthPlace(place)
+                      saveBirth({ place })
+                    }}
+                  />
+                </div>
+                {birthPlace && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setBirthPlace(null)
+                      saveBirth({ place: null })
+                    }}
+                    className="mt-1 text-2xs text-muted underline-offset-2 hover:underline"
+                  >
+                    Remove birth city
+                  </button>
+                )}
+              </div>
+            </div>
+          )}
+          <p className="mt-2 text-2xs text-muted">
+            Your date becomes your sign and a private birth chart. Add your birth time and city to
+            include your Human Design and rising sign. It is used only to match you with people who
+            also opted in. We never show your birth details or your chart.
           </p>
         </div>
       )}
