@@ -12,7 +12,7 @@ import { Select } from '@/components/ui/select'
 import { Field, Input } from '@/components/ui/field'
 import { chipClasses } from '@/components/ui/chip'
 import { formatDateMedium } from '@/lib/format-date'
-import { POSITION_SUGGESTIONS, TEAM_GROUPS, groupLabel, type TeamCard, type TeamGroup } from '@/lib/team/team-core'
+import { POSITION_SUGGESTIONS, TEAM_GROUPS, groupLabel, teamPairHref, type TeamCard, type TeamGroup } from '@/lib/team/team-core'
 import { loadTeamBoard, loadTeamSuggestions } from '@/lib/team/team'
 import { readTeamAnswers } from '@/lib/team/profile'
 import type { TeamProfileAnswers } from '@/lib/team/profile-core'
@@ -205,7 +205,11 @@ export default async function TeamPage({ searchParams }: { searchParams: Promise
           </p>
           <ul className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
             {board.pairs.slice(0, 12).map((p) => (
-              <li key={`${p.a}:${p.b}`} className="flex flex-col rounded-card border border-border bg-surface p-4">
+              <li key={`${p.a}:${p.b}`}>
+                <Link
+                  href={teamPairHref(p.a, p.b)}
+                  className="group flex h-full flex-col rounded-card border border-border bg-surface p-4 transition-colors hover:border-border-strong hover:bg-surface-elevated"
+                >
                 <div className="flex items-start justify-between gap-3">
                   <p className="min-w-0 font-semibold text-text">
                     {p.aName} <span className="font-normal text-muted">and</span> {p.bName}
@@ -224,6 +228,8 @@ export default async function TeamPage({ searchParams }: { searchParams: Promise
                   </ul>
                 )}
                 {p.watch.length > 0 && <p className="mt-2 text-meta text-muted">Watch: {p.watch[0]}</p>}
+                <span className="mt-auto pt-3 text-body-sm font-semibold text-primary group-hover:underline">See the full match</span>
+                </Link>
               </li>
             ))}
           </ul>

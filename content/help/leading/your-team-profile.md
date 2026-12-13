@@ -51,3 +51,7 @@ If you help run Frequency as staff, a volunteer or a collaborator, ask Daniel to
 ## Adding someone who has no account yet
 
 On the Team page, add them by email. If nobody has an account with that email, they join the Team as their CRM contact, marked "No account yet". Nobody emails them. When they sign up with that same email, their card moves onto their own account by itself, and they can fill in their team profile.
+
+## Opening a Work match
+
+Click any Work match card on the Team page to open the whole match on its own page. You see the score and label, every note the match found (what clicks and what to watch, grouped by astrology, Human Design and the Chinese year), and both team profiles side by side.

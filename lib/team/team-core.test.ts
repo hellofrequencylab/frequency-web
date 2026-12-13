@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildTeamBoard, readTeamContext, teamAstro, teamChemistry } from './team-core'
+import { buildTeamBoard, readTeamContext, teamAstro, teamChemistry, teamPairDetail, teamPairHref } from './team-core'
 import { computeBirthSky } from '@/lib/astrology/chart'
 import type { NatalChart } from '@/lib/astrology/chart-data'
 
@@ -114,5 +114,27 @@ describe('a teammate with no account yet', () => {
     expect(card?.pending).toBe(true)
     expect(card?.crmHref).toBe('/admin/crm/contacts/11111111-2222-3333-4444-555555555555')
     expect(board.cards.find((c) => c.id === 'a')?.pending).toBe(false)
+  })
+})
+
+describe('the full Work match for one pair', () => {
+  const at = (iso: string) => computeBirthSky({ instantMs: Date.parse(iso), lat: 40.7, lng: -74 })
+  const a = teamAstro(null, '1985-03-10', at('1985-03-10T09:00:00Z'))
+  const b = teamAstro(null, '1991-11-22', at('1991-11-22T21:15:00Z'))
+  it('keeps every note the card trims, by system, with the same score and band as the card', () => {
+    const d = teamPairDetail(a, b)!
+    const card = teamChemistry(a, b)!
+    expect(d.score).toBeCloseTo(card.score, 10)
+    expect(d.band).toBe(card.band)
+    expect(d.systems.map((s) => s.key)).toContain('western')
+    const all = d.systems.flatMap((s) => [...s.strengths, ...s.watch])
+    for (const t of [...card.strengths, ...card.watch]) expect(all).toContain(t)
+    expect(all.join(' ')).not.toMatch(/venus|mars/i)
+  })
+  it('needs both skies', () => {
+    expect(teamPairDetail(a, teamAstro(null, '1990-08-01'))).toBeNull()
+  })
+  it('links a pair, pending contacts included', () => {
+    expect(teamPairHref('a', 'contact:1')).toBe('/admin/team/match/a/contact%3A1')
   })
 })

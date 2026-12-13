@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-3713",
+  "title": "A Work match card on the Team page opens the whole match on its own page",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "app/(main)/admin/team/match/[a]/[b]/page.tsx",
+    "ref": "Owner 2026-12-13 22:58Z: \"I want to be able to click on a match card and have it expand into the entire page.\""
+  },
+  "detail": "BEFORE: each Work match card on /admin/team showed the score, band, headline, two strengths and one watch line, and could not be opened. FIX: every card links (teamPairHref) to /admin/team/match/<a>/<b>, admin only, noindex. The page shows both people, the score and band, the headline and what the band means, then every note the matcher made grouped by system (Astrology, Human Design, Chinese year; teamPairDetail in lib/team/team-core.ts keeps all of workTogether's notes, same score and band as the card's personalityMatch), then both team profiles side by side (how to ask, work stages, chart for work). loadTeamPair (lib/team/team.ts) reads the board and both charts, pending teammates included. No Venus or Mars.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/live-3713.mjs",
+    "evidence": "Fails on main (no pair page, cards do not link). Passes on this branch.",
+    "checked": "2026-12-13"
+  },
+  "wave": "W7",
+  "closed": "2026-12-13"
+}
