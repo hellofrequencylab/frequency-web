@@ -111,6 +111,12 @@ export async function PrivacyPane() {
           romanceMode: matchPrefs.romanceMode,
           astrologyOptIn: matchPrefs.astrologyOptIn,
           birthDate: matchPrefs.birthData?.date ?? '',
+          birthTime: matchPrefs.birthData?.time ?? '',
+          birthPlace:
+            matchPrefs.birthData?.place && typeof matchPrefs.birthData.place.lat === 'number' &&
+            typeof matchPrefs.birthData.place.lng === 'number'
+              ? { label: matchPrefs.birthData.place.label, lat: matchPrefs.birthData.place.lat, lng: matchPrefs.birthData.place.lng }
+              : null,
         }}
       />
     </div>

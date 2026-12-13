@@ -7,13 +7,17 @@ import { createAdminClient } from '@/lib/supabase/admin'
 // chart-data is pure (types + a fail-safe parser); the ephemeris itself stays behind
 // lib/astrology/chart.ts, which only the save action imports (ADR-1138).
 import { parseStoredChart, type NatalChart } from '@/lib/astrology/chart-data'
+import { parseBirthSky, type BirthSky } from '@/lib/astrology/sky-data'
 
 export interface BirthData {
   /** 'YYYY-MM-DD'. The only field the sun-sign engine needs. */
   date: string
-  /** Reserved for a future fuller chart (unused today). */
+  /** Optional local birth time 'HH:MM' (24h). With a place, it unlocks Human Design and the
+   *  Ascendant (ADR-2020). */
   time?: string | null
   place?: { label: string; lat?: number | null; lng?: number | null } | null
+  /** The IANA zone the time was read in, derived from the place at save. */
+  tz?: string | null
 }
 
 interface MatchPrefs {
@@ -28,6 +32,9 @@ interface MatchPrefs {
   /** The stored date-only natal chart (ADR-1138), computed at save time. null until the
    *  member (re)saves a birth date, or when the stored value fails the shape check. */
   natalChart: NatalChart | null
+  /** The stored full birth sky (ADR-2020): every planet, and with a birth time the Human
+   *  Design Design side and the angles. null until saved, or when the shape check fails. */
+  birthSky: BirthSky | null
 }
 
 const DEFAULT_MATCH_PREFS: MatchPrefs = {
@@ -36,6 +43,7 @@ const DEFAULT_MATCH_PREFS: MatchPrefs = {
   astrologyOptIn: false,
   birthData: null,
   natalChart: null,
+  birthSky: null,
 }
 
 interface RawPrefRow {
@@ -45,6 +53,7 @@ interface RawPrefRow {
   astrology_opt_in: boolean | null
   birth_data: BirthData | null
   natal_chart?: unknown
+  birth_sky?: unknown
 }
 
 function toPrefs(r: RawPrefRow | null): MatchPrefs {
@@ -55,6 +64,7 @@ function toPrefs(r: RawPrefRow | null): MatchPrefs {
     astrologyOptIn: r.astrology_opt_in === true,
     birthData: r.birth_data ?? null,
     natalChart: parseStoredChart(r.natal_chart),
+    birthSky: parseBirthSky(r.birth_sky),
   }
 }
 

@@ -11,7 +11,9 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { type ActionResult, ok, fail } from '@/lib/action-result'
 // The ONE allowed import site of the ephemeris seam (ADR-1138): charts are computed
 // in-process HERE, at save time, and stored — matching only ever reads the stored chart.
-import { computeNatalChart } from '@/lib/astrology/chart'
+import { computeBirthSky, computeNatalChart } from '@/lib/astrology/chart'
+import { localBirthToUtc } from '@/lib/astrology/sky-data'
+import { tzFromLatLng } from '@/lib/time/zone'
 import type { BirthData } from '@/lib/match/prefs'
 
 // What a member may declare they're open to. 'community' (the platonic default) and
@@ -24,6 +26,26 @@ export interface SaveMatchPrefsInput {
   connectIntent?: string[]
   /** Birth date 'YYYY-MM-DD' (the sun-sign input); empty string clears it. */
   birthDate?: string
+  /** Optional local birth time 'HH:MM', sent WITH birthDate; empty or absent means unknown. */
+  birthTime?: string
+  /** Optional birth city, sent WITH birthDate; null means unknown. */
+  birthPlace?: { label: string; lat: number; lng: number } | null
+}
+
+/** Validate the optional time + place. Returns the clean pair or an error message. */
+function cleanTimeAndPlace(
+  time: string | undefined,
+  place: SaveMatchPrefsInput['birthPlace'],
+): { time: string | null; place: BirthData['place']; error?: string } {
+  const t = (time ?? '').trim()
+  if (t && !/^([01]\d|2[0-3]):[0-5]\d$/.test(t)) return { time: null, place: null, error: 'Enter your birth time as HH:MM.' }
+  if (!place) return { time: t || null, place: null }
+  const okPlace =
+    typeof place.label === 'string' && place.label.trim().length > 0 && place.label.length <= 200 &&
+    Number.isFinite(place.lat) && Math.abs(place.lat) <= 90 &&
+    Number.isFinite(place.lng) && Math.abs(place.lng) <= 180
+  if (!okPlace) return { time: null, place: null, error: 'Pick your birth city from the list.' }
+  return { time: t || null, place: { label: place.label.trim(), lat: place.lat, lng: place.lng } }
 }
 
 export async function saveMatchPrefsAction(input: SaveMatchPrefsInput): Promise<ActionResult> {
@@ -45,16 +67,29 @@ export async function saveMatchPrefsAction(input: SaveMatchPrefsInput): Promise<
     if (d === '') {
       patch.birth_data = null
       patch.natal_chart = null
+      patch.birth_sky = null
     } else {
       if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) return fail('Enter your birth date as YYYY-MM-DD.')
       const year = Number(d.slice(0, 4))
       if (year < 1900 || year > 2025) return fail('That birth year looks off.')
-      const birth: BirthData = { date: d }
+      const extra = cleanTimeAndPlace(input.birthTime, input.birthPlace)
+      if (extra.error) return fail(extra.error)
+      const tz = extra.place ? tzFromLatLng(extra.place.lat, extra.place.lng) : null
+      const birth: BirthData = { date: d, time: extra.time, place: extra.place, tz }
       patch.birth_data = birth
       // Derived, stored, recomputable (ADR-1138). Deterministic per date, so re-saving is
       // idempotent; null (unparseable/ephemeris failure) falls back to the sun-sign signal.
       // Requires migration 20270326000000 (natal_chart column) to be applied first.
       patch.natal_chart = computeNatalChart(birth)
+      // The full sky (ADR-2020, migration 20270349500000). A birth time only counts with a
+      // place: without the zone we would guess the instant, and Human Design would invent a
+      // chart. Time + place gives a timed sky; anything less, a date-only one.
+      const instantMs = extra.time && tz ? localBirthToUtc(d, extra.time, tz) : null
+      patch.birth_sky = computeBirthSky(
+        instantMs !== null
+          ? { instantMs, lat: extra.place?.lat, lng: extra.place?.lng }
+          : { date: d },
+      )
     }
   }
 
