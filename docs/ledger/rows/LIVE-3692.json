@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-3692",
+  "title": "The On this page rail on the Governance and COO pages stays in view on scroll",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "app/(brief)/build/governance/coo/coo.css",
+    "ref": "Owner 2026-12-13 20:34Z with a screenshot of /build/governance/coo: 'Make the menu on the left sticky on scroll.'"
+  },
+  "detail": "BEFORE: .rail was position:sticky top:100px, but its section (.sec) had overflow:hidden, which makes the section a scroll container, so the rail scrolled away with the page on both /build/governance and /build/governance/coo. FIX: .sec uses overflow:clip, which still trims the aura glow but does not create a scroll container, so the rail holds 100px from the top on desktop (it stays static under 900px, as designed). Checked in Chromium at 1440 wide: rail top 100px at scroll 1500 and 3000 on both pages.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/live-3692.mjs",
+    "evidence": "Fails on main (.sec overflow:hidden). Passes on this branch.",
+    "checked": "2026-12-13"
+  },
+  "wave": "W7",
+  "closed": "2026-12-13"
+}
