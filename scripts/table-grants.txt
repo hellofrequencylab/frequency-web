@@ -37,6 +37,10 @@ automation_rules                     internal
 beta_audit_log                       internal
 beta_host_prompts                    internal
 blocked_users                        authenticated
+build_access_grants  internal
+build_categories  internal
+build_items  internal
+build_roles  internal
 business_intake                      internal
 campaigns                            authenticated
 capability_permissions               authenticated

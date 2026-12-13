@@ -21,6 +21,10 @@ ai_usage
 automation_rules
 beta_audit_log
 beta_host_prompts
+build_access_grants
+build_categories
+build_items
+build_roles
 business_intake
 challenge_qr_codes
 circle_transfer_offers

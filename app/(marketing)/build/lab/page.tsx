@@ -5,6 +5,7 @@
 //
 // Not an EDITABLE_PAGES slug: the words live in the template, so check:render-path does not count it.
 import type { Metadata } from 'next'
+import { buildGate } from '@/app/(brief)/build/_library/gate'
 import type { Data } from '@/lib/page-editor/types'
 import { BlockRender } from '@/lib/page-editor/block-render'
 import { platformConfig } from '@/lib/page-editor/platform-config'
@@ -13,7 +14,8 @@ import { isWellFormed } from '@/lib/page-editor/templates/well-formed'
 import { LINK_ONLY_ROBOTS } from '@/lib/seo/link-only'
 import { PrivatePageTracker } from '@/components/frequency/site/shell/private-page-tracker'
 
-export const revalidate = 3600
+// Per viewer: every /build page sits behind the library gate (LIVE-3691, app/(brief)/build/_library/gate.tsx).
+export const dynamic = 'force-dynamic'
 
 const TITLE = 'The Lab'
 const DESCRIPTION = 'The Lab is a third space the Frequency community is planning for 2028. Nothing is bookable yet.'
@@ -28,7 +30,9 @@ export const metadata: Metadata = {
 
 const EMPTY: Data = { content: [], root: {} }
 
-export default function LabPage() {
+export default async function LabPage() {
+  const locked = await buildGate('lab', { bare: true })
+  if (locked) return locked
   const data: Data = isWellFormed(theLab) ? theLab : EMPTY
   return (
     <>

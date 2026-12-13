@@ -9,7 +9,7 @@ kept out of `app/sitemap.ts`, the site nav and `app/robots.ts` DISALLOW (a block
 
 | URL | What it is | Source |
 |---|---|---|
-| `/build` | The index: one card with a photo per page | `app/(brief)/build/page.tsx`, cards in `build-pages.ts` |
+| `/build` | The library index: the viewer's shelves and cards | `app/(brief)/build/page.tsx`, rows in `build_categories` / `build_items` |
 | `/build/vision` | The Frequency Vision, Encinitas: the whole plan in seven chapters | `app/(brief)/build/vision/` (generated, below) |
 | `/build/how` | How Frequency works, and where the money comes from (the advisor brief) | `app/(brief)/build/how/` |
 | `/build/facilities` | Frequency third spaces: the facilities vision | `app/(marketing)/build/facilities/page.tsx` |
@@ -17,10 +17,17 @@ kept out of `app/sitemap.ts`, the site nav and `app/robots.ts` DISALLOW (a block
 | `/build/governance` | Governance & Org Structure: Council, COO, Janitor, owners, personnel, open decisions | `app/(brief)/build/governance/` (generated, below) |
 | `/build/governance/coo` | Chief Operating Officer, role and requirements, plus the PDF at `/downloads/frequency-coo-role-and-requirements.pdf` | `app/(brief)/build/governance/coo/` (generated) |
 
+**Gated (LIVE-3691, owner 2026-12-13).** Every page here sits behind the library gate: `buildGate(slug)`
+(`app/(brief)/build/_library/gate.tsx`) runs first and the page is force-dynamic. Staff open everything; anyone else
+needs a grant from an invite link (`/build/i/<token>`) for a role (collab, founder), a shelf or the page
+itself, recorded in `build_access_grants` and managed on `/admin/build-access`. Shelves and items are rows
+(`build_categories`, `build_items`); the index lists only what the viewer holds, in the Stage chrome of
+`app/(brief)/build/_library/library.css`. A page added under `/build` needs a `build_items` row and its gate call.
+
 The old `/how`, `/facilities` and `/lab` 308 to their `/build` paths (`next.config.ts`), query included, so
 a link already sent with `?r=` keeps its reader. **To add a page:** put it under `/build`, give it
-`robots: LINK_ONLY_ROBOTS` and a `PrivatePageTracker`, add its path to `PRIVATE_PAGES`, and add a card to
-`build-pages.ts`.
+`robots: LINK_ONLY_ROBOTS`, a `PrivatePageTracker` and a `buildGate` call, add its path to `PRIVATE_PAGES`, and add
+its `build_items` row (from a migration or the admin page).
 
 ## /build/vision
 
