@@ -15,7 +15,7 @@ import { saveTeamProfileAction } from './actions'
 // under Settings, Connections; only the reading shows here and on /admin/team.
 
 export const dynamic = 'force-dynamic'
-export const metadata = { title: 'Your team profile' }
+export const metadata = { title: 'Your team profile', robots: { index: false } }
 
 function Question({ n, id, title, hint, children }: { n: number; id: string; title: string; hint?: string; children: React.ReactNode }) {
   return (
