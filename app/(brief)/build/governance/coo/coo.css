@@ -38,7 +38,7 @@
 .gc-root .h-xl{font:600 clamp(44px,7.4vw,104px)/.94 var(--fd);letter-spacing:-.05em;color:var(--strong);margin:18px 0 0;max-width:16ch}
 .gc-root .h-xl em{font:400 italic 1.02em/1 var(--ff);letter-spacing:-.02em}
 .gc-root .phero p{color:var(--body);max-width:56ch;font-size:clamp(17px,1.6vw,20px);line-height:1.55;margin:22px 0 30px}
-.gc-root .sec{position:relative;overflow:hidden;padding:clamp(88px,11vw,140px) 0}
+.gc-root .sec{position:relative;overflow:clip;padding:clamp(88px,11vw,140px) 0}
 .gc-root .body{display:grid;grid-template-columns:200px minmax(0,1fr);gap:clamp(32px,4vw,56px);align-items:start}
 .gc-root .rail{display:flex;flex-direction:column;gap:18px;padding-top:4px}
 .gc-root .k{font:600 11px/1 var(--fd);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}

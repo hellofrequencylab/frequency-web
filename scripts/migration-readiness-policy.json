@@ -10205,6 +10205,112 @@
         "Real local service, anon and authenticated calendar suite API acceptance",
         "Always destroy dispatched staging containers and volumes"
       ]
+    },
+    {
+      "pullRequest": 6248,
+      "expiresAt": "2026-12-17T00:00:00Z",
+      "migrations": [
+        {
+          "file": "supabase/migrations/20270349400000_build_library_jobs.sql",
+          "sha256": "092aa351dcacca748bd4b9925c48fec59ecf359a7c200c57eb01e89ce1a47723"
+        }
+      ],
+      "reviewedChanges": [
+        {
+          "file": "app/(brief)/build/build-pages.ts",
+          "status": "modified",
+          "sha256": "dee0333e348e590c2ebee66de828d2e560357c2cbb998a94a65dc3b07f10de71",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "app/(brief)/build/governance/coo/coo-html.ts",
+          "status": "modified",
+          "sha256": "09538cd031458212e1ac1667debadd7c9a8e13266b45a9cf4aaddb3931520166",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "app/(brief)/build/governance/coo/job-description/jd-html.ts",
+          "status": "added",
+          "sha256": "1996bc3768aad9eee422ffb52f3513792d966343c7002aa5c6814051b211e26d",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "app/(brief)/build/governance/coo/job-description/page.tsx",
+          "status": "added",
+          "sha256": "56279441df065a9ea97f7d6ab55e1192306f4a2ca1ad320673bd206ed34f5285",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "docs/HOW-BRIEF.md",
+          "status": "modified",
+          "sha256": "4f081d9af8c2207d1b7b43a5417922392eae979a327323e36a186a95f16b2c29",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "docs/ledger/rows/LIVE-3693.json",
+          "status": "added",
+          "sha256": "99f5dc4f38b0648fb4676c48f4c4ee062f3807b2aa4fdad5f8841c7730ff727b",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/how/brief-events.ts",
+          "status": "modified",
+          "sha256": "6d2ae27b9ee778251111605070df597d0f72fb3bba91c6a6e534aad0a0864f88",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "next.config.ts",
+          "status": "modified",
+          "sha256": "c09754d5f14aa492c283cdb7267130320f274f71569663da7b92939af463da1f",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "public/downloads/frequency-coo-job-description.pdf",
+          "status": "added",
+          "sha256": "454c791860f230307cac8d2b06412e8e69869b9966a11c9c59865a0776978b0e",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "scripts/check-tokens.mjs",
+          "status": "modified",
+          "sha256": "5273bcefba708dc00d2987627560241eed790c00b0d5795b443453866eca4785",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "scripts/probes/live-3693.mjs",
+          "status": "added",
+          "sha256": "4c2cc077a5d602edaa6388e4405965049412cfd4dedacabf21649c1ca523e263",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "supabase/migrations/20270349400000_build_library_jobs.sql",
+          "status": "added",
+          "sha256": "092aa351dcacca748bd4b9925c48fec59ecf359a7c200c57eb01e89ce1a47723",
+          "baseMode": "000000",
+          "headMode": "100644"
+        }
+      ],
+      "workflowPath": ".github/workflows/db-tests.yml",
+      "workflowSha256": "c75247647a7fe4d4e032bc7afd7d5f2711747394d21d2390da5a8feb853c4fb7",
+      "apiAcceptanceStep": "Real local service, anon and authenticated calendar suite API acceptance",
+      "requiredSteps": [
+        "Start local Supabase (applies all migrations)",
+        "Run pgTAP RLS/RPC tests",
+        "Refuse an unstated permanent skip in the TAP output",
+        "Real local service, anon and authenticated calendar suite API acceptance",
+        "Always destroy dispatched staging containers and volumes"
+      ]
     }
   ]
 }
