@@ -1,0 +1,260 @@
+// THE TEAM BOARD, the pure half (owner 2026-12-13: "Create Team under Projects and make it the dashboard for
+// our staff, volunteers, and collaborators ... Each profile will tie in with the primary CRM, but show on this
+// console when tagged or sorted as such"). No IO, safe on the client and the server.
+//
+// WHO IS ON THE TEAM: a person is on it when they carry the governed `team` member tag (lib/traits/registry.ts,
+// a member_tags row). The tag's context holds their group (staff, volunteer, collaborator) and their position
+// (free text, with the Governance seats offered as suggestions). Nothing new is stored: the person stays one
+// CRM record, their to-dos are crm_tasks, their projects are space_plans (owner or collaborator), and their
+// connections are the Spaces they help run, the /build library roles they hold, and the teammates they share
+// projects with. This file shapes those reads into the board the page draws.
+
+import { isProjectOverdue, projectDay, projectStatus } from '@/lib/calendar/project-status'
+import { aspectScore } from '@/lib/astrology/synastry'
+import { SIGN_INFO, signCompatibility, sunSign, type ZodiacSign } from '@/lib/astrology/signs'
+import type { ChartBody, NatalChart } from '@/lib/astrology/chart-data'
+
+export const TEAM_TAG = 'team'
+
+export const TEAM_GROUPS = [
+  { key: 'staff', label: 'Staff', one: 'Staff' },
+  { key: 'volunteer', label: 'Volunteers', one: 'Volunteer' },
+  { key: 'collaborator', label: 'Collaborators', one: 'Collaborator' },
+] as const
+export type TeamGroup = (typeof TEAM_GROUPS)[number]['key']
+
+/** Positions offered as you type, from the Governance org chart (/build/governance). Any text is allowed. */
+export const POSITION_SUGGESTIONS = ['Founder', 'Janitor', 'COO', "Women's Council", 'Steward', 'Anchor', 'Connector', 'Keeper'] as const
+
+const POSITION_MAX = 60
+
+/** A tag context read back as a group and a position. Anything unreadable is a collaborator with no position. */
+export function readTeamContext(ctx: unknown): { group: TeamGroup; position: string } {
+  const c = ctx && typeof ctx === 'object' ? (ctx as Record<string, unknown>) : {}
+  const group = TEAM_GROUPS.some((g) => g.key === c.group) ? (c.group as TeamGroup) : 'collaborator'
+  const position = typeof c.position === 'string' ? c.position.trim().slice(0, POSITION_MAX) : ''
+  return { group, position }
+}
+
+export function groupLabel(group: TeamGroup, plural = false): string {
+  const g = TEAM_GROUPS.find((x) => x.key === group)!
+  return plural ? g.label : g.one
+}
+
+// ── Team chemistry (owner 2026-12-13: "I don't want romantic matching for the Team tab. We do want as much
+// astrological and human design matching as we can get") ──
+// Work synastry over the stored date-only natal charts (lib/astrology, ADR-1138), with the romance pairs left
+// out on purpose: no Venus or Mars. Sun and Moon (who they are, how they feel), Mercury (how they talk and
+// think), Jupiter (how they grow) and Saturn (how they commit). Only members who opted into astrology on their
+// own match settings are read. A member with a birth date but no stored chart falls back to their Sun signs.
+// Human Design joins here once it lands in lib (its own thread); `humanDesign` is the slot it fills.
+
+const WORK_PAIRS: [ChartBody, ChartBody, number, string][] = [
+  ['sun', 'sun', 0.2, 'your Suns sit at an easy angle'],
+  ['moon', 'moon', 0.15, 'your Moons sit at an easy angle'],
+  ['sun', 'moon', 0.075, 'Sun and Moon line up across your charts'],
+  ['moon', 'sun', 0.075, 'Sun and Moon line up across your charts'],
+  ['mercury', 'mercury', 0.25, 'your Mercuries talk easily'],
+  ['jupiter', 'jupiter', 0.1, 'your Jupiters grow the same way'],
+  ['saturn', 'saturn', 0.15, 'your Saturns commit the same way'],
+]
+
+export type TeamAstro = { chart: NatalChart | null; sun: ZodiacSign | null }
+type TeamChemistry = { score: number; reason: string; basis: 'chart' | 'sun' }
+
+/** One person's readable astrology: a stored chart, else a Sun sign from the birth date. */
+export function teamAstro(chart: NatalChart | null, birthDate: string | null): TeamAstro | null {
+  if (chart) return { chart, sun: chart.bodies.sun.sign }
+  const sun = sunSign(birthDate)
+  return sun ? { chart: null, sun } : null
+}
+
+/** Work chemistry between two teammates. Symmetric, in [0,1], never a verdict. Null without data. */
+export function teamChemistry(a: TeamAstro | null, b: TeamAstro | null): TeamChemistry | null {
+  if (!a || !b) return null
+  if (a.chart && b.chart) {
+    let score = 0
+    let best = { s: 0, reason: '' }
+    for (const [ba, bb, w, reason] of WORK_PAIRS) {
+      const sc = aspectScore(a.chart.bodies[ba].lon, b.chart.bodies[bb].lon)
+      score += w * sc
+      if (sc > best.s) best = { s: sc, reason }
+    }
+    return { score: Math.max(0, Math.min(1, score)), reason: best.s >= 0.6 ? best.reason : 'a mix that stretches you both', basis: 'chart' }
+  }
+  if (a.sun && b.sun) {
+    const c = signCompatibility(a.sun, b.sun)
+    return { score: c.score, reason: c.reason === 'a spicier elemental mix' ? 'a mix that stretches you both' : c.reason, basis: 'sun' }
+  }
+  return null
+}
+
+/** "Leo Sun, Pisces Moon" for a card, or just the Sun sign without a chart. */
+function astroLine(a: TeamAstro | null): string | null {
+  if (!a?.sun) return null
+  const sun = `${SIGN_INFO[a.sun].symbol} ${SIGN_INFO[a.sun].label} Sun`
+  if (!a.chart) return sun
+  const moon = a.chart.bodies.moon.sign
+  return `${sun}, ${SIGN_INFO[moon].label} Moon, ${SIGN_INFO[a.chart.bodies.mercury.sign].label} Mercury`
+}
+
+// ── Inputs (rows as the server read them) ──
+
+export type TeamPersonRow = { id: string; name: string; handle: string | null; avatarUrl: string | null; lastSeenAt: string | null }
+export type TeamTaskRow = { id: string; title: string; dueAt: string | null; assigneeId: string; planId: string | null; spaceSlug: string | null }
+export type TeamPlanRow = {
+  id: string
+  title: string
+  status: string | null
+  dueOn: string | null
+  kind: string
+  spaceSlug: string | null
+  ownerId: string | null
+  memberIds: readonly string[]
+}
+export type TeamSpaceRow = { profileId: string; name: string; slug: string; role: string }
+export type TeamRoleRow = { profileId: string; role: string }
+
+// ── The board ──
+
+type TeamTodo = { id: string; title: string; dueDay: string | null; overdue: boolean; href: string | null }
+type TeamProject = { id: string; title: string; dueDay: string | null; overdue: boolean; owner: boolean; href: string | null }
+export type TeamCard = {
+  id: string
+  name: string
+  handle: string | null
+  avatarUrl: string | null
+  lastSeenAt: string | null
+  group: TeamGroup
+  position: string
+  crmHref: string
+  todos: { open: number; overdue: number; next: TeamTodo[] }
+  projects: { open: number; overdue: number; list: TeamProject[] }
+  spaces: { name: string; slug: string; role: string }[]
+  libraryRoles: string[]
+  worksWith: { id: string; name: string }[]
+  /** Sun, Moon and Mercury line, when the member shared their birth date and opted into astrology. */
+  astro: string | null
+  /** Best-fit teammates by work chemistry, strongest first. */
+  chemistry: { id: string; name: string; score: number; reason: string }[]
+  /** Human Design type, once that lands (its own thread). Null until then. */
+  humanDesign: string | null
+}
+type TeamPair = { a: string; b: string; aName: string; bName: string; score: number; reason: string }
+export type TeamBoard = {
+  cards: TeamCard[]
+  /** Every teammate pair with data, strongest first. */
+  pairs: TeamPair[]
+  totals: { people: number; openTodos: number; overdueTodos: number; openProjects: number; byGroup: Record<TeamGroup, number> }
+}
+
+const SHOW_TODOS = 4
+const SHOW_PROJECTS = 4
+
+const planHref = (slug: string | null, id: string) => (slug ? `/spaces/${slug}/settings/plans?plan=${id}` : null)
+
+/** Sort key for a due day: undated last. */
+const dueKey = (day: string | null) => day ?? '9999-12-31'
+
+export function buildTeamBoard(input: {
+  tags: readonly { profileId: string; context: unknown }[]
+  people: readonly TeamPersonRow[]
+  tasks: readonly TeamTaskRow[]
+  plans: readonly TeamPlanRow[]
+  spaces: readonly TeamSpaceRow[]
+  roles: readonly TeamRoleRow[]
+  /** Opted-in astrology per profile id. */
+  astro?: ReadonlyMap<string, TeamAstro>
+  /** YYYY-MM-DD in the home time zone. */
+  today: string
+}): TeamBoard {
+  const astro = input.astro ?? new Map<string, TeamAstro>()
+  const people = new Map(input.people.map((p) => [p.id, p]))
+  const onTeam = new Set(input.tags.map((t) => t.profileId).filter((id) => people.has(id)))
+  const nameOf = (id: string) => people.get(id)?.name ?? 'Someone'
+  const livePlans = input.plans.filter((p) => projectStatus(p.status) === 'active')
+
+  const cards: TeamCard[] = input.tags.flatMap((tag) => {
+    const person = people.get(tag.profileId)
+    if (!person) return []
+    const { group, position } = readTeamContext(tag.context)
+
+    const todos = input.tasks
+      .filter((t) => t.assigneeId === person.id)
+      .map((t): TeamTodo => {
+        const dueDay = projectDay(t.dueAt)
+        return { id: t.id, title: t.title, dueDay, overdue: !!dueDay && dueDay < input.today, href: t.planId ? planHref(t.spaceSlug, t.planId) : null }
+      })
+      .sort((a, b) => dueKey(a.dueDay).localeCompare(dueKey(b.dueDay)))
+
+    const mine = livePlans.filter((p) => p.ownerId === person.id || p.memberIds.includes(person.id))
+    const projects = mine
+      .map((p): TeamProject => ({
+        id: p.id,
+        title: p.title,
+        dueDay: projectDay(p.dueOn),
+        overdue: isProjectOverdue({ dueOn: p.dueOn, status: p.status }, input.today),
+        owner: p.ownerId === person.id,
+        href: planHref(p.spaceSlug, p.id),
+      }))
+      .sort((a, b) => Number(b.overdue) - Number(a.overdue) || dueKey(a.dueDay).localeCompare(dueKey(b.dueDay)))
+
+    // Teammates who share a live project with this person, most shared first.
+    const shared = new Map<string, number>()
+    for (const p of mine) {
+      for (const other of [p.ownerId, ...p.memberIds]) {
+        if (other && other !== person.id && onTeam.has(other)) shared.set(other, (shared.get(other) ?? 0) + 1)
+      }
+    }
+
+    return [{
+      id: person.id,
+      name: person.name,
+      handle: person.handle,
+      avatarUrl: person.avatarUrl,
+      lastSeenAt: person.lastSeenAt,
+      group,
+      position,
+      crmHref: `/admin/crm?member=${person.id}`,
+      todos: { open: todos.length, overdue: todos.filter((t) => t.overdue).length, next: todos.slice(0, SHOW_TODOS) },
+      projects: { open: projects.length, overdue: projects.filter((p) => p.overdue).length, list: projects.slice(0, SHOW_PROJECTS) },
+      spaces: input.spaces.filter((s) => s.profileId === person.id).map(({ name, slug, role }) => ({ name, slug, role })),
+      libraryRoles: [...new Set(input.roles.filter((r) => r.profileId === person.id).map((r) => r.role))].sort(),
+      worksWith: [...shared.entries()].sort((a, b) => b[1] - a[1]).map(([id]) => ({ id, name: nameOf(id) })),
+      astro: astroLine(astro.get(person.id) ?? null),
+      chemistry: [],
+      humanDesign: null,
+    }]
+  })
+
+  const order = (g: TeamGroup) => TEAM_GROUPS.findIndex((x) => x.key === g)
+  cards.sort((a, b) => order(a.group) - order(b.group) || a.name.localeCompare(b.name))
+
+  const pairs: TeamPair[] = []
+  for (let i = 0; i < cards.length; i++) {
+    for (let j = i + 1; j < cards.length; j++) {
+      const a = cards[i]
+      const b = cards[j]
+      const c = teamChemistry(astro.get(a.id) ?? null, astro.get(b.id) ?? null)
+      if (!c) continue
+      pairs.push({ a: a.id, b: b.id, aName: a.name, bName: b.name, score: c.score, reason: c.reason })
+      a.chemistry.push({ id: b.id, name: b.name, score: c.score, reason: c.reason })
+      b.chemistry.push({ id: a.id, name: a.name, score: c.score, reason: c.reason })
+    }
+  }
+  pairs.sort((x, y) => y.score - x.score)
+  for (const c of cards) c.chemistry.sort((x, y) => y.score - x.score).splice(3)
+
+  const byGroup = Object.fromEntries(TEAM_GROUPS.map((g) => [g.key, cards.filter((c) => c.group === g.key).length])) as Record<TeamGroup, number>
+  return {
+    cards,
+    pairs,
+    totals: {
+      people: cards.length,
+      openTodos: cards.reduce((n, c) => n + c.todos.open, 0),
+      overdueTodos: cards.reduce((n, c) => n + c.todos.overdue, 0),
+      openProjects: livePlans.filter((p) => (p.ownerId && onTeam.has(p.ownerId)) || p.memberIds.some((id) => onTeam.has(id))).length,
+      byGroup,
+    },
+  }
+}

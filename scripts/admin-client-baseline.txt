@@ -1432,6 +1432,7 @@ lib/studio/steer-store.ts
 lib/support/store.ts
 lib/suppression.ts
 lib/system-line.ts
+lib/team/team.ts
 lib/theme/server/admin-themes.ts
 lib/this-week-reads.ts
 lib/traits/refresh.ts

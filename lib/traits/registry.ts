@@ -83,6 +83,17 @@ export const TRAIT_REGISTRY: readonly TraitDef[] = [
     systemManaged: false,
   },
 
+  {
+    // TEAM (owner 2026-12-13): staff, volunteers and collaborators shown on the console's Team board
+    // (/admin/team, lib/team/team-core.ts). Context holds { group, position }; hand-applied on that page.
+    key: 'team',
+    label: 'Team',
+    description: 'On the Frequency team: staff, a volunteer, or a collaborator. The tag context holds their group and position, and puts them on the Team board.',
+    kind: 'tag', category: 'involvement', type: 'boolean',
+    pii: 'none', freshness: 'static', retentionDays: null, owner: 'community',
+    systemManaged: false,
+  },
+
   // ── Tags · marketing · Funnel cohorts (stored beta_ keys) ──────────────────
   // Which Funnel a member arrived through (lib/funnels/definitions.ts). Stamped
   // automatically at induction so each cohort stays segmentable by entry path
