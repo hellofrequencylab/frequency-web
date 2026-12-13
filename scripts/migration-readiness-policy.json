@@ -10311,6 +10311,98 @@
         "Real local service, anon and authenticated calendar suite API acceptance",
         "Always destroy dispatched staging containers and volumes"
       ]
+    },
+    {
+      "pullRequest": 6252,
+      "expiresAt": "2026-12-17T00:00:00Z",
+      "migrations": [
+        {
+          "file": "supabase/migrations/20270349500000_member_birth_sky.sql",
+          "sha256": "11702de04943ec39498203233395397c6c0f29e7747ac3a2e77e397e7a348299"
+        }
+      ],
+      "reviewedChanges": [
+        {
+          "file": "app/(main)/settings/connections/match-actions.ts",
+          "status": "modified",
+          "sha256": "1d302ebe6fc4c56b2e12852adbf65bf1288e181b8fde2babce00ca3474a3194c",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "app/privacy/page.test.tsx",
+          "status": "modified",
+          "sha256": "2a91d7bfc2bffecd539902dae41cad38ee2ca2c753d83c8bd40fa1fad5c5898e",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "app/privacy/page.tsx",
+          "status": "modified",
+          "sha256": "f43aee96982a4f96950735150a5cb6b8c41a0d67136c249689d789f49ed78caf",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "components/frequency/members/settings/connection-panes.tsx",
+          "status": "modified",
+          "sha256": "bf569963bf21312a334c997b07d7562cdc65cc57c6eee94efcf6594d0d049462",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "components/settings/match-prefs-form.tsx",
+          "status": "modified",
+          "sha256": "0647a0da921ef4987efcdb5513cbee0ae95875689c863299d9b563a305ed3862",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "content/help/connecting/matching-and-romance.md",
+          "status": "modified",
+          "sha256": "56039ff168e4cc43b3539ca4cf4722f956a2466c7dc795c7368f3730a445bfe7",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "docs/ledger/rows/LIVE-3701.json",
+          "status": "added",
+          "sha256": "5ac5a9c2b76c33aa951c89bb1d8df88af68fcca7ea39f761df8ab8b7ed89cc94",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/match/prefs.ts",
+          "status": "modified",
+          "sha256": "f8d365c9abadab2064eaebb07894b95c0cca7c8a6df26a1fec65a8f34b145cd7",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "scripts/probes/LIVE-3701.mjs",
+          "status": "added",
+          "sha256": "e88da3ff06a6122707fd3d5688fb70cb9379eecfaf55d6e2b625f1535c6262a4",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "supabase/migrations/20270349500000_member_birth_sky.sql",
+          "status": "added",
+          "sha256": "11702de04943ec39498203233395397c6c0f29e7747ac3a2e77e397e7a348299",
+          "baseMode": "000000",
+          "headMode": "100644"
+        }
+      ],
+      "workflowPath": ".github/workflows/db-tests.yml",
+      "workflowSha256": "c75247647a7fe4d4e032bc7afd7d5f2711747394d21d2390da5a8feb853c4fb7",
+      "apiAcceptanceStep": "Real local service, anon and authenticated calendar suite API acceptance",
+      "requiredSteps": [
+        "Start local Supabase (applies all migrations)",
+        "Run pgTAP RLS/RPC tests",
+        "Refuse an unstated permanent skip in the TAP output",
+        "Real local service, anon and authenticated calendar suite API acceptance",
+        "Always destroy dispatched staging containers and volumes"
+      ]
     }
   ]
 }
