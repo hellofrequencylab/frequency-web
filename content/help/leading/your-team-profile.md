@@ -47,3 +47,7 @@ When you save, your teammates see a short line on how to ask you, like "Ana like
 ## Not on the Team yet?
 
 If you help run Frequency as staff, a volunteer or a collaborator, ask Daniel to add you.
+
+## Adding someone who has no account yet
+
+On the Team page, add them by email. If nobody has an account with that email, they join the Team as their CRM contact, marked "No account yet". Nobody emails them. When they sign up with that same email, their card moves onto their own account by itself, and they can fill in their team profile.

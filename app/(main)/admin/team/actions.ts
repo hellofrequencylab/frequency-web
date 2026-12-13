@@ -7,12 +7,15 @@ import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { requireAdmin } from '@/lib/admin/guard'
 import { parseInput, z } from '@/lib/validation'
-import { TEAM_GROUPS } from '@/lib/team/team-core'
-import { findPerson, removeTeamMember, setTeamMember } from '@/lib/team/team'
+import { PENDING_PREFIX, TEAM_GROUPS } from '@/lib/team/team-core'
+import { findPerson, removeTeamMember, setPendingTeammate, setTeamMember, updatePendingTeammate } from '@/lib/team/team'
 
 const PATH = '/admin/team'
 const group = z.enum(TEAM_GROUPS.map((g) => g.key) as ['staff', 'volunteer', 'collaborator'])
 const position = z.string().trim().max(60)
+// A card id: a member's profile id, or a teammate with no account yet (their CRM contact id behind the prefix).
+const cardId = z.string().regex(/^(contact:)?[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i)
+const pendingId = (id: string) => (id.startsWith(PENDING_PREFIX) ? id.slice(PENDING_PREFIX.length) : null)
 
 export async function addTeamMemberAction(formData: FormData): Promise<void> {
   const admin = await requireAdmin('admin')
@@ -21,7 +24,15 @@ export async function addTeamMemberAction(formData: FormData): Promise<void> {
     { who: formData.get('who'), group: formData.get('group'), position: formData.get('position') ?? '' },
   )
   const id = await findPerson(input.who)
-  if (!id) redirect(`${PATH}?missing=${encodeURIComponent(input.who)}`)
+  if (!id) {
+    // No account with that email yet: they join the Team as their CRM contact, and nobody emails them.
+    const email = z.string().email().safeParse(input.who)
+    if (!email.success || !(await setPendingTeammate(email.data, input.group, input.position))) {
+      redirect(`${PATH}?missing=${encodeURIComponent(input.who)}`)
+    }
+    revalidatePath(PATH)
+    return
+  }
   await setTeamMember(id, input.group, input.position, admin.profileId)
   revalidatePath(PATH)
 }
@@ -29,16 +40,20 @@ export async function addTeamMemberAction(formData: FormData): Promise<void> {
 export async function updateTeamMemberAction(formData: FormData): Promise<void> {
   const admin = await requireAdmin('admin')
   const input = parseInput(
-    z.object({ id: z.string().uuid(), group, position }),
+    z.object({ id: cardId, group, position }),
     { id: formData.get('id'), group: formData.get('group'), position: formData.get('position') ?? '' },
   )
-  await setTeamMember(input.id, input.group, input.position, admin.profileId)
+  const contactId = pendingId(input.id)
+  if (contactId) await updatePendingTeammate(contactId, { group: input.group, position: input.position })
+  else await setTeamMember(input.id, input.group, input.position, admin.profileId)
   revalidatePath(PATH)
 }
 
 export async function removeTeamMemberAction(formData: FormData): Promise<void> {
   await requireAdmin('admin')
-  const { id } = parseInput(z.object({ id: z.string().uuid() }), { id: formData.get('id') })
-  await removeTeamMember(id)
+  const { id } = parseInput(z.object({ id: cardId }), { id: formData.get('id') })
+  const contactId = pendingId(id)
+  if (contactId) await updatePendingTeammate(contactId, null)
+  else await removeTeamMember(id)
   revalidatePath(PATH)
 }

@@ -153,8 +153,14 @@ export type TeamRoleRow = { profileId: string; role: string }
 
 type TeamTodo = { id: string; title: string; dueDay: string | null; overdue: boolean; href: string | null }
 type TeamProject = { id: string; title: string; dueDay: string | null; overdue: boolean; owner: boolean; href: string | null }
+/** A teammate with no account yet is their CRM contact; their card id is this prefix plus the contact id. */
+export const PENDING_PREFIX = 'contact:'
+const pendingContactId = (id: string) => (id.startsWith(PENDING_PREFIX) ? id.slice(PENDING_PREFIX.length) : null)
+
 export type TeamCard = {
   id: string
+  /** No account yet: the card is their CRM contact until they sign up with that email. */
+  pending: boolean
   name: string
   handle: string | null
   avatarUrl: string | null
@@ -241,15 +247,17 @@ export function buildTeamBoard(input: {
       }
     }
 
+    const contactId = pendingContactId(person.id)
     return [{
       id: person.id,
+      pending: contactId !== null,
       name: person.name,
       handle: person.handle,
       avatarUrl: person.avatarUrl,
       lastSeenAt: person.lastSeenAt,
       group,
       position,
-      crmHref: `/admin/crm?member=${person.id}`,
+      crmHref: contactId ? `/admin/crm/contacts/${contactId}` : `/admin/crm?member=${person.id}`,
       todos: { open: todos.length, overdue: todos.filter((t) => t.overdue).length, next: todos.slice(0, SHOW_TODOS) },
       projects: { open: projects.length, overdue: projects.filter((p) => p.overdue).length, list: projects.slice(0, SHOW_PROJECTS) },
       spaces: input.spaces.filter((s) => s.profileId === person.id).map(({ name, slug, role }) => ({ name, slug, role })),

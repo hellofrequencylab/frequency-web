@@ -97,3 +97,22 @@ describe('team chemistry on the full birth sky', () => {
     expect(c?.band).toBeNull()
   })
 })
+
+describe('a teammate with no account yet', () => {
+  it('is a pending card that opens their CRM contact', () => {
+    const id = 'contact:11111111-2222-3333-4444-555555555555'
+    const board = buildTeamBoard({
+      tags: [{ profileId: id, context: { group: 'staff', position: '' } }, { profileId: 'a', context: { group: 'staff' } }],
+      people: [person('a', 'Ana'), { id, name: 'Emma New', handle: null, avatarUrl: null, lastSeenAt: null }],
+      tasks: [],
+      plans: [],
+      spaces: [],
+      roles: [],
+      today: '2026-12-13',
+    })
+    const card = board.cards.find((c) => c.id === id)
+    expect(card?.pending).toBe(true)
+    expect(card?.crmHref).toBe('/admin/crm/contacts/11111111-2222-3333-4444-555555555555')
+    expect(board.cards.find((c) => c.id === 'a')?.pending).toBe(false)
+  })
+})
