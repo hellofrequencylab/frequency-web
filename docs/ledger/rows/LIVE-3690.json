@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-3690",
+  "title": "Governance & Org Structure and the COO role become link-only /build partner pages, with the COO PDF",
+  "lane": "live",
+  "priority": "P2",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "app/(brief)/build/governance/page.tsx",
+    "ref": "Owner 2026-12-13 18:41Z: design handoff zip (frequency-governance-handoff) for Governance & Org Structure, the COO role page and its PDF; 18:42Z 'I want these pages in the /build section'. Cards 2026-12-13: keep all 9 open decisions; Talk to us emails hello@frequencylocal.com; hide the Roadmap until its phase names exist."
+  },
+  "detail": "BEFORE: no governance or COO page existed in the repo or on the site (12-12 search); the handoff held standalone preview HTML only. FIX: /build/governance and /build/governance/coo in app/(brief), generated from the handoff previews like /build/vision (governance-html.ts, coo/coo-html.ts; governance.css and coo/coo.css scoped under .gv-root / .gc-root; copy verbatim from the handoff's content/). The preview's static marketing header is replaced by a /build header (Partner pages, Governance, COO role, Talk to us) and its placeholder footer links by real ones; photos come from public/brand/frequency/photos through the Next image optimizer (AVIF/WebP, width and height set, lazy below the hero). governance-doc.tsx hydrates the 'Who holds what' tabs as a real tablist (arrow keys, Home/End, the rail sub-links, ?tab=janitor|council|labs|foundation) and adds scroll-spy to the rail. The Roadmap section is held back and Open decisions renumbers to 06. The COO PDF ships as public/downloads/frequency-coo-role-and-requirements.pdf with an X-Robots-Tag noindex header, since the page and PDF state the working valuation, buy-in price and profit split. Both routes carry LINK_ONLY_ROBOTS, are in PRIVATE_PAGES (reader tracking on the Growth dashboard) and on the /build index. NOT DONE HERE: the owner's 18:47Z ask for role-gated /build access via invite links (categories, pages, tiers, first codes collab and founder) and a Stage restyle of the /build index, held for the owner to confirm the plan.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/live-3690.mjs",
+    "evidence": "Fails on main (no governance pages, no PDF). Passes on this branch.",
+    "checked": "2026-12-13"
+  },
+  "wave": "W7",
+  "closed": "2026-12-13"
+}

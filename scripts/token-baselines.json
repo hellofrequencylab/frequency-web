@@ -8,9 +8,9 @@
     "The class definitions and what each one exempts are in the header of the THEME GATE section of check-tokens.mjs."
   ],
   "frozen": {
-    "at": "2026-11-18",
+    "at": "2026-12-13",
     "direction": "raised",
-    "reason": "app/(brief)/build/vision/vision.css is GENERATED from The Frequency Vision - Encinitas design canvas (docs/HOW-BRIEF.md): the design-system token sheets plus the canvas's own styles, scoped under .vx-root. Its colours ARE the design; hand-tokenising them would fork the page from its source. (brief.css only moved to app/(brief)/build/how.)"
+    "reason": "app/(brief)/build/governance/governance.css and coo/coo.css are GENERATED from the Governance & Org Structure design handoff (docs/HOW-BRIEF.md): the preview's Stage and Commons document styles, scoped under .gv-root and .gc-root. Their colours ARE the design, like vision.css; hand-tokenising them would fork the pages from their source."
   },
   "counts": {
     "tsx-style-colour": {},
@@ -22,12 +22,15 @@
     "tsx-style-font-family": {},
     "tsx-colour-function": {},
     "css-colour": {
+      "app/(brief)/build/governance/coo/coo.css": 145,
+      "app/(brief)/build/governance/governance.css": 121,
       "app/(brief)/build/how/brief.css": 1192,
       "app/(brief)/build/vision/vision.css": 249,
       "app/themes/frequency.css": 3,
       "components/sites/editor/editor.css": 8
     },
     "css-font-family": {
+      "app/(brief)/build/governance/coo/coo.css": 1,
       "app/(brief)/build/how/brief.css": 14,
       "app/(brief)/build/vision/vision.css": 13
     },
@@ -148,6 +151,20 @@
         "tsx-colour-function": 0,
         "css-colour": 1452,
         "css-font-family": 27,
+        "css-font-size-floor": 7
+      }
+    },
+    {
+      "at": "2026-12-13",
+      "direction": "raised",
+      "reason": "app/(brief)/build/governance/governance.css and coo/coo.css are GENERATED from the Governance & Org Structure design handoff (docs/HOW-BRIEF.md): the preview's Stage and Commons document styles, scoped under .gv-root and .gc-root. Their colours ARE the design, like vision.css; hand-tokenising them would fork the pages from their source.",
+      "totals": {
+        "tsx-style-colour": 0,
+        "tsx-style-font-size": 21,
+        "tsx-style-font-family": 0,
+        "tsx-colour-function": 0,
+        "css-colour": 1718,
+        "css-font-family": 28,
         "css-font-size-floor": 7
       }
     }
