@@ -78,7 +78,7 @@ const MEMBER_SEGMENTS = new Set([
   'entry-points', 'feed', 'founder', 'friends', 'g', 'hunts', 'inbox', 'journal', 'journeys', 'launch', 'lead',
   'library', 'marketplace', 'meet', 'messages', 'n', 'nearby', 'network', 'notifications', 'offer',
   'on-air', 'orders', 'outreach', 'pages', 'partners', 'people', 'practices', 'profile', 'rewards',
-  'scan', 'search', 'settings', 'site-map', 'support', 'training', 'upgrade',
+  'scan', 'search', 'settings', 'site-map', 'support', 'team', 'training', 'upgrade',
 ])
 
 // First segments shared with a static or ISR page outside app/(main) (the share pages under
