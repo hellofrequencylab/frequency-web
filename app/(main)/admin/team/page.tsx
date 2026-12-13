@@ -14,6 +14,9 @@ import { chipClasses } from '@/components/ui/chip'
 import { formatDateMedium } from '@/lib/format-date'
 import { POSITION_SUGGESTIONS, TEAM_GROUPS, groupLabel, type TeamCard, type TeamGroup } from '@/lib/team/team-core'
 import { loadTeamBoard, loadTeamSuggestions } from '@/lib/team/team'
+import { readTeamAnswers } from '@/lib/team/profile'
+import type { TeamProfileAnswers } from '@/lib/team/profile-core'
+import { TeamProfileStrip } from '@/components/team/team-profile-face'
 import { addTeamMemberAction, removeTeamMemberAction, updateTeamMemberAction } from './actions'
 
 // TEAM (owner 2026-12-13: "Create Team under Projects and make it the dashboard for our staff, volunteers, and
@@ -31,7 +34,7 @@ function PositionInput({ value }: { value?: string }) {
   return <Input name="position" aria-label="Position" defaultValue={value} list="team-positions" maxLength={60} placeholder="Position, like Steward" />
 }
 
-function Card({ c }: { c: TeamCard }) {
+function Card({ c, answers }: { c: TeamCard; answers: TeamProfileAnswers | undefined }) {
   return (
     <li className="flex flex-col rounded-card border border-border bg-surface p-4">
       <div className="flex items-start gap-3">
@@ -44,6 +47,10 @@ function Card({ c }: { c: TeamCard }) {
             {c.libraryRoles.map((r) => <Badge key={r} size="sm">Library: {r}</Badge>)}
           </div>
         </div>
+      </div>
+
+      <div className="mt-4">
+        <TeamProfileStrip name={c.name} answers={answers} />
       </div>
 
       <dl className="mt-4 grid grid-cols-3 gap-2 text-center">
@@ -141,7 +148,10 @@ export default async function TeamPage({ searchParams }: { searchParams: Promise
   await requireAdmin('admin')
   const sp = await searchParams
   const board = await loadTeamBoard()
-  const suggestions = await loadTeamSuggestions(new Set(board.cards.map((c) => c.id)))
+  const [suggestions, answers] = await Promise.all([
+    loadTeamSuggestions(new Set(board.cards.map((c) => c.id))),
+    readTeamAnswers(board.cards.map((c) => c.id)),
+  ])
   const active = TEAM_GROUPS.find((g) => g.key === sp.group)?.key as TeamGroup | undefined
   const cards = active ? board.cards.filter((c) => c.group === active) : board.cards
   const { totals } = board
@@ -179,7 +189,7 @@ export default async function TeamPage({ searchParams }: { searchParams: Promise
             description="Add someone below by @handle or email. They stay one person in the CRM; the Team tag just puts them on this board."
           />
         ) : (
-          <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">{cards.map((c) => <Card key={c.id} c={c} />)}</ul>
+          <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">{cards.map((c) => <Card key={c.id} c={c} answers={answers.get(c.id)} />)}</ul>
         )}
       </section>
 

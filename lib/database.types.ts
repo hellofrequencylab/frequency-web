@@ -22504,6 +22504,32 @@ export type Database = {
           },
         ]
       }
+      team_profiles: {
+        Row: {
+          answers: Json
+          profile_id: string
+          updated_at: string
+        }
+        Insert: {
+          answers?: Json
+          profile_id: string
+          updated_at?: string
+        }
+        Update: {
+          answers?: Json
+          profile_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "team_profiles_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       themes: {
         Row: {
           created_at: string
