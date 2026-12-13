@@ -2,7 +2,8 @@
 // collaborators. Pure, over two stored BirthSky values (./sky-data), no ephemeris import.
 //
 // Owner 2026-12-13: no romantic matching on the Team tab, and as much astrology and Human
-// Design as we can get. So: no Venus-Mars or Venus-Venus pairs, no "attraction" language.
+// Design as we can get, work-based, like the North Node. So: no Venus or Mars pair at all, no
+// "attraction" language; one person's planets on the other's North Node read as growth.
 // Three independent readings, each attributed, never one blended verdict (Onesky's rule):
 //  1. Western: cross-chart aspects between the work bodies (plus outer planets, the Node and,
 //     for timed charts, the angles).
@@ -50,11 +51,9 @@ const WORK_PAIRS: [Point, Point, number, string, string][] = [
   ['sun', 'moon', 0.1, 'one of you naturally steadies the other', 'one of you can unsettle the other without meaning to'],
   ['mercury', 'mercury', 0.14, 'you think and talk on the same wavelength', 'you process and explain things differently'],
   ['sun', 'mercury', 0.06, 'ideas land easily between you', 'ideas can get lost in translation'],
-  ['mars', 'mars', 0.08, 'your pace and push match', 'your pace and push differ, so agree on deadlines'],
   ['jupiter', 'sun', 0.06, 'one of you widens the other\'s sense of what is possible', 'one of you can overpromise for the other'],
   ['saturn', 'sun', 0.08, 'one of you brings the other structure', 'one of you can feel like a brake on the other'],
   ['saturn', 'saturn', 0.06, 'you share a sense of duty and timing', 'you measure commitment differently'],
-  ['northNode', 'sun', 0.04, 'you push each other toward growth', 'you stretch each other, sometimes hard'],
   ['asc', 'asc', 0.05, 'you come across in compatible ways', 'first impressions of each other can misfire'],
   ['mc', 'sun', 0.05, 'one of you fits the other\'s working ambitions', 'your public goals compete a little'],
 ]
@@ -93,6 +92,31 @@ function western(a: BirthSky, b: BirthSky): { score: number; notes: WorkNote[] }
     }
   }
   return { score: weight ? total / weight : 0.5, notes }
+}
+
+const NODE_TOUCHERS: [SkyBody, string][] = [
+  ['sun', 'Sun'], ['moon', 'Moon'], ['mercury', 'Mercury'], ['jupiter', 'Jupiter'], ['saturn', 'Saturn'],
+]
+
+/** One person's planets conjunct (within 5 degrees) the other's North Node: that person
+ *  embodies the other's growth path, the classic work-and-purpose contact. */
+function nodeContacts(a: BirthSky, b: BirthSky): { score: number; notes: WorkNote[] } {
+  const notes: WorkNote[] = []
+  let hits = 0
+  for (const [giver, receiver] of [[a, b], [b, a]] as const) {
+    for (const [body, label] of NODE_TOUCHERS) {
+      if (body === 'moon' && giver.precision !== 'timed') continue
+      const sep = Math.min(norm360(giver.personality[body] - receiver.personality.northNode), norm360(receiver.personality.northNode - giver.personality[body]))
+      if (sep <= 5) {
+        hits++
+        notes.push({
+          system: 'western', kind: 'strength', weight: 0.7 + (5 - sep) * 0.05,
+          text: `one of you has their ${label} on the other's North Node, so they model the growth the other is reaching for`,
+        })
+      }
+    }
+  }
+  return { score: Math.min(1, 0.5 + 0.15 * hits), notes }
 }
 
 /** Within 6 degrees of a square or opposition. */
@@ -186,9 +210,11 @@ export function workTogether(a: WorkPerson | null, b: WorkPerson | null): WorkTo
   const out: WorkTogether = { score: 0.5, systems, notes }
 
   const w = western(a.sky, b.sky)
-  parts.push(w.score)
+  const nodes = nodeContacts(a.sky, b.sky)
+  // Node contacts lift the Western reading but never sink it: no contact is the usual case.
+  parts.push(nodes.notes.length ? (w.score * 2 + nodes.score) / 3 : w.score)
   systems.push('western')
-  notes.push(...w.notes)
+  notes.push(...w.notes, ...nodes.notes)
 
   const hdA = humanDesignFromSky(a.sky)
   const hdB = humanDesignFromSky(b.sky)
