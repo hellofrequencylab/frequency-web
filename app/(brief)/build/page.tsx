@@ -4,7 +4,9 @@ import { LINK_ONLY_ROBOTS } from '@/lib/seo/link-only'
 import { PrivatePageTracker } from '@/components/frequency/site/shell/private-page-tracker'
 import { BuildShell, BuildPanel, BUILD_CONTACT } from '@/app/(brief)/build/_library/library-chrome'
 import { getBuildViewer } from '@/lib/build-access/store'
-import type { BuildItem } from '@/lib/build-access/access'
+import type { BuildLibrary } from '@/lib/build-access/access'
+
+type BuildItem = BuildLibrary['items'][number]
 
 // /build: the Frequency library (owner 2026-11-18; gated 2026-12-13, LIVE-3691). Shelves of pages, PDFs and
 // docs, each opened by an invite link (lib/build-access). A viewer sees only the shelves and items they hold;
