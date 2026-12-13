@@ -68,7 +68,7 @@ function Card({ c }: { c: TeamCard }) {
             <ul className="mt-1 space-y-1">
               {c.todos.next.map((t) => (
                 <li key={t.id} className="flex justify-between gap-2">
-                  {t.href ? <Link href={t.href} className="truncate text-text hover:underline">{t.title}</Link> : <span className="truncate text-text">{t.title}</span>}
+                  {t.href ? <Link href={t.href} className="block truncate text-text hover:underline">{t.title}</Link> : <span className="truncate text-text">{t.title}</span>}
                   {t.dueDay && <span className={t.overdue ? 'shrink-0 text-danger' : 'shrink-0 text-muted'}>{day(t.dueDay)}</span>}
                 </li>
               ))}
@@ -81,7 +81,7 @@ function Card({ c }: { c: TeamCard }) {
             <ul className="mt-1 space-y-1">
               {c.projects.list.map((p) => (
                 <li key={p.id} className="flex justify-between gap-2">
-                  {p.href ? <Link href={p.href} className="truncate text-text hover:underline">{p.title}</Link> : <span className="truncate text-text">{p.title}</span>}
+                  {p.href ? <Link href={p.href} className="block truncate text-text hover:underline">{p.title}</Link> : <span className="truncate text-text">{p.title}</span>}
                   <span className={p.overdue ? 'shrink-0 text-danger' : 'shrink-0 text-muted'}>{p.owner ? 'Owner' : 'Helping'}{p.dueDay ? ` · ${day(p.dueDay)}` : ''}</span>
                 </li>
               ))}
