@@ -44,6 +44,7 @@ function Card({ c, answers }: { c: TeamCard; answers: TeamProfileAnswers | undef
           <p className="truncate text-body-sm text-muted">{c.position || 'No position yet'}</p>
           <div className="mt-1 flex flex-wrap gap-1">
             <Badge tone={c.group === 'staff' ? 'primary' : c.group === 'volunteer' ? 'success' : 'neutral'} size="sm">{groupLabel(c.group)}</Badge>
+            {c.pending && <Badge tone="warning" size="sm">No account yet</Badge>}
             {c.libraryRoles.map((r) => <Badge key={r} size="sm">Library: {r}</Badge>)}
           </div>
         </div>
@@ -152,7 +153,7 @@ export default async function TeamPage({ searchParams }: { searchParams: Promise
   const board = await loadTeamBoard()
   const [suggestions, answers] = await Promise.all([
     loadTeamSuggestions(new Set(board.cards.map((c) => c.id))),
-    readTeamAnswers(board.cards.map((c) => c.id)),
+    readTeamAnswers(board.cards.filter((c) => !c.pending).map((c) => c.id)),
   ])
   const active = TEAM_GROUPS.find((g) => g.key === sp.group)?.key as TeamGroup | undefined
   const cards = active ? board.cards.filter((c) => c.group === active) : board.cards
@@ -231,7 +232,7 @@ export default async function TeamPage({ searchParams }: { searchParams: Promise
 
       <section className="mb-10">
         <SectionHeader title="Add someone" />
-        {sp.missing && <p className="mb-3 text-body-sm text-danger">Nobody found for {sp.missing}. Try their @handle, or the email on their account.</p>}
+        {sp.missing && <p className="mb-3 text-body-sm text-danger">Could not add {sp.missing}. Try their @handle, or an email address (someone with no account yet joins as their CRM contact, and nobody emails them).</p>}
         <form action={addTeamMemberAction} className="flex flex-wrap items-end gap-2 rounded-card border border-border bg-surface p-4">
           <Field label="Who"><Input name="who" required placeholder="@handle or email" /></Field>
           <Field label="Group"><Select name="group" defaultValue="staff" options={GROUP_OPTIONS} /></Field>

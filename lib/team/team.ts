@@ -5,6 +5,7 @@ import { dayKeyIn } from '@/lib/calendar/day-grid-nav'
 import { parseStoredChart } from '@/lib/astrology/chart-data'
 import { parseBirthSky } from '@/lib/astrology/sky-data'
 import {
+  PENDING_PREFIX,
   TEAM_TAG,
   buildTeamBoard,
   teamAstro,
@@ -69,11 +70,100 @@ async function readTeamTags(): Promise<{ profileId: string; context: unknown }[]
   return data.map((r) => ({ profileId: String(r.profile_id), context: r.context }))
 }
 
-/** The whole board: every tagged teammate with their to-dos, projects and connections. */
+// ── Teammates with no account yet (owner 2026-12-13: "put a staff profile on the Team page for her") ──
+//
+// Someone put on the Team before they sign up is their CRM contact, with contacts.meta.team = { group,
+// position, birth? }. Nothing emails them: the contact keeps consent 'unknown' and joins no list. When they sign
+// up with that email the profiles_sync_contact trigger links the contact, and the next board read moves them
+// onto the normal path: the team tag, and (only when they have no match settings yet) the birth details they
+// were added with, so their own chart shows. The meta.team block is then cleared from the contact.
+
+const teamMeta = (meta: unknown): Row | null => {
+  const t = meta && typeof meta === 'object' ? (meta as Row).team : null
+  return t && typeof t === 'object' && !Array.isArray(t) ? (t as Row) : null
+}
+const objOrNull = (v: unknown): Row | null => (v && typeof v === 'object' && !Array.isArray(v) ? (v as Row) : null)
+
+async function promoteLinked(row: Row, team: Row): Promise<void> {
+  const profileId = String(row.profile_id)
+  const { error } = await db().from('member_tags').upsert(
+    { profile_id: profileId, tag_key: TEAM_TAG, source: 'admin', assigned_by: null, expires_at: null, context: { group: str(team.group) ?? 'collaborator', position: str(team.position) ?? '' } },
+    { onConflict: 'profile_id,tag_key' },
+  )
+  if (error) return log.warn('team.promote_failed', { db_error: error.message })
+  const birth = objOrNull(team.birth)
+  if (birth) {
+    // ignoreDuplicates: a member who already keeps their own match settings is never overwritten.
+    const prefs = db() as unknown as { from: (t: string) => { upsert: (r: Row, o: Row) => PromiseLike<{ error: { message: string } | null }> } }
+    const res = await prefs.from('member_match_prefs').upsert(
+      { profile_id: profileId, astrology_opt_in: true, birth_data: birth.birth_data ?? null, natal_chart: birth.natal_chart ?? null, birth_sky: birth.birth_sky ?? null },
+      { onConflict: 'profile_id', ignoreDuplicates: true },
+    )
+    if (res.error) log.warn('team.promote_birth_failed', { db_error: res.error.message })
+  }
+  const rest = { ...(objOrNull(row.meta) ?? {}) }
+  delete rest.team
+  await db().from('contacts').update({ meta: rest as never }).eq('id', String(row.id))
+}
+
+async function readPendingTeam(): Promise<{ tags: { profileId: string; context: unknown }[]; people: TeamPersonRow[]; astro: Map<string, TeamAstro> }> {
+  const data = await rows('pending', () => db().from('contacts').select('id, email, display_name, profile_id, meta').not('meta->team', 'is', null).limit(MAX))
+  const out = { tags: [] as { profileId: string; context: unknown }[], people: [] as TeamPersonRow[], astro: new Map<string, TeamAstro>() }
+  for (const r of data) {
+    const team = teamMeta(r.meta)
+    if (!team) continue
+    if (str(r.profile_id)) {
+      await promoteLinked(r, team)
+      continue
+    }
+    const id = `${PENDING_PREFIX}${String(r.id)}`
+    out.tags.push({ profileId: id, context: { group: team.group, position: team.position } })
+    out.people.push({ id, name: str(r.display_name)?.trim() || String(r.email ?? 'New teammate'), handle: null, avatarUrl: null, lastSeenAt: null })
+    const birth = objOrNull(team.birth)
+    const date = str(objOrNull(birth?.birth_data)?.date)
+    const a = birth ? teamAstro(parseStoredChart(birth.natal_chart), date, parseBirthSky(birth.birth_sky)) : null
+    if (a) out.astro.set(id, a)
+  }
+  return out
+}
+
+/** Put someone with no account yet on the Team: their CRM contact in the Frequency root Space carries the
+ *  team block. Returns false when the email already belongs to a member (add them by @handle instead). */
+export async function setPendingTeammate(email: string, group: TeamGroup, position: string, name: string | null = null): Promise<boolean> {
+  const e = email.trim().toLowerCase()
+  const root = await rows('root_space', () => db().from('spaces').select('id').eq('type', 'root').limit(1))
+  const spaceId = str(root[0]?.id)
+  if (!spaceId) return false
+  const found = await rows('pending_find', () => db().from('contacts').select('id, profile_id, meta').eq('space_id', spaceId).ilike('email', e).limit(1))
+  const team = { ...(teamMeta(found[0]?.meta) ?? {}), group, position: position.trim() }
+  if (found[0]) {
+    if (str(found[0].profile_id)) return false
+    const { error } = await db().from('contacts').update({ meta: { ...(objOrNull(found[0].meta) ?? {}), team } as never }).eq('id', String(found[0].id))
+    return !error
+  }
+  const { error } = await db().from('contacts').insert({ space_id: spaceId, email: e, display_name: name, source: 'team', meta: { team } as never })
+  if (error) log.warn('team.pending_add_failed', { db_error: error.message })
+  return !error
+}
+
+/** Change or clear the team block on a pending teammate's contact. */
+export async function updatePendingTeammate(contactId: string, change: { group: TeamGroup; position: string } | null): Promise<boolean> {
+  const found = await rows('pending_get', () => db().from('contacts').select('meta').eq('id', contactId).is('profile_id', null).limit(1))
+  if (!found[0]) return false
+  const meta = { ...(objOrNull(found[0].meta) ?? {}) }
+  if (change) meta.team = { ...(teamMeta(meta) ?? {}), group: change.group, position: change.position.trim() }
+  else delete meta.team
+  const { error } = await db().from('contacts').update({ meta: meta as never }).eq('id', contactId)
+  return !error
+}
+
+/** The whole board: every tagged teammate with their to-dos, projects and connections, then anyone on the
+ *  Team who has no account yet. */
 export async function loadTeamBoard(now: Date = new Date()): Promise<TeamBoard> {
+  const pending = await readPendingTeam()
   const tags = await readTeamTags()
   const ids = [...new Set(tags.map((t) => t.profileId))]
-  if (ids.length === 0) return buildTeamBoard({ tags: [], people: [], tasks: [], plans: [], spaces: [], roles: [], today: dayKeyIn(null, now) })
+  if (ids.length === 0) return buildTeamBoard({ tags: pending.tags, people: pending.people, tasks: [], plans: [], spaces: [], roles: [], astro: pending.astro, today: dayKeyIn(null, now) })
 
   const [people, taskRows, ownedPlans, memberRows, spaceRows, roleRows, prefRows] = await Promise.all([
     readPeople(ids),
@@ -133,7 +223,8 @@ export async function loadTeamBoard(now: Date = new Date()): Promise<TeamBoard> 
     if (a) astro.set(String(r.profile_id), a)
   }
 
-  return buildTeamBoard({ tags, people, tasks, plans, spaces, roles, astro, today: dayKeyIn(null, now) })
+  for (const [id, a] of pending.astro) astro.set(id, a)
+  return buildTeamBoard({ tags: [...tags, ...pending.tags], people: [...people, ...pending.people], tasks, plans, spaces, roles, astro, today: dayKeyIn(null, now) })
 }
 
 /** People who look like team but carry no tag yet: /build library role holders and the platform Spaces'
