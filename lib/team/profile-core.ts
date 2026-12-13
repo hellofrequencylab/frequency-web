@@ -9,6 +9,9 @@
 import type { ChartBody, NatalChart } from '@/lib/astrology/chart-data'
 import { chineseYear } from '@/lib/astrology/chinese-zodiac'
 import { SIGN_INFO } from '@/lib/astrology/signs'
+import type { BirthSky } from '@/lib/astrology/sky-data'
+import { workReading } from '@/lib/astrology/work-reading'
+import { personalityReading } from '@/lib/astrology/personality'
 
 const MAX_LINE = 200
 
@@ -132,6 +135,35 @@ export function askHint(name: string, a: TeamProfileAnswers): string | null {
   return parts.length ? parts.join(' ') : null
 }
 
+/** Where a chart line sits on the profile: where they are headed, how they work, and their design. */
+type ChartGroup = 'direction' | 'work' | 'design'
+type ChartReadingLine = { group: ChartGroup; label: string; value: string; note: string }
+type ChartReading = { badges: string[]; lines: ChartReadingLine[]; hasHouses: boolean }
+
+const PART_GROUP: Record<string, ChartGroup> = {
+  northNode: 'direction', southNode: 'direction', midheaven: 'direction', house10: 'direction', house6: 'direction',
+  sun: 'work', moon: 'work', mercury: 'work', saturn: 'work', jupiter: 'work', drive: 'work',
+  hdType: 'design', hdAuthority: 'design', hdProfile: 'design', chinese: 'design',
+}
+
+/**
+ * The chart half from the full birth sky (LIVE-3701/3702): the Nodes, Midheaven and 6th and 10th houses
+ * (with a birth time and city), the work planets, Human Design and the Chinese year, each as one plain line.
+ * Badges lead with Human Design, then the Sun, then the Chinese year. Null without a sky. PURE.
+ */
+export function skyChartReading(sky: BirthSky | null, birthDate: string | null): ChartReading | null {
+  const work = workReading(sky, birthDate)
+  const me = personalityReading(sky, birthDate)
+  if (!work || !me) return null
+  const lines = work.parts.map((p) => ({ group: PART_GROUP[p.key] ?? 'work', label: p.label, value: p.value, note: p.text }))
+  const badges = [
+    ...(me.humanDesign ? [`${me.humanDesign.type} ${me.humanDesign.profile}`] : []),
+    ...me.bigThree.split(', '),
+    ...(me.chinese ? [`${me.chinese.element} ${me.chinese.animal}`] : []),
+  ]
+  return { badges, lines, hasHouses: work.hasHouses }
+}
+
 // ── The chart half, from the stored date-only chart (ADR-1138) ──────────────────────────────────────
 // A birth date alone gives the planets' signs and the Chinese year. Human Design, the Nodes, the Midheaven
 // and the houses need a birth time and city; they arrive with the full birth sky and its work reading.
@@ -145,11 +177,11 @@ const WORK_BODIES: [ChartBody, string, string][] = [
 ]
 
 /** Badges and worded lines for a profile's chart half. Venus and Mars are never read on Team. PURE. */
-export function dateChartReading(chart: NatalChart | null, birthDate: string | null): { badges: string[]; lines: { label: string; value: string; note: string }[] } {
-  if (!chart) return { badges: [], lines: [] }
-  const lines = WORK_BODIES.map(([body, label, note]) => ({ label, value: SIGN_INFO[chart.bodies[body].sign].label, note }))
+export function dateChartReading(chart: NatalChart | null, birthDate: string | null): ChartReading {
+  if (!chart) return { badges: [], lines: [], hasHouses: false }
+  const lines: ChartReadingLine[] = WORK_BODIES.map(([body, label, note]) => ({ group: 'work', label, value: SIGN_INFO[chart.bodies[body].sign].label, note }))
   const cy = birthDate ? chineseYear(birthDate, chart.bodies.sun.lon) : null
-  if (cy) lines.push({ label: 'Chinese year', value: `${cy.element} ${cy.animal}`, note: `${cy.polarity}, born ${cy.year}` })
+  if (cy) lines.push({ group: 'design', label: 'Chinese year', value: `${cy.element} ${cy.animal}`, note: `${cy.polarity}, born ${cy.year}` })
   const badges = [`${SIGN_INFO[chart.bodies.sun.sign].label} Sun`, ...(cy ? [`${cy.element} ${cy.animal}`] : [])]
-  return { badges, lines }
+  return { badges, lines, hasHouses: false }
 }

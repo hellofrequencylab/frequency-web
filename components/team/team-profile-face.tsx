@@ -8,7 +8,13 @@ import { WORK_STAGES, askHint, motiveLabels, stageLabels, type TeamProfileAnswer
 // and /admin/team (everyone). The chart half (astrology, Human Design, Chinese year) leads; the six answers sit
 // beside it. Core theme tokens only: nothing here restyles the app.
 
-export type ChartLine = { label: string; value: string; note?: string }
+type ChartLine = { group: 'direction' | 'work' | 'design'; label: string; value: string; note?: string }
+
+const CHART_GROUPS = [
+  { key: 'direction', title: 'Where I’m headed' },
+  { key: 'work', title: 'How I work' },
+  { key: 'design', title: 'My design' },
+] as const
 
 export function TeamProfileFace({
   name,
@@ -95,17 +101,27 @@ export function TeamProfileFace({
         <section className={cn('bg-surface p-4', !compact && 'md:col-span-2')} aria-label="Chart for work">
           <p className="mu-label">Chart for work</p>
           {chart.length > 0 ? (
-            <dl className={cn('mt-2 grid gap-x-6 gap-y-2', !compact && 'sm:grid-cols-2')}>
-              {chart.map((l) => (
-                <div key={l.label} className="min-w-0">
-                  <dt className="text-meta text-muted">{l.label}</dt>
-                  <dd className="text-body-sm text-text">
-                    <span className="font-semibold">{l.value}</span>
-                    {l.note ? <span className="text-muted"> · {l.note}</span> : null}
-                  </dd>
-                </div>
-              ))}
-            </dl>
+            <div className={cn('mt-2 grid gap-4', !compact && 'lg:grid-cols-3')}>
+              {CHART_GROUPS.map((g) => {
+                const lines = chart.filter((l) => l.group === g.key)
+                if (lines.length === 0) return null
+                return (
+                  <div key={g.key} className="min-w-0 rounded-card bg-surface-elevated p-3">
+                    <p className="text-meta font-semibold text-primary-strong">{g.title}</p>
+                    <dl className="mt-2 space-y-2">
+                      {lines.map((l) => (
+                        <div key={l.label} className="min-w-0">
+                          <dt className="text-meta text-muted">
+                            {l.label} <span className="font-semibold text-text">{l.value}</span>
+                          </dt>
+                          {l.note ? <dd className="text-body-sm text-text">{l.note}</dd> : null}
+                        </div>
+                      ))}
+                    </dl>
+                  </div>
+                )
+              })}
+            </div>
           ) : (
             <div className="mt-1 text-body-sm text-muted">{chartEmpty ?? 'No chart yet.'}</div>
           )}

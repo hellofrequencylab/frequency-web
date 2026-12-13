@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { answeredCount, askHint, dateChartReading, sanitizeAnswers } from './profile-core'
+import { answeredCount, askHint, dateChartReading, sanitizeAnswers, skyChartReading } from './profile-core'
+import { computeBirthSky } from '@/lib/astrology/chart'
 import type { NatalChart } from '@/lib/astrology/chart-data'
 
 describe('team profile answers', () => {
@@ -69,6 +70,26 @@ describe('chart half from a date-only chart', () => {
   })
 
   it('is empty without a chart', () => {
-    expect(dateChartReading(null, '1987-08-02')).toEqual({ badges: [], lines: [] })
+    expect(dateChartReading(null, '1987-08-02')).toEqual({ badges: [], lines: [], hasHouses: false })
+  })
+})
+
+describe('chart half from the full birth sky', () => {
+  it('reads direction, work and design with a birth time and city, Human Design first in the badges', () => {
+    const sky = computeBirthSky({ instantMs: Date.parse('1987-08-02T14:30:00Z'), lat: 33.04, lng: -117.29 })
+    const r = skyChartReading(sky, '1987-08-02')!
+    expect(r.hasHouses).toBe(true)
+    const keys = r.lines.map((l) => l.label)
+    for (const k of ['North Node', 'Midheaven', 'Saturn', 'Human Design', 'Chinese year']) expect(keys).toContain(k)
+    expect(new Set(r.lines.map((l) => l.group))).toEqual(new Set(['direction', 'work', 'design']))
+    expect(r.badges[0]).toMatch(/^(Manifestor|Generator|Manifesting Generator|Projector|Reflector) \d\/\d$/)
+    expect(r.lines.some((l) => /Venus/.test(l.label))).toBe(false)
+  })
+
+  it('leaves houses out without a birth time, and is null without a sky', () => {
+    const r = skyChartReading(computeBirthSky({ date: '1987-08-02' }), '1987-08-02')!
+    expect(r.hasHouses).toBe(false)
+    expect(r.lines.map((l) => l.label)).not.toContain('Midheaven')
+    expect(skyChartReading(null, '1987-08-02')).toBeNull()
   })
 })

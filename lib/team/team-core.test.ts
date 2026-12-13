@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { buildTeamBoard, readTeamContext, teamAstro, teamChemistry } from './team-core'
+import { computeBirthSky } from '@/lib/astrology/chart'
 import type { NatalChart } from '@/lib/astrology/chart-data'
 
 const person = (id: string, name: string) => ({ id, name, handle: id, avatarUrl: null, lastSeenAt: null })
@@ -73,5 +74,26 @@ describe('team chemistry', () => {
     const s = teamChemistry(teamAstro(null, '1990-04-01'), teamAstro(null, '1990-08-01'))
     expect(s?.basis).toBe('sun')
     expect(teamChemistry(teamAstro(null, null), b)).toBeNull()
+  })
+})
+
+describe('team chemistry on the full birth sky', () => {
+  const at = (iso: string) => computeBirthSky({ instantMs: Date.parse(iso), lat: 40.7, lng: -74 })
+  it('uses the one matcher (personalityMatch): symmetric, banded, with strengths', () => {
+    const a = teamAstro(null, '1985-03-10', at('1985-03-10T09:00:00Z'))
+    const b = teamAstro(null, '1991-11-22', at('1991-11-22T21:15:00Z'))
+    const ab = teamChemistry(a, b)!
+    const ba = teamChemistry(b, a)!
+    expect(ab.basis).toBe('sky')
+    expect(ab.score).toBeCloseTo(ba.score, 10)
+    expect(ab.band).toBe(ba.band)
+    expect(['natural fit', 'good balance', 'growth pair']).toContain(ab.band)
+    expect(ab.reason.length).toBeGreaterThan(0)
+  })
+  it('falls back to the date-only path when one side has no sky', () => {
+    const a = teamAstro(null, '1985-03-10', at('1985-03-10T09:00:00Z'))
+    const c = teamChemistry(a, teamAstro(null, '1990-08-01'))
+    expect(c?.basis).toBe('sun')
+    expect(c?.band).toBeNull()
   })
 })

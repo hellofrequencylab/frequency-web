@@ -19,11 +19,19 @@ Open **/team**. At the top you'll see your profile the way your teammates see it
 
 ## Your chart for work
 
-Most of your profile comes from your chart: your Sun, Moon, Mercury, Jupiter and Saturn, and your Chinese year. Venus and Mars are never read on the Team.
+Most of your profile comes from your chart, in three groups:
 
-To turn it on, open **Settings, Connections**. Add your birth date and turn on astrology. Your birth time and city add Human Design, your Nodes and your Midheaven.
+- **Where I'm headed.** Your North and South Node, your Midheaven, and your 6th and 10th houses.
+- **How I work.** Your Sun, Moon, Mercury, Saturn, Jupiter and Mars.
+- **My design.** Your Human Design type, authority and profile, and your Chinese year.
+
+To turn it on, open **Settings, Connections**. Add your birth date and turn on astrology. Add your birth time and city to get Human Design, your houses and your Midheaven.
 
 Your birth details stay private to you. Only the reading shows on your profile.
+
+## Work match
+
+The Team page pairs everyone who has turned on astrology. Each pair gets a score and one of three labels: a natural fit, a good balance or a growth pair. You also see what clicks between you and one thing to watch. Matching reads astrology, North Node contacts, Human Design and the Chinese year. Venus and Mars are never used to pair people on the Team.
 
 ## The six questions
 
