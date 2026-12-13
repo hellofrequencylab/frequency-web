@@ -468,6 +468,7 @@ const nextConfig: NextConfig = {
       // /build/governance/coo's PDF states the working valuation and buy-in terms; like its page it is
       // link-only (owner 2026-12-13), and a PDF cannot carry a robots meta tag, so it takes the header.
       { source: '/downloads/frequency-coo-role-and-requirements.pdf', headers: [{ key: 'X-Robots-Tag', value: 'noindex, nofollow, noarchive' }] },
+      { source: '/downloads/frequency-coo-job-description.pdf', headers: [{ key: 'X-Robots-Tag', value: 'noindex, nofollow, noarchive' }] },
       { source: '/_site-theme-assets/:file([a-f0-9]{24}\\.css)', headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }] },
       { source: notCameraRoute, headers: [{ key: 'Permissions-Policy', value: PERMISSIONS_POLICY_DEFAULT }] },
       ...CAMERA_ROUTES.map((source) => ({
