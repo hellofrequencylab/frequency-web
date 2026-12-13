@@ -15,6 +15,7 @@ import { SIGN_INFO, signCompatibility, sunSign, type ZodiacSign } from '@/lib/as
 import type { ChartBody, NatalChart } from '@/lib/astrology/chart-data'
 import type { BirthSky } from '@/lib/astrology/sky-data'
 import { personalityMatch, personalityReading } from '@/lib/astrology/personality'
+import { workTogether } from '@/lib/astrology/work-together'
 
 export const TEAM_TAG = 'team'
 
@@ -110,6 +111,45 @@ export function teamChemistry(a: TeamAstro | null, b: TeamAstro | null): TeamChe
     return { score: c.score, reason: c.reason === 'a spicier elemental mix' ? 'a mix that stretches you both' : c.reason, basis: 'sun', ...plain }
   }
   return null
+}
+
+const PAIR_SYSTEMS = [
+  { key: 'western', title: 'Astrology', blurb: 'Sun, Moon, Mercury, Jupiter, Saturn, the angles and the North Node, read across both charts. Never Venus or Mars.' },
+  { key: 'human-design', title: 'Human Design', blurb: 'Channels you complete for each other, and how your types and authorities meet.' },
+  { key: 'chinese', title: 'Chinese year', blurb: 'How your animals and elements meet.' },
+] as const
+
+/** The Work match page for one pair. Ids may be a contact id behind PENDING_PREFIX, so each is encoded. */
+export const teamPairHref = (a: string, b: string) => `/admin/team/match/${encodeURIComponent(a)}/${encodeURIComponent(b)}`
+
+type TeamPairDetail = {
+  score: number
+  band: TeamMatchBand
+  headline: string
+  /** Every note, by system, strongest first. Only systems both people have. */
+  systems: { key: string; title: string; blurb: string; strengths: string[]; watch: string[] }[]
+}
+
+/**
+ * The whole match for one pair, for the pair page: the same matcher as the card (personalityMatch), with every
+ * note kept and grouped by system instead of the card's top few. Null unless both people have a birth sky. PURE.
+ */
+export function teamPairDetail(a: TeamAstro | null, b: TeamAstro | null): TeamPairDetail | null {
+  if (!a?.sky || !a.birthDate || !b?.sky || !b.birthDate) return null
+  const pa = { sky: a.sky, birthDate: a.birthDate }
+  const pb = { sky: b.sky, birthDate: b.birthDate }
+  const m = personalityMatch(pa, pb)
+  const w = workTogether(pa, pb)
+  if (!m || !w) return null
+  const systems = PAIR_SYSTEMS.filter((s) => w.systems.includes(s.key)).map((s) => {
+    const notes = w.notes.filter((n) => n.system === s.key)
+    return {
+      ...s,
+      strengths: notes.filter((n) => n.kind === 'strength').map((n) => n.text),
+      watch: notes.filter((n) => n.kind === 'friction').map((n) => n.text),
+    }
+  })
+  return { score: m.score, band: m.band, headline: m.headline, systems }
 }
 
 /** "Leo Sun, Pisces Moon, Virgo Rising" for a card, from the full sky; else the date-only line. */

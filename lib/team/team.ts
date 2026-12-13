@@ -11,6 +11,7 @@ import {
   teamAstro,
   type TeamAstro,
   type TeamBoard,
+  type TeamCard,
   type TeamGroup,
   type TeamPlanRow,
   type TeamPersonRow,
@@ -160,10 +161,24 @@ export async function updatePendingTeammate(contactId: string, change: { group: 
 /** The whole board: every tagged teammate with their to-dos, projects and connections, then anyone on the
  *  Team who has no account yet. */
 export async function loadTeamBoard(now: Date = new Date()): Promise<TeamBoard> {
+  return (await loadBoard(now)).board
+}
+
+/** One pair for the Work match page: both cards (to-dos, position, chart line) and both charts. Null when
+ *  either id is not on the Team. */
+export async function loadTeamPair(aId: string, bId: string, now: Date = new Date()): Promise<{ a: TeamCard; b: TeamCard; astroA: TeamAstro | null; astroB: TeamAstro | null } | null> {
+  if (aId === bId) return null
+  const { board, astro } = await loadBoard(now)
+  const a = board.cards.find((c) => c.id === aId)
+  const b = board.cards.find((c) => c.id === bId)
+  return a && b ? { a, b, astroA: astro.get(a.id) ?? null, astroB: astro.get(b.id) ?? null } : null
+}
+
+async function loadBoard(now: Date): Promise<{ board: TeamBoard; astro: ReadonlyMap<string, TeamAstro> }> {
   const pending = await readPendingTeam()
   const tags = await readTeamTags()
   const ids = [...new Set(tags.map((t) => t.profileId))]
-  if (ids.length === 0) return buildTeamBoard({ tags: pending.tags, people: pending.people, tasks: [], plans: [], spaces: [], roles: [], astro: pending.astro, today: dayKeyIn(null, now) })
+  if (ids.length === 0) return { board: buildTeamBoard({ tags: pending.tags, people: pending.people, tasks: [], plans: [], spaces: [], roles: [], astro: pending.astro, today: dayKeyIn(null, now) }), astro: pending.astro }
 
   const [people, taskRows, ownedPlans, memberRows, spaceRows, roleRows, prefRows] = await Promise.all([
     readPeople(ids),
@@ -224,7 +239,7 @@ export async function loadTeamBoard(now: Date = new Date()): Promise<TeamBoard> 
   }
 
   for (const [id, a] of pending.astro) astro.set(id, a)
-  return buildTeamBoard({ tags: [...tags, ...pending.tags], people: [...people, ...pending.people], tasks, plans, spaces, roles, astro, today: dayKeyIn(null, now) })
+  return { board: buildTeamBoard({ tags: [...tags, ...pending.tags], people: [...people, ...pending.people], tasks, plans, spaces, roles, astro, today: dayKeyIn(null, now) }), astro }
 }
 
 /** People who look like team but carry no tag yet: /build library role holders and the platform Spaces'

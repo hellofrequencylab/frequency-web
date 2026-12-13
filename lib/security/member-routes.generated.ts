@@ -117,6 +117,7 @@ export const MEMBER_ROUTE_PATTERNS: readonly string[] = [
   "^/admin/support$",
   "^/admin/support/[^/]+$",
   "^/admin/team$",
+  "^/admin/team/match/[^/]+/[^/]+$",
   "^/admin/today$",
   "^/admin/vera-ai$",
   "^/admin/walkthroughs$",
