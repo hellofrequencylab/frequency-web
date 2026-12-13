@@ -12751,6 +12751,7 @@ export type Database = {
         Row: {
           astrology_opt_in: boolean
           birth_data: Json | null
+          birth_sky: Json | null
           connect_intent: string[]
           natal_chart: Json | null
           profile_id: string
@@ -12760,6 +12761,7 @@ export type Database = {
         Insert: {
           astrology_opt_in?: boolean
           birth_data?: Json | null
+          birth_sky?: Json | null
           connect_intent?: string[]
           natal_chart?: Json | null
           profile_id: string
@@ -12769,6 +12771,7 @@ export type Database = {
         Update: {
           astrology_opt_in?: boolean
           birth_data?: Json | null
+          birth_sky?: Json | null
           connect_intent?: string[]
           natal_chart?: Json | null
           profile_id?: string

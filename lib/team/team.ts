@@ -3,6 +3,7 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { log } from '@/lib/log'
 import { dayKeyIn } from '@/lib/calendar/day-grid-nav'
 import { parseStoredChart } from '@/lib/astrology/chart-data'
+import { parseBirthSky } from '@/lib/astrology/sky-data'
 import {
   TEAM_TAG,
   buildTeamBoard,
@@ -82,7 +83,7 @@ export async function loadTeamBoard(now: Date = new Date()): Promise<TeamBoard> 
     rows('spaces', () => db().from('space_members').select('profile_id, role, spaces(name, slug)').eq('status', 'active').in('role', TEAM_SPACE_ROLES).in('profile_id', ids).limit(MAX)),
     rows('library_roles', () => db().from('build_access_grants').select('profile_id, target').eq('scope', 'role').in('profile_id', ids).limit(MAX)),
     // Astrology only for members who opted in on their own match settings (ADR-419); romance_mode is never read.
-    rows('astrology', () => db().from('member_match_prefs').select('profile_id, birth_data, natal_chart').eq('astrology_opt_in', true).in('profile_id', ids)),
+    rows('astrology', () => db().from('member_match_prefs').select('profile_id, birth_data, natal_chart, birth_sky').eq('astrology_opt_in', true).in('profile_id', ids)),
   ])
 
   // Projects a teammate collaborates on but does not own, then every collaborator on all of them.
@@ -128,7 +129,7 @@ export async function loadTeamBoard(now: Date = new Date()): Promise<TeamBoard> 
   const astro = new Map<string, TeamAstro>()
   for (const r of prefRows) {
     const birth = r.birth_data && typeof r.birth_data === 'object' ? str((r.birth_data as Row).date) : null
-    const a = teamAstro(parseStoredChart(r.natal_chart), birth)
+    const a = teamAstro(parseStoredChart(r.natal_chart), birth, parseBirthSky(r.birth_sky))
     if (a) astro.set(String(r.profile_id), a)
   }
 

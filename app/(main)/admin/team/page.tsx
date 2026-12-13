@@ -107,19 +107,21 @@ function Card({ c, answers }: { c: TeamCard; answers: TeamProfileAnswers | undef
       </div>
 
       <div className="mt-4 text-body-sm">
-        <p className="text-meta font-semibold uppercase text-muted">Chemistry</p>
+        <p className="text-meta font-semibold uppercase text-muted">Chart and work match</p>
         {c.astro ? <p className="mt-1 text-text">{c.astro}</p> : <p className="mt-1 text-muted">No birth date shared yet. They add it, and opt in, under Settings, Connections.</p>}
+        {c.humanDesign ? <p className="mt-1 text-text">Human Design: {c.humanDesign}</p> : c.astro ? <p className="mt-1 text-meta text-muted">Human Design shows once they add a birth time and city.</p> : null}
         {c.chemistry.length > 0 && (
-          <ul className="mt-1 space-y-1">
+          <ul className="mt-2 space-y-1">
             {c.chemistry.map((m) => (
-              <li key={m.id} className="flex justify-between gap-2">
-                <span className="truncate text-text">{m.name} <span className="text-muted">· {m.reason}</span></span>
-                <span className="shrink-0 font-semibold text-text">{Math.round(m.score * 100)}%</span>
+              <li key={m.id} className="flex items-baseline justify-between gap-2">
+                <span className="min-w-0 truncate text-text">{m.name} <span className="text-muted">· {m.reason}</span></span>
+                <Badge tone={m.band === 'natural fit' ? 'success' : m.band === 'growth pair' ? 'warning' : 'primary'} size="sm">
+                  {m.band ?? `${Math.round(m.score * 100)}`}
+                </Badge>
               </li>
             ))}
           </ul>
         )}
-        <p className="mt-1 text-meta text-muted">Human Design: {c.humanDesign ?? 'coming soon'}</p>
       </div>
 
       <div className="mt-auto flex flex-wrap items-center gap-3 pt-4 text-body-sm">
@@ -195,13 +197,32 @@ export default async function TeamPage({ searchParams }: { searchParams: Promise
 
       {board.pairs.length > 0 && (
         <section className="mb-10">
-          <SectionHeader title="Team chemistry" count={board.pairs.length} />
-          <p className="mb-3 text-body-sm text-muted">Work chemistry from each person&apos;s birth chart: Sun, Moon, Mercury, Jupiter and Saturn. No romance pairs. Only people who opted into astrology are read.</p>
-          <ul className="divide-y divide-border rounded-card border border-border bg-surface">
+          <SectionHeader title="Work match" count={board.pairs.length} />
+          <p className="mb-3 text-body-sm text-muted">
+            Every pair on the team, read across astrology (no Venus or Mars), the North Node, Human Design and the Chinese year. Only people who
+            opted into astrology are read.
+          </p>
+          <ul className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
             {board.pairs.slice(0, 12).map((p) => (
-              <li key={`${p.a}:${p.b}`} className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-body-sm">
-                <span className="text-text"><span className="font-semibold">{p.aName}</span> and <span className="font-semibold">{p.bName}</span> <span className="text-muted">· {p.reason}</span></span>
-                <span className="font-semibold text-text">{Math.round(p.score * 100)}%</span>
+              <li key={`${p.a}:${p.b}`} className="flex flex-col rounded-card border border-border bg-surface p-4">
+                <div className="flex items-start justify-between gap-3">
+                  <p className="min-w-0 font-semibold text-text">
+                    {p.aName} <span className="font-normal text-muted">and</span> {p.bName}
+                  </p>
+                  <span className="shrink-0 font-display text-lead text-primary-strong">{Math.round(p.score * 100)}</span>
+                </div>
+                {p.band ? (
+                  <div className="mt-1">
+                    <Badge tone={p.band === 'natural fit' ? 'success' : p.band === 'growth pair' ? 'warning' : 'primary'} size="sm">{p.band}</Badge>
+                  </div>
+                ) : null}
+                <p className="mt-2 text-body-sm text-text">{p.reason}</p>
+                {p.strengths.length > 1 && (
+                  <ul className="mt-2 space-y-1 text-meta text-text">
+                    {p.strengths.slice(1, 3).map((t) => <li key={t}>+ {t}</li>)}
+                  </ul>
+                )}
+                {p.watch.length > 0 && <p className="mt-2 text-meta text-muted">Watch: {p.watch[0]}</p>}
               </li>
             ))}
           </ul>

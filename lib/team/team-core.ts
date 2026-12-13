@@ -13,6 +13,8 @@ import { isProjectOverdue, projectDay, projectStatus } from '@/lib/calendar/proj
 import { aspectScore } from '@/lib/astrology/synastry'
 import { SIGN_INFO, signCompatibility, sunSign, type ZodiacSign } from '@/lib/astrology/signs'
 import type { ChartBody, NatalChart } from '@/lib/astrology/chart-data'
+import type { BirthSky } from '@/lib/astrology/sky-data'
+import { personalityMatch, personalityReading } from '@/lib/astrology/personality'
 
 export const TEAM_TAG = 'team'
 
@@ -59,19 +61,40 @@ const WORK_PAIRS: [ChartBody, ChartBody, number, string][] = [
   ['saturn', 'saturn', 0.15, 'your Saturns commit the same way'],
 ]
 
-export type TeamAstro = { chart: NatalChart | null; sun: ZodiacSign | null }
-type TeamChemistry = { score: number; reason: string; basis: 'chart' | 'sun' }
-
-/** One person's readable astrology: a stored chart, else a Sun sign from the birth date. */
-export function teamAstro(chart: NatalChart | null, birthDate: string | null): TeamAstro | null {
-  if (chart) return { chart, sun: chart.bodies.sun.sign }
-  const sun = sunSign(birthDate)
-  return sun ? { chart: null, sun } : null
+export type TeamAstro = { chart: NatalChart | null; sun: ZodiacSign | null; sky: BirthSky | null; birthDate: string | null }
+type TeamMatchBand = 'natural fit' | 'good balance' | 'growth pair'
+type TeamChemistry = {
+  score: number
+  reason: string
+  basis: 'sky' | 'chart' | 'sun'
+  /** Set on the full-sky path (personalityMatch, LIVE-3702): astrology, Human Design and the Chinese year. */
+  band: TeamMatchBand | null
+  strengths: string[]
+  watch: string[]
 }
 
-/** Work chemistry between two teammates. Symmetric, in [0,1], never a verdict. Null without data. */
+/** One person's readable astrology: the full birth sky when stored (LIVE-3701), else the date-only chart, else
+ *  a Sun sign from the birth date. */
+export function teamAstro(chart: NatalChart | null, birthDate: string | null, sky: BirthSky | null = null): TeamAstro | null {
+  if (sky && birthDate) return { chart, sun: chart?.bodies.sun.sign ?? sunSign(birthDate), sky, birthDate }
+  if (chart) return { chart, sun: chart.bodies.sun.sign, sky: null, birthDate }
+  const sun = sunSign(birthDate)
+  return sun ? { chart: null, sun, sky: null, birthDate } : null
+}
+
+/**
+ * Work chemistry between two teammates. Symmetric, in [0,1]. When both have a full birth sky this is the one
+ * matcher, personalityMatch (lib/astrology/personality.ts): synastry without Venus or Mars, North Node
+ * contacts, Human Design channels and types, and the Chinese year. Older date-only rows fall back to the
+ * WORK_PAIRS synastry, then to Sun signs. Null without data.
+ */
 export function teamChemistry(a: TeamAstro | null, b: TeamAstro | null): TeamChemistry | null {
   if (!a || !b) return null
+  if (a.sky && a.birthDate && b.sky && b.birthDate) {
+    const m = personalityMatch({ sky: a.sky, birthDate: a.birthDate }, { sky: b.sky, birthDate: b.birthDate })
+    if (m) return { score: m.score, reason: m.headline, basis: 'sky', band: m.band, strengths: m.strengths, watch: m.watch }
+  }
+  const plain = { band: null, strengths: [], watch: [] }
   if (a.chart && b.chart) {
     let score = 0
     let best = { s: 0, reason: '' }
@@ -80,22 +103,33 @@ export function teamChemistry(a: TeamAstro | null, b: TeamAstro | null): TeamChe
       score += w * sc
       if (sc > best.s) best = { s: sc, reason }
     }
-    return { score: Math.max(0, Math.min(1, score)), reason: best.s >= 0.6 ? best.reason : 'a mix that stretches you both', basis: 'chart' }
+    return { score: Math.max(0, Math.min(1, score)), reason: best.s >= 0.6 ? best.reason : 'a mix that stretches you both', basis: 'chart', ...plain }
   }
   if (a.sun && b.sun) {
     const c = signCompatibility(a.sun, b.sun)
-    return { score: c.score, reason: c.reason === 'a spicier elemental mix' ? 'a mix that stretches you both' : c.reason, basis: 'sun' }
+    return { score: c.score, reason: c.reason === 'a spicier elemental mix' ? 'a mix that stretches you both' : c.reason, basis: 'sun', ...plain }
   }
   return null
 }
 
-/** "Leo Sun, Pisces Moon" for a card, or just the Sun sign without a chart. */
+/** "Leo Sun, Pisces Moon, Virgo Rising" for a card, from the full sky; else the date-only line. */
 function astroLine(a: TeamAstro | null): string | null {
+  if (a?.sky && a.birthDate) {
+    const r = personalityReading(a.sky, a.birthDate)
+    if (r) return r.bigThree
+  }
   if (!a?.sun) return null
   const sun = `${SIGN_INFO[a.sun].symbol} ${SIGN_INFO[a.sun].label} Sun`
   if (!a.chart) return sun
   const moon = a.chart.bodies.moon.sign
   return `${sun}, ${SIGN_INFO[moon].label} Moon, ${SIGN_INFO[a.chart.bodies.mercury.sign].label} Mercury`
+}
+
+/** "Projector 2/4, Splenic authority" once a birth time is shared; null before. */
+function hdLine(a: TeamAstro | null): string | null {
+  if (!a?.sky || !a.birthDate) return null
+  const hd = personalityReading(a.sky, a.birthDate)?.humanDesign
+  return hd ? `${hd.type} ${hd.profile}, ${hd.authority} authority` : null
 }
 
 // ── Inputs (rows as the server read them) ──
@@ -136,11 +170,11 @@ export type TeamCard = {
   /** Sun, Moon and Mercury line, when the member shared their birth date and opted into astrology. */
   astro: string | null
   /** Best-fit teammates by work chemistry, strongest first. */
-  chemistry: { id: string; name: string; score: number; reason: string }[]
-  /** Human Design type, once that lands (its own thread). Null until then. */
+  chemistry: { id: string; name: string; score: number; reason: string; band: TeamMatchBand | null }[]
+  /** Human Design type, profile and authority, when the member shared a birth time. */
   humanDesign: string | null
 }
-type TeamPair = { a: string; b: string; aName: string; bName: string; score: number; reason: string }
+type TeamPair = { a: string; b: string; aName: string; bName: string; score: number; reason: string; band: TeamMatchBand | null; strengths: string[]; watch: string[] }
 export type TeamBoard = {
   cards: TeamCard[]
   /** Every teammate pair with data, strongest first. */
@@ -223,7 +257,7 @@ export function buildTeamBoard(input: {
       worksWith: [...shared.entries()].sort((a, b) => b[1] - a[1]).map(([id]) => ({ id, name: nameOf(id) })),
       astro: astroLine(astro.get(person.id) ?? null),
       chemistry: [],
-      humanDesign: null,
+      humanDesign: hdLine(astro.get(person.id) ?? null),
     }]
   })
 
@@ -237,9 +271,9 @@ export function buildTeamBoard(input: {
       const b = cards[j]
       const c = teamChemistry(astro.get(a.id) ?? null, astro.get(b.id) ?? null)
       if (!c) continue
-      pairs.push({ a: a.id, b: b.id, aName: a.name, bName: b.name, score: c.score, reason: c.reason })
-      a.chemistry.push({ id: b.id, name: b.name, score: c.score, reason: c.reason })
-      b.chemistry.push({ id: a.id, name: a.name, score: c.score, reason: c.reason })
+      pairs.push({ a: a.id, b: b.id, aName: a.name, bName: b.name, score: c.score, reason: c.reason, band: c.band, strengths: c.strengths, watch: c.watch })
+      a.chemistry.push({ id: b.id, name: b.name, score: c.score, reason: c.reason, band: c.band })
+      b.chemistry.push({ id: a.id, name: a.name, score: c.score, reason: c.reason, band: c.band })
     }
   }
   pairs.sort((x, y) => y.score - x.score)

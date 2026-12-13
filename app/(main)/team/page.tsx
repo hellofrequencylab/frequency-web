@@ -6,7 +6,7 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { AddBirthDetailsLink, TeamProfileFace } from '@/components/team/team-profile-face'
 import { requireProfileId, getCachedViewerProfile } from '@/lib/auth'
 import { getMyMatchPrefs } from '@/lib/match/prefs'
-import { ASK_STYLES, BEST_HOURS, MAX_MOTIVES, MOTIVES, QUESTION_COUNT, WORK_STAGES, answeredCount, dateChartReading } from '@/lib/team/profile-core'
+import { ASK_STYLES, BEST_HOURS, MAX_MOTIVES, MOTIVES, QUESTION_COUNT, WORK_STAGES, answeredCount, dateChartReading, skyChartReading } from '@/lib/team/profile-core'
 import { isOnTeam, readProfileAnswers } from '@/lib/team/profile'
 import { saveTeamProfileAction } from './actions'
 
@@ -50,7 +50,10 @@ export default async function TeamProfilePage({ searchParams }: { searchParams: 
   const sp = await searchParams
   const [{ answers, updatedAt }, me, prefs] = await Promise.all([readProfileAnswers(profileId), getCachedViewerProfile(), getMyMatchPrefs(profileId)])
   const name = me?.display_name?.trim() || 'You'
-  const reading = prefs.astrologyOptIn ? dateChartReading(prefs.natalChart, prefs.birthData?.date ?? null) : { badges: [], lines: [] }
+  const birthDate = prefs.birthData?.date ?? null
+  const reading = prefs.astrologyOptIn
+    ? (skyChartReading(prefs.birthSky, birthDate) ?? dateChartReading(prefs.natalChart, birthDate))
+    : { badges: [], lines: [], hasHouses: false }
   const done = answeredCount(answers)
 
   return (
@@ -75,7 +78,7 @@ export default async function TeamProfilePage({ searchParams }: { searchParams: 
         <p className="mt-2 text-meta text-muted">
           {done} of {QUESTION_COUNT} answered
           {updatedAt ? `, last saved ${new Date(updatedAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}` : ''}.
-          {reading.lines.length > 0 ? ' Add your birth time and city under Settings, Connections for Human Design, your Nodes and your Midheaven.' : ''}
+          {reading.lines.length > 0 && !reading.hasHouses ? ' Add your birth time and city under Settings, Connections for Human Design, your houses and your Midheaven.' : ''}
         </p>
       </section>
 
