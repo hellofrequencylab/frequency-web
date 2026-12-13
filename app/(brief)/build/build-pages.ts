@@ -1,6 +1,8 @@
-// The link-only partner pages listed on the /build index. One entry per page; the index renders a card
-// for each, in this order. A page here must carry LINK_ONLY_ROBOTS and be in PRIVATE_PAGES
-// (lib/how/brief-events.ts); it must never be in app/sitemap.ts or the site nav.
+// The /build pages built in code. One entry per page. Since the library gate (LIVE-3691) the index lists
+// build_items rows, not this list; this stays the record of which coded pages exist, and /admin/build-access
+// warns when one has no build_items row (a page with no row can never be opened by anyone but staff).
+// A page here must carry LINK_ONLY_ROBOTS, call buildGate and be in PRIVATE_PAGES (lib/how/brief-events.ts);
+// it must never be in app/sitemap.ts or the site nav.
 import type { PrivatePage } from '@/lib/how/brief-events'
 
 export interface BuildPage {

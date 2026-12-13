@@ -207,6 +207,10 @@ export const STUDIO_LEAVES: readonly StudioLeaf[] = [
   // content highlighted and every row linking to the thing it is about.
   { id: 'activity', href: '/admin/activity', label: 'Activity', desc: 'Everything happening on the site: sales, new content, sign-ups, RSVPs and joins.', icon: 'Activity', min: 'admin',
     adminNav: { section: 'operations', heading: 'Platform' } },
+  // LIBRARY ACCESS (LIVE-3691, owner 2026-12-13): who holds what in the gated /build library, and the role,
+  // shelf and page invite links (collab, founder) that grant it.
+  { id: 'build-access', href: '/admin/build-access', label: 'Library access', desc: 'Who can open the /build library, and the invite links that let them in.', icon: 'Shield', min: 'admin',
+    adminNav: { section: 'operations', heading: 'Platform' } },
   // CALENDAR AND PLANS (owner 2026-11-30: "The main Frequency console should have a full calendar + project
   // management"): the Frequency root Space's own calendar and Plans, opened from the Admin console.
   { id: 'calendar', href: '/admin/calendar', label: 'Calendar', desc: "Frequency's own team calendar: events, Pencils, Plans and private dates, with Team and Public views.", icon: 'CalendarDays', min: 'admin',

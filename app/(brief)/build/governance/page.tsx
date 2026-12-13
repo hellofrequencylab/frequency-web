@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from 'next'
+import { buildGate } from '@/components/build/gate'
 import { LINK_ONLY_ROBOTS } from '@/lib/seo/link-only'
 import { PrivatePageTracker } from '@/components/frequency/site/shell/private-page-tracker'
 import { GovernanceDoc } from './governance-doc'
@@ -24,10 +25,12 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = { themeColor: '#0A0612', colorScheme: 'dark' } // token-ok: browser chrome colour is a meta tag value, it cannot read a CSS variable
 
-// Static: the page reads no request data (?tab= and the ?r= reader code are read client-side).
-export const dynamic = 'force-static'
+// Per viewer: every /build page sits behind the library gate (LIVE-3691, components/build/gate.tsx).
+export const dynamic = 'force-dynamic'
 
-export default function BuildGovernancePage() {
+export default async function BuildGovernancePage() {
+  const locked = await buildGate('governance')
+  if (locked) return locked
   return (
     <>
       <GovernanceDoc html={GOVERNANCE_HTML} />
