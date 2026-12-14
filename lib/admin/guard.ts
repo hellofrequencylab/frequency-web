@@ -17,7 +17,7 @@ import { redirect } from 'next/navigation'
 import { getCallerProfile } from '@/lib/auth'
 import { requireStaffAal2 } from '@/lib/auth/mfa'
 import { createAdminClient } from '@/lib/supabase/admin'
-import { atLeastRole, isStaff, isJanitor, type CommunityRole, type WebRole } from '@/lib/core/roles'
+import { atLeastRole, isStaff, isJanitor, isJanitorOnly, type CommunityRole, type WebRole } from '@/lib/core/roles'
 import { getStaffMember } from '@/lib/staff'
 import { getCapabilityOverrides } from '@/lib/permissions'
 import { staffCan, staffSeesAdmin, type StaffDomain, type StaffRole, type Access } from '@/lib/core/staff-roles'
@@ -71,6 +71,16 @@ export async function requireAdmin(
   // is never asked: the code is required of platform staff and team members only.
   if (isStaff(profile.webRole) || staffRole) await requireStaffAal2()
   return { profileId: profile.id, role: profile.community_role, webRole: profile.webRole, staffRole }
+}
+
+/** The Executive Admin ALONE (web_role 'janitor'). Since LIVE-3842 a `min` of 'janitor' admits
+ *  a Site Admin too (owner 2026-12-14: Admin and Janitor get the same admin settings). Use this
+ *  only for the few keys that stay with the Janitor: granting the top role, staff two-step codes,
+ *  anything that could lock the Janitor out. Anyone else is redirected home like requireAdmin. */
+export async function requireJanitorOnly(): Promise<AdminContext> {
+  const ctx = await requireAdmin('admin')
+  if (!isJanitorOnly(ctx.webRole)) redirect('/feed')
+  return ctx
 }
 
 /** The /admin entry floor: STAFF ONLY (owner: "only admin roles in admin") —

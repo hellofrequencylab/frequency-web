@@ -460,6 +460,6 @@ export async function resolveSpaceManageAccess(
   if (!space) return NO_MANAGE_ACCESS
   const caps = await getSpaceCapabilities(space, profileId)
   if (caps.canEditProfile) return { canManage: true, staffViewing: false }
-  // Not an editor of this Space: an Executive Admin (janitor) still gets a read-only preview.
+  // Not an editor of this Space: Janitor-level staff (Janitor or Admin, LIVE-3842) get a read-only preview.
   return { canManage: false, staffViewing: isJanitor(webRole) }
 }

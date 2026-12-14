@@ -4,7 +4,7 @@ import { revalidatePath } from 'next/cache'
 import { getCallerProfile } from '@/lib/auth'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { NAV_AREA_DEFAULTS, ACCESS_LEVELS, type NavAccess } from '@/lib/nav-areas'
-import { asWebRole, isJanitor } from '@/lib/core/roles'
+import { asWebRole, isJanitor, isJanitorOnly, type WebRole } from '@/lib/core/roles'
 import { logAdminAction } from '@/lib/admin/audit'
 import {
   STAFF_ROLES,
@@ -22,8 +22,8 @@ const navAccess = z.enum(ACCESS_LEVELS as [NavAccess, ...NavAccess[]])
 const staffAccess = z.enum(STAFF_ACCESS_LEVELS as [Access, ...Access[]])
 const staffDomain = z.enum(STAFF_DOMAINS as [StaffDomain, ...StaffDomain[]])
 
-// Editing the permission grid is the most sensitive control — janitor only.
-// (Admins are nearly-janitor, but not for the keys-to-the-keys.)
+// Editing the permission grid: Janitor and Admin (LIVE-3842, owner 2026-12-14). The nav floor never
+// rises above the Janitor, so no area setting can lock the Janitor out.
 export async function setAreaPermission(areaKey: string, minRole: NavAccess) {
   const caller = await getCallerProfile()
   if (!caller || !isJanitor(caller.webRole)) throw new Error('Unauthorized')
@@ -68,6 +68,28 @@ async function syncSiteAdminWebRole(
   if (error) throw new Error(error.message)
 }
 
+// LIVE-3842 (owner 2026-12-14): Admin gets the same role settings as the Janitor EXCEPT the top
+// role. Only the Janitor may grant the Owner (Janitor) staff role, or change / remove the staff role
+// of someone who is already Owner or Janitor, so an Admin can never hand out the top keys or lock
+// the Janitor out. Returns an error line, or null when the change may go ahead.
+async function topRoleRefusal(
+  db: ReturnType<typeof createAdminClient>,
+  callerWebRole: WebRole,
+  profileId: string,
+  role: StaffRole | null,
+): Promise<string | null> {
+  if (isJanitorOnly(callerWebRole)) return null
+  if (role === 'owner') return 'Only the Janitor can grant the Owner role.'
+  const [{ data: prof }, { data: team }] = await Promise.all([
+    db.from('profiles').select('web_role').eq('id', profileId).maybeSingle(),
+    db.from('team_members').select('role').eq('profile_id', profileId).maybeSingle(),
+  ])
+  const web = asWebRole((prof as { web_role?: string | null } | null)?.web_role)
+  const current = (team as { role?: string | null } | null)?.role ?? null
+  if (web === 'janitor' || current === 'owner') return 'Only the Janitor can change the Janitor\'s role.'
+  return null
+}
+
 /** Set or clear (role=null) a member's staff role. */
 export async function setStaffRole(profileId: string, role: StaffRole | null) {
   const caller = await getCallerProfile()
@@ -79,6 +101,8 @@ export async function setStaffRole(profileId: string, role: StaffRole | null) {
   })
 
   const db = createAdminClient()
+  const refusal = await topRoleRefusal(db, caller.webRole, parsed.profileId, parsed.role)
+  if (refusal) throw new Error(refusal)
   if (parsed.role === null) {
     const { error } = await db.from('team_members').delete().eq('profile_id', parsed.profileId)
     if (error) throw new Error(error.message)
@@ -114,6 +138,8 @@ export async function addStaffMember(handle: string, role: StaffRole): Promise<{
   const db = createAdminClient()
   const { data: prof } = await db.from('profiles').select('id').eq('handle', h).maybeSingle()
   if (!prof?.id) return { ok: false, error: `No member found for @${h}.` }
+  const refusal = await topRoleRefusal(db, caller.webRole, prof.id as string, parsed.role)
+  if (refusal) return { ok: false, error: refusal }
 
   const { error } = await db
     .from('team_members')
@@ -132,7 +158,8 @@ export async function addStaffMember(handle: string, role: StaffRole): Promise<{
 
 // ── Per-FUNCTION (capability) permission grid (P1.7, ADR-222) ─────────────────
 // Owner-editable matrix at the (staff_role × capability domain) granularity. As
-// sensitive as the route-level grid above — janitor only (the keys-to-the-keys).
+// sensitive as the route-level grid above: Janitor and Admin (LIVE-3842), but only the Janitor may
+// change the Owner row, so an Admin can never narrow the Janitor's own keys.
 // Setting a cell back to its CODE DEFAULT removes the override row (so the table
 // stays a sparse OVERRIDE store and "no override == today" holds).
 export async function setCapabilityPermission(role: StaffRole, domain: StaffDomain, access: Access) {
@@ -144,6 +171,7 @@ export async function setCapabilityPermission(role: StaffRole, domain: StaffDoma
     domain,
     access,
   })
+  if (parsed.role === 'owner' && !isJanitorOnly(caller.webRole)) throw new Error('Only the Janitor can change the Owner row.')
 
   const db = createAdminClient()
 

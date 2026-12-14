@@ -163,12 +163,11 @@ export const ACCESS_MATRIX: Record<Surface, Row> = {
   insight: { host: 'limited', guide: 'full', mentor: 'full', collaborator: 'full', practitioner: 'limited', business: 'full', organization: 'full', analyst: 'full', admin: 'full', janitor: 'full' },
   veraAi: { host: 'limited', guide: 'full', mentor: 'full', practitioner: 'limited', business: 'full', organization: 'full', analyst: 'full', admin: 'full', janitor: 'full' },
   platformManage: { admin: 'full', janitor: 'full' }, // Hubs & Nexuses · Memberships · Pages — admin only
-  // Manage Spaces has its OWN row rather than riding platformManage (ADR-852). The page guards on
-  // `requireAdmin('janitor')`, so admitting the `admin` column here would have the rail offer a row
-  // that redirects — the exact rail-versus-page mismatch ADR-851 closed on the declared gate. This
-  // is the same gate, expressed on the axis the matrix actually decides with. Janitor only.
-  platformSpaces: { janitor: 'full' },
-  financialDashboard: { janitor: 'full' }, // Janitor ONLY — Admin is excluded (the financials carve-out)
+  // Manage Spaces has its OWN row rather than riding platformManage (ADR-852): the rail must offer
+  // exactly what the page's `requireAdmin('janitor')` gate admits. Since LIVE-3842 (owner
+  // 2026-12-14: Admin and Janitor get the same admin settings) that gate admits Admin too.
+  platformSpaces: { admin: 'full', janitor: 'full' },
+  financialDashboard: { admin: 'full', janitor: 'full' }, // LIVE-3842: Admin joins the Janitor here
   settings: EVERYONE,
 }
 

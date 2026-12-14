@@ -388,10 +388,11 @@ describe('resolveSpaceManageAccess (canManage vs staffViewing)', () => {
     expect(access).toEqual({ canManage: false, staffViewing: true })
   })
 
-  it('a SITE ADMIN (web_role admin, not janitor) gets NO access to a Space they do not manage', async () => {
-    // Only the Executive Admin (janitor) previews another operator's owner back-end.
+  it('a SITE ADMIN gets the same read-only preview as the janitor (LIVE-3842)', async () => {
+    // Owner 2026-12-14: Admin and Janitor get the same admin settings, so a Site Admin previews
+    // another operator's owner back-end too. Writes stay gated on canEditProfile.
     const access = await resolveSpaceManageAccess(space, 'stranger-1', 'admin')
-    expect(access).toEqual({ canManage: false, staffViewing: false })
+    expect(access).toEqual({ canManage: false, staffViewing: true })
   })
 
   it('a non-staff non-member gets nothing', async () => {

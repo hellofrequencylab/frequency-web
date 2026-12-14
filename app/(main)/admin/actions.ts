@@ -16,7 +16,7 @@ import { awardZapsForAction } from '@/lib/zaps'
 import { processGamificationEvent } from '@/lib/achievements'
 import { cancelAudit, reinstateAudit } from '@/lib/events/event-lifecycle'
 import { cancelSeries, refundAndNotifyForCancelledEvent } from '@/lib/events/cancellation'
-import { asWebRole, isStaff, isJanitor, isGrantableCommunityRole, STAFF_ROLE_HINT } from '@/lib/core/roles'
+import { asWebRole, isStaff, isJanitor, isJanitorOnly, isGrantableCommunityRole, STAFF_ROLE_HINT } from '@/lib/core/roles'
 import { coerceTierZaps } from '@/lib/practices/tiers'
 import { stampCircleSpaceId } from '@/lib/circles/store'
 import { verifyCrewCompletion } from '@/lib/crew/verify'
@@ -141,6 +141,17 @@ export async function assignWebRole(profileId: string, role: 'none' | 'moderator
   revalidatePath('/admin/members')
 }
 
+// LIVE-3842 (owner 2026-12-14): the account buttons (edit, deactivate, delete) are open to Admin as
+// well as the Janitor, but only the Janitor may use them on a Janitor's own account, so an Admin can
+// never lock the Janitor out.
+async function refuseJanitorTarget(callerWebRole: Parameters<typeof isJanitorOnly>[0], profileId: string): Promise<void> {
+  if (isJanitorOnly(callerWebRole)) return
+  const { data } = await createAdminClient().from('profiles').select('web_role').eq('id', profileId).maybeSingle()
+  if (asWebRole((data as { web_role?: string | null } | null)?.web_role) === 'janitor') {
+    throw new Error("Only the Janitor can change the Janitor's account.")
+  }
+}
+
 export async function deactivateMember(profileId: string) {
   // Deactivating an account is a platform-wide staff action (ADR-127), NOT a steward
   // power: gate on the STAFF axis (janitor) exactly like its siblings reactivate /
@@ -148,6 +159,7 @@ export async function deactivateMember(profileId: string) {
   // circle disable ANY account platform-wide via a crafted profileId.
   const caller = await getCallerProfile()
   if (!caller || !isJanitor(caller.webRole)) throw new Error('Unauthorized')
+  await refuseJanitorTarget(caller.webRole, profileId)
   const admin = createAdminClient()
   const { error } = await admin.from('profiles').update({ is_active: false }).eq('id', profileId)
   if (error) throw new Error(error.message)
@@ -157,6 +169,7 @@ export async function deactivateMember(profileId: string) {
 export async function updateMemberProfile(profileId: string, fd: FormData) {
   const caller = await getCallerProfile()
   if (!caller || !isJanitor(caller.webRole)) throw new Error('Unauthorized')
+  await refuseJanitorTarget(caller.webRole, profileId)
   const admin = createAdminClient()
 
   const updates: Database['public']['Tables']['profiles']['Update'] = {}
@@ -224,6 +237,7 @@ export async function sendMagicLink(profileId: string) {
 export async function deleteUserAccount(profileId: string) {
   const caller = await getCallerProfile()
   if (!caller || !isJanitor(caller.webRole)) throw new Error('Unauthorized')
+  await refuseJanitorTarget(caller.webRole, profileId)
 
   const admin = createAdminClient()
   const { data: profile } = await admin
