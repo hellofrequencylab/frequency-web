@@ -510,7 +510,7 @@ function CrewAmounts({ amounts }: { amounts: { cents: number[]; suggested: numbe
       <span className="pb-fig">
         <span className="pb-amt">You pick</span>
       </span>
-      <p className="pb-per">How much would you like to chip in?</p>
+      <p className="pb-per">How much would you like to chip in? Once or monthly, your pick.</p>
       <ul className="pk-amts" aria-label="Amounts people pick">
         {amounts.cents.map((c) => (
           <li key={c} className={c === amounts.suggested ? 'is-pick' : undefined}>

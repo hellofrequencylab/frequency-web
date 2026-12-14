@@ -5,6 +5,7 @@ import { headers } from 'next/headers'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { createMembershipCheckout, recordCrewCheckoutFromSessionId, memberHasLiveCrewSubscription } from '@/lib/billing/checkout'
+import { createCrewGiftCheckout } from '@/lib/billing/crew-gift-checkout'
 import { onPageCheckoutAvailable } from '@/lib/billing/stripe-browser'
 import { billingLive, billingLiveFlag } from '@/lib/pricing/settings'
 import { loadCatalogConfig, isValidPwywAmount } from '@/lib/pricing/catalog-config'
@@ -93,7 +94,7 @@ export async function toggleMembership(): Promise<ActionResult<{ tier: string }>
  */
 export async function startMembershipCheckout(
   amountCents: number,
-  period: 'monthly' | 'annual' = 'monthly',
+  period: 'monthly' | 'annual' | 'once' = 'monthly',
   opts: { forceHosted?: boolean } = {},
 ): Promise<ActionResult<{ url?: string; clientSecret?: string; sessionId?: string }>> {
   const supabase = await createClient()
@@ -112,7 +113,21 @@ export async function startMembershipCheckout(
   const monthly = Number.isFinite(amountCents) ? Math.round(amountCents) : NaN
   const { pwyw } = await loadCatalogConfig()
   if (!isValidPwywAmount(monthly, pwyw)) {
-    return fail(`Choose ${formatCents(pwyw.minCents)} a month or more.`)
+    return fail(period === 'once' ? `Choose ${formatCents(pwyw.minCents)} or more.` : `Choose ${formatCents(pwyw.minCents)} a month or more.`)
+  }
+  // Decided on the SERVER, before a session exists, so a deployment with no publishable key never
+  // mints an elements session nothing could render (docs/CHECKOUT.md §3). `forceHosted` is the
+  // control's last line of defence and is load-bearing: without it a failed mount asks for the same
+  // elements session again, finds no url, and dead-ends the buyer.
+  const ui = opts.forceHosted ? 'hosted' : onPageCheckoutAvailable() ? 'elements' : 'hosted'
+  // ONCE (owner card 2026-12-14, "Their pick, once or monthly"; LIVE-3814): the same amount, paid one time.
+  // It backs the work and grants no tier, so a member who is already Crew may give once too.
+  if (period === 'once') {
+    const gift = await createCrewGiftCheckout({ profileId: profile.id, email: user.email, amountCents: monthly, ui })
+    if (!gift) return fail('Billing isn’t available right now.')
+    if (gift.clientSecret) return ok({ clientSecret: gift.clientSecret, sessionId: gift.sessionId })
+    if (gift.url) return ok({ url: gift.url, sessionId: gift.sessionId })
+    return fail('Could not start checkout.')
   }
   const charged = period === 'annual' ? yearlyFromMonthly(monthly) : monthly
   // LIVE-3250: a second Crew join is a second bill.
@@ -120,11 +135,6 @@ export async function startMembershipCheckout(
     return fail('You are already in the Crew. Manage your membership from Billing.')
   }
 
-  // Decided on the SERVER, before a session exists, so a deployment with no publishable key never
-  // mints an elements session nothing could render (docs/CHECKOUT.md §3). `forceHosted` is the
-  // control's last line of defence and is load-bearing: without it a failed mount asks for the same
-  // elements session again, finds no url, and dead-ends the buyer.
-  const ui = opts.forceHosted ? 'hosted' : onPageCheckoutAvailable() ? 'elements' : 'hosted'
   const result = await createMembershipCheckout({
     profileId: profile.id,
     email: user.email,

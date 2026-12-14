@@ -15,7 +15,9 @@ import { loadOwnedSpaceContext, loadPersonalContext, loadPricingBoxData } from '
 // broken button. The old per-allowance boxes, the Crew card and the pay-what-you-want picker are gone: one
 // pricing box answers all of it. No em dashes (CONTENT-VOICE §10).
 
-export default async function UpgradePage() {
+export default async function UpgradePage({ searchParams }: { searchParams: Promise<{ gift?: string }> }) {
+  // A one-time Crew gift returns here (LIVE-3814, createCrewGiftCheckout's success_url).
+  const thanked = (await searchParams).gift === 'thanks'
   const supabase = await createClient()
   const {
     data: { user },
@@ -39,6 +41,11 @@ export default async function UpgradePage() {
       title="Membership"
       description="Joining is free, and so is opening a Space. Crew is a way to back the work, at any amount you like."
     >
+      {thanked && (
+        <p role="status" className="mb-6 rounded-card bg-surface px-4 py-3 text-center text-body-sm text-text">
+          Thank you for backing the work. Your receipt is on its way.
+        </p>
+      )}
       <MemberPricingBox data={data} focus="personal" personal={personal} space={space} />
       {/* What the money does, stated plainly (CONTENT-VOICE: no narrated feelings, skeptic test). */}
       <p className="mt-8 px-4 text-center text-meta leading-relaxed text-subtle">

@@ -36,6 +36,7 @@ if (/Crew runs your own Space/.test(read('app/(main)/upgrade/page.tsx'))) bad.pu
 const box = read('lib/pricing/member-pricing.ts')
 if (/'Every leadership tool: CRM/.test(box)) bad.push('the member pricing box still sells Crew as Space tools')
 if (/Run your own Space, at a price you pick/.test(read('lib/pricing/pricing-grid.ts'))) bad.push('the Crew offering tagline still sells running a Space')
+if (/Every leadership and management tool on your own Space/.test(read('content/help/membership/crew.md'))) bad.push('the Crew help article still sells Crew as Space tools')
 const help = read('content/help/spaces/plans-and-pricing.md')
 if (!/\*\*Member\*\*, \*\*Business\*\* and \*\*Collective\*\*/.test(help)) bad.push('the plans help article does not name Member, Business and Collective')
 if (!/ADR-2021/.test(read('docs/NAMING.md'))) bad.push('docs/NAMING.md does not carry the ADR-2021 amendment')
@@ -54,6 +55,7 @@ const SUPERSEDED = [
   /the FAQ does not say the Spaces open today and claimed Spaces stay free/, // LIVE-2754 (every Space is free now)
   /the Crew card does not name the leadership tools/, // LIVE-2754
   /what-crew-keeps-free\.md: the what-do-I-get answer does not name the Space tools/, // LIVE-2906
+  /membership\/crew\.md: Crew does not name the Space tools and the rollout/, // LIVE-2906 (Crew backs the work, LIVE-3814)
   /teaching-across-studios\.md: still promises a free Space/, // LIVE-2906
   /the ladder does not climb Member, then Crew, Business and Collective/, // LIVE-2950
   /the comparison table has no Crew column of its own/, // LIVE-3601
