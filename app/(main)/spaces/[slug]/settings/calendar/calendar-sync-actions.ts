@@ -9,6 +9,7 @@ import { fail, ok, type ActionResult } from '@/lib/action-result'
 import { calendarAuthorizationUrl, calendarProvider, calendarSyncReady } from '@/lib/calendar-sync/oauth'
 import { beginSyncConnection, deleteSyncConnection, readSyncConnection } from '@/lib/calendar-sync/store'
 import { runCalendarSync } from '@/lib/calendar-sync/run'
+import { sandboxRefusal } from '@/lib/spaces/sandbox-guard'
 import type { ConflictKind } from '@/lib/calendar-sync/plan'
 
 // TWO-WAY CALENDAR SYNC, server half (LIVE-1179, ADR-1976). Behind CALENDAR_SYNC_ENABLED.
@@ -79,6 +80,8 @@ export async function connectCalendar(slug: string, providerName: string): Promi
   if (!provider || !calendarSyncReady(provider)) return fail('Calendar sync is not switched on yet.')
   const admin = await resolveAdmin(slug)
   if (!admin) return fail('Only the owner or an admin of this Space can connect a calendar.')
+  const sandbox = await sandboxRefusal(admin.space.id) // LIVE-3782: no calendar sync in a practice sandbox
+  if (sandbox) return fail(sandbox)
   const started = await beginSyncConnection(admin.space.id, provider, admin.actorId)
   const url = started ? calendarAuthorizationUrl(provider, started.state, started.challenge) : null
   return url ? ok({ url }) : fail('The connection could not be started. Try again in a moment.')

@@ -52,6 +52,7 @@ import { briefError, log } from '@/lib/log'
 import { envString } from '@/lib/env/string'
 import { resolveSpaceEmailDefaultIdentity } from './email-domain-onboarding'
 import { resolveSpaceEmailIdentity } from './email-identity-registry'
+import { sandboxDeliveryAddress } from './sandbox-guard'
 
 // ── Tunables (documented v1 values) ─────────────────────────────────────────────────────────────
 
@@ -869,10 +870,17 @@ export const runSpaceCampaignEmail: JobHandler = async (p, context) => {
       return
     }
   }
+  // LIVE-3782: a sandbox Space's mail goes to its owner's own address, never to the (fake) recipient. No
+  // readable owner address means nothing is sent at all.
+  const to = accepted ? (p.to as string) : await sandboxDeliveryAddress(spaceId, p.to as string)
+  if (!to) {
+    await cancelQueuedSend(p.outreachSendId, 'Practice sandbox: its owner has no address on file, so nothing was sent.')
+    return
+  }
   const { id } = accepted ?? await sendRawEmail({
     deliveryContext: readEmailDeliveryContext(p.deliveryContext),
-    to: p.to as string,
-    subject: p.subject as string,
+    to,
+    subject: to === p.to ? (p.subject as string) : `[Sandbox, to ${p.to as string}] ${p.subject as string}`,
     html: (p.html as string) ?? '',
     headers: (p.headers as Record<string, string> | undefined) ?? undefined,
     from,

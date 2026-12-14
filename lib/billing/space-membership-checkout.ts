@@ -18,6 +18,7 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { billingLive } from '@/lib/pricing/settings'
 import { asSpacePlan } from '@/lib/pricing/plans'
 import { spacePaymentsVerdict } from '@/lib/pricing/payments-gate'
+import { isSandboxSpace } from '@/lib/spaces/sandbox-guard'
 import { getConnectStatus } from './connect'
 import { spaceTakeRateCents } from './fees'
 import { cardFeePassesThrough, sellerFeesNow } from './card-fee'
@@ -100,6 +101,8 @@ export async function createSpaceMembershipCheckout(
     // Connect, outside the grace window, with the plan already read (lib/pricing/payments-gate.ts),
     // with the same space_memberships floor the tier write checks, so an override above Business stops a sale too.
     if (!(await spacePaymentsVerdict(space.id, { plan: space.plan ?? null, also: 'space_memberships' })).ok) return { reason: 'payments_plan' }
+    // LIVE-3782: a practice sandbox never takes money; it reads as checkout being off.
+    if (await isSandboxSpace(space.id)) return { reason: 'billing_off' }
 
     // The owner must be able to receive money (Connect ready), like tips/tickets.
     const ownerStatus = await getConnectStatus(space.owner_profile_id)

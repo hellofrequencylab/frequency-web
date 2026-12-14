@@ -10,6 +10,7 @@ import { headers } from 'next/headers'
 import { getCallerProfile } from '@/lib/auth'
 import { getVisibleSpaceBySlug } from '@/lib/spaces/store'
 import { getSpaceCapabilities } from '@/lib/spaces/entitlements'
+import { sandboxRefusal } from '@/lib/spaces/sandbox-guard'
 import { type ActionResult, ok, fail } from '@/lib/action-result'
 import { rateLimitOk } from '@/lib/rate-limit'
 import { parseSiteDomain } from '@/lib/sites/domain'
@@ -73,6 +74,8 @@ export async function startDomainPurchaseCheckout(
 ): Promise<ActionResult<{ url?: string; clientSecret?: string; sessionId?: string }>> {
   const auth = await authorizeDomainBuyer(slug)
   if (!auth) return fail('Only the people who run this Space can buy a domain for it.')
+  const sandbox = await sandboxRefusal(auth.spaceId) // LIVE-3782: a practice sandbox never buys a domain
+  if (sandbox) return fail(sandbox)
   if (!(await domainPurchaseOpen())) return fail(COMING_SOON)
   if (!(await customDomainAllowed(auth.plan))) return fail('Your own domain comes with the Business plan.')
   if (auth.domain) return fail('Remove your current domain first, then buy the new one.')

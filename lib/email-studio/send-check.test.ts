@@ -105,3 +105,10 @@ describe('names', () => {
     expect(usableFirstName('oceanside')).toBeNull()
   })
 })
+
+describe('reserved test addresses (LIVE-3782)', () => {
+  it('blocks a send to a sandbox fake on example.test, and only that', () => {
+    expect(rules(outreach(GOOD, { to: 'kenna@example.test' }))).toContain('test_address')
+    expect(rules(outreach(GOOD, { to: 'kenna@duckfootbeer.com' }))).not.toContain('test_address')
+  })
+})

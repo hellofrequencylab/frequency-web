@@ -274,6 +274,7 @@ attached one.
 | `components/billing/checkout-panel.settle.test.tsx` | A confirmation shown before the settle resolves · a thrown settle reaching the buyer · a confirmation with no close control |
 | `app/(main)/events/[slug]/ticket-actions.settle.test.ts` | A settle with no kill switch, no shape check, no limiter, or one that turns a reconcile failure into an error after a charge |
 | `LIVE-366`'s probe | A seam that stops handing back `sessionId` · a door mounting the panel with no settle · card marks hoisted above the button |
+| `LIVE-3782`'s probe | A Space checkout creator (tickets, shop, memberships, donations, the Space plan, a domain purchase) that takes money in a practice sandbox. A new Space creator asks `sandboxRefusal` (`lib/spaces/sandbox-guard.ts`) before Stripe, and the probe lists it |
 
 ⚠️ **Every one of these guards has passed a mutation it should have caught at least once**, by
 matching a name in a comment, an import line, a type annotation, a function definition, or the file

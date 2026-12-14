@@ -19,3 +19,19 @@ describe('sandbox Spaces', () => {
     expect(calls).toEqual([[SANDBOX_COLUMN, false]])
   })
 })
+
+describe('reserved test addresses (LIVE-3782)', () => {
+  it('knows the seeded fakes and the reserved names', async () => {
+    const { isReservedTestAddress } = await import('./sandbox')
+    expect(isReservedTestAddress('maya@example.test')).toBe(true)
+    expect(isReservedTestAddress('A@Studio.Example.TEST')).toBe(true)
+    expect(isReservedTestAddress('x@foo.invalid')).toBe(true)
+    expect(isReservedTestAddress('x@example.com')).toBe(true)
+    expect(isReservedTestAddress('x@mail.example.org')).toBe(true)
+    expect(isReservedTestAddress('daniel@frequencylocal.com')).toBe(false)
+    expect(isReservedTestAddress('x@testing.com')).toBe(false)
+    expect(isReservedTestAddress('x@myexample.com')).toBe(false)
+    expect(isReservedTestAddress('not-an-address')).toBe(false)
+    expect(isReservedTestAddress(null)).toBe(false)
+  })
+})
