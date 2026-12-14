@@ -1,5 +1,5 @@
 // SANDBOX SPACES (owner 2026-12-14, team onboarding): each teammate practices in ONE private Space of their
-// own, spaces.is_sandbox = true (migration 20270349700000). A sandbox is never public, never counted, never
+// own, spaces.is_sandbox = true (migration 20270349900000). A sandbox is never public, never counted, never
 // emails anyone but its owner and never takes money. This is the one place that rule's vocabulary lives, so a
 // read that must leave sandboxes out says so the same way everywhere. Pure, no IO, safe on client and server.
 
