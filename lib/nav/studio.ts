@@ -235,6 +235,14 @@ export const STUDIO_LEAVES: readonly StudioLeaf[] = [
   // on Frequency's own pipeline; this page adds its stages, deadlines, report dates and the amount won.
   { id: 'grants', href: '/admin/grants', label: 'Grants and sponsors', desc: 'Every grant and sponsorship: where it stands, what was won against the goal, and what is due next.', icon: 'ScrollText', min: 'admin',
     adminNav: { section: 'operations', heading: 'Platform' } },
+  // DECISIONS (LIVE-3746): the decision log. Each decision with its level (1 the COO alone, 2 the COO and the
+  // Janitor together, 3 the Women's Council), who made it and when. Never deleted; a reversal is recorded.
+  { id: 'decisions', href: '/admin/decisions', label: 'Decisions', desc: 'What was decided, by whom and at which level, with what is still waiting and what is up for review.', icon: 'ClipboardList', min: 'admin',
+    adminNav: { section: 'operations', heading: 'Platform' } },
+  // VENDORS AND ACCESS (LIVE-3746): every outside service Frequency depends on, what it costs, who owns it and
+  // who can get in. Holds how people sign in, never a password, a token or a key.
+  { id: 'vendors', href: '/admin/vendors', label: 'Vendors and access', desc: 'Every outside service Frequency depends on: what it costs, when it renews and who can get into it.', icon: 'Briefcase', min: 'admin',
+    adminNav: { section: 'operations', heading: 'Platform' } },
   // LIBRARY ACCESS (LIVE-3691, owner 2026-12-13): who holds what in the gated /build library, and the role,
   // shelf and page invite links (collab, founder) that grant it.
   { id: 'build-access', href: '/admin/build-access', label: 'Library access', desc: 'Who can open the /build library, and the invite links that let them in.', icon: 'Shield', min: 'admin',
@@ -641,7 +649,7 @@ export const ADMIN_NAV_SPECS: readonly AdminNavSectionSpec[] = [
     href: '/admin/operations', label: 'Platform', min: 'janitor', staffDomain: 'platform',
     groups: [
       { heading: 'Today', leaves: [{ leaf: 'today' }, { leaf: 'dashboards' }, { leaf: 'activity' }, { leaf: 'calendar' }, { leaf: 'plans' }, { leaf: 'team' }, { leaf: 'team-onboarding' }] },
-      { heading: 'Business', leaves: [{ leaf: 'money' }, { leaf: 'hosts' }, { leaf: 'goals' }, { leaf: 'check-in' }, { leaf: 'budget' }, { leaf: 'grants' }] },
+      { heading: 'Business', leaves: [{ leaf: 'money' }, { leaf: 'hosts' }, { leaf: 'goals' }, { leaf: 'check-in' }, { leaf: 'budget' }, { leaf: 'grants' }, { leaf: 'decisions' }, { leaf: 'vendors' }] },
       { heading: 'Commerce', leaves: [{ leaf: 'marketplace', family: 'Market', tab: 'Catalog' }, { leaf: 'marketplace-orders', tabOf: 'marketplace', tab: 'Orders' }, { leaf: 'marketplace-reports', tabOf: 'marketplace', tab: 'Reports' }, { leaf: 'marketplace-disputes', tabOf: 'marketplace', tab: 'Disputes' }, { leaf: 'marketplace-reviews', tabOf: 'marketplace', tab: 'Reviews' }] },
       { heading: 'Accounts', leaves: [{ leaf: 'spaces' }, { leaf: 'personas', family: 'Verification', tab: 'Partners' }, { leaf: 'nonprofit-verifications', tabOf: 'personas', tab: 'Non Profits' }, { leaf: 'build-access' }] },
       { heading: 'Tools', leaves: [{ leaf: 'business-seeder', family: 'Seeders', tab: 'Businesses' }, { leaf: 'listing-seeder', tabOf: 'business-seeder', tab: 'Listings' }, { leaf: 'event-seeder', tabOf: 'business-seeder', tab: 'Events' }, { leaf: 'audit' }] },
