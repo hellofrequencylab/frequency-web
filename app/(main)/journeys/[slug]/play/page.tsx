@@ -11,7 +11,7 @@ import { parseVideoEmbed } from '@/lib/video-embed'
 import { JourneyDock } from '@/components/journey/nav/journey-dock'
 import { upNext } from '@/components/journey/v2/learn/course-home'
 import { phaseLockStates } from '@/lib/journeys/schedule'
-import { getCallerProfile } from '@/lib/auth'
+import { getCachedViewerProfile } from '@/lib/auth'
 import { TEAM_ONBOARDING_CATEGORY } from '@/lib/team/onboarding/contract'
 import { loadLessonTasks, loadTaskPerson } from '@/lib/team/onboarding/task-context'
 import { TaskPanel } from '@/components/team/onboarding/task-panel'
@@ -74,7 +74,7 @@ export default async function JourneyPlayPage({
   // Check) rides the same node map as the practice detail. Two reads, made only for those tracks. A week that
   // has not opened sends no card, like its body.
   if (plan.category === TEAM_ONBOARDING_CATEGORY) {
-    const caller = await getCallerProfile()
+    const caller = await getCachedViewerProfile()
     const [tasks, person] = await Promise.all([loadLessonTasks(slug), loadTaskPerson(r.profileId, caller?.handle ?? null)])
     tree.phases.forEach((p, i) => {
       if (locks[i]?.locked) return
