@@ -58,9 +58,10 @@ async function pendingReports(webRole: WebRole, staffRole: StaffRole | null): Pr
 export const PLATFORM_PLACES: readonly AdminNavItem[] = [
   { key: 'today', label: 'Today', href: '/admin/today', icon: 'sun' },
   { key: 'calendar', label: 'Calendar', href: '/admin/calendar', icon: 'event' },
-  // Team sits under Projects (owner 2026-12-13: "Create Team under Projects"): its row shows beneath Projects
-  // while either page is open, and lights Projects on /admin/team.
-  { key: 'plans', label: 'Projects', href: '/admin/plans', icon: 'projects', match: ['/admin/team'], children: [{ key: 'team', label: 'Team', href: '/admin/team' }, { key: 'team-onboarding', label: 'Onboarding', href: '/admin/team/onboarding' }] },
+  { key: 'plans', label: 'Projects', href: '/admin/plans', icon: 'projects' },
+  // Team is its own place, after Projects and before the worlds (owner 2026-12-14: "Move Team to the main menu,
+  // under Projects, before Community"; it was a child of Projects since 2026-12-13). Onboarding stays under it.
+  { key: 'team', label: 'Team', href: '/admin/team', icon: 'crew', children: [{ key: 'team-onboarding', label: 'Onboarding', href: '/admin/team/onboarding' }] },
 ]
 
 /** The places with the root Space's own pages claimed, so the row stays lit on the page /admin/calendar and
