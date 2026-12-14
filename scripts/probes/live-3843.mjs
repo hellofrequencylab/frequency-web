@@ -22,7 +22,11 @@ const guard = read('lib/spaces/sandbox-guard.ts')
 if (!/export async function dropSandboxRows/.test(guard)) fail.push('no shared row filter for sandbox Spaces')
 if (!/dropSandboxRows\(data\.map\(rowToProduct\)/.test(read('lib/commerce/products.ts'))) fail.push('the Market lists sandbox products')
 const jp = read('lib/journey-plans.ts')
-if (!/dropSandboxRows\(\(data as JourneyPlan\[\] \| null\) \?\? \[\], \(plan\) => plan\.space_id\)/.test(jp) || !/isSandboxSpace\(base\.plan\.space_id\)/.test(jp)) fail.push('the public Journey library shows sandbox Journeys')
+if (!/dropSandboxRows\(plans, \(plan\) => plan\.space_id\)/.test(jp) || !/isSandboxSpace\(base\.plan\.space_id\)/.test(jp)) fail.push('the public Journey library shows sandbox Journeys')
+if (!read('app/sitemap.ts').includes('listPublicJourneys({ failClosed: true }).then(withoutSandboxJourneys)')) fail.push('the sitemap lists sandbox Journeys')
+for (const f of ['app/discover/journeys/page.tsx', 'app/discover/journeys/[slug]/page.tsx', 'lib/courses/library.ts']) {
+  if (!read(f).includes('listPublicLibraryJourneys()')) fail.push(`${f} reads Journeys without the sandbox filter`)
+}
 if (!/is_sandbox/.test(read('lib/ops/host-health.ts'))) fail.push('host health counts sandboxes')
 if ((read('lib/ai/vera/admin-lookups.ts').match(/eq\('is_sandbox', false\)/g) ?? []).length < 2) fail.push("Vera's Space lookups count sandboxes")
 if (fail.length) {

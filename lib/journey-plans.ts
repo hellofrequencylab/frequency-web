@@ -403,8 +403,18 @@ export async function listPublicJourneys(opts: { failClosed?: boolean } = {}): P
   const data = opts.failClosed
     ? await listReadFailClosed<JourneyPlan>('sitemap.journey_plans', query)
     : (await query()).data
-  // A practice sandbox's Journey is never in the public library (LIVE-3843).
-  return dropSandboxRows((data as JourneyPlan[] | null) ?? [], (plan) => plan.space_id)
+  return (data as JourneyPlan[] | null) ?? []
+}
+
+/** Public Journeys minus any made in a teammate's practice sandbox (LIVE-3843). Kept apart from
+ *  listPublicJourneys so that reader stays one table read (its sitemap probe runs the body alone). */
+export async function withoutSandboxJourneys(plans: JourneyPlan[]): Promise<JourneyPlan[]> {
+  return dropSandboxRows(plans, (plan) => plan.space_id)
+}
+
+/** The public Journey library as every page shows it: listPublicJourneys without sandbox Journeys. */
+export async function listPublicLibraryJourneys(): Promise<JourneyPlan[]> {
+  return withoutSandboxJourneys(await listPublicJourneys())
 }
 
 /** One PUBLIC Journey + its items for the anon discover detail page. Null unless

@@ -20,7 +20,7 @@ import { QrShareDropdown } from '@/modules/qr'
 import { JourneyCourseBody } from '@/components/frequency/members/journey/journey-course-body'
 import { OnThisJourneyPanel, MoreJourneysPanel, GuidePanel } from '@/components/frequency/members/journey/journey-side'
 import { listFriendsOnJourney } from '@/lib/journeys/friends-on-journey'
-import { listPublicJourneys } from '@/lib/journey-plans'
+import { listPublicLibraryJourneys } from '@/lib/journey-plans'
 import { HOUSE_SPACE_SLUG, courseHref, isCourse } from '@/lib/courses/tracks'
 
 // THE COURSE HOME — where an enrolled member lands (ADR-252 J1b, split from the player). One of the
@@ -103,7 +103,7 @@ export default async function JourneyLearnPage({ params }: { params: Promise<{ s
             dripIntervalDays,
           ).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}.`
       : null
-  const [friends, publicJourneys] = await Promise.all([listFriendsOnJourney(r.profileId, plan.id), listPublicJourneys()])
+  const [friends, publicJourneys] = await Promise.all([listFriendsOnJourney(r.profileId, plan.id), listPublicLibraryJourneys()])
   const more = publicJourneys
     .filter((j) => j.id !== plan.id)
     .slice(0, 3)
