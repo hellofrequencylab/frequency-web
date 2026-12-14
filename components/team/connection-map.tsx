@@ -4,7 +4,7 @@ import type { ConnectionMap as Map } from '@/lib/team/dashboard'
 // charted pair: thicker for a stronger work match, colored by band (natural fit green, good balance gold,
 // growth pair clay). Geometry from lib/team/dashboard.ts; theme tokens only. The pair list beside it links.
 
-const BAND_TOKEN = { 'natural fit': '--color-rank-jade', 'good balance': '--color-rank-gold', 'growth pair': '--color-rank-clay' } as const
+const BAND_TOKEN = { 'natural fit': '--rank-jade', 'good balance': '--rank-gold', 'growth pair': '--rank-clay' } as const
 const initials = (name: string) => name.slice(0, 2).toUpperCase()
 
 export function ConnectionMap({ map }: { map: Map }) {
@@ -41,12 +41,12 @@ export function ConnectionMap({ map }: { map: Map }) {
           ) : (
             <>
               <circle cx={n.x} cy={n.y} r={24} style={{ fill: 'var(--color-primary-bg)' }} />
-              <text x={n.x} y={n.y + 5} textAnchor="middle" fontSize={14} fontWeight={700} style={{ fill: 'var(--color-primary-strong)' }}>
+              <text x={n.x} y={n.y + 5} textAnchor="middle" fontSize={map.text.initials} fontWeight={700} style={{ fill: 'var(--color-primary-strong)' }}>
                 {initials(n.name)}
               </text>
             </>
           )}
-          <text x={n.labelX} y={n.labelY} textAnchor={n.anchor} fontSize={13} fontWeight={700} style={{ fill: 'var(--color-text)' }}>
+          <text x={n.labelX} y={n.labelY} textAnchor={n.anchor} fontSize={map.text.name} fontWeight={700} style={{ fill: 'var(--color-text)' }}>
             {n.name}
           </text>
         </g>

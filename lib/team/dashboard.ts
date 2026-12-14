@@ -16,9 +16,10 @@ const r1 = (n: number) => Math.round(n * 10) / 10
 
 // ── The connection map ──
 
-export type MapNode = { id: string; name: string; avatarUrl: string | null; x: number; y: number; labelX: number; labelY: number; anchor: 'start' | 'middle' | 'end' }
-export type MapEdge = { a: string; b: string; aName: string; bName: string; score: number; band: TeamBoard['pairs'][number]['band']; width: number; x1: number; y1: number; x2: number; y2: number }
-export type ConnectionMap = { size: number; nodes: MapNode[]; edges: MapEdge[] }
+type MapNode = { id: string; name: string; avatarUrl: string | null; x: number; y: number; labelX: number; labelY: number; anchor: 'start' | 'middle' | 'end' }
+type MapEdge = { a: string; b: string; aName: string; bName: string; score: number; band: TeamBoard['pairs'][number]['band']; width: number; x1: number; y1: number; x2: number; y2: number }
+export type ConnectionMap = { size: number; nodes: MapNode[]; edges: MapEdge[]; text: typeof MAP_TEXT }
+const MAP_TEXT = { initials: 14, name: 13 } as const
 
 /** Everyone on a ring, first person at the top, clockwise; one line per charted pair, weakest drawn first. */
 export function connectionMap(cards: readonly TeamCard[], pairs: TeamBoard['pairs'], size = 440): ConnectionMap {
@@ -51,7 +52,7 @@ export function connectionMap(cards: readonly TeamCard[], pairs: TeamBoard['pair
       return { a: p.a, b: p.b, aName: p.aName, bName: p.bName, score: p.score, band: p.band, width: r1(1.5 + p.score * 5), x1: a.x, y1: a.y, x2: b.x, y2: b.y }
     })
     .sort((x, y) => x.score - y.score)
-  return { size, nodes, edges }
+  return { size, nodes, edges, text: MAP_TEXT }
 }
 
 // ── How the team is wired ──
@@ -71,7 +72,7 @@ const TYPE_ROLE: Record<string, string> = {
 }
 const PERSONAL = ['sun', 'moon', 'mercury'] as const
 
-export type TeamWiring = {
+type TeamWiring = {
   charted: number
   types: { type: string; role: string; names: string[] }[]
   elements: { element: Element; count: number; share: number }[]
@@ -118,7 +119,7 @@ export function teamWiring(cards: readonly TeamCard[], astro: ReadonlyMap<string
 
 // ── Support this week ──
 
-export type SupportItem = { id: string; name: string; kind: 'birthday' | 'overdue' | 'load' | 'chart' | 'account'; text: string }
+type SupportItem = { id: string; name: string; kind: 'birthday' | 'overdue' | 'load' | 'chart' | 'account'; text: string }
 const HEAVY = 15
 
 export function supportThisWeek(cards: readonly TeamCard[], astro: ReadonlyMap<string, TeamAstro>, today: string): SupportItem[] {

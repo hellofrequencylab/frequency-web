@@ -152,7 +152,7 @@ export default async function TeamPage({ searchParams }: { searchParams: Promise
   const map = connectionMap(board.cards, board.pairs)
   const wiring = teamWiring(board.cards, astro)
   const needs = supportThisWeek(board.cards, astro, dayKeyIn(null, now))
-  const ELEMENT_TOKEN = { fire: '--color-rank-clay', earth: '--color-rank-olive', air: '--color-rank-gold', water: '--color-rank-indigo' } as const
+  const ELEMENT_TOKEN = { fire: '--rank-clay', earth: '--rank-olive', air: '--rank-gold', water: '--rank-indigo' } as const
 
   return (
     <AdminTemplate
