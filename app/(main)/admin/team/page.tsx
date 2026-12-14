@@ -9,6 +9,7 @@ import { Avatar } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Select } from '@/components/ui/select'
+import { Checkbox } from '@/components/ui/checkbox'
 import { Field, Input } from '@/components/ui/field'
 import { chipClasses } from '@/components/ui/chip'
 import { formatDateMedium } from '@/lib/format-date'
@@ -145,10 +146,7 @@ function Card({ c, answers }: { c: TeamCard; answers: TeamProfileAnswers | undef
         <summary className="cursor-pointer text-meta text-muted">Take off the Team</summary>
         <form action={removeTeamMemberAction} className="mt-2 space-y-2 rounded-card bg-danger-bg p-3">
           <input type="hidden" name="id" value={c.id} />
-          <label className="flex items-start gap-2 text-body-sm text-text">
-            <input type="checkbox" name="confirm" value="yes" required className="mt-1" />
-            <span>Yes, take {c.name} off the Team. {c.pending ? 'Their CRM contact and birth details are kept.' : 'They stay in the CRM.'}</span>
-          </label>
+          <Checkbox name="confirm" value="yes" required label={`Yes, take ${c.name} off the Team. ${c.pending ? 'Their CRM contact and birth details are kept.' : 'They stay in the CRM.'}`} />
           <Button type="submit" size="sm" variant="danger">Take off the Team</Button>
         </form>
       </details>

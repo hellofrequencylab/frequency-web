@@ -10,7 +10,7 @@ const read = (p) => (existsSync(p) ? readFileSync(p, 'utf8') : (fail.push(`missi
 const page = read('app/(main)/admin/team/page.tsx')
 const edit = page.slice(page.indexOf('Edit position</summary>'), page.indexOf('</details>', page.indexOf('Edit position</summary>')))
 if (edit.includes('removeTeamMemberAction')) fail.push('remove still sits inside the edit panel')
-if (!/name="confirm" value="yes" required/.test(page)) fail.push('remove has no required confirm')
+if (!/<Checkbox name="confirm" value="yes" required/.test(page)) fail.push('remove has no required confirm')
 if (!/confirm: z\.literal\('yes'\)/.test(read('app/(main)/admin/team/actions.ts'))) fail.push('server does not require confirm')
 const store = read('lib/team/team.ts')
 if (!/meta\.team_removed = meta\.team/.test(store) || !/prior\.team_removed/.test(store)) fail.push('pending removal loses details')
