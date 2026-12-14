@@ -189,8 +189,8 @@ describe('theme kit FAQ copy', () => {
   it('keeps the setup and selling-fee answers factual and free of typed rates', () => {
     const answer = (question: string) => THEME_KIT_FAQ.find((item) => item.q === question)?.a('Designer')
     expect(answer('Do I have to use every tool?')).toBe('No. Start with the tools you need. Turn on more in Page Tools when you are ready.')
-    // Owner 2026-12-02 (LIVE-2903): a Space comes with Crew, so the answer no longer says hosting is free.
-    expect(answer('What does it cost?')).toBe('A Space comes with Crew, at a price you pick. Check /pricing for current plans and selling fees.')
+    // Owner 2026-12-14 (LIVE-3812): opening a Space is free, beta or not.
+    expect(answer('What does it cost?')).toBe('Opening a Space is free. Check /pricing for current plans and selling fees.')
   })
 })
 

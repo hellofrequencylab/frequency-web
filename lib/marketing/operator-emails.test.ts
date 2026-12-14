@@ -34,10 +34,10 @@ describe('buildOperatorEmail', () => {
 
   // EMAIL-096: day 1 is the one email that sends, so it carries the Crew line and the free 10-minute walkthrough.
   it('states the Crew requirement on the first email that sends, from the one pricing line', () => {
-    expect(buildOperatorEmail({ day: 0, focus: 'general', ...base }).text).toContain(PLAN_STORY.crewSpace)
-    expect(buildOperatorEmail({ day: 1, focus: 'general', ...base }).text).toContain(PLAN_STORY.crewSpace)
-    expect(buildOperatorEmail({ day: 3, focus: 'general', ...base }).text).not.toContain(PLAN_STORY.crewSpace)
-    expect(buildOperatorEmail({ day: 7, focus: 'general', ...base }).text).not.toContain(PLAN_STORY.crewSpace)
+    expect(buildOperatorEmail({ day: 0, focus: 'general', ...base }).text).toContain(PLAN_STORY.spaceFree)
+    expect(buildOperatorEmail({ day: 1, focus: 'general', ...base }).text).toContain(PLAN_STORY.spaceFree)
+    expect(buildOperatorEmail({ day: 3, focus: 'general', ...base }).text).not.toContain(PLAN_STORY.spaceFree)
+    expect(buildOperatorEmail({ day: 7, focus: 'general', ...base }).text).not.toContain(PLAN_STORY.spaceFree)
   })
 
   it('offers the free 15-minute walkthrough on day 1 only (EMAIL-096)', () => {

@@ -156,7 +156,7 @@ export async function GET() {
     // LIVE-253: "a paid plan buys a lower rate, not permission" got the second half right and the
     // first half backwards, and the paragraph then closed on "that rate drops as your plan rises",
     // so the corpus argued the fee ladder twice. Both halves are PLAN_STORY now.
-    `${PLAN_STORY.lines} ${PLAN_STORY.ladder} ${PLAN_STORY.paid} ${PLAN_STORY.selling} ${PLAN_STORY.rate} You keep 100% of your own bookings, ${PLAN_STORY.afterProcessing}, always, and tips carry no platform fee, only card processing. We earn only one capped finder’s fee on a customer the network introduces, once, never on what you bring in yourself. Where each plan lands:`,
+    `${PLAN_STORY.linesFree} ${PLAN_STORY.ladderFree} ${PLAN_STORY.spaceFree} ${PLAN_STORY.selling} ${PLAN_STORY.rate} You keep 100% of your own bookings, ${PLAN_STORY.afterProcessing}, always, and tips carry no platform fee, only card processing. We earn only one capped finder’s fee on a customer the network introduces, once, never on what you bring in yourself. Where each plan lands:`,
     ...takeRateLines(plans),
     '',
     // The walls and the plan each opens at are READ off the gate map (paidWallsPhrase), the same

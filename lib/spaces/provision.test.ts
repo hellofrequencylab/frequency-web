@@ -119,7 +119,7 @@ const applyMegaTheme = vi.fn(async (_spaceId: string, _theme: string) => ({ ok: 
 vi.mock('@/lib/theme/apply-mega-theme', () => ({ applyMegaTheme: (id: string, theme: string) => applyMegaTheme(id, theme) }))
 
 import { createSpace } from './provision'
-import { BILLED_CREW_COLUMNS, CREW_SPACE_TOOLS_FLAG } from '@/lib/pricing/billed-crew'
+import { BILLED_CREW_COLUMNS, NEW_SPACE_NEEDS_CREW_FLAG } from '@/lib/pricing/billed-crew'
 import { BETA_CREW_PAYS_UNTIL } from '@/lib/pricing/paying-accounts'
 import { ENTITLEMENT_LABEL } from '@/lib/core/entitlement'
 
@@ -305,7 +305,7 @@ describe('createSpace — the theme a new Space starts in (LIVE-2058)', () => {
 })
 
 // A NEW SPACE NEEDS CREW AFTER THE BETA (LIVE-2902, R9). The beta end is BETA_CREW_PAYS_UNTIL, the
-// one source; the switch is CREW_SPACE_TOOLS.
+// one source; the switch is NEW_SPACE_NEEDS_CREW, off by default since the owner's 2026-12-14 ruling (LIVE-3812).
 describe('createSpace — a new Space needs Crew after the beta (LIVE-2902)', () => {
   const BEFORE = new Date(BETA_CREW_PAYS_UNTIL.getTime() - 60 * 60 * 1000)
   const AFTER = new Date(BETA_CREW_PAYS_UNTIL.getTime() + 60 * 60 * 1000)
@@ -319,7 +319,7 @@ describe('createSpace — a new Space needs Crew after the beta (LIVE-2902)', ()
 
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ['Date'] })
-    vi.stubEnv(CREW_SPACE_TOOLS_FLAG, 'on')
+    vi.stubEnv(NEW_SPACE_NEEDS_CREW_FLAG, 'on')
   })
   afterEach(() => {
     vi.useRealTimers()
@@ -371,7 +371,7 @@ describe('createSpace — a new Space needs Crew after the beta (LIVE-2902)', ()
 
   it('with the switch off, nothing changes after the beta ends', async () => {
     vi.setSystemTime(AFTER)
-    vi.stubEnv(CREW_SPACE_TOOLS_FLAG, '')
+    vi.stubEnv(NEW_SPACE_NEEDS_CREW_FLAG, '')
     const out = await run(VALID)
     expect(out.kind).toBe('redirect')
     expect(store.inserts).toHaveLength(1)

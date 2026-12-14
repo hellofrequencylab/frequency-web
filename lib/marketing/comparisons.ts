@@ -109,7 +109,7 @@ export const COMPARISONS: Comparison[] = [
     forReader:
       'You have been to plenty of events. You want the few that turn into people you keep seeing, not another ticket stub.',
     moneyBeat:
-      `Eventbrite charges a fee on every ticket you sell, to everyone, every time. ${PLAN_STORY.spine} ${PLAN_STORY.selling} ${PLAN_STORY.rate} Card processing applies to every sale, the same as anywhere you take a card.`,
+      `Eventbrite charges a fee on every ticket you sell, to everyone, every time. ${PLAN_STORY.spineFree} ${PLAN_STORY.selling} ${PLAN_STORY.rate} Card processing applies to every sale, the same as anywhere you take a card.`,
   },
   {
     slug: 'mighty-networks',
@@ -131,7 +131,7 @@ export const COMPARISONS: Comparison[] = [
     forReader:
       'You are in a few online communities already. What you are short on is people you can sit across a table from.',
     moneyBeat:
-      'Frequency takes 0% on your own bookings, plus card processing. A Space comes with Crew, pay what you want, and selling a session, a class, a ticket, or a membership starts at Business. Either way, what your own work earns is yours. Frequency runs on one honest price and earns a share only of the business the network brings you, never a cut of the business you bring yourself.',
+      'Frequency takes 0% on your own bookings, plus card processing. Opening a Space is free, and selling a session, a class, a ticket, or a membership starts at Business. Either way, what your own work earns is yours. Frequency runs on one honest price and earns a share only of the business the network brings you, never a cut of the business you bring yourself.',
   },
   {
     slug: 'meetup',

@@ -38,7 +38,7 @@ import { type ActionResult, fail } from '@/lib/action-result'
 import { proposeAndConfirmCreate } from '@/lib/ai/vera/create-entity'
 import { featureGatesLive } from '@/lib/pricing/settings'
 import { isPaidSpacePlan, newSpaceNeedsCrew, spaceCreationBlock, type SpaceCreateRefusal } from '@/lib/pricing/space-limits'
-import { crewSpaceToolsOn } from '@/lib/pricing/billed-crew'
+import { newSpaceCrewRuleOn } from '@/lib/pricing/billed-crew'
 import { BETA_CREW_PAYS_UNTIL, profilePaysForCrew } from '@/lib/pricing/paying-accounts'
 import { postCreateLanding } from '@/lib/spaces/setup'
 import { startSpaceFromNiche } from '@/lib/spaces/niche-start'
@@ -179,8 +179,9 @@ export async function createSpace(input: CreateSpaceInput): Promise<ActionResult
   //   * THE ONE-SPACE CAP (ADR-810): owning a paid Space unlocks more than one. Gated on
   //     featureGatesLive(), so it bites when the beta grace window ends (ADR-874), not when checkout
   //     opens.
-  //   * A NEW SPACE NEEDS CREW (LIVE-2902, R9): after the beta's last instant (BETA_CREW_PAYS_UNTIL, the
-  //     one beta end) and only with the CREW_SPACE_TOOLS switch on, a new self-serve Space needs the
+  //   * A NEW SPACE NEEDS CREW (LIVE-2902, R9): OFF since the owner's 2026-12-14 ruling (Spaces stay free, Crew is
+  //     support only, LIVE-3812). It now has its own NEW_SPACE_NEEDS_CREW switch, blank by default. When on, after
+  //     the beta's last instant (BETA_CREW_PAYS_UNTIL, the one beta end) a new self-serve Space needs the
   //     caller to pay for Crew. Read through profilePaysForCrew, which past the beta is exactly the
   //     billed-Crew predicate (isBilledCrew), never the comp-filled realMembershipTier. It does not wait
   //     on the grace row. An owner of a paid Space passes. Claimed and seeded Spaces never come through
@@ -188,7 +189,7 @@ export async function createSpace(input: CreateSpaceInput): Promise<ActionResult
   // FAIL-SAFE on the owned read: an error degrades to an empty list, never a false lockout of a paid
   // owner. The Crew read fails closed, like every money read.
   const capLive = await featureGatesLive()
-  const requireCrewForNew = newSpaceNeedsCrew({ flagOn: crewSpaceToolsOn(), now: new Date(), betaEndsAt: BETA_CREW_PAYS_UNTIL })
+  const requireCrewForNew = newSpaceNeedsCrew({ flagOn: newSpaceCrewRuleOn(), now: new Date(), betaEndsAt: BETA_CREW_PAYS_UNTIL })
   if (capLive || requireCrewForNew) {
     const owned = await listOwnedSpacePlans(profileId)
     const ownsPaidSpace = owned.some((r) => isPaidSpacePlan(r.plan))

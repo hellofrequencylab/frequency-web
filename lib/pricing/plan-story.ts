@@ -76,6 +76,28 @@ export const PLAN_STORY = {
   /** Crew in one breath (owner 2026-12-02): the plan that runs your own Space, pay what you want. */
   crew:
     'Crew runs your own Space with every leadership tool: CRM, email, automations, website, team roles and Programs, plus donations and tips. You pick the amount, and every amount gets the same Crew.',
+  // ── THE FREE-SPACE STORY (owner ruling 2026-12-14, "Support only, Spaces stay free", LIVE-3812) ─────────────
+  // Members are always free and so is opening a Space; Crew is a way to back the work at any amount, never the
+  // price of a Space. The keys above that say otherwise (`lines`, `spine`, `ladder`, `paid`, `everyTool`,
+  // `crewSpace`, `crew`) stay only because the editable page templates read them and their words are pinned by
+  // visual baselines (test/e2e/template-fingerprints). Every live surface reads these instead; retire the old
+  // keys with the next baseline recapture.
+  /** The spine in one breath, free-Space version. */
+  spineFree:
+    'Frequency is where your local community happens. People join free and open a Space free. Business sells. Frequency takes no fee on your own people beyond card processing, and one capped finder’s fee, once, on a customer it introduces.',
+  /** The three lines, free-Space version. */
+  linesFree: 'People join free and open a Space free. Business sells.',
+  /** The plans in one line, free-Space version. */
+  ladderFree:
+    'Three cards. Member is free, always. Business sells. Collective partners. Crew is a way to back the work at any amount, and Network is there for one organization with chapters.',
+  /** The doors in one line, free-Space version (the /pricing body and FAQ). */
+  everyToolFree:
+    'Members are always free, and so is opening a Space. Every paid plan has every tool, Vera included: Business is where selling starts and the limits grow, and Collective links partner groups.',
+  /** What a Space costs, for any surface that opens one. */
+  spaceFree: 'Opening a Space is free, and Business is only for when you sell. See /pricing for current plan details and fees.',
+  /** Crew in one breath, as support. */
+  crewSupport:
+    'Crew is a way to back the people and the work behind Frequency. You pick the amount, every amount gets the same Crew, and membership stays free either way.',
   /** Collective in one breath: separate groups that partner (the 2026-10-16 split; Network is the
    *  one-owner-with-chapters plan). */
   collective:
