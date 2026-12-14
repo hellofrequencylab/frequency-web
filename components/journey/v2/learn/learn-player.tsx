@@ -209,6 +209,8 @@ export function LearnPlayer({
   // hatch (#8): one click on the greyed button reveals "Continue without logging".
   const [locallyLogged, setLocallyLogged] = useState<Set<string>>(new Set())
   const [forceContinue, setForceContinue] = useState(false)
+  // Why a check-off was refused (a lesson not open yet, an onboarding task whose work is not there yet).
+  const [refusal, setRefusal] = useState<string | null>(null)
   const loggedSet = useMemo(
     () => new Set<string>([...loggedPracticeIds, ...locallyLogged]),
     [loggedPracticeIds, locallyLogged],
@@ -286,6 +288,7 @@ export function LearnPlayer({
     if (!id) return
     setSelectedId(id)
     setForceContinue(false)
+    setRefusal(null)
     setTocOpen(false)
     const ph = phaseOfLesson.get(id)
     if (ph) setOpenPhases((prev) => (prev.has(ph) ? prev : new Set(prev).add(ph)))
@@ -310,7 +313,9 @@ export function LearnPlayer({
     if (!selectedId || selectedLocked) return
     start(async () => {
       const res = await completeJourneyLessonAction(slug, selectedId)
-      if (!isError(res)) {
+      if (isError(res)) setRefusal(res.error)
+      else {
+        setRefusal(null)
         const ev = res.data.events
         const j = ev.find((e) => e.kind === 'journey_complete')
         const ph = ev.find((e) => e.kind === 'phase_complete')
@@ -707,6 +712,14 @@ export function LearnPlayer({
                       This practice has no log for today. You can {selectedUsesTimer ? 'run the timer' : 'tap Log it'} to record it, or continue without logging. Choose what fits today.
                     </p>
                   </div>
+                )}
+
+                {/* A refused check-off says why, in the action's own words. */}
+                {refusal && !isDone && (
+                  <p role="alert" className="mt-5 flex max-w-prose items-start gap-2 rounded-card border border-warning/30 bg-warning-bg/30 p-3 text-body-sm leading-relaxed text-text">
+                    <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-warning" aria-hidden />
+                    {refusal}
+                  </p>
                 )}
 
                 {/* What comes next, and the one action that gets you there. */}

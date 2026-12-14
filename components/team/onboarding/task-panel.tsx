@@ -13,7 +13,7 @@ import { taskLinks, type TaskSettings } from '@/lib/team/onboarding/lesson-task'
 // extra code for it. Links open in a new tab so the lesson keeps its place.
 
 const CHECK_LINE: Record<TaskSettings['check'], string> = {
-  auto: 'Frequency checks this one once it can see it in your sandbox.',
+  auto: 'Frequency checks this one itself. Tap "Mark complete" when it is done and it will say what is missing.',
   quiz: 'Pass the short quiz on this step to check it off.',
   self: 'Tick it off when you have done it.',
 }
@@ -29,7 +29,7 @@ export function TaskPanel({
   handle: string | null
   /** Their sandbox Space slug, or null before they have made one. */
   sandboxSlug: string | null
-  /** The check-off control for this task. With none, the card says how the task is checked and the step's own button ticks it. */
+  /** What sits under the check line: the "Was this clear?" question. */
   check?: ReactNode
 }) {
   const links = taskLinks(task, { handle, sandboxSlug })
@@ -72,14 +72,14 @@ export function TaskPanel({
 
       <div className="flex items-start gap-2 border-t border-border pt-3">
         <CircleCheck className="mt-0.5 h-4 w-4 shrink-0 text-subtle" aria-hidden />
-        <div className="min-w-0 space-y-2">
+        <div className="min-w-0">
           <p className="text-body-sm leading-relaxed text-muted">
             <span className="font-semibold text-text">Check: </span>
             {CHECK_LINE[task.check]}
           </p>
-          {check}
         </div>
       </div>
+      {check}
     </section>
   )
 }
