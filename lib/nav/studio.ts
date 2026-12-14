@@ -203,6 +203,9 @@ export const STUDIO_LEAVES: readonly StudioLeaf[] = [
   // console's Today reads. /admin/work sends here.
   { id: 'today', href: '/admin/today', label: 'Today', desc: 'What needs you across Frequency and every Space you run.', icon: 'Sun', min: 'admin',
     adminNav: { section: 'operations', heading: 'Platform' } },
+  // DASHBOARDS (LIVE-3730, owner 2026-12-14): the role dashboards on Today, made and assigned on the site.
+  { id: 'dashboards', href: '/admin/dashboards', label: 'Dashboards', desc: 'The dashboards on Today: their cards, and which staff role or person sees which.', icon: 'LayoutDashboard', min: 'admin',
+    adminNav: { section: 'operations', heading: 'Platform' } },
   // ACTIVITY (LIVE-3450, owner 2026-12-10): everything happening on the site, newest first, with sales and new
   // content highlighted and every row linking to the thing it is about.
   { id: 'activity', href: '/admin/activity', label: 'Activity', desc: 'Everything happening on the site: sales, new content, sign-ups, RSVPs and joins.', icon: 'Activity', min: 'admin',
@@ -608,7 +611,7 @@ export const ADMIN_NAV_SPECS: readonly AdminNavSectionSpec[] = [
   {
     href: '/admin/operations', label: 'Platform', min: 'janitor', staffDomain: 'platform',
     groups: [
-      { heading: 'Today', leaves: [{ leaf: 'today' }, { leaf: 'activity' }, { leaf: 'calendar' }, { leaf: 'plans' }, { leaf: 'team' }] },
+      { heading: 'Today', leaves: [{ leaf: 'today' }, { leaf: 'dashboards' }, { leaf: 'activity' }, { leaf: 'calendar' }, { leaf: 'plans' }, { leaf: 'team' }] },
       { heading: 'Commerce', leaves: [{ leaf: 'marketplace', family: 'Market', tab: 'Catalog' }, { leaf: 'marketplace-orders', tabOf: 'marketplace', tab: 'Orders' }, { leaf: 'marketplace-reports', tabOf: 'marketplace', tab: 'Reports' }, { leaf: 'marketplace-disputes', tabOf: 'marketplace', tab: 'Disputes' }, { leaf: 'marketplace-reviews', tabOf: 'marketplace', tab: 'Reviews' }] },
       { heading: 'Accounts', leaves: [{ leaf: 'spaces' }, { leaf: 'personas', family: 'Verification', tab: 'Partners' }, { leaf: 'nonprofit-verifications', tabOf: 'personas', tab: 'Non Profits' }, { leaf: 'build-access' }] },
       { heading: 'Tools', leaves: [{ leaf: 'business-seeder', family: 'Seeders', tab: 'Businesses' }, { leaf: 'listing-seeder', tabOf: 'business-seeder', tab: 'Listings' }, { leaf: 'event-seeder', tabOf: 'business-seeder', tab: 'Events' }, { leaf: 'audit' }] },

@@ -127,6 +127,24 @@ A small **super-ladder** at the top, then domain-scoped capability roles. The ol
 Everything below Admin is **specced under Admin** as domain-scoped capabilities.
 Organizations get their **own** instance of this matrix, sandboxed to their tenant.
 
+### Role dashboards on console Today (LIVE-3730)
+
+Console Today (`/admin/today`) opens with a dashboard of cards above the to-dos. Which one a person lands
+on is decided by `pickDashboard` (`lib/dashboards/config.ts`): their **pin**, else their **staff role**
+(the `team_members` role; a `web_role` janitor reads as Owner and a site admin as Admin), else the
+**default**. Owner and Admin can tab to every dashboard; everyone else sees their own and the default.
+
+- **Cards** are code: `lib/dashboards/cards.ts` names and gates each one, and its panel lives under the
+  same key in `components/dashboards/cards/`. A card with a `need` renders only for a role that holds that
+  staff domain at that level, whatever dashboard it is on.
+- **Dashboards and assignments** are data: one JSON value in `platform_settings` (key
+  `console_dashboards`), read and written whole by `lib/dashboards/store.ts`. No migration to add, rename
+  or re-card a dashboard. With no row stored, the three built-ins apply (Default, Janitor, COO).
+- **Managed on `/admin/dashboards`** (Platform, Dashboards; `requireAdmin('admin')`): make, rename and
+  delete dashboards, pick and order cards, set the default and each role's dashboard, and pin people by
+  handle. `parseDashboardSet` runs on every read and write, so an unknown card or a dangling assignment
+  never reaches the page.
+
 ## How it composes (one resolver)
 
 ```
