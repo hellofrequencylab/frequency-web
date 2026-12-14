@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-3797",
+  "title": "Team onboarding: 24 more Auto tasks are checked by a real proof instead of a tick (74 of 87)",
+  "lane": "live",
+  "priority": "P2",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "lib/team/onboarding/proofs.ts",
+    "ref": "Owner 2026-12-14 18:53Z: check all onboarding tasks and make sure they exist and are properly evolved. Follows LIVE-3785."
+  },
+  "detail": "BEFORE: 37 of the 87 Auto tasks had no proof and were ticked by hand (LIVE-3785 listed them).\n\nFIX. 24 of those now have a proof in lib/team/onboarding/proofs.ts, each one narrow head-count read filtered by the teammate's own profile id or own sandbox Space id: B4 (Spotlight blocks in profiles.meta), C16 (an enabled space automation or drip), C21 (a sandbox seat or invite), L1.3, L1.4 (check-in, send, post on a sandbox event), L1.8 (reports.reviewed_by), L1.11 (claimed_at on a sandbox event), L2.2, L2.4, L3.2 (won Deal), L3.3, L3.4, L3.5, L3.6, L3.9, L3.11, L4.1, L4.12, L5.3, L5.11, L7.1, L8.3, L9.2 (two role changes in admin_audit_log), L9.3 (onboarding picks stamped with the assigner). Proofs only read. L1.3 reads the same thing as C8 (a role on a sandbox Circle membership), because that is where a Circle role lives.\n\nSTILL A TICK (13), each because no row could be tied to the teammate with confidence: C4 (Space Spotlight links live inside a layout whose link shape was not confirmed), L1.2, L1.10, L2.8 (season_challenges has no author), L2.9 (tips are drafted by Vera, not the teammate), L3.10 (no non-test writer of a scan source was found), L3.12, L4.7 (the email check stores nothing), L4.10, L6.7 (no digital product kind in code), L7.5, L8.11, L9.5. They are listed at the top of proofs.ts and pinned in proofs.test.ts.\n\nNOT VERIFIED against live data: no sandbox exists yet, so the proofs are tested against a stand-in client only. No migration, no email.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/live-3797.mjs",
+    "evidence": "Fails on main (50 proofs). Passes on this branch (74).",
+    "checked": "2026-12-14"
+  },
+  "wave": "W7",
+  "closed": "2026-12-14"
+}

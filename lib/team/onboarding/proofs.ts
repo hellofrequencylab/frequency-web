@@ -8,18 +8,10 @@ import { createAdminClient } from '@/lib/supabase/admin'
 // A PROOF IS ONLY HERE WHEN THE TABLE IT READS IS KNOWN. An Auto task whose result this file cannot see in a
 // real table has no proof, and the check-off falls back to a tick (hasProof is false), because a guessed read
 // that never passes would leave someone stuck on a task they finished. The Auto tasks with no proof yet:
-//   B4  Spotlight blocks                C4  Space Spotlight links       C16 automation run
-//   C21 seat added then removed         L1.2 Lead inbox reply           L1.3 co-host role
-//   L1.4 gathering end to end           L1.8 report resolved            L1.10 imported event
-//   L1.11 claimed listing               L2.2 Program chapter            L2.4 drip set
-//   L2.8 challenge draft                L2.9 tip draft                  L3.2 Deal won
-//   L3.3 Deal draft saved               L3.4 client plan                L3.5 conversation reply
-//   L3.6 lead captured                  L3.9 rows imported              L3.10 contact from scan
-//   L3.11 walkthrough booked, cancelled L3.12 date vote closed          L4.1 Email Studio draft
-//   L4.7 email check passes             L4.10 email style saved         L4.12 unsubscribed
-//   L5.3 short link                     L5.11 seeded listing            L6.7 product with a file
-//   L7.1 ticket closed                  L7.5 magic link sent            L8.3 draft page
-//   L8.11 invite link revoked           L9.2 role granted and removed   L9.3 layer assigned
+//   C4  Space Spotlight links        L1.2 Lead inbox reply           L1.10 imported event
+//   L2.8 challenge draft             L2.9 tip draft                  L3.10 contact from scan
+//   L3.12 date vote closed           L4.7 email check passes         L4.10 email style saved
+//   L6.7 product with a file         L7.5 magic link sent            L8.11 invite link revoked
 //   L9.5 support note saved
 // Add one by grounding it in a table and deleting its line above.
 
@@ -64,6 +56,17 @@ const suppressed: Proof = inSandbox(async (c) =>
   (await n(c.db.from('email_suppressions').select('id', HEAD).eq('space_id', c.sandbox))) > 0 ? null : 'No address is on your sandbox suppression list yet.',
 )
 
+/** Blocks on a personal Spotlight layout, live or still in draft (profiles.meta.spotlight). */
+function spotlightBlocks(meta: unknown): number {
+  const node = (v: unknown, k: string): unknown => (v && typeof v === 'object' ? (v as Record<string, unknown>)[k] : undefined)
+  const count = (layout: unknown) => {
+    const blocks = node(layout, 'blocks')
+    return Array.isArray(blocks) ? blocks.length : 0
+  }
+  const spotlight = node(meta, 'spotlight')
+  return Math.max(count(node(spotlight, 'layout')), count(node(node(spotlight, 'draft'), 'layout')))
+}
+
 const PROOFS: Record<string, Proof> = {
   // ── Track A ──
   A1: async (c) => {
@@ -95,6 +98,11 @@ const PROOFS: Record<string, Proof> = {
     const p = data as { avatar_url: string | null; home_label: string | null } | null
     if (!p?.avatar_url) return 'Your profile has no photo yet.'
     return p.home_label ? null : 'Your profile has no home town yet.'
+  },
+  B4: async (c) => {
+    const { data } = await c.db.from('profiles').select('meta').eq('id', c.profileId).maybeSingle()
+    const blocks = spotlightBlocks((data as { meta: unknown } | null)?.meta)
+    return blocks >= 3 ? null : `Your Spotlight has ${blocks} of 3 blocks.`
   },
   B5: inSandbox(async (c) => {
     const events = await sandboxEvents(c)
@@ -216,6 +224,13 @@ const PROOFS: Record<string, Proof> = {
   C15: inSandbox(async (c) =>
     (await n(c.db.from('campaigns').select('id', HEAD).eq('space_id', c.sandbox).not('sent_at', 'is', null))) > 0 ? null : 'No sent campaign in your sandbox yet.',
   ),
+  C16: inSandbox(async (c) => {
+    const [rules, sequences] = await Promise.all([
+      n(c.db.from('space_automation_rules').select('id', HEAD).eq('space_id', c.sandbox).eq('enabled', true)),
+      n(c.db.from('space_drip_sequences').select('id', HEAD).eq('space_id', c.sandbox).eq('enabled', true)),
+    ])
+    return rules + sequences > 0 ? null : 'No automation is switched on in your sandbox yet.'
+  }),
   C17: inSandbox(async (c) => {
     if ((await n(c.db.from('space_service_types').select('id', HEAD).eq('space_id', c.sandbox).eq('duration_minutes', 30))) === 0) return 'No 30-minute service in your sandbox yet.'
     return (await n(c.db.from('space_bookings').select('id', HEAD).eq('space_id', c.sandbox))) > 0 ? null : 'The service is there. Now book it from the guest view.'
@@ -235,6 +250,13 @@ const PROOFS: Record<string, Proof> = {
   C20: inSandbox(async (c) =>
     (await n(c.db.from('qr_codes').select('id', HEAD).eq('space_id', c.sandbox))) > 0 ? null : 'No code in your sandbox yet.',
   ),
+  C21: inSandbox(async (c) => {
+    const [invites, seats] = await Promise.all([
+      n(c.db.from('space_invites').select('id', HEAD).eq('space_id', c.sandbox).eq('invited_by', c.profileId)),
+      n(c.db.from('space_members').select('id', HEAD).eq('space_id', c.sandbox).neq('profile_id', c.profileId)),
+    ])
+    return invites + seats > 0 ? null : 'You have not given anyone a seat on your sandbox team yet.'
+  }),
   C22: inSandbox(async (c) => {
     const images = await n(c.db.from('library_assets').select('id', HEAD).eq('space_id', c.sandbox))
     return images >= 3 ? null : `Your sandbox image library has ${images} of 3 images.`
@@ -245,10 +267,43 @@ const PROOFS: Record<string, Proof> = {
     (await n(c.db.from('training_paths').select('id', HEAD).eq('profile_id', c.profileId).not('completed_at', 'is', null))) > 0
       ? null
       : 'Host Training is not finished yet.',
+  'L1.3': inSandbox(async (c) => {
+    const circles = await sandboxCircles(c)
+    if (!circles.length) return 'Your sandbox has no Circle yet.'
+    return (await n(c.db.from('memberships').select('id', HEAD).in('circle_id', circles).neq('profile_id', c.profileId).not('volunteer_role', 'is', null))) > 0
+      ? null
+      : 'Nobody else holds a role in your sandbox Circle yet.'
+  }),
+  'L1.4': inSandbox(async (c) => {
+    const events = await sandboxEvents(c)
+    if (!events.length) return 'Your sandbox has no event yet.'
+    const [checkedIn, sent, posted] = await Promise.all([
+      n(c.db.from('event_rsvps').select('id', HEAD).in('event_id', events).not('attended_at', 'is', null)),
+      n(c.db.from('event_dispatches').select('id', HEAD).eq('author_id', c.profileId).in('event_id', events)),
+      n(c.db.from('event_posts').select('id', HEAD).eq('profile_id', c.profileId).in('event_id', events)),
+    ])
+    const missing = [!checkedIn && 'a check-in', !sent && 'a reminder or follow-up', !posted && 'a thank-you post'].filter(Boolean)
+    return missing.length ? `Your sandbox event still needs ${missing.join(', ')}.` : null
+  }),
   'L1.5': async (c) => ((await n(c.db.from('dispatches').select('id', HEAD).eq('author_id', c.profileId))) > 0 ? null : 'You have not sent a Dispatch yet.'),
   'L1.7': async (c) =>
     (await n(c.db.from('crew_completions').select('id', HEAD).eq('profile_id', c.profileId))) > 0 ? null : 'No completed Crew task yet.',
+  'L1.8': async (c) =>
+    (await n(c.db.from('reports').select('id', HEAD).eq('reviewed_by', c.profileId))) > 0 ? null : 'You have not resolved a report yet.',
+  'L1.11': inSandbox(async (c) =>
+    (await n(c.db.from('events').select('id', HEAD).or(`space_id.eq.${c.sandbox},host_space_id.eq.${c.sandbox}`).not('claimed_at', 'is', null))) > 0
+      ? null
+      : 'No claimed listing in your sandbox yet.',
+  ),
+  'L2.2': inSandbox(async (c) =>
+    (await n(c.db.from('space_programs').select('id', HEAD).eq('space_id', c.sandbox))) > 0 ? null : 'No Program in your sandbox yet.',
+  ),
   'L2.3': async (c) => ((await n(c.db.from('journey_runs').select('id', HEAD).eq('host_id', c.profileId))) > 0 ? null : 'You have not started a run yet.'),
+  'L2.4': inSandbox(async (c) =>
+    (await n(c.db.from('journey_plans').select('id', HEAD).eq('space_id', c.sandbox).gt('drip_interval_days', 0))) > 0
+      ? null
+      : 'No sandbox Journey has a drip set yet.',
+  ),
   'L2.5': inSandbox(async (c) =>
     (await n(c.db.from('journey_plans').select('id', HEAD).eq('space_id', c.sandbox).not('vera_review', 'is', null))) > 0
       ? null
@@ -272,19 +327,91 @@ const PROOFS: Record<string, Proof> = {
       ? null
       : 'Your sandbox Journey is not finished yet.'
   }),
+  'L3.2': inSandbox(async (c) =>
+    (await n(c.db.from('crm_deals').select('id', HEAD).eq('space_id', c.sandbox).eq('status', 'won'))) > 0 ? null : 'No won Deal in your sandbox yet.',
+  ),
+  'L3.3': inSandbox(async (c) => {
+    const [drafts, notes] = await Promise.all([
+      n(c.db.from('crm_deals').select('id', HEAD).eq('space_id', c.sandbox).not('vera_draft', 'is', null)),
+      n(c.db.from('crm_activities').select('id', HEAD).eq('space_id', c.sandbox).eq('created_by', c.profileId).not('deal_id', 'is', null)),
+    ])
+    return drafts + notes > 0 ? null : 'No saved note or draft on a sandbox Deal yet.'
+  }),
+  'L3.4': inSandbox(async (c) =>
+    (await n(c.db.from('space_plans').select('id', HEAD).eq('space_id', c.sandbox).not('deal_id', 'is', null))) > 0
+      ? null
+      : 'No client plan made from a sandbox Deal yet.',
+  ),
+  'L3.5': inSandbox(async (c) => {
+    const threads = await ids(c.db.from('comms_conversations').select('id').eq('space_id', c.sandbox).limit(200))
+    if (!threads.length) return 'Your sandbox has no conversation to reply to.'
+    return (await n(c.db.from('comms_messages').select('id', HEAD).eq('author_id', c.profileId).in('conversation_id', threads))) > 0
+      ? null
+      : 'You have not replied in a sandbox conversation yet.'
+  }),
+  'L3.6': inSandbox(async (c) =>
+    (await n(c.db.from('lead_entry_points').select('id', HEAD).eq('space_id', c.sandbox))) > 0 ? null : 'No lead has come through a sandbox door yet.',
+  ),
   'L3.7': async (c) => ((await n(c.db.from('segments').select('id', HEAD).eq('created_by', c.profileId))) > 0 ? null : 'You have not built a segment yet.'),
+  'L3.9': inSandbox(async (c) =>
+    (await n(c.db.from('contact_import').select('id', HEAD).eq('target_space_id', c.sandbox).eq('created_by', c.profileId).not('committed_at', 'is', null))) > 0
+      ? null
+      : 'No finished import into your sandbox yet.',
+  ),
+  'L3.11': async (c) => {
+    const booked = await n(c.db.from('space_bookings').select('id', HEAD).eq('member_profile_id', c.profileId))
+    if (!booked) return 'You have not booked a slot yet.'
+    return (await n(c.db.from('space_bookings').select('id', HEAD).eq('member_profile_id', c.profileId).not('cancelled_at', 'is', null))) > 0
+      ? null
+      : 'The booking is there. Now cancel it.'
+  },
   'L3.13': suppressed,
+  'L4.1': inSandbox(async (c) =>
+    (await n(c.db.from('campaigns').select('id', HEAD).eq('space_id', c.sandbox).eq('created_by', c.profileId).not('block_json', 'is', null))) > 0
+      ? null
+      : 'No email built in Email Studio for your sandbox yet.',
+  ),
   'L4.4': async (c) =>
     (await n(c.db.from('automation_rules').select('id', HEAD).eq('created_by', c.profileId))) > 0 ? null : 'You have not built an automation yet.',
   'L4.11': async (c) => ((await n(c.db.from('funnels').select('id', HEAD).eq('created_by', c.profileId))) > 0 ? null : 'You have not built a funnel yet.'),
+  'L4.12': inSandbox(async (c) =>
+    (await n(c.db.from('contact_channel_preferences').select('id', HEAD).eq('space_id', c.sandbox).eq('state', 'unsubscribed'))) > 0
+      ? null
+      : 'No sandbox contact is unsubscribed yet.',
+  ),
   'L5.1': async (c) => ((await n(c.db.from('qr_codes').select('id', HEAD).eq('created_by', c.profileId))) > 0 ? null : 'You have not made a code yet.'),
+  'L5.3': async (c) =>
+    (await n(c.db.from('qr_codes').select('id', HEAD).eq('created_by', c.profileId).eq('destination_type', 'url').not('source_tag', 'is', null))) > 0
+      ? null
+      : 'You have not minted a tagged short link yet.',
+  'L5.11': async (c) =>
+    (await n(c.db.from('listing_intake').select('id', HEAD).eq('created_by', c.profileId).not('applied_listing_id', 'is', null))) > 0
+      ? null
+      : 'You have not seeded a listing yet.',
   'L6.9': inSandbox(async (c) =>
     (await n(c.db.from('space_service_types').select('id', HEAD).eq('space_id', c.sandbox).gt('deposit_cents', 0))) > 0
       ? null
       : 'No sandbox service has a deposit yet.',
   ),
+  'L7.1': async (c) => {
+    const { data } = await c.db.from('support_ticket_messages').select('ticket_id').eq('author_id', c.profileId).eq('is_internal', false).limit(50)
+    const tickets = [...new Set(((data as { ticket_id: string }[] | null) ?? []).map((m) => m.ticket_id))]
+    if (!tickets.length) return 'You have not answered a support ticket yet.'
+    return (await n(c.db.from('support_tickets').select('id', HEAD).in('id', tickets).not('resolved_at', 'is', null))) > 0
+      ? null
+      : 'Your answer is there. Now resolve the ticket.'
+  },
   'L7.11': suppressed,
+  'L8.3': async (c) => ((await n(c.db.from('pages').select('id', HEAD).eq('updated_by', c.profileId))) > 0 ? null : 'You have not saved a page in the page editor yet.'),
   'L8.12': finishedTodo,
+  'L9.2': async (c) =>
+    (await n(c.db.from('admin_audit_log').select('id', HEAD).eq('actor_id', c.profileId).in('action', ['role.assign', 'web_role.assign']))) >= 2
+      ? null
+      : 'Grant a role, then remove it. The audit log shows fewer than two role changes by you.',
+  'L9.3': async (c) =>
+    (await n(c.db.from('member_tags').select('id', HEAD).eq('tag_key', 'team').eq('context->onboarding->>assignedBy', c.profileId))) > 0
+      ? null
+      : 'You have not assigned onboarding to anyone yet.',
 }
 
 /** Whether an Auto task's result can be seen. With no proof, the task is checked off with a tick. */
