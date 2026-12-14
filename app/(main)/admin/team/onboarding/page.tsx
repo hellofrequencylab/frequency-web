@@ -14,7 +14,11 @@ import { groupLabel } from '@/lib/team/team-core'
 import { TRACKS } from '@/lib/team/onboarding/contract'
 import { seatLine } from '@/lib/team/onboarding/assign'
 import { loadOnboardingRoster, type RosterPerson } from '@/lib/team/onboarding/assign-store'
-import { enrollAssignedAction, saveOnboardingAction } from './actions'
+import { CopyInvite } from '@/components/circles/copy-invite'
+import { SITE_URL } from '@/lib/site'
+import { formatDateMedium } from '@/lib/format-date'
+import { ONBOARDING_LINK_PATH } from '@/lib/team/onboarding/link'
+import { enrollAssignedAction, mintOnboardingLinkAction, revokeOnboardingLinkAction, saveOnboardingAction } from './actions'
 
 // TEAM ONBOARDING, THE JANITOR'S PAGE (LIVE-3786, owner 2026-12-14: "send a new employee like Emily a link or
 // assign it to that employee on the website"). Every teammate, with an account or not yet: the tracks the role
@@ -25,7 +29,43 @@ export const dynamic = 'force-dynamic'
 const SEAT_LABEL = { done: 'Finished', enrolled: 'Enrolled', ready: 'Not enrolled yet', waiting: 'Not built yet' } as const
 const SEAT_TONE = { done: 'success', enrolled: 'primary', ready: 'warning', waiting: 'neutral' } as const
 
-function Person({ p, buddies, flash }: { p: RosterPerson; buddies: { value: string; label: string }[]; flash: 'saved' | 'error' | null }) {
+// THE ONBOARDING LINK (LIVE-3787): the Janitor makes it, copies it and sends it himself, by text or in person.
+// Frequency never sends it. It works once, for 14 days, and a new link or Revoke ends the old one.
+function OnboardingLink({ p }: { p: RosterPerson }) {
+  const live = p.link?.token ? `${SITE_URL}${ONBOARDING_LINK_PATH}/${p.link.token}` : null
+  return (
+    <div className="mt-4 border-t border-border pt-4">
+      <p className="text-meta font-semibold uppercase text-muted">Onboarding link</p>
+      {live && p.link ? (
+        <>
+          <p className="mt-1 text-meta text-muted">Works once, until {formatDateMedium(p.link.exp)}. Send it yourself. Frequency never emails it.</p>
+          <div className="mt-2 break-all"><CopyInvite text={live} /></div>
+        </>
+      ) : (
+        <p className="mt-1 text-meta text-muted">
+          {p.link?.usedAt ? `Their link was used ${formatDateMedium(p.link.usedAt)}.` : p.link ? 'Their link has expired.' : 'No link yet.'}{' '}
+          {p.pending ? 'Opening one and signing in puts them on the Team and enrolls them.' : 'Opening one enrolls them and lands them on their onboarding.'}
+        </p>
+      )}
+      <div className="mt-2 flex flex-wrap gap-2">
+        <form action={mintOnboardingLinkAction}>
+          <input type="hidden" name="id" value={p.id} />
+          <Button type="submit" size="sm" variant="secondary">{live ? 'Replace with a new link' : 'Make an onboarding link'}</Button>
+        </form>
+        {live && (
+          <form action={revokeOnboardingLinkAction}>
+            <input type="hidden" name="id" value={p.id} />
+            <Button type="submit" size="sm" variant="ghost">Revoke</Button>
+          </form>
+        )}
+      </div>
+    </div>
+  )
+}
+
+type Flash = 'saved' | 'error' | 'linked' | 'revoked' | null
+
+function Person({ p, buddies, flash }: { p: RosterPerson; buddies: { value: string; label: string }[]; flash: Flash }) {
   const seats = Object.fromEntries(p.tracks.map((t) => [t.slug, t.seat]))
   return (
     <li className="flex flex-col rounded-card border border-border bg-surface p-4">
@@ -43,6 +83,8 @@ function Person({ p, buddies, flash }: { p: RosterPerson; buddies: { value: stri
       </div>
 
       {flash === 'saved' && <p role="status" className="mt-3 rounded-card bg-success-bg p-2 text-body-sm text-text">Saved. {p.pending ? 'They are enrolled when they sign in.' : 'Their tracks are up to date.'}</p>}
+      {flash === 'linked' && <p role="status" className="mt-3 rounded-card bg-success-bg p-2 text-body-sm text-text">Link ready below. Copy it and send it yourself.</p>}
+      {flash === 'revoked' && <p role="status" className="mt-3 rounded-card bg-success-bg p-2 text-body-sm text-text">Link revoked. It no longer opens.</p>}
       {flash === 'error' && <p role="alert" className="mt-3 rounded-card bg-danger-bg p-2 text-body-sm text-text">That did not save. Nothing changed. Try again.</p>}
 
       <div className="mt-4">
@@ -76,11 +118,12 @@ function Person({ p, buddies, flash }: { p: RosterPerson; buddies: { value: stri
         </Field>
         <Button type="submit" size="sm" variant={p.assigned ? 'secondary' : 'primary'}>{p.assigned ? 'Save' : p.pending ? 'Save and assign' : 'Save, assign and enroll'}</Button>
       </form>
+      <OnboardingLink p={p} />
     </li>
   )
 }
 
-export default async function TeamOnboardingPage({ searchParams }: { searchParams: Promise<{ saved?: string; error?: string; caught?: string }> }) {
+export default async function TeamOnboardingPage({ searchParams }: { searchParams: Promise<{ saved?: string; error?: string; linked?: string; revoked?: string; caught?: string }> }) {
   await requireAdmin('admin')
   const sp = await searchParams
   const { people, built } = await loadOnboardingRoster()
@@ -94,7 +137,7 @@ export default async function TeamOnboardingPage({ searchParams }: { searchParam
       eyebrow="Team"
       icon={GraduationCap}
       title="Team onboarding"
-      description="Set each teammate's tracks and buddy. Saving enrolls anyone who has an account. Nothing here emails anyone."
+      description="Set each teammate's tracks and buddy, then copy their onboarding link. Saving enrolls anyone who has an account. Nothing here emails anyone."
       width="wide"
       actions={<Link href="/admin/team" className="text-body-sm font-semibold text-primary underline-offset-4 hover:underline">Open Team</Link>}
     >
@@ -117,7 +160,7 @@ export default async function TeamOnboardingPage({ searchParams }: { searchParam
       ) : (
         <>
           <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-            {people.map((p) => <Person key={p.id} p={p} buddies={buddies} flash={sp.saved === p.id ? 'saved' : sp.error === p.id ? 'error' : null} />)}
+            {people.map((p) => <Person key={p.id} p={p} buddies={buddies} flash={sp.saved === p.id ? 'saved' : sp.linked === p.id ? 'linked' : sp.revoked === p.id ? 'revoked' : sp.error === p.id ? 'error' : null} />)}
           </ul>
           <form action={enrollAssignedAction} className="mt-8 flex flex-wrap items-center gap-3 rounded-card border border-border bg-surface p-4">
             <p className="min-w-0 flex-1 text-body-sm text-muted">A track built after someone was assigned, or a teammate who has signed up since, gets their seats here. Only people you have assigned are enrolled.</p>
