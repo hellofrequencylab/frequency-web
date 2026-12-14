@@ -33,11 +33,11 @@ async function loadPillar(slug: string, page: number) {
   return { pillar, pillars, rows: result?.rows ?? [], total: result?.total ?? 0, page, pageCount: result?.pageCount ?? 0 }
 }
 
-function pillarDescription(name: string, fallback: string | null): string {
-  return (
-    fallback ??
-    `Frequency practices for ${name}: small, repeatable real-world acts you can do with people near you. Browse the ${name} library and start one today.`
-  )
+// The pillar's own line leads when it has one, and the general sentence follows (SCAN-1620): alone, the stored
+// lines ("Creativity, craft, and making.") made 30 to 41 character search snippets that said nothing about the page.
+function pillarDescription(name: string, own: string | null): string {
+  const general = `Frequency practices for ${name}: small, repeatable real-world acts you can do with people near you.`
+  return own?.trim() ? `${own.trim()} ${general}` : `${general} Browse the ${name} library and start one today.`
 }
 
 export async function generateMetadata({

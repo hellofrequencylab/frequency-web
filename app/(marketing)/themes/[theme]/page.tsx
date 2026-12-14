@@ -31,7 +31,8 @@ function seoFor(slug: string): FrequencyPageSeo | null {
   if (!theme || !site || !entry || !THEME_KIT_PAGE_IDS.some((id) => id === site.id)) return null
   return {
     path: `/themes/${slug}`,
-    title: `${site.label} theme: ${entry.tagline}`,
+    // No full stop before the site suffix (SCAN-1620): the tagline is a sentence, the title is not.
+    title: `${site.label} theme: ${entry.tagline.replace(/[.!]\s*$/, '')}`,
     description: `${site.label} gives your website a starting look. See which matching Spotlight and email surfaces are ready, and what is on the way.`,
     shareTitle: `${site.label}: a look to build on`,
     headline: `${site.label}. ${entry.tagline}`,
