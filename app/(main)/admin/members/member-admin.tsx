@@ -23,6 +23,7 @@ import { EconomyPanel } from './economy-panel'
 import { toggleSpotlightEnabled, resetSpotlightToDefault, forceUnpublishSpotlight } from './spotlight-actions'
 
 import { type CommunityRole, RoleBadge } from '@/lib/community-roles'
+import { GRANTABLE_COMMUNITY_ROLES, isGrantableCommunityRole } from '@/lib/core/roles'
 
 // The bolder label these profile fields already wore, handed to `Field` so the association
 // (which the bare <label> never had - no htmlFor, no wrapping) comes from the primitive.
@@ -365,7 +366,9 @@ function MemberRow({
                 disabled={isPending}
                 className="text-meta"
               >
-                {ROLES.map(r => <option key={r} value={r}>{r}</option>)}
+                {(isGrantableCommunityRole(m.community_role) ? GRANTABLE_COMMUNITY_ROLES : [...GRANTABLE_COMMUNITY_ROLES, m.community_role]).map(r => (
+                  <option key={r} value={r} disabled={!isGrantableCommunityRole(r)}>{r}</option>
+                ))}
               </Select>
               {m.web_role === 'admin' || m.web_role === 'janitor' ? (
                 <p className="mt-2 text-meta text-muted">

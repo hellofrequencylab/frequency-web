@@ -60,6 +60,27 @@ export const ROLE_HIERARCHY: readonly CommunityRole[] = [
   'janitor',
 ] as const
 
+/** The community rungs a role picker may hand out. 'admin' and 'janitor' stay in the enum
+ *  for order parity, but granting them opens nothing: admin access is a STAFF role
+ *  (team_members + web_role, the "Staff roles" panel on /admin/roles). Offering them in a
+ *  community picker saved a dead label and looked like a successful admin grant (LIVE-3820). */
+export const GRANTABLE_COMMUNITY_ROLES: readonly CommunityRole[] = [
+  'member',
+  'crew',
+  'host',
+  'guide',
+  'mentor',
+] as const
+
+/** True when `role` is a community rung a picker may grant. */
+export function isGrantableCommunityRole(role: string | null | undefined): role is CommunityRole {
+  return !!role && (GRANTABLE_COMMUNITY_ROLES as readonly string[]).includes(role)
+}
+
+/** The plain refusal shown when someone tries to grant admin on the community ladder. */
+export const STAFF_ROLE_HINT =
+  'Admin is a staff role now. Add them under Staff roles on Roles & permissions instead.'
+
 // ─── The STAFF axis — web_role (docs/NAMING.md §Roles, ADR-208) ────────────────
 //
 // Independent of the community ladder. `none` = not staff; `admin` = Site Admin
