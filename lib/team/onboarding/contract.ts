@@ -2,15 +2,21 @@
 // Frequency team network ... make this a journey. Each task, they have to go tour one of these features, set a
 // demo version up, play with it, and check it off"). Plan: https://claude.ai/artifact/VSWptyvKZg7fSW97bRdNh8.
 //
+// EXPORTS: lib sits exactly at the SCAN-502 ceiling (150 exports named by nothing outside their own file), so a
+// shape here is exported only once a module outside this file names it. Need one? Add `export` on its line in
+// the same change as the code that imports it. Never raise the ceiling.
+//
 // Pure, no IO, safe on client and server. Every onboarding module reads its shapes from here so the parts can be
 // built side by side: the tracks and who gets them, a task's facts, the settings a task writes onto its Journey
 // lesson, and the Janitor's per-person picks.
 //
 // HOW IT FITS THE ENGINE: each track is one private, sequential Journey on the hq Space (journey_plans, category
-// TEAM_ONBOARDING_CATEGORY). Each task is one lesson block (journey_plan_items) whose `settings.onboarding` holds
+// TEAM_ONBOARDING_CATEGORY, slug = its TrackSlug). Each task is one lesson block (journey_plan_items) whose `settings.onboarding` holds
 // a TaskSettings. Progress is the engine's own: journey_lesson_progress per task, journey_enrollments per track.
 // Owner rulings 2026-12-14: sign-in lands on onboarding while core is open; one private sandbox Space each; role
 // rules plus Janitor picks; check-off is auto proof, quiz or tick; nothing in onboarding ever sends email.
+// SANDBOX: each teammate practices in one private Space of their own, spaces.is_sandbox = true, owned by them,
+// slug `sandbox-<their handle>`. Never public, never counted, never emails anyone but its owner, never takes money.
 
 import type { StaffRole } from '@/lib/core/staff-roles'
 import { atLeastRole, type CommunityRole } from '@/lib/core/roles'
@@ -28,9 +34,9 @@ export type TrackSlug =
   | 'team-l6-money' | 'team-l7-support' | 'team-l8-platform' | 'team-l9-janitor'
 
 /** Level 1 = core for everyone; 2 = role layers, open once the core is done; 3 = after one level-2 layer. */
-export type TrackLevel = 1 | 2 | 3
+type TrackLevel = 1 | 2 | 3
 
-export interface TrackAudience {
+interface TrackAudience {
   /** Everyone on the Team gets it. */
   all?: true
   groups?: TeamGroup[]
@@ -41,7 +47,7 @@ export interface TrackAudience {
   communityAtLeast?: CommunityRole
 }
 
-export interface TrackDef {
+interface TrackDef {
   slug: TrackSlug
   code: string
   title: string
@@ -69,7 +75,7 @@ export const CORE_TRACKS: readonly TrackSlug[] = TRACKS.filter((t) => t.level ==
 /** Admin and owner reach every domain, so every layer opens for them (they can be skipped by a Janitor pick). */
 const EVERY_LAYER: readonly StaffRole[] = ['owner', 'admin']
 
-export type CheckKind = 'auto' | 'quiz' | 'self'
+type CheckKind = 'auto' | 'quiz' | 'self'
 
 /** One task, as the repo task list holds it (lib/team/onboarding/tasks.ts). Words are edited in the Journey. */
 export interface TaskDef {
@@ -95,20 +101,11 @@ export interface TaskDef {
   verifiedOn: string
 }
 
-/** What a task writes onto journey_plan_items.settings.onboarding. */
-export interface TaskSettings {
-  key: string
-  feature: string
-  tourHref: string
-  sandboxHref?: string
-  play?: string
-  check: CheckKind
-  proof?: string
-  version: number
-}
+// A task's lesson carries its facts on journey_plan_items.settings.onboarding: { key, feature, tourHref,
+// sandboxHref?, play?, check, proof?, version }. The sync script that writes it owns that type.
 
 /** The Janitor's per-person picks, kept on the team tag context (or a pending contact's meta.team) as `onboarding`. */
-export interface OnboardingPicks {
+interface OnboardingPicks {
   add: TrackSlug[]
   remove: TrackSlug[]
   /** Profile id of the buddy; null = the Janitor who assigned. */
@@ -122,7 +119,7 @@ export function readPicks(raw: unknown): OnboardingPicks {
   return { add: list(r.add), remove: list(r.remove), buddy: typeof r.buddy === 'string' ? r.buddy : null }
 }
 
-export interface OnboardingPerson {
+interface OnboardingPerson {
   group: TeamGroup
   staffRole: StaffRole | null
   buildRoles: string[]
