@@ -20,13 +20,13 @@ import { hasProof, runProof } from './proofs'
 
 // The Auto tasks whose result no table read can see yet. They are checked off with a tick until grounded.
 const NO_PROOF_YET = [
-  'B4', 'C4', 'C16', 'C21',
-  'L1.2', 'L1.3', 'L1.4', 'L1.8', 'L1.10', 'L1.11',
-  'L2.2', 'L2.4', 'L2.8', 'L2.9',
-  'L3.2', 'L3.3', 'L3.4', 'L3.5', 'L3.6', 'L3.9', 'L3.10', 'L3.11', 'L3.12',
-  'L4.1', 'L4.7', 'L4.10', 'L4.12',
-  'L5.3', 'L5.11', 'L6.7', 'L7.1', 'L7.5', 'L8.3', 'L8.11',
-  'L9.2', 'L9.3', 'L9.5',
+  'C4',
+  'L1.2', 'L1.10',
+  'L2.8', 'L2.9',
+  'L3.10', 'L3.12',
+  'L4.7', 'L4.10',
+  'L6.7', 'L7.5', 'L8.11',
+  'L9.5',
 ]
 
 beforeEach(() => {
@@ -40,9 +40,9 @@ describe('onboarding proofs', () => {
     for (const k of NO_PROOF_YET) expect(auto).toContain(k)
   })
 
-  it('every Auto task in the core tracks but four can be seen', () => {
+  it('every Auto task in the core tracks but one can be seen', () => {
     const core = TASKS.filter((t) => t.check === 'auto' && /^[ABC]\d/.test(t.key))
-    expect(core.filter((t) => !hasProof(t.key)).map((t) => t.key)).toEqual(['B4', 'C4', 'C16', 'C21'])
+    expect(core.filter((t) => !hasProof(t.key)).map((t) => t.key)).toEqual(['C4'])
   })
 
   it('only an Auto task has a proof', () => {
@@ -93,6 +93,38 @@ describe('onboarding proofs', () => {
     expect((await runProof('A1', 'p1', null)).ok).toBe(false)
     tables.team_profiles = { data: { answers: { q1: 'I like maps' } } }
     expect((await runProof('A1', 'p1', null)).ok).toBe(true)
+  })
+
+  it('counts Spotlight blocks on the live layout or the draft, whichever has more', async () => {
+    tables.profiles = { data: { meta: { spotlight: { layout: { blocks: [{}, {}] } } } } }
+    expect(await runProof('B4', 'p1', null)).toEqual({ ok: false, missing: 'Your Spotlight has 2 of 3 blocks.' })
+    tables.profiles = { data: { meta: { spotlight: { layout: { blocks: [{}] }, draft: { layout: { blocks: [{}, {}, {}] } } } } } }
+    expect(await runProof('B4', 'p1', null)).toEqual({ ok: true })
+    tables.profiles = { data: { meta: null } }
+    expect(await runProof('B4', 'p1', null)).toEqual({ ok: false, missing: 'Your Spotlight has 0 of 3 blocks.' })
+  })
+
+  it('a gathering run end to end names each part still missing', async () => {
+    tables.events = { data: [{ id: 'e1' }] }
+    tables.event_rsvps = { count: 1 }
+    expect(await runProof('L1.4', 'p1', 's1')).toEqual({ ok: false, missing: 'Your sandbox event still needs a reminder or follow-up, a thank-you post.' })
+    tables.event_dispatches = { count: 1 }
+    tables.event_posts = { count: 1 }
+    expect(await runProof('L1.4', 'p1', 's1')).toEqual({ ok: true })
+  })
+
+  it('a support ticket needs an answer and then a resolve', async () => {
+    tables.support_ticket_messages = { data: [{ ticket_id: 't1' }] }
+    expect(await runProof('L7.1', 'p1', null)).toEqual({ ok: false, missing: 'Your answer is there. Now resolve the ticket.' })
+    tables.support_tickets = { count: 1 }
+    expect(await runProof('L7.1', 'p1', null)).toEqual({ ok: true })
+  })
+
+  it('granting and removing a role is two role changes in the audit log', async () => {
+    tables.admin_audit_log = { count: 1 }
+    expect((await runProof('L9.2', 'p1', null)).ok).toBe(false)
+    tables.admin_audit_log = { count: 2 }
+    expect(await runProof('L9.2', 'p1', null)).toEqual({ ok: true })
   })
 
   it('every proof fails with a sentence on an empty database, and none throws', async () => {
