@@ -55,3 +55,7 @@ On the Team page, add them by email. If nobody has an account with that email, t
 ## Opening a Work match
 
 Click any Work match card on the Team page to open the whole match on its own page. You see the score and label, every note the match found (what clicks and what to watch, grouped by astrology, Human Design and the Chinese year), and both team profiles side by side.
+
+## Taking someone off the Team
+
+Open "Take off the Team" under their card, tick the box to confirm, then press the button. It's a separate step, so closing "Edit position" never removes anyone. Someone with no account keeps their CRM contact and birth details, and adding their email again brings them straight back.

@@ -138,9 +138,18 @@ function Card({ c, answers }: { c: TeamCard; answers: TeamProfileAnswers | undef
           <Field label="Position"><PositionInput value={c.position} /></Field>
           <Button type="submit" size="sm" variant="secondary">Save</Button>
         </form>
-        <form action={removeTeamMemberAction} className="mt-2">
+      </details>
+      {/* Taking someone off is its own deliberate step, never the bottom of the edit panel (owner 2026-12-14:
+          a tap meant to close "Edit position" removed a teammate). The server refuses without the tick. */}
+      <details className="mt-2">
+        <summary className="cursor-pointer text-meta text-muted">Take off the Team</summary>
+        <form action={removeTeamMemberAction} className="mt-2 space-y-2 rounded-card bg-danger-bg p-3">
           <input type="hidden" name="id" value={c.id} />
-          <Button type="submit" size="sm" variant="ghost">Take off the Team</Button>
+          <label className="flex items-start gap-2 text-body-sm text-text">
+            <input type="checkbox" name="confirm" value="yes" required className="mt-1" />
+            <span>Yes, take {c.name} off the Team. {c.pending ? 'Their CRM contact and birth details are kept.' : 'They stay in the CRM.'}</span>
+          </label>
+          <Button type="submit" size="sm" variant="danger">Take off the Team</Button>
         </form>
       </details>
     </li>

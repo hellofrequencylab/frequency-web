@@ -136,10 +136,14 @@ export async function setPendingTeammate(email: string, group: TeamGroup, positi
   const spaceId = str(root[0]?.id)
   if (!spaceId) return false
   const found = await rows('pending_find', () => db().from('contacts').select('id, profile_id, meta').eq('space_id', spaceId).ilike('email', e).limit(1))
-  const team = { ...(teamMeta(found[0]?.meta) ?? {}), group, position: position.trim() }
+  const prior = objOrNull(found[0]?.meta) ?? {}
+  // Adding back someone who was taken off restores what they were added with (birth details included).
+  const team = { ...(objOrNull(prior.team_removed) ?? {}), ...(teamMeta(prior) ?? {}), group, position: position.trim() }
   if (found[0]) {
     if (str(found[0].profile_id)) return false
-    const { error } = await db().from('contacts').update({ meta: { ...(objOrNull(found[0].meta) ?? {}), team } as never }).eq('id', String(found[0].id))
+    const rest: Row = { ...prior, team }
+    delete rest.team_removed
+    const { error } = await db().from('contacts').update({ meta: rest as never }).eq('id', String(found[0].id))
     return !error
   }
   const { error } = await db().from('contacts').insert({ space_id: spaceId, email: e, display_name: name, source: 'team', meta: { team } as never })
@@ -152,7 +156,11 @@ export async function updatePendingTeammate(contactId: string, change: { group: 
   const found = await rows('pending_get', () => db().from('contacts').select('meta').eq('id', contactId).is('profile_id', null).limit(1))
   if (!found[0]) return false
   const meta = { ...(objOrNull(found[0].meta) ?? {}) }
-  if (change) meta.team = { ...(teamMeta(meta) ?? {}), group: change.group, position: change.position.trim() }
+  if (change) meta.team = { ...(objOrNull(meta.team_removed) ?? {}), ...(teamMeta(meta) ?? {}), group: change.group, position: change.position.trim() }
+  // Taking a pending teammate off keeps what they were added with (birth details included) under
+  // team_removed, so adding the same email again restores them. Nothing is lost to a stray tap.
+  else if (meta.team) meta.team_removed = meta.team
+  if (change) delete meta.team_removed
   else delete meta.team
   const { error } = await db().from('contacts').update({ meta: meta as never }).eq('id', contactId)
   return !error
