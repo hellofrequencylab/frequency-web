@@ -246,6 +246,8 @@ Every handler is wrapped twice, and both wrappers are contract-checked:
 | `lib/discover.ts`, `lib/jsonld.ts`, `lib/site.ts` | Public SEO/AEO layer |
 | `lib/studio` | Entity manifests + the wizard kernel ([STUDIO.md](STUDIO.md)) |
 | `lib/ai/voice.ts` | The voice primer injected into every AI generation path |
+| `lib/ops/host-health.ts`, `lib/ops/host-health-core.ts` | Host health for `/admin/hosts` (LIVE-3742): one row per host and the count of outside hosts with weekly RSVPs against the goal of 20. The core file is pure and holds every rule (who hosts an event, what is Frequency's own, what counts as an RSVP, `WEEKLY_RULE`); the other file only reads, with the service role, and returns `available: false` with null numbers when a needed table cannot be read. `loadHostHealthSummary()` is the small shape for a dashboard card |
+| `lib/ops/goals.ts`, `lib/ops/goals-core.ts` | The six year-one outcomes for `/admin/goals` (LIVE-3741). The core file is pure and holds every rule: the default targets, the zod schema for what is stored, the year-one clock, the straight-line pace and `buildGoals`. The other file reads Money, Host health and one `platform_settings` row (`ops_goals`: the start date, target overrides and the three goals entered by hand), and writes that row for the gated, audited server action (`ops.goals.update`). A source that does not answer leaves its goal with a null value, never a zero. `GRANTS_SOURCE` in `goals.ts` is the one place to plug in the grants pipeline. `loadGoalsSummary()` is the small shape for a dashboard card. No migration |
 
 ## Styling & design tokens (DAWN)
 

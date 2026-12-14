@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-3795",
+  "title": "Team onboarding shows on console Today: who is stuck on Janitor, and your own next task on every dashboard",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/dashboards/cards.ts",
+    "ref": "Onboarding thread handoff 2026-12-14 (LIVE-3788, PR #6277): two server-rendered cards ready to place on Today, which the role dashboards own (LIVE-3730). Owner 2026-12-14 16:11Z: \"Build out every element.\""
+  },
+  "detail": "BEFORE: the onboarding cards built in LIVE-3788 had no place on console Today, so the Janitor could not see who was stuck there and a new teammate did not see their next task. FIX: two catalog cards. 'onboarding-stuck' (Critical shelf, Janitor only) wraps OnboardingStuckCard over loadTeamOnboarding and shows a plain line when the read fails; it is on the built-in Janitor dashboard. 'my-onboarding' (Everyday shelf) wraps OnboardingCard over getMyOnboarding and renders nothing unless the viewer is on the Team and in the core or layers stage; it is on Default, Janitor and COO. No dashboard set is stored in production yet, so the built-in lists apply.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/live-3795.mjs",
+    "evidence": "Fails on main (neither card in the catalog). Passes on this branch.",
+    "checked": "2026-12-14"
+  },
+  "wave": "W7",
+  "closed": "2026-12-14"
+}
