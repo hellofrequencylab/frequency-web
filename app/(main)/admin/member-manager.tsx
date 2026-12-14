@@ -12,6 +12,7 @@ import type { SeasonRank } from '@/lib/season-ranks'
 import { getInitials } from '@/lib/utils'
 import { avatarSrc, avatarFocusStyle } from '@/lib/images/avatar-focus'
 import { Input } from '@/components/ui/field'
+import { GRANTABLE_COMMUNITY_ROLES } from '@/lib/core/roles'
 
 type CommunityRole = 'member' | 'crew' | 'host' | 'guide' | 'mentor' | 'admin' | 'janitor'
 
@@ -29,7 +30,8 @@ export type MemberItem = {
   currentSeasonZaps?: number
 }
 
-const ROLES: CommunityRole[] = ['member', 'crew', 'host', 'guide', 'mentor', 'admin', 'janitor']
+// Grantable rungs only: 'admin'/'janitor' are staff roles now (LIVE-3820).
+const ROLES: readonly CommunityRole[] = GRANTABLE_COMMUNITY_ROLES
 
 const ROLE_LABEL: Record<CommunityRole, string> = {
   member:  'Member',
@@ -220,8 +222,8 @@ export function MemberManager({ members, canManage }: { members: MemberItem[]; c
                       className="text-meta"
                       wrapperClassName="inline-block w-max max-w-full"
                     >
-                      {ROLES.map((r) => (
-                        <option key={r} value={r}>
+                      {(ROLES.includes(m.role) ? ROLES : [...ROLES, m.role]).map((r) => (
+                        <option key={r} value={r} disabled={!ROLES.includes(r)}>
                           {ROLE_LABEL[r]}
                         </option>
                       ))}

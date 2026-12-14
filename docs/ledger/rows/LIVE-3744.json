@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-3744",
+  "title": "Budget: one Console page that shows what Frequency spends each month, by category, against a monthly limit, with the last six months beside it",
+  "lane": "live",
+  "priority": "P1",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "lib/ops/budget-core.ts",
+    "ref": "Owner 2026-12-14: \"build out every element\" of what a COO needs to run Frequency; gap 5 of 7, budget and spend. The COO role owns the budget: \"vendors and tools within budget; spending up to an agreed limit\"."
+  },
+  "detail": "BEFORE: the COO owns the budget and nobody could see what Frequency spends in a month or whether it is over a limit. FIX: /admin/budget (Console, Platform, Business group; Site Admin and up plus a staff role that reads Finance, the same door as /admin/money; only Site Admin and up can change anything, and each action checks that itself). Eight fixed categories: Hosting (Vercel), Database (Supabase), Ads (Google Ads), AI (Anthropic, OpenAI), Email (Resend, Google Workspace inboxes), Payment fees (Stripe processing), Domains and tools, Other. Two are read LIVE: AI from the ai_usage ledger (paged past the 1,000 row cap; an unreadable ledger is not available, never a short sum) and Ads from Google Analytics' advertiserAdCost by day through the Site Watch sign-in (readAdCostByDay in lib/site-watch/google.ts; no rows at all is no answer, not $0). The other six have no billing read wired and none is added here (no new integration, no new env var), so a person enters the month's amount and dated one-off entries (date, category, vendor, amount, note). Stripe's processing fee is by hand too: it lives on Stripe's balance transactions, which lib/ops/money.ts does not read. A category's spend is its base (live, or by hand; a live category whose read failed falls back to a by-hand amount and says so) plus that month's one-off entries. lib/ops/budget-core.ts is pure and tested: buildBudget() gives per category spent, limit, left, percent, over, the mode (live, by hand, not entered, not available), the source in words and who entered it and when; the total against the sum of the limits; six months of history with what each month is missing; and a projection for the running month from the live categories' daily run rate only, labelled an estimate. Nothing entered is null and reads not entered; typing 0 is how a person says nothing was spent. The page also shows emails sent this month beside Email (a live count, not a cost) and net after spend: loadMoneySummary() net revenue this month minus spend recorded so far. Editing is four server actions, zod-validated and audited (ops.budget.limits, ops.budget.month, ops.budget.entry.add / update / delete): limits per category and the agreed spending limit (platform_settings key ops_budget), the month's by-hand amounts, and one-off entries; an entry above the agreed spending limit is marked Needs both of you. Storage for what grows is one additive migration, 20270349960000_ops_budget.sql: ops_budget_months (one row per month and category) and ops_budget_entries, RLS on, service role only. The migration is NOT applied by this change: until it is, the page renders AI live, the limits can be set, and it says entering spend is not switched on yet. loadBudgetSummary() is the dashboard-card shape: month, spentCents, limitCents, leftCents, overCategories, staleCategories (a by-hand category with nothing entered this month), available, href.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/live-3744.mjs",
+    "evidence": "Fails on main (no /admin/budget page, no lib/ops/budget loader, no ops_budget migration). Passes on this branch. Migration 20270349960000_ops_budget.sql is written and not yet applied to production as of 2026-12-14. Production on 2026-12-14: AI $4.32 this month and $22.83 all time in ai_usage, 1,519 emails sent this month, no ops_budget settings row.",
+    "checked": "2026-12-14"
+  },
+  "wave": "W7",
+  "closed": "2026-12-14"
+}

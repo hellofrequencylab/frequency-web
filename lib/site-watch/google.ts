@@ -146,6 +146,16 @@ export async function readGa(): Promise<Signals['ga']> {
   return { days, cities, ads, keyEventsByName }
 }
 
+/** Google Ads cost by day (YYYYMMDD, in the property's currency) from `startDate` through today, for the
+ *  Budget page (LIVE-3744). The same Ads link and the same no-hostName rule as the cost report above. A
+ *  property without the link answers no rows, not an error; the caller decides what no rows means. Throws
+ *  when Google cannot be reached or signed in to. */
+export async function readAdCostByDay(startDate: string): Promise<Array<{ date: string; cost: number }>> {
+  const token = await googleToken(GA_SCOPE)
+  const rows = await runReport(token, { dateRanges: [{ startDate, endDate: 'today' }], dimensions: [{ name: 'date' }], metrics: [{ name: 'advertiserAdCost' }], limit: 400 }, { allHosts: true })
+  return rows.map((r) => ({ date: dim(r, 0), cost: met(r, 0) }))
+}
+
 const ymd = (d: Date) => d.toISOString().slice(0, 10)
 
 export async function readSearchConsole(now: Date = new Date()): Promise<Signals['gsc']> {

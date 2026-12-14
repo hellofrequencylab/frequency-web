@@ -178,7 +178,7 @@ export default async function AdminGoalsPage() {
         <section aria-labelledby="goals-edit">
           <SectionHeader id="goals-edit" title="Update by hand" />
           {view.settings ? (
-            <GoalsEditor settings={view.settings} />
+            <GoalsEditor settings={view.settings} grantFromPipeline={view.goals.some((g) => g.key === 'grant' && !g.byHand)} />
           ) : (
             <p className="text-body-sm text-muted">What was entered by hand could not be read just now, so it cannot be edited. Try again in a minute.</p>
           )}
@@ -199,7 +199,9 @@ export default async function AdminGoalsPage() {
             <li>
               Outside hosts with weekly RSVPs is the number on <Link href="/admin/hosts" className={linkCls}>Host health</Link>, where the weekly rule is written out.
             </li>
-            <li>The grant or sponsorship amount is entered by hand until there is a grants pipeline to read it from. That goal is done only when the amount is met and the Foundation is live under a fiscal sponsor.</li>
+            <li>
+              The grant or sponsorship amount is what has been won on <Link href="/admin/grants" className={linkCls}>Grants and sponsors</Link>, counted over year one once it has a start date. That goal is done only when the amount is met and the Foundation is live under a fiscal sponsor, which is set by hand below.
+            </li>
             <li>Pace is a straight line: nothing on day one, the whole target on the last day of year one. A goal at or above the line is on pace. A count rounds up to the next whole one.</li>
             <li>When a number cannot be read the goal says not available. It never shows a zero that was not counted.</li>
             <li>Every save here is written to the audit log with who made it and what changed.</li>

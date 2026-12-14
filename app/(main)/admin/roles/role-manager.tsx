@@ -6,7 +6,7 @@ import { Search, Zap, ArrowUp } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Select } from '@/components/ui/select'
 import { assignRole } from '@/app/(main)/admin/actions'
-import { ROLE_HIERARCHY, type CommunityRole } from '@/lib/core/roles'
+import { GRANTABLE_COMMUNITY_ROLES, isGrantableCommunityRole, type CommunityRole } from '@/lib/core/roles'
 import { ROLE_LABEL, RoleBadge } from '@/lib/community-roles'
 import { nextRole } from '@/lib/roles-meta'
 import { getInitials } from '@/lib/utils'
@@ -62,6 +62,9 @@ export function RoleManager({ members }: { members: RoleMember[] }) {
             <p className="text-meta text-muted">
               Sorted by contribution (season Zaps). Promote anyone ready to advance.
             </p>
+            <p className="mt-1 text-meta text-muted">
+              Making someone an admin? That is a staff role: add them under Staff roles below.
+            </p>
           </div>
         </div>
         <div className="mt-3 flex items-center gap-2 rounded-card border border-border bg-surface-elevated px-3 py-2">
@@ -83,7 +86,11 @@ export function RoleManager({ members }: { members: RoleMember[] }) {
           <li className="p-6 text-center text-body-sm text-muted">No members match “{query}”.</li>
         )}
         {filtered.map((m, i) => {
-          const up = nextRole(m.role)
+          // Promote only up to the top grantable rung: past 'mentor' the ladder is staff (LIVE-3820).
+          const next = nextRole(m.role)
+          const up = isGrantableCommunityRole(next) ? next : null
+          // A member still holding a retired rung keeps it shown, but it can't be picked again.
+          const options = isGrantableCommunityRole(m.role) ? GRANTABLE_COMMUNITY_ROLES : [...GRANTABLE_COMMUNITY_ROLES, m.role]
           const saving = savingId === m.id
           return (
             <li key={m.id} className="flex items-center gap-3 p-3">
@@ -133,8 +140,8 @@ export function RoleManager({ members }: { members: RoleMember[] }) {
                   wrapperClassName="inline-block w-max max-w-full"
                   aria-label={`Role for ${m.displayName}`}
                 >
-                  {ROLE_HIERARCHY.map((r) => (
-                    <option key={r} value={r}>
+                  {options.map((r) => (
+                    <option key={r} value={r} disabled={!isGrantableCommunityRole(r)}>
                       {ROLE_LABEL[r]}
                     </option>
                   ))}

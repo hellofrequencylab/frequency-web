@@ -1020,6 +1020,26 @@ Each goes once per booking (the job's dedupe key, and `contacts.meta.walkthrough
 2. Stripe and the page disagree: read "Check against Stripe" in the page footer. It names each month where Stripe's card total and our records differ. A difference is usually a payment link sale (no row of ours) or a sale whose webhook was lost (`reconcilePendingSales` repairs those).
 3. A Space is missing from "Who pays today": it holds no live Stripe subscription, no paid Founding Year and no paid-up agreement. A comped Space is counted apart on purpose.
 
+## Budget view
+
+`/admin/budget` (LIVE-3744) is the one page that says what Frequency spends each month, by category, against a monthly limit. Site Admin and up, plus any staff role that can read Finance, the same door as Money. Only Site Admin and up can change a number. Loader `lib/ops/budget.ts`, rules `lib/ops/budget-core.ts`.
+
+**Where each category comes from.**
+
+| Category | Source | Why |
+|---|---|---|
+| AI | `ai_usage`, live, summed by month | The site writes a row with its cost for every paid model call |
+| Ads | Google Analytics `advertiserAdCost` by day, live, through the Site Watch sign-in | The Ads link is on; no Google Ads API is wired. It can run a day behind, and the invoice is the final word |
+| Hosting, Database, Email, Payment fees, Domains and tools, Other | Entered by hand: `ops_budget_months` (the month's amount) and `ops_budget_entries` (dated one-off entries) | No billing read is wired for Vercel, Supabase, Resend, Google Workspace or domains. Stripe's processing fee sits on balance transactions, which Money does not read |
+| Limits and the agreed spending limit | `platform_settings`, key `ops_budget` | One small document |
+
+**How to read it.** "Not entered" means a person has not typed that month's amount; type 0 where nothing was spent. "Not available" means a read failed. Neither is ever shown as $0, so a total can be short and the page says which categories it leaves out. The month at this rate is an estimate from the live categories only. A one-off entry above the agreed spending limit is marked "Needs both of you".
+
+**Turning on entry.** The page ships before its tables. Until migration `20270349960000_ops_budget.sql` is applied (the house way: `execute_sql` for the DDL, then the ledger insert at the file's own version, see `docs/DATABASE.md`), AI and Ads show, limits can be set, and the page says entering spend is not switched on yet. Nothing else needs switching.
+
+**If Ads says not available.** The reporting sign-in did not answer, or Google Analytics returned no ad cost at all for six months (the Ads link is off). Check Site Watch first: it uses the same sign-in. A by-hand amount for Ads stands in until the read is back.
+
+
 ## Site Watch
 
 `SITE_WATCH_ENABLED` defaults off. Same `envFlag` contract. The `site-watch` cron (`/api/cron/site-watch`, daily 12:30 UTC, before Vera's 13:00 brief) reads GA4 and Ads cost (Data API), Search Console (clicks and sitemaps), real-visitor Core Web Vitals and rage clicks (`interaction_events`), email bounces, complaints and delays (`email_events`), failed payments and disputes (`stripe_webhook_events`), stale crons (`cron_run_markers`), queue lag, sign-ups, code scans from datacenter towns and a live fetch of six public pages (status, time, security headers). Rules in `lib/site-watch/rules.ts` compare each number with its own recent baseline. One row per problem in `site_watch_findings`; the run log is `site_watch_runs`. Staff read it at `/admin/site-watch` and Vera answers it as the `site_health` admin question.

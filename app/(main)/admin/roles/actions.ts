@@ -4,7 +4,8 @@ import { revalidatePath } from 'next/cache'
 import { getCallerProfile } from '@/lib/auth'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { NAV_AREA_DEFAULTS, ACCESS_LEVELS, type NavAccess } from '@/lib/nav-areas'
-import { isJanitor } from '@/lib/core/roles'
+import { asWebRole, isJanitor } from '@/lib/core/roles'
+import { logAdminAction } from '@/lib/admin/audit'
 import {
   STAFF_ROLES,
   STAFF_DOMAINS,
@@ -49,6 +50,24 @@ export async function setAreaPermission(areaKey: string, minRole: NavAccess) {
 // ── Staff / operations roles (ADR-127, team_members axis) ─────────────────────
 // Assigning the business/operations roles — janitor only (the keys-to-the-keys).
 
+/** Keep the coarse web_role in step with the staff Admin tier (ADR-223: staff admin ⇒
+ *  web_role 'admin'). Without it a staff Admin grant left web_role 'none', so every
+ *  `isStaff(webRole)` gate still refused them (LIVE-3820). Executive Admin (janitor) and
+ *  Platform moderator are never touched from here. */
+async function syncSiteAdminWebRole(
+  db: ReturnType<typeof createAdminClient>,
+  profileId: string,
+  role: StaffRole | null,
+): Promise<void> {
+  const { data } = await db.from('profiles').select('web_role').eq('id', profileId).maybeSingle()
+  const current = asWebRole((data as { web_role?: string | null } | null)?.web_role)
+  if (current === 'janitor') return
+  const next = role === 'admin' ? 'admin' : current === 'admin' ? 'none' : current
+  if (next === current) return
+  const { error } = await db.from('profiles').update({ web_role: next }).eq('id', profileId)
+  if (error) throw new Error(error.message)
+}
+
 /** Set or clear (role=null) a member's staff role. */
 export async function setStaffRole(profileId: string, role: StaffRole | null) {
   const caller = await getCallerProfile()
@@ -69,6 +88,8 @@ export async function setStaffRole(profileId: string, role: StaffRole | null) {
       .upsert({ profile_id: parsed.profileId, role: parsed.role }, { onConflict: 'profile_id' })
     if (error) throw new Error(error.message)
   }
+  await syncSiteAdminWebRole(db, parsed.profileId, parsed.role)
+  await logAdminAction({ actorId: caller.id, action: 'staff_role.set', targetType: 'profile', targetId: parsed.profileId, detail: { role: parsed.role } })
   revalidatePath('/', 'layout')
 }
 
@@ -98,6 +119,12 @@ export async function addStaffMember(handle: string, role: StaffRole): Promise<{
     .from('team_members')
     .upsert({ profile_id: prof.id as string, role: parsed.role }, { onConflict: 'profile_id' })
   if (error) return { ok: false, error: error.message }
+  try {
+    await syncSiteAdminWebRole(db, prof.id as string, parsed.role)
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : 'Could not set site admin.' }
+  }
+  await logAdminAction({ actorId: caller.id, action: 'staff_role.set', targetType: 'profile', targetId: prof.id as string, detail: { role: parsed.role } })
 
   revalidatePath('/', 'layout')
   return { ok: true }
