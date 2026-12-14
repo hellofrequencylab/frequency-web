@@ -6,6 +6,7 @@ import { resolveSpaceManageAccess } from '@/lib/spaces/entitlements'
 import { setActiveSpace } from '@/lib/spaces/active-space'
 import { toProfileContext } from '@/lib/spaces/profile-modules'
 import { parseEntityLayout } from '@/lib/entity-blocks/layout'
+import { withoutStarterPrompts } from '@/lib/spaces/standard-page'
 import { getMyMembership, listMembershipTiers } from '@/lib/spaces/memberships'
 import { SpaceFrontDoor } from '@/components/spaces/space-front-door'
 import type { SpaceViewer } from '@/lib/spaces/front-door'
@@ -58,7 +59,8 @@ async function SpaceProfileBody({ slug, panel, area, tab, view }: { slug: string
     prefs && typeof prefs === 'object' && !Array.isArray(prefs)
       ? (prefs as Record<string, unknown>).profileLayout
       : null
-  const grid = parseEntityLayout(rawLayout) ?? {}
+  // A visitor never reads the standard page's notes to the owner (SCAN-1618): untouched sample blocks are left out.
+  const grid = parseEntityLayout(withoutStarterPrompts(rawLayout)) ?? {}
 
   // OWNER live preview (ADR-516 Phase D): the person who can manage this Space edits its page from the rail
   // (the in-rail SpacePageBuilder), and this body is the WYSIWYG surface — OwnerSpaceLayoutPreview renders

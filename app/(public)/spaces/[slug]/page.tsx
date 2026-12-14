@@ -17,6 +17,7 @@ import { readCoverFocus } from '@/app/(main)/spaces/[slug]/manage/layout/prefere
 import { markAnonymousRender } from '@/lib/core/anonymous-render'
 import { toProfileContext } from '@/lib/spaces/profile-modules'
 import { parseEntityLayout } from '@/lib/entity-blocks/layout'
+import { withoutStarterPrompts } from '@/lib/spaces/standard-page'
 import { SpaceProfileModules } from '@/components/widgets/space-profile/space-profile-modules'
 import { SpaceProfileMenuView } from '@/components/spaces/space-profile-menu-view'
 import { SpaceContextLinks } from '@/components/spaces/space-context-links'
@@ -146,7 +147,8 @@ export default async function PublicSpacePage({
     prefs && typeof prefs === 'object' && !Array.isArray(prefs)
       ? (prefs as Record<string, unknown>).profileLayout
       : null
-  const grid = parseEntityLayout(rawLayout) ?? {}
+  // A visitor never reads the standard page's notes to the owner (SCAN-1618): untouched sample blocks are left out.
+  const grid = parseEntityLayout(withoutStarterPrompts(rawLayout)) ?? {}
 
   // 🔴 THE VISITOR GETS THE MENU TOO (LIVE-522). Until now this page mounted the blocks and a
   // sign-in card and NOTHING ELSE: no menu. So the canonical share URL -- the one every link,

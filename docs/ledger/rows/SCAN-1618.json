@@ -1,0 +1,20 @@
+{
+  "id": "SCAN-1618",
+  "title": "Visitors no longer see the starter page's notes to the owner on a Space page",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/spaces/standard-page.ts",
+    "ref": "Mega sweep 2026-12-14: five live Space pages (kundalini-inspired-yoga-breath-movement, longtabletrips, winter-solstice-ritual-party, aberstoatbooks, vision-to-action-day-long-retreat) showed 'Edit this block to make it yours', 'Your number: something worth counting' and 'Tell the story of how this started' to visitors and Google. Daniel's card 2026-12-14 04:06Z: hide untouched prompts."
+  },
+  "detail": "lib/spaces/standard-page.ts names the sample words once and adds withoutStarterPrompts: on the visitor render ((public) share page and the (main) non-owner body) a block still holding the untouched sample (who-it-is-for, three steps, story, numbers, closing line) is left out, and a row left empty goes too. Data blocks (sessions, booking, memberships, questions, contact) stay. The stored layout is unchanged, so the owner's editor and preview still show every block to fill. Expected lift: no Space page shows owner instructions to a stranger, and search snippets stop quoting them.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/SCAN-1618.mjs",
+    "evidence": "Failed on main before the change. Passes now."
+  },
+  "wave": "W7",
+  "closed": "2026-12-14"
+}

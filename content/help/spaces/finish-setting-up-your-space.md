@@ -5,7 +5,7 @@ category: spaces
 order: 2
 group: Get set up
 published: 2026-10-30
-updated: 2026-11-18
+updated: 2026-12-14
 audience: member
 featureKeys: [website]
 keywords: [onboarding, setup checklist, getting started, launch, resume setup, profile incomplete, first steps, spotlight]
@@ -59,6 +59,10 @@ Yes. Open it, choose **Hide setup**, and confirm twice. Nothing you built goes a
 ### Do I lose anything if I stop partway?
 
 No. What you entered stays saved, and the walk picks up from where you stopped.
+
+### Why can't visitors see some blocks on my Space page?
+
+A new Space page starts with a few blocks of sample words that tell you what to write there, like who it is for, how it works and your story. Visitors do not see a block while it still holds those sample words. You still see every block when you edit your page. Write your own words in one and it shows up for everyone.
 
 ## Related
 
