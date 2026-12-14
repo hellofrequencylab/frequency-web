@@ -1,12 +1,12 @@
 #!/usr/bin/env node
-// LIVE-3843 (live walk 2026-12-14 of the pages shipped that day): two breaks seen on production.
+// LIVE-3844 (live walk 2026-12-14 of the pages shipped that day): two breaks seen on production.
 //   1. Profile links on the Team pages and Dashboards went to /members/<handle> and /u/<handle>. Neither route exists
 //      (404); a member profile lives at /people/<handle>.
 //   2. Stat tiles on Money, Weekly check-in and Budget printed dollars with cents in the big numeral, which the
 //      tile breaks mid-figure ("$159.2" over "4") at desktop and phone widths. The tile now shows whole dollars
 //      (tileDollars); the exact figure stays in the tables and sentences.
 //
-//   node scripts/probes/live-3843-staff-pages-live-walk.mjs
+//   node scripts/probes/live-3844-staff-pages-live-walk.mjs
 import { readFileSync } from 'node:fs'
 
 const read = (f) => readFileSync(f, 'utf8')
@@ -36,7 +36,7 @@ const checkin = read('lib/ops/check-in-core.ts')
 if (!/key === 'mrrCents' \? tileDollars\(value\)/.test(checkin)) bad.push('Weekly check-in: the MRR tile still prints cents')
 
 if (bad.length) {
-  console.error(`LIVE-3843 FAIL\n- ${bad.join('\n- ')}`)
+  console.error(`LIVE-3844 FAIL\n- ${bad.join('\n- ')}`)
   process.exit(1)
 }
-console.log('LIVE-3843 ok: profile links go to /people/<handle>; money tiles show whole dollars')
+console.log('LIVE-3844 ok: profile links go to /people/<handle>; money tiles show whole dollars')
