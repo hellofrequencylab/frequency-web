@@ -4,5 +4,7 @@
     "Each key is a midnight-light baseline that was byte-identical to the dawn-light file it names, so only the dawn-light file is committed (SCAN-1222).",
     "test/e2e/shared-baselines.ts resolves the midnight-light test through this list; test/e2e/shared-baselines.test.ts holds it honest."
   ],
-  "shared": {}
+  "shared": {
+    "header-band--midnight-light-narrow.png": "header-band--dawn-light-narrow.png"
+  }
 }
