@@ -8,6 +8,10 @@ import { Badge } from '@/components/ui/badge'
 import { EmptyState } from '@/components/ui/empty-state'
 import { DeepRead } from '@/components/team/deep-read'
 import { TeamProfileStrip } from '@/components/team/team-profile-face'
+import { BirthWheel } from '@/components/team/birth-wheel'
+import { Bodygraph } from '@/components/team/bodygraph'
+import { bodygraphArt, wheelArt } from '@/lib/team/chart-art'
+import { humanDesignFromSky } from '@/lib/astrology/human-design'
 import { loadTeamPerson } from '@/lib/team/team'
 import { readProfileAnswers } from '@/lib/team/profile'
 import { deepReading } from '@/lib/team/team-depth'
@@ -32,6 +36,9 @@ export default async function TeamPersonPage({ params }: { params: Promise<{ id:
   const { card, astro, pairs } = person
   const deep = astro ? deepReading(astro.sky, astro.birthDate) : null
   const badges = astro ? skyChartReading(astro.sky, astro.birthDate)?.badges ?? [] : []
+  const wheel = astro?.sky ? wheelArt(astro.sky) : null
+  const hd = astro?.sky ? humanDesignFromSky(astro.sky) : null
+  const body = hd ? bodygraphArt(hd) : null
   const answers = card.pending ? undefined : (await readProfileAnswers(card.id)).answers
 
   return (
@@ -51,6 +58,24 @@ export default async function TeamPersonPage({ params }: { params: Promise<{ id:
           <TeamProfileStrip name={card.name} answers={answers} />
         </div>
       </section>
+
+      {wheel || body ? (
+        <section aria-label="Charts" className="mb-10 grid gap-6 lg:grid-cols-2">
+          {wheel ? (
+            <div className="rounded-card border border-border bg-surface-elevated p-5">
+              <h2 className="mb-3 font-display text-lead text-text">Birth chart</h2>
+              <BirthWheel art={wheel} name={card.name.split(' ')[0]} />
+            </div>
+          ) : null}
+          {body && hd ? (
+            <div className="rounded-card border border-border bg-surface-elevated p-5">
+              <h2 className="font-display text-lead text-text">Human Design</h2>
+              <p className="mb-3 text-body-sm text-muted">{[hd.type, `${hd.profile} profile`, /authority/i.test(hd.authority) ? hd.authority : `${hd.authority} authority`].join(' · ')}</p>
+              <Bodygraph art={body} name={card.name.split(' ')[0]} />
+            </div>
+          ) : null}
+        </section>
+      ) : null}
 
       {deep ? (
         <DeepRead sections={deep} className="mb-10" />
