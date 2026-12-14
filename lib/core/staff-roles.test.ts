@@ -15,12 +15,13 @@ describe('staff-roles capability matrix (ADR-127)', () => {
     expect(staffCan('admin', 'finance', 'read')).toBe(true)
   })
 
-  it('operations runs the community but not marketing/finance/roles', () => {
+  it('operations runs the community and reads finance, but not marketing/roles', () => {
     expect(staffCan('operations', 'community')).toBe(true)
     expect(staffCan('operations', 'members')).toBe(true)
     expect(staffCan('operations', 'qr')).toBe(true)
     expect(staffCan('operations', 'marketing')).toBe(false)
     expect(staffCan('operations', 'finance')).toBe(false)
+    expect(staffCan('operations', 'finance', 'read')).toBe(true)
     expect(staffCan('operations', 'roles')).toBe(false)
   })
 
