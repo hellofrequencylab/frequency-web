@@ -78,7 +78,10 @@ export function sanctionedPublic(f) {
     f.endsWith('/public/images/hero.jpg') ||
     // the watermark and the six cover placeholders, read by lib/og/local-image.ts
     f.endsWith('/public/images/Frequency-Logo-Round-Icon-white.png') ||
-    /\/public\/images\/site\/[^/]+\.jpg$/.test(f)
+    /\/public\/images\/site\/[^/]+\.jpg$/.test(f) ||
+    // the two gated /build PDFs, read by a literal path in app/(brief)/build/file/route.ts (SCAN-1619)
+    f.endsWith('/public/downloads/frequency-coo-role-and-requirements.pdf') ||
+    f.endsWith('/public/downloads/frequency-coo-job-description.pdf')
   )
 }
 

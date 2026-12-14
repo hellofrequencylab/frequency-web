@@ -415,12 +415,14 @@ describe('check-build-fanout.mjs: a clean artifact passes', () => {
       '/repo/public/images/hero.jpg',
       '/repo/public/images/Frequency-Logo-Round-Icon-white.png',
       '/repo/public/images/site/space-cover-default.jpg',
+      '/repo/public/downloads/frequency-coo-job-description.pdf',
     ]) expect(sanctionedPublic(ok), ok).toBe(true)
     for (const bad of [
       '/repo/public/maplibre/maplibre-gl-csp-worker.js',
       '/repo/public/icons/icon-192.png',
       '/repo/public/images/site/nested/photo.jpg',
       '/repo/public/images/site/photo.png',
+      '/repo/public/downloads/some-other.pdf',
     ]) expect(sanctionedPublic(bad), bad).toBe(false)
   })
 })
