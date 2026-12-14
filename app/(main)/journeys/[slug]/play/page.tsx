@@ -11,9 +11,10 @@ import { parseVideoEmbed } from '@/lib/video-embed'
 import { JourneyDock } from '@/components/journey/nav/journey-dock'
 import { upNext } from '@/components/journey/v2/learn/course-home'
 import { phaseLockStates } from '@/lib/journeys/schedule'
+import { getCallerProfile } from '@/lib/auth'
 import { TEAM_ONBOARDING_CATEGORY } from '@/lib/team/onboarding/contract'
 import { loadLessonTasks, loadTaskPerson } from '@/lib/team/onboarding/task-context'
-import { TaskCard } from '@/components/team/onboarding/task-card'
+import { TaskPanel } from '@/components/team/onboarding/task-panel'
 
 // THE FOCUS PLAYER (/journeys/<slug>/play) — one lesson at a time with nothing else on screen. The
 // shell drops its header, rails and tab bar here (page-chrome's full-viewport list); the player's
@@ -73,13 +74,14 @@ export default async function JourneyPlayPage({
   // Check) rides the same node map as the practice detail. Two reads, made only for those tracks. A week that
   // has not opened sends no card, like its body.
   if (plan.category === TEAM_ONBOARDING_CATEGORY) {
-    const [tasks, person] = await Promise.all([loadLessonTasks(slug), loadTaskPerson(r.profileId)])
+    const caller = await getCallerProfile()
+    const [tasks, person] = await Promise.all([loadLessonTasks(slug), loadTaskPerson(r.profileId, caller?.handle ?? null)])
     tree.phases.forEach((p, i) => {
       if (locks[i]?.locked) return
       for (const m of p.modules)
         for (const l of m.lessons) {
           const task = tasks[l.id]
-          if (task) detailById[l.id] = <TaskCard task={task} handle={person.handle} sandboxSlug={person.sandboxSlug} />
+          if (task) detailById[l.id] = <TaskPanel task={task} handle={person.handle} sandboxSlug={person.sandboxSlug} />
         }
     })
   }

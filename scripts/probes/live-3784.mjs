@@ -27,8 +27,8 @@ else {
 }
 
 const page = read('app/(main)/journeys/[slug]/play/page.tsx')
-if (!/<TaskCard\b/.test(page) || !page.includes('TEAM_ONBOARDING_CATEGORY')) bad.push('the lesson view does not render the task card for onboarding tracks')
-const card = read('components/team/onboarding/task-card.tsx')
+if (!/<TaskPanel\b/.test(page) || !page.includes('TEAM_ONBOARDING_CATEGORY')) bad.push('the lesson view does not render the task card for onboarding tracks')
+const card = read('components/team/onboarding/task-panel.tsx')
 for (const word of ['Tour', 'Open my sandbox', 'Play', 'Check']) if (!card.includes(word)) bad.push(`the task card has no "${word}"`)
 if (/^'use client'/m.test(card)) bad.push('the task card is a client component')
 

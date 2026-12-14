@@ -1,5 +1,5 @@
 import 'server-only'
-import { createAdminClient } from '@/lib/supabase/admin'
+import { getSpaceBySlug } from '@/lib/spaces/store'
 import { getPlan } from '@/lib/journey-plans'
 import { readTaskSettings, type TaskSettings } from './lesson-task'
 
@@ -19,21 +19,13 @@ export async function loadLessonTasks(slug: string): Promise<Record<string, Task
 }
 
 /**
- * The teammate's handle and their sandbox Space, or nulls. The sandbox is found by the contract's two fixed
- * facts, its slug (`sandbox-<handle>`) and its owner, so this read works before and after the is_sandbox
- * marker reaches the database and can never resolve to a Space the person does not own.
+ * The teammate's sandbox Space, or nulls. It is found by the contract's two fixed facts, its slug
+ * (`sandbox-<handle>`) and its owner, so this works before and after the is_sandbox marker reaches the
+ * database and can never resolve to a Space the person does not own.
  */
-export async function loadTaskPerson(profileId: string): Promise<{ handle: string | null; sandboxSlug: string | null; sandboxSpaceId: string | null }> {
-  const admin = createAdminClient()
-  const { data: profile } = await admin.from('profiles').select('handle').eq('id', profileId).maybeSingle()
-  const handle = (profile as { handle: string | null } | null)?.handle ?? null
+export async function loadTaskPerson(profileId: string, handle: string | null): Promise<{ handle: string | null; sandboxSlug: string | null; sandboxSpaceId: string | null }> {
   if (!handle) return { handle: null, sandboxSlug: null, sandboxSpaceId: null }
-  const { data: space } = await admin
-    .from('spaces')
-    .select('id, slug')
-    .eq('slug', `sandbox-${handle}`)
-    .eq('owner_profile_id', profileId)
-    .maybeSingle()
-  const s = space as { id: string; slug: string } | null
-  return { handle, sandboxSlug: s?.slug ?? null, sandboxSpaceId: s?.id ?? null }
+  const space = await getSpaceBySlug(`sandbox-${handle}`)
+  const mine = space && space.ownerProfileId === profileId ? space : null
+  return { handle, sandboxSlug: mine?.slug ?? null, sandboxSpaceId: mine?.id ?? null }
 }

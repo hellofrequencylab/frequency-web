@@ -6,7 +6,7 @@ import { buttonClasses } from '@/components/ui/button'
 import { ONBOARDING_HOME } from '@/lib/team/onboarding/contract'
 import { taskLinks, type TaskSettings } from '@/lib/team/onboarding/lesson-task'
 
-// TEAM ONBOARDING, the task card. A Journey lesson that carries settings.onboarding is a task, and this card
+// TEAM ONBOARDING, the task panel on a lesson (the plan's "task card"). A Journey lesson that carries settings.onboarding is a task, and this card
 // is its four beats under the lesson's own words: Tour (the real screen), Open my sandbox (the same screen in
 // the person's practice Space), the Play prompt, and how it is checked off. A Server Component: the focus
 // player page renders one per task and hands it to the client player in its node map, so the player ships no
@@ -18,7 +18,7 @@ const CHECK_LINE: Record<TaskSettings['check'], string> = {
   self: 'Tick it off when you have done it.',
 }
 
-export function TaskCard({
+export function TaskPanel({
   task,
   handle,
   sandboxSlug,
