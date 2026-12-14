@@ -4,7 +4,7 @@ description: For the Frequency Team. Your chart writes most of your profile; six
 category: leading
 order: 20
 published: 2026-12-13
-updated: 2026-12-13
+updated: 2026-12-14
 audience: member
 featureKeys: []
 keywords: [team, team profile, staff profile, astrology, human design, chinese zodiac, how to work with me, volunteer, staff, collaborator]
@@ -31,7 +31,7 @@ Your birth details stay private to you. Only the reading shows on your profile.
 
 ## Work match
 
-The Team page pairs everyone who has turned on astrology. Each pair gets a score and one of three labels: a natural fit, a good balance or a growth pair. You also see what clicks between you and one thing to watch. Matching reads astrology, North Node contacts, Human Design and the Chinese year. Venus and Mars are never used to pair people on the Team.
+The Team page pairs everyone who has turned on astrology. Each pair gets a score out of 100 and one of three labels: a natural fit, a good balance or a growth pair. You also see what clicks between you and one thing to watch. Matching reads astrology, North Node contacts, Human Design and the Chinese year. Venus and Mars are never used to pair people on the Team.
 
 ## The six questions
 
@@ -60,8 +60,14 @@ Click any Work match card on the Team page to open the whole match on its own pa
 
 Click any teammate's card on the Team page to open their full profile: working style, strengths, edges to watch, communication style and the kind of place they thrive in. Below it, see how they match every other teammate with a chart, best match first.
 
+Each line starts with what it means in plain words, like "How they decide" or "Public role", with the chart placement it comes from beside it in small print. Strengths and edges show the strongest four first; tap "more" for the rest.
+
 A full match page also has a "Working together" section. It covers how you talk, how you each decide, energy and pace, what you switch on together, who leads where, who amplifies whom, and a short working agreement for the pair.
 
 ## Taking someone off the Team
 
 Open "Take off the Team" under their card, tick the box to confirm, then press the button. It's a separate step, so closing "Edit position" never removes anyone. Someone with no account keeps their CRM contact and birth details, and adding their email again brings them straight back.
+
+## What counts as Team work
+
+The to-dos and projects on a Team card are the team's own work. Sales Deals and the to-dos on them are left out, so a long pipeline never buries real work. The card notes how many Deals and Deal to-dos it left out; they live in Projects.

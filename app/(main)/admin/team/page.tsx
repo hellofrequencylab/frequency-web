@@ -13,7 +13,7 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { Field, Input } from '@/components/ui/field'
 import { chipClasses } from '@/components/ui/chip'
 import { formatDateMedium } from '@/lib/format-date'
-import { POSITION_SUGGESTIONS, TEAM_GROUPS, groupLabel, teamPairHref, teamPersonHref, type TeamCard, type TeamGroup } from '@/lib/team/team-core'
+import { POSITION_SUGGESTIONS, TEAM_GROUPS, groupLabel, matchScore, teamPairHref, teamPersonHref, type TeamCard, type TeamGroup } from '@/lib/team/team-core'
 import { loadTeamBoard, loadTeamSuggestions } from '@/lib/team/team'
 import { readTeamAnswers } from '@/lib/team/profile'
 import type { TeamProfileAnswers } from '@/lib/team/profile-core'
@@ -76,6 +76,12 @@ function Card({ c, answers }: { c: TeamCard; answers: TeamProfileAnswers | undef
           <dd className="font-semibold text-text">{c.spaces.length}</dd>
         </div>
       </dl>
+      {(c.deals.open > 0 || c.deals.todos > 0) && (
+        <p className="mt-2 text-meta text-muted">
+          Not counted: {c.deals.open} Deals and {c.deals.todos} Deal to-dos, in{' '}
+          <Link href="/admin/plans" className="underline underline-offset-2 hover:text-text">Projects</Link>.
+        </p>
+      )}
 
       <div className="mt-4 space-y-4 text-body-sm">
         <div>
@@ -125,7 +131,7 @@ function Card({ c, answers }: { c: TeamCard; answers: TeamProfileAnswers | undef
               <li key={m.id} className="flex items-baseline justify-between gap-2">
                 <span className="min-w-0 truncate text-text">{m.name} <span className="text-muted">· {m.reason}</span></span>
                 <Badge tone={m.band === 'natural fit' ? 'success' : m.band === 'growth pair' ? 'warning' : 'primary'} size="sm">
-                  {m.band ?? `${Math.round(m.score * 100)}`}
+                  {m.band ?? `${matchScore(m.score)} of 100`}
                 </Badge>
               </li>
             ))}
@@ -229,7 +235,10 @@ export default async function TeamPage({ searchParams }: { searchParams: Promise
                   <p className="min-w-0 font-semibold text-text">
                     {p.aName} <span className="font-normal text-muted">and</span> {p.bName}
                   </p>
-                  <span className="shrink-0 font-display text-lead text-primary-strong">{Math.round(p.score * 100)}</span>
+                  <span className="shrink-0 text-right">
+                    <span className="block font-display text-lead text-primary-strong">{matchScore(p.score)}</span>
+                    <span className="block text-meta text-muted">of 100</span>
+                  </span>
                 </div>
                 {p.band ? (
                   <div className="mt-1">

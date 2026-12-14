@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildTeamBoard, readTeamContext, teamAstro, teamChemistry, teamPairDetail, teamPairHref } from './team-core'
+import { buildTeamBoard, matchScore, plainLine, readTeamContext, teamAstro, teamChemistry, teamPairDetail, teamPairHref } from './team-core'
 import { computeBirthSky } from '@/lib/astrology/chart'
 import type { NatalChart } from '@/lib/astrology/chart-data'
 
@@ -114,6 +114,43 @@ describe('a teammate with no account yet', () => {
     expect(card?.pending).toBe(true)
     expect(card?.crmHref).toBe('/admin/crm/contacts/11111111-2222-3333-4444-555555555555')
     expect(board.cards.find((c) => c.id === 'a')?.pending).toBe(false)
+  })
+})
+
+describe('Deals stay out of Team work', () => {
+  it('counts a sales Deal and its to-dos apart, never as projects or to-dos', () => {
+    const board = buildTeamBoard({
+      tags: [{ profileId: 'a', context: { group: 'staff' } }],
+      people: [person('a', 'Ana')],
+      tasks: [
+        { id: 't1', title: 'Real work', dueAt: null, assigneeId: 'a', planId: 'p1', spaceSlug: 'hq' },
+        { id: 't2', title: 'Follow up', dueAt: '2026-12-01', assigneeId: 'a', planId: 'd1', spaceSlug: 'hq', onDeal: true },
+      ],
+      plans: [
+        { id: 'p1', title: 'Launch', status: 'active', dueOn: null, kind: 'general', spaceSlug: 'hq', ownerId: 'a', memberIds: [] },
+        { id: 'd1', title: 'Deal', status: 'active', dueOn: null, kind: 'client', spaceSlug: null, ownerId: 'a', memberIds: [] },
+        { id: 'd2', title: 'Deal', status: 'active', dueOn: null, kind: 'client', spaceSlug: null, ownerId: 'a', memberIds: [] },
+      ],
+      spaces: [],
+      roles: [],
+      today: '2026-12-13',
+    })
+    const card = board.cards[0]
+    expect(card.projects.open).toBe(1)
+    expect(card.todos.open).toBe(1)
+    expect(card.todos.overdue).toBe(0)
+    expect(card.deals).toEqual({ open: 2, todos: 1 })
+    expect(board.totals.openProjects).toBe(1)
+  })
+})
+
+describe('match lines read plainly', () => {
+  it('capitalizes and drops bare channel-number lists', () => {
+    expect(plainLine("you complete each other's channels (3-60, 20-57, 34-57), so together you switch on")).toBe(
+      "You complete each other's channels, so together you switch on",
+    )
+    expect(matchScore(0.587)).toBe(59)
+    expect(matchScore(1.4)).toBe(100)
   })
 })
 
