@@ -33,7 +33,7 @@ export const GA_REPORT_PRESETS: Record<string, Preset> = {
 }
 
 interface GaReportFilter { field: string; match: 'exact' | 'contains' | 'begins' | 'regex' | 'in'; value: string | string[]; not: boolean }
-export interface GaReportSpec {
+interface GaReportSpec {
   name: string
   start: string
   end: string
@@ -44,7 +44,7 @@ export interface GaReportSpec {
   filters: GaReportFilter[]
   orderBy: { name: string; desc: boolean } | null
 }
-export type GaReportAsk = { ok: true; reports: GaReportSpec[] } | { ok: false; error: string }
+type GaReportAsk = { ok: true; reports: GaReportSpec[] } | { ok: false; error: string }
 
 // The Data API's own field-name shape (`sessionSource`, `customEvent:plan`). Google validates the name itself;
 // this only keeps anything that is not a field name out of the request body.
@@ -144,7 +144,7 @@ export function gaReportRequest(spec: GaReportSpec, hostname: string): Record<st
   }
 }
 
-export interface GaReportResult {
+interface GaReportResult {
   name: string
   start: string
   end: string
