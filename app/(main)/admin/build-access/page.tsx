@@ -144,7 +144,7 @@ export default async function BuildAccessPage() {
               <li key={g.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
                 <div className="min-w-0">
                   <p className="font-semibold text-text">
-                    {g.handle ? <Link href={`/u/${g.handle}`} className="hover:underline">{g.name}</Link> : g.name}{' '}
+                    {g.handle ? <Link href={`/people/${g.handle}`} className="hover:underline">{g.name}</Link> : g.name}{' '}
                     <span className="text-body-sm font-normal text-muted">holds</span>{' '}
                     <Badge>{g.scope === 'role' ? 'Role' : g.scope === 'category' ? 'Shelf' : 'Page'}</Badge>{' '}
                     {label(g.scope, g.target)}

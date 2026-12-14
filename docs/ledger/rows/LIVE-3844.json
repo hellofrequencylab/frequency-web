@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-3844",
+  "title": "Team and Dashboards profile links open the member profile, and money tiles stop breaking mid-number",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "app/(main)/admin/team/person/[id]/page.tsx",
+    "ref": "Daniel 2026-12-14 22:57Z \"Double check everything\": live walk of the pages shipped on 12-14, signed in as staff, at 1531 and 390 wide."
+  },
+  "detail": "FOUND LIVE. (1) \"Member profile\" on /admin/team/person/<id> and /team/people/<id> went to /members/<handle>, and \"Profile\" on /admin/team, the pinned people on /admin/dashboards and /admin/build-access went to /u/<handle>. Both 404 for a signed-in admin; the profile page is /people/<handle>. (2) The big numeral of a stat tile on /admin/money (MRR, net this month), /admin/check-in (MRR) and /admin/budget (all four) printed cents, and the tile's numeral wraps anywhere, so $159.24 read \"$159.2\" over \"4\" at desktop and phone widths (measured: text 148 to 185px in a 123 to 169px box).\n\nFIX. The five links point at /people/<handle>. tileDollars (lib/ops/money-core.ts) rounds a tile's figure to the dollar; the tables and agenda sentences keep the exact cents. On /admin/vendors the \"Cost a month\" tile uses the small size while it holds a phrase (Not entered, Not available), which also broke mid-word. The core theme is untouched.\n\nNOT HERE: the page editor's Roles block still links members to /u/<handle> (a 404 on public sites); it needs a decision on whether a public site should link to a sign-in-only profile. No migration.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/live-3844-staff-pages-live-walk.mjs",
+    "evidence": "Fails on main (profile links to /members/ and /u/, cents in tiles). Passes on this branch.",
+    "checked": "2026-12-14"
+  },
+  "wave": "W7",
+  "closed": "2026-12-14"
+}
