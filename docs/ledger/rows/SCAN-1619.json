@@ -1,0 +1,20 @@
+{
+  "id": "SCAN-1619",
+  "title": "The COO PDFs in the /build library open only for people the library lets in",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "proxy.ts",
+    "ref": "Mega sweep 2026-12-14: /downloads/frequency-coo-role-and-requirements.pdf (working valuation, buy-in price, profit split) and /downloads/frequency-coo-job-description.pdf were plain public files, so anyone with or guessing the URL read them while /build/governance/coo sat behind the library gate (owner ruling 2026-12-13: gate everything in /build; LIVE-3691)."
+  },
+  "detail": "lib/build-access/files.ts ties each PDF's public path to its /build item (coo, coo-job). proxy.ts rewrites those two paths to /build/file?f=<path> before any static serving, and app/(brief)/build/file/route.ts asks getBuildViewer (the same gate as the pages): staff and grant holders get the PDF with Cache-Control private, no-store and X-Robots-Tag noindex; anyone else is redirected to the item's page, which shows the lock panel and sign-in. The links in the pages and the files in public/downloads do not change. next.config.ts traces the PDFs into the route. authz-route-ledger entry: delegated. Expected lift: the valuation and buy-in terms stop being one guessable URL away from the public.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/SCAN-1619.mjs",
+    "evidence": "Failed on main before the change. Passes now."
+  },
+  "wave": "W7",
+  "closed": "2026-12-14"
+}

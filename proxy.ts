@@ -40,6 +40,7 @@ import { isAutomatedRequest } from '@/lib/http/bot-ua'
 import { refuseAdminActionWithoutAal2 } from '@/lib/auth/mfa-policy'
 import { nonceCspFor, type NonceCsp } from '@/lib/security/csp-nonce'
 import { guardEventRequest } from '@/lib/security/event-scrape-guard'
+import { BUILD_FILE_ROUTE, GATED_BUILD_FILES } from '@/lib/build-access/files'
 
 // Extra app hosts beyond Frequency's own domains (PROG-E10 phase 2, lib/sites/host.ts), parsed once.
 const APP_HOSTS = parseAppHosts(process.env.APP_HOSTS)
@@ -146,6 +147,15 @@ export async function proxy(request: NextRequest) {
   // (an APP_HOSTS host it cannot name). It is Frequency's own robots.txt / sitemap.xml: pass it
   // through untouched, with no session read and no attribution cookie (HYG-048).
   if (SITE_CRAWLER_FILES.has(pathname)) return NextResponse.next()
+
+  // A /build library PDF is never served as a static file (SCAN-1619): the gated route hands it only to a viewer
+  // who may open its item, and sends anyone else to the item's lock panel.
+  if (Object.prototype.hasOwnProperty.call(GATED_BUILD_FILES, pathname)) {
+    const url = request.nextUrl.clone()
+    url.pathname = BUILD_FILE_ROUTE
+    url.search = `?f=${encodeURIComponent(pathname)}`
+    return NextResponse.rewrite(url)
+  }
 
   // Expose the current route to server components — next/headers can't see the URL
   // otherwise. The right rail reads `x-pathname` to choose its page-specific panels
