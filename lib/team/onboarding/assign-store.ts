@@ -4,9 +4,10 @@ import { log } from '@/lib/log'
 import type { CommunityRole } from '@/lib/core/roles'
 import { isStaffRole, type StaffRole } from '@/lib/core/staff-roles'
 import { PENDING_PREFIX, TEAM_TAG, type TeamGroup } from '@/lib/team/team-core'
-import { loadTeamBoard } from '@/lib/team/team'
+import { grantTeamFromBlock, loadTeamBoard } from '@/lib/team/team'
 import { TEAM_ONBOARDING_CATEGORY, TEAM_ONBOARDING_SPACE_SLUG, TRACKS, readPicks, tracksForPerson, type OnboardingPerson, type OnboardingPicks, type TrackSlug } from './contract'
 import { ONBOARDING_KEY, cleanBuddy, isAssigned, layerRows, picksFromChoice, seatPlan, withPicks, type LayerRow } from './assign'
+import { linkStatus, linkToken, newStoredLink, readLinkToken, readStoredLink } from './link'
 
 // TEAM ONBOARDING, ASSIGNMENT: the read and write half (LIVE-3786). The pure rules are ./assign.ts.
 //
@@ -18,7 +19,13 @@ import { ONBOARDING_KEY, cleanBuddy, isAssigned, layerRows, picksFromChoice, sea
 // track. It never calls adoptPlan (which notifies the Journey's author), never inserts a notification, and
 // never touches an email lane. A teammate with no account gets no seat at all until they sign in.
 //
-// authz-delegated: every caller is /admin/team/onboarding (page and actions), which runs requireAdmin('admin') first.
+// THE LINK (LIVE-3787, ./link.ts): the Janitor mints or revokes a teammate's onboarding link here, and
+// redeemOnboardingLink is what the link's landing page (/team-invite/<token>) runs for the signed-in arrival.
+//
+// authz-delegated: the roster, save, catch-up, mint and revoke callers are /admin/team/onboarding (page and
+// actions), which runs requireAdmin('admin') first. redeemOnboardingLink is called by /team-invite/<token> with
+// the session's own profile id; the signed token and its stored, unused copy are the authority, and it only
+// ever writes for that profile and the one pending contact the token names.
 
 const db = () => createAdminClient()
 type Row = Record<string, unknown>
@@ -55,6 +62,8 @@ export interface RosterPerson {
   /** Every track they get now (core, role rules, picks), in order, with its seat. */
   tracks: { slug: TrackSlug; code: string; title: string; core: boolean; seat: Seat }[]
   layers: LayerRow[]
+  /** Their onboarding link: `token` only while it still opens (unused, unexpired, not revoked). */
+  link: { token: string | null; exp: string; usedAt: string | null } | null
 }
 
 interface Loaded {
@@ -103,6 +112,7 @@ async function load(): Promise<Loaded> {
     const slugs = tracksForPerson(facts, picks)
     const mine = c.pending ? [] : seats.filter((s) => String(s.profile_id) === c.id).map((s) => ({ planId: String(s.plan_id), done: !!s.completed_at }))
     const plan = seatPlan(slugs, plans, mine)
+    const stored = readStoredLink(obj(obj(ctx)[ONBOARDING_KEY]).link)
     return {
       id: c.id,
       pending: c.pending,
@@ -117,6 +127,7 @@ async function load(): Promise<Loaded> {
         return { slug, code: t.code, title: t.title, core: t.level === 1, seat: plan.state[slug] ?? 'waiting' }
       }),
       layers: layerRows(facts, picks),
+      link: stored ? { token: linkStatus(stored, stored.id, null) === 'live' ? linkToken(c.id, stored) : null, exp: stored.exp, usedAt: stored.usedAt } : null,
       facts,
       picks,
       ctx,
@@ -149,6 +160,23 @@ async function applySeats(profileId: string, plan: { enroll: string[]; drop: str
   return added
 }
 
+/** Write one teammate's whole team context back: the tag for an account, meta.team for a pending contact. */
+async function writeContext(id: string, next: Row): Promise<boolean> {
+  // A context with no group was built from a failed read: writing it would wipe the person's group and position.
+  if (typeof next.group !== 'string') return false
+  if (id.startsWith(PENDING_PREFIX)) {
+    const contactId = id.slice(PENDING_PREFIX.length)
+    const found = await rows('contact_get', () => db().from('contacts').select('meta').eq('id', contactId).is('profile_id', null).limit(1))
+    if (!found[0]) return false
+    const { error } = await db().from('contacts').update({ meta: { ...obj(found[0].meta), team: next } as never }).eq('id', contactId).is('profile_id', null)
+    if (error) log.warn('team.onboarding.save_failed', { db_error: error.message })
+    return !error
+  }
+  const { error } = await db().from('member_tags').update({ context: next as never }).eq('profile_id', id).eq('tag_key', TEAM_TAG)
+  if (error) log.warn('team.onboarding.save_failed', { db_error: error.message })
+  return !error
+}
+
 /**
  * Save one teammate's layers and buddy, and enroll them when they have an account. `ticked` are the layer
  * slugs left on. Returns 'missing' when the id is not on the Team (nothing is written), 'failed' when the
@@ -162,21 +190,9 @@ export async function saveOnboardingPicks(id: string, ticked: readonly string[],
   const picks = picksFromChoice(person.facts, ticked, cleanBuddy(buddy, id, accounts))
   const next = withPicks(person.ctx, picks, { by, at: new Date().toISOString() })
 
-  if (person.pending) {
-    const contactId = id.slice(PENDING_PREFIX.length)
-    const found = await rows('contact_get', () => db().from('contacts').select('meta').eq('id', contactId).is('profile_id', null).limit(1))
-    if (!found[0]) return 'missing'
-    const { error } = await db().from('contacts').update({ meta: { ...obj(found[0].meta), team: next } as never }).eq('id', contactId).is('profile_id', null)
-    if (error) log.warn('team.onboarding.save_failed', { db_error: error.message })
-    // No account, so no seat: they are enrolled when they sign in.
-    return error ? 'failed' : 'saved'
-  }
-
-  const { error } = await db().from('member_tags').update({ context: next as never }).eq('profile_id', id).eq('tag_key', TEAM_TAG)
-  if (error) {
-    log.warn('team.onboarding.save_failed', { db_error: error.message })
-    return 'failed'
-  }
+  if (!(await writeContext(id, next))) return 'failed'
+  // No account, so no seat: they are enrolled when they sign in.
+  if (person.pending) return 'saved'
   // Read again so the seats follow the picks just saved: new tracks gain a seat, a layer taken off loses its
   // unfinished one.
   const after = (await load()).people.find((p) => p.id === id)
@@ -191,4 +207,93 @@ export async function enrollAssigned(): Promise<number> {
   let added = 0
   for (const p of people) if (p.assigned && !p.pending) added += await applySeats(p.id, p.plan)
   return added
+}
+
+// ── The onboarding link (LIVE-3787) ──────────────────────────────────────────────────────────────
+
+const withLink = (ctx: unknown, link: Row | null): Row => {
+  const block = { ...obj(obj(ctx)[ONBOARDING_KEY]) }
+  if (link) block.link = link
+  else delete block.link
+  return { ...obj(ctx), [ONBOARDING_KEY]: block }
+}
+
+/** Make a fresh onboarding link for one teammate. It replaces any link they had (the old one stops working)
+ *  and assigns them if the Janitor had not saved their picks yet, since the link is the assignment. */
+export async function mintOnboardingLink(id: string, by: string): Promise<boolean> {
+  const person = (await load()).people.find((p) => p.id === id)
+  if (!person) return false
+  const base = person.assigned ? person.ctx : withPicks(person.ctx, person.picks, { by, at: new Date().toISOString() })
+  return writeContext(id, withLink(base, { ...newStoredLink(), by }))
+}
+
+/** Revoke a teammate's onboarding link. Their picks and seats stay. */
+export async function revokeOnboardingLink(id: string): Promise<boolean> {
+  const person = (await load()).people.find((p) => p.id === id)
+  return person ? writeContext(id, withLink(person.ctx, null)) : false
+}
+
+const usedBy = (team: unknown, profileId: string): Row => {
+  const link = obj(obj(obj(team)[ONBOARDING_KEY]).link)
+  return withLink(team, { ...link, usedAt: str(link.usedAt) ?? new Date().toISOString(), usedBy: profileId })
+}
+
+/**
+ * A signed-in person arrives through an onboarding link. When the link is good: a pending teammate's contact is
+ * linked to this account and their Team tag, picks and birth details move onto it (the same grant a matching
+ * sign-up email gives), the link is stamped used, and they are enrolled in every track that is built. A bad,
+ * used, expired, revoked or someone-else's link returns 'dead' and grants nothing. The same person opening
+ * their own used link again is let through; nothing new is granted beyond seats they were already owed.
+ */
+export async function redeemOnboardingLink(token: string, profileId: string): Promise<'ok' | 'dead'> {
+  const parsed = readLinkToken(token)
+  if (!parsed) return 'dead'
+  let viaTag = !parsed.personId.startsWith(PENDING_PREFIX)
+  if (viaTag && parsed.personId !== profileId) return 'dead'
+
+  if (!viaTag) {
+    const contactId = parsed.personId.slice(PENDING_PREFIX.length)
+    const found = await rows('link_contact', () => db().from('contacts').select('id, space_id, profile_id, meta').eq('id', contactId).limit(1))
+    const contact = found[0]
+    const linked = str(contact?.profile_id)
+    if (!contact || (linked && linked !== profileId)) return 'dead'
+    const team = obj(contact.meta).team
+    if (!team || typeof team !== 'object') {
+      // Already moved onto the tag (their sign-up email matched the contact). Only that same person carries on.
+      if (linked !== profileId) return 'dead'
+      viaTag = true
+    } else {
+      const status = linkStatus(readStoredLink(obj(obj(team)[ONBOARDING_KEY]).link), parsed.id, profileId)
+      if (status !== 'live' && status !== 'mine') return 'dead'
+      const stamped = usedBy(team, profileId)
+      if (status === 'live') {
+        // THE SINGLE USE: one conditional write wins the link. It only lands while the stored link still names
+        // this token, is unused, and the contact is nobody else's.
+        const claim = db().from('contacts').update({ meta: { ...obj(contact.meta), team: stamped } as never }).eq('id', contactId) as unknown as {
+          eq(c: string, v: string): { is(c: string, v: null): { or(f: string): { select(c: string): PromiseLike<{ data: unknown[] | null; error: { message: string } | null }> } } }
+        }
+        const won = await claim.eq('meta->team->onboarding->link->>id', parsed.id).is('meta->team->onboarding->link->>usedAt', null).or(`profile_id.is.null,profile_id.eq.${profileId}`).select('id')
+        if (won.error || !won.data?.length) return 'dead'
+      }
+      if (!(await grantTeamFromBlock(profileId, stamped))) return 'dead'
+      // The contact becomes this person's CRM record, unless they already have one in that Space.
+      const own = await rows('link_own_contact', () => db().from('contacts').select('id').eq('space_id', String(contact.space_id)).eq('profile_id', profileId).neq('id', contactId).limit(1))
+      const rest = { ...obj(contact.meta) }
+      delete rest.team
+      const { error } = await db().from('contacts').update({ meta: rest as never, ...(own[0] ? {} : { profile_id: profileId }) }).eq('id', contactId)
+      if (error) log.warn('team.onboarding.link_contact_failed', { db_error: error.message })
+    }
+  }
+
+  if (viaTag) {
+    const tag = await rows('link_tag', () => db().from('member_tags').select('context').eq('profile_id', profileId).eq('tag_key', TEAM_TAG).is('expires_at', null).limit(1))
+    if (!tag[0]) return 'dead'
+    const status = linkStatus(readStoredLink(obj(obj(tag[0].context)[ONBOARDING_KEY]).link), parsed.id, profileId)
+    if (status !== 'live' && status !== 'mine') return 'dead'
+    if (status === 'live' && !(await writeContext(profileId, usedBy(tag[0].context, profileId)))) return 'dead'
+  }
+
+  const me = (await load()).people.find((p) => p.id === profileId)
+  if (me) await applySeats(profileId, me.plan)
+  return 'ok'
 }
