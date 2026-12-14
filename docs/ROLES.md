@@ -165,6 +165,8 @@ access = union of
 | Entitlement | membership/subscription flag: `tier(free/crew)` + game-claim state. |
 | Partners | **`profile_personas`**: `profile_id, persona, state, stripe_account_id?, entity_id?` (multi-row). |
 | Admin (platform) | **`team_members`**: `profile_id, staff_role` → domains via matrix; Janitor/Admin the super-tiers. |
+
+**Granting admin (LIVE-3820).** Make someone an admin under **Staff roles** on `/admin/roles` (`setStaffRole` / `addStaffMember`). A staff Admin grant also sets `web_role` `'admin'` (and clearing or downgrading it sets an `'admin'` web_role back to `'none'`; Executive Admin and moderator are never touched there), and both are audit-logged as `staff_role.set`. The community pickers (`GRANTABLE_COMMUNITY_ROLES`) stop at mentor: the retired `'admin'`/`'janitor'` rungs open nothing, and `assignRole` refuses them with a pointer to Staff roles. Admins need two-step codes before `/admin` opens.
 | Org (Hook) admin | **tenant-scoped** staff rows on the org's Hook instance, isolated; never read by the Frequency resolver. |
 | Overlays | **`outposts`** `(nexus_id, lab_id?, place)` + **`labs`** (for-profit venues); members affiliate via join rows; events can scope to an outpost. |
 | All | one **capability resolver** computing the union per request/context (extends ADR-017). |

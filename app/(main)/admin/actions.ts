@@ -16,7 +16,7 @@ import { awardZapsForAction } from '@/lib/zaps'
 import { processGamificationEvent } from '@/lib/achievements'
 import { cancelAudit, reinstateAudit } from '@/lib/events/event-lifecycle'
 import { cancelSeries, refundAndNotifyForCancelledEvent } from '@/lib/events/cancellation'
-import { asWebRole, atLeastRole, isStaff, isJanitor } from '@/lib/core/roles'
+import { asWebRole, isStaff, isJanitor, isGrantableCommunityRole, STAFF_ROLE_HINT } from '@/lib/core/roles'
 import { coerceTierZaps } from '@/lib/practices/tiers'
 import { stampCircleSpaceId } from '@/lib/circles/store'
 import { verifyCrewCompletion } from '@/lib/crew/verify'
@@ -79,9 +79,11 @@ export async function assignRole(profileId: string, role: CommunityRole) {
   if (!caller || (!isSuper && !staffCan(staff?.role ?? null, 'roles', 'write'))) {
     throw new Error('Unauthorized')
   }
-  // Only a super (janitor / owner) may grant the top tiers — an admin assigns roles BELOW it.
-  if (atLeastRole(role, 'admin') && !isSuper) {
-    throw new Error('Only an owner or janitor can grant admin or janitor.')
+  // 'admin' / 'janitor' on the community ladder open nothing (ADR-208: staff is web_role +
+  // team_members). Granting them used to save a dead label that looked like an admin grant
+  // (LIVE-3820). Refuse with the way to the real door instead.
+  if (!isGrantableCommunityRole(role)) {
+    throw new Error(STAFF_ROLE_HINT)
   }
   const admin = createAdminClient()
   // Read the prior role first, so we know which trust rungs this grant CROSSES and can
