@@ -79,6 +79,18 @@ const SITEMAP_GATED_SEGMENTS: ReadonlySet<string> = new Set([
 
 /** Whether the sitemap would advertise this tab: true or false when it could tell, null when it
  *  could not (the read failed, or returned nothing at all), and null keeps the tab indexable. */
+/** Whether the Space's profile ROOT is too empty to index (SCAN-1617): the sitemap's own row says so. False
+ *  when the Space is not in the networked list or the read fails, so a failure never de-indexes a page. */
+async function profileIsThin(slug: string): Promise<boolean> {
+  try {
+    const { listNetworkedSpaces } = await import('@/lib/spaces/discovery')
+    const spaces = await listNetworkedSpaces()
+    return spaces.find((s) => s.slug === slug)?.thin === true
+  } catch {
+    return false
+  }
+}
+
 async function tabIsAdvertised(slug: string, segment: string): Promise<boolean | null> {
   try {
     // Imported here, not at the top: the reader pulls the whole discovery module, which only this
@@ -188,7 +200,10 @@ export async function spaceProfileMetadata(
   // different reason, and is left alone.
   const judged =
     !!tab && !siteCanonical && space.type !== 'root' && space.networkConnected && SITEMAP_GATED_SEGMENTS.has(tab.segment)
-  const thin = tab?.empty === true || (judged && (await tabIsAdvertised(space.slug, tab.segment)) === false)
+  const thin =
+    tab?.empty === true ||
+    (judged && (await tabIsAdvertised(space.slug, tab.segment)) === false) ||
+    (!tab && !siteCanonical && space.type !== 'root' && (await profileIsThin(space.slug)))
 
   return {
     title,
