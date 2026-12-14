@@ -66,9 +66,9 @@ function trackSql(slug: string, tasks: Task[]): string[] {
   const out: string[] = []
   out.push(`-- ${slug}: ${tasks.length} tasks`)
   out.push(
-    `insert into journey_plans (id, slug, title, summary, author_id, space_id, visibility, category, sequential)\n` +
+    `insert into journey_plans (id, slug, title, summary, author_id, space_id, visibility, status, category, sequential)\n` +
       `select gen_random_uuid(), ${q(slug)}, ${q(TRACK_TITLES[slug])}, ${q(`Team onboarding: ${TRACK_TITLES[slug].toLowerCase()}.`)}, ` +
-      `(select id from profiles where handle = ${q(AUTHOR_HANDLE)}), ${SPACE}, 'private', ${q(CATEGORY)}, true\n` +
+      `(select id from profiles where handle = ${q(AUTHOR_HANDLE)}), ${SPACE}, 'private', 'approved', ${q(CATEGORY)}, true\n` +
       `where not exists (select 1 from journey_plans where slug = ${q(slug)});`,
   )
   tasks.forEach((task, i) => {

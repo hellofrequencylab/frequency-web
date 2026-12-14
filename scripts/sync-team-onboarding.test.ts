@@ -54,6 +54,12 @@ describe('team onboarding sync', () => {
     for (const s of statements.filter((x) => x.includes('insert into journey_plans '))) expect(s).toContain('where not exists (select 1 from journey_plans where slug =')
   })
 
+  it('creates each track private and approved, so assignment can enroll into it', () => {
+    const creates = statements.filter((s) => s.includes('insert into journey_plans'))
+    expect(creates).toHaveLength(12)
+    for (const s of creates) expect(s).toContain("'private', 'approved',")
+  })
+
   it('a quiz task is a check block, every other task a lesson', () => {
     const quiz = TASKS.filter((t) => t.check === 'quiz').length
     expect(statements.filter((s) => s.startsWith('insert into journey_plan_items ') && s.includes(", 'check', null,"))).toHaveLength(quiz)
