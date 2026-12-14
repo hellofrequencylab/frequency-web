@@ -19,12 +19,12 @@ const r1 = (n: number) => Math.round(n * 10) / 10
 
 // ── The wheel ──
 
-export const SIGN_GLYPHS = ['♈', '♉', '♊', '♋', '♌', '♍', '♎', '♏', '♐', '♑', '♒', '♓'] as const
+const SIGN_GLYPHS = ['♈', '♉', '♊', '♋', '♌', '♍', '♎', '♏', '♐', '♑', '♒', '♓'] as const
 export const SIGN_NAMES = ['Aries', 'Taurus', 'Gemini', 'Cancer', 'Leo', 'Virgo', 'Libra', 'Scorpio', 'Sagittarius', 'Capricorn', 'Aquarius', 'Pisces'] as const
 export type Element = 'fire' | 'earth' | 'air' | 'water'
 const ELEMENTS: Element[] = ['fire', 'earth', 'air', 'water']
 
-export const WHEEL_BODIES: { key: SkyBody; glyph: string; name: string; work: boolean }[] = [
+const WHEEL_BODIES: { key: SkyBody; glyph: string; name: string; work: boolean }[] = [
   { key: 'sun', glyph: '☉', name: 'Sun', work: true },
   { key: 'moon', glyph: '☽', name: 'Moon', work: true },
   { key: 'mercury', glyph: '☿', name: 'Mercury', work: true },
@@ -64,7 +64,7 @@ const ASPECTS: { angle: number; kind: AspectKind; orb: number }[] = [
 /** Aspects this tight draw on the wheel before anyone taps. */
 export const TIGHT_ORB = 4
 /** What each kind means at work, in plain words (the key under the wheel). */
-export const ASPECT_WORDS: Record<AspectKind, string> = {
+const ASPECT_WORDS: Record<AspectKind, string> = {
   conjunction: 'blends',
   trine: 'flows',
   sextile: 'opens doors',
@@ -78,7 +78,7 @@ const sep = (a: number, b: number) => {
   return Math.min(d, 360 - d)
 }
 
-export type WheelAspect = { a: SkyBody; b: SkyBody; kind: AspectKind; word: string; orb: number; tight: boolean; x1: number; y1: number; x2: number; y2: number }
+type WheelAspect = { a: SkyBody; b: SkyBody; kind: AspectKind; word: string; orb: number; tight: boolean; x1: number; y1: number; x2: number; y2: number }
 export type WheelPlanet = {
   key: SkyBody
   glyph: string
@@ -113,7 +113,10 @@ export type WheelArt = {
   aspects: WheelAspect[]
   /** True when there is a birth time and place, so Rising, Midheaven and the houses are real. */
   timed: boolean
+  /** Text sizes, in the drawing's own units (they scale with the wheel). */
+  text: typeof WHEEL_TEXT
 }
+const WHEEL_TEXT = { sign: 20, house: 10, angle: 12, angleDetail: 11, glyph: 19, glyphMinor: 12, degree: 12 } as const
 
 /** Every major aspect between the eleven bodies, tightest first. */
 export function wheelAspects(lon: Record<SkyBody, number>): { a: SkyBody; b: SkyBody; kind: AspectKind; orb: number }[] {
@@ -244,13 +247,13 @@ export function wheelArt(sky: BirthSky, size = 600): WheelArt {
     return { ...a, word: ASPECT_WORDS[a.kind], tight: a.orb <= TIGHT_ORB, x1: pa.dotX, y1: pa.dotY, x2: pb.dotX, y2: pb.dotY }
   })
 
-  return { size, cx: c, rings: { outer, signInner, aspect }, signs, ticks, houses, angles: angleRows, planets, aspects, timed }
+  return { size, cx: c, rings: { outer, signInner, aspect }, signs, ticks, houses, angles: angleRows, planets, aspects, timed, text: WHEEL_TEXT }
 }
 
 // ── The bodygraph ──
 
 type Pt = readonly [number, number]
-export const BODYGRAPH_SIZE = { width: 400, height: 560 } as const
+const BODYGRAPH_SIZE = { width: 400, height: 560 } as const
 
 /** Each center's corners on an even grid (the standard layout, wide and short). */
 const CENTER_SHAPES: Record<CenterId, Pt[]> = {
@@ -266,7 +269,7 @@ const CENTER_SHAPES: Record<CenterId, Pt[]> = {
 }
 
 /** Plain names a non-expert can read, and where each label sits. */
-export const CENTER_NAMES: Record<CenterId, string> = {
+const CENTER_NAMES: Record<CenterId, string> = {
   Head: 'Head', Ajna: 'Mind', Throat: 'Throat', G: 'Self', Heart: 'Will', Spleen: 'Instinct', SolarPlexus: 'Emotions', Sacral: 'Sacral', Root: 'Root',
 }
 /** What a defined or open center means for how someone works, in plain words. */
@@ -360,9 +363,12 @@ export type BodygraphArt = {
   gates: { gate: number; side: GateSide; center: CenterId; x: number; y: number; tx: number; ty: number }[]
   /** Unused gate spots, drawn as tiny dots. */
   quiet: [number, number][]
+  /** Text sizes, in the drawing's own units. */
+  text: typeof BODYGRAPH_TEXT
 }
+const BODYGRAPH_TEXT = { label: 9, gate: 9.5 } as const
 
-export function gateSides(hd: HumanDesignChart): Map<number, GateSide> {
+function gateSides(hd: HumanDesignChart): Map<number, GateSide> {
   const out = new Map<number, GateSide>()
   for (const a of hd.activations) {
     const prev = out.get(a.gate)
@@ -407,5 +413,5 @@ export function bodygraphArt(hd: HumanDesignChart): BodygraphArt {
     const [x, y, anchor] = LABELS[id]
     return { id, name: CENTER_NAMES[id], defined: defined.has(id), meaning: CENTER_AT_WORK[id][defined.has(id) ? 'defined' : 'open'], path: roundedPath(CENTER_SHAPES[id], 6), label: { x, y, anchor } }
   })
-  return { ...BODYGRAPH_SIZE, centers, rails, strokes, gates, quiet }
+  return { ...BODYGRAPH_SIZE, centers, rails, strokes, gates, quiet, text: BODYGRAPH_TEXT }
 }

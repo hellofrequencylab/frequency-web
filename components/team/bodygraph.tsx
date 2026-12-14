@@ -9,8 +9,8 @@ import type { BodygraphArt, GateSide } from '@/lib/team/chart-art'
 // center for what defined or open means at work. Geometry lives in lib/team/chart-art.ts; colors are tokens.
 
 const INK = 'var(--color-text)'
-const DESIGN = 'var(--color-rank-clay)'
-const DEFINED = 'var(--color-rank-plum)'
+const DESIGN = 'var(--rank-clay)'
+const DEFINED = 'var(--rank-plum)'
 const sideColor = (side: GateSide) => (side === 'design' ? DESIGN : INK)
 
 export function Bodygraph({ art, name }: { art: BodygraphArt; name: string }) {
@@ -69,10 +69,10 @@ export function Bodygraph({ art, name }: { art: BodygraphArt; name: string }) {
                 x={c.label.x}
                 y={c.label.y}
                 textAnchor={c.label.anchor}
-                fontSize={9}
+                fontSize={art.text.label}
                 fontWeight={700}
                 letterSpacing="0.08em"
-                style={{ fill: c.defined ? 'var(--color-rank-plum-deep)' : 'var(--color-muted)' }}
+                style={{ fill: c.defined ? 'var(--rank-plum-deep)' : 'var(--color-text-muted)' }}
               >
                 {c.name.toUpperCase()}
               </text>
@@ -85,7 +85,7 @@ export function Bodygraph({ art, name }: { art: BodygraphArt; name: string }) {
         {art.gates.map((g) => (
           <g key={g.gate} pointerEvents="none">
             <circle cx={g.x} cy={g.y} r={4.2} style={{ fill: sideColor(g.side), stroke: 'var(--color-surface)' }} strokeWidth={1.5} />
-            <text x={g.tx} y={g.ty + 3.2} textAnchor="middle" fontSize={9.5} fontWeight={800} style={{ fill: INK }}>
+            <text x={g.tx} y={g.ty + 3.2} textAnchor="middle" fontSize={art.text.gate} fontWeight={800} style={{ fill: INK }}>
               {g.gate}
             </text>
           </g>

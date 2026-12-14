@@ -10,20 +10,20 @@ import type { AspectKind, Element, WheelArt, WheelPlanet } from '@/lib/team/char
 
 const MIX = (token: string, pct: number) => `color-mix(in srgb, var(${token}) ${pct}%, var(--color-surface))`
 const ELEMENT_TOKEN: Record<Element, string> = {
-  fire: '--color-rank-clay',
-  earth: '--color-rank-olive',
-  air: '--color-rank-gold',
-  water: '--color-rank-indigo',
+  fire: '--rank-clay',
+  earth: '--rank-olive',
+  air: '--rank-gold',
+  water: '--rank-indigo',
 }
 const ASPECT_TOKEN: Record<AspectKind, string> = {
-  conjunction: '--color-rank-gold-deep',
-  trine: '--color-rank-jade',
-  sextile: '--color-rank-jade',
-  square: '--color-rank-clay',
-  opposition: '--color-rank-clay',
+  conjunction: '--rank-gold-deep',
+  trine: '--rank-jade',
+  sextile: '--rank-jade',
+  square: '--rank-clay',
+  opposition: '--rank-clay',
 }
 const INK = 'var(--color-text)'
-const MUTED = 'var(--color-muted)'
+const MUTED = 'var(--color-text-muted)'
 const LINE = 'var(--color-border)'
 
 export function BirthWheel({ art, name }: { art: WheelArt; name: string }) {
@@ -46,7 +46,7 @@ export function BirthWheel({ art, name }: { art: WheelArt; name: string }) {
         {art.signs.map((s) => (
           <g key={s.name}>
             <path d={s.path} style={{ fill: MIX(ELEMENT_TOKEN[s.element], 16), stroke: 'var(--color-surface)' }} strokeWidth={2} />
-            <text x={s.x} y={s.y + 7} textAnchor="middle" fontSize={20} style={{ fill: `var(${ELEMENT_TOKEN[s.element]}-deep)` }}>
+            <text x={s.x} y={s.y + 7} textAnchor="middle" fontSize={art.text.sign} style={{ fill: `var(${ELEMENT_TOKEN[s.element]}-deep)` }}>
               <title>{s.name}</title>
               {s.glyph + '︎'}
             </text>
@@ -58,7 +58,7 @@ export function BirthWheel({ art, name }: { art: WheelArt; name: string }) {
         ))}
         <circle cx={cx} cy={cx} r={rings.aspect} style={{ fill: 'var(--color-surface)', stroke: LINE }} />
         {art.houses.map((h) => (
-          <text key={h.n} x={h.x} y={h.y + 4} textAnchor="middle" fontSize={10} fontWeight={600} style={{ fill: MUTED, opacity: 0.7 }}>
+          <text key={h.n} x={h.x} y={h.y + 4} textAnchor="middle" fontSize={art.text.house} fontWeight={600} style={{ fill: MUTED, opacity: 0.7 }}>
             {h.n}
           </text>
         ))}
@@ -80,9 +80,9 @@ export function BirthWheel({ art, name }: { art: WheelArt; name: string }) {
           <g key={a.key}>
             <line x1={a.line[0]} y1={a.line[1]} x2={a.line[2]} y2={a.line[3]} style={{ stroke: 'var(--color-primary-strong)' }} strokeWidth={a.label ? 2 : 1} opacity={a.label ? 1 : 0.5} />
             {a.label ? (
-              <text x={a.x} y={a.y - 2} textAnchor="middle" fontSize={12} fontWeight={700} style={{ fill: 'var(--color-primary-strong)' }}>
+              <text x={a.x} y={a.y - 2} textAnchor="middle" fontSize={art.text.angle} fontWeight={700} style={{ fill: 'var(--color-primary-strong)' }}>
                 {a.label}
-                <tspan x={a.x} dy={13} fontSize={11} fontWeight={400}>
+                <tspan x={a.x} dy={13} fontSize={art.text.angleDetail} fontWeight={400}>
                   {a.detail}
                 </tspan>
               </text>
@@ -119,11 +119,11 @@ export function BirthWheel({ art, name }: { art: WheelArt; name: string }) {
                 style={{ fill: on ? 'var(--color-primary-bg)' : 'var(--color-surface)', stroke: on ? 'var(--color-primary)' : p.work ? 'var(--color-border-strong)' : LINE }}
                 strokeWidth={on ? 2.6 : p.work ? 1.8 : 1}
               />
-              <text x={p.x} y={p.y + (p.work ? 6.5 : 4.5)} textAnchor="middle" fontSize={p.work ? 19 : 12} style={{ fill: p.work ? INK : MUTED }}>
+              <text x={p.x} y={p.y + (p.work ? 6.5 : 4.5)} textAnchor="middle" fontSize={p.work ? art.text.glyph : art.text.glyphMinor} style={{ fill: p.work ? INK : MUTED }}>
                 {p.glyph + '︎'}
               </text>
               {p.work ? (
-                <text x={p.degreeX} y={p.degreeY + 4} textAnchor="middle" fontSize={12} fontWeight={700} style={{ fill: INK }}>
+                <text x={p.degreeX} y={p.degreeY + 4} textAnchor="middle" fontSize={art.text.degree} fontWeight={700} style={{ fill: INK }}>
                   {p.degree}°
                 </text>
               ) : null}
