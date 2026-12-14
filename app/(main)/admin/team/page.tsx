@@ -14,7 +14,7 @@ import { Field, Input } from '@/components/ui/field'
 import { chipClasses } from '@/components/ui/chip'
 import { formatDateMedium } from '@/lib/format-date'
 import { POSITION_SUGGESTIONS, TEAM_GROUPS, groupLabel, matchScore, teamPairHref, teamPersonHref, type TeamCard, type TeamGroup } from '@/lib/team/team-core'
-import { loadTeamDashboard, loadTeamSuggestions } from '@/lib/team/team'
+import { loadTeamBoard, loadTeamSuggestions } from '@/lib/team/team'
 import { connectionMap, supportThisWeek, teamWiring } from '@/lib/team/dashboard'
 import { ConnectionMap } from '@/components/team/connection-map'
 import { dayKeyIn } from '@/lib/calendar/day-grid-nav'
@@ -99,7 +99,7 @@ function Card({ c, answers }: { c: TeamCard; answers: TeamProfileAnswers | undef
 
       <div className="mt-4 text-body-sm">
         <p className="text-meta font-semibold uppercase text-muted">Chart</p>
-        {c.humanDesign ? <p className="mt-1 font-semibold text-text">{c.humanDesign}</p> : null}
+        {c.humanDesign ? <p className="mt-1 font-semibold text-text">Human Design: {c.humanDesign}</p> : null}
         {c.astro ? <p className="mt-1 text-text">{c.astro}</p> : <p className="mt-1 text-muted">No birth date shared yet. They add it, and opt in, under Settings, Connections.</p>}
         {c.chemistry[0] ? (
           <p className="mt-1 text-meta text-muted">
@@ -141,7 +141,7 @@ export default async function TeamPage({ searchParams }: { searchParams: Promise
   await requireAdmin('admin')
   const sp = await searchParams
   const now = new Date()
-  const { board, astro } = await loadTeamDashboard(now)
+  const { board, astro } = await loadTeamBoard(now)
   const [suggestions, answers] = await Promise.all([
     loadTeamSuggestions(new Set(board.cards.map((c) => c.id))),
     readTeamAnswers(board.cards.filter((c) => !c.pending).map((c) => c.id)),

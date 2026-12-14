@@ -171,12 +171,8 @@ export async function updatePendingTeammate(contactId: string, change: { group: 
 
 /** The whole board: every tagged teammate with their to-dos, projects and connections, then anyone on the
  *  Team who has no account yet. */
-export async function loadTeamBoard(now: Date = new Date()): Promise<TeamBoard> {
-  return (await loadBoard(now)).board
-}
-
 /** The board plus each charted teammate's sky, for the dashboard's wiring and support reads. */
-export async function loadTeamDashboard(now: Date = new Date()): Promise<{ board: TeamBoard; astro: ReadonlyMap<string, TeamAstro> }> {
+export async function loadTeamBoard(now: Date = new Date()): Promise<{ board: TeamBoard; astro: ReadonlyMap<string, TeamAstro> }> {
   return loadBoard(now)
 }
 
