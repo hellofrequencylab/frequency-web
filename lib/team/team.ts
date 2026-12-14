@@ -241,10 +241,10 @@ export async function loadTeamDetails(id: string, now: Date = new Date()): Promi
 }
 
 // ── Private team files (owner 2026-12-14: "Put Emily's Resume in her file") ──
-// A resume lives in the PRIVATE library-private bucket under team-files/<contact id>/, named on the CRM contact as
+// A resume lives in the PRIVATE library-files bucket (it takes PDFs; library-private takes images only) under team-files/<contact id>/, named on the CRM contact as
 // contacts.meta.team_files = { resume_path, resume_name }. It sits beside meta.team, not in it, so it survives the
 // move onto a real account. Only /admin/team reads it, and only as a link signed for ten minutes.
-const TEAM_FILES_BUCKET = 'library-private'
+const TEAM_FILES_BUCKET = 'library-files'
 const RESUME_TTL_SECONDS = 600
 
 /** The CRM contact that holds a teammate's files: their own contact row when they have no account yet,
