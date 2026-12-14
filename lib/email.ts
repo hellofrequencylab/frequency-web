@@ -21,7 +21,6 @@ import { envString } from '@/lib/env/string'
 import { EMAIL_TAGLINE, PLATFORM_POSTAL_LINE } from '@/lib/email-studio/postal'
 import { enqueue, enqueueMany, type JobLane } from '@/lib/queue/outbox'
 import { isSuppressed } from '@/lib/suppression'
-import { isReservedTestAddress } from '@/lib/spaces/sandbox'
 import type { ThisWeekEvent } from '@/lib/this-week'
 import { palette } from '@/lib/theme/palette'
 import { emailType, pickStockHero } from '@/lib/theme/email-type'
@@ -175,12 +174,6 @@ export async function sendRawEmail(payload: EmailPayload, attempt?: { queueJobId
   }
   const { from, replyTo, deliveryContext: _deliveryContext, ...rest } = payload
   void _deliveryContext
-  // Reserved test domains (the sandbox fakes on example.test, LIVE-3782) never reach the provider: a send would
-  // only bounce and cost the sending domain its reputation.
-  if (isReservedTestAddress(payload.to)) {
-    console.warn('[email] skipped reserved test address')
-    return { id: null }
-  }
   // Deliverability guard: never re-mail a GLOBALLY suppressed address (hard bounce / complaint).
   // Per-Space suppression is enforced upstream in lib/spaces/email.ts before this is called.
   if (await isSuppressed(payload.to)) {

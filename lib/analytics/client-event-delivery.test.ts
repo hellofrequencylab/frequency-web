@@ -37,6 +37,11 @@ vi.mock('@/lib/supabase/admin', () => ({ createAdminClient: () => ({ from(table:
     const query = { select: () => query, eq: () => query, maybeSingle: async () => ({ data: state.team, error: null }) }
     return query
   }
+  if (table === 'member_tags') {
+    // LIVE-3782: the policy also reads the `team` member tag; nobody in this fixture carries it.
+    const query = { select: () => query, eq: () => query, is: () => query, limit: async () => ({ data: [], error: null }) }
+    return query
+  }
   if (table !== 'engagement_events') throw new Error('Unexpected admin table: ' + table)
   const query = {
     select: () => query, eq: () => query,

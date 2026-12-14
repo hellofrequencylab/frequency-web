@@ -22,7 +22,7 @@ vi.mock('@/lib/supabase/admin', () => ({
   }),
 }))
 vi.mock('@/lib/profiles/account-email', () => ({
-  profileAccountEmail: async (id: string) => (id === 'owner-1' ? 'emily@frequencylocal.com' : null),
+  profileAccountEmail: async (id: string) => (id === 'owner-1' ? 'owner@frequencylocal.com' : null),
 }))
 
 import { isSandboxSpace, sandboxDeliveryAddress, sandboxRefusal, sandboxRefusalForSlug } from './sandbox-guard'
@@ -63,7 +63,7 @@ describe('sandbox guards (LIVE-3782)', () => {
     rows['sb-3'] = { owner_profile_id: 'owner-1', is_sandbox: true }
     rows['sb-4'] = { owner_profile_id: 'owner-9', is_sandbox: true }
     rows['real-2'] = { owner_profile_id: 'owner-2', is_sandbox: false }
-    expect(await sandboxDeliveryAddress('sb-3', 'maya@example.test')).toBe('emily@frequencylocal.com')
+    expect(await sandboxDeliveryAddress('sb-3', 'maya@example.test')).toBe('owner@frequencylocal.com')
     expect(await sandboxDeliveryAddress('sb-4', 'maya@example.test')).toBeNull()
     expect(await sandboxDeliveryAddress('real-2', 'guest@gmail.com')).toBe('guest@gmail.com')
     expect(await sandboxDeliveryAddress(null, 'guest@gmail.com')).toBe('guest@gmail.com')

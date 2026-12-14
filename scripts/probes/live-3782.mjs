@@ -1,8 +1,8 @@
 // LIVE-3782: a practice sandbox Space never emails a real person, never takes money, never reaches an outside
 // service and is never counted. Consequence measured, from the tree: every refused path asks the one guard, and
 // the guard's answers are the ruled ones.
-//   1. email: a Space campaign drain rewrites a sandbox send to its owner; the provider call refuses reserved
-//      test domains (example.test); the email check blocks them; personal outreach stops for a sandbox;
+//   1. email: a Space campaign drain rewrites a sandbox send to its owner; the email check blocks reserved
+//      test domains (example.test); personal outreach stops for a sandbox;
 //   2. money: every Space checkout creator (tickets, shop, memberships, donations, the Space plan, a domain
 //      purchase) refuses a sandbox before Stripe is called;
 //   3. outside services: custom domain connect, one-click DNS, Spotlight host, website publish, calendar connect
@@ -24,7 +24,6 @@ has('lib/spaces/sandbox.ts', /export const SANDBOX_OFF = /, 'no refusal sentence
 
 // 1. Email.
 has('lib/spaces/email.ts', /await sandboxDeliveryAddress\(spaceId, p\.to as string\)[\s\S]{0,400}if \(!to\)/, 'campaign drain does not rewrite a sandbox send')
-has('lib/email.ts', /if \(isReservedTestAddress\(payload\.to\)\)[\s\S]{0,120}return \{ id: null \}/, 'provider call still reaches reserved test domains')
 has('lib/email-studio/send-check.ts', /isReservedTestAddress\(input\.to\)\) block\('test_address'/, 'email check does not block example.test')
 has('lib/spaces/drip-runner.ts', /isSandboxSpace\(spaceId\)\) return \{ kind: 'stop', reason: 'sandbox' \}/, 'personal outreach does not stop for a sandbox')
 
