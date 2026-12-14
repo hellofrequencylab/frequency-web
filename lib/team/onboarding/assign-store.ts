@@ -102,7 +102,7 @@ async function load(): Promise<Loaded> {
     const facts: OnboardingPerson = { group: c.group, staffRole: staffOf.get(c.id) ?? null, buildRoles: c.libraryRoles, communityRole: communityOf.get(c.id) ?? null }
     const slugs = tracksForPerson(facts, picks)
     const mine = c.pending ? [] : seats.filter((s) => String(s.profile_id) === c.id).map((s) => ({ planId: String(s.plan_id), done: !!s.completed_at }))
-    const plan = seatPlan(slugs, picks.remove, plans, mine)
+    const plan = seatPlan(slugs, plans, mine)
     return {
       id: c.id,
       pending: c.pending,
@@ -132,16 +132,17 @@ export async function loadOnboardingRoster(): Promise<{ people: RosterPerson[]; 
   return { people: people.map(({ facts: _f, picks: _p, ctx: _c, plan: _s, ...rest }) => rest), built }
 }
 
-/** Write the seats one plan asks for: a solo enrollment per new track, and the unfinished seat of a layer taken
- *  off. Idempotent (journey_enrollments_solo_uq); returns how many seats were added. */
-async function applySeats(profileId: string, plan: { enroll: string[]; drop: string[] }): Promise<number> {
+/** Write the seats a plan asks for: a solo enrollment per new track. Only a Save by the Janitor (`drop`) also
+ *  removes the unfinished seat of a layer the person no longer has; catching up never takes a seat away.
+ *  Idempotent (journey_enrollments_solo_uq); returns how many seats were added. */
+async function applySeats(profileId: string, plan: { enroll: string[]; drop: string[] }, drop = false): Promise<number> {
   let added = 0
   for (const planId of plan.enroll) {
     const { error } = await db().from('journey_enrollments').insert({ plan_id: planId, profile_id: profileId })
     if (!error) added++
     else if (error.code !== '23505') log.warn('team.onboarding.enroll_failed', { db_error: error.message })
   }
-  if (plan.drop.length) {
+  if (drop && plan.drop.length) {
     const { error } = await db().from('journey_enrollments').delete().eq('profile_id', profileId).in('plan_id', plan.drop).is('run_id', null).is('completed_at', null)
     if (error) log.warn('team.onboarding.unenroll_failed', { db_error: error.message })
   }
@@ -179,7 +180,7 @@ export async function saveOnboardingPicks(id: string, ticked: readonly string[],
   // Read again so the seats follow the picks just saved: new tracks gain a seat, a layer taken off loses its
   // unfinished one.
   const after = (await load()).people.find((p) => p.id === id)
-  if (after) await applySeats(id, after.plan)
+  if (after) await applySeats(id, after.plan, true)
   return 'saved'
 }
 

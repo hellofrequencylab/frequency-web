@@ -80,14 +80,14 @@ export function carriedOnboarding(ctx: unknown): Record<string, unknown> | null 
 type SeatState = 'done' | 'enrolled' | 'ready' | 'waiting'
 
 /**
- * What one Save does to a person's seats. `plans` are the track Journeys that exist and are live; `seats` are
- * the person's solo enrollments on them. A track whose Journey is not built yet is skipped quietly (`waiting`)
- * and picked up on the next run. A layer the Janitor took off loses its seat only while unfinished; a finished
- * track is history and stays. A core track is never dropped.
+ * What a person's seats need. `plans` are the track Journeys that exist and are live; `seats` are the person's
+ * solo enrollments on them. `enroll`: a track they have with no seat yet (a track whose Journey is not built is
+ * skipped quietly, `waiting`, and picked up on the next run). `drop`: the unfinished seat of a layer they no
+ * longer have, which only a Save by the Janitor acts on; a finished track is history and stays, and a core
+ * track is never dropped.
  */
 export function seatPlan(
   tracks: readonly TrackSlug[],
-  removed: readonly TrackSlug[],
   plans: readonly { slug: string; id: string }[],
   seats: readonly { planId: string; done: boolean }[],
 ): { enroll: string[]; drop: string[]; state: Partial<Record<TrackSlug, SeatState>> } {
@@ -106,9 +106,9 @@ export function seatPlan(
     }
   }
   const drop: string[] = []
-  for (const slug of removed) {
-    if (CORE_TRACKS.includes(slug) || tracks.includes(slug)) continue
-    const planId = planOf.get(slug)
+  for (const t of TRACKS) {
+    if (CORE_TRACKS.includes(t.slug) || tracks.includes(t.slug)) continue
+    const planId = planOf.get(t.slug)
     const seat = planId ? seatOf.get(planId) : undefined
     if (planId && seat && !seat.done) drop.push(planId)
   }

@@ -72,22 +72,22 @@ describe('withPicks', () => {
 describe('seatPlan', () => {
   const plans = [{ slug: 'team-a-welcome', id: 'pa' }, { slug: 'team-b-member', id: 'pb' }, { slug: 'team-l4-email', id: 'p4' }]
   it('enrolls built tracks, skips unbuilt ones quietly, and never enrolls twice', () => {
-    const r = seatPlan(['team-a-welcome', 'team-b-member', 'team-c-space'], [], plans, [{ planId: 'pa', done: false }])
+    const r = seatPlan(['team-a-welcome', 'team-b-member', 'team-c-space'], plans, [{ planId: 'pa', done: false }])
     expect(r.enroll).toEqual(['pb'])
     expect(r.drop).toEqual([])
     expect(r.state).toEqual({ 'team-a-welcome': 'enrolled', 'team-b-member': 'ready', 'team-c-space': 'waiting' })
   })
-  it('drops the unfinished seat of a layer taken off, keeps a finished one', () => {
-    expect(seatPlan(['team-a-welcome'], ['team-l4-email'], plans, [{ planId: 'p4', done: false }]).drop).toEqual(['p4'])
-    expect(seatPlan(['team-a-welcome'], ['team-l4-email'], plans, [{ planId: 'p4', done: true }]).drop).toEqual([])
+  it('drops the unfinished seat of a layer they no longer have, keeps a finished one', () => {
+    expect(seatPlan(['team-a-welcome'], plans, [{ planId: 'p4', done: false }]).drop).toEqual(['p4'])
+    expect(seatPlan(['team-a-welcome'], plans, [{ planId: 'p4', done: true }]).drop).toEqual([])
   })
   it('never drops a core track or a track the person still has', () => {
     const seats = [{ planId: 'pa', done: false }, { planId: 'p4', done: false }]
-    expect(seatPlan(['team-a-welcome', 'team-l4-email'], ['team-a-welcome', 'team-l4-email'], plans, seats).drop).toEqual([])
-    expect(seatPlan([], ['team-a-welcome'], plans, seats).drop).toEqual([])
+    expect(seatPlan(['team-a-welcome', 'team-l4-email'], plans, seats).drop).toEqual([])
+    expect(seatPlan([], plans, [{ planId: 'pa', done: false }]).drop).toEqual([])
   })
   it('enrolls nobody when no track is built', () => {
-    expect(seatPlan(['team-a-welcome', 'team-b-member'], [], [], []).enroll).toEqual([])
+    expect(seatPlan(['team-a-welcome', 'team-b-member'], [], []).enroll).toEqual([])
   })
 })
 
