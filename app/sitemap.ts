@@ -602,7 +602,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     const canonicalSites = new Map(spaces.map((space) => [space.slug, space.canonicalSite]))
     // Foreign-domain twins advertise themselves in their own sitemap. Do not submit their
     // Frequency aliases as competing canonicals in this host's sitemap.
-    const spaceRoots = await Promise.all(spaces.map(async (s) => ({
+    // A profile with nothing on it stays out (SCAN-1617, lib/seo/thin-space.ts); the page says noindex on the same rule.
+    const spaceRoots = await Promise.all(spaces.filter((s) => !s.thin).map(async (s) => ({
       space: s, twin: await resolveProfileSiteCanonical(s.canonicalSite),
     })))
     const spaceRoutes: MetadataRoute.Sitemap = spaceRoots.filter(({ twin }) => twin === null).map(({ space: s }) => ({

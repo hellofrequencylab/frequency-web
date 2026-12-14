@@ -49,6 +49,7 @@ import { spaceFunctionDef, spaceFunctionEnabled } from './functions'
 // advertises /book on the same Focus the page renders on (SCAN-787).
 import { bookPageKind, ctaKindFor } from './cta-kind'
 import { isThinSpotlightText } from '@/lib/seo/thin-spotlight'
+import { isThinSpace } from '@/lib/seo/thin-space'
 // The circle statuses a public list may show, from the circles module's own definition rather than
 // retyped here — a second copy of ['forming','active'] is a drift waiting to happen.
 import { LISTABLE_CIRCLE_STATUS } from '@/lib/circles/visibility'
@@ -138,6 +139,9 @@ export interface NetworkedSpace {
    *  (`preferences.directoryFeatured`, set from /admin/spaces/[id], LIVE-1018). A MARK for the row
    *  only: like the Founding badge it never enters the standing score, so exposure stays earned. */
   directoryFeatured: boolean
+  /** True when the profile is too empty to index (SCAN-1617, lib/seo/thin-space.ts): no arranged page, under
+   *  a dozen words about itself and no upcoming events. The sitemap leaves it out and the page says noindex. */
+  thin?: boolean
 }
 
 /** The operator's Featured pick, read from the preferences blob. Total: anything but `true` is off. */
@@ -221,7 +225,7 @@ export function normalizeSpaceSort(value: string | null | undefined): SpaceSort 
 // /discover/places/<slug> filter this list on citySlug(city) so a city page can show the local
 // Spaces located there, the same way it already shows that city's Circles and events.
 const COLS =
-  'id, slug, name, type, status, brand_name, brand_logo_url, cover_image_url, tagline, city, created_at, updated_at, preferences, domain, parent_id, owner_profile_id'
+  'id, slug, name, type, status, brand_name, brand_logo_url, cover_image_url, tagline, about, city, created_at, updated_at, preferences, domain, parent_id, owner_profile_id'
 
 /** The jsonb path to a Space's stored SUBJECT (preferences.profileData.subject), used to filter in the
  *  DB. A missing path reads as NULL, which matches no subject (there is no default subject). The KIND
@@ -243,6 +247,7 @@ type SpaceDiscoveryRow = {
   brand_logo_url: string | null
   cover_image_url: string | null
   tagline: string | null
+  about?: string | null
   city: string | null
   created_at: string | null
   updated_at: string | null
@@ -651,6 +656,12 @@ export const listNetworkedSpaces = cache(
           standingDetail,
           boosted: boostedIds.has(r.id),
           directoryFeatured: readDirectoryFeatured(r.preferences),
+          thin: isThinSpace({
+            preferences: r.preferences,
+            about: r.about,
+            tagline: r.tagline,
+            upcomingEvents: upcomingCounts ? upcomingCounts.get(r.id) ?? 0 : null,
+          }),
         }
       })
 
