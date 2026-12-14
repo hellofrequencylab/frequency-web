@@ -11,7 +11,7 @@ import { CARD_PANELS, type CardContext } from './cards'
 function CardSkeleton({ label, span }: { label: string; span?: 1 | 2 | 3 }) {
   return (
     <Tile label={label} span={span ?? 1}>
-      <div className="h-12 animate-pulse rounded-md bg-surface-elevated" aria-hidden />
+      <div className="h-12 animate-pulse rounded-control bg-surface-elevated" aria-hidden />
     </Tile>
   )
 }
@@ -59,7 +59,7 @@ export function RoleDashboard({ set, viewer, boardKey, basePath, query = '' }: {
                 key={t.key}
                 href={href(t.key)}
                 aria-current={t.key === board.key ? 'page' : undefined}
-                className={`rounded-full border px-3 py-1 text-meta font-semibold ${t.key === board.key ? 'border-primary bg-primary-bg text-primary-strong' : 'border-border text-muted hover:text-text'}`}
+                className={`rounded-pill border px-3 py-1 text-meta font-semibold ${t.key === board.key ? 'border-primary bg-primary-bg text-primary-strong' : 'border-border text-muted hover:text-text'}`}
               >
                 {t.name}
                 {t.key === own.key && <span className="sr-only"> (yours)</span>}
