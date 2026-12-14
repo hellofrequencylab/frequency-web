@@ -56,12 +56,21 @@ export function BirthWheel({ art, name }: { art: WheelArt; name: string }) {
         {art.ticks.map((t, i) => (
           <line key={i} x1={t[0]} y1={t[1]} x2={t[2]} y2={t[3]} style={{ stroke: LINE }} strokeWidth={1} />
         ))}
-        <circle cx={cx} cy={cx} r={rings.aspect} style={{ fill: 'var(--color-surface)', stroke: LINE }} />
+        {art.cusps.map((l, i) => (
+          <line key={`cusp-${i}`} x1={l[0]} y1={l[1]} x2={l[2]} y2={l[3]} style={{ stroke: LINE }} strokeWidth={1} opacity={0.8} />
+        ))}
+        <circle cx={cx} cy={cx} r={rings.aspect} style={{ fill: 'var(--color-canvas)', stroke: LINE }} />
+        {art.cusps.map((l, i) => {
+          // The same house line, across the house band only (the aspect field inside stays clear).
+          const k = rings.house / rings.aspect
+          return <line key={`band-${i}`} x1={l[0]} y1={l[1]} x2={cx + (l[0] - cx) / k} y2={cx + (l[1] - cx) / k} style={{ stroke: LINE }} strokeWidth={1} />
+        })}
         {art.houses.map((h) => (
-          <text key={h.n} x={h.x} y={h.y + 4} textAnchor="middle" fontSize={art.text.house} fontWeight={600} style={{ fill: MUTED, opacity: 0.7 }}>
+          <text key={h.n} x={h.x} y={h.y + 4} textAnchor="middle" fontSize={art.text.house} fontWeight={700} style={{ fill: MUTED }}>
             {h.n}
           </text>
         ))}
+        <circle cx={cx} cy={cx} r={rings.house} style={{ fill: 'var(--color-surface)', stroke: LINE }} />
         {shown.map((a) => (
           <line
             key={`${a.a}-${a.b}`}
@@ -122,11 +131,16 @@ export function BirthWheel({ art, name }: { art: WheelArt; name: string }) {
               <text x={p.x} y={p.y + (p.work ? 6.5 : 4.5)} textAnchor="middle" fontSize={p.work ? art.text.glyph : art.text.glyphMinor} style={{ fill: p.work ? INK : MUTED }}>
                 {p.glyph + '︎'}
               </text>
-              {p.work ? (
-                <text x={p.degreeX} y={p.degreeY + 4} textAnchor="middle" fontSize={art.text.degree} fontWeight={700} style={{ fill: INK }}>
-                  {p.degree}°
-                </text>
-              ) : null}
+              <text
+                x={p.degreeX}
+                y={p.degreeY + 4}
+                textAnchor="middle"
+                fontSize={p.work ? art.text.degree : art.text.degreeMinor}
+                fontWeight={p.work ? 700 : 500}
+                style={{ fill: p.work ? INK : MUTED }}
+              >
+                {p.degree}°
+              </text>
             </g>
           )
         })}
