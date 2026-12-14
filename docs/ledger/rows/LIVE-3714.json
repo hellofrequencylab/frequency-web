@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-3714",
+  "title": "Each teammate has a deep read (working style, strengths, edges, communication, where they thrive) and each pair a deep working-together read",
+  "lane": "live",
+  "priority": "P2",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "lib/team/team-depth.ts",
+    "ref": "Owner 2026-12-14 03:30Z: \"dig into the birth chart matching for team members. I want to be able to dig deep into their working styles, strengths, weaknesses, communication style and compatibility with other charts.\""
+  },
+  "detail": "BEFORE: a team profile showed one line per chart point, and a pair page showed the matcher's notes by system. FIX: lib/team/team-depth.ts (pure). deepReading gives five sections: Working style (Human Design type, authority as how to get a decision, profile, Sun modality, 6th house, Moon); Strengths (defined channels with their work gift, defined centers, Midheaven, Jupiter); Edges to watch (the type's warning signal and fix, open centers, South Node, Saturn); Communication (Mercury, the Throat, how to ask); Where they thrive (Environment from the Color of the Design North Node, North Node). deepPairReading gives How you talk (Mercury elements and aspect, who carries the voice), How you decide (both authorities and the rub), Energy and pace (types, Sacral hours), What you switch on together (electromagnetic and shared channels), Who leads where (compromise and dominance), Who amplifies whom (conditioning, shared blind spots) and a working agreement. New admin page /admin/team/person/<id> (deep read plus compatibility with every charted teammate, each opening the pair page); team cards link to it; the pair page adds Working together. No Venus or Mars anywhere.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/live-3714.mjs",
+    "evidence": "Fails on main (no team-depth module, no person page). Passes on this branch.",
+    "checked": "2026-12-14"
+  },
+  "wave": "W7",
+  "closed": "2026-12-14"
+}

@@ -5,6 +5,8 @@ import { AdminTemplate } from '@/components/templates'
 import { Avatar } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
 import { TeamProfileFace } from '@/components/team/team-profile-face'
+import { DeepRead } from '@/components/team/deep-read'
+import { deepPairReading } from '@/lib/team/team-depth'
 import { loadTeamPair } from '@/lib/team/team'
 import { readProfileAnswers } from '@/lib/team/profile'
 import { teamPairDetail, type TeamAstro, type TeamCard } from '@/lib/team/team-core'
@@ -42,6 +44,10 @@ export default async function TeamMatchPage({ params }: { params: Promise<{ a: s
   if (!pair) notFound()
   const { a, b, astroA, astroB } = pair
   const detail = teamPairDetail(astroA, astroB)
+  const deep = deepPairReading(
+    { name: a.name, sky: astroA?.sky ?? null, birthDate: astroA?.birthDate ?? null },
+    { name: b.name, sky: astroB?.sky ?? null, birthDate: astroB?.birthDate ?? null },
+  )
   const [answersA, answersB] = await Promise.all([answersFor(a), answersFor(b)])
   const chartA = chartFor(astroA)
   const chartB = chartFor(astroB)
@@ -137,6 +143,14 @@ export default async function TeamMatchPage({ params }: { params: Promise<{ a: s
               )}
             </article>
           ))}
+        </section>
+      ) : null}
+
+      {deep && deep.length > 0 ? (
+        <section aria-label="Working together" className="mb-10">
+          <h2 className="mb-1 font-display text-lead text-text">Working together</h2>
+          <p className="mb-4 text-body-sm text-muted">How you talk, decide and pace yourselves, what you switch on together, who amplifies whom, and the agreement that falls out of it.</p>
+          <DeepRead sections={deep} />
         </section>
       ) : null}
 

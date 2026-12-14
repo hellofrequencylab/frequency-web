@@ -56,6 +56,12 @@ On the Team page, add them by email. If nobody has an account with that email, t
 
 Click any Work match card on the Team page to open the whole match on its own page. You see the score and label, every note the match found (what clicks and what to watch, grouped by astrology, Human Design and the Chinese year), and both team profiles side by side.
 
+## Deep reads
+
+Click any teammate's card on the Team page to open their full profile: working style, strengths, edges to watch, communication style and the kind of place they thrive in. Below it, see how they match every other teammate with a chart, best match first.
+
+A full match page also has a "Working together" section. It covers how you talk, how you each decide, energy and pace, what you switch on together, who leads where, who amplifies whom, and a short working agreement for the pair.
+
 ## Taking someone off the Team
 
 Open "Take off the Team" under their card, tick the box to confirm, then press the button. It's a separate step, so closing "Edit position" never removes anyone. Someone with no account keeps their CRM contact and birth details, and adding their email again brings them straight back.
