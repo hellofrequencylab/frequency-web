@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-3730",
+  "title": "Role dashboards on console Today: Default, Janitor and COO, chosen by staff role, managed on Platform > Dashboards",
+  "lane": "live",
+  "priority": "P1",
+  "size": "L",
+  "status": "done",
+  "source": {
+    "file": "lib/dashboards/config.ts",
+    "ref": "Owner 2026-12-14 16:08Z: \"I want to create dashboards for different roles ... I just want to be sure we can manage them on the site and set up the program. Let's start with the Default View everyone sees on their Today screen in the console. I want two others, Janitor: EVERYTHING critical and COO: Dashboard tuned to COO operations.\" Cards 16:10Z: by staff role with a per-person override; above the to-dos. 16:11Z: \"Build out every element.\""
+  },
+  "detail": "BEFORE: console Today (/admin/today) was the to-do board only, and nothing let staff see a dashboard fitted to their role. FIX: a card catalog (lib/dashboards/cards.ts, 14 cards on four shelves, each with a staff-domain gate) and one panel per card (components/dashboards/cards/, one service-role reader in reads.ts). The set of dashboards and who sees which is one JSON value in platform_settings 'console_dashboards' (lib/dashboards/store.ts, parsed whole by parseDashboardSet; no migration), with built-in Default, Janitor and COO and Owner -> Janitor, Operations -> COO. pickDashboard: a person's pin, else their staff role (team_members role, else web role janitor = Owner, admin = Admin), else the default. Today renders it above the to-dos with tabs (?board=) to the other dashboards a viewer may see (all for Owner and Admin, else own + default); each card streams in its own Suspense and a failing card renders nothing. /admin/dashboards (Platform > Dashboards, after Today): create, rename, delete, pick and order cards, set the default, assign by staff role, pin people by handle. To add a card: a catalog entry plus a panel line in CARD_PANELS (config.test.ts checks they match). The COO scoreboard shows MRR and first grant as not tracked yet until the COO tools thread lands lib/ops/money.ts and lib/ops/goals.ts.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/live-3730.mjs",
+    "evidence": "Fails on main (Today has no role dashboard, no catalog, no admin page). Passes on this branch.",
+    "checked": "2026-12-14"
+  },
+  "wave": "W7",
+  "closed": "2026-12-14"
+}
