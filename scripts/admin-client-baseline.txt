@@ -1259,6 +1259,7 @@ lib/onboarding/resolve-onboarding-sequence.ts
 lib/onboarding/status.ts
 lib/onboarding/training.ts
 lib/onboarding/welcome.ts
+lib/ops/money.ts
 lib/outbound/db.ts
 lib/page-content-actions.ts
 lib/page-content.ts
