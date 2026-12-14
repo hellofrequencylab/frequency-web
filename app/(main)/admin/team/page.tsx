@@ -14,7 +14,10 @@ import { Field, Input } from '@/components/ui/field'
 import { chipClasses } from '@/components/ui/chip'
 import { formatDateMedium } from '@/lib/format-date'
 import { POSITION_SUGGESTIONS, TEAM_GROUPS, groupLabel, matchScore, teamPairHref, teamPersonHref, type TeamCard, type TeamGroup } from '@/lib/team/team-core'
-import { loadTeamBoard, loadTeamSuggestions } from '@/lib/team/team'
+import { loadTeamDashboard, loadTeamSuggestions } from '@/lib/team/team'
+import { connectionMap, supportThisWeek, teamWiring } from '@/lib/team/dashboard'
+import { ConnectionMap } from '@/components/team/connection-map'
+import { dayKeyIn } from '@/lib/calendar/day-grid-nav'
 import { readTeamAnswers } from '@/lib/team/profile'
 import type { TeamProfileAnswers } from '@/lib/team/profile-core'
 import { TeamProfileStrip } from '@/components/team/team-profile-face'
@@ -29,7 +32,6 @@ import { addTeamMemberAction, removeTeamMemberAction, updateTeamMemberAction } f
 export const dynamic = 'force-dynamic'
 
 const GROUP_OPTIONS = TEAM_GROUPS.map((g) => ({ value: g.key, label: g.one }))
-const day = (key: string) => new Date(`${key}T12:00:00Z`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' })
 
 function PositionInput({ value }: { value?: string }) {
   return <Input name="position" aria-label="Position" defaultValue={value} list="team-positions" maxLength={60} placeholder="Position, like Steward" />
@@ -45,7 +47,7 @@ function Card({ c, answers }: { c: TeamCard; answers: TeamProfileAnswers | undef
         aria-label={`${c.name}, open full profile`}
         className="group -m-2 flex items-start gap-3 rounded-card p-2 transition-colors hover:bg-surface-elevated"
       >
-        <Avatar src={c.avatarUrl} name={c.name} size="lg" />
+        <Avatar src={c.avatarUrl} name={c.name} size="xl" ring />
         <span className="min-w-0 flex-1">
           <span className="block truncate font-semibold text-text group-hover:text-primary group-hover:underline">{c.name}</span>
           <span className="block truncate text-body-sm text-muted">{c.position || 'No position yet'}</span>
@@ -85,32 +87,6 @@ function Card({ c, answers }: { c: TeamCard; answers: TeamProfileAnswers | undef
 
       <div className="mt-4 space-y-4 text-body-sm">
         <div>
-          <p className="text-meta font-semibold uppercase text-muted">Next to-dos</p>
-          {c.todos.next.length === 0 ? <p className="text-muted">Nothing open.</p> : (
-            <ul className="mt-1 space-y-1">
-              {c.todos.next.map((t) => (
-                <li key={t.id} className="flex justify-between gap-2">
-                  {t.href ? <Link href={t.href} className="block truncate text-text hover:underline">{t.title}</Link> : <span className="truncate text-text">{t.title}</span>}
-                  {t.dueDay && <span className={t.overdue ? 'shrink-0 text-danger' : 'shrink-0 text-muted'}>{day(t.dueDay)}</span>}
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-        <div>
-          <p className="text-meta font-semibold uppercase text-muted">Projects</p>
-          {c.projects.list.length === 0 ? <p className="text-muted">No active projects.</p> : (
-            <ul className="mt-1 space-y-1">
-              {c.projects.list.map((p) => (
-                <li key={p.id} className="flex justify-between gap-2">
-                  {p.href ? <Link href={p.href} className="block truncate text-text hover:underline">{p.title}</Link> : <span className="truncate text-text">{p.title}</span>}
-                  <span className={p.overdue ? 'shrink-0 text-danger' : 'shrink-0 text-muted'}>{p.owner ? 'Owner' : 'Helping'}{p.dueDay ? ` · ${day(p.dueDay)}` : ''}</span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-        <div>
           <p className="text-meta font-semibold uppercase text-muted">Connections</p>
           {c.spaces.length === 0 && c.worksWith.length === 0 ? <p className="text-muted">No Spaces or shared projects yet.</p> : (
             <div className="mt-1 flex flex-wrap gap-1">
@@ -122,21 +98,14 @@ function Card({ c, answers }: { c: TeamCard; answers: TeamProfileAnswers | undef
       </div>
 
       <div className="mt-4 text-body-sm">
-        <p className="text-meta font-semibold uppercase text-muted">Chart and work match</p>
+        <p className="text-meta font-semibold uppercase text-muted">Chart</p>
+        {c.humanDesign ? <p className="mt-1 font-semibold text-text">{c.humanDesign}</p> : null}
         {c.astro ? <p className="mt-1 text-text">{c.astro}</p> : <p className="mt-1 text-muted">No birth date shared yet. They add it, and opt in, under Settings, Connections.</p>}
-        {c.humanDesign ? <p className="mt-1 text-text">Human Design: {c.humanDesign}</p> : c.astro ? <p className="mt-1 text-meta text-muted">Human Design shows once they add a birth time and city.</p> : null}
-        {c.chemistry.length > 0 && (
-          <ul className="mt-2 space-y-1">
-            {c.chemistry.map((m) => (
-              <li key={m.id} className="flex items-baseline justify-between gap-2">
-                <span className="min-w-0 truncate text-text">{m.name} <span className="text-muted">· {m.reason}</span></span>
-                <Badge tone={m.band === 'natural fit' ? 'success' : m.band === 'growth pair' ? 'warning' : 'primary'} size="sm">
-                  {m.band ?? `${matchScore(m.score)} of 100`}
-                </Badge>
-              </li>
-            ))}
-          </ul>
-        )}
+        {c.chemistry[0] ? (
+          <p className="mt-1 text-meta text-muted">
+            Best match: {c.chemistry[0].name}, {c.chemistry[0].band ?? `${matchScore(c.chemistry[0].score)} of 100`}
+          </p>
+        ) : null}
       </div>
 
       <div className="mt-auto flex flex-wrap items-center gap-3 pt-4 text-body-sm">
@@ -171,7 +140,8 @@ function Card({ c, answers }: { c: TeamCard; answers: TeamProfileAnswers | undef
 export default async function TeamPage({ searchParams }: { searchParams: Promise<{ group?: string; missing?: string }> }) {
   await requireAdmin('admin')
   const sp = await searchParams
-  const board = await loadTeamBoard()
+  const now = new Date()
+  const { board, astro } = await loadTeamDashboard(now)
   const [suggestions, answers] = await Promise.all([
     loadTeamSuggestions(new Set(board.cards.map((c) => c.id))),
     readTeamAnswers(board.cards.filter((c) => !c.pending).map((c) => c.id)),
@@ -179,6 +149,10 @@ export default async function TeamPage({ searchParams }: { searchParams: Promise
   const active = TEAM_GROUPS.find((g) => g.key === sp.group)?.key as TeamGroup | undefined
   const cards = active ? board.cards.filter((c) => c.group === active) : board.cards
   const { totals } = board
+  const map = connectionMap(board.cards, board.pairs)
+  const wiring = teamWiring(board.cards, astro)
+  const needs = supportThisWeek(board.cards, astro, dayKeyIn(null, now))
+  const ELEMENT_TOKEN = { fire: '--color-rank-clay', earth: '--color-rank-olive', air: '--color-rank-gold', water: '--color-rank-indigo' } as const
 
   return (
     <AdminTemplate
@@ -197,6 +171,60 @@ export default async function TeamPage({ searchParams }: { searchParams: Promise
         <StatCard label="Active projects" value={totals.openProjects} detail="Owned or helping" />
         <StatCard label="Could join" value={suggestions.length} detail="Library roles and Frequency Space editors" />
       </div>
+
+      {board.cards.length > 1 ? (
+        <section aria-label="The team at a glance" className="mb-10 grid gap-6 lg:grid-cols-[minmax(0,28rem)_1fr]">
+          <div className="flex flex-col items-center rounded-card border border-border bg-surface-elevated p-5">
+            <h2 className="mb-2 self-start font-display text-lead text-text">Connections</h2>
+            <ConnectionMap map={map} />
+            <p className="mt-2 self-start text-meta text-muted">Thicker lines work better together. Green is a natural fit, gold a good balance, clay a growth pair.</p>
+          </div>
+          <div className="flex flex-col gap-6">
+            <div className="rounded-card border border-border bg-surface p-5">
+              <h2 className="font-display text-lead text-text">How the team is wired</h2>
+              {wiring.charted === 0 ? (
+                <p className="mt-2 text-body-sm text-muted">Nobody has shared a birth date yet.</p>
+              ) : (
+                <>
+                  <p className="text-meta text-muted">From {wiring.charted} of {board.cards.length} charts.</p>
+                  {wiring.types.length > 0 ? (
+                    <ul className="mt-3 flex flex-wrap gap-2">
+                      {wiring.types.map((t) => (
+                        <li key={t.type} className="rounded-card bg-primary-bg px-3 py-2 text-body-sm">
+                          <span className="font-semibold text-text">{t.names.length} {t.type}{t.names.length === 1 ? '' : 's'}</span>
+                          <span className="block text-meta text-muted">{t.role}: {t.names.join(', ')}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : null}
+                  <div className="mt-4 flex h-3 overflow-hidden rounded-full" aria-hidden>
+                    {wiring.elements.filter((e) => e.count > 0).map((e) => (
+                      <span key={e.element} style={{ flexGrow: e.count, background: `var(${ELEMENT_TOKEN[e.element]})` }} />
+                    ))}
+                  </div>
+                  <p className="mt-1 text-meta text-muted">{wiring.elements.map((e) => `${Math.round(e.share * 100)}% ${e.element}`).join(' · ')}</p>
+                  <ul className="mt-3 space-y-1 text-body-sm text-text">{wiring.lines.map((l) => <li key={l}>{l}</li>)}</ul>
+                </>
+              )}
+            </div>
+            <div className="rounded-card border border-border bg-surface p-5">
+              <h2 className="font-display text-lead text-text">Support this week</h2>
+              {needs.length === 0 ? (
+                <p className="mt-2 text-body-sm text-muted">Nothing needs a hand right now.</p>
+              ) : (
+                <ul className="mt-2 divide-y divide-border">
+                  {needs.map((n) => (
+                    <li key={`${n.id}:${n.kind}`} className="flex items-center justify-between gap-3 py-2 text-body-sm">
+                      <span className="text-text">{n.text}</span>
+                      <Link href={teamPersonHref(n.id)} className="shrink-0 font-semibold text-primary hover:underline" aria-label={`Open ${n.name}'s profile`}>Open</Link>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          </div>
+        </section>
+      ) : null}
 
       <nav aria-label="Filter by group" className="mb-6 flex flex-wrap gap-2">
         <Link href="/admin/team" className={chipClasses(!active)}>Everyone · {totals.people}</Link>

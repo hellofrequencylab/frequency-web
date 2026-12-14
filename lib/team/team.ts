@@ -175,6 +175,11 @@ export async function loadTeamBoard(now: Date = new Date()): Promise<TeamBoard> 
   return (await loadBoard(now)).board
 }
 
+/** The board plus each charted teammate's sky, for the dashboard's wiring and support reads. */
+export async function loadTeamDashboard(now: Date = new Date()): Promise<{ board: TeamBoard; astro: ReadonlyMap<string, TeamAstro> }> {
+  return loadBoard(now)
+}
+
 /** One pair for the Work match page: both cards (to-dos, position, chart line) and both charts. Null when
  *  either id is not on the Team. */
 export async function loadTeamPair(aId: string, bId: string, now: Date = new Date()): Promise<{ a: TeamCard; b: TeamCard; astroA: TeamAstro | null; astroB: TeamAstro | null } | null> {

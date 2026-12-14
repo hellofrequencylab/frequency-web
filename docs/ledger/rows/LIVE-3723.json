@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-3723",
+  "title": "The Team page opens as a team dashboard: who works well together, how the team is wired, and who needs support this week",
+  "lane": "live",
+  "priority": "P2",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "app/(main)/admin/team/page.tsx",
+    "ref": "Owner 2026-12-14 15:31Z: \"a team / HR dashboard that values Astrology and Human Design just as much as any business tool\"; 15:44Z \"better team matchng connections\"; 16:04Z \"Build it all out\". Concept https://claude.ai/artifact/Chr3mydRxLVKLZ6kHCvZiQ (Team board)."
+  },
+  "detail": "BEFORE: the Team page was a grid of long cards, each repeating its to-do and project lists, chart line and match list, with no view of the team as a whole. FIX: lib/team/dashboard.ts (pure) builds the connection map (everyone on a ring, one line per charted pair, thicker for a better match, colored by band), the team wiring read (Human Design types with who carries each, element mix from Sun, Moon and Mercury, plain lines on what the team has plenty of and is light on, and missing types), and support this week (birthdays within 14 days, overdue to-dos, 15 or more open to-dos with a chart note for Projectors, Reflectors and open Sacrals, no birth time, no account). components/team/connection-map.tsx draws the map with tokens and photos. Cards now lead with a large photo, keep the six answers, counts, connections, one chart line and best match, and leave the lists to the full profile. lib/team/team.ts loadTeamDashboard returns the board with each sky.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/live-3723.mjs",
+    "evidence": "Fails on main (no map, wiring or support read; cards repeat lists). Passes on this branch.",
+    "checked": "2026-12-14"
+  },
+  "wave": "W7",
+  "closed": "2026-12-14"
+}
