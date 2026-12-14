@@ -15,7 +15,8 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
 const TICKET_FILE = process.env.GA_REPORT_TICKET_FILE || join(tmpdir(), 'frequency-ga-report-ticket')
-const ORIGIN = (process.env.GA_REPORT_ORIGIN || 'https://frequencylocal.com').replace(/\/$/, '')
+// Fixed on purpose: the ticket is a credential, so it is only ever sent to production.
+const ORIGIN = 'https://frequencylocal.com'
 const args = process.argv.slice(2)
 
 function fail(message) { console.error(message); process.exit(1) }
