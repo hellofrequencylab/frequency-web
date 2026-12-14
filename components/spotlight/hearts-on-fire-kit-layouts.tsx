@@ -38,8 +38,15 @@ function calendarHtml(c: HofSpotlightContent): string {
   }).join('')
 }
 
+/** The page's one h1 (SCAN-1620): every look but Story set the name in a styled div, so the Spotlight had no h1 at
+ *  all. The first name div becomes an h1 with the same look (margin reset, since an h1 brings one). */
+function withNameHeading(html: string): string {
+  if (html.includes('<h1')) return html
+  return html.replace(/<div style="([^"]*)">Hearts on Fire<\/div>/, '<h1 style="$1 margin: 0;">Hearts on Fire</h1>')
+}
+
 function hofSpotlightHtml(look: keyof typeof HOF_SPOTLIGHT, c: HofSpotlightContent): string {
-  return HOF_SPOTLIGHT[look]
+  return withNameHeading(HOF_SPOTLIGHT[look])
     .replace(/href="hof:([a-z]+)"/g, (_, d: string) => `href="${esc(c.doors[d] ?? c.doors.home)}"`)
     .replace('<!--hof:spcal-->', calendarHtml(c))
 }

@@ -1,0 +1,20 @@
+{
+  "id": "SCAN-1620",
+  "title": "Search titles, headings and snippets: Spotlight title, Hearts on Fire h1, theme titles, pillar descriptions",
+  "lane": "live",
+  "priority": "P3",
+  "size": "XS",
+  "status": "done",
+  "source": {
+    "file": "app/spaces/[slug]/spotlight/page.tsx",
+    "ref": "Mega sweep 2026-12-14 crawl of all 520 sitemap URLs (Googlebot UA): 'Jack Up the Vibe · Frequency' on both /spaces/jack-up-the-vibe and its /spotlight; /spaces/heart-on-fire/spotlight with no h1; /themes/travel and /themes/wildheart titled 'Travel theme: Paper and sea by day, dusk at the water by night. · Frequency'; /discover/practices/pillar/{mind,body,spirit,expression} descriptions of 30-41 characters."
+  },
+  "detail": "Space Spotlight title is '<name> · Spotlight'. The Hearts on Fire Spotlight's name div becomes an h1 with the same inline look (every look but Story had none). Theme page titles drop the tagline's closing full stop. Pillar descriptions lead with the pillar's own line and add one general sentence. Expected lift: no duplicate titles in the sitemap, every Spotlight has one h1, and the four pillar pages get a snippet that says what the page is.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/SCAN-1620.mjs",
+    "evidence": "Failed on main before the change. Passes now."
+  },
+  "wave": "W7",
+  "closed": "2026-12-14"
+}

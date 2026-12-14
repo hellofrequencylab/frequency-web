@@ -39,7 +39,9 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const url = `/spaces/${space.slug}/spotlight`
   // The share card itself is this segment's opengraph-image (the Space's own card, LIVE-853).
   return {
-    title: name,
+    // "<name> · Spotlight" (SCAN-1620): the bare name was the Space profile's own title whenever the Space names no
+    // town, so /spaces/<slug> and /spaces/<slug>/spotlight carried one title tag (jack-up-the-vibe, 2026-12-14).
+    title: `${name} · Spotlight`,
     description,
     alternates: { canonical: url },
     // Almost nothing About the Space: still a working link page, not a search result (SCAN-1277). The
