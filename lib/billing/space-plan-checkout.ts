@@ -29,6 +29,7 @@ import { ensureWelcomeCoupon } from './welcome-coupon'
 import { foundingOpenFor, isBetaPricingActive, loadoutChargeArm, loadoutChargePriceKey, networkFoundingOpen } from '@/lib/pricing/beta'
 import { spaceHasBetaPriceGrant } from './space-beta-grant'
 import { receiptEmailFor } from './receipt-address'
+import { isSandboxSpace } from '@/lib/spaces/sandbox-guard'
 import { checkoutGaMetadata } from '@/lib/analytics/ga-client-id'
 import { checkoutReturnFields, resolveCheckoutSession, type CheckoutUi } from './checkout-ui'
 import { routeSpaceSubscription } from './space-subscriptions'
@@ -367,6 +368,8 @@ export async function createSpaceLoadoutCheckout(
   if (!(await spaceLoadoutSellable(loadout.plan))) return null
   // LIVE-3250: a Space that already pays changes plan on that subscription, never through a second one.
   if (await spaceHasLiveSubscription(spaceId)) return null
+  // LIVE-3782: a practice sandbox never buys a plan.
+  if (await isSandboxSpace(spaceId)) return null
 
   // The customer is the Space owner; reuse their Stripe customer id if the space already has one.
   const db = createAdminClient()

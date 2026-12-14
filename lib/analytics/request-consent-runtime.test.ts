@@ -11,6 +11,7 @@ const state = vi.hoisted(() => {
     user: null as { id: string } | null, authError: null as { name: string } | null,
     profile: { id: 'actual-profile', web_role: 'none' } as { id: string; web_role: string } | null,
     profileError: false, team: null as { profile_id: string } | null, teamError: false,
+    tagged: [] as { profile_id: string }[], tagError: false,
     ledgerError: false, inserted: new Map<string, Record<string, unknown>>(),
     profileFilters: [] as Array<[string, unknown]>, teamFilters: [] as Array<[string, unknown]>,
     hasConsent: vi.fn(), fetch: vi.fn(),
@@ -49,6 +50,14 @@ vi.mock('@/lib/supabase/admin', () => ({ createAdminClient: () => ({ from(table:
     }
     return query
   }
+  if (table === 'member_tags') {
+    // LIVE-3782: the `team` member tag excludes like a team_members row.
+    const query = {
+      select: () => query, eq: () => query, is: () => query,
+      limit: async () => ({ data: state.tagged, error: state.tagError ? new Error('Tag lookup unavailable') : null }),
+    }
+    return query
+  }
   if (table !== 'team_members') throw new Error(`Unexpected admin table ${table}`)
   const query = {
     select: () => query,
@@ -82,6 +91,8 @@ beforeEach(() => {
   state.profileError = false
   state.team = null
   state.teamError = false
+  state.tagged = []
+  state.tagError = false
   state.ledgerError = false
   state.inserted.clear()
   state.profileFilters.length = 0
@@ -109,6 +120,15 @@ const request = (event = 'nav.page_view') => new Request('https://frequencylocal
 }) as unknown as NextRequest
 
 describe('real request policy and identity boundaries share browser/account/real-staff decisions', () => {
+  it('excludes a teammate carrying the team tag, and fails closed when the tag cannot be read (LIVE-3782)', async () => {
+    state.user = { id: 'real-auth' }
+    expect(await requestGoogleAllowed()).toBe(true)
+    state.tagged = [{ profile_id: 'actual-profile' }]
+    expect(await requestGoogleAllowed()).toBe(false)
+    state.tagged = []
+    state.tagError = true
+    expect(await requestGoogleAllowed()).toBe(false)
+  })
   it('permits a known anonymous request outside the prior-consent region and returns no identity metadata', async () => {
     state.cookies.delete(CONSENT_COOKIE)
     expect(await requestGoogleAllowed()).toBe(true)

@@ -6,6 +6,7 @@ import { wallClockIn, type CalendarBooking } from '@/lib/calendar/bookings'
 import { dayInZone, eventInstant, resolveZone } from '@/lib/time/zone'
 import { SITE_URL } from '@/lib/site'
 import { log } from '@/lib/log'
+import { isSandboxSpace } from '@/lib/spaces/sandbox-guard'
 import { applyGoogleCalendarOp, listGoogleCalendarWindow } from './google'
 import { refreshCalendarTokens, type CalendarProvider } from './oauth'
 import { busyBlocks, diffBusy, planPush, type LocalEvent, type SyncConflict } from './plan'
@@ -95,6 +96,8 @@ export async function runCalendarSync(
 ): Promise<SyncOutcome> {
   // `db` set means the background run: no session, so every read and write rides that client.
   const db = via.db
+  // LIVE-3782: a practice sandbox never syncs with a real calendar, on demand or in the background run.
+  if (await isSandboxSpace(space.id)) return { ok: false, pushed: 0, busy: 0, conflicts: [], error: 'sandbox' }
   const connection = await readSyncConnection(space.id, provider, db)
   if (!connection || connection.state !== 'connected') return { ok: false, pushed: 0, busy: 0, conflicts: [], error: 'not_connected' }
   const stored = await openSyncTokens(connection, db)

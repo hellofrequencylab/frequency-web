@@ -23,3 +23,22 @@ export function isSandboxRow(row: { is_sandbox?: boolean | null } | null | undef
 export function withoutSandboxes<Q extends { eq(column: string, value: boolean): Q }>(query: Q): Q {
   return query.eq(SANDBOX_COLUMN, false)
 }
+
+/** What a person sees when something a sandbox never does is refused (checkout, Connect, a domain, a publish,
+ *  calendar sync, Zoom, outreach). One sentence, plain, shown on every refusal. */
+export const SANDBOX_OFF = 'This is a practice sandbox, so this stays off here. Everything else works.'
+
+// RFC 2606 / RFC 6761 names that can never belong to a real person: the seeded fakes live on example.test.
+const RESERVED_TLDS = ['test', 'example', 'invalid', 'localhost']
+const RESERVED_DOMAINS = ['example.com', 'example.net', 'example.org']
+
+/** True for an address on a reserved test domain (anything@example.test, @x.invalid, @example.com).
+ *  Nothing is ever sent to one: a provider call would only bounce and cost the sending domain. */
+export function isReservedTestAddress(email: string | null | undefined): boolean {
+  const at = (email ?? '').trim().toLowerCase().lastIndexOf('@')
+  if (at < 0) return false
+  const domain = (email ?? '').trim().toLowerCase().slice(at + 1).replace(/\.+$/, '')
+  if (!domain) return false
+  if (RESERVED_DOMAINS.some((d) => domain === d || domain.endsWith(`.${d}`))) return true
+  return RESERVED_TLDS.includes(domain.split('.').pop() ?? '')
+}

@@ -97,6 +97,7 @@ import { ticketSalesWindowError } from '@/lib/events/sales-window'
 import { eventInstant, resolveZone } from '@/lib/time/zone'
 import { checkoutGaMetadata } from '@/lib/analytics/ga-client-id'
 import { spacePaymentsVerdict, personalPaymentsRefusal, type PaymentsRefusal } from '@/lib/pricing/payments-gate'
+import { sandboxRefusal } from '@/lib/spaces/sandbox-guard'
 import { PAYMENTS_BUYER_REFUSAL } from '@/lib/pricing/payments-copy'
 
 const TICKET_MAX_QTY = 10
@@ -806,6 +807,9 @@ export async function createTicketCheckout(opts: {
       root && event.host_space_id === root ? root : await resolveHostingSpaceIdFromRow(event)
     const payments = sellerSpaceId ? await spacePaymentsVerdict(sellerSpaceId) : personalPaymentsRefusal()
     if (!payments.ok) return { error: PAYMENTS_BUYER_REFUSAL, refusal: payments.refusal }
+    // LIVE-3782: a practice sandbox never takes money.
+    const sandbox = await sandboxRefusal(sellerSpaceId)
+    if (sandbox) return { error: sandbox }
   }
 
   // Second, the payee (the hosting space's owner) can actually receive money.

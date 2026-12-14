@@ -24,6 +24,7 @@ import { scheduleSpaceEvent } from '@/lib/spaces/space-events'
 import { hasNativeNodeStorage } from '@/lib/entity-blocks/legacy-write-guard'
 import { renderPathEnabled } from '@/lib/platform-flags'
 import { spaceCanTakePayments } from '@/lib/pricing/payments-gate'
+import { isSandboxSpace, sandboxRefusal } from '@/lib/spaces/sandbox-guard'
 import { takeAboutBody } from '@/lib/spaces/promote-about'
 import { refreshSite } from '@/lib/sites/site-cache'
 import { siteSubdomainHost } from '@/lib/sites/host'
@@ -107,7 +108,8 @@ async function writeSpotlight(slug: string, change0: SpotlightChange): Promise<{
 
   // The paid link: `<slug>.frequencylocal.com/spotlight` needs the subdomain on hosting.
   const subdomain = change.published === true ? siteSubdomainHost(space.slug) : null
-  if (subdomain && (await spaceCanTakePayments(space.id, { plan: space.plan ?? null }))) await attachHost(subdomain, space.slug)
+  // LIVE-3782: a practice sandbox never gets a host (its Spotlight stays on its private Space page).
+  if (subdomain && !(await isSandboxSpace(space.id)) && (await spaceCanTakePayments(space.id, { plan: space.plan ?? null }))) await attachHost(subdomain, space.slug)
   return {}
 }
 
@@ -116,6 +118,8 @@ async function writeSpotlight(slug: string, change0: SpotlightChange): Promise<{
 export async function connectSpotlightDomain(slug: string): Promise<{ error?: string }> {
   const managed = await managedSpace(slug)
   if ('error' in managed) return managed
+  const sandbox = await sandboxRefusal(managed.space.id) // LIVE-3782: no domains in a practice sandbox
+  if (sandbox) return { error: sandbox }
   const domain = await boundSiteDomain(managed.space)
   if (!domain) return { error: 'Connect your own domain to your website first.' }
   if (!(await attachHost(`spotlight.${domain}`, managed.space.slug))) {

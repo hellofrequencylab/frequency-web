@@ -131,13 +131,15 @@ export async function ensureBookingMeeting(bookingId: string): Promise<void> {
     }
 
     const [{ data: space }, hostRows] = await Promise.all([
-      from(admin, 'spaces').select('name, brand_name, owner_profile_id').eq('id', row.spaceId).maybeSingle(),
+      from(admin, 'spaces').select('name, brand_name, owner_profile_id, is_sandbox').eq('id', row.spaceId).maybeSingle(),
       from(admin, 'space_service_type_hosts')
         .select('profile_id')
         .eq('service_type_id', row.serviceTypeId)
         .order('sort_order', { ascending: true })
         .then((r) => r, () => ({ data: null, error: true })),
     ])
+    // LIVE-3782: a practice sandbox never makes a real Zoom meeting.
+    if (space?.is_sandbox === true) return
     const candidates = meetingHostCandidates({
       bookingHost: row.hostProfileId,
       serviceHosts: (hostRows.data ?? []).map((h) => str(h.profile_id)).filter((id): id is string => !!id),

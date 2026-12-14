@@ -25,6 +25,7 @@ import { NETWORK_PLAN } from '@/lib/pricing/plans'
 import { PWYW_CONFIG_DEFAULT } from '@/lib/pricing/catalog-config'
 import { BOC_PRICE } from '@/lib/courses/boc-offer'
 import { PLATFORM_POSTAL_LINE } from '@/lib/email-studio/postal'
+import { isReservedTestAddress } from '@/lib/spaces/sandbox'
 
 /** What the email is: a one-to-one outreach note, a campaign or drip to a list, or a lifecycle note. */
 type EmailCheckKind = 'outreach' | 'campaign' | 'lifecycle'
@@ -341,6 +342,9 @@ export function checkOutgoingEmail(input: EmailCheckInput): EmailCheckResult {
   const mainWords = main.replace(URL_G, ' ')
   const own = !!input.frequencyVoice
   const outreach = input.kind === 'outreach'
+
+  // 0. LIVE-3782: a reserved test domain (the sandbox fakes on example.test) is never a real inbox.
+  if (input.to && isReservedTestAddress(input.to)) block('test_address', `${input.to.trim()} is a test address, not a real inbox. Nothing is sent to it.`)
 
   if (!subject) block('empty', 'It has no subject.')
   if (!text) block('empty', 'It has no body.')
