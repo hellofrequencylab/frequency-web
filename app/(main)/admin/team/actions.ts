@@ -51,7 +51,8 @@ export async function updateTeamMemberAction(formData: FormData): Promise<void> 
 
 export async function removeTeamMemberAction(formData: FormData): Promise<void> {
   await requireAdmin('admin')
-  const { id } = parseInput(z.object({ id: cardId }), { id: formData.get('id') })
+  // The tick is required on the server too, so no stray submit can take someone off (owner 2026-12-14).
+  const { id } = parseInput(z.object({ id: cardId, confirm: z.literal('yes') }), { id: formData.get('id'), confirm: formData.get('confirm') })
   const contactId = pendingId(id)
   if (contactId) await updatePendingTeammate(contactId, null)
   else await removeTeamMember(id)
