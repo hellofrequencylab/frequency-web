@@ -10584,20 +10584,6 @@
           "headMode": "100644"
         },
         {
-          "file": "lib/team/onboarding/contract.test.ts",
-          "status": "added",
-          "sha256": "e715582f6e205f7c3956aceda881a2f5220049af8a3d757e775bc2efec5699fa",
-          "baseMode": "000000",
-          "headMode": "100644"
-        },
-        {
-          "file": "lib/team/onboarding/contract.ts",
-          "status": "added",
-          "sha256": "60d36ab96a493aadc65891fa664daf025603f66dfe0c98b9638a248d56515aa7",
-          "baseMode": "000000",
-          "headMode": "100644"
-        },
-        {
           "file": "scripts/probes/live-3781.mjs",
           "status": "added",
           "sha256": "afc127598199154b445bd9a90bf48b6b1200c3535fa8ec114e5653883c5df655",
