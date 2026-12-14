@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import { Cake, CheckCircle2, Clock, FolderKanban, Globe, Handshake, ListTodo, Mail, MapPin, Phone, Sparkles, TriangleAlert } from 'lucide-react'
+import { Cake, CheckCircle2, FileText, Clock, FolderKanban, Globe, Handshake, ListTodo, Mail, MapPin, Phone, Sparkles, TriangleAlert } from 'lucide-react'
 import { requireAdmin } from '@/lib/admin/guard'
 import { AdminTemplate } from '@/components/templates'
 import { Avatar } from '@/components/ui/avatar'
@@ -19,12 +19,12 @@ import { deepReading } from '@/lib/team/team-depth'
 import { groupLabel, matchScore, teamPairHref } from '@/lib/team/team-core'
 import { skyChartReading } from '@/lib/team/profile-core'
 import { birthdayLine, daysToBirthday, localTime, supportGuide } from '@/lib/team/support'
+import { Button } from '@/components/ui/button'
+import { Field, Input, Textarea } from '@/components/ui/field'
 import { dayKeyIn } from '@/lib/calendar/day-grid-nav'
 import { isJanitor } from '@/lib/core/roles'
 import { noteRank, readTeamNotes } from '@/lib/team/notes'
-import { Button } from '@/components/ui/button'
-import { Field, Textarea } from '@/components/ui/field'
-import { addTeamNoteAction, deleteTeamNoteAction } from '../../actions'
+import { addTeamNoteAction, deleteTeamNoteAction, uploadTeamFileAction } from '../../actions'
 
 // ONE TEAMMATE (owner 2026-12-14: Team is "a team / HR dashboard that values Astrology and Human Design just as
 // much as any business tool"; "each team member has all their business stat and personal info like contact,
@@ -46,10 +46,11 @@ const lastSeen = (iso: string | null, now: Date) => {
   return days <= 0 ? 'Active today' : days === 1 ? 'Active yesterday' : `Active ${days} days ago`
 }
 
-export default async function TeamPersonPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function TeamPersonPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ file?: string }> }) {
   const { profileId: viewer, webRole } = await requireAdmin('admin')
   const janitor = isJanitor(webRole)
   const { id: raw } = await params
+  const { file: fileState } = await searchParams
   const id = decodeURIComponent(raw)
   const now = new Date()
   const [person, details, notes] = await Promise.all([loadTeamPerson(id, now), loadTeamDetails(id, now), readTeamNotes(id, viewer, noteRank(webRole))])
@@ -78,6 +79,7 @@ export default async function TeamPersonPage({ params }: { params: Promise<{ id:
     ...(theirTime ? [{ icon: Clock, label: 'Their time', text: theirTime }] : []),
     ...(birthday ? [{ icon: Cake, label: 'Birthday', text: toBirthday !== null && toBirthday <= 30 ? `${birthday} (${toBirthday === 0 ? 'today' : `in ${toBirthday} days`})` : birthday }] : []),
     ...(details.website ? [{ icon: Globe, label: 'Website', text: details.website.replace(/^https?:\/\//, ''), href: details.website }] : []),
+    ...(details.resume ? [{ icon: FileText, label: 'Resume', text: details.resume.name, href: details.resume.url }] : []),
   ]
   const since = [monthYear(details.joinedAt) && `Joined ${monthYear(details.joinedAt)}`, lastSeen(card.lastSeenAt, now), card.pending ? 'No account yet' : null].filter(Boolean).join(' · ')
 
@@ -188,6 +190,39 @@ export default async function TeamPersonPage({ params }: { params: Promise<{ id:
             })}
           </ul>
         )}
+      </section>
+
+      <section aria-label="Files" className="mb-10">
+        <h2 className="mb-1 font-display text-lead text-text">Files</h2>
+        <p className="mb-4 text-body-sm text-muted">
+          Kept private. Only admins see these, here.{card.pending ? ' The photo shows on the Team until they make an account, then becomes their profile photo if they have none.' : ''}
+        </p>
+        {fileState === 'saved' ? <p role="status" className="mb-3 rounded-card bg-success-bg p-3 text-body-sm text-text">Saved.</p> : null}
+        {fileState && fileState !== 'saved' ? (
+          <p role="alert" className="mb-3 rounded-card bg-danger-bg p-3 text-body-sm text-text">
+            {fileState === 'bad' ? 'That file is the wrong kind or too large. A resume is a PDF up to 10 MB; a photo is a JPG, PNG or WebP up to 5 MB.' : fileState === 'empty' ? 'Pick a file first.' : 'That did not save. Try again in a moment.'}
+          </p>
+        ) : null}
+        <div className="grid gap-3 md:grid-cols-2">
+          <form action={uploadTeamFileAction} className="space-y-2 rounded-card border border-border bg-surface p-4">
+            <input type="hidden" name="id" value={card.id} />
+            <input type="hidden" name="kind" value="resume" />
+            <Field label={details.resume ? 'Replace the resume (PDF)' : 'Add a resume (PDF)'}>
+              <Input type="file" name="file" accept="application/pdf" required />
+            </Field>
+            <Button type="submit" size="sm">Save resume</Button>
+          </form>
+          {card.pending ? (
+            <form action={uploadTeamFileAction} className="space-y-2 rounded-card border border-border bg-surface p-4">
+              <input type="hidden" name="id" value={card.id} />
+              <input type="hidden" name="kind" value="photo" />
+              <Field label={card.avatarUrl ? 'Replace the photo' : 'Add a photo'}>
+                <Input type="file" name="file" accept="image/jpeg,image/png,image/webp" required />
+              </Field>
+              <Button type="submit" size="sm">Save photo</Button>
+            </form>
+          ) : null}
+        </div>
       </section>
 
       <section aria-label="Work" className="mb-10 grid gap-6 md:grid-cols-2">

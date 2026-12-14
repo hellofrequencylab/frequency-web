@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import type { BirthSky } from '@/lib/astrology/sky-data'
+import { humanDesignFromSky } from '@/lib/astrology/human-design'
 import { birthdayLine, daysToBirthday, localTime, supportGuide } from './support'
 
 // The concept's made-up sample teammate (Projector 1/3, Splenic), computed once by lib/astrology.
@@ -19,6 +20,17 @@ describe('supportGuide', () => {
     expect(g[0].lines[0]).toMatch(/Invite them in/)
     expect(g[0].from).toEqual(['Projector', 'Splenic authority'])
     expect(g.find((s) => s.key === 'watch')!.lines[0]).toMatch(/Bitterness/)
+  })
+  it('says a mostly open chart soaks up the room, only when seven or more centers are open', () => {
+    // A made-up single-channel chart: every body in gate 20 or gate 34, so only the 20-34 channel defines anything.
+    const at = (lon: number) => Object.fromEntries(Object.keys(SKY.personality).map((k) => [k, lon]))
+    const one = { ...SKY, personality: at(61), design: at(241) } as BirthSky
+    for (const sky of [SKY, one]) {
+      const open = humanDesignFromSky(sky)!.openCenters.length
+      const energy = supportGuide(sky)!.find((s) => s.key === 'energy')!
+      expect(energy.lines.some((l) => /Most of their chart is open/.test(l))).toBe(open >= 7)
+      expect(energy.from.includes(`${open} of 9 centers open`)).toBe(open >= 7)
+    }
   })
   it('falls back to the signs without one, and never reads the date-only Moon', () => {
     const g = supportGuide({ ...SKY, precision: 'date-only', design: undefined, angles: undefined })!
