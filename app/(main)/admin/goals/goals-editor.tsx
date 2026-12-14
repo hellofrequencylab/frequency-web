@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useTransition, type ReactNode } from 'react'
+import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { Field, Input, Textarea } from '@/components/ui/field'
 import { Select } from '@/components/ui/select'
@@ -10,7 +11,7 @@ import { DEFAULT_TARGETS, MAX_NOTE, type GoalsPatch, type GoalsSettings, type Ma
 import { saveGoals } from './actions'
 
 // The edit half of /admin/goals (LIVE-3741): the year-one start date, the two goals set by hand, the
-// grant amount, and the targets. Each card saves on its own button and says what happened. Nothing here
+// fiscal sponsor line of the grant goal (its amount comes from /admin/grants, LIVE-3745), and the targets. Each card saves on its own button and says what happened. Nothing here
 // imports the loader (it is server-only); the stored settings arrive as a prop and the save is a server
 // action that checks the gate and the input again.
 
@@ -69,7 +70,9 @@ function Card({ title, hint, children, onSave }: { title: string; hint: string; 
   )
 }
 
-export function GoalsEditor({ settings }: { settings: GoalsSettings }) {
+/** `grantFromPipeline`: the grant goal reads /admin/grants (LIVE-3745), so the amount is not typed here.
+ *  The stored by-hand amount is sent back unchanged, and only the fiscal sponsor line and the note are edited. */
+export function GoalsEditor({ settings, grantFromPipeline }: { settings: GoalsSettings; grantFromPipeline: boolean }) {
   const [start, setStart] = useState(settings.yearOneStarts ?? '')
 
   const [won, setWon] = useState(fromCents(settings.grant.wonCents))
@@ -100,18 +103,28 @@ export function GoalsEditor({ settings }: { settings: GoalsSettings }) {
 
       <Card
         title="First grant or sponsorship"
-        hint="Entered by hand until the grants pipeline is built. Count only money that is won, not applied for."
+        hint={
+          grantFromPipeline
+            ? 'The amount is counted on Grants and sponsors, so it is not typed here. Set whether the Foundation is live under a fiscal sponsor.'
+            : 'Count only money that is won, not applied for.'
+        }
         onSave={() => {
-          const wonCents = toCents(won)
+          const wonCents = grantFromPipeline ? settings.grant.wonCents : toCents(won)
           if (wonCents === null) return 'Type the amount won in dollars, like 25000.'
           return { grant: { wonCents, fiscalSponsorLive: sponsor, note: grantNote } }
         }}
       >
-        <Field label="Amount won so far, in dollars">
-          <Input inputMode="decimal" value={won} onChange={(e) => setWon(e.target.value)} className="w-48 tabular-nums" />
-        </Field>
+        {grantFromPipeline ? (
+          <p className="text-body-sm text-muted">
+            <Link href="/admin/grants" className="text-text underline underline-offset-2 hover:text-primary-strong">Open Grants and sponsors</Link> to add a grant or change what was won.
+          </p>
+        ) : (
+          <Field label="Amount won so far, in dollars">
+            <Input inputMode="decimal" value={won} onChange={(e) => setWon(e.target.value)} className="w-48 tabular-nums" />
+          </Field>
+        )}
         <Checkbox label="The Foundation is live under a fiscal sponsor" checked={sponsor} onChange={(e) => setSponsor(e.target.checked)} />
-        <Field label="Note" hint="Who it is from, or what is still open.">
+        <Field label="Note" hint="Who the fiscal sponsor is, or what is still open.">
           <Textarea rows={2} maxLength={MAX_NOTE} value={grantNote} onChange={(e) => setGrantNote(e.target.value)} />
         </Field>
       </Card>
