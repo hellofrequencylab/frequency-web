@@ -10662,6 +10662,13 @@
           "headMode": "100644"
         },
         {
+          "file": "lib/moderation/suspension-coverage.ts",
+          "status": "modified",
+          "sha256": "3417d778394d99470288b17117a27d69e53cd0e1e0c726dec9e07c11864b1605",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
           "file": "lib/team/notes.ts",
           "status": "added",
           "sha256": "d1cfb550f52abb26c88f122ea2328eeea752eaad79da9b4ec6e7a5a2be68db15",
