@@ -11,8 +11,8 @@ import { SIGN_INFO, type ZodiacSign } from '@/lib/astrology/signs'
 import type { BirthSky } from '@/lib/astrology/sky-data'
 
 type Element = 'fire' | 'earth' | 'air' | 'water'
-export type SupportKey = 'ask' | 'feedback' | 'thanks' | 'energy' | 'growth' | 'watch'
-export type SupportSection = { key: SupportKey; title: string; lines: string[]; from: string[] }
+type SupportKey = 'ask' | 'feedback' | 'thanks' | 'energy' | 'growth' | 'watch'
+type SupportSection = { key: SupportKey; title: string; lines: string[]; from: string[] }
 
 const ASK_BY_TYPE: Record<HumanDesignChart['type'], string> = {
   Generator: 'Ask yes or no questions and listen to the first answer. Their gut knows before their head does.',

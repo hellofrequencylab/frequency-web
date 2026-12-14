@@ -194,7 +194,7 @@ export async function loadTeamPerson(id: string, now: Date = new Date()): Promis
 
 /** The plain facts a teammate's profile shows beside their work: how to reach them and what they got done.
  *  Birth time and place are never read here; the birthday comes from the chart's date on the page. */
-export type TeamDetails = {
+type TeamDetails = {
   email: string | null
   phone: string | null
   city: string | null
