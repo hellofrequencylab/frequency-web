@@ -1,31 +1,46 @@
-import Link from 'next/link'
 import { Tile, MiniStat } from '@/components/admin/dash'
-import { founderSeatsTaken } from '@/lib/billing/founder-seats'
-import { readOutsideHostsWithRsvps } from './reads'
+import { loadGoalsSummary } from '@/lib/ops/goals'
+import { STATUS_LABEL, formatGoalValue, type Goal } from '@/lib/ops/goals-core'
+import { NOT_AVAILABLE, NotAvailable, OpenLink, Rows } from './coo-parts'
 import type { CardPanel } from './types'
 
-// The COO year-one outcomes (app/(brief)/build/governance/coo/coo-html.ts). Two are counted today:
-//   - Paid Founding Members: founderSeatsTaken, the paid Founding Year seats (lib/billing/founder-seats.ts).
-//     Not lib/founding/status.ts: that grants and reads one subject's record and never counts who paid.
-//   - Outside hosts with RSVPs this week: the rule is written on readOutsideHostsWithRsvps (./reads.ts).
-// Monthly recurring revenue and the first grant are not tracked yet. This card switches to the loaders in
-// lib/ops/money.ts and lib/ops/goals.ts when they land.
-const TARGETS = { founders: 40, hosts: 20, mrr: '$20,000', grant: '$25,000' }
+// The six year-one goals (app/(brief)/build/governance/coo/coo-html.ts), read through loadGoalsSummary(),
+// the loader /admin/goals itself reads (LIVE-3747). So this card and that page can never disagree:
+//   - Paid Founding Members and monthly recurring revenue come from Money (lib/ops/money.ts);
+//   - outside hosts with weekly RSVPs from Host health (lib/ops/host-health.ts);
+//   - the first grant or sponsorship from the grants pipeline (lib/ops/grants.ts);
+//   - the Women's Council and the operating rhythm are set by hand on Goals.
+// This is the goals card: there is no separate one.
 
-const of = (n: number | null, target: number) => (n === null ? '-' : `${n.toLocaleString()} of ${target}`)
+const value = (g: Goal) =>
+  g.current === null ? NOT_AVAILABLE : g.unit === 'cents' ? formatGoalValue(g.current, g.unit) : `${formatGoalValue(g.current, g.unit)} of ${formatGoalValue(g.target, g.unit)}`
+const label = (g: Goal) => (g.unit === 'cents' ? `${g.label}, target ${formatGoalValue(g.target, g.unit)}` : g.label)
 
-/** Year-one scoreboard: each COO outcome against its target. An unreadable count shows a dash, never a zero. */
+/** Year-one scoreboard: each goal against its target. A goal that could not be read says so, never a zero. */
 export const CooScoreboardCard: CardPanel = async () => {
-  const [founders, hosts] = await Promise.all([founderSeatsTaken().catch(() => null), readOutsideHostsWithRsvps()])
+  const goals = await loadGoalsSummary()
+  if (!goals.available) {
+    return (
+      <Tile label="Year-one scoreboard" span={3}>
+        <NotAvailable />
+        <OpenLink href={goals.href}>Open Goals</OpenLink>
+      </Tile>
+    )
+  }
+  const counted = goals.goals.filter((g) => g.unit !== 'status')
+  const byHand = goals.goals.filter((g) => g.unit === 'status')
   return (
-    <Tile label="Year-one scoreboard" span={3}>
+    <Tile label="Year-one scoreboard" span={3} caption={`${goals.doneCount} of ${goals.total} goals done.`}>
       <div className="grid grid-cols-2 gap-x-4 gap-y-5 lg:grid-cols-4">
-        <MiniStat value={of(founders, TARGETS.founders)} label="Paid Founding Members" tone={founders !== null && founders >= TARGETS.founders ? 'good' : 'neutral'} href="/admin/crm/pipeline" />
-        <MiniStat value={of(hosts, TARGETS.hosts)} label="Outside hosts with RSVPs this week" tone={hosts !== null && hosts >= TARGETS.hosts ? 'good' : 'neutral'} href="/admin/events" />
-        <MiniStat value="Not tracked yet" label={`Monthly recurring revenue, target ${TARGETS.mrr}`} />
-        <MiniStat value="Not tracked yet" label={`First grant or sponsorship, target ${TARGETS.grant}`} />
+        {counted.map((g) => (
+          <MiniStat key={g.key} value={value(g)} label={label(g)} tone={g.status === 'done' ? 'good' : 'neutral'} href={g.href} />
+        ))}
       </div>
-      <Link href="/build/governance/coo" className="mt-3 inline-block text-meta font-semibold text-primary-strong hover:underline">Read the outcomes</Link>
+      <Rows rows={byHand.map((g) => ({ label: g.label, value: g.status ? STATUS_LABEL[g.status] : NOT_AVAILABLE, href: g.href }))} />
+      <span className="flex flex-wrap gap-x-4">
+        <OpenLink href={goals.href}>Open Goals</OpenLink>
+        <OpenLink href="/build/governance/coo">Read the outcomes</OpenLink>
+      </span>
     </Tile>
   )
 }

@@ -144,6 +144,16 @@ on is decided by `pickDashboard` (`lib/dashboards/config.ts`): their **pin**, el
   delete dashboards, pick and order cards, set the default and each role's dashboard, and pin people by
   handle. `parseDashboardSet` runs on every read and write, so an unknown card or a dangling assignment
   never reaches the page.
+- **The COO cards (LIVE-3747)** read the summary loader of their own page in `lib/ops/`, so a card and
+  its page cannot disagree: `coo-scoreboard` (the six year-one goals, `loadGoalsSummary()`; it is the
+  goals card), `coo-money`, `coo-hosts`, `coo-check-in`, `coo-grants`, `coo-budget`. Each card's `need`
+  is its page's gate: Money and Budget need finance read, Host health needs community write, and Goals,
+  the weekly check-in and Grants are Site Admin and up, which is the gate on Today itself. The built-in
+  Operations role has no finance access, so a COO on that role does not see the Money and Budget cards
+  unless the owner changes their role or the cards' gate. A number a loader could not read prints
+  "Not available", never a zero.
+- **A stored set wins whole.** The first save on `/admin/dashboards` stores every dashboard. After that,
+  a card added to a built-in default in code does not appear by itself; it is in the card picker.
 
 ## How it composes (one resolver)
 

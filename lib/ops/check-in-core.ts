@@ -177,7 +177,7 @@ interface CarriedAgendaIn {
 }
 
 /** THE GOALS SLOT (optional). The goals page (/admin/goals, lib/ops/goals.ts) is built apart from this one.
- *  To wire it in: have the loader fill this from loadGoalsSummary() and pass it to buildAgenda(). Left
+ *  The loader fills this from loadGoalsSummary() through goalsAgendaIn() below (LIVE-3747). Left
  *  undefined, the agenda has no Goals area at all. Null means the goals could not be read. */
 export interface GoalsAgendaIn {
   offTrack: number
@@ -185,6 +185,13 @@ export interface GoalsAgendaIn {
   href: string
   /** The goals that are off track, to name the first few. */
   names?: string[]
+}
+
+/** The Goals area from the goals a dashboard card reads (loadGoalsSummary). Off track is a goal behind the
+ *  pace its year needs. Before year one has a start date no goal has a pace, so none is off track. PURE. */
+export function goalsAgendaIn(goals: readonly { label: string; status: string | null }[], href: string): GoalsAgendaIn {
+  const behind = goals.filter((g) => g.status === 'behind')
+  return { offTrack: behind.length, total: goals.length, href, names: behind.map((g) => g.label) }
 }
 
 export interface AgendaInput {

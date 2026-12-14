@@ -21,6 +21,7 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { loadMoney } from './money'
 import { loadHostHealthSummary } from './host-health'
 import { loadGrantsSummary } from './grants'
+import { perRequest, requestNow } from './request-now'
 import {
   GOALS_HREF,
   GOALS_SETTINGS_KEY,
@@ -101,10 +102,7 @@ async function soft<T>(what: string, missing: string[], run: () => Promise<T>): 
   }
 }
 
-/** Everything /admin/goals shows. Server-only; the caller has gated on staff. Never throws. */
-export async function loadGoals(opts: { now?: Date; grants?: GrantsSource | null } = {}): Promise<GoalsView> {
-  const now = opts.now ?? new Date()
-  const grantsSource = opts.grants === undefined ? GRANTS_SOURCE : opts.grants
+async function readGoals(now: Date, grantsSource: GrantsSource | null): Promise<GoalsView> {
   const missing: string[] = []
 
   const [settings, money, hosts, grants] = await Promise.all([
@@ -140,6 +138,16 @@ export async function loadGoals(opts: { now?: Date; grants?: GrantsSource | null
     missing,
     href: GOALS_HREF,
   }
+}
+
+/** One goals read per request (LIVE-3747): the scoreboard and the weekly check-in ask in the same page load. */
+const goalsAt = perRequest((now) => readGoals(now, GRANTS_SOURCE))
+
+/** Everything /admin/goals shows. Server-only; the caller has gated on staff. Never throws. A caller that
+ *  hands in its own grants source gets its own read. */
+export async function loadGoals(opts: { now?: Date; grants?: GrantsSource | null } = {}): Promise<GoalsView> {
+  const now = opts.now ?? requestNow()
+  return opts.grants === undefined ? goalsAt(now) : readGoals(now, opts.grants)
 }
 
 /** The numbers a dashboard card needs, and where the full page is. Never throws. */
