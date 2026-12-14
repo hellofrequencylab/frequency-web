@@ -162,5 +162,23 @@ loyalty_rewards                      carrier    -
 # loyalty_hunts.reward_value_cents (LIVE-942) is the same stated worth on a hunt's finish reward; the reward
 # itself is minted as a loyalty_rewards row. Service-role-only (scripts/rls-deny-all.txt).
 loyalty_hunts                        carrier    -
+# ops_grant_details.awarded_cents (LIVE-3745) is what a funder said it will give, typed by staff on
+# /admin/grants. No payment settles against it; the money itself arrives outside the platform. Service-role-only
+# (scripts/rls-deny-all.txt), behind the Site Admin page gate.
+ops_grant_details                    carrier    -
 # push_subscriptions matched on the word "subscription". It holds a Web Push endpoint.
 push_subscriptions                   carrier    -
+# ops_budget_months.amount_cents and ops_budget_entries.amount_cents (LIVE-3744) are what a staff member
+# typed in from a vendor's invoice for the Budget page: a note of what Frequency spent. No payment
+# settles against either and neither moves money. Both tables are service-role-only
+# (scripts/rls-deny-all.txt), written only by the Site Admin gated actions in app/(main)/admin/budget.
+ops_budget_months                    carrier    -
+ops_budget_entries                   carrier    -
+# ops_decisions.amount_cents (LIVE-3746) is the amount a logged decision is about, typed by staff on the
+# Decisions page so a level 1 decision above the agreed spending limit can be flagged. ops_vendors
+# .monthly_cost_cents is what a staff member typed as a service's monthly price on the Vendors and access
+# page. Neither is a payment and neither moves money. Both tables are service-role-only
+# (scripts/rls-deny-all.txt), written only by the Site Admin gated actions in app/(main)/admin/decisions
+# and app/(main)/admin/vendors.
+ops_decisions                        carrier    -
+ops_vendors                          carrier    -
