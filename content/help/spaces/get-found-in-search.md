@@ -5,7 +5,7 @@ category: spaces
 order: 7
 group: Get set up
 published: 2026-10-22
-updated: 2026-11-18
+updated: 2026-12-14
 audience: host
 featureKeys: [website, pages]
 keywords: [seo, google, rank, discoverability, google business profile, get noticed, backlinks, show up on maps]
@@ -63,6 +63,10 @@ No. Your Space page and your free website address can both be found. Your own do
 ### Does a private Space show up in search?
 
 A private Space keeps its page and calendar away from the public, so it is not the kind of page this advice is for. Check who can see your Space in **Profile & Settings**.
+
+### Why is my new Space not in search yet?
+
+A Space page with nothing on it yet stays out of search until it has something to show: an upcoming event, a page you have arranged, or a dozen words about what you do in your tagline or About. The page still opens for anyone you send the link to. Add any one of those and it goes back in by itself.
 
 ## Related
 
