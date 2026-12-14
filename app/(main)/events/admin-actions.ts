@@ -424,7 +424,13 @@ export type EventSettingsSaveResult = {
    *  calendar because somebody is attached to them: an RSVP, a ticket, an invite, an update. Zero
    *  whenever the save reconciled nothing (the narrow series scope) or retired everything stale. */
   occurrencesKept: number
+  /** Set when the save was REFUSED for a reason the host can fix (end before start, no title, a repeat rule that
+   *  does not fit). Returned, not thrown, because a thrown server-action message is redacted in production and
+   *  the rail would say only "Could not save" (SCAN-1621). Nothing was written. */
+  error?: string
 }
+
+const refuse = (error: string): EventSettingsSaveResult => ({ occurrencesKept: 0, error })
 
 export async function updateEventSettings(
   id: string,
@@ -438,7 +444,7 @@ export async function updateEventSettings(
   const startsAt = fd.get('starts_at') as string
   const endsAt = fd.get('ends_at') as string
   if (startsAt && endsAt && new Date(endsAt) < new Date(startsAt)) {
-    throw new Error('End time must be after the start time.')
+    return refuse('End time must be after the start time.')
   }
 
   // Capacity: empty clears to null (unlimited); otherwise a positive integer (parseInt would let a
@@ -452,7 +458,7 @@ export async function updateEventSettings(
   // Title is required and must not be blank — guard before deref (a malformed POST may have
   // no 'title' field, and createEvent/updateEvent both reject an empty title).
   const title = ((fd.get('title') as string | null) ?? '').trim()
-  if (!title) throw new Error('Title is required.')
+  if (!title) return refuse('Title is required.')
 
   // Category / visibility are CHECK-constrained enums — only write a recognised value (an
   // unlisted string would 500 on the constraint), otherwise leave the column unchanged.
@@ -499,7 +505,7 @@ export async function updateEventSettings(
     const currentJourney = (currentBags as { journey_id?: string | null } | null)?.journey_id ?? null
     if (nextJourney !== currentJourney) {
       if (nextJourney && !(await canEditJourney(nextJourney, await getMyProfileId().catch(() => null)))) {
-        throw new Error('You can only add an event to a Journey you run.')
+        return refuse('You can only add an event to a Journey you run.')
       }
       journeyPatch = journeyLinkPatch(nextJourney)
     }
@@ -567,7 +573,7 @@ export async function updateEventSettings(
   const startIsoForRec = parentEventId ? anchorStartsAt : startsAt ? wallClockToIso(startsAt) : null
   const untilIso = submittedRepeat.untilDate ? dateToWallClockIso(submittedRepeat.untilDate) : null
   const recurrenceError = validateRecurrenceUntil(recurrence, startIsoForRec, untilIso)
-  if (recurrenceError) throw new Error(recurrenceError)
+  if (recurrenceError) return refuse(recurrenceError)
 
   // 🔴 A SAVE FROM ONE DATE MUST NOT REWRITE THE SERIES BY ACCIDENT (LIVE-381). Under "this and all
   // future dates" every autosave of ANY field posted the picker's value as the series' rule, and the
