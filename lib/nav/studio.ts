@@ -210,6 +210,11 @@ export const STUDIO_LEAVES: readonly StudioLeaf[] = [
   // content highlighted and every row linking to the thing it is about.
   { id: 'activity', href: '/admin/activity', label: 'Activity', desc: 'Everything happening on the site: sales, new content, sign-ups, RSVPs and joins.', icon: 'Activity', min: 'admin',
     adminNav: { section: 'operations', heading: 'Platform' } },
+  // MONEY (LIVE-3740, owner 2026-12-14: "build out every element" a COO needs): what Frequency itself earns.
+  // Monthly recurring revenue and what it is made of, revenue by month, who pays and who stopped. Site Admin
+  // and up, plus a staff role that can read Finance (Accounting).
+  { id: 'money', href: '/admin/money', label: 'Money', desc: 'What Frequency earns: monthly recurring revenue, revenue by month, who pays and who stopped.', icon: 'Banknote', min: 'admin', staffDomain: 'finance',
+    adminNav: { section: 'operations', heading: 'Platform' } },
   // LIBRARY ACCESS (LIVE-3691, owner 2026-12-13): who holds what in the gated /build library, and the role,
   // shelf and page invite links (collab, founder) that grant it.
   { id: 'build-access', href: '/admin/build-access', label: 'Library access', desc: 'Who can open the /build library, and the invite links that let them in.', icon: 'Shield', min: 'admin',
@@ -223,6 +228,10 @@ export const STUDIO_LEAVES: readonly StudioLeaf[] = [
   // TEAM (owner 2026-12-13: "Create Team under Projects"): staff, volunteers and collaborators, each a CRM record
   // with a `team` tag, with their position, to-dos, projects and connections (lib/team/team-core.ts).
   { id: 'team', href: '/admin/team', label: 'Team', desc: "Frequency's staff, volunteers and collaborators: position, to-dos, projects and connections for each.", icon: 'Users', min: 'admin',
+    adminNav: { section: 'operations', heading: 'Platform' } },
+  // TEAM ONBOARDING (LIVE-3786, owner 2026-12-14): the Janitor sets each teammate's onboarding tracks and buddy,
+  // which enrolls them in the track Journeys. Sits beside Team.
+  { id: 'team-onboarding', href: '/admin/team/onboarding', label: 'Team onboarding', desc: "Set each teammate's onboarding tracks and buddy, and enroll them.", icon: 'GraduationCap', min: 'admin',
     adminNav: { section: 'operations', heading: 'Platform' } },
   // DEALS (owner 2026-11-30: "Add deals links to console", the four places plan, ADR-1994): the platform's
   // own pipeline sits under Today, as each Space console's Deals row sits beside its Today.
@@ -611,7 +620,8 @@ export const ADMIN_NAV_SPECS: readonly AdminNavSectionSpec[] = [
   {
     href: '/admin/operations', label: 'Platform', min: 'janitor', staffDomain: 'platform',
     groups: [
-      { heading: 'Today', leaves: [{ leaf: 'today' }, { leaf: 'dashboards' }, { leaf: 'activity' }, { leaf: 'calendar' }, { leaf: 'plans' }, { leaf: 'team' }] },
+      { heading: 'Today', leaves: [{ leaf: 'today' }, { leaf: 'dashboards' }, { leaf: 'activity' }, { leaf: 'calendar' }, { leaf: 'plans' }, { leaf: 'team' }, { leaf: 'team-onboarding' }] },
+      { heading: 'Business', leaves: [{ leaf: 'money' }] },
       { heading: 'Commerce', leaves: [{ leaf: 'marketplace', family: 'Market', tab: 'Catalog' }, { leaf: 'marketplace-orders', tabOf: 'marketplace', tab: 'Orders' }, { leaf: 'marketplace-reports', tabOf: 'marketplace', tab: 'Reports' }, { leaf: 'marketplace-disputes', tabOf: 'marketplace', tab: 'Disputes' }, { leaf: 'marketplace-reviews', tabOf: 'marketplace', tab: 'Reviews' }] },
       { heading: 'Accounts', leaves: [{ leaf: 'spaces' }, { leaf: 'personas', family: 'Verification', tab: 'Partners' }, { leaf: 'nonprofit-verifications', tabOf: 'personas', tab: 'Non Profits' }, { leaf: 'build-access' }] },
       { heading: 'Tools', leaves: [{ leaf: 'business-seeder', family: 'Seeders', tab: 'Businesses' }, { leaf: 'listing-seeder', tabOf: 'business-seeder', tab: 'Listings' }, { leaf: 'event-seeder', tabOf: 'business-seeder', tab: 'Events' }, { leaf: 'audit' }] },
