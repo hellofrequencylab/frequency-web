@@ -60,7 +60,7 @@ export const PLATFORM_PLACES: readonly AdminNavItem[] = [
   { key: 'calendar', label: 'Calendar', href: '/admin/calendar', icon: 'event' },
   // Team sits under Projects (owner 2026-12-13: "Create Team under Projects"): its row shows beneath Projects
   // while either page is open, and lights Projects on /admin/team.
-  { key: 'plans', label: 'Projects', href: '/admin/plans', icon: 'projects', match: ['/admin/team'], children: [{ key: 'team', label: 'Team', href: '/admin/team' }] },
+  { key: 'plans', label: 'Projects', href: '/admin/plans', icon: 'projects', match: ['/admin/team'], children: [{ key: 'team', label: 'Team', href: '/admin/team' }, { key: 'team-onboarding', label: 'Onboarding', href: '/admin/team/onboarding' }] },
 ]
 
 /** The places with the root Space's own pages claimed, so the row stays lit on the page /admin/calendar and
