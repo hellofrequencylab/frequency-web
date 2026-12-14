@@ -153,7 +153,7 @@ export default async function TeamPersonPage({ params }: { params: Promise<{ id:
       ) : null}
 
       <section aria-label="With the team" className="mb-10">
-        <h2 className="mb-1 font-display text-lead text-text">With the team</h2>
+        <h2 className="mb-1 font-display text-lead text-text">Compatibility with the team</h2>
         <p className="mb-4 text-body-sm text-muted">Every charted teammate, best match first: what clicks, what to watch. Open one for the full pair read.</p>
         {pairs.length === 0 ? (
           <p className="text-body-sm text-muted">No other charted teammates yet.</p>
