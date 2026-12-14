@@ -84,7 +84,7 @@ export const SPACES: Half = {
   label: 'For spaces',
   sub: 'Five jobs, one place',
   heading: 'Make a place for your next gathering.',
-  note: 'Every paid plan has every tool. Crew runs your community, and Business adds selling.',
+  note: 'Every paid plan has every tool. Opening a Space is free, Crew backs the work, and Business adds selling.',
   jobs: [
     {
       title: 'Be found',

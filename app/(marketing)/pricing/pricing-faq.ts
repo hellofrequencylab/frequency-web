@@ -13,10 +13,7 @@ import { MISSION_FRAMING, PLAN_STORY, paidWalls } from '@/lib/pricing/pricing-pa
 import { COLLECTIVE_FOUNDING_ENDS_LABEL } from '@/lib/pricing/beta'
 import { FOUNDING_YEAR, FOUNDING_YEAR_REFUND_LINE, FOUNDING_YEAR_SETUP_LINE } from '@/lib/billing/founding-year'
 import { bocBonusLabel } from '@/lib/courses/boc-offer'
-import { BETA_ENDS_DAY_LABEL, BETA_ENDS_ON } from '@/lib/core/launch-dates'
 
-/** The beta's closing year, read off the closing date so no year is typed into an answer. */
-const BETA_ENDS_YEAR = BETA_ENDS_ON.slice(0, 4)
 import { PLACEHOLDER_METER_LIMITS } from '@/lib/pricing/meter-limits'
 
 /** The seats every plan includes, read off the ONE meter map so the answer can never quote a number the
@@ -24,7 +21,7 @@ import { PLACEHOLDER_METER_LIMITS } from '@/lib/pricing/meter-limits'
 function seatsAnswer(): string {
   const seats = PLACEHOLDER_METER_LIMITS.space_team!
   const n = (tier: string) => String(seats[tier] ?? 0)
-  return `Every plan includes its operator seats: ${n('free')} on Crew (the owner), ${n('business')} on Business, ${n('collective')} on Collective plus two per member Space, and ${n('network')} on Network, one per central admin.`
+  return `Every plan includes its operator seats: ${n('free')} on a free Space (the owner), ${n('business')} on Business, ${n('collective')} on Collective plus two per member Space, and ${n('network')} on Network, one per central admin.`
 }
 
 /** The finder's fee on an offering that sells, rate and cap together, read off the offering. Never
@@ -40,8 +37,9 @@ function feeFigure(offering: Offering): string {
 export function pricingFaq(input: PricingGridInput): { q: string; a: string }[] {
   const spaces = spaceOfferings(input)
   const crew = memberOfferings(input).find((o) => o.id === 'crew')
-  // The three plans, each read off its own offering: Crew, Business, Collective (owner 2026-12-02).
-  const threePlans = [crew, spaces.find((s) => s.id === 'business'), spaces.find((s) => s.id === 'collective')]
+  // The three cards (owner 2026-12-14, ADR-2021): Member is free, always, then Business and Collective,
+  // each read off its own offering. Crew is a switch on the Member card, so it is answered on its own.
+  const threePlans = [spaces.find((s) => s.id === 'business'), spaces.find((s) => s.id === 'collective')]
     .filter((o): o is Offering => Boolean(o))
     .map((o) => `${o.label} is ${o.monthly}. ${o.tagline}`)
     .join(' ')
@@ -96,11 +94,11 @@ export function pricingFaq(input: PricingGridInput): { q: string; a: string }[] 
   return [
     {
       q: 'How does Frequency pricing work?',
-      a: `Joining is free. Then there are three plans. ${threePlans} ${PLAN_STORY.everyTool} ${annualDiscountNote(input.values)}`,
+      a: `Three cards. Member is free, always, and so is opening a Space. ${threePlans} ${PLAN_STORY.everyToolFree} ${annualDiscountNote(input.values)}`,
     },
     {
       q: 'Do I need Crew to open a Space?',
-      a: `A new Space comes with Crew, the plan you fund at whatever amount you choose. The beta runs through ${BETA_ENDS_DAY_LABEL}, ${BETA_ENDS_YEAR}, and until it ends anyone can open a Space without Crew. Spaces opened before then, and creator Spaces you claim, stay free. Crew takes donations and tips, and selling starts at Business. Founding Member recognition is free; Founding Year is a separate paid first-year offer.`,
+      a: `No. Opening a Space is free, during the beta and after it, and Business is there when you start selling. Crew is a way to back the work at any amount, and it turns on donations and tips for your Space. Founding Member recognition is free; Founding Year is a separate paid first-year offer.`,
     },
     {
       q: 'How do selling fees work?',
@@ -116,7 +114,7 @@ export function pricingFaq(input: PricingGridInput): { q: string; a: string }[] 
     },
     {
       q: 'What is free?',
-      a: `Joining Frequency is free. During the beta a Space is free; after ${BETA_ENDS_DAY_LABEL}, ${BETA_ENDS_YEAR}, a new Space comes with Crew, and the Spaces opened before then stay free. Crew takes donations and tips and sells nothing else. Tips carry no platform fee, though card processing still applies. Selling starts at Business.`,
+      a: `Joining Frequency is free, always, and so is opening a Space. Donations and tips come with Crew, at any amount. Tips carry no platform fee, though card processing still applies. Selling starts at Business.`,
     },
     ...betaFaq,
     {
@@ -127,7 +125,7 @@ export function pricingFaq(input: PricingGridInput): { q: string; a: string }[] 
     ...networkFaq,
     {
       q: 'What does Crew get me?',
-      a: `${PLAN_STORY.crew} ${crew!.label} is ${crew!.monthly}${crew!.yearly ? `, or ${crew!.yearly} yearly` : ''}, and you start it from your upgrade page. Crew sells nothing; selling starts at Business.`,
+      a: `${PLAN_STORY.crewSupport} Flip the switch on the Member card, pick any amount from ${formatCents(crew!.monthlyCents)}, and you are Crew. It turns on donations and tips and sells nothing; selling starts at Business.`,
     },
     {
       q: 'How do team seats work?',
@@ -154,7 +152,7 @@ export function pricingFaq(input: PricingGridInput): { q: string; a: string }[] 
     },
     {
       q: 'What happens if I downgrade?',
-      a: 'Nothing disappears. Your contacts, posts, events, and history stay visible and stay yours, and you go back to the Crew limits. Selling stops, because Crew sells nothing; donations and tips keep working while you have Crew. You can export your contacts and your data before, during, or after, anytime.',
+      a: 'Nothing disappears. Your contacts, posts, events, and history stay visible and stay yours, and you go back to the free Space limits. Selling stops; donations and tips keep working while you have Crew. You can export your contacts and your data before, during, or after, anytime.',
     },
     {
       q: 'Can I leave and take my people with me?',

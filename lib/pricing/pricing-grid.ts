@@ -183,11 +183,11 @@ const OFFERING_COPY: Record<string, { tagline: string; forWho: string }> = {
   crew: {
     // Crew is contribute what you want (ADR-1084), and that has to be SAID, not implied by a "from" in
     // front of a number. An answer engine lifting this line otherwise reports the floor as the price.
-    // Owner 2026-12-02 (LIVE-2754): Crew is the plan that runs your own Space, every leadership tool on it,
-    // donations and tips, no selling.
-    tagline: 'Run your own Space, at a price you pick.',
+    // Owner 2026-12-14 (LIVE-3813, "Support only, Spaces stay free"): Crew is a way to back the work at any
+    // amount, never the price of a Space or a tool. It lives behind the switch on the Member card.
+    tagline: 'Back the work, at any amount you like.',
     forWho:
-      'Anyone who leads a group: your own Space with every leadership tool, the CRM, email, automations, website, team roles and Programs, with limits sized for a launch, plus donations and tips. No selling. You contribute what you want, and every amount buys the same Crew.',
+      'Anyone who wants to back the people and the work behind Frequency. You pick the amount and how often, every amount gets the same Crew, it turns on donations and tips for your Space, and membership stays free either way.',
   },
   free: {
     // Owner ruling 2026-12-14 (LIVE-3812, "Support only, Spaces stay free"): opening a Space is free, beta or not.

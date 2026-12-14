@@ -44,7 +44,7 @@ export function quickAnswers(opts: {
     },
     {
       q: `How much does ${SITE_NAME} cost?`,
-      a: `${PLAN_STORY.lines} ${PLAN_STORY.selling}${ladder ? ` The plans: ${ladder}.` : ''} Full pricing: ${abs('/pricing')}.`,
+      a: `${PLAN_STORY.linesFree} ${PLAN_STORY.selling}${ladder ? ` The plans: ${ladder}.` : ''} Full pricing: ${abs('/pricing')}.`,
     },
     {
       q: `Does ${SITE_NAME} take a cut of tips or my own bookings?`,

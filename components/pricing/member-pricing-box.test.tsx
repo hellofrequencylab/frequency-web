@@ -273,11 +273,11 @@ describe('the pricing box data', () => {
       expect(by('crew').features.join(' ')).not.toMatch(/funnel/i)
     })
 
-    it('gives Crew every leadership tool on its own Space, donations and tips, and no selling (LIVE-2754)', () => {
+    it('frames Crew as backing the work: a Crew mark, donations and tips, no Space tools, no selling (LIVE-3813)', () => {
       const crew = by('crew').features.join(' ')
-      expect(crew).toContain('CRM, email, automations, website, team roles and Programs')
-      expect(crew).toContain(`${PLACEHOLDER_METER_LIMITS.space_crm!.free!.toLocaleString('en-US')} contacts`)
+      expect(crew).toContain('A Crew mark on your profile')
       expect(crew).toContain('Donations and tips')
+      expect(crew).not.toMatch(/leadership tool|CRM, email/)
       const sells = box.comparison.find((r) => r.label === 'Tickets, memberships, shop')!
       expect(sells.cells[0]).toBe('–')
       expect(`${by('collective').note.month} ${by('collective').note.year}`).not.toMatch(/beta/i)

@@ -17,6 +17,7 @@
 // and the Collective or Network explainer sit below. The Founding Year rides the Business and Collective
 // cards (the Yearly switch shows it, and is the default while it sells).
 import Link from 'next/link'
+import type { ReactNode } from 'react'
 import { KeepGoing } from '@/components/frequency/site/shell/keep-going'
 import '@/app/themes/active/site-pages-b'
 import '@/app/themes/active/site-pages-story'
@@ -32,7 +33,7 @@ import { foundingStartHref } from '@/lib/pricing/founding-links'
 import { bocBonusLabel, bocBonusLive, bocBonusStage, BOC_PRICE } from '@/lib/courses/boc-offer'
 import { CREATOR_CALL_LABEL, CREATOR_CALL_URL } from '@/lib/events/creator-call'
 import { splitPrice } from './split-price'
-import { NonprofitScope, NonprofitSwitch, PeriodNudge, PlanPeriodScope, PlanPeriodSwitch } from './plan-period'
+import { CrewScope, CrewSwitch, NonprofitScope, NonprofitSwitch, PeriodNudge, PlanPeriodScope, PlanPeriodSwitch } from './plan-period'
 import { MotionLinks, OwnersMotion } from './plan-motion'
 import { ladderPanelId, ladderTabId, type LadderStepId } from './ladder-ids'
 import { PlanLadder, type LadderStep } from './plan-ladder'
@@ -59,38 +60,40 @@ const PHOTOS = {
   faqAlt: 'A small group sitting on blankets on the beach in a loose circle around a gong',
 }
 
-/** The three plans the page opens on, in the order they stand (owner 2026-12-02). */
-export const FRONT_PLANS = ['crew', 'business', 'collective'] as const
+/** The three cards the page opens on, in the order they stand (owner 2026-12-14: "break it down to member, business,
+ *  and collective"). Members are always free; Crew is not a step of its own but a switch on the Member card. */
+export const FRONT_PLANS = ['member', 'business', 'collective'] as const
 
-/** The ladder's four steps: the free Member rung, then the three plans (owner 2026-12-02). */
-const LADDER_PLANS = ['member', ...FRONT_PLANS] as const
+/** The ladder's three steps, the same three cards. */
+const LADDER_PLANS = FRONT_PLANS
 
-/** Each step's hue (tokens only): a quiet first rung, then the cards' own hues. */
+/** Each step's hue (tokens only). Crew wears the Member card's hue, since it opens from that card. */
 const LADDER_HUE: Record<LadderStepId, string> = {
-  member: 'var(--fq-text-muted)',
-  crew: HUES[0]!,
+  member: HUES[0]!,
   business: HUES[1]!,
   collective: HUES[2]!,
 }
 
+/** The Crew card's hue when the Member card flips to it. */
+const CREW_HUE = HUES[0]!
+
 /** The doors in one line (owner ruling 2026-12-12, LIVE-3672): every paid plan has every tool; they differ by
  *  size and selling. Copy only, no figures. */
 const DOORS_LINE =
-  'Join free. Every paid plan has every tool, Vera included. Crew runs your community at a price you pick, Business adds selling and room to grow, and Collective links partner groups.'
+  'Members are always free. Business and Collective carry every tool, Vera included: Business adds selling and room to grow, and Collective links partner groups. Want to back the work? Join Crew from the Member card, at any amount you like.'
 
 /** The five jobs every paid plan does, the same five /features is built on (LIVE-3673). Copy only. */
 const FIVE_JOBS: readonly { name: string; tools: string }[] = [
   { name: 'Be found', tools: 'Your Space page, a website and themes, Spotlight, listings, short links and QR codes.' },
   { name: 'Gather', tools: 'Events and series, RSVPs and check-in, Circles, hosts and your calendar.' },
   { name: 'Teach and guide', tools: 'Journeys, Practices, courses and Programs.' },
-  { name: 'Get paid', tools: 'Tips and donations on Crew. Tickets, memberships, bookings and a shop on Business.' },
+  { name: 'Get paid', tools: 'Tips and donations with Crew. Tickets, memberships, bookings and a shop on Business.' },
   { name: 'Keep in touch', tools: 'Contacts and CRM, email and automations, Conversations, and Vera.' },
 ]
 
 /** What each step says on the ladder, and the chip that routes a person who is not sure. Copy only. */
 const LADDER_COPY: Record<LadderStepId, { job: string; want: string }> = {
-  member: { job: 'Join Circles and Events near you.', want: 'join a community' },
-  crew: { job: 'Run your own group. Pay what you want.', want: 'run my own group' },
+  member: { job: 'Join Circles and Events near you. Always free.', want: 'join a community' },
   business: { job: 'Sell tickets, memberships and a shop.', want: 'sell tickets or memberships' },
   collective: { job: 'Grow together with partner Spaces.', want: 'run several Spaces together' },
 }
@@ -196,6 +199,10 @@ interface PlanCardView {
   save?: string | null
   featured?: boolean
   hue: string
+  /** The amounts a Crew card offers to back the work, in place of a price. Read from catalog.pwyw, never typed. */
+  amounts?: { cents: number[]; suggested: number }
+  /** A small control at the foot of the card's left side (the Crew switch on the Member card). */
+  extra?: ReactNode
 }
 
 /** What a seller pays on a sale to their own people, read from the fee module, never typed. */
@@ -206,9 +213,9 @@ const OWN_AUDIENCE_RATE = `${OWN_AUDIENCE_BPS / 100}%`
 function bullets(o: Offering): string[] {
   switch (o.id) {
     case 'member':
-      return ['Find Circles and Events near you', 'RSVP and show up, free', 'Host a Circle and a couple of free Events']
+      return ['Find Circles and Events near you', 'RSVP and show up, free', 'Host a Circle, or open a Space free']
     case 'crew':
-      return ['Every tool to lead your own Space', 'Website, events, Circles and Programs', 'CRM, email, automations and Vera', 'Donations and tips (no selling)']
+      return ['Back the people and the work behind Frequency', 'A Crew mark on your profile', 'Donations and tips on your Space', 'Every amount gets the same Crew']
     case 'business':
     case 'nonprofit':
       return [
@@ -235,7 +242,7 @@ function bullets(o: Offering): string[] {
 /** The fine print: how it bills, the fee on an introduced customer, the trial. Read off the offering. */
 function finePrint(o: Offering): string[] {
   if (o.id === 'member') return [o.billing]
-  if (o.id === 'crew') return ['Pay what you want. Every amount gets the same Crew.', `Tips: ${OWN_AUDIENCE_RATE} ${PLAN_STORY.plusProcessing}.`]
+  if (o.id === 'crew') return ['Crew is a thank you, never a fee. Membership stays free either way.']
   const fee = o.findersFee ? `${o.findersFee} on a customer Frequency introduces. Your own people: ${OWN_AUDIENCE_RATE} ${PLAN_STORY.plusProcessing}.` : `No finder’s fee. Your own people: ${OWN_AUDIENCE_RATE} ${PLAN_STORY.plusProcessing}.`
   return [fee, ...(o.trial ? [o.trial] : [])]
 }
@@ -252,7 +259,7 @@ function saveLine(monthlyCents: number, yearlyLabel: string | null | undefined, 
 const CLAIM_HREF = { business: foundingStartHref('business'), collective: foundingStartHref('collective') } as const
 
 /** The ladder line under a price that is not a deal. Copy only. */
-const STEP_NOTE: Record<string, string> = { member: 'Always free', crew: 'Pick your amount', nonprofit: 'Verified non profits' }
+const STEP_NOTE: Record<string, string> = { member: 'Always free', nonprofit: 'Verified non profits' }
 
 /** The deals a catalog list price makes on its own (Collective's $149 list under its $99 Founding intro): the
  *  monthly against the list, and the yearly against the list's own yearly. Null without a list price. */
@@ -496,6 +503,27 @@ function Offer({ box, show }: { box: OfferBox; show?: 'month' | 'year' }) {
   )
 }
 
+/** The Crew card's price: no price at all, just the question and the amounts people pick, the usual one marked. */
+function CrewAmounts({ amounts }: { amounts: { cents: number[]; suggested: number } }) {
+  return (
+    <div className="pb-price is-text">
+      <span className="pb-fig">
+        <span className="pb-amt">You pick</span>
+      </span>
+      <p className="pb-per">How much would you like to chip in?</p>
+      <ul className="pk-amts" aria-label="Amounts people pick">
+        {amounts.cents.map((c) => (
+          <li key={c} className={c === amounts.suggested ? 'is-pick' : undefined}>
+            {dollarsFromCents(c)}
+            {c === amounts.suggested && <span className="sr-only"> (most pick this)</span>}
+          </li>
+        ))}
+        <li>Any amount</li>
+      </ul>
+    </div>
+  )
+}
+
 /** One plan card: a left side that says what you get (name, bullets, fine print) and a right side that sells it
  *  (price, the beta box, the button, the yearly prompt). On a narrow card the two stack. The featured plan, read off
  *  `Offering.featured`, wears the kit's iridescent rim and the "Recommended" flag. */
@@ -531,9 +559,12 @@ function PlanCard({ view }: { view: PlanCardView }) {
               ))}
             </div>
           )}
+          {view.extra}
         </div>
         <div className="pk-buy">
-          {pair ? (
+          {view.amounts ? (
+            <CrewAmounts amounts={view.amounts} />
+          ) : pair ? (
             <>
               <CardPrice view={view} show="month" />
               <CardPrice view={view} show="year" />
@@ -602,7 +633,7 @@ function Cell({ kind, text, feat }: { kind: 'yes' | 'no' | 'value'; text: string
  *  Crew owner runs: every tool, free Space limits, ADR-2006, LIVE-3601), Business and Collective. Every
  *  other column stays in the model for the add-on and Network sections; the page compares only what it
  *  sells up front. */
-const GRID_COLUMNS: { id: string; label?: string }[] = [{ id: 'crew' }, { id: 'business' }, { id: 'collective' }]
+const GRID_COLUMNS: { id: string; label?: string }[] = [{ id: 'free', label: 'Member' }, { id: 'business' }, { id: 'collective' }]
 
 export function FrequencyPricing({
   members,
@@ -613,6 +644,7 @@ export function FrequencyPricing({
   addOns,
   founding = null,
   beta = null,
+  crewAmounts = null,
 }: {
   members: Offering[]
   spaces: Offering[]
@@ -627,10 +659,13 @@ export function FrequencyPricing({
   founding?: FoundingSectionView | null
   /** The Creator Beta clock, or null once it is over. */
   beta?: CreatorBetaView | null
+  /** The Crew amounts (catalog.pwyw presets and the pre-picked one), read by the route. */
+  crewAmounts?: { cents: number[]; suggested: number } | null
 }) {
   const byId = new Map([...members, ...spaces].map((o) => [o.id, o]))
   const ladderPlans = LADDER_PLANS.map((id) => byId.get(id)).filter((o): o is Offering => Boolean(o))
-  const front = ladderPlans.filter((o) => o.id !== 'member')
+  const front = ladderPlans
+  const crew = byId.get('crew') ?? null
   const nonprofit = byId.get('nonprofit') ?? null
   const network = byId.get('network') ?? null
   const business = byId.get('business') ?? null
@@ -696,7 +731,7 @@ export function FrequencyPricing({
           <p>
             {founding
               ? `Business for a year that starts ${FOUNDING_YEAR.yearStartsLabel.replace(/, \d{4}$/, '')}, so December and January cost nothing. The price is locked while you keep the plan, there is no finder’s fee all year, and your own people are ${OWN_AUDIENCE_RATE} ${PLAN_STORY.plusProcessing}.`
-              : `Join free. Run your Space with Crew. Sell with Business. Grow with Collective. Your own people are always ${OWN_AUDIENCE_RATE} ${PLAN_STORY.plusProcessing}.`}
+              : `Members are always free. Sell with Business. Grow with Collective. Your own people are always ${OWN_AUDIENCE_RATE} ${PLAN_STORY.plusProcessing}.`}
           </p>
           <div className="ctas">
             {/* LIVE-3218 (owner card 2026-12-08): the free walkthrough leads for every host; the one December
@@ -758,7 +793,7 @@ export function FrequencyPricing({
                 <div className="label">
                   <b>Every paid plan</b>has every tool
                 </div>
-                <h2 className="h-l">Member, Crew, Business or Collective.</h2>
+                <h2 className="h-l">Member, Business or Collective.</h2>
                 <p className="pb-note">{DOORS_LINE}</p>
               </div>
               <div className="pl-ctl">
@@ -777,7 +812,35 @@ export function FrequencyPricing({
                       id={ladderPanelId(o.id as LadderStepId)}
                       aria-labelledby={ladderTabId(o.id as LadderStepId)}
                     >
-                      {o.id === 'business' && nonprofit ? (
+                      {o.id === 'member' && crew ? (
+                        // Crew opens from the Member card (owner 2026-12-14): a small switch flips the card to Crew, a
+                        // fun way to back the work at any amount, and the same switch flips it back.
+                        <CrewScope>
+                          <div className="pb-np" data-crew-show="off">
+                            <PlanCard
+                              view={{
+                                ...cardView(o, LADDER_HUE.member, founding),
+                                extra: <CrewSwitch label="Want to join Crew? Back the work, at any amount." />,
+                              }}
+                            />
+                          </div>
+                          <div className="pb-np" data-crew-show="on">
+                            <PlanCard
+                              view={{
+                                ...cardView(crew, CREW_HUE, null),
+                                // A thank you, not a plan: no monthly figure, no yearly prompt.
+                                who: 'Back the work, at any amount you like.',
+                                yearly: null,
+                                save: null,
+                                deal: undefined,
+                                offer: undefined,
+                                ...(crewAmounts ? { amounts: crewAmounts } : {}),
+                                extra: <CrewSwitch label="Crew is on. Switch back to Member." />,
+                              }}
+                            />
+                          </div>
+                        </CrewScope>
+                      ) : o.id === 'business' && nonprofit ? (
                         // Non Profit is the Business toolkit at a verified price (a discount, not a plan), so the
                         // switch swaps it in where Business stands.
                         <>
@@ -938,7 +1001,7 @@ export function FrequencyPricing({
       ) : (
         <KeepGoing
           title="Pick your plan."
-          body={`Crew, Business or Collective. On every selling plan your regulars stay at ${OWN_AUDIENCE_RATE} ${PLAN_STORY.plusProcessing}.`}
+          body={`Member, Business or Collective. On every selling plan your regulars stay at ${OWN_AUDIENCE_RATE} ${PLAN_STORY.plusProcessing}.`}
           primary={{ href: '#plans', label: 'See the plans →' }}
           secondary={{ href: CREATOR_CALL_URL, label: CREATOR_CALL_LABEL }}
         />

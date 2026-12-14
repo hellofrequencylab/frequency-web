@@ -120,6 +120,20 @@
 [data-design="frequency"] [data-kit="site"] .pb-np-switch{min-height:40px;padding:0 18px;border:1px solid var(--fq-border-hair);border-radius:999px;background:var(--fq-surface-card);color:var(--fq-text-body);font:600 var(--fq-text-body-s)/1 var(--fq-font-sans);cursor:pointer}
 [data-design="frequency"] [data-kit="site"] .pb-np-switch.on{background:var(--fq-text-strong);color:var(--fq-surface-card)}
 [data-design="frequency"] [data-kit="site"] .pb-np-switch:focus-visible{outline:2px solid var(--fq-x-aqua-neon);outline-offset:2px}
+/* The Crew switch on the Member card (owner 2026-12-14): the Member card and the Crew card both render; the scope's data-crew shows one. */
+[data-design="frequency"] [data-kit="site"] [data-crew="off"] [data-crew-show="on"],[data-design="frequency"] [data-kit="site"] [data-crew="on"] [data-crew-show="off"]{display:none}
+[data-design="frequency"] [data-kit="site"] .pk-crew{display:flex;align-items:center;gap:10px;margin-top:4px;padding:10px 14px;border:1px dashed var(--fq-border-hair);border-radius:14px;background:transparent;color:var(--fq-text-body);font:600 var(--fq-text-body-s)/1.3 var(--fq-font-sans);text-align:left;cursor:pointer}
+[data-design="frequency"] [data-kit="site"] .pk-crew:hover{border-color:var(--fq-pc)}
+[data-design="frequency"] [data-kit="site"] .pk-crew:focus-visible{outline:2px solid var(--fq-x-aqua-neon);outline-offset:2px}
+[data-design="frequency"] [data-kit="site"] .pk-crew-knob{position:relative;flex:none;width:34px;height:20px;border-radius:999px;background:var(--fq-border-hair);transition:background .2s}
+[data-design="frequency"] [data-kit="site"] .pk-crew-knob::after{content:"";position:absolute;top:3px;left:3px;width:14px;height:14px;border-radius:50%;background:var(--fq-surface-card);transition:transform .2s}
+[data-design="frequency"] [data-kit="site"] .pk-crew[aria-checked="true"] .pk-crew-knob{background:var(--fq-pc)}
+[data-design="frequency"] [data-kit="site"] .pk-crew[aria-checked="true"] .pk-crew-knob::after{transform:translateX(14px)}
+[data-design="frequency"] [data-kit="site"] .pc .pk-amts{display:flex;flex-direction:row;flex-wrap:wrap;gap:8px;margin:4px 0 0;padding:0;list-style:none}
+[data-design="frequency"] [data-kit="site"] .pc .pk-amts li::before{content:none}
+[data-design="frequency"] [data-kit="site"] .pc .pk-amts li{padding:8px 14px;border:1px solid var(--fq-border-hair);border-radius:999px;font:700 var(--fq-text-body-s)/1 var(--fq-font-sans);color:var(--fq-text-strong)}
+[data-design="frequency"] [data-kit="site"] .pc .pk-amts li.is-pick{border-color:var(--fq-pc);background:color-mix(in oklab,var(--fq-pc) 18%,var(--fq-surface-card))}
+@media (prefers-reduced-motion:reduce){[data-design="frequency"] [data-kit="site"] .pk-crew-knob,[data-design="frequency"] [data-kit="site"] .pk-crew-knob::after{transition:none}}
 /* THE PLAN LADDER (plan-ladder.tsx, owner 2026-12-02): four steps rising left to right, every price on
    screen, the open step's card under them. The hero is short so the ladder is the first thing a visitor
    meets. On a phone the steps stack into four rows and the card opens under them. */
@@ -130,7 +144,7 @@
 [data-design="frequency"] [data-kit="site"] .pl-ask-lead{margin-right:4px;font:400 italic clamp(19px,1.8vw,22px)/1.2 var(--fq-font-serif);color:var(--fq-text-strong)}
 [data-design="frequency"] [data-kit="site"] .pl-chip{min-height:40px;padding:0 16px;border:1px solid var(--fq-border-hair);border-radius:999px;background:var(--fq-surface-card);color:var(--fq-text-body);font:600 var(--fq-text-body-s)/1.2 var(--fq-font-sans);cursor:pointer}
 [data-design="frequency"] [data-kit="site"] .pl-chip[aria-pressed="true"]{border-color:var(--fq-text-strong);background:var(--fq-text-strong);color:var(--fq-surface-card)}
-[data-design="frequency"] [data-kit="site"] .pl-steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;align-items:stretch;padding-top:14px}
+[data-design="frequency"] [data-kit="site"] .pl-steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;align-items:stretch;padding-top:14px}
 [data-design="frequency"] [data-kit="site"] .pl-step{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:6px;min-width:0;padding:18px 18px 20px;border:1px solid var(--fq-border-hair);border-radius:20px;background:var(--fq-surface-card);color:var(--fq-text-body);text-align:left;cursor:pointer;transition:transform .25s ease,border-color .25s ease,background-color .25s ease}
 [data-design="frequency"] [data-kit="site"] .pl-step{min-height:236px}
 [data-design="frequency"] [data-kit="site"] .pl-step:hover{border-color:color-mix(in oklab,var(--fq-pc) 55%,var(--fq-border-hair))}
