@@ -22057,6 +22057,7 @@ export type Database = {
           geog: unknown
           id: string
           is_comped: boolean
+          is_sandbox: boolean
           last_plan_event_at: string | null
           last_plan_event_id: string | null
           last_plan_event_rank: number | null
@@ -22117,6 +22118,7 @@ export type Database = {
           geog?: unknown
           id?: string
           is_comped?: boolean
+          is_sandbox?: boolean
           last_plan_event_at?: string | null
           last_plan_event_id?: string | null
           last_plan_event_rank?: number | null
@@ -22177,6 +22179,7 @@ export type Database = {
           geog?: unknown
           id?: string
           is_comped?: boolean
+          is_sandbox?: boolean
           last_plan_event_at?: string | null
           last_plan_event_id?: string | null
           last_plan_event_rank?: number | null
