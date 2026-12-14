@@ -10,6 +10,12 @@ vi.mock('@/lib/commerce/claim-guest-orders-on-sign-in', () => ({ claimGuestOrder
 const firstAccount = vi.fn(async (_id: string) => {})
 vi.mock('@/lib/auth/first-account', () => ({ runFirstAccountSetup: (id: string) => firstAccount(id) }))
 
+// LIVE-3788: the team onboarding landing. Null (not on the Team, core done, or a failed read) changes nothing.
+const teamLanding = vi.fn(async (_id: string, _asked: { hasExplicitNext: boolean; claimLanding: boolean }) => null as string | null)
+vi.mock('@/lib/team/onboarding/progress', () => ({
+  onboardingSignInLanding: (id: string, asked: { hasExplicitNext: boolean; claimLanding: boolean }) => teamLanding(id, asked),
+}))
+
 const { finishSignIn } = await import('./finish-sign-in')
 const { track } = await import('@/lib/analytics/track')
 
@@ -25,6 +31,23 @@ describe('finishSignIn', () => {
     runGuestClaims.mockReset().mockResolvedValue(null)
     claimOrders.mockReset().mockResolvedValue(null)
     firstAccount.mockReset()
+    teamLanding.mockReset().mockResolvedValue(null)
+  })
+
+  it('a teammate with a core track open lands on Your onboarding, ahead of the funnel resume (LIVE-3788)', async () => {
+    teamLanding.mockResolvedValue('/team/onboarding')
+    const out = await finishSignIn(client({ id: 'u1', user_metadata: {} }), null)
+    expect(out.destination).toBe('/team/onboarding')
+    expect(teamLanding).toHaveBeenCalledWith('p1', { hasExplicitNext: false, claimLanding: false })
+  })
+
+  it('tells the onboarding landing when a destination was asked for or a claim named one (LIVE-3788)', async () => {
+    await finishSignIn(client({ id: 'u1', user_metadata: {} }), '/events/x')
+    expect(teamLanding).toHaveBeenLastCalledWith('p1', { hasExplicitNext: true, claimLanding: false })
+    runGuestClaims.mockResolvedValue('/events/live')
+    const out = await finishSignIn(client({ id: 'u1', user_metadata: {} }), null)
+    expect(teamLanding).toHaveBeenLastCalledWith('p1', { hasExplicitNext: false, claimLanding: true })
+    expect(out.destination).toBe('/events/live')
   })
 
   it('runs the claims and the ledger row, and writes a password hint', async () => {
