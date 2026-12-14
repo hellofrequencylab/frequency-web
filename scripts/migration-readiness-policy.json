@@ -10550,7 +10550,7 @@
       "expiresAt": "2026-12-18T00:00:00Z",
       "migrations": [
         {
-          "file": "supabase/migrations/20270349700000_spaces_is_sandbox.sql",
+          "file": "supabase/migrations/20270349900000_spaces_is_sandbox.sql",
           "sha256": "91aab3126a6925ff60e2a7ffd187c23a0600b3e94dfe494f4da198379f96a819"
         }
       ],
@@ -10558,7 +10558,7 @@
         {
           "file": "docs/ledger/rows/LIVE-3781.json",
           "status": "added",
-          "sha256": "4e9023fb4f32b5c30779d53f21610ad86768726814868f957cb9c9dfe2a02868",
+          "sha256": "0ff1fa41e1bdc5108938f8de85e854dd0caa077bb1473656ca1eeb2f10e9dd53",
           "baseMode": "000000",
           "headMode": "100644"
         },
@@ -10579,7 +10579,7 @@
         {
           "file": "lib/spaces/sandbox.ts",
           "status": "added",
-          "sha256": "642986da89d141c7d6dbfb07e33a4d7d0304e33830b6d74e33cf41f70b2f3131",
+          "sha256": "b41e6127a00799fc91c07aa04c5adf4d1394c6505977053560c05f2e742719df",
           "baseMode": "000000",
           "headMode": "100644"
         },
@@ -10591,7 +10591,7 @@
           "headMode": "100644"
         },
         {
-          "file": "supabase/migrations/20270349700000_spaces_is_sandbox.sql",
+          "file": "supabase/migrations/20270349900000_spaces_is_sandbox.sql",
           "status": "added",
           "sha256": "91aab3126a6925ff60e2a7ffd187c23a0600b3e94dfe494f4da198379f96a819",
           "baseMode": "000000",
@@ -10664,7 +10664,7 @@
         {
           "file": "scripts/admin-client-baseline.txt",
           "status": "modified",
-          "sha256": "4624b7ba8565f1a9abb49cb1244736257ef87c6158a3583d244d93d2a3bf1acb",
+          "sha256": "b698ceca1c43caab294b44580b9e8a719937fd6e838715623456dcfee2329719",
           "baseMode": "100644",
           "headMode": "100644"
         },
@@ -10700,6 +10700,117 @@
           "file": "supabase/migrations/20270349800000_team_notes.sql",
           "status": "added",
           "sha256": "da23bbda40b8778925ab5e8a9e2e5dd67cf7440170cdda252dc89f5c5a57d5f2",
+          "baseMode": "000000",
+          "headMode": "100644"
+        }
+      ],
+      "workflowPath": ".github/workflows/db-tests.yml",
+      "workflowSha256": "c75247647a7fe4d4e032bc7afd7d5f2711747394d21d2390da5a8feb853c4fb7",
+      "apiAcceptanceStep": "Real local service, anon and authenticated calendar suite API acceptance",
+      "requiredSteps": [
+        "Start local Supabase (applies all migrations)",
+        "Run pgTAP RLS/RPC tests",
+        "Refuse an unstated permanent skip in the TAP output",
+        "Real local service, anon and authenticated calendar suite API acceptance",
+        "Always destroy dispatched staging containers and volumes"
+      ]
+    },
+    {
+      "pullRequest": 6292,
+      "expiresAt": "2026-12-18T00:00:00Z",
+      "migrations": [
+        {
+          "file": "supabase/migrations/20270349950000_ops_checkins.sql",
+          "sha256": "c61e6fb3b538490d0b38baf2beaffd22b003a709a68338324b2605aa030cfca3"
+        },
+        {
+          "file": "supabase/migrations/20270349960000_ops_budget.sql",
+          "sha256": "0f77468412a7b62f060be9e449e124674c391e76730c73c5b286feeeec35119a"
+        },
+        {
+          "file": "supabase/migrations/20270349970000_ops_grant_details.sql",
+          "sha256": "7cf9a03ba707a076c54e6a7922fe0df8fa65fd9f64840d9477f73335a390ce84"
+        },
+        {
+          "file": "supabase/migrations/20270349980000_ops_decisions_vendors.sql",
+          "sha256": "a1d8316b23e7167b5eb07d009b96a1630ed285197643029b996e0999e97a8c0a"
+        }
+      ],
+      "reviewedChanges": [
+        {
+          "file": "docs/ledger/rows/LIVE-3748.json",
+          "status": "added",
+          "sha256": "28c32e17d9a9c47b59d39f17bd256d95331c141d638a5db71ab0adbc0c374b3d",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/database.types.ts",
+          "status": "modified",
+          "sha256": "ee4289c404fe9fc61a6b3aa1da74b2041cffd6a85da0d64e84bdd11a4a749dd8",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/moderation/suspension-coverage.ts",
+          "status": "modified",
+          "sha256": "051ac2d8239bef437e431f4b4efb0f340a1bdf760e584dd624477432a5442391",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "scripts/probes/live-3748.mjs",
+          "status": "added",
+          "sha256": "ae053e88a44d0ebc20128db88baeb6ff42aab8fe577e1aca06b4984776b2d2fa",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "scripts/rls-deny-all.txt",
+          "status": "modified",
+          "sha256": "b4afa37effba40d935d6a2d291a79537b137790d85a0b1b87473e690d1f06576",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "scripts/rls-deny-surface.txt",
+          "status": "modified",
+          "sha256": "9e1c7ef88b204667b7eca4157b6d18f7ab14e52369353a14682e857feb8b571a",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "scripts/table-grants.txt",
+          "status": "modified",
+          "sha256": "67c1ceac5dd7c3e661a2ccb81e698fd8755f7a44e60bc368be1dfbd2e3c4b9e7",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "supabase/migrations/20270349950000_ops_checkins.sql",
+          "status": "added",
+          "sha256": "c61e6fb3b538490d0b38baf2beaffd22b003a709a68338324b2605aa030cfca3",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "supabase/migrations/20270349960000_ops_budget.sql",
+          "status": "added",
+          "sha256": "0f77468412a7b62f060be9e449e124674c391e76730c73c5b286feeeec35119a",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "supabase/migrations/20270349970000_ops_grant_details.sql",
+          "status": "added",
+          "sha256": "7cf9a03ba707a076c54e6a7922fe0df8fa65fd9f64840d9477f73335a390ce84",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "supabase/migrations/20270349980000_ops_decisions_vendors.sql",
+          "status": "added",
+          "sha256": "a1d8316b23e7167b5eb07d009b96a1630ed285197643029b996e0999e97a8c0a",
           "baseMode": "000000",
           "headMode": "100644"
         }

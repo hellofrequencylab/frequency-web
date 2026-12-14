@@ -20,6 +20,7 @@
 # LIVE-2235: app/(main)/admin/growth/flowweb-metrics/route.ts is a requireAdmin (marketing read) CSV of four per-region counts for FlowWeb; it reads published events and last-seen profiles across every region (profiles RLS is in-region only), writes nothing, and returns totals only.
 # LIVE-766: private Collective owner report revalidates parent plan and same-owner attachment before bounded member/event/finance reads.
 # LIVE-3710: lib/team/profile.ts reads and writes team_profiles (service role only, no policy). Writes take the caller's own profile id from the session after a live `team` tag check (app/(main)/team/actions.ts); many-person reads run only on /admin/team behind requireAdmin('admin'). It never reads birth data.
+# LIVE-3788: lib/team/onboarding/progress.ts reads a teammate's onboarding: the private track Journeys on hq (journey_plans, journey_plan_items), their enrollments and check-offs, the team tag, staff role and library role. No session can read a private Journey's blocks or cross teammates. One person's read takes the caller's own profile id from the session (app/(main)/team/onboarding and the two sign-in doors); the team-wide read runs only after the page checked the viewer is the Janitor. It writes nothing.
 # LIVE-3785: lib/team/onboarding/proofs.ts checks off a team onboarding task by head-counting what the teammate made. Every read is filtered by the caller's own profile id or their own sandbox Space id, both resolved from the session (the Journey complete action); it returns counts and a sentence, never a row. It needs the bypass because a read RLS silently denied would count 0 and leave a finished task unpassable.
 # LIVE-3786: lib/team/onboarding/assign-store.ts reads the Team's tags, staff roles and Team Onboarding Journey seats and writes the Janitor's picks (the team tag context, or a pending contact's meta.team) plus solo journey_enrollments rows for those tracks only. Its only callers are /admin/team/onboarding (page and actions) behind requireAdmin('admin'). It sends nothing.
 # FH-043: lib/hunts/team-store.ts reads the caller's own team membership (hunt_teams, hunt_team_members and the team run's hunt_progress are service role only, no policy) after the action derived the profile, returns a member count and never a roster, and writes only through the hunt_team_* commands, which check the roster again under their own locks.
@@ -1260,6 +1261,8 @@ lib/onboarding/resolve-onboarding-sequence.ts
 lib/onboarding/status.ts
 lib/onboarding/training.ts
 lib/onboarding/welcome.ts
+lib/ops/goals.ts
+lib/ops/host-health.ts
 lib/ops/money.ts
 lib/outbound/db.ts
 lib/page-content-actions.ts
@@ -1438,6 +1441,7 @@ lib/support/store.ts
 lib/suppression.ts
 lib/system-line.ts
 lib/team/onboarding/assign-store.ts
+lib/team/onboarding/progress.ts
 lib/team/onboarding/proofs.ts
 lib/team/profile.ts
 lib/team/team.ts
