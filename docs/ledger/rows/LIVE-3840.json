@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-3840",
+  "title": "A COO on the Operations staff role sees the Money and Budget pages and their cards on Today",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/core/staff-roles.ts",
+    "ref": "Owner 2026-12-14, decision card \"Give the Operations staff role read access to money numbers?\": \"Yes, Operations can read money\". The COO dashboard (LIVE-3747) is assigned to the Operations role, and Money and Budget are gated on finance read, which that role did not have."
+  },
+  "detail": "BEFORE: the Operations staff role had no finance access, so a COO on that role opened Today and saw every COO card except Money and Budget, and /admin/money and /admin/budget refused them, although the COO role owns the budget and the monthly recurring revenue goal. FIX: the Operations row of the staff capability matrix (lib/core/staff-roles.ts) gains finance read. Read only: Operations still cannot write finance. It also shows that role the Sales and Payment trouble cards, which carry the same gate. The role's one-line description and docs/ROLES.md say so. No migration.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/live-3840.mjs",
+    "evidence": "Fails on the base (Operations does not read finance). Passes on this branch.",
+    "checked": "2026-12-14"
+  },
+  "wave": "W7",
+  "closed": "2026-12-14"
+}
