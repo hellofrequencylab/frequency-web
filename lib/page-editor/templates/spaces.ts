@@ -21,8 +21,8 @@ import { PLAN_STORY } from '@/lib/pricing/plan-story'
 // "Call in the community builders." For the organizer who already gathers people,
 // or wants to, and wants to run THEIR OWN community on Frequency's rails. The
 // promise that does the heavy lifting: you bring your people, and your people join
-// free. We never charge the people who walk through your door, a Space comes with Crew at a price the builder
-// picks, and Business is what a builder takes once money starts moving (owner 2026-12-02, LIVE-2903). This
+// free. We never charge the people who walk through your door, opening a Space is free, and
+// Business is what a builder takes once money starts moving (owner 2026-12-14, ADR-2021). This
 // page used to say "you cover the room" and "billing isn't turned on yet"; the first is
 // the inverse of "businesses host free" and the second was false (platform_flags
 // billing_live has been true since 2026-07-21).
@@ -279,7 +279,7 @@ export const data: Data = {
           {
             icon: 'LineChart',
             title: 'Tools to grow',
-            body: 'A simple way to run the day to day, set the rhythm, and see your community take shape. Every leadership tool comes with Crew.',
+            body: 'A simple way to run the day to day, set the rhythm, and see your community take shape. Opening a Space is free.',
           },
         ],
         layout: L,

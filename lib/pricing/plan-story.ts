@@ -28,8 +28,8 @@
 /** The one narrative spine every pricing/marketing surface can reuse verbatim: what is free, WHY a
  *  plan, and how the network fee works, stated so a skeptic believes it. No em dashes.
  *
- *  THE THREE PLANS (owner 2026-12-02, LIVE-2754). Joining is free. Crew runs your Space, Business sells,
- *  Collective partners; Network sits below them for one organization with chapters. Selling starts at Business, your own people cost 0%, and one
+ *  THE THREE CARDS (owner 2026-12-14, ADR-2021). Joining is free and so is opening a Space. Crew backs the work
+ *  at any amount, Business sells, Collective partners; Network sits below them for one organization with chapters. Selling starts at Business, your own people cost 0%, and one
  *  capped finder's fee applies once to a customer Frequency introduces (ADR-1978). Card processing
  *  applies to paid transactions and is the seller's.
  *
@@ -38,25 +38,24 @@
 export const PLAN_STORY = {
   /** The whole spine in one breath. */
   spine:
-    'Frequency is where your local community happens. People join free. Crew runs your Space at a price you pick. Business sells. Frequency takes no fee on your own people beyond card processing, and one capped finder’s fee, once, on a customer it introduces.',
+    'Frequency is where your local community happens. People join free and open a Space free. Business sells. Frequency takes no fee on your own people beyond card processing, and one capped finder’s fee, once, on a customer it introduces.',
   /** The three lines on their own (CORE-MODEL §1), for a surface that already has its own first
    *  sentence: the site description, the llms.txt header. PROG-R8 (ADR-1499) added this so the
    *  <meta> description and the crawler corpus READ the lines rather than retype them; the spine
    *  above keeps them too, because the home document's hero is the spine verbatim. */
-  lines: 'People join free. Crew runs your Space at a price you pick. Business sells.',
+  lines: 'People join free and open a Space free. Business sells.',
   /** The plans in one line (owner 2026-12-02, LIVE-2754): three plans, one verb each, joining free, and
    *  Network named once for the one organization with chapters. Replaces the six-tier ladder (ADR-1709). */
   ladder:
-    'Three plans, one verb each. Crew runs your Space. Business sells. Collective partners. Joining is free, and Network is there for one organization with chapters.',
-  /** WHY a plan, in the model's own terms: Crew runs a Space with every leadership tool, and Business is
-   *  where selling starts. Every surface interpolates this instead of arguing it again. */
+    'Three cards. Member is free, always. Business sells. Collective partners. Crew is a way to back the work at any amount, and Network is there for one organization with chapters.',
+  /** WHY a plan, in the model's own terms: a Space is free, and Business is where selling starts. Every surface interpolates this instead of arguing it again. */
   paid:
-    'Crew runs your Space with every leadership tool, at a price you pick. Spaces opened during the beta stay free. Business is where selling starts, and the pricing page shows which tools, limits, selling options and fees apply to each plan.',
+    'Opening a Space is free, during the beta and after it. Business is where selling starts, and the pricing page shows which tools, limits, selling options and fees apply to each plan. Crew is a way to back the work, at any amount.',
   /** The doors in one line (owner rulings 2026-12-12, LIVE-3672): every paid plan has every tool; the plans
    *  differ by size and selling. The /pricing body and its FAQ read this. (`paid` above stays as it is because
    *  the editable /pricing template reads it and its words are pinned by visual baselines.) */
   everyTool:
-    'Every paid plan has every tool, Vera included. Crew runs your Space at a price you pick, and Spaces opened during the beta stay free. Business is where selling starts and the limits grow, and Collective links partner groups.',
+    'Members are always free, and so is opening a Space. Every paid plan has every tool, Vera included: Business is where selling starts and the limits grow, and Collective links partner groups.',
   /** The selling line (ADR-1709, ADR-1978): only a paying account takes money. Selling is Business
    *  and up; Crew takes donations and tips, and sells nothing. */
   selling:
@@ -72,16 +71,15 @@ export const PLAN_STORY = {
   /** The Space and Crew upsell in one line, for any surface that opens a Space: the page, the doors, the
    *  emails. The requirement is ADR-810's creation gate, which bites when the beta ends. */
   crewSpace:
-    'A Space comes with Crew, funded at whatever amount you choose. Spaces opened during the beta stay free, and Business is only for when you sell. See /pricing for current plan details and fees.',
-  /** Crew in one breath (owner 2026-12-02): the plan that runs your own Space, pay what you want. */
+    'Opening a Space is free, and Business is only for when you sell. See /pricing for current plan details and fees.',
+  /** Crew in one breath (owner 2026-12-14, ADR-2021): backing the work, pay what you want. */
   crew:
-    'Crew runs your own Space with every leadership tool: CRM, email, automations, website, team roles and Programs, plus donations and tips. You pick the amount, and every amount gets the same Crew.',
+    'Crew is a way to back the people and the work behind Frequency, and it turns on donations and tips for your Space. You pick the amount, every amount gets the same Crew, and membership stays free either way.',
   // ── THE FREE-SPACE STORY (owner ruling 2026-12-14, "Support only, Spaces stay free", LIVE-3812) ─────────────
   // Members are always free and so is opening a Space; Crew is a way to back the work at any amount, never the
-  // price of a Space. The keys above that say otherwise (`lines`, `spine`, `ladder`, `paid`, `everyTool`,
-  // `crewSpace`, `crew`) stay only because the editable page templates read them and their words are pinned by
-  // visual baselines (test/e2e/template-fingerprints). Every live surface reads these instead; retire the old
-  // keys with the next baseline recapture.
+  // price of a Space. The older keys above (`lines`, `spine`, `ladder`, `paid`, `everyTool`, `crewSpace`, `crew`)
+  // were rewritten to the same story on 2026-12-14 (LIVE-3815) and the editor templates still read them; these
+  // keys are what the /pricing body and FAQ read.
   /** The spine in one breath, free-Space version. */
   spineFree:
     'Frequency is where your local community happens. People join free and open a Space free. Business sells. Frequency takes no fee on your own people beyond card processing, and one capped finder’s fee, once, on a customer it introduces.',
@@ -101,7 +99,7 @@ export const PLAN_STORY = {
   /** Collective in one breath: separate groups that partner (the 2026-10-16 split; Network is the
    *  one-owner-with-chapters plan). */
   collective:
-    'Collective is for separate groups that partner: a hub that links partner Spaces, cross-listed Circles and Journeys, a shared calendar, and Vera AI included. Each partner keeps its own members and payouts.',
+    'Collective is for separate groups that partner: a hub that links partner Spaces, cross-listed Circles and Journeys, a shared calendar, and a custom domain included. Each partner keeps its own members and payouts.',
   /** Collective in one breath since Vera is on every paid plan (LIVE-3672): the /pricing FAQ reads this.
    *  (`collective` above stays as it is because the editable /pricing template reads it and its words are
    *  pinned by visual baselines; retire it with the next baseline recapture.) */
