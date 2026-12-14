@@ -10664,7 +10664,14 @@
         {
           "file": "scripts/admin-client-baseline.txt",
           "status": "modified",
-          "sha256": "3d70eb3100058b9b8af7f219f115e88ff92b98a056ce0def93640d272c207a45",
+          "sha256": "4624b7ba8565f1a9abb49cb1244736257ef87c6158a3583d244d93d2a3bf1acb",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "scripts/check-shipped-ids.mjs",
+          "status": "modified",
+          "sha256": "343ab47235848bb8605805df7eb2be94f5deb108eb3810eb90e61161e83da866",
           "baseMode": "100644",
           "headMode": "100644"
         },
