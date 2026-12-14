@@ -11,7 +11,7 @@ import { TeamProfileStrip } from '@/components/team/team-profile-face'
 import { loadTeamPerson } from '@/lib/team/team'
 import { readProfileAnswers } from '@/lib/team/profile'
 import { deepReading } from '@/lib/team/team-depth'
-import { groupLabel, teamPairHref } from '@/lib/team/team-core'
+import { groupLabel, matchScore, teamPairHref } from '@/lib/team/team-core'
 import { skyChartReading } from '@/lib/team/profile-core'
 
 // ONE TEAMMATE, DEEP (owner 2026-12-14: "dig deep into their working styles, strengths, weaknesses,
@@ -78,7 +78,10 @@ export default async function TeamPersonPage({ params }: { params: Promise<{ id:
                   <Link href={teamPairHref(p.a, p.b)} className="group flex h-full flex-col rounded-card border border-border bg-surface p-4 transition-colors hover:border-border-strong hover:bg-surface-elevated">
                     <span className="flex items-start justify-between gap-3">
                       <span className="min-w-0 font-semibold text-text">{other}</span>
-                      <span className="shrink-0 font-display text-lead text-primary-strong">{Math.round(p.score * 100)}</span>
+                      <span className="shrink-0 text-right">
+                        <span className="block font-display text-lead text-primary-strong">{matchScore(p.score)}</span>
+                        <span className="block text-meta text-muted">of 100</span>
+                      </span>
                     </span>
                     {p.band ? <span className="mt-1"><Badge tone={BAND_TONE[p.band]} size="sm">{p.band}</Badge></span> : null}
                     <span className="mt-2 text-body-sm text-text">{p.reason}</span>

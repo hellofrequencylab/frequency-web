@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-3720",
+  "title": "Team counts leave sales Deals out, and each teammate's reading leads with plain words, never repeats, and scores say of 100",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/team/team-core.ts",
+    "ref": "Owner 2026-12-14 15:07Z: \"Do a full survey of the internal profile pages for staff\"; audit fixes 1 and 4, picked 15:10Z (all five fixes)."
+  },
+  "detail": "BEFORE: Daniel's Team card counted 316 projects, 308 of them sales Deals, and 176 to-dos, mostly Deal follow-ups. The deep read led with jargon (\"Channel 1-8\", \"Defined Throat\", \"Kitchens (Dry)\"), listed 14 strengths unranked, repeated the decision line as \"Best way to ask\" and the Throat in two sections, and stretched short sections to match tall ones. Match reasons started lowercase with channel-number lists and scores had no scale. FIX: client projects are DEAL_KIND; the loader reads real projects without them and Deals as ids only, marks to-dos on a Deal onDeal, and the card shows \"Not counted: N Deals and M Deal to-dos\". Each deep-read item leads with a plain label and keeps the placement as a small source; strengths and edges show the strongest four and fold the rest; Communication has its own ask line per Human Design type; cards align to the top. plainLine capitalizes match lines and drops bare channel lists; every score reads \"of 100\".",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/live-3720.mjs",
+    "evidence": "Fails on main (Deals counted, jargon labels, repeated lines, unscaled scores). Passes on this branch.",
+    "checked": "2026-12-14"
+  },
+  "wave": "W7",
+  "closed": "2026-12-14"
+}

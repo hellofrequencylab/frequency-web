@@ -9,7 +9,7 @@ import { DeepRead } from '@/components/team/deep-read'
 import { deepPairReading } from '@/lib/team/team-depth'
 import { loadTeamPair } from '@/lib/team/team'
 import { readProfileAnswers } from '@/lib/team/profile'
-import { teamPairDetail, type TeamAstro, type TeamCard } from '@/lib/team/team-core'
+import { matchScore, teamPairDetail, type TeamAstro, type TeamCard } from '@/lib/team/team-core'
 import { dateChartReading, sanitizeAnswers, skyChartReading } from '@/lib/team/profile-core'
 
 // ONE WORK MATCH, FULL PAGE (owner 2026-12-13: "I want to be able to click on a match card and have it expand
@@ -92,8 +92,8 @@ export default async function TeamMatchPage({ params }: { params: Promise<{ a: s
           </div>
           {detail ? (
             <div className="shrink-0 text-center">
-              <p className="font-display text-stat text-primary-strong">{Math.round(detail.score * 100)}</p>
-              <p className="text-meta text-muted">work match</p>
+              <p className="font-display text-stat text-primary-strong">{matchScore(detail.score)}</p>
+              <p className="text-meta text-muted">work match, of 100</p>
             </div>
           ) : null}
         </div>

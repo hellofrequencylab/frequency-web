@@ -17,8 +17,10 @@ import { aspectScore } from '@/lib/astrology/synastry'
 import { workReading } from '@/lib/astrology/work-reading'
 import { HD_AUTHORITY_TRAIT } from '@/lib/astrology/personality'
 
-type DeepItem = { label: string; text: string }
-type DeepSection = { key: string; title: string; items: DeepItem[] }
+/** label = what it means, in plain words; source = the chart placement it comes from, shown small. */
+type DeepItem = { label: string; text: string; source?: string }
+/** lead = how many items show before the rest fold under "more" (the strongest come first). */
+type DeepSection = { key: string; title: string; items: DeepItem[]; lead?: number }
 
 // ── Human Design tables, in work terms ──
 
@@ -131,6 +133,25 @@ const MERCURY_ELEMENT: Record<Element, string> = {
   water: 'intuitive and feeling-led; picks up what is not said',
 }
 
+/** How to ask each type for something, so "Best way to ask" is its own advice, not the decision line again. */
+const ASK_BY_TYPE: Record<HumanDesignChart['type'], string> = {
+  Manifestor: 'say the outcome you need and leave them free to get there; expect a heads-up from them before they move',
+  Generator: 'bring a clear yes or no question they can respond to, not a blank page',
+  'Manifesting Generator': 'bring a clear yes or no question, then let them run with it their way',
+  Projector: 'invite them: ask for their read instead of assigning the task',
+  Reflector: 'give them time, and talk it over more than once before you need the answer',
+}
+
+/** "Inspiration" and "leads by creative example" from the channel table. */
+function channelGift(ch: string): { name: string; text: string } | null {
+  const g = CHANNEL_GIFT[ch]
+  if (!g) return null
+  const [name, ...rest] = g.split(': ')
+  return { name, text: rest.join(': ') || name }
+}
+
+const cap = (t: string) => (t ? t.charAt(0).toUpperCase() + t.slice(1) : t)
+
 // Environment: the Color of the Design North Node (6 Colors per line), Left tones 1-3 and Right tones 4-6.
 const ENVIRONMENT = [
   { name: 'Caves', left: 'Selective', right: 'Blending', text: 'small, protected spaces with a few trusted people, back to the wall' },
@@ -165,43 +186,48 @@ export function deepReading(sky: BirthSky | null, birthDate: string | null): Dee
   const sun = SIGN_INFO[sign(sky.personality.sun)]
   const merc = SIGN_INFO[sign(sky.personality.mercury)]
   const env = environmentOf(sky)
-  const push = (items: DeepItem[], label: string, text: string | null | undefined) => { if (text) items.push({ label, text }) }
+  const push = (items: DeepItem[], label: string, text: string | null | undefined, source?: string) => { if (text) items.push({ label, text, ...(source ? { source } : {}) }) }
 
   const style: DeepItem[] = []
   if (hd) {
-    push(style, hd.type, `${TYPE_WORK[hd.type].style}.`)
-    push(style, authLabel(hd.authority), `${DECIDE[hd.authority] ?? HD_AUTHORITY_TRAIT[hd.authority] ?? ''}.`)
-    push(style, `Profile ${hd.profile}`, part('hdProfile')?.text ? `${part('hdProfile')!.text}.` : null)
+    push(style, 'How they start work', `${TYPE_WORK[hd.type].style}.`, hd.type)
+    push(style, 'How they decide', `${DECIDE[hd.authority] ?? HD_AUTHORITY_TRAIT[hd.authority] ?? ''}.`, authLabel(hd.authority))
+    push(style, 'Their role in a group', part('hdProfile')?.text ? `${part('hdProfile')!.text}.` : null, `Profile ${hd.profile}`)
   }
-  push(style, `${sun.label} Sun`, `${MODALITY_WORK[sun.modality]}; ${part('sun')?.text ?? ''}.`)
-  push(style, '6th house', part('house6') ? `${part('house6')!.text}.` : null)
-  push(style, 'Moon', part('moon') ? `${part('moon')!.text}.` : null)
+  push(style, 'Core drive', `${MODALITY_WORK[sun.modality]}; ${part('sun')?.text ?? ''}.`, `${sun.label} Sun`)
+  push(style, 'Daily work', part('house6') ? `${part('house6')!.text}.` : null, '6th house')
+  push(style, 'Pace', part('moon') ? `${part('moon')!.text}.` : null, 'Moon')
 
+  // Strongest first: channels (fixed gifts), then the public role and growth, then defined centers.
   const strengths: DeepItem[] = []
-  for (const ch of hd?.channels ?? []) push(strengths, `Channel ${ch}`, CHANNEL_GIFT[ch] ? `${CHANNEL_GIFT[ch]}.` : null)
-  for (const c of hd?.definedCenters ?? []) push(strengths, `Defined ${CENTER_LABEL[c]}`, `${CENTER_DEPTH[c].defined}.`)
-  push(strengths, 'Midheaven', part('midheaven') ? `${part('midheaven')!.text}.` : null)
-  push(strengths, 'Jupiter', part('jupiter') ? `${part('jupiter')!.text}.` : null)
+  for (const ch of hd?.channels ?? []) {
+    const g = channelGift(ch)
+    if (g) push(strengths, g.name, `${g.text}.`, `Channel ${ch}`)
+  }
+  push(strengths, 'Public role', part('midheaven') ? `${part('midheaven')!.text}.` : null, 'Midheaven')
+  push(strengths, 'Where luck comes from', part('jupiter') ? `${part('jupiter')!.text}.` : null, 'Jupiter')
+  for (const c of hd?.definedCenters ?? []) push(strengths, cap(CENTER_ENERGY[c]), `${CENTER_DEPTH[c].defined}.`, `Defined ${CENTER_LABEL[c]}`)
 
   const edges: DeepItem[] = []
-  if (hd) push(edges, 'Warning signal', `${TYPE_WORK[hd.type].signal}. The fix: ${TYPE_WORK[hd.type].tip}.`)
-  for (const c of hd?.openCenters ?? []) push(edges, `Open ${CENTER_LABEL[c]}`, `${CENTER_DEPTH[c].open}.`)
-  push(edges, 'South Node', part('southNode') ? `${part('southNode')!.text}.` : null)
-  push(edges, 'Saturn', part('saturn') ? `${part('saturn')!.text}; the place they are hardest on themselves.` : null)
+  if (hd) push(edges, 'When it goes wrong', `${TYPE_WORK[hd.type].signal}. The fix: ${TYPE_WORK[hd.type].tip}.`, hd.type)
+  push(edges, 'Hardest on themselves', part('saturn') ? `${part('saturn')!.text}.` : null, 'Saturn')
+  push(edges, 'Comfort zone', part('southNode') ? `${part('southNode')!.text}.` : null, 'South Node')
+  for (const c of hd?.openCenters ?? []) push(edges, cap(CENTER_ENERGY[c]), `${CENTER_DEPTH[c].open}.`, `Open ${CENTER_LABEL[c]}`)
 
+  // The Throat already shows under Strengths (defined) or Edges (open), and the decision line under Working
+  // style, so Communication carries only what is its own.
   const talk: DeepItem[] = []
-  push(talk, `${merc.label} Mercury`, `${part('mercury')?.text ?? MERCURY_ELEMENT[merc.element]}.`)
-  if (hd) push(talk, hd.definedCenters.includes('Throat') ? 'Defined Throat' : 'Open Throat', `${CENTER_DEPTH.Throat[hd.definedCenters.includes('Throat') ? 'defined' : 'open']}.`)
-  push(talk, 'Best way to ask', hd ? `${DECIDE[hd.authority] ?? ''}.` : null)
+  push(talk, 'How they talk', `${part('mercury')?.text ?? MERCURY_ELEMENT[merc.element]}.`, `${merc.label} Mercury`)
+  if (hd) push(talk, 'Best way to ask', `${ASK_BY_TYPE[hd.type]}.`, hd.type)
 
   const place: DeepItem[] = []
-  if (env) push(place, `${env.name} (${env.side})`, `thrives in ${env.text}.`)
-  push(place, 'North Node', part('northNode') ? `${part('northNode')!.text}.` : null)
+  if (env) push(place, 'Best setting', `thrives in ${env.text}.`, `${env.name}, ${env.side}`)
+  push(place, 'Growth path', part('northNode') ? `${part('northNode')!.text}.` : null, 'North Node')
 
   return [
     { key: 'style', title: 'Working style', items: style },
-    { key: 'strengths', title: 'Strengths', items: strengths },
-    { key: 'edges', title: 'Edges to watch', items: edges },
+    { key: 'strengths', title: 'Strengths', items: strengths, lead: 4 },
+    { key: 'edges', title: 'Edges to watch', items: edges, lead: 4 },
     { key: 'talk', title: 'Communication', items: talk },
     { key: 'place', title: 'Where they thrive', items: place },
   ].filter((s) => s.items.length > 0)
@@ -271,13 +297,13 @@ export function deepPairReading(
     // Where you click and rub
     const p = pairHumanDesign(hdA, hdB)
     const click: DeepItem[] = [
-      ...p.electromagnetic.map((ch) => ({ label: `Channel ${ch}, together`, text: `${CHANNEL_GIFT[ch] ?? ch}. Neither of you has it alone; it switches on when you work together.` })),
-      ...p.companionship.map((ch) => ({ label: `Channel ${ch}, both`, text: `${CHANNEL_GIFT[ch] ?? ch}. Shared ground you both stand on.` })),
+      ...p.electromagnetic.map((ch) => ({ label: channelGift(ch)?.name ?? `Channel ${ch}`, text: `${channelGift(ch)?.text ?? ''}. Neither of you has it alone; it switches on when you work together.`, source: `Channel ${ch}, together` })),
+      ...p.companionship.map((ch) => ({ label: channelGift(ch)?.name ?? `Channel ${ch}`, text: `${channelGift(ch)?.text ?? ''}. Shared ground you both stand on.`, source: `Channel ${ch}, both` })),
     ]
     if (click.length) sections.push({ key: 'click', title: 'What you switch on together', items: click })
     const rub: DeepItem[] = [
-      ...p.compromise.map((c) => ({ label: `Channel ${c.channel}`, text: `${c.holder === 'a' ? A : B} holds it whole and the other only half, so ${c.holder === 'a' ? B : A} tends to bend here. Name who leads.` })),
-      ...p.dominance.map((c) => ({ label: `Channel ${c.channel}`, text: `${c.holder === 'a' ? A : B} brings this alone (${CHANNEL_GIFT[c.channel] ?? c.channel}); let them lead it.` })),
+      ...p.compromise.map((c) => ({ label: channelGift(c.channel)?.name ?? `Channel ${c.channel}`, source: `Channel ${c.channel}`, text: `${c.holder === 'a' ? A : B} holds it whole and the other only half, so ${c.holder === 'a' ? B : A} tends to bend here. Name who leads.` })),
+      ...p.dominance.map((c) => ({ label: channelGift(c.channel)?.name ?? `Channel ${c.channel}`, source: `Channel ${c.channel}`, text: `${c.holder === 'a' ? A : B} brings this alone (${channelGift(c.channel)?.text ?? c.channel}); let them lead it.` })),
     ]
     if (rub.length) sections.push({ key: 'rub', title: 'Who leads where', items: rub })
 

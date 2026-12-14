@@ -5,6 +5,7 @@ import { dayKeyIn } from '@/lib/calendar/day-grid-nav'
 import { parseStoredChart } from '@/lib/astrology/chart-data'
 import { parseBirthSky } from '@/lib/astrology/sky-data'
 import {
+  DEAL_KIND,
   PENDING_PREFIX,
   TEAM_TAG,
   buildTeamBoard,
@@ -31,6 +32,8 @@ import {
 const db = () => createAdminClient()
 const TEAM_SPACE_ROLES = ['admin', 'editor', 'moderator']
 const MAX = 500
+/** Deals are read as ids only, to count (the API's row cap); the pipeline can run long. */
+const DEAL_MAX = 1000
 
 type Row = Record<string, unknown>
 const str = (v: unknown): string | null => (typeof v === 'string' && v ? v : null)
@@ -198,7 +201,8 @@ async function loadBoard(now: Date): Promise<{ board: TeamBoard; astro: Readonly
   const [people, taskRows, ownedPlans, memberRows, spaceRows, roleRows, prefRows] = await Promise.all([
     readPeople(ids),
     rows('tasks', () => db().from('crm_tasks').select('id, title, due_at, assignee_profile_id, plan_id, space_id').eq('status', 'open').in('assignee_profile_id', ids).limit(MAX)),
-    rows('plans_owned', () => db().from('space_plans').select('id, title, status, due_on, target_kind, space_id, owner_profile_id').is('archived_at', null).in('owner_profile_id', ids).limit(MAX)),
+    // Sales Deals (client projects) are read apart, ids only, so hundreds of them never crowd out real work.
+    rows('plans_owned', () => db().from('space_plans').select('id, title, status, due_on, target_kind, space_id, owner_profile_id').is('archived_at', null).or(`target_kind.is.null,target_kind.neq.${DEAL_KIND}`).in('owner_profile_id', ids).limit(MAX)),
     rows('plan_members', () => db().from('space_plan_members').select('plan_id, profile_id').in('profile_id', ids).limit(MAX)),
     rows('spaces', () => db().from('space_members').select('profile_id, role, spaces(name, slug)').eq('status', 'active').in('role', TEAM_SPACE_ROLES).in('profile_id', ids).limit(MAX)),
     rows('library_roles', () => db().from('build_access_grants').select('profile_id, target').eq('scope', 'role').in('profile_id', ids).limit(MAX)),
@@ -206,11 +210,19 @@ async function loadBoard(now: Date): Promise<{ board: TeamBoard; astro: Readonly
     rows('astrology', () => db().from('member_match_prefs').select('profile_id, birth_data, natal_chart, birth_sky').eq('astrology_opt_in', true).in('profile_id', ids)),
   ])
 
+  // Deals they own (to count), and which of their to-dos sit on a Deal (any owner), so neither inflates Team work.
+  const taskPlanIds = [...new Set(taskRows.map((t) => str(t.plan_id)).filter((v): v is string => !!v))]
+  const [dealRows, taskDealRows] = await Promise.all([
+    rows('deals_owned', () => db().from('space_plans').select('id, status, owner_profile_id').is('archived_at', null).eq('target_kind', DEAL_KIND).in('owner_profile_id', ids).limit(DEAL_MAX)),
+    taskPlanIds.length ? rows('task_deals', () => db().from('space_plans').select('id').eq('target_kind', DEAL_KIND).in('id', taskPlanIds.slice(0, MAX))) : Promise.resolve([]),
+  ])
+  const dealPlanIds = new Set(taskDealRows.map((r) => String(r.id)))
+
   // Projects a teammate collaborates on but does not own, then every collaborator on all of them.
   const ownedIds = new Set(ownedPlans.map((p) => String(p.id)))
   const extraIds = [...new Set(memberRows.map((m) => String(m.plan_id)).filter((id) => !ownedIds.has(id)))]
   const [extraPlans, allMembers] = await Promise.all([
-    extraIds.length ? rows('plans_shared', () => db().from('space_plans').select('id, title, status, due_on, target_kind, space_id, owner_profile_id').is('archived_at', null).in('id', extraIds)) : Promise.resolve([]),
+    extraIds.length ? rows('plans_shared', () => db().from('space_plans').select('id, title, status, due_on, target_kind, space_id, owner_profile_id').is('archived_at', null).or(`target_kind.is.null,target_kind.neq.${DEAL_KIND}`).in('id', extraIds)) : Promise.resolve([]),
     rows('plan_members_all', () => db().from('space_plan_members').select('plan_id, profile_id').in('plan_id', [...ownedIds, ...extraIds].slice(0, MAX))),
   ])
   const planRows = [...ownedPlans, ...extraPlans]
@@ -230,6 +242,7 @@ async function loadBoard(now: Date): Promise<{ board: TeamBoard; astro: Readonly
     assigneeId: String(t.assignee_profile_id),
     planId: str(t.plan_id),
     spaceSlug: slugOf.get(String(t.space_id)) ?? null,
+    onDeal: !!str(t.plan_id) && dealPlanIds.has(String(t.plan_id)),
   }))
   const plans: TeamPlanRow[] = planRows.map((p) => ({
     id: String(p.id),
@@ -241,6 +254,9 @@ async function loadBoard(now: Date): Promise<{ board: TeamBoard; astro: Readonly
     ownerId: str(p.owner_profile_id),
     memberIds: membersOf.get(String(p.id)) ?? [],
   }))
+  for (const d of dealRows) {
+    plans.push({ id: String(d.id), title: 'Deal', status: str(d.status), dueOn: null, kind: DEAL_KIND, spaceSlug: null, ownerId: str(d.owner_profile_id), memberIds: [] })
+  }
   const spaces: TeamSpaceRow[] = spaceRows.flatMap((s) => {
     const sp = (Array.isArray(s.spaces) ? s.spaces[0] : s.spaces) as Row | null
     return sp?.slug ? [{ profileId: String(s.profile_id), name: String(sp.name ?? sp.slug), slug: String(sp.slug), role: String(s.role) }] : []

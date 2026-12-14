@@ -13,6 +13,15 @@ describe('deepReading', () => {
     for (const s of r) for (const i of s.items) expect(i.text.length).toBeGreaterThan(5)
     expect(JSON.stringify(r)).not.toMatch(/venus|mars|undefined/i)
   })
+  it('leads with plain labels, keeps the placement as the source, and never repeats a line', () => {
+    const r = deepReading(a.sky, a.birthDate)!
+    const items = r.flatMap((s) => s.items)
+    for (const i of items) expect(i.label).not.toMatch(/^(Channel|Defined|Open) /)
+    expect(items.filter((i) => i.source?.startsWith('Channel ')).every((i) => !/\d/.test(i.label))).toBe(true)
+    const texts = items.map((i) => i.text)
+    expect(new Set(texts).size).toBe(texts.length)
+    expect(r.find((s) => s.key === 'talk')!.items.map((i) => i.label)).not.toContain('Defined Throat')
+  })
   it('is null without a sky, and environment needs a birth time', () => {
     expect(deepReading(null, '1985-03-10')).toBeNull()
     expect(environmentOf(computeBirthSky({ date: '1985-03-10' })!)).toBeNull()

@@ -93,7 +93,7 @@ export function teamChemistry(a: TeamAstro | null, b: TeamAstro | null): TeamChe
   if (!a || !b) return null
   if (a.sky && a.birthDate && b.sky && b.birthDate) {
     const m = personalityMatch({ sky: a.sky, birthDate: a.birthDate }, { sky: b.sky, birthDate: b.birthDate })
-    if (m) return { score: m.score, reason: m.headline, basis: 'sky', band: m.band, strengths: m.strengths, watch: m.watch }
+    if (m) return { score: m.score, reason: plainLine(m.headline), basis: 'sky', band: m.band, strengths: m.strengths.map(plainLine), watch: m.watch.map(plainLine) }
   }
   const plain = { band: null, strengths: [], watch: [] }
   if (a.chart && b.chart) {
@@ -104,14 +104,26 @@ export function teamChemistry(a: TeamAstro | null, b: TeamAstro | null): TeamChe
       score += w * sc
       if (sc > best.s) best = { s: sc, reason }
     }
-    return { score: Math.max(0, Math.min(1, score)), reason: best.s >= 0.6 ? best.reason : 'a mix that stretches you both', basis: 'chart', ...plain }
+    return { score: Math.max(0, Math.min(1, score)), reason: plainLine(best.s >= 0.6 ? best.reason : 'a mix that stretches you both'), basis: 'chart', ...plain }
   }
   if (a.sun && b.sun) {
     const c = signCompatibility(a.sun, b.sun)
-    return { score: c.score, reason: c.reason === 'a spicier elemental mix' ? 'a mix that stretches you both' : c.reason, basis: 'sun', ...plain }
+    return { score: c.score, reason: plainLine(c.reason === 'a spicier elemental mix' ? 'a mix that stretches you both' : c.reason), basis: 'sun', ...plain }
   }
   return null
 }
+
+/**
+ * A match line as a person reads it (owner 2026-12-14 audit): a capital first letter, and no bare channel-number
+ * lists like "(3-60, 20-57)", which mean nothing on a card. The pair page names each channel by its gift.
+ */
+export function plainLine(text: string): string {
+  const t = text.replace(/\s*\((?:\d{1,2}-\d{1,2}(?:,\s*)?)+\)/g, '').replace(/\s+,/g, ',').trim()
+  return t ? t.charAt(0).toUpperCase() + t.slice(1) : t
+}
+
+/** A work-match score as a person reads it: out of 100. */
+export const matchScore = (score: number) => Math.round(Math.max(0, Math.min(1, score)) * 100)
 
 const PAIR_SYSTEMS = [
   { key: 'western', title: 'Astrology', blurb: 'Sun, Moon, Mercury, Jupiter, Saturn, the angles and the North Node, read across both charts. Never Venus or Mars.' },
@@ -148,11 +160,11 @@ export function teamPairDetail(a: TeamAstro | null, b: TeamAstro | null): TeamPa
     const notes = w.notes.filter((n) => n.system === s.key)
     return {
       ...s,
-      strengths: notes.filter((n) => n.kind === 'strength').map((n) => n.text),
-      watch: notes.filter((n) => n.kind === 'friction').map((n) => n.text),
+      strengths: notes.filter((n) => n.kind === 'strength').map((n) => plainLine(n.text)),
+      watch: notes.filter((n) => n.kind === 'friction').map((n) => plainLine(n.text)),
     }
   })
-  return { score: m.score, band: m.band, headline: m.headline, systems }
+  return { score: m.score, band: m.band, headline: plainLine(m.headline), systems }
 }
 
 /** "Leo Sun, Pisces Moon, Virgo Rising" for a card, from the full sky; else the date-only line. */
@@ -178,7 +190,18 @@ function hdLine(a: TeamAstro | null): string | null {
 // ── Inputs (rows as the server read them) ──
 
 export type TeamPersonRow = { id: string; name: string; handle: string | null; avatarUrl: string | null; lastSeenAt: string | null }
-export type TeamTaskRow = { id: string; title: string; dueAt: string | null; assigneeId: string; planId: string | null; spaceSlug: string | null }
+export type TeamTaskRow = {
+  id: string
+  title: string
+  dueAt: string | null
+  assigneeId: string
+  planId: string | null
+  spaceSlug: string | null
+  /** The to-do belongs to a sales Deal (a client project): counted apart, never in the Team's work. */
+  onDeal?: boolean
+}
+/** Projects of this kind are sales Deals (People & Messages), not the team's work (owner 2026-12-14 audit). */
+export const DEAL_KIND = 'client'
 export type TeamPlanRow = {
   id: string
   title: string
@@ -213,6 +236,8 @@ export type TeamCard = {
   crmHref: string
   todos: { open: number; overdue: number; next: TeamTodo[] }
   projects: { open: number; overdue: number; list: TeamProject[] }
+  /** Sales Deals they own and the to-dos on them, kept out of the counts above. */
+  deals: { open: number; todos: number }
   spaces: { name: string; slug: string; role: string }[]
   libraryRoles: string[]
   worksWith: { id: string; name: string }[]
@@ -255,7 +280,8 @@ export function buildTeamBoard(input: {
   const people = new Map(input.people.map((p) => [p.id, p]))
   const onTeam = new Set(input.tags.map((t) => t.profileId).filter((id) => people.has(id)))
   const nameOf = (id: string) => people.get(id)?.name ?? 'Someone'
-  const livePlans = input.plans.filter((p) => projectStatus(p.status) === 'active')
+  const livePlans = input.plans.filter((p) => projectStatus(p.status) === 'active' && p.kind !== DEAL_KIND)
+  const liveDeals = input.plans.filter((p) => projectStatus(p.status) === 'active' && p.kind === DEAL_KIND)
 
   const cards: TeamCard[] = input.tags.flatMap((tag) => {
     const person = people.get(tag.profileId)
@@ -263,7 +289,7 @@ export function buildTeamBoard(input: {
     const { group, position } = readTeamContext(tag.context)
 
     const todos = input.tasks
-      .filter((t) => t.assigneeId === person.id)
+      .filter((t) => t.assigneeId === person.id && !t.onDeal)
       .map((t): TeamTodo => {
         const dueDay = projectDay(t.dueAt)
         return { id: t.id, title: t.title, dueDay, overdue: !!dueDay && dueDay < input.today, href: t.planId ? planHref(t.spaceSlug, t.planId) : null }
@@ -303,6 +329,10 @@ export function buildTeamBoard(input: {
       crmHref: contactId ? `/admin/crm/contacts/${contactId}` : `/admin/crm?member=${person.id}`,
       todos: { open: todos.length, overdue: todos.filter((t) => t.overdue).length, next: todos.slice(0, SHOW_TODOS) },
       projects: { open: projects.length, overdue: projects.filter((p) => p.overdue).length, list: projects.slice(0, SHOW_PROJECTS) },
+      deals: {
+        open: liveDeals.filter((p) => p.ownerId === person.id).length,
+        todos: input.tasks.filter((t) => t.assigneeId === person.id && t.onDeal).length,
+      },
       spaces: input.spaces.filter((s) => s.profileId === person.id).map(({ name, slug, role }) => ({ name, slug, role })),
       libraryRoles: [...new Set(input.roles.filter((r) => r.profileId === person.id).map((r) => r.role))].sort(),
       worksWith: [...shared.entries()].sort((a, b) => b[1] - a[1]).map(([id]) => ({ id, name: nameOf(id) })),
