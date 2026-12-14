@@ -20,6 +20,7 @@
 # LIVE-2235: app/(main)/admin/growth/flowweb-metrics/route.ts is a requireAdmin (marketing read) CSV of four per-region counts for FlowWeb; it reads published events and last-seen profiles across every region (profiles RLS is in-region only), writes nothing, and returns totals only.
 # LIVE-766: private Collective owner report revalidates parent plan and same-owner attachment before bounded member/event/finance reads.
 # LIVE-3710: lib/team/profile.ts reads and writes team_profiles (service role only, no policy). Writes take the caller's own profile id from the session after a live `team` tag check (app/(main)/team/actions.ts); many-person reads run only on /admin/team behind requireAdmin('admin'). It never reads birth data.
+# LIVE-3786: lib/team/onboarding/assign-store.ts reads the Team's tags, staff roles and Team Onboarding Journey seats and writes the Janitor's picks (the team tag context, or a pending contact's meta.team) plus solo journey_enrollments rows for those tracks only. Its only callers are /admin/team/onboarding (page and actions) behind requireAdmin('admin'). It sends nothing.
 # FH-043: lib/hunts/team-store.ts reads the caller's own team membership (hunt_teams, hunt_team_members and the team run's hunt_progress are service role only, no policy) after the action derived the profile, returns a member count and never a roster, and writes only through the hunt_team_* commands, which check the roster again under their own locks.
 # FH-044: lib/hunts/edition-store.ts releases an edition after authorizeHuntAction (owner or admin), reads a run only for its own subject and old grants only for the profile the action derived, and reads the legacy Regulars and QR campaign rows (select only) to start an unpublished draft: it writes hunts, hunt_versions and hunt_mission_placements and never a legacy table, a run, a claim or a grant.
 # LIVE-2345: lib/how/private-readers.ts reads only the anonymous how.* rows in engagement_events (actor null, written by /api/how/beacon) for the requireAdmin (marketing read) Private pages report; it writes nothing.
@@ -1433,6 +1434,7 @@ lib/studio/steer-store.ts
 lib/support/store.ts
 lib/suppression.ts
 lib/system-line.ts
+lib/team/onboarding/assign-store.ts
 lib/team/profile.ts
 lib/team/team.ts
 lib/theme/server/admin-themes.ts
