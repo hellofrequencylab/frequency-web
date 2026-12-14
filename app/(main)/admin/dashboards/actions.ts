@@ -4,6 +4,7 @@
 // set who lands on which (the default, each staff role, pinned people). Admin only. Every action reads the
 // whole set, changes it, and saves it whole; every key is checked against the set before it is written.
 
+import { slugify } from '@/lib/utils'
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { requireAdmin } from '@/lib/admin/guard'
@@ -31,7 +32,7 @@ async function save(set: DashboardSet, by: string): Promise<void> {
 }
 
 function slug(text: string): string {
-  return text.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 36).replace(/-+$/, '')
+  return slugify(text).slice(0, 36).replace(/-+$/, '')
 }
 
 export async function createDashboardAction(formData: FormData): Promise<void> {
