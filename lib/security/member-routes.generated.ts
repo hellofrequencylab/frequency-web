@@ -88,6 +88,7 @@ export const MEMBER_ROUTE_PATTERNS: readonly string[] = [
   "^/admin/menu$",
   "^/admin/menu/arrange$",
   "^/admin/moderation$",
+  "^/admin/money$",
   "^/admin/nexuses$",
   "^/admin/nonprofit-verifications$",
   "^/admin/onboarding-controls$",
@@ -347,6 +348,7 @@ export const MEMBER_ROUTE_PATTERNS: readonly string[] = [
   "^/support$",
   "^/support/[^/]+$",
   "^/team$",
+  "^/team/people/[^/]+$",
   "^/training$",
   "^/upgrade$"
 ]
