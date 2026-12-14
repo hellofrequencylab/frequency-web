@@ -65,6 +65,13 @@ notification_queue
 nurture_enrollments
 nurture_sequences
 nurture_steps
+ops_budget_entries
+ops_budget_months
+ops_checkin_items
+ops_checkins
+ops_decisions
+ops_grant_details
+ops_vendors
 page_versions
 pages
 platform_flag_events
