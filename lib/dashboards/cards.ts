@@ -37,12 +37,14 @@ export const DASHBOARD_CARDS: readonly DashboardCardDef[] = [
   { key: 'signups', label: 'New people', desc: 'Accounts made in the last seven days against the week before.', shelf: 'everyone' },
   { key: 'activity', label: 'Latest activity', desc: 'Sales, new content and new people from the last day.', shelf: 'everyone', span: 2 },
   { key: 'messages', label: 'Unread', desc: 'Your unread notifications and mentions.', shelf: 'everyone' },
+  { key: 'my-onboarding', label: 'Your onboarding', desc: 'Your next onboarding task. Shows only while you are in your core tracks or layers.', shelf: 'everyone', span: 2 },
   // Critical
   { key: 'site-watch', label: 'Site Watch', desc: 'Open findings, worst first: traffic, search, speed, email, payments and crons.', shelf: 'critical', span: 2 },
   { key: 'payments-trouble', label: 'Payment trouble', desc: 'Failed payments and disputes in the last seven days.', shelf: 'critical', need: { domain: 'finance', level: 'read' } },
   { key: 'support-queue', label: 'Support queue', desc: 'Open tickets and the oldest one waiting.', shelf: 'critical', need: { domain: 'members', level: 'read' } },
   { key: 'reports-queue', label: 'Reports', desc: 'Member reports waiting for a moderator.', shelf: 'critical', need: { domain: 'community', level: 'write' } },
   { key: 'email-health', label: 'Email health', desc: 'Emails held by the email check, bounces and complaints this week.', shelf: 'critical', need: { domain: 'marketing', level: 'read' } },
+  { key: 'onboarding-stuck', label: 'Team onboarding', desc: 'Anyone with an open onboarding task and no check-off for three days or more.', shelf: 'critical', need: 'janitor', span: 2 },
   // Operations
   { key: 'coo-scoreboard', label: 'Year-one scoreboard', desc: 'The COO year-one outcomes against their targets.', shelf: 'operations', span: 3 },
   { key: 'host-health', label: 'Hosts and RSVPs', desc: 'Upcoming events with no RSVPs, by host.', shelf: 'operations', span: 2 },

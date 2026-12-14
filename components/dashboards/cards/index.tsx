@@ -4,7 +4,9 @@ import { DealsCard } from './deals'
 import { EmailHealthCard } from './email-health'
 import { HostHealthCard } from './host-health'
 import { MessagesCard } from './messages'
+import { MyOnboardingDashCard } from './my-onboarding'
 import { NewSpacesCard } from './new-spaces'
+import { OnboardingStuckDashCard } from './onboarding-stuck'
 import { PaymentsTroubleCard } from './payments-trouble'
 import { ReportsQueueCard } from './reports-queue'
 import { SalesCard } from './sales'
@@ -33,4 +35,6 @@ export const CARD_PANELS: Record<string, CardPanel> = {
   'deals': DealsCard,
   'new-spaces': NewSpacesCard,
   'sales': SalesCard,
+  'my-onboarding': MyOnboardingDashCard,
+  'onboarding-stuck': OnboardingStuckDashCard,
 }

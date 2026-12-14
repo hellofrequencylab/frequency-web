@@ -17,6 +17,7 @@ import { runGuestClaims } from '@/lib/auth/post-sign-in'
 import { headedIntoInduction, isNewAccount } from '@/lib/auth/new-account'
 import { pendingInductionLanding } from '@/lib/auth/pending-induction'
 import { runFirstAccountSetup } from '@/lib/auth/first-account'
+import { onboardingSignInLanding } from '@/lib/team/onboarding/progress'
 import {
   claimGuestOrdersOnSignIn,
   type OrderSessionClient,
@@ -91,6 +92,8 @@ export async function GET(request: Request) {
       // A brand-new account (SCAN-1361): set up once the destination is known, below. Null for a
       // returning member, whose first touch and referral were settled when the account was made.
       let newProfileId: string | null = null
+      // TEAM ONBOARDING (LIVE-3788): who signed in, so a teammate with a core track open can land on it.
+      let signedInProfileId: string | null = null
 
       try {
         const { data: { user } } = await supabase.auth.getUser()
@@ -108,6 +111,7 @@ export async function GET(request: Request) {
             .eq('auth_user_id', user.id)
             .maybeSingle()
           if (profile?.id) {
+            signedInProfileId = profile.id
             // `provider` distinguishes the magic link from Google, which is the `props.source` the
             // taxonomy asks for and the only thing separating the two doors at this point.
             const source = (user.app_metadata?.provider as string | undefined) ?? 'unknown'
@@ -161,7 +165,14 @@ export async function GET(request: Request) {
       // cookie, so none may overrule a destination that was actually asked for — hence all sit
       // behind `!hasExplicitNext`.
       const recovered = seatLanding ?? orderLanding ?? funnelLanding
-      const destination = !hasExplicitNext && recovered ? recovered : next
+      // TEAM ONBOARDING (LIVE-3788, owner 2026-12-14): a teammate with a core track open lands on Your
+      // onboarding on every plain sign-in. An asked-for destination still wins, and so does a claimed seat
+      // or a just-bought Journey. It outranks only the funnel resume and the /feed default. The read never
+      // throws and logs its own failure (lib/team/onboarding/progress.ts); null leaves everything as it was.
+      const teamLanding = signedInProfileId
+        ? await onboardingSignInLanding(signedInProfileId, { hasExplicitNext, claimLanding: !!(seatLanding ?? orderLanding) })
+        : null
+      const destination = teamLanding ?? (!hasExplicitNext && recovered ? recovered : next)
 
       // FIRST-ACCOUNT SETUP (SCAN-1361): a builder claim or a plain /sign-in makes an account too,
       // and until now only the /join induction recorded where it came from and credited a scanned

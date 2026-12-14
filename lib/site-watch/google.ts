@@ -102,6 +102,19 @@ async function runReport(token: string, body: Record<string, unknown>, opts: { a
   }) as { rows?: GaRow[] }
   return json.rows ?? []
 }
+/**
+ * HYG-270: run validated GA4 reports (lib/analytics/ga-report.ts builds each body, host filter included) as the
+ * reporting account. The caller is the ticket-gated report route; nothing from a browser reaches here.
+ */
+export async function runGaReportBodies(bodies: Array<(hostname: string) => Record<string, unknown>>): Promise<{ propertyId: string; hostname: string; answers: unknown[] }> {
+  const token = await googleToken(GA_SCOPE)
+  const host = hostname()
+  const answers = await Promise.all(bodies.map((build) =>
+    googleJson(`https://analyticsdata.googleapis.com/v1beta/properties/${propertyId()}:runReport`, token, { method: 'POST', body: JSON.stringify(build(host)) }),
+  ))
+  return { propertyId: propertyId(), hostname: host, answers }
+}
+
 const dim = (r: GaRow, i: number) => r.dimensionValues?.[i]?.value ?? ''
 const met = (r: GaRow, i: number) => Number(r.metricValues?.[i]?.value ?? 0) || 0
 
