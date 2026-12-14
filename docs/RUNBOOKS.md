@@ -1009,6 +1009,24 @@ Each goes once per booking (the job's dedupe key, and `contacts.meta.walkthrough
 
 **Turn it off.** Unset the flag. The cron returns `skipped`.
 
+## GA4 report reader
+
+Read GA4 (property 539919559) from a terminal, not a browser (HYG-270). `POST /api/analytics/report` runs Data API reports as the same keyless reporting account Site Watch uses, so nothing new is granted in Google and no key exists anywhere.
+
+**Use it.**
+
+1. `node scripts/ga-report.mjs ticket` makes a ticket, keeps it in a private temp file and prints one `insert ... on conflict` statement for `platform_settings`. Run that statement on production. It carries only the ticket's hash and an expiry 8 hours out.
+2. `node scripts/ga-report.mjs channels,source_medium,landing_pages,pages,cities,key_events 2026-12-06 2026-12-12` prints each report as tab-separated rows with a TOTAL line. Dates are the GA4 property calendar (`YYYY-MM-DD`, or `today`, `yesterday`, `7daysAgo`). `--limit 25`, `--hosts all`, `--raw` for JSON.
+3. Anything else: `--json '{"start":"...","end":"...","dimensions":["sessionSource","sessionMedium","city"],"metrics":["sessions","engagedSessions"],"filters":[{"field":"city","match":"in","value":["Ashburn","Boardman"],"not":true}]}'`. Up to 8 reports per call under `reports`. Field names are the GA4 Data API's.
+
+**Named reports** (`lib/analytics/ga-report.ts`): `channels`, `source_medium`, `campaigns`, `landing_pages`, `pages`, `cities`, `key_events`, `key_events_by_channel`, `events`, `days`, `devices`.
+
+**Reading it.** Session and page reports are limited to the production host. Key-event reports read every host, because server-side key events (`sign_up`, `generate_lead`, `event_rsvp`, `purchase`) arrive with no host; `keyEvents` on a host-limited report undercounts and the report says so in `notes`. Datacenter towns are still in the rows: filter them before quoting people.
+
+**Gate.** A bearer ticket whose SHA-256 sits in the service-role-only `platform_settings` row `ga_report_ticket_v1`. A row that is expired, or claims more than 12 hours of life, opens nothing. 401 means mint a new ticket. 400 names the bad field or date. 502 is Google or the keyless sign-in (see Site Watch above).
+
+**Turn it off.** Delete the `ga_report_ticket_v1` row.
+
 ## Launch-day search checklist
 
 Run this once, in order, on launch day (LIVE-2306). Steps 1, 2 and 4 need Daniel's own Google and Microsoft accounts; a build thread can only check the results.
