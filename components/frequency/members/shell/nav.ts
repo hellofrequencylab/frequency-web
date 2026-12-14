@@ -279,6 +279,8 @@ export const FQ_WORK_MENU: readonly FqMenuRow[] = [
   { group: 'Creator Lab', label: 'Creator Lab', href: '/courses', icon: 'lesson', gate: 'member' },
   { group: 'Leadership', label: 'Leadership', href: '/lead', icon: 'standing', navKey: 'lead' },
   { group: 'Admin console', label: 'Admin console', href: '/admin', icon: 'shield', navKey: 'admin-home' },
+  // The Team's own profile page (owner 2026-12-14): the Team is staff for now, so it rides the admin gate.
+  { group: 'Admin console', label: 'Team profile', href: '/team', icon: 'user', navKey: 'admin-home' },
 ]
 
 /** The glyph for each work group. */

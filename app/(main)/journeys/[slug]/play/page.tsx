@@ -15,6 +15,8 @@ import { getCachedViewerProfile } from '@/lib/auth'
 import { TEAM_ONBOARDING_CATEGORY } from '@/lib/team/onboarding/contract'
 import { loadLessonTasks, loadTaskPerson } from '@/lib/team/onboarding/task-context'
 import { TaskPanel } from '@/components/team/onboarding/task-panel'
+import { TaskClarity } from '@/components/team/onboarding/task-clarity'
+import { hasProof } from '@/lib/team/onboarding/proofs'
 
 // THE FOCUS PLAYER (/journeys/<slug>/play) — one lesson at a time with nothing else on screen. The
 // shell drops its header, rails and tab bar here (page-chrome's full-viewport list); the player's
@@ -81,7 +83,12 @@ export default async function JourneyPlayPage({
       for (const m of p.modules)
         for (const l of m.lessons) {
           const task = tasks[l.id]
-          if (task) detailById[l.id] = <TaskPanel task={task} handle={person.handle} sandboxSlug={person.sandboxSlug} />
+          if (!task) continue
+          // An Auto task whose result cannot be seen yet is checked off with a tick, and says so.
+          const shown = task.check === 'auto' && !hasProof(task.proof) ? { ...task, check: 'self' as const } : task
+          detailById[l.id] = (
+            <TaskPanel task={shown} handle={person.handle} sandboxSlug={person.sandboxSlug} check={<TaskClarity slug={slug} itemId={l.id} />} />
+          )
         }
     })
   }

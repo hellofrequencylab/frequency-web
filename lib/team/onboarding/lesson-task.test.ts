@@ -59,3 +59,12 @@ describe('privateTrackOpenTo', () => {
     expect(privateTrackOpenTo({ category: null }, { enrolled: true, canManage: true })).toBe(false)
   })
 })
+
+describe('unclearTaskQuestion', () => {
+  it('names the task once and keeps the teammate\'s words', async () => {
+    const { unclearTaskQuestion } = await import('./lesson-task')
+    expect(unclearTaskQuestion('L3.12', 'L3.12 · Find a time', '  where is\nthe vote button? ')).toBe('Team onboarding L3.12 (Find a time): where is the vote button?')
+    expect(unclearTaskQuestion('A1', '', 'x')).toBe('Team onboarding A1: x')
+    expect(unclearTaskQuestion('A1', 'A1 · T', 'y'.repeat(900))).toHaveLength(500)
+  })
+})
