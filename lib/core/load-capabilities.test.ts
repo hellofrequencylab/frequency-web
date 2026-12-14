@@ -273,9 +273,9 @@ describe('platform staff', () => {
     reply('events', { data: { host_id: 'p-host', scope_type: 'public', scope_id: null, space_id: null, posted_by_profile_id: null, status: 'published' } })
     expect((await getEventCapabilities('e1')).has('event.editSettings')).toBe(true)
     expect((await getChannelCapabilities('ch1')).has('channel.manage')).toBe(true)
-    // Hub and nexus management are the janitor's, not every admin's.
+    // LIVE-3842 (owner 2026-12-14): Admin has the Janitor's settings, hub management included.
     reply('hubs', { data: { guide_id: 'p-guide', nexus_id: null } })
-    expect((await getHubCapabilities('h1')).has('hub.manage')).toBe(false)
+    expect((await getHubCapabilities('h1')).has('hub.manage')).toBe(true)
   })
 
   it('a janitor manages hubs and nexuses they do not lead', async () => {
