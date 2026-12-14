@@ -192,6 +192,43 @@ export async function loadTeamPerson(id: string, now: Date = new Date()): Promis
   return card ? { card, astro: astro.get(card.id) ?? null, pairs: board.pairs.filter((p) => p.a === id || p.b === id) } : null
 }
 
+/** The plain facts a teammate's profile shows beside their work: how to reach them and what they got done.
+ *  Birth time and place are never read here; the birthday comes from the chart's date on the page. */
+type TeamDetails = {
+  email: string | null
+  phone: string | null
+  city: string | null
+  timeZone: string | null
+  website: string | null
+  joinedAt: string | null
+  /** To-dos they finished in the last 30 days. */
+  doneLast30: number
+}
+
+export async function loadTeamDetails(id: string, now: Date = new Date()): Promise<TeamDetails> {
+  const empty: TeamDetails = { email: null, phone: null, city: null, timeZone: null, website: null, joinedAt: null, doneLast30: 0 }
+  if (id.startsWith(PENDING_PREFIX)) {
+    const c = await rows('details_pending', () => db().from('contacts').select('email').eq('id', id.slice(PENDING_PREFIX.length)).limit(1))
+    return { ...empty, email: str(c[0]?.email) }
+  }
+  const since = new Date(now.getTime() - 30 * 86_400_000).toISOString()
+  const [p, c, done] = await Promise.all([
+    rows('details_profile', () => db().from('profiles').select('phone, city, home_label, home_timezone, website, created_at').eq('id', id).limit(1)),
+    rows('details_contact', () => db().from('contacts').select('email').eq('profile_id', id).not('email', 'is', null).limit(1)),
+    rows('details_done', () => db().from('crm_tasks').select('id').eq('status', 'done').eq('assignee_profile_id', id).gte('completed_at', since).limit(MAX)),
+  ])
+  const r = p[0] ?? {}
+  return {
+    email: str(c[0]?.email),
+    phone: str(r.phone),
+    city: str(r.home_label) ?? str(r.city),
+    timeZone: str(r.home_timezone),
+    website: str(r.website),
+    joinedAt: str(r.created_at),
+    doneLast30: done.length,
+  }
+}
+
 async function loadBoard(now: Date): Promise<{ board: TeamBoard; astro: ReadonlyMap<string, TeamAstro> }> {
   const pending = await readPendingTeam()
   const tags = await readTeamTags()

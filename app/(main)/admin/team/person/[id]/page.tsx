@@ -1,62 +1,119 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import { Sparkles } from 'lucide-react'
+import { Cake, CheckCircle2, Clock, FolderKanban, Globe, Handshake, ListTodo, Mail, MapPin, Phone, Sparkles, TriangleAlert } from 'lucide-react'
 import { requireAdmin } from '@/lib/admin/guard'
 import { AdminTemplate } from '@/components/templates'
 import { Avatar } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
 import { EmptyState } from '@/components/ui/empty-state'
-import { DeepRead } from '@/components/team/deep-read'
+import { StatCard } from '@/components/ui/stat-card'
+import { DeepRead, toSecondPerson } from '@/components/team/deep-read'
 import { TeamProfileStrip } from '@/components/team/team-profile-face'
 import { BirthWheel } from '@/components/team/birth-wheel'
 import { Bodygraph } from '@/components/team/bodygraph'
 import { bodygraphArt, wheelArt } from '@/lib/team/chart-art'
 import { humanDesignFromSky } from '@/lib/astrology/human-design'
-import { loadTeamPerson } from '@/lib/team/team'
+import { loadTeamDetails, loadTeamPerson } from '@/lib/team/team'
 import { readProfileAnswers } from '@/lib/team/profile'
 import { deepReading } from '@/lib/team/team-depth'
 import { groupLabel, matchScore, teamPairHref } from '@/lib/team/team-core'
 import { skyChartReading } from '@/lib/team/profile-core'
+import { birthdayLine, daysToBirthday, localTime, supportGuide } from '@/lib/team/support'
+import { dayKeyIn } from '@/lib/calendar/day-grid-nav'
 
-// ONE TEAMMATE, DEEP (owner 2026-12-14: "dig deep into their working styles, strengths, weaknesses,
-// communication style and compatibility with other charts"). Their deep read (lib/team/team-depth.ts) and how
-// they match every other charted teammate, each match opening its full pair page. Admin only, like the Team
-// page. Birth details never show here: only what the chart says about work.
+// ONE TEAMMATE (owner 2026-12-14: Team is "a team / HR dashboard that values Astrology and Human Design just as
+// much as any business tool"; "each team member has all their business stat and personal info like contact,
+// birthday, details"; "more suggestion on how to support a team member"; "Build it all out").
+// Top to bottom: who they are and how to reach them, their work at a glance, their two charts, how to support
+// them, how they work with each teammate, their work, and the deep read. Admin only, like the Team page.
+// Birthday shows as a date; birth time and place never show.
 export const dynamic = 'force-dynamic'
 
 export const metadata = { title: 'Team profile', robots: { index: false } }
 
 const BAND_TONE = { 'natural fit': 'success', 'good balance': 'primary', 'growth pair': 'warning' } as const
+const SUPPORT_TINT: Record<string, string> = { ask: 'bg-primary-bg', thanks: 'bg-success-bg', watch: 'bg-warning-bg' }
+
+const monthYear = (iso: string | null) => (iso ? new Intl.DateTimeFormat('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(iso)) : null)
+const lastSeen = (iso: string | null, now: Date) => {
+  if (!iso) return null
+  const days = Math.floor((now.getTime() - new Date(iso).getTime()) / 86_400_000)
+  return days <= 0 ? 'Active today' : days === 1 ? 'Active yesterday' : `Active ${days} days ago`
+}
 
 export default async function TeamPersonPage({ params }: { params: Promise<{ id: string }> }) {
-  await requireAdmin('admin')
+  const { profileId: viewer } = await requireAdmin('admin')
   const { id: raw } = await params
-  const person = await loadTeamPerson(decodeURIComponent(raw))
+  const id = decodeURIComponent(raw)
+  const now = new Date()
+  const [person, details] = await Promise.all([loadTeamPerson(id, now), loadTeamDetails(id, now)])
   if (!person) notFound()
   const { card, astro, pairs } = person
+  const self = viewer === card.id
+  const first = card.name.split(' ')[0]
+  const say = (t: string) => (self ? toSecondPerson(t) : t)
+
   const deep = astro ? deepReading(astro.sky, astro.birthDate) : null
   const badges = astro ? skyChartReading(astro.sky, astro.birthDate)?.badges ?? [] : []
+  const support = supportGuide(astro?.sky ?? null)
   const wheel = astro?.sky ? wheelArt(astro.sky) : null
   const hd = astro?.sky ? humanDesignFromSky(astro.sky) : null
   const body = hd ? bodygraphArt(hd) : null
   const answers = card.pending ? undefined : (await readProfileAnswers(card.id)).answers
 
+  // The page is admin only, so the viewer may see the birth year (teammates will see month and day).
+  const birthday = birthdayLine(astro?.birthDate ?? null, true)
+  const toBirthday = daysToBirthday(astro?.birthDate ?? null, dayKeyIn(null, now))
+  const theirTime = localTime(details.timeZone, now)
+  const facts: { icon: typeof Mail; label: string; text: string; href?: string }[] = [
+    ...(details.email ? [{ icon: Mail, label: 'Email', text: details.email, href: `mailto:${details.email}` }] : []),
+    ...(details.phone ? [{ icon: Phone, label: 'Phone', text: details.phone, href: `tel:${details.phone.replace(/[^\d+]/g, '')}` }] : []),
+    ...(details.city ? [{ icon: MapPin, label: 'Based in', text: details.city }] : []),
+    ...(theirTime ? [{ icon: Clock, label: 'Their time', text: theirTime }] : []),
+    ...(birthday ? [{ icon: Cake, label: 'Birthday', text: toBirthday !== null && toBirthday <= 30 ? `${birthday} (${toBirthday === 0 ? 'today' : `in ${toBirthday} days`})` : birthday }] : []),
+    ...(details.website ? [{ icon: Globe, label: 'Website', text: details.website.replace(/^https?:\/\//, ''), href: details.website }] : []),
+  ]
+  const since = [monthYear(details.joinedAt) && `Joined ${monthYear(details.joinedAt)}`, lastSeen(card.lastSeenAt, now), card.pending ? 'No account yet' : null].filter(Boolean).join(' · ')
+
   return (
-    <AdminTemplate eyebrow="Team · Full profile" icon={Sparkles} title={card.name} back={{ href: '/admin/team', label: 'Team' }} width="wide">
-      <section aria-label="At a glance" className="mb-8 flex flex-wrap items-center gap-5 rounded-card border border-border bg-primary-bg p-6">
+    <AdminTemplate eyebrow="Team · Profile" icon={Sparkles} title={card.name} back={{ href: '/admin/team', label: 'Team' }} width="wide">
+      <section aria-label="Who they are" className="mb-6 grid gap-6 rounded-card border border-border bg-primary-bg p-6 lg:grid-cols-[auto_1fr_20rem]">
         <Avatar src={card.avatarUrl} name={card.name} size="xl" ring />
-        <div className="min-w-0 flex-1">
-          <p className="font-display text-lead text-text">{card.name}</p>
-          <p className="text-body-sm text-muted">{[groupLabel(card.group), card.position].filter(Boolean).join(' · ')}</p>
+        <div className="min-w-0">
+          <p className="text-body-sm font-semibold text-primary-strong">{[card.position, groupLabel(card.group)].filter(Boolean).join(' · ')}</p>
+          {since ? <p className="text-meta text-muted">{since}</p> : null}
           {badges.length > 0 && (
-            <ul className="mt-2 flex flex-wrap gap-1" aria-label="Chart at a glance">
+            <ul className="mt-3 flex flex-wrap gap-1" aria-label="Chart at a glance">
               {badges.map((b) => <li key={b}><Badge tone="primary" size="sm">{b}</Badge></li>)}
             </ul>
           )}
+          {facts.length > 0 ? (
+            <dl className="mt-4 grid gap-x-6 gap-y-2 sm:grid-cols-2">
+              {facts.map((f) => (
+                <div key={f.label} className="flex min-w-0 items-center gap-2 text-body-sm">
+                  <f.icon className="size-4 shrink-0 text-muted" aria-hidden />
+                  <dt className="sr-only">{f.label}</dt>
+                  <dd className="min-w-0 truncate text-text">
+                    {f.href ? <a href={f.href} className="hover:underline">{f.text}</a> : f.text}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          ) : null}
+          <p className="mt-4 flex flex-wrap gap-x-4 gap-y-1 text-body-sm font-semibold">
+            <Link href={card.crmHref} className="text-primary hover:underline">Open in the CRM</Link>
+            {card.handle ? <Link href={`/members/${card.handle}`} className="text-primary hover:underline">Member profile</Link> : null}
+          </p>
         </div>
-        <div className="w-full md:w-80">
-          <TeamProfileStrip name={card.name} answers={answers} />
-        </div>
+        <TeamProfileStrip name={card.name} answers={answers} />
+      </section>
+
+      <section aria-label="Work at a glance" className="mb-10 grid grid-cols-2 gap-3 md:grid-cols-5">
+        <StatCard label="Open to-dos" value={card.todos.open} icon={ListTodo} size="sm" />
+        <StatCard label="Overdue" value={card.todos.overdue} icon={TriangleAlert} size="sm" />
+        <StatCard label="Done, last 30 days" value={details.doneLast30} icon={CheckCircle2} size="sm" />
+        <StatCard label="Projects" value={card.projects.open} icon={FolderKanban} size="sm" detail={card.projects.overdue ? `${card.projects.overdue} overdue` : undefined} />
+        <StatCard label="Deals" value={card.deals.open} icon={Handshake} size="sm" detail="Sales, kept out of work counts" />
       </section>
 
       {wheel || body ? (
@@ -64,34 +121,40 @@ export default async function TeamPersonPage({ params }: { params: Promise<{ id:
           {wheel ? (
             <div className="rounded-card border border-border bg-surface-elevated p-5">
               <h2 className="mb-3 font-display text-lead text-text">Birth chart</h2>
-              <BirthWheel art={wheel} name={card.name.split(' ')[0]} />
+              <BirthWheel art={wheel} name={first} />
             </div>
           ) : null}
           {body && hd ? (
             <div className="rounded-card border border-border bg-surface-elevated p-5">
               <h2 className="font-display text-lead text-text">Human Design</h2>
               <p className="mb-3 text-body-sm text-muted">{[hd.type, `${hd.profile} profile`, /authority/i.test(hd.authority) ? hd.authority : `${hd.authority} authority`].join(' · ')}</p>
-              <Bodygraph art={body} name={card.name.split(' ')[0]} />
+              <Bodygraph art={body} name={first} />
             </div>
           ) : null}
         </section>
       ) : null}
 
-      {deep ? (
-        <DeepRead sections={deep} className="mb-10" />
-      ) : (
-        <div className="mb-10">
-          <EmptyState
-            icon={Sparkles}
-            title="No chart yet"
-            description={card.pending ? 'They have no account yet. Their read shows once birth details are on file.' : 'The deep read needs their birth date, time and city, which they add under Settings, Connections.'}
-          />
-        </div>
-      )}
+      {support ? (
+        <section aria-label="How to support them" className="mb-10">
+          <h2 className="mb-1 font-display text-lead text-text">{self ? 'How to support you' : `How to support ${first}`}</h2>
+          <p className="mb-4 text-body-sm text-muted">From their chart, in plain words. Each card says where it comes from.</p>
+          <ul className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+            {support.map((s) => (
+              <li key={s.key} className={`flex flex-col rounded-card border border-border p-4 ${SUPPORT_TINT[s.key] ?? 'bg-surface'}`}>
+                <h3 className="font-display text-body-lg text-text">{self ? toSecondPerson(s.title) : s.title}</h3>
+                <ul className="mt-2 space-y-1 text-body-sm text-text">
+                  {s.lines.map((l) => <li key={l}>{say(l)}</li>)}
+                </ul>
+                <p className="mt-auto pt-3 text-meta text-muted">{s.from.join(' · ')}</p>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
 
-      <section aria-label="Compatibility" className="mb-10">
+      <section aria-label="With the team" className="mb-10">
         <h2 className="mb-1 font-display text-lead text-text">Compatibility with the team</h2>
-        <p className="mb-4 text-body-sm text-muted">Every teammate with a chart, best match first. Open one for the full pair read.</p>
+        <p className="mb-4 text-body-sm text-muted">Every charted teammate, best match first: what clicks, what to watch. Open one for the full pair read.</p>
         {pairs.length === 0 ? (
           <p className="text-body-sm text-muted">No other charted teammates yet.</p>
         ) : (
@@ -110,6 +173,8 @@ export default async function TeamPersonPage({ params }: { params: Promise<{ id:
                     </span>
                     {p.band ? <span className="mt-1"><Badge tone={BAND_TONE[p.band]} size="sm">{p.band}</Badge></span> : null}
                     <span className="mt-2 text-body-sm text-text">{p.reason}</span>
+                    {p.strengths[0] ? <span className="mt-2 text-body-sm text-text"><span className="font-semibold text-success">Clicks: </span>{p.strengths[0]}</span> : null}
+                    {p.watch[0] ? <span className="mt-1 text-body-sm text-text"><span className="font-semibold text-warning">Watch: </span>{p.watch[0]}</span> : null}
                     <span className="mt-auto pt-3 text-body-sm font-semibold text-primary group-hover:underline">See the full match</span>
                   </Link>
                 </li>
@@ -118,6 +183,54 @@ export default async function TeamPersonPage({ params }: { params: Promise<{ id:
           </ul>
         )}
       </section>
+
+      <section aria-label="Work" className="mb-10 grid gap-6 md:grid-cols-2">
+        <div>
+          <h2 className="mb-3 font-display text-lead text-text">Next to-dos</h2>
+          {card.todos.next.length === 0 ? (
+            <p className="text-body-sm text-muted">Nothing open.</p>
+          ) : (
+            <ul className="divide-y divide-border rounded-card border border-border bg-surface">
+              {card.todos.next.map((t) => (
+                <li key={t.id} className="flex items-center justify-between gap-3 px-4 py-2 text-body-sm">
+                  {t.href ? <Link href={t.href} className="block min-w-0 truncate text-text hover:underline" title={t.title}>{t.title}</Link> : <span className="min-w-0 truncate text-text">{t.title}</span>}
+                  {t.dueDay ? <span className={`shrink-0 text-meta ${t.overdue ? 'text-danger' : 'text-muted'}`}>{t.dueDay}</span> : null}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+        <div>
+          <h2 className="mb-3 font-display text-lead text-text">Projects</h2>
+          {card.projects.list.length === 0 ? (
+            <p className="text-body-sm text-muted">No open projects.</p>
+          ) : (
+            <ul className="divide-y divide-border rounded-card border border-border bg-surface">
+              {card.projects.list.map((pr) => (
+                <li key={pr.id} className="flex items-center justify-between gap-3 px-4 py-2 text-body-sm">
+                  {pr.href ? <Link href={pr.href} className="block min-w-0 truncate text-text hover:underline" title={pr.title}>{pr.title}</Link> : <span className="min-w-0 truncate text-text">{pr.title}</span>}
+                  <span className={`shrink-0 text-meta ${pr.overdue ? 'text-danger' : 'text-muted'}`}>{[pr.owner ? 'Owner' : 'With', pr.dueDay].filter(Boolean).join(' · ')}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      </section>
+
+      {deep ? (
+        <section aria-label="Deep read">
+          <h2 className="mb-3 font-display text-lead text-text">The deep read</h2>
+          <DeepRead sections={deep} self={self} className="mb-10" />
+        </section>
+      ) : (
+        <div className="mb-10">
+          <EmptyState
+            icon={Sparkles}
+            title="No chart yet"
+            description={card.pending ? 'They have no account yet. Their read shows once birth details are on file.' : 'The read needs their birth date, time and city, which they add under Settings, Connections.'}
+          />
+        </div>
+      )}
     </AdminTemplate>
   )
 }
