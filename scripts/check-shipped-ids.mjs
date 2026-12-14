@@ -75,9 +75,6 @@ export const MIN_IDS = 10
  *  without the reason.
  *  @type {Record<string, string>} */
 export const EXCEPTIONS = {
-  'LIVE-3724':
-    'Shipping, row in flight. #6289 (2026-12-14) re-registered the team notes pull request #6278 and named LIVE-3724 in ' +
-    'its subject before the row landed; #6278 adds the row and removes this entry in the same change.',
   'LIVE-044':
     'Retracted, not shipped. #2154 (de76c12a2, 2026-08-18) is titled "Retract LIVE-044: the 45-file ' +
     'label claim was false"; the row was withdrawn the day it was minted and LIVE-046 carries what ' +

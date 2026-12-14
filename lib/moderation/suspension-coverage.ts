@@ -160,6 +160,7 @@ export const SUSPENSION_EXEMPT: Record<string, string> = {
   memberships: 'roster row written by hosts and admins as often as by the member',
   // LIVE-3061: written only by the service role (staff sender aliases); no member writes it.
   profile_sender_aliases: 'service-role-only staff config; no member write path',
+  team_notes: 'service-role-only staff notes about teammates, written through an admin-guarded action; no member write path',
 }
 
 /** Column names that mark a row as authored by a member. Kept here, next to the ledger, so the
