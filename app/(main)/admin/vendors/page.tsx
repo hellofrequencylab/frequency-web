@@ -213,6 +213,7 @@ export default async function AdminVendorsPage({ searchParams }: { searchParams:
           <StatCard
             label="Cost a month"
             value={!on ? 'Not available' : view.monthlyCostCents === null ? 'Not entered' : dollars(view.monthlyCostCents)}
+            size={on && view.monthlyCostCents !== null ? undefined : 'sm'}
             icon={Wallet}
             detail={on && view.costMissing > 0 ? `Leaves out ${view.costMissing} with no cost entered. Compare with Budget` : 'Compare with Budget'}
             href="/admin/budget"

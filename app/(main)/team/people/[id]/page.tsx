@@ -84,7 +84,7 @@ export default async function TeammatePage({ params }: { params: Promise<{ id: s
           ) : null}
           {card.handle ? (
             <p className="mt-4 text-body-sm font-semibold">
-              <Link href={`/members/${card.handle}`} className="text-primary hover:underline">Member profile</Link>
+              <Link href={`/people/${card.handle}`} className="text-primary hover:underline">Member profile</Link>
             </p>
           ) : null}
         </div>

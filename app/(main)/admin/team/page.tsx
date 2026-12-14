@@ -111,7 +111,7 @@ function Card({ c, answers }: { c: TeamCard; answers: TeamProfileAnswers | undef
       <div className="mt-auto flex flex-wrap items-center gap-3 pt-4 text-body-sm">
         <Link href={teamPersonHref(c.id)} className="font-semibold text-primary hover:underline">Full profile</Link>
         <Link href={c.crmHref} className="text-muted hover:underline">Open in CRM</Link>
-        {c.handle && <Link href={`/u/${c.handle}`} className="text-muted hover:underline">Profile</Link>}
+        {c.handle && <Link href={`/people/${c.handle}`} className="text-muted hover:underline">Profile</Link>}
         {c.lastSeenAt && <span className="text-meta text-muted">Seen {formatDateMedium(c.lastSeenAt)}</span>}
       </div>
       <details className="mt-3 border-t border-border pt-3">
