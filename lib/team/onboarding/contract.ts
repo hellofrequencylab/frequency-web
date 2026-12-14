@@ -105,7 +105,7 @@ export interface TaskDef {
 // sandboxHref?, play?, check, proof?, version }. The sync script that writes it owns that type.
 
 /** The Janitor's per-person picks, kept on the team tag context (or a pending contact's meta.team) as `onboarding`. */
-interface OnboardingPicks {
+export interface OnboardingPicks {
   add: TrackSlug[]
   remove: TrackSlug[]
   /** Profile id of the buddy; null = the Janitor who assigned. */
@@ -119,7 +119,7 @@ export function readPicks(raw: unknown): OnboardingPicks {
   return { add: list(r.add), remove: list(r.remove), buddy: typeof r.buddy === 'string' ? r.buddy : null }
 }
 
-interface OnboardingPerson {
+export interface OnboardingPerson {
   group: TeamGroup
   staffRole: StaffRole | null
   buildRoles: string[]
