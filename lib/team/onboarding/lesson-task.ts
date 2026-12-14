@@ -90,3 +90,9 @@ export function taskLinks(task: Pick<TaskSettings, 'tourHref' | 'sandboxHref'>, 
 export function privateTrackOpenTo(plan: { category?: string | null }, entry: { enrolled: boolean; canManage: boolean }): boolean {
   return plan.category === TEAM_ONBOARDING_CATEGORY && (entry.enrolled || entry.canManage)
 }
+
+/** How an unclear task reads on the Help gaps list: which task, then the teammate's own words. */
+export function unclearTaskQuestion(key: string, lessonTitle: string, note: string): string {
+  const name = lessonTitle.replace(new RegExp(`^${key.replace('.', '\\.')}\\s*·\\s*`), '').trim()
+  return `Team onboarding ${key}${name ? ` (${name})` : ''}: ${note.trim().replace(/\s+/g, ' ')}`.slice(0, 500)
+}
