@@ -22507,6 +22507,41 @@ export type Database = {
           },
         ]
       }
+      team_notes: {
+        Row: {
+          author_profile_id: string
+          author_rank: number
+          body: string
+          created_at: string
+          id: string
+          subject_id: string
+        }
+        Insert: {
+          author_profile_id: string
+          author_rank: number
+          body: string
+          created_at?: string
+          id?: string
+          subject_id: string
+        }
+        Update: {
+          author_profile_id?: string
+          author_rank?: number
+          body?: string
+          created_at?: string
+          id?: string
+          subject_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "team_notes_author_profile_id_fkey"
+            columns: ["author_profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       team_profiles: {
         Row: {
           answers: Json
