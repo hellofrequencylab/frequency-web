@@ -5,7 +5,7 @@ import { existsSync, readFileSync } from 'node:fs'
 
 const read = (f) => (existsSync(f) ? readFileSync(f, 'utf8') : '')
 const bad = []
-const co = read('lib/billing/checkout.ts')
+const co = read('lib/billing/crew-gift-checkout.ts')
 if (!/export const CREW_GIFT_KIND = 'crew_gift'/.test(co)) bad.push('there is no crew_gift kind')
 const gift = /export async function createCrewGiftCheckout[\s\S]*?\n\}\n/.exec(co)?.[0] ?? ''
 if (!/mode: 'payment'/.test(gift) || /recurring/.test(gift.replace(/\/\/.*$/gm, ''))) bad.push('the gift checkout is not a one-time payment')

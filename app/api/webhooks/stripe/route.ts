@@ -81,7 +81,8 @@ import { notifyChargeDisputeOpened } from '@/lib/billing/dispute-notify'
 import { huntsAfterChargeRefund, huntsAfterDisputeClosed, huntsAfterTicketSession } from '@/lib/hunts/commerce-webhook'
 import { huntsAfterDonationRefund, huntsAfterDonationSession } from '@/lib/hunts/donation-sync'
 import { huntsAfterInvoicePaid } from '@/lib/hunts/sponsor-settlement'
-import { recordCrewGiftFromSession, recordMembershipDuesFromInvoice } from '@/lib/billing/checkout'
+import { recordMembershipDuesFromInvoice } from '@/lib/billing/checkout'
+import { recordCrewGiftFromSession } from '@/lib/billing/crew-gift-checkout'
 import { endMembershipFindersFee } from '@/lib/billing/membership-finders-fee'
 import {
   recordSpaceDonationFromSession,

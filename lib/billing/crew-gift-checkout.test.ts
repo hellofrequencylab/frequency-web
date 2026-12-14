@@ -41,7 +41,7 @@ vi.mock('@/lib/supabase/admin', () => ({
   },
 }))
 
-import { createCrewGiftCheckout, CREW_GIFT_KIND } from './checkout'
+import { createCrewGiftCheckout, CREW_GIFT_KIND } from './crew-gift-checkout'
 
 beforeEach(() => {
   state.set({ data: { stripe_customer_id: 'cus_1' }, error: null })
@@ -81,7 +81,7 @@ describe('createCrewGiftCheckout', () => {
 describe('recordCrewGiftFromSession', () => {
   it('books a paid gift once as Crew dues, and ignores every other session', async () => {
     const { recordFinancialTransaction } = await import('@/lib/finance/record')
-    const { recordCrewGiftFromSession } = await import('./checkout')
+    const { recordCrewGiftFromSession } = await import('./crew-gift-checkout')
     const rec = vi.mocked(recordFinancialTransaction)
     rec.mockClear()
     const base = { id: 'cs_g', mode: 'payment', payment_status: 'paid', amount_total: 1000, currency: 'usd', payment_intent: 'pi_1' }
