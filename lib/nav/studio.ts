@@ -223,6 +223,10 @@ export const STUDIO_LEAVES: readonly StudioLeaf[] = [
   // pace. Site Admin and up only: it carries money, governance and the targets, so no staff domain opens it.
   { id: 'goals', href: '/admin/goals', label: 'Goals', desc: 'The six year-one outcomes as live numbers: where each stands, its target and whether it is on pace.', icon: 'Target', min: 'admin',
     adminNav: { section: 'operations', heading: 'Platform' } },
+  // WEEKLY CHECK-IN (LIVE-3743): the meeting the COO and the Janitor hold every week. The agenda writes itself
+  // from the numbers; the record (priorities, blockers, what gets built next, action items) is saved per week.
+  { id: 'check-in', href: '/admin/check-in', label: 'Weekly check-in', desc: 'The weekly meeting: an agenda built from the numbers, then priorities, blockers, what gets built next and action items.', icon: 'MessagesSquare', min: 'admin',
+    adminNav: { section: 'operations', heading: 'Platform' } },
   // LIBRARY ACCESS (LIVE-3691, owner 2026-12-13): who holds what in the gated /build library, and the role,
   // shelf and page invite links (collab, founder) that grant it.
   { id: 'build-access', href: '/admin/build-access', label: 'Library access', desc: 'Who can open the /build library, and the invite links that let them in.', icon: 'Shield', min: 'admin',
@@ -629,7 +633,7 @@ export const ADMIN_NAV_SPECS: readonly AdminNavSectionSpec[] = [
     href: '/admin/operations', label: 'Platform', min: 'janitor', staffDomain: 'platform',
     groups: [
       { heading: 'Today', leaves: [{ leaf: 'today' }, { leaf: 'dashboards' }, { leaf: 'activity' }, { leaf: 'calendar' }, { leaf: 'plans' }, { leaf: 'team' }, { leaf: 'team-onboarding' }] },
-      { heading: 'Business', leaves: [{ leaf: 'money' }, { leaf: 'hosts' }, { leaf: 'goals' }] },
+      { heading: 'Business', leaves: [{ leaf: 'money' }, { leaf: 'hosts' }, { leaf: 'goals' }, { leaf: 'check-in' }] },
       { heading: 'Commerce', leaves: [{ leaf: 'marketplace', family: 'Market', tab: 'Catalog' }, { leaf: 'marketplace-orders', tabOf: 'marketplace', tab: 'Orders' }, { leaf: 'marketplace-reports', tabOf: 'marketplace', tab: 'Reports' }, { leaf: 'marketplace-disputes', tabOf: 'marketplace', tab: 'Disputes' }, { leaf: 'marketplace-reviews', tabOf: 'marketplace', tab: 'Reviews' }] },
       { heading: 'Accounts', leaves: [{ leaf: 'spaces' }, { leaf: 'personas', family: 'Verification', tab: 'Partners' }, { leaf: 'nonprofit-verifications', tabOf: 'personas', tab: 'Non Profits' }, { leaf: 'build-access' }] },
       { heading: 'Tools', leaves: [{ leaf: 'business-seeder', family: 'Seeders', tab: 'Businesses' }, { leaf: 'listing-seeder', tabOf: 'business-seeder', tab: 'Listings' }, { leaf: 'event-seeder', tabOf: 'business-seeder', tab: 'Events' }, { leaf: 'audit' }] },
