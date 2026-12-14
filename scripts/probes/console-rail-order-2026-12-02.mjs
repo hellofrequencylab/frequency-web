@@ -17,7 +17,8 @@ const PROBES = {
     if (!/return \[first, overview, \.\.\.after, \.\.\.rest\]/.test(consoleCode)) f.push('the admin rail does not put Overview right under Today, above Calendar')
     if (!/const items = adminRail\(places, adminNavItems\(/.test(consoleCode)) f.push('the admin console does not draw its rail through adminRail')
     const test = code('components/frequency/admin/nav-model.test.ts')
-    if (!test.includes("['Today', 'Overview', 'Calendar', 'Projects', 'Community']")) f.push('no test pins Today, Overview, Calendar, Projects')
+    // Owner 2026-12-14 (LIVE-3733): Team is its own row between Projects and Community.
+    if (!test.includes("['Today', 'Overview', 'Calendar', 'Projects', 'Team', 'Community']")) f.push('no test pins Today, Overview, Calendar, Projects')
     const model = code('lib/calendar/plans-place.ts')
     const labels = [...model.matchAll(/\{ key: '[a-z]+', label: '([^']+)', targets:/g)].map((m) => m[1])
     if (labels.join(', ') !== 'All, To Do, Events, Deals') f.push(`the Projects chips read ${labels.join(', ')}, not All, To Do, Events, Deals`)

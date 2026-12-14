@@ -10648,6 +10648,13 @@
           "headMode": "100644"
         },
         {
+          "file": "lib/moderation/suspension-coverage.ts",
+          "status": "modified",
+          "sha256": "3417d778394d99470288b17117a27d69e53cd0e1e0c726dec9e07c11864b1605",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
           "file": "lib/team/notes.ts",
           "status": "added",
           "sha256": "d1cfb550f52abb26c88f122ea2328eeea752eaad79da9b4ec6e7a5a2be68db15",
@@ -10657,7 +10664,14 @@
         {
           "file": "scripts/admin-client-baseline.txt",
           "status": "modified",
-          "sha256": "e08d2c5dd8bc4d7bb52a8bf339b0a24ab6c6fb84bade98cb4ab6c49a91e30491",
+          "sha256": "4624b7ba8565f1a9abb49cb1244736257ef87c6158a3583d244d93d2a3bf1acb",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "scripts/check-shipped-ids.mjs",
+          "status": "modified",
+          "sha256": "343ab47235848bb8605805df7eb2be94f5deb108eb3810eb90e61161e83da866",
           "baseMode": "100644",
           "headMode": "100644"
         },

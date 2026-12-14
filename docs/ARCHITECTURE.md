@@ -242,9 +242,11 @@ Every handler is wrapped twice, and both wrappers are contract-checked:
 | `lib/rewards`, `lib/economy`, `lib/season-ranks.ts`, `lib/achievements.ts` | Rewards Economy v3 (ADR-305) |
 | `lib/event-recurrence.ts` | Materialised recurring-event occurrences |
 | `lib/digest.ts` | Weekly digest assembly |
+| `lib/ops/money.ts`, `lib/ops/money-core.ts` | The staff money view at `/admin/money` (LIVE-3740): what Frequency itself earns, who pays, who stopped. `money-core.ts` is the pure math; `money.ts` reads our tables and Stripe and says which wins. `loadMoneySummary()` is the small read a dashboard card or the goals page takes. See [RUNBOOKS.md](RUNBOOKS.md#money-view) |
 | `lib/discover.ts`, `lib/jsonld.ts`, `lib/site.ts` | Public SEO/AEO layer |
 | `lib/studio` | Entity manifests + the wizard kernel ([STUDIO.md](STUDIO.md)) |
 | `lib/ai/voice.ts` | The voice primer injected into every AI generation path |
+| `lib/ops/host-health.ts`, `lib/ops/host-health-core.ts` | Host health for `/admin/hosts` (LIVE-3742): one row per host and the count of outside hosts with weekly RSVPs against the goal of 20. The core file is pure and holds every rule (who hosts an event, what is Frequency's own, what counts as an RSVP, `WEEKLY_RULE`); the other file only reads, with the service role, and returns `available: false` with null numbers when a needed table cannot be read. `loadHostHealthSummary()` is the small shape for a dashboard card |
 
 ## Styling & design tokens (DAWN)
 

@@ -111,13 +111,13 @@ describe('the operator console sidebar', () => {
     expect(itemBadge(items[1])).toBe(0)
   })
   // Owner 2026-12-02: "Move Overview under today and before calendar".
-  it('reads Today, Overview, Calendar, Projects, then the other worlds', () => {
+  it('reads Today, Overview, Calendar, Projects, Team, then the other worlds', () => {
     const rail = adminRail(platformPlaces('frequency'), adminNavItems(categories, { viewerRole: 'janitor' }, 0))
-    expect(rail.map((i) => i.label)).toEqual(['Today', 'Overview', 'Calendar', 'Projects', 'Community'])
+    expect(rail.map((i) => i.label)).toEqual(['Today', 'Overview', 'Calendar', 'Projects', 'Team', 'Community'])
   })
   it('keeps the places in their own order when Overview is hidden', () => {
     const rail = adminRail(platformPlaces(null), adminNavItems(categories, { viewerRole: 'host' }, 0))
-    expect(rail.map((i) => i.label)).toEqual(['Today', 'Calendar', 'Projects', 'Community'])
+    expect(rail.map((i) => i.label)).toEqual(['Today', 'Calendar', 'Projects', 'Team', 'Community'])
   })
 })
 

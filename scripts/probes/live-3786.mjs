@@ -4,7 +4,8 @@
 //      Journeys on the Frequency Space (a track with no Journey is skipped);
 //   3. nothing in the assignment path can send: no notification insert, no adoptPlan, no email or push import;
 //   4. the picks survive a group or position edit and a pending teammate's move onto their tag;
-//   5. the leaf sits beside Team in the console catalog and under Projects in the rail.
+//   5. the leaf sits beside Team in the console catalog and under Team in the rail (owner 2026-12-14, LIVE-3733:
+//      Team became its own row after Projects, so Onboarding moved with it).
 import { readFileSync, existsSync } from 'node:fs'
 
 const fail = []
@@ -30,7 +31,7 @@ const team = read('lib/team/team.ts')
 if ((team.match(/\.\.\.keepOnboarding\(/g) ?? []).length < 2) fail.push('a Team tag rewrite (edit or promotion) drops the onboarding picks')
 const studio = read('lib/nav/studio.ts')
 if (!/id: 'team-onboarding', href: '\/admin\/team\/onboarding'/.test(studio) || !/\{ leaf: 'team' \}, \{ leaf: 'team-onboarding' \}/.test(studio)) fail.push('Team onboarding leaf not beside Team in the console catalog')
-if (!/key: 'plans'[^\n]*key: 'team-onboarding'/.test(read('components/frequency/admin/admin-console.tsx'))) fail.push('Team onboarding is not under Projects in the rail')
+if (!/key: 'team', label: 'Team'[^\n]*key: 'team-onboarding'/.test(read('components/frequency/admin/admin-console.tsx'))) fail.push('Team onboarding is not under Team in the rail')
 if (fail.length) {
   console.error(`LIVE-3786: ${fail.join('; ')}`)
   process.exit(1)
