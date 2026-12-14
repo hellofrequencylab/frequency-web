@@ -10690,6 +10690,13 @@
           "headMode": "100644"
         },
         {
+          "file": "scripts/table-grants.txt",
+          "status": "modified",
+          "sha256": "2de7509bebec3060b42f11f8dc75d5b2ee71ea6d288c52d73d2df999b861e553",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
           "file": "supabase/migrations/20270349800000_team_notes.sql",
           "status": "added",
           "sha256": "da23bbda40b8778925ab5e8a9e2e5dd67cf7440170cdda252dc89f5c5a57d5f2",
