@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-3781",
+  "title": "A Space can be marked as a teammate's practice sandbox",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/spaces/sandbox.ts",
+    "ref": "Owner 2026-12-14 16:18Z: \"each task, they have to go tour one of these features, set a demo version up, play with it, and check it off\"; 16:27Z card: \"A private sandbox Space each\". Plan https://claude.ai/artifact/VSWptyvKZg7fSW97bRdNh8."
+  },
+  "detail": "BEFORE: nothing told a practice Space from a real one, so a teammate building demo events, contacts and emails while learning the site would show on public pages and in every count. FIX: migration 20270349700000 adds spaces.is_sandbox (boolean, false for every existing Space, partial index by owner; RLS and grants unchanged). lib/spaces/sandbox.ts is the one vocabulary for it: the column name, the sandbox slug, isSandboxRow (a row read without the column is a real Space) and withoutSandboxes, the filter public and counting reads will apply. lib/team/onboarding/contract.ts is the shared shape for the team onboarding build: 12 tracks (three core for everyone, nine role layers), who gets each, how a level opens, and the Janitor's per-person picks. Nothing sets the marker yet; the maker, the read filters and the send and payment refusals are their own rows (LIVE-3782, LIVE-3783).",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/live-3781.mjs",
+    "evidence": "Fails on main (no migration, no column in the typed schema, no helper, no contract). Passes on this branch.",
+    "checked": "2026-12-14"
+  },
+  "wave": "W7",
+  "closed": "2026-12-14"
+}
