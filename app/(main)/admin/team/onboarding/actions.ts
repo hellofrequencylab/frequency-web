@@ -1,14 +1,15 @@
 'use server'
 
 // /admin/team/onboarding actions (LIVE-3786, owner 2026-12-14): the Janitor saves one teammate's layers and
-// buddy, which enrolls them when they have an account, or catches every assigned teammate up. Admin only.
+// buddy, which enrolls them when they have an account, catches every assigned teammate up, or makes and revokes
+// a teammate's onboarding link (LIVE-3787). Admin only.
 // Nothing here emails or notifies anyone.
 
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { requireAdmin } from '@/lib/admin/guard'
 import { parseInput, z } from '@/lib/validation'
-import { enrollAssigned, saveOnboardingPicks } from '@/lib/team/onboarding/assign-store'
+import { enrollAssigned, mintOnboardingLink, revokeOnboardingLink, saveOnboardingPicks } from '@/lib/team/onboarding/assign-store'
 
 const PATH = '/admin/team/onboarding'
 const UUID = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}'
@@ -34,4 +35,21 @@ export async function enrollAssignedAction(formData: FormData): Promise<void> {
   const added = await enrollAssigned()
   revalidatePath(PATH)
   redirect(`${PATH}?caught=${added}`)
+}
+
+/** Make (or replace) one teammate's onboarding link. The Janitor copies it from the page and sends it himself. */
+export async function mintOnboardingLinkAction(formData: FormData): Promise<void> {
+  const admin = await requireAdmin('admin')
+  const { id } = parseInput(z.object({ id: cardId }), { id: formData.get('id') })
+  const ok = await mintOnboardingLink(id, admin.profileId)
+  revalidatePath(PATH)
+  redirect(`${PATH}?${ok ? 'linked' : 'error'}=${encodeURIComponent(id)}`)
+}
+
+export async function revokeOnboardingLinkAction(formData: FormData): Promise<void> {
+  await requireAdmin('admin')
+  const { id } = parseInput(z.object({ id: cardId }), { id: formData.get('id') })
+  const ok = await revokeOnboardingLink(id)
+  revalidatePath(PATH)
+  redirect(`${PATH}?${ok ? 'revoked' : 'error'}=${encodeURIComponent(id)}`)
 }

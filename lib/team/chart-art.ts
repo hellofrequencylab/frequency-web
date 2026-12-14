@@ -104,10 +104,13 @@ export type WheelPlanet = {
 export type WheelArt = {
   size: number
   cx: number
-  rings: { outer: number; signInner: number; aspect: number }
+  /** outer and signInner bound the sign band; house bounds the house-number band inside the aspect circle. */
+  rings: { outer: number; signInner: number; aspect: number; house: number }
   signs: { index: number; name: string; glyph: string; element: Element; path: string; x: number; y: number }[]
   ticks: [number, number, number, number][]
   houses: { n: number; x: number; y: number }[]
+  /** Whole sign house lines, from the house band out to the sign band. */
+  cusps: [number, number, number, number][]
   angles: { key: 'asc' | 'mc' | 'dsc' | 'ic'; label: string | null; detail: string | null; line: [number, number, number, number]; x: number; y: number }[]
   planets: WheelPlanet[]
   aspects: WheelAspect[]
@@ -116,7 +119,7 @@ export type WheelArt = {
   /** Text sizes, in the drawing's own units (they scale with the wheel). */
   text: typeof WHEEL_TEXT
 }
-const WHEEL_TEXT = { sign: 20, house: 10, angle: 12, angleDetail: 11, glyph: 19, glyphMinor: 12, degree: 12 } as const
+const WHEEL_TEXT = { sign: 20, house: 11, angle: 12, angleDetail: 11, glyph: 19, glyphMinor: 13, degree: 12, degreeMinor: 10 } as const
 
 /** Every major aspect between the eleven bodies, tightest first. */
 export function wheelAspects(lon: Record<SkyBody, number>): { a: SkyBody; b: SkyBody; kind: AspectKind; orb: number }[] {
@@ -137,24 +140,43 @@ export function wheelAspects(lon: Record<SkyBody, number>): { a: SkyBody; b: Sky
   return out.sort((x, y) => x.orb - y.orb)
 }
 
-/** Display longitudes nudged apart so no two glyphs sit closer than `minSep` degrees. */
+/**
+ * Display longitudes pulled apart so no two glyphs sit closer than `minSep` degrees. Bodies closer than that form a
+ * cluster, laid out evenly around the cluster's middle; repeat until no cluster touches the next. (The old version
+ * nudged neighbours pairwise without re-sorting, so a crowded stretch could leave two glyphs stacked: Emily's
+ * Moon sat under Pluto, owner 2026-12-14 "something is missing".)
+ */
 function spread(lon: Record<SkyBody, number>, minSep: number): Record<string, number> {
-  const s = WHEEL_BODIES.map((b) => ({ key: b.key, v: lon[b.key] })).sort((a, b) => a.v - b.v)
-  for (let pass = 0; pass < 200; pass++) {
-    let moved = false
-    for (let i = 0; i < s.length; i++) {
-      const j = (i + 1) % s.length
-      const d = norm(s[j].v - s[i].v)
-      if (d < minSep) {
-        const push = (minSep - d) / 2 + 0.01
-        s[i].v -= push
-        s[j].v += push
-        moved = true
-      }
-    }
-    if (!moved) break
+  const bodies = WHEEL_BODIES.map((b) => ({ key: b.key, at: norm(lon[b.key]) })).sort((a, b) => a.at - b.at)
+  // Open the circle at the widest gap, so a cluster never straddles the seam.
+  let widest = 0
+  let gapAt = 0
+  for (let i = 0; i < bodies.length; i++) {
+    const g = norm(bodies[(i + 1) % bodies.length].at - bodies[i].at)
+    if (g > widest) [widest, gapAt] = [g, (i + 1) % bodies.length]
   }
-  return Object.fromEntries(s.map((x) => [x.key, x.v]))
+  const base = bodies[gapAt].at
+  const line = [...bodies.slice(gapAt), ...bodies.slice(0, gapAt)].map((b) => ({ key: b.key, at: norm(b.at - base) }))
+  let groups = line.map((b) => ({ keys: [b.key], mean: b.at }))
+  const width = (g: { keys: string[] }) => (g.keys.length - 1) * minSep
+  for (let pass = 0; pass < 50; pass++) {
+    let merged = false
+    const next: typeof groups = []
+    for (const g of groups) {
+      const last = next[next.length - 1]
+      if (last && g.mean - width(g) / 2 - (last.mean + width(last) / 2) < minSep) {
+        const n = last.keys.length + g.keys.length
+        last.mean = (last.mean * last.keys.length + g.mean * g.keys.length) / n
+        last.keys.push(...g.keys)
+        merged = true
+      } else next.push({ keys: [...g.keys], mean: g.mean })
+    }
+    groups = next
+    if (!merged) break
+  }
+  const out: Record<string, number> = {}
+  for (const g of groups) g.keys.forEach((k, i) => (out[k] = norm(base + g.mean - width(g) / 2 + i * minSep)))
+  return out
 }
 
 export function wheelArt(sky: BirthSky, size = 600): WheelArt {
@@ -167,7 +189,9 @@ export function wheelArt(sky: BirthSky, size = 600): WheelArt {
   const signInner = outer - 34
   const planetR = signInner - 42
   const degreeR = planetR - 24
-  const aspect = degreeR - 34
+  const aspect = degreeR - 26
+  // The house numbers get their own band, so aspect lines never run through them.
+  const house = aspect - 22
   const pt = (l: number, r: number): [number, number] => {
     const a = ((180 + (l - asc)) * Math.PI) / 180
     return [c + r * Math.cos(a), c - r * Math.sin(a)]
@@ -192,10 +216,12 @@ export function wheelArt(sky: BirthSky, size = 600): WheelArt {
   const first = Math.floor(norm(asc) / 30)
   const houses = timed
     ? SIGN_NAMES.map((_, i) => {
-        const [x, y] = pt(i * 30 + 15, aspect - 13)
+        const [x, y] = pt(i * 30 + 15, (aspect + house) / 2)
         return { n: ((i - first + 12) % 12) + 1, x: r1(x), y: r1(y) }
       })
     : []
+
+  const cusps = timed ? SIGN_NAMES.map((_, i) => line(i * 30, house, signInner)) : []
 
   const angleRows: WheelArt['angles'] = []
   if (sky.angles) {
@@ -208,7 +234,7 @@ export function wheelArt(sky: BirthSky, size = 600): WheelArt {
     ]
     for (const [key, l, label] of rows) {
       const [x, y] = pt(l, outer + 24)
-      angleRows.push({ key, label, detail: label ? `${Math.floor(norm(l) % 30)}° ${SIGN_NAMES[Math.floor(norm(l) / 30)]}` : null, line: line(l, aspect, outer + 8), x: r1(x), y: r1(y) })
+      angleRows.push({ key, label, detail: label ? `${Math.floor(norm(l) % 30)}° ${SIGN_NAMES[Math.floor(norm(l) / 30)]}` : null, line: line(l, house, outer + 8), x: r1(x), y: r1(y) })
     }
   }
 
@@ -219,7 +245,7 @@ export function wheelArt(sky: BirthSky, size = 600): WheelArt {
     const [degreeX, degreeY] = pt(disp[b.key], degreeR)
     const [lx1, ly1] = pt(l, signInner - 13)
     const [lx2, ly2] = pt(disp[b.key], planetR + 16)
-    const [dotX, dotY] = pt(l, aspect - 3)
+    const [dotX, dotY] = pt(l, house - 3)
     return {
       key: b.key,
       glyph: b.glyph,
@@ -247,7 +273,7 @@ export function wheelArt(sky: BirthSky, size = 600): WheelArt {
     return { ...a, word: ASPECT_WORDS[a.kind], tight: a.orb <= TIGHT_ORB, x1: pa.dotX, y1: pa.dotY, x2: pb.dotX, y2: pb.dotY }
   })
 
-  return { size, cx: c, rings: { outer, signInner, aspect }, signs, ticks, houses, angles: angleRows, planets, aspects, timed, text: WHEEL_TEXT }
+  return { size, cx: c, rings: { outer, signInner, aspect, house }, signs, ticks, houses, cusps, angles: angleRows, planets, aspects, timed, text: WHEEL_TEXT }
 }
 
 // ── The bodygraph ──
@@ -257,15 +283,15 @@ const BODYGRAPH_SIZE = { width: 400, height: 560 } as const
 
 /** Each center's corners on an even grid (the standard layout, wide and short). */
 const CENTER_SHAPES: Record<CenterId, Pt[]> = {
-  Head: [[200, 10], [240, 74], [160, 74]],
-  Ajna: [[160, 104], [240, 104], [200, 170]],
-  Throat: [[166, 192], [234, 192], [234, 256], [166, 256]],
+  Head: [[200, 6], [252, 80], [148, 80]],
+  Ajna: [[150, 102], [250, 102], [200, 170]],
+  Throat: [[156, 190], [244, 190], [244, 258], [156, 258]],
   G: [[200, 278], [242, 320], [200, 362], [158, 320]],
   Heart: [[286, 290], [314, 340], [258, 340]],
   Spleen: [[40, 340], [40, 440], [116, 390]],
   SolarPlexus: [[360, 340], [360, 440], [284, 390]],
-  Sacral: [[166, 384], [234, 384], [234, 448], [166, 448]],
-  Root: [[166, 478], [234, 478], [234, 542], [166, 542]],
+  Sacral: [[156, 382], [244, 382], [244, 450], [156, 450]],
+  Root: [[156, 476], [244, 476], [244, 544], [156, 544]],
 }
 
 /** Plain names a non-expert can read, and where each label sits. */
@@ -286,8 +312,8 @@ export const CENTER_AT_WORK: Record<CenterId, { defined: string; open: string }>
 }
 
 const LABELS: Record<CenterId, [number, number, 'start' | 'middle' | 'end']> = {
-  Head: [122, 50, 'end'], Ajna: [122, 122, 'end'], Throat: [200, 228, 'middle'], G: [138, 284, 'end'], Heart: [322, 300, 'start'],
-  Spleen: [40, 458, 'start'], SolarPlexus: [360, 458, 'end'], Sacral: [200, 420, 'middle'], Root: [212, 536, 'middle'],
+  Head: [122, 50, 'end'], Ajna: [122, 122, 'end'], Throat: [200, 227, 'middle'], G: [138, 284, 'end'], Heart: [322, 300, 'start'],
+  Spleen: [40, 458, 'start'], SolarPlexus: [360, 458, 'end'], Sacral: [200, 419, 'middle'], Root: [200, 538, 'middle'],
 }
 
 const lerp = (p: Pt, q: Pt, t: number): Pt => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t]
@@ -301,19 +327,37 @@ const toward = (p: Pt, id: CenterId, d: number): Pt => {
   return [p[0] + ((c[0] - p[0]) * d) / L, p[1] + ((c[1] - p[1]) * d) / L]
 }
 
+/** The unit step from an edge straight into its center (perpendicular to the edge). */
+const inward = (id: CenterId, i: number, j: number): Pt => {
+  const s = CENTER_SHAPES[id]
+  const [dx, dy] = [s[j][0] - s[i][0], s[j][1] - s[i][1]]
+  const L = Math.hypot(dx, dy) || 1
+  let n: Pt = [-dy / L, dx / L]
+  const c = centroid(id)
+  const mid = lerp(s[i], s[j], 0.5)
+  if ((c[0] - mid[0]) * n[0] + (c[1] - mid[1]) * n[1] < 0) n = [-n[0], -n[1]]
+  return n
+}
+/** Each edge gate's label direction (straight in from its edge), so numbers never bunch toward the middle. */
+const LABEL_DIR = new Map<number, Pt>()
+
 /** Gates along one edge of a center, in the standard order, spread between t=a and t=b. */
 function edge(id: CenterId, i: number, j: number, gates: number[], a = 0.2, b = 0.8): [number, Pt][] {
   const s = CENTER_SHAPES[id]
+  const n = inward(id, i, j)
   return gates.map((g, k) => {
     const t = gates.length > 1 ? a + ((b - a) * k) / (gates.length - 1) : (a + b) / 2
-    return [g, toward(lerp(s[i], s[j], t), id, 3)]
+    // Triangles on the sides stay pointed at their middle: an edge-normal would push labels out of the narrow tips.
+    if (!['Spleen', 'SolarPlexus', 'Heart'].includes(id)) LABEL_DIR.set(g, n)
+    const p = lerp(s[i], s[j], t)
+    return [g, [p[0] + n[0] * 3, p[1] + n[1] * 3]]
   })
 }
 
 /** Where every one of the 64 gates sits: the standard places, on this grid. */
 export const GATE_SPOTS: ReadonlyMap<number, { center: CenterId; at: Pt }> = (() => {
   const spots: [CenterId, [number, Pt][]][] = [
-    ['Head', edge('Head', 2, 1, [64, 61, 63], 0.25, 0.75)],
+    ['Head', edge('Head', 2, 1, [64, 61, 63], 0.22, 0.78)],
     ['Ajna', [...edge('Ajna', 0, 1, [47, 24, 4], 0.22, 0.78), ...edge('Ajna', 0, 2, [17], 0.55, 0.55), ...edge('Ajna', 1, 2, [11], 0.55, 0.55), [43, toward(CENTER_SHAPES.Ajna[2], 'Ajna', 6)]]],
     ['Throat', [...edge('Throat', 0, 1, [62, 23, 56], 0.22, 0.78), ...edge('Throat', 0, 3, [16, 20], 0.3, 0.72), ...edge('Throat', 1, 2, [35, 12, 45], 0.22, 0.78), ...edge('Throat', 3, 2, [31, 8, 33], 0.22, 0.78)]],
     ['G', [
@@ -406,7 +450,8 @@ export function bodygraphArt(hd: HumanDesignChart): BodygraphArt {
       quiet.push([r1(p[0]), r1(p[1])])
       continue
     }
-    const t = toward(p, center, 11)
+    const dir = LABEL_DIR.get(gate)
+    const t: Pt = dir ? [p[0] + dir[0] * 12, p[1] + dir[1] * 12] : toward(p, center, 11)
     gates.push({ gate, side, center, x: r1(p[0]), y: r1(p[1]), tx: r1(t[0]), ty: r1(t[1]) })
   }
   const centers = (Object.keys(CENTER_SHAPES) as CenterId[]).map((id) => {

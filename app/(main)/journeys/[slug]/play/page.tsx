@@ -11,6 +11,12 @@ import { parseVideoEmbed } from '@/lib/video-embed'
 import { JourneyDock } from '@/components/journey/nav/journey-dock'
 import { upNext } from '@/components/journey/v2/learn/course-home'
 import { phaseLockStates } from '@/lib/journeys/schedule'
+import { getCachedViewerProfile } from '@/lib/auth'
+import { TEAM_ONBOARDING_CATEGORY } from '@/lib/team/onboarding/contract'
+import { loadLessonTasks, loadTaskPerson } from '@/lib/team/onboarding/task-context'
+import { TaskPanel } from '@/components/team/onboarding/task-panel'
+import { TaskClarity } from '@/components/team/onboarding/task-clarity'
+import { hasProof } from '@/lib/team/onboarding/proofs'
 
 // THE FOCUS PLAYER (/journeys/<slug>/play) — one lesson at a time with nothing else on screen. The
 // shell drops its header, rails and tab bar here (page-chrome's full-viewport list); the player's
@@ -64,6 +70,27 @@ export default async function JourneyPlayPage({
     if (pillar) pillarByLesson[itemId] = pillar.name
     practiceIdByLesson[itemId] = practice.id
     usesTimerByLesson[itemId] = practice.uses_timer
+  }
+
+  // TEAM ONBOARDING: a lesson on an onboarding track is a task, and its card (Tour, Open my sandbox, Play,
+  // Check) rides the same node map as the practice detail. Two reads, made only for those tracks. A week that
+  // has not opened sends no card, like its body.
+  if (plan.category === TEAM_ONBOARDING_CATEGORY) {
+    const caller = await getCachedViewerProfile()
+    const [tasks, person] = await Promise.all([loadLessonTasks(slug), loadTaskPerson(r.profileId, caller?.handle ?? null)])
+    tree.phases.forEach((p, i) => {
+      if (locks[i]?.locked) return
+      for (const m of p.modules)
+        for (const l of m.lessons) {
+          const task = tasks[l.id]
+          if (!task) continue
+          // An Auto task whose result cannot be seen yet is checked off with a tick, and says so.
+          const shown = task.check === 'auto' && !hasProof(task.proof) ? { ...task, check: 'self' as const } : task
+          detailById[l.id] = (
+            <TaskPanel task={shown} handle={person.handle} sandboxSlug={person.sandboxSlug} check={<TaskClarity slug={slug} itemId={l.id} />} />
+          )
+        }
+    })
   }
 
   // Every OPEN lesson's body, rendered once on the server as a lesson (real lists, headings, pull

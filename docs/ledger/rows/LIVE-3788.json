@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-3788",
+  "title": "A teammate has a Your onboarding page, sign-in lands on it while a core track is open, and the Janitor sees who is stuck",
+  "lane": "live",
+  "priority": "P2",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "app/(main)/team/onboarding/page.tsx",
+    "ref": "Owner 2026-12-14 16:18Z: \"send a new employee like Emily a link or assign it ... and they would have an onboarding process to go through every time they logged on to the website\"; ruling 16:26Z: sign-in lands on Your onboarding while core is open, deep links still win; 16:31Z go. Plan https://claude.ai/artifact/VSWptyvKZg7fSW97bRdNh8 (How it works for Emily 4, 7, 8; Implementation plan 3 and 5)."
+  },
+  "detail": "BEFORE: nothing read a teammate's onboarding. There was no page for it, sign-in always went to the feed, and the Janitor had no way to see who had stopped. FIX: lib/team/onboarding/progress-core.ts (pure) turns the engine's own rows into one model per person: each assigned track's done and total, its state (done, open, locked with the reason, not started, not loaded), the current task and its lesson URL, the last check-off, whole days stuck, core done and all done; plus the Janitor's order (stuck first) and the list of anyone stuck STUCK_DAYS or more. lib/team/onboarding/progress.ts reads journey_plans, journey_plan_items, journey_enrollments and journey_lesson_progress for the tracks the role rules and the Janitor's picks give a person, in pages, and THROWS on a failed read so a failure is never drawn as \"nothing assigned\". /team/onboarding (Your onboarding) shows the current track, the next task with one button into its lesson, a ring per track, locked layers with the reason and the buddy when one is set; it draws every state as what it is, including a failed read. The sign-in landing is one pure rule (signInLanding) asked by both doors, app/auth/callback/route.ts and lib/auth/finish-sign-in.ts: a core track open and nothing asked for lands on /team/onboarding; an asked-for destination, a claimed seat and a just-bought Journey still win; core done, not on the Team or a failed read leave the destination alone, and a failed read is logged as an error. components/team/onboarding-card.tsx (the teammate's card) and onboarding-stuck-card.tsx (the Janitor's list) are server-rendered and used on /team/onboarding; placing them on Today, the feed and the Team pages belongs to those threads. No migration, no write, no email. NOT BUILT: the 7-day buddy nudge and the day-30 to-do (no daily job exists for onboarding, and adding a cron was not small). OPEN FOR OTHER ROWS: the lesson player hides a private Journey from everyone but its author (lib/journeys/learn-route.ts), so the task button reaches a lesson only once the tracks row lets an enrolled teammate in.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/live-3788.mjs",
+    "evidence": "Fails on main (no page, loader, cards or landing rule). Passes on this branch.",
+    "checked": "2026-12-14"
+  },
+  "wave": "W7",
+  "closed": "2026-12-14"
+}

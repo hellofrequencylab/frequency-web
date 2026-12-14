@@ -22,6 +22,22 @@ describe('the wheel', () => {
     expect(next.y).toBeGreaterThan(art.cx)
     expect(next.x).toBeLessThan(art.cx)
   })
+  it('never stacks one planet glyph on another, even in a tight cluster', () => {
+    // Four bodies within 18 degrees and three more within 12: the old pairwise nudge left two of them stacked.
+    const crowd = { ...SKY, personality: { ...SKY.personality, jupiter: 223.2, northNode: 234.6, pluto: 237.8, moon: 241.0, saturn: 337.2, mercury: 345.3, mars: 348.6 } } as BirthSky
+    const ps = wheelArt(crowd).planets
+    for (let i = 0; i < ps.length; i++)
+      for (let j = i + 1; j < ps.length; j++) expect(Math.hypot(ps[i].x - ps[j].x, ps[i].y - ps[j].y)).toBeGreaterThan(30)
+  })
+  it('keeps the house numbers in their own band, clear of the aspect lines', () => {
+    for (const h of art.houses) {
+      const r = Math.hypot(h.x - art.cx, h.y - art.cx)
+      expect(r).toBeGreaterThan(art.rings.house)
+      expect(r).toBeLessThan(art.rings.aspect)
+    }
+    for (const p of art.planets) expect(Math.hypot(p.dotX - art.cx, p.dotY - art.cx)).toBeLessThan(art.rings.house)
+    expect(art.cusps).toHaveLength(12)
+  })
   it('counts houses by whole signs from Rising', () => {
     const sun = art.planets.find((p) => p.key === 'sun')!
     expect(sun.sign).toBe('Aries')

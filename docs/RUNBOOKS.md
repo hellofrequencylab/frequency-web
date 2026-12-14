@@ -995,6 +995,31 @@ Each goes once per booking (the job's dedupe key, and `contacts.meta.walkthrough
 
 **Turn it off.** Unset the flag. The cron returns `skipped` and posts nothing.
 
+## Money view
+
+`/admin/money` (LIVE-3740) is the one page that says what Frequency itself earns. Site Admin and up, plus any staff role that can read Finance (Accounting). Read-only: it moves no money and writes no row. Loader `lib/ops/money.ts`, math `lib/ops/money-core.ts`.
+
+**What counts.** Revenue is what Frequency keeps: plans, its own courses (the products listed in `HOUSE_PRODUCT_IDS`), domains, and the fee on a Space's sale. The rest of a Space's sale is shown apart and never added in, which is why Stripe's own total is higher than the page's. MRR is what recurs today: live subscriptions, plus each paid Founding Year at its price divided by twelve, always shown apart. A trial and a Founding Business monthly seat are $0 today and are listed as due to start, never as MRR.
+
+**Which record wins.**
+
+| Number | Source | Why |
+|---|---|---|
+| Founding Years, cash, checks | `founding_members.meta.founding_year`, `space_billing_agreements` | Stripe never saw the cash, and holds a card Founding Year as a trial worth $0 until February 2028 |
+| Subscriptions and their amounts | Stripe, live, kept in memory for five minutes | Stripe is the biller; our tables keep no amounts and can lag a lost webhook |
+| Plan payments by month | Stripe paid invoices | The only record of a renewal |
+| Tickets, orders, donations, tips, domains | Our tables | Each row carries the sale and the fee |
+| Who stopped paying | Our tables | The webhook writes the cancellation where the plan lives |
+| Failed payments, disputes | `stripe_webhook_events` | The same rows Site Watch counts |
+
+**When Stripe does not answer.** The page still renders. Our tables say who pays, subscription amounts read "Not known", plan revenue falls back to the first checkout each plan made, and a banner names what is missing. Nothing is guessed from a price list. Reload after a minute; a failed read is never kept.
+
+**When a number looks wrong.**
+
+1. A cash line is wrong: the payment is written on the Space's Founder record or its hand-recorded agreement. Fix the record; the page has no numbers of its own.
+2. Stripe and the page disagree: read "Check against Stripe" in the page footer. It names each month where Stripe's card total and our records differ. A difference is usually a payment link sale (no row of ours) or a sale whose webhook was lost (`reconcilePendingSales` repairs those).
+3. A Space is missing from "Who pays today": it holds no live Stripe subscription, no paid Founding Year and no paid-up agreement. A comped Space is counted apart on purpose.
+
 ## Site Watch
 
 `SITE_WATCH_ENABLED` defaults off. Same `envFlag` contract. The `site-watch` cron (`/api/cron/site-watch`, daily 12:30 UTC, before Vera's 13:00 brief) reads GA4 and Ads cost (Data API), Search Console (clicks and sitemaps), real-visitor Core Web Vitals and rage clicks (`interaction_events`), email bounces, complaints and delays (`email_events`), failed payments and disputes (`stripe_webhook_events`), stale crons (`cron_run_markers`), queue lag, sign-ups, code scans from datacenter towns and a live fetch of six public pages (status, time, security headers). Rules in `lib/site-watch/rules.ts` compare each number with its own recent baseline. One row per problem in `site_watch_findings`; the run log is `site_watch_runs`. Staff read it at `/admin/site-watch` and Vera answers it as the `site_health` admin question.
