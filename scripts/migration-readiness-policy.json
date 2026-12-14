@@ -10565,7 +10565,7 @@
         {
           "file": "lib/database.types.ts",
           "status": "modified",
-          "sha256": "700d9a2917b91d1a210ff79ebf1b6ed528e4a35703cd5fdcbbfd1cdd44b2d0ec",
+          "sha256": "5e17e84cb97ac6366fa6e99a9907952e547ff992f84a7cb8b66a012ccdb757b2",
           "baseMode": "100644",
           "headMode": "100644"
         },
