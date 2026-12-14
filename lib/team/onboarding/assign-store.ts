@@ -76,7 +76,7 @@ async function readTrackPlans(): Promise<{ slug: string; id: string }[]> {
 
 async function load(): Promise<Loaded> {
   // The board read also moves a pending teammate who has since signed up onto their tag, picks included.
-  const board = await loadTeamBoard()
+  const { board } = await loadTeamBoard()
   const accountIds = board.cards.filter((c) => !c.pending).map((c) => c.id)
   const contactIds = board.cards.filter((c) => c.pending).map((c) => c.id.slice(PENDING_PREFIX.length))
   const plans = await readTrackPlans()
