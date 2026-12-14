@@ -1262,6 +1262,7 @@ lib/onboarding/resolve-onboarding-sequence.ts
 lib/onboarding/status.ts
 lib/onboarding/training.ts
 lib/onboarding/welcome.ts
+lib/ops/budget.ts
 lib/ops/check-in.ts
 lib/ops/goals.ts
 lib/ops/host-health.ts
