@@ -74,6 +74,7 @@ import {
   MessagesSquare,
   ListTodo,
   Star,
+  Banknote,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { atLeastRole, isStaff, isJanitor, type CommunityRole, type WebRole } from '@/lib/core/roles'
@@ -89,7 +90,7 @@ import {
 // lucide icon NAME → component. The Studio sub-tree stores icon names (framework-free);
 // this catalog resolves them back to the components its consumers render.
 const ICONS: Record<string, LucideIcon> = {
-  LayoutDashboard, UserPlus, CircleDot, Radio, CalendarDays, Megaphone, ClipboardList, BookOpen,
+  LayoutDashboard, Banknote, UserPlus, CircleDot, Radio, CalendarDays, Megaphone, ClipboardList, BookOpen,
   Trophy, ShieldAlert, Building2, Network, Activity, Target, Sparkles, Telescope, PieChart,
   Bot, HelpCircle, Users, Shield, QrCode, Power, FileText, BadgeCheck, Lightbulb, ScrollText,
   LifeBuoy, ShoppingBag, Map, CreditCard, Gamepad2, SlidersHorizontal, TrendingUp, Rocket,

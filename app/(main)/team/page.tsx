@@ -8,6 +8,9 @@ import { requireProfileId, getCachedViewerProfile } from '@/lib/auth'
 import { getMyMatchPrefs } from '@/lib/match/prefs'
 import { ASK_STYLES, BEST_HOURS, MAX_MOTIVES, MOTIVES, QUESTION_COUNT, WORK_STAGES, answeredCount, dateChartReading, skyChartReading } from '@/lib/team/profile-core'
 import { isOnTeam, readProfileAnswers } from '@/lib/team/profile'
+import { loadTeamBoard } from '@/lib/team/team'
+import { Avatar } from '@/components/ui/avatar'
+import Link from 'next/link'
 import { saveTeamProfileAction } from './actions'
 
 // /team: YOUR TEAM PROFILE (owner 2026-12-13). Anyone with a live `team` tag sees their profile as teammates
@@ -48,7 +51,13 @@ export default async function TeamProfilePage({ searchParams }: { searchParams: 
   }
 
   const sp = await searchParams
-  const [{ answers, updatedAt }, me, prefs] = await Promise.all([readProfileAnswers(profileId), getCachedViewerProfile(), getMyMatchPrefs(profileId)])
+  const [{ answers, updatedAt }, me, prefs, { board }] = await Promise.all([
+    readProfileAnswers(profileId),
+    getCachedViewerProfile(),
+    getMyMatchPrefs(profileId),
+    loadTeamBoard(),
+  ])
+  const teammates = board.cards.filter((c) => c.id !== profileId)
   const name = me?.display_name?.trim() || 'You'
   const birthDate = prefs.birthData?.date ?? null
   const reading = prefs.astrologyOptIn
@@ -60,7 +69,7 @@ export default async function TeamProfilePage({ searchParams }: { searchParams: 
     <FocusTemplate
       eyebrow="Team"
       title="Your team profile"
-      description="Your chart writes most of it. Six quick answers finish it. Your whole team sees this, and it shows beside every ask that comes your way."
+      description="Your chart writes most of it. Six quick answers finish it. Your teammates see this, and it shows beside every ask that comes your way."
       width="wide"
     >
       {sp.saved && <p role="status" className="mb-4 rounded-card bg-success-bg p-3 text-body-sm text-text">Saved. This is what your team sees.</p>}
@@ -81,6 +90,29 @@ export default async function TeamProfilePage({ searchParams }: { searchParams: 
           {reading.lines.length > 0 && !reading.hasHouses ? ' Add your birth time and city under Settings, Connections for Human Design, your houses and your Midheaven.' : ''}
         </p>
       </section>
+
+      {teammates.length > 0 && (
+        <section aria-labelledby="teammates-h" className="mb-10">
+          <h2 id="teammates-h" className="mb-1 font-display text-lead text-text">Your teammates</h2>
+          <p className="mb-4 text-body-sm text-muted">Open anyone to see how to support them and how the two of you work together.</p>
+          <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {teammates.map((c) => (
+              <li key={c.id}>
+                <Link
+                  href={`/team/people/${encodeURIComponent(c.id)}`}
+                  className="flex items-center gap-3 rounded-card border border-border bg-surface p-3 transition-colors hover:border-border-strong hover:bg-surface-elevated"
+                >
+                  <Avatar src={c.avatarUrl} name={c.name} size="md" />
+                  <span className="min-w-0">
+                    <span className="block truncate font-semibold text-text">{c.name}</span>
+                    {c.position ? <span className="block truncate text-meta text-muted">{c.position}</span> : null}
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <form action={saveTeamProfileAction} className="space-y-4">
         <Question n={1} id="q-stages" title="Which stages of the work light you up, and which one drains you?" hint="Work moves Spark, Shape, Rally, Build, Finish.">

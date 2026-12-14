@@ -8,6 +8,7 @@ import { getJourneyLearnExtras } from '@/lib/journeys/learn'
 import { getMemberRunForPlan, getCohortProgress, getSoloEnrollmentStart, getKickoffEvent, getPhaseEvents, type KickoffEvent } from '@/lib/journeys/runs'
 import type { CohortProgress } from '@/lib/journeys/cohort'
 import { cadenceUnit, ongoingCycle } from '@/lib/journeys/schedule'
+import { privateTrackOpenTo } from '@/lib/team/onboarding/lesson-task'
 
 // The ONE loader behind the enrolled side of a Journey: the course home (/journeys/<slug>/learn)
 // and the focus player (/journeys/<slug>/play). Both pages used to be one page, so the door, the
@@ -35,13 +36,16 @@ export async function loadJourneyLearnRoute(slug: string, from: 'learn' | 'play'
   if (!view) notFound()
   const { plan } = view
 
+  const entry = await loadJourneyEntryFacts(profileId, plan)
+
   // A PRIVATE Journey is readable only by its author (getJourneyPlayerView loads by slug with no
-  // visibility filter, so without this any member could open a draft's lesson bodies by URL).
-  if (plan.visibility === 'private' && plan.author_id !== profileId) notFound()
+  // visibility filter, so without this any member could open a draft's lesson bodies by URL). The
+  // one exception is a team onboarding track: private so it is never listed, and open to the
+  // teammate enrolled in it and to the people who run its Space (privateTrackOpenTo).
+  if (plan.visibility === 'private' && plan.author_id !== profileId && !privateTrackOpenTo(plan, entry)) notFound()
 
   // ── THE DOOR (ADR-1397). Every Journey checks enrolment. A refusal goes to the Journey's own
   //    page, which is its sales page: notFound() would hide the one page built to convert them.
-  const entry = await loadJourneyEntryFacts(profileId, plan)
   if (!canEnterJourney(entry)) redirect(`/journeys/${plan.slug}`)
 
   const extras = await getJourneyLearnExtras(slug)
