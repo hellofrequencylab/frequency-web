@@ -115,8 +115,17 @@ export function canModeratePlatform(webRole: WebRole | null | undefined): boolea
   return isStaff(webRole) || isCuratedModerator(webRole)
 }
 
-/** Executive Admin only — the janitor-only crown jewels. */
+/** Janitor-level admin settings. Owner 2026-12-14 (LIVE-3842): "Janitor and Admin should have
+ *  effectively the same admin settings", so every Janitor gate in the console admits a Site Admin
+ *  too. The few keys that stay with the Janitor alone (granting or removing the Janitor / Owner
+ *  role, staff two-step codes, acting on a Janitor's own account) read `isJanitorOnly`. */
 export function isJanitor(webRole: WebRole | null | undefined): boolean {
+  return webRole === 'janitor' || webRole === 'admin'
+}
+
+/** The Executive Admin (web_role 'janitor') ALONE: the keys that could hand out the top role or
+ *  lock the Janitor out. Everything else reads `isJanitor` above, which admits Admin too. */
+export function isJanitorOnly(webRole: WebRole | null | undefined): boolean {
   return webRole === 'janitor'
 }
 

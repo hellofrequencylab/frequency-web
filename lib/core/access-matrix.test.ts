@@ -107,8 +107,9 @@ describe('Platform — the Admin/Janitor world & the financials carve-out', () =
     expect(accessTo('platformManage', janitor)).toBe('full')
   })
 
-  it('Financial Dashboard is Janitor-ONLY — Admin is excluded', () => {
-    expect(accessTo('financialDashboard', adminRole)).toBe('none')
+  it('Financial Dashboard is Admin+ since LIVE-3842 (Admin and Janitor share admin settings)', () => {
+    expect(accessTo('financialDashboard', host)).toBe('none')
+    expect(accessTo('financialDashboard', adminRole)).toBe('full')
     expect(accessTo('financialDashboard', janitor)).toBe('full')
   })
 

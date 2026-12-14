@@ -3,7 +3,7 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { requireAdmin } from '@/lib/admin/guard'
 import { AdminTemplate } from '@/components/templates'
 import { FormSection } from '@/components/admin/form-section'
-import { ROLE_HIERARCHY, type CommunityRole } from '@/lib/core/roles'
+import { ROLE_HIERARCHY, isJanitorOnly, type CommunityRole } from '@/lib/core/roles'
 import { RoleBadge } from '@/lib/community-roles'
 import { ROLE_META } from '@/lib/roles-meta'
 import { getAreaPermissions, getCapabilityOverrides } from '@/lib/permissions'
@@ -27,8 +27,10 @@ import {
 export const dynamic = 'force-dynamic'
 
 export default async function AdminRolesPage() {
-  // Role management is janitor-only (full keys).
-  await requireAdmin('janitor')
+  // Role management: Janitor and Admin (LIVE-3842). Granting the Janitor / Owner role and the staff
+  // two-step switch stay with the Janitor alone (checked again in the actions).
+  const { webRole } = await requireAdmin('janitor')
+  const janitorOnly = isJanitorOnly(webRole)
 
   const admin = createAdminClient()
   const { data: rows } = await admin
@@ -98,7 +100,13 @@ export default async function AdminRolesPage() {
         title="Two-step codes for staff"
         description="When on, staff must enter a code from an authenticator app before opening admin. Off by default."
       >
-        <StaffMfaToggle required={staffMfaRequired} />
+        {janitorOnly ? (
+          <StaffMfaToggle required={staffMfaRequired} />
+        ) : (
+          <p className="text-body-sm text-muted">
+            {staffMfaRequired ? 'Required' : 'Off'}. Only the Janitor can change this.
+          </p>
+        )}
       </FormSection>
 
       <FormSection

@@ -4,13 +4,13 @@ import { redirect } from 'next/navigation'
 import { cookies } from 'next/headers'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
-import { isJanitor, type WebRole } from '@/lib/core/roles'
+import { asWebRole, isJanitor, isJanitorOnly, type WebRole } from '@/lib/core/roles'
 import { logAdminAction } from '@/lib/admin/audit'
 import { IMPERSONATION_COOKIE, readImpersonation } from '@/lib/impersonation'
 
-// Resolve the REAL caller and require the janitor web_role (read fresh from the DB,
+// Resolve the REAL caller and require Janitor-level access (Janitor or Admin, LIVE-3842) on the web_role (read fresh from the DB,
 // never the effective/preview role) — this is the only gate that lets the swap happen.
-async function requireRealJanitor(): Promise<{ id: string; handle: string; authUserId: string }> {
+async function requireRealJanitor(): Promise<{ id: string; handle: string; authUserId: string; webRole: WebRole }> {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) throw new Error('Not signed in')
@@ -23,7 +23,7 @@ async function requireRealJanitor(): Promise<{ id: string; handle: string; authU
   if (!data || !isJanitor((data as { web_role?: WebRole | null }).web_role ?? null)) {
     throw new Error('Janitor only')
   }
-  return { id: data.id as string, handle: (data.handle as string) ?? '', authUserId: user.id }
+  return { id: data.id as string, handle: (data.handle as string) ?? '', authUserId: user.id, webRole: asWebRole((data as { web_role?: string | null }).web_role) }
 }
 
 /**
@@ -43,12 +43,17 @@ export async function actAsMember(targetProfileId: string): Promise<void> {
   const admin = createAdminClient()
   const { data: target } = await admin
     .from('profiles')
-    .select('auth_user_id, handle, is_system')
+    .select('auth_user_id, handle, is_system, web_role')
     .eq('id', targetProfileId)
     .maybeSingle()
   const t = target as { auth_user_id?: string | null; handle?: string; is_system?: boolean } | null
   if (!t?.auth_user_id) throw new Error('That member has no account to act as.')
   if (t.is_system) throw new Error('You cannot act as the system account.')
+  // LIVE-3842: Admin may act as members too, but never as the Janitor (that would hand an Admin the
+  // Janitor's own keys). Only a Janitor may act as a Janitor.
+  if (asWebRole((target as { web_role?: string | null } | null)?.web_role) === 'janitor' && !isJanitorOnly(janitor.webRole)) {
+    throw new Error('Only the Janitor can act as the Janitor.')
+  }
   if (t.auth_user_id === janitor.authUserId) throw new Error('That is your own account.')
 
   const { data: tUser } = await admin.auth.admin.getUserById(t.auth_user_id)

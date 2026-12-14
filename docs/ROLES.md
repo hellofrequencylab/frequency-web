@@ -228,8 +228,10 @@ cell across every hat a person holds. *(The **Crew** column = the **paid members
   Business and Organization ✅, so nothing was lost. The NAME is also spoken for now: Hook is a
   separate app the owner intends to embed.
 - **Platform management** (Hubs & Nexuses · Memberships · Pages) is **Admin/Janitor only**, and
-  **Financial Dashboard is Janitor-only** (Admin excluded): the Admin system, with the
-  financials/owner carve-out. ⚠️ *This centralizes structure management to Admin, stricter than
+  since ADR-2022 (2026-12-14) the **Financial Dashboard and Manage Spaces are Admin/Janitor too**:
+  Admin has every Janitor setting except the top-role keys (granting or changing the Owner role, the
+  Owner row of the grid, the staff two-step switch, acting on or as a Janitor's account), which read
+  `isJanitorOnly`. ⚠️ *This centralizes structure management to Admin, stricter than
   today, where Host/Guide self-manage structure. Confirm (open decision).*
 - **Insight & Vera AI stewardship:** **Host** gets a **limited** view (basic, circle-support); **Guide
   & Mentor get the full** deeper analytics. (Owner correction 2026-06-08: seniors get *more*, not
