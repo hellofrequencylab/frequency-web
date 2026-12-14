@@ -20,7 +20,7 @@ import { skyChartReading } from '@/lib/team/profile-core'
 // page. Birth details never show here: only what the chart says about work.
 export const dynamic = 'force-dynamic'
 
-export const metadata = { title: 'Team deep read', robots: { index: false } }
+export const metadata = { title: 'Team profile', robots: { index: false } }
 
 const BAND_TONE = { 'natural fit': 'success', 'good balance': 'primary', 'growth pair': 'warning' } as const
 
@@ -35,7 +35,7 @@ export default async function TeamPersonPage({ params }: { params: Promise<{ id:
   const answers = card.pending ? undefined : (await readProfileAnswers(card.id)).answers
 
   return (
-    <AdminTemplate eyebrow="Team · Deep read" icon={Sparkles} title={card.name} back={{ href: '/admin/team', label: 'Team' }} width="wide">
+    <AdminTemplate eyebrow="Team · Full profile" icon={Sparkles} title={card.name} back={{ href: '/admin/team', label: 'Team' }} width="wide">
       <section aria-label="At a glance" className="mb-8 flex flex-wrap items-center gap-5 rounded-card border border-border bg-primary-bg p-6">
         <Avatar src={card.avatarUrl} name={card.name} size="xl" ring />
         <div className="min-w-0 flex-1">

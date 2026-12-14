@@ -58,6 +58,6 @@ Click any Work match card on the Team page to open the whole match on its own pa
 
 ## Deep reads
 
-Click a teammate's name on the Team page, or "Deep read" on their card, for their full read: working style, strengths, edges to watch, communication style and the kind of place they thrive in. Below it, see how they match every other teammate with a chart, best match first.
+Click any teammate's card on the Team page to open their full profile: working style, strengths, edges to watch, communication style and the kind of place they thrive in. Below it, see how they match every other teammate with a chart, best match first.
 
 A full match page also has a "Working together" section. It covers how you talk, how you each decide, energy and pace, what you switch on together, who leads where, who amplifies whom, and a short working agreement for the pair.

@@ -37,18 +37,25 @@ function PositionInput({ value }: { value?: string }) {
 function Card({ c, answers }: { c: TeamCard; answers: TeamProfileAnswers | undefined }) {
   return (
     <li className="flex flex-col rounded-card border border-border bg-surface p-4">
-      <div className="flex items-start gap-3">
+      {/* The whole head of the card opens the full profile (owner 2026-12-14: "I should be able to click on a
+          profile and see more"). The rest of the card keeps its own links and forms. */}
+      <Link
+        href={teamPersonHref(c.id)}
+        aria-label={`${c.name}, open full profile`}
+        className="group -m-2 flex items-start gap-3 rounded-card p-2 transition-colors hover:bg-surface-elevated"
+      >
         <Avatar src={c.avatarUrl} name={c.name} size="lg" />
-        <div className="min-w-0 flex-1">
-          <Link href={teamPersonHref(c.id)} className="block truncate font-semibold text-text hover:text-primary hover:underline">{c.name}</Link>
-          <p className="truncate text-body-sm text-muted">{c.position || 'No position yet'}</p>
-          <div className="mt-1 flex flex-wrap gap-1">
+        <span className="min-w-0 flex-1">
+          <span className="block truncate font-semibold text-text group-hover:text-primary group-hover:underline">{c.name}</span>
+          <span className="block truncate text-body-sm text-muted">{c.position || 'No position yet'}</span>
+          <span className="mt-1 flex flex-wrap gap-1">
             <Badge tone={c.group === 'staff' ? 'primary' : c.group === 'volunteer' ? 'success' : 'neutral'} size="sm">{groupLabel(c.group)}</Badge>
             {c.pending && <Badge tone="warning" size="sm">No account yet</Badge>}
             {c.libraryRoles.map((r) => <Badge key={r} size="sm">Library: {r}</Badge>)}
-          </div>
-        </div>
-      </div>
+          </span>
+        </span>
+        <span className="shrink-0 self-center text-body-sm font-semibold text-primary">Full profile</span>
+      </Link>
 
       <div className="mt-4">
         <TeamProfileStrip name={c.name} answers={answers} />
@@ -126,7 +133,7 @@ function Card({ c, answers }: { c: TeamCard; answers: TeamProfileAnswers | undef
       </div>
 
       <div className="mt-auto flex flex-wrap items-center gap-3 pt-4 text-body-sm">
-        <Link href={teamPersonHref(c.id)} className="font-semibold text-primary hover:underline">Deep read</Link>
+        <Link href={teamPersonHref(c.id)} className="font-semibold text-primary hover:underline">Full profile</Link>
         <Link href={c.crmHref} className="text-muted hover:underline">Open in CRM</Link>
         {c.handle && <Link href={`/u/${c.handle}`} className="text-muted hover:underline">Profile</Link>}
         {c.lastSeenAt && <span className="text-meta text-muted">Seen {formatDateMedium(c.lastSeenAt)}</span>}
