@@ -10622,6 +10622,105 @@
         "Real local service, anon and authenticated calendar suite API acceptance",
         "Always destroy dispatched staging containers and volumes"
       ]
+    },
+    {
+      "pullRequest": 6278,
+      "expiresAt": "2026-12-18T00:00:00Z",
+      "migrations": [
+        {
+          "file": "supabase/migrations/20270349800000_team_notes.sql",
+          "sha256": "da23bbda40b8778925ab5e8a9e2e5dd67cf7440170cdda252dc89f5c5a57d5f2"
+        }
+      ],
+      "reviewedChanges": [
+        {
+          "file": "app/(main)/admin/team/actions.ts",
+          "status": "modified",
+          "sha256": "52f89f4d08ddee7be1268f4c9bc627d67dd5a36608df5bc304b2f90340f24de8",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "app/(main)/admin/team/person/[id]/page.tsx",
+          "status": "modified",
+          "sha256": "dbf84e2df3bc4c4a0e301a69fe64727e70517019848c56233c064e6c796d330f",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "docs/ledger/rows/LIVE-3724.json",
+          "status": "added",
+          "sha256": "c40e702b17dd353f9d335ebcc42a2125a5dbac4b3f352ee13c5e48dfd06b229a",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/database.types.ts",
+          "status": "modified",
+          "sha256": "5d71cd38f9a5ac7b88525fc5eae2a3ea728d464e358e1babd5433f4b2b16eece",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/moderation/suspension-coverage.ts",
+          "status": "modified",
+          "sha256": "3417d778394d99470288b17117a27d69e53cd0e1e0c726dec9e07c11864b1605",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/team/notes.ts",
+          "status": "added",
+          "sha256": "d1cfb550f52abb26c88f122ea2328eeea752eaad79da9b4ec6e7a5a2be68db15",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "scripts/admin-client-baseline.txt",
+          "status": "modified",
+          "sha256": "e08d2c5dd8bc4d7bb52a8bf339b0a24ab6c6fb84bade98cb4ab6c49a91e30491",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "scripts/probes/live-3724.mjs",
+          "status": "added",
+          "sha256": "734656456b28299a8a77e343bef7ce2177df13874f38820e8aa8cec95548dd79",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "scripts/rls-deny-all.txt",
+          "status": "modified",
+          "sha256": "b422b47373387622ebdfd2386264f9423932eaa88eb243c597d8a122ed5758bb",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "scripts/table-grants.txt",
+          "status": "modified",
+          "sha256": "2de7509bebec3060b42f11f8dc75d5b2ee71ea6d288c52d73d2df999b861e553",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "supabase/migrations/20270349800000_team_notes.sql",
+          "status": "added",
+          "sha256": "da23bbda40b8778925ab5e8a9e2e5dd67cf7440170cdda252dc89f5c5a57d5f2",
+          "baseMode": "000000",
+          "headMode": "100644"
+        }
+      ],
+      "workflowPath": ".github/workflows/db-tests.yml",
+      "workflowSha256": "c75247647a7fe4d4e032bc7afd7d5f2711747394d21d2390da5a8feb853c4fb7",
+      "apiAcceptanceStep": "Real local service, anon and authenticated calendar suite API acceptance",
+      "requiredSteps": [
+        "Start local Supabase (applies all migrations)",
+        "Run pgTAP RLS/RPC tests",
+        "Refuse an unstated permanent skip in the TAP output",
+        "Real local service, anon and authenticated calendar suite API acceptance",
+        "Always destroy dispatched staging containers and volumes"
+      ]
     }
   ]
 }

@@ -20,6 +20,7 @@ import {
   type TeamSpaceRow,
   type TeamTaskRow,
 } from './team-core'
+import { ONBOARDING_KEY, carriedOnboarding } from './onboarding/assign'
 
 // THE TEAM BOARD, the read and write half (owner 2026-12-13). The pure model is ./team-core.
 //
@@ -88,13 +89,28 @@ const teamMeta = (meta: unknown): Row | null => {
 }
 const objOrNull = (v: unknown): Row | null => (v && typeof v === 'object' && !Array.isArray(v) ? (v as Row) : null)
 
-async function promoteLinked(row: Row, team: Row): Promise<void> {
-  const profileId = String(row.profile_id)
+/** The onboarding block of a context, as a spread: a writer of group and position never drops the picks. */
+const keepOnboarding = (ctx: unknown): Row => {
+  const block = carriedOnboarding(ctx)
+  return block ? { [ONBOARDING_KEY]: block } : {}
+}
+
+/**
+ * Put a person on the Team from a pending teammate's block: the team tag (group, position, onboarding picks)
+ * and, only when they keep no match settings of their own yet, the birth details they were added with.
+ * Used when their sign-up links the contact (promoteLinked) and when they arrive through their onboarding
+ * link (LIVE-3787). Returns false when the tag could not be written.
+ */
+export async function grantTeamFromBlock(profileId: string, team: Record<string, unknown>): Promise<boolean> {
   const { error } = await db().from('member_tags').upsert(
-    { profile_id: profileId, tag_key: TEAM_TAG, source: 'admin', assigned_by: null, expires_at: null, context: { group: str(team.group) ?? 'collaborator', position: str(team.position) ?? '' } },
+    // The Janitor's onboarding picks (LIVE-3786) ride along from the pending contact onto the tag.
+    { profile_id: profileId, tag_key: TEAM_TAG, source: 'admin', assigned_by: null, expires_at: null, context: { group: str(team.group) ?? 'collaborator', position: str(team.position) ?? '', ...keepOnboarding(team) } as never },
     { onConflict: 'profile_id,tag_key' },
   )
-  if (error) return log.warn('team.promote_failed', { db_error: error.message })
+  if (error) {
+    log.warn('team.promote_failed', { db_error: error.message })
+    return false
+  }
   // The photo they were added with becomes their profile photo, only when they have not set their own.
   const photo = str(team.avatar_url)
   if (photo) {
@@ -111,6 +127,11 @@ async function promoteLinked(row: Row, team: Row): Promise<void> {
     )
     if (res.error) log.warn('team.promote_birth_failed', { db_error: res.error.message })
   }
+  return true
+}
+
+async function promoteLinked(row: Row, team: Row): Promise<void> {
+  if (!(await grantTeamFromBlock(String(row.profile_id), team))) return
   const rest = { ...(objOrNull(row.meta) ?? {}) }
   delete rest.team
   await db().from('contacts').update({ meta: rest as never }).eq('id', String(row.id))
@@ -409,10 +430,12 @@ export async function loadTeamSuggestions(onTeam: ReadonlySet<string>): Promise<
 
 /** Put someone on the team, or change their group and position. One member_tags row per person. */
 export async function setTeamMember(profileId: string, group: TeamGroup, position: string, by: string): Promise<boolean> {
+  // Changing a group or position keeps the Janitor's onboarding picks on the same tag (LIVE-3786).
+  const prior = await rows('tag_get', () => db().from('member_tags').select('context').eq('profile_id', profileId).eq('tag_key', TEAM_TAG).limit(1))
   const { error } = await db()
     .from('member_tags')
     .upsert(
-      { profile_id: profileId, tag_key: TEAM_TAG, source: 'admin', assigned_by: by, expires_at: null, context: { group, position: position.trim() } },
+      { profile_id: profileId, tag_key: TEAM_TAG, source: 'admin', assigned_by: by, expires_at: null, context: { group, position: position.trim(), ...keepOnboarding(prior[0]?.context) } as never },
       { onConflict: 'profile_id,tag_key' },
     )
   if (error) log.warn('team.set_failed', { db_error: error.message })

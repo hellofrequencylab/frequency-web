@@ -322,6 +322,20 @@ derivation in `lib/journey-plans.ts`.
 Lifecycle: build → private → (unlisted/public, member→`pending`→Guide+ approves) → optionally
 official. A Run: created → kickoff → weekly phase drip → completed.
 
+### Team onboarding tracks (LIVE-3784)
+
+The twelve team onboarding tracks are ordinary Journeys on the hq Space: private, sequential, category
+`Team Onboarding`, slug = the track slug in `lib/team/onboarding/contract.ts`. Each task is one lesson
+whose `settings.onboarding` holds the task's facts (key, feature, tour link, sandbox link, play prompt,
+check kind, proof, version).
+
+| Part | Where | Rule |
+|---|---|---|
+| The 165 tasks | `lib/team/onboarding/tasks.ts` | Facts only. A tour link is a real page under `app/`, or `''` for a primer. The test walks the app tree. |
+| The sync | `pnpm onboarding:sync --dry-run` or `--sql` | Refuses with neither flag. Prints one transaction and never touches a database. Creates a missing Journey or lesson; on an existing lesson it writes `settings.onboarding` only, so words edited in the Journey editor are never overwritten. Lessons match by task key. |
+| The task card | `components/team/onboarding/task-panel.tsx`, rendered by the focus player page | Server Component. Tour, Open my sandbox (hidden with no sandbox), the Play prompt, how it is checked. |
+| The private door | `privateTrackOpenTo` in `lib/team/onboarding/lesson-task.ts`, used by `lib/journeys/learn-route.ts` | A private Journey stays its author's alone, except a `Team Onboarding` track, which also opens to the teammate enrolled in it and to the people who run its Space. |
+
 ---
 
 ## 9. What's retired (the strip)
