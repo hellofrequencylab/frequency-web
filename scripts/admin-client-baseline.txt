@@ -489,6 +489,7 @@
 # Program Library (owner 2026-12-09): lib/programs/library-data.ts is the requireAdmin staff back end for every Program, cross-Space by design (Programs, their Chapters, kit rows in the service-only program_kit_items, and each Program's Plan and tasks on the Space that runs it).
 # HYG-260 Site Watch: the daily cron reads platform-wide counts (email_events, stripe_webhook_events, interaction_events, profiles, qr_scans) and writes the service-role-only site_watch tables; staff-only admin page and Vera's staff lookup read them.
 # LIVE-3782: lib/spaces/sandbox-guard.ts reads one Space's is_sandbox flag and owner (and, for a sandbox, the owner's own account address) so a send, a checkout or an outside service can refuse a practice sandbox. Callers include crons and webhooks with no session, and it never returns a row to a member.
+# LIVE-3783: lib/spaces/sandbox-maker.ts and lib/spaces/sandbox-seed.ts make a teammate's own practice sandbox (caller re-checked: team member tag or staff, the slug is theirs and is_sandbox) and seed it with example.test fakes from the system profile, writes no member session may make across tables; the seed's 90-day archive runs from the onboarding-throughput cron with no session. Neither returns another member's row.
 app/(main)/(marketplace)/market/service-actions.ts
 app/(main)/admin/actions.ts
 app/(main)/admin/ai/load-ai.ts
@@ -1424,6 +1425,8 @@ lib/spaces/provision.ts
 lib/spaces/resonance-roster.ts
 lib/spaces/seats.ts
 lib/spaces/sandbox-guard.ts
+lib/spaces/sandbox-maker.ts
+lib/spaces/sandbox-seed.ts
 lib/spaces/segments.ts
 lib/spaces/service-product-sync.ts
 lib/spaces/slug-history.ts

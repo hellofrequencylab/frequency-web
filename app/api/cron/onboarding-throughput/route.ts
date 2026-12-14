@@ -15,6 +15,10 @@
  * the raw flag alone) and that keeps signing in is STUCK. A non-zero count is a person locked out
  * right now.
  *
+ * TEAM ONBOARDING SANDBOXES (LIVE-3783). The run also archives a teammate's practice Space 90 days after their
+ * onboarding is finished (lib/spaces/sandbox-seed.ts archiveFinishedSandboxes). It is the only write here,
+ * best effort and bounded to SANDBOX_ARCHIVE_BATCH Spaces a run; a failure is logged and never fails the reading.
+ *
  * WHERE IT REPORTS. Two log lines under the cron's tags: `cron.onboarding_throughput.counts` on
  * every run (the four states, the active-user total, the budget summary) and
  * `onboarding.throughput.stuck` as a WARN, with the profile ids, only when the count is non-zero.
@@ -44,6 +48,7 @@ import {
   readOnboardingThroughput,
   type OnboardingAccountRow,
 } from '@/lib/onboarding/throughput'
+import { archiveFinishedSandboxes } from '@/lib/spaces/sandbox-seed'
 import { log, briefError } from '@/lib/log'
 
 export const runtime = 'nodejs'
@@ -51,6 +56,9 @@ export const dynamic = 'force-dynamic'
 
 /** PostgREST `in()` chunk so one filter never carries thousands of ids. */
 const PROFILE_CHUNK = 200
+
+/** Practice Spaces looked at per run for the 90-day archive (LIVE-3783). The team is a handful of people. */
+const SANDBOX_ARCHIVE_BATCH = 50
 
 interface ProfileRow {
   id: string
@@ -140,8 +148,12 @@ async function handler(request: Request) {
         active_window_days: ACTIVE_WINDOW_DAYS,
       })
     }
+    // 4) Team onboarding sandboxes finished 90+ days ago go to archived. Best effort: never fails the reading.
+    const sandboxes = await archiveFinishedSandboxes(now, SANDBOX_ARCHIVE_BATCH)
+    if (sandboxes.checked > 0) log.info('cron.onboarding_throughput.sandboxes', sandboxes)
     return NextResponse.json({
       ok: true,
+      sandboxes,
       stuck: reading.stuck,
       counts: reading.counts,
       active_users: activeSignIns.size,
