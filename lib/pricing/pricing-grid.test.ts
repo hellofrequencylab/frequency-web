@@ -431,7 +431,7 @@ describe('feature grid: cells derive from the tier depth key sets', () => {
     const ladder = networkTakeRateFromStored(PRICING_DEFAULTS.take_rate)
     const cells = cellsByColumn(grid, 'take_rate')
     const offerings = spaceOfferings(input)
-    const freeLine = 'Donations and tips only. 0% on your own people, plus card processing'
+    const freeLine = 'Donations and tips only, with Crew. 0% on your own people, plus card processing'
     const capLabel = '$' + String(ladder.capCents / 100)
     for (const plan of SHOWN_SPACE_PLANS) {
       const sells = offerings.find((o) => o.id === plan)!.sells

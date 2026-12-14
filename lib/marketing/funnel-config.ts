@@ -215,7 +215,7 @@ function breakEvenCaption(keep: string): string {
  *  free, Crew runs your Space at a price you pick, and Business is what a Space takes when it starts
  *  charging (ADR-1709). The per-niche clause names the moment a door's reader would actually step up. */
 function pricingIntro(stepUp: string): string {
-  return `${PLAN_STORY.linesFree} A free Space takes donations and tips with no platform fee, plus card processing. ${stepUp} The finder’s fee on a customer the network introduces is separate from your plan, charged once and capped.`
+  return `${PLAN_STORY.linesFree} With Crew, at any amount, a free Space takes donations and tips with no platform fee, plus card processing. ${stepUp} The finder’s fee on a customer the network introduces is separate from your plan, charged once and capped.`
 }
 
 /** The one lead offer through the close (owner cards 2026-12-11, LIVE-3603): every door's cost answer names the
@@ -621,7 +621,7 @@ const NONPROFITS_FUNNEL: FunnelConfig = {
   },
   pricing: {
     header: 'Free to join. Nothing taken on what you raise.',
-    intro: `${PLAN_STORY.linesFree} A free Space takes donations and tips, with no platform fee on what you raise, plus card processing. Selling opens on Business, and verified 501(c)(3) organizations get Non Profit pricing on it, with no finder’s fee.`,
+    intro: `${PLAN_STORY.linesFree} Donations and tips come with Crew, at any amount, with no platform fee on what you raise, plus card processing. Selling opens on Business, and verified 501(c)(3) organizations get Non Profit pricing on it, with no finder’s fee.`,
     rows: [
       { kind: 'crew', name: 'Crew', detail: CREW_ROW_DETAIL },
       { kind: 'nonprofit', name: 'Business, Non Profit pricing', detail: 'Selling opens here, for verified 501(c)(3) organizations, with no finder’s fee', featured: true },
@@ -630,7 +630,7 @@ const NONPROFITS_FUNNEL: FunnelConfig = {
   },
   faq: [
     { q: 'Do I need to be technical?', a: "No. Start with your name and a gathering. Add the rest when you’re ready." },
-    { q: 'What does it actually cost?', a: `${PLAN_STORY.spaceFree} A free Space takes donations and tips. Selling opens on Business, and verified 501(c)(3) organizations get Non Profit pricing on it, ${P.nonprofit} a month flat, never per seat, with no finder’s fee on what you raise.` },
+    { q: 'What does it actually cost?', a: `${PLAN_STORY.spaceFree} Donations and tips come with Crew, at any amount. Selling opens on Business, and verified 501(c)(3) organizations get Non Profit pricing on it, ${P.nonprofit} a month flat, never per seat, with no finder’s fee on what you raise.` },
     { q: 'Where is Frequency available?', a: `Frequency is in open beta in ${FOUNDING_PLACE} now, so you can open your Space today. The official launch is ${OPENING_DATE_LABEL}.` },
     { q: 'Do you take a cut of donations?', a: 'No. We never take a share of a donation. Card processing is the only fee on a gift, and it goes to the card processor, not to us.' },
     { q: 'Can I take my supporters with me?', a: 'Yes, any time. Export your whole supporter list whenever you want.' },
@@ -951,7 +951,7 @@ const FAITH_FUNNEL: FunnelConfig = {
   },
   pricing: {
     header: 'Free to join. Nothing taken on what you raise.',
-    intro: `${PLAN_STORY.linesFree} A free Space takes giving and tips, with no platform fee on what you raise, plus card processing. Selling opens on Business, and verified 501(c)(3) organizations get Non Profit pricing on it, with no finder’s fee.`,
+    intro: `${PLAN_STORY.linesFree} Giving and tips come with Crew, at any amount, with no platform fee on what you raise, plus card processing. Selling opens on Business, and verified 501(c)(3) organizations get Non Profit pricing on it, with no finder’s fee.`,
     rows: [
       { kind: 'crew', name: 'Crew', detail: CREW_ROW_DETAIL },
       { kind: 'nonprofit', name: 'Business, Non Profit pricing', detail: 'Selling opens here, for verified 501(c)(3) organizations, with no finder’s fee', featured: true },
@@ -960,7 +960,7 @@ const FAITH_FUNNEL: FunnelConfig = {
   },
   faq: [
     { q: 'Do I need to be technical?', a: "No. Start with your name and a gathering. Add the rest when you’re ready." },
-    { q: 'What does it actually cost?', a: `${PLAN_STORY.spaceFree} A free Space takes giving and tips. Selling opens on Business, and verified 501(c)(3) organizations get Non Profit pricing on it, ${P.nonprofit} a month flat, never per seat, with no finder’s fee on what you raise.` },
+    { q: 'What does it actually cost?', a: `${PLAN_STORY.spaceFree} Giving and tips come with Crew, at any amount. Selling opens on Business, and verified 501(c)(3) organizations get Non Profit pricing on it, ${P.nonprofit} a month flat, never per seat, with no finder’s fee on what you raise.` },
     { q: 'Where is Frequency available?', a: `Frequency is in open beta in ${FOUNDING_PLACE} now, so you can open your Space today. The official launch is ${OPENING_DATE_LABEL}.` },
     { q: 'Do you take a cut of giving?', a: 'No. We never take a share of a gift. Card processing is the only fee, and it goes to the card processor, not to us.' },
     { q: 'Can I take my directory with me?', a: 'Yes, any time. Export your whole list whenever you want.' },
