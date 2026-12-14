@@ -42,7 +42,7 @@ export default async function UpgradePage({ searchParams }: { searchParams: Prom
       description="Joining is free, and so is opening a Space. Crew is a way to back the work, at any amount you like."
     >
       {thanked && (
-        <p role="status" className="mb-6 rounded-2xl bg-surface px-4 py-3 text-center text-body-sm text-text">
+        <p role="status" className="mb-6 rounded-card bg-surface px-4 py-3 text-center text-body-sm text-text">
           Thank you for backing the work. Your receipt is on its way.
         </p>
       )}

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // LIVE-3814 (owner card 2026-12-14, "Their pick, once or monthly"): Crew can be paid once or monthly. Once is a
-// one-time gift (mode payment, kind crew_gift) that grants no tier and is booked once on the Foundation ledger.
+// one-time gift (mode payment, kind crew_gift) that grants no tier and is booked once as Crew dues.
 import { existsSync, readFileSync } from 'node:fs'
 
 const read = (f) => (existsSync(f) ? readFileSync(f, 'utf8') : '')

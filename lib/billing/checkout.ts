@@ -233,8 +233,8 @@ export async function createCrewGiftCheckout(opts: {
 }
 
 /**
- * THE GIFT'S RECORDER (LIVE-3814). A paid one-time Crew gift is booked once on the Foundation's ledger as
- * a donation, keyed on the session id, so `completed` and `async_payment_succeeded` (and any redelivery)
+ * THE GIFT'S RECORDER (LIVE-3814). A paid one-time Crew gift is booked once as Crew `dues` under the
+ * Foundation entity, like a monthly Crew invoice (there is no donation rail, ADR-1570), keyed on the session id, so `completed` and `async_payment_succeeded` (and any redelivery)
  * write exactly one row. It grants nothing: the gift changes no tier. No-ops on any other session.
  */
 export async function recordCrewGiftFromSession(s: Stripe.Checkout.Session): Promise<void> {
@@ -244,7 +244,7 @@ export async function recordCrewGiftFromSession(s: Stripe.Checkout.Session): Pro
     const paymentIntent = typeof s.payment_intent === 'string' ? s.payment_intent : s.payment_intent?.id ?? null
     await recordFinancialTransaction({
       entityId: ENTITY_ID.foundation,
-      revenueType: 'donation',
+      revenueType: 'dues',
       amountCents: amount,
       profileId: s.metadata?.profile_id ?? null,
       currency: s.currency ?? 'usd',

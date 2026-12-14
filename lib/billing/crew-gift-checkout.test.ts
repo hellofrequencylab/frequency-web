@@ -79,7 +79,7 @@ describe('createCrewGiftCheckout', () => {
 })
 
 describe('recordCrewGiftFromSession', () => {
-  it('books a paid gift once as a donation, and ignores every other session', async () => {
+  it('books a paid gift once as Crew dues, and ignores every other session', async () => {
     const { recordFinancialTransaction } = await import('@/lib/finance/record')
     const { recordCrewGiftFromSession } = await import('./checkout')
     const rec = vi.mocked(recordFinancialTransaction)
@@ -88,7 +88,7 @@ describe('recordCrewGiftFromSession', () => {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     await recordCrewGiftFromSession({ ...base, metadata: { kind: CREW_GIFT_KIND, profile_id: 'm1' } } as any)
     expect(rec).toHaveBeenCalledTimes(1)
-    expect(rec.mock.calls[0]![0]).toMatchObject({ revenueType: 'donation', amountCents: 1000, profileId: 'm1', idempotencyKey: 'checkout:cs_g' })
+    expect(rec.mock.calls[0]![0]).toMatchObject({ revenueType: 'dues', amountCents: 1000, profileId: 'm1', idempotencyKey: 'checkout:cs_g' })
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     await recordCrewGiftFromSession({ ...base, metadata: { kind: 'tip' } } as any)
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
