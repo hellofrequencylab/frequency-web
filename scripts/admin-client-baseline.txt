@@ -748,6 +748,7 @@ components/admin/modules/circle-journey-run-actions.ts
 components/admin/vera-ai/help-gaps-tab.tsx
 components/admin/vera-ai/studio-tab.tsx
 components/connections/group-map-section.tsx
+components/dashboards/cards/reads.ts
 components/events/event-belonging.tsx
 components/feed/feed-list.tsx
 components/feed/profile-feed.tsx
@@ -1451,3 +1452,5 @@ lib/work/today-digest.ts
 lib/zaps.ts
 scripts/check-authz-guards.test.ts
 test/authz/check-authz-lib.test.ts
+app/(main)/admin/dashboards/page.tsx
+lib/dashboards/store.ts

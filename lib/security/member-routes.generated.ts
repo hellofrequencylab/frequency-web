@@ -46,6 +46,7 @@ export const MEMBER_ROUTE_PATTERNS: readonly string[] = [
   "^/admin/crm/pipeline/[^/]+/edit$",
   "^/admin/crm/pipeline/new$",
   "^/admin/cyberunicorn$",
+  "^/admin/dashboards$",
   "^/admin/dispatches$",
   "^/admin/elements$",
   "^/admin/entry-points$",
