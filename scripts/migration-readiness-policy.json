@@ -10550,7 +10550,7 @@
       "expiresAt": "2026-12-18T00:00:00Z",
       "migrations": [
         {
-          "file": "supabase/migrations/20270349700000_spaces_is_sandbox.sql",
+          "file": "supabase/migrations/20270349900000_spaces_is_sandbox.sql",
           "sha256": "91aab3126a6925ff60e2a7ffd187c23a0600b3e94dfe494f4da198379f96a819"
         }
       ],
@@ -10558,7 +10558,7 @@
         {
           "file": "docs/ledger/rows/LIVE-3781.json",
           "status": "added",
-          "sha256": "4e9023fb4f32b5c30779d53f21610ad86768726814868f957cb9c9dfe2a02868",
+          "sha256": "0ff1fa41e1bdc5108938f8de85e854dd0caa077bb1473656ca1eeb2f10e9dd53",
           "baseMode": "000000",
           "headMode": "100644"
         },
@@ -10579,7 +10579,7 @@
         {
           "file": "lib/spaces/sandbox.ts",
           "status": "added",
-          "sha256": "642986da89d141c7d6dbfb07e33a4d7d0304e33830b6d74e33cf41f70b2f3131",
+          "sha256": "b41e6127a00799fc91c07aa04c5adf4d1394c6505977053560c05f2e742719df",
           "baseMode": "000000",
           "headMode": "100644"
         },
@@ -10591,7 +10591,7 @@
           "headMode": "100644"
         },
         {
-          "file": "supabase/migrations/20270349700000_spaces_is_sandbox.sql",
+          "file": "supabase/migrations/20270349900000_spaces_is_sandbox.sql",
           "status": "added",
           "sha256": "91aab3126a6925ff60e2a7ffd187c23a0600b3e94dfe494f4da198379f96a819",
           "baseMode": "000000",
