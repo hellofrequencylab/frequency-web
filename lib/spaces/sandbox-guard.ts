@@ -78,3 +78,39 @@ export async function sandboxDeliveryAddress(spaceId: string | null | undefined,
   const { profileAccountEmail } = await import('@/lib/profiles/account-email')
   return profileAccountEmail(owner)
 }
+
+// ── Read filters (LIVE-3843) ──────────────────────────────────────────────────────────────────────────────
+// A sandbox is never public and never counted. The database holds the Space wall (a sandbox can never be
+// visibility 'network', and the public circle readers skip sandbox circles, migration 20270350000000); these
+// two cover the JS readers that list a Space's things without checking the Space (the Market, the public
+// Journey library, the operator counts). Sandboxes are few, so the whole id list is read once and memoized.
+let idsMemo: { at: number; ids: Set<string> } | null = null
+
+/** Every sandbox Space id. A failed read is an empty set (nothing hidden), never a throw. */
+export async function sandboxSpaceIds(): Promise<Set<string>> {
+  if (idsMemo && Date.now() - idsMemo.at < MEMO_MS) return idsMemo.ids
+  try {
+    const { data, error } = await (createAdminClient() as unknown as {
+      from: (t: string) => { select: (c: string) => { eq: (c: string, v: boolean) => Promise<{ data: { id: string }[] | null; error: unknown }> } }
+    })
+      .from('spaces')
+      .select('id')
+      .eq(SANDBOX_COLUMN, true)
+    if (error) return new Set()
+    idsMemo = { at: Date.now(), ids: new Set((data ?? []).map((r) => String(r.id))) }
+    return idsMemo.ids
+  } catch {
+    return new Set()
+  }
+}
+
+/** `rows` without the ones that belong to a sandbox Space. A row with no Space is kept. */
+export async function dropSandboxRows<T>(rows: T[], spaceIdOf: (row: T) => string | null | undefined): Promise<T[]> {
+  if (!rows.length) return rows
+  const ids = await sandboxSpaceIds()
+  if (!ids.size) return rows
+  return rows.filter((row) => {
+    const id = spaceIdOf(row)
+    return !id || !ids.has(id)
+  })
+}

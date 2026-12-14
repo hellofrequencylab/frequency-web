@@ -26,7 +26,7 @@ function spaceLine(s: { name: string | null; slug: string | null }): string {
 }
 
 async function spacesWithoutSite(db: Db): Promise<string> {
-  const { data, error } = await db.from('spaces').select('name, slug, preferences').eq('status', 'active').order('created_at', { ascending: false }).limit(500)
+  const { data, error } = await db.from('spaces').select('name, slug, preferences').eq('status', 'active').eq('is_sandbox', false).order('created_at', { ascending: false }).limit(500)
   if (error) return 'Could not read Spaces just now. Point them to /admin/spaces.'
   const rows = (data ?? []).filter((s) => !readWebsitePublished(s.preferences))
   if (!rows.length) return 'Every live Space has a published website.'
@@ -35,7 +35,7 @@ async function spacesWithoutSite(db: Db): Promise<string> {
 }
 
 async function newSpacesWeek(db: Db): Promise<string> {
-  const { data, error } = await db.from('spaces').select('name, slug').gte('created_at', weekAgo()).order('created_at', { ascending: false }).limit(LIST_MAX + 1)
+  const { data, error } = await db.from('spaces').select('name, slug').eq('is_sandbox', false).gte('created_at', weekAgo()).order('created_at', { ascending: false }).limit(LIST_MAX + 1)
   if (error) return 'Could not read Spaces just now. Point them to /admin/spaces.'
   const rows = data ?? []
   if (!rows.length) return 'No Spaces were created in the last 7 days.'

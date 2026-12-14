@@ -101,13 +101,22 @@ export const loadHostHealth = cache(async (): Promise<HostHealthPage> => {
   let spaces: Row[], events: Row[], rsvps: Row[], profiles: Row[]
   try {
     ;[spaces, events, rsvps, profiles] = await Promise.all([
-      all(() => db.from('spaces').select('id, slug, name, brand_name, status, type, owner_profile_id, created_at, claim_token, claimed_at').order('id', { ascending: true })),
+      all(() => db.from('spaces').select('id, slug, name, brand_name, status, type, owner_profile_id, created_at, claim_token, claimed_at, is_sandbox').order('id', { ascending: true })),
       all(() => db.from('events').select('id, host_id, host_space_id, space_id, starts_at, status, is_cancelled, organizer_name').is('removed_at', null).order('id', { ascending: true })),
       all(() => db.from('event_rsvps').select('id, event_id, profile_id, guest_email, created_at').eq('status', 'going').neq('approval_status', 'pending').order('id', { ascending: true })),
       all(() => db.from('profiles').select('id, auth_user_id, display_name, handle, last_seen_at, is_system, web_role').order('id', { ascending: true })),
     ])
   } catch {
     return off
+  }
+  // A teammate's practice sandbox is never counted (LIVE-3843): its Space, its events and its Circles drop out.
+  const sandboxIds = new Set(spaces.filter((s) => s.is_sandbox === true).map((s) => String(s.id)))
+  const inSandbox = (...ids: unknown[]) => ids.some((id) => typeof id === 'string' && sandboxIds.has(id))
+  if (sandboxIds.size) {
+    spaces = spaces.filter((s) => !inSandbox(s.id))
+    events = events.filter((e) => !inSandbox(e.space_id, e.host_space_id))
+    const kept = new Set(events.map((e) => String(e.id)))
+    rsvps = rsvps.filter((r) => kept.has(String(r.event_id)))
   }
 
   const unreadable: string[] = []
@@ -122,7 +131,7 @@ export const loadHostHealth = cache(async (): Promise<HostHealthPage> => {
 
   const rootSpaceId = await loadRootSpaceId().catch(() => null)
   const [circles, team, emails] = await Promise.all([
-    side('Circles', () => all(() => db.from('circles').select('id, host_id, space_id, status').order('id', { ascending: true })), [] as Row[]),
+    side('Circles', async () => (await all(() => db.from('circles').select('id, host_id, space_id, status').order('id', { ascending: true }))).filter((c) => !inSandbox(c.space_id)), [] as Row[]),
     side('the team list', () => all(() => db.from('team_members').select('id, profile_id, role').order('id', { ascending: true })), [] as Row[]),
     // Sign-in addresses, to tell our own test accounts apart (profiles never hold an email).
     side('sign-in emails (test accounts may be counted)', async () => {
