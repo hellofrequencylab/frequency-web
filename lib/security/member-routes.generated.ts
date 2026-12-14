@@ -58,6 +58,7 @@ export const MEMBER_ROUTE_PATTERNS: readonly string[] = [
   "^/admin/events/[^/]+$",
   "^/admin/gamification$",
   "^/admin/goals$",
+  "^/admin/grants$",
   "^/admin/growth$",
   "^/admin/growth/funnels$",
   "^/admin/growth/funnels/[^/]+$",

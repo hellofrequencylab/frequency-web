@@ -96,8 +96,8 @@ describe('platformPipelineStages (the global Pipeline board funnel)', () => {
 })
 
 describe('pipeline lanes (deal source tags)', () => {
-  it('registers exactly the two rescoped lanes, upsell + donation', () => {
-    expect(PIPELINE_LANES.map((l) => l.id)).toEqual(['upsell_business', 'donation'])
+  it('registers the four lanes: upsell, donation, grant and sponsorship', () => {
+    expect(PIPELINE_LANES.map((l) => l.id)).toEqual(['upsell_business', 'donation', 'grant', 'sponsorship'])
   })
 
   it('isPipelineLane recognizes only registered lane ids', () => {
