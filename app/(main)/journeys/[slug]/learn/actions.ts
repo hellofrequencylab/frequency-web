@@ -6,7 +6,7 @@
 // for those events wire in J3; the events flow is in place now.
 
 import { revalidatePath } from 'next/cache'
-import { getCallerProfile } from '@/lib/auth'
+import { getCachedViewerProfile, getCallerProfile } from '@/lib/auth'
 import { ok, fail, type ActionResult } from '@/lib/action-result'
 import { getPlan, completeLesson, uncompleteLesson } from '@/lib/journey-plans'
 import { loadJourneyEntryFacts } from '@/lib/journeys/entry-door'
@@ -18,6 +18,7 @@ import type { JourneyTree } from '@/lib/journeys/tree'
 import { rewardEventsForTransition, type JourneyRewardEvent } from '@/lib/journeys/rewards'
 import { grantJourneyRewards, grantExtraCreditIfAny, type GrantedJourneyReward } from '@/lib/journeys/grants'
 import { canEditJourney } from '@/lib/journeys/authoring'
+import { taskCheckBlock } from '@/lib/team/onboarding/task-gate'
 
 /** Is the phase holding `itemId` still drip-locked? Mirrors the phaseLock map in learn-player.tsx. */
 function isLessonDripLocked(tree: JourneyTree, itemId: string, anchorStart: Date, dripIntervalDays: number): boolean {
@@ -48,7 +49,15 @@ export async function completeJourneyLessonAction(
   if (!canEnterJourney(entry)) return fail('Journey not found.')
   const { canManage } = entry
   // The item must belong to THIS plan: completeLesson is a bare upsert keyed by item id.
-  if (!loaded.items.some((it) => it.id === itemId)) return fail('That lesson is not part of this Journey.')
+  const item = loaded.items.find((it) => it.id === itemId)
+  if (!item) return fail('That lesson is not part of this Journey.')
+  // TEAM ONBOARDING (LIVE-3785): an Auto task is checked off only once its proof can see the work. The
+  // gate lives here, in the one action that records a lesson, so no button can tick around it. Someone
+  // who runs the Space is walking the track, not taking it, and passes.
+  if (!canManage) {
+    const notYet = await taskCheckBlock(loaded.plan, item, { id: caller.id, handle: (await getCachedViewerProfile())?.handle ?? null })
+    if (notYet) return fail(notYet)
+  }
 
   const before = await getJourneyTree(slug, caller.id)
 

@@ -484,6 +484,9 @@ const PROFILE_LINK_SEEDS: readonly {
   // unlike spine nodes which key AREA_ICONS by area key). FileText is the glyph the page's own
   // empty state already draws, so the row and the page agree.
   { id: 'drafts', label: 'Drafts', href: '/drafts', icon: 'FileText', section: 'You', minAccess: 'member', palette: true, menuHidden: true },
+  // TEAM PROFILE (owner 2026-12-14): /team had no way in but a help article. Staff only for now, since the
+  // Team is staff, volunteers and collaborators; the page itself checks the `team` tag.
+  { id: 'team-profile', label: 'Team profile', href: '/team', icon: 'Sparkles', section: 'You', minAccess: 'admin' },
   { id: 'settings', label: 'Settings', href: '/settings', icon: 'SlidersHorizontal', section: 'You' },
   { id: 'notifications', label: 'Notifications', href: '/settings/notifications', icon: 'BellRing', section: 'You' },
   // Membership

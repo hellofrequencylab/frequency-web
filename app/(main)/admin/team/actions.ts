@@ -8,6 +8,8 @@ import { redirect } from 'next/navigation'
 import { requireAdmin } from '@/lib/admin/guard'
 import { parseInput, z } from '@/lib/validation'
 import { PENDING_PREFIX, TEAM_GROUPS } from '@/lib/team/team-core'
+import { isJanitor } from '@/lib/core/roles'
+import { addTeamNote, deleteTeamNote, noteRank } from '@/lib/team/notes'
 import { findPerson, removeTeamMember, saveTeamPhoto, saveTeamResume, setPendingTeammate, setTeamMember, updatePendingTeammate } from '@/lib/team/team'
 
 const PATH = '/admin/team'
@@ -82,4 +84,20 @@ export async function uploadTeamFileAction(formData: FormData): Promise<void> {
   }
   revalidatePath(PATH)
   redirect(`${back}?file=${ok ? 'saved' : 'failed'}`)
+}
+
+// Notes on a teammate (LIVE-3724, owner 2026-12-14: visible to the writer's role and above).
+// The author and their rank come from the session, never the form.
+export async function addTeamNoteAction(formData: FormData): Promise<void> {
+  const admin = await requireAdmin('admin')
+  const input = parseInput(z.object({ id: cardId, body: z.string().trim().min(1).max(4000) }), { id: formData.get('id'), body: formData.get('body') })
+  await addTeamNote(input.id, admin.profileId, noteRank(admin.webRole), input.body)
+  revalidatePath(`${PATH}/person/${encodeURIComponent(input.id)}`)
+}
+
+export async function deleteTeamNoteAction(formData: FormData): Promise<void> {
+  const admin = await requireAdmin('admin')
+  const input = parseInput(z.object({ id: cardId, note: z.string().uuid() }), { id: formData.get('id'), note: formData.get('note') })
+  await deleteTeamNote(input.note, admin.profileId, isJanitor(admin.webRole))
+  revalidatePath(`${PATH}/person/${encodeURIComponent(input.id)}`)
 }

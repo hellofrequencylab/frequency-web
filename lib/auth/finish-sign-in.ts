@@ -7,6 +7,7 @@ import { runGuestClaims } from '@/lib/auth/post-sign-in'
 import { headedIntoInduction, isNewAccount } from '@/lib/auth/new-account'
 import { pendingInductionLanding } from '@/lib/auth/pending-induction'
 import { runFirstAccountSetup } from '@/lib/auth/first-account'
+import { onboardingSignInLanding } from '@/lib/team/onboarding/progress'
 import { claimGuestOrdersOnSignIn, type OrderSessionClient } from '@/lib/commerce/claim-guest-orders-on-sign-in'
 
 // THE STEPS AFTER A PASSWORD SIGN-IN (SEC-045). A magic link and Google both land on /auth/callback, and
@@ -49,6 +50,7 @@ export async function finishSignIn(supabase: unknown, asked: string | null): Pro
   let funnelLanding: string | null = null
   let hint: string | null = null
   let newProfileId: string | null = null
+  let signedInProfileId: string | null = null
 
   try {
     const {
@@ -65,6 +67,7 @@ export async function finishSignIn(supabase: unknown, asked: string | null): Pro
       }
       const { data: profile } = await profileQuery.select('id').eq('auth_user_id', user.id).maybeSingle()
       if (profile?.id) {
+        signedInProfileId = profile.id
         await track('account.created', { source: 'password' }, profile.id, {
           idempotencyKey: `account.created:${profile.id}`,
           gaIdentity: (await readGaIdentity()) ?? gaIdentityFromMetadata(user.user_metadata),
@@ -87,7 +90,12 @@ export async function finishSignIn(supabase: unknown, asked: string | null): Pro
   }
 
   const recovered = seatLanding ?? orderLanding ?? funnelLanding
-  const destination = !hasExplicitNext && recovered ? recovered : next
+  // TEAM ONBOARDING (LIVE-3788), as in the callback: a teammate with a core track open lands on Your
+  // onboarding unless a destination was asked for or a claim named one. Never throws; logs its own failure.
+  const teamLanding = signedInProfileId
+    ? await onboardingSignInLanding(signedInProfileId, { hasExplicitNext, claimLanding: !!(seatLanding ?? orderLanding) })
+    : null
+  const destination = teamLanding ?? (!hasExplicitNext && recovered ? recovered : next)
   // FIRST-ACCOUNT SETUP (SCAN-1361), as in the callback: /join keeps its own. Never throws.
   if (newProfileId && !headedIntoInduction(destination)) await runFirstAccountSetup(newProfileId)
   return { destination, hint }

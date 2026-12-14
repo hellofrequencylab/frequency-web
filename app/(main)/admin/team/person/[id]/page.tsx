@@ -19,10 +19,12 @@ import { deepReading } from '@/lib/team/team-depth'
 import { groupLabel, matchScore, teamPairHref } from '@/lib/team/team-core'
 import { skyChartReading } from '@/lib/team/profile-core'
 import { birthdayLine, daysToBirthday, localTime, supportGuide } from '@/lib/team/support'
-import { uploadTeamFileAction } from '../../actions'
 import { Button } from '@/components/ui/button'
-import { Field, Input } from '@/components/ui/field'
+import { Field, Input, Textarea } from '@/components/ui/field'
 import { dayKeyIn } from '@/lib/calendar/day-grid-nav'
+import { isJanitor } from '@/lib/core/roles'
+import { noteRank, readTeamNotes } from '@/lib/team/notes'
+import { addTeamNoteAction, deleteTeamNoteAction, uploadTeamFileAction } from '../../actions'
 
 // ONE TEAMMATE (owner 2026-12-14: Team is "a team / HR dashboard that values Astrology and Human Design just as
 // much as any business tool"; "each team member has all their business stat and personal info like contact,
@@ -45,12 +47,13 @@ const lastSeen = (iso: string | null, now: Date) => {
 }
 
 export default async function TeamPersonPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ file?: string }> }) {
-  const { profileId: viewer } = await requireAdmin('admin')
+  const { profileId: viewer, webRole } = await requireAdmin('admin')
+  const janitor = isJanitor(webRole)
   const { id: raw } = await params
   const { file: fileState } = await searchParams
   const id = decodeURIComponent(raw)
   const now = new Date()
-  const [person, details] = await Promise.all([loadTeamPerson(id, now), loadTeamDetails(id, now)])
+  const [person, details, notes] = await Promise.all([loadTeamPerson(id, now), loadTeamDetails(id, now), readTeamNotes(id, viewer, noteRank(webRole))])
   if (!person) notFound()
   const { card, astro, pairs } = person
   const self = viewer === card.id
@@ -253,6 +256,41 @@ export default async function TeamPersonPage({ params, searchParams }: { params:
             </ul>
           )}
         </div>
+      </section>
+
+      <section aria-label="Notes" className="mb-10">
+        <h2 className="mb-1 font-display text-lead text-text">Notes</h2>
+        <p className="mb-4 text-body-sm text-muted">
+          A note is seen by people in the writer&apos;s role and every role above it. {first} sees a note only if their role is that high.
+        </p>
+        <form action={addTeamNoteAction} className="mb-4 space-y-2 rounded-card border border-border bg-surface p-4">
+          <input type="hidden" name="id" value={card.id} />
+          <Field label={`Add a note about ${first}`}>
+            <Textarea name="body" required maxLength={4000} rows={3} placeholder="What helped, what to try next, how they are doing" />
+          </Field>
+          <Button type="submit" size="sm">Save note</Button>
+        </form>
+        {notes.length === 0 ? (
+          <p className="text-body-sm text-muted">No notes yet.</p>
+        ) : (
+          <ul className="space-y-3">
+            {notes.map((n) => (
+              <li key={n.id} className="rounded-card border border-border bg-surface p-4">
+                <p className="whitespace-pre-line text-body-sm text-text">{n.body}</p>
+                <div className="mt-2 flex items-center justify-between gap-3 text-meta text-muted">
+                  <span>{n.authorName} · {new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric' }).format(new Date(n.createdAt))}</span>
+                  {n.mine || janitor ? (
+                    <form action={deleteTeamNoteAction}>
+                      <input type="hidden" name="id" value={card.id} />
+                      <input type="hidden" name="note" value={n.id} />
+                      <Button type="submit" size="sm" variant="ghost" aria-label="Delete this note">Delete</Button>
+                    </form>
+                  ) : null}
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
       </section>
 
       {deep ? (
