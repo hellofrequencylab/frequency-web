@@ -95,6 +95,11 @@ const signOf = (lon: number): ZodiacSign => signFromLongitude(lon)
 const elementOf = (sign: ZodiacSign): Element => SIGN_INFO[sign].element as Element
 const label = (sign: ZodiacSign) => SIGN_INFO[sign].label
 
+/** Seven or more open centers: most of the chart takes in other people's energy. */
+const OPEN_HEAVY = 7
+const OPEN_HEAVY_LINE =
+  'Most of their chart is open, so they take in and amplify the people around them. Give them quiet time alone after busy days to sort out what is theirs and what they picked up.'
+
 /** Six practical guides from a birth sky. Null without one. */
 export function supportGuide(sky: BirthSky | null): SupportSection[] | null {
   if (!sky) return null
@@ -127,11 +132,14 @@ export function supportGuide(sky: BirthSky | null): SupportSection[] | null {
   out.push({ key: 'ask', title: 'How to ask them', lines: ask, from: askFrom })
   out.push({ key: 'feedback', title: 'How they take feedback', lines: [FEEDBACK_BY_ELEMENT[elementOf(mercury)]], from: [`Mercury in ${label(mercury)}`] })
   out.push({ key: 'thanks', title: 'How to thank them', lines: [THANKS_BY_ELEMENT[elementOf(heart)]], from: [heartFrom] })
+  // A mostly open chart (one or two channels, the rest single "hanging" gates) soaks up the room. Owner 2026-12-14
+  // asked why a teammate showed only Sacral and Throat; this says what that means for supporting them.
+  const openHeavy = hd && hd.openCenters.length >= OPEN_HEAVY ? [OPEN_HEAVY_LINE] : []
   out.push({
     key: 'energy',
     title: 'Energy and rest',
-    lines: [...(hd ? [ENERGY_BY_TYPE[hd.type]] : []), REST_BY_ELEMENT[elementOf(heart)]],
-    from: [...(hd ? [hd.type] : []), heartFrom],
+    lines: [...(hd ? [ENERGY_BY_TYPE[hd.type]] : []), ...openHeavy, REST_BY_ELEMENT[elementOf(heart)]],
+    from: [...(hd ? [hd.type] : []), ...(openHeavy.length && hd ? [`${hd.openCenters.length} of 9 centers open`] : []), heartFrom],
   })
   out.push({ key: 'growth', title: 'Where they are growing', lines: [GROWTH_BY_SIGN[node], 'Hand them chances at it.'], from: [`North Node in ${label(node)}`] })
   const watch: string[] = []
