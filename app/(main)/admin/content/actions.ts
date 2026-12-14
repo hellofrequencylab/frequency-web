@@ -1395,13 +1395,16 @@ export async function updateChallengeAction(
 
 /** Remove a challenge from the board entirely (curator-gated, irreversible). */
 export async function deleteChallengeAction(id: string): Promise<ActionResult> {
+  let caller: { id: string }
   try {
-    await requireCurator()
+    caller = await requireCurator()
   } catch {
     return fail('You need curation access for this.')
   }
   const { error } = await ub().from('season_challenges').delete().eq('id', id)
   if (error) return fail(error.message)
+  // season_challenges has no author column; the audit row is who did it (team onboarding L2.8 reads it).
+  await logAdminAction({ actorId: caller.id, action: 'content.challenge.delete', targetType: 'season_challenge', targetId: id })
   revalidateContent('challenges')
   return ok()
 }
@@ -1464,8 +1467,9 @@ export async function createChallengeAction(input: {
   /** Required when kind === 'expression': the official Journey this Challenge caps. */
   journeyId?: string
 }): Promise<ActionResult> {
+  let caller: { id: string }
   try {
-    await requireCurator()
+    caller = await requireCurator()
   } catch {
     return fail('You need curation access for this.')
   }
@@ -1521,6 +1525,7 @@ export async function createChallengeAction(input: {
     sort_order: sortOrder,
   })
   if (error) return fail(error.message)
+  await logAdminAction({ actorId: caller.id, action: 'content.challenge.create', targetType: 'season_challenge', detail: { season, slug, name } })
   revalidateContent('challenges')
   return ok()
 }

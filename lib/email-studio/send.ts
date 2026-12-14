@@ -280,6 +280,9 @@ export function campaignAuthoredCopy(doc: EmailRenderDoc): string {
 export const VOICE_EM_DASH_ERROR =
   'This email contains an em or en dash. We keep those out of everything we send, so swap each one for a period, comma, or parentheses, then try again.'
 
+/** How every email check refusal starts, so a caller can tell it from any other refusal. */
+export const EMAIL_CHECK_REFUSAL = 'Fix this before it sends:'
+
 /** THE EMAIL CHECK on a Frequency campaign (LIVE-3052): the compiled email with every merge tag at its fallback, read
  *  the way a recipient does. Frequency's voice, live prices and the lock rule; the shell owns the legal footer. Returns
  *  the refusal, or null when it passes. Pure over the doc. */
@@ -292,7 +295,7 @@ function campaignCheckError(doc: EmailRenderDoc): string | null {
     subject: applyMergeTags(doc.subject, {}, { fallbacks: MERGE_TAG_DEFAULT_FALLBACKS, escape: false }),
     body: applyMergeTags(compiled.html ?? '', {}, { fallbacks: MERGE_TAG_DEFAULT_FALLBACKS }),
   })
-  return res.blocks.length > 0 ? `Fix this before it sends: ${emailCheckSummary(res)}` : null
+  return res.blocks.length > 0 ? `${EMAIL_CHECK_REFUSAL} ${emailCheckSummary(res)}` : null
 }
 
 /** Lint a stored campaign's authored copy. Returns the hard-rule flag plus the soft findings as

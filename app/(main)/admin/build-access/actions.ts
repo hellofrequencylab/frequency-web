@@ -5,6 +5,7 @@
 
 import { revalidatePath } from 'next/cache'
 import { requireAdmin } from '@/lib/admin/guard'
+import { logAdminAction } from '@/lib/admin/audit'
 import { createClient } from '@/lib/supabase/server'
 import { grantAccess, readLibrary, revokeAccess, rotateToken, setRoleScope } from '@/lib/build-access/store'
 import { parseInput, z } from '@/lib/validation'
@@ -18,17 +19,20 @@ function known(lib: Awaited<ReturnType<typeof readLibrary>>, s: 'role' | 'catego
 }
 
 export async function revokeGrantAction(formData: FormData): Promise<void> {
-  await requireAdmin('admin')
+  const admin = await requireAdmin('admin')
   const { id } = parseInput(z.object({ id: z.string().uuid() }), { id: formData.get('id') })
   await revokeAccess(id)
+  // A revoke deletes the grant row, so the audit row is the only trace of who did it (onboarding task L8.11).
+  await logAdminAction({ actorId: admin.profileId, action: 'build_access.revoke', targetType: 'build_access_grant', targetId: id })
   revalidatePath(PATH)
 }
 
 export async function rotateLinkAction(formData: FormData): Promise<void> {
-  await requireAdmin('admin')
+  const admin = await requireAdmin('admin')
   const input = parseInput(z.object({ scope, slug: z.string().min(1).max(60) }), { scope: formData.get('scope'), slug: formData.get('slug') })
   if (!known(await readLibrary(), input.scope, input.slug)) return
   await rotateToken(input.scope, input.slug)
+  await logAdminAction({ actorId: admin.profileId, action: 'build_access.rotate', targetType: `build_${input.scope}`, detail: { slug: input.slug } })
   revalidatePath(PATH)
 }
 
