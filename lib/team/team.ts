@@ -95,6 +95,12 @@ async function promoteLinked(row: Row, team: Row): Promise<void> {
     { onConflict: 'profile_id,tag_key' },
   )
   if (error) return log.warn('team.promote_failed', { db_error: error.message })
+  // The photo they were added with becomes their profile photo, only when they have not set their own.
+  const photo = str(team.avatar_url)
+  if (photo) {
+    const { error: photoError } = await db().from('profiles').update({ avatar_url: photo }).eq('id', profileId).is('avatar_url', null)
+    if (photoError) log.warn('team.promote_photo_failed', { db_error: photoError.message })
+  }
   const birth = objOrNull(team.birth)
   if (birth) {
     // ignoreDuplicates: a member who already keeps their own match settings is never overwritten.
@@ -122,7 +128,7 @@ async function readPendingTeam(): Promise<{ tags: { profileId: string; context: 
     }
     const id = `${PENDING_PREFIX}${String(r.id)}`
     out.tags.push({ profileId: id, context: { group: team.group, position: team.position } })
-    out.people.push({ id, name: str(r.display_name)?.trim() || String(r.email ?? 'New teammate'), handle: null, avatarUrl: null, lastSeenAt: null })
+    out.people.push({ id, name: str(r.display_name)?.trim() || String(r.email ?? 'New teammate'), handle: null, avatarUrl: str(team.avatar_url), lastSeenAt: null })
     const birth = objOrNull(team.birth)
     const date = str(objOrNull(birth?.birth_data)?.date)
     const a = birth ? teamAstro(parseStoredChart(birth.natal_chart), date, parseBirthSky(birth.birth_sky)) : null
@@ -204,21 +210,24 @@ type TeamDetails = {
   joinedAt: string | null
   /** To-dos they finished in the last 30 days. */
   doneLast30: number
+  /** Their resume, as a link signed for ten minutes. Admin pages only. */
+  resume: { name: string; url: string } | null
 }
 
 export async function loadTeamDetails(id: string, now: Date = new Date()): Promise<TeamDetails> {
-  const empty: TeamDetails = { email: null, phone: null, city: null, timeZone: null, website: null, joinedAt: null, doneLast30: 0 }
+  const empty: TeamDetails = { email: null, phone: null, city: null, timeZone: null, website: null, joinedAt: null, doneLast30: 0, resume: null }
   if (id.startsWith(PENDING_PREFIX)) {
-    const c = await rows('details_pending', () => db().from('contacts').select('email').eq('id', id.slice(PENDING_PREFIX.length)).limit(1))
-    return { ...empty, email: str(c[0]?.email) }
+    const c = await rows('details_pending', () => db().from('contacts').select('email, meta').eq('id', id.slice(PENDING_PREFIX.length)).limit(1))
+    return { ...empty, email: str(c[0]?.email), resume: await resumeLink(c[0]?.meta) }
   }
   const since = new Date(now.getTime() - 30 * 86_400_000).toISOString()
   const [p, c, done] = await Promise.all([
     rows('details_profile', () => db().from('profiles').select('phone, city, home_label, home_timezone, website, created_at').eq('id', id).limit(1)),
-    rows('details_contact', () => db().from('contacts').select('email').eq('profile_id', id).not('email', 'is', null).limit(1)),
+    rows('details_contact', () => db().from('contacts').select('email, meta').eq('profile_id', id).not('email', 'is', null).limit(5)),
     rows('details_done', () => db().from('crm_tasks').select('id').eq('status', 'done').eq('assignee_profile_id', id).gte('completed_at', since).limit(MAX)),
   ])
   const r = p[0] ?? {}
+  const filed = c.find((x) => objOrNull(objOrNull(x.meta)?.team_files)) ?? null
   return {
     email: str(c[0]?.email),
     phone: str(r.phone),
@@ -227,7 +236,75 @@ export async function loadTeamDetails(id: string, now: Date = new Date()): Promi
     website: str(r.website),
     joinedAt: str(r.created_at),
     doneLast30: done.length,
+    resume: filed ? await resumeLink(filed.meta) : null,
   }
+}
+
+// ── Private team files (owner 2026-12-14: "Put Emily's Resume in her file") ──
+// A resume lives in the PRIVATE library-private bucket under team-files/<contact id>/, named on the CRM contact as
+// contacts.meta.team_files = { resume_path, resume_name }. It sits beside meta.team, not in it, so it survives the
+// move onto a real account. Only /admin/team reads it, and only as a link signed for ten minutes.
+const TEAM_FILES_BUCKET = 'library-private'
+const RESUME_TTL_SECONDS = 600
+
+/** The CRM contact that holds a teammate's files: their own contact row when they have no account yet,
+ *  else the contact linked to their account. */
+async function filesContact(id: string): Promise<Row | null> {
+  const q = id.startsWith(PENDING_PREFIX)
+    ? db().from('contacts').select('id, meta').eq('id', id.slice(PENDING_PREFIX.length)).limit(1)
+    : db().from('contacts').select('id, meta').eq('profile_id', id).order('created_at', { ascending: true }).limit(1)
+  const { data, error } = await q
+  if (error) log.warn('team.files_contact_failed', { db_error: error.message })
+  return (data?.[0] as Row | undefined) ?? null
+}
+
+/** Keep a teammate's resume in the private bucket, replacing any earlier one. False when there is nowhere to file it. */
+export async function saveTeamResume(id: string, file: File): Promise<boolean> {
+  const contact = await filesContact(id)
+  if (!contact) return false
+  const path = `team-files/${String(contact.id)}/resume.pdf`
+  const up = await db().storage.from(TEAM_FILES_BUCKET).upload(path, file, { contentType: 'application/pdf', upsert: true })
+  if (up.error) {
+    log.warn('team.resume_upload_failed', { error: up.error.message })
+    return false
+  }
+  const meta = { ...(objOrNull(contact.meta) ?? {}) }
+  meta.team_files = { ...(objOrNull(meta.team_files) ?? {}), resume_path: path, resume_name: file.name.slice(0, 120) || 'Resume' }
+  const { error } = await db().from('contacts').update({ meta: meta as never }).eq('id', String(contact.id))
+  if (error) log.warn('team.resume_meta_failed', { db_error: error.message })
+  return !error
+}
+
+/** Set the photo of a teammate with no account yet (a member sets their own). */
+export async function saveTeamPhoto(id: string, file: File): Promise<boolean> {
+  if (!id.startsWith(PENDING_PREFIX)) return false
+  const contact = await filesContact(id)
+  const team = contact ? teamMeta(contact.meta) : null
+  if (!contact || !team) return false
+  const ext = file.type === 'image/png' ? 'png' : file.type === 'image/webp' ? 'webp' : 'jpg'
+  const path = `team/${String(contact.id)}-${Date.now()}.${ext}`
+  const up = await db().storage.from('avatars').upload(path, file, { contentType: file.type, upsert: true })
+  if (up.error) {
+    log.warn('team.photo_upload_failed', { error: up.error.message })
+    return false
+  }
+  const url = db().storage.from('avatars').getPublicUrl(path).data.publicUrl
+  const meta = { ...(objOrNull(contact.meta) ?? {}), team: { ...team, avatar_url: url } }
+  const { error } = await db().from('contacts').update({ meta: meta as never }).eq('id', String(contact.id))
+  if (error) log.warn('team.photo_meta_failed', { db_error: error.message })
+  return !error
+}
+
+async function resumeLink(meta: unknown): Promise<{ name: string; url: string } | null> {
+  const files = objOrNull(objOrNull(meta)?.team_files)
+  const path = str(files?.resume_path)
+  if (!path || !path.startsWith('team-files/')) return null
+  const { data, error } = await db().storage.from(TEAM_FILES_BUCKET).createSignedUrl(path, RESUME_TTL_SECONDS)
+  if (error || !data?.signedUrl) {
+    log.warn('team.resume_sign_failed', { error: error?.message ?? 'no url' })
+    return null
+  }
+  return { name: str(files?.resume_name) ?? 'Resume', url: data.signedUrl }
 }
 
 async function loadBoard(now: Date): Promise<{ board: TeamBoard; astro: ReadonlyMap<string, TeamAstro> }> {
