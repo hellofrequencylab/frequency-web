@@ -120,6 +120,9 @@ const PAIR_SYSTEMS = [
 ] as const
 
 /** The Work match page for one pair. Ids may be a contact id behind PENDING_PREFIX, so each is encoded. */
+/** A teammate's deep page. */
+export const teamPersonHref = (id: string) => `/admin/team/person/${encodeURIComponent(id)}`
+
 export const teamPairHref = (a: string, b: string) => `/admin/team/match/${encodeURIComponent(a)}/${encodeURIComponent(b)}`
 
 type TeamPairDetail = {

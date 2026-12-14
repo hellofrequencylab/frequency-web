@@ -174,6 +174,13 @@ export async function loadTeamPair(aId: string, bId: string, now: Date = new Dat
   return a && b ? { a, b, astroA: astro.get(a.id) ?? null, astroB: astro.get(b.id) ?? null } : null
 }
 
+/** One teammate's deep page: their card, their chart, and every pair they are in, strongest first. */
+export async function loadTeamPerson(id: string, now: Date = new Date()): Promise<{ card: TeamCard; astro: TeamAstro | null; pairs: TeamBoard['pairs'] } | null> {
+  const { board, astro } = await loadBoard(now)
+  const card = board.cards.find((c) => c.id === id)
+  return card ? { card, astro: astro.get(card.id) ?? null, pairs: board.pairs.filter((p) => p.a === id || p.b === id) } : null
+}
+
 async function loadBoard(now: Date): Promise<{ board: TeamBoard; astro: ReadonlyMap<string, TeamAstro> }> {
   const pending = await readPendingTeam()
   const tags = await readTeamTags()

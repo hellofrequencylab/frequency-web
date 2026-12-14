@@ -12,7 +12,7 @@ import { Select } from '@/components/ui/select'
 import { Field, Input } from '@/components/ui/field'
 import { chipClasses } from '@/components/ui/chip'
 import { formatDateMedium } from '@/lib/format-date'
-import { POSITION_SUGGESTIONS, TEAM_GROUPS, groupLabel, teamPairHref, type TeamCard, type TeamGroup } from '@/lib/team/team-core'
+import { POSITION_SUGGESTIONS, TEAM_GROUPS, groupLabel, teamPairHref, teamPersonHref, type TeamCard, type TeamGroup } from '@/lib/team/team-core'
 import { loadTeamBoard, loadTeamSuggestions } from '@/lib/team/team'
 import { readTeamAnswers } from '@/lib/team/profile'
 import type { TeamProfileAnswers } from '@/lib/team/profile-core'
@@ -40,7 +40,7 @@ function Card({ c, answers }: { c: TeamCard; answers: TeamProfileAnswers | undef
       <div className="flex items-start gap-3">
         <Avatar src={c.avatarUrl} name={c.name} size="lg" />
         <div className="min-w-0 flex-1">
-          <p className="truncate font-semibold text-text">{c.name}</p>
+          <Link href={teamPersonHref(c.id)} className="block truncate font-semibold text-text hover:text-primary hover:underline">{c.name}</Link>
           <p className="truncate text-body-sm text-muted">{c.position || 'No position yet'}</p>
           <div className="mt-1 flex flex-wrap gap-1">
             <Badge tone={c.group === 'staff' ? 'primary' : c.group === 'volunteer' ? 'success' : 'neutral'} size="sm">{groupLabel(c.group)}</Badge>
@@ -126,7 +126,8 @@ function Card({ c, answers }: { c: TeamCard; answers: TeamProfileAnswers | undef
       </div>
 
       <div className="mt-auto flex flex-wrap items-center gap-3 pt-4 text-body-sm">
-        <Link href={c.crmHref} className="font-semibold text-primary hover:underline">Open in CRM</Link>
+        <Link href={teamPersonHref(c.id)} className="font-semibold text-primary hover:underline">Deep read</Link>
+        <Link href={c.crmHref} className="text-muted hover:underline">Open in CRM</Link>
         {c.handle && <Link href={`/u/${c.handle}`} className="text-muted hover:underline">Profile</Link>}
         {c.lastSeenAt && <span className="text-meta text-muted">Seen {formatDateMedium(c.lastSeenAt)}</span>}
       </div>
