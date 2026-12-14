@@ -5,6 +5,7 @@ import { capsLabel } from '@/components/ui/caps-label'
 import { buttonClasses } from '@/components/ui/button'
 import { ONBOARDING_HOME } from '@/lib/team/onboarding/contract'
 import { taskLinks, type TaskSettings } from '@/lib/team/onboarding/lesson-task'
+import { SandboxPanel } from './sandbox-panel'
 
 // TEAM ONBOARDING, the task panel on a lesson (the plan's "task card"). A Journey lesson that carries settings.onboarding is a task, and this card
 // is its four beats under the lesson's own words: Tour (the real screen), Open my sandbox (the same screen in
@@ -59,6 +60,9 @@ export function TaskPanel({
           )}
         </div>
       )}
+
+      {/* Task A7 makes the sandbox every later task builds in (LIVE-3783). */}
+      {task.key === 'A7' && <SandboxPanel sandboxSlug={sandboxSlug} />}
 
       {task.play && (
         <div className="flex items-start gap-2">

@@ -1,0 +1,11 @@
+Full Name, E-mail Address ,Phone #,Notes
+"Brightwater, Ada", ADA.BRIGHTWATER@EXAMPLE.TEST ,(555) 010-1,met at the market
+felix moreau,felix.moreau@example.test,,
+Grace Holloway,grace.holloway@example.test,555.0103,"likes Tuesdays, asked about kids"
+Grace Holloway,grace.holloway@example.test,555-0103,duplicate row on purpose
+Ivan Petrov,ivan.petrov(at)example.test,555-0104,broken email on purpose
+June,,555-0105,no email on purpose
+  Kofi Mensah  ,kofi.mensah@example.test,+1 555 0106,extra spaces on purpose
+Nora Quill,nora.quill@example.test,555-0107,
+,,,
+Rafael Duarte,rafael.duarte@example.test;rafael.d@example.test,555-0108,two emails in one cell
