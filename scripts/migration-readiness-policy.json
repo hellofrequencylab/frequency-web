@@ -10664,7 +10664,7 @@
         {
           "file": "scripts/admin-client-baseline.txt",
           "status": "modified",
-          "sha256": "4624b7ba8565f1a9abb49cb1244736257ef87c6158a3583d244d93d2a3bf1acb",
+          "sha256": "b698ceca1c43caab294b44580b9e8a719937fd6e838715623456dcfee2329719",
           "baseMode": "100644",
           "headMode": "100644"
         },
