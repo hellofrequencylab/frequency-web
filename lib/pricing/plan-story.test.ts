@@ -39,3 +39,15 @@ describe('public plan story', () => {
     expect(PLAN_STORY.crew).toMatch(/CRM, email, automations, website, team roles and Programs/)
   })
 })
+
+// LIVE-3812 (owner ruling 2026-12-14, "Support only, Spaces stay free"): the keys every live surface reads say a
+// Space is free and Crew backs the work, and none of them names Crew as the price of a Space.
+describe('the free-Space story (LIVE-3812)', () => {
+  const live = [PLAN_STORY.spineFree, PLAN_STORY.linesFree, PLAN_STORY.ladderFree, PLAN_STORY.everyToolFree, PLAN_STORY.spaceFree, PLAN_STORY.crewSupport]
+  it('says a Space is free and Crew is support', () => {
+    expect(PLAN_STORY.linesFree).toContain('open a Space free')
+    expect(PLAN_STORY.spaceFree).toContain('Opening a Space is free')
+    expect(PLAN_STORY.crewSupport).toContain('back the people and the work')
+    for (const line of live) expect(line).not.toMatch(/Crew runs|comes with Crew|runs on Crew|needs Crew|—/)
+  })
+})

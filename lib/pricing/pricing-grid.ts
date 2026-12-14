@@ -190,9 +190,10 @@ const OFFERING_COPY: Record<string, { tagline: string; forWho: string }> = {
       'Anyone who leads a group: your own Space with every leadership tool, the CRM, email, automations, website, team roles and Programs, with limits sized for a launch, plus donations and tips. No selling. You contribute what you want, and every amount buys the same Crew.',
   },
   free: {
-    tagline: 'The Space Crew runs.',
+    // Owner ruling 2026-12-14 (LIVE-3812, "Support only, Spaces stay free"): opening a Space is free, beta or not.
+    tagline: 'Open a Space, free.',
     forWho:
-      'Anyone opening a Space. It comes with Crew, which you fund at whatever amount you choose, and the Spaces open today stay free. Every leadership tool, with limits sized for a launch. It takes donations and tips, and selling starts at Business.',
+      'Anyone opening a Space. It is free, with limits sized for a launch. It takes donations and tips, and selling starts at Business.',
   },
   business: {
     tagline: 'Selling starts here.',
@@ -240,8 +241,8 @@ function pricedOffering(
 }
 
 // ONLY A PAYING ACCOUNT TAKES MONEY (ADR-1978). Three columns do not sell, and each says its own truth:
-// the free membership takes no money at all, Crew takes tips, and a free Space (which comes with Crew)
-// takes donations and tips and sells nothing.
+// the free membership takes no money at all, Crew takes tips, and a free Space takes donations and tips and
+// sells nothing.
 
 /** The fee line on the free membership: it takes no money. */
 const NO_MONEY_LINE = `No payments. Tips come with Crew, at 0% ${PLAN_STORY.plusProcessing}`
@@ -249,8 +250,8 @@ const NO_MONEY_LINE = `No payments. Tips come with Crew, at 0% ${PLAN_STORY.plus
 /** The fee line on Crew: tips, which carry no platform fee. */
 const TIPS_ONLY_LINE = `Tips only, no platform fee (0%), ${PLAN_STORY.plusProcessing}`
 
-/** The fee line on a free Space: donations and tips, because it comes with Crew, and no selling. */
-const DONATIONS_ONLY_LINE = `Donations and tips only, with Crew. 0% on your own people, ${PLAN_STORY.plusProcessing}`
+/** The fee line on a free Space: donations and tips, and no selling. */
+const DONATIONS_ONLY_LINE = `Donations and tips only. 0% on your own people, ${PLAN_STORY.plusProcessing}`
 
 /** The finder's fee in words (ADR-1978): the rate, its cap, and that it is charged once. Both figures
  *  are read from the operator vector, never typed. */
@@ -360,7 +361,7 @@ export function spaceOfferings(input: PricingGridInput): Offering[] {
     listAnchor: null,
     betaNote: null,
     trial: null,
-    billing: 'Comes with Crew. Spaces open today stay free.',
+    billing: 'Free. No card.',
     takeRate: rate('free'),
     networkRateBps: sells('free') ? rateBps('free') : 0,
     findersFee: fee('free'),
@@ -620,7 +621,7 @@ function resolveCell(source: RowSource, column: GridColumn, input: PricingGridIn
         : { kind: 'no', text: 'Donations and tips only' }
     }
     case 'tips':
-      // Tips come with Crew (ADR-1978). Every Space column takes them, because a Space comes with Crew.
+      // Personal tips come with Crew (ADR-1978). Every Space column takes them, free Spaces included.
       return column.axis === 'tier' && column.tier === 'free'
         ? { kind: 'no', text: 'Comes with Crew' }
         : { kind: 'yes', text: `Included, no platform fee, ${PLAN_STORY.plusProcessing}` }
@@ -630,7 +631,7 @@ function resolveCell(source: RowSource, column: GridColumn, input: PricingGridIn
       const note = trialNote(input.values)
       // Crew is pay what you want, so there is nothing to trial (LIVE-3601).
       if (column.keys) return { kind: 'no', text: 'No trial, pay what you want' }
-      if (!isPaidColumn(column) || column.axis !== 'plan') return { kind: 'value', text: 'Comes with Crew' }
+      if (!isPaidColumn(column) || column.axis !== 'plan') return { kind: 'value', text: 'Free, nothing to trial' }
       return note ? { kind: 'value', text: note.replace(/\.$/, '') } : NO
     }
     case 'always':
@@ -766,7 +767,7 @@ const SPACE_GROUPS: GroupDef[] = [
         // THE SELLING LINE (ADR-1709): paid tickets, paid memberships, donations, shop checkout and
         // booking deposits all ask one gate (`space_payments`, lib/pricing/payments-gate.ts). Read off
         // it, so the table and the checkout agree.
-        detail: 'Paid tickets, paid memberships, shop checkout and booking deposits. A free Space takes donations and tips, because it comes with Crew, and sells nothing else.',
+        detail: 'Paid tickets, paid memberships, shop checkout and booking deposits. A free Space takes donations and tips and sells nothing else.',
         source: { from: 'payments' },
       },
       {
@@ -968,7 +969,7 @@ const MEMBER_GROUPS: GroupDef[] = [
       {
         key: 'space',
         label: 'A Space of your own',
-        detail: 'A Space comes with Crew. Until the beta ends, anyone can open one free.',
+        detail: 'Opening a Space is free, beta or not.',
         source: { from: 'always' },
       },
     ],

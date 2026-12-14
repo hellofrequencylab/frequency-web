@@ -70,7 +70,7 @@ function takeRateStory(input: PricingGridInput, offerings: Offering[]): string {
   // a lower rate plus the tools that build the list which takes that rate to zero", which is the
   // inverse of docs/CORE-MODEL.md. The reason and the rate are both PLAN_STORY now, one sentence
   // each, shared with /pricing so the corpus and the page cannot argue different models.
-  return `${PLAN_STORY.lines} ${PLAN_STORY.ladder} ${PLAN_STORY.paid} ${PLAN_STORY.selling} What the plans that do not sell take: ${notSelling}. ${PLAN_STORY.rate} The finder’s fee applies ONLY to a customer the network introduced, once, on their first purchase: ${rates}. It is 0% for good once the buyer is already yours, meaning they follow your Space, they are one of your members, they are in your contacts, or they have bought from you before. Frequency charges once for the introduction. After that they are your people, free.${walls === 'nothing' ? '' : ` What needs a paid plan: ${walls}.`}`
+  return `${PLAN_STORY.linesFree} ${PLAN_STORY.ladderFree} ${PLAN_STORY.spaceFree} ${PLAN_STORY.selling} What the plans that do not sell take: ${notSelling}. ${PLAN_STORY.rate} The finder’s fee applies ONLY to a customer the network introduced, once, on their first purchase: ${rates}. It is 0% for good once the buyer is already yours, meaning they follow your Space, they are one of your members, they are in your contacts, or they have bought from you before. Frequency charges once for the introduction. After that they are your people, free.${walls === 'nothing' ? '' : ` What needs a paid plan: ${walls}.`}`
 }
 
 /** The plain "the plans are X, Y and Z" sentence, priced from the same offerings (the three public plans
@@ -311,7 +311,7 @@ export async function GET() {
     `> physical third space, is planned for 2028 and is not open yet. You keep 100% of your own bookings after card processing; Frequency earns a share only`,
     `> of the business the network sends you. The Quest is a light, transparent game that rewards`,
     `> showing up in person, not scrolling. ${SITE_TAGLINE}.`,
-    `> ${PLAN_STORY.lines} In open beta in ${FOUNDING_PLACE} now; the official launch is ${OPENING_DATE_LABEL}.`,
+    `> ${PLAN_STORY.linesFree} In open beta in ${FOUNDING_PLACE} now; the official launch is ${OPENING_DATE_LABEL}.`,
     '',
     ...stats,
     // Who Frequency is for (ADR-1715): one list, shared with /llms-full.txt and What is Frequency.
@@ -350,7 +350,7 @@ export async function GET() {
     ...local,
     ...cities,
     '## Pricing for Spaces (not a tax on your work)',
-    `The core promise. ${PLAN_STORY.lines} Your own people are always free, on every tier, forever, and a business never pays for access to people. You keep 100% of the bookings and sales you bring in yourself. Frequency earns a share ONLY of the business the network sends you (a referral or a discovery inside the collective). ${PLAN_STORY.rate} The plans: ${ladderSentence(plans)}. ${besidePlansLine(all)} ${yearlyNote()}`,
+    `The core promise. ${PLAN_STORY.linesFree} Your own people are always free, on every tier, forever, and a business never pays for access to people. You keep 100% of the bookings and sales you bring in yourself. Frequency earns a share ONLY of the business the network sends you (a referral or a discovery inside the collective). ${PLAN_STORY.rate} The plans: ${ladderSentence(plans)}. ${besidePlansLine(all)} ${yearlyNote()}`,
     ...pricingLadderSummary(input),
     takeRateStory(input, plans),
     '',

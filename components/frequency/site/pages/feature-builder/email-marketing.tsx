@@ -16,14 +16,14 @@ import type { FeatureDraft } from '@/lib/feature-builder/draft'
 
 // The emails a month a Space sends on Crew, from the one Space meter. Read here rather than imported from the
 // studio, because a constant exported from a 'use client' module reaches a server component as a reference.
-const CREW_EMAILS_A_MONTH = PLACEHOLDER_METER_LIMITS.space_campaigns_month.free
+const FREE_EMAILS_A_MONTH = PLACEHOLDER_METER_LIMITS.space_campaigns_month.free
 
 /** A function, so the cost answer reads the beta date when the page renders, not when the module loads. */
 const faq = (): readonly FaqItem[] => [
   { q: 'Who does it go to?', a: 'The people on your Space’s list: members, people who came to your classes or events, and anyone you add. No Space yet? We make one with the name you type.' },
   { q: 'Does it send right away?', a: 'No. It waits as a draft in your Space’s Marketing tab. You check it and send it yourself.' },
   // Read, never typed (LIVE-2903): the allowance is the Space meter, the date is BETA_ENDS_DAY_LABEL.
-  { q: 'Does it cost anything?', a: `Email comes with Crew, up to ${CREW_EMAILS_A_MONTH} emails a month, and Business sends more. ${openSpaceLine()}` },
+  { q: 'Does it cost anything?', a: `Email is free, up to ${FREE_EMAILS_A_MONTH} emails a month, and Business sends more. ${openSpaceLine()}` },
   { q: 'Can I come back later?', a: 'Yes. What you type stays in this browser until you finish, so you can close the tab and pick it up again.' },
 ]
 

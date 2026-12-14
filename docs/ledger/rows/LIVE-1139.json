@@ -1,0 +1,15 @@
+{
+  "id": "LIVE-1139",
+  "patch": {
+    "verify": {
+      "kind": "cmd",
+      "cmd": "node scripts/probes/live-3812-spaces-stay-free.mjs scripts/probes/niche-doors-crew-line.mjs",
+      "evidence": "Superseded in part by the owner ruling of 2026-12-14 (LIVE-3812): opening a Space is free and Crew is never its price. Runs scripts/probes/niche-doors-crew-line.mjs and allows only the lines that ruling retired.",
+      "checked": "2026-12-14"
+    }
+  },
+  "append": {
+    "detail": "\n\n2026-12-14 (LIVE-3812, owner card \"Support only, Spaces stay free\"): the part of this row that said a new Space needs or comes with Crew is retired. The probe now runs through live-3812-spaces-stay-free.mjs, which runs this row's own probe and allows only the lines that ruling retired."
+  },
+  "wave": "W7"
+}

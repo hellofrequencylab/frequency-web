@@ -52,7 +52,7 @@ const TYPES: { icon: FqIconName; kind: string; line: string; href: string; photo
 const QUESTIONS: [string, string][] = [
   ['One more app to manage?', 'It replaces a few. Your calendar, guest list, contacts and invites live in one Space.'],
   // The cost answer leads with the one Crew line (owner 2026-12-02, LIVE-2903), read from PLAN_STORY, never typed.
-  ['What does it cost?', `${PLAN_STORY.crewSpace} Selling tickets and memberships starts at Business, and the pricing page has the Founding Year offer. One organization with chapters takes Network.`],
+  ['What does it cost?', `${PLAN_STORY.spaceFree} Selling tickets and memberships starts at Business, and the pricing page has the Founding Year offer. One organization with chapters takes Network.`],
   ['Will you sell my members?', 'Never. Your contacts are yours.'],
   ['How do I rank higher?', 'Gather more often. Standing comes from how often you meet and who shows up, never from money.'],
 ]
