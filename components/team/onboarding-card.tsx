@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import { buttonClasses } from '@/components/ui/button'
+import { RowCard } from '@/components/cards/row-card'
 import { ProgressRing } from '@/components/journey/nav/progress-ring'
 import type { PersonProgress } from '@/lib/team/onboarding/progress-core'
 
@@ -26,31 +27,29 @@ function words(p: PersonProgress): { title: string; line: string } {
 export function OnboardingCard({ progress, showHomeLink = false }: { progress: PersonProgress; /** Link back to Your onboarding (for the card placed on another page). */ showHomeLink?: boolean }) {
   const { title, line } = words(progress)
   const task = progress.current?.task ?? null
+  const ring = (
+    <ProgressRing value={progress.percent} size={56} stroke={6} label={`${progress.done} of ${progress.total} onboarding tasks done`}>
+      <span className="text-meta font-semibold text-text">{progress.percent}%</span>
+    </ProgressRing>
+  )
   return (
-    <section aria-label="Your onboarding" className="rounded-card border border-border bg-surface p-5">
-      <div className="flex items-center gap-4">
-        <ProgressRing value={progress.percent} size={64} stroke={6} label={`${progress.done} of ${progress.total} onboarding tasks done`}>
-          <span className="text-meta font-semibold text-text">{progress.percent}%</span>
-        </ProgressRing>
-        <div className="min-w-0 flex-1">
-          <p className="text-meta text-muted">{progress.stage === 'layers' ? 'Your onboarding, layers' : 'Your onboarding'}</p>
-          <p className="font-semibold text-text">{title}</p>
-          <p className="text-body-sm text-muted">{line}</p>
-        </div>
-      </div>
-      {task ? (
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-card bg-surface-elevated p-4">
-          <div className="min-w-0">
-            <p className="text-meta text-muted">Next task</p>
-            <p className="font-semibold text-text">{task.title}</p>
-          </div>
-          <Link href={task.href} className={buttonClasses('primary', 'md')}>
-            {progress.done === 0 ? 'Start' : 'Continue'}
-          </Link>
-        </div>
-      ) : null}
+    <section aria-label="Your onboarding" className="space-y-2">
+      <RowCard
+        anchor={ring}
+        title={title}
+        context={line}
+        href={task?.href}
+        meta={task ? `Next task: ${task.title}` : undefined}
+        actions={
+          task ? (
+            <Link href={task.href} className={buttonClasses('primary', 'md')}>
+              {progress.done === 0 ? 'Start' : 'Continue'}
+            </Link>
+          ) : undefined
+        }
+      />
       {showHomeLink ? (
-        <p className="mt-3 text-body-sm">
+        <p className="text-body-sm">
           <Link href={HOME} className="text-primary-strong underline-offset-2 hover:underline">
             See all your tracks
           </Link>

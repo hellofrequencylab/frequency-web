@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { RowCard } from '@/components/cards/row-card'
 import { Avatar } from '@/components/ui/avatar'
 import { STUCK_DAYS } from '@/lib/team/onboarding/contract'
 import { stuckPeople, type TeamOnboardingRow } from '@/lib/team/onboarding/progress-core'
@@ -27,19 +28,16 @@ export function OnboardingStuckCard({ team }: { team: readonly TeamOnboardingRow
             : `Nobody is stuck. ${working} ${working === 1 ? 'person has' : 'people have'} an open task and checked one off in the last ${STUCK_DAYS} days.`}
         </p>
       ) : (
-        <ul className="mt-3 divide-y divide-border">
+        <ul className="mt-3 space-y-2">
           {stuck.map((r) => (
             <li key={r.profileId}>
-              <Link href={MANAGE} className="flex items-center gap-3 py-2.5">
-                <Avatar src={r.avatarUrl} name={r.name} size="sm" />
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate font-semibold text-text">{r.name}</span>
-                  <span className="block truncate text-meta text-muted">
-                    {r.progress.current ? `${r.progress.current.track.code}. ${r.progress.current.task.title}` : 'No open task'}
-                  </span>
-                </span>
-                <span className="shrink-0 text-body-sm text-text">{r.progress.daysStuck} days</span>
-              </Link>
+              <RowCard
+                href={MANAGE}
+                anchor={<Avatar src={r.avatarUrl} name={r.name} size="sm" />}
+                title={r.name}
+                context={r.progress.current ? `${r.progress.current.track.code}. ${r.progress.current.task.title}` : 'No open task'}
+                trailing={<span className="text-body-sm text-text">{r.progress.daysStuck} days</span>}
+              />
             </li>
           ))}
         </ul>
