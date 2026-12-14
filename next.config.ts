@@ -312,8 +312,6 @@ const nextConfig: NextConfig = {
   // content/help (lib/help/content-core.ts) needs a key here, or its reads return [] on Vercel.
   // See docs/SUPPORT-SYSTEM.md.
   outputFileTracingIncludes: {
-    // The gated /build PDFs (SCAN-1619): the route reads them from public/downloads at request time.
-    '/build/file': ['./public/downloads/frequency-coo-*.pdf'],
     '/api/cron/embed-help': ['./content/help/**/*'],
     '/api/cron/indexnow': ['./content/help/**/*'],
     '/admin/vera-ai': ['./content/help/**/*'],

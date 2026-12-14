@@ -10,10 +10,20 @@ import { GATED_BUILD_FILES } from '@/lib/build-access/files'
 // panel and its sign-in.
 export const dynamic = 'force-dynamic'
 
+// One literal read per file, so the function tracer bundles exactly these two PDFs and never globs public/
+// (scripts/build-fanout.test.ts). Keyed like GATED_BUILD_FILES; a file with no reader is a 404.
+const READ: Record<string, () => Promise<Buffer>> = {
+  '/downloads/frequency-coo-role-and-requirements.pdf': () =>
+    readFile(path.join(process.cwd(), 'public', 'downloads', 'frequency-coo-role-and-requirements.pdf')),
+  '/downloads/frequency-coo-job-description.pdf': () =>
+    readFile(path.join(process.cwd(), 'public', 'downloads', 'frequency-coo-job-description.pdf')),
+}
+
 export async function GET(request: NextRequest) {
   const file = request.nextUrl.searchParams.get('f') ?? ''
   const item = Object.prototype.hasOwnProperty.call(GATED_BUILD_FILES, file) ? GATED_BUILD_FILES[file] : null
-  if (!item) return new NextResponse('Not found', { status: 404 })
+  const read = Object.prototype.hasOwnProperty.call(READ, file) ? READ[file] : null
+  if (!item || !read) return new NextResponse('Not found', { status: 404 })
 
   const viewer = await getBuildViewer()
   if (!viewer.isStaff && !viewer.openable.has(item)) {
@@ -21,7 +31,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.redirect(new URL(href, request.url), 307)
   }
 
-  const bytes = await readFile(path.join(process.cwd(), 'public', file))
+  const bytes = await read()
   return new NextResponse(new Uint8Array(bytes), {
     headers: {
       'Content-Type': 'application/pdf',

@@ -416,7 +416,7 @@
       "verdict": "delegated",
       "reason": "SCAN-1619: the gated /build PDFs. The gate is getBuildViewer (lib/build-access/store.ts), the same one every /build page calls through buildGate: the caller's own session decides which items they may open (staff all, anyone else by their build_access_grants). A caller without the file's item gets a redirect to that item's page (its lock panel), never the bytes. Only file names in the fixed GATED_BUILD_FILES table are served; anything else is a 404. No write.",
       "checked": "2026-12-14",
-      "digest": "7b0c0b0f21a46773"
+      "digest": "3ee5644823abfae6"
     }
   }
 }
