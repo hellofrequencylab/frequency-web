@@ -10669,6 +10669,13 @@
           "headMode": "100644"
         },
         {
+          "file": "scripts/check-shipped-ids.mjs",
+          "status": "modified",
+          "sha256": "343ab47235848bb8605805df7eb2be94f5deb108eb3810eb90e61161e83da866",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
           "file": "scripts/probes/live-3724.mjs",
           "status": "added",
           "sha256": "734656456b28299a8a77e343bef7ce2177df13874f38820e8aa8cec95548dd79",
