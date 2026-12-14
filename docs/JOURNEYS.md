@@ -334,6 +334,8 @@ check kind, proof, version).
 | The 165 tasks | `lib/team/onboarding/tasks.ts` | Facts only. A tour link is a real page under `app/`, or `''` for a primer. The test walks the app tree. |
 | The sync | `pnpm onboarding:sync --dry-run` or `--sql` | Refuses with neither flag. Prints one transaction and never touches a database. Creates a missing Journey or lesson; on an existing lesson it writes `settings.onboarding` only, so words edited in the Journey editor are never overwritten. Lessons match by task key. |
 | The task card | `components/team/onboarding/task-panel.tsx`, rendered by the focus player page | Server Component. Tour, Open my sandbox (hidden with no sandbox), the Play prompt, how it is checked. |
+| Check-off (LIVE-3785) | `lib/team/onboarding/proofs.ts`, `task-gate.ts`, asked by `completeJourneyLessonAction` | An Auto task passes only when its proof can see the work; a miss comes back as a plain sentence the player shows. An Auto task with no proof yet (listed in `proofs.ts`) is a tick. Proofs only read. |
+| "Was this clear?" | `components/team/onboarding/task-clarity.tsx`, `reportUnclearTaskAction` | A no with a note is written to `ai_help_queries` as a deflected question, so it shows on the admin Help gaps tab. |
 | The private door | `privateTrackOpenTo` in `lib/team/onboarding/lesson-task.ts`, used by `lib/journeys/learn-route.ts` | A private Journey stays its author's alone, except a `Team Onboarding` track, which also opens to the teammate enrolled in it and to the people who run its Space. |
 
 ---
