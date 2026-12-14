@@ -49,7 +49,7 @@ export function RoleDashboard({ set, viewer, boardKey, basePath, query = '' }: {
     <section aria-labelledby="role-dashboard-title">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h2 id="role-dashboard-title" className="text-xl font-bold text-text">{board.name}</h2>
+          <h2 id="role-dashboard-title" className="text-card-title font-bold text-text">{board.name}</h2>
           {board.description && <p className="mt-1 text-body-sm text-muted">{board.description}</p>}
         </div>
         {tabs.length > 1 && (
