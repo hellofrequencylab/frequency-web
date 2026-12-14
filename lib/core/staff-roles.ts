@@ -56,7 +56,7 @@ export const STAFF_ROLE_LABEL: Record<StaffRole, string> = {
 export const STAFF_ROLE_BLURB: Record<StaffRole, string> = {
   owner: 'Everything, incl. billing ownership & granting roles.',
   admin: 'All operations + assigns roles below Owner.',
-  operations: 'Circles, channels, events, structure, members, moderation, QR.',
+  operations: 'Circles, channels, events, structure, members, moderation, QR. Reads the money numbers.',
   marketer: 'Marketing, CRM, outreach, segments, growth intel.',
   accounting: 'Billing, subscriptions, payouts & reports. Members read-only.',
   support: 'Moderation, member assist, help gaps.',
@@ -102,7 +102,9 @@ const CAPS: Record<StaffRole, Partial<Record<StaffDomain, Access>>> = {
   },
   operations: {
     community: 'write', structure: 'write', members: 'write', profiles: 'write', qr: 'write',
-    insights: 'read', platform: 'read',
+    // Owner 2026-12-14 (LIVE-3840): the COO sits on this role and owns the budget and the revenue goal,
+    // so Operations reads the money numbers. Read only: it changes nothing in billing.
+    insights: 'read', platform: 'read', finance: 'read',
   },
   marketer: { marketing: 'write', profiles: 'write', qr: 'write', members: 'read', insights: 'read' },
   accounting: { finance: 'write', members: 'read', insights: 'read' },

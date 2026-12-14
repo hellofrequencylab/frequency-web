@@ -118,7 +118,7 @@ A small **super-ladder** at the top, then domain-scoped capability roles. The ol
 |---|---|
 | 🛡️ **Janitor** | The mega role, **everything**: financials, destructive DB edits, sensitive owner features, role-granting, the permission grid. *(The joke: the highest role leads from service.)* |
 | 🗝️ **Admin** | Almost everything: runs the platform, assigns roles below, **except** financials (write), destructive DB edits, sensitive owner features. |
-| 🛠️ **Operations** | circles · channels · events · structure · members · moderation · QR |
+| 🛠️ **Operations** | circles · channels · events · structure · members · moderation · QR *(financials read-only)* |
 | 📈 **Marketing** | marketing · CRM · outreach · segments · growth |
 | 💰 **Accounting** | billing · subscriptions · payouts *(members read-only)* |
 | 🎧 **Support** | moderation · member assist · help gaps |
@@ -149,8 +149,8 @@ on is decided by `pickDashboard` (`lib/dashboards/config.ts`): their **pin**, el
   goals card), `coo-money`, `coo-hosts`, `coo-check-in`, `coo-grants`, `coo-budget`. Each card's `need`
   is its page's gate: Money and Budget need finance read, Host health needs community write, and Goals,
   the weekly check-in and Grants are Site Admin and up, which is the gate on Today itself. The built-in
-  Operations role has no finance access, so a COO on that role does not see the Money and Budget cards
-  unless the owner changes their role or the cards' gate. A number a loader could not read prints
+  Operations role reads finance (owner 2026-12-14, LIVE-3840), so a COO on that role sees the Money and
+  Budget pages and cards. A number a loader could not read prints
   "Not available", never a zero.
 - **A stored set wins whole.** The first save on `/admin/dashboards` stores every dashboard. After that,
   a card added to a built-in default in code does not appear by itself; it is in the card picker.

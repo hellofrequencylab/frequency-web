@@ -384,10 +384,9 @@ const PROOFS: Record<string, Proof> = {
     (await n(c.db.from('qr_codes').select('id', HEAD).eq('created_by', c.profileId).eq('destination_type', 'url').not('source_tag', 'is', null))) > 0
       ? null
       : 'You have not minted a tagged short link yet.',
+  // Passes at In review on purpose: the seeder has no sandbox target, so a published listing would be a real one.
   'L5.11': async (c) =>
-    (await n(c.db.from('listing_intake').select('id', HEAD).eq('created_by', c.profileId).not('applied_listing_id', 'is', null))) > 0
-      ? null
-      : 'You have not seeded a listing yet.',
+    (await n(c.db.from('listing_intake').select('id', HEAD).eq('created_by', c.profileId))) > 0 ? null : 'You have not put a listing through the seeder yet.',
   'L6.9': inSandbox(async (c) =>
     (await n(c.db.from('space_service_types').select('id', HEAD).eq('space_id', c.sandbox).gt('deposit_cents', 0))) > 0
       ? null
