@@ -1040,6 +1040,19 @@ Each goes once per booking (the job's dedupe key, and `contacts.meta.walkthrough
 **If Ads says not available.** The reporting sign-in did not answer, or Google Analytics returned no ad cost at all for six months (the Ads link is off). Check Site Watch first: it uses the same sign-in. A by-hand amount for Ads stands in until the read is back.
 
 
+## Decisions, vendors and support times
+
+Three COO tools from LIVE-3746. Decisions and Vendors and access are Site Admin and up, to view and to change. The support block follows the support page's own gate.
+
+**Decisions** (`/admin/decisions`, loader `lib/ops/decisions.ts`, rules `lib/ops/decisions-core.ts`). The log of what was decided, by whom and at which of the three levels. There is no delete on purpose: a decision that turned out wrong is reversed, and the reversal is stored beside the original. A reversed decision can no longer be changed. A level 2 decision cannot be saved as decided with one name. A level 1 decision with an amount above the agreed spending limit shows "Above the agreed limit: this is a level 2 decision"; the limit is the one set on `/admin/budget` (`platform_settings`, key `ops_budget`) and is only read here.
+
+**Vendors and access** (`/admin/vendors`, loader `lib/ops/vendors.ts`, rules `lib/ops/vendors-core.ts`). The register stores HOW people sign in, never a password, a token or a key. The form refuses text that looks like one (`looksLikeSecret`). If a secret is ever found in the register, rotate it in the service first, then clear the field: a value that was stored is in the audit log's before and after. "Left the Team, still has access" compares each named account with Site Admins, Janitors and `team_members`; the page cannot remove access, so do that in the service and then here. "Start from the usual list" adds only the ticked rows, with a name, a purpose and a category and nothing else.
+
+**Support response times** (the block at the top of `/admin/support`, loader `lib/ops/support-times.ts`). First reply is the earliest staff message the member can see (`support_ticket_messages`, `author_kind = 'staff'`, `is_internal = false`), timed from `support_tickets.created_at`. Internal notes and Vera's answers do not count. The target, 24 hours around the clock, is `FIRST_REPLY_TARGET_HOURS` in `lib/ops/support-times-core.ts`. A ticket closed with no public reply is counted apart and left out of the first reply time. No column was added.
+
+**Turning on the two registers.** Both pages ship before their tables. Until migration `20270349980000_ops_decisions_vendors.sql` is applied (the house way: `execute_sql` for the DDL, then the ledger insert at the file's own version, see `docs/DATABASE.md`), each page says it is not switched on yet, the three levels and the usual list still show, and the summaries return null numbers. The support block needs no migration.
+
+
 ## Site Watch
 
 `SITE_WATCH_ENABLED` defaults off. Same `envFlag` contract. The `site-watch` cron (`/api/cron/site-watch`, daily 12:30 UTC, before Vera's 13:00 brief) reads GA4 and Ads cost (Data API), Search Console (clicks and sitemaps), real-visitor Core Web Vitals and rage clicks (`interaction_events`), email bounces, complaints and delays (`email_events`), failed payments and disputes (`stripe_webhook_events`), stale crons (`cron_run_markers`), queue lag, sign-ups, code scans from datacenter towns and a live fetch of six public pages (status, time, security headers). Rules in `lib/site-watch/rules.ts` compare each number with its own recent baseline. One row per problem in `site_watch_findings`; the run log is `site_watch_runs`. Staff read it at `/admin/site-watch` and Vera answers it as the `site_health` admin question.

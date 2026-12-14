@@ -1264,10 +1264,13 @@ lib/onboarding/training.ts
 lib/onboarding/welcome.ts
 lib/ops/budget.ts
 lib/ops/check-in.ts
+lib/ops/decisions.ts
 lib/ops/goals.ts
 lib/ops/grants.ts
 lib/ops/host-health.ts
 lib/ops/money.ts
+lib/ops/support-times.ts
+lib/ops/vendors.ts
 lib/outbound/db.ts
 lib/page-content-actions.ts
 lib/page-content.ts
