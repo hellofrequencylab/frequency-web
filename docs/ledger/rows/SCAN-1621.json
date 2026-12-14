@@ -1,0 +1,20 @@
+{
+  "id": "SCAN-1621",
+  "title": "Event settings tell the host why a save was refused (end before start, no title, repeat rule)",
+  "lane": "live",
+  "priority": "P2",
+  "size": "XS",
+  "status": "done",
+  "source": {
+    "file": "app/(main)/events/admin-actions.ts",
+    "ref": "Mega sweep 2026-12-14: the only production runtime error in 48h (Vercel) was 'End time must be after the start time.' thrown by updateEventSettings on /events/[slug]/full, last seen 2026-12-12 22:30Z. Production redacts a thrown server-action message, so the rail showed only 'Could not save. Try again.'"
+  },
+  "detail": "updateEventSettings returns { occurrencesKept: 0, error } instead of throwing for end before start, a blank title, a Journey the host does not run, and a repeat end date that does not fit. The rail autosave already shows a returned error word for word (refusalOf, SCAN-1466). Nothing is written on a refusal, as before. The series switch-off guard still throws (pinned by the LIVE-381 test). Expected lift: a host who sets the end before the start reads what to fix, and the case stops landing in the runtime error log.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/SCAN-1621.mjs",
+    "evidence": "Failed on main before the change. Passes now."
+  },
+  "wave": "W7",
+  "closed": "2026-12-14"
+}
