@@ -5,7 +5,7 @@ category: spaces
 order: 18
 group: Money and plans
 published: 2026-10-26
-updated: 2026-12-02
+updated: 2026-12-14
 audience: host
 featureKeys: [billing]
 keywords: [open beta, beta end date, founding year, founding offer, when does beta end, launch]
@@ -16,7 +16,7 @@ Frequency's open beta runs through January 31, 2027. That is the one beta end da
 
 ## Know what the beta gives you
 
-Beta access continues through January 31, 2027. A Space you open during the beta stays free after it ends. After that, a new Space you open yourself needs Crew. The current tools, limits and selling fees for each plan (Crew, Business and Collective) are listed on the [pricing page](/pricing). That page reads the live catalog, so it is the place to check a number.
+Beta access continues through January 31, 2027. Opening a Space is free, during the beta and after it ends. The current tools, limits and selling fees for each plan are listed on the [pricing page](/pricing). That page reads the live catalog, so it is the place to check a number.
 
 ## Understand Founding Year
 

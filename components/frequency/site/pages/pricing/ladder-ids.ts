@@ -2,7 +2,7 @@
 // call these while it renders the panels (a function exported from a 'use client' file cannot be called on
 // the server).
 
-export type LadderStepId = 'member' | 'crew' | 'business' | 'collective'
+export type LadderStepId = 'member' | 'business' | 'collective'
 
 /** The ids the tabs and panels share, so the server-rendered panels can name their tab. */
 export const ladderTabId = (id: LadderStepId) => `pl-tab-${id}`

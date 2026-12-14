@@ -1,18 +1,18 @@
 ---
 title: Plans and pricing
-description: The three plans, Crew, Business and Collective, what each turns on, and how to pick the one that fits.
+description: Member, Business and Collective, what each turns on, where Crew fits, and how to pick.
 category: spaces
 order: 16
 group: Money and plans
 published: 2026-07-27
-updated: 2026-12-02
+updated: 2026-12-14
 audience: member
 featureKeys: [billing]
 keywords: [cost, how much, plans, crew, business plan, collective, fees, upgrade, which plan]
 status: published
 ---
 
-There are three plans: **Crew**, **Business** and **Collective**. Joining Frequency is free, and that is not a plan. Crew runs your own Space, Business is where selling starts, and Collective connects partner Spaces.
+The pricing page shows three cards: **Member**, **Business** and **Collective**. Member is free, always, and so is opening a Space. Business is where selling starts, and Collective connects partner Spaces. **Crew** is a switch on the Member card: a way to back the work at any amount you like.
 
 The beta runs through January 31, 2027. Selling starts at Business, and what Frequency takes on a sale depends on who brought the customer. This page explains the three plans and the fee rules; the [pricing page](/pricing) reads prices and rates from the live catalog and shows current terms.
 
@@ -22,9 +22,10 @@ The figures live in one place. The [pricing page](/pricing) reads every price, e
 
 ## Learn the three plans
 
-Every paid plan has every tool, and Vera is included on all of them with fair use. The plans differ by size and by selling: Crew runs your own Space, Business sells, Collective connects. There is no AI add-on.
+Every paid plan has every tool, and Vera is included on all of them with fair use. The plans differ by size and by selling: Business sells, Collective connects. There is no AI add-on.
 
-- **Crew.** Pay what you want, and every amount gets the same Crew. Crew carries the tools to lead and manage your own Space: contacts, email, automations, your website, team roles and Programs, at the same allowances a free Space has today, plus donations and tips. Crew does not sell. These Space tools switch on for Crew as the rollout reaches your Space.
+- **Member.** Free, always. Join Circles and Events, and open a Space free.
+- **Crew.** A way to back the work. Flip the switch on the Member card and pick any amount. Every amount gets the same Crew, and it turns on donations and tips for your Space. If you already had Crew Space tools, you keep them.
 - **Business.** Where selling starts: paid tickets, paid memberships, bookings and your shop, with higher allowances.
 - **Collective.** Separate groups that partner: a hub linking partner Spaces, a shared calendar, cross-listing, and a custom domain. Each partner keeps its own Space.
 
@@ -40,7 +41,7 @@ The Founding Year rides the Business and Collective plans: pay for the year duri
 
 ## Open a Space during and after the beta
 
-A Space you open during the beta stays free after it ends. The beta runs through January 31, 2027. After that, a new Space you open yourself needs Crew. A Space Frequency set up for you, or one you claimed, stays free too. The pricing page shows the current tools and limits. Open a Space's page to share its events and invite people to gather.
+Opening a Space is free, during the beta and after it ends. A Space Frequency set up for you, or one you claimed, is free too. The pricing page shows the current tools and limits. Open a Space's page to share its events and invite people to gather.
 
 Open your Space's QR codes settings to download its stock code as PNG or SVG. It opens your public Space page and stays fixed. It does not use your editable QR code allowance.
 
@@ -80,11 +81,11 @@ Your own Space shows the fee it is on. Open **Manage**, then **Money**, then **G
 
 ## Host from your personal account
 
-Personal accounts host. They do not sell. A Member hosts a Circle and free Events. **Crew** carries a host kit with room for more Circles, Events, guests, and Journeys, and it runs your own Space. You pay what you want. See [Crew](/help/membership/crew). Selling runs through a Space, and it starts at Business. A Crew member can take tips. See the [pricing page](/pricing) for current details.
+Personal accounts host. They do not sell. A Member hosts a Circle and free Events. **Crew** carries a host kit with room for more Circles, Events, guests, and Journeys. You pay what you want. See [Crew](/help/membership/crew). Selling runs through a Space, and it starts at Business. A Crew member can take tips. See the [pricing page](/pricing) for current details.
 
 ## Pick a plan
 
-- Take **Crew** to run your own Space, with donations and tips and no selling. A Space you opened free during the beta can stay as it is.
+- Stay on **Member** and open a Space free. Add **Crew**, at any amount, to back the work and take donations and tips.
 - Take **Business** when its added tools and selling options fit your Space, when other people work with you, or when you run a Program others can join.
 - Take **Collective** when you and other owners run separate groups that belong together.
 - Take **Network** when one organization runs several chapters.

@@ -645,6 +645,11 @@ These are the words for all of it. Proper nouns are capitalised in UI copy; the 
   **Collective** ($79) ·
   **Non Profit** ($39) · **Independent** (white-label, ~$249). "Business" and "Non Profit" remain the two
   space *designators* (the public chip); **Collective** and **Independent** are the higher space tiers.
+  - 🔴 **AMENDED (ADR-2021, 2026-12-14, owner rulings; LIVE-3813): the /pricing cards are Member, Business
+    and Collective.** **Member** is free, always. **Crew** is a switch on the Member card ("Want to join
+    Crew?") that turns it into a Crew card: backing the work at any amount, once or monthly, never the price of
+    a Space or a tool. Opening a Space is free, beta or not (LIVE-3812). The bullet below is history where it
+    says otherwise ("never a Member card", "a new self-serve Space needs Crew").
   - 🔴 **AMENDED ([ADR-2006](DECISIONS.md), 2026-12-02, owner rulings; LIVE-2906): the public offer is three
     plans, Crew, Business and Collective.** **Crew** (pay what you want from the catalog floor: runs your own
     Space, with every leadership and management tool on it at the free Space allowances, plus donations and

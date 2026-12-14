@@ -129,24 +129,22 @@ function copy(input: PricingBoxInput) {
   const bizSeats = limit('space_team', 'business')
   const bizQr = limit('space_qr', 'business')
   const colQr = limit('space_qr', 'collective')
-  // Crew's own Space runs at today's free Space meter sizes (owner 2026-12-02), read from the free rung.
-  const freeContacts = limit('space_crm', 'free')
-  const freeEmail = limit('space_email', 'free')
   // ONE finder's fee on every selling plan (ADR-1978): the rate and its cap, read from the vector.
   const finder = findersFee(input.takeRate.paid, input.takeRate.capCents)
 
   return {
     crew: {
-      verb: 'runs',
-      // Owner 2026-12-02 (LIVE-2754): Crew runs your own Space with every leadership tool, plus donations and
-      // tips. No selling.
-      fit: 'Your own Space with every leadership tool, at a price you pick. Donations and tips, no selling.',
+      verb: 'backs',
+      // Owner 2026-12-14 (LIVE-3813, "Support only, Spaces stay free"): Crew backs the work at any amount.
+      // Opening a Space is free for everyone, so no Space tool is listed here; the extras below are the
+      // personal limits the crew tier already carries.
+      fit: 'Back the people and the work behind Frequency, at any amount you like.',
       features: [
-        'Every leadership tool: CRM, email, automations, website, team roles and Programs',
-        `Up to ${n(freeContacts)} contacts and ${n(freeEmail)} emails a month, with bookings`,
-        `Donations and tips, no platform fee, ${PLAN_STORY.plusProcessing}`,
+        'A Crew mark on your profile',
+        `Donations and tips on your Space, no platform fee, ${PLAN_STORY.plusProcessing}`,
         `Room to host more: ${n(crewCircles)} Circles, ${n(crewEvents)} upcoming Events and ${n(crewJourneys)} Journeys`,
         'Vera without the daily cap',
+        'Pick any amount. Change it or stop any time',
       ],
     },
     business: {

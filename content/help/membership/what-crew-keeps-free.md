@@ -4,7 +4,7 @@ description: Crew is how members who can pay keep Frequency free for everyone el
 category: membership
 order: 3
 published: 2026-10-06
-updated: 2026-12-02
+updated: 2026-12-14
 audience: member
 featureKeys: [memberships, vault]
 keywords: [why pay, support, donate, where the money goes, free forever, cancel]
@@ -21,7 +21,7 @@ Crew keeps the free version open for everyone else: the people who just moved, t
 
 ### What do I get?
 
-Crew runs your own Space: every leadership and management tool on it, at the same allowances a free Space has today, plus donations and tips. Those Space tools switch on for Crew as the rollout reaches your Space. It also carries room to host more, Vera without the daily cap, one Boost a month, the Crew badge, and listing what you author in the public library. Selling needs Business. The full list is in [Crew](/help/membership/crew).
+Mostly the good feeling of backing the work. Opening a Space is free for everyone, so Crew is not what unlocks one, and if you already had Crew Space tools you keep them. Crew turns on donations and tips, and carries room to host more, Vera without the daily cap, one Boost a month, the Crew badge, and listing what you author in the public library. Selling needs Business. The full list is in [Crew](/help/membership/crew).
 
 ### How much is it?
 

@@ -5,14 +5,14 @@ category: spaces
 order: 17
 group: Money and plans
 published: 2026-07-27
-updated: 2026-12-02
+updated: 2026-12-14
 audience: member
 featureKeys: [billing]
 keywords: [change plan, cancel, upgrade, downgrade, invoice, receipt, update card, subscription]
 status: published
 ---
 
-A Space you open during the beta does not have to pay anything to exist, and it stays free. The beta runs through January 31, 2027; after that, a new Space needs Crew, which you pay what you want for. Business is for when you start charging. Everything your Space does pay lives on one page, **Plan and billing**. This article covers what you find there and how each kind of payment works.
+A Space does not have to pay anything to exist, during the beta or after it. Business is for when you start charging. Everything your Space does pay lives on one page, **Plan and billing**. This article covers what you find there and how each kind of payment works.
 
 ## Find it
 
@@ -77,7 +77,7 @@ The badge says who you are, not what you pay. Your rate stays between you and th
 
 ### Does anything charge me?
 
-Only if you choose to subscribe. Nothing charges a Space that has not signed up. A Space that is open today stays free, and so does a Space you claim from a listing we made for you. From February 1, a new Space you open yourself comes with Crew, which you fund at whatever amount you choose. Pay for Business when you want to sell or need more room.
+Only if you choose to subscribe. Nothing charges a Space that has not signed up. Opening a Space is free, and so is a Space you claim from a listing we made for you. Pay for Business when you want to sell or need more room.
 
 ### What happens if I cancel?
 

@@ -5,7 +5,7 @@ category: spaces
 order: 14
 group: Run it day to day
 published: 2026-10-06
-updated: 2026-12-02
+updated: 2026-12-14
 audience: member
 featureKeys: [events, crm]
 keywords: [freelance teacher, yoga teacher, instructor, student list, workshops, independent teacher, multiple studios]
@@ -34,7 +34,7 @@ No. Keep teaching where you teach. Your Space is the one place your students can
 
 ### What does it cost?
 
-A Space you open during the beta, which runs through January 31, 2027, is free and stays free. After that, a new Space needs Crew, which you pay what you want for. Business is for when you start charging. See [Plans and pricing](/help/spaces/plans-and-pricing).
+Opening a Space is free, during the beta and after it. Business is for when you start charging. See [Plans and pricing](/help/spaces/plans-and-pricing).
 
 ## Related
 

@@ -100,3 +100,32 @@ export function NonprofitSwitch() {
     </div>
   )
 }
+
+const CrewContext = createContext<{ on: boolean; setOn: (next: boolean) => void } | null>(null)
+
+/** Wrap the Member panel whose card flips to the Crew card (owner 2026-12-14: members are always free, and Crew
+ *  is a fun way to back the work, opened from a small switch on the Member card). Both cards render on the
+ *  server, each in a `data-crew-show` wrapper, and this island writes `data-crew` so CSS shows one. */
+export function CrewScope({ children }: { children: React.ReactNode }) {
+  const [on, setOn] = useState(false)
+  return (
+    <CrewContext.Provider value={{ on, setOn }}>
+      <div className="pb-np" data-crew={on ? 'on' : 'off'}>
+        {children}
+      </div>
+    </CrewContext.Provider>
+  )
+}
+
+/** "Want to join Crew?" A small switch on the Member card, and its way back on the Crew card. `sw` opts it out of
+ *  the app kits' hand-built switch fill (members-ui.css), so it keeps its own quiet look. */
+export function CrewSwitch({ label }: { label: string }) {
+  const ctx = useContext(CrewContext)
+  if (!ctx) return null
+  return (
+    <button type="button" role="switch" aria-checked={ctx.on} className="sw pk-crew" onClick={() => ctx.setOn(!ctx.on)}>
+      <span className="pk-crew-knob" aria-hidden="true" />
+      {label}
+    </button>
+  )
+}

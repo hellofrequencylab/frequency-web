@@ -37,7 +37,7 @@ export default async function UpgradePage() {
     <FocusTemplate
       width="wide"
       title="Membership"
-      description="Joining is free. Crew runs your own Space with every leadership tool, at a price you pick."
+      description="Joining is free, and so is opening a Space. Crew is a way to back the work, at any amount you like."
     >
       <MemberPricingBox data={data} focus="personal" personal={personal} space={space} />
       {/* What the money does, stated plainly (CONTENT-VOICE: no narrated feelings, skeptic test). */}
