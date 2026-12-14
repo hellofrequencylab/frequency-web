@@ -17,6 +17,7 @@
 //   Site       readSiteWatch(): open findings marked "Fix today".
 //   Team       loadTeamBoard(): overdue to-dos across the Team, Deals left out.
 //   Carried    action items from earlier check-ins that are not done (ops_checkin_items).
+//   Goals      loadGoalsSummary() (lib/ops/goals.ts): the year-one goals that are behind their pace (LIVE-3747).
 //
 // FAIL-SOFT, per area: a read that breaks makes that one area "not available" and the rest still renders.
 // Nothing here shows a made-up zero. STORAGE MAY NOT EXIST YET: the page ships before its migration is
@@ -37,15 +38,18 @@ import { OPEN_STATUSES } from '@/lib/support/types'
 import { loadTeamBoard } from '@/lib/team/team'
 import { HOME_TZ } from '@/lib/time/home-zone'
 import { zonedWallClockToInstant } from '@/lib/time/zone'
+import { loadGoalsSummary } from './goals'
 import { loadHostHealth } from './host-health'
 import { atZero } from './host-health-core'
 import { loadMoney } from './money'
+import { requestNow } from './request-now'
 import {
   CHECK_IN_HREF,
   addDays,
   buildAgenda,
   carriedOver,
   dayKey,
+  goalsAgendaIn,
   isOverdue,
   mergeSnapshot,
   parseSnapshot,
@@ -58,6 +62,7 @@ import {
   type AgendaInput,
   type CheckInSnapshot,
   type CheckInSummary,
+  type GoalsAgendaIn,
   type GrowthAgendaIn,
   type HostsAgendaIn,
   type ItemDraft,
@@ -240,6 +245,14 @@ async function readSite(): Promise<SiteAgendaIn> {
   return { fixToday: findings.filter((f) => f.severity === 'critical' && f.status === 'open').map((f) => ({ title: f.title })) }
 }
 
+/** The year-one goals, read through the loader /admin/goals uses. A goals read with not one value is a
+ *  throw, so the area says "not available" rather than "nothing flagged". */
+async function readGoals(now: Date): Promise<GoalsAgendaIn> {
+  const summary = await loadGoalsSummary({ now })
+  if (!summary.available) throw new Error('the goals are not available')
+  return goalsAgendaIn(summary.goals, summary.href)
+}
+
 // ── Storage ─────────────────────────────────────────────────────────────────────────────────────
 
 /** on: check-ins can be read and saved. off: the tables are not there yet. error: they could not be read. */
@@ -360,13 +373,14 @@ interface Live {
 
 /** The agenda and the headline numbers, from today. Each area fails on its own. */
 async function loadLive(db: Db, now: Date, weekStart: string, stored: Stored, board: Board | null): Promise<Live> {
-  const [money, hosts, growth, pipeline, support, site] = await Promise.all([
+  const [money, hosts, growth, pipeline, support, site, goals] = await Promise.all([
     soft('money', () => readMoney(db, now)),
     soft('hosts', () => readHosts(now)),
     soft('growth', () => readGrowth(db, now)),
     soft('pipeline', () => readPipeline(db, now, weekStart)),
     soft('support', () => readSupport(db)),
     soft('Site Watch', () => readSite()),
+    soft('goals', () => readGoals(now)),
   ])
   const team: TeamAgendaIn | null = board ? { overdueTodos: board.totals.overdueTodos } : null
   const today = dayKey(now)
@@ -382,7 +396,7 @@ async function loadLive(db: Db, now: Date, weekStart: string, stored: Stored, bo
     site,
     team,
     carried: stored.storage === 'off' ? undefined : stored.storage === 'error' ? null : { open: carried.length, overdue: carried.filter((i) => isOverdue(i, today)).length },
-    // goals: wire loadGoalsSummary() in here once /admin/goals is on the branch (GoalsAgendaIn in check-in-core.ts).
+    goals,
     previous,
   }
   return {
@@ -399,7 +413,7 @@ async function loadLive(db: Db, now: Date, weekStart: string, stored: Stored, bo
 }
 
 /** Everything /admin/check-in shows for one week. Server-only; the caller has gated on staff. Never throws. */
-export async function loadCheckIn(weekRaw?: string | null, now: Date = new Date()): Promise<CheckInPage> {
+export async function loadCheckIn(weekRaw?: string | null, now: Date = requestNow()): Promise<CheckInPage> {
   const currentWeek = weekStartOf(now)
   const weekStart = parseWeek(weekRaw, currentWeek)
   const isCurrent = weekStart === currentWeek
@@ -440,7 +454,7 @@ export async function loadCheckIn(weekRaw?: string | null, now: Date = new Date(
 }
 
 /** The few numbers a dashboard card needs, and where the full page lives. Never a made-up zero. */
-export async function loadCheckInSummary(now: Date = new Date()): Promise<CheckInSummary> {
+export async function loadCheckInSummary(now: Date = requestNow()): Promise<CheckInSummary> {
   const weekStart = weekStartOf(now)
   const off: CheckInSummary = { weekStart, agendaCount: null, flaggedCount: null, openActionItems: null, lastCheckInWeek: null, available: false, href: CHECK_IN_HREF }
   try {

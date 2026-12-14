@@ -6,6 +6,7 @@ import {
   carriedOver,
   cleanList,
   daysBetween,
+  goalsAgendaIn,
   headlineDelta,
   headlineStats,
   headlineValue,
@@ -240,6 +241,20 @@ describe('the agenda', () => {
       expect(s).toMatchObject({ state: 'flagged', href: '/admin/goals' })
       expect(s.items[0].sentence).toBe('2 of 5 goals are off track: 20 weekly hosts and $20k MRR.')
       expect(section(quiet({ goals: { offTrack: 0, total: 5, href: '/admin/goals' } }), 'goals').state).toBe('quiet')
+    })
+
+    it('counts a goal as off track only when it is behind its pace, and names it', () => {
+      const goals = [
+        { label: 'Paid Founding Members', status: 'behind' },
+        { label: 'Monthly recurring revenue', status: 'on_pace' },
+        { label: 'First grant or sponsorship', status: 'not_started' },
+        { label: 'Outside hosts with weekly RSVPs', status: null },
+      ]
+      expect(goalsAgendaIn(goals, '/admin/goals')).toEqual({ offTrack: 1, total: 4, href: '/admin/goals', names: ['Paid Founding Members'] })
+      const s = section(quiet({ goals: goalsAgendaIn(goals, '/admin/goals') }), 'goals')
+      expect(s.items[0].sentence).toBe('1 of 4 goals is off track: Paid Founding Members.')
+      // Before year one has a start date nothing has a pace, so nothing is off track.
+      expect(goalsAgendaIn([{ label: 'Monthly recurring revenue', status: 'in_progress' }], '/admin/goals').offTrack).toBe(0)
     })
   })
 })

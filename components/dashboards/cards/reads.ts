@@ -7,9 +7,7 @@ import 'server-only'
 // lib/dashboards/cards.ts passed (role-dashboard.tsx visibleCards). Nothing here takes an id from a person.
 
 import { createAdminClient } from '@/lib/supabase/admin'
-import { HOUSE_SPACE_SLUG } from '@/lib/courses/tracks'
 import { hostingSpaceId } from '@/lib/events/belonging'
-import { CREATOR_CALL_SPACE_SLUG } from '@/lib/events/creator-call'
 import { SERIES_COLUMNS, SERIES_WIDE_READ, countSeries } from '@/lib/events/series'
 import { readEmail, readPayments } from '@/lib/site-watch/collect'
 import { HOME_TZ } from '@/lib/time/home-zone'
@@ -104,55 +102,6 @@ export async function readPendingReports(): Promise<{ count: number; oldestAt: s
   const { data, count, error } = await db().from('reports').select('created_at', { count: 'exact' }).eq('status', 'pending').order('created_at', { ascending: true }).limit(1)
   if (error) throw new Error(error.message)
   return { count: count ?? 0, oldestAt: data?.[0]?.created_at ?? null }
-}
-
-/** The Frequency house: the root Space, its owner, and every Space that is Frequency's own or its owner's. */
-async function houseSpaces(): Promise<{ rootId: string | null; ownerId: string | null; ids: Set<string> }> {
-  const { data: root } = await db().from('spaces').select('id, owner_profile_id').eq('type', 'root').eq('status', 'active').maybeSingle()
-  const ownerId = root?.owner_profile_id ?? null
-  let q = db().from('spaces').select('id')
-  q = ownerId ? q.or(`slug.in.(${HOUSE_SPACE_SLUG},${CREATOR_CALL_SPACE_SLUG}),owner_profile_id.eq.${ownerId}`) : q.in('slug', [HOUSE_SPACE_SLUG, CREATOR_CALL_SPACE_SLUG])
-  const { data } = await q.limit(500)
-  const ids = new Set((data ?? []).map((s) => s.id))
-  if (root?.id) ids.add(root.id)
-  return { rootId: root?.id ?? null, ownerId, ids }
-}
-
-/**
- * OUTSIDE HOSTS WITH RSVPS THIS WEEK (the COO outcome "20 outside hosts with weekly RSVPs").
- *
- * The rule, decided here from the data model:
- *   - a host is the Space that hosts the event (events.host_space_id, else space_id, the root Space left out:
- *     lib/events/belonging.ts hostingSpaceId), else the person who hosts it (events.host_id);
- *   - the host is OUTSIDE when it is not a Frequency house Space (the root Space, the `hq` and `frequency`
- *     Spaces, or any Space the root Space's owner owns) and not the root Space's owner hosting in person;
- *   - the host counts when one of its events got a going RSVP made in the last seven days.
- * An event with no host on record (a poster nobody has claimed) counts for nobody. Null when unreadable.
- */
-export async function readOutsideHostsWithRsvps(): Promise<number | null> {
-  try {
-    const { data: rsvps, error } = await db().from('event_rsvps').select('event_id').eq('status', 'going').gte('created_at', iso(Date.now() - 7 * DAY)).limit(5000)
-    if (error) return null
-    const eventIds = [...new Set((rsvps ?? []).map((r) => r.event_id))]
-    if (eventIds.length === 0) return 0
-    const house = await houseSpaces()
-    const hosts = new Set<string>()
-    for (const ids of chunks(eventIds)) {
-      const { data: events, error: readError } = await db().from('events').select('host_id, host_space_id, space_id').in('id', ids)
-      if (readError) return null
-      for (const e of events ?? []) {
-        const spaceId = hostingSpaceId({ hostSpaceId: e.host_space_id, spaceId: e.space_id }, house.rootId)
-        if (spaceId) {
-          if (!house.ids.has(spaceId)) hosts.add(`space:${spaceId}`)
-        } else if (e.host_id && e.host_id !== house.ownerId) {
-          hosts.add(`person:${e.host_id}`)
-        }
-      }
-    }
-    return hosts.size
-  } catch {
-    return null
-  }
 }
 
 interface QuietHost {

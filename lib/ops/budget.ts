@@ -32,6 +32,7 @@ import { HOME_TZ } from '@/lib/time/home-zone'
 import { zonedWallClockToInstant } from '@/lib/time/zone'
 import { lastMonthKeys } from './money-core'
 import { loadMoneySummary } from './money'
+import { requestNow } from './request-now'
 import {
   BUDGET_HREF,
   BUDGET_SETTINGS_KEY,
@@ -206,7 +207,7 @@ async function soft<T>(what: string, missing: string[], run: () => Promise<T>): 
 }
 
 /** Everything /admin/budget shows for one month. Server-only; the caller has gated on staff. Never throws. */
-export async function loadBudget(monthRaw?: string | null, now: Date = new Date()): Promise<BudgetView> {
+export async function loadBudget(monthRaw?: string | null, now: Date = requestNow()): Promise<BudgetView> {
   const months = lastMonthKeys(now, HISTORY_MONTHS, HOME_TZ)
   const missing: string[] = []
   let db: Db | null = null
@@ -269,7 +270,7 @@ interface BudgetSummary {
 }
 
 /** The numbers a dashboard card needs, and where the full page is. Never throws, never a made-up zero. */
-export async function loadBudgetSummary(now: Date = new Date()): Promise<BudgetSummary> {
+export async function loadBudgetSummary(now: Date = requestNow()): Promise<BudgetSummary> {
   try {
     const view = await loadBudget(null, now)
     return {

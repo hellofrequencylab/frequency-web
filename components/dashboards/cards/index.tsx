@@ -1,4 +1,9 @@
 import { ActivityCard } from './activity'
+import { CooBudgetCard } from './coo-budget'
+import { CooCheckInCard } from './coo-check-in'
+import { CooGrantsCard } from './coo-grants'
+import { CooHostsCard } from './coo-hosts'
+import { CooMoneyCard } from './coo-money'
 import { CooScoreboardCard } from './coo-scoreboard'
 import { DealsCard } from './deals'
 import { EmailHealthCard } from './email-health'
@@ -31,10 +36,15 @@ export const CARD_PANELS: Record<string, CardPanel> = {
   'reports-queue': ReportsQueueCard,
   'email-health': EmailHealthCard,
   'coo-scoreboard': CooScoreboardCard,
+  'coo-hosts': CooHostsCard,
+  'coo-check-in': CooCheckInCard,
+  'coo-grants': CooGrantsCard,
   'host-health': HostHealthCard,
   'deals': DealsCard,
   'new-spaces': NewSpacesCard,
   'sales': SalesCard,
   'my-onboarding': MyOnboardingDashCard,
   'onboarding-stuck': OnboardingStuckDashCard,
+  'coo-money': CooMoneyCard,
+  'coo-budget': CooBudgetCard,
 }

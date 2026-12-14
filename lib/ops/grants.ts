@@ -25,6 +25,7 @@ import { loadRootSpaceId } from '@/lib/spaces/store'
 import { HOME_TZ } from '@/lib/time/home-zone'
 import { dayInZone } from '@/lib/time/zone'
 import { readGoalsSettings } from './goals'
+import { perRequest, requestNow } from './request-now'
 import { DEFAULT_TARGETS, effectiveTargets, yearOneClock } from './goals-core'
 import {
   GRANTS_HREF,
@@ -117,9 +118,7 @@ function unavailable(now: Date, today: string, targetCents: number): GrantsView 
   }
 }
 
-/** Everything /admin/grants shows. Server-only; the caller has gated on staff. Never throws. */
-export async function loadGrants(opts: { now?: Date } = {}): Promise<GrantsView> {
-  const now = opts.now ?? new Date()
+async function readGrants(now: Date): Promise<GrantsView> {
   const today = dayInZone(now, HOME_TZ)
   const settings = await readGoalsSettings().catch((err: unknown) => {
     console.error('[grants] goals settings unreadable:', err instanceof Error ? err.message : err)
@@ -221,6 +220,14 @@ export async function loadGrants(opts: { now?: Date } = {}): Promise<GrantsView>
     details: detailsState,
     followUps,
   }
+}
+
+/** One grants read per request (LIVE-3747): the Grants card and the grant goal ask in the same page load. */
+const grantsAt = perRequest(readGrants)
+
+/** Everything /admin/grants shows. Server-only; the caller has gated on staff. Never throws. */
+export async function loadGrants(opts: { now?: Date } = {}): Promise<GrantsView> {
+  return grantsAt(opts.now ?? requestNow())
 }
 
 /** The numbers a dashboard card and the grant goal need, and where the full page is. Never throws. */
