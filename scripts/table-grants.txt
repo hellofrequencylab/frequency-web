@@ -326,6 +326,7 @@ support_ticket_messages              authenticated
 support_tickets                      authenticated
 supporter_contributions              authenticated
 team_members                         internal
+team_notes                           internal
 team_profiles                        internal
 themes                               public
 tips                                 authenticated
