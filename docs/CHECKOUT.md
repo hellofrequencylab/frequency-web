@@ -310,7 +310,7 @@ Three things to know:
 
 All eight Checkout Session creators now route through the seam in §2. `LIVE-359`'s probe is the list to trust. The remaining risk is not a missing form, it is a renamed metadata key.
 
-Crew is the one creator that must emit **no** `kind`: the member-entitlement allowlist is `mode === 'subscription' && !metadata.kind` (SCAN-541). The Space plan and household bundle stamp `kind` on both the session and `subscription_data.metadata`, because `lib/billing/space-subscriptions.ts` and `lib/billing/bundle-seats.ts` read those keys to grant access. A dropped or reshaped key there does not fail a build. It silently stops granting access to someone who paid. The round-trip tests in `lib/billing/membership-metadata-roundtrip.test.ts` and `lib/billing/subscription-onpage.test.ts` are the gate.
+Crew is the one creator that must emit **no** `kind`: the member-entitlement allowlist is `mode === 'subscription' && !metadata.kind` (SCAN-541). A one-time Crew gift (`createCrewGiftCheckout`, LIVE-3814) is the opposite case: `mode: 'payment'` at the giver's amount under the Crew Product, stamped `kind: 'crew_gift'` so it can never grant a tier, and booked once as a Foundation donation by `recordCrewGiftFromSession` on the shared `recordPaidCheckout` list. The Space plan and household bundle stamp `kind` on both the session and `subscription_data.metadata`, because `lib/billing/space-subscriptions.ts` and `lib/billing/bundle-seats.ts` read those keys to grant access. A dropped or reshaped key there does not fail a build. It silently stops granting access to someone who paid. The round-trip tests in `lib/billing/membership-metadata-roundtrip.test.ts` and `lib/billing/subscription-onpage.test.ts` are the gate.
 
 ---
 

@@ -28,7 +28,7 @@ vi.mock('@/lib/billing/stripe', async () => {
 vi.mock('@/lib/billing/space-subscriptions', () => ({ routeSpaceSubscription: async () => false, subscriptionKind: () => undefined }))
 vi.mock('@/lib/billing/connect', () => ({ persistAccount: async () => {} }))
 vi.mock('@/lib/billing/tips', () => ({ recordTipFromSession: async () => {}, recordTipRefundFromCharge: async () => {}, abandonTipFromSession: async () => {} }))
-vi.mock('@/lib/billing/checkout', () => ({ recordMembershipDuesFromInvoice: async () => {} }))
+vi.mock('@/lib/billing/checkout', () => ({ recordMembershipDuesFromInvoice: async () => {}, recordCrewGiftFromSession: async () => {} }))
 vi.mock('@/lib/commerce/transfers', () => ({ recordTransferCreated: async () => {}, recordTransferReversed: async () => {} }))
 vi.mock('@/lib/analytics/track', () => ({ track: async () => {} }))
 

@@ -55,6 +55,7 @@ vi.mock('@/lib/billing/tickets', () => ({
 }))
 vi.mock('@/lib/billing/checkout', () => ({
   recordMembershipDuesFromInvoice: async () => {},
+  recordCrewGiftFromSession: async () => {},
 }))
 vi.mock('@/lib/commerce/checkout', () => ({
   recordCommerceOrderFromSession: async () => {},

@@ -4,7 +4,7 @@ description: What Crew is, what it adds to your account and your own Space, and 
 category: membership
 order: 2
 published: 2026-10-06
-updated: 2026-12-02
+updated: 2026-12-14
 audience: member
 featureKeys: [vault]
 keywords: [paid membership, upgrade, boost, supporter, pay what you want, subscription, cancel crew, host more]
@@ -33,7 +33,8 @@ Where to find it: open **You** in the top menu, then **Join Crew**. That is the 
 
 1. Pick Crew.
 2. Choose an amount. Crew is pay what you want. The page offers three amounts with the suggested one already picked, plus a field for any other amount at or above the floor. Every amount buys exactly the same Crew.
-3. Pay with your card. The card fields open on that page.
+3. Pick how often: **Monthly** makes you Crew, or **Once** to back the work with a one-time gift. A one-time gift is a thank you: it changes no plan, and your receipt comes by email.
+4. Pay with your card. Monthly opens the card fields on that page; Once opens Stripe's secure page.
 
 If now is not the time, just leave the page. Everything free stays free.
 

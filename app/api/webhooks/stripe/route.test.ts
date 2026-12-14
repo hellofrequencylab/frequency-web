@@ -57,6 +57,7 @@ vi.mock('@/lib/billing/tickets', () => ({
 }))
 vi.mock('@/lib/billing/checkout', () => ({
   recordMembershipDuesFromInvoice: async () => { H.calls.push('dues') },
+  recordCrewGiftFromSession: async () => {},
 }))
 vi.mock('@/lib/commerce/checkout', () => ({
   recordCommerceOrderFromSession: async (s: Stripe.Checkout.Session) => { seen('order', s) },

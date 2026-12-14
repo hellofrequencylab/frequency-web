@@ -36,7 +36,7 @@ vi.mock('@/lib/billing/stripe', () => ({
 }))
 vi.mock('@/lib/pricing/settings', () => ({ billingLive: billingLiveMock, billingLiveFlag: billingLiveFlagMock }))
 vi.mock('@/lib/pricing/catalog-config', () => ({ loadCatalogConfig }))
-vi.mock('@/lib/billing/checkout', () => ({ createMembershipCheckout: vi.fn() }))
+vi.mock('@/lib/billing/checkout', () => ({ createMembershipCheckout: vi.fn(), createCrewGiftCheckout: vi.fn() }))
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }))
 vi.mock('@/lib/supabase/server', () => ({
   createClient: async () => ({ auth: { getUser } }),

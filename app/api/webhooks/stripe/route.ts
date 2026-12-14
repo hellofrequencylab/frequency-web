@@ -81,7 +81,7 @@ import { notifyChargeDisputeOpened } from '@/lib/billing/dispute-notify'
 import { huntsAfterChargeRefund, huntsAfterDisputeClosed, huntsAfterTicketSession } from '@/lib/hunts/commerce-webhook'
 import { huntsAfterDonationRefund, huntsAfterDonationSession } from '@/lib/hunts/donation-sync'
 import { huntsAfterInvoicePaid } from '@/lib/hunts/sponsor-settlement'
-import { recordMembershipDuesFromInvoice } from '@/lib/billing/checkout'
+import { recordCrewGiftFromSession, recordMembershipDuesFromInvoice } from '@/lib/billing/checkout'
 import { endMembershipFindersFee } from '@/lib/billing/membership-finders-fee'
 import {
   recordSpaceDonationFromSession,
@@ -233,6 +233,8 @@ export async function POST(req: Request) {
     // LIVE-781: a Space buying a domain. Only after the payment is confirmed does it buy at Vercel, and
     // it claims its `pending` row once, so a redelivery or the on-page settle cannot buy twice.
     await recordDomainPurchaseFromSession(s)
+    // LIVE-3814: a one-time Crew gift is booked once on the Foundation ledger. It grants no tier.
+    await recordCrewGiftFromSession(s)
     // LIVE-2541: a paid Founding Year marks the Space's Founder row. It no-ops on any other session.
     await recordFoundingYearFromSession(s)
     // LIVE-2952: a monthly Founding Business holds a Founder seat from its completed checkout.

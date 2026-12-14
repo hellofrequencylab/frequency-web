@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-3814",
+  "title": "Crew is paid once or monthly: a one-time gift backs the work and changes no plan",
+  "lane": "live",
+  "priority": "P1",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "lib/billing/checkout.ts",
+    "ref": "Owner card 2026-12-14 21:01Z, \"How should people pay for Crew?\": Their pick, once or monthly. Thread \"Rework pricing into Member, Business, Collective\"."
+  },
+  "detail": "BEFORE: Crew could only be a recurring pay-what-you-want subscription, so someone who wanted to chip in once had no way to.\n\nFIX. The Crew checkout on /upgrade asks How often: Monthly (Crew, unchanged) or Once. Once is createCrewGiftCheckout: mode payment at the giver's amount (the same operator floor, isValidPwywAmount) under the Crew Product as inline price_data, so no new Stripe Price, stamped kind crew_gift on the session and the payment intent, Stripe's receipt to the giver, hosted page, back to /upgrade?gift=thanks with a thank-you line. The kind keeps the member-entitlement allowlist from ever granting a tier; recordCrewGiftFromSession on the shared recordPaidCheckout list books a paid gift once as a Foundation donation keyed on the session id. checkout-kind-contract sees the new kind with its recorder. Help (Crew) and CHECKOUT.md say how it works.\n\nREADING: a one-time gift is a thank you and grants no Crew perks; monthly is what makes someone Crew. No migration.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/live-3814-crew-once.mjs",
+    "evidence": "Fails on main (no crew_gift checkout). Passes on this branch.",
+    "checked": "2026-12-14"
+  },
+  "wave": "W7",
+  "closed": "2026-12-14"
+}
