@@ -10550,7 +10550,7 @@
       "expiresAt": "2026-12-18T00:00:00Z",
       "migrations": [
         {
-          "file": "supabase/migrations/20270349900000_spaces_is_sandbox.sql",
+          "file": "supabase/migrations/20270349990000_spaces_is_sandbox.sql",
           "sha256": "91aab3126a6925ff60e2a7ffd187c23a0600b3e94dfe494f4da198379f96a819"
         }
       ],
@@ -10558,14 +10558,14 @@
         {
           "file": "docs/ledger/rows/LIVE-3781.json",
           "status": "added",
-          "sha256": "0ff1fa41e1bdc5108938f8de85e854dd0caa077bb1473656ca1eeb2f10e9dd53",
+          "sha256": "dc907b4090aa1fa933cbb3a8c94e41171e1d86223c2c0eeecece5d5bc21da684",
           "baseMode": "000000",
           "headMode": "100644"
         },
         {
           "file": "lib/database.types.ts",
           "status": "modified",
-          "sha256": "5e17e84cb97ac6366fa6e99a9907952e547ff992f84a7cb8b66a012ccdb757b2",
+          "sha256": "0f4480d0d42666724c082fcf0a077e7eb5f1e5ac81b42154387fcdc0c6297e96",
           "baseMode": "100644",
           "headMode": "100644"
         },
@@ -10579,7 +10579,7 @@
         {
           "file": "lib/spaces/sandbox.ts",
           "status": "added",
-          "sha256": "b41e6127a00799fc91c07aa04c5adf4d1394c6505977053560c05f2e742719df",
+          "sha256": "cf46a354ed9fe3508a0521d5f28b0ad342fd7d87e427400e2771a46ac20ee91a",
           "baseMode": "000000",
           "headMode": "100644"
         },
@@ -10591,7 +10591,7 @@
           "headMode": "100644"
         },
         {
-          "file": "supabase/migrations/20270349900000_spaces_is_sandbox.sql",
+          "file": "supabase/migrations/20270349990000_spaces_is_sandbox.sql",
           "status": "added",
           "sha256": "91aab3126a6925ff60e2a7ffd187c23a0600b3e94dfe494f4da198379f96a819",
           "baseMode": "000000",
