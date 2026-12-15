@@ -4,6 +4,7 @@ import type { ComponentConfig } from '@/lib/page-editor/types'
 import { layoutField, layoutDefault, type LayoutValue } from '@/lib/page-editor/layout'
 import { loomImageField } from '@/lib/page-editor/loom-image-field'
 import { safeImageSrc } from '@/lib/safe-image-src'
+import { slugify } from '@/lib/utils'
 import { safeImageUrl, safeUrl } from '@/lib/entity-blocks/block-content'
 import { siteLocalHref, type SiteLinkMap } from '@/lib/sites/house-theme'
 import { storedWallClock } from '@/lib/sites/site-events'
@@ -252,7 +253,7 @@ function MenuRow({ s, metadata }: { s: Props; metadata?: Props }) {
 }
 
 /** A group's anchor: the block's id and the group's words, so two menus on one page never share one. */
-const groupAnchor = (blockId: string, name: string, i: number) => `menu-${(blockId || 'offerings').replace(/[^\w-]/g, '')}-${name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || i}`
+const groupAnchor = (blockId: string, name: string, i: number) => `menu-${(blockId || 'offerings').replace(/[^\w-]/g, '')}-${slugify(name) || i}`
 
 /** THE SERVICE MENU (LIVE-3856): a long list of services or products read the way a spa or salon menu reads. Rows keep the
  *  order the owner wrote; each `group` word starts a section with its own heading, and with two or more sections a row of
