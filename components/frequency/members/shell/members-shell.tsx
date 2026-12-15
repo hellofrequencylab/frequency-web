@@ -1,4 +1,5 @@
 import { DraftsCount } from './drafts-count'
+import { journeyV3Enabled } from '@/lib/journeys/v3'
 // THE FREQUENCY MEMBER SHELL (design_handoff/frequency/templates/members: shell.js, app.css and the
 // Feed prototype Members.dc.html). The active chrome for signed-in member pages, selected by
 // app/(main)/layout.tsx. The legacy DAWN AppShell has been retired.
@@ -188,6 +189,8 @@ function DrawerHead({ d }: { d: DockData }) {
 }
 
 export function FrequencyMembersShell(props: FrequencyMembersShellProps) {
+  // The rebuilt Journey views (lib/journeys/v3.ts): staff always, members once JOURNEY_V3 is on.
+  const journeyV3 = journeyV3Enabled(props.webRole)
   const { profile, crew, stats, navAccess, myFrequency } = props
   // The Anonymous stand-in has no profile page: its "you" links point at joining (and the join overlay
   // intercepts them before they navigate, components/frequency/members/feed/anon-join-gate.tsx).
@@ -524,6 +527,7 @@ export function FrequencyMembersShell(props: FrequencyMembersShellProps) {
           <div className="fq-wash" aria-hidden />
           <FqAmbient />
           <FqHeader
+            journeyV3={journeyV3}
             profile={profile}
             accountTools={props.accountTools}
             profileHref={profileHref}
@@ -553,6 +557,7 @@ export function FrequencyMembersShell(props: FrequencyMembersShellProps) {
             footer={footer}
             chromeOverrides={props.chromeOverrides}
             admin={{ role: gateRole, staffRole: props.staffRole, webRole: props.webRole, caps: props.caps, appOverrides: props.appOverrides }}
+            journeyV3={journeyV3}
           >
             {props.children}
           </FqRailLayout>

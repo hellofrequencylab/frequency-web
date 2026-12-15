@@ -31,6 +31,8 @@ import type { ListingComment } from '@/lib/marketplace/listing-comments'
 import { itemsToBlocks, OutcomesBlock, InstructorBlock, JourneyFaq, AtAGlanceCard, journeyFacts } from '@/components/journey/discovery-widgets'
 import { OG_SITE } from '@/lib/site'
 import { QuestSponsorRewards } from '@/components/quest/quest-sponsor-rewards'
+// The rebuilt Journey parts and the quiet shell on Journey views (JOURNEY_V3).
+import '@/app/themes/active/members-journey'
 
 export const dynamic = 'force-dynamic'
 
