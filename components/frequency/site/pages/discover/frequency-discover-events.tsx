@@ -19,7 +19,9 @@ import { KeepGoing } from '@/components/frequency/site/shell/keep-going'
 import { SITE } from '../shared/links'
 import { DxAsk, DxCalendar, DxChapter, DxChips, DxHead, DxHero, DxNote, DxProof, dxPhoto } from './parts'
 
-const PRIVACY_LINE = 'Public pages show the town only; the exact venue is shared with members who RSVP.'
+// SCAN-1627: the list is town-level (ADR-186), but an event page shows the address unless the host hides it (ADR-825,
+// lib/events/visible-location.ts). The old line promised "the town only" on every public page, which the next click broke.
+const PRIVACY_LINE = 'Listings show the town. The event page has the address, unless the host keeps it for people who RSVP.'
 
 export interface TownTypeLink {
   href: string

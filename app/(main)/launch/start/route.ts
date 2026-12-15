@@ -3,7 +3,7 @@ import { getMyProfileId } from '@/lib/auth'
 import { launchSystemEnabled } from '@/lib/launch/enabled'
 import { recordLaunchEvent } from '@/lib/launch/events'
 import { readPendingLaunch, writePendingLaunch } from '@/lib/launch/pending-io'
-import { inFlowHref, launchHomeHref } from '@/lib/launch/destination'
+import { launchHomeHref } from '@/lib/launch/destination'
 import { getActiveLaunch, saveWizardResume, startLaunch } from '@/lib/launch/store'
 import { cookies } from 'next/headers'
 import { isPreviewKit, kitAccentIndex } from '@/lib/create-space/preview-site'
@@ -15,6 +15,9 @@ import { ownedWizardEntry } from '@/lib/launch/entry-io'
 import { listOwnedSpaces } from '@/lib/launch/spaces-io'
 import { resolvePicker } from '@/lib/spaces/space-picker'
 import { rememberPlanIntent } from '@/lib/create-space/plan-intent-io'
+import { feature } from '@/lib/feature-builder/catalog'
+
+const FREE_SPOTLIGHT_BUILDER = feature('spotlight').href
 
 // /launch/start (VLS-07): where every "Get a Free Spotlight" button lands. The niche comes from `niche`, or from the
 // door or theme the button sat on (`utm_content`); anything that is not a known niche is dropped. No account is asked
@@ -50,8 +53,10 @@ export async function GET(request: Request) {
   }) : null)
   if (!profileId) {
     await writePendingLaunch({ niche: niche ?? held?.niche ?? null, intents: held?.intents ?? seed?.goals ?? [], answers, ...(resume ? { resume } : {}) })
-    // Owner 2026-11-13: a Free Spotlight click opens the Spotlight builder, signed out too; the account is asked for at Publish.
-    redirect(inFlowHref('/launch/step/spotlight'))
+    // Owner card 2026-12-15 (SCAN-1627, supersedes the 2026-11-13 hop to /launch/step/spotlight): signed out, a Free
+    // Spotlight click opens the /free-spotlight builder, the same shell as every other builder, which needs no account
+    // until its save step. The held answers stay in the launch cookie for after sign-in.
+    redirect(FREE_SPOTLIGHT_BUILDER)
   }
   if (kitId || resume) await writePendingLaunch({ niche: niche ?? held?.niche ?? null, intents: held?.intents ?? seed?.goals ?? [], answers, ...(resume ? { resume } : {}) })
 

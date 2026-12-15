@@ -1,0 +1,20 @@
+{
+  "id": "SCAN-1626",
+  "title": "Each business button opens one builder everywhere: Open your Space to Launch Your Business, Free Spotlight to /free-spotlight",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "components/frequency/site/pages/shared/links.ts",
+    "ref": "Customer path audit 2026-12-15 + owner card the same day ('Launch Your Business + free-spotlight'): Open your Space opened the 5-minute Create a Space from Home, /spaces, /features, /courses and the /for index, but Launch Your Business from the niche doors, pricing and the header. A signed-out Get a Free Spotlight opened the light in-app Spotlight step while the /free-spotlight builder had no button pointing at it."
+  },
+  "detail": "SITE.createSpace (the page links' Open your Space door) is OPERATOR_CTA_HREF (/spaces/new; signed out the proxy opens Launch Your Business). ROUTES.openSpace is the same door for the /spaces header, the nav foot and the /for closer; ROUTES.createSpace still names the /create-a-space page itself. /launch/start sends a signed-out visitor to /free-spotlight (the catalog's href), still holding their answers in the launch cookie; signed in, nothing changes. Create a Space stays reachable from the builder catalog and Post Your Event. Supersedes, in part, LIVE-1969, LIVE-2262, LIVE-2324, LIVE-1631 and LIVE-2806 (their probes run through this one). Expected lift: one first screen per button, so a host who clicks Open your Space on two pages sees the same builder twice, and every Free Spotlight click lands in the builder that looks like the rest.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/SCAN-1626.mjs",
+    "evidence": "Failed on main before the change. Passes now."
+  },
+  "wave": "W7",
+  "closed": "2026-12-15"
+}

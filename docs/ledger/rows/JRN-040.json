@@ -1,0 +1,20 @@
+{
+  "id": "JRN-040",
+  "title": "Rebuild the Library: Up next, one card per Journey, and what's left from the shared count",
+  "lane": "live",
+  "priority": "P1",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "components/journey/v3/library-body.tsx",
+    "ref": "Owner 2026-12-15: build the Claude Design system \"Frequency Journeys\" (build handoff, lane B: Course, Library, Journey nav). Design parts LibraryDesktop, LibraryPhone, UpNext, JourneyCard, WhatsLeft."
+  },
+  "detail": "The Library (/journeys/library) on the JOURNEY_V3 switch (staff always, members when it is on; lib/journeys/v3.ts). Before: a Continue card with a percentage ring and a second segmented bar, cards with a ring each, and the four-tab dock floating over the app's tab bar on a phone (two bottom bars). After: Up next for the last Journey touched (cover, next step, one Continue, its kind and minutes), then one card per Journey whose title wraps and is never cut. Each card says what's left from lib/journeys/whats-left.ts, the same count Course and Focus show: one circle per step of the week, then \"2 steps left this week\"; never a percentage or a ring. A week that has not opened says the day it opens (\"Week 3 opens Mon, Jan 11\"), read from the same drip anchor Course uses (the Run's start, else the member's own start); getMemberJourneyProgress now carries opensAt, finishedAt, the first step's name and the next step's kind and minutes. A Journey with no photo draws its own cover: one linked circle per week with the orb on the week the member is in, or one orb ringed by its steps for a one-week Journey (components/journey/v3/journey-cover.tsx). Filters (All, In progress, Not started, Finished) are links with counts; the old ?filter=active still opens In progress. Nothing yet and all finished have their own states. No dock: a card opens the Journey's Course page, Continue opens Focus, and the app tab bar is the only bottom bar. Off the switch the page is unchanged (the old body and its dock stay as the off branch, so LIVE-866, JRN-024 and JRN-027 hold). Checked at 390, 834 and 1440 in Commons and Commons night with scripts/render/journey-library-v3.render.tsx.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/JRN-040.mjs",
+    "evidence": "Fails on main: the Library page has no rebuilt view behind JOURNEY_V3 and progress carries no opening day. Passes on this branch."
+  },
+  "closed": "2026-12-15",
+  "wave": "W7"
+}

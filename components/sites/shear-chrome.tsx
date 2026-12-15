@@ -89,6 +89,7 @@ const DESC: [RegExp, string][] = [
   [/healing/i, 'Reiki, Soul Rejuvenation and one-to-one sessions'],
   [/story/i, 'Non-toxic since 2011, and why'],
   [/collective/i, 'The practitioners who share our rooms'],
+  [/journal/i, 'Notes on slow beauty'],
   [/visit/i, 'Hours, parking and how to find us'],
   [/contact/i, 'Write to us, a person will answer'],
 ]

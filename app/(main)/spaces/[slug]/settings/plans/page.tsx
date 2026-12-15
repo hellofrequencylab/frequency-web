@@ -153,6 +153,7 @@ export default async function SpacePlansPage({
           team={loaded.suite.team}
           heldByPlan={heldByPlan}
           deals={deals}
+          viewerId={viewerProfileId}
         />
         </>
       )}

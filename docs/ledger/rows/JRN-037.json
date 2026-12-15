@@ -1,0 +1,20 @@
+{
+  "id": "JRN-037",
+  "title": "Rebuild the Journey Focus view: one step inside the shell, a StepBar that never covers the work, and the outline one tap away",
+  "lane": "live",
+  "priority": "P1",
+  "size": "L",
+  "status": "done",
+  "source": {
+    "file": "components/journey/v3/focus/focus-player.tsx",
+    "ref": "Owner 2026-12-15: \"re design the full journy system for best practice e learning. Make sure the Frequency rails exist and are super minimal for focus modes\"; Claude Design system \"Frequency Journeys\" (FocusDesktop, FocusPhone, FocusTask, StepBar, PlaceBar, WhatsLeft, Outline)."
+  },
+  "detail": "Behind JOURNEY_V3 (staff always, members once on), /journeys/<slug>/play renders components/journey/v3/focus/focus-player.tsx instead of the takeover LearnPlayer. Three bands: the PlaceBar (Course, where you are, and the one what's-left line from lib/journeys/whats-left.ts that opens the outline), the step (kind and time, title, the lesson straight on the page, the practice or task, one Vera line), and the StepBar, the only bottom bar, which holds Back, Up next and the one action in the same place: Mark complete turns into Next step, with Undo and \"Was this clear?\" between (any step, reportUnclearStepAction to Help gaps); an unlogged practice offers Log it and finish or Continue without logging; a refused check-off says why with Try again; a knowledge check runs Check answer and Try again in the bar with the reason under the choice; finishing a week waits behind Finish Week N in the same spot. A week that has not opened shows its date and a way back to this week, never a lock. The outline is a dialog (panel on desktop, sheet on a phone; Escape closes) with this week open, later weeks showing the day they open, meetups and Start all as one session. A team onboarding task draws Tour, Sandbox, Play and Check as the step's own beats (components/journey/v3/focus/task-beats.tsx), no card in a card. The view fills the viewport under the header so only the step scrolls and nothing covers the action, which ends the dock-over-Mark-complete bug. Fixture render: scripts/render/journey-focus-v3.render.tsx.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/JRN-037.mjs",
+    "evidence": "Fails on main: the play page has no rebuilt Focus view. Passes on this branch."
+  },
+  "closed": "2026-12-15",
+  "wave": "W7"
+}

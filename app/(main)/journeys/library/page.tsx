@@ -3,7 +3,10 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { Compass, Play, Users } from 'lucide-react'
-import { getMyProfileId } from '@/lib/auth'
+import { getCachedViewerProfile, getMyProfileId } from '@/lib/auth'
+import { asWebRole } from '@/lib/core/roles'
+import { journeyV3Enabled } from '@/lib/journeys/v3'
+import { LibraryBody, libraryFilterOf } from '@/components/journey/v3/library-body'
 import { getMemberJourneyProgress, type MemberJourneyProgress } from '@/lib/journeys/progress'
 import { IndexTemplate } from '@/components/templates/index-template'
 import { EntityCard } from '@/components/cards/entity-card'
@@ -95,7 +98,11 @@ export default async function JourneyLibraryPage({ searchParams }: { searchParam
   const filter: FilterKey = FILTERS.find((f) => f.key === raw)?.key ?? 'all'
 
   // Newest enrolment first (getMemberJourneyProgress orders by started_at), finished ones included.
-  const all = await getMemberJourneyProgress(profileId, { activeOnly: false })
+  const [all, viewer] = await Promise.all([getMemberJourneyProgress(profileId, { activeOnly: false }), getCachedViewerProfile()])
+  // The rebuilt Library (JRN-040): staff always, members once JOURNEY_V3 is on (lib/journeys/v3.ts).
+  // Up next, one card per Journey, what's left from the shared count, and no dock: the app's own
+  // tab bar is the only bottom bar. Everything below is the switch-off view, unchanged.
+  if (journeyV3Enabled(asWebRole(viewer?.web_role))) return <LibraryBody journeys={all} filter={libraryFilterOf(raw)} />
   const resume = all.find((j) => stateOf(j) !== 'done') ?? null
   const shown = filter === 'all' ? all : all.filter((j) => stateOf(j) === filter)
   const countFor = (k: FilterKey) => (k === 'all' ? all.length : all.filter((j) => stateOf(j) === k).length)

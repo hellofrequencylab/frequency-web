@@ -1342,6 +1342,19 @@ function bookingWhereHtml(where: BookingWhere | null | undefined): string {
   return `<p data-fq="fq-p" style="${pStyle}"><strong>${label}:</strong> ${value}</p>`
 }
 
+/** LIVE-3887: the Space's booking policy as the booker's email prints it, the owner's own lines kept as
+ *  lines. '' when the Space wrote none. */
+function bookingPolicyHtml(policy: string | null | undefined): string {
+  const text = (policy ?? '').trim()
+  if (!text) return ''
+  return `<p data-fq="fq-muted" style="${pStyle}font-size:13px;color:${palette.textMuted};margin-top:24px;"><strong>Booking policy</strong><br>${escapeHtml(text).replace(/\n/g, '<br>')}</p>`
+}
+
+function bookingPolicyText(policy: string | null | undefined): string {
+  const text = (policy ?? '').trim()
+  return text ? `\nBooking policy:\n${text}\n` : ''
+}
+
 export async function sendBookingConfirmationEmail(params: {
   to: string
   recipientName: string
@@ -1358,6 +1371,8 @@ export async function sendBookingConfirmationEmail(params: {
   icsBase64: string | null
   /** The "Made with Frequency" mark (LIVE-804); the customer's copy carries it, the owner's does not. */
   madeWith?: { label: string; url: string } | null
+  /** LIVE-3887: the Space's booking policy, on the booker's copy. Omitted or '' prints none. */
+  policy?: string | null
 }) {
   const { to, serviceName, spaceName, audience } = params
   const subject =
@@ -1390,6 +1405,8 @@ export async function sendGuestBookingConfirmEmail(params: {
   durationMinutes: number
   confirmUrl: string
   holdMinutes: number
+  /** LIVE-3887: the Space's booking policy, read before the guest confirms. Omitted or '' prints none. */
+  policy?: string | null
 }) {
   await enqueueEmail({
     to: params.to,
@@ -1414,6 +1431,7 @@ function guestBookingConfirmHtml(p: {
   durationMinutes: number
   confirmUrl: string
   holdMinutes: number
+  policy?: string | null
 }): string {
   const title = p.serviceName ?? `Session with ${p.spaceName}`
   return emailShell(`
@@ -1427,6 +1445,7 @@ function guestBookingConfirmHtml(p: {
     <p style="margin:0 0 28px;">
       ${emailButton(`Confirm my booking`, `${p.confirmUrl}`)}
     </p>
+    ${bookingPolicyHtml(p.policy)}
     <p data-fq="fq-muted" style="${pStyle}font-size:13px;color:${palette.textMuted};">
       The hold lasts ${p.holdMinutes} minutes. After that the time opens up again and you can book a fresh one.<br>
       If the button doesn't work, paste this into your browser:<br>
@@ -1443,6 +1462,7 @@ function guestBookingConfirmText(p: {
   durationMinutes: number
   confirmUrl: string
   holdMinutes: number
+  policy?: string | null
 }): string {
   return `One quick step: ${p.serviceName ?? p.spaceName}
 
@@ -1452,7 +1472,7 @@ ${p.confirmUrl}
 
 When: ${p.whenAbsolute}
 Length: ${p.durationMinutes} minute session with ${p.spaceName}
-
+${bookingPolicyText(p.policy)}
 The hold lasts ${p.holdMinutes} minutes. After that the time opens up again and you can book a fresh one.
 
 If that was not you, ignore this email and nothing happens.`
@@ -1546,6 +1566,7 @@ function bookingConfirmationHtml(p: {
   otherPartyName: string | null
   manageUrl: string
   madeWith?: { label: string; url: string } | null
+  policy?: string | null
 }): string {
   const eyebrow = p.audience === 'owner' ? 'New booking' : "You're booked"
   const title = p.serviceName ?? `Session with ${p.spaceName}`
@@ -1563,6 +1584,7 @@ function bookingConfirmationHtml(p: {
     </p>
     ${bookingWhereHtml(p.where)}
     ${emailButton(`View booking`, `${p.manageUrl}`)}
+    ${p.audience === 'member' ? bookingPolicyHtml(p.policy) : ''}
     ${
       p.madeWith
         ? `<p data-fq="fq-muted" style="font-size:12px;color:${palette.textMuted};margin:28px 0 0;"><a href="${p.madeWith.url}" style="color:${palette.textMuted};">${escapeHtml(p.madeWith.label)}</a></p>`
@@ -1582,6 +1604,7 @@ function bookingConfirmationText(p: {
   otherPartyName: string | null
   manageUrl: string
   madeWith?: { label: string; url: string } | null
+  policy?: string | null
 }): string {
   const intro =
     p.audience === 'owner'
@@ -1595,7 +1618,7 @@ When: ${p.whenAbsolute}
 Length: ${p.durationMinutes} minute session
 ${p.where ? `${bookingWhereText(p.where)}\n` : ''}
 View booking: ${p.manageUrl}
-${p.madeWith ? `\n${p.madeWith.label}: ${p.madeWith.url}\n` : ''}`
+${p.audience === 'member' ? bookingPolicyText(p.policy) : ''}${p.madeWith ? `\n${p.madeWith.label}: ${p.madeWith.url}\n` : ''}`
 }
 
 interface BookingReminderEmailParams {

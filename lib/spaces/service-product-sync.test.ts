@@ -43,3 +43,21 @@ describe('a priced service takes payment at booking', () => {
     expect(chargeablePrice(null)).toBe(false)
   })
 })
+
+// LIVE-3887: a price that is only shown (a set price paid in person, or a starting price) never takes payment.
+describe('a price that is only shown takes no payment', () => {
+  it('makes no product for a shown or a starting price', () => {
+    expect(planServiceProduct(SPACE, svc({ priceMode: 'shown' }), null)).toEqual({ kind: 'none' })
+    expect(planServiceProduct(SPACE, svc({ priceMode: 'from' }), null)).toEqual({ kind: 'none' })
+  })
+
+  it('unlinks the product when a paid price becomes one that is only shown', () => {
+    expect(planServiceProduct(SPACE, svc({ productId: 'p1', priceMode: 'from' }), prod())).toEqual({ kind: 'unlink' })
+    expect(planServiceProduct(SPACE, svc({ productId: 'p1', priceMode: 'shown' }), prod())).toEqual({ kind: 'unlink' })
+  })
+
+  it('still takes payment for a paid price, named or left unsaid', () => {
+    expect(planServiceProduct(SPACE, svc({ priceMode: 'paid' }), null)).toEqual({ kind: 'create' })
+    expect(planServiceProduct(SPACE, svc(), null)).toEqual({ kind: 'create' })
+  })
+})

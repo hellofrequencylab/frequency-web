@@ -1,0 +1,13 @@
+{
+  "id": "LIVE-2324",
+  "patch": {
+    "verify": {
+      "kind": "cmd",
+      "cmd": "node scripts/probes/SCAN-1626.mjs scripts/probes/LIVE-2324.mjs",
+      "note": "Fails on main: the member layout has no public view for the Spotlight step, so a signed-out visitor is redirected to the home page. Passes once isAnonLaunchPage admits only /launch/step/spotlight and the layout reads it."
+    }
+  },
+  "append": {
+    "detail": "\n\nSuperseded in part by SCAN-1626 (owner card 2026-12-15, one builder per business button): Open your Space opens /spaces/new everywhere and a signed-out Get a Free Spotlight opens /free-spotlight. The probe now runs through SCAN-1626, which passes only if the older probe fails on nothing but the lines that card retired."
+  }
+}

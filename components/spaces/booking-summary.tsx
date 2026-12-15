@@ -1,7 +1,7 @@
 import { Clock, MapPin, Phone, Tag, Video } from 'lucide-react'
 import type { ServiceType } from '@/lib/spaces/booking'
 import { durationLabel, whereLabel } from '@/lib/spaces/booking-format'
-import { formatPriceCents } from '@/lib/commerce/types'
+import { servicePriceLabel } from '@/lib/spaces/booking-terms'
 
 // THE BOOKING DETAILS COLUMN (booking polish, 2026-12-03). What the booker is booking, read at a glance in the
 // picker's first column: the service name large, then one icon row each for the length, the price and where it
@@ -21,10 +21,10 @@ export function BookingSummary({ service }: { service: ServiceType }) {
         <Clock className={ICON} aria-hidden />
         {durationLabel(service.durationMinutes)}
       </p>
-      {typeof service.priceCents === 'number' && service.priceCents > 0 ? (
-        <p className={ROW}>
+      {servicePriceLabel(service) ? (
+        <p className={ROW} data-service-price>
           <Tag className={ICON} aria-hidden />
-          {formatPriceCents(service.priceCents)}
+          {servicePriceLabel(service)}
         </p>
       ) : null}
       {where ? (

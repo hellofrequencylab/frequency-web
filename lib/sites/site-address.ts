@@ -39,6 +39,36 @@ export function starterSiteState(slug: string, deps: SiteAddressDeps = {}): Prom
   return siteAddressState(siteSubdomainHost(slug), deps)
 }
 
+// A GUEST'S LINKS STAY ON THE WEBSITE ONCE ITS FREE ADDRESS LOADS (LIVE-3887). BOOK-027 took a guest's booking
+// links off every free subdomain because one (hq, 2026-12-04) had no certificate: there is no wildcard domain, a
+// subdomain gets its certificate only once it is attached, and an attach can miss. The reason was never the
+// subdomain itself, only one that does not load. So the mail asks the same question the publish flow asks
+// (starterSiteState): does the address answer over https right now? A yes is remembered for a while, a no for a
+// minute, so one booking's three links cost one look and a site that just came up is picked up quickly.
+const SERVES_TTL_MS = 10 * 60 * 1000
+const NOT_SERVING_TTL_MS = 60 * 1000
+const GUEST_LINK_TIMEOUT_MS = 2500
+const served = new Map<string, { at: number; host: string | null }>()
+
+/** The Space's free website host (`<slug>.frequencylocal.com`) when it answers 200 over https now, else null.
+ *  A slug with no free address, a certificate error, a timeout or any throw is null. Never throws. */
+export async function servedFreeAddress(slug: string, deps: SiteAddressDeps & { now?: () => number } = {}): Promise<string | null> {
+  const host = siteSubdomainHost(slug)
+  if (!host) return null
+  const now = (deps.now ?? Date.now)()
+  const hit = served.get(host)
+  if (hit && now - hit.at < (hit.host ? SERVES_TTL_MS : NOT_SERVING_TTL_MS)) return hit.host
+  const state = await siteAddressState(host, { timeoutMs: GUEST_LINK_TIMEOUT_MS, ...deps })
+  const result = state === 'live' ? host : null
+  served.set(host, { at: now, host: result })
+  return result
+}
+
+/** Tests only: forget every remembered answer. */
+export function forgetServedAddresses(): void {
+  served.clear()
+}
+
 export type SiteAddressAttach = (host: string) => Promise<{ ok: true } | { ok: false; error: string }>
 
 /** Ask Vercel to attach `<slug>.frequencylocal.com`. Best effort: it never throws, and the result says

@@ -12,9 +12,13 @@ import { readProfileData } from '@/lib/spaces/profile-data'
 import { isEmptyServicesPage } from '@/lib/sites/empty-services'
 import { readSiteBooking } from '@/lib/sites/site-booking'
 import { SiteBooking } from '@/components/sites/site-booking'
+import { readBookingPolicy } from '@/lib/spaces/booking-terms'
 import { siteLinkMapFor } from '@/lib/sites/site-link-map'
 import { SiteEvent, readSiteEvent } from '@/components/sites/site-event'
 import { SiteProduct, readSiteProduct } from '@/components/sites/site-product'
+import { SiteJournal } from '@/components/sites/site-journal'
+import { SITE_JOURNAL_PATH, docHasLibraryRole, siteJournalRows } from '@/lib/sites/site-journal'
+import { loadSiteJournal, readSiteJournalEntry } from '@/lib/sites/site-journal-load'
 import { SiteJoin, readSiteJoinTier } from '@/components/sites/site-join'
 import { bookingDepositsLive } from '@/lib/spaces/booking'
 import { buildHouseContact, buildHouseHome, HouseHome } from '@/components/sites/house-home'
@@ -195,6 +199,28 @@ export async function siteProductMetadata(slug: string, productId: string): Prom
   }
 }
 
+/** A journal piece on the site (LIVE-3883): its title under the site's name, on the site's own canonical. Indexed: it
+ *  is the Space's own published writing, and this page is where it is read. */
+export async function siteJournalMetadata(slug: string, journalSlug: string): Promise<Metadata> {
+  const space = await projectLocalSiteSpace(await getSiteSpace(slug))
+  if (!space || !readWebsitePublished(space.preferences)) return { title: 'Site', robots: { index: false } }
+  const brandName = resolveSiteHeaderBrand(space, publishedWebsiteSnapshot(space.preferences)).name
+  const entry = await readSiteJournalEntry(space.id, journalSlug)
+  if (!entry) return { title: { absolute: brandName }, robots: { index: false } }
+  const title = `${entry.title} | ${brandName}`
+  const description = entry.excerpt.slice(0, 155) || `${entry.title}, from ${brandName}.`
+  const siteBase = siteBaseUrl(space.slug, await boundSiteDomain(space), appOrigin())
+  const canonical = `${siteBase}/${SITE_JOURNAL_PATH}/${entry.slug}`
+  return {
+    title: { absolute: title },
+    description,
+    alternates: { canonical },
+    robots: { index: true, follow: true },
+    openGraph: { title, description, url: canonical, siteName: brandName, type: 'article', ...(entry.image ? { images: [{ url: entry.image }] } : {}) },
+    ...(space.brandLogoUrl ? { icons: { icon: [{ url: space.brandLogoUrl }], apple: [{ url: space.brandLogoUrl }] } } : {}),
+  }
+}
+
 /** A membership's join page on the site (LIVE-3880): the plan's name under the site's name. Not indexed: it is a door,
  *  not content, and its plan is listed on the site's own memberships page. */
 export async function siteJoinMetadata(slug: string, tierId: string): Promise<Metadata> {
@@ -271,6 +297,7 @@ export async function SitePage({
   base,
   eventSlug,
   productId,
+  journalSlug,
   joinTierId,
 }: {
   slug: string
@@ -279,6 +306,8 @@ export async function SitePage({
   eventSlug?: string
   /** A product sold on the site itself (LIVE-3882, components/sites/site-product.tsx): `/shop/<product id>`. */
   productId?: string
+  /** A journal piece read on the site itself (LIVE-3883, components/sites/site-journal.tsx): `/journal/<slug>`. */
+  journalSlug?: string
   /** A membership joined on the site itself (LIVE-3880, components/sites/site-join.tsx): `/join/<tier id>`. */
   joinTierId?: string
   /** The path the site's links hang off: `/sites/<slug>` by default, `` on the Space's own domain or
@@ -296,7 +325,7 @@ export async function SitePage({
   // over them, resolved once (lib/sites/site-brand.ts) for the header, the title and the share card.
   const websiteBrand = resolveSiteHeaderBrand(space, website)
   const brandName = websiteBrand.name
-  const savedWebsitePage = eventSlug || joinTierId || productId ? null : website?.pages.find((p) => p.slug === pageSlug) ?? null
+  const savedWebsitePage = eventSlug || journalSlug || joinTierId || productId ? null : website?.pages.find((p) => p.slug === pageSlug) ?? null
   const websitePage = savedWebsitePage ? { ...savedWebsitePage, doc: await refreshAssetRefUrls(savedWebsitePage.doc, { websiteSpaceId: space.id }) } : null
   // The site THEME picks the skin (Bold is the Menswork skin), the website FONT SET the faces (ADR-1726).
   // A PAGE may wear its own theme (LIVE-699, preferences.siteStyle.pages); every other page keeps the site's.
@@ -462,7 +491,7 @@ export async function SitePage({
   const websiteChrome = resolveWebsiteChrome(website, { name: brandName, tagline, cta })
   // The reader's own membership in THIS Space, asked for after the cached page is up (LIVE-699).
   const memberBadge = <SiteMemberBadge endpoint={`${origin}/api/sites/${space.slug}/membership`} href={templeSite ? siteHref(siteBase, SITE_ACCOUNT_SLUG) : `${origin}/spaces/${space.slug}/memberships`} pill={wildSite || templeSite} label={templeSite ? 'Your house' : undefined} showName={templeSite} />
-  const chromeCta = resolveWebsiteChromeCta(website?.chrome, cta, siteBase)
+  const chromeCta = resolveWebsiteChromeCta(website?.chrome, cta, siteBase, siteLinks)
   // The "Check in with Frequency" door (LIVE-944): only while Regulars is on at this Space. It points at the
   // Space's page in the app, where the member reads the card and the door code does the check-in.
   const regulars = loyaltyEnabled() ? await getLoyaltyProgram(space.id) : null
@@ -471,9 +500,10 @@ export async function SitePage({
   const bookPage = pageSlug === SITE_BOOK_SLUG && booking.takesBookings
   const accountPage = pageSlug === SITE_ACCOUNT_SLUG && templeSite
   const eventPage = !!eventSlug
+  const journalPage = !!journalSlug
   const joinPage = !!joinTierId
   const productPage = !!productId
-  if (!eventPage && !joinPage && !productPage && !contactPage && !bookPage && !accountPage && !websitePage && !hasPage(space.preferences, pageSlug)) notFound()
+  if (!journalPage && !eventPage && !joinPage && !productPage && !contactPage && !bookPage && !accountPage && !websitePage && !hasPage(space.preferences, pageSlug)) notFound()
 
   // Stamp the tenant so any block that resolves its rows from the active Space reads THIS one, the same
   // line the public page carries.
@@ -532,7 +562,7 @@ export async function SitePage({
   const mwPlan = mwBlocks ? planMensworkPage(mwBlocks) : null
   // The live rows, the bound domain, the editor content and its feature data are independent reads, so
   // they run together: a cache miss after every owner save pays for the slowest one, not the sum.
-  const [mwLive, boundDomain, websiteContent, websiteFeatures, newWorldLive] = await Promise.all([
+  const [mwLive, boundDomain, websiteContent, websiteFeatures, newWorldLive, siteJournal] = await Promise.all([
     skin || websitePage || mwPlan
       ? loadMensworkLive(space.id, {
           events: true,
@@ -555,8 +585,11 @@ export async function SitePage({
     // The New World plans, shop and posts blocks read the Space's memberships, shop and library (LIVE-2053); read only when the page draws one.
     // The role Membership block (LIVE-3880) and the role Shop and Booking blocks (LIVE-3882) read the same bag.
     websitePage ? (docHasLivePlanRoles(websitePage.doc) || docHasLiveShopRoles(websitePage.doc) || docHasNewWorldBlocks(websitePage.doc) ? loadNewWorldLive(space.id, space.slug, docHasNewWorldWall(websitePage.doc)) : null) : null,
+    // The Library role block draws the Space's own posts, Journeys and Practices (LIVE-3883); read only when the page draws one.
+    websitePage && docHasLibraryRole(websitePage.doc) ? loadSiteJournal(space.id) : null,
   ])
-  const websiteSpace = websiteContent ? (newWorldLive ? { ...websiteContent, newWorld: newWorldLive } : websiteContent) : undefined
+  const withNewWorld = websiteContent ? (newWorldLive ? { ...websiteContent, newWorld: newWorldLive } : websiteContent) : undefined
+  const websiteSpace = withNewWorld && siteJournal ? { ...withNewWorld, journal: { rows: siteJournalRows(siteJournal) } } : withNewWorld
   // Bold's season bar names the module now and the next Circle Night; Wildheart's date line names the sky
   // and the Space's next event, whatever it is called.
   const seasonNow = boldSite
@@ -665,6 +698,15 @@ export async function SitePage({
             brandName={brandName}
             shopHref={pages.some((p) => p.slug === 'shop') ? siteHref(siteBase, 'shop') : null}
           />
+        ) : journalPage && journalSlug ? (
+          <SiteJournal
+            spaceId={space.id}
+            spaceSlug={space.slug}
+            slug={journalSlug}
+            origin={origin}
+            siteBase={siteBase}
+            backHref={pages.some((p) => p.slug === SITE_JOURNAL_PATH) ? siteHref(siteBase, SITE_JOURNAL_PATH) : homeHref}
+          />
         ) : joinPage && joinTierId ? (
           <SiteJoin spaceId={space.id} spaceSlug={space.slug} tierId={joinTierId} brandName={brandName} />
         ) : eventPage && eventSlug ? (
@@ -727,6 +769,7 @@ export async function SitePage({
                 timezone={booking.timezone}
                 origin={origin}
                 depositsLive={booking.services.some((s) => s.productId) && (await bookingDepositsLive(space.id))}
+                policy={readBookingPolicy(space.preferences)}
               />
             </div>
           </div>

@@ -324,4 +324,16 @@ ${A} [data-role="shop"] [data-part="mark"]{font-weight:300}
 ${A} [data-role="booking"] [data-part="item"][data-kind="package"]{border-radius:var(--shk-radius-lg)}
 ${A} [data-role="booking"] [data-part="item"][data-kind="package"] [data-part="price"]{font-weight:300}
 ${A} [data-role="booking"] [data-part="item"][data-kind="package"] [data-part="go"]{border-radius:var(--shk-radius-pill)}
+/* LIVE-3883: the journal wears the LibraryCard. The category sits in sage caps, the title is balanced in the display
+   face, the excerpt reads in muted ink and the read time closes the card; the reading page keeps the same voice. */
+${A} [data-role="library"] [data-part="kind"]{font-family:var(--shk-font-sans);font-size:var(--shk-type-label);font-weight:600;font-stretch:var(--shk-label-stretch);letter-spacing:var(--shk-label-track);text-transform:uppercase;color:var(--shk-accent-text)}
+${A} [data-role="library"] [data-part="name"]{text-wrap:balance}
+${A} [data-role="library"] [data-part="body"]{font-family:var(--shk-font-sans);line-height:var(--shk-lead-body);color:var(--shk-ink-muted)}
+${A} [data-role="library"] [data-part="meta"]{color:var(--shk-ink-subtle)}
+${A} .hs-journal-title{text-wrap:balance}
+${A} .hs-journal-meta{font-family:var(--shk-font-sans);font-size:var(--shk-type-label);font-weight:600;font-stretch:var(--shk-label-stretch);letter-spacing:.12em;text-transform:uppercase;color:var(--shk-ink-subtle)}
+${A} .hs-journal-media{border-radius:var(--shk-radius-lg);box-shadow:var(--shk-shadow-photo)}
+${A} .hs-journal-body{font-size:var(--shk-type-body-lg);line-height:var(--shk-lead-body);color:var(--shk-ink)}
+${A} .hs-journal-door{background:var(--shk-surface);border-color:var(--shk-line);border-radius:var(--shk-radius-lg);transition:box-shadow var(--shk-dur-calm) var(--shk-ease-breath)}
+${A} .hs-journal-door:hover{box-shadow:var(--shk-shadow-lift)}
 `

@@ -3,10 +3,10 @@
   "type": "RoleLibrary",
   "label": "Library (all themes)",
   "intent": "Share what you write",
-  "why": "Posts, guides and recordings you have made.",
+  "why": "Your posts, Journeys and Practices, read on your site.",
   "group": "Trust",
   "icon": "lesson",
-  "live": false,
+  "live": true,
   "replaces": [
     "MidnightLibrary",
     "NetworkKitLibrary"
@@ -20,6 +20,7 @@
         "item": {
           "title": "text<=100",
           "kind": "text<=24?",
+          "excerpt": "text<=220?",
           "meta": "text<=60?",
           "image": "image?",
           "href": "link?"
@@ -149,6 +150,7 @@
   ],
   "parts": [
     "actions",
+    "body",
     "cta",
     "eyebrow",
     "heading",

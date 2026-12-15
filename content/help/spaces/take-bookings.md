@@ -5,10 +5,10 @@ category: spaces
 order: 10
 group: Run it day to day
 published: 2026-10-26
-updated: 2026-12-02
+updated: 2026-12-15
 audience: host
 featureKeys: [events, payouts]
-keywords: [appointments, scheduling, availability, sessions, deposit, office hours, book a call, days off]
+keywords: [appointments, scheduling, availability, sessions, deposit, office hours, book a call, days off, price, cancellation policy]
 status: published
 ---
 
@@ -20,11 +20,26 @@ Where to find it: open your Space, then **Manage**, then **Money**, then **Booki
 
 1. Open your Space and go to **Manage**, then **Money**.
 2. Open **Booking**.
-3. Under **Services**, name what people can book and how long each one runs. A 30 minute intro call and a 60 minute session are two services.
+3. Under **Services**, name what people can book, how long each one runs and what it costs. A 30 minute intro call and a 60 minute session are two services. A length can be anything from 5 minutes to 8 hours, in 5 minute steps, so a 40 minute cut and a 2 hour 15 minute color both fit.
 4. Set your weekly hours. These are the windows people can book inside.
 5. Under **Scheduling rules**, add buffers between sessions, a minimum notice, how far ahead people can book, and any days off or one-off hours.
 
+6. Under **Booking policy**, say how cancelling and moving a time works with you. It's optional.
+
 People pick a service first, then a time. Bookings on the way show under **Upcoming bookings** at the bottom of the same page.
+
+## Show your prices
+
+Type a price on a service and people see it on your booking page, next to the length. Leave it blank to show none.
+
+- A set price shows as you typed it.
+- Tick **Starting price** when the cost depends on the work. It shows with "From" in front of it.
+
+A price is only shown unless you choose to take payment at booking, which is covered below. A starting price is never charged at booking.
+
+## Share your booking policy
+
+Write your policy in a few plain lines: how much notice you need to cancel or move a time, and what a late cancel or a no-show costs. People read it right before they confirm, on your Space and on your website, and it's repeated in their confirmation email.
 
 ## Know what people see
 
@@ -36,13 +51,13 @@ Once a booking stands, you and the person who booked get a confirmation with a c
 
 ## Take payment at booking
 
-A service with its own price can take payment when someone books. The slot is held while the payment goes through, and it's confirmed when the payment lands. If the payment doesn't land, the hold is released. For now a booking charges the full price. Partial deposits are coming.
+A service with a set price can take payment when someone books. Once your Space can take payments, tick **Take payment when they book** on that service. The slot is held while the payment goes through, and it's confirmed when the payment lands. If the payment doesn't land, the hold is released. For now a booking charges the full price. Partial deposits are coming.
 
 Paid booking needs three things, the same three as every money path:
 
 - Your Space is on a plan that sells, which starts at Business.
 - The Space owner has connected a payout account. See [Get paid](/help/spaces/get-paid).
-- The service has its own price set up.
+- The service has a set price, with **Take payment when they book** ticked.
 
 Until all three are true, the service books as a plain confirmation with no payment. Once they are, a paid service always goes through payment: nobody can book it as a free confirmation. A guest without an account can't book a paid service yet, so they need to sign in first.
 

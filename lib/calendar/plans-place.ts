@@ -6,6 +6,7 @@
 
 import type { SpacePlan } from './plans'
 import type { StatusColumn } from './project-status-board'
+import { workViewQuery, type WorkView } from '@/lib/work-views/view'
 
 /** A column of the one project board: Active, Deferred or Done (owner 2026-12-01 23:01Z, LIVE-2653).
  *  Deals sit on it too. */
@@ -147,15 +148,17 @@ export function filterColumns<C extends { cards: readonly { id: string }[] }>(
   return columns.map((col) => ({ ...col, cards: col.cards.filter((c) => matchesPlanKind(kindById[c.id], filter)) }))
 }
 
-/** The Plans page's own address with a view, a chip and an open Plan, leaving out the defaults so the
+/** The Plans page's own address with a view, a chip, the view bar's choices and an open Plan, leaving out the defaults so the
  *  plain link stays plain. */
 export function plansPlaceHref(
   slug: string,
-  opts: { view?: PlansView; kind?: ProjectsChip; plan?: string | null; deal?: string | null } = {},
+  opts: { view?: PlansView; kind?: ProjectsChip; plan?: string | null; deal?: string | null; work?: Partial<WorkView> | null } = {},
 ): string {
   const q = new URLSearchParams()
   if (opts.view && opts.view !== 'list') q.set('view', opts.view)
   if (opts.kind && opts.kind !== 'all') q.set('kind', opts.kind)
+  // The view bar's Group, who, status and Sort ride in the address too, so a view is a link (owner 2026-12-15).
+  for (const [k, v] of workViewQuery(opts.work)) q.set(k, v)
   if (opts.plan) q.set('plan', opts.plan)
   if (opts.deal) q.set('deal', opts.deal)
   const s = q.toString()

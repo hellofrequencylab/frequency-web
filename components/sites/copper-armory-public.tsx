@@ -83,7 +83,7 @@ export async function CopperArmoryPublicPage({ space, page, siteBase, siteStyle,
   const groups: CcaGroup[] = live.circles.map((c) => ({ id: c.id, name: c.name, place: c.neighborhood ?? c.meets ?? '', body: (c.about ?? '').trim().slice(0, 160), image: c.imageUrl, href: `${origin}/circles/${c.slug}` }))
   const library: CcaLibraryItem[] = live.journeys.map((j) => ({ id: j.id, title: j.title, kind: 'Journey', meta: `${j.phases.length} ${j.phases.length === 1 ? 'part' : 'parts'}`, image: j.coverImage, href: `${origin}/journeys/${j.slug}` }))
   const services: CcaService[] = booking.takesBookings
-    ? booking.services.map((s) => ({ id: s.id, name: s.name, line: (s.description ?? '').trim(), price: s.priceCents ? money(s.priceCents) : 'Free', length: formatDuration(s.durationMinutes) ?? '' }))
+    ? booking.services.map((s) => ({ id: s.id, name: s.name, line: (s.description ?? '').trim(), price: s.priceCents ? `${s.priceMode === 'from' ? 'From ' : ''}${money(s.priceCents)}` : 'Free', length: formatDuration(s.durationMinutes) ?? '' }))
     : []
 
   // A feature page with nothing behind it is not served here; the normal render (and its 404) answers instead.

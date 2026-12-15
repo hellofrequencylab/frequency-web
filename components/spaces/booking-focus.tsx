@@ -1,6 +1,6 @@
 import { readPublicBookingSetup } from '@/lib/spaces/booking'
 import { durationLabel, whereLabel } from '@/lib/spaces/booking-format'
-import { formatPriceCents } from '@/lib/commerce/types'
+import { servicePriceLabel, type ServicePriceMode } from '@/lib/spaces/booking-terms'
 
 // THE SPACE BOOK PAGE IN THE WALKTHROUGH SHAPE (owner 2026-12-04: "I really like the booking page (schedule 15 min
 // walkthrough). Do we have the same vibes / interface for spaces booking?"). Every Space that takes bookings gets
@@ -18,12 +18,13 @@ import { formatPriceCents } from '@/lib/commerce/types'
  *  service. With several, the head stays general (a visitor can switch services inside the card, and the head
  *  must never name a service they moved off), and the card's details column carries each one's facts. */
 function bookingFacts(
-  services: { durationMinutes: number; priceCents?: number | null; location?: Parameters<typeof whereLabel>[0] | null }[],
+  services: { durationMinutes: number; priceCents?: number | null; priceMode?: ServicePriceMode; location?: Parameters<typeof whereLabel>[0] | null }[],
 ): string[] {
   const one = services.length === 1 ? services[0] : null
   if (!one) return []
   const facts = [durationLabel(one.durationMinutes)]
-  if (typeof one.priceCents === 'number' && one.priceCents > 0) facts.push(formatPriceCents(one.priceCents))
+  const price = servicePriceLabel(one)
+  if (price) facts.push(price)
   // A chip is short: a call says what kind it is (the link or number comes with the confirmation), a place names it.
   if (one.location?.kind === 'video') facts.push('Video call', 'Link in your confirmation')
   else if (one.location?.kind === 'phone') facts.push('Phone call')

@@ -185,7 +185,10 @@ export function BookingPicker({
   initialStartsAt = null,
   hostId = null,
   aside = null,
+  policy = null,
 }: {
+  /** LIVE-3887: the Space's booking policy, shown at the confirm step, above the button. Null or '' shows none. */
+  policy?: string | null
   spaceId: string
   /** The open slots (absolute UTC instants), grouped by day in the viewer's timezone at render. */
   slots: OpenSlot[]
@@ -621,6 +624,12 @@ export function BookingPicker({
                   )}
                 </>
               )}
+              {policy?.trim() && !isReschedule ? (
+                <div className="rounded-card border border-border bg-surface-elevated/40 px-3 py-2.5" data-booking-policy>
+                  <p className="text-meta font-semibold text-text">Booking policy</p>
+                  <p className="mt-1 whitespace-pre-line text-meta text-muted">{policy.trim()}</p>
+                </div>
+              ) : null}
               {error && (
                 <p className="rounded-card bg-danger-bg px-3 py-2 text-body-sm font-medium text-danger" role="alert">
                   {error}

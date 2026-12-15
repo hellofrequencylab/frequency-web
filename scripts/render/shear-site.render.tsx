@@ -19,7 +19,7 @@ const FOOTER = {
   columns: [
     { title: 'Visit', links: [{ label: 'Salon', href: '/salon' }, { label: 'Spa and body', href: '/spa' }, { label: 'Healing', href: '/healing' }, { label: 'Gatherings', href: '/gatherings' }], lines: [] },
     { title: 'Belong', links: [{ label: 'Memberships', href: '/memberships' }, { label: 'The Collective', href: '/collective' }], lines: [] },
-    { title: 'Story', links: [{ label: 'Our story', href: '/story' }, { label: 'Visit', href: '/visit' }], lines: [] },
+    { title: 'Story', links: [{ label: 'Our story', href: '/story' }, { label: 'Journal', href: '/journal' }, { label: 'Visit', href: '/visit' }], lines: [] },
   ],
   blurb: 'Shear Karma: changing lives one hair at a time. 2810 Pio Pico Drive, Suite B, Carlsbad.', line: null, note: null, suffix: null, copyright: null, logo: null, band: null, subscribe: null, utility: null,
 }
@@ -39,7 +39,7 @@ it('renders the Shear Karma pages', async () => {
   if (!r.ok) throw new Error(r.error)
   // The live site publishes the kit's words as the owner's own (sample cleared), so every section draws.
   const pages = r.snapshot.pages.map((p) => ({ ...p, doc: { ...p.doc, content: p.doc.content.map((b) => ({ ...b, props: { ...b.props, sample: false } })) } }))
-  const links = { origin: 'https://frequencylocal.com', slug: 'shearkarma', siteBase: '', pages: pages.map((p) => p.slug), contactHref: '/visit', bookHref: 'https://frequencylocal.com/spaces/shearkarma/book', email: null }
+  const links = { origin: 'https://frequencylocal.com', slug: 'shearkarma', siteBase: '', pages: pages.map((p) => p.slug), contactHref: null, bookHref: '/book', email: null, formHref: '/visit' }
   const nav = (current: string) => pages.map((p) => ({ label: p.label, href: p.slug === 'home' ? '/' : `/${p.slug}`, current: p.slug === current }))
   const live = { events: [], circles: [], offerings: [], memberships: [], chapters: [] }
   for (const page of pages) {
@@ -47,7 +47,7 @@ it('renders the Shear Karma pages', async () => {
       h('div', { 'data-website-theme': 'Shear', style: websiteThemeVars('Shear' as never, '#556650') },
         h('style', null, WEBSITE_TOKEN_CSS),
         h(SiteChrome as never, {
-          brandName: 'Shear Karma', homeHref: '/', links: nav(page.slug), cta: { label: 'Book', href: 'https://frequencylocal.com/spaces/shearkarma/book' }, themeFonts: true,
+          brandName: 'Shear Karma', homeHref: '/', links: nav(page.slug), cta: { label: 'Book', href: '/book' }, themeFonts: true,
           skin: { theme: 'shear', season: 'fall', register: REGISTER, family: 'sage' }, logoUrl: null, logoMode: null,
           tagline: 'Salon · Spa · Healing', footer: FOOTER, skinCss: skinCss({ theme: 'shear', season: 'fall' } as never), credit: 'badge', spaceSlug: 'shearkarma',
         } as never,

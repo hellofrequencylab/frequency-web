@@ -57,7 +57,8 @@ button.jy-left:hover {background:var(--fq-track)}
 .jy-do {display:flex;flex-direction:column;gap:6px;padding:24px 26px;border-radius:var(--fq-radius-l);background:var(--fq-pa-soft)}
 .jy-do .k {color:var(--fq-text-strong);padding-bottom:8px}
 .jy-do label {display:flex;gap:14px;align-items:flex-start;min-height:44px;padding:10px 0;font:400 16px/1.5 var(--fq-font-sans);color:var(--fq-text-strong);cursor:pointer}
-.jy-tick {appearance:none;-webkit-appearance:none;flex:none;width:24px;height:24px;margin:0;border-radius:50%;background:var(--fq-surface-card);box-shadow:inset 0 0 0 1.5px var(--fq-text-muted);cursor:pointer}
+.jy-tick {appearance:none;-webkit-appearance:none;flex:none;width:24px;height:24px;margin:0;border:0;border-radius:50%;opacity:1;background:var(--fq-surface-card);box-shadow:inset 0 0 0 1.5px var(--fq-text-muted);cursor:pointer}
+.jy-tick + span[aria-hidden] {display:none}
 .jy-tick:checked {background:var(--fq-text-strong) var(--jy-check) center/14px no-repeat;box-shadow:none}
 .jy-donewhen {display:flex;gap:10px;margin:8px 0 0;padding-top:16px;border-top:1px solid var(--fq-border-strong);font:400 15px/1.5 var(--fq-font-sans);color:var(--fq-text-strong)}
 .jy-donewhen b {font-weight:600;white-space:nowrap}
@@ -176,6 +177,8 @@ button.jy-left:hover {background:var(--fq-track)}
 .jy-wkrow .jy-steps {margin:8px -12px 0}
 .jy-wkrow .jy-meet {margin:6px 0 0}
 .jy-mng {display:flex;gap:8px;flex-wrap:wrap}
+.jy-page .chip .ct {opacity:.6;font-variant-numeric:tabular-nums}
+.jy-hero .h2 a, .jy-card {text-decoration:none;color:inherit}
 .jy-grid {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px}
 .jy-card {display:flex;flex-direction:column;overflow:hidden;border-radius:var(--fq-radius-l);background:var(--fq-surface-card);box-shadow:var(--fq-shadow-1),inset 0 0 0 1px var(--fq-border-hair);text-decoration:none;color:inherit;transition:transform var(--fq-dur-base) var(--fq-ease-out)}
 .jy-card:hover {transform:translateY(-3px)}
@@ -190,6 +193,18 @@ button.jy-left:hover {background:var(--fq-track)}
 .jy-cover circle.f2 {fill:var(--fq-text-strong)}
 .jy-empty {display:flex;flex-direction:column;align-items:center;text-align:center;gap:18px;padding:40px 12px}
 .jy-empty .jy-cover {width:100%;max-width:320px;border-radius:var(--fq-radius-l)}
+/* The fallback cover in HTML (components/journey/v3/journey-cover.tsx): linked circles, one per week,
+   or one orb ringed by its steps. The orb is the core gradient token, which an SVG fill cannot read. */
+.jy-cover .cv {position:absolute;inset:0;display:flex;align-items:center;justify-content:center}
+.jy-cover .cv i {flex:none;width:124px;height:124px;margin-left:-62px;border-radius:50%;box-shadow:inset 0 0 0 1.25px color-mix(in srgb,var(--fq-text-strong) 50%,transparent)}
+.jy-cover .cv i:first-child {margin-left:0}
+.jy-cover .cv.m i {width:92px;height:92px;margin-left:-46px}
+.jy-cover .cv.s i {width:60px;height:60px;margin-left:-30px}
+.jy-cover .cv.m i:first-child, .jy-cover .cv.s i:first-child {margin-left:0}
+.jy-cover .cv i.f {background:var(--fq-pa-orb);box-shadow:none}
+.jy-cover .cv.one i {width:72px;height:72px}
+.jy-cover .cv.one b {position:absolute;left:calc(50% - 4px);top:calc(50% - 4px);width:8px;height:8px;border-radius:50%;box-shadow:inset 0 0 0 1.25px color-mix(in srgb,var(--fq-text-strong) 80%,transparent)}
+.jy-cover .cv.one b.d {background:var(--fq-text-strong);box-shadow:none}
 .jy-about {display:grid;grid-template-columns:minmax(0,1fr) 348px;gap:64px;align-items:start}
 .jy-about .story {display:flex;flex-direction:column;gap:64px;min-width:0}
 .jy-about section {display:flex;flex-direction:column;gap:18px}
@@ -321,6 +336,8 @@ button.jy-left:hover {background:var(--fq-track)}
   .jy-card .ph, .jy-card .jy-cover {height:100%;min-height:128px}
   .jy-card .c {padding:16px 16px 18px}
   .jy-card .multi svg {width:240px}
+  .jy-card .cv {transform:scale(.6)}
+  .jy-card .cv.one {transform:scale(.8)}
   .jy-card .ft {padding-top:8px}
   .jy-scrollx {margin:0 -18px;padding:0 18px;overflow-x:auto;flex-wrap:nowrap;scrollbar-width:none}
   .jy-about .story {gap:40px}
@@ -357,3 +374,23 @@ button.jy-left:hover {background:var(--fq-track)}
 [data-design="frequency"] [data-kit="members"] .ap-hdr[data-journey] .ap-zap.jy-zap-quiet:hover {background:var(--fq-track);box-shadow:inset 0 0 0 1.5px var(--fq-border-strong)}
 [data-design="frequency"] [data-kit="members"] .fqm-body[data-journey-quiet] .fqm-rail-r .fqm-micro .fqm-mi i,
 [data-design="frequency"] [data-kit="members"] .fqm-body[data-journey-quiet] .fqm-rail-r .fqm-micro small {display:none}
+
+/* THE FOCUS VIEW IN THE APP (JRN-037). The design draws Focus inside a fixed-height frame; in the shell the
+   view fills the viewport under the header, so only the step scrolls and the StepBar never covers it. The
+   outline opens over the page (a panel on desktop, a sheet on a phone). */
+.jy-focusview {display:flex;flex-direction:column;height:calc(100dvh - var(--fq-hdr, 76px));min-height:420px}
+.jy-focusview .jy-scrim {position:fixed;z-index:60}
+.jy-focusview .jy-pop {position:fixed;z-index:61;top:calc(var(--fq-hdr, 76px) + 72px);right:max(24px, calc(50% - 430px));max-height:calc(100dvh - var(--fq-hdr, 76px) - 96px)}
+.jy-focusview .jy-step h1 {margin:0}
+.jy-focusview .jy-prose > * {margin:0}
+.jy-prose > .mc-prose {display:flex;flex-direction:column;gap:18px}
+.jy-prose .mc-prose > * {margin:0}
+.jy-prose h2, .jy-prose h3 {margin:10px 0 0;font:500 22px/1.2 var(--fq-font-display);letter-spacing:-.02em;color:var(--fq-text-strong)}
+.jy-place .jy-left {margin-left:auto}
+.jy-beats .c b {font-weight:600;color:var(--fq-text-strong)}
+.jy-fbin {min-height:44px;min-width:0;flex:1 1 180px;padding:0 12px;border:none;border-radius:var(--fq-radius-m);background:var(--fq-bg-sunken);font:400 15px/1.4 var(--fq-font-sans);color:var(--fq-text-strong)}
+.jy-meet {color:inherit;text-decoration:none}
+@media (max-width: 767px) {
+  .jy-focusview {height:calc(100dvh - var(--fq-hdr, 76px))}
+  .jy-focusview .jy-pop {top:auto;bottom:0;left:0;right:0;width:auto;max-height:88dvh;border-radius:28px 28px 0 0}
+}

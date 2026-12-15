@@ -128,5 +128,7 @@ export function readVisitorExit(token: string | null | undefined, host: string, 
 /** The only places a handoff may land the visitor: the site's Home or one of its single-segment pages. */
 export function safeSitePath(raw: string | null | undefined): string {
   if (!raw) return '/'
-  return /^\/(?:[a-z0-9][a-z0-9-]*)?$/.test(raw) ? raw : '/'
+  if (/^\/(?:[a-z0-9][a-z0-9-]*)?$/.test(raw)) return raw
+  // An item page the site draws itself (LIVE-3879 events, LIVE-3883 journal): the two kinds named here, nothing else.
+  return /^\/(?:events|journal)\/[a-z0-9][a-z0-9-]*$/.test(raw) ? raw : '/'
 }

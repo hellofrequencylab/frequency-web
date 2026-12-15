@@ -114,6 +114,12 @@ describe('routeSiteHost', () => {
     expect(routeSiteHost('shearkarma.frequencylocal.com', '/shop', '')).toEqual({ kind: 'rewrite', pathname: '/hosted/shearkarma.frequencylocal.com/shop' })
   })
 
+  it('reads a journal piece on the site itself (LIVE-3883)', () => {
+    expect(routeSiteHost('shearkarma.frequencylocal.com', '/journal/slow-beauty-1a2b3c4d', '')).toEqual({ kind: 'rewrite', pathname: '/hosted/shearkarma.frequencylocal.com/journal.slow-beauty-1a2b3c4d' })
+    expect(routeSiteHost('shearkarma.frequencylocal.com', '/journal/Not_A_Slug', '')).toEqual({ kind: 'not-found' })
+    expect(routeSiteHost('shearkarma.frequencylocal.com', '/journal', '')).toEqual({ kind: 'rewrite', pathname: '/hosted/shearkarma.frequencylocal.com/journal' })
+  })
+
   it('serves a membership join on the site itself (LIVE-3880)', () => {
     const id = '00000000-0000-4000-8000-000000000001'
     expect(routeSiteHost('shearkarma.frequencylocal.com', `/join/${id}`, '')).toEqual({ kind: 'rewrite', pathname: `/hosted/shearkarma.frequencylocal.com/join.${id}` })

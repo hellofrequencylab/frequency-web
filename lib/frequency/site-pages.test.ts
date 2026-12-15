@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import { OPERATOR_CTA_HREF, OPERATOR_CTA_LABEL } from '@/lib/site'
+import { OPEN_SPACE_DOOR } from './site-nav'
 import { OPERATOR_DOOR, resolveSitePage } from './site-pages'
 
 // SCAN-1622: the header's button on a business page opens a Space, never the member beta sign-up.
 describe('header action by page', () => {
   it('spells the same operator door lib/site.ts does', () => {
     expect(OPERATOR_DOOR).toBe(OPERATOR_CTA_HREF)
+    expect(OPEN_SPACE_DOOR).toBe(OPERATOR_CTA_HREF)
   })
 
   it.each(['/pricing', '/for', '/for/coaches-and-healers', '/themes', '/themes/nocturne', '/vs', '/vs/meetup'])(

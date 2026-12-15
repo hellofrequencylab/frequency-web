@@ -90,3 +90,6 @@ export function whatsLeftLine(
   const steps = `${w.stepsLeft} ${w.stepsLeft === 1 ? 'step' : 'steps'} left this ${unit}`
   return w.minutesLeft ? `${steps}, about ${w.minutesLeft} min` : steps
 }
+
+/** Over this many steps the circles drop out and only the words stay (12 on desktop, 7 on a phone). */
+export const WHATS_LEFT_MAX_CIRCLES = { desktop: 12, phone: 7 } as const

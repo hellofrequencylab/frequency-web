@@ -34,7 +34,7 @@ function fixture(id: RoleId, variant: string, extra: Record<string, unknown> = {
       shop: { actionLabel: 'See all', actionHref: '~/shop', items: [...items.map((i) => ({ ...i, image: '/images/hero.jpg', badge: 'New', href: '~/shop' })), { name: 'Gift card', price: 'From $50', mark: 'GC', maker: 'The studio', label: 'View', href: '~/shop' }] },
       // LIVE-3882: the last row is a package card (a badge, a line, what it holds, the price under its word, a button).
       booking: { items: [...items, { title: 'Massage package', body: 'Four sessions.', includes: 'Buy three\nThe fourth is ours', duration: 'Valid one year', price: '$375', priceLabel: 'Package', badge: 'Saves $125', featured: true, label: 'Buy', href: '~/book' }] },
-      library: { actionLabel: 'See all', actionHref: '~/library', items: items.map((i) => ({ ...i, image: '/images/hero.jpg', href: '~/library' })) },
+      library: { actionLabel: 'See all', actionHref: '~/library', items: items.map((i) => ({ ...i, image: '/images/hero.jpg', excerpt: 'A line or two about it.', href: '~/library' })) },
       people: { items: items.map((i) => ({ ...i, photo: '/images/hero.jpg', href: '~/about' })) },
       gallery: { actionLabel: 'See all', actionHref: '~/gallery', items: items.map((i) => ({ ...i, image: '/images/hero.jpg', alt: 'A room' })) },
       chapters: { actionLabel: 'See all', actionHref: '~/circles', items: items.map((i) => ({ ...i, image: '/images/hero.jpg', href: '~/circles' })) },
@@ -170,6 +170,19 @@ describe('live rows', () => {
       faqs: [{ id: 'q', question: 'Is parking free?', answer: 'Yes, on the side street.' }],
     },
   }
+
+  it('Library draws the Space journal, each piece linked to its reading page on the site (LIVE-3883)', () => {
+    const row = { title: 'Slow beauty, explained', kind: 'Journal', meta: '3 min read · August 2025', excerpt: 'Why we take our time.', image: 'https://cdn.example.com/a.jpg', href: '/journal/slow-beauty-explained-1a2b3c4d' }
+    const withJournal = { ...metadata, space: { ...metadata.space, spaceId: 's1', journal: { rows: [row] } } }
+    const html = render('library', fixture('library', 'grid'), withJournal)
+    expect(html).toContain('Slow beauty, explained')
+    expect(html).toContain('<span data-part="kind">Journal</span>')
+    expect(html).toContain('<p data-part="body">Why we take our time.</p>')
+    expect(html).toContain('3 min read')
+    expect(html).toContain('href="/journal/slow-beauty-explained-1a2b3c4d"')
+    expect(html).not.toContain('A talk to start with')
+    expect(render('library', fixture('library', 'grid', { live: false }), withJournal)).not.toContain('Slow beauty, explained')
+  })
 
   it('Membership draws the Space tiers as plans that join on the site itself (LIVE-3880)', () => {
     const plan = { id: 't1', name: 'Color Touch-Up', body: 'One root touch-up a month.', price: '$90 / mo', meta: '', href: '/spaces/demo/memberships', image: null, featured: true,

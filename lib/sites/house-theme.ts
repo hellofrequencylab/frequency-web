@@ -289,6 +289,8 @@ export interface SiteLinkMap {
   /** The site's Book page when the Space takes bookings (siteTakesBookings), else null. */
   bookHref: string | null
   email: string | null
+  /** A page of the site that holds its contact form when it has no reserved Contact page (LIVE-3884), else null or unset. */
+  formHref?: string | null
 }
 
 /** A link the owner set, made a link on the website. The Space's own Frequency paths turn into the site's
@@ -321,6 +323,9 @@ export function siteLocalHref(url: unknown, m: SiteLinkMap): { href: string; ext
   // A Space product is sold on the website itself (LIVE-3882): `/shop/<product id>` stays on the site.
   const product = /^\/shop\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\/?(?:[?#].*)?$/.exec(path)
   if (product) return { href: `${m.siteBase}/shop/${product[1]}`, external: false }
+  // A journal piece is read on the website itself (LIVE-3883): `/journal/<slug>` stays on the site.
+  const journal = /^\/journal\/([a-z0-9][a-z0-9-]*)\/?(?:[?#].*)?$/.exec(path)
+  if (journal) return { href: `${m.siteBase}/journal/${journal[1]}`, external: false }
   // Joining a membership happens on the website itself too (LIVE-3880): `/join/<tier id>`.
   const join = /^\/join\/([0-9a-f-]{36})\/?(?:[?#].*)?$/.exec(path)
   if (join) return { href: `${m.siteBase}/join/${join[1]}`, external: false }
@@ -332,6 +337,8 @@ export function siteLocalHref(url: unknown, m: SiteLinkMap): { href: string; ext
   if (seg === SITE_BOOK_SLUG && m.bookHref) return { href: m.bookHref, external: false }
   if (seg === SITE_BOOK_SLUG || seg === SITE_CONTACT_SLUG) {
     if (m.contactHref) return { href: m.contactHref, external: false }
+    // No reserved Contact page, but a page of the site holds the contact form (LIVE-3884): the door lands there.
+    if (m.formHref) return { href: m.formHref, external: false }
     return m.email ? { href: `mailto:${m.email}`, external: false } : null
   }
   return m.pages.includes(seg) ? page(seg) : null

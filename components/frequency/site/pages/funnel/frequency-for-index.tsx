@@ -20,7 +20,7 @@ import '@/app/themes/active/site-funnel'
 import { photoImg } from '../shared/parts'
 import { NICHE_DESIGN, NICHE_PHOTO_DIR } from '@/lib/marketing/funnel-design'
 import type { FunnelConfig } from '@/lib/marketing/funnel-config'
-import { ROUTES } from '@/lib/frequency/site-nav'
+import { OPEN_SPACE_DOOR, ROUTES } from '@/lib/frequency/site-nav'
 
 function vars(v: Record<string, string | number>): React.CSSProperties {
   return v as React.CSSProperties
@@ -136,7 +136,7 @@ export function FrequencyForIndex({ doors }: { doors: FunnelConfig[] }) {
         title="Get paid. Keep your people."
         body={FOUNDING_YEAR_PLAIN_LINE}
         primary={{ href: ROUTES.pricing, label: 'See Founding Year pricing' }}
-        quiet={{ href: ROUTES.createSpace, label: 'Or open your Space free' }}
+        quiet={{ href: OPEN_SPACE_DOOR, label: 'Or open your Space free' }}
       />
     </>
   )
