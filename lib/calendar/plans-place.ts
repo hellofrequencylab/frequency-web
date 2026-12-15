@@ -6,7 +6,7 @@
 
 import type { SpacePlan } from './plans'
 import type { StatusColumn } from './project-status-board'
-import { workViewQuery, type WorkGroup, type WorkView } from '@/lib/work-views/view'
+import { hiddenColumnsWord, PROJECT_WORK_GROUPS, workViewQuery, type WorkGroup, type WorkView } from '@/lib/work-views/view'
 
 /** A column of the one project board: Active, Deferred or Done (owner 2026-12-01 23:01Z, LIVE-2653).
  *  Deals sit on it too. */
@@ -32,8 +32,15 @@ export function plansDefaultGroup(view: PlansView): WorkGroup {
 
 /** The groupings a layout can draw. A Board always has columns, so it has no "No groups". */
 export function plansGroups(view: PlansView): readonly WorkGroup[] {
-  return view === 'board' ? ['status', 'owner', 'type'] : ['type', 'status', 'owner', 'none']
+  return view === 'board' ? ['status', 'owner', 'type'] : PROJECT_WORK_GROUPS
 }
+
+// THE LIST'S COLUMNS (Projects redesign build brief, step 3: "Show button picks List columns"). The title
+// always shows. Type and Labels start hidden: the List already groups by type, and Labels are new.
+export const PROJECT_LIST_COLUMNS = ['next', 'owner', 'status', 'dates', 'todos', 'type', 'labels'] as const
+export type ProjectListColumn = (typeof PROJECT_LIST_COLUMNS)[number]
+export const PROJECT_LIST_COLUMN_LABELS: Record<ProjectListColumn, string> = { next: 'Next to-do', owner: 'Owner', status: 'Status', dates: 'Dates', todos: 'To-dos', type: 'Type', labels: 'Labels' }
+export const PROJECT_LIST_HIDDEN: readonly ProjectListColumn[] = ['type', 'labels']
 
 type TargetKind = SpacePlan['targetKind']
 
@@ -167,13 +174,15 @@ export function filterColumns<C extends { cards: readonly { id: string }[] }>(
  *  plain link stays plain. */
 export function plansPlaceHref(
   slug: string,
-  opts: { view?: PlansView; kind?: ProjectsChip; plan?: string | null; deal?: string | null; work?: Partial<WorkView> | null } = {},
+  opts: { view?: PlansView; kind?: ProjectsChip; plan?: string | null; deal?: string | null; work?: Partial<WorkView> | null; hidden?: readonly ProjectListColumn[] | null } = {},
 ): string {
   const q = new URLSearchParams()
   if (opts.view && opts.view !== 'list') q.set('view', opts.view)
   if (opts.kind && opts.kind !== 'all') q.set('kind', opts.kind)
   // The view bar's Group, who, status and Sort ride in the address too, so a view is a link (owner 2026-12-15).
   for (const [k, v] of workViewQuery(opts.work, plansDefaultGroup(opts.view ?? 'list'))) q.set(k, v)
+  const hide = opts.hidden ? hiddenColumnsWord(opts.hidden, PROJECT_LIST_COLUMNS, PROJECT_LIST_HIDDEN) : null
+  if (hide) q.set('hide', hide)
   if (opts.plan) q.set('plan', opts.plan)
   if (opts.deal) q.set('deal', opts.deal)
   const s = q.toString()

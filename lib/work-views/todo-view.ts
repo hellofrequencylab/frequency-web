@@ -4,15 +4,30 @@
 // no Supabase.
 
 import { isOpenTask, type TaskPriority, type TaskStatus } from '@/lib/crm/tasks-core'
-import { OWNER_ANYONE, OWNER_ME, type WorkGroup, type WorkSort, type WorkStatusFilter, type WorkView } from './view'
+import { DUE_WEEK_LABELS, DUE_WEEK_ORDER, OWNER_ANYONE, OWNER_ME, dueWeekKey, type DueWeekKey, type WorkGroup, type WorkSort, type WorkStatusFilter, type WorkView } from './view'
 
 /** The groupings the To-dos screen can draw, and the one it opens in. */
-export const TODO_GROUPS = ['week', 'project', 'owner', 'status', 'none'] as const satisfies readonly WorkGroup[]
+export const TODO_GROUPS = ['week', 'project', 'owner', 'status', 'priority', 'label', 'none'] as const satisfies readonly WorkGroup[]
 export const TODO_DEFAULT_GROUP: WorkGroup = 'week'
 /** `any` reads "To do and Doing" here: a done to-do shows only when someone asks for Done. */
 export const TODO_STATUS_FILTERS = ['any', 'todo', 'doing', 'overdue', 'done'] as const satisfies readonly WorkStatusFilter[]
 export const TODO_STATUS_FILTER_LABELS: Partial<Record<WorkStatusFilter, string>> = { any: 'To do and Doing' }
-export const TODO_SORTS = ['default', 'title', 'owner'] as const satisfies readonly WorkSort[]
+export const TODO_SORTS = ['default', 'priority', 'changed', 'title', 'owner'] as const satisfies readonly WorkSort[]
+
+/** The facts a to-do row can show (Show). The title and its checkbox always show. Labels and the estimate
+ *  start hidden. */
+export const TODO_COLUMNS = ['owner', 'status', 'due', 'priority', 'labels', 'estimate'] as const
+type TodoColumn = (typeof TODO_COLUMNS)[number]
+export const TODO_COLUMN_LABELS: Record<TodoColumn, string> = { owner: 'Owner', status: 'Status', due: 'Due', priority: 'Priority', labels: 'Labels', estimate: 'Estimate' }
+export const TODO_HIDDEN: readonly TodoColumn[] = ['labels', 'estimate']
+
+/** An estimate in plain words: "45m", "2h", "1h 30m". */
+export function estimateLabel(minutes: number | null | undefined): string | null {
+  if (!minutes || minutes <= 0) return null
+  const h = Math.floor(minutes / 60)
+  const m = minutes % 60
+  return [h ? `${h}h` : '', m ? `${m}m` : ''].filter(Boolean).join(' ')
+}
 
 /** The screen opens on the viewer's own to-dos, so "everyone" is the word the address has to say. */
 export function parseTodoOwner(raw: string | null | undefined): string {
@@ -22,12 +37,13 @@ export function parseTodoOwner(raw: string | null | undefined): string {
 }
 
 /** The address pairs for a To-dos view, leaving out every default. */
-export function todoViewQuery(view: WorkView, loose = false): [string, string][] {
+export function todoViewQuery(view: WorkView, loose = false, hide: string | null = null): [string, string][] {
   const out: [string, string][] = []
   if (view.group !== TODO_DEFAULT_GROUP) out.push(['group', view.group])
   if (view.sort !== 'default') out.push(['sort', view.sort])
   if (view.owner !== OWNER_ME) out.push(['owner', view.owner])
   if (view.status !== 'any') out.push(['status', view.status])
+  if (hide) out.push(['hide', hide])
   if (loose) out.push(['kind', 'loose'])
   return out
 }
@@ -43,6 +59,8 @@ export interface TodoRow {
   planId: string | null
   planTitle: string | null
   priority: TaskPriority | null
+  labels?: readonly string[]
+  updatedAt?: string | null
 }
 
 /** Whether an open to-do's day has passed. */
@@ -65,31 +83,13 @@ export function matchesTodoView(row: TodoRow, view: Pick<WorkView, 'owner' | 'st
   return true
 }
 
-function addDays(day: string, n: number): string {
-  const d = new Date(`${day}T12:00:00.000Z`)
-  d.setUTCDate(d.getUTCDate() + n)
-  return d.toISOString().slice(0, 10)
-}
-
-/** The Monday of the week a day sits in. */
-function weekStart(day: string): string {
-  const dow = new Date(`${day}T12:00:00.000Z`).getUTCDay()
-  return addDays(day, -((dow + 6) % 7))
-}
-
-const WEEK_ORDER = ['overdue', 'this', 'next', 'later', 'none'] as const
-type WeekKey = (typeof WEEK_ORDER)[number]
-const WEEK_LABELS: Record<WeekKey, string> = { overdue: 'Overdue', this: 'This week', next: 'Next week', later: 'Later', none: 'No date' }
-
 /** The due week a to-do reads under: Overdue, This week, Next week, Later or No date. */
-export function todoDueWeek(row: Pick<TodoRow, 'status' | 'dueDay'>, today: string): WeekKey {
-  if (!row.dueDay) return 'none'
-  if (todoOverdue(row, today)) return 'overdue'
-  const start = weekStart(today)
-  if (row.dueDay < addDays(start, 7)) return 'this'
-  if (row.dueDay < addDays(start, 14)) return 'next'
-  return 'later'
+export function todoDueWeek(row: Pick<TodoRow, 'status' | 'dueDay'>, today: string): DueWeekKey {
+  return dueWeekKey(row.dueDay, todoOverdue(row, today), today)
 }
+
+const PRIORITY_RANK: Record<TaskPriority, number> = { urgent: 0, high: 1, medium: 2, low: 3 }
+const PRIORITY_GROUP_LABELS: Record<TaskPriority, string> = { urgent: 'Urgent', high: 'High', medium: 'Medium', low: 'Low' }
 
 const STATUS_ORDER: readonly TaskStatus[] = ['doing', 'open', 'snoozed', 'done']
 /** A to-do's status in words. */
@@ -102,7 +102,11 @@ export function sortTodoRows(rows: readonly TodoRow[], sort: WorkSort, ownerName
   const keyed = rows.map((row, at) => ({ row, at }))
   const cmp = (a: TodoRow, b: TodoRow): number => {
     if (sort === 'title') return byTitle(a, b)
-    if (sort === 'owner') {
+    if (sort === 'changed') return (b.updatedAt ?? '').localeCompare(a.updatedAt ?? '')
+    if (sort === 'priority') {
+      const d = (a.priority ? PRIORITY_RANK[a.priority] : 4) - (b.priority ? PRIORITY_RANK[b.priority] : 4)
+      if (d) return d
+    } else if (sort === 'owner') {
       const an = ownerName(a.assigneeId)
       const bn = ownerName(b.assigneeId)
       if (an && bn) return an.localeCompare(bn, undefined, { sensitivity: 'base' })
@@ -132,7 +136,7 @@ export function groupTodoRows(rows: readonly TodoRow[], group: WorkGroup, ctx: {
   for (const row of rows) {
     if (group === 'week') {
       const key = todoDueWeek(row, ctx.today)
-      put(key, WEEK_LABELS[key], row)
+      put(key, DUE_WEEK_LABELS[key], row)
     } else if (group === 'project') {
       put(row.planId ?? 'loose', row.planId ? (row.planTitle ?? 'A project') : 'No project', row)
     } else if (group === 'owner') {
@@ -140,14 +144,21 @@ export function groupTodoRows(rows: readonly TodoRow[], group: WorkGroup, ctx: {
       put(row.assigneeId && name ? row.assigneeId : 'nobody', row.assigneeId && name ? name : 'Nobody yet', row)
     } else if (group === 'status') {
       put(row.status, TODO_STATUS_LABELS[row.status], row)
+    } else if (group === 'priority') {
+      put(row.priority ?? 'none', row.priority ? PRIORITY_GROUP_LABELS[row.priority] : 'No priority', row)
+    } else if (group === 'label') {
+      if (row.labels?.length) for (const l of row.labels) put(`l:${l.toLowerCase()}`, l, row)
+      else put('none', 'No label', row)
     } else {
       put('all', 'All to-dos', row)
     }
   }
   const out = [...buckets.values()]
   const last = (key: string) => (a: TodoGroup, b: TodoGroup) => (a.key === key ? 1 : b.key === key ? -1 : a.label.localeCompare(b.label, undefined, { sensitivity: 'base' }))
-  if (group === 'week') return out.sort((a, b) => WEEK_ORDER.indexOf(a.key as WeekKey) - WEEK_ORDER.indexOf(b.key as WeekKey))
+  if (group === 'week') return out.sort((a, b) => DUE_WEEK_ORDER.indexOf(a.key as DueWeekKey) - DUE_WEEK_ORDER.indexOf(b.key as DueWeekKey))
   if (group === 'status') return out.sort((a, b) => STATUS_ORDER.indexOf(a.key as TaskStatus) - STATUS_ORDER.indexOf(b.key as TaskStatus))
+  if (group === 'priority') return out.sort((a, b) => (a.key === 'none' ? 4 : PRIORITY_RANK[a.key as TaskPriority]) - (b.key === 'none' ? 4 : PRIORITY_RANK[b.key as TaskPriority]))
+  if (group === 'label') return out.sort(last('none'))
   if (group === 'project') return out.sort(last('loose'))
   if (group === 'owner') return out.sort(last('nobody'))
   return out

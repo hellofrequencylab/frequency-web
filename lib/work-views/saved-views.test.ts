@@ -8,6 +8,8 @@ describe('saved views', () => {
       group: 'owner',
       owner: 'me',
     })
+    // The Show button's columns ride in a view too.
+    expect(cleanViewQuery({ hide: 'type-labels', show: 'x' })).toEqual({ hide: 'type-labels' })
     expect(cleanViewQuery(null)).toEqual({})
     expect(cleanViewQuery('view=board')).toEqual({})
   })

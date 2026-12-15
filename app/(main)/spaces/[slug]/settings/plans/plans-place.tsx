@@ -1,12 +1,13 @@
 'use client'
 
-import { useId, useState, useTransition, type FormEvent, type ReactNode } from 'react'
+import { createContext, useContext, useId, useState, useTransition, type CSSProperties, type FormEvent, type ReactNode } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { SavedViews } from '@/components/work-views/saved-views'
 import { PROJECTS_STARTER_VIEWS, savedViewHref, viewQueryFromParams } from '@/lib/work-views/saved-views'
 import { LayoutGrid, MessageSquare, Plus } from 'lucide-react'
 import { Avatar } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
+import { Badge } from '@/components/ui/badge'
 import { Checkbox } from '@/components/ui/checkbox'
 import { chipClasses } from '@/components/ui/chip'
 import { Dialog } from '@/components/ui/dialog'
@@ -34,6 +35,10 @@ import {
   plansDefaultGroup,
   plansGroups,
   plansPlaceHref,
+  PROJECT_LIST_COLUMNS,
+  PROJECT_LIST_COLUMN_LABELS,
+  PROJECT_LIST_HIDDEN,
+  type ProjectListColumn,
   plansView,
   projectsChip,
   type PlanKindFilter,
@@ -46,7 +51,7 @@ import { ViewBar } from '@/components/work-views/view-bar'
 import { Timeline, type TimelineGroup } from '@/components/work-views/timeline'
 import { movedDays } from '@/lib/work-views/timeline'
 import { projectDay } from '@/lib/calendar/project-status'
-import { groupWorkRows, matchesWorkView, parseWorkView, sortWorkRows, type WorkRow, type WorkView } from '@/lib/work-views/view'
+import { groupWorkRows, matchesWorkView, parseHiddenColumns, parseWorkView, PROJECT_WORK_SORTS, sortWorkRows, type WorkRow, type WorkView } from '@/lib/work-views/view'
 import { formatMoney } from '@/lib/crm/pipeline-core'
 import { dealTodoLine, type ProjectDeal } from '@/lib/crm/project-deals'
 import { PlanDrawer, type PlanHeldDate } from '../calendar/plan-drawer'
@@ -92,6 +97,25 @@ const START_KIND_FOR: Partial<Record<PlanKindFilter, (typeof START_KINDS)[number
   clients: 'client',
 }
 
+// THE LIST'S COLUMNS (build brief, step 3). The columns a view hides ride in the address (`hide`); every
+// row and header reads them here, so one choice redraws every table. The tracks are one CSS variable so a
+// phone keeps its own two-column row.
+const ListHidden = createContext<readonly ProjectListColumn[]>(PROJECT_LIST_HIDDEN)
+/** Each project's Labels, by id, for the Labels column. */
+const ListLabels = createContext<Readonly<Record<string, readonly string[]>>>({})
+const LIST_TRACKS = { type: 'minmax(0,1fr)', status: 'minmax(0,1.1fr)', owner: '2.5rem', dates: 'minmax(0,1.4fr)', todos: 'minmax(0,1fr)', labels: 'minmax(0,1.2fr)' } as const
+const LIST_TRACK_ORDER = ['type', 'status', 'owner', 'dates', 'todos', 'labels'] as const
+const LIST_GRID_MD = 'md:[grid-template-columns:var(--plan-cols)]'
+/** Only the first table names its columns (build brief, step 3): the ones under it line up with it. */
+const COLUMN_NAMES_ONCE = '[&>section:not(:first-child)_[data-col-name]]:invisible'
+const LIST_COLUMN_OPTIONS = PROJECT_LIST_COLUMNS.map((key) => ({ key, label: PROJECT_LIST_COLUMN_LABELS[key] }))
+function useListColumns() {
+  const hidden = useContext(ListHidden)
+  const has = (c: ProjectListColumn) => !hidden.includes(c)
+  const style = { '--plan-cols': ['minmax(0,2.4fr)', ...LIST_TRACK_ORDER.filter(has).map((c) => LIST_TRACKS[c])].join(' ') } as CSSProperties
+  return { has, style }
+}
+
 function useUrlState(slug: string) {
   const params = useSearchParams()
   const view = plansView(params.get('view'))
@@ -100,8 +124,9 @@ function useUrlState(slug: string) {
   const dealId = params.get('deal')
   // The view bar's choices (owner 2026-12-15): Group, who, status and Sort, read from the address.
   const work = parseWorkView((k) => params.get(k), plansDefaultGroup(view))
-  const go = (next: { view?: PlansView; kind?: ProjectsChip; plan?: string | null; deal?: string | null; work?: WorkView }, push = false) => {
-    const href = plansPlaceHref(slug, { view, kind: chip, plan: planId, deal: dealId, work, ...next })
+  const hidden = parseHiddenColumns(params.get('hide'), PROJECT_LIST_COLUMNS, PROJECT_LIST_HIDDEN)
+  const go = (next: { view?: PlansView; kind?: ProjectsChip; plan?: string | null; deal?: string | null; work?: WorkView; hidden?: readonly ProjectListColumn[] }, push = false) => {
+    const href = plansPlaceHref(slug, { view, kind: chip, plan: planId, deal: dealId, work, hidden, ...next })
     // An opened Plan or deal marks its entry, so closing it can step back off that entry (see closeOpen).
     if (push) window.history.pushState({ fqPlan: next.plan ?? next.deal ?? null }, '', href)
     // Never hand Next its own history state back: an entry marked as the router's own (`__NA`) is
@@ -113,7 +138,7 @@ function useUrlState(slug: string) {
   // whatever project was open: it is the screen's own address with nothing else on it.
   const query = viewQueryFromParams((k) => params.get(k))
   const openView = (q: Record<string, string>) => window.history.replaceState({ fqPlan: null }, '', savedViewHref(`/spaces/${slug}/settings/plans`, q))
-  return { view, chip, planId, dealId, work, go, query, openView }
+  return { view, chip, planId, dealId, work, hidden, go, query, openView }
 }
 
 /** The header's one primary action. Asks for a title and a kind, starts the Plan, and opens it. */
@@ -296,7 +321,7 @@ export function PlansPlace({
   team: SuiteTeamMember[]
 }) {
   const router = useRouter()
-  const { view, chip: kind, planId: planParam, dealId, work, go, query: viewQuery, openView } = useUrlState(slug)
+  const { view, chip: kind, planId: planParam, dealId, work, hidden, go, query: viewQuery, openView } = useUrlState(slug)
   const [starting, startProject] = useTransition()
   const [startError, setStartError] = useState<string | null>(null)
   // The search box narrows what the chip keeps, by title. It lives on the page, not in the address.
@@ -323,6 +348,8 @@ export function PlansPlace({
   // a deal's own stage (Setup, Launch, Running, Done) shows on its card and in the drawer.
   const teamById = new Map(team.map((m) => [m.id, m]))
   const planById = new Map(plans.map((p) => [p.id, p]))
+  const todayKey = today ?? new Date().toISOString().slice(0, 10)
+  const labelsById = Object.fromEntries(plans.map((p) => [p.id, p.labels ?? []] as const))
   const ownerOf = (c: PlansCard) => planById.get(c.id)?.ownerProfileId ?? c.team[0] ?? null
   const shown = filterColumns(columns, filterKinds, kind).map((col) => ({
     ...col,
@@ -340,13 +367,14 @@ export function PlansPlace({
     ? []
     : groupWorkRows(
         sortWorkRows(
-          shown.flatMap((col) => col.cards.map((card): WorkRow & { card: PlansCard } => ({ id: card.id, title: card.title, status: card.status, overdue: card.overdue, ownerId: ownerOf(card), nextDate: card.nextDate ?? card.dueOn, todoCount: card.todoCount, todoDone: card.todoDone, card }))),
+          shown.flatMap((col) => col.cards.map((card): WorkRow & { card: PlansCard } => ({ id: card.id, title: card.title, status: card.status, overdue: card.overdue, ownerId: ownerOf(card), nextDate: card.nextDate ?? card.dueOn, todoCount: card.todoCount, todoDone: card.todoDone, labels: planById.get(card.id)?.labels ?? [], updatedAt: planById.get(card.id)?.updatedAt ?? null, card }))),
           work.sort,
           ownerName,
         ),
         work.group,
         {
           ownerName,
+          today: todayKey,
           allLabel: 'Projects',
           typeOrder: PROJECT_CATEGORIES.map((c) => c.key),
           typeOf: (row) => {
@@ -433,7 +461,7 @@ export function PlansPlace({
         setStartError(res.error)
         return
       }
-      router.push(plansPlaceHref(slug, { view, kind, work, plan: res.data.planId }), { scroll: false })
+      router.push(plansPlaceHref(slug, { view, kind, work, hidden, plan: res.data.planId }), { scroll: false })
     })
   }
   const closeOpen = () => {
@@ -452,6 +480,8 @@ export function PlansPlace({
   const looseColumn = showLoose ? <LooseDealsColumn deals={looseDeals} stageName={stageName} onOpen={onOpenDeal} pending={starting} /> : null
 
   return (
+    <ListHidden.Provider value={hidden}>
+    <ListLabels.Provider value={labelsById}>
     <div className="space-y-5">
       <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
         <SegmentedControl label="Projects views" value={view} onChange={(v) => go({ view: v, plan: null, work: { ...work, group: plansDefaultGroup(v) } })} segments={VIEW_SEGMENTS} />
@@ -485,7 +515,13 @@ export function PlansPlace({
       )}
 
       {view === 'messages' ? null : (
-        <ViewBar view={work} onChange={(next) => go({ work: next })} people={team} viewerId={viewerId} groups={plansGroups(view)} defaultGroup={plansDefaultGroup(view)} />
+        <ViewBar view={work} onChange={(next) => go({ work: next })} people={team} viewerId={viewerId}
+          groups={plansGroups(view)} defaultGroup={plansDefaultGroup(view)}
+          sorts={PROJECT_WORK_SORTS}
+          columns={view === 'list' ? LIST_COLUMN_OPTIONS : undefined}
+          hidden={hidden}
+          onHiddenChange={(next) => go({ hidden: PROJECT_LIST_COLUMNS.filter((c) => next.includes(c)) })}
+        />
       )}
 
       {view === 'messages' ? (
@@ -543,7 +579,7 @@ export function PlansPlace({
           }
         />
       ) : view === 'list' && customList ? (
-        <div className="space-y-5" data-custom-list>
+        <div className={`space-y-5 ${COLUMN_NAMES_ONCE}`} data-custom-list>
           {workGroups.map((g) => {
             const ids = new Set(g.rows.map((r) => r.id))
             return (
@@ -573,7 +609,7 @@ export function PlansPlace({
         // chips' order, each table headed by its category's name. Inside a table the projects that still need
         // a date come first (owner 2026-12-01 card: "Owner required, date nudged"), so "Needs a date" never
         // splits a category in two. A chip shows only its own table.
-        <div className="space-y-5">
+        <div className={`space-y-5 ${COLUMN_NAMES_ONCE}`}>
           {PROJECT_CATEGORIES.filter((cat) => kind === 'all' || kind === cat.key).map((cat) => {
             const undated = filterColumns(undatedShown, filterKinds, cat.key)
             const dated = filterColumns(datedShown, filterKinds, cat.key)
@@ -615,7 +651,7 @@ export function PlansPlace({
       ) : view === 'timeline' ? (
         <Timeline
           groups={timelineGroups}
-          today={today ?? new Date().toISOString().slice(0, 10)}
+          today={todayKey}
           label="Projects on a timeline"
           showGroupHeads={work.group !== 'none'}
           onOpen={onOpen}
@@ -699,6 +735,8 @@ export function PlansPlace({
         onArchived={() => router.refresh()}
       />
     </div>
+    </ListLabels.Provider>
+    </ListHidden.Provider>
   )
 }
 
@@ -998,14 +1036,16 @@ function ListRow({
       else edit.onChanged()
     })
   }
-  const grid = 'grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 px-3 md:grid-cols-[minmax(0,2.4fr)_minmax(0,1fr)_minmax(0,1.1fr)_2.5rem_minmax(0,1.4fr)_minmax(0,1fr)]'
+  const cols = useListColumns()
+  const labels = useContext(ListLabels)[card.id] ?? []
+  const grid = `grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 px-3 ${LIST_GRID_MD}`
   const cells = (
     <>
       <span className="min-w-0">
         <span className={`block truncate text-body-sm font-semibold ${card.status === 'deferred' ? 'text-muted' : 'text-text'}`}>{card.title}</span>
         {/* THE NEXT TO-DO, TICKABLE FROM THE ROW (Projects redesign build brief, step 2). A row that is one
             big button cannot hold a checkbox, so there it reads as words only. */}
-        {card.nextTodo ? (
+        {card.nextTodo && cols.has('next') ? (
           <span className="flex min-w-0 items-center gap-2 text-meta text-muted" data-next-todo={card.nextTodo.id}>
             {edit ? (
               <Checkbox
@@ -1026,30 +1066,43 @@ function ListRow({
       <span className="justify-self-end md:hidden">
         <StagePill stage={STATUS_TONE[card.status]} label={stageLabel} />
       </span>
-      <span className="hidden text-meta text-muted md:block">{planKindLabel(kindById[card.id])}</span>
+      {cols.has('type') ? <span className="hidden text-meta text-muted md:block">{planKindLabel(kindById[card.id])}</span> : null}
     </>
   )
   const tail = (
     <>
-      <span className="col-span-2 flex flex-wrap gap-x-3 text-meta text-muted md:col-span-1 md:block">
+      <span className={`col-span-2 flex flex-wrap gap-x-3 text-meta text-muted ${cols.has('dates') ? 'md:col-span-1 md:block' : 'md:hidden'}`}>
         <span className="md:hidden">{planKindLabel(kindById[card.id])}</span>
         <span>{card.nextDate ? card.when : 'No date yet'}</span>
         <span className="md:hidden">{card.todoCount ? `${done}/${card.todoCount} to-dos` : 'No to-dos'}</span>
       </span>
-      <span className="hidden text-meta text-muted md:block">{card.todoCount ? `${done}/${card.todoCount}` : '0/0'}</span>
+      {cols.has('todos') ? <span className="hidden text-meta text-muted md:block">{card.todoCount ? `${done}/${card.todoCount}` : '0/0'}</span> : null}
+      {cols.has('labels') ? (
+        <span className="hidden min-w-0 flex-wrap gap-1 md:flex" data-list-labels>
+          {labels.map((l) => (
+            <Badge key={l} size="sm">
+              {l}
+            </Badge>
+          ))}
+        </span>
+      ) : null}
     </>
   )
   if (!edit) {
     return (
       <li data-needs-a-date={needsADate || undefined}>
-        <button type="button" onClick={() => onOpen(card.id)} className={`${grid} w-full py-3 text-left transition-colors hover:bg-canvas`}>
+        <button type="button" onClick={() => onOpen(card.id)} style={cols.style} className={`${grid} w-full py-3 text-left transition-colors hover:bg-canvas`}>
           {cells}
-          <span className="hidden md:block">
-            <StagePill stage={STATUS_TONE[card.status]} label={stageLabel} />
-          </span>
-          <span className="hidden md:block">
-            <OwnerAvatar id={card.team[0]} teamById={teamById} />
-          </span>
+          {cols.has('status') ? (
+            <span className="hidden md:block">
+              <StagePill stage={STATUS_TONE[card.status]} label={stageLabel} />
+            </span>
+          ) : null}
+          {cols.has('owner') ? (
+            <span className="hidden md:block">
+              <OwnerAvatar id={card.team[0]} teamById={teamById} />
+            </span>
+          ) : null}
           {tail}
         </button>
       </li>
@@ -1060,9 +1113,10 @@ function ListRow({
   // stretches under the plain cells and whose two controls sit above it.
   return (
     <li data-needs-a-date={needsADate || undefined} data-row-edit className="relative transition-colors hover:bg-canvas">
-      <div className={`${grid} py-2`}>
+      <div style={cols.style} className={`${grid} py-2`}>
         <button type="button" onClick={() => onOpen(card.id)} className="absolute inset-0 rounded-control focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-inset" aria-label={`Open ${card.title}`} />
         {cells}
+        {cols.has('status') ? (
         <span className="relative hidden md:block">
           <Select
             aria-label={`Status of ${card.title}`}
@@ -1073,9 +1127,12 @@ function ListRow({
             options={PROJECT_STATUSES.map((s) => ({ value: s, label: s === 'active' && card.overdue ? 'Overdue' : PROJECT_STATUS_LABELS[s] }))}
           />
         </span>
-        <span className="relative hidden md:block" title={teamById.get(ownerNow)?.name ?? 'No owner yet'}>
-          <OwnerAvatar id={card.team[0]} teamById={teamById} />
-        </span>
+        ) : null}
+        {cols.has('owner') ? (
+          <span className="relative hidden md:block" title={teamById.get(ownerNow)?.name ?? 'No owner yet'}>
+            <OwnerAvatar id={card.team[0]} teamById={teamById} />
+          </span>
+        ) : null}
         {tail}
       </div>
       {error ? <p role="alert" className="relative px-3 pb-2 text-meta text-danger">{error}</p> : null}
@@ -1121,22 +1178,25 @@ function PlansList({
   const inOrder = rank ? [...rows].sort((a, b) => (rank.get(a.card.id) ?? 0) - (rank.get(b.card.id) ?? 0)) : rows
   const { live, passed } = foldPastPencils(inOrder.map((r) => r.card))
   const labelOf = new Map(rows.map((r) => [r.card.id, r.label]))
+  const cols = useListColumns()
+  const name = (c: ProjectListColumn, label: string) => (cols.has(c) ? <span aria-hidden data-col-name className="hidden self-center md:block">{label}</span> : null)
   const row = (card: PlansCard) => (
     <ListRow key={card.id} card={card} kindById={kindById} teamById={teamById} onOpen={onOpen} stageLabel={labelOf.get(card.id) ?? card.stage} needsADate={undatedIds?.has(card.id) ?? false} edit={edit} />
   )
   return (
     <div className="overflow-hidden rounded-card border border-border bg-surface">
       {/* The table's title stays on a phone too; the other column names only show where the columns do. */}
-      <div className="grid grid-cols-1 gap-x-3 border-b border-border px-3 py-2 text-meta text-subtle md:grid-cols-[minmax(0,2.4fr)_minmax(0,1fr)_minmax(0,1.1fr)_2.5rem_minmax(0,1.4fr)_minmax(0,1fr)]">
+      <div style={cols.style} className={`grid grid-cols-1 gap-x-3 border-b border-border px-3 py-2 text-meta text-subtle ${LIST_GRID_MD}`}>
         <h2 className="text-body font-semibold text-text" data-list-heading>
           {heading}
           {count == null ? null : <span className="ml-2 text-meta font-normal text-subtle">{count}</span>}
         </h2>
-        <span aria-hidden className="hidden self-center md:block">Type</span>
-        <span aria-hidden className="hidden self-center md:block">Status</span>
-        <span aria-hidden className="hidden self-center md:block">Owner</span>
-        <span aria-hidden className="hidden self-center md:block">Next date</span>
-        <span aria-hidden className="hidden self-center md:block">To-dos</span>
+        {name('type', 'Type')}
+        {name('status', 'Status')}
+        {name('owner', 'Owner')}
+        {name('dates', 'Next date')}
+        {name('todos', 'To-dos')}
+        {name('labels', 'Labels')}
       </div>
       <ul aria-label={heading === 'Project' ? 'Projects' : `${heading} projects`} className="divide-y divide-border">
         {live.map(row)}
@@ -1207,21 +1267,24 @@ function LooseDealsColumn({
 
 /** A deal with no project yet, as a row of the List. */
 function LooseDealRow({ deal, stage, onOpen, pending }: { deal: ProjectDeal; stage: string; onOpen: (id: string) => void; pending: boolean }) {
+  const cols = useListColumns()
   return (
     <li>
       <button
         type="button"
         onClick={() => onOpen(deal.id)}
         disabled={pending}
-        className="grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 px-3 py-3 text-left transition-colors hover:bg-canvas disabled:opacity-60 md:grid-cols-[minmax(0,2.4fr)_minmax(0,1fr)_minmax(0,1.1fr)_2.5rem_minmax(0,1.4fr)_minmax(0,1fr)]"
+        style={cols.style}
+        className={`grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 px-3 py-3 text-left transition-colors hover:bg-canvas disabled:opacity-60 ${LIST_GRID_MD}`}
       >
         <span className="min-w-0 truncate text-body-sm font-semibold text-text">{deal.title}</span>
         <span className="justify-self-end text-meta text-muted md:hidden">Not started</span>
-        <span className="hidden text-meta text-muted md:block">Deal</span>
-        <span className="hidden text-meta text-muted md:block">{stage || 'Not started'}</span>
-        <span aria-hidden className="hidden md:block" />
-        <span className="col-span-2 text-meta text-muted md:col-span-1">{formatMoney(deal.value, deal.currency)}</span>
-        <span className="hidden text-meta text-muted md:block">{deal.todos.length ? `${deal.todos.filter((t) => t.done).length}/${deal.todos.length}` : '0/0'}</span>
+        {cols.has('type') ? <span className="hidden text-meta text-muted md:block">Deal</span> : null}
+        {cols.has('status') ? <span className="hidden text-meta text-muted md:block">{stage || 'Not started'}</span> : null}
+        {cols.has('owner') ? <span aria-hidden className="hidden md:block" /> : null}
+        <span className={`col-span-2 text-meta text-muted ${cols.has('dates') ? 'md:col-span-1' : 'md:hidden'}`}>{formatMoney(deal.value, deal.currency)}</span>
+        {cols.has('todos') ? <span className="hidden text-meta text-muted md:block">{deal.todos.length ? `${deal.todos.filter((t) => t.done).length}/${deal.todos.length}` : '0/0'}</span> : null}
+        {cols.has('labels') ? <span aria-hidden className="hidden md:block" /> : null}
       </button>
     </li>
   )

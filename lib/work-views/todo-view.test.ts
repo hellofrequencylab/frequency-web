@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { groupTodoRows, matchesTodoView, parseTodoOwner, sortTodoRows, todoDueWeek, todoViewQuery, type TodoRow } from './todo-view'
+import { estimateLabel, groupTodoRows, matchesTodoView, parseTodoOwner, sortTodoRows, todoDueWeek, todoViewQuery, type TodoRow } from './todo-view'
 
 // Tuesday.
 const TODAY = '2026-12-15'
@@ -53,5 +53,22 @@ describe('the To-dos view', () => {
   it('groups by project with loose to-dos last', () => {
     const groups = groupTodoRows([row({ id: '1' }), row({ id: '2', planId: 'p', planTitle: 'Winter Market' })], 'project', { today: TODAY, ownerName: () => '' })
     expect(groups.map((g) => g.label)).toEqual(['Winter Market', 'No project'])
+  })
+
+  it('groups by priority, highest first, and by label', () => {
+    const rows = [row({ id: 'a', priority: 'low' }), row({ id: 'b', priority: 'urgent' }), row({ id: 'c', labels: ['Press'] })]
+    const ctx = { today: TODAY, ownerName: () => '' }
+    expect(groupTodoRows(rows, 'priority', ctx).map((g) => g.rows.map((r) => r.id))).toEqual([['b'], ['a'], ['c']])
+    expect(groupTodoRows(rows, 'label', ctx).map((g) => [g.label, g.rows.map((r) => r.id)])).toEqual([
+      ['Press', ['c']],
+      ['No label', ['a', 'b']],
+    ])
+  })
+
+  it('carries the hidden columns in the address and words an estimate plainly', () => {
+    expect(todoViewQuery({ group: 'week', sort: 'default', owner: 'me', status: 'any' }, false, 'owner')).toEqual([['hide', 'owner']])
+    expect(estimateLabel(90)).toBe('1h 30m')
+    expect(estimateLabel(45)).toBe('45m')
+    expect(estimateLabel(null)).toBeNull()
   })
 })

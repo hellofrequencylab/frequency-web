@@ -16,7 +16,8 @@ const bad = []
 for (const fn of ['parseWorkView', 'workViewQuery', 'matchesWorkView', 'sortWorkRows', 'groupWorkRows']) {
   if (!new RegExp(`export function ${fn}[(<]`).test(view)) bad.push(`the view engine has no ${fn}`)
 }
-if (!/WORK_GROUPS = \['type', 'status', 'owner', 'none'\]/.test(view)) bad.push('the List cannot group by type, status, owner or nothing')
+// Re-pinned by LIVE-3960 (build brief, step 3): the List also groups by due week and label, between owner and nothing.
+if (!/PROJECT_WORK_GROUPS = \['type', 'status', 'owner', [^\]]*'none'\]/.test(view)) bad.push('the List cannot group by type, status, owner or nothing')
 if (!/data-view-bar/.test(bar) || (bar.match(/<Select/g) ?? []).length < 4) bad.push('the view bar does not carry Group, whose, status and Sort')
 if (!/<ViewBar view=\{work\}/.test(place)) bad.push('the Projects page draws no view bar')
 if (!/workViewQuery\(opts\.work[,)]/.test(href)) bad.push("the view bar's choices do not ride in the page address")

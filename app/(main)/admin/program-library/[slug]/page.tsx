@@ -9,6 +9,7 @@ import { kitProgress, kitView } from '@/lib/programs/kit'
 import { plansPlaceHref } from '@/lib/calendar/plans-place'
 import { HOME_TZ } from '@/lib/time/home-zone'
 import { KitSlotForm, StartPlanButton } from '@/components/admin/program-library/kit-slot-form'
+import { isOpenTask } from '@/lib/crm/tasks-core'
 
 // One Program's back end: its kit (every slot of the shared template, filler until written), its
 // blueprint, its Chapters and its to-do list (the linked Space Plan).
@@ -22,8 +23,8 @@ export default async function ProgramLibraryDetailPage({ params }: { params: Pro
 
   const groups = kitView(program.name, program.kitRows)
   const progress = kitProgress(program.kitRows)
-  const openTodos = program.plan?.todos.filter((t) => t.status === 'open') ?? []
-  const doneTodos = program.plan?.todos.filter((t) => t.status !== 'open') ?? []
+  const openTodos = program.plan?.todos.filter((t) => isOpenTask(t.status)) ?? []
+  const doneTodos = program.plan?.todos.filter((t) => !isOpenTask(t.status)) ?? []
 
   return (
     <AdminTemplate

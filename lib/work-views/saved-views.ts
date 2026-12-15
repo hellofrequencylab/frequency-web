@@ -8,7 +8,7 @@ export const WORK_VIEW_SCREENS = ['projects', 'todos', 'calendar', 'mywork'] as 
 export type WorkViewScreen = (typeof WORK_VIEW_SCREENS)[number]
 
 /** The address keys a saved view may carry. An open project (`plan`, `deal`) is never part of a view. */
-const VIEW_KEYS = ['view', 'kind', 'group', 'sort', 'owner', 'status'] as const
+const VIEW_KEYS = ['view', 'kind', 'group', 'sort', 'owner', 'status', 'hide'] as const
 
 export const SAVED_VIEW_NAME_MAX = 60
 /** A screen stays readable with a short row of views; past this the oldest must go first. */

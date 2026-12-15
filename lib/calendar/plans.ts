@@ -97,12 +97,14 @@ export interface SpacePlan {
   startOn?: string | null
   dueOn?: string | null
   status?: ProjectStatus
+  /** The project's Labels (fixed fields plus Labels, owner 2026-12-15). Optional so a Plan built by hand still fits. */
+  labels?: string[]
   createdAt: string
   updatedAt: string
 }
 
 export const PLAN_COLS =
-  'id, space_id, title, stage, notes, links, files, target_kind, playbook_id, owner_profile_id, created_by, archived_at, hold_until, start_on, due_on, status, created_at, updated_at'
+  'id, space_id, title, stage, notes, links, files, target_kind, playbook_id, owner_profile_id, created_by, archived_at, hold_until, start_on, due_on, status, labels, created_at, updated_at'
 
 export interface PlanInput {
   title: string
@@ -346,6 +348,7 @@ export function mapPlanRow(r: {
   start_on?: string | null
   due_on?: string | null
   status?: string | null
+  labels?: string[] | null
   created_at: string
   updated_at: string
 }): SpacePlan {
@@ -367,6 +370,7 @@ export function mapPlanRow(r: {
     startOn: normalizeHoldUntil(r.start_on),
     dueOn: normalizeHoldUntil(r.due_on),
     status: projectStatus(r.status),
+    labels: Array.isArray(r.labels) ? r.labels : [],
     createdAt: r.created_at,
     updatedAt: r.updated_at,
   }
