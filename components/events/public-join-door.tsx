@@ -22,6 +22,7 @@ export function PublicJoinDoorBox({
   slug,
   signInHref: signInOverride,
   nextHref,
+  askHref = null,
   onSite = false,
 }: {
   door: PublicJoinDoor
@@ -33,6 +34,9 @@ export function PublicJoinDoorBox({
   nextHref?: string | null
   /** Drawn on a Space website (LIVE-3879): the "Already on Frequency?" line is left off, the site is not Frequency. */
   onSite?: boolean
+  /** A Space website's own way to write in (LIVE-3909): while joining is closed or not yet open, a visitor can still
+   *  ask to hold a seat, on the site. Left off elsewhere. */
+  askHref?: string | null
 }) {
   const signInHref = signInOverride ?? `/sign-in?next=/events/${slug}`
   const line = (text: string) => <p className="text-body-sm text-muted">{text}</p>
@@ -50,7 +54,12 @@ export function PublicJoinDoorBox({
     case 'rsvp_closed':
     case 'tickets_closed':
     case 'not_ready':
-      body = line(door.line)
+      body = askHref ? (
+        <div className="space-y-2">
+          {line(door.line)}
+          <a href={askHref} className="font-medium text-primary-strong hover:underline">Ask to hold a seat</a>
+        </div>
+      ) : line(door.line)
       break
     case 'cancelled':
       body = line('This event was cancelled.')
