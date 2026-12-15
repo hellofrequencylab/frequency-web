@@ -20,10 +20,12 @@ import { createAdminClient } from '@/lib/supabase/admin'
 //    every server caller is unchanged.
 export * from './tasks-core'
 import {
+  OPEN_TASK_STATUSES,
   TASK_STATUSES,
   buildTaskInsert,
   normalizeEstMinutes,
   normalizePhase,
+  normalizePriority,
   normalizeStartMinute,
   type CrmTask,
   type CreateTaskInput,
@@ -51,10 +53,12 @@ type TaskRow = {
   phase?: string | null
   est_minutes?: number | null
   start_minute?: number | null
+  priority?: string | null
+  labels?: string[] | null
 }
 
 const ROW_COLS =
-  'id, space_id, contact_id, assignee_profile_id, title, notes, due_at, status, created_by, created_at, updated_at, plan_id, deal_id, due_offset_days, phase, est_minutes, start_minute'
+  'id, space_id, contact_id, assignee_profile_id, title, notes, due_at, status, created_by, created_at, updated_at, plan_id, deal_id, due_offset_days, phase, est_minutes, start_minute, priority, labels'
 
 /** The untyped query-builder shape listTasks chains over (crm_tasks is not in generated types yet). */
 interface TaskQuery {
@@ -86,6 +90,8 @@ export function mapTaskRow(r: TaskRow): CrmTask {
     phase: normalizePhase(r.phase),
     estMinutes: normalizeEstMinutes(r.est_minutes),
     startMinute: normalizeStartMinute(r.start_minute),
+    priority: normalizePriority(r.priority),
+    labels: Array.isArray(r.labels) ? r.labels.filter((l): l is string => typeof l === 'string') : [],
   }
 }
 
@@ -501,7 +507,9 @@ export async function listTasks(filter: ListTasksFilter = {}): Promise<CrmTask[]
     if (filter.spaceId) q = q.eq('space_id', filter.spaceId)
     if (filter.contactId) q = q.eq('contact_id', filter.contactId)
     if (filter.planId) q = q.eq('plan_id', filter.planId)
-    if (filter.status) q = q.eq('status', filter.status)
+    // 'open' means still to do, so it brings Doing with it (OPEN_TASK_STATUSES).
+    if (filter.status === 'open') q = q.in('status', OPEN_TASK_STATUSES)
+    else if (filter.status) q = q.eq('status', filter.status)
     const { data, error } = await q.order('created_at', { ascending: false }).limit(limit)
     if (error || !data) return []
     return data.map(mapTaskRow)

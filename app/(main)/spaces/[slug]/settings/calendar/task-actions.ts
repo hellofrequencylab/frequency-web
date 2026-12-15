@@ -27,6 +27,7 @@ import { getSpacePlan, listPlansSharedWith, listSharedPlanIds } from '@/lib/cale
 import { assigneeChoicesForPlan, listTasksWithShared } from '@/lib/calendar/shared-tasks'
 import { assignmentWords, type AssigneeChoice } from '@/lib/calendar/shared-tasks-core'
 import { notifyPlanMoment } from '@/lib/calendar/plan-notify'
+import { addCollaboratorAssignee } from '@/lib/calendar/plan-members-store'
 
 // THE SPACE TO-DO INBOX, server half (PROG-CAL4 "My tasks").
 //
@@ -201,6 +202,8 @@ export async function assignPlanTodo(slug: string, taskId: string, rawProfileId:
     kind: 'todo_assigned',
     summary: assignmentWords(task.title, label),
   })
+  // A Collaborator sees only the projects they are on, so the hand-over puts them on this one.
+  if (assignee) await addCollaboratorAssignee(host, task.planId, assignee, editor.profileId)
   // The person it went to hears about it through their own switches (LIVE-545).
   if (assignee) {
     const plan = (await getSpacePlan(host, task.planId)) ?? null

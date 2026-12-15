@@ -45,6 +45,7 @@ import {
   type GrantsNumbers,
   type GrantsSummary,
 } from './grants-core'
+import { OPEN_TASK_STATUSES } from '@/lib/crm/tasks-core'
 
 type Row = Record<string, unknown>
 type Res = { data: Row[] | null; error: { message?: string; code?: string } | null }
@@ -164,7 +165,7 @@ async function readGrants(now: Date): Promise<GrantsView> {
         if (detailsState === 'error') console.error('[grants] details unreadable:', err instanceof Error ? err.message : err)
         return [] as Row[]
       }),
-      rows(db().from('crm_tasks').select('deal_id, title, due_at').eq('status', 'open').in('deal_id', ids)).catch((err: unknown) => {
+      rows(db().from('crm_tasks').select('deal_id, title, due_at').in('status', OPEN_TASK_STATUSES).in('deal_id', ids)).catch((err: unknown) => {
         followUps = false
         console.error('[grants] follow-ups unreadable:', err instanceof Error ? err.message : err)
         return [] as Row[]

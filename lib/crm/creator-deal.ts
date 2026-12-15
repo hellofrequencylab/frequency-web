@@ -19,6 +19,7 @@ import {
   movesForward,
   pickCreatorStage,
 } from './creator-deal-core'
+import { OPEN_TASK_STATUSES } from '@/lib/crm/tasks-core'
 
 // CREATOR DEALS, THE WRITES (LIVE-2690, deals flow plan 2026-12-01).
 //
@@ -38,6 +39,7 @@ type Loose = {
 }
 type Q = {
   eq: (k: string, v: string) => Q
+  in: (k: string, v: readonly string[]) => Q
   is: (k: string, v: null) => Q
   like: (k: string, v: string) => Q
   order: (k: string, o: { ascending: boolean }) => Q
@@ -246,7 +248,7 @@ async function upsertCallTodo(
     .select('id')
     .eq('space_id', spaceId)
     .eq('deal_id', dealId)
-    .eq('status', 'open')
+    .in('status', OPEN_TASK_STATUSES)
     .like('title', `${CREATOR_CALL_TODO_PREFIX}%`)
     .limit(1)
   const existing = open?.[0]?.id as string | undefined
@@ -282,7 +284,7 @@ export async function onCreatorDealClaimed(input: {
       .select('id')
       .eq('space_id', input.spaceId)
       .eq('deal_id', input.dealId)
-      .eq('status', 'open')
+      .in('status', OPEN_TASK_STATUSES)
       .like('title', `${REACH_OUT_TODO_PREFIX}%`)
       .limit(1)
     if (open?.length) return
@@ -332,7 +334,7 @@ export async function recordCreatorCallOutcome(dealId: string, outcome: CreatorC
       .update({ status: 'done', completed_at: stamp, updated_at: stamp })
       .eq('space_id', spaceId)
       .eq('deal_id', dealId)
-      .eq('status', 'open')
+      .in('status', OPEN_TASK_STATUSES)
       .like('title', `${CREATOR_CALL_TODO_PREFIX}%`)
     const holder = ((deal.owner_id as string) || null) ?? by
     const name = String(deal.contact_name || deal.title || '')
@@ -380,7 +382,7 @@ export async function creatorDealTouched(contactId: string, what: 'contacted' | 
         .update({ status: 'done', completed_at: stamp, updated_at: stamp })
         .eq('space_id', spaceId)
         .eq('deal_id', deal.id)
-        .eq('status', 'open')
+        .in('status', OPEN_TASK_STATUSES)
         .like('title', `${REACH_OUT_TODO_PREFIX}%`)
       return
     }

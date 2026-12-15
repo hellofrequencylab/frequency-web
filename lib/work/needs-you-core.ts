@@ -33,6 +33,7 @@ import { dealHref } from '@/lib/crm/deal-href'
 import { plansPlaceHref } from '@/lib/calendar/plans-place'
 import { planHref } from './rollup-core'
 import { isProjectOverdue as projectOverdue } from '@/lib/calendar/project-status'
+import { isOpenTask } from '@/lib/crm/tasks-core'
 
 /** A Pencil ending within this many days is a decision to make now. */
 const PENCIL_SOON_DAYS = 7
@@ -468,7 +469,7 @@ export function buildNeedsYou(input: NeedsYouInput, viewerId: string | null, who
     const planTitle = new Map(s.plans.map((p) => [p.id, p.title]))
     const planOwner = new Map(s.plans.map((p) => [p.id, p.ownerProfileId]))
     for (const t of s.tasks) {
-      if (t.status !== 'open' || seen.has(t.id)) continue
+      if (!isOpenTask(t.status) || seen.has(t.id)) continue
       if (followUps && !isFollowUp(t)) continue
       // A to-do on a project that is archived (or gone) left with its project. Only a to-do shared in from
       // another Space's project may name a project this Space does not hold.

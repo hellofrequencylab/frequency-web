@@ -1,4 +1,6 @@
+import Link from 'next/link'
 import { notFound } from 'next/navigation'
+import { buttonClasses } from '@/components/ui/button'
 import { ConsoleFocusTemplate } from '@/components/templates/console-templates'
 import { FeatureLockedNotice } from '@/components/spaces/feature-locked-notice'
 import { EmptyState } from '@/components/ui/empty-state'
@@ -127,7 +129,17 @@ export default async function SpacePlansPage({
       description="Everything your team is working on, who owns it and when it is due."
       width={featureLocked ? undefined : 'wide'}
       consoleMeasure={featureLocked ? 'focus' : 'full'}
-      actions={loaded ? <StartPlanButton slug={space.slug} playbooks={loaded.playbooks} team={loaded.suite.team} viewerId={viewerProfileId}>Start a project</StartPlanButton> : undefined}
+      actions={
+        loaded ? (
+          <div className="flex flex-wrap items-center gap-2">
+            {/* TO-DOS, the list across every project (Projects redesign build brief, step 2). */}
+            <Link href={`/spaces/${space.slug}/settings/todos`} className={buttonClasses('secondary', 'md')}>
+              To-dos
+            </Link>
+            <StartPlanButton slug={space.slug} playbooks={loaded.playbooks} team={loaded.suite.team} viewerId={viewerProfileId}>Start a project</StartPlanButton>
+          </div>
+        ) : undefined
+      }
     >
       {featureLocked ? (
         <FeatureLockedNotice

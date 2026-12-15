@@ -7,6 +7,7 @@ import { PROJECTS_STARTER_VIEWS, savedViewHref, viewQueryFromParams } from '@/li
 import { LayoutGrid, MessageSquare, Plus } from 'lucide-react'
 import { Avatar } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
+import { Checkbox } from '@/components/ui/checkbox'
 import { chipClasses } from '@/components/ui/chip'
 import { Dialog } from '@/components/ui/dialog'
 import { EmptyState } from '@/components/ui/empty-state'
@@ -54,7 +55,7 @@ import { DealsList, type DealsListRow } from './deals-list'
 import type { DealFacts } from '@/lib/crm/deal-facts-core'
 import { HOME_TZ } from '@/lib/time/home-zone'
 import { PlanTemplates } from '../calendar/plan-templates'
-import { deleteSpacePlan, saveSpacePlan } from '../calendar/plan-actions'
+import { deleteSpacePlan, saveSpacePlan, setPlanTodoDone } from '../calendar/plan-actions'
 import { askDeleteProject } from '../calendar/project-delete-confirm'
 import { setProjectOwner, setProjectSchedule, setProjectStatus } from '../calendar/project-deal-actions'
 import { openSpaceClientPlan } from '../../crm/deal-actions'
@@ -1000,7 +1001,28 @@ function ListRow({
   const grid = 'grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 px-3 md:grid-cols-[minmax(0,2.4fr)_minmax(0,1fr)_minmax(0,1.1fr)_2.5rem_minmax(0,1.4fr)_minmax(0,1fr)]'
   const cells = (
     <>
-      <span className={`min-w-0 truncate text-body-sm font-semibold ${card.status === 'deferred' ? 'text-muted' : 'text-text'}`}>{card.title}</span>
+      <span className="min-w-0">
+        <span className={`block truncate text-body-sm font-semibold ${card.status === 'deferred' ? 'text-muted' : 'text-text'}`}>{card.title}</span>
+        {/* THE NEXT TO-DO, TICKABLE FROM THE ROW (Projects redesign build brief, step 2). A row that is one
+            big button cannot hold a checkbox, so there it reads as words only. */}
+        {card.nextTodo ? (
+          <span className="flex min-w-0 items-center gap-2 text-meta text-muted" data-next-todo={card.nextTodo.id}>
+            {edit ? (
+              <Checkbox
+                checked={false}
+                disabled={pending}
+                aria-label={`Done: ${card.nextTodo.title}`}
+                wrapperClassName="relative shrink-0"
+                onChange={() => {
+                  const todo = card.nextTodo
+                  if (todo) save(() => setPlanTodoDone(edit.slug, card.id, todo.id, true))
+                }}
+              />
+            ) : null}
+            <span className="truncate">Next: {card.nextTodo.title}</span>
+          </span>
+        ) : null}
+      </span>
       <span className="justify-self-end md:hidden">
         <StagePill stage={STATUS_TONE[card.status]} label={stageLabel} />
       </span>

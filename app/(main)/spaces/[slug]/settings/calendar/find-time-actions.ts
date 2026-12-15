@@ -32,6 +32,7 @@ import { getSpaceById } from '@/lib/spaces/store'
 import { confirmTimeOption } from '@/lib/calendar/time-confirm'
 import { buildTimeVoteInviteEmail, enqueueEmail } from '@/lib/email'
 import { normalizeVoteEmail, signTimeVoteToken, timeVotePath } from '@/lib/calendar/time-vote-token'
+import { isOpenTask } from '@/lib/crm/tasks-core'
 
 // FIND A TIME (LIVE-2531): the Plan drawer's poll. The Space's team answers each candidate date
 // Yes, If need be or No, and the drawer lists the dates best first. Every read and write runs on the
@@ -187,7 +188,7 @@ export async function suggestPlanTimes(slug: string, planId: string): Promise<Ac
   const personBusy: Record<string, WallSpan[]> = {}
   const personDueDays: Record<string, string[]> = {}
   for (const t of todos) {
-    if (t.status !== 'open' || !t.assigneeProfileId || !t.dueAt) continue
+    if (!isOpenTask(t.status) || !t.assigneeProfileId || !t.dueAt) continue
     const day = t.dueAt.slice(0, 10)
     ;(personDueDays[t.assigneeProfileId] ??= []).push(day)
     if (typeof t.startMinute === 'number') {

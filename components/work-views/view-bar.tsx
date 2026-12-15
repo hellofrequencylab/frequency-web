@@ -6,13 +6,12 @@ import { Select } from '@/components/ui/select'
 import {
   OWNER_ANYONE,
   OWNER_ME,
-  WORK_GROUPS,
+  PROJECT_STATUS_FILTERS,
+  PROJECT_WORK_GROUPS,
   WORK_GROUP_LABELS,
   WORK_SORTS,
   WORK_SORT_LABELS,
-  WORK_STATUS_FILTERS,
   WORK_STATUS_FILTER_LABELS,
-  isCustomWorkView,
   type WorkGroup,
   type WorkSort,
   type WorkStatusFilter,
@@ -34,10 +33,15 @@ export function ViewBar({
   onChange,
   people,
   viewerId,
-  groups = WORK_GROUPS,
+  groups = PROJECT_WORK_GROUPS,
   defaultGroup = 'type',
   showGroup = true,
   showSort = true,
+  statuses = PROJECT_STATUS_FILTERS,
+  statusLabels,
+  sorts = WORK_SORTS,
+  defaultSortLabel = WORK_SORT_LABELS.default,
+  defaultOwner = OWNER_ANYONE,
 }: {
   view: WorkView
   onChange: (next: WorkView) => void
@@ -50,9 +54,17 @@ export function ViewBar({
   /** A layout with fixed columns (the Board) has no Group or Sort of its own yet. */
   showGroup?: boolean
   showSort?: boolean
+  /** The statuses this screen filters by, and any it words its own way (a to-do screen's are To do, Doing). */
+  statuses?: readonly WorkStatusFilter[]
+  statusLabels?: Partial<Record<WorkStatusFilter, string>>
+  /** The sorts this screen offers, and what its own plain order is called. */
+  sorts?: readonly WorkSort[]
+  defaultSortLabel?: string
+  /** Whose rows the screen opens on: Reset returns to it (To-dos opens on Mine). */
+  defaultOwner?: string
 }) {
   const id = useId()
-  const custom = isCustomWorkView(view, defaultGroup)
+  const custom = view.group !== defaultGroup || view.sort !== 'default' || view.owner !== defaultOwner || view.status !== 'any'
   const ownerOptions = [
     { value: OWNER_ANYONE, label: 'Anyone' },
     ...(viewerId ? [{ value: OWNER_ME, label: 'Mine' }] : []),
@@ -78,7 +90,7 @@ export function ViewBar({
         id={`${id}-owner`}
         aria-label="Whose"
         wrapperClassName="inline-block w-max max-w-full"
-        tone={view.owner !== OWNER_ANYONE ? 'active' : 'default'}
+        tone={view.owner !== defaultOwner ? 'active' : 'default'}
         value={view.owner}
         onChange={(e) => onChange({ ...view, owner: e.target.value })}
         options={ownerOptions}
@@ -90,7 +102,7 @@ export function ViewBar({
         tone={view.status !== 'any' ? 'active' : 'default'}
         value={view.status}
         onChange={(e) => onChange({ ...view, status: e.target.value as WorkStatusFilter })}
-        options={WORK_STATUS_FILTERS.map((s) => ({ value: s, label: WORK_STATUS_FILTER_LABELS[s] }))}
+        options={statuses.map((s) => ({ value: s, label: statusLabels?.[s] ?? WORK_STATUS_FILTER_LABELS[s] }))}
       />
       {showSort ? (
         <Select
@@ -100,11 +112,11 @@ export function ViewBar({
           tone={view.sort !== 'default' ? 'active' : 'default'}
           value={view.sort}
           onChange={(e) => onChange({ ...view, sort: e.target.value as WorkSort })}
-          options={WORK_SORTS.map((s) => ({ value: s, label: s === 'default' ? WORK_SORT_LABELS[s] : `Sort: ${WORK_SORT_LABELS[s].toLowerCase()}` }))}
+          options={sorts.map((s) => ({ value: s, label: s === 'default' ? defaultSortLabel : `Sort: ${WORK_SORT_LABELS[s].toLowerCase()}` }))}
         />
       ) : null}
       {custom ? (
-        <Button type="button" variant="ghost" size="sm" onClick={() => onChange({ group: defaultGroup, sort: 'default', owner: OWNER_ANYONE, status: 'any' })}>
+        <Button type="button" variant="ghost" size="sm" onClick={() => onChange({ group: defaultGroup, sort: 'default', owner: defaultOwner, status: 'any' })}>
           Reset
         </Button>
       ) : null}

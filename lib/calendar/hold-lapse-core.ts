@@ -15,6 +15,7 @@
 // Copy is camp counselor: pain point first, no promise it cannot keep, no long dash, no cadence.
 
 import { voiceLine } from '@/lib/ai/voice'
+import { isOpenTask } from '@/lib/crm/tasks-core'
 
 /** The local hour a Space's holds and nudges are looked at. */
 const NOTIFY_HOUR = 9
@@ -84,7 +85,7 @@ export function overdueNudges(tasks: readonly OverdueTask[], today: string, canW
   for (const t of tasks) {
     // Nobody holds it: the Plan's owner hears instead, so an overdue to-do always reaches someone.
     const who = t.assigneeProfileId ?? t.fallbackProfileId ?? null
-    if (!yesterday || t.status !== 'open' || !who || t.dueDay !== yesterday) continue
+    if (!yesterday || !isOpenTask(t.status) || !who || t.dueDay !== yesterday) continue
     if (!canWork(who)) continue
     const entry = byPerson.get(who) ?? { profileId: who, titles: [], planTitles: [] }
     entry.titles.push(t.title)

@@ -7,16 +7,20 @@
 // stay where they live (space_plans, crm_tasks); this file only decides which show, in what order, under
 // which heading. A screen hands in plain facts about each row (`WorkRow`) and gets the groups back.
 
-export const WORK_GROUPS = ['type', 'status', 'owner', 'none'] as const
+export const WORK_GROUPS = ['type', 'status', 'owner', 'week', 'project', 'none'] as const
+/** The groupings a screen of projects can draw. Due week and Project belong to a screen of to-dos. */
+export const PROJECT_WORK_GROUPS = ['type', 'status', 'owner', 'none'] as const satisfies readonly WorkGroup[]
 export type WorkGroup = (typeof WORK_GROUPS)[number]
 
 export const WORK_SORTS = ['default', 'date', 'title', 'owner', 'todos'] as const
 export type WorkSort = (typeof WORK_SORTS)[number]
 
-export const WORK_STATUS_FILTERS = ['any', 'active', 'overdue', 'deferred', 'done'] as const
+const WORK_STATUS_FILTERS = ['any', 'active', 'overdue', 'deferred', 'done', 'todo', 'doing'] as const
+/** A project's statuses. To do and Doing are a to-do's (lib/work-views/todo-view.ts). */
+export const PROJECT_STATUS_FILTERS = ['any', 'active', 'overdue', 'deferred', 'done'] as const satisfies readonly WorkStatusFilter[]
 export type WorkStatusFilter = (typeof WORK_STATUS_FILTERS)[number]
 
-export const WORK_GROUP_LABELS: Record<WorkGroup, string> = { type: 'Type', status: 'Status', owner: 'Owner', none: 'No groups' }
+export const WORK_GROUP_LABELS: Record<WorkGroup, string> = { type: 'Type', status: 'Status', owner: 'Owner', week: 'Due week', project: 'Project', none: 'No groups' }
 export const WORK_SORT_LABELS: Record<WorkSort, string> = {
   default: 'Needs a date first',
   date: 'Next date',
@@ -30,6 +34,8 @@ export const WORK_STATUS_FILTER_LABELS: Record<WorkStatusFilter, string> = {
   overdue: 'Overdue',
   deferred: 'Deferred',
   done: 'Done',
+  todo: 'To do',
+  doing: 'Doing',
 }
 
 /** The owner filter's two words that are not a person's id. */
@@ -163,9 +169,12 @@ export function groupWorkRows<R extends WorkRow>(
     } else if (group === 'owner') {
       const name = ctx.ownerName(row.ownerId)
       put(row.ownerId && name ? row.ownerId : 'nobody', row.ownerId && name ? name : 'No owner yet', row)
-    } else {
+    } else if (group === 'type') {
       const t = ctx.typeOf?.(row) ?? { key: 'all', label: ctx.allLabel ?? 'Everything' }
       put(t.key, t.label, row)
+    } else {
+      // Due week and Project are a to-do screen's groups; a project row has neither.
+      put('all', ctx.allLabel ?? 'Everything', row)
     }
   }
   const out = [...buckets.values()]
