@@ -110,7 +110,7 @@ export default async function TeamPersonPage({ params, searchParams }: { params:
           ) : null}
           <p className="mt-4 flex flex-wrap gap-x-4 gap-y-1 text-body-sm font-semibold">
             <Link href={card.crmHref} className="text-primary hover:underline">Open in the CRM</Link>
-            {card.handle ? <Link href={`/members/${card.handle}`} className="text-primary hover:underline">Member profile</Link> : null}
+            {card.handle ? <Link href={`/people/${card.handle}`} className="text-primary hover:underline">Member profile</Link> : null}
           </p>
         </div>
         <TeamProfileStrip name={card.name} answers={answers} />

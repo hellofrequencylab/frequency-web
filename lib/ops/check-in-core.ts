@@ -16,7 +16,7 @@
 // /admin/hosts uses, so a Monday meeting has a full week of numbers to look at instead of a few hours.
 
 import { HOME_TZ } from '@/lib/time/home-zone'
-import { dollars } from './money-core'
+import { dollars, tileDollars } from './money-core'
 
 export const CHECK_IN_HREF = '/admin/check-in'
 
@@ -632,7 +632,7 @@ export function headlineStats(current: CheckInSnapshot | null, previous: CheckIn
 /** A headline number in words: money for MRR, a plain count for the rest. */
 export function headlineValue(key: SnapshotKey, value: number | null): string {
   if (value === null) return 'Not available'
-  return key === 'mrrCents' ? dollars(value) : `${value}`
+  return key === 'mrrCents' ? tileDollars(value) : `${value}`
 }
 
 /** "+$40", "-2", "No change". */

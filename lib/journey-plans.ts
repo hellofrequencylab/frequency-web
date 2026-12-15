@@ -24,6 +24,7 @@ import { HOUSE_SPACE_SLUG, isHouseProgram } from '@/lib/courses/tracks'
 import { isRemixMode, remixModeFor, type RemixMode } from '@/lib/journeys/remix-policy'
 import { rankCreators, sortByScore, type CreatorRank, type JourneySignals } from '@/lib/journeys/creator-rank'
 import 'server-only'
+import { dropSandboxRows, isSandboxSpace } from '@/lib/spaces/sandbox-guard'
 import { listReadFailClosed } from '@/lib/discover'
 import { createAdminClient } from '@/lib/supabase/admin'
 import type { SupabaseClient } from '@supabase/supabase-js'
@@ -405,6 +406,17 @@ export async function listPublicJourneys(opts: { failClosed?: boolean } = {}): P
   return (data as JourneyPlan[] | null) ?? []
 }
 
+/** Public Journeys minus any made in a teammate's practice sandbox (LIVE-3843). Kept apart from
+ *  listPublicJourneys so that reader stays one table read (its sitemap probe runs the body alone). */
+export async function withoutSandboxJourneys(plans: JourneyPlan[]): Promise<JourneyPlan[]> {
+  return dropSandboxRows(plans, (plan) => plan.space_id)
+}
+
+/** The public Journey library as every page shows it: listPublicJourneys without sandbox Journeys. */
+export async function listPublicLibraryJourneys(): Promise<JourneyPlan[]> {
+  return withoutSandboxJourneys(await listPublicJourneys())
+}
+
 /** One PUBLIC Journey + its items for the anon discover detail page. Null unless
  *  the plan is published to the open library and not rejected. */
 export async function getPublicJourney(
@@ -413,6 +425,7 @@ export async function getPublicJourney(
   const base = await getPlan(slug)
   if (!base) return null
   if (base.plan.visibility !== 'public' || base.plan.status === 'rejected') return null
+  if (base.plan.space_id && (await isSandboxSpace(base.plan.space_id))) return null
   return base
 }
 

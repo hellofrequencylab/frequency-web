@@ -375,7 +375,7 @@ describe('the snapshot', () => {
   })
 
   it('puts a headline number and its change in words, and never shows a missing one as zero', () => {
-    expect(headlineValue('mrrCents', 15_924)).toBe('$159.24')
+    expect(headlineValue('mrrCents', 15_924)).toBe('$159')
     expect(headlineValue('rsvps', 0)).toBe('0')
     expect(headlineValue('weeklyHosts', null)).toBe('Not available')
     expect(headlineDelta('mrrCents', 3_981)).toBe('+$39.81')

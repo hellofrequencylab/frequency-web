@@ -3,7 +3,7 @@
 // table costs a card its counts, never the page.
 import 'server-only'
 import { createAdminClient } from '@/lib/supabase/admin'
-import { listPublicJourneys, planShapes, type JourneyPlan } from '@/lib/journey-plans'
+import { listPublicLibraryJourneys, planShapes, type JourneyPlan } from '@/lib/journey-plans'
 import { log } from '@/lib/log'
 import { HOUSE_SPACE_SLUG, isCourse, offersCertified } from './tracks'
 
@@ -77,7 +77,7 @@ async function nextRuns(planIds: string[]): Promise<Map<string, string>> {
 
 /** Frequency's courses, ready for a card, most-adopted first (the order listPublicJourneys returns). */
 export async function listCourses(): Promise<CourseCard[]> {
-  const [journeys, hq] = await Promise.all([listPublicJourneys(), houseSpaceId()])
+  const [journeys, hq] = await Promise.all([listPublicLibraryJourneys(), houseSpaceId()])
   const courses: JourneyPlan[] = journeys.filter((j) => isCourse({ ...j, category: j.category ?? null }, hq))
   const ids = courses.map((c) => c.id)
   const [shapes, priced, runs] = await Promise.all([planShapes(ids), pricedPlanIds(ids), nextRuns(ids)])

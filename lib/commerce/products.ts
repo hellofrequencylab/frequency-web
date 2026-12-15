@@ -10,6 +10,7 @@ import type { CommerceProduct, OwnerKind, ProductInput, ProductStatus, MarketGro
 import { kindsForGroup } from './types'
 import { categoryFacetValues, priceBandBounds, sellerOwnerKind, type MarketFacets } from './market-facets'
 import { isAllowedSellingPrice, sellingPriceError } from '@/lib/billing/paid-price-floor'
+import { dropSandboxRows } from '@/lib/spaces/sandbox-guard'
 
 /** Drop undefined keys from a ServiceConfig so a partial edit never writes `undefined` into the JSON
  *  (and an all-undefined config collapses to null, meaning "no policy"). Copies only the KNOWN
@@ -303,7 +304,8 @@ export async function listMarketListings(
     return query.order('id', { ascending: false }).range(...pageBounds(limit, opts.offset))
   }
   const data = await listReadFailClosed<Record<string, unknown>>('market_listings', build)
-  return data.map(rowToProduct)
+  // A practice sandbox's listing never reaches the global Market (LIVE-3843).
+  return dropSandboxRows(data.map(rowToProduct), (p) => (p.ownerKind === 'space' ? p.ownerSpaceId : null))
 }
 
 /** Set a listing's Market opt-in (the Shop console Catalog "Publish to Market" toggle). Caller (server

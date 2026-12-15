@@ -16,7 +16,7 @@ import { HOME_TZ } from '@/lib/time/home-zone'
 import { cn } from '@/lib/utils'
 import { loadBudget } from '@/lib/ops/budget'
 import { BUDGET_HREF, CATEGORIES, MAX_SPEND_NOTE, MAX_VENDOR, needsBoth, type CategoryLine, type SpendEntry, type SpendMode } from '@/lib/ops/budget-core'
-import { dollars } from '@/lib/ops/money-core'
+import { dollars, tileDollars } from '@/lib/ops/money-core'
 import { deleteSpendEntryAction, saveBudgetLimitsAction, saveMonthAmountsAction, saveSpendEntryAction } from './actions'
 
 // /admin/budget (LIVE-3744): what Frequency spends each month, by category, against a monthly limit, with
@@ -211,27 +211,27 @@ export default async function AdminBudgetPage({ searchParams }: { searchParams: 
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           <StatCard
             label={view.isCurrent ? 'Spent this month' : 'Spent that month'}
-            value={totals.spentCents === null ? 'Nothing recorded' : dollars(totals.spentCents)}
+            value={totals.spentCents === null ? 'Nothing recorded' : tileDollars(totals.spentCents)}
             icon={Wallet}
             detail={totals.limitCents === null ? 'No limit is set yet' : `Of a ${dollars(totals.limitCents)} limit${totals.percent !== null ? `, ${totals.percent}%` : ''}`}
             href="#budget-categories"
           />
           <StatCard
             label={totals.over ? 'Over the limit' : 'Left this month'}
-            value={totals.leftCents === null ? 'Not known' : dollars(Math.abs(totals.leftCents))}
+            value={totals.leftCents === null ? 'Not known' : tileDollars(Math.abs(totals.leftCents))}
             icon={Scale}
             detail={totals.leftCents === null ? 'Needs a limit and some spend' : totals.over ? 'Spend is above the total limit' : 'Before the total limit is reached'}
             href={canEdit ? '#budget-limits' : undefined}
           />
           <StatCard
             label="Month at this rate"
-            value={projection ? dollars(projection.cents) : 'No estimate'}
+            value={projection ? tileDollars(projection.cents) : 'No estimate'}
             icon={TrendingUp}
             detail={projection ? `An estimate, from the daily rate of ${projection.from.join(' and ')}` : view.isCurrent ? 'No live number to estimate from' : 'Only for the month that is running'}
           />
           <StatCard
             label="Net after spend"
-            value={view.netAfterSpendCents === null ? 'Not available' : dollars(view.netAfterSpendCents)}
+            value={view.netAfterSpendCents === null ? 'Not available' : tileDollars(view.netAfterSpendCents)}
             icon={Receipt}
             detail={view.isCurrent ? `Net revenue ${money(view.netRevenueCents)}, minus spend recorded so far` : 'Only for the month that is running'}
             href="/admin/money"
