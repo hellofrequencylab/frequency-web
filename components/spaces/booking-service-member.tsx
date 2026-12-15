@@ -226,18 +226,19 @@ export function BookingServiceMember({
             key={service.id}
             type="button"
             onClick={() => pick(service)}
+            data-service-card
             className="flex flex-col items-start gap-1.5 rounded-card border border-border bg-surface p-5 text-left lift-1 transition-colors hover:border-primary/60 hover:bg-surface-elevated focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
           >
-            <span className="font-section text-card-title font-bold tracking-tight text-text">{service.name}</span>
+            <span className="font-section text-card-title font-bold tracking-tight text-text" data-service-name>{service.name}</span>
             {servicePriceLabel(service) && (
               <span className="text-meta font-semibold text-text" data-service-price>{servicePriceLabel(service)}</span>
             )}
-            <span className="flex items-center gap-1.5 text-meta font-semibold text-muted">
+            <span className="flex items-center gap-1.5 text-meta font-semibold text-muted" data-service-length>
               <Clock className="h-3.5 w-3.5 shrink-0" aria-hidden />
               {durationLabel(service.durationMinutes)}
             </span>
             {service.description && (
-              <span className="line-clamp-2 text-meta text-subtle">{service.description}</span>
+              <span className="line-clamp-2 text-meta text-subtle" data-service-note>{service.description}</span>
             )}
             {service.location && (
               <span className="flex items-center gap-1.5 text-meta text-subtle">
