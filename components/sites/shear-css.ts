@@ -195,16 +195,41 @@ ${A} .hs-mega-desc{font-family:var(--shk-font-sans);font-size:14px;letter-spacin
 ${A} .hs-mega-feature{min-height:220px;border-radius:var(--shk-radius-pill) var(--shk-radius-pill) var(--shk-radius-md) var(--shk-radius-md);background:var(--shk-deep);color:var(--shk-on-deep);box-shadow:var(--shk-shadow-photo)}
 ${A} .hs-mega-feature-title{font-family:var(--shk-font-display);font-weight:400;font-size:26px;letter-spacing:0;text-transform:none}
 ${A} .hs-mega-feature-desc{font-family:var(--shk-font-sans);font-size:14px;letter-spacing:0;text-transform:none;color:var(--shk-on-deep-muted)}
-${A}:has(main .site-doc-section:nth-child(1 of .site-doc-section) [data-role="hero"][data-variant="full"]) .hs-nav-mega{color:var(--shk-on-deep)}
+${A}:has(main .site-doc-section:nth-child(1 of .site-doc-section) [data-role="hero"][data-variant="full"]) .hs-header:not([data-scrolled]):not([data-open]) .hs-nav-mega{color:var(--shk-on-deep)}
 /* Transparent over the opening photograph. */
-${A}:has(main .site-doc-section:nth-child(1 of .site-doc-section) [data-role="hero"][data-variant="full"]) .hs-header{position:absolute;left:0;right:0;top:0}
-${A}:has(main .site-doc-section:nth-child(1 of .site-doc-section) [data-role="hero"][data-variant="full"]) .hs-pill{background:linear-gradient(color-mix(in srgb,var(--shk-deep) 55%,transparent),transparent);border-bottom-color:var(--shk-line-deep)}
-${A}:has(main .site-doc-section:nth-child(1 of .site-doc-section) [data-role="hero"][data-variant="full"]) .hs-nav a{color:var(--shk-on-deep)}
-${A}:has(main .site-doc-section:nth-child(1 of .site-doc-section) [data-role="hero"][data-variant="full"]) .hs-nav a:hover,${A}:has(main .site-doc-section:nth-child(1 of .site-doc-section) [data-role="hero"][data-variant="full"]) .hs-nav a[aria-current="page"]{color:var(--shk-on-deep)}
-${A}:has(main .site-doc-section:nth-child(1 of .site-doc-section) [data-role="hero"][data-variant="full"]) .hs-header .hs-btn-dark{background:var(--shk-sand-50);color:var(--shk-sage-900)}
-${A}:has(main .site-doc-section:nth-child(1 of .site-doc-section) [data-role="hero"][data-variant="full"]) .hs-menu-button{border-color:var(--shk-on-deep-muted);color:var(--shk-on-deep)}
-${A}:has(main .site-doc-section:nth-child(1 of .site-doc-section) [data-role="hero"][data-variant="full"]) .hs-header .shk-mark--linen{display:none}
-${A}:has(main .site-doc-section:nth-child(1 of .site-doc-section) [data-role="hero"][data-variant="full"]) .hs-header .shk-mark--evening{display:block}
+${A}:has(main .site-doc-section:nth-child(1 of .site-doc-section) [data-role="hero"][data-variant="full"]) .hs-header{position:fixed;left:0;right:0;top:0}
+${A}:has(main .site-doc-section:nth-child(1 of .site-doc-section) [data-role="hero"][data-variant="full"]) .hs-header:not([data-scrolled]):not([data-open]) .hs-pill{background:linear-gradient(color-mix(in srgb,var(--shk-deep) 55%,transparent),transparent);border-bottom-color:var(--shk-line-deep)}
+${A}:has(main .site-doc-section:nth-child(1 of .site-doc-section) [data-role="hero"][data-variant="full"]) .hs-header:not([data-scrolled]):not([data-open]) .hs-nav a{color:var(--shk-on-deep)}
+${A}:has(main .site-doc-section:nth-child(1 of .site-doc-section) [data-role="hero"][data-variant="full"]) .hs-header:not([data-scrolled]):not([data-open]) .hs-nav a:hover,${A}:has(main .site-doc-section:nth-child(1 of .site-doc-section) [data-role="hero"][data-variant="full"]) .hs-header:not([data-scrolled]):not([data-open]) .hs-nav a[aria-current="page"]{color:var(--shk-on-deep)}
+${A}:has(main .site-doc-section:nth-child(1 of .site-doc-section) [data-role="hero"][data-variant="full"]) .hs-header:not([data-scrolled]):not([data-open]) .hs-btn-dark{background:var(--shk-sand-50);color:var(--shk-sage-900)}
+${A}:has(main .site-doc-section:nth-child(1 of .site-doc-section) [data-role="hero"][data-variant="full"]) .hs-header:not([data-scrolled]):not([data-open]) .hs-menu-button{border-color:var(--shk-on-deep-muted);color:var(--shk-on-deep)}
+${A}:has(main .site-doc-section:nth-child(1 of .site-doc-section) [data-role="hero"][data-variant="full"]) .hs-header:not([data-scrolled]):not([data-open]) .shk-mark--linen{display:none}
+${A}:has(main .site-doc-section:nth-child(1 of .site-doc-section) [data-role="hero"][data-variant="full"]) .hs-header:not([data-scrolled]):not([data-open]) .shk-mark--evening{display:block}
+/* EVERY STATE OF THE BAR. It stays with the reader on every page (sticky, or fixed over an opening photograph). Clear over the
+ * photograph only while the page sits at the top with no panel open; scrolled, or with a panel open, it is the linen bar, so the
+ * bar and its panel read as one sheet. The colours ease between the two. */
+${A} .hs-pill{transition:background-color var(--shk-dur-calm) var(--shk-ease-settle),border-color var(--shk-dur-calm) var(--shk-ease-settle),box-shadow var(--shk-dur-calm) var(--shk-ease-settle)}
+${A} .hs-header[data-scrolled] .hs-pill{box-shadow:var(--shk-shadow-soft)}
+${A} .hs-header[data-open] .hs-pill{border-bottom-color:transparent}
+/* An uploaded logo (the operator's own file, usually the ink wreath) turns sand wherever the ground is deep: over the clear bar,
+ * on the forest footer and at night. The theme's own marks swap files instead. */
+${A}:has(main .site-doc-section:nth-child(1 of .site-doc-section) [data-role="hero"][data-variant="full"]) .hs-header:not([data-scrolled]):not([data-open]) .shk-mark:not(.shk-mark--linen):not(.shk-mark--evening),${A} .shk-footer-ground .shk-mark:not(.shk-mark--linen):not(.shk-mark--evening),${A}[data-th="night"] .shk-mark:not(.shk-mark--linen):not(.shk-mark--evening){filter:brightness(0) invert(.94) sepia(.18)}
+/* THE PANEL, in every state: the doors sit at the top beside the photograph rather than floating in the middle; a door warms on
+ * hover and on keyboard focus; the panel drops in with the bar's ease. */
+${A} .hs-mega-panel{animation:shk-mega-in var(--shk-dur-calm) var(--shk-ease-settle) both}
+${A} .hs-mega-links{align-content:start;padding:var(--shk-space-2)}
+${A} .hs-mega-links a:focus-visible{outline:none;background:var(--shk-clay-soft);box-shadow:inset 0 0 0 1px var(--shk-primary)}
+${A} .hs-mega-links a:hover .hs-mega-label,${A} .hs-mega-links a:focus-visible .hs-mega-label{color:var(--shk-primary)}
+${A} .hs-mega-feature{min-height:200px}
+@keyframes shk-mega-in{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){${A} .hs-mega-panel{animation:none}${A} .hs-pill{transition:none}}
+/* THE ADMIN LINKS: for the Space's own admins only, and never part of the design. They leave the page row for a small, quiet
+ * strip in the bottom corner, faint until a pointer or keyboard reaches it. */
+${A} .hs-nav-admin{position:fixed;left:var(--shk-space-3);bottom:var(--shk-space-3);z-index:60;gap:6px;padding:6px 12px;border:1px solid var(--shk-line);border-radius:var(--shk-radius-pill);background:color-mix(in srgb,var(--shk-bg) 88%,transparent);font-size:10px;letter-spacing:.1em;opacity:.35;transition:opacity var(--shk-dur-calm) var(--shk-ease-settle)}
+${A} .hs-nav-admin:hover,${A} .hs-nav-admin:focus-within{opacity:1}
+${A} .hs-nav-admin a,${A} .hs-header .hs-nav-admin a{padding:0;color:var(--shk-ink-muted)!important;background:none!important}
+${A} .hs-header .hs-nav-admin a:hover{color:var(--shk-primary)!important}
+${A} .hs-nav-admin-tag,${A} .hs-nav-admin-sep{padding:0;color:var(--shk-ink-muted)}
 ${A} .shk-logo{display:inline-flex;align-items:center;gap:var(--shk-space-3);color:inherit;text-decoration:none}
 ${A} .shk-mark{display:block;width:56px;height:56px;object-fit:contain}
 ${A} .shk-mark--evening{display:none}
