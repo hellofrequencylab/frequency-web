@@ -484,7 +484,10 @@ const nextConfig: NextConfig = {
   async redirects() {
     return [
       // Root Open Graph metadata uses the static `.jpg` file; keep the old extensionless URL alive for crawlers.
-      { source: '/opengraph-image', destination: '/opengraph-image.jpg', permanent: true },
+      // ONLY on Frequency's own host (LIVE-3878): a member website on its subdomain or its own domain serves its
+      // own designed card at this same path (app/hosted/[host]/opengraph-image, through the proxy), and a redirect
+      // here runs before the proxy, so an unscoped one handed every website's link preview the Frequency card.
+      { source: '/opengraph-image', has: [{ type: 'host', value: '(?:www\\.)?frequencylocal\\.com' }], destination: '/opengraph-image.jpg', permanent: true },
       { source: '/crm', destination: '/admin/growth?tab=crm', permanent: false },
       { source: '/crm/:path*', destination: '/admin/crm/:path*', permanent: false },
       { source: '/marketing', destination: '/admin/growth?tab=marketing', permanent: false },
