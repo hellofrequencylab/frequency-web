@@ -608,7 +608,7 @@ export function NetworkCirclesBlock({ p, metadata, now = new Date(), pad, vis }:
     // Old documents can still resolve an exact name against the public rows already loaded.
     const circleSlug = str(c.circleSlug) || str(community.find((circle) => str(circle.name).toLowerCase() === title.toLowerCase())?.slug)
     // A typed link (the group's own page or series on Frequency) opens the card when no Frequency circle does.
-    const circleHref = circleSlug ? `${origin}/circles/${encodeURIComponent(circleSlug)}` : hrefOf(str(c.href), metadata)
+    const circleHref = circleSlug ? `${origin}/circles/${encodeURIComponent(circleSlug)}` : str(c.href) ? hrefOf(str(c.href), metadata) : null
     return { id: `c${i}`, icon: str(c.icon), title, body: str(c.body), when: str(c.when), where: str(c.where), next, nextHref: next ? eventHref(next, metadata) : null, circleHref }
   }).filter((c) => c.title)
   if (cards.length === 0) return null

@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs'
 const fail = (m) => { console.error(`LIVE-3931: ${m}`); process.exit(1) }
 const block = readFileSync('components/page-editor/blocks/network.tsx', 'utf8')
 if (!/if \(links\?\.origin && raw\.startsWith\(`\$\{links\.origin\}\/`\)\) return raw/.test(block)) fail('a typed Frequency address is folded onto the site')
-if ((block.match(/: hrefOf\(str\(c\.href\), metadata\)/g) ?? []).length < 2) fail('a circle card cannot carry its own link')
+if ((block.match(/hrefOf\(str\(c\.href\), metadata\)/g) ?? []).length < 2) fail('a circle card cannot carry its own link')
 if (!/href: text\('Or a link'/.test(block)) fail('the circle link has no editor field')
 const page = readFileSync('components/sites/site-page.tsx', 'utf8')
 if (/href: `\$\{home0\}#(chapters|circles|events)`/.test(page)) fail('the header search still points chapters, circles or events at a Home-only anchor')
