@@ -15,16 +15,18 @@ import {
   standingCanPost,
   standingCanRead,
 } from '@/lib/spaces/community-wall'
+import { wallPostNote, type WallPostNote } from '@/lib/spaces/community-wall-core'
 import { listPublicSpaceCircles } from '@/lib/circles/store'
 import { loadSpaceUpcomingFeed } from '@/lib/calendar/public-month'
 import { readTagline } from '@/lib/spaces/tagline'
-import { countActiveMembersByTier } from '@/lib/spaces/memberships'
+import { countActiveMembersByTier, spaceHasActiveMembershipTiers } from '@/lib/spaces/memberships'
 import { listSpaceFollowerIds } from '@/lib/spaces/follows'
 import { dayInZone } from '@/lib/time/zone'
 import { UpcomingEventRows } from '@/components/events/upcoming-event-rows'
 import { SectionHeader } from '@/components/ui/section-header'
 import { CommunityWallFeed } from '@/components/spaces/community-wall-feed'
 import { WallComposer } from '@/components/spaces/wall-composer'
+import { FollowSpaceButton } from '@/components/spaces/follow-space-button'
 import { EmptyState } from '@/components/ui/empty-state'
 import { buttonClasses } from '@/components/ui/button'
 import { JsonLd } from '@/components/json-ld'
@@ -69,11 +71,14 @@ export default async function SpaceCommunityPage({ params }: { params: Promise<{
   setActiveSpace(space)
 
   const brandName = space.brandName ?? space.name
-  const [settings, standing, visibility, caps] = await Promise.all([
+  const [settings, standing, visibility, caps, hasTiers] = await Promise.all([
     readWallSettings(space.id),
     readWallStanding({ spaceId: space.id, ownerProfileId: space.ownerProfileId, viewerProfileId }),
     getSpaceVisibility(slug),
     viewerProfileId ? getSpaceCapabilities(space, viewerProfileId) : Promise.resolve(null),
+    // Whether there is anything to join. Without a tier, "See how to join" opens an empty page
+    // (LIVE-3948), so no door here offers it.
+    spaceHasActiveMembershipTiers(space.id).catch(() => false),
   ])
 
   const canManage = caps?.canEditProfile === true
@@ -111,7 +116,18 @@ export default async function SpaceCommunityPage({ params }: { params: Promise<{
                 arrivals={arrivals}
               />
             ) : (
-              <ClosedToPost standing={standing} brandName={brandName} slug={space.slug} />
+              <ClosedToPost
+                spaceId={space.id}
+                slug={space.slug}
+                brandName={brandName}
+                note={wallPostNote({
+                  standing,
+                  postAccess: settings.postAccess,
+                  followersInteract: settings.followersInteract,
+                  hasTiers,
+                  brandName,
+                })}
+              />
             )}
             <Suspense fallback={null}>
               <CommunityWallFeed
@@ -130,7 +146,7 @@ export default async function SpaceCommunityPage({ params }: { params: Promise<{
 
           <aside aria-label="Beside the wall" className="min-w-0 space-y-4">
             <Suspense fallback={null}>
-              <AboutTheSpace spaceId={space.id} slug={space.slug} brandName={brandName} standing={standing} />
+              <AboutTheSpace spaceId={space.id} slug={space.slug} brandName={brandName} standing={standing} hasTiers={hasTiers} />
             </Suspense>
             <Suspense fallback={null}>
               <WhatsHappening spaceId={space.id} slug={space.slug} timeZone={space.timeZone ?? null} canManage={canManage} />
@@ -161,24 +177,39 @@ export default async function SpaceCommunityPage({ params }: { params: Promise<{
   )
 }
 
-/** A wall the viewer can read but not post on: one sentence, one door. */
-function ClosedToPost({ standing, brandName, slug }: { standing: string; brandName: string; slug: string }) {
-  const signedOut = standing === 'signed-out'
+/**
+ * A wall the viewer can read but not post on: one sentence saying what posting here takes, and the
+ * one button that gets them there, when there is one (LIVE-3948, wallPostNote). Following refreshes
+ * the page, so a wall open to followers swaps this note for the box straight away.
+ */
+function ClosedToPost({
+  spaceId,
+  slug,
+  brandName,
+  note,
+}: {
+  spaceId: string
+  slug: string
+  brandName: string
+  note: WallPostNote
+}) {
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 rounded-card border border-dashed border-border bg-surface/60 px-4 py-3">
-      <p className="text-body-sm text-muted">
-        {signedOut
-          ? `Sign in to see how to join the conversation at ${brandName}.`
-          : standing === 'follower'
-            ? `${brandName} keeps posting to its members. Join to post.`
-            : `Posting is for the people ${brandName} has let in. Join to be one of them.`}
-      </p>
-      <Link
-        href={signedOut ? `/sign-in?next=/spaces/${slug}/community` : `/spaces/${slug}/memberships`}
-        className={buttonClasses('secondary', 'sm')}
-      >
-        {signedOut ? 'Sign in' : 'See how to join'}
-      </Link>
+    <div
+      role="note"
+      className="flex flex-wrap items-center justify-between gap-3 rounded-card border border-dashed border-border bg-surface/60 px-4 py-3"
+    >
+      <p className="text-body-sm text-muted">{note.text}</p>
+      {note.action === 'sign-in' ? (
+        <Link href={`/sign-in?next=/spaces/${slug}/community`} className={buttonClasses('secondary', 'sm')}>
+          Sign in
+        </Link>
+      ) : note.action === 'follow' ? (
+        <FollowSpaceButton spaceId={spaceId} spaceName={brandName} refreshAfter className={buttonClasses('secondary', 'sm')} />
+      ) : note.action === 'join' ? (
+        <Link href={`/spaces/${slug}/memberships`} className={buttonClasses('secondary', 'sm')}>
+          See how to join
+        </Link>
+      ) : null}
     </div>
   )
 }
@@ -304,11 +335,13 @@ async function AboutTheSpace({
   slug,
   brandName,
   standing,
+  hasTiers,
 }: {
   spaceId: string
   slug: string
   brandName: string
   standing: string
+  hasTiers: boolean
 }) {
   const [tagline, byTier, followers] = await Promise.all([
     readTagline(spaceId).catch(() => null),
@@ -326,7 +359,7 @@ async function AboutTheSpace({
         {members} {members === 1 ? 'member' : 'members'} · {followers.length}{' '}
         {followers.length === 1 ? 'follower' : 'followers'}
       </p>
-      {outside ? (
+      {outside && hasTiers ? (
         <Link href={`/spaces/${slug}/memberships`} className={buttonClasses('secondary', 'sm', 'mt-3')}>
           See how to join
         </Link>
