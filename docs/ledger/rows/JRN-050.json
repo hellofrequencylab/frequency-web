@@ -1,0 +1,20 @@
+{
+  "id": "JRN-050",
+  "title": "Journey About page rebuilt: the story beside one price card, with the refund plan and plain reviews",
+  "lane": "live",
+  "priority": "P1",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "components/journey/v3/about-body.tsx",
+    "ref": "Journey rebuild lane C (Claude Design handoff 2026-12-15, parts AboutDesktop / AboutPhone / PriceCard); owner 2026-12-15 refund answer"
+  },
+  "detail": "Behind JOURNEY_V3 (staff first), /journeys/<slug> renders AboutBody: the eyebrow, title, promise and credits, a clean photo (or the drawn week cover), what you walk away with, week by week with each week's steps and minutes, the guide, Reviews (plainly None yet when there are none), Questions (the host's own, else order, opening, certificate and the refund plan), and the Q&A. ONE price card renders once (one till): price or Free, the shape and seat line, the page's own EnrollCta with the BuyButton so the card fields open inside the card, what's included, and the refund line (JRN-049). Under 960px the card follows the story and the design's buy bar rides the bottom of the page with a jump to it. An enrolled member (on ?preview=1) sees Course | About tabs and Go to Course; an author sees the Manage row. No progress or done marks. Recordings are not mentioned (owner has not decided). The old body stays as the switch-off view.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/JRN-050.mjs",
+    "evidence": "Fails on main: no rebuilt About view. Passes on this branch."
+  },
+  "closed": "2026-12-15",
+  "wave": "W7"
+}
