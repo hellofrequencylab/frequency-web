@@ -14,6 +14,7 @@ import { JourneyCover } from './journey-cover'
 import { JourneyTabs } from './journey-tabs'
 import { UpNext } from './up-next'
 import { WhatsLeftLine, opensDay } from './whats-left-line'
+import { StepsDone } from './steps-done'
 
 // THE COURSE PAGE, rebuilt (design parts CourseDesktop / CoursePhone / WeekPath / UpNext, 2026-12-15
 // "Frequency Journeys"; behind JOURNEY_V3, lib/journeys/v3.ts). Its job: pick up where you were.
@@ -165,6 +166,7 @@ export function CourseBody({
                   <SerifTail text={title} />
                 </h1>
                 {metaLine ? <span className="t2 mt">{metaLine}</span> : null}
+                <StepsDone done={tree.doneRequired} total={tree.totalRequired} />
               </div>
             </div>
             <JourneyTabs active="course" courseHref={`/journeys/${slug}/learn`} aboutHref={aboutStays ? `${aboutHref}?preview=1` : aboutHref} />
@@ -254,17 +256,16 @@ export function CourseBody({
                   const steps = p.modules.flatMap((m) => m.lessons)
                   const ev = phaseEvents[p.id]
                   const meets = [ev?.meetup, ev?.gathering].filter((e): e is DatedEvent => !!e)
+                  const toDo = steps.filter((l) => l.required && !l.done).length
                   const state = lock.locked
                     ? lock.unlockAt
                       ? `Opens ${opensDay(lock.unlockAt.toISOString())}`
                       : 'Opens soon'
                     : p.complete
                       ? 'Done'
-                      : isCurrent
-                        ? `This ${unit}`
-                        : steps.length === 0
-                          ? 'Still being written'
-                          : 'Open'
+                      : steps.length === 0
+                        ? 'Still being written'
+                        : [isCurrent ? `This ${unit}` : null, toDo > 0 ? `${toDo} left` : isCurrent ? null : 'Open'].filter(Boolean).join(' · ')
                   const heading = (
                     <>
                       <span className="wn">

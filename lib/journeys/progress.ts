@@ -46,6 +46,9 @@ export interface MemberJourneyProgress {
   phasePercents: number[]
   /** Required lessons still to do. */
   lessonsLeft: number
+  /** Required steps done and in all, for the "3 of 10 steps done" line every view shows. */
+  stepsDone?: number
+  stepsTotal?: number
   /** What's left in the week (or month) the member is in: the one count Library, Course and Focus
    *  all show (lib/journeys/whats-left.ts). */
   whatsLeft: WhatsLeft
@@ -227,6 +230,8 @@ export async function getMemberJourneyProgress(
       unit: cadenceUnit(plan.drip_interval_days ?? 7),
       phasePercents: tree.phases.map((p) => p.percent),
       lessonsLeft: Math.max(0, tree.totalRequired - tree.doneRequired),
+      stepsDone: tree.doneRequired,
+      stepsTotal: tree.totalRequired,
       // Written as the call on purpose: the JRN-036 probe pins this line (the one shared count).
       whatsLeft: whatsLeft(tree),
       opensAt: !tree.complete && lock?.locked && lock.unlockAt ? lock.unlockAt.toISOString() : null,

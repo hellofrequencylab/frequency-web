@@ -8,6 +8,7 @@ import { stepKindLine } from '@/lib/journeys/step-kind'
 import { formatDateLong } from '@/lib/format-date'
 import { HOME_TZ } from '@/lib/time/zone'
 import { JourneyCover } from './journey-cover'
+import { StepsDone } from './steps-done'
 import { UpNext } from './up-next'
 import { WhatsLeftLine } from './whats-left-line'
 
@@ -15,7 +16,7 @@ import { WhatsLeftLine } from './whats-left-line'
 // "Frequency Journeys"; behind JOURNEY_V3, lib/journeys/v3.ts). Its job: find your place in each
 // Journey. The last one touched comes first as Up next, then one card per Journey, and the filters
 // work. Each card says what's left from the shared count (lib/journeys/whats-left.ts), the same
-// number Course and Focus show. No percentage, no ring, no dock: a card opens its Journey's Course
+// number Course and Focus show, under a plain "3 of 10 steps done" line and bar. No ring, no dock: a card opens its Journey's Course
 // page, Continue opens Focus, and the app's own tab bar is the only bottom bar on a phone.
 
 const FILTERS = [
@@ -84,6 +85,7 @@ function JourneyCard({ j }: { j: MemberJourneyProgress }) {
         <span className="h3">{j.title}</span>
         {line ? <span className="t2">{line}</span> : null}
         <span className="ft">
+          <StepsDone done={j.stepsDone ?? 0} total={j.stepsTotal ?? 0} />
           {state === 'done' ? (
             <span className="jy-did sm">
               <i>
