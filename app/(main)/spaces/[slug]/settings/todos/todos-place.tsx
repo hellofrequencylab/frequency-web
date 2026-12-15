@@ -290,7 +290,7 @@ export function TodosPlace({
                               <div>
                                 <dt>Project</dt>
                                 <dd>
-                                  <Link href={`/spaces/${slug}/settings/plans?plan=${t.planId}`} className="font-semibold text-primary-strong hover:underline">
+                                  <Link href={t.own ? `/spaces/${slug}/settings/plans/${t.planId}` : `/spaces/${slug}/settings/plans?plan=${t.planId}`} className="font-semibold text-primary-strong hover:underline">
                                     {t.planTitle ?? 'Open the project'}
                                   </Link>
                                 </dd>

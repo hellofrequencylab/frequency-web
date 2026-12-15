@@ -93,6 +93,7 @@ export function PlanDrawer({
   hasDeal = false,
   inline = false,
   dealFacts = null,
+  settingsOnly = false,
 }: {
   slug: string
   plan: SpacePlan | null
@@ -118,6 +119,9 @@ export function PlanDrawer({
   inline?: boolean
   /** A Deal's facts (LIVE-3195): where it came from, the email, what they do and its dates. */
   dealFacts?: DealFacts | null
+  /** THE PROJECT HAS ITS OWN PAGE (owner 2026-12-15: "When the side rail opens, it should only open the
+   *  settings for the project"). Opened from that page, the panel leaves the to-dos and the comments to it. */
+  settingsOnly?: boolean
 }) {
   const [pending, start] = useTransition()
   // The manifest fields' values, keyed by manifest path, and the one repeat's rows. Both are built
@@ -688,6 +692,7 @@ export function PlanDrawer({
             each to-do is one line (box, title, due day, who, notes), open ones first with the
             overdue at the top, and the done ones folded under "Done (n)". Styles: .plan-todo* in
             app/themes/frequency/admin-pages.css. */}
+        {settingsOnly ? null : (
         <div className="space-y-2 plan-todos" data-plan-todos>
           <p className={labelClasses}>
             To-dos{todoOrder.open.length > 0 ? <span className="text-muted">{` · ${todoOrder.open.length} open`}</span> : null}
@@ -765,6 +770,7 @@ export function PlanDrawer({
           </>)}
           </>)}
         </div>
+        )}
 
         {/* THE MANIFEST FORM (PROG-CAL2). Field order, labels, kinds and option lists are
             SPACE_PLAN_MANIFEST's; the ids keep the `plan-` prefix the e2e spec and the workspace
@@ -823,7 +829,7 @@ export function PlanDrawer({
               {scheduleEl}
               {collaboratorsEl}
               {repeatsEl}
-              {commentsEl}
+              {settingsOnly ? null : commentsEl}
             </div>
           </details>
         )}

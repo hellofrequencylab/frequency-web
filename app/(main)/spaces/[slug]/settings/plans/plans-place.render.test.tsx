@@ -199,17 +199,19 @@ describe('the Plans page', () => {
     expect(Array.from(host.querySelectorAll('[data-project-category]')).map((g) => g.getAttribute('data-project-category'))).toEqual(['events'])
   })
 
-  it('opens a Plan in the one Plan drawer by ?plan=', () => {
+  it('opens a project on its own page, and an older ?plan= link still opens the panel', () => {
     const pushState = vi.spyOn(window.history, 'pushState')
     nav.search = 'view=board'
     draw()
     const card = Array.from(host.querySelectorAll('button')).find((b) => b.textContent?.includes('Spring retreat'))!
     act(() => card.click())
-    // A tap shows the card's quick panel; only Edit opens the drawer (owner 2026-12-01).
+    // A tap shows the card's quick panel; only Edit opens the project (owner 2026-12-01).
     expect(pushState).not.toHaveBeenCalled()
     const edit = Array.from(host.querySelectorAll('button')).find((b) => b.textContent === 'Edit')!
     act(() => edit.click())
-    expect(pushState).toHaveBeenCalledWith({ fqPlan: 'retreat' }, '', '/spaces/meld/settings/plans?view=board&plan=retreat')
+    // A project has its own page (owner 2026-12-15, LIVE-3962); the panel is no longer how it opens.
+    expect(nav.push).toHaveBeenCalledWith('/spaces/meld/settings/plans/retreat')
+    expect(pushState).not.toHaveBeenCalled()
     nav.search = 'plan=retreat'
     draw()
     expect(host.querySelector('[data-testid="drawer"]')!.textContent).toBe('Spring retreat')
