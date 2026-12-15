@@ -124,7 +124,7 @@ ${A} [data-role][data-tone="surface"] [data-card]{background-color:var(--shk-rai
 @media (max-width:760px){${A} .hs-header .hs-nav{display:none}${A} [data-role="locations"] [data-part="item"]{grid-template-columns:1fr;gap:2px}${A} [data-role="shop"] [data-part="list"]{grid-template-columns:repeat(2,minmax(0,1fr))}}
 /* Two forest bands in a row keep a seam: a hairline of light between them. */
 ${A} .site-doc-section:has([data-tone="band"])+.site-doc-section [data-role][data-tone="band"]{box-shadow:inset 0 1px 0 var(--shk-line-deep)}
-${A} .site-doc-section:has([data-role]:not([data-tone="band"]):not([data-tone="surface"]):not([data-variant="full"]))+.site-doc-section [data-role]:not([data-tone="band"]):not([data-tone="surface"]):is(:not([data-space-top]),[data-space-top=""]):not([data-variant="center"]:not(:has([data-part="title"]))){padding-block-start:calc(var(--sp-section) * .45)}
+${A} .site-doc-section:has([data-role]:not([data-tone="band"]):not([data-tone="surface"]):not([data-variant="full"]))+.site-doc-section [data-role]:not([data-tone="band"]):not([data-tone="surface"]):not([data-space-top]:not([data-space-top=""])):not([data-variant="center"]:not(:has([data-part="title"]))){padding-block-start:calc(var(--sp-section) * .45)}
 /* A note (the cancellation policy, pricing, energy work) is a quiet paper card in its band, never a strip of its own. */
 ${A} [data-role="story"][data-variant="center"]:not(:has([data-part="title"])){padding-block:0 var(--sp-section)}
 ${A} [data-role="story"][data-variant="center"]:not(:has([data-part="title"])) [data-part="inner"]{max-width:46rem}
