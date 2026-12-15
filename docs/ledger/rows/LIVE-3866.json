@@ -1,0 +1,20 @@
+{
+  "id": "LIVE-3866",
+  "title": "Give the Shear Karma team and Collective their own portraits",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/sites/kits/shear-site.ts",
+    "ref": "Owner 2026-12-14: \"Search every page of her website\" (for the team's photographs)."
+  },
+  "detail": "The Shear site's founder card wore the stock hero photograph and every other team and Collective card had none. The studio's own site carries each person's portrait (shearkarma.com /meet-the-practitioners, where each photo's alt text names the person, and /salon-team for April). The site kit now points Sharla Fagan (her professional portrait), April Kisselburg, Chrystal Higgins, Kacie Lee Sears, Juliana Robey, Michelle René and Michelle Bulda at those photographs on the Wix CDN (allowed in next.config.ts for Spaces built from a Wix site), as a 4:5 crop for the arched portrait. Luna De Souza has no photograph on the studio's site and keeps none.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3866.mjs",
+    "evidence": "Fails on main: the team cards carry no portraits of their own. Passes on this branch."
+  },
+  "closed": "2026-12-14",
+  "wave": "W7"
+}
