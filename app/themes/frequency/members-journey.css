@@ -121,6 +121,11 @@ button.jy-left:hover {background:var(--fq-track)}
 .jy-did.sm {font-size:14px}
 .jy-did i {width:24px;height:24px;display:grid;place-items:center;border-radius:50%;background:var(--fq-text-strong);color:var(--fq-surface-card)}
 .jy-did i .fq-icon {width:14px;height:14px}
+/* The whole-Journey count: "3 of 10 steps done" over one thin bar (Library cards, Course head). */
+.jy-prog {display:flex;flex-direction:column;gap:6px;font:500 14px/1.2 var(--fq-font-sans);color:var(--fq-text-strong)}
+.jy-prog .bar {display:block;height:4px;border-radius:var(--fq-radius-orb);background:var(--fq-track);overflow:hidden}
+.jy-prog .bar i {display:block;height:100%;border-radius:inherit;background:var(--fq-text-strong)}
+.jy-head .jy-prog {max-width:320px;margin-top:10px}
 .jy-outline {display:flex;flex-direction:column;min-height:0;background:var(--fq-surface-card);box-shadow:var(--fq-shadow-float),0 0 0 1px var(--fq-border-hair);border-radius:var(--fq-radius-l)}
 .jy-outline .top {flex:none;display:flex;align-items:center;gap:12px;padding:16px 12px 12px 24px}
 .jy-outline .ft {flex:none;padding:12px 24px 20px;border-top:1px solid var(--fq-border-hair)}

@@ -23,6 +23,7 @@ const j = (o: Partial<MemberJourneyProgress> & { slug: string; title: string }):
   inCohort: false, coverImage: null, ongoing: false, coverFocus: null, unit: 'week', phasePercents: [], lessonsLeft: 5,
   whatsLeft: week(1, 3, 1), opensAt: null, finishedAt: null, firstStepTitle: 'Open the door',
   ...o,
+  stepsTotal: o.stepsTotal ?? 10, stepsDone: o.stepsDone ?? Math.round((o.percent ?? 30) / 10),
 })
 const PHOTO = `file://${process.cwd()}/public/images/site/nature-viewing-sunset.jpg`
 const MANY = [
