@@ -26,7 +26,7 @@ function fixture(id: RoleId, variant: string, extra: Record<string, unknown> = {
     {
       hero: { image: '/images/hero.jpg', alt: 'People around a table', facts: [{ value: '90 min', label: 'Integrated massage' }] },
       // LIVE-3164: the last item is the fuller card (who it is for, points, a note, details, a sample tag and its own button), picture-less.
-      offerings: { actionLabel: 'See all', actionHref: '~/book', items: [...items.map((i) => ({ ...i, image: '/images/hero.jpg' })), { title: 'Remote session', body: 'From home.', kicker: 'For distance', badge: 'New', points: 'Over video\nNo travel', noteLabel: 'Worth knowing', note: 'Exploratory.', meta: '60 min · Online', sample: 'Sample price', price: '$90', label: 'Book', href: '~/book' }] },
+      offerings: { actionLabel: 'See all', actionHref: '~/book', items: [...items.map((i, n) => ({ ...i, image: '/images/hero.jpg', group: n ? 'Evenings' : 'Mornings' })), { title: 'Remote session', body: 'From home.', kicker: 'For distance', badge: 'New', points: 'Over video\nNo travel', noteLabel: 'Worth knowing', note: 'Exploratory.', meta: '60 min · Online', sample: 'Sample price', price: '$90', label: 'Book', href: '~/book', group: 'Mornings' }] },
       story: { portrait: '/images/hero.jpg', image: '/images/hero.jpg', caption: 'At the table.', note: 'Descriptive only.', noteLabel: 'Worth knowing', noteTone: 'exploratory' },
       gatherings: { image: '/images/hero.jpg', alt: 'A supper table', actionLabel: 'Full calendar', actionHref: '~/events' },
       proof: { items: items.map((i) => ({ ...i, photo: '/images/hero.jpg' })) },
