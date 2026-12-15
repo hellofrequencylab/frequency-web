@@ -216,39 +216,89 @@ export function BookingServiceMember({
     )
   }
 
-  // Step 1: pick a service.
-  return (
-    <div className="space-y-4">
-      <p className="text-body-sm text-muted">Pick a service to see open times.</p>
-      <div className="grid gap-3 sm:grid-cols-2">
-        {services.map((service) => (
-          <button
-            key={service.id}
-            type="button"
-            onClick={() => pick(service)}
-            data-service-card
-            className="flex flex-col items-start gap-1.5 rounded-card border border-border bg-surface p-5 text-left lift-1 transition-colors hover:border-primary/60 hover:bg-surface-elevated focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-          >
-            <span className="font-section text-card-title font-bold tracking-tight text-text" data-service-name>{service.name}</span>
-            {servicePriceLabel(service) && (
-              <span className="text-meta font-semibold text-text" data-service-price>{servicePriceLabel(service)}</span>
-            )}
-            <span className="flex items-center gap-1.5 text-meta font-semibold text-muted" data-service-length>
-              <Clock className="h-3.5 w-3.5 shrink-0" aria-hidden />
-              {durationLabel(service.durationMinutes)}
-            </span>
-            {service.description && (
-              <span className="line-clamp-2 text-meta text-subtle" data-service-note>{service.description}</span>
-            )}
-            {service.location && (
-              <span className="flex items-center gap-1.5 text-meta text-subtle">
-                <MapPin className="h-3.5 w-3.5 shrink-0" aria-hidden />
-                {whereLabel(service.location)}
-              </span>
-            )}
-          </button>
-        ))}
+  // Step 1: pick a service. LIVE-3912: with two or more groups set, the cards sit under their group's
+  // heading (in the order the owner listed them), with a row of links to jump between groups.
+  const card = (service: ServiceType) => (
+    <button
+      key={service.id}
+      type="button"
+      onClick={() => pick(service)}
+      data-service-card
+      className="flex flex-col items-start gap-1.5 rounded-card border border-border bg-surface p-5 text-left lift-1 transition-colors hover:border-primary/60 hover:bg-surface-elevated focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+    >
+      <span className="font-section text-card-title font-bold tracking-tight text-text" data-service-name>{service.name}</span>
+      {servicePriceLabel(service) && (
+        <span className="text-meta font-semibold text-text" data-service-price>{servicePriceLabel(service)}</span>
+      )}
+      <span className="flex items-center gap-1.5 text-meta font-semibold text-muted" data-service-length>
+        <Clock className="h-3.5 w-3.5 shrink-0" aria-hidden />
+        {durationLabel(service.durationMinutes)}
+      </span>
+      {service.description && (
+        <span className="line-clamp-2 text-meta text-subtle" data-service-note>{service.description}</span>
+      )}
+      {service.location && (
+        <span className="flex items-center gap-1.5 text-meta text-subtle">
+          <MapPin className="h-3.5 w-3.5 shrink-0" aria-hidden />
+          {whereLabel(service.location)}
+        </span>
+      )}
+    </button>
+  )
+  const groups = groupServices(services)
+  if (groups.length < 2) {
+    return (
+      <div className="space-y-4">
+        <p className="text-body-sm text-muted">Pick a service to see open times.</p>
+        <div className="grid gap-3 sm:grid-cols-2">{services.map(card)}</div>
       </div>
+    )
+  }
+  return (
+    <div className="space-y-8">
+      <div className="space-y-3">
+        <p className="text-body-sm text-muted">Pick a service to see open times.</p>
+        <nav aria-label="Service groups" data-service-groups-nav>
+          <ul className="flex flex-wrap gap-2">
+            {groups.map((g) => (
+              <li key={g.id}>
+                <a
+                  href={`#${g.id}`}
+                  className="inline-flex min-h-9 items-center rounded-full border border-border bg-surface px-3.5 text-meta font-semibold text-text transition-colors hover:border-primary/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                >
+                  {g.name}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      </div>
+      {groups.map((g) => (
+        <section key={g.id} id={g.id} aria-labelledby={`${g.id}-name`} className="scroll-mt-24 space-y-3" data-service-group>
+          <h2 id={`${g.id}-name`} className="font-section text-display-h3 font-bold tracking-tight text-text" data-service-group-name>
+            {g.name}
+          </h2>
+          <div className="grid gap-3 sm:grid-cols-2">{g.services.map(card)}</div>
+        </section>
+      ))}
     </div>
   )
+}
+
+/** LIVE-3912: services under their group, groups in the order their first service is listed. Services with no
+ *  group gather last, under More services. One group (or none) returns one group, which draws as a flat list. */
+export function groupServices(services: ServiceType[]): { id: string; name: string; services: ServiceType[] }[] {
+  const order: string[] = []
+  const byName = new Map<string, ServiceType[]>()
+  const loose: ServiceType[] = []
+  for (const s of services) {
+    const name = s.category?.trim()
+    if (!name) { loose.push(s); continue }
+    if (!byName.has(name)) { byName.set(name, []); order.push(name) }
+    byName.get(name)!.push(s)
+  }
+  const slug = (n: string) => `services-${n.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'group'}`
+  const out = order.map((name) => ({ id: slug(name), name, services: byName.get(name)! }))
+  if (loose.length) out.push({ id: 'services-more', name: order.length ? 'More services' : 'Services', services: loose })
+  return out
 }

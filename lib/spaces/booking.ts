@@ -117,6 +117,8 @@ export interface ServiceType {
   /** BOOK-024: 'zoom' = each booking gets its own Zoom meeting on the host's account (the location link,
    *  when set, is the fallback). Null = the location alone, as before. */
   meetingProvider?: 'zoom' | null
+  /** LIVE-3912: the group this service sits under on the Book page ("Color Design", "Scalp Spa"). Null = none. */
+  category?: string | null
 }
 
 /** LIVE-2849: one host a booker may pick, as the booking page names them. */
@@ -633,6 +635,7 @@ type ServiceTypeRow = {
   min_notice_minutes?: number | null
   booking_window_days?: number | null
   meeting_provider?: string | null
+  category?: string | null
 }
 type BookingRow = {
   id: string
@@ -776,6 +779,8 @@ const SERVICE_TYPE_COLS_LOC = `${SERVICE_TYPE_COLS_P3}, location_kind, location_
 const SERVICE_TYPE_COLS_RULES = `${SERVICE_TYPE_COLS_LOC}, min_notice_minutes, booking_window_days`
 // BOOK-024: the meeting provider. Read first; a database without the column falls back.
 const SERVICE_TYPE_COLS_MEETING = `${SERVICE_TYPE_COLS_RULES}, meeting_provider`
+// LIVE-3912: the Book page group. Read first; a database without the column falls back.
+const SERVICE_TYPE_COLS_CATEGORY = `${SERVICE_TYPE_COLS_MEETING}, category`
 
 /** Map a raw availability row to a clean window (drops malformed rows, fail-closed). */
 function mapAvailabilityRow(r: AvailabilityRow): AvailabilityWindow | null {
@@ -889,7 +894,15 @@ function mapServiceTypeRow(r: ServiceTypeRow): ServiceType {
     minNoticeMinutes: optionalInt(r.min_notice_minutes, 0, 43200),
     bookingWindowDays: optionalInt(r.booking_window_days, 1, 365),
     meetingProvider: r.meeting_provider === 'zoom' ? 'zoom' : null,
+    category: cleanServiceCategory(r.category),
   }
+}
+
+/** LIVE-3912: a service category as saved: trimmed, one line, at most 60 characters; blank reads as none. */
+export function cleanServiceCategory(v: unknown): string | null {
+  if (typeof v !== 'string') return null
+  const t = v.replace(/\s+/g, ' ').trim().slice(0, 60)
+  return t || null
 }
 
 /** A Space's `preferences` blob, for the booking settings kept on it (LIVE-3887: the price kinds and the
@@ -935,7 +948,7 @@ async function readServiceTypes(
     const mapped = await withPriceModes(spaceId, data.map(mapServiceTypeRow))
     return opts.activeOnly ? mapped.filter((s) => s.active) : mapped
   }
-  for (const cols of [SERVICE_TYPE_COLS_MEETING, SERVICE_TYPE_COLS_RULES, SERVICE_TYPE_COLS_LOC, SERVICE_TYPE_COLS_P3]) {
+  for (const cols of [SERVICE_TYPE_COLS_CATEGORY, SERVICE_TYPE_COLS_MEETING, SERVICE_TYPE_COLS_RULES, SERVICE_TYPE_COLS_LOC, SERVICE_TYPE_COLS_P3]) {
     try {
       const ext = await serviceTypesTable()
         .select(cols)
@@ -1764,6 +1777,8 @@ export interface ServiceTypeInput {
   bookingWindowDays?: number | null
   /** BOOK-024: 'zoom' makes a Zoom meeting per booking. Null clears it; omitted = unchanged. */
   meetingProvider?: 'zoom' | null
+  /** LIVE-3912: the Book page group. Null or blank clears it; omitted = unchanged. */
+  category?: string | null
 }
 
 /** Coerce raw booking questions to a clean, stable list (each gets an id; blank labels dropped). */
@@ -1799,6 +1814,8 @@ function cleanServiceInput(raw: ServiceTypeInput, index: number): {
   booking_window_days: number | null | undefined
   /** undefined = the caller did not say, so a saved value is kept. */
   meeting_provider: 'zoom' | null | undefined
+  /** undefined = the caller did not say, so a saved value is kept. */
+  category: string | null | undefined
 } | null {
   const name = typeof raw.name === 'string' ? raw.name.trim().slice(0, 120) : ''
   if (!name) return null
@@ -1827,6 +1844,7 @@ function cleanServiceInput(raw: ServiceTypeInput, index: number): {
     min_notice_minutes: raw.minNoticeMinutes === undefined ? undefined : optionalInt(raw.minNoticeMinutes, 0, 43200),
     booking_window_days: raw.bookingWindowDays === undefined ? undefined : optionalInt(raw.bookingWindowDays, 1, 365),
     meeting_provider: raw.meetingProvider === undefined ? undefined : raw.meetingProvider === 'zoom' ? 'zoom' : null,
+    category: raw.category === undefined ? undefined : cleanServiceCategory(raw.category),
   }
 }
 
@@ -1911,7 +1929,12 @@ export async function setSpaceServiceTypes(
         ...withRules,
         meeting_provider: row.meeting_provider === undefined ? (before?.meetingProvider ?? null) : row.meeting_provider,
       }
-      const shapes = [withMeeting, withRules, withLocation, withQuestions, base]
+      // LIVE-3912: the Book page group. A value the caller did not send keeps what is saved.
+      const withCategory = {
+        ...withMeeting,
+        category: row.category === undefined ? (before?.category ?? null) : row.category,
+      }
+      const shapes = [withCategory, withMeeting, withRules, withLocation, withQuestions, base]
       let saved = false
       if (row.id && existingIds.has(row.id)) {
         keptIds.add(row.id)

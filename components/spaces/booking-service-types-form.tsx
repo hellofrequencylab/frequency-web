@@ -66,6 +66,8 @@ interface ServiceDraft {
   /** BOOK-016: this service's own notice (minutes) and window (days). null = the Space's scheduling rule. */
   minNoticeMinutes: number | null
   bookingWindowDays: number | null
+  /** LIVE-3912: the group it sits under on the Book page. '' = none. */
+  category: string
 }
 
 // BOOK-016: a service can ask for its own notice and window. The first choice keeps the Space's rule.
@@ -112,6 +114,7 @@ function toDrafts(services: ServiceType[]): ServiceDraft[] {
     locationValue: s.location?.value ?? '',
     minNoticeMinutes: s.minNoticeMinutes,
     bookingWindowDays: s.bookingWindowDays,
+    category: s.category ?? '',
   }))
 }
 
@@ -170,6 +173,7 @@ export function BookingServiceTypesForm({
         locationValue: '',
         minNoticeMinutes: null,
         bookingWindowDays: null,
+        category: '',
       }])
     setSaved(false)
   }
@@ -259,6 +263,7 @@ export function BookingServiceTypesForm({
         meetingProvider: r.locationKind === 'zoom' ? 'zoom' : null,
         minNoticeMinutes: r.minNoticeMinutes,
         bookingWindowDays: r.bookingWindowDays,
+        category: r.category.trim() || null,
       })
     }
 
@@ -290,6 +295,9 @@ export function BookingServiceTypesForm({
             No services yet. Add one so members know what they are booking.
           </p>
         )}
+        <datalist id="service-category-options">
+          {[...new Set(rows.map((r) => r.category.trim()).filter(Boolean))].map((c) => <option key={c} value={c} />)}
+        </datalist>
         {rows.map((r, i) => (
           <div
             key={r.id ?? `new-${i}`}
@@ -379,6 +387,20 @@ export function BookingServiceTypesForm({
                 </p>
               </div>
             ) : null}
+            <label className="flex flex-col gap-1">
+              <span className="text-meta font-medium text-muted">Group (optional)</span>
+              <Input
+                value={r.category}
+                onChange={(e) => update(i, { category: e.target.value })}
+                placeholder="Like Color, Scalp Spa or Healing"
+                maxLength={60}
+                list="service-category-options"
+                aria-describedby={`service-category-hint-${i}`}
+              />
+              <span id={`service-category-hint-${i}`} className="text-meta text-muted">
+                Your booking page sorts services under these headings.
+              </span>
+            </label>
             <label className="flex flex-col gap-1">
               <span className="text-meta font-medium text-muted">Description (optional)</span>
               <Textarea
