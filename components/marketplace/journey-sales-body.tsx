@@ -17,6 +17,8 @@ import {
   journeyFacts,
 } from '@/components/journey/discovery-widgets'
 import { JourneyGuaranteeBlock } from '@/components/journey/guarantee-block'
+import { journeyRefundLine } from '@/lib/journeys/refund-plan'
+import { BOC_JOURNEY_SLUG, BOC_REFUND_LINE } from '@/lib/courses/boc-offer'
 import { SectionHeader } from '@/components/ui/section-header'
 
 // THE SALES BODY OF A JOURNEY PRODUCT (ADR-1398), derived live.
@@ -71,7 +73,13 @@ export async function JourneySalesBody({
   const widgets = enabledWidgets(plan.page_config, 'discovery')
   const storyOn = widgets.some((w) => w.id === 'story')
   const outcomes = readJourneyOutcomes(plan.page_config)
-  const guarantee = readJourneyGuarantee(plan.page_config)
+  // JRN-049: the host's promise, else the default refund plan for a sold Journey (lib/journeys/refund-plan.ts).
+  const guarantee = journeyRefundLine({
+    guarantee: readJourneyGuarantee(plan.page_config),
+    sold: !!offer,
+    meeting: plan.meeting,
+    houseLine: plan.slug === BOC_JOURNEY_SLUG ? BOC_REFUND_LINE : null,
+  })
   const meeting = normalizeJourneyMeeting(plan.meeting)
   const t = meeting.gathering ?? meeting
 
