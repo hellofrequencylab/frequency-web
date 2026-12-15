@@ -22,6 +22,10 @@ import { OnThisJourneyPanel, MoreJourneysPanel, GuidePanel } from '@/components/
 import { listFriendsOnJourney } from '@/lib/journeys/friends-on-journey'
 import { listPublicLibraryJourneys } from '@/lib/journey-plans'
 import { HOUSE_SPACE_SLUG, courseHref, isCourse } from '@/lib/courses/tracks'
+import { getCachedViewerProfile } from '@/lib/auth'
+import { asWebRole } from '@/lib/core/roles'
+import { journeyV3Enabled } from '@/lib/journeys/v3'
+import { CourseBody } from '@/components/journey/v3/course-body'
 // The rebuilt Journey parts and the quiet shell on Journey views (JOURNEY_V3).
 import '@/app/themes/active/members-journey'
 
@@ -105,12 +109,102 @@ export default async function JourneyLearnPage({ params }: { params: Promise<{ s
             dripIntervalDays,
           ).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}.`
       : null
-  const [friends, publicJourneys] = await Promise.all([listFriendsOnJourney(r.profileId, plan.id), listPublicLibraryJourneys()])
+  const [friends, publicJourneys, viewer] = await Promise.all([
+    listFriendsOnJourney(r.profileId, plan.id),
+    listPublicLibraryJourneys(),
+    getCachedViewerProfile(),
+  ])
   const more = publicJourneys
     .filter((j) => j.id !== plan.id)
     .slice(0, 3)
     .map((j) => ({ slug: j.slug, title: j.title, coverImage: j.cover_image, adoptCount: j.adopt_count }))
-  const adoptCount = (plan as { adopt_count?: number }).adopt_count ?? 0
+  // The viewer is on this Journey, so the headcount is never zero for them: adopt_count can trail an
+  // enrolment (an assigned or Run enrolment writes no adoption), which read "0 people on this Journey"
+  // to the one person looking at it (seen live 2026-12-15).
+  const adoptCount = Math.max((plan as { adopt_count?: number }).adopt_count ?? 0, entry.enrolled ? 1 : 0)
+
+  // The rebuilt Course page (JRN-041): staff always, members once JOURNEY_V3 is on (lib/journeys/v3.ts).
+  // Up next, the week path, Course | About as two tabs, and no dock: the app's own tab bar is the only
+  // bottom bar. Everything after this block is the switch-off view, unchanged.
+  if (journeyV3Enabled(asWebRole(viewer?.web_role))) {
+    const weeks = tree.phases.length
+    const shape = weeks > 0 ? `${weeks} ${unit}${weeks === 1 ? '' : 's'}` : null
+    return (
+      <ShareImageProvider imageUrl={plan.cover_image ?? null}>
+        <CourseBody
+          slug={slug}
+          title={plan.title}
+          summary={plan.summary ?? null}
+          eyebrow={frequencyCourse ? 'Creator Lab · Core Course' : undefined}
+          metaLine={runLine ?? ['On your own time', shape].filter(Boolean).join(' · ')}
+          coverImage={plan.cover_image ?? null}
+          coverFocus={plan.cover_focus ?? null}
+          tree={tree}
+          locks={locks}
+          unit={unit}
+          cycle={cycle}
+          phaseFocusById={phaseFocusById}
+          phaseEvents={phaseEventsById}
+          kickoff={kickoff}
+          // An enrolled member is sent from the bare slug back to the course, so their About tab
+          // carries ?preview=1; an author is never redirected; a course has its own sales page.
+          aboutHref={coursePage.startsWith('/courses/') ? coursePage : isAuthor ? `/journeys/${slug}` : `/journeys/${slug}?preview=1`}
+          manage={
+            canManageJourney ? (
+              <>
+                <OpenAdminBarButton
+                  scope={{ kind: 'journey', id: plan.id }}
+                  caps={Array.from(journeyCaps)}
+                  label="Manage"
+                  icon={<SlidersHorizontal className="h-4 w-4" />}
+                  className="btn"
+                />
+                <OpenAdminBarButton
+                  scope={{ kind: 'journey', id: plan.id }}
+                  caps={Array.from(journeyCaps)}
+                  label={sellLabel}
+                  icon={<Tag className="h-4 w-4" />}
+                  className="btn"
+                />
+                <QrShareDropdown manager className="btn" />
+                {isAuthor && <JourneyAuthorActions slug={slug} planId={plan.id} visibility={plan.visibility} adopterCount={adopterCount} />}
+              </>
+            ) : null
+          }
+          side={
+            <>
+              <OnThisJourneyPanel friends={friends} adoptCount={adoptCount}>
+                {/* The Run in words. The old meter's "% together" is a second progress figure, which the rebuilt views never show. */}
+                {cohort && cohort.memberCount > 0 ? (
+                  <span className="t2">
+                    {cohort.memberCount} on your Run{cohort.memberCount === 1 ? '' : ' together'}.
+                  </span>
+                ) : null}
+              </OnThisJourneyPanel>
+              <GuidePanel guides={guides} host={host} author={author} />
+              <MoreJourneysPanel more={more} />
+            </>
+          }
+          details={
+            <>
+              <MeetingBlock meeting={extras.meeting} meetupEvent={meetupEvent} gatheringEvent={gatheringEvent} />
+              {isRunHost && runId && (
+                <HostSchedule
+                  slug={slug}
+                  runId={runId}
+                  phases={tree.phases
+                    .map((p, i) => ({ id: p.id, label: p.title?.trim() || `${unit === 'month' ? 'Month' : 'Week'} ${i + 1}` }))
+                    .filter((p) => p.id !== 'implicit-phase')}
+                  scheduled={phaseEventsById}
+                />
+              )}
+            </>
+          }
+          leave={entry.enrolled ? <LeaveJourneyButton planId={plan.id} journeyTitle={plan.title} /> : null}
+        />
+      </ShareImageProvider>
+    )
+  }
   return (
     <ShareImageProvider imageUrl={plan.cover_image ?? null}>
       <JourneyCourseBody

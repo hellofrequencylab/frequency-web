@@ -177,6 +177,19 @@ button.jy-left:hover {background:var(--fq-track)}
 .jy-wkrow .jy-steps {margin:8px -12px 0}
 .jy-wkrow .jy-meet {margin:6px 0 0}
 .jy-mng {display:flex;gap:8px;flex-wrap:wrap}
+/* Course (components/journey/v3/course-body.tsx): the path, with Run, people, guide and more Journeys
+   beside it when the column is wide and after it when it is not. */
+.jy-cols {display:grid;grid-template-columns:minmax(0,1fr);gap:32px;align-items:start}
+.jy-wkrow .h3 a, .jy-meet {text-decoration:none;color:inherit}
+.jy-steps .grow, .jy-meet .grow, .jy-title .tt {min-width:0}
+.jy-steps .t1, .jy-steps .t2, .jy-meet .t1, .jy-meet .t2 {display:block}
+.jy-thumb:not(.ph) {background:var(--fq-pa-soft)}
+.jy-details {display:flex;flex-direction:column;gap:16px}
+@container jy (min-width:960px) {
+  .jy-cols {grid-template-columns:minmax(0,1fr) 280px}
+  .jy-cols>.jy-after {display:flex;flex-direction:column;gap:16px}
+  .jy-cols>.jy-after>* {width:100%;box-sizing:border-box}
+}
 .jy-page .chip .ct {opacity:.6;font-variant-numeric:tabular-nums}
 .jy-hero .h2 a, .jy-card {text-decoration:none;color:inherit}
 .jy-grid {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px}
