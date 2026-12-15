@@ -117,8 +117,27 @@ ${A} .mw-wrap.mw-other{max-width:none;padding:0}
 ${A} .mw-other>div{padding-block:0;margin:0}
 ${A} .mw-other>div>*{margin-block:0}
 ${A} [id]{scroll-margin-top:112px}
-${A} .site-doc-section:nth-child(even) [data-role]:not([data-tone]):not([data-role="hero"]){--c-canvas:var(--shk-sunken);background-color:var(--shk-sunken)}
-${A} .site-doc-section:nth-child(even) [data-role]:not([data-tone]) [data-card]{background-color:var(--shk-raised)}
+${A} [data-role][data-tone="surface"]{--c-surface:var(--shk-sunken);--c-canvas:var(--shk-sunken);background-color:var(--shk-sunken)}
+${A} [data-role][data-tone="surface"] [data-card]{background-color:var(--shk-raised)}
+/* PHONE. The menu button holds the pages, so the link row under the bar steps aside; the visit card's facts stack (label over
+   value); gift cards sit two to a row. */
+@media (max-width:760px){${A} .hs-header .hs-nav{display:none}${A} [data-role="locations"] [data-part="item"]{grid-template-columns:1fr;gap:2px}${A} [data-role="shop"] [data-part="list"]{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* Two forest bands in a row keep a seam: a hairline of light between them. */
+${A} .site-doc-section:has([data-tone="band"])+.site-doc-section [data-role][data-tone="band"]{box-shadow:inset 0 1px 0 var(--shk-line-deep)}
+/* A note (the cancellation policy, pricing, energy work) is a quiet paper card in its band, never a strip of its own. */
+${A} [data-role="story"][data-variant="center"]:not(:has([data-part="title"])){padding-block:0 var(--sp-section)}
+${A} [data-role="story"][data-variant="center"]:not(:has([data-part="title"])) [data-part="inner"]{max-width:46rem}
+${A} [data-role="story"][data-variant="center"]:not(:has([data-part="title"])) [data-part="note"]{margin:0 auto;max-width:none;padding:var(--shk-space-6) var(--shk-space-8);border:1px solid var(--shk-line);border-radius:var(--shk-radius-md);background-color:var(--shk-raised);background-image:var(--shk-grain);box-shadow:var(--shk-shadow-edge);text-align:center;font-size:15px;color:var(--color-text-muted)}
+${A} [data-role="story"][data-variant="center"]:not(:has([data-part="title"])) [data-part="note"] b{display:block;margin-bottom:var(--shk-space-2);font-family:var(--shk-font-sans);font-size:11px;font-weight:600;font-stretch:var(--shk-label-stretch);letter-spacing:var(--shk-label-track);text-transform:uppercase;color:var(--color-primary)}
+${A} [data-role="story"][data-variant="center"]:not(:has([data-part="title"])) [data-part="note"]::before,${A} [data-role="story"][data-variant="center"]:not(:has([data-part="title"])) [data-part="note"]::after{display:none}
+/* An empty calendar says what is coming in a dashed paper card, centred, never a loose line. */
+${A} [data-role="gatherings"] [data-part="empty"]{margin:0;padding:var(--shk-space-8);border:1px dashed var(--shk-line-strong);border-radius:var(--shk-radius-md);background:color-mix(in srgb,var(--shk-raised) 70%,transparent);text-align:center;font-family:var(--shk-font-display);font-style:italic;font-size:20px;line-height:1.45;color:var(--color-text-muted)}
+/* A single plan (The Journey) stands centred, not hanging on the left. */
+${A} [data-role="membership"] [data-part="list"]:has(> [data-part="item"]:only-child){grid-template-columns:minmax(0,30rem);justify-content:center}
+/* Practitioner cards in a row share one height. */
+${A} [data-role="people"] [data-part="list"]{align-items:stretch}
+/* Three photographs: one tall on the left, two stacked on the right, no hole. */
+@media (min-width:720px){${A} [data-role="gallery"][data-variant="mosaic"] [data-part="list"]:has(> [data-part="item"]:nth-child(3):last-child){grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);grid-auto-rows:minmax(14rem,auto)}${A} [data-role="gallery"][data-variant="mosaic"] [data-part="list"]:has(> [data-part="item"]:nth-child(3):last-child) [data-part="item"]:first-child{grid-column:1;grid-row:1/span 2}${A} [data-role="gallery"][data-variant="mosaic"] [data-part="list"]:has(> [data-part="item"]:nth-child(3):last-child) [data-part="item"]:not(:first-child){grid-column:2}}
 
 /* THE HERO (the design's Hero): the photograph fills the page edge to edge at full strength, a forest scrim rises from the right, and
  * the words stand in the right column: a hairline before the caps eyebrow, the roman line with its italic phrase, the lead, then the
