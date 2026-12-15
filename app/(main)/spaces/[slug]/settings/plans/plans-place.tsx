@@ -35,6 +35,7 @@ import {
   plansDefaultGroup,
   plansGroups,
   plansPlaceHref,
+  projectPageHref,
   PROJECT_LIST_COLUMNS,
   PROJECT_LIST_COLUMN_LABELS,
   PROJECT_LIST_HIDDEN,
@@ -446,7 +447,14 @@ export function PlansPlace({
   const datedShown = shown.map((col) => ({ ...col, cards: col.cards.filter((c) => !needsADate(c, planById.get(c.id))) }))
   // Opening a Plan adds a history entry, so Back closes the drawer; closing one that was opened here
   // steps back off that entry instead of stacking another.
-  const onOpen = (id: string) => go({ plan: id, deal: null }, true)
+  // A PROJECT HAS ITS OWN PAGE (owner 2026-12-15: "when somebody clicks on the project, it has its own
+  // project page with easily managed to-do lists"). A Deal keeps the panel: it is a conversation, and the
+  // Messages view is the Deals list with that panel open.
+  const onOpen = (id: string) => {
+    const opened = planById.get(id)
+    if (opened && opened.targetKind !== 'client' && !dealByPlan[id]) router.push(projectPageHref(slug, id))
+    else go({ plan: id, deal: null }, true)
+  }
   // A deal with no project yet: start its project (the same one the deal page starts) and open it.
   // Someone looking in read-only gets the deal's own drawer instead.
   const onOpenDeal = (id: string) => {

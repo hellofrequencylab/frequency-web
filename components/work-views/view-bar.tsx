@@ -39,8 +39,15 @@ interface ViewColumn {
 // view keeps its columns. Escape or a click outside closes it.
 function ShowColumns({ columns, hidden, onChange }: { columns: readonly ViewColumn[]; hidden: readonly string[]; onChange: (hidden: string[]) => void }) {
   const [open, setOpen] = useState(false)
+  // The panel hangs from whichever edge of the button keeps it on screen.
+  const [fromRight, setFromRight] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
   const panelId = useId()
+  const toggle = () => {
+    const box = ref.current?.getBoundingClientRect()
+    if (box && typeof window !== 'undefined') setFromRight(box.left > window.innerWidth / 2)
+    setOpen((v) => !v)
+  }
   useEffect(() => {
     if (!open) return
     const onDown = (e: MouseEvent) => {
@@ -58,19 +65,20 @@ function ShowColumns({ columns, hidden, onChange }: { columns: readonly ViewColu
   }, [open])
   return (
     <div ref={ref} className="relative" data-view-show>
-      <Button type="button" variant="secondary" size="sm" aria-expanded={open} aria-controls={open ? panelId : undefined} onClick={() => setOpen((v) => !v)}>
+      <Button type="button" variant="secondary" size="sm" aria-expanded={open} aria-controls={open ? panelId : undefined} onClick={toggle}>
         Show
       </Button>
       {open ? (
-        <fieldset id={panelId} className="absolute left-0 top-full z-50 mt-1 w-max min-w-44 space-y-1 rounded-card border border-border bg-surface p-3 shadow-pop">
+        <fieldset id={panelId} className={`absolute ${fromRight ? 'right-0' : 'left-0'} top-full z-50 mt-1 flex w-max min-w-44 max-w-[calc(100vw-2rem)] flex-col gap-1 rounded-card border border-border bg-surface p-3 shadow-pop`}>
           <legend className="sr-only">Columns to show</legend>
           {columns.map((c) => (
-            <Checkbox
-              key={c.key}
-              label={c.label}
-              checked={!hidden.includes(c.key)}
-              onChange={(e) => onChange(e.target.checked ? hidden.filter((h) => h !== c.key) : [...hidden, c.key])}
-            />
+            <div key={c.key} className="block" data-view-show-option>
+              <Checkbox
+                label={c.label}
+                checked={!hidden.includes(c.key)}
+                onChange={(e) => onChange(e.target.checked ? hidden.filter((h) => h !== c.key) : [...hidden, c.key])}
+              />
+            </div>
           ))}
         </fieldset>
       ) : null}

@@ -172,6 +172,11 @@ export function filterColumns<C extends { cards: readonly { id: string }[] }>(
 
 /** The Plans page's own address with a view, a chip, the view bar's choices and an open Plan, leaving out the defaults so the
  *  plain link stays plain. */
+/** A project's own page. */
+export function projectPageHref(slug: string, planId: string): string {
+  return `/spaces/${slug}/settings/plans/${planId}`
+}
+
 export function plansPlaceHref(
   slug: string,
   opts: { view?: PlansView; kind?: ProjectsChip; plan?: string | null; deal?: string | null; work?: Partial<WorkView> | null; hidden?: readonly ProjectListColumn[] | null } = {},

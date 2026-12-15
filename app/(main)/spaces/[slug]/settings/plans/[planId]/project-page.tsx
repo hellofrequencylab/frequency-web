@@ -1,0 +1,265 @@
+'use client'
+
+import { useState, useTransition, type FormEvent } from 'react'
+import { useRouter } from 'next/navigation'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { Checkbox } from '@/components/ui/checkbox'
+import { EmptyState } from '@/components/ui/empty-state'
+import { Input } from '@/components/ui/field'
+import { ProgressTrack } from '@/components/ui/progress-track'
+import { Select } from '@/components/ui/select'
+import { isError, type ActionResult } from '@/lib/action-result'
+import type { PlanCommentView } from '@/lib/calendar/plan-comments'
+import { orderPlanTodos } from '@/lib/calendar/plan-todo-order'
+import type { SpacePlan } from '@/lib/calendar/plans'
+import { PROJECT_STATUSES, PROJECT_STATUS_LABELS, isProjectOverdue } from '@/lib/calendar/project-status'
+import { groupTodos } from '@/lib/calendar/todo-details'
+import { TASK_PRIORITY_LABELS, type CrmTask, type TaskStatus } from '@/lib/crm/tasks-core'
+import { quickAddDayLabel, readQuickAdd } from '@/lib/work-views/quick-add'
+import { TODO_STATUS_LABELS } from '@/lib/work-views/todo-view'
+import { PlanCommentThread } from '../../calendar/plan-comment-thread'
+import { PlanDrawer } from '../../calendar/plan-drawer'
+import { PlanTodoDetails } from '../../calendar/plan-todo-details'
+import { setProjectStatus } from '../../calendar/project-deal-actions'
+import { quickAddTodo, setTodoStatus } from '../../todos/actions'
+
+// A PROJECT'S OWN PAGE, client half (Projects redesign build brief, step 4). The to-do lists are the page.
+// A list is a lead its to-dos share ("Venue: call them", "Venue: sign"), the same lists the to-do rows have
+// always grouped by, so nothing new is stored. Each row ticks, moves between To do, Doing and Done, and
+// opens to its description, links and notes. Project settings open in the side panel and hold nothing else.
+
+interface Person {
+  id: string
+  name: string
+  handle?: string | null
+}
+
+const STATUS_OPTIONS: { value: TaskStatus; label: string }[] = [
+  { value: 'open', label: TODO_STATUS_LABELS.open },
+  { value: 'doing', label: TODO_STATUS_LABELS.doing },
+  { value: 'done', label: TODO_STATUS_LABELS.done },
+]
+const NO_LIST = ''
+
+export function ProjectPage({
+  slug,
+  plan,
+  todos,
+  comments,
+  team,
+  today,
+}: {
+  slug: string
+  plan: SpacePlan
+  todos: readonly CrmTask[]
+  comments: PlanCommentView[]
+  team: readonly Person[]
+  today: string
+}) {
+  const router = useRouter()
+  const [pending, start] = useTransition()
+  const [text, setText] = useState('')
+  const [list, setList] = useState(NO_LIST)
+  const [error, setError] = useState<string | null>(null)
+  const [openId, setOpenId] = useState<string | null>(null)
+  const [settingsOpen, setSettingsOpen] = useState(false)
+
+  const order = orderPlanTodos(todos)
+  const lists = groupTodos(order.open, todos)
+  const listNames = groupTodos(todos).flatMap((g) => (g.name ? [g.name] : []))
+  const doneCount = order.done.length
+  const overdue = isProjectOverdue(plan, today)
+  const status = plan.status ?? 'active'
+  const nameOf = (id: string | null) => (id ? (team.find((p) => p.id === id)?.name ?? '') : '')
+  const mentionPeople = team.map((p) => ({ value: p.id, label: p.name }))
+  const reading = text.trim() ? readQuickAdd(text, team, today) : null
+
+  const run = (work: () => Promise<ActionResult<unknown>>, after?: () => void) => {
+    setError(null)
+    start(async () => {
+      const res = await work()
+      if (isError(res)) {
+        setError(res.error)
+        return
+      }
+      after?.()
+      router.refresh()
+    })
+  }
+  const add = (e: FormEvent) => {
+    e.preventDefault()
+    if (!reading?.title) return
+    run(
+      () => quickAddTodo(slug, list ? `${list}: ${text}` : text, plan.id),
+      () => setText(''),
+    )
+  }
+
+  const row = (t: CrmTask, title: string) => {
+    const done = t.status === 'done'
+    const dueDay = t.dueAt ? t.dueAt.slice(0, 10) : null
+    const late = !done && dueDay !== null && dueDay < today
+    const isOpen = openId === t.id
+    const who = nameOf(t.assigneeProfileId)
+    return (
+      <li key={t.id} className="plan-todo" data-done={done || undefined} data-overdue={late || undefined} data-open={isOpen || undefined}>
+        <div className="plan-todo-line">
+          <Checkbox
+            checked={done}
+            disabled={pending}
+            aria-label={`Done: ${t.title}`}
+            wrapperClassName="plan-todo-check"
+            onChange={(e) => run(() => setTodoStatus(slug, t.id, e.target.checked ? 'done' : 'open'))}
+          />
+          <button type="button" className="plan-todo-open" aria-expanded={isOpen} onClick={() => setOpenId((cur) => (cur === t.id ? null : t.id))}>
+            <span className="plan-todo-title" title={t.title}>
+              {title}
+            </span>
+            {t.priority ? <span className="plan-todo-hints">{TASK_PRIORITY_LABELS[t.priority]} priority</span> : null}
+          </button>
+          <span className="plan-todo-meta">
+            {late ? (
+              <Badge tone="danger" size="sm">
+                Overdue · {quickAddDayLabel(dueDay)}
+              </Badge>
+            ) : dueDay ? (
+              <span className="plan-todo-due">{quickAddDayLabel(dueDay)}</span>
+            ) : null}
+            {who ? <span className="plan-todo-whoname">{who.split(/\s+/)[0]}</span> : null}
+            <Select
+              aria-label={`Status of "${t.title}"`}
+              wrapperClassName="inline-block w-max max-w-full"
+              value={t.status === 'snoozed' ? 'open' : t.status}
+              options={STATUS_OPTIONS}
+              disabled={pending}
+              onChange={(e) => run(() => setTodoStatus(slug, t.id, e.target.value))}
+            />
+          </span>
+        </div>
+        {isOpen ? (
+          <div className="plan-todo-fold">
+            <PlanTodoDetails key={`${t.id}-${t.notes ?? ''}`} slug={slug} taskId={t.id} title={t.title} notes={t.notes} onSaved={() => router.refresh()} />
+            <PlanCommentThread
+              slug={slug}
+              planId={plan.id}
+              taskId={t.id}
+              comments={comments}
+              onChanged={() => router.refresh()}
+              placeholder="Add a note on this to-do"
+              people={mentionPeople}
+            />
+          </div>
+        ) : null}
+      </li>
+    )
+  }
+
+  return (
+    <div className="space-y-6" data-project-page>
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
+        <Select
+          aria-label="Project status"
+          wrapperClassName="inline-block w-max max-w-full"
+          value={status}
+          tone={overdue ? 'active' : 'default'}
+          disabled={pending}
+          onChange={(e) => run(() => setProjectStatus(slug, plan.id, e.target.value))}
+          options={PROJECT_STATUSES.map((s) => ({ value: s, label: s === 'active' && overdue ? 'Overdue' : PROJECT_STATUS_LABELS[s] }))}
+        />
+        <p className="text-body-sm text-muted">
+          <span className="font-semibold text-text">{nameOf(plan.ownerProfileId) || 'No owner yet'}</span>
+          {plan.dueOn ? ` · Due ${quickAddDayLabel(plan.dueOn)}` : ' · No due date'}
+        </p>
+        <div className="flex min-w-40 flex-1 items-center gap-3">
+          <ProgressTrack value={doneCount} max={Math.max(todos.length, 1)} label={`${doneCount} of ${todos.length} to-dos done`} size="sm" className="flex-1" />
+          <span className="whitespace-nowrap text-meta text-muted">
+            {doneCount} of {todos.length} done
+          </span>
+        </div>
+        <Button type="button" variant="secondary" size="sm" onClick={() => setSettingsOpen(true)} data-project-settings>
+          Project settings
+        </Button>
+      </div>
+
+      <form onSubmit={add} className="space-y-1" data-project-add>
+        <div className="flex flex-col gap-2 sm:flex-row">
+          <Input aria-label="Add a to-do" placeholder="Add a to-do, such as: Call venue @emily fri" value={text} onChange={(e) => setText(e.target.value)} maxLength={300} className="flex-1" />
+          {listNames.length ? (
+            <Select
+              aria-label="List"
+              wrapperClassName="inline-block w-max max-w-full"
+              value={list}
+              onChange={(e) => setList(e.target.value)}
+              options={[{ value: NO_LIST, label: 'No list' }, ...listNames.map((n) => ({ value: n, label: n }))]}
+            />
+          ) : null}
+          <Button type="submit" disabled={pending || !reading?.title}>
+            Add
+          </Button>
+        </div>
+        {reading?.title ? (
+          <p className="text-meta text-muted" aria-live="polite">
+            Will add <span className="font-semibold text-text">{reading.title}</span>
+            {reading.assignee ? ` for ${reading.assignee.name}` : ''}
+            {reading.dueDay ? `, due ${quickAddDayLabel(reading.dueDay)}` : ''}
+            {reading.priority ? `, ${TASK_PRIORITY_LABELS[reading.priority].toLowerCase()} priority` : ''}.
+          </p>
+        ) : (
+          <p className="text-meta text-muted">Start two to-dos with the same word and a colon, such as “Venue: call them”, and they become a list.</p>
+        )}
+        {error ? (
+          <p role="alert" className="text-meta text-danger">
+            {error}
+          </p>
+        ) : null}
+      </form>
+
+      {todos.length === 0 ? (
+        <EmptyState variant="first-use" title="No to-dos yet" description="Write the first one in the box above. Add a name and a day and it lands with that person on that day." />
+      ) : (
+        <div className="plan-todos space-y-5" data-project-lists>
+          {lists.map((g) => (
+            <section key={g.name ?? ''} aria-label={g.name ?? 'To-dos'} data-project-list={g.name ?? ''}>
+              <h2 className="mb-1 flex items-baseline gap-2 text-body font-semibold text-text">
+                {g.name ?? (lists.length > 1 ? 'Everything else' : 'To-dos')}
+                <span className="text-meta font-normal text-muted">{g.todos.length}</span>
+              </h2>
+              <ul className="plan-todo-list">{g.todos.map(({ todo, title }) => row(todo, title))}</ul>
+            </section>
+          ))}
+          {order.open.length === 0 ? <p className="text-body-sm text-muted">Everything here is done.</p> : null}
+          {doneCount ? (
+            <details className="plan-todo-done" data-project-done>
+              <summary>Done · {doneCount}</summary>
+              <ul className="plan-todo-list">{order.done.map((t) => row(t, t.title))}</ul>
+            </details>
+          ) : null}
+        </div>
+      )}
+
+      <section aria-label="Comments" className="space-y-2" data-project-comments>
+        <h2 className="text-body font-semibold text-text">Comments</h2>
+        <PlanCommentThread
+          slug={slug}
+          planId={plan.id}
+          taskId={null}
+          comments={comments}
+          onChanged={() => router.refresh()}
+          placeholder="Write a comment for the team"
+          people={mentionPeople}
+        />
+      </section>
+
+      <PlanDrawer
+        slug={slug}
+        plan={plan}
+        open={settingsOpen}
+        settingsOnly
+        onClose={() => setSettingsOpen(false)}
+        onSaved={() => router.refresh()}
+        onArchived={() => router.push(`/spaces/${slug}/settings/plans`)}
+      />
+    </div>
+  )
+}
