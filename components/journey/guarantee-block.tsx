@@ -12,8 +12,9 @@ import { SectionHeader } from '@/components/ui/section-header'
 // it in the widget bag would offer a control that does nothing. Keeping it separate also keeps it
 // clear of LIVE-394, which is rewriting the widgets file.
 //
-// DEGRADES TO NOTHING, like every other block on the sales body: a host who has written no guarantee
-// gets no empty shell and no default promise the platform invented on their behalf.
+// DEGRADES TO NOTHING on an empty line. Since JRN-049 (owner 2026-12-15: "Set up best practice refund
+// plan") the pages pass journeyRefundLine (lib/journeys/refund-plan.ts): the host's own promise, else the
+// default plan on a sold Journey, else '' on a free one.
 
 export function JourneyGuaranteeBlock({ guarantee }: { guarantee: string }) {
   if (!guarantee) return null

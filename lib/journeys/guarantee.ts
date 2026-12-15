@@ -8,9 +8,8 @@
 //
 // PER JOURNEY, NOT PER PLATFORM. Hosts sell different things at different prices, and a window that
 // suits a four-week cohort does not suit a year-long container. The host writes their own sentence;
-// the platform renders it where it is read. Nothing here asserts a default window — an unwritten
-// guarantee renders NOTHING rather than a hollow promise the host never made, which is the same
-// degrade-to-nothing rule the rest of the sales body follows.
+// the platform renders it where it is read. This module reads only what the host wrote; the default
+// plan for a sold Journey with no promise lives in lib/journeys/refund-plan.ts (JRN-049, owner 2026-12-15).
 //
 // STORED ON page_config, NOT A COLUMN — exactly like the outcomes list beside it (LIVE-393,
 // ADR-1463). It rides the story widget's `settings.guarantee` so Advanced layout saves keep it
