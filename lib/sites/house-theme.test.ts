@@ -207,6 +207,17 @@ describe('prices and links', () => {
       expect(siteLocalHref('/spaces/danieltyack/book', { ...m, contactHref: null, email: null })).toBeNull()
     })
 
+    it('keeps the owner\'s ~/ spelling of an item page on the site (LIVE-3892)', () => {
+      const id = '71bc5bed-89a1-4af5-89dd-d25a11098fdf'
+      // An owner types ~/shop/<id>; the role blocks turn ~/ into /spaces/<slug>/ before the map reads it.
+      expect(siteLocalHref(`/spaces/danieltyack/shop/${id}`, m)).toEqual({ href: `/shop/${id}`, external: false })
+      expect(siteLocalHref('/spaces/danieltyack/events/reiki-level-1', m)).toEqual({ href: '/events/reiki-level-1', external: false })
+      expect(siteLocalHref('/spaces/danieltyack/journal/first-light', m)).toEqual({ href: '/journal/first-light', external: false })
+      expect(siteLocalHref(`/spaces/danieltyack/join/${id}`, { ...m, siteBase: '/sites/danieltyack' })).toEqual({ href: `/sites/danieltyack/join/${id}`, external: false })
+      // Another Space's item page is not this site's.
+      expect(siteLocalHref(`/spaces/someone-else/shop/${id}`, m)).toBeNull()
+    })
+
     it('maps the Space root and its pages onto the site', () => {
       expect(siteLocalHref('/spaces/danieltyack', m)).toEqual({ href: '/', external: false })
       expect(siteLocalHref('/spaces/danieltyack/retreats', m)).toEqual({ href: '/retreats', external: false })

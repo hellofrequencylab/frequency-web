@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-3892",
+  "title": "A ~/ link to one of the website's item pages (a product, event, journal piece or join page) stays on the website",
+  "lane": "live",
+  "priority": "P1",
+  "size": "XS",
+  "status": "done",
+  "source": {
+    "file": "lib/sites/house-theme.ts",
+    "ref": "Owner 2026-12-15, live on shearkarma.frequencylocal.com: a gift card linked as ~/shop/<id> (the editor's own hint: Start with ~/ for a page of this site) opened frequencylocal.com/spaces/shearkarma/shop/<id>. Owner ruling the same day: a website stands alone and its functions stay on the site."
+  },
+  "detail": "Premise re-tested (ADR-1082): true. The role blocks' hrefOf turns an owner's ~/x into /spaces/<slug>/x before siteLocalHref reads it, and siteLocalHref matched only one segment after the slug, so ~/shop/<id>, ~/events/<slug>, ~/journal/<slug> and ~/join/<tier id> fell through to the Frequency fallback, sending the visitor off the website. siteLocalHref now reads this Space's /spaces/<slug>/(events|shop|journal|join)/... as the bare item path before the LIVE-3879/3880/3882/3883 item checks, so each lands on the site's own item page. Another Space's spelling is left alone. No migration.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3892.mjs",
+    "checked": "2026-12-15",
+    "evidence": "Fails on main (all three parts). Passes on this branch. vitest lib/sites/house-theme.test.ts (a new case for all four item kinds and another Space) and roles.test pass."
+  },
+  "closed": "2026-12-15",
+  "wave": "W7"
+}
