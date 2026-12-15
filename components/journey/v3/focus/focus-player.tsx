@@ -17,7 +17,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { FqIcon, type FqIconName } from '@/components/frequency/icon'
 import { useMindless } from '@/components/on-air/mindless'
-import { PracticeActions } from '@/components/journey/v2/learn/practice-actions'
+import { PracticeCard, usePracticeTimer, type FocusPracticeMeta } from '@/components/journey/v3/focus/step-practice'
 import { TrophyCelebration, type TrophyMilestone } from '@/components/journey/v2/trophy-celebration'
 import { completeJourneyLessonAction, uncompleteJourneyLessonAction } from '@/app/(main)/journeys/[slug]/learn/actions'
 import { reportUnclearStepAction } from '@/app/(main)/journeys/[slug]/play/task-actions'
@@ -57,6 +57,8 @@ export interface FocusPlayerProps {
   phaseEventsById?: Record<string, { meetup: PhaseEvent | null; gathering: PhaseEvent | null }>
   loggedPracticeIds?: string[]
   partialByPractice?: Record<string, PartialToday>
+  /** The practice's length, cadence and pay, keyed by lesson id (the PracticeCard). */
+  practiceMetaByLesson?: Record<string, FocusPracticeMeta>
   certificateEnabled?: boolean
   anchorStart?: string | null
   dripIntervalDays?: number
@@ -180,6 +182,7 @@ export function FocusPlayer({
   phaseEventsById = {},
   loggedPracticeIds = [],
   partialByPractice = {},
+  practiceMetaByLesson = {},
   certificateEnabled = false,
   anchorStart = null,
   dripIntervalDays = 7,
@@ -195,7 +198,8 @@ export function FocusPlayer({
   // Done marks change on the spot (the server catches up on refresh), so the circle fills at once.
   const [localDone, setLocalDone] = useState<Map<string, boolean>>(new Map())
   const [locallyLogged, setLocallyLogged] = useState<Set<string>>(new Set())
-  const [refusal, setRefusal] = useState<string | null>(null)
+  // A refused check-off says what happened and offers the move that fixes it (README "Refused").
+  const [refusal, setRefusal] = useState<{ text: string; from: 'complete' | 'log' } | null>(null)
   const [skipLog, setSkipLog] = useState(false)
   const [outlineOpen, setOutlineOpen] = useState(false)
   const [finish, setFinish] = useState<TrophyMilestone | null>(null)
@@ -261,6 +265,10 @@ export function FocusPlayer({
   const usesTimer = selectedId ? usesTimerByLesson[selectedId] ?? true : true
   const practiceLogged = practiceId ? loggedPracticeIds.includes(practiceId) || locallyLogged.has(practiceId) : true
   const gateOnLog = !!practiceId && !practiceLogged && !isDone
+  const openTimer = usePracticeTimer(practiceId, practiceId ? partialByPractice[practiceId] ?? null : null, lesson?.warmupMessage)
+  // A timer practice only logs from its timer (the server refuses a one-tap log), so its bar offers the timer.
+  const timerGate = gateOnLog && usesTimer
+  const timerLabel = practiceId && partialByPractice[practiceId] ? 'Continue the timer' : 'Start the timer'
   const isCheck = lesson?.type === 'check' && !!lesson.check
   const checkOpen = isCheck && !isDone && checked !== 'right'
 
@@ -291,7 +299,7 @@ export function FocusPlayer({
     start(async () => {
       const res = await completeJourneyLessonAction(slug, id)
       if (isError(res)) {
-        setRefusal(res.error)
+        setRefusal({ text: res.error, from: 'complete' })
         return
       }
       setRefusal(null)
@@ -325,11 +333,26 @@ export function FocusPlayer({
     start(async () => {
       const res = await logPracticeAction(pid)
       if (isError(res)) {
-        setRefusal(res.error)
+        setRefusal({ text: res.error, from: 'log' })
         return
       }
       setLocallyLogged((s) => new Set(s).add(pid))
       complete()
+    })
+  }
+
+  /** "Continued, not logged": the step is done, the practice can still be logged afterwards. */
+  function logOnly() {
+    if (!practiceId) return
+    const pid = practiceId
+    start(async () => {
+      const res = await logPracticeAction(pid)
+      if (isError(res)) {
+        setRefusal({ text: res.error, from: 'log' })
+        return
+      }
+      setLocallyLogged((s) => new Set(s).add(pid))
+      router.refresh()
     })
   }
 
@@ -430,15 +453,16 @@ export function FocusPlayer({
         {lesson.body && !video && (body ? <div className="jy-prose">{body}</div> : <div className="jy-prose whitespace-pre-wrap">{lesson.body}</div>)}
         {detail}
         {practiceId && (
-          <PracticeActions
+          <PracticeCard
             key={practiceId}
             practiceId={practiceId}
             usesTimer={usesTimer}
-            pillar={selectedId ? pillarByLesson[selectedId] : undefined}
+            meta={selectedId ? practiceMetaByLesson[selectedId] ?? null : null}
             logged={practiceLogged}
-            partialToday={partialByPractice[practiceId] ?? null}
+            partial={partialByPractice[practiceId] ?? null}
             warmupMessage={lesson.warmupMessage}
             onLogged={(pid) => setLocallyLogged((s) => new Set(s).add(pid))}
+            onSkip={isDone ? undefined : () => setSkipLog(true)}
           />
         )}
         {isCheck && lesson.check && <KnowledgeCheck config={lesson.check} picked={isDone ? lesson.check.answer : picked} result={isDone ? 'right' : checked} onPick={(i) => {
@@ -497,6 +521,12 @@ export function FocusPlayer({
       const finishLabel = finish ? (finish.kind === 'journey' ? 'Finish the Journey' : `Finish ${weekName?.split(' · ')[0] ?? `this ${unit}`}`) : null
       return (
         <div className="jy-bar" data-step="done">
+          {refusal && (
+            <p className="msg" role="alert">
+              <FqIcon name="tip" />
+              <span className="grow">{refusal.text}</span>
+            </p>
+          )}
           {back}
           <div className="did">
             <span className="jy-did" role="status">
@@ -508,7 +538,13 @@ export function FocusPlayer({
             <button type="button" className="btn txt" onClick={undo} disabled={pending}>
               Undo
             </button>
-            {selectedId && <Clarity key={selectedId} slug={slug} itemId={selectedId} />}
+            {practiceId && !practiceLogged ? (
+              <button type="button" className="btn txt" onClick={usesTimer ? openTimer : logOnly} disabled={pending}>
+                {usesTimer ? timerLabel : 'Log it'}
+              </button>
+            ) : (
+              selectedId && <Clarity key={selectedId} slug={slug} itemId={selectedId} />
+            )}
           </div>
           <div className="act">
             {finishLabel ? (
@@ -543,14 +579,20 @@ export function FocusPlayer({
         <div className="jy-bar" data-step="refused">
           <p className="msg" role="alert">
             <FqIcon name="tip" />
-            <span className="grow">{refusal}</span>
+            <span className="grow">{refusal.text}</span>
           </p>
           {back}
           {upNext}
           <div className="act">
-            <button ref={actRef} type="button" className="btn pa lg" onClick={complete} disabled={pending}>
-              {pending ? 'Saving' : 'Try again'}
-            </button>
+            {refusal.from === 'log' && usesTimer ? (
+              <button ref={actRef} type="button" className="btn pa lg" onClick={openTimer}>
+                {timerLabel}
+              </button>
+            ) : (
+              <button ref={actRef} type="button" className="btn pa lg" onClick={refusal.from === 'log' ? logAndFinish : complete} disabled={pending}>
+                {pending ? 'Saving' : 'Try again'}
+              </button>
+            )}
           </div>
         </div>
       )
@@ -569,9 +611,15 @@ export function FocusPlayer({
           {back}
           {upNext}
           <div className="act">
-            <button ref={actRef} type="button" className="btn pa lg" onClick={logAndFinish} disabled={pending}>
-              {pending ? 'Saving' : 'Log it and finish'}
-            </button>
+            {usesTimer ? (
+              <button ref={actRef} type="button" className="btn pa lg" onClick={openTimer}>
+                {timerLabel}
+              </button>
+            ) : (
+              <button ref={actRef} type="button" className="btn pa lg" onClick={logAndFinish} disabled={pending}>
+                {pending ? 'Saving' : 'Log it and finish'}
+              </button>
+            )}
           </div>
         </div>
       )
@@ -597,6 +645,20 @@ export function FocusPlayer({
               }}
             >
               {wrong ? 'Try again' : 'Check answer'}
+            </button>
+          </div>
+        </div>
+      )
+    }
+
+    if (timerGate) {
+      return (
+        <div className="jy-bar" data-step="practice">
+          {back}
+          {upNext}
+          <div className="act">
+            <button ref={actRef} type="button" className="btn pa lg" onClick={openTimer}>
+              {timerLabel}
             </button>
           </div>
         </div>
@@ -806,7 +868,9 @@ function KnowledgeCheck({
               {opt}
               <span className="why2">
                 <span className="vd">{state === 'yes' ? 'That’s it.' : 'Not this one.'}</span>
-                {config.explanation ? ` ${config.explanation}` : state === 'no' ? ' Have another look and try again.' : ''}
+                {state === 'yes'
+                  ? config.explanation ? ` ${config.explanation}` : ''
+                  : ` ${config.reasons?.[i] ?? 'Have another look and try again.'}`}
               </span>
             </span>
           </div>

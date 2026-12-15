@@ -524,7 +524,7 @@ export async function updateBlockAction(
     blockType?: string
     required?: boolean
     /** Knowledge-check config for `check` blocks (build item §11.1 #2); null clears it. */
-    check?: { question: string; options: string[]; answer: number; explanation?: string | null } | null
+    check?: { question: string; options: string[]; answer: number; explanation?: string | null; reasons?: (string | null)[] } | null
     /** Vera coaching line for a `practice` slot — stored on `settings.coaching_prompt`. The
      *  player shows it when the member reaches the step; '' clears it. */
     coachingPrompt?: string
@@ -573,6 +573,11 @@ export async function updateBlockAction(
           options,
           answer,
           explanation: patch.check.explanation ? String(patch.check.explanation).slice(0, 500) : null,
+          // One optional reason per option, kept aligned with the options (a wrong pick shows its own).
+          reasons: options.map((_, i) => {
+            const r = patch.check?.reasons?.[i]
+            return r && String(r).trim() ? String(r).slice(0, 300) : null
+          }),
         },
       }
     }
