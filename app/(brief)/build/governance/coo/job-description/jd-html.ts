@@ -1,7 +1,7 @@
 // The Frequency COO Job Description (owner 2026-12-13, copy verbatim from the owner). Built on the COO role
 // page shell and its Commons document sheet (coo.css, .gc-root); regenerate rather than hand-edit
 // (docs/HOW-BRIEF.md, /build/governance/coo/job-description).
-// Hand edit 2026-12-15 (LIVE-3931): the handoff generator is not in the repo, so the holders are edited here.
+// Hand edit 2026-12-15 (LIVE-3961): the handoff generator is not in the repo, so the holders are edited here.
 // Daniel Tyack holds the Janitor seat and Emily Rajcic the COO seat; their Personnel chips link /team/people/<id>.
 export const COO_JOB_HTML = [
   "<div class=\"gc-root\" data-theme=\"stage\">\n<header class=\"nav\"><a href=\"/\" aria-label=\"Frequency home\"><img class=\"logo\" src=\"/brand/frequency/frequency-wordmark.png\" alt=\"Frequency Community Collective\" width=\"1920\" height=\"389\"></a><nav class=\"mm-bar\" aria-label=\"Partner pages\"><a class=\"mm-trig\" href=\"/build\">Partner pages</a><a class=\"mm-trig\" href=\"/build/governance\">Governance</a><a class=\"mm-",

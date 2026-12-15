@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// LIVE-3931: the /build/governance Personnel table names who holds each filled seat and links their team
+// LIVE-3961: the /build/governance Personnel table names who holds each filled seat and links their team
 // profile (owner 2026-12-15: "Instead of Filled for Janitor, link Daniel Tyack's team profile. Add Emily as
 // the COO"). Consequence measured on the rendered markup: the Janitor and COO status cells are links to
 // /team/people/<profile id> for Daniel Tyack and Emily Rajcic, and no page in the governance set still
@@ -26,5 +26,5 @@ for (const [name, h] of [['governance', gov], ['coo', coo], ['job description', 
 if (/Only one position is filled|One position is filled/.test(gov)) fail.push('governance still says only one position is filled')
 if (!coo.includes(`href="${EMILY}"`)) fail.push('COO page does not name Emily Rajcic as holder')
 if (/kicker: 'Open seat'/.test(readFileSync('app/(brief)/build/build-pages.ts', 'utf8'))) fail.push('/build index card still says Open seat')
-if (fail.length) { console.error('LIVE-3931 FAIL\n- ' + fail.join('\n- ')); process.exit(1) }
-console.log('LIVE-3931 ok')
+if (fail.length) { console.error('LIVE-3961 FAIL\n- ' + fail.join('\n- ')); process.exit(1) }
+console.log('LIVE-3961 ok')

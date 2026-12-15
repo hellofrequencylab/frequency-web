@@ -1,7 +1,7 @@
 // GENERATED from the "Governance & Org Structure" design handoff (Claude Design, 2026-12-13): the preview
 // markup with the /build header and footer, real links, and the Next image optimizer for photos.
 // Do not hand-edit: regenerate from the handoff (docs/HOW-BRIEF.md, /build/governance).
-// Hand edit 2026-12-15 (LIVE-3931): the handoff generator is not in the repo, so the holders are edited here.
+// Hand edit 2026-12-15 (LIVE-3961): the handoff generator is not in the repo, so the holders are edited here.
 // Daniel Tyack holds the Janitor seat and Emily Rajcic the COO seat; their Personnel chips link /team/people/<id>.
 export const COO_HTML = [
   "<div class=\"gc-root\" data-theme=\"stage\">\n<header class=\"nav\"><a href=\"/\" aria-label=\"Frequency home\"><img class=\"logo\" src=\"/brand/frequency/frequency-wordmark.png\" alt=\"Frequency Community Collective\" width=\"1920\" height=\"389\"></a><nav class=\"mm-bar\" aria-label=\"Partner pages\"><a class=\"mm-trig\" href=\"/build\">Partner pages</a><a class=\"mm-trig\" href=\"/build/governance\">Governance</a><a class=\"mm-",
