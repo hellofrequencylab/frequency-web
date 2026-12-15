@@ -1,0 +1,20 @@
+{
+  "id": "SCAN-1624",
+  "title": "llms.txt names where a business starts: the builders, the walkthrough and the Founding Year",
+  "lane": "live",
+  "priority": "P2",
+  "size": "XS",
+  "status": "done",
+  "source": {
+    "file": "app/llms.txt/route.ts",
+    "ref": "Customer path audit 2026-12-15: live /llms.txt listed the operator doors by who you are but no builder, no walkthrough and no Founding Year (0 mentions), so an assistant asked how to put a practice on Frequency had nowhere to send them."
+  },
+  "detail": "A 'Start your business on Frequency' section reads the builder catalog (Launch Your Business plus every open quick builder except Start a Series, whose weekly promise the corpus bans), the walkthrough, and FOUNDING_YEAR_PLAIN_LINE while foundingYearOpen(). Expected lift: AI-referred visitors land on a builder or the walkthrough instead of the home page.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/SCAN-1624.mjs",
+    "evidence": "Failed on main before the change. Passes now."
+  },
+  "wave": "W7",
+  "closed": "2026-12-15"
+}
