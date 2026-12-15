@@ -11,7 +11,7 @@
 //   Stories.html   -> (hidden)        app/(marketing)/stories is parked until three real stories exist
 //                                     (owner ruling 2026-10-14); /stories 302s to /the-community.
 
-import { BETA_CTA_HREF } from '@/lib/site'
+import { BETA_CTA_HREF, OPERATOR_CTA_HREF } from '@/lib/site'
 
 export const SITE = {
   people: '/the-community',
@@ -22,9 +22,11 @@ export const SITE = {
   join: BETA_CTA_HREF,
   /** The town calendar: what's on this week, guest RSVP with no account (LIVE-3273). */
   happening: '/discover/events',
-  // Every operator door (open a Space, set up your page, launch, Spotlight) opens the wizard that needs no account
-  // (LIVE-1969, ADR-1933; owner 2026-11-02): never the member sign-up first.
-  createSpace: '/create-a-space',
+  // Every operator door (open a Space, set up your page, launch) opens the wizard that needs no account (LIVE-1969,
+  // ADR-1933; owner 2026-11-02): never the member sign-up first. Owner card 2026-12-15 (SCAN-1626): one builder for
+  // the one button, the same /spaces/new door the niche pages, pricing and the header use, which signed out opens
+  // Launch Your Business (proxy.ts). It used to open the 5-minute Create a Space from here only.
+  createSpace: OPERATOR_CTA_HREF,
   pricing: '/pricing',
   features: '/features',
 } as const

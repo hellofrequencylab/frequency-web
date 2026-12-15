@@ -1,0 +1,12 @@
+{
+  "id": "LIVE-1969",
+  "patch": {
+    "verify": {
+      "kind": "cmd",
+      "cmd": "node scripts/probes/SCAN-1626.mjs scripts/probes/create-space-doors.mjs"
+    }
+  },
+  "append": {
+    "detail": "\n\nSuperseded in part by SCAN-1626 (owner card 2026-12-15, one builder per business button): Open your Space opens /spaces/new everywhere and a signed-out Get a Free Spotlight opens /free-spotlight. The probe now runs through SCAN-1626, which passes only if the older probe fails on nothing but the lines that card retired."
+  }
+}

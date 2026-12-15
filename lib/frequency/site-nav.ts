@@ -36,6 +36,9 @@ export const ROUTES = {
   terms: '/terms',
   /** Build a Space before signing in (the marketing funnel's second step). Linked from the Theme Kit pages, /for and /pricing. */
   createSpace: '/create-a-space',
+  /** The one "Open your Space" door (owner card 2026-12-15, SCAN-1626): lib/site.ts OPERATOR_CTA_HREF. Signed out it opens
+   *  Launch Your Business; signed in, the in-app Space builder. */
+  openSpace: '/spaces/new',
   /** The 12-minute whole-business builder (LIVE-2471). The Theme Kit pages' "start with this kit" buttons open it. */
   launchBusiness: '/launch-your-business',
   /** The accessibility statement, a page of its own (app/accessibility). */
@@ -253,7 +256,7 @@ export const WING_MENUS: WingMenu[] = [
       { href: featureHref('doorqr'), photo: `${PHOTO}gathering-04.jpg`, kicker: 'Door QR', title: 'Remember everyone who walked in' },
       { href: featureHref('standing'), photo: `${PHOTO}day-park-yoga.jpg`, kicker: 'Standing', title: 'Nobody can buy their way up' },
     ],
-    foot: { line: 'Host with Crew. We only earn when we help your community grow.', cta: { href: ROUTES.createSpace, label: 'Open your Space' } },
+    foot: { line: 'Host with Crew. We only earn when we help your community grow.', cta: { href: ROUTES.openSpace, label: 'Open your Space' } },
   },
 ]
 

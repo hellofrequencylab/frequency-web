@@ -136,7 +136,7 @@ export function FrequencyForIndex({ doors }: { doors: FunnelConfig[] }) {
         title="Get paid. Keep your people."
         body={FOUNDING_YEAR_PLAIN_LINE}
         primary={{ href: ROUTES.pricing, label: 'See Founding Year pricing' }}
-        quiet={{ href: ROUTES.createSpace, label: 'Or open your Space free' }}
+        quiet={{ href: ROUTES.openSpace, label: 'Or open your Space free' }}
       />
     </>
   )
