@@ -533,7 +533,7 @@ export async function SitePage({
       : null,
     websitePage ? loadWebsiteFeatures(space.id, [websitePage.doc]) : {},
     // The New World plans, shop and posts blocks read the Space's memberships, shop and library (LIVE-2053); read only when the page draws one.
-    websitePage && (docHasNewWorldBlocks(websitePage.doc) || docHasLivePlanRoles(websitePage.doc)) ? loadNewWorldLive(space.id, space.slug, docHasNewWorldWall(websitePage.doc)) : null,
+    websitePage ? (docHasLivePlanRoles(websitePage.doc) || docHasNewWorldBlocks(websitePage.doc) ? loadNewWorldLive(space.id, space.slug, docHasNewWorldWall(websitePage.doc)) : null) : null,
   ])
   const websiteSpace = websiteContent ? (newWorldLive ? { ...websiteContent, newWorld: newWorldLive } : websiteContent) : undefined
   // Bold's season bar names the module now and the next Circle Night; Wildheart's date line names the sky
