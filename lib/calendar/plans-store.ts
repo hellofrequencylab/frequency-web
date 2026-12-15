@@ -188,7 +188,7 @@ export async function insertSpacePlan(
  *  union. The serialisation boundary says so here, once, rather than at every call site, and
  *  nowhere else in this file casts the client. An absent key is left absent, so a partial write
  *  still only touches the columns it names. */
-function planWritePayload(write: Partial<PlanWrite> & { archived_at?: string | null; hold_until?: string | null; owner_profile_id?: string | null; deal_id?: string | null; start_on?: string | null; due_on?: string | null; status?: string }) {
+function planWritePayload(write: Partial<PlanWrite> & { archived_at?: string | null; hold_until?: string | null; owner_profile_id?: string | null; deal_id?: string | null; start_on?: string | null; due_on?: string | null; status?: string; labels?: string[] }) {
   const { links, files, ...rest } = write
   return {
     ...rest,
@@ -200,7 +200,7 @@ function planWritePayload(write: Partial<PlanWrite> & { archived_at?: string | n
 export async function updateSpacePlan(
   spaceId: string,
   planId: string,
-  write: Partial<PlanWrite> & { archived_at?: string | null; hold_until?: string | null; owner_profile_id?: string | null; deal_id?: string | null; start_on?: string | null; due_on?: string | null; status?: string },
+  write: Partial<PlanWrite> & { archived_at?: string | null; hold_until?: string | null; owner_profile_id?: string | null; deal_id?: string | null; start_on?: string | null; due_on?: string | null; status?: string; labels?: string[] },
 ): Promise<{ data: SpacePlan } | { error: string }> {
   const { data, error } = await (await db())
     .from('space_plans')

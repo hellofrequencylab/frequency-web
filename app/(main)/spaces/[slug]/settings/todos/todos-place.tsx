@@ -9,6 +9,7 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { EmptyState } from '@/components/ui/empty-state'
 import { Input } from '@/components/ui/field'
 import { Select } from '@/components/ui/select'
+import { LabelsField } from '@/components/work-views/labels-field'
 import { SavedViews } from '@/components/work-views/saved-views'
 import { ViewBar } from '@/components/work-views/view-bar'
 import { isError } from '@/lib/action-result'
@@ -37,7 +38,7 @@ import {
 } from '@/lib/work-views/todo-view'
 import { hiddenColumnsWord, OWNER_ME, parseHiddenColumns, parseWorkView, type WorkView } from '@/lib/work-views/view'
 import { PlanTodoDetails } from '../calendar/plan-todo-details'
-import { quickAddTodo, setTodoStatus } from './actions'
+import { quickAddTodo, setTodoLabels, setTodoStatus } from './actions'
 
 // THE TO-DOS SCREEN (Projects redesign build brief, step 2). Every to-do in the Space on one list: it
 // opens on the viewer's own, grouped by due week, with one line on top that adds a to-do from plain
@@ -273,6 +274,7 @@ export function TodosPlace({
                       {isOpen ? (
                         <div className="plan-todo-fold">
                           <PlanTodoDetails key={`${t.id}-${t.notes ?? ''}`} slug={slug} taskId={t.id} title={t.title} notes={t.notes} readOnly={!t.own} onSaved={() => router.refresh()} />
+                          <LabelsField key={`labels-${t.id}-${(t.labels ?? []).join('|')}`} labels={t.labels ?? []} what={`"${t.title}"`} readOnly={!t.own} onSave={(next) => setTodoLabels(slug, t.id, next)} />
                           <dl className="plan-todo-facts">
                             <div>
                               <dt>Due</dt>
@@ -290,7 +292,7 @@ export function TodosPlace({
                               <div>
                                 <dt>Project</dt>
                                 <dd>
-                                  <Link href={t.own ? `/spaces/${slug}/settings/plans/${t.planId}` : `/spaces/${slug}/settings/plans?plan=${t.planId}`} className="font-semibold text-primary-strong hover:underline">
+                                  <Link href={t.own ? `/spaces/${slug}/settings/plans/${t.planId}?todo=${t.id}&from=todos` : `/spaces/${slug}/settings/plans?plan=${t.planId}`} className="font-semibold text-primary-strong hover:underline">
                                     {t.planTitle ?? 'Open the project'}
                                   </Link>
                                 </dd>

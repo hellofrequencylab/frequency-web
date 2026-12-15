@@ -19,6 +19,7 @@ import { projectDeals, type ProjectDeal } from '@/lib/crm/project-deals'
 import { normalizeHoldUntil } from '@/lib/calendar/plans'
 import { categoryTarget, PROJECT_CATEGORIES } from '@/lib/calendar/plans-place'
 import { PROJECT_STATUSES, PROJECT_STATUS_LABELS, type ProjectStatus } from '@/lib/calendar/project-status'
+import { cleanLabels } from '@/lib/work-views/labels'
 
 // A PROJECT'S OWNER AND ITS DEAL (owner 2026-12-01: "roll everything into Projects. Deals are just a thing
 // you can do with Projects"; ADR-2001). The server half of the drawer's Owner picker and Deal section. Same
@@ -222,4 +223,26 @@ export async function setProjectStatus(slug: string, planId: string, raw: unknow
   revalidatePath(`/spaces/${slug}/settings/plans`)
   revalidatePath(`/spaces/${slug}/settings/calendar`)
   return ok()
+}
+
+/** Set a project's labels (owner 2026-12-15: fixed fields plus Labels). The write runs on the caller's
+ *  own session, so the project's row policy is the lock. */
+export async function setProjectLabels(slug: string, planId: string, rawLabels: unknown): Promise<ActionResult<{ labels: string[] }>> {
+  const editor = await resolveProjectEditor(slug, planId)
+  if (!editor) return fail(DENIED)
+  const labels = cleanLabels(rawLabels)
+  const res = await updateSpacePlan(editor.space.id, planId, { labels })
+  if ('error' in res) return fail(GONE)
+  const before = (editor.plan.labels ?? []).join(', ')
+  if (before !== labels.join(', ')) {
+    await recordPlanActivity({
+      planId,
+      actorProfileId: editor.profileId,
+      actorSpaceId: editor.space.id,
+      kind: 'field',
+      summary: labels.length ? `Set labels to ${labels.join(', ')}.` : 'Cleared the labels.',
+    })
+  }
+  revalidatePath(`/spaces/${slug}/settings/plans`)
+  return ok({ labels })
 }
