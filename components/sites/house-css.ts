@@ -29,6 +29,25 @@ html:has([data-house-site]),body:has([data-house-site]){background:var(--color-c
 :where([data-house-site]) .mu-select{position:relative}
 :where([data-house-site]) .mu-select>svg{position:absolute;inset-inline-end:.75rem;top:50%;width:1rem;height:1rem;transform:translateY(-50%);pointer-events:none;opacity:.7}
 :where([data-house-site]) .mu-select>select{appearance:none;-webkit-appearance:none;padding-inline:.75rem 2.25rem;min-height:2.5rem;max-width:100%;cursor:pointer}
+/* THE BUY AND JOIN PANEL ON EVERY WEBSITE (LIVE-3891). The site's own checkout panels (a membership's join page, a product or
+   package or gift card page, an event's ticket door: the .hs-event-join aside) are built from the shared kit's Button, Input,
+   Label and SegmentedControl, whose look lives in the member sheet (.btn, .input, .mu-label, .mu-seg), and a website never
+   loads that sheet. So the pay button drew as bare text, the email field had no edge and a gift card's amounts ran together.
+   They are drawn here, once, from the site's own tokens; :where() keeps the scope weightless so a theme still wins. */
+:where([data-house-site]) .hs-event-join form{display:flex;flex-direction:column;gap:1rem}
+:where([data-house-site]) .hs-event-join .mu-label{display:block;margin-bottom:.4rem;font-size:.8125rem;font-weight:500;letter-spacing:.02em;color:var(--color-text-muted)}
+:where([data-house-site]) .hs-event-join .input{display:block;width:100%;min-height:3rem;padding:.7rem 1rem;font:inherit;font-size:1rem;color:var(--color-text);background:var(--color-canvas);border:1px solid var(--color-border);border-radius:var(--r-control,.75rem);outline:none;transition:border-color .15s,box-shadow .15s}
+:where([data-house-site]) .hs-event-join .input::placeholder{color:var(--color-text-subtle)}
+:where([data-house-site]) .hs-event-join .input:focus-visible{border-color:var(--color-primary);box-shadow:0 0 0 3px ${a('primary', 18)}}
+:where([data-house-site]) .hs-event-join .input[aria-invalid="true"]{border-color:var(--color-danger,var(--color-text))}
+:where([data-house-site]) .hs-event-join .btn{display:inline-flex;align-items:center;justify-content:center;gap:.5rem;min-height:3rem;padding:.75rem 1.5rem;font:inherit;font-size:.95rem;font-weight:600;letter-spacing:.02em;border:1px solid transparent;border-radius:var(--r-pill,999px);cursor:pointer;color:var(--color-text);background:var(--color-surface-elevated);transition:background .15s,box-shadow .15s,transform .15s}
+:where([data-house-site]) .hs-event-join .btn.pa{background:var(--color-primary);color:var(--color-text-on-primary)}
+:where([data-house-site]) .hs-event-join .btn.pa:hover{background:var(--color-primary-strong);box-shadow:${WARM(8, 20, 10, 18)}}
+:where([data-house-site]) .hs-event-join .btn:disabled,:where([data-house-site]) .hs-event-join .btn[aria-busy="true"]{opacity:.6;cursor:progress}
+:where([data-house-site]) .hs-event-join .mu-seg{display:flex;flex-wrap:wrap;gap:.5rem}
+:where([data-house-site]) .hs-event-join .mu-seg>*{min-height:2.5rem;padding:0 1rem;font:inherit;font-size:.9rem;font-weight:500;color:var(--color-text);background:var(--color-canvas);border:1px solid var(--color-border);border-radius:var(--r-pill,999px);cursor:pointer;transition:background .15s,color .15s,border-color .15s}
+:where([data-house-site]) .hs-event-join .mu-seg>*:hover{border-color:var(--color-primary)}
+:where([data-house-site]) .hs-event-join .mu-seg>.on{background:var(--color-primary);border-color:var(--color-primary);color:var(--color-text-on-primary)}
 .hs-serif,.hs-h1,.hs-h2,.hs-brand{font-family:var(--hs-serif),Georgia,serif;font-weight:400}
 .hs-eyebrow{display:inline-flex;align-items:center;gap:10px;font-size:12px;font-weight:600;letter-spacing:.25em;text-transform:uppercase;color:var(--color-primary-strong)}
 .hs-h2{margin:0;font-size:clamp(2.4rem,4.8vw,3.8rem);line-height:1.04;letter-spacing:-.02em;text-wrap:balance}
