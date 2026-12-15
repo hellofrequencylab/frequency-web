@@ -11142,7 +11142,7 @@
       "expiresAt": "2026-12-19T00:00:00Z",
       "migrations": [
         {
-          "file": "supabase/migrations/20270350030000_wall_followers_post_by_default.sql",
+          "file": "supabase/migrations/20270350040000_wall_followers_post_by_default.sql",
           "sha256": "e70ae4e442b5c710989f9a96317c63fbce611e1203b8abf55f1b1c9b476577e0"
         }
       ],
@@ -11178,7 +11178,7 @@
         {
           "file": "docs/ledger/rows/LIVE-3948.json",
           "status": "added",
-          "sha256": "064180cb7bac39828ff994ba277234511511d64f917ea3008417c239b8a5b2d7",
+          "sha256": "01caa7243f71c9b9a65e279555e716a5257452510bf57a1e51659989fbf77f49",
           "baseMode": "000000",
           "headMode": "100644"
         },
@@ -11199,19 +11199,19 @@
         {
           "file": "lib/spaces/community-wall.ts",
           "status": "modified",
-          "sha256": "83d9848d4f0010625b7fa61be0800ab9e6bc8e1b62f077681d7ec1e7665ff7f4",
+          "sha256": "7234d07ea0da54420705680e8ac40642c8f6503d63a17100cd54e188ed64c27e",
           "baseMode": "100644",
           "headMode": "100644"
         },
         {
           "file": "scripts/probes/LIVE-3948.mjs",
           "status": "added",
-          "sha256": "65254f292a6566ef2501028b34aacac8bd538a3808599f0d17832057eb1ecc6c",
+          "sha256": "3a81cc57f4f0da90295d21d942ad56fe95bcf50d5dd051b390a5d31dbc6711ff",
           "baseMode": "000000",
           "headMode": "100644"
         },
         {
-          "file": "supabase/migrations/20270350030000_wall_followers_post_by_default.sql",
+          "file": "supabase/migrations/20270350040000_wall_followers_post_by_default.sql",
           "status": "added",
           "sha256": "e70ae4e442b5c710989f9a96317c63fbce611e1203b8abf55f1b1c9b476577e0",
           "baseMode": "000000",
@@ -11220,7 +11220,7 @@
         {
           "file": "supabase/tests/space_community_wall.test.sql",
           "status": "modified",
-          "sha256": "0920cba8633ce7b6a4bd7517f8a4565010509f5b96d1a18b717daf4c35de74c7",
+          "sha256": "53a8431665a5726c9d9084ee52342efc30dfac7a5aafcbd0059baca2fc433c58",
           "baseMode": "100644",
           "headMode": "100644"
         }
