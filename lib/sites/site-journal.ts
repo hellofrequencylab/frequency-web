@@ -48,7 +48,7 @@ export interface SiteJournalEntry {
 }
 
 /** One row as the Library role block reads it off `metadata.space.journal`: words only, the link site-relative. */
-export interface SiteJournalRow {
+interface SiteJournalRow {
   title: string
   kind: string
   meta: string
@@ -57,7 +57,7 @@ export interface SiteJournalRow {
   href: string
 }
 
-export interface SiteJournalInput {
+interface SiteJournalInput {
   /** The wall as an anonymous reader sees it, or null when nobody outside may read it. */
   wall: readonly SiteJournalWallRow[] | null
   /** The Space's published Journeys and Practices, or null when both functions are off. */
