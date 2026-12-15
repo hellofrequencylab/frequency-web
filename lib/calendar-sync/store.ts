@@ -71,7 +71,7 @@ type Table = {
   insert(rows: Record<string, unknown>[]): Query<Row[]>
 }
 type EntryTable = {
-  select(columns: string): Query<{ id: string; starts_at: string; ends_at: string; source_id: string | null; metadata: unknown }[]>
+  select(columns: string): Query<{ id: string; title: string | null; starts_at: string; ends_at: string; source_id: string | null; metadata: unknown }[]>
   insert(rows: Record<string, unknown>[]): PromiseLike<{ error: unknown }>
   update(value: Record<string, unknown>): Query<unknown[]>
 }
