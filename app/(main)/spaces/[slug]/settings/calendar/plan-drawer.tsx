@@ -55,6 +55,8 @@ import { actorWords, type PlanActivityView } from '@/lib/calendar/plan-activity'
 import { assignPlanTodo, listPlanAssignees } from './task-actions'
 import type { AssigneeChoice } from '@/lib/calendar/shared-tasks-core'
 import { PlanCommentThread } from './plan-comment-thread'
+import { PlanTodoDetails } from './plan-todo-details'
+import { groupTodos, todoDetails, type TodoGroup } from '@/lib/calendar/todo-details'
 import { PlanCollaborators } from './plan-collaborators'
 import { PlanOwnerField } from './plan-owner-field'
 import { DealFactsPanel } from '../plans/deal-facts-panel'
@@ -309,7 +311,11 @@ export function PlanDrawer({
   const noteCounts = countByTask(comments)
   const todoOrder = orderPlanTodos(todos)
   const today = todayDayKey()
-  const todoRow = (t: CrmTask) => {
+  // HEADERS FROM THE TITLES (owner 2026-12-15): "Get oriented: Sign in" sits under a "Get oriented"
+  // header and reads "Sign in". A lead counts only when two to-dos share it.
+  const openGroups = groupTodos(todoOrder.open, todos)
+  const doneGroups = groupTodos(todoOrder.done, todos)
+  const todoRow = (t: CrmTask, shownTitle: string = t.title) => {
     // An anchored to-do says so (in the date's tooltip and in its fold). Without it the person
     // has no way to tell which rows will follow the event when it moves.
     const anchor = describeOffset(t.dueOffsetDays)
@@ -317,37 +323,45 @@ export function PlanDrawer({
     const done = t.status === 'done'
     const overdue = isOverdueTodo(t, today)
     const who = t.assigneeProfileId ? assignees.find((a) => a.value === t.assigneeProfileId) ?? null : null
+    const whoName = who ? who.label.replace(/\s*\(.*\)\s*$/, '').trim() : null
     const follows = anchor
       ? `Due ${anchor === 'on the day' ? 'on the day' : `${anchor} the date`}, and moves when the date moves.`
       : null
+    const isOpen = openThread === t.id
+    const linkCount = todoDetails(t.notes).links.length
+    const hints = [
+      linkCount > 0 ? (linkCount === 1 ? '1 link' : `${linkCount} links`) : null,
+      notes > 0 ? (notes === 1 ? '1 note' : `${notes} notes`) : null,
+    ].filter(Boolean)
     return (
-      <li key={t.id} className="plan-todo" data-done={done || undefined} data-overdue={overdue || undefined}>
+      <li key={t.id} className="plan-todo" data-done={done || undefined} data-overdue={overdue || undefined} data-open={isOpen || undefined}>
         <div className="plan-todo-line">
           <Checkbox
             checked={done}
             disabled={pending}
+            aria-label={`Done: ${t.title}`}
             wrapperClassName="plan-todo-check"
             onChange={(e) => toggleTodo(t.id, e.target.checked)}
-            label={
-              <span className="plan-todo-title" title={t.title}>
-                {t.title}
-              </span>
-            }
           />
+          {/* THE TITLE OPENS THE TO-DO (owner 2026-12-15): its description, its links, who and when,
+              and its own thread (LIVE-542) fold out underneath. */}
+          <button
+            type="button"
+            className="plan-todo-open"
+            aria-expanded={isOpen}
+            data-plan-todo-open={t.id}
+            onClick={() => setOpenThread((cur) => (cur === t.id ? null : t.id))}
+          >
+            <span className="plan-todo-title" title={t.title}>
+              {shownTitle}
+            </span>
+            {hints.length > 0 ? (
+              <span className="plan-todo-hints" data-plan-todo-hints>
+                {hints.join(' · ')}
+              </span>
+            ) : null}
+          </button>
           <span className="plan-todo-meta">
-            {/* Each to-do has its own thread (LIVE-542), folded until asked for. */}
-            <Button
-              type="button"
-              size="sm"
-              variant="ghost"
-              className="plan-todo-notes"
-              data-has-notes={notes > 0 || undefined}
-              aria-expanded={openThread === t.id}
-              data-plan-todo-notes={t.id}
-              onClick={() => setOpenThread((cur) => (cur === t.id ? null : t.id))}
-            >
-              {notes > 0 ? `Notes (${notes})` : 'Notes'}
-            </Button>
             {t.dueAt ? (
               <span className="plan-todo-due" title={follows ?? undefined}>
                 {overdue ? 'Late · ' : ''}
@@ -355,8 +369,10 @@ export function PlanDrawer({
               </span>
             ) : null}
             {/* WHO DOES IT (LIVE-544): a person on either team, by name, or nobody yet. The line
-                shows their initials in a small circle; the real picker sits over it, invisible, so
-                a click or a tap opens the native list of names and the keyboard reaches it as ever. */}
+                shows their first name and their initials in a small circle; the real picker sits over
+                the circle, invisible, so a click or a tap opens the native list of names and the
+                keyboard reaches it as ever. */}
+            {whoName ? <span className="plan-todo-whoname">{whoName.split(/\s+/)[0]}</span> : null}
             <span className="plan-todo-who" title={who ? who.label : 'Nobody yet'} data-empty={who ? undefined : true}>
               <span className="plan-todo-face" aria-hidden>
                 {who ? initialsOf(who.label) : '+'}
@@ -374,8 +390,34 @@ export function PlanDrawer({
             </span>
           </span>
         </div>
-        {openThread === t.id && plan && (
+        {isOpen && plan && (
           <div className="plan-todo-fold" data-plan-todo-comments={t.id}>
+            <PlanTodoDetails
+              key={`${t.id}-${t.notes ?? ''}`}
+              slug={slug}
+              taskId={t.id}
+              title={t.title}
+              notes={t.notes}
+              readOnly={readOnly}
+              onSaved={(next) => {
+                setTodos((cur) => cur.map((x) => (x.id === t.id ? { ...x, notes: next } : x)))
+                void refreshActivity(plan.id)
+              }}
+            />
+            <dl className="plan-todo-facts" data-plan-todo-facts>
+              <div>
+                <dt>Due</dt>
+                <dd>{t.dueAt ? `${overdue ? 'Late · ' : ''}${shortDateLabel(t.dueAt)}` : 'No date'}</dd>
+              </div>
+              <div>
+                <dt>Who</dt>
+                <dd>{whoName ?? 'Nobody yet'}</dd>
+              </div>
+              <div>
+                <dt>Status</dt>
+                <dd>{done ? 'Done' : overdue ? 'Late' : 'To do'}</dd>
+              </div>
+            </dl>
             {follows ? <p className="text-meta text-muted">{follows}</p> : null}
             <PlanCommentThread
               slug={slug}
@@ -391,6 +433,20 @@ export function PlanDrawer({
       </li>
     )
   }
+  const todoGroups = (groups: TodoGroup<CrmTask>[]) =>
+    groups.map((g) => (
+      <li key={g.name ?? ''} className="plan-todo-group" data-plan-todo-group={g.name ?? ''}>
+        {g.name ? (
+          <p className="plan-todo-grouphead">
+            {g.name}
+            <span>{` · ${g.todos.length}`}</span>
+          </p>
+        ) : groups.length > 1 ? (
+          <p className="plan-todo-grouphead">Other<span>{` · ${g.todos.length}`}</span></p>
+        ) : null}
+        <ul className="plan-todo-list">{g.todos.map((x) => todoRow(x.todo, x.title))}</ul>
+      </li>
+    ))
   const refreshShares = async (planId: string) => {
     const res = await listPlanShares(slug, planId)
     if (isError(res)) return
@@ -442,6 +498,7 @@ export function PlanDrawer({
   // workspace (stage, money, the message box), and its days, collaborators, saved links and comments wait
   // under one fold. Every other project keeps these blocks where they always were.
   const isDeal = shape === 'deal'
+  const goesLive = !client && plan.targetKind === 'event'
   const scheduleEl = (
     <ProjectScheduleFields key={`schedule-${plan.id}`} slug={slug} planId={plan.id} startOn={plan.startOn ?? null} dueOn={plan.dueOn ?? null} status={plan.status} readOnly={readOnly} onSaved={() => onSaved?.(plan.id, plan.stage)} />
   )
@@ -599,9 +656,12 @@ export function PlanDrawer({
           {shape === 'event' && readinessFailed && (
             <p className="text-body-sm text-muted">Readiness could not be checked. Close the project and open it again.</p>
           )}
-          {!isDeal && shape !== 'simple' && gaps && gaps.length > 0 && (
-            <div className="rounded-control bg-info-bg px-3 py-2 text-body-sm text-info">
-              <p className="font-medium">{client ? 'Still to do' : 'Still needed before this can go live'}</p>
+          {/* "BEFORE THIS CAN GO LIVE" IS AN EVENT'S SENTENCE (owner 2026-12-15, a team onboarding project
+              read "Still needed before this can go live"). Only an event goes live; any other project
+              says "Still to do", and says nothing when all that is left is the to-dos listed below. */}
+          {!isDeal && shape !== 'simple' && gaps && gaps.length > 0 && (goesLive || !gaps.every(isOpenTodoGap)) && (
+            <div className="rounded-control bg-info-bg px-3 py-2 text-body-sm text-info" data-plan-gaps={goesLive ? 'live' : 'todo'}>
+              <p className="font-medium">{goesLive ? 'Still needed before this can go live' : 'Still to do'}</p>
               <ul className="mt-1 list-disc pl-5">{gaps.map((g) => <li key={g}>{g}</li>)}</ul>
             </div>
           )}
@@ -624,11 +684,11 @@ export function PlanDrawer({
           <p className={labelClasses}>
             To-dos{todoOrder.open.length > 0 ? <span className="text-muted">{` · ${todoOrder.open.length} open`}</span> : null}
           </p>
-          {todoOrder.open.length > 0 && <ul className="plan-todo-list">{todoOrder.open.map((t) => todoRow(t))}</ul>}
+          {todoOrder.open.length > 0 && <ul className="plan-todo-groups">{todoGroups(openGroups)}</ul>}
           {todoOrder.done.length > 0 && (
             <details className="plan-todo-done" data-plan-todos-done>
               <summary>{`Done (${todoOrder.done.length})`}</summary>
-              <ul className="plan-todo-list">{todoOrder.done.map((t) => todoRow(t))}</ul>
+              <ul className="plan-todo-groups">{todoGroups(doneGroups)}</ul>
             </details>
           )}
           {!readOnly && (<>
@@ -1211,6 +1271,11 @@ export function pencilEndsLine(day: string, today: string): string {
   if (left < 0) return `The Pencil ended ${shortDateLabel(day)}. Pick a date or let it go.`
   if (left === 0) return `The Pencil ends today, ${shortDateLabel(day)}.`
   return `The Pencil ends ${shortDateLabel(day)} · ${left === 1 ? '1 day left' : `${left} days left`}`
+}
+
+/** The readiness line that only counts open to-dos ("3 open to-dos"), which the list below already shows. */
+function isOpenTodoGap(gap: string): boolean {
+  return /^\d+ open to-dos?$/.test(gap)
 }
 
 function initialsOf(label: string): string {

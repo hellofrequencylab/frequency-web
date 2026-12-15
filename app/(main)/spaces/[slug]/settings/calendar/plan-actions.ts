@@ -475,7 +475,9 @@ export async function planReadiness(
   if (!plan) return { gaps: [], href: null }
   const entry = entryId && UUID_RE.test(entryId) ? await getCalendarEntryRow(editor.spaceId, entryId) : null
   const prefill = entry ? productionPrefill(plan, entry) : null
-  const required = EVENT_MANIFEST.fields
+  // ONLY AN EVENT WAITS ON THE EVENT'S FIELDS (owner 2026-12-15): a program or a team project was told
+  // it still needed a title, a date and a place "before this can go live". Those are an event's gaps.
+  const required = (plan.targetKind === 'event' ? EVENT_MANIFEST.fields : [])
     .filter((f) => f.required)
     .map((f) => ({
       path: f.path,

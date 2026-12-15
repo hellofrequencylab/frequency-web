@@ -10,6 +10,7 @@ import {
   buildTaskPlanningPatch,
   deleteTaskInScope,
   retitleTaskInScope,
+  setTaskNotesInScope,
   getTaskInPlans,
   getTaskInScope,
   moveTaskDueInScope,
@@ -277,6 +278,32 @@ export async function renameSpaceTodo(slug: string, taskId: string, rawTitle: un
       actorSpaceId: editor.spaceId,
       kind: 'field',
       summary: `Renamed "${task.title}" to "${title}".`,
+    })
+  }
+  revalidatePath(`/spaces/${slug}/settings/calendar`)
+  revalidatePath(`/spaces/${slug}/calendar`)
+  return ok()
+}
+
+const TODO_NOTES_MAX = 4000
+
+/** Write one of this Space's own to-dos' description: the words and links it opens to. Blank clears it. */
+export async function describeSpaceTodo(slug: string, taskId: string, rawNotes: unknown): Promise<ActionResult<void>> {
+  const editor = await resolveEditor(slug)
+  if (!editor) return fail('You do not have access to this Space.')
+  if (typeof taskId !== 'string' || !UUID_RE.test(taskId)) return fail('That to-do no longer exists.')
+  const notes = typeof rawNotes === 'string' ? rawNotes.replace(/\r\n/g, '\n').trim().slice(0, TODO_NOTES_MAX) : ''
+  const task = await getTaskInScope(taskId, editor.spaceId)
+  if (!task) return fail('That to-do could not be saved.')
+  if ((task.notes ?? '') === notes) return ok()
+  if (!(await setTaskNotesInScope(taskId, notes || null, editor.spaceId))) return fail('That to-do could not be saved.')
+  if (task.planId) {
+    await recordPlanActivity({
+      planId: task.planId,
+      actorProfileId: editor.profileId,
+      actorSpaceId: editor.spaceId,
+      kind: 'field',
+      summary: `Edited the details of "${task.title}".`,
     })
   }
   revalidatePath(`/spaces/${slug}/settings/calendar`)

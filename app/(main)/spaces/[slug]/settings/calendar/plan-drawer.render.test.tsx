@@ -41,11 +41,13 @@ const mocks = vi.hoisted(() => ({
   postPlanComment: vi.fn(async () => ({ data: { id: 'c-new' } })),
   removePlanComment: vi.fn(async () => ({ data: undefined })),
   assignPlanTodo: vi.fn(async () => ({ data: undefined })),
+  describeSpaceTodo: vi.fn(async () => ({ data: undefined })),
   listPlanAssignees: vi.fn(async () => ({ data: [] as { value: string; label: string }[] })),
 }))
 
 vi.mock('./task-actions', () => ({
   assignPlanTodo: mocks.assignPlanTodo,
+  describeSpaceTodo: mocks.describeSpaceTodo,
   listPlanAssignees: mocks.listPlanAssignees,
 }))
 
@@ -105,6 +107,7 @@ beforeEach(() => {
   mocks.listPlanActivity.mockReset()
   mocks.listPlanActivity.mockResolvedValue({ data: [] })
   mocks.assignPlanTodo.mockClear()
+  mocks.describeSpaceTodo.mockClear()
   mocks.listPlanAssignees.mockReset()
   mocks.listPlanAssignees.mockResolvedValue({ data: [] })
   mocks.postPlanComment.mockClear()
@@ -388,13 +391,14 @@ describe('PlanDrawer: the thread under the Plan and under a to-do', () => {
     expect(mocks.listPlanComments).toHaveBeenCalledTimes(2)
   })
 
-  it('folds a to-do thread behind Notes (n), and a post from there carries the to-do id', async () => {
+  it('folds a to-do thread behind its title, counts its notes on the row, and a post from there carries the to-do id', async () => {
     mocks.listPlanTodos.mockResolvedValue([task])
     mocks.listPlanComments.mockResolvedValue({ data: [comment({ id: 'c-t', taskId: task.id, body: 'Deposit by Friday.' })] })
     await mount(<PlanDrawer slug="lab" plan={plan} open onClose={() => {}} />)
     await flush()
-    const notes = document.querySelector(`[data-plan-todo-notes="${task.id}"]`) as HTMLButtonElement
-    expect(notes.textContent?.trim()).toBe('Notes (1)')
+    const notes = document.querySelector(`[data-plan-todo-open="${task.id}"]`) as HTMLButtonElement
+    expect(notes.getAttribute('aria-expanded')).toBe('false')
+    expect(notes.querySelector('[data-plan-todo-hints]')!.textContent).toBe('1 note')
     expect(document.querySelector('[data-plan-todo-comments]')).toBeNull()
     expect(document.querySelector('[data-plan-comments]')!.textContent).not.toContain('Deposit by Friday.')
     await act(async () => notes.click())
@@ -416,7 +420,7 @@ describe('PlanDrawer: the thread under the Plan and under a to-do', () => {
     expect(thread.textContent).toContain('Seven works for us.')
     const box = thread.querySelector('textarea[aria-label="Write a comment"]') as HTMLTextAreaElement
     expect(box.placeholder).toContain('The Green Room')
-    expect(document.querySelector('[data-plan-todo-notes]')).toBeNull()
+    expect(document.querySelector('[data-plan-todo-open]')).toBeNull()
   })
 })
 
@@ -500,6 +504,69 @@ describe('PlanDrawer: who does a to-do', () => {
     expect(fold.open).toBe(false)
     expect(fold.querySelector('summary')!.textContent).toBe('Done (1)')
     expect(fold.textContent).toContain('Pick the venue')
+  })
+
+  // A TO-DO OPENS (owner 2026-12-15: "I want todos to be clickable, with a dropdown description, links,
+  // and details underneath"). The title is the door; the notes read as a description and links to tap.
+  it('opens a to-do from its title to its description, its links and its details', async () => {
+    mocks.listPlanTodos.mockResolvedValue([
+      {
+        ...task,
+        assigneeProfileId: people[0].value,
+        dueAt: '2999-01-02T00:00:00Z',
+        notes: 'Read it as a buyer would.\nSales page: https://example.com/course\nEditor: https://example.com/edit',
+      },
+    ])
+    mocks.listPlanAssignees.mockResolvedValue({ data: people })
+    await mount(<PlanDrawer slug="lab" plan={plan} open onClose={() => {}} />)
+    await flush()
+    const door = document.querySelector(`[data-plan-todo-open="${task.id}"]`) as HTMLButtonElement
+    expect(door.querySelector('[data-plan-todo-hints]')!.textContent).toBe('2 links')
+    expect(document.querySelector('[data-plan-todo-details]')).toBeNull()
+    await act(async () => door.click())
+    expect(door.getAttribute('aria-expanded')).toBe('true')
+    const fold = document.querySelector(`[data-plan-todo-comments="${task.id}"]`)!
+    expect(fold.querySelector('[data-plan-todo-desc]')!.textContent).toBe('Read it as a buyer would.')
+    const links = [...fold.querySelectorAll('[data-plan-todo-links] a')] as HTMLAnchorElement[]
+    expect(links.map((a) => [a.textContent, a.getAttribute('href'), a.target])).toEqual([
+      ['Sales page', 'https://example.com/course', '_blank'],
+      ['Editor', 'https://example.com/edit', '_blank'],
+    ])
+    const facts = fold.querySelector('[data-plan-todo-facts]')!.textContent!
+    expect(facts).toContain(people[0].label.split(' ')[0])
+    expect(facts).toContain('To do')
+    await act(async () => door.click())
+    expect(document.querySelector('[data-plan-todo-details]')).toBeNull()
+  })
+
+  it('saves an edited description from the open to-do and shows it at once', async () => {
+    mocks.listPlanTodos.mockResolvedValue([task])
+    await mount(<PlanDrawer slug="lab" plan={plan} open onClose={() => {}} />)
+    await flush()
+    await act(async () => (document.querySelector(`[data-plan-todo-open="${task.id}"]`) as HTMLButtonElement).click())
+    await act(async () => button('Add a description or links').click())
+    const box = document.querySelector(`[data-plan-todo-edit="${task.id}"] textarea`) as HTMLTextAreaElement
+    await act(async () => setTextarea(box, 'Call the venue.\nVenue: https://example.com/hall'))
+    await act(async () => [...document.querySelectorAll(`[data-plan-todo-edit="${task.id}"] button`)].find((b) => b.textContent?.trim() === 'Save')!.dispatchEvent(new MouseEvent('click', { bubbles: true })))
+    await flush()
+    expect(mocks.describeSpaceTodo).toHaveBeenCalledWith('lab', task.id, 'Call the venue.\nVenue: https://example.com/hall')
+    expect(document.querySelector('[data-plan-todo-desc]')!.textContent).toBe('Call the venue.')
+    expect(document.querySelector('[data-plan-todo-links] a')!.textContent).toBe('Venue')
+  })
+
+  it('gathers to-dos that share a lead under one header and drops the lead from each title', async () => {
+    mocks.listPlanTodos.mockResolvedValue([
+      { ...task, id: 'a', title: 'Get oriented: Sign in' },
+      { ...task, id: 'b', title: 'Teach: Week 1' },
+      { ...task, id: 'c', title: 'Get oriented: Read governance' },
+      { ...task, id: 'd', title: 'Teach: Week 4' },
+    ])
+    await mount(<PlanDrawer slug="lab" plan={plan} open onClose={() => {}} />)
+    await flush()
+    const groups = [...document.querySelectorAll('[data-plan-todos] [data-plan-todo-group]')]
+    expect(groups.map((g) => g.getAttribute('data-plan-todo-group'))).toEqual(['Get oriented', 'Teach'])
+    expect([...groups[0].querySelectorAll('.plan-todo-title')].map((n) => n.textContent)).toEqual(['Sign in', 'Read governance'])
+    expect(groups[0].querySelector('.plan-todo-grouphead')!.textContent).toBe('Get oriented · 2')
   })
 
   it('the guest reads the shared Plan to-dos in the read-only drawer, with the picker and without the add form', async () => {
