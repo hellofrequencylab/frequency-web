@@ -213,3 +213,45 @@ describe('a splash scan shows what the owner authored (SCAN-780)', () => {
     expect(res.headers.get('location')).toBe('https://a.test/book')
   })
 })
+
+// ─────────────────────────────────────────────────────────────────────────────
+// LIVE-3982: a frequ.co tap used to land with no utm marks, so GA4 filed local group posts, flyers
+// and tags under Direct. Same-site landings now carry an allowlisted pair + the code id.
+// ─────────────────────────────────────────────────────────────────────────────
+describe('a url code tags same-site landings for GA4 (LIVE-3982)', () => {
+  const asUrlCode = async (target: string, sourceTag: string | null) => {
+    const prev = { ...CODE }
+    Object.assign(CODE, { destination_type: 'url', target_url: target, source_tag: sourceTag, event_id: null })
+    try {
+      return new URL((await scan()).toString())
+    } finally {
+      Object.assign(CODE, prev)
+    }
+  }
+
+  it('🔴 a local group post lands as local-groups/social with the code id', async () => {
+    const url = await asUrlCode('https://frequency.test/join?x=1', 'local-groups-dec')
+    expect(url.pathname).toBe('/join')
+    expect(url.searchParams.get('x')).toBe('1')
+    expect(url.searchParams.get('utm_source')).toBe('local-groups')
+    expect(url.searchParams.get('utm_medium')).toBe('social')
+    expect(url.searchParams.get('utm_campaign')).toBe('code-1')
+  })
+
+  it('an untagged relative target lands as qr_scan/qr', async () => {
+    const url = await asUrlCode('/discover/events', null)
+    expect(url.searchParams.get('utm_source')).toBe('qr_scan')
+    expect(url.searchParams.get('utm_medium')).toBe('qr')
+  })
+
+  it('a target that already names its source is left alone', async () => {
+    const url = await asUrlCode('https://frequency.test/join?utm_source=email&utm_medium=email', 'local-groups-dec')
+    expect(url.searchParams.get('utm_source')).toBe('email')
+    expect(url.searchParams.has('utm_campaign')).toBe(false)
+  })
+
+  it('an off-site target is untouched', async () => {
+    const url = await asUrlCode('https://other.test/page', 'local-groups-dec')
+    expect(url.toString()).toBe('https://other.test/page')
+  })
+})
