@@ -1,0 +1,20 @@
+{
+  "id": "LIVE-3906",
+  "title": "A to-do opens from its title to a description, links to tap and its details, under real group headers",
+  "lane": "live",
+  "priority": "P1",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "app/(main)/spaces/[slug]/settings/calendar/plan-drawer.tsx",
+    "ref": "Owner 2026-12-15 20:46Z, on the Emily Onboarding project: \"I want the ToDo process to be better. I want todos to be clickable, with a dropdown description, links, and details undearneath. What else can we do to claritfy this\"."
+  },
+  "detail": "A to-do in the project panel was one line: a tick box whose label was the title, a Notes button that only showed on hover, a date and an initials circle. What the to-do asked for, and the links it needed, were stored on it and shown nowhere. Now the title is the door. A click opens the to-do in place: its description, a row of links to tap (a line written \"Sales page: https://...\" becomes a link named Sales page, a web address inside a sentence is a link too), who has it, when it is due and where it stands, then its own thread. The row says how many links and notes wait inside. Edit description and links writes both from one box through a Space-scoped action that the project's record logs. To-dos whose titles share a lead (\"Get oriented: ...\") sit under one header with its count and drop the lead from each row; a lead only one to-do carries makes no header. The row shows the first name of whoever has it beside their circle. A project that is not an event is no longer told what is \"Still needed before this can go live\" or asked for an event's title, date and place: it reads \"Still to do\", and says nothing when all that is left is the to-dos listed below it. Not yet looked at in a browser. A Doing status waits for the To-dos screen, because every count of open to-dos reads the status today.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3906.mjs",
+    "evidence": "Failed on main (the helper was missing). Passes now; unit tests cover the description and link split, unsafe addresses, title leads and grouping, and render tests cover opening a to-do, its links and details, saving an edit, and the group headers."
+  },
+  "closed": "2026-12-15",
+  "wave": "W7"
+}
