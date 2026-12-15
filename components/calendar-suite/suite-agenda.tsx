@@ -36,7 +36,15 @@ export function SuiteAgenda({
   dnd: SuiteDnd
   onSelect: (ref: { kind: 'item' | 'todo'; id: string }) => void
 }) {
-  const days = useMemo(() => buildAgenda(data, cursor, ctx.today), [data, cursor, ctx.today])
+  // A cancelled date is left off the list, as on the month (owner 2026-12-14): a weekly series called off for a
+  // season filled every week with struck-through rows. Details and Manage events still hold it.
+  const days = useMemo(
+    () =>
+      buildAgenda(data, cursor, ctx.today)
+        .map((day) => ({ ...day, rows: day.rows.filter((r) => !r.cancelled) }))
+        .filter((day) => day.rows.length > 0),
+    [data, cursor, ctx.today],
+  )
   const box = useRef<HTMLDivElement>(null)
   useEffect(() => {
     if (!focusDay) return

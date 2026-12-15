@@ -110,8 +110,9 @@ const MonthBlock = memo(function MonthBlock({ ym, data, ctx, selectedKey, notes,
             const weekend = dow === 0 || dow === 6 || undefined
             if (!inMonth) return <div className="cal-day" data-out data-weekend={weekend} key={day} aria-hidden />
             const { items, todos } = dayItems(data, day)
+            // A cancelled date is not drawn on the month (owner 2026-12-14, against Google's calendar): a weekly
+            // series called off for a season struck a line through every week. Details and Manage events still hold it.
             const live = items.filter((i) => i.kind !== 'cancelled')
-            const called = items.filter((i) => i.kind === 'cancelled')
             const chips = [
               ...live.map((i) => ({
                 model: itemChip(i, day, { clash: ctx.clashes.has(i.id), invite: isInvitePending(ctx.planById.get(i.plan ?? ''), ctx.ownSpaceId) }),
@@ -162,11 +163,6 @@ const MonthBlock = memo(function MonthBlock({ ym, data, ctx, selectedKey, notes,
                   <button type="button" className="cal-more" onClick={() => onMore(day)}>
                     {more} more
                   </button>
-                ) : null}
-                {called.length > 0 ? (
-                  <span className="cal-called" title={called.map((c) => c.title).join(', ')}>
-                    {called.map((c) => c.title).join(', ')} cancelled
-                  </span>
                 ) : null}
               </div>
             )
