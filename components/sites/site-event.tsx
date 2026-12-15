@@ -52,9 +52,11 @@ export async function SiteEvent({
   const city = venue.area?.city || event.city?.trim() || null
   const where = publicPageWhere({ hide_address: venue.hide_address, venue: venue.venue, city, location: venue.venue?.location })
   // The stored wall clock is printed in UTC parts with the zone named once, as the public event page does.
-  const day = new Date(event.starts_at).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' })
-  const month = new Date(event.starts_at).toLocaleDateString('en-US', { month: 'short', timeZone: 'UTC' })
-  const dayNum = new Date(event.starts_at).toLocaleDateString('en-US', { day: 'numeric', timeZone: 'UTC' })
+  const start = new Date(event.starts_at)
+  const wall = (o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat('en-US', { ...o, timeZone: 'UTC' }).format(start)
+  const day = wall({ weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })
+  const month = wall({ month: 'short' })
+  const dayNum = wall({ day: 'numeric' })
   const time = `${formatTimeShort(event.starts_at, 'UTC')}${event.ends_at ? ` to ${formatTimeShort(event.ends_at, 'UTC')}` : ''} ${zoneAbbrev(event.starts_at, zone)}`.trim()
   const paragraphs = (event.description ?? '').split(/\n{2,}/).map((p) => p.trim()).filter(Boolean)
   const here = `${siteBase}/events/${event.slug}`
