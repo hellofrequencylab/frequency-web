@@ -33,6 +33,16 @@ export function formatDateLong(value: DateInput, timeZone?: string): string {
   return at(value).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric', ...(timeZone ? { timeZone } : {}) })
 }
 
+/** "Mon", or "Monday" with `long`. */
+export function formatWeekday(value: DateInput, timeZone?: string, long = false): string {
+  return at(value).toLocaleDateString('en-US', { weekday: long ? 'long' : 'short', ...(timeZone ? { timeZone } : {}) })
+}
+
+/** "5": the day of the month, for a date chip. */
+export function formatDayOfMonth(value: DateInput, timeZone?: string): string {
+  return at(value).toLocaleDateString('en-US', { day: 'numeric', ...(timeZone ? { timeZone } : {}) })
+}
+
 /** "3:00 PM". */
 export function formatTimeShort(value: DateInput, timeZone?: string): string {
   return at(value).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', ...(timeZone ? { timeZone } : {}) })
