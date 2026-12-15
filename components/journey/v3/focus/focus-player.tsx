@@ -12,7 +12,7 @@
 // Served to staff, and to members once JOURNEY_V3 is on (lib/journeys/v3.ts); the old LearnPlayer is the
 // switch-off branch.
 
-import { useEffect, useMemo, useRef, useState, useTransition, type ReactNode } from 'react'
+import { useEffect, useId, useMemo, useRef, useState, useTransition, type ReactNode } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { FqIcon, type FqIconName } from '@/components/frequency/icon'
@@ -22,7 +22,10 @@ import { TrophyCelebration, type TrophyMilestone } from '@/components/journey/v2
 import { completeJourneyLessonAction, uncompleteJourneyLessonAction } from '@/app/(main)/journeys/[slug]/learn/actions'
 import { reportUnclearStepAction } from '@/app/(main)/journeys/[slug]/play/task-actions'
 import { logPracticeAction } from '@/app/(main)/practices/actions'
+import { Input } from '@/components/ui/field'
+import { Radio } from '@/components/ui/radio'
 import { isError } from '@/lib/action-result'
+import { formatDateWeekday } from '@/lib/format-date'
 import { parseVideoEmbed } from '@/lib/video-embed'
 import { cadenceUnit, phaseLockStates } from '@/lib/journeys/schedule'
 import { phaseHeading, splitTitle } from '@/lib/journeys/lesson-markdown'
@@ -76,7 +79,7 @@ const KIND: Record<string, { label: string; icon: FqIconName }> = {
 const TASK = { label: 'Task', icon: 'flag' as FqIconName }
 
 const opensLine = (d: Date | null) =>
-  d ? `Opens ${d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })}` : 'Opens soon'
+  d ? `Opens ${formatDateWeekday(d)}` : 'Opens soon'
 
 /** "2 steps left this week" with one circle per step: the one progress line, and the door to the outline. */
 function WhatsLeftButton({
@@ -133,7 +136,7 @@ function Clarity({ slug, itemId }: { slug: string; itemId: string }) {
           })
         }}
       >
-        <input
+        <Input
           className="jy-fbin"
           value={note}
           onChange={(e) => setNote(e.target.value)}
@@ -732,12 +735,12 @@ export function FocusPlayer({
                       return (
                         <Link key={key} className="jy-meet" href={`/events/${ev.slug}`}>
                           <span className="jy-date" aria-hidden>
-                            {d.toLocaleDateString('en-US', { weekday: 'short' })}
+                            {formatDateWeekday(d).split(',')[0]}
                             <b>{d.getDate()}</b>
                           </span>
                           <span className="grow">
                             <span className="t1">{ev.title}</span>
-                            <span className="t2">{d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })}</span>
+                            <span className="t2">{formatDateWeekday(d)}</span>
                           </span>
                         </Link>
                       )
@@ -780,23 +783,33 @@ function KnowledgeCheck({
   result: 'right' | 'wrong' | null
   onPick: (i: number) => void
 }) {
+  const uid = useId()
   return (
     <fieldset className="jy-check">
       <legend>{config.question}</legend>
       {config.options.map((opt, i) => {
         const chosen = picked === i
         const state = chosen && result ? (result === 'right' ? 'yes' : 'no') : ''
+        const locked = result === 'right'
+        // The whole row picks (the design's tap area); the ring is the shared Radio, named by the row text.
         return (
-          <label key={i} className={`jy-opt ${state}`.trim()}>
-            <input type="radio" className="jy-tick" name="jy-check" checked={chosen} onChange={() => onPick(i)} disabled={result === 'right'} />
-            <span>
+          <div key={i} className={`jy-opt ${state}`.trim()} onClick={() => !locked && onPick(i)}>
+            <Radio
+              className="jy-tick"
+              name={`${uid}-check`}
+              aria-labelledby={`${uid}-opt-${i}`}
+              checked={chosen}
+              onChange={() => onPick(i)}
+              disabled={locked}
+            />
+            <span id={`${uid}-opt-${i}`}>
               {opt}
               <span className="why2">
                 <span className="vd">{state === 'yes' ? 'That’s it.' : 'Not this one.'}</span>
                 {config.explanation ? ` ${config.explanation}` : state === 'no' ? ' Have another look and try again.' : ''}
               </span>
             </span>
-          </label>
+          </div>
         )
       })}
     </fieldset>
