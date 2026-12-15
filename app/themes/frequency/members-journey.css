@@ -416,3 +416,17 @@ button.jy-left:hover {background:var(--fq-track)}
   .jy-focusview {height:calc(100dvh - var(--fq-hdr, 76px))}
   .jy-focusview .jy-pop {top:auto;bottom:0;left:0;right:0;width:auto;max-height:88dvh;border-radius:28px 28px 0 0}
 }
+/* ABOUT (JRN-050): the page around the design's About parts above (.jy-about, .jy-pitch, .jy-price, .jy-curr,
+   .jy-guide, .jy-qa, .jy-buybar). One price card renders once; under 960px it follows the story and the buy bar
+   rides the bottom of the page with a jump to it. */
+.jy-photo {display:block;width:100%;background-size:cover}
+.jy-photo.none {display:grid;place-items:center;background:var(--fq-pa-soft)}
+.jy-price {scroll-margin-top:96px}
+.jy-price .rf {margin:0;font-size:14px}
+.jy-price .act {display:flex;flex-direction:column;gap:8px}
+.jy-curr .h3 {margin:0}
+.jy-guide {color:inherit;text-decoration:none}
+.jy-guide .av {border-radius:50%;background:var(--fq-pa-soft);background-size:cover;background-position:center}
+@container jy (max-width:959px) {
+  .jy-about ~ .jy-buybar {position:sticky;z-index:5;bottom:0;margin:0 -8px -56px;border-radius:var(--fq-radius-l) var(--fq-radius-l) 0 0}
+}

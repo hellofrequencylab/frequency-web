@@ -5,7 +5,7 @@ import { Pencil, SlidersHorizontal, Tag } from 'lucide-react'
 import { OpenAdminBarButton } from '@/components/admin/open-admin-bar-button'
 import { ShareImageProvider } from '@/modules/qr'
 import { QrShareDropdown } from '@/modules/qr'
-import { getCallerProfile, isPlatformStaff } from '@/lib/auth'
+import { getCachedViewerProfile, getCallerProfile, isPlatformStaff } from '@/lib/auth'
 import { getJourneyCapabilities } from '@/lib/core/load-capabilities'
 import { getJourneyView, getPlan, getPlanAuthor, listJourneyCoHostSpaces, getCompletedLessonIds, listPublicLibraryJourneys, getPlanRemixMode, getRemixCredit, countPublicRemixes } from '@/lib/journey-plans'
 import { listJourneyGuides } from '@/lib/journeys/guides'
@@ -19,6 +19,12 @@ import { readJourneyOutcomes } from '@/lib/journeys/outcomes'
 import { readJourneyGuarantee } from '@/lib/journeys/guarantee'
 import { JourneyGuaranteeBlock } from '@/components/journey/guarantee-block'
 import { journeyRefundLine } from '@/lib/journeys/refund-plan'
+import { journeyV3Enabled } from '@/lib/journeys/v3'
+import { asWebRole } from '@/lib/core/roles'
+import { AboutBody } from '@/components/journey/v3/about-body'
+import { readJourneyFaq, type JourneyFaqItem } from '@/lib/journeys/faq'
+import { normalizeJourneyMeeting, touchpointIsEmpty } from '@/lib/journeys/meeting'
+import { HOUSE_SPACE_SLUG, isCourse } from '@/lib/courses/tracks'
 import { BOC_JOURNEY_SLUG, BOC_REFUND_LINE } from '@/lib/courses/boc-offer'
 import { adoptPlanAction, forkPlanAction } from '../actions'
 import { getJourneyOffer, seatLine, isSoldOut, productIdsForJourneyPlan } from '@/lib/journeys/paid'
@@ -30,7 +36,7 @@ import { ProductReviews } from '@/components/marketplace/product-reviews'
 import { getListingComments } from '@/lib/marketplace/listing-comments'
 import { ListingQna } from '@/components/marketplace/listing-qna'
 import type { ListingComment } from '@/lib/marketplace/listing-comments'
-import { itemsToBlocks, OutcomesBlock, InstructorBlock, JourneyFaq, AtAGlanceCard, journeyFacts } from '@/components/journey/discovery-widgets'
+import { itemsToBlocks, OutcomesBlock, InstructorBlock, JourneyFaq, AtAGlanceCard, EnrollCta, journeyFacts } from '@/components/journey/discovery-widgets'
 import { OG_SITE } from '@/lib/site'
 import { QuestSponsorRewards } from '@/components/quest/quest-sponsor-rewards'
 // The rebuilt Journey parts and the quiet shell on Journey views (JOURNEY_V3).
@@ -310,6 +316,133 @@ export default async function JourneyPlanPage({
         )}
       </span>
     ) : null
+  const refundLine = journeyRefundLine({
+    guarantee: readJourneyGuarantee(plan.page_config),
+    sold: !!rawOffer,
+    meeting: plan.meeting,
+    houseLine: plan.slug === BOC_JOURNEY_SLUG ? BOC_REFUND_LINE : null,
+  })
+
+  // THE REBUILT ABOUT PAGE (JRN-050): staff always, members once JOURNEY_V3 is on (lib/journeys/v3.ts).
+  // The story on the left, ONE price card on the right with the page's own till, no progress marks, and
+  // Course | About tabs for someone already on the Journey. Everything after this block is the switch-off view.
+  const viewer = await getCachedViewerProfile()
+  if (journeyV3Enabled(asWebRole(viewer?.web_role))) {
+    const unit = cadenceUnit(plan.drip_interval_days ?? 7)
+    const weeks = facts.phaseCount
+    const unitName = unit === 'month' ? 'month' : 'week'
+    const stepLine: Record<string, string> = {}
+    for (const p of facts.phases) {
+      const n = facts.lessonsPerPhase.get(p.id) ?? 0
+      const min = facts.phaseMinutes.get(p.id) ?? null
+      stepLine[p.id] = [n > 0 ? `${n} ${n === 1 ? 'step' : 'steps'}` : null, min ? `${min} min` : null].filter(Boolean).join(' · ')
+    }
+    const meeting = normalizeJourneyMeeting(plan.meeting)
+    const meetsLive = !touchpointIsEmpty(meeting) || (!!meeting.gathering && !touchpointIsEmpty(meeting.gathering))
+    const includes = [
+      facts.lessonCount > 0 ? `${facts.lessonCount} ${facts.lessonCount === 1 ? 'step' : 'steps'}${facts.totalMinutes ? `, about ${facts.totalMinutes} minutes in all` : ''}` : null,
+      meetsLive ? (meeting.schedule ? `Meets live: ${meeting.schedule}${meeting.timezone ? ` ${meeting.timezone}` : ''}` : 'Live meetups along the way') : null,
+      plan.certificate_enabled ? 'A certificate when you finish' : null,
+    ].filter((l): l is string => !!l)
+    const authoredFaq = readJourneyFaq(plan.page_config)
+    const faq: JourneyFaqItem[] = authoredFaq.length > 0
+      ? authoredFaq
+      : [
+          {
+            q: 'Do I have to do the steps in order?',
+            a: plan.sequential
+              ? 'Yes. This Journey goes in order: each step opens once the one before it is done.'
+              : 'No. Do them in any order. The count on the Course page shows what is left.',
+          },
+          ...(weeks > 1 && (plan.drip_interval_days ?? 7) > 0 && !plan.ongoing
+            ? [{ q: `When does each ${unitName} open?`, a: `One ${unitName} at a time, from the day you start. Once a ${unitName} opens it stays open.` }]
+            : []),
+          ...(plan.certificate_enabled
+            ? [{ q: 'Do I get a certificate?', a: 'Yes. Finish every step and you are Certified, with a page you can share.' }]
+            : []),
+          ...(refundLine ? [{ q: 'Can I get my money back?', a: refundLine }] : []),
+        ]
+    const frequencyCourse = isCourse({ ...plan, category: plan.category ?? null }, hostSpace?.slug === HOUSE_SPACE_SLUG ? hostSpace.id : null)
+    // The one till, handed in as props: only one branch of this page ever renders (journey-sale-wiring.test.ts).
+    const till = { offer, buyControl, tierGate, keepInTouch }
+    const enrollControl = (
+      <EnrollCta
+        planId={plan.id}
+        slug={plan.slug}
+        enrolled={adopted}
+        canStart={canStart}
+        isAuthor={isAuthor}
+        enrollAction={adoptPlanAction}
+        forkAction={remixMode !== 'off' && !isAuthor ? forkPlanAction : undefined}
+        {...till}
+      />
+    )
+    return (
+      <ShareImageProvider imageUrl={plan.cover_image ?? null}>
+        <AboutBody
+          slug={plan.slug}
+          title={plan.title}
+          summary={plan.summary ?? null}
+          eyebrow={frequencyCourse ? 'Creator Lab · Core course' : 'The Quest · Journey'}
+          coverImage={plan.cover_image ?? null}
+          coverFocus={plan.cover_focus ?? null}
+          tree={tree}
+          unit={unit}
+          stepLine={stepLine}
+          price={offer?.priceLabel ?? 'Free'}
+          metaLine={[weeks > 0 ? `On your own time · ${weeks} ${unitName}${weeks === 1 ? '' : 's'}` : 'On your own time', offer?.seatLine].filter(Boolean).join(' · ')}
+          action={enrollControl}
+          enrolled={adopted && !isAuthor}
+          includes={includes}
+          refundLine={refundLine}
+          leads={leads.map((l) => ({ href: l.href, name: l.name, sub: l.sub, avatarUrl: l.avatarUrl ?? null }))}
+          outcomes={readJourneyOutcomes(plan.page_config)}
+          reviewProps={
+            reviewProductId && reviews
+              ? {
+                  productId: reviewProductId,
+                  productTitle: plan.title,
+                  reviews,
+                  myReview,
+                  signedIn: !!profileId,
+                  canReview: !!profileId && !!rawOffer && !canManageJourney && purchased,
+                  canModerate: operator,
+                }
+              : null
+          }
+          faq={faq}
+          qna={
+            reviewProductId ? (
+              <ListingQna
+                targetKind="product"
+                targetId={reviewProductId}
+                revalidatePath={`/journeys/${plan.slug}`}
+                comments={comments}
+                canPost={!!profileId}
+                canModerate={canManageJourney || operator}
+                myProfileId={profileId}
+                isOwner={canManageJourney}
+              />
+            ) : null
+          }
+          credits={credits}
+          manage={canManageJourney ? fqActions : null}
+          notice={
+            isAuthor && preview ? (
+              <div className="jy-note">
+                <span className="grow">Preview. How others see your Journey.</span>
+                <Link className="btn" href={`/journeys/${plan.slug}/edit`}>
+                  <Pencil className="h-3.5 w-3.5" /> Back to editing
+                </Link>
+              </div>
+            ) : null
+          }
+          showTabs={docked}
+        />
+      </ShareImageProvider>
+    )
+  }
+
   return (
     <>
       <ShareImageProvider imageUrl={plan.cover_image ?? null}>
@@ -380,14 +513,7 @@ export default async function JourneyPlanPage({
                   isOwner={canManageJourney}
                 />
               )}
-              <JourneyGuaranteeBlock
-                guarantee={journeyRefundLine({
-                  guarantee: readJourneyGuarantee(plan.page_config),
-                  sold: !!rawOffer,
-                  meeting: plan.meeting,
-                  houseLine: plan.slug === BOC_JOURNEY_SLUG ? BOC_REFUND_LINE : null,
-                })}
-              />
+              <JourneyGuaranteeBlock guarantee={refundLine} />
             </>
           }
           more={more}
