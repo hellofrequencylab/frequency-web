@@ -1,4 +1,5 @@
 import 'server-only'
+import { stepOrderOf, teamTrackOpensAll } from '@/lib/journeys/step-order'
 import { redirect, notFound } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import { getJourneyPlayerView } from '@/lib/journeys/store'
@@ -89,6 +90,11 @@ export async function loadJourneyLearnRoute(slug: string, from: 'learn' | 'play'
     /* Runs not enabled yet */
   }
 
+  // Team onboarding (JRN-044, owner 2026-12-15): training at the teammate's own pace, so no week waits on
+  // a date. No anchor means no drip lock anywhere downstream (the page, Focus and the check-off action).
+  if (teamTrackOpensAll(plan)) anchorStart = null
+  const stepOrder = stepOrderOf(plan)
+
   // An ONGOING Journey (journey_plans.ongoing) repeats each year: once every phase has opened it
   // names the calendar's phase as current ("Month 5 of Year 2") instead of reading as finished.
   const cycle =
@@ -113,5 +119,7 @@ export async function loadJourneyLearnRoute(slug: string, from: 'learn' | 'play'
     runId,
     isRunHost,
     phaseEventsById,
+    /** 'free' (any order) or 'in_order' (each step waits on the required steps before it). */
+    stepOrder,
   }
 }

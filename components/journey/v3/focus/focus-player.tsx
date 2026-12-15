@@ -29,6 +29,7 @@ import { formatDateWeekday } from '@/lib/format-date'
 import { parseVideoEmbed } from '@/lib/video-embed'
 import { cadenceUnit, phaseLockStates } from '@/lib/journeys/schedule'
 import { phaseHeading, splitTitle } from '@/lib/journeys/lesson-markdown'
+import { orderWaitingOn, type StepOrder } from '@/lib/journeys/step-order'
 import { whatsLeft, whatsLeftLine, WHATS_LEFT_MAX_CIRCLES } from '@/lib/journeys/whats-left'
 import type { JourneyTree } from '@/lib/journeys/tree'
 import type { LessonContent, CheckConfig } from '@/lib/journeys/store'
@@ -57,6 +58,8 @@ export interface FocusPlayerProps {
   phaseEventsById?: Record<string, { meetup: PhaseEvent | null; gathering: PhaseEvent | null }>
   loggedPracticeIds?: string[]
   partialByPractice?: Record<string, PartialToday>
+  /** 'free' (any order, the default) or 'in_order' (the host's "Steps in order", JRN-044). */
+  stepOrder?: StepOrder
   /** The practice's length, cadence and pay, keyed by lesson id (the PracticeCard). */
   practiceMetaByLesson?: Record<string, FocusPracticeMeta>
   certificateEnabled?: boolean
@@ -183,6 +186,7 @@ export function FocusPlayer({
   loggedPracticeIds = [],
   partialByPractice = {},
   practiceMetaByLesson = {},
+  stepOrder = 'free',
   certificateEnabled = false,
   anchorStart = null,
   dripIntervalDays = 7,
@@ -254,6 +258,10 @@ export function FocusPlayer({
   const nextId = idx >= 0 && idx < order.length - 1 ? order[idx + 1] : null
   const prevId = idx > 0 ? order[idx - 1] : null
   const locked = lockedAt(selectedId)
+  // Strict order: each step waits on the first required step still to do (never a lock icon, just words).
+  const waitingOn = useMemo(() => orderWaitingOn(live, stepOrder), [live, stepOrder])
+  const waitId = selectedId && !locked ? waitingOn.get(selectedId) ?? null : null
+  const waitTitle = waitId ? splitTitle(lessonsById[waitId]?.title ?? live.phases.flatMap((p) => p.modules.flatMap((m) => m.lessons)).find((l) => l.id === waitId)?.title ?? '').name : null
   const phaseIndex = selectedId ? phaseIndexOf.get(selectedId) ?? 0 : 0
   const phase = live.phases[phaseIndex] ?? null
   const weekName = phase ? phaseHeading(phase.title, phaseIndex, unit) : null
@@ -424,6 +432,24 @@ export function FocusPlayer({
         </article>
       )
     }
+    if (waitId) {
+      return (
+        <article className="jy-step">
+          <header>
+            <span className="jy-kind">{weekName}</span>
+            <h1 className="h1" ref={headRef} tabIndex={-1}>
+              {splitTitle(lesson.title).name}
+            </h1>
+          </header>
+          <div className="jy-note big">
+            <span className="grow">
+              <span className="t1">This Journey goes in order. This step opens after “{waitTitle}”.</span>
+              <span className="t2">Finish that one and this step is ready.</span>
+            </span>
+          </div>
+        </article>
+      )
+    }
     return (
       <article className="jy-step">
         <header>
@@ -511,6 +537,22 @@ export function FocusPlayer({
           <div className="act">
             <button ref={actRef} type="button" className="btn pa lg" onClick={() => goTo(backToWeek)} disabled={!backToWeek}>
               Back to this {unit}
+            </button>
+          </div>
+        </div>
+      )
+    }
+
+    if (waitId) {
+      return (
+        <div className="jy-bar solo">
+          <div className="next">
+            <span className="t2">Opens after</span>
+            <span className="t1">{waitTitle}</span>
+          </div>
+          <div className="act">
+            <button ref={actRef} type="button" className="btn pa lg" onClick={() => goTo(waitId)}>
+              Go to that step
             </button>
           </div>
         </div>
@@ -765,6 +807,8 @@ export function FocusPlayer({
                                 .filter(Boolean)
                                 .join(' · ')
                               const here = l.id === selectedId
+                              const after = waitingOn.get(l.id)
+                              const shown = after ? `Opens after ${splitTitle(lessonsById[after]?.title ?? '').name || 'the step before'}` : line
                               return (
                                 <li key={l.id}>
                                   <a
@@ -781,7 +825,7 @@ export function FocusPlayer({
                                     <span className="grow">
                                       <span className="sr-only">{l.done ? 'Done. ' : here ? 'You are here. ' : ''}</span>
                                       <span className="t1">{splitTitle(c?.title ?? l.title).name}</span>
-                                      <span className="t2">{line}</span>
+                                      <span className="t2">{shown}</span>
                                     </span>
                                   </a>
                                 </li>

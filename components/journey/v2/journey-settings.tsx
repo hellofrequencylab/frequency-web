@@ -9,7 +9,7 @@
 import { capsLabel } from '@/components/ui/caps-label'
 import { useRef, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
-import { Globe, Lock, Link2, Award, CalendarClock, Gem, PartyPopper, Trophy, Sparkles, RefreshCw, Repeat, Video, MapPin, Users, Clock } from 'lucide-react'
+import { Globe, Lock, Link2, Award, CalendarClock, Gem, PartyPopper, Trophy, Sparkles, RefreshCw, Repeat, ListOrdered, Video, MapPin, Users, Clock } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { ImageUpload } from '@/components/ui/image-upload'
 import { HeaderImageField } from '@/components/ui/header-image-field'
@@ -63,6 +63,10 @@ export interface JourneySettingsProps {
   initialDripIntervalDays: number
   /** Repeats each year (journey_plans.ongoing). Absent = a Journey that ends. */
   initialOngoing?: boolean
+  /** Strict step order (JRN-044). Off = learners open steps in any order. */
+  initialSequential?: boolean
+  /** A team onboarding track is always any order, so the switch is shown off and fixed. */
+  orderFixedFree?: boolean
   initialCoverImage: string | null
   /** The saved cover HEADER focal point (CSS object-position "x% y%"). Null/absent = centered. */
   initialCoverFocus?: string | null
@@ -161,6 +165,7 @@ export function JourneySettings(props: JourneySettingsProps) {
   const [certificate, setCertificate] = useState(props.initialCertificateEnabled)
   const [drip, setDrip] = useState(props.initialDripIntervalDays)
   const [ongoing, setOngoing] = useState(props.initialOngoing ?? false)
+  const [sequential, setSequential] = useState(props.initialSequential ?? false)
 
   // The publish flow is shared with the Inspector rail (ADR-1246), so it lives in one hook below.
   const { visibility, status, review, reviewing, celebrate, publishError, changeVisibility, resubmitForReview } =
@@ -333,6 +338,30 @@ export function JourneySettings(props: JourneySettingsProps) {
             onChange={(next) => {
               setOngoing(next)
               save(() => setJourneyDelivery(props.planId, { ongoing: next }))
+            }}
+          />
+        </div>
+        {/* Step order (JRN-044, owner 2026-12-15): any order by default; the host can require the order. */}
+        <div className="flex items-center justify-between gap-3 rounded-control border border-border bg-canvas px-3 py-2.5">
+          <span className="flex min-w-0 flex-col">
+            <span className="inline-flex items-center gap-1.5 text-body-sm font-medium text-text">
+              <ListOrdered className="h-4 w-4 text-primary-strong" aria-hidden /> Steps in order
+            </span>
+            <span className="text-2xs text-muted">
+              {props.orderFixedFree
+                ? 'Team training is always open in any order, so people can jump to what they need.'
+                : sequential
+                  ? 'Each step opens once the step before it is done.'
+                  : 'People can open any step in a week that has started, in any order.'}
+            </span>
+          </span>
+          <Toggle
+            checked={props.orderFixedFree ? false : sequential}
+            ariaLabel="Steps in order"
+            disabled={props.orderFixedFree}
+            onChange={(next) => {
+              setSequential(next)
+              save(() => setJourneyDelivery(props.planId, { sequential: next }))
             }}
           />
         </div>

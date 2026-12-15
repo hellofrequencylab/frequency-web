@@ -33,6 +33,7 @@ it('renders the rebuilt focus view', async () => {
   const lessonsById = kind === 'check'
     ? { ...f.lessonsById, [id]: { ...(f.lessonsById as Record<string, object>)[id], type: 'check', check: { question: 'What makes a practice stick?', options: ['Doing it at the same time and place', 'Doing it for an hour at a time'], answer: 0, explanation: 'A fixed cue does the remembering for you.', reasons: [null, 'Long sits are hard to repeat. Short and daily wins.'] } } }
     : f.lessonsById
+  if (process.env.RENDER_ORDER) extra.stepOrder = 'in_order'
   const el = createElement(FocusPlayer, { slug: 'x', title: f.plan.title, tree: f.tree, lessonsById, bodyById, phaseFocusById: f.phaseFocusById, initialLessonId: id, ...extra } as never)
-  await writePage(`journey-focus-v3-${at}-${done}${kind ? `-${kind}` : ''}${process.env.RENDER_PARTIAL ? '-partial' : ''}`, el)
+  await writePage(`journey-focus-v3-${at}-${done}${kind ? `-${kind}` : ''}${process.env.RENDER_PARTIAL ? '-partial' : ''}${process.env.RENDER_ORDER ? '-order' : ''}`, el)
 })

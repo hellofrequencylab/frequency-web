@@ -5,6 +5,7 @@
 // unlocked (phase/journey complete) so the player can celebrate. The actual Gem/trophy grants
 // for those events wire in J3; the events flow is in place now.
 
+import { orderWaitingOn, stepOrderOf, teamTrackOpensAll } from '@/lib/journeys/step-order'
 import { revalidatePath } from 'next/cache'
 import { getCachedViewerProfile, getCallerProfile } from '@/lib/auth'
 import { ok, fail, type ActionResult } from '@/lib/action-result'
@@ -64,7 +65,7 @@ export async function completeJourneyLessonAction(
   // The drip lock the page enforces: phase i unlocks at anchor + i × interval, where the anchor is
   // the Run's start (cohort) or the member's own enrolment start (solo). No anchor, no lock. An
   // author or manager previews freely, as on the page. Best-effort like the page's own Run read.
-  if (!canManage && loaded.plan.author_id !== caller.id && before) {
+  if (!canManage && loaded.plan.author_id !== caller.id && before && !teamTrackOpensAll(loaded.plan)) {
     try {
       const run = await getMemberRunForPlan(caller.id, planId)
       const anchorStart = run ? run.startedAt : await getSoloEnrollmentStart(caller.id, planId)
@@ -74,6 +75,16 @@ export async function completeJourneyLessonAction(
       }
     } catch {
       /* Runs not enabled yet — no drip lock to apply */
+    }
+  }
+
+  // Strict step order (JRN-044): a host who turned on "Steps in order" gets it held here too, so no button
+  // can tick past it. Free order (the default, and always for team onboarding) checks nothing.
+  if (!canManage && loaded.plan.author_id !== caller.id && before) {
+    const waitingOn = orderWaitingOn(before, stepOrderOf(loaded.plan)).get(itemId)
+    if (waitingOn) {
+      const first = before.phases.flatMap((p) => p.modules.flatMap((m) => m.lessons)).find((l) => l.id === waitingOn)
+      return fail(first ? `This Journey goes in order. Finish "${first.title}" first.` : 'This Journey goes in order. Finish the step before this one first.')
     }
   }
 
