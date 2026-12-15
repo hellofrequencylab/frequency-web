@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { CompactSetup, setupPractices } from './compact-setup'
 import type { OnAirPractice } from './session'
 const saveOnAirPrefs = vi.fn(async () => ({ ok: true, data: null }))
@@ -30,6 +30,9 @@ const type = (el: HTMLInputElement | HTMLTextAreaElement, value: string) => act(
 const styles = () => [...host.querySelectorAll<HTMLButtonElement>('[aria-label="Style"] button')]
 const chip = (group: string, text: string) => [...host.querySelectorAll<HTMLButtonElement>(`[aria-label="${group}"] button`)].find((b) => b.textContent === text)!
 const more = () => buttons().find((b) => b.getAttribute('aria-expanded') !== null)!
+// These are phone-sheet tests, so the viewport is a phone. jsdom 31.2 answers matchMedia for a fixed
+// 1024px window, which would open the web dialog; the 840px test below stubs its own wide viewport.
+beforeEach(() => { vi.stubGlobal('matchMedia', () => ({ matches: false })) })
 afterEach(() => { act(() => root?.unmount()); host?.remove(); start.mockClear(); saveOnAirPrefs.mockClear(); window.localStorage.clear(); vi.unstubAllGlobals() })
 describe('the Mindless door (LIVE-2245, phone sheet redrawn under LIVE-2406)', () => {
   it('offers one free practice for the current mode, retaining the real adopted entry', () => {
