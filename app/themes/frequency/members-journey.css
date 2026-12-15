@@ -176,6 +176,8 @@ button.jy-left:hover {background:var(--fq-track)}
 .jy-wkrow .jy-steps {margin:8px -12px 0}
 .jy-wkrow .jy-meet {margin:6px 0 0}
 .jy-mng {display:flex;gap:8px;flex-wrap:wrap}
+.jy-page .chip .ct {opacity:.6;font-variant-numeric:tabular-nums}
+.jy-hero .h2 a, .jy-card {text-decoration:none;color:inherit}
 .jy-grid {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px}
 .jy-card {display:flex;flex-direction:column;overflow:hidden;border-radius:var(--fq-radius-l);background:var(--fq-surface-card);box-shadow:var(--fq-shadow-1),inset 0 0 0 1px var(--fq-border-hair);text-decoration:none;color:inherit;transition:transform var(--fq-dur-base) var(--fq-ease-out)}
 .jy-card:hover {transform:translateY(-3px)}
@@ -190,6 +192,18 @@ button.jy-left:hover {background:var(--fq-track)}
 .jy-cover circle.f2 {fill:var(--fq-text-strong)}
 .jy-empty {display:flex;flex-direction:column;align-items:center;text-align:center;gap:18px;padding:40px 12px}
 .jy-empty .jy-cover {width:100%;max-width:320px;border-radius:var(--fq-radius-l)}
+/* The fallback cover in HTML (components/journey/v3/journey-cover.tsx): linked circles, one per week,
+   or one orb ringed by its steps. The orb is the core gradient token, which an SVG fill cannot read. */
+.jy-cover .cv {position:absolute;inset:0;display:flex;align-items:center;justify-content:center}
+.jy-cover .cv i {flex:none;width:124px;height:124px;margin-left:-62px;border-radius:50%;box-shadow:inset 0 0 0 1.25px color-mix(in srgb,var(--fq-text-strong) 50%,transparent)}
+.jy-cover .cv i:first-child {margin-left:0}
+.jy-cover .cv.m i {width:92px;height:92px;margin-left:-46px}
+.jy-cover .cv.s i {width:60px;height:60px;margin-left:-30px}
+.jy-cover .cv.m i:first-child, .jy-cover .cv.s i:first-child {margin-left:0}
+.jy-cover .cv i.f {background:var(--fq-pa-orb);box-shadow:none}
+.jy-cover .cv.one i {width:72px;height:72px}
+.jy-cover .cv.one b {position:absolute;left:calc(50% - 4px);top:calc(50% - 4px);width:8px;height:8px;border-radius:50%;box-shadow:inset 0 0 0 1.25px color-mix(in srgb,var(--fq-text-strong) 80%,transparent)}
+.jy-cover .cv.one b.d {background:var(--fq-text-strong);box-shadow:none}
 .jy-about {display:grid;grid-template-columns:minmax(0,1fr) 348px;gap:64px;align-items:start}
 .jy-about .story {display:flex;flex-direction:column;gap:64px;min-width:0}
 .jy-about section {display:flex;flex-direction:column;gap:18px}
@@ -321,6 +335,8 @@ button.jy-left:hover {background:var(--fq-track)}
   .jy-card .ph, .jy-card .jy-cover {height:100%;min-height:128px}
   .jy-card .c {padding:16px 16px 18px}
   .jy-card .multi svg {width:240px}
+  .jy-card .cv {transform:scale(.6)}
+  .jy-card .cv.one {transform:scale(.8)}
   .jy-card .ft {padding-top:8px}
   .jy-scrollx {margin:0 -18px;padding:0 18px;overflow-x:auto;flex-wrap:nowrap;scrollbar-width:none}
   .jy-about .story {gap:40px}

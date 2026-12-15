@@ -28,6 +28,11 @@ export function formatDateWeekday(value: DateInput, timeZone?: string): string {
   return at(value).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', ...(timeZone ? { timeZone } : {}) })
 }
 
+/** "January 5, 2026". */
+export function formatDateLong(value: DateInput, timeZone?: string): string {
+  return at(value).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric', ...(timeZone ? { timeZone } : {}) })
+}
+
 /** "3:00 PM". */
 export function formatTimeShort(value: DateInput, timeZone?: string): string {
   return at(value).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', ...(timeZone ? { timeZone } : {}) })

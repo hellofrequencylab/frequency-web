@@ -7,8 +7,8 @@
 // the generated types as of ADR-253 step 5).
 
 import { createAdminClient } from '@/lib/supabase/admin'
-import { buildJourneyTree, leafTitle, type BlockRow } from './tree'
-import { cadenceUnit } from './schedule'
+import { buildJourneyTree, leafTitle, type BlockRow, type LeafType } from './tree'
+import { cadenceUnit, phaseLockStates } from './schedule'
 import { whatsLeft, type WhatsLeft } from './whats-left'
 
 function db() {
@@ -31,7 +31,7 @@ export interface MemberJourneyProgress {
   /** Whole program complete (every required leaf done). */
   complete: boolean
   /** The next not-done lesson — the "current step" + its deep link into the player. */
-  nextLesson: { id: string; title: string; href: string } | null
+  nextLesson: { id: string; title: string; href: string; type?: LeafType; estMinutes?: number | null } | null
   /** Enrolled in a Circle Run (cohort) vs solo (run_id null). */
   inCohort: boolean
   /** The Journey's cover, for the Library card. */
@@ -49,6 +49,13 @@ export interface MemberJourneyProgress {
   /** What's left in the week (or month) the member is in: the one count Library, Course and Focus
    *  all show (lib/journeys/whats-left.ts). */
   whatsLeft: WhatsLeft
+  /** The day the week holding the next step opens, when it has not opened yet (ISO). Null when the
+   *  member can take the next step now. The Library says "Week 2 opens Mon, Jan 11" from it. */
+  opensAt?: string | null
+  /** The day the member finished the Journey (journey_enrollments.completed_at), or null. */
+  finishedAt?: string | null
+  /** The first step's name, for a Journey not started yet ("Starts with Open the door"). */
+  firstStepTitle?: string | null
 }
 
 const BLOCK_COLS = 'id, parent_id, block_type, sort_order, title, required, est_minutes, practice_id'
@@ -123,7 +130,7 @@ export async function getMemberJourneyProgress(
   if (activeOnly) enrollQuery = enrollQuery.is('completed_at', null)
   const { data: enrollRows } = await enrollQuery
 
-  type Enrollment = { plan_id: string; run_id: string | null; plan: PlanLite | null }
+  type Enrollment = { plan_id: string; run_id: string | null; completed_at: string | null; started_at: string | null; plan: PlanLite | null }
   // De-dupe by plan (a member could hold both a solo + run enrollment for the same plan;
   // keep the first — newest started_at — and prefer a cohort enrollment for the badge).
   const byPlan = new Map<string, Enrollment>()
@@ -170,6 +177,15 @@ export async function getMemberJourneyProgress(
     doneByPlan.set(r.plan_id, list)
   }
 
+  // The drip anchor, as the Course reads it (lib/journeys/learn-route.ts): a Run drips from the Run's
+  // start on the Run's cadence, a solo learner from their own enrolment start on the plan's.
+  const runIds = [...new Set(enrollments.map((e) => e.run_id).filter((id): id is string => !!id))]
+  const runById = new Map<string, { started_at: string | null; drip_interval_days: number | null }>()
+  if (runIds.length) {
+    const { data: runRows } = await admin.from('journey_runs').select('id, started_at, drip_interval_days').in('id', runIds)
+    for (const r of (runRows ?? []) as { id: string; started_at: string | null; drip_interval_days: number | null }[]) runById.set(r.id, r)
+  }
+
   const out: MemberJourneyProgress[] = []
   for (const e of enrollments) {
     const plan = e.plan as PlanLite
@@ -178,6 +194,13 @@ export async function getMemberJourneyProgress(
     const next = tree.currentLessonId
       ? blocks.find((b) => b.id === tree.currentLessonId) ?? null
       : null
+    const leaves = tree.phases.flatMap((p) => p.modules.flatMap((m) => m.lessons))
+    const nextLeaf = next ? leaves.find((l) => l.id === next.id) ?? null : null
+    const at = whatsLeft(tree).phaseIndex
+    const run = e.run_id ? runById.get(e.run_id) ?? null : null
+    const anchor = run ? run.started_at : e.started_at
+    const drip = run?.drip_interval_days ?? plan.drip_interval_days ?? 7
+    const lock = phaseLockStates(tree.phases.length, anchor, drip)[at]
     out.push({
       planId: plan.id,
       slug: plan.slug,
@@ -189,7 +212,13 @@ export async function getMemberJourneyProgress(
       phasesTotal: tree.phases.length,
       complete: tree.complete,
       nextLesson: next
-        ? { id: next.id, title: leafTitle(next.title, next.block_type), href: `/journeys/${plan.slug}/play?lesson=${encodeURIComponent(next.id)}` }
+        ? {
+            id: next.id,
+            title: leafTitle(next.title, next.block_type),
+            href: `/journeys/${plan.slug}/play?lesson=${encodeURIComponent(next.id)}`,
+            type: nextLeaf?.type,
+            estMinutes: nextLeaf?.estMinutes ?? null,
+          }
         : null,
       inCohort: !!e.run_id,
       coverImage: plan.cover_image ?? null,
@@ -198,7 +227,11 @@ export async function getMemberJourneyProgress(
       unit: cadenceUnit(plan.drip_interval_days ?? 7),
       phasePercents: tree.phases.map((p) => p.percent),
       lessonsLeft: Math.max(0, tree.totalRequired - tree.doneRequired),
+      // Written as the call on purpose: the JRN-036 probe pins this line (the one shared count).
       whatsLeft: whatsLeft(tree),
+      opensAt: !tree.complete && lock?.locked && lock.unlockAt ? lock.unlockAt.toISOString() : null,
+      finishedAt: e.completed_at ?? null,
+      firstStepTitle: leaves[0] ? leaves[0].title : null,
     })
   }
   return out
