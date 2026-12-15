@@ -76,7 +76,7 @@ const serviceMenu = (eyebrow: string, title: string, lead: string, groups: [stri
   items: groups.flatMap(([group, lines]) => lines.map(([t, body, price, meta]) => ({ title: t, body, price, meta, href: BOOK, label: 'Book', group, image: '' }))), ...extra,
 })
 const note = (noteLabel: string, text: string, extra: Record<string, unknown> = {}) => role('RoleStory', {
-  variant: 'center', tone: 'surface', eyebrow: '', title: '', lead: '', quote: '', image: '', alt: '', layout: flush,
+  variant: 'center', eyebrow: '', title: '', lead: '', quote: '', image: '', alt: '', layout: flush,
   items: [], noteLabel, note: text, ...none, ...extra,
 })
 
@@ -95,7 +95,7 @@ const PACKAGES = [
 
 /** The people (site audit §6), in their own words where the site has them. */
 const SALON_TEAM = [
-  { name: 'Sharla Fagan', role: 'Founder · colour and soul healing', bio: 'About thirty years in salons. Certified Emotional Intelligence Life Coach, Jikiden Reiki practitioner and Berkeley Psychic Institute teacher.', photo: HERO, href: '' },
+  { name: 'Sharla Fagan', role: 'Founder · colour and soul healing', bio: 'About thirty years in salons. Certified Emotional Intelligence Life Coach, Jikiden Reiki practitioner and Berkeley Psychic Institute teacher.', photo: '', href: '' },
   { name: 'April Kisselburg', role: 'Stylist', bio: 'Twenty years behind the chair, and the signature shampoo massage people come back for.', photo: '', href: '' },
   { name: 'Luna De Souza', role: 'Stylist and healer', bio: 'Energy healing, bodywork and Reiki.', photo: '', href: '' },
 ]
@@ -120,6 +120,21 @@ const closing = (title = 'Come home *to yourself.*', lead = 'Book a visit, or st
 const intro = (eyebrow: string, title: string, lead: string) => role('RoleHero', {
   variant: 'minimal', eyebrow, title, lead, image: '', alt: '', ...none,
 })
+
+/** THE BAND RHYTHM (the design's page): plain sections alternate linen and sunken sage, so a page reads as bands. A section set
+ *  flush under the one before it (a page intro's content, a note) stays in that band; a forest band or a hero breaks the rhythm. */
+function bands(blocks: Block[]): Block[] {
+  let sunk = true
+  return blocks.map((b, i) => {
+    const props = b.props as Record<string, unknown>
+    const layout = props.layout as { spaceTop?: string } | undefined
+    if (props.tone === 'band' || (b.type === 'RoleHero' && props.variant === 'full')) { sunk = true; return b }
+    const flushed = i > 0 && layout?.spaceTop === 'none'
+    if (flushed === false) sunk = sunk === false
+    if (props.tone) { sunk = props.tone === 'surface'; return b }
+    return sunk ? { ...b, props: { ...props, tone: 'surface' } } : b
+  })
+}
 
 function pages(): KitPage[] {
   // HOME
@@ -212,7 +227,7 @@ function pages(): KitPage[] {
 
   // THE COLLECTIVE
   const collectiveIntro = intro('The Collective', 'Practitioners who *share our rooms.*', 'Independent healers and bodyworkers, each with their own practice, under one roof.')
-  const collective = role('RolePeople', { variant: 'grid', eyebrow: '', title: '', lead: '', items: COLLECTIVE })
+  const collective = role('RolePeople', { variant: 'grid', eyebrow: '', title: '', lead: '', layout: flush, items: COLLECTIVE })
   const practise = role('RoleStatement', {
     variant: 'band', tone: 'band', eyebrow: 'Practise here', title: 'Join the Holistic Healing *Collective.*',
     lead: '$49 a month for practitioners: the event space at $50 an hour off, the healing room at $20 an hour, marketing support, priority booking, free setup time, key-code access and 20% off services.',
@@ -241,7 +256,7 @@ function pages(): KitPage[] {
   const packages = role('RoleMembership', { variant: 'tiers', eyebrow: 'Packages', title: 'Buy a few, *the next is ours.*', lead: '', items: PACKAGES })
   const gifts = role('RoleShop', {
     variant: 'grid', eyebrow: 'Gift cards', title: 'Give *a visit.*', lead: 'Sent by email on the day you choose, with your message. Sales are final.', actionLabel: '', actionHref: '',
-    items: ['$50', '$75', '$100', '$200'].map((v) => ({ name: `Gift card ${v}`, price: v, image: '', badge: '', href: BOOK })).concat([{ name: 'Your own amount', price: 'Any', image: '', badge: '', href: BOOK }]),
+    items: ['$50', '$75', '$100', '$200'].map((v) => ({ name: v, price: 'Gift card', image: '', badge: '', href: BOOK })).concat([{ name: 'Any amount', price: 'Gift card', image: '', badge: '', href: BOOK }]),
   })
 
   // OUR STORY
@@ -294,7 +309,7 @@ function pages(): KitPage[] {
     ],
   })
   const ask = role('RoleContact', {
-    variant: 'split', tone: 'surface', eyebrow: 'Ask a question', title: 'Write *to us.*', lead: 'For bookings, the booking sheet is fastest. For everything else, here we are.',
+    variant: 'split', eyebrow: 'Ask a question', title: 'Write *to us.*', lead: 'For bookings, the booking sheet is fastest. For everything else, here we are.',
     items: [{ label: 'Phone', value: '(760) 402-5844', href: 'tel:+17604025844' }, { label: 'Email', value: 'hello@shearkarma.com', href: 'mailto:hello@shearkarma.com' }],
     form: true, topics: 'A booking question\nSpace rental\nThe Collective\nSomething else', primaryLabel: 'Send', primaryHref: '', secondaryLabel: '', secondaryHref: '', note: '',
   })
@@ -311,15 +326,15 @@ function pages(): KitPage[] {
 
   const seo = (title: string, description: string) => ({ title, description })
   return [
-    { slug: 'home', label: 'Home', seo: seo('Shear Karma · Non-toxic salon, spa and healing in Carlsbad', 'A non-toxic salon, spa and healing house in Carlsbad, North County San Diego. Clean colour, intuitive massage and energy work since 2011.'), blocks: [hero, doors, rooted, next, kind, plans, inside, letter, closing()] },
-    { slug: 'salon', label: 'Salon', seo: seo('The salon', 'Non-toxic cuts and colour with Innersense, Cezanne and Curl Cult in Carlsbad. Every visit ends with a Karmic Ritual.'), blocks: [salonIntro, serviceMenu('The menu', 'Cuts, colour and *care.*', 'Every service begins with a consultation and ends with a Karmic Ritual.', [['Cuts and styling', HAIR], ['Colour', COLOUR], ['Scalp and hair care', TREATMENTS]]), note('Pricing notes', PRICING), rituals, innersense, salonTeam, closing()] },
-    { slug: 'spa', label: 'Spa and body', seo: seo('Spa and body', 'Intuitive massage with Reiki, scalp spa and red light therapy in Carlsbad.'), blocks: [spaIntro, serviceMenu('', '', '', [['Massage and body', BODY], ['Scalp spa', TREATMENTS.slice(0, 1)]], { layout: flush }), note('About energy work', SHEAR_CARE_NOTE), massagePlan, closing()] },
-    { slug: 'healing', label: 'Healing', seo: seo('Healing', 'Reiki, Soul Rejuvenation and one-to-one energy healing in the Shear Karma sanctuary, Carlsbad.'), blocks: [sanctuary, serviceMenu('Sessions', 'Healing *sessions.*', '', [['', HEALING]]), note('About energy work', SHEAR_CARE_NOTE), journey, meditation, closing()] },
-    { slug: 'collective', label: 'The Collective', seo: seo('The Collective', 'The practitioners who share the Shear Karma rooms: massage, Reiki, breathwork, yoga, sound and heart healing.'), blocks: [collectiveIntro, collective, practise, closing('Practise *with us.*', 'Ask about a room, or book with one of the Collective.')] },
-    { slug: 'gatherings', label: 'Gatherings', seo: seo('Gatherings', 'Sound baths, meditation circles, workshops and Reiki training at Shear Karma, and the event space to rent.'), blocks: [gatherIntro, calendar, rental, closing('Hold your gathering *here.*', 'Ask for a date and we will write back within a day.')] },
-    { slug: 'memberships', label: 'Memberships', seo: seo('Memberships and gifts', 'Shear Karma memberships, packages and gift cards: colour, scalp spa, massage and The Journey.'), blocks: [memIntro, memberships, packages, gifts, closing()] },
-    { slug: 'story', label: 'Our story', seo: seo('Our story', 'Shear Karma: a non-toxic salon since 2011, the first certified green salon in North County San Diego.'), blocks: [storyIntro, karma, proofs, journal, closing()] },
-    { slug: 'visit', label: 'Visit', seo: seo('Visit', 'Shear Karma, 2810 Pio Pico Drive, Suite B, Carlsbad. Hours, parking, the cancellation policy and how to reach us.'), blocks: [visitIntro, findUs, policy, firstVisit, ask, faq] },
+    { slug: 'home', label: 'Home', seo: seo('Shear Karma · Non-toxic salon, spa and healing in Carlsbad', 'A non-toxic salon, spa and healing house in Carlsbad, North County San Diego. Clean colour, intuitive massage and energy work since 2011.'), blocks: bands([hero, doors, rooted, next, kind, plans, inside, letter, closing()]) },
+    { slug: 'salon', label: 'Salon', seo: seo('The salon', 'Non-toxic cuts and colour with Innersense, Cezanne and Curl Cult in Carlsbad. Every visit ends with a Karmic Ritual.'), blocks: bands([salonIntro, serviceMenu('The menu', 'Cuts, colour and *care.*', 'Every service begins with a consultation and ends with a Karmic Ritual.', [['Cuts and styling', HAIR], ['Colour', COLOUR], ['Scalp and hair care', TREATMENTS]]), note('Pricing notes', PRICING), rituals, innersense, salonTeam, closing()]) },
+    { slug: 'spa', label: 'Spa and body', seo: seo('Spa and body', 'Intuitive massage with Reiki, scalp spa and red light therapy in Carlsbad.'), blocks: bands([spaIntro, serviceMenu('', '', '', [['Massage and body', BODY], ['Scalp spa', TREATMENTS.slice(0, 1)]], { layout: flush }), note('About energy work', SHEAR_CARE_NOTE), massagePlan, closing()]) },
+    { slug: 'healing', label: 'Healing', seo: seo('Healing', 'Reiki, Soul Rejuvenation and one-to-one energy healing in the Shear Karma sanctuary, Carlsbad.'), blocks: bands([sanctuary, serviceMenu('Sessions', 'Healing *sessions.*', '', [['', HEALING]]), note('About energy work', SHEAR_CARE_NOTE), journey, meditation, closing()]) },
+    { slug: 'collective', label: 'The Collective', seo: seo('The Collective', 'The practitioners who share the Shear Karma rooms: massage, Reiki, breathwork, yoga, sound and heart healing.'), blocks: bands([collectiveIntro, collective, practise, closing('Practise *with us.*', 'Ask about a room, or book with one of the Collective.')]) },
+    { slug: 'gatherings', label: 'Gatherings', seo: seo('Gatherings', 'Sound baths, meditation circles, workshops and Reiki training at Shear Karma, and the event space to rent.'), blocks: bands([gatherIntro, calendar, rental, closing('Hold your gathering *here.*', 'Ask for a date and we will write back within a day.')]) },
+    { slug: 'memberships', label: 'Memberships', seo: seo('Memberships and gifts', 'Shear Karma memberships, packages and gift cards: colour, scalp spa, massage and The Journey.'), blocks: bands([memIntro, memberships, packages, gifts, closing()]) },
+    { slug: 'story', label: 'Our story', seo: seo('Our story', 'Shear Karma: a non-toxic salon since 2011, the first certified green salon in North County San Diego.'), blocks: bands([storyIntro, karma, proofs, journal, closing()]) },
+    { slug: 'visit', label: 'Visit', seo: seo('Visit', 'Shear Karma, 2810 Pio Pico Drive, Suite B, Carlsbad. Hours, parking, the cancellation policy and how to reach us.'), blocks: bands([visitIntro, findUs, policy, firstVisit, ask, faq]) },
   ]
 }
 

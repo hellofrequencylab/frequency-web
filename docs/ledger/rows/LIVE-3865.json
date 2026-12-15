@@ -1,0 +1,20 @@
+{
+  "id": "LIVE-3865",
+  "title": "Bring every Shear page and element up to the design system, front to back",
+  "lane": "live",
+  "priority": "P1",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "components/sites/shear-css.ts",
+    "ref": "Owner 2026-12-14: \"Do multiple, front to back passes of every element of the theme kit. Make sure everything is fully developed on the site.\""
+  },
+  "detail": "Three passes over all nine Shear pages at 1440 and 390, every section compared with the design system. Fixed: the band rhythm (lib/sites/kits/shear-site.ts `bands`: plain sections alternate linen and sunken sage, a flush section stays in its band, a forest band or the full hero resets it); notes (pricing, energy work, the cancellation policy) are a paper card in their band instead of a white strip; an empty calendar is a centred dashed card in the italic face instead of a loose line; three gallery photographs stand one tall and two stacked with no hole; a single plan (The Journey) is centred; two forest bands in a row keep a hairline seam; practitioner cards in a row share a height; gift cards name the amount once; the founder card no longer wears the stock hero photograph; and on a phone the cut-off link row under the bar steps aside for the menu button, the visit facts stack label over value, and gift cards sit two to a row.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3865.mjs",
+    "evidence": "Fails on main: no band rhythm, notes are strips, the phone link row is cut off. Passes on this branch."
+  },
+  "closed": "2026-12-14",
+  "wave": "W7"
+}
