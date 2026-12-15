@@ -14,6 +14,7 @@
 // PURE: no React, no database. The server half is lib/sites/site-journal-load.ts.
 
 import type { SpacePracticesData } from '@/lib/spaces/content-data'
+import { slugify } from '@/lib/utils'
 
 /** The site path segment the journal's reading pages hang off: `/journal/<slug>`. */
 export const SITE_JOURNAL_PATH = 'journal'
@@ -81,14 +82,7 @@ function clip(text: string, max: number): string {
 
 /** A URL slug from a title: lowercase words joined by hyphens, at most 60 characters. '' when nothing survives. */
 export function journalSlugPart(title: string): string {
-  return title
-    .normalize('NFKD')
-    .replace(/[̀-ͯ]/g, '')
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '')
-    .slice(0, 60)
-    .replace(/-+$/, '')
+  return slugify(title).slice(0, 60).replace(/-+$/, '')
 }
 
 /** "3 min read": the words at an easy reading pace, never under a minute. */
