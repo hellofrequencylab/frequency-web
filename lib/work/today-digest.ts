@@ -35,6 +35,7 @@ import { log } from '@/lib/log'
 import { palette } from '@/lib/theme/palette'
 import { buildNeedsYou, type NeedsYouPerson, type NeedsYouSpaceInput, type NeedsYouTagInput } from './needs-you-core'
 import { buildTodayDigest, pickDigestRecipients, type TodayDigest } from './today-digest-core'
+import { OPEN_TASK_STATUSES } from '@/lib/crm/tasks-core'
 
 const BASE_URL = process.env.NEXT_PUBLIC_APP_URL ?? 'https://frequencylocal.com'
 
@@ -85,7 +86,7 @@ const loose = (admin: Admin) => admin as unknown as { from: (t: string) => { sel
 async function spacesWithWork(admin: Admin): Promise<DigestSpace[]> {
   const db = loose(admin)
   const [tasks, plans] = await Promise.all([
-    db.from('crm_tasks').select('space_id').eq('status', 'open').limit(5000),
+    db.from('crm_tasks').select('space_id').in('status', OPEN_TASK_STATUSES).limit(5000),
     db.from('space_plans').select('space_id').is('archived_at', null).limit(5000),
   ])
   const rows = [...(tasks.data ?? []), ...(plans.data ?? [])] as { space_id: string | null }[]

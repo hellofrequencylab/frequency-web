@@ -16,6 +16,7 @@ import { EmptyState } from '@/components/ui/empty-state'
 import { isError } from '@/lib/action-result'
 import type { CrmTask } from '@/lib/crm/tasks'
 import { createTaskAction, setTaskStatusAction } from '@/app/(main)/admin/crm/tasks/actions'
+import { isOpenTask } from '@/lib/crm/tasks-core'
 
 type Tab = 'mine' | 'all' | 'overdue'
 
@@ -26,7 +27,7 @@ const TABS: { key: Tab; label: string }[] = [
 ]
 
 function overdue(t: CrmTask, now: number): boolean {
-  return t.status === 'open' && !!t.dueAt && Date.parse(t.dueAt) < now
+  return isOpenTask(t.status) && !!t.dueAt && Date.parse(t.dueAt) < now
 }
 
 function dueLabel(t: CrmTask, now: number): string | null {
@@ -51,7 +52,7 @@ export function TasksWorkspace({ tasks, viewerId }: { tasks: CrmTask[]; viewerId
       if (tab === 'overdue') return overdue(t, now)
       return true
     })
-    const rank: Record<CrmTask['status'], number> = { open: 0, snoozed: 1, done: 2 }
+    const rank: Record<CrmTask['status'], number> = { doing: 0, open: 0, snoozed: 1, done: 2 }
     return [...list].sort((a, b) => {
       const sr = rank[a.status] - rank[b.status]
       if (sr !== 0) return sr

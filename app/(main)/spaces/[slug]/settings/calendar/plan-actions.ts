@@ -84,6 +84,7 @@ import { listPlanEventIds, setEventPlan } from '@/lib/events/plan-link'
 import { loadPlanAttendance } from '@/lib/events/event-stats'
 import { listPlanLinkableEventRows, listSpaceEventSpans } from '@/lib/calendar/admin-calendar'
 import { dayInZone } from '@/lib/time/zone'
+import { isOpenTask } from '@/lib/crm/tasks-core'
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
@@ -485,7 +486,7 @@ export async function planReadiness(
       value: prefill ? String((prefill as unknown as Record<string, unknown>)[f.path] ?? '') : '',
     }))
   const todos = await listTasks({ spaceId: editor.spaceId, planId, limit: 100 })
-  const openTodoCount = todos.filter((t) => t.status === 'open').length
+  const openTodoCount = todos.filter((t) => isOpenTask(t.status)).length
   // A client Plan goes live for nobody (SCAN-1405): no event fields to fill and no Studio to open,
   // only its open to-dos.
   if (isClientPlan(plan)) return { gaps: readinessGaps({ required: [], openTodoCount }), href: null }
@@ -640,7 +641,7 @@ export async function veraPlanProposal(slug: string, planId: string) {
     fromDayKey,
     gaps: readinessGaps({
       required: EVENT_MANIFEST.fields.filter((f) => f.required).map((f) => ({ path: f.path, label: f.label, value: plan.title })),
-      openTodoCount: todos.filter((t) => t.status === 'open').length,
+      openTodoCount: todos.filter((t) => isOpenTask(t.status)).length,
     }),
     recap: plan.stage === 'production' ? { title: plan.title, attendance: await planAttendance(editor.spaceId, plan.id) } : null,
   })

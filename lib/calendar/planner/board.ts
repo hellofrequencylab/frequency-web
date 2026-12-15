@@ -108,6 +108,8 @@ interface BoardCard {
   todoCount: number
   /** To-dos done, of `todoCount`. */
   todoDone: number
+  /** The open to-do that comes first: the soonest due, an undated one last. Null when none is open. */
+  nextTodo: { id: string; title: string } | null
   pct: number
   health: Health
   hold: string
@@ -121,6 +123,15 @@ interface BoardCard {
 interface BoardColumn extends StageDef {
   dot: string
   cards: BoardCard[]
+}
+
+function nextOpenTodo(todos: readonly { id: string; title: string; due: string | null; done: boolean }[]): { id: string; title: string } | null {
+  let best: { id: string; title: string; due: string | null } | null = null
+  for (const t of todos) {
+    if (t.done) continue
+    if (!best || (t.due && (!best.due || t.due < best.due))) best = t
+  }
+  return best ? { id: best.id, title: best.title } : null
 }
 
 function boardCard(plan: PlannerPlan, data: PlannerData, today: string, ownSpaceId: string): BoardCard {
@@ -137,6 +148,7 @@ function boardCard(plan: PlannerPlan, data: PlannerData, today: string, ownSpace
     tasks: s.todos.length ? `${s.done} of ${s.todos.length} to-dos` : 'No to-dos yet',
     todoCount: s.todos.length,
     todoDone: s.done,
+    nextTodo: nextOpenTodo(s.todos),
     pct: s.pct,
     health: s.health,
     hold: s.hold,

@@ -19,6 +19,7 @@ import {
   overdueNudges,
   type OverdueTask,
 } from './hold-lapse-core'
+import { OPEN_TASK_STATUSES } from '@/lib/crm/tasks-core'
 
 // THE HOLD SWEEP (calendar suite pass 8 · LIVE-1709), the IO half. Run hourly by
 // /api/cron/calendar-holds. Three jobs, one pass, every one idempotent:
@@ -247,7 +248,7 @@ async function nudgeOverdue(
   const { data: tasks, error } = await admin
     .from('crm_tasks')
     .select('id, title, status, due_at, space_id, plan_id, deal_id, assignee_profile_id')
-    .eq('status', 'open')
+    .in('status', OPEN_TASK_STATUSES)
     // A Plan's to-do, or a pipeline follow-up on a deal (SCAN-1383). A bare standalone task stays out.
     .or('plan_id.not.is.null,deal_id.not.is.null')
     .not('space_id', 'is', null)

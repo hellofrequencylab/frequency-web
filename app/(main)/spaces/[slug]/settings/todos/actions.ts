@@ -1,0 +1,108 @@
+'use server'
+
+import { revalidatePath } from 'next/cache'
+import { getCallerProfile } from '@/lib/auth'
+import { fail, ok, type ActionResult } from '@/lib/action-result'
+import { addCollaboratorAssignee } from '@/lib/calendar/plan-members-store'
+import { recordPlanActivity } from '@/lib/calendar/plan-activity-store'
+import { getSpacePlan, listSharedPlanIds } from '@/lib/calendar/plans-store'
+import { dayKeyIn } from '@/lib/calendar/day-grid-nav'
+import { createTask, getTaskInPlans, getTaskInScope, updateTaskStatusInPlans, updateTaskStatusInScope } from '@/lib/crm/tasks'
+import { getSpaceTeam } from '@/lib/spaces/content-data'
+import { getSpaceCapabilities } from '@/lib/spaces/entitlements'
+import { spaceFunctionAccess } from '@/lib/spaces/functions'
+import { getVisibleSpaceBySlug } from '@/lib/spaces/store'
+import { readQuickAdd } from '@/lib/work-views/quick-add'
+import { TODO_STATUS_LABELS } from '@/lib/work-views/todo-view'
+
+// THE TO-DOS SCREEN, server half (Projects redesign build brief, step 2).
+//
+// GATE. crm_tasks is reached through the service-role client, so each door here proves the caller edits
+// THIS Space (the editor role and the `events` function, the same two-part gate as the calendar's
+// task-actions.ts) and then passes that Space's own id as the scope. A to-do on a project is written
+// only after the project is read on the caller's SESSION (getSpacePlan), so a project the caller cannot
+// read takes no to-do from them.
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+async function resolveEditor(slug: string) {
+  if (typeof slug !== 'string') return null
+  const caller = await getCallerProfile()
+  if (!caller?.id) return null
+  const space = await getVisibleSpaceBySlug(slug, caller.id)
+  if (!space) return null
+  const caps = await getSpaceCapabilities(space, caller.id)
+  if (!caps.canEditProfile || !spaceFunctionAccess(space, 'events', caps.role)) return null
+  return { spaceId: space.id, profileId: caller.id, timeZone: space.timeZone }
+}
+
+function revalidate(slug: string) {
+  revalidatePath(`/spaces/${slug}/settings/todos`)
+  revalidatePath(`/spaces/${slug}/settings/plans`)
+  revalidatePath(`/spaces/${slug}/settings/calendar`)
+}
+
+/**
+ * QUICK ADD. One line such as "Call venue @emily fri" becomes a to-do. The line is read AGAIN here, with
+ * the Space's own team, so the person, the day and the priority are never a browser's word: the screen
+ * shows what it understood, and this is the same reader deciding what is saved.
+ */
+export async function quickAddTodo(slug: string, rawText: unknown, rawPlanId?: unknown): Promise<ActionResult<{ id: string }>> {
+  const editor = await resolveEditor(slug)
+  if (!editor) return fail('You do not have access to this Space.')
+  if (typeof rawText !== 'string' || !rawText.trim()) return fail('Write what needs doing first.')
+  let planId: string | null = null
+  if (rawPlanId !== null && rawPlanId !== undefined && rawPlanId !== '') {
+    if (typeof rawPlanId !== 'string' || !UUID_RE.test(rawPlanId)) return fail('That project no longer exists.')
+    if (!(await getSpacePlan(editor.spaceId, rawPlanId))) return fail('That project no longer exists.')
+    planId = rawPlanId
+  }
+  const team = await getSpaceTeam(editor.spaceId)
+  const read = readQuickAdd(rawText.slice(0, 300), team.map((m) => ({ id: m.profileId, name: m.name, handle: m.handle })), dayKeyIn(editor.timeZone, new Date()))
+  if (!read.title) return fail('Write what needs doing first.')
+  const created = await createTask(
+    {
+      createdBy: editor.profileId,
+      title: read.title,
+      assigneeProfileId: read.assignee?.id ?? editor.profileId,
+      dueAt: read.dueDay ? `${read.dueDay}T12:00:00.000Z` : null,
+      priority: read.priority,
+      planId,
+    },
+    editor.spaceId,
+  )
+  if (!created) return fail('That to-do could not be saved.')
+  if (planId) {
+    if (read.assignee) await addCollaboratorAssignee(editor.spaceId, planId, read.assignee.id, editor.profileId)
+    await recordPlanActivity({ planId, actorProfileId: editor.profileId, actorSpaceId: editor.spaceId, kind: 'todo_added', summary: `Added the to-do "${read.title}".` })
+  }
+  revalidate(slug)
+  return ok({ id: created.id })
+}
+
+/** Move a to-do between To do, Doing and Done. Scoped to this Space, or to a project shared with it. */
+export async function setTodoStatus(slug: string, taskId: string, rawStatus: unknown): Promise<ActionResult<void>> {
+  const editor = await resolveEditor(slug)
+  if (!editor) return fail('You do not have access to this Space.')
+  if (typeof taskId !== 'string' || !UUID_RE.test(taskId)) return fail('That to-do no longer exists.')
+  if (rawStatus !== 'open' && rawStatus !== 'doing' && rawStatus !== 'done') return fail('Pick To do, Doing or Done.')
+  let moved = await updateTaskStatusInScope(taskId, rawStatus, { spaceId: editor.spaceId })
+  let task = moved ? await getTaskInScope(taskId, editor.spaceId) : null
+  if (!moved) {
+    const shared = await listSharedPlanIds(editor.spaceId)
+    moved = shared.length > 0 && (await updateTaskStatusInPlans(taskId, rawStatus, shared))
+    if (moved) task = await getTaskInPlans(taskId, shared)
+  }
+  if (!moved) return fail('That to-do could not be updated.')
+  if (task?.planId) {
+    await recordPlanActivity({
+      planId: task.planId,
+      actorProfileId: editor.profileId,
+      actorSpaceId: editor.spaceId,
+      kind: 'todo_done',
+      summary: rawStatus === 'done' ? `Ticked off "${task.title}".` : `Moved "${task.title}" to ${TODO_STATUS_LABELS[rawStatus]}.`,
+    })
+  }
+  revalidate(slug)
+  return ok()
+}
