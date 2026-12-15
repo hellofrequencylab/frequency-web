@@ -409,6 +409,8 @@ const LIBRARY = `
 [data-role="library"] [data-part="text"]{display:grid;gap:.35rem;min-width:0;padding:calc(var(--sp-gap) * 1.1)}
 [data-role="library"] [data-part="item"] [data-part="media"]{--rb-ratio:16/10;border-radius:0;clip-path:none}
 [data-role="library"] [data-part="kind"]{font-family:var(--f-label);font-size:.6875rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--c-accent-text)}
+[data-role="library"] [data-part="name"]{text-wrap:balance}
+[data-role="library"] [data-part="body"]{margin:0;color:var(--c-text-muted);line-height:1.55;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 [data-role="library"][data-variant="grid"] [data-part="item"]{overflow:hidden}
 @container (min-width:40rem){[data-role="library"][data-variant="grid"] [data-part="list"]{grid-template-columns:repeat(auto-fill,minmax(15rem,1fr))}}
 [data-role="library"][data-variant="list"] [data-part="list"]{gap:0;border-block-start:1px solid var(--c-line-strong)}

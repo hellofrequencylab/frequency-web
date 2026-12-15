@@ -281,6 +281,8 @@ export function isHostedPath(pathname: string): boolean {
 const SITE_ADMIN_SEGMENT = 'admin'
 /** The website's own event pages (LIVE-3879): `/events/<slug>`. */
 export const SITE_EVENTS_SEGMENT = 'events'
+/** The website's own journal reading pages (LIVE-3883): `/journal/<slug>`. */
+export const SITE_JOURNAL_SEGMENT = 'journal'
 /** The website's own membership join pages (LIVE-3880): `/join/<tier id>`. */
 export const SITE_JOIN_SEGMENT = 'join'
 
@@ -359,6 +361,10 @@ export function routeSiteHost(
   // so a visitor never leaves for Frequency to join a gathering the Space runs.
   if (segments.length === 2 && segments[0] === SITE_EVENTS_SEGMENT && /^[a-z0-9][a-z0-9-]*$/.test(segments[1])) {
     return { kind: 'rewrite', pathname: `${HOSTED_PREFIX}/${h}/${siteItemPage(SITE_EVENTS_SEGMENT, segments[1])}` }
+  }
+  // A journal piece on the website itself (LIVE-3883): `/journal/<slug>` is read on the site, in its own chrome.
+  if (segments.length === 2 && segments[0] === SITE_JOURNAL_SEGMENT && /^[a-z0-9][a-z0-9-]*$/.test(segments[1])) {
+    return { kind: 'rewrite', pathname: `${HOSTED_PREFIX}/${h}/${siteItemPage(SITE_JOURNAL_SEGMENT, segments[1])}` }
   }
   // Joining a membership on the website itself (LIVE-3880): `/join/<tier id>`, paid on the page.
   if (segments.length === 2 && segments[0] === SITE_JOIN_SEGMENT && /^[0-9a-f-]{36}$/.test(segments[1])) {
