@@ -17,6 +17,10 @@ import { loadLessonTasks, loadTaskPerson } from '@/lib/team/onboarding/task-cont
 import { TaskPanel } from '@/components/team/onboarding/task-panel'
 import { TaskClarity } from '@/components/team/onboarding/task-clarity'
 import { hasProof } from '@/lib/team/onboarding/proofs'
+import { asWebRole } from '@/lib/core/roles'
+import { journeyV3Enabled } from '@/lib/journeys/v3'
+import { FocusPlayer } from '@/components/journey/v3/focus/focus-player'
+import { TaskBeats } from '@/components/journey/v3/focus/task-beats'
 // The rebuilt Journey parts and the quiet shell on Journey views (JOURNEY_V3).
 import '@/app/themes/active/members-journey'
 
@@ -43,11 +47,14 @@ export default async function JourneyPlayPage({
   const r = await loadJourneyLearnRoute(slug, 'play')
   const { plan, tree, extras, isAuthor } = r
 
-  const [loggedToday, partialMap] = await Promise.all([
+  const [loggedToday, partialMap, caller] = await Promise.all([
     getLoggedTodayPracticeIds(r.profileId),
     // Banked-but-unfinished sits today, keyed by practice id: a timer step offers "Continue Practice".
     getPartialMapToday(r.profileId),
+    getCachedViewerProfile(),
   ])
+  // The rebuilt Focus view (JRN-037): staff always, members once JOURNEY_V3 is on (lib/journeys/v3.ts).
+  const v3 = journeyV3Enabled(asWebRole(caller?.web_role))
   const partialByPractice: Record<string, PartialToday> = Object.fromEntries(partialMap)
 
   // Which weeks have opened (the drip), shared by the open-at pick and the lesson bodies below.
@@ -77,8 +84,8 @@ export default async function JourneyPlayPage({
   // TEAM ONBOARDING: a lesson on an onboarding track is a task, and its card (Tour, Open my sandbox, Play,
   // Check) rides the same node map as the practice detail. Two reads, made only for those tracks. A week that
   // has not opened sends no card, like its body.
-  if (plan.category === TEAM_ONBOARDING_CATEGORY) {
-    const caller = await getCachedViewerProfile()
+  const isTeamTrack = plan.category === TEAM_ONBOARDING_CATEGORY
+  if (isTeamTrack) {
     const [tasks, person] = await Promise.all([loadLessonTasks(slug), loadTaskPerson(r.profileId, caller?.handle ?? null)])
     tree.phases.forEach((p, i) => {
       if (locks[i]?.locked) return
@@ -88,7 +95,10 @@ export default async function JourneyPlayPage({
           if (!task) continue
           // An Auto task whose result cannot be seen yet is checked off with a tick, and says so.
           const shown = task.check === 'auto' && !hasProof(task.proof) ? { ...task, check: 'self' as const } : task
-          detailById[l.id] = (
+          // The rebuilt view draws the task as the step's own beats, and asks "Was this clear?" in its StepBar.
+          detailById[l.id] = v3 ? (
+            <TaskBeats task={shown} handle={person.handle} sandboxSlug={person.sandboxSlug} />
+          ) : (
             <TaskPanel task={shown} handle={person.handle} sandboxSlug={person.sandboxSlug} check={<TaskClarity slug={slug} itemId={l.id} />} />
           )
         }
@@ -110,8 +120,34 @@ export default async function JourneyPlayPage({
       }
   })
 
+  if (v3) {
+    return (
+      <FocusPlayer
+        slug={slug}
+        title={plan.title}
+        tree={tree}
+        lessonsById={lessonsById}
+        detailById={detailById}
+        bodyById={bodyById}
+        phaseFocusById={Object.fromEntries(extras.phaseFocus)}
+        pillarByLesson={pillarByLesson}
+        practiceIdByLesson={practiceIdByLesson}
+        usesTimerByLesson={usesTimerByLesson}
+        anchorLessonId={extras.anchorItemId}
+        phaseEventsById={r.phaseEventsById}
+        loggedPracticeIds={loggedToday}
+        partialByPractice={partialByPractice}
+        certificateEnabled={plan.certificate_enabled}
+        anchorStart={r.anchorStart}
+        dripIntervalDays={r.dripIntervalDays}
+        initialLessonId={lesson ?? openAt}
+        isTeamTrack={isTeamTrack}
+      />
+    )
+  }
+
   return (
-    // A takeover drops the shell's page gutters, so the page pads itself (safe areas included).
+    // JOURNEY_V3 off: the old takeover player. A takeover drops the shell's page gutters, so the page pads itself (safe areas included).
     <div className="px-4 pb-2 pt-[max(1.5rem,env(safe-area-inset-top))] sm:px-6">
     <FocusTemplate
       width="wide"
