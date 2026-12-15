@@ -81,7 +81,10 @@ export function sanctionedPublic(f) {
     /\/public\/images\/site\/[^/]+\.jpg$/.test(f) ||
     // the two gated /build PDFs, read by a literal path in app/(brief)/build/file/route.ts (SCAN-1619)
     f.endsWith('/public/downloads/frequency-coo-role-and-requirements.pdf') ||
-    f.endsWith('/public/downloads/frequency-coo-job-description.pdf')
+    f.endsWith('/public/downloads/frequency-coo-job-description.pdf') ||
+    // the Shear website share card's wreath and portrait, read by literal paths in lib/og/load-shear-card-assets.ts (LIVE-3876)
+    f.endsWith('/public/sites/shear/logo/shear-karma-mark-ink.png') ||
+    f.endsWith('/public/sites/shear/og/portrait.jpg')
   )
 }
 
