@@ -80,6 +80,7 @@ vi.mock('@/lib/events/placement', () => ({
   resolvePlacementTarget: async () => ({ type: 'space', id: 'space-1', name: 'The Space', slug: 'the-space' }),
   listSpaceStewardIds: async () => [],
   listSpaceEventCreatorIds: async () => [],
+  canCreateSpaceEvent: async () => false,
   listCircleStewardIds: async () => [],
   livePlacementPatch: () => ({ space_id: 'space-1' }),
   clearPlacementPatch: () => ({}),
