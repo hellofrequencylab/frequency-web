@@ -32,8 +32,8 @@ People pick a service first, then a time. Bookings on the way show under **Upcom
 
 Type a price on a service and people see it on your booking page, next to the length. Leave it blank to show none.
 
-- A set price shows as it is, like $65.
-- Tick **Starting price** when the cost depends on the work. It shows as "From $65".
+- A set price shows as you typed it.
+- Tick **Starting price** when the cost depends on the work. It shows with "From" in front of it.
 
 A price is only shown unless you choose to take payment at booking, which is covered below. A starting price is never charged at booking.
 
