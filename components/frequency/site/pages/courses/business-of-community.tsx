@@ -164,14 +164,14 @@ const GUIDES: { name: string; role: string; photo: string; bio: string; holds: s
     name: 'Daniel Tyack',
     role: 'Founder, Frequency',
     photo: 'guide-daniel',
-    bio: 'Daniel has spent years building and leading rooms, from music to men’s work to ceremony, and leads breathwork and sits in North County San Diego. He founded Frequency and created PULSE, the rhythm every session runs on. He also built the pricing and the tools that let a gathering pay for itself.',
+    bio: 'Daniel has been leading communities for years: from leading teams around the world on church mission, to hosting a meditation circle with over 1,000 guests. He’s learned what brings people back the second time, and what wears an organizer down. He built Frequency and the PULSE rhythm to fix both. Here he teaches the gathering itself, and how to price it so you can keep going.',
     holds: 'the room and the money: gatherings people come back to, and a price that covers them',
   },
   {
     name: 'Emily Rajcic',
     role: 'COO, Frequency',
     photo: 'guide-emily',
-    bio: 'Emily has spent seven years as the operations partner to founders, turning big ideas into weekly rhythms a team can actually keep. She rolled out company-wide goal setting at Dr. Bronner’s, served as Chief of Staff through a startup’s seed round, and built a research coalition from scratch for a regenerative beekeeping nonprofit. She has taught yoga for over ten years and co-facilitates retreats grounded in nervous system regulation. She runs Frequency day to day.',
+    bio: 'Emily has spent years guiding founders, turning the big idea into a weekly plan that keeps the mission going. An experienced yoga instructor, with ten years leading community, co-leading women’s retreats, and keeping operations steady. Here she teaches the weekly sit-down, the rhythm of community, and how to stay grounded when it gets hard.',
     holds: 'the rhythm and the people: the weekly plan, the opening agreements, and staying steady through the hard parts',
   },
 ]
