@@ -5,7 +5,7 @@ const read = (f) => (existsSync(f) ? readFileSync(f, 'utf8') : '')
 const terms = read('lib/spaces/booking-terms.ts')
 const lib = read('lib/spaces/booking.ts')
 const form = read('components/spaces/booking-service-types-form.tsx')
-const book = read('components/spaces/booking-service-member.tsx')
+const book = read('components/spaces/booking-service-member.tsx') + read('components/spaces/booking-service-menu.tsx') // LIVE-3917 moved the grouped menu into its own file
 const checks = [
   [/const CATEGORIES_PREF_KEY = 'bookingCategories'/.test(terms) && /export function serviceCategoriesPatch/.test(terms), 'a service group has nowhere to be kept'],
   [/serviceCategoriesPatch\(groups\)/.test(lib) && /category: groups\[s\.id\] \?\? null/.test(lib), 'the booking library neither reads nor saves the group'],

@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { ArrowLeft, Clock, Loader2, MapPin } from 'lucide-react'
 import { listGuestOpenSlotsAction, listOpenSlotsForService } from '@/lib/spaces/booking-actions'
 import type { OpenSlot, ServiceType } from '@/lib/spaces/booking'
@@ -13,6 +13,7 @@ import { formatPriceCents } from '@/lib/commerce/types'
 import { slugify } from '@/lib/utils'
 import { servicePriceLabel } from '@/lib/spaces/booking-terms'
 import { CalendarDays } from 'lucide-react'
+import { ServiceMenu, type ServiceGroup } from '@/components/spaces/booking-service-menu'
 
 // MEMBER SERVICE-FIRST BOOKING (client, P1, ADR-605). When a Space publishes service types, the member
 // picks a service FIRST, then a time. Selecting a service loads that service's open slots (sliced by
@@ -114,6 +115,14 @@ export function BookingServiceMember({
     }
   }, [selectedKey, loadKey, pickedHost, guestSlug, spaceId])
 
+  // LIVE-3917: a service picked far down the menu opens its times at the top of the booking area, not below the fold.
+  const stepTop = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const el = stepTop.current
+    if (!chosenId || !el) return
+    if (el.getBoundingClientRect().top < 0) el.scrollIntoView({ block: 'start', behavior: 'smooth' })
+  }, [chosenId])
+
   function pick(service: ServiceType) {
     setChosenId(service.id)
   }
@@ -149,7 +158,7 @@ export function BookingServiceMember({
   // Step 2: a service is chosen. Show its times (or a calm empty state), plus a way back.
   if (selected) {
     return (
-      <div className="space-y-5">
+      <div ref={stepTop} className="scroll-mt-28 space-y-5" data-book-step="times">
         {lockService || onlyOne ? null : <button
           type="button"
           onClick={back}
@@ -255,35 +264,9 @@ export function BookingServiceMember({
       </div>
     )
   }
-  return (
-    <div className="space-y-8">
-      <div className="space-y-3">
-        <p className="text-body-sm text-muted">Pick a service to see open times.</p>
-        <nav aria-label="Service groups" data-service-groups-nav>
-          <ul className="flex flex-wrap gap-2">
-            {groups.map((g) => (
-              <li key={g.id}>
-                <a
-                  href={`#${g.id}`}
-                  className="inline-flex min-h-9 items-center rounded-pill border border-border bg-surface px-3.5 text-meta font-semibold text-text transition-colors hover:border-primary/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-                >
-                  {g.name}
-                </a>
-              </li>
-            ))}
-          </ul>
-        </nav>
-      </div>
-      {groups.map((g) => (
-        <section key={g.id} id={g.id} aria-labelledby={`${g.id}-name`} className="scroll-mt-24 space-y-3" data-service-group>
-          <h2 id={`${g.id}-name`} className="font-section text-display-h3 font-bold tracking-tight text-text" data-service-group-name>
-            {g.name}
-          </h2>
-          <div className="grid gap-3 sm:grid-cols-2">{g.services.map(card)}</div>
-        </section>
-      ))}
-    </div>
-  )
+  // LIVE-3917: the grouped menu. A free service with no group (a consultation) leads as the way in.
+  const { lead, rest } = splitLead(groups)
+  return <ServiceMenu groups={rest} lead={lead} onPick={pick} />
 }
 
 /** LIVE-3912: services under their group, groups in the order their first service is listed. Services with no
@@ -302,4 +285,15 @@ export function groupServices(services: ServiceType[]): { id: string; name: stri
   const out = order.map((name) => ({ id: slug(name), name, services: byName.get(name)! }))
   if (loose.length) out.push({ id: 'services-more', name: order.length ? 'More services' : 'Services', services: loose })
   return out
+}
+
+/** LIVE-3917: pull free services with no group out of "More services" to lead the menu. A group emptied by that
+ *  is dropped. Grouped services stay where the owner put them, free or not. */
+export function splitLead(groups: ServiceGroup[]): { lead: ServiceType[]; rest: ServiceGroup[] } {
+  const more = groups.find((g) => g.id === 'services-more')
+  if (!more) return { lead: [], rest: groups }
+  const lead = more.services.filter((s) => !servicePriceLabel(s))
+  if (!lead.length) return { lead, rest: groups }
+  const left = more.services.filter((s) => servicePriceLabel(s))
+  return { lead, rest: groups.flatMap((g) => (g === more ? (left.length ? [{ ...g, services: left }] : []) : [g])) }
 }
