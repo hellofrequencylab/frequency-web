@@ -582,6 +582,7 @@ button.cal-tg-head:hover { background: var(--fq-track); }
 .cal-pbar[data-selected] { box-shadow: 0 0 0 2px var(--cal-select); }
 .cal-pbar[data-status="at_risk"] { border-color: color-mix(in oklab, var(--fq-warning) 60%, transparent); }
 .cal-pbar[data-status="blocked"] { border-color: color-mix(in oklab, var(--fq-danger) 45%, transparent); }
+.cal-pbar[data-derived] { border-style: dashed; background: color-mix(in oklab, var(--color-cal-works) 6%, var(--fq-surface-card)); font-weight: 500; }
 .cal-pbar[data-overdue] { border-color: var(--fq-danger); background: color-mix(in oklab, var(--fq-danger) 12%, var(--fq-surface-card)); }
 .cal-pbar[data-done] { border-color: var(--fq-border-hair); background: var(--fq-surface-glass); color: var(--fq-text-faint); }
 .cal-pbar[data-done] .cal-pbar-t { text-decoration: line-through; }
