@@ -59,7 +59,7 @@ import type { FooterBadgeMode } from '@/lib/sites/site-badge'
 import { SiteSkinStyle } from './site-skin-style'
 import { AidenTyackBar, AidenTyackLogo, AIDEN_TYACK_CHROME_COPY } from './aiden-tyack-chrome'
 import { JackUpTheVibeLogo, JUV_CHROME_COPY } from './jack-up-the-vibe-chrome'
-import { ShearLogo, SHEAR_CHROME_COPY } from './shear-chrome'
+import { ShearLogo, ShearFooterBrand, shearFooterColumns, SHEAR_CHROME_COPY } from './shear-chrome'
 import type { SiteLook } from '@/lib/theme/site-style'
 import { HouseHeader, type HouseHeaderLink, type SiteLogoMode } from './house-header'
 import { SiteFooterAdmin, type SiteAdminNavLink } from './site-admin-bar'
@@ -309,6 +309,7 @@ export function SiteChrome({
   )
   const year = new Date().getFullYear()
   const tkColumns = tk ? templeKitFooterColumns(links, null) : []
+  const shkColumns = shk ? shearFooterColumns(links, footer?.columns) : []
   const svIcon = (href: string | null, text: string) => {
     const Icon = href && /^tel:/i.test(href) ? Phone : href && /^mailto:/i.test(href) ? Mail : /\d\s*[ap]\b|\d:\d\d|\b(am|pm)\b/i.test(text) ? Clock : MapPin
     return <span className="sv-foot-icon" aria-hidden="true"><Icon size={16} strokeWidth={2} /></span>
@@ -402,7 +403,7 @@ export function SiteChrome({
       {designer && (showBrandFooter ?? !!skin) && <DesignerFooterTop footer={footer} brandName={brandName} homeHref={homeHref} logoUrl={logoUrl ?? null} slug={spaceSlug} />}
       {fh && (showBrandFooter ?? !!skin) && <FreeHumanFooterTop brandName={brandName} homeHref={homeHref} tagline={tagline} logoUrl={logoUrl ?? null} links={links} footer={footer} slug={spaceSlug} />}
       {!designer && !fh && (showBrandFooter ?? !!skin) && (
-        <div className="hs-footer-top" data-columns={footer?.columns.length ? '' : undefined}>
+        <div className="hs-footer-top" data-columns={footer?.columns.length || shkColumns.length ? '' : undefined}>
           <div className="hs-footer-brand">
             <a href={homeHref} className="hs-brand">
               {/* A Wildheart footer leads with the mark (the handoff's LogoMark at 170px). */}
@@ -438,7 +439,7 @@ export function SiteChrome({
               </>
             ) : (
               <>
-                {(tk || at || juv || shk ? footer?.blurb : footer?.blurb ?? tagline) && <p>{footer?.blurb ?? tagline}</p>}
+                {shk ? <ShearFooterBrand /> : (tk || at || juv ? footer?.blurb : footer?.blurb ?? tagline) && <p>{footer?.blurb ?? tagline}</p>}
                 {kitFoot && !sv && cta && (
                   <a className="sv-btn sv-btn--accent" href={cta.href} {...(cta.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>
                     <span>{cta.label}</span>
@@ -454,7 +455,9 @@ export function SiteChrome({
               </div>
             )}
           </div>
-          {footer?.columns.length ? (
+          {shk && shkColumns.length ? (
+            shkColumns.map(footerColumn)
+          ) : footer?.columns.length ? (
             footer.columns.map(footerColumn)
           ) : tk && tkColumns.length ? (
             tkColumns.map(footerColumn)
