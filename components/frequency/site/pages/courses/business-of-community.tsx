@@ -150,10 +150,10 @@ const BARS: { month: string; came: number; back: number }[] = [
 ]
 
 const BOOK: { week: string; page: string }[] = [
-  { week: 'Week 1 · The Engine', page: 'The weekly sit-down' },
-  { week: 'Week 2 · The Container', page: 'The opening' },
-  { week: 'Week 3 · The Gathering', page: 'The run sheet' },
-  { week: 'Week 4 · The Exchange', page: 'The money page' },
+  { week: 'Week 1 · The Engine', page: 'Your sit-down page' },
+  { week: 'Week 2 · The Container', page: 'Your opening page' },
+  { week: 'Week 3 · The Gathering', page: 'Your run sheet' },
+  { week: 'Week 4 · The Exchange', page: 'Your money page' },
 ]
 
 /** The two teachers (owner 2026-12-15: Daniel and Emily teach it as equals, each with an area). Facts only from
@@ -251,7 +251,8 @@ function SaveSeat() {
   )
 }
 
-/** The call door, for people who want to talk before they pay. */
+/** The call door, for people who want to talk before they pay. Only in the closer: the hero carries one ask, Join
+ *  (owner 2026-12-15, "best practice on all decisions", audit https://claude.ai/artifact/VhU6e36jK6Tme6r4rYA4pw). */
 function CallFirst() {
   return (
     <a className="boc-m" href={CREATOR_CALL_URL}>
@@ -293,7 +294,6 @@ export function FrequencyBusinessOfCommunity({ run }: { run: RunCopy }) {
                 Preview the first week
               </Link>
             </div>
-            <CallFirst />
             <div className="boc-leads">
               <span className="boc-faces">
                 {/* eslint-disable-next-line @next/next/no-img-element -- a 44px face, sized by .boc-faces */}
@@ -407,7 +407,7 @@ export function FrequencyBusinessOfCommunity({ run }: { run: RunCopy }) {
               <cite>
                 {/* eslint-disable-next-line @next/next/no-img-element -- a 32px face, sized by .boc-quote */}
                 <img {...photoImg(p('guide-daniel'), '32px')} alt="" />
-                Daniel Tyack, Founder and Architect of Frequency
+                Daniel Tyack, Founder, Frequency
               </cite>
             </blockquote>
           </div>
