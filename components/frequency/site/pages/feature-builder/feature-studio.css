@@ -9,8 +9,7 @@
 .fb-grid{position:relative;z-index:1;max-width:1440px;margin:0 auto;padding:clamp(20px,3.2vh,40px) clamp(16px,4vw,64px) clamp(40px,6vh,72px);display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);column-gap:clamp(24px,3.2vw,56px);row-gap:clamp(18px,2.6vh,28px);align-items:start}
 .fb-head{grid-column:1/-1;display:flex;flex-direction:column;align-items:flex-start;gap:12px;min-width:0}
 .fb-head-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-.fb-kicker{display:inline-flex;align-items:center;gap:8px;height:32px;padding:0 6px 0 12px;border-radius:999px;background:var(--fq-surface-glass);box-shadow:inset 0 0 0 1px var(--fq-border-hair);font:600 12px/1 var(--fq-font-display);letter-spacing:.12em;text-transform:uppercase;color:var(--fq-text-strong)}
-.fb-kicker b{height:22px;padding:0 9px;border-radius:999px;display:inline-flex;align-items:center;background:color-mix(in oklab,var(--fq-accent-2) 18%,transparent);color:var(--fq-text-strong);font-weight:700;letter-spacing:.08em}
+/* .fb-kicker lives in create-space.css (SCAN-1629): Launch Your Business wears the same chip. */
 .fb-col{display:flex;flex-direction:column;gap:12px;min-width:0}
 /* The clock: a ring and a number. Calm while it runs, warm in bonus time, bright when beaten. */
 .fb-clock{display:inline-flex;align-items:center;gap:8px;height:32px;padding:0 12px 0 4px;border-radius:999px;background:var(--fq-surface-card);box-shadow:inset 0 0 0 1px var(--fq-border-hair)}
@@ -234,7 +233,6 @@
 
 @media (max-width:900px){
   .fb-grid{grid-template-columns:minmax(0,1fr)}
-  .fb-kicker{height:auto;min-height:32px;flex-wrap:wrap;row-gap:5px;padding:5px 6px 5px 12px;border-radius:18px;font-size:11px;letter-spacing:.08em}
   .fb-preview{position:relative;top:auto}
   .fb-phone{width:min(260px,64vw)}
 }

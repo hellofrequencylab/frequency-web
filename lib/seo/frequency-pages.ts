@@ -121,7 +121,7 @@ export const FREQUENCY_PAGE_SEO = {
   },
   freeSpotlight: {
     path: '/free-spotlight',
-    title: 'Free Spotlight: your own page with all your links, in 3 minutes',
+    title: 'Free Spotlight: your own link page in 3 minutes',
     description:
       'Make a free Spotlight: your name, one line about what you do and your links on one page. Share it in your bio, on a card or with a QR code.',
     shareTitle: 'Make a free Spotlight on Frequency',
@@ -131,7 +131,7 @@ export const FREQUENCY_PAGE_SEO = {
   },
   launchWebsite: {
     path: '/launch-your-website',
-    title: 'Launch Your Website: a real site at your own address, in 5 minutes',
+    title: 'Launch Your Website: your own site in 5 minutes',
     description:
       'Launch your website on Frequency: pick a look, write your headline and go live at your own frequencylocal.com address in about 5 minutes. Free to start.',
     shareTitle: 'Launch your website on Frequency',
@@ -164,7 +164,7 @@ export const FREQUENCY_PAGE_SEO = {
   },
   postEvent: {
     path: '/post-your-event',
-    title: 'Post Your Event: a class, workshop or gathering in 3 minutes',
+    title: 'Post Your Event: on the calendar in 3 minutes',
     description:
       'Post your event on Frequency in about 3 minutes: what it is, where and when. It gets its own page to share and a place on your calendar.',
     shareTitle: 'Post your event on Frequency',
@@ -184,7 +184,7 @@ export const FREQUENCY_PAGE_SEO = {
   },
   launchBusiness: {
     path: '/launch-your-business',
-    title: 'Launch Your Business: website, Spotlight and Space in 12 minutes',
+    title: 'Launch Your Business: all of it in 12 minutes',
     description:
       'Build your website and Spotlight while you watch. Name it, say what you offer, add a few photos. Free, and a private draft until you activate it.',
     shareTitle: 'Launch your business on Frequency',
