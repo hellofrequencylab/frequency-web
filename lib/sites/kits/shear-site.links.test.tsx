@@ -52,13 +52,25 @@ describe('the Shear Karma site keeps every door on the site', () => {
         // Every button the kit names is drawn: a door that resolves nowhere would vanish, not leave.
         for (const label of ['Book a visit', 'Book the salon', 'Join', 'Ask to buy', 'See the packages', 'Ask about it', 'Read the journal']) {
           const named = page.doc.content.some((b) => JSON.stringify(b.props).includes(`"${label}"`))
-          if (named) expect(html, `${page.slug}: ${label}`).toContain(`>${label}</a>`)
+          // A package is a BookingCard: its name is the link and its button word rides the card (LIVE-3889).
+          if (named) expect(html, `${page.slug}: ${label}`).toMatch(new RegExp(`>${label}</a>|data-part="go"[^>]*>${label}</span>`))
         }
       }
       // Every service row and every Book button lands on the site's own booking door.
       expect(booked).toBeGreaterThan(30)
     })
   }
+
+  it('draws the packages as BookingCards that open on the site, and the gift cards from the Space shop once it has them', () => {
+    const page = pages.find((p) => p.slug === 'memberships')!
+    const html = draw(page, map('/book'))
+    expect(html.match(/<li[^>]*data-kind="package"/g)?.length).toBe(4)
+    expect(html).toContain('The Journey')
+    const gifts = page.doc.content.find((b) => b.type === 'RoleShop')!
+    expect((gifts.props as Record<string, unknown>).live).toBe(true)
+    const packs = page.doc.content.find((b) => b.type === 'RoleBooking')!
+    expect((packs.props as Record<string, unknown>).packages).toBe(true)
+  })
 
   it('takes the letter signup in the card, on every page that carries it', () => {
     for (const slug of ['home', 'journal']) {

@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-3889",
+  "title": "The Shear Karma kit draws its packages and gift cards from the Space, as cards",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/sites/kits/shear-site.ts",
+    "ref": "LIVE-3882 handoff 2026-12-15: the Space's pages have no Shop or Booking-packages block, so its products and packages do not show on the live site. Owner 2026-12-15: every feature is presented by a design-system card."
+  },
+  "detail": "Premise re-tested (ADR-1082): true. The kit's Memberships page drew its four packages as RoleMembership tiers and its gift cards as a typed RoleShop, so a site laid down from the kit never showed the Space's own products or packages, which LIVE-3882 sells on the site. The packages are now a RoleBooking block (cards, packages: true) whose typed rows are BookingCards (name, a line, what it holds, the price under Package, the saving as its badge) until the Space's package products arrive, and the gift cards are a RoleShop with live: true that keeps its typed amounts until the Space has products. The booking role's default action (See every time) is cleared on that block. Rendering the page showed a package card squeezed into word-per-line columns: the Booking role's card layout split every item into two columns, package cards included, overriding their own one column. That rule now skips package cards, for every website theme. A site already published changes only when its owner chooses Replace my pages. No migration.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3889.mjs",
+    "checked": "2026-12-15",
+    "evidence": "Fails on main (all four parts). Passes on this branch. vitest: lib/sites/kits (shear-site.links, with a new packages-and-gifts case) and roles.test pass; the Shear render was checked by eye."
+  },
+  "closed": "2026-12-15",
+  "wave": "W7"
+}
