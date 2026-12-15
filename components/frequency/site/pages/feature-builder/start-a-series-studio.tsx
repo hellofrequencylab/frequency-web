@@ -3,7 +3,7 @@
 // /start-a-series, the builder (LIVE-3003, owner 2026-12-02). A weekly class or circle in three quick steps: what it is
 // and where, the day and time, and one line. At the finish it is posted through createEvent as a weekly series with no
 // end (the same repeat rule the event form writes), starting on the next date that day falls on, on the person's
-// Space, made quietly behind it when they have none. Four minutes on the clock. Post Your Event is the one-off twin.
+// Space when they run one, else as their own series (LIVE-3949: no Space is made for it). Four minutes on the clock. Post Your Event is the one-off twin.
 import type { ReactNode } from 'react'
 import { nextSeriesStart, type FeatureDraft } from '@/lib/feature-builder/draft'
 import { EventPagePreview } from './event-page-preview'
@@ -85,7 +85,7 @@ export function StartASeriesStudio({ signedIn, done, error, next }: { signedIn: 
         headline: START_SERIES_H1.replace(/ in 4 minutes\.$/, ''),
         sub: START_SERIES_SUB,
         publishLabel: 'Start my series',
-        claimLine: 'Sign in with Google or your email and your series goes live straight away. No Space yet? We set one up to hold it.',
+        claimLine: 'Sign in with Google or your email and your series goes live straight away.',
       }}
       signedIn={signedIn}
       done={done}

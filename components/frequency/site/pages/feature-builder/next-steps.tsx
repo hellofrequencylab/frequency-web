@@ -8,11 +8,17 @@ import { OPEN_FEATURES, LAUNCH_BUSINESS, feature as featureEntry, nextFeatures, 
 export function NextSteps({ done, built = [], outHref }: { done: FeatureId; built?: readonly FeatureId[]; outHref: string }) {
   // A new Space is asked for its first event before anything else (LIVE-3512): 6 of 10 new Spaces had none.
   const ring = nextFeatures(done, built)
-  const options = done === 'space' ? [...ring.filter((f) => f.id === 'event'), ...ring.filter((f) => f.id !== 'event')] : ring
+  // LIVE-3949 (owner 2026-12-15, "make this zappy"): someone who just posted an event came for an event, not a business.
+  // Their finish offers the one twin (another date, or a weekly series) and the way out: no Space, website or launch
+  // pitch, which is how three of three hosts from the local groups ended up owning Spaces they never meant to make.
+  const eventOnly = done === 'event' || done === 'series'
+  const options = eventOnly
+    ? ring.filter((f) => f.id === (done === 'event' ? 'series' : 'event'))
+    : done === 'space' ? [...ring.filter((f) => f.id === 'event'), ...ring.filter((f) => f.id !== 'event')] : ring
   const { made, doneWord } = featureEntry(done)
   return (
     <div className="fb-next">
-      <h2 className="fb-next-h">Want to keep going?</h2>
+      <h2 className="fb-next-h">{eventOnly ? 'Got another one?' : 'Want to keep going?'}</h2>
       <ul className="fb-next-list">
         {options.map((f) => (
           <li key={f.id}>
@@ -23,13 +29,15 @@ export function NextSteps({ done, built = [], outHref }: { done: FeatureId; buil
             </Link>
           </li>
         ))}
-        <li>
-          <Link href={LAUNCH_BUSINESS.href} className="fb-next-row">
-            <span className="fq-icon-tile"><FqIcon name="zap" /></span>
-            <span className="fb-next-text"><b>{LAUNCH_BUSINESS.name}</b><span>{LAUNCH_BUSINESS.promise}</span></span>
-            <span className="fb-next-min">{LAUNCH_BUSINESS.minutes} min</span>
-          </Link>
-        </li>
+        {eventOnly ? null : (
+          <li>
+            <Link href={LAUNCH_BUSINESS.href} className="fb-next-row">
+              <span className="fq-icon-tile"><FqIcon name="zap" /></span>
+              <span className="fb-next-text"><b>{LAUNCH_BUSINESS.name}</b><span>{LAUNCH_BUSINESS.promise}</span></span>
+              <span className="fb-next-min">{LAUNCH_BUSINESS.minutes} min</span>
+            </Link>
+          </li>
+        )}
       </ul>
       <Link href={outHref} className="fb-next-out">I&apos;m done for now. My {made} {doneWord === 'live' ? 'stays live' : 'waits as a draft'}.</Link>
     </div>

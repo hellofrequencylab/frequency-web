@@ -27,7 +27,11 @@ assert.ok(/shape: 'date'/.test(fieldsOf('event')) && /shape: 'day'/.test(fieldsO
 const apply = read('lib/feature-builder/apply.ts')
 assert.ok(/event: applyEvent/.test(apply) && /series: applySeries/.test(apply), 'the two builders are not wired to the finish')
 assert.ok(/import \{ createEvent \} from '@\/app\/\(main\)\/events\/actions'/.test(apply) && /await createEvent\(fd\)/.test(apply), 'the builders do not post through createEvent')
-assert.ok(/fd\.set\('scopeType', 'space'\)/.test(apply) && /spaceFor\(profileId/.test(apply), 'the event is not placed on the person\'s Space')
+// LIVE-3949 (owner 2026-12-15): on the person's own Space when they run one, else their own standalone event. A Space is
+// never made for an event.
+const postEvent = /async function postEvent\([\s\S]*?\n\}/.exec(apply)?.[0] ?? ''
+assert.ok(/fd\.set\('scopeType', 'space'\)/.test(postEvent) && /listOwnedSpaces\(profileId\)/.test(postEvent), 'the event is not placed on the person\'s Space')
+assert.ok(/fd\.set\('scopeType', 'public'\)/.test(postEvent) && !/spaceFor\(|newSpace\(/.test(postEvent), 'posting an event makes a Space')
 assert.ok(/fd\.set\('recurrenceRule', recurrenceRule\)/.test(apply) && /freq: 'WEEKLY'/.test(apply), 'a series is not posted as a weekly repeat')
 assert.ok(!/from\('events'\)/.test(apply), 'the builders write events a second way')
 

@@ -1,9 +1,9 @@
 'use client'
 
 // /post-your-event, the builder (LIVE-3003, owner 2026-12-02). One event in three quick steps: what it is and where,
-// a save (their email, so the draft is kept and they can post now or later), when, and one line. At the finish it is posted through createEvent on the person's Space, made quietly behind it
-// when they have none, so first outreach to a local host ends on a real event page they can share. Three minutes on
-// the clock. Start a Series is the weekly twin; Launch Your Business is offered after, never asked for.
+// a save (their email, so the draft is kept and they can post now or later), when, and one line. At the finish it is posted through createEvent on the person's Space when they run one, else as
+// their own event (LIVE-3949: no Space is made for it), so first outreach to a local host ends on a real event page they
+// can share. Three minutes on the clock. Start a Series is the weekly twin.
 import type { ReactNode } from 'react'
 import type { FeatureDraft } from '@/lib/feature-builder/draft'
 import { EventPagePreview } from './event-page-preview'
@@ -76,7 +76,7 @@ export function PostYourEventStudio({ signedIn, done, error, next, seed }: { sig
         headline: POST_EVENT_H1.replace(/ in 3 minutes\.$/, ''),
         sub: POST_EVENT_SUB,
         publishLabel: 'Post my event',
-        claimLine: 'Sign in with Google or your email and your event goes live straight away. No Space yet? We set one up to hold it.',
+        claimLine: 'Sign in with Google or your email and your event goes live straight away.',
         saveLine: 'Save a draft, post later',
         altDoor: { lead: 'Running classes, sessions or a weekly circle?', label: 'Make a Space for all of it', href: '/create-a-space' },
       }}
