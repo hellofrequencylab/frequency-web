@@ -6,7 +6,7 @@
   "why": "Your ways to join, side by side with their prices.",
   "group": "Show up",
   "icon": "membership",
-  "live": false,
+  "live": true,
   "replaces": [
     "Tiers",
     "MidnightMembership",

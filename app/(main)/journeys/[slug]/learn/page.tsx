@@ -22,6 +22,8 @@ import { OnThisJourneyPanel, MoreJourneysPanel, GuidePanel } from '@/components/
 import { listFriendsOnJourney } from '@/lib/journeys/friends-on-journey'
 import { listPublicLibraryJourneys } from '@/lib/journey-plans'
 import { HOUSE_SPACE_SLUG, courseHref, isCourse } from '@/lib/courses/tracks'
+// The rebuilt Journey parts and the quiet shell on Journey views (JOURNEY_V3).
+import '@/app/themes/active/members-journey'
 
 // THE COURSE HOME — where an enrolled member lands (ADR-252 J1b, split from the player). One of the
 // four Journey views the dock links: About (the sales page, /journeys/<slug>), Course (here), Focus
