@@ -78,6 +78,9 @@ const HERO = `
 [data-role="hero"][data-variant="split"] [data-part="inner"]{grid-template-columns:1fr}
 @container (min-width:56rem){[data-role="hero"][data-variant="split"][data-media] [data-part="inner"]{grid-template-columns:1.05fr .95fr;gap:calc(var(--sp-gap) * 4)}[data-role="hero"][data-variant="split"][data-flip] [data-part="copy"]{order:2}}
 [data-role="hero"][data-variant="full"]{display:grid;min-height:clamp(26rem,60vw,44rem);align-items:end;overflow:hidden;background:var(--c-band);color:var(--c-on-band)}
+/* The full hero's photograph fills the whole section. The page editor sets position:relative inline on a block's inner box for its
+   overlays, which would shrink the photograph to a band inside the padding; the inner box steps aside so the section stays its frame. */
+[data-role="hero"][data-variant="full"]>[data-part="inner"]{position:static!important}
 [data-role="hero"][data-variant="full"] [data-part="media"]{position:absolute;inset:0;border-radius:0;clip-path:none;background:var(--c-band)}
 [data-role="hero"][data-variant="full"] [data-part="media"] img{height:100%;aspect-ratio:auto;opacity:.55}
 [data-role="hero"][data-variant="full"] [data-part="copy"]{position:relative}
