@@ -12,7 +12,7 @@ import { WEEKDAY_SHORT_LABELS } from '@/lib/calendar/week-start'
 
 /** A single day cell in the month grid. `date` is YYYY-MM-DD; `inMonth` is false for the leading/trailing
  *  days that pad the first/last week (shown greyed). */
-interface DayCell {
+export interface DayCell {
   date: string
   inMonth: boolean
 }

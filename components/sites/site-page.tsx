@@ -588,7 +588,7 @@ export async function SitePage({
         spaceSlug={space.slug}
         credit={effectiveFooterBadge(readFooterBadge(space.preferences), badgeRemovalHeld(space.plan, space.entitlements))}
         seasonNow={seasonNow ? { module: seasonNow.module, theme: seasonNow.theme, next: seasonNow.next?.startsAt ?? null } : null}
-        admin={netSite ? siteAdminLinks(origin, space.slug, siteBase, null, 'network') : siteAdminLinks(origin, space.slug, siteBase, null, wildSite ? 'wildheart' : undefined)}
+        admin={netSite ? siteAdminLinks(origin, space.slug, siteBase, null, 'network') : boldSite || wildSite ? siteAdminLinks(origin, space.slug, siteBase, null, wildSite ? 'wildheart' : undefined) : siteAdminLinks(origin, space.slug, siteBase, null, 'builder')}
       >
         {website && websitePage && mwLive ? (
           <WebsiteDocument doc={websitePage.doc} theme={editorTheme} config={config} metadata={{ space: websiteSpace, websiteFeatures }} live={mwLive} links={siteLinks} origin={origin} title={websitePage.label} />
@@ -782,7 +782,7 @@ const SPACE_FEATURE_PATHS: Record<string, string> = {
  * a Space feature or page the site has no page for links to it on the Space page, and a Home anchor
  * links back to Home from the other pages.
  */
-function siteMenuLinks(
+export function siteMenuLinks(
   space: Space,
   chrome: { homeHref: string; pages: { slug: string; label: string }[]; hasContact: boolean; booking: { takesBookings: boolean }; origin: string },
   siteBase: string,
@@ -814,17 +814,21 @@ export function siteLogo(space: Space, image: string | null): { logoUrl: string 
 }
 
 /** A Menswork site's menu: its pages, the same on every page (the design system's site nav). */
-function mensworkSiteMenu(homeHref: string, pages: { label: string }[], pageLinks: { href: string; label: string }[]) {
+export function mensworkSiteMenu(homeHref: string, pages: { label: string }[], pageLinks: { href: string; label: string }[]) {
   return [{ href: homeHref, label: pages[0]?.label ?? 'Home' }, ...pageLinks]
 }
 
-/** A Menswork website's blue admin links: the Website builder on the site's own host (base ``), else through
- *  the console's handoff, and the Space console as the labelled Frequency link. */
-export function siteAdminLinks(origin: string, slug: string, siteBase: string, current: 'editor' | null = null, theme?: 'wildheart' | 'network') {
+/** A Menswork website's blue admin links: the admin pages on the site's own host (base ``), else through
+ *  the console's handoff, and the console's Leadership page as the labelled Frequency link. */
+export function siteAdminLinks(origin: string, slug: string, siteBase: string, current: 'overview' | 'calendar' | 'editor' | null = null, theme?: 'wildheart' | 'network' | 'builder') {
+  const page = (view: 'overview' | 'calendar' | 'editor') => (siteBase === '' ? `/admin/${view}` : `${origin}${siteAdminHandoffPath(slug, view)}`)
   return siteAdminNavLinks(
     {
-      editor: siteBase === '' ? '/admin/editor' : `${origin}${siteAdminHandoffPath(slug, 'editor')}`,
-      console: `${origin}/spaces/${slug}/manage`,
+      overview: page('overview'),
+      calendar: page('calendar'),
+      editor: page('editor'),
+      // The Leadership page edits the overview, so only a theme that carries it links there (LIVE-3874).
+      console: theme === 'network' || theme === 'builder' ? `${origin}/spaces/${slug}/manage` : `${origin}/spaces/${slug}/manage/leadership`,
       // SCAN-970: who may see these links. The site's own host asks its pass cookie; Frequency's host the session.
       check: siteBase === '' ? '/admin/session' : `${origin}/api/sites/${slug}/admin-session`,
     },

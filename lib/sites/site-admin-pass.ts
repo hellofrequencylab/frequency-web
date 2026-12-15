@@ -1,5 +1,6 @@
 // THE WEBSITE ADMIN PASS (LIVE-864, owner ruling 2026-10-07: "Those are Admin display pages on the site").
-// A Space website's admin page (the Website builder) lives ON the website, at /admin/editor, but a website cannot see who is signed in to Frequency: it is served on its own host,
+// A Space website's Executive Overview and Yearly Calendar live ON the website, at /admin/overview and
+// /admin/calendar, but a website cannot see who is signed in to Frequency: it is served on its own host,
 // and Frequency's session cookie never reaches it. So the door is a handoff. Frequency's console checks the
 // caller is one of the Space's managers and mints this pass; the website's /admin/enter route checks it and
 // keeps it in a host-only cookie; each admin page checks the cookie again and re-checks the person's role.
@@ -25,8 +26,7 @@ const HOST = /^[a-z0-9.-]{1,253}$/
 export const SITE_ADMIN_COOKIE = '__Host-site-admin'
 
 /** The admin pages a website serves. */
-// The Executive Overview and Yearly Calendar were retired 2026-12-15 (LIVE-3874).
-const SITE_ADMIN_VIEWS = ['editor'] as const
+const SITE_ADMIN_VIEWS = ['overview', 'calendar', 'editor'] as const
 type SiteAdminView = (typeof SITE_ADMIN_VIEWS)[number]
 
 export function siteAdminView(raw: string | null | undefined): SiteAdminView | null {

@@ -281,7 +281,7 @@ export function isHostedPath(pathname: string): boolean {
 const SITE_ADMIN_SEGMENT = 'admin'
 const SITE_VISITOR_SEGMENT = '_s'
 const SITE_VISITOR_PATHS: ReadonlySet<string> = new Set(['enter', 'me', 'exit'])
-const SITE_ADMIN_PATHS: ReadonlySet<string> = new Set(['editor', 'enter', 'session'])
+const SITE_ADMIN_PATHS: ReadonlySet<string> = new Set(['overview', 'calendar', 'editor', 'enter', 'session'])
 
 export function routeSiteHost(
   host: string | null | undefined,
@@ -327,11 +327,10 @@ export function routeSiteHost(
       ? { kind: 'rewrite', pathname: `${HOSTED_PREFIX}/${h}/visitor/${segments[1]}` }
       : { kind: 'not-found' }
   }
-  // The website's admin pages (LIVE-864): /admin is the Website builder, /admin/<view> one of them, and
-  // /admin/enter the handoff that lets a Space manager in (lib/sites/site-admin-pass.ts). The Executive
-  // Overview and Yearly Calendar are retired (LIVE-3874), so /admin/overview and /admin/calendar 404.
+  // The website's admin pages (LIVE-864): /admin is the Executive Overview, /admin/<view> one of them, and
+  // /admin/enter the handoff that lets a Space manager in (lib/sites/site-admin-pass.ts).
   if (segments[0] === SITE_ADMIN_SEGMENT && segments.length <= 2) {
-    const view = segments[1] ?? 'editor'
+    const view = segments[1] ?? 'overview'
     return SITE_ADMIN_PATHS.has(view)
       ? { kind: 'rewrite', pathname: `${HOSTED_PREFIX}/${h}/${SITE_ADMIN_SEGMENT}/${view}` }
       : { kind: 'not-found' }

@@ -9,7 +9,7 @@ import {
   siteAdminView,
 } from '@/lib/sites/site-admin-pass'
 
-// THE WEBSITE ADMIN HANDOFF, SITE SIDE (LIVE-864). `/admin/enter?pass=…&to=editor` on the website's own
+// THE WEBSITE ADMIN HANDOFF, SITE SIDE (LIVE-864). `/admin/enter?pass=…&to=overview` on the website's own
 // host, rewritten here by the proxy. The Frequency console minted the pass for a Space manager
 // (app/(main)/spaces/[slug]/manage/leadership/open); this keeps it in a host-only cookie and lands on the
 // page asked for, so the pass leaves the address bar at once. A pass for another site or Space, or a bad
@@ -20,7 +20,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ host: st
   const { host: hostParam } = await params
   const host = normalizeHost(decodeURIComponent(hostParam))
   const url = new URL(req.url)
-  const view = siteAdminView(url.searchParams.get('to')) ?? 'editor'
+  const view = siteAdminView(url.searchParams.get('to')) ?? 'overview'
   const res = NextResponse.redirect(new URL(`/admin/${view}`, `https://${host}`), 303)
   res.headers.set('Cache-Control', 'no-store')
   res.headers.set('Referrer-Policy', 'no-referrer')

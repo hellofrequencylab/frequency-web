@@ -1,4 +1,6 @@
+import { type ProgramEvent, type ProgramMonth } from '@/lib/spaces/leadership'
 import { openingMonth } from '@/lib/calendar/open-month'
+import { loadSpacePageDoc } from '@/lib/spaces/page-doc'
 import { SITE_URL } from '@/lib/site'
 import { appOrigin } from '@/lib/sites/host'
 import { loadPublicSiteWindow, spaceEventRowsToItems } from '@/lib/calendar/public-month'
@@ -9,6 +11,7 @@ import { dayInZone } from '@/lib/time/zone'
 import { SiteCalendarAgenda } from '@/components/sites/site-calendar-agenda'
 import { SiteSubscribePanel } from '@/components/sites/site-subscribe-panel'
 import { SiteMonth } from '@/components/sites/site-month'
+import { retreatShort } from '@/components/sites/admin/site-calendar'
 
 // THE WEBSITE'S CALENDAR (LIVE-869, reworked by LIVE-872 on the owner's ask 2026-10-08: "I wanted the Hearts
 // on Fire Frequency calendar on the main home page, not the admin version"). The Space's own Frequency
@@ -16,7 +19,7 @@ import { SiteMonth } from '@/components/sites/site-month'
 // calendar/page.tsx, its guest half): the month grid and the subscribe panel, with the event list beside it (LIVE-873), over the
 // same gated public reads, without the sky overlay (astronomy-engine stays on the Space page's route; see
 // lib/astrology/chart.test.ts). A Menswork website draws it as its `calendar` page and as a section at the end
-// of Home.
+// of Home. The admin Yearly Calendar stays behind the admin links.
 //
 // THE MONTH IS THE WEBSITE'S OWN (pass 10). It used to be the member calendar workspace in its guest half, which
 // leans on the console theme a hosted site does not load. It is now SiteMonth (components/sites/site-month.tsx)
@@ -25,6 +28,16 @@ import { SiteMonth } from '@/components/sites/site-month'
 
 /** The website page that is the public calendar, when the Space lists it among its pages. */
 export const SITE_CALENDAR_SLUG = 'calendar'
+
+/** "Oct 29 – 31, 2027", the rail card's line. */
+export const retreatDates = (e: ProgramEvent) => `${retreatShort(e).replace('–', ' – ')}, ${e.dayKey.slice(0, 4)}`
+
+/** The year's retreat (the multi-day event named a retreat, else the first multi-day one) and its month. */
+export function findRetreat(events: ProgramEvent[], months: ProgramMonth[]) {
+  const event = events.find((e) => e.endDayKey && /\bretreat\b/i.test(e.title)) ?? events.find((e) => e.endDayKey)
+  const month = event ? months.find((m) => event.dayKey.startsWith(`${m.year}-${String(m.month0 + 1).padStart(2, '0')}`)) : null
+  return event && month ? { event, month } : null
+}
 
 /** How many upcoming gatherings the list beside the grid shows. */
 const AGENDA_MAX = 12
@@ -70,4 +83,17 @@ export async function SitePublicCalendar({
       />
     </div>
   )
+}
+
+/** The first photo on the website page whose slug names `word` (the Desert Retreat page's hero), else null. */
+export async function pagePhoto(preferences: unknown, brandName: string, word: string): Promise<string | null> {
+  const pages = (preferences as { pages?: { slug?: unknown }[] } | null)?.pages ?? []
+  const slug = pages.map((p) => (typeof p?.slug === 'string' ? p.slug : '')).find((s) => s.includes(word))
+  if (!slug) return null
+  const doc = await loadSpacePageDoc(preferences, brandName, slug)
+  for (const block of doc.content ?? []) {
+    const image = (block?.props as Record<string, unknown> | undefined)?.image
+    if (typeof image === 'string' && /^https:\/\//.test(image)) return image.split('?')[0]
+  }
+  return null
 }

@@ -4,16 +4,12 @@
     "verify": {
       "kind": "cmd",
       "cmd": "node scripts/probes/live-3874-retire-overview-calendar.mjs",
-      "evidence": "Superseded by the owner ruling of 2026-12-15 (LIVE-3874): the Executive Overview and Yearly Calendar were retired from the admin menus, the websites and the console, so this row's probe now proves the retirement.",
+      "evidence": "Superseded in part by the owner ruling of 2026-12-15 (LIVE-3874): the Leadership row left the Space console menu. This probe checks the rest of LIVE-862 unchanged and that the row is gone.",
       "checked": "2026-12-15"
-    },
-    "source": {
-      "file": "lib/spaces/leadership.ts",
-      "ref": "Owner ask 2026-10-07: 'I also want the Executive Overview and Yearly Calendar in an admin gated area of the website. Create an obvious Admin link in the menu for the role.'"
     }
   },
   "append": {
-    "detail": "\n\n2026-12-15 (LIVE-3874, owner: \"remove executive overview and yearly cal\", \"from admin menu\", \"but from the site as well\"): retired. The pages, their admin links and the console Leadership page are gone; the probe runs live-3874-retire-overview-calendar.mjs."
+    "detail": "\n\n2026-12-15 (LIVE-3874, owner: \"remove executive overview and yearly cal ... from admin menu\", \"If a theme has that keep it\"): the space.leadership row left the console menu; the page stays, opened from a Bold or Wildheart website's admin footer, and only those themes list the two pages. The probe runs live-3874-retire-overview-calendar.mjs, which keeps the rest of this row's checks."
   },
   "wave": "W7"
 }

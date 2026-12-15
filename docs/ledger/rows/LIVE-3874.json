@@ -1,15 +1,15 @@
 {
   "id": "LIVE-3874",
-  "title": "Executive Overview and Yearly Calendar retired from the admin menus and the websites",
+  "title": "Executive Overview and Yearly Calendar kept to the themes that carry them, and out of the console menu",
   "lane": "live",
   "priority": "P2",
   "size": "S",
   "status": "done",
   "source": {
     "file": "components/sites/site-admin-bar.tsx",
-    "ref": "Owner ask 2026-12-15 03:00Z (thread Remove Executive overview and yearly calendar): \"remove executive overview and yearly cal\", \"from admin menu\", \"but from the site as well\"."
+    "ref": "Owner asks 2026-12-15 03:00Z-03:09Z (thread Remove Executive overview and yearly calendar): \"remove executive overview and yearly cal\", \"from admin menu\", \"but from the site as well\", \"If a theme has that keep it\"."
   },
-  "detail": "FOUND: a Space website's blue admin links (header menu and footer section) listed Executive Overview and Yearly Calendar (Wildheart: Vision, Calendar) beside the Website builder, and served them at /admin/overview and /admin/calendar (/admin defaulted to the overview). The Space console carried a Leadership page (/spaces/<slug>/manage/leadership, menu row space.leadership under Gather) to edit the overview and open the two pages. FIX: the admin links list the Website builder alone and the console link goes to the Space console home; /admin is the Website builder and /admin/overview, /admin/calendar 404; the admin pass knows one view (editor); the hosted admin page renders only the builder; the Leadership page, its save action, the menu row and the overview/calendar components and helpers are deleted. KEPT: the builder handoff route manage/leadership/open (every builder door links it), withoutLeadershipPreferences and the reserved preferences key so a leftover overview never reaches a public projection. No migration: any stored overview text stays in space_private_state, unread. Supersedes LIVE-862, LIVE-864, LIVE-868 and LIVE-869, whose probes now run this row's.",
+  "detail": "FOUND: every website that is not on the Network theme listed Executive Overview and Yearly Calendar in its blue admin links (header and footer), though only the Bold theme serves those pages (/admin/overview and /admin/calendar 404 elsewhere), and the Space console menu carried a Leadership row (space.leadership, under Gather) on every Space. FIX: the admin links keep both pages only on the Bold theme and on Wildheart (as Vision and Calendar), the themes whose design carries them; every other theme draws a new `builder` set: the Website builder alone, with the Frequency link pointed at the Space console home instead of the Leadership page. The space.leadership menu row is removed; the Leadership page stays, opened from a Bold or Wildheart site's admin footer. No migration. Supersedes the menu-row half of LIVE-862, whose probe now runs this row's (it carries the rest of 862's checks unchanged).",
   "verify": {
     "kind": "cmd",
     "cmd": "node scripts/probes/live-3874-retire-overview-calendar.mjs"

@@ -159,7 +159,7 @@ export const MENSWORK_SIGNS = [
   { name: 'Sagittarius', glyph: '♐︎', month: 11, day: 22 },
 ] as const
 
-type MensworkSign = (typeof MENSWORK_SIGNS)[number]
+export type MensworkSign = (typeof MENSWORK_SIGNS)[number]
 
 /** The sign a date falls in, read on UTC parts like mensworkSeason. PURE. */
 export function mensworkSign(date: Date): MensworkSign {
