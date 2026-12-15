@@ -62,15 +62,16 @@ function ShowColumns({ columns, hidden, onChange }: { columns: readonly ViewColu
         Show
       </Button>
       {open ? (
-        <fieldset id={panelId} className="absolute left-0 top-full z-50 mt-1 w-max min-w-44 space-y-1 rounded-card border border-border bg-surface p-3 shadow-pop">
+        <fieldset id={panelId} className="absolute left-0 top-full z-50 mt-1 flex w-max min-w-44 max-w-[calc(100vw-2rem)] flex-col gap-1 rounded-card border border-border bg-surface p-3 shadow-pop">
           <legend className="sr-only">Columns to show</legend>
           {columns.map((c) => (
-            <Checkbox
-              key={c.key}
-              label={c.label}
-              checked={!hidden.includes(c.key)}
-              onChange={(e) => onChange(e.target.checked ? hidden.filter((h) => h !== c.key) : [...hidden, c.key])}
-            />
+            <div key={c.key} className="block" data-view-show-option>
+              <Checkbox
+                label={c.label}
+                checked={!hidden.includes(c.key)}
+                onChange={(e) => onChange(e.target.checked ? hidden.filter((h) => h !== c.key) : [...hidden, c.key])}
+              />
+            </div>
           ))}
         </fieldset>
       ) : null}
