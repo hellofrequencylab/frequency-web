@@ -1,15 +1,15 @@
 {
   "id": "LIVE-3869",
-  "title": "Keep the Shear NavBar's pages clear of the wreath, and the full hero's photograph whole in the editor",
+  "title": "Sort the Shear pages into a mega menu so the NavBar fits, and keep the full hero's photograph whole in the editor",
   "lane": "live",
   "priority": "P0",
   "size": "XS",
   "status": "done",
   "source": {
     "file": "components/sites/shear-css.ts",
-    "ref": "Owner 2026-12-14, on the live Shear Karma site after LIVE-3867: the eleven page links ran under the wreath and the Book pill."
+    "ref": "Owner 2026-12-14, on the live Shear Karma site after LIVE-3867: the eleven page links ran under the wreath and the Book pill; then \"Create a mega menu to sort all that out.\""
   },
-  "detail": "LIVE-3867 laid the pages in a row from 1180px, but the Shear Karma site carries eleven pages in wide-tracked caps, which need about 1500px: at a laptop width the row spilled under the wreath on the left and the Book pill on the right. The row now shows only from 1600px; narrower, the pages fold behind the menu button (on the transparent bar too), and the row is clipped to its own grid column so it can never spill. Also, in the page editor the full hero's photograph filled only a band across the middle: the editor sets position:relative inline on a block's inner box, so the photograph (absolutely placed to fill the section) sized itself to that padded box instead. The role sheet now steps the full hero's inner box aside (position:static, important over the inline style), so the photograph fills the section in the editor as it does on the live page, in every theme.",
+  "detail": "LIVE-3867 laid all eleven Shear Karma pages in one row of wide-tracked caps, which needs about 1500px: at a laptop width the row ran under the wreath and the Book pill. The pages now sort into a mega menu (components/sites/shear-chrome.tsx shearNavLinks): Services opens a panel of the Salon, Spa and body and Healing doors, each with its line, beside an arched photograph that books a visit; Gatherings and Memberships stay plain links; About opens on Our story, The Collective, Visit and Contact; a page the sort does not know joins About. Four items sit in the bar from 1000px; narrower, they fold behind the menu button, which lists every door. The panel is a linen sheet with grain and the lift shadow; the row is clipped to its own grid column so it can never spill. Also, in the page editor the full hero's photograph filled only a band across the middle: the editor sets position:relative inline on a block's inner box, so the photograph (absolutely placed to fill the section) sized itself to that padded box. The role sheet now steps the full hero's inner box aside (position:static, important over the inline style), so the photograph fills the section in the editor as on the live page, in every theme.",
   "verify": {
     "kind": "cmd",
     "cmd": "node scripts/probes/LIVE-3869.mjs",

@@ -1,13 +1,17 @@
 #!/usr/bin/env node
-// LIVE-3869 (owner 2026-12-14, on the live Shear Karma site, the links running under the wreath and the Book pill). Pins the
-// consequence: the Shear NavBar lays its pages in a row only where ten or more of them fit (1600px and up); narrower, they fold
-// behind the menu button, and the row can never spill past its own column.
+// LIVE-3869 (owner 2026-12-14, on the live Shear Karma site, the links running under the wreath and the Book pill; then "Create a
+// mega menu to sort all that out"). Pins the consequence: the Shear pages sort into a mega menu (Services and About panels,
+// Gatherings and Memberships plain), four items sit in the bar, narrower windows fold them behind the menu button, and the row can
+// never spill past its own column.
 import { existsSync, readFileSync } from 'node:fs'
 
 const bad = []
 const css = existsSync('components/sites/shear-css.ts') ? readFileSync('components/sites/shear-css.ts', 'utf8') : ''
-if (!css.includes('@media (min-width:1600px){${A} .hs-pill{grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"logo nav cta"}')) bad.push('the pages lay in a row where ten of them cannot fit')
-if (!css.includes('@media (max-width:1599px){${A} .hs-menu{display:block}')) bad.push('narrower windows have no menu button')
+if (!css.includes('@media (max-width:999px){${A} .hs-menu{display:block}')) bad.push('narrower windows have no menu button')
+const chrome = existsSync('components/sites/shear-chrome.tsx') ? readFileSync('components/sites/shear-chrome.tsx', 'utf8') : ''
+if (!chrome.includes('export function shearNavLinks') || !chrome.includes("label: 'Services'") || !chrome.includes("label: 'About'")) bad.push('the pages are not sorted into the mega menu')
+if (!/shkLinks \?\? links/.test(existsSync('components/sites/site-chrome.tsx') ? readFileSync('components/sites/site-chrome.tsx', 'utf8') : '')) bad.push('the header does not draw the Shear mega menu')
+if (!css.includes('${A} .hs-mega-panel{')) bad.push('the mega panel is not in the Shear skin')
 if (!/\.hs-nav\{[^}]*min-width:0;max-width:100%;overflow:hidden\}/.test(css)) bad.push('the row can spill under the wreath and the Book pill')
 
 const role = existsSync('components/sites/role-blocks-css.ts') ? readFileSync('components/sites/role-blocks-css.ts', 'utf8') : ''

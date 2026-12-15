@@ -167,7 +167,7 @@ ${A} [data-role="hero"][data-variant="glow"]{background-color:var(--shk-deep);ba
 /* THE NAVBAR (the design's NavBar): a full-width bar, never a floating pill. Linen with grain and a hairline; the 64px wreath on the
  * left; the pages in small wide-tracked caps whose underline draws from the left (and stays on the current page); one Book pill on
  * the right. On a page that opens with the full hero it is the transparent variant, laid over the photograph: sand wreath, sand
- * links, an on-image Book pill and a deep hairline. Under 1600px (a site can carry ten or more pages) the pages fold behind the menu button, so the links never run under the wreath or the Book pill. */
+ * links, an on-image Book pill and a deep hairline. The pages sort into the mega menu (components/sites/shear-chrome.tsx: Services and About open panels, Gatherings and Memberships stay plain), so four items sit in the bar; under 1000px they fold behind the menu button, and the row can never run under the wreath or the Book pill. */
 ${A} .hs-header{position:sticky;top:0;padding:0;animation:none;opacity:1;transform:none;z-index:50}
 ${A} .hs-header[data-hidden]{opacity:1;transform:none;pointer-events:auto}
 ${A} .hs-pill{max-width:none;margin:0;min-height:88px;padding:12px max(var(--shk-gutter),calc((100% - var(--shk-container)) / 2));column-gap:var(--shk-space-8);border-radius:0;background-color:var(--shk-bg);background-image:var(--shk-grain);background-size:var(--shk-grain-size);-webkit-backdrop-filter:none;backdrop-filter:none;border-bottom:1px solid var(--shk-line);box-shadow:none;animation:none}
@@ -180,8 +180,22 @@ ${A} .hs-nav a:hover,${A} .hs-nav-mega:hover{background-color:transparent;backgr
 ${A} .hs-nav a[aria-current="page"]{background-size:100% 1px;color:var(--shk-primary)}
 ${A} .hs-header .hs-btn-dark{min-height:44px;padding-inline:26px;background:var(--shk-primary);color:var(--shk-on-primary);box-shadow:var(--shk-shadow-button)}
 ${A} .hs-menu-button{background:transparent;border:1px solid var(--shk-line-strong);color:var(--shk-ink)}
-@media (min-width:1600px){${A} .hs-pill{grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"logo nav cta"}${A} .hs-menu{display:none}}
-@media (max-width:1599px){${A} .hs-menu{display:block}${A} .hs-pill{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"logo cta";min-height:72px}${A} .hs-header .hs-nav{display:none}${A} .hs-header .shk-mark{width:52px;height:52px}}
+@media (min-width:1000px){${A} .hs-pill{grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"logo nav cta"}${A} .hs-menu{display:none}}
+@media (max-width:999px){${A} .hs-menu{display:block}${A} .hs-pill{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"logo cta";min-height:72px}${A} .hs-header .hs-nav{display:none}${A} .hs-header .shk-mark{width:52px;height:52px}}
+/* THE MEGA PANEL: a linen sheet with grain and the lift shadow hanging under the bar; each door is the page in the display face
+ * over its line, warming to clay-soft on hover; the Services panel carries an arched photograph that books a visit. */
+${A} .hs-nav-mega{display:inline-flex;align-items:center;gap:6px;padding:8px 0;border:0;border-radius:0;background:linear-gradient(currentColor,currentColor) 0 100%/0 1px no-repeat;color:var(--shk-ink);font:inherit;letter-spacing:inherit;text-transform:inherit;cursor:pointer}
+${A} .hs-nav-mega[aria-expanded="true"]{background-size:100% 1px;color:var(--shk-primary)}
+${A} .hs-mega{padding-top:0}
+${A} .hs-mega-panel{max-width:calc(var(--shk-container) + 2 * var(--shk-gutter));padding:var(--shk-space-4);border-radius:0 0 var(--shk-radius-lg) var(--shk-radius-lg);background-color:var(--shk-bg);background-image:var(--shk-grain);background-size:var(--shk-grain-size);-webkit-backdrop-filter:none;backdrop-filter:none;border:1px solid var(--shk-line);border-top:0;box-shadow:var(--shk-shadow-lift)}
+${A} .hs-mega-links a{padding:var(--shk-space-4) var(--shk-space-5);border-radius:var(--shk-radius-md);color:var(--shk-ink);text-decoration:none;background:none}
+${A} .hs-mega-links a:hover{background:var(--shk-clay-soft);color:var(--shk-ink)}
+${A} .hs-mega-label{font-family:var(--shk-font-display);font-weight:400;font-size:22px;letter-spacing:-.005em;text-transform:none}
+${A} .hs-mega-desc{font-family:var(--shk-font-sans);font-size:14px;letter-spacing:0;text-transform:none;color:var(--shk-ink-muted)}
+${A} .hs-mega-feature{min-height:220px;border-radius:var(--shk-radius-pill) var(--shk-radius-pill) var(--shk-radius-md) var(--shk-radius-md);background:var(--shk-deep);color:var(--shk-on-deep);box-shadow:var(--shk-shadow-photo)}
+${A} .hs-mega-feature-title{font-family:var(--shk-font-display);font-weight:400;font-size:26px;letter-spacing:0;text-transform:none}
+${A} .hs-mega-feature-desc{font-family:var(--shk-font-sans);font-size:14px;letter-spacing:0;text-transform:none;color:var(--shk-on-deep-muted)}
+${A}:has(main .site-doc-section:nth-child(1 of .site-doc-section) [data-role="hero"][data-variant="full"]) .hs-nav-mega{color:var(--shk-on-deep)}
 /* Transparent over the opening photograph. */
 ${A}:has(main .site-doc-section:nth-child(1 of .site-doc-section) [data-role="hero"][data-variant="full"]) .hs-header{position:absolute;left:0;right:0;top:0}
 ${A}:has(main .site-doc-section:nth-child(1 of .site-doc-section) [data-role="hero"][data-variant="full"]) .hs-pill{background:linear-gradient(color-mix(in srgb,var(--shk-deep) 55%,transparent),transparent);border-bottom-color:var(--shk-line-deep)}

@@ -76,3 +76,51 @@ export function ShearLogo({ name, logoUrl = null }: { name: string; logoUrl?: st
     </span>
   )
 }
+
+/** THE SHEAR MEGA MENU: the studio's pages sorted into four top-level items, so the bar fits a laptop and a visitor sees the
+ *  shape of the place at a glance. Services opens on the three ways in (each with its line) beside a photograph that books a
+ *  visit; Gatherings and Memberships stay plain links; About opens on the story, the Collective and how to find and reach the
+ *  studio. A page the sort does not know joins About, so nothing the Space adds is ever hidden. */
+const SERVICES = /salon|spa|healing|body/i
+const PLAIN = /gathering|member/i
+const DESC: [RegExp, string][] = [
+  [/salon/i, 'Non-toxic colour, cuts and care'],
+  [/spa|body/i, 'Intuitive massage, scalp spa and red light'],
+  [/healing/i, 'Reiki, Soul Rejuvenation and one-to-one sessions'],
+  [/story/i, 'Non-toxic since 2011, and why'],
+  [/collective/i, 'The practitioners who share our rooms'],
+  [/visit/i, 'Hours, parking and how to find us'],
+  [/contact/i, 'Write to us, a person will answer'],
+]
+const descOf = (label: string) => DESC.find(([re]) => re.test(label))?.[1] ?? null
+
+export interface ShearNavLink {
+  href: string
+  label: string
+  current?: boolean
+  mega?: { links: { label: string; desc: string | null; href: string }[]; feature: { title: string; desc: string; href: string; img: string; pos: string } | null } | null
+}
+
+export function shearNavLinks(links: readonly { href: string; label: string; current?: boolean }[], homeHref: string, bookHref: string | null): ShearNavLink[] {
+  const pages = links.filter((l) => l.href !== homeHref && !/^home$/i.test(l.label))
+  const services = pages.filter((l) => SERVICES.test(l.label) && !PLAIN.test(l.label))
+  const plain = pages.filter((l) => PLAIN.test(l.label))
+  const about = pages.filter((l) => !services.includes(l) && !plain.includes(l))
+  const door = (l: { href: string; label: string }) => ({ label: l.label, desc: descOf(l.label), href: l.href })
+  const out: ShearNavLink[] = []
+  if (services.length) {
+    out.push({
+      href: services[0]!.href,
+      label: 'Services',
+      current: services.some((l) => l.current),
+      mega: {
+        links: services.map(door),
+        feature: bookHref ? { title: 'Book a visit', desc: 'Salon, spa and healing, every visit begins with a consultation.', href: bookHref, img: '/sites/shear/photos/golden-hour-profile.webp', pos: 'center 30%' } : null,
+      },
+    })
+  }
+  for (const l of plain) out.push({ href: l.href, label: l.label, current: l.current })
+  if (about.length === 1) out.push({ href: about[0]!.href, label: about[0]!.label, current: about[0]!.current })
+  else if (about.length) out.push({ href: about[0]!.href, label: 'About', current: about.some((l) => l.current), mega: { links: about.map(door), feature: null } })
+  return out
+}
