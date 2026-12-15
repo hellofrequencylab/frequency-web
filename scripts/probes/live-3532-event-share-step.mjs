@@ -4,6 +4,8 @@ import { readFileSync } from 'node:fs'
 
 const studio = readFileSync('components/frequency/site/pages/feature-builder/feature-studio.tsx', 'utf8')
 const page = readFileSync('app/(marketing)/post-your-event/page.tsx', 'utf8')
+// LIVE-3949: the read-back moved to one shared helper so Start a Series opens on its event too.
+const postedRead = readFileSync('lib/feature-builder/posted-event.ts', 'utf8')
 const fails = []
 
 const done = studio.match(/\{phase === 'done' \? \([\s\S]*?\{next\}/)
@@ -16,7 +18,7 @@ else {
 }
 if (!/import \{ ShareButton \} from '@\/components\/discover\/share-button'/.test(studio)) fails.push('studio: ShareButton not imported')
 if (!/liveHref: posted \? `\/events\/\$\{posted\}` : `\/spaces\/\$\{newest\.slug\}`/.test(page)) fails.push('page: ?done=1 does not open on the posted event')
-if (!/\.eq\('host_id', profileId\)/.test(page)) fails.push('page: posted event not read by host_id')
+if (!/newestPostedEventSlug\(/.test(page) || !/\.eq\('host_id', profileId\)/.test(postedRead)) fails.push('page: posted event not read by host_id')
 
 if (fails.length) {
   console.error('LIVE-3532 FAIL\n- ' + fails.join('\n- '))

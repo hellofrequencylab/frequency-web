@@ -36,7 +36,7 @@ export const FEATURES: readonly FeatureEntry[] = [
   { id: 'website', name: 'Launch Your Website', href: '/launch-your-website', minutes: 5, promise: 'A real website at your own address, in the look you pick.', icon: 'globe', made: 'website', open: true, doneWord: 'live' },
   { id: 'email', name: 'Email Marketing', href: '/email-marketing', minutes: 4, promise: 'Your list and your first email, written and ready to send.', icon: 'send', made: 'first email', open: true, doneWord: 'ready' },
   // The host funnel (owner 2026-12-02, LIVE-3003): first outreach to local hosts lands on these two. Each one posts a
-  // real event through createEvent on the person's Space, made quietly behind it when they have none.
+  // real event through createEvent: on the person's Space when they run one, else their own event (LIVE-3949: never a new Space).
   { id: 'event', name: 'Post Your Event', href: '/post-your-event', minutes: 3, promise: 'One date, one place, one line. Live on the calendar.', icon: 'event', made: 'event', open: true, doneWord: 'live' },
   { id: 'series', name: 'Start a Series', href: '/start-a-series', minutes: 4, promise: 'A weekly class or circle, on the calendar every week.', icon: 'clock', made: 'series', open: true, doneWord: 'live' },
 ]

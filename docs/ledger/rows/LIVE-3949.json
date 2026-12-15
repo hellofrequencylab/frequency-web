@@ -1,0 +1,20 @@
+{
+  "id": "LIVE-3949",
+  "title": "Posting an event never makes a Space: Post Your Event and Start a Series post the host's own event and finish on it",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/feature-builder/apply.ts",
+    "ref": "Owner 2026-12-15 22:51Z: \"I was advertising events, and 3 different people accidentally made spaces.\" 22:55Z \"Clean it all up and make this zappy\"; 22:57Z \"Make sure that doesn't happen again.\""
+  },
+  "detail": "All three sign-ups from the Dec local-groups post (frequ.co/post-your-event: 43 taps, 3 accounts) only posted an event, yet each ended up owning a free business Space named after the event: postEvent called spaceFor, which made one quietly when the person had none, and only fine print said so. The Space then pulled them into Space-owner lifecycle emails and the launch flow. Now postEvent places the event on the person's newest Space when they run one and otherwise posts it as their own standalone local event (createEvent scope public). ?done=1 on both builders opens on the event just posted (read back by host_id, shared helper lib/feature-builder/posted-event.ts) instead of waiting on a Space, the event finish offers only the twin builder and a way out (no Launch Your Business pitch), and the FAQ and sign-in lines no longer promise a Space. No Space means no operator lifecycle emails. The three accidental Spaces were removed in production 2026-12-15 after their 12 events were moved to the root Space (backups ops_backup.*_20261215_accidental).",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3949.mjs",
+    "evidence": "Failed on main (postEvent can make a Space; no standalone path). Passes on this branch; LIVE-3003 and LIVE-3532 probes updated to the new placement and shared read-back."
+  },
+  "closed": "2026-12-15",
+  "wave": "W7"
+}

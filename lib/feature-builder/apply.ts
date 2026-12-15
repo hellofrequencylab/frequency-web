@@ -82,7 +82,8 @@ async function applySpace(profileId: string, draft: FeatureDraft): Promise<Apply
 }
 
 /** The Space a website or an email goes on: the person's newest Space, or a new one named for it (with the look,
- *  when the builder picked one). A website, an email list and a host's event live on a Space, so one is made when there is none. */
+ *  when the builder picked one). A website and an email list live on a Space, so one is made when there is none.
+ *  An event never comes here (LIVE-3949): postEvent posts a standalone event when the person runs no Space. */
 async function spaceFor(profileId: string, name: string, theme?: string): Promise<{ space: Space; made: boolean } | { error: string }> {
   const newest = (await listOwnedSpaces(profileId)).at(-1)
   const owned = newest ? await getSpaceById(newest.id) : null
@@ -132,20 +133,26 @@ async function applyEmail(profileId: string, draft: FeatureDraft): Promise<Apply
   return { ok: true, liveHref: `/spaces/${space.slug}/marketing` }
 }
 
-/** Post one event on the person's Space (LIVE-3003) through createEvent, the ONE event writer, with the fields the
- *  event form sends: scope 'space' on the person's newest Space (made quietly, named for the event, when they have
- *  none), the wall clock as typed, Pacific time, public. createEvent re-checks that they run the Space, meters it and
- *  makes the occurrences of a series. `recurrenceRule` set makes it a series. */
+/** Post one event through createEvent (LIVE-3003), the ONE event writer, with the fields the event form sends: the
+ *  wall clock as typed, Pacific time, public. createEvent meters it and makes the occurrences of a series;
+ *  `recurrenceRule` set makes it a series.
+ *  WHERE IT LIVES: on the person's newest Space when they run one (createEvent re-checks they do), else as their own
+ *  standalone local event. LIVE-3949 (owner 2026-12-15): someone posting an event never gets a Space made for them.
+ *  The old quiet Space, named for the event, left three of three real hosts owning a "business" they never asked for. */
 async function postEvent(profileId: string, draft: FeatureDraft, startsAt: string, recurrenceRule: string | null): Promise<ApplyResult> {
-  const found = await spaceFor(profileId, draft.title ?? '')
-  if ('error' in found) return { ok: false, error: found.error }
+  const newest = (await listOwnedSpaces(profileId)).at(-1)
+  const space = newest ? await getSpaceById(newest.id) : null
   const place = (draft.place ?? '').trim()
   const fd = new FormData()
   fd.set('title', draft.title ?? '')
   fd.set('description', draft.line ?? '')
   fd.set('location', place)
-  fd.set('scopeType', 'space')
-  fd.set('scopeId', found.space.id)
+  if (space) {
+    fd.set('scopeType', 'space')
+    fd.set('scopeId', space.id)
+  } else {
+    fd.set('scopeType', 'public')
+  }
   fd.set('startsAt', startsAt)
   fd.set('visibility', 'public')
   fd.set('timeZone', HOME_TZ)
@@ -158,7 +165,7 @@ async function postEvent(profileId: string, draft: FeatureDraft, startsAt: strin
   if (coverPath) fd.set('coverImagePath', coverPath)
   const made = await createEvent(fd)
   if ('error' in made) return { ok: false, error: made.error }
-  revalidatePath(`/spaces/${found.space.slug}`)
+  if (space) revalidatePath(`/spaces/${space.slug}`)
   return { ok: true, liveHref: `/events/${made.data.slug}` }
 }
 
