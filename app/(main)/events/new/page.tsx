@@ -7,7 +7,7 @@ import { getViewerHome } from '../admin-actions'
 import type { EventFormInitial } from './event-form'
 import { loadRootSpaceId } from '@/lib/spaces/store'
 import { formatRepeatDraft, repeatFor } from '@/lib/events/repeat-rule'
-import { listLinkableJourneys, resolveJourneyRef } from '@/lib/events/placement'
+import { listLinkableJourneys, resolveJourneyRef, canCreateSpaceEvent } from '@/lib/events/placement'
 import { canEditJourney } from '@/lib/journeys/authoring'
 import { getConnectReadyMap } from '@/lib/billing/connect'
 import { PAYOUT_SCOPE_SELF } from '@/lib/events/ticket-eligibility'
@@ -228,6 +228,17 @@ export default async function NewEventPage({
       spaceById.set(s.id, spaceName(s))
       // A space the caller MANAGES but does not own pays its owner, not them (ADR-819).
       if (s.owner_profile_id) spaceOwnerById.set(s.id, s.owner_profile_id)
+    }
+  }
+  // A deep-linked Space the caller edits by another grant (a Network's central admin, platform staff) is one they help
+  // run too: the console offered them "New event", so the form keeps the Space (canCreateSpaceEvent, the same check
+  // the create action makes) instead of dropping it to a personal event.
+  if (typeof spaceParam === 'string' && spaceParam && !spaceById.has(spaceParam) && (await canCreateSpaceEvent(spaceParam, profile.id))) {
+    const { data: linkedSpace } = await admin.from('spaces').select('id, name, brand_name, owner_profile_id').eq('id', spaceParam).maybeSingle()
+    const ls = linkedSpace as { id: string; name: string | null; brand_name: string | null; owner_profile_id: string | null } | null
+    if (ls) {
+      spaceById.set(ls.id, spaceName(ls))
+      if (ls.owner_profile_id) spaceOwnerById.set(ls.id, ls.owner_profile_id)
     }
   }
   const spaces = [...spaceById.entries()]

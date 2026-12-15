@@ -46,12 +46,21 @@ export const DASHBOARD_CARDS: readonly DashboardCardDef[] = [
   { key: 'email-health', label: 'Email health', desc: 'Emails held by the email check, bounces and complaints this week.', shelf: 'critical', need: { domain: 'marketing', level: 'read' } },
   { key: 'onboarding-stuck', label: 'Team onboarding', desc: 'Anyone with an open onboarding task and no check-off for three days or more.', shelf: 'critical', need: 'janitor', span: 2 },
   // Operations
-  { key: 'coo-scoreboard', label: 'Year-one scoreboard', desc: 'The COO year-one outcomes against their targets.', shelf: 'operations', span: 3 },
+  // The COO cards (LIVE-3747). Each reads the summary loader of its own page in lib/ops, and its `need` is
+  // that page's gate: Money and Budget admit the finance domain; Host health the community domain; Goals,
+  // the weekly check-in and Grants are Site Admin and up, which is the gate on console Today itself, so
+  // they carry no `need`. A card never shows a number its viewer could not open the page for.
+  { key: 'coo-scoreboard', label: 'Year-one scoreboard', desc: 'The six year-one goals against their targets, the same numbers as Goals.', shelf: 'operations', span: 3 },
+  { key: 'coo-hosts', label: 'Host health', desc: 'Outside hosts with weekly RSVPs against the target, who is at zero and who has no upcoming event.', shelf: 'operations', need: { domain: 'community', level: 'write' } },
+  { key: 'coo-check-in', label: 'Weekly check-in', desc: 'What this week has to talk about, open action items and the last check-in saved.', shelf: 'operations' },
+  { key: 'coo-grants', label: 'Grants and sponsors', desc: 'Won against the goal, asked for and waiting, and the next deadline.', shelf: 'operations' },
   { key: 'host-health', label: 'Hosts and RSVPs', desc: 'Upcoming events with no RSVPs, by host.', shelf: 'operations', span: 2 },
   { key: 'deals', label: 'Deals', desc: 'Open deals by stage and follow-ups due.', shelf: 'operations', need: { domain: 'marketing', level: 'read' } },
   { key: 'new-spaces', label: 'New Spaces', desc: 'Spaces made in the last 30 days and which have no event yet.', shelf: 'operations' },
   // Money
   { key: 'sales', label: 'Sales', desc: 'Paid shop orders today, in the last 7 days and in the last 30 days.', shelf: 'money', need: { domain: 'finance', level: 'read' } },
+  { key: 'coo-money', label: 'Money', desc: 'Monthly recurring revenue against its target, net this month and last, who pays and who stopped.', shelf: 'money', need: { domain: 'finance', level: 'read' }, span: 2 },
+  { key: 'coo-budget', label: 'Budget', desc: 'Spent this month against the limits, categories over, and categories not entered yet.', shelf: 'money', need: { domain: 'finance', level: 'read' } },
 ]
 
 const BY_KEY = new Map(DASHBOARD_CARDS.map((c) => [c.key, c]))

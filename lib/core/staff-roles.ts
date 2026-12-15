@@ -55,8 +55,8 @@ export const STAFF_ROLE_LABEL: Record<StaffRole, string> = {
 
 export const STAFF_ROLE_BLURB: Record<StaffRole, string> = {
   owner: 'Everything, incl. billing ownership & granting roles.',
-  admin: 'All operations + assigns roles below Owner.',
-  operations: 'Circles, channels, events, structure, members, moderation, QR.',
+  admin: 'Everything the Owner has, except granting or removing the Owner role.',
+  operations: 'Circles, channels, events, structure, members, moderation, QR. Reads the money numbers.',
   marketer: 'Marketing, CRM, outreach, segments, growth intel.',
   accounting: 'Billing, subscriptions, payouts & reports. Members read-only.',
   support: 'Moderation, member assist, help gaps.',
@@ -98,11 +98,16 @@ const CAPS: Record<StaffRole, Partial<Record<StaffDomain, Access>>> = {
   owner: Object.fromEntries(ALL_DOMAINS.map((d) => [d, 'write'])) as Record<StaffDomain, Access>,
   admin: {
     community: 'write', structure: 'write', members: 'write', roles: 'write',
-    marketing: 'write', profiles: 'write', finance: 'read', insights: 'write', platform: 'write', qr: 'write',
+    marketing: 'write', profiles: 'write', insights: 'write', platform: 'write', qr: 'write',
+    // Owner 2026-12-14 (LIVE-3842): "Janitor and Admin should have effectively the same admin
+    // settings", so Admin writes finance too. The Owner keeps only the top-role keys.
+    finance: 'write',
   },
   operations: {
     community: 'write', structure: 'write', members: 'write', profiles: 'write', qr: 'write',
-    insights: 'read', platform: 'read',
+    // Owner 2026-12-14 (LIVE-3840): the COO sits on this role and owns the budget and the revenue goal,
+    // so Operations reads the money numbers. Read only: it changes nothing in billing.
+    insights: 'read', platform: 'read', finance: 'read',
   },
   marketer: { marketing: 'write', profiles: 'write', qr: 'write', members: 'read', insights: 'read' },
   accounting: { finance: 'write', members: 'read', insights: 'read' },

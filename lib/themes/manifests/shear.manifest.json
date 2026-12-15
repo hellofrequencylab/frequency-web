@@ -1,0 +1,49 @@
+{
+  "schema": 2,
+  "id": "shear",
+  "legacyIds": {
+    "editor": "Shear",
+    "site": "shear"
+  },
+  "offered": false,
+  "site": {
+    "label": "Shear",
+    "description": "Linen, sage and a deep forest band: arched portraits, film grain, a wide hairline serif and expanded caps. Linen first, with an Evening register.",
+    "defaultFonts": "classic"
+  },
+  "library": null,
+  "editor": {
+    "tokens": {
+      "source": "lib/sites/editor/theme-contract.json",
+      "path": [
+        "themes",
+        "Shear"
+      ]
+    },
+    "dials": {
+      "register": {
+        "supported": true,
+        "default": "day"
+      },
+      "corners": "supported",
+      "spacing": "supported",
+      "header": "supported",
+      "footer": "supported",
+      "type": "fixed",
+      "motion": "fixed",
+      "image": "fixed",
+      "hero": "fixed",
+      "accent": "supported"
+    }
+  },
+  "core": {
+    "names": {
+      "source": "lib/theme/block-contract-map.json",
+      "path": [
+        "themes",
+        "shear",
+        "names"
+      ]
+    }
+  }
+}

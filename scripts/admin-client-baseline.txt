@@ -20,6 +20,7 @@
 # LIVE-2235: app/(main)/admin/growth/flowweb-metrics/route.ts is a requireAdmin (marketing read) CSV of four per-region counts for FlowWeb; it reads published events and last-seen profiles across every region (profiles RLS is in-region only), writes nothing, and returns totals only.
 # LIVE-766: private Collective owner report revalidates parent plan and same-owner attachment before bounded member/event/finance reads.
 # LIVE-3710: lib/team/profile.ts reads and writes team_profiles (service role only, no policy). Writes take the caller's own profile id from the session after a live `team` tag check (app/(main)/team/actions.ts); many-person reads run only on /admin/team behind requireAdmin('admin'). It never reads birth data.
+# LIVE-3724: lib/team/notes.ts reads and writes team_notes (service role only, no policy). Every call runs behind requireAdmin('admin') on /admin/team; a note is returned only to viewers whose rank (teammate 1, admin 2, Janitor 3, from the session's web_role) is at least the writer's rank on the note; deleted only by its writer or a Janitor.
 # LIVE-3788: lib/team/onboarding/progress.ts reads a teammate's onboarding: the private track Journeys on hq (journey_plans, journey_plan_items), their enrollments and check-offs, the team tag, staff role and library role. No session can read a private Journey's blocks or cross teammates. One person's read takes the caller's own profile id from the session (app/(main)/team/onboarding and the two sign-in doors); the team-wide read runs only after the page checked the viewer is the Janitor. It writes nothing.
 # LIVE-3785: lib/team/onboarding/proofs.ts checks off a team onboarding task by head-counting what the teammate made. Every read is filtered by the caller's own profile id or their own sandbox Space id, both resolved from the session (the Journey complete action); it returns counts and a sentence, never a row. It needs the bypass because a read RLS silently denied would count 0 and leave a finished task unpassable.
 # LIVE-3786: lib/team/onboarding/assign-store.ts reads the Team's tags, staff roles and Team Onboarding Journey seats and writes the Janitor's picks (the team tag context, or a pending contact's meta.team) plus solo journey_enrollments rows for those tracks only. Its only callers are /admin/team/onboarding (page and actions) behind requireAdmin('admin'). It sends nothing.
@@ -80,6 +81,9 @@
 #                                 canEditProfile itself before it writes
 # The session client cannot reach a zero-policy table by construction, so converging these is
 # not a matter of effort: it would mean giving those tables client-readable policies.
+# lib/billing/crew-gift-checkout.ts (added 2026-12-14, LIVE-3814): the one-time Crew gift. It reads the caller's own
+# profiles.stripe_customer_id before opening a session, the same read createMembershipCheckout makes in
+# lib/billing/checkout.ts, and its recorder runs from the Stripe webhook (no session). No id comes from a browser.
 # lib/billing/founder-seats.ts (added 2026-11-25, LIVE-2542): counts the Founder seats, a public number
 # (N of 150) computed over every Space's founding_members row. founding_members is service-role only
 # (lib/founding/status.ts) and the count is cross-tenant by nature; only the count and the caller's own
@@ -87,6 +91,9 @@
 # lib/billing/partner-split.ts (added 2026-12-02, LIVE-2667): the 50/50 partner split runs from the Stripe
 # webhook and the reconcile-transfers cron (no session). It reads two fixed partner profiles' payout account,
 # a Space's name for the payout notice, and writes the partner's own bell; no id comes from a browser.
+# lib/billing/startup-split.ts (added 2026-12-15, LIVE-3870): the 50/50 Daniel/Emily start-up split runs from
+# the reconcile-transfers cron (no session) and the staff-gated /admin/money page. It reads only two fixed
+# payee profiles' stripe_account_id; no id comes from a browser and nothing is written.
 # lib/billing/founding-month-record.ts (added 2026-12-02, LIVE-2952): the monthly Founding Business twin of
 # founding-year-record.ts. It claims, activates and releases the Space's founding_members row from the Stripe
 # webhook (no session) or the on-page settle; founding_members is reached only through the service role, and
@@ -484,6 +491,8 @@
 # LIVE-3271: lib/lifecycle/member-comeback-io.ts runs from the lifecycle-triggers cron (no session): it reads new members' profiles and their own Going RSVPs, claims cron_run_markers (service role only) and mails through the one send gate, as lib/this-week-reads.ts does for the Thursday list. It never returns a row to a member.
 # Program Library (owner 2026-12-09): lib/programs/library-data.ts is the requireAdmin staff back end for every Program, cross-Space by design (Programs, their Chapters, kit rows in the service-only program_kit_items, and each Program's Plan and tasks on the Space that runs it).
 # HYG-260 Site Watch: the daily cron reads platform-wide counts (email_events, stripe_webhook_events, interaction_events, profiles, qr_scans) and writes the service-role-only site_watch tables; staff-only admin page and Vera's staff lookup read them.
+# LIVE-3782: lib/spaces/sandbox-guard.ts reads one Space's is_sandbox flag and owner (and, for a sandbox, the owner's own account address) so a send, a checkout or an outside service can refuse a practice sandbox. Callers include crons and webhooks with no session, and it never returns a row to a member.
+# LIVE-3783: lib/spaces/sandbox-maker.ts and lib/spaces/sandbox-seed.ts make a teammate's own practice sandbox (caller re-checked: team member tag or staff, the slug is theirs and is_sandbox) and seed it with example.test fakes from the system profile, writes no member session may make across tables; the seed's 90-day archive runs from the onboarding-throughput cron with no session. Neither returns another member's row.
 app/(main)/(marketplace)/market/service-actions.ts
 app/(main)/admin/actions.ts
 app/(main)/admin/ai/load-ai.ts
@@ -877,6 +886,7 @@ lib/billing/bundle-invites.ts
 lib/billing/bundle-seats.ts
 lib/billing/checkout.ts
 lib/billing/connect.ts
+lib/billing/crew-gift-checkout.ts
 lib/billing/crew-grants.ts
 lib/billing/dispute-notify.ts
 lib/billing/donation-receipt.ts
@@ -896,6 +906,7 @@ lib/billing/space-membership-checkout.ts
 lib/billing/space-plan-checkout.ts
 lib/billing/space-subscription-items.ts
 lib/billing/space-subscriptions.ts
+lib/billing/startup-split.ts
 lib/billing/subscription-receipt.ts
 lib/billing/ticket-refund-notify.ts
 lib/billing/ticket-sale-notify.ts
@@ -1261,9 +1272,15 @@ lib/onboarding/resolve-onboarding-sequence.ts
 lib/onboarding/status.ts
 lib/onboarding/training.ts
 lib/onboarding/welcome.ts
+lib/ops/budget.ts
+lib/ops/check-in.ts
+lib/ops/decisions.ts
 lib/ops/goals.ts
+lib/ops/grants.ts
 lib/ops/host-health.ts
 lib/ops/money.ts
+lib/ops/support-times.ts
+lib/ops/vendors.ts
 lib/outbound/db.ts
 lib/page-content-actions.ts
 lib/page-content.ts
@@ -1411,6 +1428,9 @@ lib/spaces/profile-settings.ts
 lib/spaces/provision.ts
 lib/spaces/resonance-roster.ts
 lib/spaces/seats.ts
+lib/spaces/sandbox-guard.ts
+lib/spaces/sandbox-maker.ts
+lib/spaces/sandbox-seed.ts
 lib/spaces/segments.ts
 lib/spaces/service-product-sync.ts
 lib/spaces/slug-history.ts
@@ -1440,6 +1460,7 @@ lib/studio/steer-store.ts
 lib/support/store.ts
 lib/suppression.ts
 lib/system-line.ts
+lib/team/notes.ts
 lib/team/onboarding/assign-store.ts
 lib/team/onboarding/progress.ts
 lib/team/onboarding/proofs.ts

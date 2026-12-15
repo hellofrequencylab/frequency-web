@@ -118,7 +118,7 @@ A small **super-ladder** at the top, then domain-scoped capability roles. The ol
 |---|---|
 | 🛡️ **Janitor** | The mega role, **everything**: financials, destructive DB edits, sensitive owner features, role-granting, the permission grid. *(The joke: the highest role leads from service.)* |
 | 🗝️ **Admin** | Almost everything: runs the platform, assigns roles below, **except** financials (write), destructive DB edits, sensitive owner features. |
-| 🛠️ **Operations** | circles · channels · events · structure · members · moderation · QR |
+| 🛠️ **Operations** | circles · channels · events · structure · members · moderation · QR *(financials read-only)* |
 | 📈 **Marketing** | marketing · CRM · outreach · segments · growth |
 | 💰 **Accounting** | billing · subscriptions · payouts *(members read-only)* |
 | 🎧 **Support** | moderation · member assist · help gaps |
@@ -144,6 +144,16 @@ on is decided by `pickDashboard` (`lib/dashboards/config.ts`): their **pin**, el
   delete dashboards, pick and order cards, set the default and each role's dashboard, and pin people by
   handle. `parseDashboardSet` runs on every read and write, so an unknown card or a dangling assignment
   never reaches the page.
+- **The COO cards (LIVE-3747)** read the summary loader of their own page in `lib/ops/`, so a card and
+  its page cannot disagree: `coo-scoreboard` (the six year-one goals, `loadGoalsSummary()`; it is the
+  goals card), `coo-money`, `coo-hosts`, `coo-check-in`, `coo-grants`, `coo-budget`. Each card's `need`
+  is its page's gate: Money and Budget need finance read, Host health needs community write, and Goals,
+  the weekly check-in and Grants are Site Admin and up, which is the gate on Today itself. The built-in
+  Operations role reads finance (owner 2026-12-14, LIVE-3840), so a COO on that role sees the Money and
+  Budget pages and cards. A number a loader could not read prints
+  "Not available", never a zero.
+- **A stored set wins whole.** The first save on `/admin/dashboards` stores every dashboard. After that,
+  a card added to a built-in default in code does not appear by itself; it is in the card picker.
 
 ## How it composes (one resolver)
 
@@ -165,6 +175,8 @@ access = union of
 | Entitlement | membership/subscription flag: `tier(free/crew)` + game-claim state. |
 | Partners | **`profile_personas`**: `profile_id, persona, state, stripe_account_id?, entity_id?` (multi-row). |
 | Admin (platform) | **`team_members`**: `profile_id, staff_role` → domains via matrix; Janitor/Admin the super-tiers. |
+
+**Granting admin (LIVE-3820).** Make someone an admin under **Staff roles** on `/admin/roles` (`setStaffRole` / `addStaffMember`). A staff Admin grant also sets `web_role` `'admin'` (and clearing or downgrading it sets an `'admin'` web_role back to `'none'`; Executive Admin and moderator are never touched there), and both are audit-logged as `staff_role.set`. The community pickers (`GRANTABLE_COMMUNITY_ROLES`) stop at mentor: the retired `'admin'`/`'janitor'` rungs open nothing, and `assignRole` refuses them with a pointer to Staff roles. Admins need two-step codes before `/admin` opens.
 | Org (Hook) admin | **tenant-scoped** staff rows on the org's Hook instance, isolated; never read by the Frequency resolver. |
 | Overlays | **`outposts`** `(nexus_id, lab_id?, place)` + **`labs`** (for-profit venues); members affiliate via join rows; events can scope to an outpost. |
 | All | one **capability resolver** computing the union per request/context (extends ADR-017). |
@@ -216,8 +228,10 @@ cell across every hat a person holds. *(The **Crew** column = the **paid members
   Business and Organization ✅, so nothing was lost. The NAME is also spoken for now: Hook is a
   separate app the owner intends to embed.
 - **Platform management** (Hubs & Nexuses · Memberships · Pages) is **Admin/Janitor only**, and
-  **Financial Dashboard is Janitor-only** (Admin excluded): the Admin system, with the
-  financials/owner carve-out. ⚠️ *This centralizes structure management to Admin, stricter than
+  since ADR-2022 (2026-12-14) the **Financial Dashboard and Manage Spaces are Admin/Janitor too**:
+  Admin has every Janitor setting except the top-role keys (granting or changing the Owner role, the
+  Owner row of the grid, the staff two-step switch, acting on or as a Janitor's account), which read
+  `isJanitorOnly`. ⚠️ *This centralizes structure management to Admin, stricter than
   today, where Host/Guide self-manage structure. Confirm (open decision).*
 - **Insight & Vera AI stewardship:** **Host** gets a **limited** view (basic, circle-support); **Guide
   & Mentor get the full** deeper analytics. (Owner correction 2026-06-08: seniors get *more*, not

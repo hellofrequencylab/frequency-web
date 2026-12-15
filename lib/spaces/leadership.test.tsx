@@ -189,6 +189,20 @@ describe('the website admin links', () => {
     expect(html.indexOf('class="hs-admin"')).toBeLessThan(html.indexOf('class="hs-footer"'))
   })
 
+  it('a theme without the two pages lists the Website builder alone and links the console home (LIVE-3874)', () => {
+    const links = siteAdminNavLinks(
+      { overview: '/admin/overview', calendar: '/admin/calendar', editor: '/admin/editor', console: '/spaces/x/manage', check: '/admin/session' },
+      null,
+      'builder',
+    )
+    expect(links.menu.map((l) => l.label)).toEqual(['Website builder'])
+    expect(links.menu.some((l) => l.footerOnly)).toBe(false)
+    expect(links.console).toBe('/spaces/x/manage')
+    expect(links.check).toBe('/admin/session')
+    // The Bold theme keeps both pages.
+    expect(siteAdminNavLinks({ overview: 'o', calendar: 'c', console: 'k' }).menu.map((l) => l.label)).toEqual(['Executive Overview', 'Yearly Calendar'])
+  })
+
   it('a house-look site keeps the management handoff without leadership pages', () => {
     const html = chrome(false)
     expect(html).not.toContain('href="/admin/overview"')

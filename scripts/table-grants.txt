@@ -194,6 +194,13 @@ notifications                        authenticated
 nurture_enrollments                  internal
 nurture_sequences                    internal
 nurture_steps                        internal
+ops_budget_entries                   internal
+ops_budget_months                    internal
+ops_checkin_items                    internal
+ops_checkins                         internal
+ops_decisions                        internal
+ops_grant_details                    internal
+ops_vendors                          internal
 outposts                             public
 outreach_mailboxes                   internal
 outreach_sends                       authenticated
@@ -326,6 +333,7 @@ support_ticket_messages              authenticated
 support_tickets                      authenticated
 supporter_contributions              authenticated
 team_members                         internal
+team_notes                           internal
 team_profiles                        internal
 themes                               public
 tips                                 authenticated

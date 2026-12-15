@@ -28,6 +28,16 @@ export function crewSpaceToolsOn(): boolean {
   return envFlag(CREW_SPACE_TOOLS_FLAG)
 }
 
+/** The switch for "a new Space needs Crew after the beta" (LIVE-2902). Owner ruling 2026-12-14 ("Support only,
+ *  Spaces stay free"): Crew is a way to back the work, never the price of opening a Space, so this rule has its own
+ *  switch, off by default, and no longer rides CREW_SPACE_TOOLS. Activation gate: docs/RUNBOOKS.md. */
+export const NEW_SPACE_NEEDS_CREW_FLAG = 'NEW_SPACE_NEEDS_CREW' as const
+
+/** Is the new-Space Crew rule switched on? Off unless the owner reverses the 2026-12-14 ruling. PURE. */
+export function newSpaceCrewRuleOn(): boolean {
+  return envFlag(NEW_SPACE_NEEDS_CREW_FLAG)
+}
+
 /** The reserved `spaces.entitlements` key the Crew Space tools live under. Declared here, in this
  *  dependency-free module, so the sync and the operator backfill never pull the Space read path (and its
  *  server-only imports) in; lib/spaces/entitlements.ts re-exports it as CREW_NAMESPACE. */

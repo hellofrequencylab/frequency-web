@@ -60,6 +60,27 @@ export const ROLE_HIERARCHY: readonly CommunityRole[] = [
   'janitor',
 ] as const
 
+/** The community rungs a role picker may hand out. 'admin' and 'janitor' stay in the enum
+ *  for order parity, but granting them opens nothing: admin access is a STAFF role
+ *  (team_members + web_role, the "Staff roles" panel on /admin/roles). Offering them in a
+ *  community picker saved a dead label and looked like a successful admin grant (LIVE-3820). */
+export const GRANTABLE_COMMUNITY_ROLES: readonly CommunityRole[] = [
+  'member',
+  'crew',
+  'host',
+  'guide',
+  'mentor',
+] as const
+
+/** True when `role` is a community rung a picker may grant. */
+export function isGrantableCommunityRole(role: string | null | undefined): role is CommunityRole {
+  return !!role && (GRANTABLE_COMMUNITY_ROLES as readonly string[]).includes(role)
+}
+
+/** The plain refusal shown when someone tries to grant admin on the community ladder. */
+export const STAFF_ROLE_HINT =
+  'Admin is a staff role now. Add them under Staff roles on Roles & permissions instead.'
+
 // ─── The STAFF axis — web_role (docs/NAMING.md §Roles, ADR-208) ────────────────
 //
 // Independent of the community ladder. `none` = not staff; `admin` = Site Admin
@@ -94,8 +115,17 @@ export function canModeratePlatform(webRole: WebRole | null | undefined): boolea
   return isStaff(webRole) || isCuratedModerator(webRole)
 }
 
-/** Executive Admin only — the janitor-only crown jewels. */
+/** Janitor-level admin settings. Owner 2026-12-14 (LIVE-3842): "Janitor and Admin should have
+ *  effectively the same admin settings", so every Janitor gate in the console admits a Site Admin
+ *  too. The few keys that stay with the Janitor alone (granting or removing the Janitor / Owner
+ *  role, staff two-step codes, acting on a Janitor's own account) read `isJanitorOnly`. */
 export function isJanitor(webRole: WebRole | null | undefined): boolean {
+  return webRole === 'janitor' || webRole === 'admin'
+}
+
+/** The Executive Admin (web_role 'janitor') ALONE: the keys that could hand out the top role or
+ *  lock the Janitor out. Everything else reads `isJanitor` above, which admits Admin too. */
+export function isJanitorOnly(webRole: WebRole | null | undefined): boolean {
   return webRole === 'janitor'
 }
 

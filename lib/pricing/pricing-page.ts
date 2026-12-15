@@ -630,7 +630,7 @@ export function pricingLadderSummary(input: LadderSummaryInput = {}): string[] {
   const catalog = input.catalog ?? pricingCatalog()
   const all = allOfferings({ values, catalog, betaActive: input.betaActive })
   // Every paid plan has every tool, Vera included (owner rulings 2026-12-12, ADR-2018, LIVE-3682).
-  const lines: string[] = [`- ${PLAN_STORY.spine}`, `- ${PLAN_STORY.ladder}`, `- ${PLAN_STORY.selling}`, `- ${PLAN_STORY.everyTool}`]
+  const lines: string[] = [`- ${PLAN_STORY.spineFree}`, `- ${PLAN_STORY.ladderFree}`, `- ${PLAN_STORY.selling}`, `- ${PLAN_STORY.everyToolFree}`]
   for (const o of publicPlanOfferings(all)) {
     const price = o.listAnchor ? `${o.monthly} (list ${o.listAnchor})` : o.monthly
     // A pay-what-you-want rung carries "from" on BOTH figures, because each has to stand alone in a

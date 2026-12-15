@@ -35,6 +35,7 @@ import { FOUNDING_MONTH, FOUNDING_MONTH_METADATA_VALUE } from '@/lib/billing/fou
 import { isRecognitionRevoked } from '@/lib/founding/lifecycle'
 import { isBilledCrew } from '@/lib/pricing/billed-crew'
 import { BOC_PRODUCT_ID } from '@/lib/courses/boc-offer'
+import { perRequest, requestNow } from './request-now'
 import {
   MRR_TARGET_CENTS,
   agreementPaymentDates,
@@ -215,8 +216,7 @@ async function readStripe(sinceMs: number): Promise<StripeRead | null> {
 
 // ── The view ────────────────────────────────────────────────────────────────────────────────────
 
-/** Everything /admin/money shows. Server-only; the caller has gated on staff. Never throws. */
-export async function loadMoney(now: Date = new Date()): Promise<MoneyView> {
+async function readMoney(now: Date): Promise<MoneyView> {
   const db: SupabaseClient = createAdminClient()
   const since = windowStartIso(now)
   const sinceMs = Date.parse(since)
@@ -604,9 +604,18 @@ export async function loadMoney(now: Date = new Date()): Promise<MoneyView> {
   }
 }
 
+/** One money read per request (LIVE-3747): the scoreboard, the Money card, the budget and the weekly
+ *  check-in all ask in the same page load, and Stripe is called once for all of them. */
+const moneyAt = perRequest(readMoney)
+
+/** Everything /admin/money shows. Server-only; the caller has gated on staff. Never throws. */
+export async function loadMoney(now: Date = requestNow()): Promise<MoneyView> {
+  return moneyAt(now)
+}
+
 /** The numbers a dashboard card or the goals page needs, and where the full page is. Never throws: when
  *  nothing can be read it returns `available: false` and zeros that must not be shown as real. */
-export async function loadMoneySummary(now: Date = new Date()): Promise<MoneySummary> {
+export async function loadMoneySummary(now: Date = requestNow()): Promise<MoneySummary> {
   try {
     return (await loadMoney(now)).summary
   } catch (err) {

@@ -35,7 +35,12 @@ export function OfferingsBlock({
   if (items.length === 0) return null
   return (
     <ModuleSection anchor="offerings">
-      <SpaceOfferingsBlock eyebrow={header?.eyebrow ?? 'Offerings'} heading={header?.heading ?? 'What we offer'} items={items} />
+      <SpaceOfferingsBlock
+        eyebrow={header?.eyebrow ?? 'Offerings'}
+        heading={header?.heading ?? 'What we offer'}
+        items={items}
+        bookHref={data.booking?.enabled ? data.booking.href ?? undefined : undefined}
+      />
     </ModuleSection>
   )
 }

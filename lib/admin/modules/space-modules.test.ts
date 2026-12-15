@@ -356,7 +356,6 @@ describe('the five boxes (ADR-1432)', () => {
       'space.circles',
       'space.wall',
       'space.program',
-      'space.leadership',
       'space.airwaves',
       'space.loom',
     ])

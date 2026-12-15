@@ -6,8 +6,9 @@
 //                                cash (the same lines Money counts as prepaid).
 //   Monthly recurring revenue    lib/ops/money.ts, the same read.
 //   Outside hosts, weekly RSVPs  lib/ops/host-health.ts loadHostHealthSummary().
-//   Grant or sponsorship         Entered by hand, in platform_settings under `ops_goals`. GRANTS_SOURCE below
-//                                is the ONE place to plug in the grants pipeline when it exists.
+//   Grant or sponsorship         lib/ops/grants.ts loadGrantsSummary(): won grants and sponsorships on the
+//                                pipeline at /admin/grants (LIVE-3745), wired in at GRANTS_SOURCE below. The
+//                                fiscal sponsor half of that goal is still set by hand, in `ops_goals`.
 //   Council, operating rhythm    Set by hand, in the same settings row.
 //   Year one start, targets      The same settings row. No row means the defaults in goals-core.ts.
 //
@@ -19,6 +20,8 @@ import 'server-only'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { loadMoney } from './money'
 import { loadHostHealthSummary } from './host-health'
+import { loadGrantsSummary } from './grants'
+import { perRequest, requestNow } from './request-now'
 import {
   GOALS_HREF,
   GOALS_SETTINGS_KEY,
@@ -36,10 +39,14 @@ import {
  *  the pipeline did not answer. */
 export type GrantsSource = () => Promise<{ wonCents: number | null }>
 
-/** THE SWAP POINT. When lib/ops/grants.ts ships, set this to
- *    async () => { const g = await loadGrantsSummary(); return { wonCents: g.available ? g.wonCents : null } }
- *  and the grant goal reads the pipeline, the page stops saying "entered by hand", and nothing else changes. */
-const GRANTS_SOURCE: GrantsSource | null = null
+/** THE SWAP POINT, now plugged in (LIVE-3745): the grant goal reads the grants pipeline, not the amount
+ *  entered by hand. An unreadable pipeline is null, which the page prints as "not available". Set this back
+ *  to null and the goal reads the hand-entered amount again. (lib/ops/grants.ts imports this file for the
+ *  settings reader; the two only call each other inside functions, so the cycle is safe.) */
+const GRANTS_SOURCE: GrantsSource | null = async () => {
+  const g = await loadGrantsSummary()
+  return { wonCents: g.available ? g.wonCents : null }
+}
 
 interface GoalsSummary {
   goals: Goal[]
@@ -95,10 +102,7 @@ async function soft<T>(what: string, missing: string[], run: () => Promise<T>): 
   }
 }
 
-/** Everything /admin/goals shows. Server-only; the caller has gated on staff. Never throws. */
-export async function loadGoals(opts: { now?: Date; grants?: GrantsSource | null } = {}): Promise<GoalsView> {
-  const now = opts.now ?? new Date()
-  const grantsSource = opts.grants === undefined ? GRANTS_SOURCE : opts.grants
+async function readGoals(now: Date, grantsSource: GrantsSource | null): Promise<GoalsView> {
   const missing: string[] = []
 
   const [settings, money, hosts, grants] = await Promise.all([
@@ -134,6 +138,16 @@ export async function loadGoals(opts: { now?: Date; grants?: GrantsSource | null
     missing,
     href: GOALS_HREF,
   }
+}
+
+/** One goals read per request (LIVE-3747): the scoreboard and the weekly check-in ask in the same page load. */
+const goalsAt = perRequest((now) => readGoals(now, GRANTS_SOURCE))
+
+/** Everything /admin/goals shows. Server-only; the caller has gated on staff. Never throws. A caller that
+ *  hands in its own grants source gets its own read. */
+export async function loadGoals(opts: { now?: Date; grants?: GrantsSource | null } = {}): Promise<GoalsView> {
+  const now = opts.now ?? requestNow()
+  return opts.grants === undefined ? goalsAt(now) : readGoals(now, opts.grants)
 }
 
 /** The numbers a dashboard card needs, and where the full page is. Never throws. */

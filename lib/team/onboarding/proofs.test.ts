@@ -9,7 +9,7 @@ function query(table: string) {
     then: (resolve: (v: unknown) => unknown) => Promise.resolve(result()).then(resolve),
     maybeSingle: () => Promise.resolve({ data: tables[table]?.data ?? null }),
   }
-  for (const m of ['select', 'eq', 'neq', 'in', 'not', 'or', 'is', 'gt', 'limit']) q[m] = () => q
+  for (const m of ['select', 'eq', 'neq', 'in', 'not', 'or', 'is', 'gt', 'like', 'limit']) q[m] = () => q
   return q
 }
 vi.mock('@/lib/supabase/admin', () => ({ createAdminClient: () => ({ from: (t: string) => query(t) }) }))
@@ -18,16 +18,8 @@ vi.mock('server-only', () => ({}))
 import { TASKS } from './tasks'
 import { hasProof, runProof } from './proofs'
 
-// The Auto tasks whose result no table read can see yet. They are checked off with a tick until grounded.
-const NO_PROOF_YET = [
-  'C4',
-  'L1.2', 'L1.10',
-  'L2.8', 'L2.9',
-  'L3.10', 'L3.12',
-  'L4.7', 'L4.10',
-  'L6.7', 'L7.5', 'L8.11',
-  'L9.5',
-]
+// The Auto tasks whose result no table read can see. L2.9 is a reading task that makes nothing, so it stays a tick.
+const NO_PROOF_YET = ['L2.9']
 
 beforeEach(() => {
   for (const k of Object.keys(tables)) delete tables[k]
@@ -40,9 +32,9 @@ describe('onboarding proofs', () => {
     for (const k of NO_PROOF_YET) expect(auto).toContain(k)
   })
 
-  it('every Auto task in the core tracks but one can be seen', () => {
+  it('every Auto task in the core tracks can be seen', () => {
     const core = TASKS.filter((t) => t.check === 'auto' && /^[ABC]\d/.test(t.key))
-    expect(core.filter((t) => !hasProof(t.key)).map((t) => t.key)).toEqual(['C4'])
+    expect(core.filter((t) => !hasProof(t.key)).map((t) => t.key)).toEqual([])
   })
 
   it('only an Auto task has a proof', () => {
@@ -125,6 +117,38 @@ describe('onboarding proofs', () => {
     expect((await runProof('L9.2', 'p1', null)).ok).toBe(false)
     tables.admin_audit_log = { count: 2 }
     expect(await runProof('L9.2', 'p1', null)).toEqual({ ok: true })
+  })
+
+  it('counts the links on the sandbox Spotlight (LIVE-3846)', async () => {
+    const links = (n: number) => ({ rows: [{ id: 'r0', columns: 1, cells: [[{ nid: 'l1', type: 'links', content: { items: Array.from({ length: n }, (_, i) => ({ label: `L${i}`, url: `https://example.com/${i}` })) } }]] }] })
+    tables.spaces = { data: { preferences: { spotlight: { layout: { version: 2, ...links(2) } } } } }
+    const two = await runProof('C4', 'p1', 's1')
+    tables.spaces = { data: { preferences: { spotlight: { layout: { version: 2, ...links(3) } } } } }
+    const three = await runProof('C4', 'p1', 's1')
+    tables.spaces = { data: { preferences: null } }
+    expect(await runProof('C4', 'p1', 's1')).toEqual({ ok: false, missing: 'Your sandbox Spotlight has 0 of 3 links.' })
+    expect([two.ok, three.ok]).toEqual([false, true])
+  })
+
+  it('a practice challenge is added and then deleted, read from the audit log (LIVE-3846)', async () => {
+    tables.admin_audit_log = { count: 0 }
+    expect(await runProof('L2.8', 'p1', null)).toEqual({ ok: false, missing: 'You have not added a practice challenge yet.' })
+    tables.admin_audit_log = { count: 1 }
+    expect(await runProof('L2.8', 'p1', null)).toEqual({ ok: true })
+  })
+
+  it('a digital product only counts with a download link (LIVE-3846)', async () => {
+    tables.commerce_products = { data: [{ metadata: { delivery: { mode: 'download' } } }] }
+    expect((await runProof('L6.7', 'p1', 's1')).ok).toBe(false)
+    tables.commerce_products = { data: [{ metadata: { delivery: { mode: 'download', url: 'https://example.com/guide.pdf' } } }] }
+    expect(await runProof('L6.7', 'p1', 's1')).toEqual({ ok: true })
+  })
+
+  it('a saved email style passes, an empty one does not (LIVE-3846)', async () => {
+    tables.spaces = { data: { preferences: { emailStyle: {} } } }
+    expect((await runProof('L4.10', 'p1', 's1')).ok).toBe(false)
+    tables.spaces = { data: { preferences: { emailStyle: { canvas: '#112233' } } } }
+    expect(await runProof('L4.10', 'p1', 's1')).toEqual({ ok: true })
   })
 
   it('every proof fails with a sentence on an empty database, and none throws', async () => {

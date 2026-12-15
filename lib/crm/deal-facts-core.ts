@@ -52,7 +52,7 @@ export function dealSourceLabel(source: string | null, hunt?: string | null): st
 const EMAIL_RE = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/
 
 /** Sources a person put in by hand (a card, a name, a booking). Scraped sources are flowweb and found_event. */
-const MANUAL_SOURCES = new Set(['owner_added', 'business_card', 'creator_call', 'referral', 'manual'])
+const MANUAL_SOURCES = new Set(['owner_added', 'business_card', 'creator_call', 'referral', 'manual', 'grant', 'sponsorship'])
 
 /** True for a Deal someone added by hand rather than a scrape. */
 function isManualSource(source: string | null): boolean {

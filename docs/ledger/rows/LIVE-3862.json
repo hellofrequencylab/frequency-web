@@ -1,0 +1,20 @@
+{
+  "id": "LIVE-3862",
+  "title": "Bookings and Google Calendar meetings show on the Space calendar as named meetings, not Busy",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/calendar-sync/plan.ts",
+    "ref": "Owner 2026-12-14 17:28 PT, after LIVE-3861: \"Make them show as named meeting times\""
+  },
+  "detail": "On /spaces/hq/settings/calendar the 15-minute walkthrough bookings were grey Busy lines and Google meetings (\"Meet with Sue\", \"Alignment Conv\") were blocks titled \"Busy\", because the Google pull mirrored times only. Now the pull mirrors each Google event under its own title, team only (ADR-2023); untitled events and events Google marks private or confidential stay \"Busy\"; the mirror's diff keys on the title, so existing \"Busy\" blocks are replaced on the next hourly sync. On the month a booking, a team meeting or a titled block wears the accent dot and normal text (isNamedMeeting in lib/calendar/planner/kinds.ts); the Agenda labels it Meeting. Only bare Busy time stays quiet.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3862.mjs",
+    "evidence": "Failed on main (every check). Passes now; lib/calendar-sync and calendar suite tests pass (1002)."
+  },
+  "closed": "2026-12-15",
+  "wave": "W7"
+}

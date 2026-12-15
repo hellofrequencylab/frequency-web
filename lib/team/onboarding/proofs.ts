@@ -1,5 +1,9 @@
 import 'server-only'
 import { createAdminClient } from '@/lib/supabase/admin'
+import { upgradeLayout } from '@/lib/entity-blocks/node-tree'
+import { previewLinks } from '@/lib/spotlight/preview-target'
+import { readSpaceEmailStyle } from '@/lib/spaces/email-colors'
+import { readDelivery } from '@/lib/commerce/delivery'
 
 // TEAM ONBOARDING, the proofs: how an Auto task is checked off. Each proof is one narrow read of what the
 // teammate made, mostly inside their own sandbox Space, and answers in a plain sentence when it is not there
@@ -8,12 +12,10 @@ import { createAdminClient } from '@/lib/supabase/admin'
 // A PROOF IS ONLY HERE WHEN THE TABLE IT READS IS KNOWN. An Auto task whose result this file cannot see in a
 // real table has no proof, and the check-off falls back to a tick (hasProof is false), because a guessed read
 // that never passes would leave someone stuck on a task they finished. The Auto tasks with no proof yet:
-//   C4  Space Spotlight links        L1.2 Lead inbox reply           L1.10 imported event
-//   L2.8 challenge draft             L2.9 tip draft                  L3.10 contact from scan
-//   L3.12 date vote closed           L4.7 email check passes         L4.10 email style saved
-//   L6.7 product with a file         L7.5 magic link sent            L8.11 invite link revoked
-//   L9.5 support note saved
-// Add one by grounding it in a table and deleting its line above.
+//   L2.9 tips: a reading task ("read how Vera writes tips"). It makes nothing, so it stays a tick on purpose.
+// Add one by grounding it in a table and deleting its line above. Where a feature left no row of its own
+// (a dry run, a delete, a sign-in link, a refusal), its action writes one admin_audit_log row and the proof
+// counts that row by the teammate's own actor id (LIVE-3846).
 
 interface ProofContext {
   db: ReturnType<typeof createAdminClient>
@@ -45,6 +47,9 @@ const sandboxEvents = (c: ProofContext & { sandbox: string }) =>
   ids(c.db.from('events').select('id').or(`space_id.eq.${c.sandbox},host_space_id.eq.${c.sandbox}`).limit(200))
 const sandboxCircles = (c: ProofContext & { sandbox: string }) => ids(c.db.from('circles').select('id').eq('space_id', c.sandbox).limit(200))
 const sandboxJourneys = (c: ProofContext & { sandbox: string }) => ids(c.db.from('journey_plans').select('id').eq('space_id', c.sandbox).limit(200))
+
+/** Audit rows the teammate wrote for one action key (lib/admin/audit.ts). */
+const audited = (c: ProofContext, action: string) => n(c.db.from('admin_audit_log').select('id', HEAD).eq('actor_id', c.profileId).eq('action', action))
 
 /** A to-do assigned to the teammate and finished (A9 and L8.12 read the same thing). */
 const finishedTodo: Proof = async (c) =>
@@ -164,6 +169,14 @@ const PROOFS: Record<string, Proof> = {
     const missing = [!s?.name && 'a name', !s?.tagline && 'a tagline', !s?.cover_image_url && 'a cover', !s?.about && 'an about'].filter(Boolean)
     return missing.length ? `Your sandbox page still needs ${missing.join(', ')}.` : null
   }),
+  C4: inSandbox(async (c) => {
+    const { data } = await c.db.from('spaces').select('preferences').eq('id', c.sandbox).maybeSingle()
+    const prefs = (data as { preferences: unknown } | null)?.preferences
+    const spotlight = prefs && typeof prefs === 'object' ? (prefs as Record<string, unknown>).spotlight : null
+    const layout = spotlight && typeof spotlight === 'object' ? (spotlight as Record<string, unknown>).layout : null
+    const links = previewLinks(upgradeLayout(layout)).length
+    return links >= 3 ? null : `Your sandbox Spotlight has ${links} of 3 links.`
+  }),
   C5: inSandbox(async (c) => {
     const [capped, series] = await Promise.all([
       n(c.db.from('events').select('id', HEAD).eq('space_id', c.sandbox).not('capacity', 'is', null)),
@@ -267,6 +280,14 @@ const PROOFS: Record<string, Proof> = {
     (await n(c.db.from('training_paths').select('id', HEAD).eq('profile_id', c.profileId).not('completed_at', 'is', null))) > 0
       ? null
       : 'Host Training is not finished yet.',
+  // The seeded question lives in a sandbox conversation; an outbound message by the teammate is the answer.
+  'L1.2': inSandbox(async (c) => {
+    const threads = await ids(c.db.from('comms_conversations').select('id').eq('space_id', c.sandbox).limit(200))
+    if (!threads.length) return 'Your sandbox has no question in the Lead inbox yet.'
+    return (await n(c.db.from('comms_messages').select('id', HEAD).eq('author_id', c.profileId).eq('direction', 'outbound').in('conversation_id', threads))) > 0
+      ? null
+      : 'You have not answered the sandbox question in the Lead inbox yet.'
+  }),
   'L1.3': inSandbox(async (c) => {
     const circles = await sandboxCircles(c)
     if (!circles.length) return 'Your sandbox has no Circle yet.'
@@ -290,6 +311,7 @@ const PROOFS: Record<string, Proof> = {
     (await n(c.db.from('crew_completions').select('id', HEAD).eq('profile_id', c.profileId))) > 0 ? null : 'No completed Crew task yet.',
   'L1.8': async (c) =>
     (await n(c.db.from('reports').select('id', HEAD).eq('reviewed_by', c.profileId))) > 0 ? null : 'You have not resolved a report yet.',
+  'L1.10': async (c) => ((await audited(c, 'import.dry_run')) > 0 ? null : 'You have not run a dry run of the chat import yet.'),
   'L1.11': inSandbox(async (c) =>
     (await n(c.db.from('events').select('id', HEAD).or(`space_id.eq.${c.sandbox},host_space_id.eq.${c.sandbox}`).not('claimed_at', 'is', null))) > 0
       ? null
@@ -327,6 +349,10 @@ const PROOFS: Record<string, Proof> = {
       ? null
       : 'Your sandbox Journey is not finished yet.'
   }),
+  'L2.8': async (c) => {
+    if (!(await audited(c, 'content.challenge.create'))) return 'You have not added a practice challenge yet.'
+    return (await audited(c, 'content.challenge.delete')) > 0 ? null : 'The challenge is there. Now delete it.'
+  },
   'L3.2': inSandbox(async (c) =>
     (await n(c.db.from('crm_deals').select('id', HEAD).eq('space_id', c.sandbox).eq('status', 'won'))) > 0 ? null : 'No won Deal in your sandbox yet.',
   ),
@@ -358,6 +384,10 @@ const PROOFS: Record<string, Proof> = {
       ? null
       : 'No finished import into your sandbox yet.',
   ),
+  'L3.10': async (c) =>
+    (await n(c.db.from('network_contacts').select('id', HEAD).eq('owner_id', c.profileId).in('source', ['card_scan', 'poster']))) > 0
+      ? null
+      : 'You have not saved a contact from a card scan yet.',
   'L3.11': async (c) => {
     const booked = await n(c.db.from('space_bookings').select('id', HEAD).eq('member_profile_id', c.profileId))
     if (!booked) return 'You have not booked a slot yet.'
@@ -365,6 +395,12 @@ const PROOFS: Record<string, Proof> = {
       ? null
       : 'The booking is there. Now cancel it.'
   },
+  // Confirming a date writes this activity line (find-time-actions.ts confirmPlanTime); it is the vote closing.
+  'L3.12': inSandbox(async (c) =>
+    (await n(c.db.from('space_plan_activity').select('id', HEAD).eq('actor_profile_id', c.profileId).eq('actor_space_id', c.sandbox).like('summary', 'Confirmed %'))) > 0
+      ? null
+      : 'No date vote confirmed in your sandbox yet.',
+  ),
   'L3.13': suppressed,
   'L4.1': inSandbox(async (c) =>
     (await n(c.db.from('campaigns').select('id', HEAD).eq('space_id', c.sandbox).eq('created_by', c.profileId).not('block_json', 'is', null))) > 0
@@ -373,6 +409,11 @@ const PROOFS: Record<string, Proof> = {
   ),
   'L4.4': async (c) =>
     (await n(c.db.from('automation_rules').select('id', HEAD).eq('created_by', c.profileId))) > 0 ? null : 'You have not built an automation yet.',
+  'L4.7': async (c) => ((await audited(c, 'email.check.refused')) > 0 ? null : 'The email check has not stopped an email of yours yet.'),
+  'L4.10': inSandbox(async (c) => {
+    const { data } = await c.db.from('spaces').select('preferences').eq('id', c.sandbox).maybeSingle()
+    return Object.keys(readSpaceEmailStyle((data as { preferences: unknown } | null)?.preferences)).length > 0 ? null : 'Your sandbox email style is not saved yet.'
+  }),
   'L4.11': async (c) => ((await n(c.db.from('funnels').select('id', HEAD).eq('created_by', c.profileId))) > 0 ? null : 'You have not built a funnel yet.'),
   'L4.12': inSandbox(async (c) =>
     (await n(c.db.from('contact_channel_preferences').select('id', HEAD).eq('space_id', c.sandbox).eq('state', 'unsubscribed'))) > 0
@@ -384,10 +425,19 @@ const PROOFS: Record<string, Proof> = {
     (await n(c.db.from('qr_codes').select('id', HEAD).eq('created_by', c.profileId).eq('destination_type', 'url').not('source_tag', 'is', null))) > 0
       ? null
       : 'You have not minted a tagged short link yet.',
+  // Passes at In review on purpose: the seeder has no sandbox target, so a published listing would be a real one.
   'L5.11': async (c) =>
-    (await n(c.db.from('listing_intake').select('id', HEAD).eq('created_by', c.profileId).not('applied_listing_id', 'is', null))) > 0
+    (await n(c.db.from('listing_intake').select('id', HEAD).eq('created_by', c.profileId))) > 0 ? null : 'You have not put a listing through the seeder yet.',
+  'L6.7': inSandbox(async (c) => {
+    const { data } = await c.db.from('commerce_products').select('metadata').eq('owner_space_id', c.sandbox).eq('product_kind', 'digital').limit(50)
+    const rows = (data as { metadata: unknown }[] | null) ?? []
+    return rows.some((r) => {
+      const d = readDelivery('digital', r.metadata)
+      return d?.mode === 'download' && !!d.url
+    })
       ? null
-      : 'You have not seeded a listing yet.',
+      : 'No sandbox product hands over a file yet.'
+  }),
   'L6.9': inSandbox(async (c) =>
     (await n(c.db.from('space_service_types').select('id', HEAD).eq('space_id', c.sandbox).gt('deposit_cents', 0))) > 0
       ? null
@@ -402,12 +452,15 @@ const PROOFS: Record<string, Proof> = {
       : 'Your answer is there. Now resolve the ticket.'
   },
   'L7.11': suppressed,
+  'L7.5': async (c) => ((await audited(c, 'member.magic_link.sent')) > 0 ? null : 'You have not sent a sign-in link yet.'),
   'L8.3': async (c) => ((await n(c.db.from('pages').select('id', HEAD).eq('updated_by', c.profileId))) > 0 ? null : 'You have not saved a page in the page editor yet.'),
+  'L8.11': async (c) => ((await audited(c, 'build_access.revoke')) > 0 ? null : 'You have not revoked a library grant yet.'),
   'L8.12': finishedTodo,
   'L9.2': async (c) =>
     (await n(c.db.from('admin_audit_log').select('id', HEAD).eq('actor_id', c.profileId).in('action', ['role.assign', 'web_role.assign']))) >= 2
       ? null
       : 'Grant a role, then remove it. The audit log shows fewer than two role changes by you.',
+  'L9.5': async (c) => ((await n(c.db.from('team_notes').select('id', HEAD).eq('author_profile_id', c.profileId))) > 0 ? null : 'You have not written a note on a teammate yet.'),
   'L9.3': async (c) =>
     (await n(c.db.from('member_tags').select('id', HEAD).eq('tag_key', 'team').eq('context->onboarding->>assignedBy', c.profileId))) > 0
       ? null

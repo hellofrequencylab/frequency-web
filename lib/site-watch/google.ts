@@ -102,6 +102,19 @@ async function runReport(token: string, body: Record<string, unknown>, opts: { a
   }) as { rows?: GaRow[] }
   return json.rows ?? []
 }
+/**
+ * HYG-270: run validated GA4 reports (lib/analytics/ga-report.ts builds each body, host filter included) as the
+ * reporting account. The caller is the ticket-gated report route; nothing from a browser reaches here.
+ */
+export async function runGaReportBodies(bodies: Array<(hostname: string) => Record<string, unknown>>): Promise<{ propertyId: string; hostname: string; answers: unknown[] }> {
+  const token = await googleToken(GA_SCOPE)
+  const host = hostname()
+  const answers = await Promise.all(bodies.map((build) =>
+    googleJson(`https://analyticsdata.googleapis.com/v1beta/properties/${propertyId()}:runReport`, token, { method: 'POST', body: JSON.stringify(build(host)) }),
+  ))
+  return { propertyId: propertyId(), hostname: host, answers }
+}
+
 const dim = (r: GaRow, i: number) => r.dimensionValues?.[i]?.value ?? ''
 const met = (r: GaRow, i: number) => Number(r.metricValues?.[i]?.value ?? 0) || 0
 
@@ -131,6 +144,16 @@ export async function readGa(): Promise<Signals['ga']> {
   for (const r of prior21Rows) names.set(dim(r, 0), { last7: names.get(dim(r, 0))?.last7 ?? 0, prior21: met(r, 0) })
   const keyEventsByName = [...names].map(([name, v]) => ({ name, ...v })).filter((k) => k.last7 + k.prior21 > 0)
   return { days, cities, ads, keyEventsByName }
+}
+
+/** Google Ads cost by day (YYYYMMDD, in the property's currency) from `startDate` through today, for the
+ *  Budget page (LIVE-3744). The same Ads link and the same no-hostName rule as the cost report above. A
+ *  property without the link answers no rows, not an error; the caller decides what no rows means. Throws
+ *  when Google cannot be reached or signed in to. */
+export async function readAdCostByDay(startDate: string): Promise<Array<{ date: string; cost: number }>> {
+  const token = await googleToken(GA_SCOPE)
+  const rows = await runReport(token, { dateRanges: [{ startDate, endDate: 'today' }], dimensions: [{ name: 'date' }], metrics: [{ name: 'advertiserAdCost' }], limit: 400 }, { allHosts: true })
+  return rows.map((r) => ({ date: dim(r, 0), cost: met(r, 0) }))
 }
 
 const ymd = (d: Date) => d.toISOString().slice(0, 10)

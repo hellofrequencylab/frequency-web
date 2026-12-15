@@ -15,25 +15,27 @@ export interface SiteAdminNavLink {
 }
 
 /** The admin links: the two admin pages, on the site's own host or through the console's handoff, then
- *  the console's Leadership page (footer only). The Wildheart theme names the same two pages the way its
- *  handoff does (Vision, Calendar) in its admin chip; the Website builder rides the footer section only. */
-/** The Network theme lists the Website builder alone: Executive Overview and the Yearly Calendar are the Bold
+ *  the console's Leadership page (footer only). Only the Bold theme carries the two pages.
+ *  The Network theme lists the Website builder alone: Executive Overview and the Yearly Calendar are the Bold
  *  sites' operating pages, not a Network site's (owner ruling 2026-10-14). Its header draws the link as its
- *  own admin chip, apart from the site's menu (components/sites/network-css.ts). */
+ *  own admin chip, apart from the site's menu (components/sites/network-css.ts).
+ *  `builder` is every other theme (LIVE-3874, owner 2026-12-15: "remove executive overview and yearly cal",
+ *  "If a theme has that keep it", then "remove them" for Wildheart's Vision and Calendar, which never opened):
+ *  the Website builder alone, in its menu and its footer section. */
 export function siteAdminNavLinks(
   hrefs: { overview: string; calendar: string; editor?: string; console: string; check?: string },
   current: 'overview' | 'calendar' | 'editor' | null = null,
-  theme?: 'wildheart' | 'network',
+  theme?: 'network' | 'builder',
 ): { menu: SiteAdminNavLink[]; console: string; check?: string } {
-  const wild = theme === 'wildheart'
   const check = hrefs.check ? { check: hrefs.check } : {}
+  if (theme === 'builder') return { ...check, menu: hrefs.editor ? [{ href: hrefs.editor, label: 'Website builder', current: current === 'editor' }] : [], console: hrefs.console }
   if (theme === 'network') return { menu: hrefs.editor ? [{ href: hrefs.editor, label: 'Website builder', current: current === 'editor' }] : [], console: hrefs.console, ...check }
   return {
     ...check,
     menu: [
-      ...(hrefs.editor ? [{ href: hrefs.editor, label: 'Website builder', current: current === 'editor', footerOnly: wild }] : []),
-      { href: hrefs.overview, label: 'Executive Overview', current: current === 'overview', ...(wild ? { label: 'Vision' } : {}) },
-      { href: hrefs.calendar, label: 'Yearly Calendar', current: current === 'calendar', ...(wild ? { label: 'Calendar' } : {}) },
+      ...(hrefs.editor ? [{ href: hrefs.editor, label: 'Website builder', current: current === 'editor' }] : []),
+      { href: hrefs.overview, label: 'Executive Overview', current: current === 'overview' },
+      { href: hrefs.calendar, label: 'Yearly Calendar', current: current === 'calendar' },
     ],
     console: hrefs.console,
   }

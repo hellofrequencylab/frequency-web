@@ -68,23 +68,20 @@ export function opensInHostsBeta(at: Date): boolean {
   return betaPhaseOn(pacificDay(at))?.id === 'hosts'
 }
 
-/** What a new self-serve Space costs to open, in a few words (owner 2026-12-02, LIVE-2754): free while the beta
- *  is open (through the end of BETA_ENDS_ON, Pacific), and it comes with Crew after that. Read, never typed, so
- *  no surface promises a Crew requirement before it exists or a free Space after it ends. PURE. */
-export function newSpacePlanLine(at: Date = new Date()): string {
-  return pacificDay(at) <= BETA_ENDS_ON ? 'Free during the beta' : 'Comes with Crew'
+/** What a new self-serve Space costs to open, in a few words. Free, beta or not (owner ruling 2026-12-14, "Support
+ *  only, Spaces stay free", LIVE-3812): Crew is a way to back the work, never the price of a Space, and selling is
+ *  what Business adds. The date argument stays so callers need not change if the rule ever moves again. PURE. */
+export function newSpacePlanLine(_at: Date = new Date()): string {
+  return 'Always free'
 }
 
 /** What posting an event or a series costs (owner 2026-12-10): always free, beta or not. A host only needs Business
  *  to sell tickets. Events never cost anything, so this never reads the beta clock. */
 export const POST_EVENT_COST = 'Always free to post'
 
-/** The open-a-Space line for a call to action (owner 2026-12-02, LIVE-2903): joining is free, a Space comes
- *  with Crew at a price you pick, and a Space opened by BETA_ENDS_DAY_LABEL stays free (existing free Spaces
- *  stay free after the beta, owner ruling 2026-12-02). Call it when the page renders, never at module load. One
- *  sentence so every door, studio and page says the same thing and moves on the same day. PURE. */
-export function openSpaceLine(at: Date = new Date()): string {
-  return pacificDay(at) <= BETA_ENDS_ON
-    ? `Open a Space with Crew, pay what you want. Open it by ${BETA_ENDS_DAY_LABEL} and it stays free.`
-    : 'Open a Space with Crew, pay what you want.'
+/** The open-a-Space line for a call to action (LIVE-2903; owner ruling 2026-12-14, LIVE-3812): opening a Space is
+ *  free, beta or not, and Business is there when you start selling. One sentence so every door, studio and page
+ *  says the same thing. The date argument stays for callers that pass one. PURE. */
+export function openSpaceLine(_at: Date = new Date()): string {
+  return 'Open a Space free. Business is there when you start selling.'
 }

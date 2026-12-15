@@ -1,0 +1,20 @@
+{
+  "id": "LIVE-3861",
+  "title": "The Space calendar month reads like a paper diary: one line per item, quiet Busy, no cancelled dates, a plain sidebar",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "components/calendar-suite/suite-chip.tsx",
+    "ref": "Owner 2026-12-14 01:02Z, comparing /spaces/hq/settings/calendar with Google Calendar: \"I'm not sure what's wrong with our calendar but google cal seems way cleaner\""
+  },
+  "detail": "Beside Google's month the Space calendar was busy: a weekly series called off for the season struck \"Business Hours cancelled\" through every Tuesday, timed items were two- and three-line cards with a \"Busy\" caption, Google busy blocks were hatched cards, the month band carried a season label and a line, the sidebar printed a count beside every Show layer and opened a list of 60 undated to-dos, and the titles used the wide display face. Now a timed item on the month is one line (dot, time, title) with no card; an Event's dot wears the calendar accent, Busy and Pencil a hollow dot, Busy text is grey; runs (all-day, multi-day) keep their bars. Cancelled dates are left off the month and the Agenda (Details and Manage events still hold them). The month band is the month name alone; headings use the body face; Show is a list of names (the count moved to a tooltip); No date yet starts closed. On a phone month the dot hides and titles take two lines. Calendar classes only; no theme token changes.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3861.mjs",
+    "evidence": "Failed on main (all ten checks). Passes now; previewed on the production page at desktop width and in a 390px frame by injecting the same rules and markup."
+  },
+  "closed": "2026-12-15",
+  "wave": "W7"
+}

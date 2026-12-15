@@ -97,6 +97,8 @@ export function HouseHeader({
   const adminLinks = useSiteAdmin(adminCheck) ? adminLinksIn : null
   const [mega, setMega] = useState<string | null>(defaultMega)
   const [hidden, setHidden] = useState(false)
+  // Past the top of the page: a skin whose bar lies clear over an opening photograph turns solid once the page moves.
+  const [scrolled, setScrolled] = useState(false)
   const ref = useRef<HTMLElement>(null)
   // Read inside listeners, so they never go stale and never re-subscribe.
   const live = useRef({ mega, hidden, hover: false, hoverOpenedAt: 0 })
@@ -109,6 +111,7 @@ export function HouseHeader({
   useEffect(() => {
     let idle: ReturnType<typeof setTimeout> | undefined
     const onScroll = () => {
+      setScrolled(window.scrollY > 8)
       if (live.current.hidden) setHidden(false)
       clearTimeout(idle)
       if (!fades) return
@@ -125,12 +128,15 @@ export function HouseHeader({
     const onDown = (e: PointerEvent) => {
       if (live.current.mega && ref.current && !ref.current.contains(e.target as Node)) setMega(null)
     }
+    // A page reloaded part-way down starts solid: read the position once, on the next frame.
+    const first = requestAnimationFrame(() => setScrolled(window.scrollY > 8))
     window.addEventListener('scroll', onScroll, { passive: true })
     window.addEventListener('mousemove', onMove, { passive: true })
     window.addEventListener('keydown', onKey)
     window.addEventListener('pointerdown', onDown)
     return () => {
       clearTimeout(idle)
+      cancelAnimationFrame(first)
       window.removeEventListener('scroll', onScroll)
       window.removeEventListener('mousemove', onMove)
       window.removeEventListener('keydown', onKey)
@@ -152,6 +158,8 @@ export function HouseHeader({
       ref={ref}
       className="hs-header"
       data-hidden={hidden ? '' : undefined}
+      data-scrolled={scrolled ? '' : undefined}
+      data-open={mega ? '' : undefined}
       onMouseEnter={() => {
         live.current.hover = true
         setHidden(false)

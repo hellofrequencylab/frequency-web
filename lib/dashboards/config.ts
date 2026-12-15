@@ -7,6 +7,10 @@
 //
 // The whole set is one JSON value in platform_settings (key CONSOLE_DASHBOARDS_KEY), so a dashboard is made,
 // renamed or re-carded on the site with no migration. With no row stored, DEFAULT_DASHBOARDS is used.
+//
+// A STORED SET WINS WHOLE (LIVE-3747). The first save on /admin/dashboards stores all the dashboards, and
+// from then on a card added to a default below does NOT appear by itself: it is in the card picker, and a
+// person adds it there. Until that first save the defaults below are what everyone sees.
 
 import { STAFF_ROLES, staffCan, type StaffRole } from '@/lib/core/staff-roles'
 import type { WebRole } from '@/lib/core/roles'
@@ -45,13 +49,13 @@ export const DEFAULT_DASHBOARDS: DashboardSet = {
       key: 'janitor',
       name: 'Janitor',
       description: 'Everything critical: what is broken, stuck or waiting across the whole platform.',
-      cards: ['site-watch', 'payments-trouble', 'support-queue', 'reports-queue', 'email-health', 'onboarding-stuck', 'sales', 'signups', 'activity', 'my-onboarding'],
+      cards: ['site-watch', 'payments-trouble', 'support-queue', 'reports-queue', 'email-health', 'onboarding-stuck', 'coo-money', 'sales', 'signups', 'activity', 'my-onboarding'],
     },
     {
       key: 'coo',
       name: 'COO',
-      description: 'Operations: the year-one outcomes, hosts and RSVPs, Deals, new Spaces and support.',
-      cards: ['my-onboarding', 'coo-scoreboard', 'host-health', 'deals', 'week-events', 'new-spaces', 'support-queue', 'sales'],
+      description: 'Operations: the year-one goals, money, host health, the weekly check-in, grants, the budget, Deals, new Spaces and support.',
+      cards: ['my-onboarding', 'coo-scoreboard', 'coo-money', 'coo-hosts', 'coo-check-in', 'coo-grants', 'coo-budget', 'host-health', 'deals', 'week-events', 'new-spaces', 'support-queue', 'sales'],
     },
   ],
   defaultKey: 'default',

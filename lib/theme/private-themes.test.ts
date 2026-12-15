@@ -93,6 +93,14 @@ describe('private themes', () => {
     expect(themesForSpace('someone-else').some((t) => t.id === 'hearts-on-fire')).toBe(false)
     expect(WEBSITE_THEMES_LIVE.has('HeartsOnFire')).toBe(false)
     expect(AUDIT_THEMES.find((t) => t.id === 'hearts-on-fire')).toMatchObject({ skin: null, offered: false })
+    // Shear (owner 2026-12-14: "Create the Space and build out a theme called Shear") is drawn for the Space `shearkarma` alone.
+    // Released for publishing with its public render, its lockup and the nine-page site kit.
+    expect(mayWearTheme('shear', 'shearkarma', 'new-world')).toBe(true)
+    expect(mayWearTheme('shear', 'someone-else', 'new-world')).toBe(false)
+    expect(themesForSpace('shearkarma').map((t) => t.id)).toEqual([...SITE_THEMES.map((t) => t.id), 'shear'])
+    expect(themesForSpace('someone-else').some((t) => t.id === 'shear')).toBe(false)
+    expect(WEBSITE_THEMES_LIVE.has('Shear')).toBe(true)
+    expect(AUDIT_THEMES.find((t) => t.id === 'shear')).toMatchObject({ skin: null, offered: false })
     // Travel was held back while its kit was built (LIVE-3230) and is offered to every Space since LIVE-3245.
     expect(themesForSpace('someone-else').some((t) => t.id === 'travel')).toBe(true)
     expect(mayWearTheme('travel', 'someone-else', 'new-world')).toBe(true)

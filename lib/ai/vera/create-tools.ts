@@ -146,7 +146,7 @@ export const CREATE_GATES: Readonly<Record<string, CreateGate>> = {
   // Scoped authorities. Each names the gate that actually decides.
   space: {
     kind: 'scoped',
-    why: 'The Space plan limit decides (lib/pricing/space-limits.ts canCreateSpace): the first Space is open to every member, and more than one needs a paid Space. Once the beta has ended and the Crew rollout switch is on, a new self-serve Space needs billed Crew (newSpaceNeedsCrew).',
+    why: 'The Space plan limit decides (lib/pricing/space-limits.ts canCreateSpace): the first Space is open to every member, and more than one needs a paid Space. A new self-serve Space needing billed Crew after the beta (newSpaceNeedsCrew) is switched off by the 2026-12-14 owner ruling, behind NEW_SPACE_NEEDS_CREW.',
   },
   business: {
     kind: 'scoped',

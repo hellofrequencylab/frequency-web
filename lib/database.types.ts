@@ -14327,6 +14327,475 @@ export type Database = {
           },
         ]
       }
+      ops_budget_entries: {
+        Row: {
+          amount_cents: number
+          category: string
+          created_at: string
+          created_by: string | null
+          id: string
+          note: string | null
+          spent_on: string
+          updated_at: string | null
+          updated_by: string | null
+          vendor: string
+        }
+        Insert: {
+          amount_cents: number
+          category: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          note?: string | null
+          spent_on: string
+          updated_at?: string | null
+          updated_by?: string | null
+          vendor: string
+        }
+        Update: {
+          amount_cents?: number
+          category?: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          note?: string | null
+          spent_on?: string
+          updated_at?: string | null
+          updated_by?: string | null
+          vendor?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ops_budget_entries_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ops_budget_entries_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      ops_budget_months: {
+        Row: {
+          amount_cents: number
+          category: string
+          entered_at: string
+          entered_by: string | null
+          month: string
+          note: string | null
+        }
+        Insert: {
+          amount_cents: number
+          category: string
+          entered_at?: string
+          entered_by?: string | null
+          month: string
+          note?: string | null
+        }
+        Update: {
+          amount_cents?: number
+          category?: string
+          entered_at?: string
+          entered_by?: string | null
+          month?: string
+          note?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ops_budget_months_entered_by_fkey"
+            columns: ["entered_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      ops_checkin_items: {
+        Row: {
+          body: string
+          created_at: string
+          created_by: string | null
+          done_at: string | null
+          done_by: string | null
+          due_on: string | null
+          id: string
+          owner_profile_id: string | null
+          sort: number
+          week_start: string
+        }
+        Insert: {
+          body: string
+          created_at?: string
+          created_by?: string | null
+          done_at?: string | null
+          done_by?: string | null
+          due_on?: string | null
+          id?: string
+          owner_profile_id?: string | null
+          sort?: number
+          week_start: string
+        }
+        Update: {
+          body?: string
+          created_at?: string
+          created_by?: string | null
+          done_at?: string | null
+          done_by?: string | null
+          due_on?: string | null
+          id?: string
+          owner_profile_id?: string | null
+          sort?: number
+          week_start?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ops_checkin_items_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ops_checkin_items_done_by_fkey"
+            columns: ["done_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ops_checkin_items_owner_profile_id_fkey"
+            columns: ["owner_profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ops_checkin_items_week_start_fkey"
+            columns: ["week_start"]
+            isOneToOne: false
+            referencedRelation: "ops_checkins"
+            referencedColumns: ["week_start"]
+          },
+        ]
+      }
+      ops_checkins: {
+        Row: {
+          attendee_ids: string[]
+          blockers: string[]
+          build_next: string[]
+          created_at: string
+          created_by: string | null
+          notes: string | null
+          priorities: string[]
+          snapshot: Json
+          updated_at: string
+          updated_by: string | null
+          week_start: string
+        }
+        Insert: {
+          attendee_ids?: string[]
+          blockers?: string[]
+          build_next?: string[]
+          created_at?: string
+          created_by?: string | null
+          notes?: string | null
+          priorities?: string[]
+          snapshot?: Json
+          updated_at?: string
+          updated_by?: string | null
+          week_start: string
+        }
+        Update: {
+          attendee_ids?: string[]
+          blockers?: string[]
+          build_next?: string[]
+          created_at?: string
+          created_by?: string | null
+          notes?: string | null
+          priorities?: string[]
+          snapshot?: Json
+          updated_at?: string
+          updated_by?: string | null
+          week_start?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ops_checkins_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ops_checkins_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      ops_decisions: {
+        Row: {
+          amount_cents: number | null
+          area: string
+          created_at: string
+          created_by: string | null
+          decided_by: string[]
+          decided_on: string | null
+          decision: string
+          id: string
+          level: number
+          links: Json
+          reversal_note: string | null
+          reversed_by: string | null
+          reversed_on: string | null
+          review_on: string | null
+          status: string
+          title: string
+          updated_at: string
+          updated_by: string | null
+          why: string | null
+        }
+        Insert: {
+          amount_cents?: number | null
+          area: string
+          created_at?: string
+          created_by?: string | null
+          decided_by?: string[]
+          decided_on?: string | null
+          decision: string
+          id?: string
+          level: number
+          links?: Json
+          reversal_note?: string | null
+          reversed_by?: string | null
+          reversed_on?: string | null
+          review_on?: string | null
+          status?: string
+          title: string
+          updated_at?: string
+          updated_by?: string | null
+          why?: string | null
+        }
+        Update: {
+          amount_cents?: number | null
+          area?: string
+          created_at?: string
+          created_by?: string | null
+          decided_by?: string[]
+          decided_on?: string | null
+          decision?: string
+          id?: string
+          level?: number
+          links?: Json
+          reversal_note?: string | null
+          reversed_by?: string | null
+          reversed_on?: string | null
+          review_on?: string | null
+          status?: string
+          title?: string
+          updated_at?: string
+          updated_by?: string | null
+          why?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ops_decisions_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ops_decisions_reversed_by_fkey"
+            columns: ["reversed_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ops_decisions_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      ops_grant_details: {
+        Row: {
+          awarded_cents: number | null
+          created_at: string
+          deal_id: string
+          decision_expected: string | null
+          entity: string | null
+          funder: string | null
+          links: Json
+          note: string | null
+          reports: Json
+          restricted: boolean | null
+          stage: string | null
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          awarded_cents?: number | null
+          created_at?: string
+          deal_id: string
+          decision_expected?: string | null
+          entity?: string | null
+          funder?: string | null
+          links?: Json
+          note?: string | null
+          reports?: Json
+          restricted?: boolean | null
+          stage?: string | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          awarded_cents?: number | null
+          created_at?: string
+          deal_id?: string
+          decision_expected?: string | null
+          entity?: string | null
+          funder?: string | null
+          links?: Json
+          note?: string | null
+          reports?: Json
+          restricted?: boolean | null
+          stage?: string | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ops_grant_details_deal_id_fkey"
+            columns: ["deal_id"]
+            isOneToOne: true
+            referencedRelation: "crm_deals"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ops_grant_details_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      ops_vendors: {
+        Row: {
+          access: Json
+          account_ref: string | null
+          archived_at: string | null
+          archived_by: string | null
+          billing_day: number | null
+          category: string
+          created_at: string
+          created_by: string | null
+          dashboard_url: string | null
+          id: string
+          last_reviewed_on: string | null
+          login_method: string | null
+          monthly_cost_cents: number | null
+          name: string
+          notes: string | null
+          owner_profile_id: string | null
+          plan: string | null
+          purpose: string | null
+          renews_on: string | null
+          status: string
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          access?: Json
+          account_ref?: string | null
+          archived_at?: string | null
+          archived_by?: string | null
+          billing_day?: number | null
+          category?: string
+          created_at?: string
+          created_by?: string | null
+          dashboard_url?: string | null
+          id?: string
+          last_reviewed_on?: string | null
+          login_method?: string | null
+          monthly_cost_cents?: number | null
+          name: string
+          notes?: string | null
+          owner_profile_id?: string | null
+          plan?: string | null
+          purpose?: string | null
+          renews_on?: string | null
+          status?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          access?: Json
+          account_ref?: string | null
+          archived_at?: string | null
+          archived_by?: string | null
+          billing_day?: number | null
+          category?: string
+          created_at?: string
+          created_by?: string | null
+          dashboard_url?: string | null
+          id?: string
+          last_reviewed_on?: string | null
+          login_method?: string | null
+          monthly_cost_cents?: number | null
+          name?: string
+          notes?: string | null
+          owner_profile_id?: string | null
+          plan?: string | null
+          purpose?: string | null
+          renews_on?: string | null
+          status?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ops_vendors_archived_by_fkey"
+            columns: ["archived_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ops_vendors_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ops_vendors_owner_profile_id_fkey"
+            columns: ["owner_profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ops_vendors_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       outposts: {
         Row: {
           created_at: string | null
@@ -21588,6 +22057,7 @@ export type Database = {
           geog: unknown
           id: string
           is_comped: boolean
+          is_sandbox: boolean
           last_plan_event_at: string | null
           last_plan_event_id: string | null
           last_plan_event_rank: number | null
@@ -21648,6 +22118,7 @@ export type Database = {
           geog?: unknown
           id?: string
           is_comped?: boolean
+          is_sandbox?: boolean
           last_plan_event_at?: string | null
           last_plan_event_id?: string | null
           last_plan_event_rank?: number | null
@@ -21708,6 +22179,7 @@ export type Database = {
           geog?: unknown
           id?: string
           is_comped?: boolean
+          is_sandbox?: boolean
           last_plan_event_at?: string | null
           last_plan_event_id?: string | null
           last_plan_event_rank?: number | null
@@ -22502,6 +22974,41 @@ export type Database = {
             foreignKeyName: "team_members_profile_id_fkey"
             columns: ["profile_id"]
             isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      team_notes: {
+        Row: {
+          author_profile_id: string
+          author_rank: number
+          body: string
+          created_at: string
+          id: string
+          subject_id: string
+        }
+        Insert: {
+          author_profile_id: string
+          author_rank: number
+          body: string
+          created_at?: string
+          id?: string
+          subject_id: string
+        }
+        Update: {
+          author_profile_id?: string
+          author_rank?: number
+          body?: string
+          created_at?: string
+          id?: string
+          subject_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "team_notes_author_profile_id_fkey"
+            columns: ["author_profile_id"]
+            isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]
           },

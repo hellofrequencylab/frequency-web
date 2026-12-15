@@ -1020,6 +1020,39 @@ Each goes once per booking (the job's dedupe key, and `contacts.meta.walkthrough
 2. Stripe and the page disagree: read "Check against Stripe" in the page footer. It names each month where Stripe's card total and our records differ. A difference is usually a payment link sale (no row of ours) or a sale whose webhook was lost (`reconcilePendingSales` repairs those).
 3. A Space is missing from "Who pays today": it holds no live Stripe subscription, no paid Founding Year and no paid-up agreement. A comped Space is counted apart on purpose.
 
+## Budget view
+
+`/admin/budget` (LIVE-3744) is the one page that says what Frequency spends each month, by category, against a monthly limit. Site Admin and up, plus any staff role that can read Finance, the same door as Money. Only Site Admin and up can change a number. Loader `lib/ops/budget.ts`, rules `lib/ops/budget-core.ts`.
+
+**Where each category comes from.**
+
+| Category | Source | Why |
+|---|---|---|
+| AI | `ai_usage`, live, summed by month | The site writes a row with its cost for every paid model call |
+| Ads | Google Analytics `advertiserAdCost` by day, live, through the Site Watch sign-in | The Ads link is on; no Google Ads API is wired. It can run a day behind, and the invoice is the final word |
+| Hosting, Database, Email, Payment fees, Domains and tools, Other | Entered by hand: `ops_budget_months` (the month's amount) and `ops_budget_entries` (dated one-off entries) | No billing read is wired for Vercel, Supabase, Resend, Google Workspace or domains. Stripe's processing fee sits on balance transactions, which Money does not read |
+| Limits and the agreed spending limit | `platform_settings`, key `ops_budget` | One small document |
+
+**How to read it.** "Not entered" means a person has not typed that month's amount; type 0 where nothing was spent. "Not available" means a read failed. Neither is ever shown as $0, so a total can be short and the page says which categories it leaves out. The month at this rate is an estimate from the live categories only. A one-off entry above the agreed spending limit is marked "Needs both of you".
+
+**Turning on entry.** The page ships before its tables. Until migration `20270349960000_ops_budget.sql` is applied (the house way: `execute_sql` for the DDL, then the ledger insert at the file's own version, see `docs/DATABASE.md`), AI and Ads show, limits can be set, and the page says entering spend is not switched on yet. Nothing else needs switching.
+
+**If Ads says not available.** The reporting sign-in did not answer, or Google Analytics returned no ad cost at all for six months (the Ads link is off). Check Site Watch first: it uses the same sign-in. A by-hand amount for Ads stands in until the read is back.
+
+
+## Decisions, vendors and support times
+
+Three COO tools from LIVE-3746. Decisions and Vendors and access are Site Admin and up, to view and to change. The support block follows the support page's own gate.
+
+**Decisions** (`/admin/decisions`, loader `lib/ops/decisions.ts`, rules `lib/ops/decisions-core.ts`). The log of what was decided, by whom and at which of the three levels. There is no delete on purpose: a decision that turned out wrong is reversed, and the reversal is stored beside the original. A reversed decision can no longer be changed. A level 2 decision cannot be saved as decided with one name. A level 1 decision with an amount above the agreed spending limit shows "Above the agreed limit: this is a level 2 decision"; the limit is the one set on `/admin/budget` (`platform_settings`, key `ops_budget`) and is only read here.
+
+**Vendors and access** (`/admin/vendors`, loader `lib/ops/vendors.ts`, rules `lib/ops/vendors-core.ts`). The register stores HOW people sign in, never a password, a token or a key. The form refuses text that looks like one (`looksLikeSecret`). If a secret is ever found in the register, rotate it in the service first, then clear the field: a value that was stored is in the audit log's before and after. "Left the Team, still has access" compares each named account with Site Admins, Janitors and `team_members`; the page cannot remove access, so do that in the service and then here. "Start from the usual list" adds only the ticked rows, with a name, a purpose and a category and nothing else.
+
+**Support response times** (the block at the top of `/admin/support`, loader `lib/ops/support-times.ts`). First reply is the earliest staff message the member can see (`support_ticket_messages`, `author_kind = 'staff'`, `is_internal = false`), timed from `support_tickets.created_at`. Internal notes and Vera's answers do not count. The target, 24 hours around the clock, is `FIRST_REPLY_TARGET_HOURS` in `lib/ops/support-times-core.ts`. A ticket closed with no public reply is counted apart and left out of the first reply time. No column was added.
+
+**Turning on the two registers.** Both pages ship before their tables. Until migration `20270349980000_ops_decisions_vendors.sql` is applied (the house way: `execute_sql` for the DDL, then the ledger insert at the file's own version, see `docs/DATABASE.md`), each page says it is not switched on yet, the three levels and the usual list still show, and the summaries return null numbers. The support block needs no migration.
+
+
 ## Site Watch
 
 `SITE_WATCH_ENABLED` defaults off. Same `envFlag` contract. The `site-watch` cron (`/api/cron/site-watch`, daily 12:30 UTC, before Vera's 13:00 brief) reads GA4 and Ads cost (Data API), Search Console (clicks and sitemaps), real-visitor Core Web Vitals and rage clicks (`interaction_events`), email bounces, complaints and delays (`email_events`), failed payments and disputes (`stripe_webhook_events`), stale crons (`cron_run_markers`), queue lag, sign-ups, code scans from datacenter towns and a live fetch of six public pages (status, time, security headers). Rules in `lib/site-watch/rules.ts` compare each number with its own recent baseline. One row per problem in `site_watch_findings`; the run log is `site_watch_runs`. Staff read it at `/admin/site-watch` and Vera answers it as the `site_health` admin question.
@@ -1033,6 +1066,24 @@ Each goes once per booking (the job's dedupe key, and `contacts.meta.walkthrough
 **Reading it.** The cron logs `cron.site_watch` with `findings`, `newFindings`, `resolved`, `fixes` and the sources that failed. A failed source is itself a finding ("Site Watch could not read GA4 and Ads"), and the findings from that source are held, not resolved.
 
 **Turn it off.** Unset the flag. The cron returns `skipped`.
+
+## GA4 report reader
+
+Read GA4 (property 539919559) from a terminal, not a browser (HYG-270). `POST /api/analytics/report` runs Data API reports as the same keyless reporting account Site Watch uses, so nothing new is granted in Google and no key exists anywhere.
+
+**Use it.**
+
+1. `node scripts/ga-report.mjs ticket` makes a ticket, keeps it in a private temp file and prints one `insert ... on conflict` statement for `platform_settings`. Run that statement on production. It carries only the ticket's hash and an expiry 8 hours out.
+2. `node scripts/ga-report.mjs channels,source_medium,landing_pages,pages,cities,key_events 2026-12-06 2026-12-12` prints each report as tab-separated rows with a TOTAL line. Dates are the GA4 property calendar (`YYYY-MM-DD`, or `today`, `yesterday`, `7daysAgo`). `--limit 25`, `--hosts all`, `--raw` for JSON.
+3. Anything else: `--json '{"start":"...","end":"...","dimensions":["sessionSource","sessionMedium","city"],"metrics":["sessions","engagedSessions"],"filters":[{"field":"city","match":"in","value":["Ashburn","Boardman"],"not":true}]}'`. Up to 8 reports per call under `reports`. Field names are the GA4 Data API's.
+
+**Named reports** (`lib/analytics/ga-report.ts`): `channels`, `source_medium`, `campaigns`, `landing_pages`, `pages`, `cities`, `key_events`, `key_events_by_channel`, `events`, `days`, `devices`.
+
+**Reading it.** Session and page reports are limited to the production host. Key-event reports read every host, because server-side key events (`sign_up`, `generate_lead`, `event_rsvp`, `purchase`) arrive with no host; `keyEvents` on a host-limited report undercounts and the report says so in `notes`. Datacenter towns are still in the rows: filter them before quoting people.
+
+**Gate.** A bearer ticket whose SHA-256 sits in the service-role-only `platform_settings` row `ga_report_ticket_v1`. A row that is expired, or claims more than 12 hours of life, opens nothing. 401 means mint a new ticket. 400 names the bad field or date. 502 is Google or the keyless sign-in (see Site Watch above).
+
+**Turn it off.** Delete the `ga_report_ticket_v1` row.
 
 ## Launch-day search checklist
 
@@ -1241,13 +1292,29 @@ Check: GA4 Admin, DebugView or Realtime shows `sign_up` after a fresh signup in 
 
 **The Business of Community link** (LIVE-2742) still carries `partner_split=1` metadata. Nothing reads it on a sale now.
 
+## Start-up split
+
+**What it is (LIVE-3870, owner 2026-12-15).** Each calendar month (Pacific), what Frequency keeps from the payments that land in its Stripe account is split 50/50 between Daniel Tyack and Emily Rajcic until each has $5,000; anything above $10,000 stays in the account. Owner rulings 2026-12-15: counted after Stripe fees and refunds; everything Frequency keeps (plans, Founding Years, Business of Community, the fee Frequency keeps on Space sales; never the host's share; cash is not counted); both halves pay out by transfer; payments from Dec 14 2026 00:00 Pacific on. Rule: `lib/billing/startup-split-core.ts` (pure, `STARTUP_SPLIT`). Money: `lib/billing/startup-split.ts`. Ledger: the "Start-up split" section on `/admin/money`.
+
+**Stripe is the ledger.** Every transfer carries metadata `startup_split=1`, `charge`, `month`, `payee`, in `transfer_group ssplit_<charge>`. Each pass recomputes every month from Stripe and moves only the difference between a payment's target and what the payee holds from it, so a refund takes money back and lets a later payment that month use the freed room. Idempotency keys are `ssplit:<charge>:<payee>:<count>:<target>`.
+
+**Payees' accounts.** A share is paid only into `profiles.stripe_account_id` on the payee's own profile, once Stripe says transfers are active. Emily has none yet: her share shows as owed and is paid on the first pass after she connects (Settings, Billing, payouts). Nothing is ever sent to anyone else.
+
+**Gate before turning it on:** the owner says go on a decision card in the thread; the `/admin/money` section's numbers match Stripe for the month; the balance holds the owed total. Then set `STARTUP_SPLIT_LIVE=1` in Vercel production and redeploy. The half-hourly reconcile-transfers cron does the rest.
+
+**Off / kill switch:** blank `STARTUP_SPLIT_LIVE` and redeploy. Nothing already sent is touched; owed amounts keep showing.
+
+**Watch:** `startup_split.transferred` / `startup_split.reversed` (info), `startup_split.move_failed`, `startup_split.read_failed` (error). The cron's JSON carries `startupSplit` (live, transfers, reversals, owedCents, failed). In Stripe, Connect, Transfers, search `metadata['startup_split']`.
+
+The retired partner split (above) ignores any payment from Dec 14 2026 on, even one an old payment link still tags `partner_split=1`.
+
 ## Crew Space tools
 
 `CREW_SPACE_TOOLS` (LIVE-2901, owner ruling 2026-12-02, `lib/pricing/billed-crew.ts`, `lib/pricing/crew-space-sync.ts`). Blank: nothing changes. On (`1` / `true` / `on`): every Space owned by a member who pays for Crew carries the management tools (the keys in `CREW_SPACE_ENTITLEMENT_KEYS`, `lib/pricing/plans.ts`) in its reserved `entitlements.crew` namespace, and `spaceEntitlements` unions them. The Space keeps `plan = 'free'`, so every meter stays at the free Space size and the payments gate keeps selling off. Sending identity and custom domain are never in the set.
 
 "Pays for Crew" is `isBilledCrew`: `membership_tier = 'crew'` and either `membership_payment_status` is `active` or `past_due`, or the status is unwritten but a Stripe member event was applied (`last_stripe_event_at`), or the profile owns a live Household / Circle bundle. A comp written into the column (no status, no Stripe event), a bundle seat, the beta grant and a community-membership grant never count. The sync runs after the Stripe webhook's tier and bundle writes, the Crew checkout return page, the beta toggle, Space create, Space claim and an owner transfer. It is idempotent, compare-and-swap on each Space, and never throws; while the switch is off it reads and writes nothing.
 
-**A new Space needs Crew after the beta** (LIVE-2902, R9, `newSpaceNeedsCrew` in `lib/pricing/space-limits.ts`). With the switch on and the beta's last instant passed (`BETA_CREW_PAYS_UNTIL`, `lib/pricing/paying-accounts.ts`, the one beta end), `createSpace` refuses a new self-serve Space unless the caller pays for Crew (`isBilledCrew`) or already owns a paid Space. The refusal names Crew and links /upgrade, in the create wizard and on the /launch Spotlight and Review steps alike (never a bare "try again"). A member who came from the Business or Collective card is told that plan is set up on a Space's billing page, so they join Crew first and move the new Space to that plan from there: a paid plan is bought per Space, so a Space has to exist first, and the card's plan hint only words the refusal, it never opens the gate. Whether a paid-plan start should skip Crew is the owner's call; until they say so, Crew comes first in every case. It does not wait on the `beta_grace` row. Claimed and seeded Spaces never pass through `createSpace`, and no Space that exists changes, so every Space open on that day stays free. With the switch off, creating a Space works as it does today.
+**A new Space needs Crew after the beta** (LIVE-2902, R9, `newSpaceNeedsCrew` in `lib/pricing/space-limits.ts`). **Off since 2026-12-14** (owner ruling "Support only, Spaces stay free", LIVE-3812): the rule has its own switch, `NEW_SPACE_NEEDS_CREW` (`newSpaceCrewRuleOn`, `lib/pricing/billed-crew.ts`), blank by default, and no longer rides `CREW_SPACE_TOOLS`. Set it only if the owner reverses that ruling. With `NEW_SPACE_NEEDS_CREW` on and the beta's last instant passed (`BETA_CREW_PAYS_UNTIL`, `lib/pricing/paying-accounts.ts`, the one beta end), `createSpace` refuses a new self-serve Space unless the caller pays for Crew (`isBilledCrew`) or already owns a paid Space. The refusal names Crew and links /upgrade, in the create wizard and on the /launch Spotlight and Review steps alike (never a bare "try again"). A member who came from the Business or Collective card is told that plan is set up on a Space's billing page, so they join Crew first and move the new Space to that plan from there: a paid plan is bought per Space, so a Space has to exist first, and the card's plan hint only words the refusal, it never opens the gate. Whether a paid-plan start should skip Crew is the owner's call; until they say so, Crew comes first in every case. It does not wait on the `beta_grace` row. Claimed and seeded Spaces never pass through `createSpace`, and no Space that exists changes, so every Space open on that day stays free. With the switch off, creating a Space works as it does today.
 
 **Gate before turning it on:**
 1. The owner has said yes to Crew Space tools going live (the three-tier pricing change, R8).

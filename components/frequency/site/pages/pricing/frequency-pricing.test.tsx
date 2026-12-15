@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { catalogConfigByKey, defaultCatalogConfig } from '@/lib/pricing/catalog-config'
+import { catalogConfigByKey, defaultCatalogConfig, PWYW_CONFIG_DEFAULT } from '@/lib/pricing/catalog-config'
 import { PRICING_DEFAULTS } from '@/lib/pricing/settings'
 import { memberOfferings, pricingCompareGrid, spaceOfferings, type PricingGridInput } from '@/lib/pricing/pricing-grid'
 import { pricingFaq } from '@/app/(marketing)/pricing/pricing-faq'
@@ -23,6 +23,7 @@ function render() {
       faq={pricingFaq(input)}
       yearlyNote="Yearly is two months free."
       addOns={pricingAddOns(input)}
+      crewAmounts={{ cents: PWYW_CONFIG_DEFAULT.presetCents, suggested: PWYW_CONFIG_DEFAULT.suggestedCents }}
     />,
   )
 }
@@ -34,7 +35,7 @@ describe('the Frequency pricing body', () => {
     const html = render()
     expect(count(html, 'Every feature, every plan.</h2>')).toBe(1)
     expect(count(html, 'Before you ask.</h2>')).toBe(1)
-    expect(count(html, 'Member, Crew, Business or Collective.</h2>')).toBe(1)
+    expect(count(html, 'Member, Business or Collective.</h2>')).toBe(1)
     expect(count(html, '<table')).toBe(1)
   })
 
@@ -64,10 +65,11 @@ describe('the Frequency pricing body', () => {
     expect(new Set(qs).size).toBe(qs.length)
   })
 
-  it('crowns one plan, and opens on a four-step ladder: Member, Crew, Business, Collective (owner 2026-12-02)', () => {
+  it('crowns one plan, and opens on three cards with Crew behind a switch on Member (owner 2026-12-14)', () => {
     const html = render()
     expect(count(html, 'class="pb-flag"')).toBe(1)
-    // Four ladder cards, the verified Non Profit card behind its switch, and the Network card below the fold.
+    // Three ladder cards, the Crew card behind the Member card's switch, the verified Non Profit card behind its
+    // switch, and the Network card below the fold.
     expect(count(html, 'pop pb-plan')).toBe(6)
     const plans = html.slice(html.indexOf('id="plans"'), html.indexOf('id="features"'))
     const names = [...plans.matchAll(/<h3>(.*?)<\/h3>/g)].map((m) => m[1])
@@ -82,23 +84,35 @@ describe('the Frequency pricing body', () => {
     const html = render()
     const plans = html.slice(html.indexOf('id="plans"'), html.indexOf('id="features"'))
     expect(plans).toContain('role="tablist"')
-    expect(count(plans, 'role="tab"')).toBe(4)
-    expect(count(plans, 'role="tabpanel"')).toBe(4)
+    expect(count(plans, 'role="tab"')).toBe(3)
+    expect(count(plans, 'role="tabpanel"')).toBe(3)
     expect(plans).toContain('data-pick="business"')
     expect(plans).toMatch(/id="pl-tab-business"[^>]*aria-selected="true"/)
     const steps = [...plans.matchAll(/<b class="pl-name">(.*?)<\/b>/g)].map((m) => m[1])
-    expect(steps).toEqual(['Member', 'Crew', 'Business', 'Collective'])
+    expect(steps).toEqual(['Member', 'Business', 'Collective'])
     // Every step's figure is the card's figure, read off the catalog.
     expect(plans).toContain('<strong>Free</strong>')
-    expect(plans).toContain('<strong>$4.99</strong>')
     expect(plans).toContain('<strong>$49</strong>')
     expect(plans).toContain('<strong>$99</strong>')
-    for (const want of ['join a community', 'run my own group', 'sell tickets or memberships', 'run several Spaces together'])
+    for (const want of ['join a community', 'sell tickets or memberships', 'run several Spaces together'])
       expect(plans).toContain(`>${want}</button>`)
     // One Monthly / Yearly switch on the page, and no scroll-locked walk-through.
     expect(count(html, 'role="radiogroup"')).toBe(1)
     expect(html).not.toContain('id="path"')
     expect(html).not.toContain('pc-panel')
+  })
+
+  it('flips the Member card to Crew with a small switch, priced as a question, never a fee (owner 2026-12-14)', () => {
+    const html = render()
+    const panel = html.slice(html.indexOf('id="pl-panel-member"'), html.indexOf('id="pl-panel-business"'))
+    expect(panel).toContain('data-crew="off"')
+    expect(panel).toContain('data-crew-show="off"')
+    expect(panel).toContain('data-crew-show="on"')
+    expect(panel).toContain('Want to join Crew?')
+    expect(panel).toContain('How much would you like to chip in?')
+    // The Crew side names no monthly price.
+    const crewSide = panel.slice(panel.indexOf('data-crew-show="on"'))
+    expect(crewSide).not.toMatch(/\/mo</)
   })
 
   it('never zeroes a section top (the eyebrow would sit on the fx seam)', () => {

@@ -963,6 +963,40 @@ button.cal-tg-head:hover { background: var(--fq-track); }
 .cal-suite .cal-inbox-more { margin: 2px 0 0 4px; padding: 4px 6px; border-radius: 6px; font: 600 var(--fq-text-meta)/1.2 var(--fq-font-sans); color: var(--fq-text-muted); }
 .cal-suite .cal-inbox-more:hover { background: var(--fq-track); color: var(--fq-text-strong); }
 
+/* ── CLEAN LIKE A PAPER DIARY, ROUND FOUR (owner 2026-12-14: "google cal seems way cleaner"). Calendar classes only,
+   no theme token edits. A timed item is one line: dot, time, title, no card. Busy is the same line in grey with a
+   hollow dot. The month band is a plain month name, headings use the body face, and the rail is a plain list. */
+.cal-suite .cal-chip[data-dot] { align-items: center; gap: 6px; min-height: 20px; padding: 1px 4px; border-radius: 6px; }
+.cal-suite .cal-chip[data-dot]:hover { transform: none; background: var(--fq-track) !important; }
+.cal-suite .cal-chip[data-dot] .cal-chip-t { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; -webkit-line-clamp: none; line-clamp: none; font-weight: 500; }
+.cal-suite .cal-chip[data-dot] .cal-chip-time { font-weight: 400; margin-right: 5px; }
+.cal-suite .cal-chip[data-dot] .cal-chip-m { display: inline; margin: 0; opacity: 0.7; }
+.cal-suite .cal-chip-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+.cal-suite .cal-chip-dot[data-hollow] { background: transparent; box-shadow: inset 0 0 0 1.5px currentColor; }
+.cal-suite .cal-chip[data-kind="todo"] .cal-chip-t { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; -webkit-line-clamp: none; line-clamp: none; }
+.cal-suite .cal-chip[data-kind="todo"] { align-items: center; min-height: 20px; padding-block: 1px; }
+.cal-suite .cal-chip[data-kind="todo"] .cal-chip-check { margin-top: 0; }
+.cal-suite .cal-day { gap: 1px; }
+/* The month band: just the month, in the body face, no season line and no frosted bar. */
+.cal-suite .cal-mhead { padding: 10px 12px 6px; background: var(--cal-surface); backdrop-filter: none; -webkit-backdrop-filter: none; border-top: 0; }
+.cal-suite .cal-mname { font: 600 var(--fq-text-body-s)/1.2 var(--fq-font-sans); letter-spacing: 0; }
+.cal-suite .cal-season, .cal-suite .cal-mhead .cal-mline { display: none; }
+.cal-suite .cal-weekdays { font: 500 var(--fq-text-meta)/1 var(--fq-font-sans); letter-spacing: 0.04em; }
+.cal-suite .cal-num { font-family: var(--fq-font-sans); }
+/* The title is a heading the admin kit dresses in the display face (.ad-main h2:not(...)), so this selector has to
+   outweigh it: the sidebar and narrow-header titles share the same button. */
+.cal-suite .cal-titlewrap .cal-title[data-jump-trigger][aria-haspopup] > h2:not(.h1) { font: 600 var(--fq-text-h4)/1.2 var(--fq-font-sans); letter-spacing: -0.01em; }
+.cal-suite .cal-rail-h .cal-count { font-family: var(--fq-font-sans); }
+/* The rail: Show is a list of names beside small swatches, and No date yet is a heading that opens. */
+.cal-suite .cal-rail .cal-caps { font: 600 var(--fq-text-meta)/1.2 var(--fq-font-sans); letter-spacing: 0.02em; text-transform: none; color: var(--fq-text-muted); }
+.cal-suite .cal-layer { min-height: 28px; gap: 10px; }
+.cal-suite .cal-tile { width: 18px; height: 18px; border-radius: 5px; }
+.cal-suite .cal-tile .fq-icon { width: 11px; height: 11px; }
+.cal-suite .cal-inbox-toggle { display: inline-flex; align-items: center; gap: 6px; padding: 2px 0; background: none; color: inherit; font: inherit; letter-spacing: inherit; text-transform: inherit; cursor: pointer; }
+.cal-suite .cal-inbox-toggle:hover { color: var(--fq-text-strong); }
+.cal-suite .cal-inbox-chev { transition: transform var(--fq-dur-fast) var(--fq-ease-out); }
+.cal-suite .cal-inbox-toggle[aria-expanded="true"] .cal-inbox-chev { transform: rotate(90deg); }
+
 /* On a phone (owner 2026-12-10 follow-up). A seventh of 390px fits about five letters, so the month chip drops its
    time and spends the cell on the title, broken anywhere rather than cut to "12:...". The Agenda's text takes its
    own line so the kind pill and a partner chip wrap under it instead of crushing the title to one letter. */
@@ -972,6 +1006,9 @@ button.cal-tg-head:hover { background: var(--fq-track); }
   .cal-suite .cal-chip:not([data-band]) .cal-chip-t { -webkit-line-clamp: 3; line-clamp: 3; word-break: break-all; line-height: 1.2; }
   .cal-suite .cal-chip[data-kind="todo"] { gap: 3px; padding-inline: 2px; }
   .cal-suite .cal-chip-check { width: 9px; height: 9px; }
+  .cal-suite .cal-chip[data-dot] .cal-chip-t, .cal-suite .cal-chip[data-kind="todo"] .cal-chip-t { display: -webkit-box; white-space: normal; -webkit-line-clamp: 2; line-clamp: 2; }
+  .cal-suite .cal-chip[data-dot] { padding: 1px 2px; }
+  .cal-suite .cal-chip-dot { display: none; }
   .cal-suite .cal-arow { flex-wrap: wrap; row-gap: 6px; }
   .cal-suite .cal-arow .cal-atext { flex: 1 1 calc(100% - 24px); }
   .cal-suite .cal-arow .cal-pill { margin-left: 18px; }

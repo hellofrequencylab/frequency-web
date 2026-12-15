@@ -18,8 +18,19 @@ const state = vi.hoisted(() => {
     inFilters: [] as string[][],
     warns: [] as Array<{ event: string; fields: Record<string, unknown> | undefined }>,
     infos: [] as Array<{ event: string; fields: Record<string, unknown> | undefined }>,
+    archiveCalls: [] as Array<{ limit: number }>,
+    archived: { checked: 0, archived: 0 },
   }
 })
+
+// LIVE-3783: the 90-day sandbox archive rides this run. Its own logic is tested beside it in lib/spaces; here
+// only that the run calls it with a bounded batch and reports what it did.
+vi.mock('@/lib/spaces/sandbox-seed', () => ({
+  archiveFinishedSandboxes: async (_now: Date, limit: number) => {
+    state.archiveCalls.push({ limit })
+    return state.archived
+  },
+}))
 
 vi.mock('@sentry/nextjs', () => ({
   captureException: vi.fn(),
@@ -88,6 +99,8 @@ beforeEach(() => {
   state.inFilters = []
   state.warns = []
   state.infos = []
+  state.archiveCalls = []
+  state.archived = { checked: 0, archived: 0 }
   process.env.CRON_HEARTBEAT_BASE_URL = 'https://hc.example/ping'
   fetchMock = vi.fn().mockResolvedValue(new Response(null, { status: 200 }))
   vi.stubGlobal('fetch', fetchMock)
@@ -177,6 +190,16 @@ describe('GET /api/cron/onboarding-throughput', () => {
     expect(state.perPages).toEqual([1000, 1000])
     expect(state.inFilters).toEqual([['auth-stuck']])
     expect(await res.json()).toMatchObject({ stuck: ['p-stuck'], active_users: 1, complete: true })
+  })
+
+  it('archives finished team onboarding sandboxes in a bounded batch and reports it (LIVE-3783)', async () => {
+    state.userPages = [[]]
+    state.archived = { checked: 2, archived: 1 }
+    const res = await GET(authed())
+    expect(res.status).toBe(200)
+    expect(state.archiveCalls).toEqual([{ limit: 50 }])
+    expect((await res.json()).sandboxes).toEqual({ checked: 2, archived: 1 })
+    expect(state.infos.find((l) => l.event === 'cron.onboarding_throughput.sandboxes')?.fields).toEqual({ checked: 2, archived: 1 })
   })
 
   it('answers 500 and fail-pings when the auth read fails', async () => {

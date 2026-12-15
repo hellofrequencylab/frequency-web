@@ -1,3 +1,4 @@
+import type { ShearSpotlightEvent } from '@/lib/spotlight/shear-space-page'
 import type { ReactNode } from 'react'
 import Image from 'next/image'
 import { memberSpaceFonts } from '@/lib/theme/site-style'
@@ -99,6 +100,10 @@ export async function SpaceSpotlight({
     const ctEvents = readSiteStyle(space.preferences).theme === 'celestial-table'
       ? (await loadMensworkLive(space.id, { events: true, circles: false, journeys: false }).catch(() => null))?.events ?? []
       : undefined
+    // Shear's looks read the Space's next live gatherings for the next-up ticket and Calendar first.
+    const shearEvents: ShearSpotlightEvent[] | undefined = readSiteStyle(space.preferences).theme === 'shear'
+      ? (await loadMensworkLive(space.id, { events: true, circles: false, journeys: false }).catch(() => null))?.events.map((e) => ({ title: e.title, href: `${appOrigin ?? ''}/events/${e.slug}`, startsAt: e.startsAt, place: e.location?.trim() || null })) ?? []
+      : undefined
     // Which of the Space's pages have something on them, so a kit door never opens an empty Book, Events, Reviews or
     // Circles page (2026-12-09 theme pass). The same request-cached read the Space page makes; a failed read keeps every door.
     // Plans counts too (LIVE-3348): a new Space's "Plans" door opened an empty memberships page.
@@ -110,7 +115,7 @@ export async function SpaceSpotlight({
     return (
       <SpotlightAccent space={space}>
         <div className="min-h-screen bg-canvas">
-          <ThemedSpaceSpotlight space={space} tagline={tagline} saved={saved} appOrigin={appOrigin} travelLive={travelLive} meldEvents={meldEvents} hofEvents={hofEvents} ctEvents={ctEvents} presence={presence} />
+          <ThemedSpaceSpotlight space={space} tagline={tagline} saved={saved} appOrigin={appOrigin} travelLive={travelLive} meldEvents={meldEvents} hofEvents={hofEvents} ctEvents={ctEvents} shearEvents={shearEvents} presence={presence} />
         </div>
       </SpotlightAccent>
     )

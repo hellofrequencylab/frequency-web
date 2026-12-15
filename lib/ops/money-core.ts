@@ -430,3 +430,10 @@ export function dollars(cents: number): string {
   const safe = Number.isFinite(cents) ? cents : 0
   return (safe / 100).toLocaleString('en-US', { style: 'currency', currency: 'USD', minimumFractionDigits: safe % 100 === 0 ? 0 : 2, maximumFractionDigits: 2 })
 }
+
+/** $159 for 15,924 cents: rounded to the dollar for a stat tile's big number, which is too narrow for cents
+ *  (the tile's numeral breaks mid-figure, "$159.2" over "4"). The exact figure stays in the tables. PURE. */
+export function tileDollars(cents: number): string {
+  const safe = Number.isFinite(cents) ? cents : 0
+  return dollars(Math.round(safe / 100) * 100)
+}

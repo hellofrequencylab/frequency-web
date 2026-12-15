@@ -27,7 +27,6 @@ const EXEMPT: Record<string, string> = {
   'space.content': 'the Gather box itself; its tools have their own items',
   'space.practices': 'optional content, part of Journeys',
   'space.program': 'an operating model choice, not a setup step',
-  'space.leadership': 'a yearly view for leaders',
   'space.scanners': 'check-in, used at an event',
   'space.airwaves': 'optional media',
   'space.loom': 'a library, filled by photo items',

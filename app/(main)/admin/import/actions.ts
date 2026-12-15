@@ -3,8 +3,8 @@
 // The WhatsApp chat importer's two actions, in the order an operator uses them.
 //
 //   previewImport      — the DRY RUN, and still the default. Parses an exported chat and runs
-//                        the AI classifier to show what it found. It writes NOTHING: no event,
-//                        no listing, no storage object.
+//                        the AI classifier to show what it found. It writes no event, no
+//                        listing and no storage object; only an audit row of who ran it.
 //   stageEventsForReview — the EXPLICIT operator step (ADR-989). Stages the events the dry run
 //                        found on the `event_intake` table so they can be reviewed in the Event
 //                        Seeder. Still nothing public: an intake row is a service-role-only
@@ -15,6 +15,7 @@
 // rung (community:write) because it persists third-party content lifted from a private group.
 
 import { requireAdmin } from '@/lib/admin/guard'
+import { logAdminAction } from '@/lib/admin/audit'
 import { parseWhatsAppExport, classifiableMessages } from '@/lib/whatsapp/parse-export'
 import { classifyAndExtract } from '@/lib/whatsapp/extract'
 import { gatherImageNames } from '@/lib/whatsapp/associate'
@@ -46,6 +47,10 @@ export async function previewImport(rawText: string): Promise<ImportPreview> {
 
   const counts: Record<ImportCategory, number> = { event: 0, housing: 0, roommate: 0, other: 0 }
   for (const it of items) counts[it.category] += 1
+
+  // Who ran a dry run, and what it found (counts only, never the chat). The import itself still writes
+  // nothing; this one audit row is how team onboarding task L1.10 sees the dry run was done.
+  await logAdminAction({ actorId: profileId ?? null, action: 'import.dry_run', targetType: 'whatsapp_import', detail: { counts } })
 
   return { parse, items, aiSkipped, truncated, counts }
 }

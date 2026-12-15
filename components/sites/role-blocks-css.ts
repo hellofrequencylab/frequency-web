@@ -78,6 +78,9 @@ const HERO = `
 [data-role="hero"][data-variant="split"] [data-part="inner"]{grid-template-columns:1fr}
 @container (min-width:56rem){[data-role="hero"][data-variant="split"][data-media] [data-part="inner"]{grid-template-columns:1.05fr .95fr;gap:calc(var(--sp-gap) * 4)}[data-role="hero"][data-variant="split"][data-flip] [data-part="copy"]{order:2}}
 [data-role="hero"][data-variant="full"]{display:grid;min-height:clamp(26rem,60vw,44rem);align-items:end;overflow:hidden;background:var(--c-band);color:var(--c-on-band)}
+/* The full hero's photograph fills the whole section. The page editor sets position:relative inline on a block's inner box for its
+   overlays, which would shrink the photograph to a band inside the padding; the inner box steps aside so the section stays its frame. */
+[data-role="hero"][data-variant="full"]>[data-part="inner"]{position:static!important}
 [data-role="hero"][data-variant="full"] [data-part="media"]{position:absolute;inset:0;border-radius:0;clip-path:none;background:var(--c-band)}
 [data-role="hero"][data-variant="full"] [data-part="media"] img{height:100%;aspect-ratio:auto;opacity:.55}
 [data-role="hero"][data-variant="full"] [data-part="copy"]{position:relative}
@@ -155,6 +158,34 @@ const OFFERINGS = `
 [data-role="offerings"] [data-part="foot"]{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--sp-gap);padding:var(--sp-gap) calc(var(--sp-gap) * 1.25) calc(var(--sp-gap) * 1.25)}
 [data-role="offerings"] [data-part="foot"] [data-part="price"]{padding:0}
 @container (min-width:56rem){[data-role="offerings"][data-variant="split"] [data-part="inner"]{grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);align-items:start}[data-role="offerings"][data-variant="split"] [data-part="heading"]{position:sticky;inset-block-start:calc(var(--sp-gap) * 2)}}
+/* The Service menu (LIVE-3856): a row of chips that jump to each section (not sticky: a site's own header is fixed there; the sections
+   keep room for it), then ruled rows (name and line, price over the details, the row's
+   own button). Two sections or more sit side by side on a wide page. */
+[data-role="offerings"][data-variant="menu"] [data-part="jump"]{display:flex;flex-wrap:wrap;gap:.5rem}
+[data-role="offerings"][data-variant="menu"] [data-part="jump"] a{flex:none;display:inline-flex;align-items:center;min-height:2.5rem;padding:.4rem 1rem;border:1px solid var(--c-line-strong);border-radius:var(--r-control);background:var(--c-canvas);color:inherit;font-family:var(--f-label);font-size:.8125rem;font-weight:600;letter-spacing:.02em;text-decoration:none;white-space:nowrap;transition:background var(--dur-fast) var(--ease),border-color var(--dur-fast) var(--ease)}
+[data-role="offerings"][data-variant="menu"][data-tone="surface"] [data-part="jump"] a{background:var(--c-surface)}
+[data-role="offerings"][data-variant="menu"][data-tone="band"] [data-part="jump"] a{background:transparent;border-color:currentColor}
+[data-role="offerings"][data-variant="menu"] [data-part="jump"] a:hover{background:var(--c-accent-bg);border-color:var(--c-accent)}
+[data-role="offerings"][data-variant="menu"] [data-part="groups"]{display:grid;gap:calc(var(--sp-gap) * 3) calc(var(--sp-gap) * 3.5);align-items:start}
+@container (min-width:62rem){[data-role="offerings"][data-variant="menu"] [data-part="groups"]:has(> [data-part="group"]:nth-child(2)){grid-template-columns:repeat(2,minmax(0,1fr))}}
+[data-role="offerings"][data-variant="menu"] [data-part="group"]{display:grid;gap:calc(var(--sp-gap) * .75);scroll-margin-block-start:8rem;min-width:0}
+[data-role="offerings"][data-variant="menu"] [data-part="group-title"]{margin:0;padding-block-end:calc(var(--sp-gap) * .6);border-block-end:1px solid var(--c-line-strong);font-family:var(--f-display);font-weight:var(--w-display);letter-spacing:var(--track-display);text-transform:var(--case-heading);line-height:1.15;font-size:clamp(1.3rem,1.1rem + .8cqi,1.65rem)}
+[data-role="offerings"][data-variant="menu"] [data-part="list"]{gap:0}
+[data-role="offerings"][data-variant="menu"] [data-part="item"]{position:relative;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"text aside" "cta cta";column-gap:calc(var(--sp-gap) * 1.25);row-gap:calc(var(--sp-gap) * .6);align-items:start;padding-block:calc(var(--sp-gap) * 1.1);border-block-end:1px solid var(--c-line)}
+[data-role="offerings"][data-variant="menu"] [data-part="item"][data-photo]{grid-template-columns:4.5rem minmax(0,1fr) auto;grid-template-areas:"media text aside" "media cta cta"}
+[data-role="offerings"][data-variant="menu"] [data-part="media"]{grid-area:media;--rb-ratio:1/1;width:4.5rem;border-radius:var(--r-media);overflow:hidden}
+[data-role="offerings"][data-variant="menu"] [data-part="text"]{grid-area:text;gap:.3rem}
+[data-role="offerings"][data-variant="menu"] [data-part="name"]{font-size:1.125rem}
+[data-role="offerings"][data-variant="menu"] [data-part="body"]{margin:0;font-size:.9375rem;color:var(--c-text-muted);text-wrap:pretty}
+[data-role="offerings"][data-variant="menu"][data-tone="band"] [data-part="body"]{color:inherit;opacity:.8}
+[data-role="offerings"][data-variant="menu"] [data-part="badge"]{position:static;justify-self:start;margin-block-end:.15rem}
+[data-role="offerings"][data-variant="menu"] [data-part="aside"]{grid-area:aside;margin:0;display:grid;justify-items:end;gap:.25rem;text-align:end}
+[data-role="offerings"][data-variant="menu"] [data-part="price"]{padding:0;font-family:var(--f-display);font-size:1.125rem;line-height:1.2;white-space:nowrap;font-variant-numeric:tabular-nums}
+[data-role="offerings"][data-variant="menu"] [data-part="meta"]{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:.15rem .6rem;margin:0;padding:0;border:0;font-family:var(--f-label);font-size:.6875rem;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--c-text-subtle)}
+[data-role="offerings"][data-variant="menu"][data-tone="band"] [data-part="meta"]{color:inherit;opacity:.7}
+[data-role="offerings"][data-variant="menu"] [data-part="item"] > [data-part="cta"]{grid-area:cta;justify-self:start;position:relative;z-index:1;min-height:2.25rem;padding:.4rem .95rem;font-size:.8125rem}
+@container (min-width:40rem){[data-role="offerings"][data-variant="menu"] [data-part="item"]:has(> [data-part="cta"]){grid-template-columns:minmax(0,1fr) auto auto;grid-template-areas:"text aside cta";align-items:center}[data-role="offerings"][data-variant="menu"] [data-part="item"][data-photo]:has(> [data-part="cta"]){grid-template-columns:4.5rem minmax(0,1fr) auto auto;grid-template-areas:"media text aside cta"}[data-role="offerings"][data-variant="menu"] [data-part="item"] > [data-part="cta"]{justify-self:end}}
+@container (min-width:62rem){[data-role="offerings"][data-variant="menu"] [data-part="groups"]:has(> [data-part="group"]:nth-child(2)) [data-part="item"]:has(> [data-part="cta"]){grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"text aside" "text cta";align-items:start}[data-role="offerings"][data-variant="menu"] [data-part="groups"]:has(> [data-part="group"]:nth-child(2)) [data-part="item"][data-photo]:has(> [data-part="cta"]){grid-template-columns:4.5rem minmax(0,1fr) auto;grid-template-areas:"media text aside" "media text cta"}}
 `
 
 const GATHERINGS = `
@@ -519,7 +550,7 @@ export const ROLE_CSS_CHUNKS: Readonly<Record<string, string>> = { base: BASE, h
 
 /** Editor theme id to the contract theme whose mapping it wears. */
 const CONTRACT_OF: Partial<Record<WebsiteTheme, ContractThemeId>> = {
-  DAWN: 'frequency', Menswork: 'bold', Wildheart: 'wildheart', Network: 'network', NetworkKit: 'network-kit', Temple: 'temple', TempleKit: 'temple-kit', Midnight: 'midnight', Designer: 'designer', FreeHuman: 'free-human', Services: 'services', NewWorld: 'new-world', CyberWitch: 'cyberwitch', Mindless: 'mindless', AidenTyack: 'aiden-tyack', DanielTyack: 'daniel-tyack', CopperArmory: 'copper-armory', JackUpTheVibe: 'jack-up-the-vibe', Travel: 'travel', Meld: 'meld', HeartsOnFire: 'hearts-on-fire', CelestialTable: 'celestial-table',
+  DAWN: 'frequency', Menswork: 'bold', Wildheart: 'wildheart', Network: 'network', NetworkKit: 'network-kit', Temple: 'temple', TempleKit: 'temple-kit', Midnight: 'midnight', Designer: 'designer', FreeHuman: 'free-human', Services: 'services', NewWorld: 'new-world', CyberWitch: 'cyberwitch', Mindless: 'mindless', AidenTyack: 'aiden-tyack', DanielTyack: 'daniel-tyack', CopperArmory: 'copper-armory', JackUpTheVibe: 'jack-up-the-vibe', Travel: 'travel', Meld: 'meld', HeartsOnFire: 'hearts-on-fire', CelestialTable: 'celestial-table', Shear: 'shear',
 }
 
 // Services applies its type voice to shared headings as well as its own blocks.

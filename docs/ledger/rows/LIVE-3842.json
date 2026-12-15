@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-3842",
+  "title": "Admin gets the same admin settings as the Janitor",
+  "lane": "live",
+  "priority": "P1",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "lib/core/roles.ts",
+    "ref": "Owner 2026-12-14 22:44Z: \"Janitor and Admin should have effectively the same admin settings.\""
+  },
+  "detail": "BEFORE: about 140 files gated on the Janitor alone (isJanitor, requireAdmin('janitor'), authorizeAction 'janitor'): Roles, Menus, Appearance, Payments, Pricing, Audit log, Tips, Onboarding controls, Spaces admin, Vera AI, Library, CRM intelligence, member account buttons and more, so a Site Admin (Emily) was turned away. The rail matrix hid Manage Spaces and the Financial Dashboard from Admin and staff Admin only read finance. FIX: isJanitor now means Janitor-level access (web_role janitor or admin), so every Janitor gate admits Admin in one place; the rail matrix and the staff matrix match. KEPT with the Janitor alone (new isJanitorOnly / requireJanitorOnly): granting the Owner staff role or changing / removing the role of someone already Owner or Janitor, the Owner row of the permission grid, the staff two-step switch, editing / deactivating / deleting a Janitor's account, and acting as a Janitor. Role dashboard assignments are unchanged (they read web_role directly). ADR-2022.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/live-3842.mjs",
+    "evidence": "Fails on main (isJanitor refuses Admin, rail hides Spaces and financials, no Janitor-only keys). Passes on this branch.",
+    "checked": "2026-12-14"
+  },
+  "wave": "W7",
+  "closed": "2026-12-14"
+}

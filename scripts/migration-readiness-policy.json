@@ -10550,7 +10550,7 @@
       "expiresAt": "2026-12-18T00:00:00Z",
       "migrations": [
         {
-          "file": "supabase/migrations/20270349900000_spaces_is_sandbox.sql",
+          "file": "supabase/migrations/20270349990000_spaces_is_sandbox.sql",
           "sha256": "91aab3126a6925ff60e2a7ffd187c23a0600b3e94dfe494f4da198379f96a819"
         }
       ],
@@ -10558,14 +10558,14 @@
         {
           "file": "docs/ledger/rows/LIVE-3781.json",
           "status": "added",
-          "sha256": "0ff1fa41e1bdc5108938f8de85e854dd0caa077bb1473656ca1eeb2f10e9dd53",
+          "sha256": "dc907b4090aa1fa933cbb3a8c94e41171e1d86223c2c0eeecece5d5bc21da684",
           "baseMode": "000000",
           "headMode": "100644"
         },
         {
           "file": "lib/database.types.ts",
           "status": "modified",
-          "sha256": "700d9a2917b91d1a210ff79ebf1b6ed528e4a35703cd5fdcbbfd1cdd44b2d0ec",
+          "sha256": "0f4480d0d42666724c082fcf0a077e7eb5f1e5ac81b42154387fcdc0c6297e96",
           "baseMode": "100644",
           "headMode": "100644"
         },
@@ -10579,7 +10579,7 @@
         {
           "file": "lib/spaces/sandbox.ts",
           "status": "added",
-          "sha256": "b41e6127a00799fc91c07aa04c5adf4d1394c6505977053560c05f2e742719df",
+          "sha256": "cf46a354ed9fe3508a0521d5f28b0ad342fd7d87e427400e2771a46ac20ee91a",
           "baseMode": "000000",
           "headMode": "100644"
         },
@@ -10591,7 +10591,7 @@
           "headMode": "100644"
         },
         {
-          "file": "supabase/migrations/20270349900000_spaces_is_sandbox.sql",
+          "file": "supabase/migrations/20270349990000_spaces_is_sandbox.sql",
           "status": "added",
           "sha256": "91aab3126a6925ff60e2a7ffd187c23a0600b3e94dfe494f4da198379f96a819",
           "baseMode": "000000",
@@ -10747,14 +10747,14 @@
         {
           "file": "lib/database.types.ts",
           "status": "modified",
-          "sha256": "ee4289c404fe9fc61a6b3aa1da74b2041cffd6a85da0d64e84bdd11a4a749dd8",
+          "sha256": "de44bc075b77ff5170c35d35d9980f6137939aad56ec1cb4cf7b7e3d2c4aa22f",
           "baseMode": "100644",
           "headMode": "100644"
         },
         {
           "file": "lib/moderation/suspension-coverage.ts",
           "status": "modified",
-          "sha256": "051ac2d8239bef437e431f4b4efb0f340a1bdf760e584dd624477432a5442391",
+          "sha256": "7fb7c72dc83616fed822c06e5a06440a4ba826d16af8ec1163a4e0a0ea7a7661",
           "baseMode": "100644",
           "headMode": "100644"
         },
@@ -10768,7 +10768,7 @@
         {
           "file": "scripts/rls-deny-all.txt",
           "status": "modified",
-          "sha256": "b4afa37effba40d935d6a2d291a79537b137790d85a0b1b87473e690d1f06576",
+          "sha256": "6bb92df314286da425f7c4c58c93708f3158ffb6059a5cba24b4734687d45eae",
           "baseMode": "100644",
           "headMode": "100644"
         },
@@ -10782,7 +10782,7 @@
         {
           "file": "scripts/table-grants.txt",
           "status": "modified",
-          "sha256": "67c1ceac5dd7c3e661a2ccb81e698fd8755f7a44e60bc368be1dfbd2e3c4b9e7",
+          "sha256": "43219d0935c3f345085d6ad4aab91c3003bf4a8a5399a4b12543bf3cbd3e1f9b",
           "baseMode": "100644",
           "headMode": "100644"
         },

@@ -266,7 +266,9 @@ export default async function ProfilePage({
     !!user && !isOwner && payoutsAreLive && connectStatus.ready && (await profileCanTakeTips(profileId))
   const canModerateProfile = !isOwner && profileCaps.has('profile.edit')
   const isStaffViewer = !isOwner && globalCaps.has('admin.access')
-  const isJanitorViewer = !isOwner && realWebRole === 'janitor'
+  // Janitor-level viewer: Janitor or Admin (LIVE-3842). Acting as a Janitor stays Janitor-only (re-checked
+  // in actAsMember).
+  const isJanitorViewer = !isOwner && (realWebRole === 'janitor' || realWebRole === 'admin')
 
   // Friendship state between viewer and this profile (same status mapping as before).
   let friendState: FriendState = { kind: 'none' }

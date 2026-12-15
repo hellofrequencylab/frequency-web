@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-3783",
+  "title": "A teammate makes their own practice sandbox with one tap, seeded with made-up people only",
+  "lane": "live",
+  "priority": "P2",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "lib/spaces/sandbox-maker.ts",
+    "ref": "Owner 2026-12-14 card \"A private sandbox Space each\" (one each, private, fakes only, archived 90 days after onboarding is done). Plan https://claude.ai/artifact/VSWptyvKZg7fSW97bRdNh8."
+  },
+  "detail": "BEFORE: spaces.is_sandbox (LIVE-3781) and its guards (LIVE-3782) existed but nothing made a sandbox, so every onboarding task that says 'in your sandbox' pointed at a Space nobody had. FIX: lib/spaces/sandbox-maker.ts holds two server actions, makeMySandbox (idempotent: hands back the one that exists) and resetMySandbox, both returning { ok, slug } or { ok: false, error }. Only a person with the team member tag, or staff, with a handle may call them; the Space is sandbox-<handle>, private, off the network, plan free with limits waived, is_sandbox true, owned by the caller, and a Space by that name that is not the caller's own sandbox is never touched. lib/spaces/sandbox-seed.ts writes the fakes from lib/spaces/sandbox-fakes.ts: 10 example.test people, a draft Circle, a one-off sample event and a weekly series inside it, a one-lesson private Journey, a practice post with a pending report and a support ticket (both from the system profile, so no seeded row ticks a teammate's task), a conversation with one inbound message, and an open Deal; every id goes on spaces.preferences.sandboxSeed so a reset removes exactly those rows and leaves the teammate's own work. public/team-onboarding holds a clean and a messy sample import CSV of example.test people. Task A7's panel shows Make my sandbox, then Open my sandbox and Reset the samples, plus the two downloads (components/team/onboarding/sandbox-panel.tsx). The daily onboarding-throughput cron archives (status archived, never deleted) a sandbox 90 days after its owner's last check-off once every assigned track is done, 50 Spaces a run, best effort. Nothing here sends email. Not seen in a browser or run against production yet: the first real tap is the check.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/live-3783.mjs",
+    "evidence": "Fails on main (no maker, no seed, no samples, no A7 button, no archive). Passes on this branch.",
+    "checked": "2026-12-14"
+  },
+  "wave": "W7",
+  "closed": "2026-12-14"
+}

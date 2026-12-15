@@ -74,6 +74,13 @@ export async function track(
   } = {},
 ): Promise<boolean> {
   if (!isTrackedEvent(event)) return false
+  // LIVE-3782: nothing that happens in a practice sandbox is counted. An event naming a sandbox Space is dropped
+  // here, at the source, before the ledger or any mirror sees it.
+  const spaceRef = props.spaceId ?? props.space_id
+  if (typeof spaceRef === 'string' && spaceRef) {
+    const { isSandboxSpace } = await import('@/lib/spaces/sandbox-guard')
+    if (await isSandboxSpace(spaceRef)) return false
+  }
   if (event === 'lead.captured' && (!opts.idempotencyKey?.startsWith('lead.captured:') || opts.idempotencyKey.length <= 'lead.captured:'.length)) return false
   const clean = sanitizeProps(props)
   const result = await recordEngagementEvent({

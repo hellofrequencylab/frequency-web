@@ -4,6 +4,7 @@ import { cookies } from 'next/headers'
 import { getCallerProfile } from '@/lib/auth'
 import { fail, ok, type ActionResult } from '@/lib/action-result'
 import { zoomAuthorizationUrl, zoomReady } from './oauth'
+import { sandboxRefusalForSlug } from '@/lib/spaces/sandbox-guard'
 import { beginZoomConnection, deleteZoomConnection, readZoomConnection, type ZoomConnectionState } from './store'
 
 // ZOOM CONNECT, server half (BOOK-024). A person connects THEIR OWN Zoom: every action reads the caller's
@@ -36,6 +37,9 @@ export async function connectZoom(returnSlug?: string): Promise<ActionResult<{ u
   if (!zoomReady()) return fail('Zoom is not set up on Frequency yet.')
   const caller = await getCallerProfile()
   if (!caller?.id) return fail('Sign in to connect Zoom.')
+  // LIVE-3782: not from a practice sandbox. Its bookings never make Zoom meetings (lib/spaces/booking-meeting.ts).
+  const sandbox = await sandboxRefusalForSlug(returnSlug)
+  if (sandbox) return fail(sandbox)
   const started = await beginZoomConnection(caller.id)
   const url = started ? zoomAuthorizationUrl(started.state) : null
   if (!url) return fail('The connection could not be started. Try again in a moment.')

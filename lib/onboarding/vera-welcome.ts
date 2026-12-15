@@ -8,7 +8,6 @@
 // the AI kernel is live, and they're unit-tested. No em dashes in member-visible
 // copy (house style).
 
-import { BETA_ENDS_FULL_LABEL, betaOverAt } from '@/lib/core/launch-dates'
 
 interface VeraWelcomeContext {
   firstName: string | null
@@ -45,13 +44,11 @@ export interface VeraOpening {
   stage: 'orient'
 }
 
-/** What a new Space costs, either side of the beta end (LIVE-2904, R9, R13). The beta runs THROUGH
- *  BETA_ENDS_FULL_LABEL (betaOverAt is false all of that day), so the line says "by", never "before".
- *  It names no Crew tools, so it needs no rollout caveat. PURE given `now`. */
-function newSpaceLine(now: Date | undefined): string {
-  return betaOverAt(now ?? new Date())
-    ? 'A new Space runs on Crew, and you pay what you want.'
-    : `A Space you open by ${BETA_ENDS_FULL_LABEL} stays free. After that, a new one runs on Crew, and you pay what you want.`
+/** What a new Space costs (LIVE-2904; owner ruling 2026-12-14, LIVE-3812): free, either side of the beta end. The
+ *  `now` argument stays for the callers that pass it. PURE. */
+function newSpaceLine(_now: Date | undefined): string {
+  // Owner ruling 2026-12-14 (LIVE-3812, "Support only, Spaces stay free"): opening a Space is free, beta or not.
+  return 'Opening a Space is free, and Business is there when you start selling.'
 }
 
 /** Tidy a free-text field for inline quoting: trim, unwrap stray quotes, collapse
@@ -149,8 +146,8 @@ export function buildVeraOpening(ctx: VeraWelcomeContext): VeraOpening {
   const greet = first ? `Welcome in, ${first}.` : 'Welcome in.'
 
   // A host gets the start-one-Circle handoff, a practitioner gets their own Space (ADR-1715, LIVE-796).
-  // LIVE-2904: no "free Space" and no "Hosting is free". A Space opened in the beta stays free; after the
-  // beta a new Space runs on Crew. The date is read from lib/core/launch-dates.ts.
+  // LIVE-2904: no "free Space" and no "Hosting is free". LIVE-3812 (owner ruling 2026-12-14): opening a Space is
+  // free, beta or not.
   if (ctx.persona === 'builder') {
     return {
       message: `${greet} You said you want to host. The easiest start is one Circle: we hand you the format, a first-night plan and backup, so you're not building a community from scratch. Want to start one?`,

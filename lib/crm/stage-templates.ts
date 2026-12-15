@@ -50,8 +50,8 @@ export function genericStages(): StageTemplate[] {
 // Until crm_stages carries a lane, the two motions share this one funnel and are told apart by source.
 
 /** A pipeline LANE: the growth motion a deal belongs to. Persisted in `crm_deals.source`, so a deal is
- *  pre-tagged to its lane at creation and the board filters by it. Two lanes today; a third is one row. */
-export type PipelineLane = 'upsell_business' | 'donation'
+ *  pre-tagged to its lane at creation and the board filters by it. Adding a lane is one row below. */
+export type PipelineLane = 'upsell_business' | 'donation' | 'grant' | 'sponsorship'
 
 /** One lane's operator-facing framing: its persisted source id, a plain label for the filter/chip, and
  *  the create call to action that pre-tags a new deal into the lane (CONTENT-VOICE: a plain verb). */
@@ -79,6 +79,20 @@ export const PIPELINE_LANES: readonly PipelineLaneMeta[] = [
     label: 'Donations',
     cta: 'Log a donation ask',
     blurb: 'Members you are asking to give, and the donors they become.',
+  },
+  // GRANTS AND SPONSORS (LIVE-3745). A grant or a sponsorship is a Deal in one of these two lanes. Their
+  // own stages, deadlines and amounts are on /admin/grants (lib/ops/grants-core.ts reads the same ids).
+  {
+    id: 'grant',
+    label: 'Grants',
+    cta: 'Add a grant',
+    blurb: 'Grant applications, from research to the final report.',
+  },
+  {
+    id: 'sponsorship',
+    label: 'Sponsors',
+    cta: 'Add a sponsor',
+    blurb: 'Sponsors you are pitching, and the ones who have committed.',
   },
 ] as const
 

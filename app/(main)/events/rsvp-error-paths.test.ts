@@ -174,6 +174,7 @@ vi.mock('@/lib/event-recurrence', () => ({
 vi.mock('@/lib/events/event-drafts', () => ({ resolveRegionScopeId: async () => null }))
 vi.mock('@/lib/events/placement', () => ({
   listSpaceEventCreatorIds: async () => [],
+  canCreateSpaceEvent: async () => false,
   journeyLinkPatch: (id: string | null) => ({ journey_id: id }),
 }))
 vi.mock('@/lib/journeys/authoring', () => ({ canEditJourney: async () => false }))

@@ -35,6 +35,7 @@ import { recordFinancialTransaction } from '@/lib/finance/record'
 import { computeBookingRefundCents } from './cancellation'
 import { canTakePayments } from './selling'
 import { spacePaymentsVerdict } from '@/lib/pricing/payments-gate'
+import { sandboxRefusal } from '@/lib/spaces/sandbox-guard'
 import { PAYMENTS_BUYER_REFUSAL } from '@/lib/pricing/payments-copy'
 import { getVariantsByIds } from './variants'
 import { effectiveVariantPriceCents, effectiveVariantStock } from './types'
@@ -185,6 +186,9 @@ async function resolveCharge(seller: ProductRow, grossCents: number, source: Ord
     also: 'space_storefront',
   })
   if (!payments.ok) return { error: PAYMENTS_BUYER_REFUSAL }
+  // LIVE-3782: a practice sandbox never takes money (shop, bookings, Journeys sold from it).
+  const sandbox = await sandboxRefusal(seller.owner_space_id)
+  if (sandbox) return { error: sandbox }
   const status = await getConnectStatus(owner.owner_profile_id)
   if (!status.accountId || !status.ready) return { error: 'This storefront can’t take payment yet.' }
   // A standalone (disconnected) Space has left the graph, so it can have NO network-sourced revenue —

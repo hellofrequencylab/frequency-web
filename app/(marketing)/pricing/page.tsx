@@ -210,6 +210,9 @@ export default async function PricingPage() {
   }
 
   const faq = pricingFaqFront(input)
+  // The Crew amounts on the Member card's Crew side (owner 2026-12-14), read from the stored catalog.pwyw, never typed.
+  const { pwyw } = await loadCatalogConfig()
+  const crewAmounts = { cents: pwyw.presetCents, suggested: pwyw.suggestedCents }
   // THE FOUNDING YEAR, IN PUBLIC (owner 2026-12-01, beta launch audit). Shown while it sells and a Founder
   // seat is left; the seat count is read at revalidation, and an unreadable count keeps the section up
   // without a number, the same way the checkout keeps selling.
@@ -246,6 +249,7 @@ export default async function PricingPage() {
         addOns={pricingAddOns(input)}
         founding={founding}
         beta={beta}
+        crewAmounts={crewAmounts}
       />
     </>
   )

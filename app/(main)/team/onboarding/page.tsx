@@ -57,7 +57,8 @@ function TrackRow({ track }: { track: TrackProgress }) {
 export default async function YourOnboardingPage() {
   const profileId = await requireProfileId()
   const staff = await getStaffMember()
-  const isJanitor = staff?.role === 'owner'
+  // Janitor and Admin both see the team list (LIVE-3842).
+  const isJanitor = staff?.role === 'owner' || staff?.role === 'admin'
 
   const [mine, team] = await Promise.all([
     getMyOnboarding(profileId).catch((err: unknown) => {

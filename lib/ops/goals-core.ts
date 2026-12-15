@@ -10,9 +10,10 @@
 //                    are handed in by the loader (lib/ops/goals.ts). A value of null means the source did
 //                    not answer: the goal then has no current value, no percent and no status. It is never
 //                    shown as zero.
-//   Grant            Entered by hand until the grants pipeline exists. When the loader is given a pipeline
-//                    source, that number replaces the hand-entered amount (see `grantPipeline`). The goal
-//                    is done only when the amount is met AND the Foundation is live under a fiscal sponsor.
+//   Grant            Read from the grants pipeline (/admin/grants, LIVE-3745): the loader hands in a
+//                    pipeline source and that number is the goal (see `grantPipeline`). With no source
+//                    it falls back to the amount entered by hand. The goal is done only when the amount is
+//                    met AND the Foundation is live under a fiscal sponsor, which is still set by hand.
 //   Council, rhythm  A hand-set status: not started, in progress, done.
 //   Pace             Year one starts on a stored date. Unset (the COO seat is open) means no pace at all.
 //                    Once it is running, "needed by now" is a straight line from zero on day one to the

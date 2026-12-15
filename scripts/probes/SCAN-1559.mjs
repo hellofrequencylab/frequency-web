@@ -4,7 +4,9 @@
 import { existsSync, readFileSync, statSync } from 'node:fs'
 
 const config = readFileSync('next.config.ts', 'utf8')
-const expected = /\{\s*source:\s*'\/opengraph-image',\s*destination:\s*'\/opengraph-image\.jpg',\s*permanent:\s*true\s*\}/
+// LIVE-3878: the rule may carry a `has: host` condition (Frequency's own host only), so a member website keeps serving its own
+// card at the same path; the alias for frequencylocal.com itself is unchanged.
+const expected = /\{\s*source:\s*'\/opengraph-image',\s*(?:has:\s*\[[^\]]*\],\s*)?destination:\s*'\/opengraph-image\.jpg',\s*permanent:\s*true\s*\}/
 const imagePath = 'app/opengraph-image.jpg'
 const image = existsSync(imagePath) ? readFileSync(imagePath) : Buffer.alloc(0)
 const isJpeg = image.length >= 3 && image[0] === 0xff && image[1] === 0xd8 && image[2] === 0xff

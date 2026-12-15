@@ -7,7 +7,7 @@ import { CalendarDays } from 'lucide-react'
 import { buildAgenda } from '@/lib/calendar/planner/agenda'
 import { itemPartnerId, partnerSpaceId } from '@/lib/calendar/planner/day-items'
 import { monthDayLabel } from '@/lib/calendar/planner/days'
-import { calendarLook } from '@/lib/calendar/planner/kinds'
+import { calendarLook, isNamedMeeting } from '@/lib/calendar/planner/kinds'
 import type { PlannerData } from '@/lib/calendar/planner/types'
 import { PartnerRing } from './suite-chip'
 import type { SuiteContext, SuiteSelection } from './suite-types'
@@ -36,7 +36,15 @@ export function SuiteAgenda({
   dnd: SuiteDnd
   onSelect: (ref: { kind: 'item' | 'todo'; id: string }) => void
 }) {
-  const days = useMemo(() => buildAgenda(data, cursor, ctx.today), [data, cursor, ctx.today])
+  // A cancelled date is left off the list, as on the month (owner 2026-12-14): a weekly series called off for a
+  // season filled every week with struck-through rows. Details and Manage events still hold it.
+  const days = useMemo(
+    () =>
+      buildAgenda(data, cursor, ctx.today)
+        .map((day) => ({ ...day, rows: day.rows.filter((r) => !r.cancelled) }))
+        .filter((day) => day.rows.length > 0),
+    [data, cursor, ctx.today],
+  )
   const box = useRef<HTMLDivElement>(null)
   useEffect(() => {
     if (!focusDay) return
@@ -78,6 +86,8 @@ export function SuiteAgenda({
             <div className="cal-arows">
               {day.rows.map((row) => {
                 const look = calendarLook(row.kind)
+                // A booked session or a named Google event is a meeting, not anonymous busy time.
+                const meeting = row.src === 'item' && isNamedMeeting(row.kind, row.title)
                 const item = row.src === 'item' ? ctx.itemById.get(row.id) : null
                 const task = row.src === 'todo' ? ctx.taskById.get(row.id) : null
                 const ownerId = task?.owner ?? item?.owner ?? null
@@ -96,7 +106,7 @@ export function SuiteAgenda({
                     onClick={() => onSelect({ kind: row.src === 'item' ? 'item' : 'todo', id: row.id })}
                     {...(row.cancelled ? {} : dnd.dragProps(row.src === 'item' ? 'item' : 'todo', row.id))}
                   >
-                    <span className="cal-abar" style={{ background: look.dot }} aria-hidden />
+                    <span className="cal-abar" style={{ background: meeting ? 'var(--cal-accent)' : look.dot }} aria-hidden />
                     <span className="cal-atext">
                       <span className="cal-at">{row.title}</span>
                       <span className="cal-as">
@@ -106,7 +116,7 @@ export function SuiteAgenda({
                       </span>
                     </span>
                     <span className="cal-pill" style={{ background: look.bg, border: look.bd, color: look.fg }}>
-                      {look.word}
+                      {meeting ? 'Meeting' : look.word}
                     </span>
                     {partner ? (
                       <span className="cal-partner" title={`With ${partner}`}>

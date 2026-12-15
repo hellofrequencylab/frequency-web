@@ -660,6 +660,9 @@ async function sendPersonalStep(
 
   const space = await getSpaceById(spaceId)
   if (!space) return { kind: 'stop', reason: 'space_missing' }
+  // LIVE-3782: a practice sandbox never sends personal outreach (Resend outreach domain or the Gmail inboxes).
+  const { isSandboxSpace } = await import('@/lib/spaces/sandbox-guard')
+  if (await isSandboxSpace(spaceId)) return { kind: 'stop', reason: 'sandbox' }
   // A suspended or archived Space holds (LIVE-727), it never stops.
   if (spaceEmailHold(space.status)) return { kind: 'wait', at: new Date(now.getTime() + SPACE_HOLD_RECHECK_MS) }
   // FOUNDER LANE (owner ruling 2026-12-02 23:25Z: "these emails are supposed to be coming from Frequency as

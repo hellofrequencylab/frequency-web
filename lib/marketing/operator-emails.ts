@@ -1,7 +1,7 @@
 // The operator lifecycle emails (LIVE-1141): what a new Space owner hears from Frequency on day 0 (the moment the Space opens), 1, 3 and 7. PURE, so the
 // stock catalog and the tests render them with fixtures. One sequence, four short variants keyed by what the Space runs
 // (its mode variant), because that is the one thing we know for certain; the six doors fold into those four. The Crew
-// line is PLAN_STORY.crewSpace, stated once, on day 0. Account-adjacent guidance, so the standard footer and its
+// line is PLAN_STORY.spaceFree, stated once, on day 0. Account-adjacent guidance, so the standard footer and its
 // unsubscribe control stay; the cron gates every send through the lifecycle send gate.
 import { emailButton, emailShell, EMAIL_P, escapeHtml, type EmailPayload } from '@/lib/email'
 import { palette } from '@/lib/theme/palette'
@@ -241,7 +241,7 @@ export function buildOperatorEmail(parts: {
       : STEPS[parts.day][parts.focus]
   const greeting = parts.greetingName ? `Hi ${parts.greetingName},` : 'Hi,'
   // The Crew requirement is stated once, on the first email that sends (day 1 since EMAIL-096), from the one pricing line.
-  const baseLines = parts.day <= OPERATOR_SEND_DAYS[0] ? [...step.lines, PLAN_STORY.crewSpace] : step.lines
+  const baseLines = parts.day <= OPERATOR_SEND_DAYS[0] ? [...step.lines, PLAN_STORY.spaceFree] : step.lines
   const lines = parts.day !== 0 && parts.welcomeEndsLabel ? [...baseLines, welcomeOfferLine(parts.welcomeEndsLabel)] : baseLines
   const callUrl = parts.day === OPERATOR_SEND_DAYS[0] ? `${parts.baseUrl.replace(/\/+$/, '')}${CREATOR_CALL_PATH}` : null
   const href = smart && next ? `${parts.baseUrl.replace(/\/+$/, '')}${next.href}` : step.path === 'manage' ? `${parts.baseUrl}/spaces/${parts.spaceSlug}/manage` : `${parts.baseUrl}/spaces/${parts.spaceSlug}`

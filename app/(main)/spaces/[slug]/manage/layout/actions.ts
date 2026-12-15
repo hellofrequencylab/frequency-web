@@ -69,6 +69,7 @@ import {
 } from '@/lib/spaces/hero-config'
 import { nextSiteHeroPreferences } from '@/lib/spaces/website'
 import { asFooterBadgeMode, badgeRemovalHeld, nextFooterBadgePreferences } from '@/lib/sites/site-badge'
+import { sandboxRefusal } from '@/lib/spaces/sandbox-guard'
 
 // SPACE PAGE / LAYOUT actions (the operator-composed multi-page profile). An owner / admin / editor
 // manages their Space's public pages (cover size, brand accent, and the nav's pages) from
@@ -473,6 +474,11 @@ export async function setSpaceAccent(slug: string, token: string): Promise<Actio
 export async function setWebsitePublished(slug: string, published: boolean): Promise<ActionResult> {
   const auth = await authorizeEditor(slug)
   if (!auth) return fail('You do not have access to edit this page.')
+  // LIVE-3782: a practice sandbox's website is preview only. It is never published to a subdomain.
+  if (published) {
+    const sandbox = await sandboxRefusal(auth.spaceId)
+    if (sandbox) return fail(sandbox)
+  }
 
   const saved = await patchSpacePreferences(auth.spaceId, { websitePublished: published === true })
   if (!saved) return fail('Could not update your website. Try again.')
@@ -549,6 +555,8 @@ export async function connectSiteDomain(slug: string, input: string): Promise<Ac
   if (!parsed.ok) return fail(parsed.error)
   const auth = await authorizeEditor(slug)
   if (!auth) return fail('You do not have access to edit this page.')
+  const sandbox = await sandboxRefusal(auth.spaceId) // LIVE-3782: no domains in a practice sandbox
+  if (sandbox) return fail(sandbox)
   if (!(await customDomainAllowed(auth.spaceId, auth.plan, auth.entitlements))) {
     return fail('Your own domain is an add-on on Business, and it comes with Collective.')
   }
@@ -636,6 +644,8 @@ export async function removeSiteDomain(slug: string): Promise<ActionResult> {
 export async function domainConnectLink(slug: string): Promise<ActionResult<OneClickConnect>> {
   const auth = await authorizeEditor(slug)
   if (!auth) return fail('You do not have access to edit this page.')
+  const sandbox = await sandboxRefusal(auth.spaceId) // LIVE-3782: no domains in a practice sandbox
+  if (sandbox) return fail(sandbox)
   if (!(await customDomainAllowed(auth.spaceId, auth.plan, auth.entitlements))) {
     return fail('Your own domain is an add-on on Business, and it comes with Collective.')
   }

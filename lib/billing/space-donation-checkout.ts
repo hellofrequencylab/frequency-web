@@ -33,6 +33,7 @@ import { sellerFeesNow } from './card-fee'
 import { guestCoversCardFeeCents } from './processing-fee'
 import { GUEST_CARD_FEE_LINE, GUEST_CARD_FEE_META, guestCardFeeApplies } from './guest-card-fee'
 import { spaceMayTakeDonations } from '@/lib/pricing/paying-accounts'
+import { sandboxRefusal } from '@/lib/spaces/sandbox-guard'
 import { classifyOrderSource } from '@/lib/commerce/order-source'
 import { effectiveOrderSource } from '@/lib/pricing/network-world'
 import { createAdminClient } from '@/lib/supabase/admin'
@@ -152,6 +153,9 @@ export async function createSpaceDonationCheckout(opts: {
     if (!(await spaceMayTakeDonations(space.id, { plan: space.plan ?? null, ownerProfileId: space.owner_profile_id }))) {
       return { error: 'This fund is not open right now.' }
     }
+    // LIVE-3782: a practice sandbox never takes money.
+    const sandbox = await sandboxRefusal(space.id)
+    if (sandbox) return { error: sandbox }
 
     // The owner must be able to receive money. This is the ONE remaining prerequisite on every money
     // path, and LIVE-233 puts the shared Connect prompt in front of it on the operator's side, so an

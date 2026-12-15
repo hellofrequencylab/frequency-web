@@ -11,7 +11,8 @@ import { HOME_TZ } from '@/lib/time/home-zone'
 import { FOUNDING_YEAR } from '@/lib/billing/founding-year'
 import { FOUNDING_MONTH } from '@/lib/billing/founding-month'
 import { loadMoney } from '@/lib/ops/money'
-import { MIN_CHURN_BASE, MONEY_KINDS, MONEY_KIND_LABEL, dollars, monthLabel, targetPercent, type ChurnEvent, type PayerBasis, type PayerLine } from '@/lib/ops/money-core'
+import { StartupSplitSection } from './startup-split-section'
+import { MIN_CHURN_BASE, MONEY_KINDS, MONEY_KIND_LABEL, dollars, monthLabel, tileDollars, targetPercent, type ChurnEvent, type PayerBasis, type PayerLine } from '@/lib/ops/money-core'
 
 // /admin/money (LIVE-3740): what Frequency itself earns, in one page. Monthly recurring revenue and what
 // it is made of, what came in each month, who pays today, and who stopped. Read-only and staff-only: Site
@@ -146,14 +147,14 @@ export default async function AdminMoneyPage() {
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           <StatCard
             label="Monthly recurring revenue"
-            value={dollars(mrr.mrrCents)}
+            value={tileDollars(mrr.mrrCents)}
             icon={TrendingUp}
             detail={`${dollars(mrr.billedCents)} billed, ${dollars(mrr.prepaidCents)} from prepaid Founding Years`}
             href="#mrr"
           />
           <StatCard
             label={`Net in ${thisMonth.label}, so far`}
-            value={dollars(thisMonth.netCents)}
+            value={tileDollars(thisMonth.netCents)}
             icon={CircleDollarSign}
             detail={lastMonth ? `${dollars(lastMonth.netCents)} in ${lastMonth.label}` : undefined}
             href="#months"
@@ -178,6 +179,8 @@ export default async function AdminMoneyPage() {
             <ProgressTrack value={percent} label={`Monthly recurring revenue is ${percent}% of the year one target`} size="lg" />
           </div>
         </section>
+
+        <StartupSplitSection />
 
         <section aria-labelledby="mrr">
           <SectionHeader id="mrr" title="What monthly recurring revenue is made of" />

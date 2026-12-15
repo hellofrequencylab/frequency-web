@@ -29,6 +29,7 @@ import { avatarSrc, avatarFocusStyle } from '@/lib/images/avatar-focus'
 import { normalizeHttpUrl } from '@/lib/safe-url'
 import { focalClass } from '@/lib/page-editor/image-controls'
 import { CtaButton } from '@/components/page-editor/blocks/kit'
+import { OfferingsMenu } from '@/components/page-editor/blocks/offerings-menu'
 import { ContactFormBlock } from '@/components/spaces/contact-form-block'
 import { loomImageField, loomSquareImageField } from '@/lib/page-editor/loom-image-field'
 import { memberPickerField } from '@/lib/page-editor/member-picker-field'
@@ -56,6 +57,7 @@ import {
   formatServiceDeposit,
   formatServicePackage,
   isServiceListed,
+  offeringsLayout,
   type SpaceOffering,
   type SpaceProfileData,
   type SpaceSocialLink,
@@ -920,6 +922,7 @@ export function SpaceOfferingsBlock({
   items,
   ink,
   editing,
+  bookHref,
 }: {
   eyebrow?: string
   heading?: string
@@ -927,6 +930,8 @@ export function SpaceOfferingsBlock({
   ink?: boolean
   /** Editor canvas only: keep an unfilled section visible + draggable there. */
   editing?: boolean
+  /** The Space's booking tab, only when it is taking bookings: ONE Book action for the whole list. */
+  bookHref?: string
 }) {
   // Storefront: only LISTED services (visibility unset / 'listed') render publicly; private ones are
   // reachable by direct link only. A row still needs a title or blurb to be worth a card.
@@ -938,6 +943,9 @@ export function SpaceOfferingsBlock({
       <CardTitle eyebrow={eyebrow} heading={heading} ink={ink} />
       {shown.length === 0 ? (
         <EditorStub label="Offerings" hint="Add the services this space provides" />
+      ) : offeringsLayout(shown.length) === 'menu' ? (
+        // A long list reads as a compact, grouped menu instead of a wall of cards.
+        <OfferingsMenu items={shown} ink={ink} />
       ) : (
         <div data-el="items" className="grid gap-6 sm:grid-cols-2">
           {shown.map((o, i) => {
@@ -984,6 +992,11 @@ export function SpaceOfferingsBlock({
               </div>
             )
           })}
+        </div>
+      )}
+      {bookHref && shown.length > 0 && (
+        <div className="mt-6">
+          <CtaButton href={bookHref} label="Book a service" variant="primary" onInk={ink} withArrow />
         </div>
       )}
     </div>

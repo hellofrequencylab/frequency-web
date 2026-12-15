@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import { notFound, permanentRedirect } from 'next/navigation'
-import { getPublicJourney, listPublicJourneys } from '@/lib/journey-plans'
+import { getPublicJourney, listPublicLibraryJourneys } from '@/lib/journey-plans'
 import { readJourneyOutcomes } from '@/lib/journeys/outcomes'
 import { readJourneyGuarantee } from '@/lib/journeys/guarantee'
 import { getPillars, pillarsById } from '@/lib/pillars'
@@ -45,7 +45,7 @@ export const revalidate = 3600
 const PRERENDER_LIMIT = 200
 
 export async function generateStaticParams() {
-  const journeys = await listPublicJourneys().catch(() => [])
+  const journeys = await listPublicLibraryJourneys().catch(() => [])
   return journeys.slice(0, PRERENDER_LIMIT).map((j) => ({ slug: j.slug }))
 }
 

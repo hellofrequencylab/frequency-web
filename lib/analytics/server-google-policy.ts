@@ -32,9 +32,14 @@ export async function requestGoogleAllowed(): Promise<boolean> {
 
     // This bounded read is intentionally service-side: session RLS may hide the staff row.
     // A role preview cannot strip actual team membership, and a failed read is not non-staff proof.
-    const { data: team, error: teamError } = await createAdminClient().from('team_members')
-      .select('profile_id').eq('profile_id', profile.id).maybeSingle()
-    if (teamError || team) return false
+    // LIVE-3782: the same exclusion covers everyone carrying the `team` member tag (teammates in onboarding,
+    // collaborators, volunteers), so their practice clicks never reach Google either.
+    const admin = createAdminClient()
+    const [{ data: team, error: teamError }, { data: tagged, error: tagError }] = await Promise.all([
+      admin.from('team_members').select('profile_id').eq('profile_id', profile.id).maybeSingle(),
+      admin.from('member_tags').select('profile_id').eq('profile_id', profile.id).eq('tag_key', 'team').is('expires_at', null).limit(1), // TEAM_TAG, lib/team/team-core.ts
+    ])
+    if (teamError || team || tagError || (tagged?.length ?? 0) > 0) return false
     return await hasConsent(profile.id, 'analytics')
   } catch {
     return false

@@ -54,8 +54,11 @@ import { TRAVEL_FONT_CLASS } from '@/components/sites/travel-fonts'
 import { travelSpacePage, type TravelSpaceLive } from '@/lib/spotlight/travel-space-page'
 import { MeldKitSpotlightLayout } from '@/components/spotlight/meld-kit-layouts'
 import { meldSpacePage, type MeldSpotlightEvent } from '@/lib/spotlight/meld-space-page'
-import type { MeldKitLayoutId, HofKitLayoutId, CelestialTableKitLayoutId } from '@/lib/spotlight/layouts'
+import type { MeldKitLayoutId, HofKitLayoutId, CelestialTableKitLayoutId, ShearKitLayoutId } from '@/lib/spotlight/layouts'
 import { CelestialTableKitSpotlightLayout } from '@/components/spotlight/celestial-table-kit-layouts'
+import { ShearKitSpotlightLayout } from '@/components/spotlight/shear-kit-layouts'
+import { SHEAR_FONT_CLASS } from '@/components/sites/shear-fonts'
+import { shearSpacePage, type ShearSpotlightEvent } from '@/lib/spotlight/shear-space-page'
 import { ctSpacePage } from '@/lib/spotlight/ct-space-page'
 import type { MwEvent } from '@/lib/sites/menswork-data'
 import { HofKitSpotlightLayout } from '@/components/spotlight/hearts-on-fire-kit-layouts'
@@ -94,7 +97,7 @@ function restOf(grid: Grid, drop: ReadonlySet<string>): Grid {
 
 /** Draws the Space's Spotlight in its theme's look. `saved` is the Space's own saved grid (never the website-narrowed one:
  *  the layouts draw the owner's links, and the leftover blocks narrow themselves on a website host). */
-export function ThemedSpaceSpotlight({ space, tagline, saved, appOrigin, travelLive, meldEvents, hofEvents, ctEvents, presence }: { space: Space; tagline: string | null; saved: Grid; appOrigin?: string; travelLive?: TravelSpaceLive | null; meldEvents?: MeldSpotlightEvent[]; hofEvents?: HofSpotlightEvent[]; ctEvents?: MwEvent[]; presence?: SpotlightPresence }): ReactNode {
+export function ThemedSpaceSpotlight({ space, tagline, saved, appOrigin, travelLive, meldEvents, hofEvents, ctEvents, shearEvents, presence }: { space: Space; tagline: string | null; saved: Grid; appOrigin?: string; travelLive?: TravelSpaceLive | null; meldEvents?: MeldSpotlightEvent[]; hofEvents?: HofSpotlightEvent[]; ctEvents?: MwEvent[]; shearEvents?: ShearSpotlightEvent[]; presence?: SpotlightPresence }): ReactNode {
   const theme = readSiteStyle(space.preferences).theme
   const look = spotlightLookOf(space)
   const layout = spaceLayoutId(theme, look)
@@ -145,6 +148,15 @@ export function ThemedSpaceSpotlight({ space, tagline, saved, appOrigin, travelL
     if (!c) return null
     drop = new Set()
     body = wrap(undefined, <HofKitSpotlightLayout layout={layout as HofKitLayoutId} content={c} />, false)
+  } else if (theme === 'shear') {
+    // The private Shear theme: the design system's own six looks, each in its paired door style, with the next live gathering.
+    // The doors are the studio's (Book, the salon, memberships and gifts, the Collective), so the owner's Links keep their own blocks below.
+    const siteHost = space.domain?.trim() || siteSubdomainHost(space.slug)
+    const origin = appOrigin ?? ''
+    const c = shearSpacePage(space, tagline, origin, siteHost ? `https://${siteHost}` : `${origin}/spaces/${space.slug}`, shearEvents ?? [])
+    if (!c) return null
+    drop = new Set()
+    body = wrap(undefined, <div className={SHEAR_FONT_CLASS}><ShearKitSpotlightLayout layout={layout as ShearKitLayoutId} content={c} /></div>, false)
   } else if (theme === 'celestial-table') {
     // The private Celestial Table theme: the export's own looks, with the next live feast. The doors are the Program's (a seat,
     // the feasts, Join the year, Host, Moon notes), so the owner's Links and Button keep their own blocks below.
