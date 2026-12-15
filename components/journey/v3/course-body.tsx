@@ -85,6 +85,7 @@ export function CourseBody({
   phaseEvents,
   kickoff,
   aboutHref,
+  aboutStays,
   manage,
   side,
   details,
@@ -107,6 +108,8 @@ export function CourseBody({
   kickoff: DatedEvent | null
   /** The About tab: this Journey's sales page. */
   aboutHref: string
+  /** An enrolled member is sent from the About page back here; this keeps them on it. */
+  aboutStays?: boolean
   /** Manage, price, QR: only for whoever runs the Journey. */
   manage: React.ReactNode
   /** Run, people, guide, more Journeys. */
@@ -164,7 +167,7 @@ export function CourseBody({
                 {metaLine ? <span className="t2 mt">{metaLine}</span> : null}
               </div>
             </div>
-            <JourneyTabs active="course" courseHref={`/journeys/${slug}/learn`} aboutHref={aboutHref} />
+            <JourneyTabs active="course" courseHref={`/journeys/${slug}/learn`} aboutHref={aboutStays ? `${aboutHref}?preview=1` : aboutHref} />
           </div>
 
           {manage ? (

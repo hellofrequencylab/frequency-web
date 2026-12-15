@@ -146,9 +146,11 @@ export default async function JourneyLearnPage({ params }: { params: Promise<{ s
           phaseFocusById={phaseFocusById}
           phaseEvents={phaseEventsById}
           kickoff={kickoff}
-          // An enrolled member is sent from the bare slug back to the course, so their About tab
-          // carries ?preview=1; an author is never redirected; a course has its own sales page.
-          aboutHref={coursePage.startsWith('/courses/') ? coursePage : isAuthor ? `/journeys/${slug}` : `/journeys/${slug}?preview=1`}
+          // The About tab opens the page that sells this Journey. An enrolled member is sent from
+          // that page back to the course, so CourseBody keeps them there (aboutStays); an author is
+          // never redirected and a course has its own sales page.
+          aboutHref={salesHref}
+          aboutStays={!isAuthor && salesHref === `/journeys/${slug}`}
           manage={
             canManageJourney ? (
               <>
