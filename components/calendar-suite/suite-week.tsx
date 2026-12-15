@@ -167,8 +167,8 @@ export function SuiteWeek({
   // PROJECTS (SCAN-1414): each live project with a due day, as a bar from its start to its due day, in
   // lanes under the dated bands and over the to-dos. Works off in Show hides them with the rest.
   const projectBars = useMemo(
-    () => (data.hidden?.works ? [] : projectBarsIn(calendarProjectSpans(data.plans, ctx.today), start, days)),
-    [data.hidden?.works, data.plans, ctx.today, start, days],
+    () => (data.hidden?.works ? [] : projectBarsIn(calendarProjectSpans(data.plans, ctx.today, data), start, days)),
+    [data, ctx.today, start, days],
   )
   const projectRows = laneCount(projectBars)
   const dueDepth = dueRows.reduce((n, r) => Math.max(n, r.length), 0)

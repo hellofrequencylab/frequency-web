@@ -34,6 +34,44 @@ export interface ProjectSpan {
   status: ProjectStatus
   overdue: boolean
   done: boolean
+  /** True when nobody set these days: they were read off the project's to-dos and dates (LIVE-3892). */
+  derived?: boolean
+}
+
+// ─── DATES THAT FILL THEMSELVES (LIVE-3892, owner 2026-12-15) ────────────────────────────────
+// Almost no project carries a start or a due day, so a bar or a Timeline drawn from those two fields
+// alone is empty. A project already knows its days, though: the dates held for it and the days its
+// to-dos fall due. Where the owner set neither field, the project's run is read off those, first day
+// to last. Three rules keep that honest:
+//   · A day the owner set always wins. Deriving never overrides a stored start or due day.
+//   · A derived run needs two different days. One day is already on the calendar as its own chip.
+//   · A derived run is never Overdue. Overdue means "past the day someone promised"; nobody promised
+//     these, so the span reports `dueOn: null` and `derived: true` and the bar draws lighter.
+
+/** The dated things a project owns: `items` are calendar dates, `tasks` are to-dos. */
+interface ProjectDays {
+  items: readonly { plan?: string | null; date: string; end?: string | null; kind?: string }[]
+  tasks: readonly { plan?: string | null; due: string | null }[]
+}
+
+/** The first and last day a project's own dates and to-dos touch, or null when they touch fewer than
+ *  two different days. Called-off dates do not count. */
+export function derivedProjectRun(planId: string, days: ProjectDays): { from: string; to: string } | null {
+  let from: string | null = null
+  let to: string | null = null
+  const see = (raw: string | null | undefined) => {
+    const d = projectDay(raw)
+    if (!d) return
+    if (!from || d < from) from = d
+    if (!to || d > to) to = d
+  }
+  for (const i of days.items) {
+    if (i.plan !== planId || i.kind === 'cancelled') continue
+    see(i.date)
+    see(i.end)
+  }
+  for (const t of days.tasks) if (t.plan === planId) see(t.due)
+  return from && to && from !== to ? { from, to } : null
 }
 
 /** The span a project draws, or null when it has no day to draw on. `needDue` (the calendar) keeps
@@ -60,9 +98,10 @@ export function projectSpan(p: DatedProject, today: string, opts: { needDue?: bo
 }
 
 /** What a screen reader hears for a project's bar: "Spring retreat, due Wed, Dec 3, Overdue". */
-export function projectBarLabel(span: Pick<ProjectSpan, 'title' | 'startOn' | 'dueOn' | 'status' | 'overdue'>): string {
+export function projectBarLabel(span: Pick<ProjectSpan, 'title' | 'startOn' | 'dueOn' | 'status' | 'overdue'> & Partial<Pick<ProjectSpan, 'derived' | 'from' | 'to'>>): string {
   const parts = [span.title || 'Untitled project']
-  if (span.dueOn) parts.push(`due ${dayLabel(span.dueOn)}`)
+  if (span.derived && span.from && span.to) parts.push(`${dayLabel(span.from)} to ${dayLabel(span.to)}, from its dates and to-dos`)
+  else if (span.dueOn) parts.push(`due ${dayLabel(span.dueOn)}`)
   else if (span.startOn) parts.push(`starts ${dayLabel(span.startOn)}`)
   if (span.overdue) parts.push('Overdue')
   else parts.push(PROJECT_STATUS_LABELS[span.status])
@@ -84,16 +123,30 @@ export interface ProjectBar extends ProjectSpan {
 /** The calendar's projects: live, with a due day. Called-off Plans and Plans of other Spaces never
  *  carry the days, so they fall out here. Order is kept. */
 export function calendarProjectSpans(
-  plans: readonly (DatedProject & { stage?: string | null })[],
+  plans: readonly (DatedProject & { stage?: string | null; targetKind?: string | null })[],
   today: string,
+  /** The project's own dates and to-dos. With them, a project nobody dated draws its derived run. */
+  days?: ProjectDays,
 ): ProjectSpan[] {
   const out: ProjectSpan[] = []
   for (const p of plans) {
     if (p.stage === 'cancelled') continue
-    const span = projectSpan(p, today, { needDue: true })
+    const span = projectSpan(p, today, { needDue: true }) ?? (days ? derivedSpan(p, today, days) : null)
     if (span) out.push(span)
   }
   return out
+}
+
+/** A project's derived run as a span, or null when it has days of its own, is finished or put off, or is a
+ *  deal. A deal's follow-ups already sit on the calendar as their own chips, and a Space can carry hundreds
+ *  of deals: a bar for each would bury the month. */
+export function derivedSpan(p: DatedProject & { targetKind?: string | null }, today: string, days: ProjectDays): ProjectSpan | null {
+  if (projectDay(p.startOn) || projectDay(p.dueOn) || p.targetKind === 'client') return null
+  const status = projectStatus(p.status)
+  if (status !== 'active') return null
+  const run = derivedProjectRun(p.id, days)
+  if (!run) return null
+  return { id: p.id, title: p.title, from: run.from, to: run.to, startOn: null, dueOn: null, status, overdue: false, done: false, derived: true }
 }
 
 /** The bars a window of `days` consecutive columns from `windowStart` draws, in lanes so two projects
