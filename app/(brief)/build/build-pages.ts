@@ -57,7 +57,7 @@ export const BUILD_PAGES: BuildPage[] = [
   },
   {
     href: '/build/governance/coo',
-    kicker: 'Open seat',
+    kicker: 'Held by Emily Rajcic',
     title: 'Chief Operating Officer',
     summary: 'The role and requirements for the first position after the Janitor: what the COO owns, decision rights, first-year outcomes, and earned ownership. Downloads as a PDF.',
     image: '/brand/frequency/photos/gathering-04.jpg',

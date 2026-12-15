@@ -333,3 +333,5 @@
 
 html:has(.gc-root){scroll-behavior:smooth}
 @media (prefers-reduced-motion:reduce){html:has(.gc-root){scroll-behavior:auto}}
+/* Hand edit (LIVE-3931, owner 2026-12-15): the holder's name in the Status row links to her team profile, in ink on the light document. */
+.gc-root .doc .d-who{color:var(--ink);text-decoration:underline;text-underline-offset:3px}
