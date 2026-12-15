@@ -1,0 +1,131 @@
+import { SERVICES_CSS } from '@/components/sites/services-css'
+import { SHEAR_ACCENT_CSS, SHEAR_DIALS_CSS, SHEAR_TOKENS_CSS } from '@/lib/theme/shear'
+
+const A = '[data-house-theme="shear"]'
+
+// THE SHEAR SKIN (private to the Space `shear-karma`, owner 2026-12-14). The token sheet (lib/theme/shear.ts, the "Shear Karma" Claude
+// Design system's tokens.json line for line) plus Frequency's native role blocks restyled through the theme: the Services role sheet
+// re-pointed at Shear's tokens (the Travel and Celestial Table way), so every block keeps its editor behaviour and wears linen, sage,
+// clay and the forest band. Then the element rules (the design's type, buttons and fields) and the Shear layer last: the film grain on
+// every ground, the arch on portraits and story photographs, the forest band over the leaf texture with light falling from the top, the
+// wide hairline display face with its narrower italic exhale, the expanded caps, and the layered green-black shadows. Every value is a
+// --shk-* token; nothing here spells a colour, a face or a size.
+
+const BLOCK_ALIASES = `${A},${A} [data-th]{
+--shk-role-ink-950:var(--shk-deep);--shk-role-ink-900:var(--shk-bg);--shk-role-ink-850:var(--shk-surface);--shk-role-ink-800:var(--shk-raised);--shk-role-ink-700:var(--shk-sunken);
+--shk-role-chrome-50:var(--shk-ink);--shk-role-chrome-200:var(--shk-ink-muted);
+--shk-role-flare-300:var(--shk-sage-300);--shk-role-flare-400:var(--shk-sage-500);--shk-role-flare-500:var(--shk-accent);--shk-role-flare-600:var(--shk-accent-hover);--shk-role-flare-700:var(--shk-accent-deep);
+--shk-role-accent:var(--shk-accent);--shk-role-accent-hover:var(--shk-accent-hover);--shk-role-accent-text:var(--shk-on-accent);--shk-role-accent-tint:var(--shk-accent-soft);
+--shk-role-surface-page:var(--shk-bg);--shk-role-surface-sunken:var(--shk-sunken);--shk-role-surface-card:var(--shk-surface);--shk-role-surface-raised:var(--shk-raised);
+--shk-role-text-primary:var(--shk-ink);--shk-role-text-secondary:var(--shk-ink-muted);--shk-role-text-muted:var(--shk-ink-subtle);--shk-role-text-accent:var(--shk-accent-text);
+--shk-role-border-default:var(--shk-line);--shk-role-border-hairline:1px;--shk-role-border-strong:var(--shk-line-strong);--shk-role-border-subtle:var(--shk-line);
+--shk-role-focus-ring:var(--shk-focus);
+--shk-role-swell-300:var(--shk-clay-soft);--shk-role-swell-500:var(--shk-clay);--shk-role-halo-300:var(--shk-sage-200);--shk-role-halo-500:var(--shk-accent);
+--shk-role-action-primary:var(--shk-accent);--shk-role-action-primary-text:var(--shk-on-accent);
+--shk-role-success-500:var(--shk-success);--shk-role-warning-500:var(--shk-warning);--shk-role-danger-500:var(--shk-danger);
+--shk-role-font-body:var(--shk-font-sans);--shk-role-font-display:var(--shk-font-display);--shk-role-font-mono:var(--shk-font-sans);--shk-role-font-accent:var(--shk-font-display);
+--shk-role-fs-body-l:var(--shk-type-body-lg);--shk-role-fw-regular:400;--shk-role-fw-medium:500;--shk-role-fw-bold:600;--shk-role-fw-heavy:600;
+--shk-role-lh-body:var(--shk-lead-body);--shk-role-lh-display:var(--shk-lead-display);--shk-role-ls-display:-.01em;--shk-role-ls-button:var(--shk-button-track);--shk-role-ls-mono:var(--shk-label-track);--shk-role-stretch-display:112.5%;
+--shk-role-dur-fast:var(--shk-dur-quick);--shk-role-dur-base:var(--shk-dur-calm);--shk-role-ease-out:var(--shk-ease-breath);
+--shk-role-container-max:var(--shk-container);--shk-role-gutter:var(--shk-gutter);--shk-role-radius-sm:var(--shk-radius-sm);--shk-role-radius-md:var(--shk-radius-md);--shk-role-radius-lg:var(--shk-radius-lg);--shk-role-radius-xl:var(--shk-radius-lg);--shk-role-radius-pill:var(--shk-radius-pill);
+--shk-role-sheen:none;--shk-role-depth-sm:var(--shk-shadow-soft);--shk-role-depth-md:var(--shk-shadow-soft);--shk-role-depth-lg:var(--shk-shadow-lift);--shk-role-shadow-glow:none;
+--shk-role-glow-sunset:none;--shk-role-glow-sky:none;--shk-role-spread-tr:none;--shk-role-spread-tl:none;--shk-role-spread-br:none;
+--shk-role-overlay-bottom:linear-gradient(180deg,transparent 30%,var(--shk-scrim) 92%);--shk-role-overlay-scrim:linear-gradient(90deg,transparent 30%,var(--shk-scrim) 72%);--shk-role-grad-lit:var(--shk-accent);
+--shk-role-min:270px;--shk-role-wm-len:0;
+}`
+
+const ROLE_BLOCKS = SERVICES_CSS.replaceAll('[data-house-theme="services"]', A)
+  .replace(/--sv-shadow-(sm|md|lg)\b/g, '--shk-role-depth-$1')
+  .replace(/--sv-/g, '--shk-role-')
+  .replaceAll('sv-shimmer', 'shk-role-shimmer')
+  .replaceAll('sv-drift', 'shk-role-drift')
+  .replaceAll('sv-marquee', 'shk-role-marquee')
+
+/** The design's element rules for native blocks: the semantic names every house component reads, Playfair wide and light with a
+ *  narrower italic exhale, expanded Mona Sans caps, sage pills with a glint, warm fields set a breath into the page. */
+const ELEMENTS = `
+${A}{
+ --color-canvas:var(--shk-bg);--color-surface:var(--shk-surface);--color-surface-post:var(--shk-surface);--color-surface-elevated:var(--shk-raised);--color-surface-hover:var(--shk-sunken);
+ --color-border:var(--shk-line);--color-border-strong:var(--shk-line-strong);--color-text:var(--shk-ink);--color-text-muted:var(--shk-ink-muted);--color-text-subtle:var(--shk-ink-subtle);
+ --color-primary:var(--shk-accent);--color-primary-hover:var(--shk-accent-hover);--color-primary-strong:var(--shk-accent-text);--color-primary-bg:var(--shk-accent-bg);--color-text-on-primary:var(--shk-on-accent);
+ --color-focus-ring:var(--shk-focus);--color-success:var(--shk-success);--color-warning:var(--shk-warning);--color-danger:var(--shk-danger);--color-info:var(--shk-accent);--color-ink:var(--shk-deep);--color-on-ink:var(--shk-on-deep);
+ --radius-control:var(--shk-radius-pill);--radius-card:var(--shk-radius-lg);--radius-cover:var(--shk-radius-lg);--radius-media:var(--shk-radius-lg);
+ --font-display:var(--shk-font-display);--font-body:var(--shk-font-sans);--font-label:var(--shk-font-sans);
+ --shadow-float:var(--shk-shadow-lift);--design-display-tracking:-.01em;--design-display-leading:var(--shk-lead-display);
+ --space-section:var(--shk-section);--space-gutter:var(--shk-gutter);--ease-out:var(--shk-ease-breath);
+ position:relative;isolation:isolate;background-color:var(--shk-bg);background-image:var(--shk-grain);background-size:var(--shk-grain-size);color:var(--shk-ink);font-family:var(--shk-font-sans);font-optical-sizing:auto;text-wrap:pretty;-webkit-font-smoothing:antialiased;
+}
+${A} .sv-display,${A} .hs-h1,${A} .hs-h2{font-family:var(--shk-font-display);font-weight:var(--shk-display-weight);font-variation-settings:var(--shk-display-axes);letter-spacing:-.01em;line-height:var(--shk-lead-display);text-wrap:balance;color:var(--shk-ink)}
+${A} .sv-display em,${A} .hs-h1 em,${A} .hs-h2 em,${A} .sv-hero-copy .sv-display em{font-style:italic;font-weight:300;font-variation-settings:var(--shk-italic-axes);color:var(--shk-accent-text);background:none;-webkit-background-clip:border-box;background-clip:border-box;animation:none;padding-right:0}
+${A} .sv-hero .sv-display,${A} .hs-h1{font-size:var(--shk-type-display)}
+${A} .sv-sec .sv-display,${A} .hs-h2{font-size:var(--shk-type-h1)}
+${A} .sv-lede,${A} .hs-lede{font-size:var(--shk-type-body-lg);line-height:var(--shk-lead-body);color:var(--shk-ink-muted);max-width:var(--shk-measure)}
+${A} .sv-eyebrow,${A} .sv-mono,${A} .hs-eyebrow,${A} .hs-label,${A} .hs-badge{font-family:var(--shk-font-sans);font-size:var(--shk-type-label);font-weight:600;line-height:1.4;font-stretch:var(--shk-label-stretch);letter-spacing:var(--shk-label-track);text-transform:uppercase;color:var(--shk-accent-text)}
+${A} .sv-card,${A} .sv-panel,${A} .sv-tile,${A} .sv-qf-card{border:0;border-radius:var(--shk-radius-lg);background-color:var(--shk-surface);background-image:var(--shk-grain);background-size:var(--shk-grain-size);box-shadow:var(--shk-shadow-edge),var(--shk-shadow-soft)}
+${A} .sv-btn,${A} .hs-btn,${A} .hs-btn-primary,${A} .hs-btn-dark{border:1px solid transparent;border-radius:var(--shk-radius-pill);background:var(--shk-accent);color:var(--shk-on-accent);min-height:48px;padding-inline:var(--shk-space-8);font-family:var(--shk-font-sans);font-size:var(--shk-type-label);font-weight:600;font-stretch:var(--shk-button-stretch);letter-spacing:var(--shk-button-track);text-transform:uppercase;box-shadow:var(--shk-shadow-button);transition:background var(--shk-dur-calm) var(--shk-ease-breath),box-shadow var(--shk-dur-calm) var(--shk-ease-breath),transform var(--shk-dur-quick) var(--shk-ease-breath)}
+${A} .sv-btn:hover,${A} .hs-btn:hover{background:var(--shk-accent-hover);box-shadow:var(--shk-shadow-button),var(--shk-shadow-soft)}
+${A} .sv-btn:active,${A} .hs-btn:active{transform:translateY(1px)}
+${A} input,${A} textarea,${A} select{background:var(--shk-surface);border:1px solid var(--shk-line-strong);border-radius:var(--shk-radius-sm);color:var(--shk-ink);font-family:var(--shk-font-sans);box-shadow:var(--shk-shadow-press)}
+${A} input:focus,${A} textarea:focus,${A} select:focus{border-color:var(--shk-focus);outline:none;box-shadow:var(--shk-shadow-press),0 0 0 3px var(--shk-accent-soft)}
+${A} ::placeholder{color:var(--shk-ink-subtle);opacity:1}
+${A} ::selection{background:var(--shk-accent-soft);color:var(--shk-ink)}
+`
+
+/** The Shear layer, read by the native role blocks through their data-role / data-part hooks (components/sites/role-blocks-css.ts). */
+const SHEAR_LAYER = `
+${A} [data-role]{background-image:var(--shk-grain);background-size:var(--shk-grain-size)}
+${A} [data-role] [data-part="eyebrow"]{font-family:var(--shk-font-sans);font-size:var(--shk-type-label);font-weight:600;font-stretch:var(--shk-label-stretch);letter-spacing:var(--shk-label-track);color:var(--shk-accent-text)}
+${A} [data-role] [data-part="title"]{font-family:var(--shk-font-display);font-weight:var(--shk-display-weight);font-variation-settings:var(--shk-display-axes);letter-spacing:-.01em;line-height:1.06;text-transform:none}
+${A} [data-role] [data-part="title"] em{font-family:var(--shk-font-display);font-weight:300;font-variation-settings:var(--shk-italic-axes);color:var(--shk-accent-text)}
+${A} [data-role] [data-part="name"]{font-family:var(--shk-font-display);font-weight:400;font-variation-settings:var(--shk-title-axes);letter-spacing:0;text-transform:none}
+${A} [data-role] [data-part="price"],${A} [data-role] [data-part="date"]{font-family:var(--shk-font-display);font-weight:400;font-variation-settings:var(--shk-title-axes);font-variant-numeric:lining-nums proportional-nums;color:var(--shk-clay)}
+${A} [data-role] [data-part="index"]{font-family:var(--shk-font-display);font-weight:300;font-variation-settings:var(--shk-italic-axes);color:var(--shk-accent-text)}
+${A} [data-role] [data-part="lead"]{font-size:var(--shk-type-body-lg);line-height:var(--shk-lead-body);color:var(--shk-ink-muted)}
+${A} [data-role] [data-part="meta"],${A} [data-role] [data-part="badge"],${A} [data-role] [data-part="chip"],${A} [data-role] [data-part="label"]{font-family:var(--shk-font-sans);font-stretch:var(--shk-label-stretch);letter-spacing:.12em;text-transform:uppercase;font-size:var(--shk-type-label);font-weight:600}
+${A} [data-role] [data-part="cta"]{border-radius:var(--shk-radius-pill);min-height:48px;padding-inline:var(--shk-space-8);font-family:var(--shk-font-sans);font-size:var(--shk-type-label);font-weight:600;font-stretch:var(--shk-button-stretch);letter-spacing:var(--shk-button-track);text-transform:uppercase;box-shadow:var(--shk-shadow-button);transition:background var(--shk-dur-calm) var(--shk-ease-breath),box-shadow var(--shk-dur-calm) var(--shk-ease-breath),transform var(--shk-dur-quick) var(--shk-ease-breath)}
+${A} [data-role] [data-part="cta"][data-kind="secondary"]{box-shadow:none}
+${A} [data-role] [data-part="cta"]:hover{box-shadow:var(--shk-shadow-button),var(--shk-shadow-soft)}
+${A} [data-role] [data-part="cta"]:active{transform:translateY(1px)}
+${A} [data-role] [data-part="input"]{border-radius:var(--shk-radius-sm);background:var(--shk-surface);box-shadow:var(--shk-shadow-press)}
+${A} [data-role] [data-card]{border-color:transparent;background-color:var(--shk-surface);background-image:var(--shk-grain);background-size:var(--shk-grain-size);box-shadow:var(--shk-shadow-edge),var(--shk-shadow-soft);transition:box-shadow var(--shk-dur-calm) var(--shk-ease-breath),transform var(--shk-dur-calm) var(--shk-ease-settle)}
+${A} [data-role] [data-card]:hover{box-shadow:var(--shk-shadow-edge),var(--shk-shadow-lift)}
+${A} [data-role] [data-part="media"]{box-shadow:var(--shk-shadow-photo)}
+${A} [data-role] [data-part="media"] img{transition:transform var(--shk-dur-breath) var(--shk-ease-settle)}
+${A} [data-role] [data-part="item"]:hover [data-part="media"] img{transform:scale(1.04)}
+
+/* THE ARCH: portraits and story photographs stand in an arched doorway (radius-pill on the top corners only), 4:5. */
+${A} [data-role="story"] [data-part="media"],${A} [data-role="people"] [data-part="media"],${A} [data-role="people"] [data-part="portrait"],${A} [data-role="offerings"][data-variant="cards"] [data-part="media"],${A} [data-role="firstvisit"] [data-part="media"],${A} [data-role="proof"] [data-part="portrait"]{--rb-ratio:4/5;clip-path:var(--shk-arch);border-radius:0}
+
+/* THE FOREST BAND: the night garden, at least once a page. Leaf-blade texture under a forest veil, light falling from the top, darker
+   edges and film grain; text in sand. */
+${A} [data-role][data-tone="band"]{--c-band:var(--shk-deep);--c-on-band:var(--shk-on-deep);background-color:var(--shk-deep);background-image:var(--shk-grain-light),var(--shk-light-fall),var(--shk-vignette),linear-gradient(var(--shk-veil),var(--shk-veil)),var(--shk-leaf);background-size:var(--shk-grain-size),auto,auto,auto,cover;background-position:0 0,center,center,center,center;color:var(--shk-on-deep)}
+${A} [data-role][data-tone="band"] [data-part="eyebrow"]{color:var(--shk-on-deep-muted);opacity:1}
+${A} [data-role][data-tone="band"] [data-part="title"] em{color:var(--shk-on-deep-muted)}
+${A} [data-role][data-tone="band"] [data-part="lead"],${A} [data-role][data-tone="band"] [data-part="body"]{color:var(--shk-on-deep-muted);opacity:1}
+${A} [data-role][data-tone="band"] [data-card]{background-color:var(--shk-deep-raised);background-image:var(--shk-grain-light);box-shadow:inset 0 0 0 1px var(--shk-line-deep)}
+${A} [data-role][data-tone="band"] [data-part="cta"]{background:var(--shk-sand-50);border-color:var(--shk-sand-50);color:var(--shk-sage-900)}
+${A} [data-role][data-tone="band"] [data-part="cta"][data-kind="secondary"]{background:transparent;border-color:var(--shk-on-deep-muted);color:var(--shk-on-deep)}
+${A} [data-role][data-tone="band"] [data-part="price"],${A} [data-role][data-tone="band"] [data-part="date"]{color:var(--shk-clay-300)}
+${A} [data-role][data-tone="band"] [data-part="cta"]:focus-visible,${A} [data-role][data-tone="band"] a:focus-visible{outline-color:var(--shk-on-deep)}
+
+/* The hero over a photograph wears the scrim the design measured (on-deep text holds 4.5:1 over the brightest foliage). */
+${A} [data-role="hero"][data-variant="full"] [data-part="media"],${A} [data-role="hero"][data-variant="glow"] [data-part="media"]{box-shadow:none}
+${A} [data-role="hero"][data-variant="glow"]{background-color:var(--shk-deep);background-image:var(--shk-grain-light),var(--shk-light-fall),var(--shk-vignette);color:var(--shk-on-deep)}
+
+/* The lockup and the forest footer. */
+${A} .shk-logo{display:inline-flex;align-items:center;gap:var(--shk-space-3);color:inherit;text-decoration:none}
+${A} .shk-mark{display:block;width:56px;height:56px;object-fit:contain}
+${A} .shk-mark--evening{display:none}
+${A}[data-th="night"] .shk-mark--linen,${A} .shk-footer-ground .shk-mark--linen{display:none}
+${A}[data-th="night"] .shk-mark--evening,${A} .shk-footer-ground .shk-mark--evening{display:block}
+${A} .shk-logo-name{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+${A} .shk-footer-ground{position:relative;isolation:isolate;background-color:var(--shk-deep);background-image:var(--shk-grain-light),var(--shk-light-fall),var(--shk-vignette);color:var(--shk-on-deep);--color-text:var(--shk-on-deep);--color-text-muted:var(--shk-on-deep-muted);--color-text-subtle:var(--shk-on-deep-muted);--color-border:var(--shk-line-deep)}
+${A} .shk-footer-ground a{color:var(--shk-on-deep)}
+${A} .shk-footer-ground .shk-mark{width:96px;height:96px}
+
+@media (prefers-reduced-motion:reduce){${A} [data-role] *{transition:none!important;animation:none!important}${A} [data-role] [data-part="item"]:hover [data-part="media"] img{transform:none}}
+@media (prefers-reduced-transparency:reduce){${A},${A} [data-role],${A} [data-role] [data-card]{background-image:none}}
+@media print{${A},${A} [data-role]{background-image:none}}
+`
+
+export const SHEAR_CSS = `${SHEAR_TOKENS_CSS}${SHEAR_ACCENT_CSS}${SHEAR_DIALS_CSS}${BLOCK_ALIASES}${ROLE_BLOCKS}${ELEMENTS}${SHEAR_LAYER}`
