@@ -134,6 +134,21 @@ async function issueCredential(args: {
 }
 
 /**
+ * CERTIFIED ON FINISH (owner 2026-12-15, JRN-048): a member who finishes every required step of a Journey
+ * whose host turned the certificate on holds a Certified credential, public by id like every other one.
+ * Courses that certify by review (offersCertified, the Community Book) never come through here. The caller
+ * checks the finish, the switch and that the member is not an editor. Idempotent; returns the credential id.
+ */
+export async function issueCertifiedOnFinish(planId: string, profileId: string): Promise<string | null> {
+  try {
+    return await issueCredential({ planId, profileId, level: 'certified' })
+  } catch (e) {
+    log.warn('credentials.certified_on_finish_failed', { planId, error: e instanceof Error ? e.message : String(e) })
+    return null
+  }
+}
+
+/**
  * ATTENDED: everyone a host marked as having come to EVERY session of a Run (event_rsvps.attended_at,
  * set by door check-in, the host's attendance list, or the "Did you make it?" yes). Members only: a
  * credential belongs to a profile. Called once a Run's last session is behind it; idempotent.

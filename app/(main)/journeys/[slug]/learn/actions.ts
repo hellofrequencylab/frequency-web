@@ -20,6 +20,8 @@ import { rewardEventsForTransition, type JourneyRewardEvent } from '@/lib/journe
 import { grantJourneyRewards, grantExtraCreditIfAny, type GrantedJourneyReward } from '@/lib/journeys/grants'
 import { canEditJourney } from '@/lib/journeys/authoring'
 import { taskCheckBlock } from '@/lib/team/onboarding/task-gate'
+import { issueCertifiedOnFinish } from '@/lib/courses/credentials'
+import { offersCertified } from '@/lib/courses/tracks'
 
 /** Is the phase holding `itemId` still drip-locked? Mirrors the phaseLock map in learn-player.tsx. */
 function isLessonDripLocked(tree: JourneyTree, itemId: string, anchorStart: Date, dripIntervalDays: number): boolean {
@@ -34,7 +36,7 @@ function isLessonDripLocked(tree: JourneyTree, itemId: string, anchorStart: Date
 export async function completeJourneyLessonAction(
   slug: string,
   itemId: string,
-): Promise<ActionResult<{ events: JourneyRewardEvent[]; granted: GrantedJourneyReward[]; bonusZaps: number }>> {
+): Promise<ActionResult<{ events: JourneyRewardEvent[]; granted: GrantedJourneyReward[]; bonusZaps: number; credentialId: string | null }>> {
   const caller = await getCallerProfile()
   if (!caller) return fail('Sign in to track your progress.')
   const loaded = await getPlan(slug)
@@ -129,8 +131,16 @@ export async function completeJourneyLessonAction(
     }
   }
 
+  // JRN-048 (owner 2026-12-15: the certificate says Certified): finishing a Journey whose host turned the
+  // certificate on issues a real Certified credential (public at /credentials/<id>). Review-certified
+  // courses (the Community Book) and editors never get one this way. Best-effort, never blocks the check-off.
+  let credentialId: string | null = null
+  if (events.some((e) => e.kind === 'journey_complete') && loaded.plan.certificate_enabled && !editor && !offersCertified(slug)) {
+    credentialId = await issueCertifiedOnFinish(planId, caller.id)
+  }
+
   revalidatePath(`/journeys/${slug}/learn`)
-  return ok({ events, granted, bonusZaps })
+  return ok({ events, granted, bonusZaps, credentialId })
 }
 
 /**
