@@ -192,7 +192,10 @@ const FULL_VIEWPORT_EDITOR_PATTERNS: RegExp[] = [/^\/journeys\/[^/]+\/play$/]
 /** Whether `pathname` is a full-viewport Puck EDITOR takeover — the shell hides the mobile bottom
  *  nav + drawers (and the desktop header) so the editor's own top bar / thumb-zone dock owns the
  *  whole viewport with nothing over it. Pure + client-safe like railFor. */
-export function isFullViewportEditor(pathname: string): boolean {
+export function isFullViewportEditor(pathname: string, opts: { journeyV3?: boolean } = {}): boolean {
+  // The rebuilt Focus view keeps the header and rails (journeyRailPlan below), so with JOURNEY_V3 on
+  // for this viewer the player is not a takeover.
+  if (opts.journeyV3 && journeyViewOf(pathname) === 'focus') return false
   return FULL_VIEWPORT_EDITOR_PATTERNS.some((re) => re.test(pathname))
 }
 
@@ -222,6 +225,51 @@ const JOURNEY_MODE = /^\/journeys\/[^/]+\/(learn|play|guide|welcome)(\/|$)/
 
 export function isJourneyMode(pathname: string): boolean {
   return JOURNEY_MODE.test(pathname)
+}
+
+// ── THE REBUILT JOURNEY VIEWS (JOURNEY_V3, lib/journeys/v3.ts) ──────────────────
+// The 2026-12-15 design ("Frequency Journeys", MicroRails + Tablet parts): rails are present on every
+// Journey view, and how each starts is per view. Focus is no longer a takeover there: the header and
+// both rails stay, folded to their micro strips with the right rail's counts hidden, so the step is the
+// only loud thing on screen. A member's own open or folded choice wins on every view except Focus,
+// which always starts micro (a chevron opens either rail for that visit). With the switch off, the
+// views keep the old contract above (Focus a takeover, Journey mode folding the right rail).
+export type JourneyView = 'focus' | 'course' | 'about' | 'library'
+
+const JOURNEY_VIEWS: [RegExp, JourneyView][] = [
+  [/^\/journeys\/library\/?$/, 'library'],
+  [/^\/journeys\/[^/]+\/play\/?$/, 'focus'],
+  [/^\/journeys\/[^/]+\/learn\/?$/, 'course'],
+  [/^\/journeys\/(?!library\/?$|new\/?$|mine\/?$)[^/]+\/?$/, 'about'],
+]
+
+/** Which rebuilt Journey view `pathname` is, or null. Pure + client-safe like railFor. */
+export function journeyViewOf(pathname: string): JourneyView | null {
+  for (const [re, view] of JOURNEY_VIEWS) if (re.test(pathname)) return view
+  return null
+}
+
+/** How a rail starts on a rebuilt Journey view: `micro` folded, `auto` by viewport width (1240 / 960). */
+export interface JourneyRailPlan {
+  left: 'micro' | 'auto'
+  right: 'micro' | 'auto'
+  /** Hide the right rail's counts (Focus and milestones: "Micro, no counts"). */
+  quietCounts: boolean
+  /** The member's stored rail choice does not apply (Focus always starts micro). */
+  forced: boolean
+}
+
+const JOURNEY_RAILS: Record<JourneyView, JourneyRailPlan> = {
+  focus: { left: 'micro', right: 'micro', quietCounts: true, forced: true },
+  course: { left: 'auto', right: 'auto', quietCounts: false, forced: false },
+  about: { left: 'micro', right: 'micro', quietCounts: false, forced: false },
+  library: { left: 'auto', right: 'micro', quietCounts: false, forced: false },
+}
+
+/** The rail plan for a rebuilt Journey view, or null off those views. */
+export function journeyRailPlan(pathname: string): JourneyRailPlan | null {
+  const view = journeyViewOf(pathname)
+  return view ? JOURNEY_RAILS[view] : null
 }
 
 // ⚠️ THE GLOBAL COMMUNITY RIGHT RAIL ALWAYS EXISTS ON THE EVENTS DETAIL PAGE. ⚠️

@@ -25,6 +25,7 @@ import {
   isFullViewportEditor,
   isFullWidthEditor,
   isJourneyMode,
+  journeyRailPlan,
   type ChromeOverrides,
 } from '@/lib/layout/page-chrome'
 import { PageAdminProvider } from '@/components/layout/page-admin-context'
@@ -111,6 +112,7 @@ export function FqRailLayout({
   footer,
   chromeOverrides,
   admin,
+  journeyV3 = false,
   children,
 }: {
   left: RailFaces
@@ -124,6 +126,8 @@ export function FqRailLayout({
     caps: Capability[]
     appOverrides?: AppOverrides
   }
+  /** This viewer gets the rebuilt Journey views (lib/journeys/v3.ts): rails follow journeyRailPlan. */
+  journeyV3?: boolean
   children: React.ReactNode
 }) {
   const pathname = usePathname() ?? ''
@@ -138,11 +142,23 @@ export function FqRailLayout({
   // member's stored rail choice is left alone, so every other page keeps it.
   const journeyMode = isJourneyMode(pathname)
   const [journeyRailOpenOn, setJourneyRailOpenOn] = useState<string | null>(null)
-  const rMode = journeyMode ? (journeyRailOpenOn === pathname ? 'full' : 'micro') : mode(rc)
+  // The rebuilt Journey views (JOURNEY_V3) start each rail per view (journeyRailPlan): a stored choice
+  // wins except in Focus, which always starts micro and opens a rail for the visit only.
+  const plan = journeyV3 ? journeyRailPlan(pathname) : null
+  const [planOpen, setPlanOpen] = useState<{ on: string; L: boolean; R: boolean } | null>(null)
+  const planMode = (side: Side): 'auto' | 'micro' | 'full' => {
+    if (!plan) return mode(side === 'L' ? lc : rc)
+    const stored = side === 'L' ? lc : rc
+    if (!plan.forced && stored !== null) return mode(stored)
+    if (planOpen?.on === pathname && planOpen[side]) return 'full'
+    return (side === 'L' ? plan.left : plan.right) === 'micro' ? 'micro' : 'auto'
+  }
+  const lMode = planMode('L')
+  const rMode = plan ? planMode('R') : journeyMode ? (journeyRailOpenOn === pathname ? 'full' : 'micro') : mode(rc)
   const bodyRef = useRef<HTMLDivElement>(null)
   const endDrag = useRef<(() => void) | null>(null)
 
-  const takeover = isFullViewportEditor(pathname)
+  const takeover = isFullViewportEditor(pathname, { journeyV3 })
   const edge = takeover || isFullWidthEditor(pathname) || isConsoleRoute(pathname)
   const showL = !edge && leftRailFor(pathname) === 'global'
   const showR = !edge && !!right && mergeChrome(railFor(pathname), chromeOverrides ?? {}, pathname) === 'global'
@@ -160,13 +176,21 @@ export function FqRailLayout({
 
   // Is a rail micro right now? An explicit choice wins; otherwise the viewport decides.
   const microNow = (side: Side) => {
-    const v = side === 'L' ? lc : rc
-    if (v !== null) return v
+    const m = side === 'L' ? lMode : rMode
+    if (m !== 'auto') return m === 'micro'
     return window.innerWidth < (side === 'L' ? 960 : 1240)
   }
 
   const toggle = (side: Side) => {
-    if (side === 'R' && journeyMode) {
+    if (plan && (plan.forced || (side === 'L' ? lc : rc) === null) && (side === 'L' ? plan.left : plan.right) === 'micro') {
+      // A view that starts this rail micro opens it for the visit only; the stored choice is left alone.
+      setPlanOpen((o) => {
+        const cur = o?.on === pathname ? o : { on: pathname, L: false, R: false }
+        return { ...cur, [side]: !cur[side] }
+      })
+      return
+    }
+    if (side === 'R' && journeyMode && !plan) {
       setJourneyRailOpenOn((on) => (on === pathname ? null : pathname))
       return
     }
@@ -216,9 +240,9 @@ export function FqRailLayout({
     apply()
     window.addEventListener('resize', apply)
     return () => window.removeEventListener('resize', apply)
-    // microNow reads lc, which is listed.
+    // microNow reads lMode, which is listed.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [showL, l, lc])
+  }, [showL, l, lMode])
 
   // A scroll hides the tooltip (README: "Hide it on mouse-leave and on scroll"). The rails no longer
   // follow the page (the 2026-10-14 export dropped the proportional scroll sync).
@@ -249,7 +273,8 @@ export function FqRailLayout({
   // A micro item on the right rail opens the rail (README §3 Micro: "A click expands the rail").
   const onRightClick = (e: React.MouseEvent) => {
     if ((e.target as HTMLElement).closest('[data-fqm-expand]')) {
-      save({ ...cur, rc: false })
+      if (plan?.forced) setPlanOpen((o) => ({ ...(o?.on === pathname ? o : { on: pathname, L: false }), on: pathname, R: true }))
+      else save({ ...cur, rc: false })
     }
   }
 
@@ -290,8 +315,9 @@ export function FqRailLayout({
           ref={bodyRef}
           className="fqm-body"
           data-has={has}
-          data-l={mode(lc)}
+          data-l={lMode}
           data-r={rMode}
+          data-journey-quiet={plan?.quietCounts ? '' : undefined}
           data-drag={drag ? '' : undefined}
           data-edge={edge ? '' : undefined}
           data-panel={panelOpen ? '' : undefined}
