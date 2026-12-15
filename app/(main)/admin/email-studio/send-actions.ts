@@ -22,6 +22,7 @@ import {
   cancelCampaign,
   countAudience,
   lintCampaignVoice,
+  EMAIL_CHECK_REFUSAL,
   type CampaignStatus,
   type AudienceResult,
 } from '@/lib/email-studio/send'
@@ -61,6 +62,10 @@ export async function scheduleCampaignAction(
   const gate = await approverGate()
   if (!gate.ok) return fail(gate.error)
   const result = await scheduleCampaign(campaignId, input)
+  // The email check refusing a schedule writes nothing else, so record who it stopped (onboarding task L4.7).
+  if (isError(result) && result.error.startsWith(EMAIL_CHECK_REFUSAL)) {
+    await logAdminAction({ actorId: gate.profileId, action: 'email.check.refused', targetType: 'campaign', targetId: campaignId })
+  }
   revalidatePath(STUDIO_PATH)
   return result
 }

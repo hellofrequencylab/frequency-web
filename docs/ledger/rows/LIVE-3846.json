@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-3846",
+  "title": "Twelve more team onboarding tasks tick themselves off from what the teammate saved",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/team/onboarding/proofs.ts",
+    "ref": "Owner 2026-12-14 23:27Z: \"Fix the three optional things\" (the 13 Auto tasks LIVE-3797 left on a tick)."
+  },
+  "detail": "BEFORE: 13 Auto tasks (C4, L1.2, L1.10, L2.8, L2.9, L3.10, L3.12, L4.7, L4.10, L6.7, L7.5, L8.11, L9.5) had no proof, so a teammate ticked them by hand. FIX: 12 now have one. Seven read rows the features already save, now confirmed against the real tables: C4 (3 links in the sandbox Space Spotlight layout, read through upgradeLayout + previewLinks), L1.2 (an outbound comms_messages row by the teammate in a sandbox conversation), L3.10 (a network_contacts row they own with source card_scan or poster), L3.12 (the 'Confirmed ...' space_plan_activity line confirmPlanTime writes in the sandbox), L4.10 (spaces.preferences.emailStyle on the sandbox), L6.7 (a digital sandbox product whose delivery is a download with a link), L9.5 (a team_notes row they wrote). Five features saved nothing a proof could see, so each now writes one admin_audit_log row with the teammate as actor (logAdminAction, best effort, never blocks the action): import.dry_run (previewImport; counts only, never the chat), content.challenge.create and content.challenge.delete (season_challenges has no author), member.magic_link.sent (no address logged), build_access.revoke and build_access.rotate (a revoke deletes the grant row), email.check.refused (scheduleCampaignAction when the email check refuses; the prefix is the new EMAIL_CHECK_REFUSAL constant). L2.9 stays a tick on purpose: it is a reading task and makes nothing. No migration, nothing emails anyone. Proofs tested against the stand-in client only; no sandbox exists in production yet.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/live-3846.mjs",
+    "evidence": "Fails on main (12 tasks with no proof, five actions write no trace). Passes on this branch.",
+    "checked": "2026-12-14"
+  },
+  "wave": "W7",
+  "closed": "2026-12-14"
+}

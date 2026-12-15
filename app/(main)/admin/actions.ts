@@ -231,6 +231,8 @@ export async function sendMagicLink(profileId: string) {
     },
   })
   if (error) throw new Error(error.message)
+  // Who sent a sign-in link to whom (team onboarding task L7.5 reads it). The address stays out of the log.
+  await logAdminAction({ actorId: caller.id, action: 'member.magic_link.sent', targetType: 'profile', targetId: profileId })
   return { email: user.email }
 }
 
