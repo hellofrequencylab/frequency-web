@@ -98,7 +98,7 @@ export interface ShearNavLink {
   href: string
   label: string
   current?: boolean
-  mega?: { links: { label: string; desc: string | null; href: string }[]; feature: { title: string; desc: string; href: string; img: string; pos: string } | null } | null
+  mega?: { lyric: string; links: { label: string; desc: string | null; href: string }[]; feature: { title: string; desc: string; href: string; img: string; pos: string } | null } | null
 }
 
 export function shearNavLinks(links: readonly { href: string; label: string; current?: boolean }[], homeHref: string, bookHref: string | null): ShearNavLink[] {
@@ -114,6 +114,7 @@ export function shearNavLinks(links: readonly { href: string; label: string; cur
       label: 'Services',
       current: services.some((l) => l.current),
       mega: {
+        lyric: 'Three ways in, under one roof.',
         links: services.map(door),
         feature: bookHref ? { title: 'Book a visit', desc: 'Salon, spa and healing, every visit begins with a consultation.', href: bookHref, img: '/sites/shear/photos/golden-hour-profile.webp', pos: 'center 30%' } : null,
       },
@@ -121,6 +122,6 @@ export function shearNavLinks(links: readonly { href: string; label: string; cur
   }
   for (const l of plain) out.push({ href: l.href, label: l.label, current: l.current })
   if (about.length === 1) out.push({ href: about[0]!.href, label: about[0]!.label, current: about[0]!.current })
-  else if (about.length) out.push({ href: about[0]!.href, label: 'About', current: about.some((l) => l.current), mega: { links: about.map(door), feature: null } })
+  else if (about.length) out.push({ href: about[0]!.href, label: 'About', current: about.some((l) => l.current), mega: { lyric: 'A non-toxic house in Carlsbad since 2011.', links: about.map(door), feature: null } })
   return out
 }

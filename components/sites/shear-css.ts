@@ -213,7 +213,14 @@ ${A} .hs-header[data-scrolled] .hs-pill{box-shadow:var(--shk-shadow-soft)}
 ${A} .hs-header[data-open] .hs-pill{border-bottom-color:transparent}
 /* An uploaded logo (the operator's own file, usually the ink wreath) turns sand wherever the ground is deep: over the clear bar,
  * on the forest footer and at night. The theme's own marks swap files instead. */
-${A}:has(main .site-doc-section:nth-child(1 of .site-doc-section) [data-role="hero"][data-variant="full"]) .hs-header:not([data-scrolled]):not([data-open]) .shk-mark:not(.shk-mark--linen):not(.shk-mark--evening),${A} .shk-footer-ground .shk-mark:not(.shk-mark--linen):not(.shk-mark--evening),${A}[data-th="night"] .shk-mark:not(.shk-mark--linen):not(.shk-mark--evening){filter:brightness(0) invert(.94) sepia(.18)}
+${A}:has(main .site-doc-section:nth-child(1 of .site-doc-section) [data-role="hero"][data-variant="full"]) .hs-header:not([data-scrolled]):not([data-open]) .shk-mark:not(.shk-mark--linen):not(.shk-mark--evening),${A} .shk-footer-ground .shk-mark:not(.shk-mark--linen):not(.shk-mark--evening),${A}[data-th="night"] .shk-mark:not(.shk-mark--linen):not(.shk-mark--evening){filter:brightness(0) invert(.97) sepia(.08)}
+/* THE MARK OVER THE PHOTOGRAPH (owner 2026-12-14, "how can we make the logo more visible?"): the wreath is fine line work, so over
+ * a busy photograph it is drawn larger, almost linen, with a soft deep halo that lifts its lines off the hair and leaves behind it,
+ * and the bar's scrim deepens a little at the top. */
+${A}:has(main .site-doc-section:nth-child(1 of .site-doc-section) [data-role="hero"][data-variant="full"]) .hs-header:not([data-scrolled]):not([data-open]) .shk-mark{width:84px;height:84px}
+${A}:has(main .site-doc-section:nth-child(1 of .site-doc-section) [data-role="hero"][data-variant="full"]) .hs-header:not([data-scrolled]):not([data-open]) .shk-mark:not(.shk-mark--linen):not(.shk-mark--evening){filter:brightness(0) invert(.97) sepia(.08) drop-shadow(0 1px 2px color-mix(in srgb,var(--shk-deep) 70%,transparent)) drop-shadow(0 4px 14px color-mix(in srgb,var(--shk-deep) 55%,transparent))}
+${A}:has(main .site-doc-section:nth-child(1 of .site-doc-section) [data-role="hero"][data-variant="full"]) .hs-header:not([data-scrolled]):not([data-open]) .shk-mark--evening{filter:drop-shadow(0 1px 2px color-mix(in srgb,var(--shk-deep) 70%,transparent)) drop-shadow(0 4px 14px color-mix(in srgb,var(--shk-deep) 55%,transparent))}
+${A}:has(main .site-doc-section:nth-child(1 of .site-doc-section) [data-role="hero"][data-variant="full"]) .hs-header:not([data-scrolled]):not([data-open]) .hs-pill{background:linear-gradient(color-mix(in srgb,var(--shk-deep) 72%,transparent),color-mix(in srgb,var(--shk-deep) 18%,transparent) 70%,transparent)}
 /* THE PANEL, in every state: the doors sit at the top beside the photograph rather than floating in the middle; a door warms on
  * hover and on keyboard focus; the panel drops in with the bar's ease. */
 ${A} .hs-mega-panel{animation:shk-mega-in var(--shk-dur-calm) var(--shk-ease-settle) both}
@@ -223,6 +230,22 @@ ${A} .hs-mega-links a:hover .hs-mega-label,${A} .hs-mega-links a:focus-visible .
 ${A} .hs-mega-feature{min-height:200px}
 @keyframes shk-mega-in{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){${A} .hs-mega-panel{animation:none}${A} .hs-pill{transition:none}}
+/* THE PANEL AS A SHEET (owner 2026-12-14, "the mega menu is still fucked"): it runs the full width of the bar it hangs from,
+ * squared, with its content on the page's own column. A display line on the left names the group; the doors stack as ruled
+ * rows (name, line, arrow) in the middle; the Services sheet closes on a photograph arched like the site's portraits. */
+${A} .hs-mega,${A} .hs-header .hs-mega{left:0;right:0;padding:0!important}
+${A} .hs-mega-panel,${A} .hs-header .hs-mega-panel{max-width:none!important;margin:0;border:0;border-bottom:1px solid var(--shk-line);border-radius:0;padding:var(--shk-space-8) max(var(--shk-gutter),calc((100% - var(--shk-container)) / 2)) var(--shk-space-12);display:grid;grid-template-columns:minmax(0,1fr);gap:var(--shk-space-12);align-items:stretch}
+${A} .hs-mega-panel[data-feature]{grid-template-columns:minmax(0,1fr) minmax(0,320px)}
+${A} .hs-mega-links{display:grid;grid-template-columns:minmax(0,260px) minmax(0,1fr);column-gap:var(--shk-space-12);align-content:start;padding:0}
+${A} .hs-mega-lyric{grid-column:1;grid-row:1 / span 12;margin:0;padding-top:var(--shk-space-4);font-family:var(--shk-font-display);font-weight:400;font-size:28px;line-height:1.2;letter-spacing:-.01em;text-transform:none;color:var(--shk-ink);text-wrap:balance}
+${A} .hs-mega-links a{grid-column:2;display:grid;grid-template-columns:minmax(0,200px) minmax(0,1fr) auto;align-items:baseline;column-gap:var(--shk-space-6);padding:var(--shk-space-4) var(--shk-space-3);border-radius:0;border-top:1px solid var(--shk-line);transition:background-color var(--shk-dur-quick) var(--shk-ease-settle)}
+${A} .hs-mega-links a:last-child{border-bottom:1px solid var(--shk-line)}
+${A} .hs-mega-links a::after{content:"\\2192";font-family:var(--shk-font-sans);font-size:16px;color:var(--shk-ink-muted);transition:transform var(--shk-dur-quick) var(--shk-ease-settle),color var(--shk-dur-quick) var(--shk-ease-settle)}
+${A} .hs-mega-links a:hover::after,${A} .hs-mega-links a:focus-visible::after{transform:translateX(4px);color:var(--shk-primary)}
+${A} .hs-mega-links a:hover,${A} .hs-mega-links a:focus-visible{border-radius:0}
+${A} .hs-mega-label{font-size:21px}
+${A} .hs-mega-feature{min-height:0;height:100%;min-height:240px;border-radius:160px 160px var(--shk-radius-md) var(--shk-radius-md)}
+@media (max-width:1199px){${A} .hs-mega-links{grid-template-columns:minmax(0,1fr)}${A} .hs-mega-lyric{grid-row:auto;padding:0 0 var(--shk-space-4)}${A} .hs-mega-links a{grid-column:1;grid-template-columns:minmax(0,180px) minmax(0,1fr) auto}}
 /* THE ADMIN LINKS: for the Space's own admins only, and never part of the design. They leave the page row for a small, quiet
  * strip in the bottom corner, faint until a pointer or keyboard reaches it. */
 ${A} .hs-nav-admin{position:fixed;left:var(--shk-space-3);bottom:var(--shk-space-3);z-index:60;gap:6px;padding:6px 12px;border:1px solid var(--shk-line);border-radius:var(--shk-radius-pill);background:color-mix(in srgb,var(--shk-bg) 88%,transparent);font-size:10px;letter-spacing:.1em;opacity:.35;transition:opacity var(--shk-dur-calm) var(--shk-ease-settle)}
