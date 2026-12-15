@@ -229,6 +229,8 @@ export const SPACE_MANIFEST: EntityManifest = {
       fields: [
         { path: 'title', label: 'title', kind: 'text' },
         { path: 'blurb', label: 'blurb', kind: 'longtext', prose: true, veraDrafts: true, omitWhenEmpty: true },
+        // Optional menu group ("Hair", "Spa"): a long list renders grouped under these headings.
+        { path: 'group', label: 'group', kind: 'text', veraDrafts: false, omitWhenEmpty: true },
         {
           // Composed for display: the model, the amount (or the sliding-scale band), the
           // currency, and the cadence read as one line. The member sets every part of it.
