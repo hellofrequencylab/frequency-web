@@ -5,12 +5,12 @@ import { existsSync, readFileSync } from 'node:fs'
 const read = (f) => (existsSync(f) ? readFileSync(f, 'utf8') : '')
 const host = read('lib/sites/host.ts')
 const theme = read('lib/sites/house-theme.ts')
-const route = read('app/hosted/[host]/[page]/[item]/page.tsx')
+const route = read('app/hosted/[host]/[page]/page.tsx')
 const event = read('components/sites/site-event.tsx')
 const fails = []
 if (!/segments\[0\] === SITE_EVENTS_SEGMENT/.test(host)) fails.push('the site host does not route /events/<slug> to the site')
 if (!theme.includes('\\/events\\/([a-z0-9][a-z0-9-]*)')) fails.push('siteLocalHref sends /events/<slug> off the site')
-if (!/eventSlug=\{item\}/.test(route)) fails.push('no hosted route draws a site event')
+if (!/eventSlug=\{item\.item\}/.test(route)) fails.push('no hosted route draws a site event')
 if (!/PublicJoinDoorBox[\s\S]*onSite/.test(event)) fails.push('the site event page has no on-site join door')
 if (fails.length) {
   console.error(`LIVE-3879 failing: ${fails.join('; ')}`)
