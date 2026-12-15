@@ -5,12 +5,13 @@ describe('public plan story', () => {
   const copy = Object.values(PLAN_STORY).join(' ')
 
   // Owner 2026-11-19: "You can start a free space with a Crew account." The Oct 22 ruling (ADR-1818) stands.
-  it('says a Space comes with Crew, and never that Crew is separate from hosting one', () => {
-    expect(copy).toContain('A Space comes with Crew')
-    // Owner 2026-12-02 (LIVE-2754): Crew is paid, pay what you want, so "Host free with Crew" is retired.
-    expect(PLAN_STORY.lines).toBe('People join free. Crew runs your Space at a price you pick. Business sells.')
-    expect(copy).not.toMatch(/host free with crew|six tiers|hosting a space is free/i)
-    expect(copy).not.toMatch(/separate personal membership|a space is separate from crew/i)
+  // Owner 2026-12-14 (ADR-2021, LIVE-3851): a Space is free and Crew backs the work, so the 2026-12-02 pin
+  // ("A Space comes with Crew", "Crew runs your Space") is retired with the keys that carried it.
+  it('says a Space is free, and never that a Space comes with Crew', () => {
+    expect(PLAN_STORY.lines).toBe('People join free and open a Space free. Business sells.')
+    expect(copy).toContain('Opening a Space is free')
+    expect(copy).not.toMatch(/a space comes with crew|crew runs your|every leadership tool/i)
+    expect(copy).not.toMatch(/host free with crew|six tiers/i)
   })
 
   // Owner 2026-11-18 (ADR-1978): "Free spaces cannot sell." "If a Crew member starts a free space, they
@@ -33,10 +34,12 @@ describe('public plan story', () => {
     expect(PLAN_STORY.founding).not.toMatch(/grandfathered|as long as you keep|founder badge/i)
   })
 
-  it('tells the three-plan story (LIVE-2754)', () => {
-    expect(PLAN_STORY.ladder).toContain('Three plans')
-    for (const plan of ['Crew', 'Business', 'Collective']) expect(PLAN_STORY.ladder).toContain(plan)
-    expect(PLAN_STORY.crew).toMatch(/CRM, email, automations, website, team roles and Programs/)
+  // ADR-2021 (LIVE-3851): three cards, Member, Business and Collective, with Crew as support.
+  it('tells the three-card story (ADR-2021)', () => {
+    expect(PLAN_STORY.ladder).toContain('Three cards')
+    for (const plan of ['Member', 'Business', 'Collective', 'Crew']) expect(PLAN_STORY.ladder).toContain(plan)
+    expect(PLAN_STORY.crew).toContain('back the people and the work')
+    expect(PLAN_STORY.crew).not.toMatch(/CRM|leadership tool/)
   })
 })
 

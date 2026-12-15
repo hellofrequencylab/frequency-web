@@ -1036,13 +1036,13 @@ export const collectionsComponents: Record<string, ComponentConfig> = {
           ctaLabel: 'Start free', ctaHref: '/sign-in', ctaStyle: 'secondary',
         },
         {
-          // Crew is contribute what you want (ADR-1084, ADR-1709), and it runs your own Space (owner 2026-12-02,
-          // LIVE-2754). No figure is typed here: a block default is outside the catalog, so the amount lives on
+          // Crew is contribute what you want (ADR-1084, ADR-1709), and it backs the work (owner 2026-12-14,
+          // ADR-2021). No figure is typed here: a block default is outside the catalog, so the amount lives on
           // /upgrade, which reads it.
           name: 'Crew', price: 'Your pick', strikePrice: '', cadence: '/mo',
           priceNote: 'Contribute what you want. Every amount buys the same Crew.',
-          tagline: 'Run your own Space, at a price you pick.', highlight: 'normal', badge: 'none',
-          features: [{ text: 'Your own Space with every leadership tool' }, { text: 'Donations and tips' }, { text: 'Limits sized for a launch' }],
+          tagline: 'Back the work, at any amount you like.', highlight: 'normal', badge: 'none',
+          features: [{ text: 'Back the people and the work behind Frequency' }, { text: 'Donations and tips on your Space' }, { text: 'A Crew mark on your profile' }],
           ctaLabel: 'Join Crew', ctaHref: '/upgrade', ctaStyle: 'secondary',
         },
         {

@@ -10,11 +10,11 @@
 // NO em dashes, never "AI Engine" (Vera is included on every paid plan, LIVE-3670), marketing email is
 // "Email + Automations" (never "Dispatch", a reserved broadcast term), the Space site is "Profile and
 // brand" / "your page", the CRM tool is "Contacts", the scheduler is "Bookings", the code tool is
-// "QR Studio". Crew RUNS THE SPACE: every leadership tool, a contact list, donations and tips, on launch-sized
-// limits, at a price the owner picks. Selling starts at Business (owner 2026-12-02, the three plans, LIVE-2903).
+// "QR Studio". Opening a Space is free. Crew BACKS THE WORK at a price the owner picks and turns on donations and
+// tips. Selling starts at Business (owner 2026-12-14, ADR-2021).
 //
 // 🔴 THE ARGUMENT FOR PAYING IS MONEY, NOT MORE (LIVE-255). Every door says the same sentence in its
-// own words: PEOPLE JOIN FREE, CREW RUNS YOUR SPACE, BUSINESS IS WHEN YOU START CHARGING. The one thing
+// own words: PEOPLE JOIN FREE, A SPACE IS FREE, BUSINESS IS WHEN YOU START CHARGING. The one thing
 // that genuinely needs a plan is named plainly, because naming it is what makes the promise checkable:
 // taking payments (paid tickets, memberships, donations, shop checkout, booking deposits) opens at
 // Business, and tips come with Crew (ADR-1709, ADR-1978). Do not reintroduce a "paid does more / lifts
@@ -80,7 +80,7 @@ export interface FunnelPriceRow {
   /** The plan name shown, e.g. "Crew", "Business" (`kind`
    *  stays `resonance`, the machinery's id, ADR-590). */
   name: string
-  /** The right-hand descriptor, e.g. "Every leadership tool on your own Space, with donations and tips at no platform fee", "AI that works
+  /** The right-hand descriptor, e.g. "Back the work at any amount, and take donations and tips at no platform fee", "AI that works
    *  for you". Rates come from the shared RATE map, never typed here. */
   detail: string
   /** Featured row (the one the niche is steered toward). */
@@ -200,9 +200,9 @@ const RATE = {
   business: formatBps(networkTakeRateBpsForPlan('business', rates)),
   cap: formatCents(rates.capCents),
 }
-/** The Crew row's honest descriptor (owner 2026-12-02, LIVE-2903): Crew runs your own Space with every
- *  leadership tool, and takes donations and tips. It sells nothing; that is Business. */
-const CREW_ROW_DETAIL = 'Every leadership tool on your own Space, with donations and tips at no platform fee, plus card processing'
+/** The Crew row's honest descriptor (owner 2026-12-14, ADR-2021, LIVE-3851): Crew backs the work at any amount
+ *  and turns on donations and tips. It sells nothing; that is Business. */
+const CREW_ROW_DETAIL = 'Back the work at any amount, and take donations and tips at no platform fee, plus card processing'
 /** The business row's descriptor: selling opens here, with the introduction fee beside it. */
 const NETWORK_ROW_DETAIL = 'One home for every chapter, each with its own page, calendar and leaders'
 const BUSINESS_ROW_DETAIL = `Selling starts here, ${RATE.business} once per introduced customer, never more than ${RATE.cap}`
@@ -211,8 +211,8 @@ function breakEvenCaption(keep: string): string {
   return `No fee on ${keep}, ever, only card processing. One finder’s fee, ${RATE.business} and never more than ${RATE.cap}, applies once, to the first purchase from a customer the network introduces. Your plan subscription and card processing are separate.`
 }
 
-/** The shared pricing-beat intro. It leads with the three plans (owner 2026-12-02, LIVE-2903): joining is
- *  free, Crew runs your Space at a price you pick, and Business is what a Space takes when it starts
+/** The shared pricing-beat intro. It leads with the free Space (owner 2026-12-14, ADR-2021): joining is
+ *  free, opening a Space is free, and Business is what a Space takes when it starts
  *  charging (ADR-1709). The per-niche clause names the moment a door's reader would actually step up. */
 function pricingIntro(stepUp: string): string {
   return `${PLAN_STORY.linesFree} With Crew, at any amount, a free Space takes donations and tips with no platform fee, plus card processing. ${stepUp} The finder’s fee on a customer the network introduces is separate from your plan, charged once and capped.`

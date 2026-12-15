@@ -282,7 +282,7 @@ return {
           name: 'Crew',
           price: `${CREW_NOTE.fromLabel}/mo`,
           note: TIPS_NOTE,
-          who: 'Run your own Space with every leadership tool, and take donations and tips. Pay what you want.',
+          who: 'Back the people and the work behind Frequency, and take donations and tips on your Space. Pay what you want.',
         },
         ...SPACE_TIERS,
       ],
@@ -361,7 +361,7 @@ return {
     },
     {
       q: 'How much does Frequency cost?',
-      a: `${PLAN_STORY.lines} Joining, Circles, and Events never cost anything, a business never pays for access to people, and a Space comes with Crew at a price you pick. Selling starts at Business. Frequency keeps 0% of your own bookings, always; we make our money only on the first sale to a customer the network introduced: ${NETWORK_RATES}. ${OWN_AUDIENCE_LINE} ${PLAN_STORY.paid} Three plans: ${SPACE_LADDER}. ${NONPROFIT_SWITCH} See the full ladder at /pricing.`,
+      a: `${PLAN_STORY.lines} Joining, Circles, and Events never cost anything, a business never pays for access to people, and opening a Space is free. Crew is a way to back the work at a price you pick. Selling starts at Business. Frequency keeps 0% of your own bookings, always; we make our money only on the first sale to a customer the network introduced: ${NETWORK_RATES}. ${OWN_AUDIENCE_LINE} ${PLAN_STORY.paid} Three plans: ${SPACE_LADDER}. ${NONPROFIT_SWITCH} See the full ladder at /pricing.`,
     },
     {
       q: 'How does Frequency make money?',

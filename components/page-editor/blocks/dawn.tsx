@@ -1415,7 +1415,7 @@ export const dawnComponents: Record<string, ComponentConfig> = {
         {
           icon: 'HandHeart',
           title: 'One honest price',
-          body: 'Zero percent on your own bookings, plus card processing. A Space comes with Crew at a price you pick, and selling starts at Business. No surprise invoices.',
+          body: 'Zero percent on your own bookings, plus card processing. Opening a Space is free, and selling starts at Business. No surprise invoices.',
         },
         {
           icon: 'Home',
@@ -1655,13 +1655,13 @@ export const dawnComponents: Record<string, ComponentConfig> = {
       kicker:
         'Joining is free. ' +
         PLAN_STORY.paid,
-      // The three plans (owner 2026-12-02, LIVE-2754): Crew runs your Space, Business sells and is featured,
+      // The three plans (owner 2026-12-14, ADR-2021): Crew backs the work, Business sells and is featured,
       // Collective partners. Joining free is the kicker's line, not a card. Every price is bound live.
       plans: [
         {
           livePriceKey: 'crew',
           name: 'Crew',
-          tagline: 'Run your own Space, at a price you pick.',
+          tagline: 'Back the work, at any amount you like.',
           price: '',
           strikePrice: '',
           yearly: '',
