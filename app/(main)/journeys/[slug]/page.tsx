@@ -18,6 +18,8 @@ import { JourneyDock } from '@/components/journey/nav/journey-dock'
 import { readJourneyOutcomes } from '@/lib/journeys/outcomes'
 import { readJourneyGuarantee } from '@/lib/journeys/guarantee'
 import { JourneyGuaranteeBlock } from '@/components/journey/guarantee-block'
+import { journeyRefundLine } from '@/lib/journeys/refund-plan'
+import { BOC_JOURNEY_SLUG, BOC_REFUND_LINE } from '@/lib/courses/boc-offer'
 import { adoptPlanAction, forkPlanAction } from '../actions'
 import { getJourneyOffer, seatLine, isSoldOut, productIdsForJourneyPlan } from '@/lib/journeys/paid'
 import { keepInTouchAsk } from '@/lib/crm/lead-capture'
@@ -378,7 +380,14 @@ export default async function JourneyPlanPage({
                   isOwner={canManageJourney}
                 />
               )}
-              <JourneyGuaranteeBlock guarantee={readJourneyGuarantee(plan.page_config)} />
+              <JourneyGuaranteeBlock
+                guarantee={journeyRefundLine({
+                  guarantee: readJourneyGuarantee(plan.page_config),
+                  sold: !!rawOffer,
+                  meeting: plan.meeting,
+                  houseLine: plan.slug === BOC_JOURNEY_SLUG ? BOC_REFUND_LINE : null,
+                })}
+              />
             </>
           }
           more={more}
