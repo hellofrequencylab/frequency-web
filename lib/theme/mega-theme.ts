@@ -77,7 +77,7 @@ export const MEGA_THEMES: readonly MegaThemeDef[] = [
   { id: 'hearts-on-fire', editor: 'HeartsOnFire', site: 'hearts-on-fire' },
   // PRIVATE to the `celestial-table` Space (owner 2026-12-10). Its website pages are the export's own kit (components/sites/celestial-table-public.tsx).
   { id: 'celestial-table', editor: 'CelestialTable', site: 'celestial-table' },
-  // PRIVATE to the `shear-karma` Space (owner 2026-12-14: "Create the Space and build out a theme called Shear"). Its website wears the
+  // PRIVATE to the `shearkarma` Space (owner 2026-12-14: "Create the Space and build out a theme called Shear"). Its website wears the
   // native role blocks through the Shear skin (components/sites/shear-css.ts).
   { id: 'shear', editor: 'Shear', site: 'shear' },
 ]

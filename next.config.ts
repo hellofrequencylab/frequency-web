@@ -902,6 +902,9 @@ const nextConfig: NextConfig = {
       // Product photos imported from a Squarespace store keep their original CDN URL (The Group's Shop
       // cards showed broken images because the optimizer refuses a host that is not listed here).
       { protocol: "https", hostname: "images.squarespace-cdn.com", pathname: "/content/**" },
+      // Photos on Spaces built from a business's own Wix site keep their Wix CDN URL until the owner swaps them
+      // (Shear Karma, 2026-12-15): the optimizer refuses an unlisted host and the photo renders broken.
+      { protocol: "https", hostname: "static.wixstatic.com", pathname: "/media/**" },
       { protocol: "https", hostname: "i.pravatar.cc" },
     ],
   },

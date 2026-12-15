@@ -3,7 +3,7 @@ import { SHEAR_ACCENT_CSS, SHEAR_DIALS_CSS, SHEAR_TOKENS_CSS } from '@/lib/theme
 
 const A = '[data-house-theme="shear"]'
 
-// THE SHEAR SKIN (private to the Space `shear-karma`, owner 2026-12-14). The token sheet (lib/theme/shear.ts, the "Shear Karma" Claude
+// THE SHEAR SKIN (private to the Space `shearkarma`, owner 2026-12-14). The token sheet (lib/theme/shear.ts, the "Shear Karma" Claude
 // Design system's tokens.json line for line) plus Frequency's native role blocks restyled through the theme: the Services role sheet
 // re-pointed at Shear's tokens (the Travel and Celestial Table way), so every block keeps its editor behaviour and wears linen, sage,
 // clay and the forest band. Then the element rules (the design's type, buttons and fields) and the Shear layer last: the film grain on

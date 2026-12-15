@@ -93,11 +93,11 @@ describe('private themes', () => {
     expect(themesForSpace('someone-else').some((t) => t.id === 'hearts-on-fire')).toBe(false)
     expect(WEBSITE_THEMES_LIVE.has('HeartsOnFire')).toBe(false)
     expect(AUDIT_THEMES.find((t) => t.id === 'hearts-on-fire')).toMatchObject({ skin: null, offered: false })
-    // Shear (owner 2026-12-14: "Create the Space and build out a theme called Shear") is drawn for the Space `shear-karma` alone.
+    // Shear (owner 2026-12-14: "Create the Space and build out a theme called Shear") is drawn for the Space `shearkarma` alone.
     // Editor preview first; the public render, its lockup and the release for publishing follow with the site kit (LIVE-3844).
-    expect(mayWearTheme('shear', 'shear-karma', 'new-world')).toBe(true)
+    expect(mayWearTheme('shear', 'shearkarma', 'new-world')).toBe(true)
     expect(mayWearTheme('shear', 'someone-else', 'new-world')).toBe(false)
-    expect(themesForSpace('shear-karma').map((t) => t.id)).toEqual([...SITE_THEMES.map((t) => t.id), 'shear'])
+    expect(themesForSpace('shearkarma').map((t) => t.id)).toEqual([...SITE_THEMES.map((t) => t.id), 'shear'])
     expect(themesForSpace('someone-else').some((t) => t.id === 'shear')).toBe(false)
     expect(WEBSITE_THEMES_LIVE.has('Shear')).toBe(false)
     expect(AUDIT_THEMES.find((t) => t.id === 'shear')).toMatchObject({ skin: null, offered: false })
