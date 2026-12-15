@@ -1,0 +1,20 @@
+{
+  "id": "LIVE-3960",
+  "title": "The view bar groups by label, priority and due week, sorts by last changed, and a Show button picks the List's columns",
+  "lane": "live",
+  "priority": "P1",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "components/work-views/view-bar.tsx",
+    "ref": "Owner 2026-12-15 22:14Z, \"Projects redesign: build brief\" https://claude.ai/artifact/Bs8HAPcV48mpUTzs8Pppnj, step 3."
+  },
+  "detail": "The bar on Projects and To-dos could group by type, status and owner only, and the List drew the same five columns whatever the view was for. Now Projects also groups by due week (Overdue, This week, Next week, Later, No date) and by label, where a project sits under each label it carries, and sorts by last changed. To-dos also groups by priority and label and sorts by priority or last changed. A Show button on the bar opens a short list of checkboxes for the List's columns: Next to-do, Owner, Status, Dates, To-dos, Type and Labels on Projects (Type and Labels start hidden, since the List already groups by type), and Owner, Status, Due, Priority, Labels and Estimate on To-dos. The choice rides in the address as one word, hide, so it is part of a link and of a saved view: hide joined the keys a saved view may carry, and any other word is still dropped. Only the first table names its columns; the tables under it line up with it. A project's labels are now read with the project. The Projects row in the rail stays lit on the To-dos screen. No migration.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3960.mjs",
+    "evidence": "Failed on main (no Show button, hide not a saved view key, no label or due week group on Projects). Passes now. lib/work-views/view.test.ts, todo-view.test.ts, saved-views.test.ts and components/work-views/view-bar.render.test.tsx pin the groups, the sorts, the address word and the button."
+  },
+  "closed": "2026-12-15",
+  "wave": "W7"
+}

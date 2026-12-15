@@ -29,9 +29,13 @@ import {
   sortTodoRows,
   todoOverdue,
   todoViewQuery,
+  TODO_COLUMNS,
+  TODO_COLUMN_LABELS,
+  TODO_HIDDEN,
+  estimateLabel,
   type TodoRow,
 } from '@/lib/work-views/todo-view'
-import { OWNER_ME, parseWorkView, type WorkView } from '@/lib/work-views/view'
+import { hiddenColumnsWord, OWNER_ME, parseHiddenColumns, parseWorkView, type WorkView } from '@/lib/work-views/view'
 import { PlanTodoDetails } from '../calendar/plan-todo-details'
 import { quickAddTodo, setTodoStatus } from './actions'
 
@@ -42,6 +46,7 @@ import { quickAddTodo, setTodoStatus } from './actions'
 
 export interface TodoItem extends TodoRow {
   notes: string | null
+  estMinutes?: number | null
   /** The to-do belongs to this Space (not to a project another Space shared in), so it can be described here. */
   own: boolean
 }
@@ -51,6 +56,8 @@ interface Person {
   name: string
   handle?: string | null
 }
+
+const TODO_COLUMN_OPTIONS = TODO_COLUMNS.map((key) => ({ key, label: TODO_COLUMN_LABELS[key] }))
 
 const STATUS_OPTIONS: { value: TaskStatus; label: string }[] = [
   { value: 'open', label: TODO_STATUS_LABELS.open },
@@ -79,8 +86,11 @@ export function TodosPlace({
   const base = `/spaces/${slug}/settings/todos`
   const loose = params.get('kind') === 'loose'
   const view: WorkView = { ...parseWorkView((k) => params.get(k), TODO_DEFAULT_GROUP), owner: parseTodoOwner(params.get('owner')) }
-  const setView = (next: WorkView) => {
-    const qs = new URLSearchParams(todoViewQuery(next, loose)).toString()
+  const hidden = parseHiddenColumns(params.get('hide'), TODO_COLUMNS, TODO_HIDDEN)
+  const shows = (c: (typeof TODO_COLUMNS)[number]) => !hidden.includes(c)
+  const setView = (next: WorkView, nextHidden: readonly string[] = hidden) => {
+    const hide = hiddenColumnsWord(TODO_COLUMNS.filter((c) => nextHidden.includes(c)), TODO_COLUMNS, TODO_HIDDEN)
+    const qs = new URLSearchParams(todoViewQuery(next, loose, hide)).toString()
     window.history.replaceState(null, '', qs ? `${base}?${qs}` : base)
   }
   const openView = (q: Record<string, string>) => window.history.replaceState(null, '', savedViewHref(base, q))
@@ -185,6 +195,9 @@ export function TodosPlace({
         sorts={TODO_SORTS}
         defaultSortLabel="Due date"
         defaultOwner={OWNER_ME}
+        columns={TODO_COLUMN_OPTIONS}
+        hidden={hidden}
+        onHiddenChange={(next) => setView(view, next)}
       />
 
       {groups.length === 0 ? (
@@ -208,6 +221,11 @@ export function TodosPlace({
                   const late = todoOverdue(t, today)
                   const isOpen = openId === t.id
                   const who = nameOf(t.assigneeId)
+                  const hints = [
+                    t.planTitle,
+                    t.priority && shows('priority') ? `${TASK_PRIORITY_LABELS[t.priority]} priority` : null,
+                    shows('estimate') ? estimateLabel(t.estMinutes) : null,
+                  ].filter(Boolean)
                   return (
                     <li key={t.id} className="plan-todo" data-done={done || undefined} data-overdue={late || undefined} data-open={isOpen || undefined}>
                       <div className="plan-todo-line">
@@ -222,19 +240,25 @@ export function TodosPlace({
                           <span className="plan-todo-title" title={t.title}>
                             {t.title}
                           </span>
-                          {t.planTitle || t.priority ? (
-                            <span className="plan-todo-hints">{[t.planTitle, t.priority ? `${TASK_PRIORITY_LABELS[t.priority]} priority` : null].filter(Boolean).join(' · ')}</span>
-                          ) : null}
+                          {hints.length ? <span className="plan-todo-hints">{hints.join(' · ')}</span> : null}
                         </button>
                         <span className="plan-todo-meta">
-                          {late ? (
+                          {shows('labels')
+                            ? (t.labels ?? []).map((l) => (
+                                <Badge key={l} size="sm">
+                                  {l}
+                                </Badge>
+                              ))
+                            : null}
+                          {!shows('due') ? null : late ? (
                             <Badge tone="danger" size="sm">
                               Overdue · {quickAddDayLabel(t.dueDay!)}
                             </Badge>
                           ) : t.dueDay ? (
                             <span className="plan-todo-due">{quickAddDayLabel(t.dueDay)}</span>
                           ) : null}
-                          {who ? <span className="plan-todo-whoname">{who.split(/\s+/)[0]}</span> : null}
+                          {who && shows('owner') ? <span className="plan-todo-whoname">{who.split(/\s+/)[0]}</span> : null}
+                          {shows('status') ? (
                           <Select
                             aria-label={`Status of "${t.title}"`}
                             wrapperClassName="inline-block w-max max-w-full"
@@ -243,6 +267,7 @@ export function TodosPlace({
                             disabled={pending}
                             onChange={(e) => move(t.id, e.target.value as TaskStatus)}
                           />
+                          ) : null}
                         </span>
                       </div>
                       {isOpen ? (

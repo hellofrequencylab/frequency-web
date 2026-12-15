@@ -55,6 +55,9 @@ export default async function SpaceTodosPage({ params }: { params: Promise<{ slu
       planId: t.planId,
       planTitle: t.planId ? (planTitle.get(t.planId) ?? t.sharedFrom ?? null) : null,
       priority: t.priority ?? null,
+      labels: t.labels ?? [],
+      updatedAt: t.updatedAt,
+      estMinutes: t.estMinutes ?? null,
       notes: t.notes,
       own: t.spaceId === space.id,
     }))

@@ -68,8 +68,9 @@ export const PLATFORM_PLACES: readonly AdminNavItem[] = [
  *  /admin/plans open (/spaces/<root>/settings/calendar and /plans), which this console now frames. PURE. */
 export function platformPlaces(rootSlug: string | null): AdminNavItem[] {
   if (!rootSlug) return [...PLATFORM_PLACES]
-  const own: Record<string, string> = { calendar: 'calendar', plans: 'plans' }
-  return PLATFORM_PLACES.map((p) => (own[p.key] ? { ...p, match: [...(p.match ?? []), `/spaces/${rootSlug}/settings/${own[p.key]}`] } : p))
+  // To-dos is a screen of Projects, so the Projects row stays lit on it too.
+  const own: Record<string, string[]> = { calendar: ['calendar'], plans: ['plans', 'todos'] }
+  return PLATFORM_PLACES.map((p) => (own[p.key] ? { ...p, match: [...(p.match ?? []), ...own[p.key].map((seg) => `/spaces/${rootSlug}/settings/${seg}`)] } : p))
 }
 
 /** The whole rail, top to bottom: Today, then Overview (the /admin exec read), then Calendar and Projects,

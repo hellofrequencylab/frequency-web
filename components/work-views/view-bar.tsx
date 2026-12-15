@@ -1,7 +1,8 @@
 'use client'
 
-import { useId } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
+import { Checkbox } from '@/components/ui/checkbox'
 import { Select } from '@/components/ui/select'
 import {
   OWNER_ANYONE,
@@ -19,13 +20,62 @@ import {
 } from '@/lib/work-views/view'
 
 // THE VIEW BAR (owner 2026-12-15: "controls everywhere... minimal control sets and maximum ease of use").
-// One row, the same on every work screen: Group, who, status and Sort. Each is a native select, so a
+// One row, the same on every work screen: Group, who, status, Sort and (on a List) Show. Each is a native select, so a
 // phone gets its own picker sheet and a keyboard gets type-ahead for free. The bar holds no state: the
 // view lives in the address (lib/work-views/view.ts), so a view is a link.
 
 interface Person {
   id: string
   name: string
+}
+
+interface ViewColumn {
+  key: string
+  label: string
+}
+
+// SHOW (Projects redesign build brief, step 3): which columns the List draws. A small panel of
+// checkboxes under its button. The choice rides in the address like the rest of the view, so a saved
+// view keeps its columns. Escape or a click outside closes it.
+function ShowColumns({ columns, hidden, onChange }: { columns: readonly ViewColumn[]; hidden: readonly string[]; onChange: (hidden: string[]) => void }) {
+  const [open, setOpen] = useState(false)
+  const ref = useRef<HTMLDivElement>(null)
+  const panelId = useId()
+  useEffect(() => {
+    if (!open) return
+    const onDown = (e: MouseEvent) => {
+      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false)
+    }
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpen(false)
+    }
+    document.addEventListener('mousedown', onDown)
+    document.addEventListener('keydown', onKey)
+    return () => {
+      document.removeEventListener('mousedown', onDown)
+      document.removeEventListener('keydown', onKey)
+    }
+  }, [open])
+  return (
+    <div ref={ref} className="relative" data-view-show>
+      <Button type="button" variant="secondary" size="sm" aria-expanded={open} aria-controls={open ? panelId : undefined} onClick={() => setOpen((v) => !v)}>
+        Show
+      </Button>
+      {open ? (
+        <fieldset id={panelId} className="absolute left-0 top-full z-50 mt-1 w-max min-w-44 space-y-1 rounded-card border border-border bg-surface p-3 shadow-pop">
+          <legend className="sr-only">Columns to show</legend>
+          {columns.map((c) => (
+            <Checkbox
+              key={c.key}
+              label={c.label}
+              checked={!hidden.includes(c.key)}
+              onChange={(e) => onChange(e.target.checked ? hidden.filter((h) => h !== c.key) : [...hidden, c.key])}
+            />
+          ))}
+        </fieldset>
+      ) : null}
+    </div>
+  )
 }
 
 export function ViewBar({
@@ -42,6 +92,9 @@ export function ViewBar({
   sorts = WORK_SORTS,
   defaultSortLabel = WORK_SORT_LABELS.default,
   defaultOwner = OWNER_ANYONE,
+  columns,
+  hidden = [],
+  onHiddenChange,
 }: {
   view: WorkView
   onChange: (next: WorkView) => void
@@ -62,6 +115,10 @@ export function ViewBar({
   defaultSortLabel?: string
   /** Whose rows the screen opens on: Reset returns to it (To-dos opens on Mine). */
   defaultOwner?: string
+  /** The List's columns a person can show or hide (Show). Absent on a layout with no columns. */
+  columns?: readonly ViewColumn[]
+  hidden?: readonly string[]
+  onHiddenChange?: (hidden: string[]) => void
 }) {
   const id = useId()
   const custom = view.group !== defaultGroup || view.sort !== 'default' || view.owner !== defaultOwner || view.status !== 'any'
@@ -115,6 +172,7 @@ export function ViewBar({
           options={sorts.map((s) => ({ value: s, label: s === 'default' ? defaultSortLabel : `Sort: ${WORK_SORT_LABELS[s].toLowerCase()}` }))}
         />
       ) : null}
+      {columns?.length && onHiddenChange ? <ShowColumns columns={columns} hidden={hidden} onChange={onHiddenChange} /> : null}
       {custom ? (
         <Button type="button" variant="ghost" size="sm" onClick={() => onChange({ group: defaultGroup, sort: 'default', owner: defaultOwner, status: 'any' })}>
           Reset

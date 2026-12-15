@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { DEFAULT_WORK_VIEW, groupWorkRows, isCustomWorkView, matchesWorkView, parseWorkView, sortWorkRows, workViewQuery, type WorkRow } from './view'
+import { DEFAULT_WORK_VIEW, groupWorkRows, hiddenColumnsWord, parseHiddenColumns, isCustomWorkView, matchesWorkView, parseWorkView, sortWorkRows, workViewQuery, type WorkRow } from './view'
 
 const row = (over: Partial<WorkRow> & { id: string }): WorkRow => ({ title: over.id, status: 'active', overdue: false, ownerId: null, nextDate: null, todoCount: 0, todoDone: 0, ...over })
 const params = (o: Record<string, string>) => (k: string) => o[k] ?? null
@@ -86,5 +86,42 @@ describe('grouping', () => {
     expect(groupWorkRows(rows, 'type', { ownerName, typeOf, typeOrder: ['todo', 'events'] }).map((g) => g.label)).toEqual(['To Do', 'Events'])
     expect(groupWorkRows(rows, 'none', { ownerName, allLabel: 'Projects' })).toHaveLength(1)
     expect(groupWorkRows([], 'none', { ownerName })).toEqual([])
+  })
+
+  it('by due week leads with Overdue, and by label puts a project under each of its labels', () => {
+    const dated = [row({ id: 'a', nextDate: '2026-12-16' }), row({ id: 'b', nextDate: '2026-12-01', overdue: true }), row({ id: 'c', nextDate: '2026-12-22', labels: ['Venue', 'Press'] }), row({ id: 'd', labels: ['Press'] })]
+    expect(groupWorkRows(dated, 'week', { ownerName, today: '2026-12-15' }).map((g) => [g.label, g.rows.map((r) => r.id)])).toEqual([
+      ['Overdue', ['b']],
+      ['This week', ['a']],
+      ['Next week', ['c']],
+      ['No date', ['d']],
+    ])
+    expect(groupWorkRows(dated, 'label', { ownerName }).map((g) => [g.label, g.rows.map((r) => r.id)])).toEqual([
+      ['Press', ['c', 'd']],
+      ['Venue', ['c']],
+      ['No label', ['a', 'b']],
+    ])
+  })
+
+  it('sorts by last changed, newest first', () => {
+    const changed = [row({ id: 'a', updatedAt: '2026-12-01T00:00:00Z' }), row({ id: 'b', updatedAt: '2026-12-14T00:00:00Z' }), row({ id: 'c' })]
+    expect(sortWorkRows(changed, 'changed', ownerName).map((r) => r.id)).toEqual(['b', 'a', 'c'])
+  })
+})
+
+describe('the columns a view hides', () => {
+  const COLS = ['next', 'owner', 'type', 'labels'] as const
+  const BASE = ['type', 'labels'] as const
+
+  it('takes the screen own set from a plain link and writes nothing back for it', () => {
+    expect(parseHiddenColumns(null, COLS, BASE)).toEqual(['type', 'labels'])
+    expect(hiddenColumnsWord(['labels', 'type'], COLS, BASE)).toBeNull()
+  })
+
+  it('round trips a choice, drops a word that is not a column, and says "none" for everything shown', () => {
+    expect(hiddenColumnsWord(['owner'], COLS, BASE)).toBe('owner')
+    expect(parseHiddenColumns('owner-bogus-labels', COLS, BASE)).toEqual(['owner', 'labels'])
+    expect(hiddenColumnsWord([], COLS, BASE)).toBe('none')
+    expect(parseHiddenColumns('none', COLS, BASE)).toEqual([])
   })
 })

@@ -7,12 +7,14 @@
 // stay where they live (space_plans, crm_tasks); this file only decides which show, in what order, under
 // which heading. A screen hands in plain facts about each row (`WorkRow`) and gets the groups back.
 
-export const WORK_GROUPS = ['type', 'status', 'owner', 'week', 'project', 'none'] as const
+const WORK_GROUPS = ['type', 'status', 'owner', 'week', 'label', 'priority', 'project', 'none'] as const
 /** The groupings a screen of projects can draw. Due week and Project belong to a screen of to-dos. */
-export const PROJECT_WORK_GROUPS = ['type', 'status', 'owner', 'none'] as const satisfies readonly WorkGroup[]
+export const PROJECT_WORK_GROUPS = ['type', 'status', 'owner', 'week', 'label', 'none'] as const satisfies readonly WorkGroup[]
 export type WorkGroup = (typeof WORK_GROUPS)[number]
 
-export const WORK_SORTS = ['default', 'date', 'title', 'owner', 'todos'] as const
+export const WORK_SORTS = ['default', 'date', 'changed', 'priority', 'title', 'owner', 'todos'] as const
+/** The sorts a screen of projects offers. Priority is a to-do's. */
+export const PROJECT_WORK_SORTS = ['default', 'date', 'changed', 'title', 'owner', 'todos'] as const satisfies readonly WorkSort[]
 export type WorkSort = (typeof WORK_SORTS)[number]
 
 const WORK_STATUS_FILTERS = ['any', 'active', 'overdue', 'deferred', 'done', 'todo', 'doing'] as const
@@ -20,10 +22,12 @@ const WORK_STATUS_FILTERS = ['any', 'active', 'overdue', 'deferred', 'done', 'to
 export const PROJECT_STATUS_FILTERS = ['any', 'active', 'overdue', 'deferred', 'done'] as const satisfies readonly WorkStatusFilter[]
 export type WorkStatusFilter = (typeof WORK_STATUS_FILTERS)[number]
 
-export const WORK_GROUP_LABELS: Record<WorkGroup, string> = { type: 'Type', status: 'Status', owner: 'Owner', week: 'Due week', project: 'Project', none: 'No groups' }
+export const WORK_GROUP_LABELS: Record<WorkGroup, string> = { type: 'Type', status: 'Status', owner: 'Owner', week: 'Due week', label: 'Label', priority: 'Priority', project: 'Project', none: 'No groups' }
 export const WORK_SORT_LABELS: Record<WorkSort, string> = {
   default: 'Needs a date first',
   date: 'Next date',
+  changed: 'Last changed',
+  priority: 'Priority',
   title: 'Title',
   owner: 'Owner',
   todos: 'To-dos left',
@@ -96,6 +100,10 @@ export interface WorkRow {
   nextDate: string | null
   todoCount: number
   todoDone: number
+  /** The row's Labels, for grouping by label. */
+  labels?: readonly string[]
+  /** When the row last changed (ISO), for the Last changed sort. */
+  updatedAt?: string | null
 }
 
 /** True when the row passes the view's who and status filters. `viewerId` resolves "me". */
@@ -128,10 +136,50 @@ export function sortWorkRows<R extends WorkRow>(rows: readonly R[], sort: WorkSo
       if (an && bn) return an.localeCompare(bn, undefined, { sensitivity: 'base' })
       return an ? -1 : bn ? 1 : 0
     }
+    if (sort === 'changed') return (b.updatedAt ?? '').localeCompare(a.updatedAt ?? '')
     // To-dos left, most first: the project with the most open work leads.
     return b.todoCount - b.todoDone - (a.todoCount - a.todoDone)
   }
   return keyed.sort((a, b) => cmp(a.row, b.row) || a.at - b.at).map((k) => k.row)
+}
+
+// ── Due week: one reading for projects and to-dos ────────────────────────────────────────────────
+export const DUE_WEEK_ORDER = ['overdue', 'this', 'next', 'later', 'none'] as const
+export type DueWeekKey = (typeof DUE_WEEK_ORDER)[number]
+export const DUE_WEEK_LABELS: Record<DueWeekKey, string> = { overdue: 'Overdue', this: 'This week', next: 'Next week', later: 'Later', none: 'No date' }
+
+function addDays(day: string, n: number): string {
+  const d = new Date(`${day}T12:00:00.000Z`)
+  d.setUTCDate(d.getUTCDate() + n)
+  return d.toISOString().slice(0, 10)
+}
+
+/** The week a day reads under, Monday to Sunday: Overdue, This week, Next week, Later or No date. */
+export function dueWeekKey(day: string | null, overdue: boolean, today: string): DueWeekKey {
+  if (overdue) return 'overdue'
+  if (!day) return 'none'
+  const start = addDays(today, -((new Date(`${today}T12:00:00.000Z`).getUTCDay() + 6) % 7))
+  if (day < addDays(start, 7)) return 'this'
+  if (day < addDays(start, 14)) return 'next'
+  return 'later'
+}
+
+// ── Show: which List columns a view draws ────────────────────────────────────────────────────────
+/** The columns a view hides, read from the address word `hide` ("type-labels", or "none" for nothing
+ *  hidden). A word that is not one of the screen's columns is dropped. Absent takes the screen's own. */
+export function parseHiddenColumns<C extends string>(raw: string | null | undefined, columns: readonly C[], defaults: readonly C[]): C[] {
+  if (raw == null || raw === '') return [...defaults]
+  if (raw === 'none') return []
+  const want = new Set(raw.split('-'))
+  return columns.filter((c) => want.has(c))
+}
+
+/** The address word for a set of hidden columns, or null when it is the screen's own. */
+export function hiddenColumnsWord<C extends string>(hidden: readonly C[], columns: readonly C[], defaults: readonly C[]): string | null {
+  const now = columns.filter((c) => hidden.includes(c))
+  const base = columns.filter((c) => defaults.includes(c))
+  if (now.join('-') === base.join('-')) return null
+  return now.length ? now.join('-') : 'none'
 }
 
 interface WorkRowGroup<R> {
@@ -153,6 +201,8 @@ export function groupWorkRows<R extends WorkRow>(
     typeOrder?: readonly string[]
     ownerName: (id: string | null) => string
     allLabel?: string
+    /** Today as YYYY-MM-DD, for grouping by due week. */
+    today?: string
   },
 ): WorkRowGroup<R>[] {
   if (group === 'none') return rows.length ? [{ key: 'all', label: ctx.allLabel ?? 'Everything', rows: [...rows] }] : []
@@ -172,13 +222,23 @@ export function groupWorkRows<R extends WorkRow>(
     } else if (group === 'type') {
       const t = ctx.typeOf?.(row) ?? { key: 'all', label: ctx.allLabel ?? 'Everything' }
       put(t.key, t.label, row)
+    } else if (group === 'week' && ctx.today) {
+      const key = dueWeekKey(row.nextDate, row.overdue, ctx.today)
+      put(key, DUE_WEEK_LABELS[key], row)
+    } else if (group === 'label') {
+      // A row with several labels reads under each, so a label's group is everything that wears it.
+      const labels = row.labels?.length ? row.labels : null
+      if (labels) for (const l of labels) put(`l:${l.toLowerCase()}`, l, row)
+      else put('none', 'No label', row)
     } else {
-      // Due week and Project are a to-do screen's groups; a project row has neither.
+      // Priority and Project are a to-do screen's groups; a project row has neither.
       put('all', ctx.allLabel ?? 'Everything', row)
     }
   }
   const out = [...buckets.values()]
   if (group === 'status') return out.sort((a, b) => STATUS_ORDER.indexOf(a.key as never) - STATUS_ORDER.indexOf(b.key as never))
+  if (group === 'week') return out.sort((a, b) => DUE_WEEK_ORDER.indexOf(a.key as DueWeekKey) - DUE_WEEK_ORDER.indexOf(b.key as DueWeekKey))
+  if (group === 'label') return out.sort((a, b) => (a.key === 'none' ? 1 : b.key === 'none' ? -1 : a.label.localeCompare(b.label, undefined, { sensitivity: 'base' })))
   if (group === 'owner') return out.sort((a, b) => (a.key === 'nobody' ? 1 : b.key === 'nobody' ? -1 : a.label.localeCompare(b.label, undefined, { sensitivity: 'base' })))
   const order = ctx.typeOrder ?? []
   const rank = (k: string) => (order.indexOf(k) === -1 ? order.length : order.indexOf(k))
