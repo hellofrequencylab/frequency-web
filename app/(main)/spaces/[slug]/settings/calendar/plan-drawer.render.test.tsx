@@ -134,6 +134,17 @@ const flush = () => act(async () => { await Promise.resolve() })
 const readiness = () => document.querySelector('[data-plan-readiness]')
 const button = (name: string) => [...document.querySelectorAll('button')].find((b) => b.textContent?.trim() === name) as HTMLButtonElement
 
+/** Open the header's one Actions menu and return the row with this name. */
+async function action(name: string) {
+  await act(async () => button('Actions').click())
+  return [...document.querySelectorAll('[role="menuitem"]')].find((b) => b.textContent?.trim() === name) as HTMLButtonElement
+}
+/** Change the title and wait out the pause the fields save after. */
+async function retitle(value: string) {
+  await act(async () => setInput(document.querySelector('#plan-title') as HTMLInputElement, value))
+  await act(async () => { await new Promise((r) => setTimeout(r, 1000)) })
+}
+
 function setInput(el: HTMLInputElement, value: string) {
   const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!
   setter.call(el, value)
@@ -198,18 +209,20 @@ describe('PlanDrawer: Run it again and Share wait for their round trip and say w
     const pending = deferred<{ data: { id: string; title: string } }>()
     mocks.runPlanAgain.mockReturnValue(pending.promise as never)
     await mount(<PlanDrawer slug="lab" plan={plan} open onClose={() => {}} />)
-    const again = button('Run it again')
-    expect(again.disabled).toBe(false)
+    // Run it again lives in the Actions menu now; the menu itself is off for the round trip.
+    const again = await action('Run it again')
+    expect(button('Actions').disabled).toBe(false)
     await act(async () => again.click())
-    expect(again.disabled).toBe(true)
-    await act(async () => again.click())
+    expect(button('Actions').disabled).toBe(true)
+    await act(async () => button('Actions').click())
+    expect(document.querySelector('[role="menuitem"]')).toBeNull()
     expect(mocks.runPlanAgain).toHaveBeenCalledTimes(1)
     await act(async () => {
       pending.resolve({ data: { id: 'plan-2', title: 'Open house (again)' } })
       await pending.promise
     })
     expect(document.querySelector('[data-plan-notice]')?.textContent).toContain('"Open house (again)"')
-    expect(button('Run it again').disabled).toBe(false)
+    expect(button('Actions').disabled).toBe(false)
   })
 
   it('Share offers the accepted collaborators by name, stays off until one is picked, and reports the offer', async () => {
@@ -272,6 +285,7 @@ describe('PlanDrawer: a Plan shared with this Space opens read only', () => {
     expect(button('Share')).toBeUndefined()
     expect(document.querySelector('[aria-label="New to-do"]')).toBeNull()
     expect(button('Run it again')).toBeUndefined()
+    expect(button('Actions')).toBeUndefined()
     expect(button('Close')).toBeDefined()
     expect(document.querySelector('[data-plan-shares]')).toBeNull()
     const title = document.querySelector('#plan-title') as HTMLInputElement | null
@@ -302,9 +316,8 @@ describe('PlanDrawer: the Images group comes from the manifest, through the Loom
 
   it('saves the reference, not the url, so the Loom can still find the Plan', async () => {
     await mount(<PlanDrawer slug="lab" plan={withImage} open onClose={() => {}} />)
-    await act(async () => button('Save project').click())
-    await flush()
-    expect(mocks.saveSpacePlan).toHaveBeenCalledWith('lab', 'plan-1', expect.objectContaining({ files: [IMAGE] }))
+    await retitle('Open house, again')
+    expect(mocks.saveSpacePlan).toHaveBeenCalledWith('lab', 'plan-1', expect.objectContaining({ title: 'Open house, again', files: [IMAGE] }))
   })
 
   it('carries the links and the images apart, rather than one collection into both groups', async () => {
@@ -312,8 +325,7 @@ describe('PlanDrawer: the Images group comes from the manifest, through the Loom
     // is not a cosmetic bug: the Images group would have edited the links and saved nothing.
     const both: SpacePlan = { ...withImage, links: [{ url: 'https://example.com/venue', label: 'Venue' }] }
     await mount(<PlanDrawer slug="lab" plan={both} open onClose={() => {}} />)
-    await act(async () => button('Save project').click())
-    await flush()
+    await retitle('Open house, again')
     expect(mocks.saveSpacePlan).toHaveBeenCalledWith(
       'lab',
       'plan-1',
@@ -580,6 +592,57 @@ describe('PlanDrawer: who does a to-do', () => {
     const select = list.querySelector(`select[data-plan-todo-assignee="${task.id}"]`) as HTMLSelectElement
     expect(select.value).toBe(people[0].value)
     expect(document.querySelector('input[aria-label="New to-do"]')).toBeNull()
+  })
+})
+
+// SAVES AS YOU GO, ONE ACTIONS MENU (build brief 2026-12-15). No Save button: a field saves a moment
+// after it changes and goes back when the server refuses; the rare actions sit behind one button.
+describe('PlanDrawer: fields save on change, and the rare actions share one menu', () => {
+  it('has no Save button and saves a changed title by itself, without closing', async () => {
+    const onClose = vi.fn()
+    const onSaved = vi.fn()
+    await mount(<PlanDrawer slug="lab" plan={plan} open onClose={onClose} onSaved={onSaved} />)
+    expect(button('Save project')).toBeUndefined()
+    expect(mocks.saveSpacePlan).not.toHaveBeenCalled()
+    await retitle('Winter open house')
+    expect(mocks.saveSpacePlan).toHaveBeenCalledTimes(1)
+    expect(mocks.saveSpacePlan).toHaveBeenCalledWith('lab', 'plan-1', expect.objectContaining({ title: 'Winter open house' }))
+    expect(onSaved).toHaveBeenCalledWith('plan-1', 'plan')
+    expect(onClose).not.toHaveBeenCalled()
+    expect(document.querySelector('[data-plan-save-state]')?.textContent).toBe('Saved')
+  })
+
+  it('puts the field back and says why when the server refuses', async () => {
+    mocks.saveSpacePlan.mockResolvedValueOnce({ error: 'Only the owner can rename this.' } as never)
+    await mount(<PlanDrawer slug="lab" plan={plan} open onClose={() => {}} />)
+    await retitle('Not allowed')
+    expect((document.querySelector('#plan-title') as HTMLInputElement).value).toBe('Open house')
+    expect([...document.querySelectorAll('[role="alert"]')].map((a) => a.textContent).join(' ')).toContain('Only the owner can rename this.')
+  })
+
+  it('waits on a blank title, and sends what is unsaved as the panel closes', async () => {
+    const onClose = vi.fn()
+    await mount(<PlanDrawer slug="lab" plan={plan} open onClose={onClose} />)
+    await retitle('')
+    expect(mocks.saveSpacePlan).not.toHaveBeenCalled()
+    await act(async () => setInput(document.querySelector('#plan-title') as HTMLInputElement, 'Quick rename'))
+    await act(async () => button('Close').click())
+    expect(mocks.saveSpacePlan).toHaveBeenCalledWith('lab', 'plan-1', expect.objectContaining({ title: 'Quick rename' }))
+    expect(onClose).toHaveBeenCalledTimes(1)
+  })
+
+  it('lists the five actions in one menu, and Archive offers Undo before the page hears of it', async () => {
+    const onArchived = vi.fn()
+    await mount(<PlanDrawer slug="lab" plan={plan} open onClose={() => {}} onArchived={onArchived} />)
+    const archive = await action('Archive')
+    expect([...document.querySelectorAll('[role="menuitem"]')].map((b) => b.textContent?.trim())).toEqual(['Run it again', 'Ask Vera', 'People and sharing', 'Archive', 'Delete forever'])
+    await act(async () => archive.click())
+    await flush()
+    expect(document.querySelector('[data-plan-notice]')?.textContent).toContain('Archived')
+    expect(document.querySelector('[data-plan-archive-undo]')).not.toBeNull()
+    expect(onArchived).not.toHaveBeenCalled()
+    await act(async () => button('Close').click())
+    expect(onArchived).toHaveBeenCalledWith('plan-1')
   })
 })
 

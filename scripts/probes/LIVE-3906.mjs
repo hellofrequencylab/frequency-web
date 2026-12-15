@@ -16,7 +16,7 @@ if (!/data-plan-todo-open=\{t\.id\}/.test(drawer) || !/aria-expanded=\{isOpen\}/
 if (!/<PlanTodoDetails/.test(drawer)) fail('the open to-do does not show its description and links')
 if (!/data-plan-todo-facts/.test(drawer)) fail('the open to-do does not show its details')
 if (!/groupTodos\(todoOrder\.open, todos\)/.test(drawer)) fail('to-dos are not gathered under their headers')
-if (!/goesLive \? 'Still needed before this can go live' : 'Still to do'/.test(drawer)) fail('a project that is not an event is still told it must go live')
+if (!/publishes \? 'Before this event can publish' : 'Still to do'/.test(drawer)) fail('a project that is not an event is still told it must go live')
 if (!existsSync(`${dir}/plan-todo-details.tsx`)) fail('the details component is missing')
 const details = readFileSync(`${dir}/plan-todo-details.tsx`, 'utf8')
 if (!/data-plan-todo-links/.test(details) || !/describeSpaceTodo\(slug, taskId, draft\)/.test(details)) fail('links are not drawn, or the description cannot be edited')
