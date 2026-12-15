@@ -1482,3 +1482,4 @@ scripts/check-authz-guards.test.ts
 test/authz/check-authz-lib.test.ts
 app/(main)/admin/dashboards/page.tsx
 lib/dashboards/store.ts
+lib/events/event-zoom.ts

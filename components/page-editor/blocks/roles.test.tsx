@@ -296,7 +296,7 @@ describe('live rows', () => {
     booking: { enabled: true, href: '/spaces/demo/book', timezone: 'America/Los_Angeles', openings: [{ startsAt: '2026-11-12T17:00:00.000Z', slotMinutes: 45 }] },
   }
   const empty = { spaceId: 's1', stats: [], reviews: { latest: [] }, team: [], chapters: [], practices: { practices: [], journeys: [] }, community: [], profile: {}, booking: { enabled: false, href: null, openings: [] } }
-  const cases: [RoleId, string, string][] = [['stats', '1,234', 'People here'], ['proof', 'It felt like coming home.', 'Maya R.'], ['people', 'Jo Lee', 'Admin'], ['chapters', 'North County', 'Encinitas'], ['offerings', 'Morning breath', 'Sunrise circle'], ['locations', '12 Pier Road', 'Mon to Fri 9-5 · Sat 10-2'], ['booking', 'Thu, Nov 12', '45 minute session']]
+  const cases: [RoleId, string, string][] = [['stats', '1,234', 'People here'], ['proof', 'It felt like coming home.', 'Maya R.'], ['people', 'Jo Lee', 'Admin'], ['chapters', 'North County', 'Encinitas'], ['offerings', 'Morning breath', 'Sunrise circle'], ['locations', '12 Pier Road', 'Mon to Fri 9-5\nSat 10-2'], ['booking', 'Thu, Nov 12', '45 minute session']]
   it.each(cases)('%s draws the Space\'s rows', (id, a, b) => {
     const html = render(id, sampleOf(id), { space })
     expect(html).toContain(a)

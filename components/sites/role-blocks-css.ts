@@ -555,7 +555,7 @@ const LOCATIONS = `
 [data-role="locations"] [data-part="address"]{font-style:normal;font-family:var(--f-display);font-weight:var(--w-display);font-size:1.375rem;line-height:1.3}
 [data-role="locations"] [data-part="list"]{list-style:none;margin:0;padding:0;display:grid;gap:0;border-block-start:1px solid var(--c-line-strong)}
 [data-role="locations"] [data-part="item"]{display:grid;grid-template-columns:minmax(5rem,9rem) 1fr;gap:var(--sp-gap);padding:.7rem 0;border-block-end:1px solid var(--c-line)}
-[data-role="locations"] [data-part="value"]{color:var(--c-text)}
+[data-role="locations"] [data-part="value"]{color:var(--c-text);white-space:pre-line}
 [data-role="locations"] [data-part="note"]{margin:0;color:var(--c-text-muted)}
 [data-role="locations"][data-variant="card"] [data-part="copy"]{padding:calc(var(--sp-gap) * 1.75);background:var(--c-surface);border:1px solid var(--c-line);border-radius:var(--r-card);box-shadow:var(--shadow-card)}
 @container (min-width:56rem){[data-role="locations"][data-variant="split"][data-media] [data-part="inner"]{grid-template-columns:1fr 1fr;gap:calc(var(--sp-gap) * 4)}}
