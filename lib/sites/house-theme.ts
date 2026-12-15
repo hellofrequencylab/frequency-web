@@ -289,6 +289,8 @@ export interface SiteLinkMap {
   /** The site's Book page when the Space takes bookings (siteTakesBookings), else null. */
   bookHref: string | null
   email: string | null
+  /** A page of the site that holds its contact form when it has no reserved Contact page (LIVE-3884), else null or unset. */
+  formHref?: string | null
 }
 
 /** A link the owner set, made a link on the website. The Space's own Frequency paths turn into the site's
@@ -329,6 +331,8 @@ export function siteLocalHref(url: unknown, m: SiteLinkMap): { href: string; ext
   if (seg === SITE_BOOK_SLUG && m.bookHref) return { href: m.bookHref, external: false }
   if (seg === SITE_BOOK_SLUG || seg === SITE_CONTACT_SLUG) {
     if (m.contactHref) return { href: m.contactHref, external: false }
+    // No reserved Contact page, but a page of the site holds the contact form (LIVE-3884): the door lands there.
+    if (m.formHref) return { href: m.formHref, external: false }
     return m.email ? { href: `mailto:${m.email}`, external: false } : null
   }
   return m.pages.includes(seg) ? page(seg) : null

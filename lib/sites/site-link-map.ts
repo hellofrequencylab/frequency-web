@@ -17,16 +17,34 @@ import { appOrigin } from '@/lib/sites/host'
 /** The site's own page for a page slug: `base` for Home, `base/<slug>` otherwise. */
 const pageHref = (base: string, slug: string) => `${base}/${slug}`
 
+/** The page that holds the site's contact form (LIVE-3884): the first page whose document carries a role Contact block with
+ *  its form on. A site with no reserved Contact page (the form is not on Home) still has a place to write in, so Book and
+ *  Contact doors land there instead of leaving the site or vanishing. Null when no page holds a form. Pure. */
+export function contactFormPageSlug(pages: readonly { slug: string; doc?: unknown }[]): string | null {
+  for (const page of pages) {
+    const content = page.doc && typeof page.doc === 'object' ? (page.doc as { content?: unknown }).content : null
+    if (!Array.isArray(content)) continue
+    const holds = content.some((b) => {
+      const block = b && typeof b === 'object' ? (b as { type?: unknown; props?: { form?: unknown } }) : null
+      return block?.type === 'RoleContact' && block.props?.form === true
+    })
+    if (holds) return page.slug
+  }
+  return null
+}
+
 /** The link map for a site served at `siteBase` (`` on its own host, an absolute origin from anywhere else). */
 export async function siteLinkMapFor(space: Space, siteBase: string): Promise<SiteLinkMap> {
   const booking = await readSiteBooking(space.id)
-  const pages = publishedWebsiteSnapshot(space.preferences)?.pages ?? readProfilePages(space.preferences)
+  const pages: readonly { slug: string; doc?: unknown }[] = publishedWebsiteSnapshot(space.preferences)?.pages ?? readProfilePages(space.preferences)
+  const formPage = siteServesContactPage(space.preferences) ? null : contactFormPageSlug(pages)
   return {
     origin: appOrigin(),
     slug: space.slug,
     siteBase,
     pages: pages.map((p) => p.slug),
     contactHref: siteServesContactPage(space.preferences) ? pageHref(siteBase, SITE_CONTACT_SLUG) : null,
+    formHref: formPage ? (formPage === 'home' ? siteBase || '/' : pageHref(siteBase, formPage)) : null,
     bookHref: booking.takesBookings ? pageHref(siteBase, SITE_BOOK_SLUG) : null,
     email: readProfileData(space.preferences).email?.trim() || null,
   }

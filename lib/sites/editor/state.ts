@@ -74,10 +74,16 @@ export function resolveWebsiteChrome(snapshot: Pick<WebsiteSnapshot, 'chrome'> |
 }
 
 /** Only authored local links need the hosted-site prefix; inherited links are already resolved. */
-export function resolveWebsiteChromeCta(chrome: WebsiteChrome | undefined, original: { label: string; href: string; external?: boolean } | null, siteBase: string) {
+export function resolveWebsiteChromeCta(chrome: WebsiteChrome | undefined, original: { label: string; href: string; external?: boolean } | null, siteBase: string, doors?: { bookHref: string | null; contactHref: string | null; formHref?: string | null }) {
   if (!chrome || !Object.prototype.hasOwnProperty.call(chrome, 'cta')) return original ? { ...original, external: original.external ?? /^https:\/\//i.test(original.href) } : null
   if (!chrome.cta) return null
   const { label, href } = chrome.cta
+  // An authored Book button (LIVE-3884): `/book` is served only once the Space takes bookings, so until then the button opens
+  // the site's contact form instead of a missing page. With neither door there is no button.
+  if (doors && href === '/book' && !doors.bookHref) {
+    const form = doors.contactHref ?? doors.formHref ?? null
+    return form ? { label, href: form, external: false } : null
+  }
   return { label, href: href.startsWith('/') ? (href === '/' ? siteBase || '/' : `${siteBase}${href}`) : href, external: /^https:\/\//i.test(href) }
 }
 

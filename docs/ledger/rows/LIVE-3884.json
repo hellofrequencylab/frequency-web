@@ -1,0 +1,20 @@
+{
+  "id": "LIVE-3884",
+  "title": "Keep every door on the Shear Karma site: booking, plans, gifts, the letter and the journal, none to GlossGenius or Frequency",
+  "lane": "live",
+  "priority": "P1",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "lib/sites/kits/shear-site.ts",
+    "ref": "Owner 2026-12-15: the Shear Karma website keeps every function on the site. No links to GlossGenius, to www.shearkarma.com/post, or bounces to Frequency."
+  },
+  "detail": "The live audit found booking links to GlossGenius, two journal links to www.shearkarma.com/post, and a newsletter button that went to the Visit page. In the kit every door is now a site address the mapper resolves on the site. Book (the header button, every Book button and every service row) is ~/book: the site's Book page once the Space takes bookings, and until then the page that holds the contact form (a new formHref on the site link map, read from the published pages, so a site with no reserved Contact page still has a place to land). Join goes to the Memberships page, and on that page to the form until the Space's own tiers take the cards. Packages and gift cards ask through the form. The letter takes the email in its own card and writes to the Space's contacts through the one lead door (submitContactForm). The journal has a page of its own, and Our Story links to it. A test draws every kit page with the site's link map and reads back every href. Live follow-up, not done here: the live pages are owner documents from an older kit, so the owner takes these with Replace my pages in the editor.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3884.mjs",
+    "evidence": "Fails on main: Book goes to the Visit page, the letter is a link, and the kit has no journal page. Passes on this branch."
+  },
+  "closed": "2026-12-15",
+  "wave": "W7"
+}

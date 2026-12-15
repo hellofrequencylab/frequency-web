@@ -444,7 +444,7 @@ export async function SitePage({
   const websiteChrome = resolveWebsiteChrome(website, { name: brandName, tagline, cta })
   // The reader's own membership in THIS Space, asked for after the cached page is up (LIVE-699).
   const memberBadge = <SiteMemberBadge endpoint={`${origin}/api/sites/${space.slug}/membership`} href={templeSite ? siteHref(siteBase, SITE_ACCOUNT_SLUG) : `${origin}/spaces/${space.slug}/memberships`} pill={wildSite || templeSite} label={templeSite ? 'Your house' : undefined} showName={templeSite} />
-  const chromeCta = resolveWebsiteChromeCta(website?.chrome, cta, siteBase)
+  const chromeCta = resolveWebsiteChromeCta(website?.chrome, cta, siteBase, siteLinks)
   // The "Check in with Frequency" door (LIVE-944): only while Regulars is on at this Space. It points at the
   // Space's page in the app, where the member reads the card and the door code does the check-in.
   const regulars = loyaltyEnabled() ? await getLoyaltyProgram(space.id) : null
