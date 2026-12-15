@@ -258,4 +258,52 @@ describe('the Plans page', () => {
     expect(replaceState).toHaveBeenCalled()
     for (const [state] of replaceState.mock.calls) expect((state as { __NA?: boolean } | null)?.__NA).toBeUndefined()
   })
+  // THE VIEW BAR (owner 2026-12-15: "controls everywhere... minimal control sets").
+  it('draws the view bar on the List: Group, whose, status and Sort, and no Reset on the plain view', () => {
+    draw()
+    const bar = host.querySelector('[data-view-bar]')!
+    expect(Array.from(bar.querySelectorAll('select')).map((s) => s.getAttribute('aria-label'))).toEqual(['Group by', 'Whose', 'Status', 'Sort by'])
+    expect(bar.textContent).not.toContain('Reset')
+  })
+
+  it('groups by status from the address: one table per status, in the bar\'s order, with a count', () => {
+    nav.search = 'group=status&sort=title'
+    draw()
+    const groups = Array.from(host.querySelectorAll('[data-work-group]'))
+    expect(groups.map((g) => g.getAttribute('data-work-group'))).toEqual(['active'])
+    expect(groups[0].querySelector('[data-list-heading]')?.textContent).toBe('Active3')
+    const titles = Array.from(groups[0].querySelectorAll('[data-row-edit] button')).map((b) => b.getAttribute('aria-label'))
+    // The Pencil whose dates all passed still folds away under the table, after the live rows.
+    expect(titles).toEqual(['Open Fix the roof', 'Open Spring retreat', 'Open Autumn maybe'])
+    expect(host.querySelector('[data-view-bar]')!.textContent).toContain('Reset')
+  })
+
+  it('by owner puts the ownerless last, and the whose filter keeps one person', () => {
+    nav.search = 'group=owner'
+    draw()
+    expect(Array.from(host.querySelectorAll('[data-work-group] [data-list-heading]')).map((h) => h.textContent)).toEqual(['Ana Ruiz1', 'No owner yet2'])
+    nav.search = 'owner=ana'
+    draw()
+    expect(host.textContent).toContain('Spring retreat')
+    expect(host.textContent).not.toContain('Fix the roof')
+  })
+
+  it('changing a control writes the view into the address, and a row changes status in place', async () => {
+    const replaceState = vi.spyOn(window.history, 'replaceState')
+    draw()
+    const group = host.querySelector<HTMLSelectElement>('select[aria-label="Group by"]')!
+    act(() => {
+      group.value = 'owner'
+      group.dispatchEvent(new Event('change', { bubbles: true }))
+    })
+    expect(String(replaceState.mock.calls.at(-1)?.[2])).toContain('group=owner')
+    const { setProjectStatus } = await import('../calendar/project-deal-actions')
+    const status = host.querySelector<HTMLSelectElement>('select[aria-label="Status of Spring retreat"]')!
+    await act(async () => {
+      status.value = 'done'
+      status.dispatchEvent(new Event('change', { bubbles: true }))
+    })
+    expect(setProjectStatus).toHaveBeenCalledWith('meld', 'retreat', 'done')
+    replaceState.mockRestore()
+  })
 })

@@ -23,6 +23,7 @@ import {
   PROJECT_CATEGORIES,
   filterColumns,
   foldPastPencils,
+  matchesPlanKind,
   matchesProjectSearch,
   needsADate,
   planKindFilter,
@@ -36,6 +37,8 @@ import {
   type PlansColumn,
   type PlansView,
 } from '@/lib/calendar/plans-place'
+import { ViewBar } from '@/components/work-views/view-bar'
+import { groupWorkRows, matchesWorkView, parseWorkView, sortWorkRows, type WorkRow, type WorkView } from '@/lib/work-views/view'
 import { formatMoney } from '@/lib/crm/pipeline-core'
 import { dealTodoLine, type ProjectDeal } from '@/lib/crm/project-deals'
 import { PlanDrawer, type PlanHeldDate } from '../calendar/plan-drawer'
@@ -85,8 +88,10 @@ function useUrlState(slug: string) {
   const chip = projectsChip(params.get('kind'))
   const planId = params.get('plan')
   const dealId = params.get('deal')
-  const go = (next: { view?: PlansView; kind?: ProjectsChip; plan?: string | null; deal?: string | null }, push = false) => {
-    const href = plansPlaceHref(slug, { view, kind: chip, plan: planId, deal: dealId, ...next })
+  // The view bar's choices (owner 2026-12-15): Group, who, status and Sort, read from the address.
+  const work = parseWorkView((k) => params.get(k))
+  const go = (next: { view?: PlansView; kind?: ProjectsChip; plan?: string | null; deal?: string | null; work?: WorkView }, push = false) => {
+    const href = plansPlaceHref(slug, { view, kind: chip, plan: planId, deal: dealId, work, ...next })
     // An opened Plan or deal marks its entry, so closing it can step back off that entry (see closeOpen).
     if (push) window.history.pushState({ fqPlan: next.plan ?? next.deal ?? null }, '', href)
     // Never hand Next its own history state back: an entry marked as the router's own (`__NA`) is
@@ -94,7 +99,7 @@ function useUrlState(slug: string) {
     // left the project open (owner 2026-12-01). Our own marker is all this entry needs to carry.
     else window.history.replaceState({ fqPlan: (window.history.state as { fqPlan?: string | null } | null)?.fqPlan ?? null }, '', href)
   }
-  return { view, chip, planId, dealId, go }
+  return { view, chip, planId, dealId, work, go }
 }
 
 /** The header's one primary action. Asks for a title and a kind, starts the Plan, and opens it. */
@@ -241,8 +246,11 @@ export function PlansPlace({
   team,
   heldByPlan = {},
   deals = null,
+  viewerId = null,
 }: {
   slug: string
+  /** Who is looking, so the view bar's "Mine" means them. */
+  viewerId?: string | null
   /** DEALS ARE PROJECTS (owner 2026-12-01: "roll everything into Projects. Deals are just a thing you can
    *  do with Projects"; ADR-2001). Where the Space runs CRM: every current deal, its pipeline stages, and
    *  which project carries which deal. A deal with a project shows once, as that project; a deal with no
@@ -268,7 +276,7 @@ export function PlansPlace({
   team: SuiteTeamMember[]
 }) {
   const router = useRouter()
-  const { view, chip: kind, planId: planParam, dealId, go } = useUrlState(slug)
+  const { view, chip: kind, planId: planParam, dealId, work, go } = useUrlState(slug)
   const [starting, startProject] = useTransition()
   const [startError, setStartError] = useState<string | null>(null)
   // The search box narrows what the chip keeps, by title. It lives on the page, not in the address.
@@ -287,14 +295,44 @@ export function PlansPlace({
   // THE CATEGORY IS THE STORED TYPE (owner 2026-12-02: "I need to be able to categorize each project"): the
   // drawer's Category picker sets it, and a project made a deal is typed Deal, so the chips read it alone.
   const filterKinds = kindById
-  const showLoose = looseDeals.length > 0 && (kind === 'all' || kind === 'clients')
+  // THE VIEW BAR NARROWS BY WHO AND STATUS (owner 2026-12-15). A deal with no project yet has no owner and
+  // no status of its own, so it shows only while neither is being narrowed.
+  const narrowed = work.owner !== 'anyone' || work.status !== 'any'
+  const showLoose = looseDeals.length > 0 && (kind === 'all' || kind === 'clients') && !narrowed
   // ONE BOARD FOR EVERYTHING (owner 2026-12-01). Every project, deals included, sits on the same columns;
   // a deal's own stage (Setup, Launch, Running, Done) shows on its card and in the drawer.
-  const shown = filterColumns(columns, filterKinds, kind).map((col) => ({ ...col, cards: col.cards.filter((c) => matchesProjectSearch(c.title, search)) }))
-  const total = columns.reduce((n, c) => n + c.cards.length, 0) + allLooseDeals.length
-  const shownTotal = shown.reduce((n, c) => n + c.cards.length, 0) + (showLoose ? looseDeals.length : 0)
   const teamById = new Map(team.map((m) => [m.id, m]))
   const planById = new Map(plans.map((p) => [p.id, p]))
+  const ownerOf = (c: PlansCard) => planById.get(c.id)?.ownerProfileId ?? c.team[0] ?? null
+  const shown = filterColumns(columns, filterKinds, kind).map((col) => ({
+    ...col,
+    cards: col.cards.filter((c) => matchesProjectSearch(c.title, search) && matchesWorkView({ status: c.status, overdue: c.overdue, ownerId: ownerOf(c) }, work, viewerId)),
+  }))
+  const total = columns.reduce((n, c) => n + c.cards.length, 0) + allLooseDeals.length
+  const shownTotal = shown.reduce((n, c) => n + c.cards.length, 0) + (showLoose ? looseDeals.length : 0)
+  // A CUSTOM LIST (owner 2026-12-15): once the bar groups by something other than type, or sorts, the List
+  // is one plain table per group in the bar's order. The default view keeps its own tables below.
+  const customList = work.group !== 'type' || work.sort !== 'default'
+  const ownerName = (id: string | null) => (id ? (teamById.get(id)?.name ?? '') : '')
+  const workGroups = customList
+    ? groupWorkRows(
+        sortWorkRows(
+          shown.flatMap((col) => col.cards.map((card): WorkRow & { card: PlansCard } => ({ id: card.id, title: card.title, status: card.status, overdue: card.overdue, ownerId: ownerOf(card), nextDate: card.nextDate ?? card.dueOn, todoCount: card.todoCount, todoDone: card.todoDone, card }))),
+          work.sort,
+          ownerName,
+        ),
+        work.group,
+        {
+          ownerName,
+          allLabel: 'Projects',
+          typeOrder: PROJECT_CATEGORIES.map((c) => c.key),
+          typeOf: (row) => {
+            const cat = PROJECT_CATEGORIES.find((c) => matchesPlanKind(filterKinds[row.id], c.key)) ?? PROJECT_CATEGORIES[0]
+            return { key: cat.key, label: cat.label }
+          },
+        },
+      )
+    : []
   const undatedShown = shown.map((col) => ({ ...col, cards: col.cards.filter((c) => needsADate(c, planById.get(c.id))) }))
   const datedShown = shown.map((col) => ({ ...col, cards: col.cards.filter((c) => !needsADate(c, planById.get(c.id))) }))
   // Opening a Plan adds a history entry, so Back closes the drawer; closing one that was opened here
@@ -314,7 +352,7 @@ export function PlansPlace({
         setStartError(res.error)
         return
       }
-      router.push(plansPlaceHref(slug, { view, kind, plan: res.data.planId }), { scroll: false })
+      router.push(plansPlaceHref(slug, { view, kind, work, plan: res.data.planId }), { scroll: false })
     })
   }
   const closeOpen = () => {
@@ -329,6 +367,7 @@ export function PlansPlace({
   const messageCards = filterColumns(columns, filterKinds, 'clients').flatMap((c) => c.cards).filter((c) => matchesProjectSearch(c.title, search))
   const dealById = new Map((deals?.list ?? []).map((d) => [d.id, d] as const))
   const contactByPlan = new Map(Object.entries(dealByPlan).map(([p, d]) => [p, dealById.get(d)?.contactName ?? null] as const))
+  const listEdit: CardQuick = { slug, team, onChanged: () => router.refresh(), dealByPlan }
   const looseColumn = showLoose ? <LooseDealsColumn deals={looseDeals} stageName={stageName} onOpen={onOpenDeal} pending={starting} /> : null
 
   return (
@@ -359,6 +398,10 @@ export function PlansPlace({
             </div>
           </div>
       </div>
+
+      {view === 'messages' ? null : (
+        <ViewBar view={work} onChange={(next) => go({ work: next })} people={team} viewerId={viewerId} showGroup={view === 'list'} showSort={view === 'list'} />
+      )}
 
       {view === 'messages' ? (
         <PlansMessages
@@ -407,13 +450,38 @@ export function PlansPlace({
               size="sm"
               onClick={() => {
                 setSearch('')
-                go({ kind: 'all' })
+                go({ kind: 'all', work: { ...work, owner: 'anyone', status: 'any' } })
               }}
             >
               Show all
             </Button>
           }
         />
+      ) : view === 'list' && customList ? (
+        <div className="space-y-5" data-custom-list>
+          {workGroups.map((g) => {
+            const ids = new Set(g.rows.map((r) => r.id))
+            return (
+              <section key={g.key} aria-label={g.label} data-work-group={g.key}>
+                <PlansList
+                  heading={g.label}
+                  count={g.rows.length}
+                  columns={shown.map((col) => ({ ...col, cards: col.cards.filter((c) => ids.has(c.id)) }))}
+                  order={g.rows.map((r) => r.id)}
+                  kindById={filterKinds}
+                  teamById={teamById}
+                  onOpen={onOpen}
+                  edit={listEdit}
+                />
+              </section>
+            )
+          })}
+          {showLoose ? (
+            <section aria-label="Deals not started" data-work-group="loose-deals">
+              <PlansList heading="Deals not started" count={looseDeals.length} columns={[]} kindById={filterKinds} teamById={teamById} onOpen={onOpen} extra={looseDeals.map((d) => <LooseDealRow key={d.id} deal={d} stage={stageName.get(d.stageId ?? '') ?? ''} onOpen={onOpenDeal} pending={starting} />)} />
+            </section>
+          ) : null}
+        </div>
       ) : view === 'list' ? (
         // EACH CATEGORY IS ITS OWN TABLE (owner 2026-12-02: "I want each category to show here" and "The
         // highlighted Project title should be the title of each category type"): To Do, Events, Deals, in the
@@ -452,6 +520,7 @@ export function PlansPlace({
                   kindById={filterKinds}
                   teamById={teamById}
                   onOpen={onOpen}
+                  edit={listEdit}
                   extra={loose ? looseDeals.map((d) => <LooseDealRow key={d.id} deal={d} stage={stageName.get(d.stageId ?? '') ?? ''} onOpen={onOpenDeal} pending={starting} />) : null}
                 />
               </section>
@@ -459,7 +528,7 @@ export function PlansPlace({
           })}
         </div>
       ) : (
-        <PlansBoard columns={shown} label="Projects by status" teamById={teamById} onOpen={onOpen} lead={looseColumn} quick={{ slug, team, onChanged: () => router.refresh(), dealByPlan }} />
+        <PlansBoard columns={shown} label="Projects by status" teamById={teamById} onOpen={onOpen} lead={looseColumn} quick={listEdit} />
       )}
 
       {startError ? (
@@ -705,6 +774,7 @@ function ListRow({
   onOpen,
   stageLabel,
   needsADate = false,
+  edit,
 }: {
   card: PlansCard
   kindById: Readonly<Record<string, string>>
@@ -713,33 +783,82 @@ function ListRow({
   stageLabel: string
   /** A live project with no date yet: it leads its table (owner 2026-12-01 card: "date nudged"). */
   needsADate?: boolean
+  /** Status and Owner change in the row, on a screen wide enough to show their columns. */
+  edit?: CardQuick
 }) {
   const done = card.todoDone
+  const [pending, start] = useTransition()
+  const [error, setError] = useState<string | null>(null)
+  const ownerNow = card.team[0] ?? ''
+  const save = (work: () => Promise<{ error: string } | { data: unknown }>) => {
+    if (!edit) return
+    setError(null)
+    start(async () => {
+      const res = await work()
+      if ('error' in res) setError(res.error)
+      else edit.onChanged()
+    })
+  }
+  const grid = 'grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 px-3 md:grid-cols-[minmax(0,2.4fr)_minmax(0,1fr)_minmax(0,1.1fr)_2.5rem_minmax(0,1.4fr)_minmax(0,1fr)]'
+  const cells = (
+    <>
+      <span className={`min-w-0 truncate text-body-sm font-semibold ${card.status === 'deferred' ? 'text-muted' : 'text-text'}`}>{card.title}</span>
+      <span className="justify-self-end md:hidden">
+        <StagePill stage={STATUS_TONE[card.status]} label={stageLabel} />
+      </span>
+      <span className="hidden text-meta text-muted md:block">{planKindLabel(kindById[card.id])}</span>
+    </>
+  )
+  const tail = (
+    <>
+      <span className="col-span-2 flex flex-wrap gap-x-3 text-meta text-muted md:col-span-1 md:block">
+        <span className="md:hidden">{planKindLabel(kindById[card.id])}</span>
+        <span>{card.nextDate ? card.when : 'No date yet'}</span>
+        <span className="md:hidden">{card.todoCount ? `${done}/${card.todoCount} to-dos` : 'No to-dos'}</span>
+      </span>
+      <span className="hidden text-meta text-muted md:block">{card.todoCount ? `${done}/${card.todoCount}` : '0/0'}</span>
+    </>
+  )
+  if (!edit) {
+    return (
+      <li data-needs-a-date={needsADate || undefined}>
+        <button type="button" onClick={() => onOpen(card.id)} className={`${grid} w-full py-3 text-left transition-colors hover:bg-canvas`}>
+          {cells}
+          <span className="hidden md:block">
+            <StagePill stage={STATUS_TONE[card.status]} label={stageLabel} />
+          </span>
+          <span className="hidden md:block">
+            <OwnerAvatar id={card.team[0]} teamById={teamById} />
+          </span>
+          {tail}
+        </button>
+      </li>
+    )
+  }
+  // IN THE ROW (owner 2026-12-15): the title opens the project, and Status and Owner are their own
+  // controls beside it. They cannot sit inside the title's button, so the row is a grid whose title button
+  // stretches under the plain cells and whose two controls sit above it.
   return (
-    <li data-needs-a-date={needsADate || undefined}>
-      <button
-        type="button"
-        onClick={() => onOpen(card.id)}
-        className="grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 px-3 py-3 text-left transition-colors hover:bg-canvas md:grid-cols-[minmax(0,2.4fr)_minmax(0,1fr)_minmax(0,1.1fr)_2.5rem_minmax(0,1.4fr)_minmax(0,1fr)]"
-      >
-        <span className={`min-w-0 truncate text-body-sm font-semibold ${card.status === 'deferred' ? 'text-muted' : 'text-text'}`}>{card.title}</span>
-        <span className="justify-self-end md:hidden">
-          <StagePill stage={STATUS_TONE[card.status]} label={stageLabel} />
+    <li data-needs-a-date={needsADate || undefined} data-row-edit className="relative transition-colors hover:bg-canvas">
+      <div className={`${grid} py-2`}>
+        <button type="button" onClick={() => onOpen(card.id)} className="absolute inset-0 rounded-control focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-inset" aria-label={`Open ${card.title}`} />
+        {cells}
+        <span className="relative hidden md:block">
+          <Select
+            aria-label={`Status of ${card.title}`}
+            value={card.status}
+            disabled={pending}
+            tone={card.overdue ? 'active' : 'default'}
+            onChange={(e) => save(() => setProjectStatus(edit.slug, card.id, e.target.value))}
+            options={PROJECT_STATUSES.map((s) => ({ value: s, label: s === 'active' && card.overdue ? 'Overdue' : PROJECT_STATUS_LABELS[s] }))}
+          />
         </span>
-        <span className="hidden text-meta text-muted md:block">{planKindLabel(kindById[card.id])}</span>
-        <span className="hidden md:block">
-          <StagePill stage={STATUS_TONE[card.status]} label={stageLabel} />
-        </span>
-        <span className="hidden md:block">
+        <span className="relative hidden md:block" title={teamById.get(ownerNow)?.name ?? 'No owner yet'}>
           <OwnerAvatar id={card.team[0]} teamById={teamById} />
         </span>
-        <span className="col-span-2 flex flex-wrap gap-x-3 text-meta text-muted md:col-span-1 md:block">
-          <span className="md:hidden">{planKindLabel(kindById[card.id])}</span>
-          <span>{card.nextDate ? card.when : 'No date yet'}</span>
-          <span className="md:hidden">{card.todoCount ? `${done}/${card.todoCount} to-dos` : 'No to-dos'}</span>
-        </span>
-        <span className="hidden text-meta text-muted md:block">{card.todoCount ? `${done}/${card.todoCount}` : '0/0'}</span>
-      </button>
+        {tail}
+      </div>
+      {error ? <p role="alert" className="relative px-3 pb-2 text-meta text-danger">{error}</p> : null}
     </li>
   )
 }
@@ -755,7 +874,16 @@ function PlansList({
   teamById,
   onOpen,
   extra = null,
+  order,
+  count,
+  edit,
 }: {
+  /** The rows' order, by id, when the view bar sorts them (owner 2026-12-15). Absent keeps the board's. */
+  order?: readonly string[]
+  /** How many rows the table holds, shown beside its title on a grouped view. */
+  count?: number
+  /** Status and Owner change right in the row (owner 2026-12-15: "controls everywhere"). */
+  edit?: CardQuick
   /** The first column's title: the category the table holds (owner 2026-12-02). */
   heading?: string
   /** The rows that still need a date, marked so they read as the nudge they are. */
@@ -769,16 +897,21 @@ function PlansList({
 }) {
   // Each row reads its status (Active, Deferred, Done), or Overdue when an Active one is past its due day.
   const rows = columns.flatMap((c) => c.cards.map((card) => ({ card, label: card.overdue ? 'Overdue' : c.label })))
-  const { live, passed } = foldPastPencils(rows.map((r) => r.card))
+  const rank = order ? new Map(order.map((id, i) => [id, i] as const)) : null
+  const inOrder = rank ? [...rows].sort((a, b) => (rank.get(a.card.id) ?? 0) - (rank.get(b.card.id) ?? 0)) : rows
+  const { live, passed } = foldPastPencils(inOrder.map((r) => r.card))
   const labelOf = new Map(rows.map((r) => [r.card.id, r.label]))
   const row = (card: PlansCard) => (
-    <ListRow key={card.id} card={card} kindById={kindById} teamById={teamById} onOpen={onOpen} stageLabel={labelOf.get(card.id) ?? card.stage} needsADate={undatedIds?.has(card.id) ?? false} />
+    <ListRow key={card.id} card={card} kindById={kindById} teamById={teamById} onOpen={onOpen} stageLabel={labelOf.get(card.id) ?? card.stage} needsADate={undatedIds?.has(card.id) ?? false} edit={edit} />
   )
   return (
     <div className="overflow-hidden rounded-card border border-border bg-surface">
       {/* The table's title stays on a phone too; the other column names only show where the columns do. */}
       <div className="grid grid-cols-1 gap-x-3 border-b border-border px-3 py-2 text-meta text-subtle md:grid-cols-[minmax(0,2.4fr)_minmax(0,1fr)_minmax(0,1.1fr)_2.5rem_minmax(0,1.4fr)_minmax(0,1fr)]">
-        <h2 className="text-body font-semibold text-text" data-list-heading>{heading}</h2>
+        <h2 className="text-body font-semibold text-text" data-list-heading>
+          {heading}
+          {count == null ? null : <span className="ml-2 text-meta font-normal text-subtle">{count}</span>}
+        </h2>
         <span aria-hidden className="hidden self-center md:block">Type</span>
         <span aria-hidden className="hidden self-center md:block">Status</span>
         <span aria-hidden className="hidden self-center md:block">Owner</span>
