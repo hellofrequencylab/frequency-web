@@ -11,8 +11,47 @@
 /** The design's marks (assets/Logos), served from public/: the supplied mark recoloured, nothing redrawn. */
 export const SHEAR_MARK_SRC = { linen: '/sites/shear/logo/shear-karma-mark-ink.webp', evening: '/sites/shear/logo/shear-karma-mark-sand.webp' } as const
 
-/** The design's footer credit. */
-export const SHEAR_CHROME_COPY = { credit: 'Built on Frequency' } as const
+/** The design's footer words (components/SiteFooter): the credit, the trademark line under the mark, the studio's address lines,
+ *  its three certifications and the three column titles. Used when the Space has not written a footer of its own. */
+export const SHEAR_CHROME_COPY = {
+  credit: 'Built on Frequency',
+  line: 'Shear Karma… Changing lives one hair at a time.™',
+  address: ['2810 Pio Pico Drive, Suite B', 'Carlsbad, CA 92008', '(760) 402-5844 · hello@shearkarma.com'],
+  certifications: ['Certified California Green Business', 'Green Circle Salon', 'Kindness Certified 2026'],
+  columns: { visit: 'Visit', belong: 'Belong', story: 'Story' },
+} as const
+
+interface FooterLink { label: string; href: string }
+const VISIT = /salon|spa|healing|gathering|book/i
+const BELONG = /member|collective|gift|rent|space/i
+
+/** The design's footer columns from the site's own pages: Visit (the salon, spa, healing and gatherings), Belong (memberships, the
+ *  Collective) and Story (everything else). A footer the Space wrote keeps its own columns. */
+export function shearFooterColumns(links: readonly FooterLink[], saved: readonly { title: string; links: FooterLink[]; lines?: string[] }[] | null | undefined) {
+  if (saved?.length) return saved.map((c) => ({ title: c.title, links: c.links, lines: c.lines }))
+  const visit: FooterLink[] = []
+  const belong: FooterLink[] = []
+  const story: FooterLink[] = []
+  for (const l of links) {
+    if (/^home$/i.test(l.label)) continue
+    ;(VISIT.test(l.label) ? visit : BELONG.test(l.label) ? belong : story).push(l)
+  }
+  const C = SHEAR_CHROME_COPY.columns
+  return [{ title: C.visit, links: visit }, { title: C.belong, links: belong }, { title: C.story, links: story }].filter((c) => c.links.length > 0)
+}
+
+/** Under the mark in the forest footer: the trademark line in the italic face, the address lines, then the certifications as quiet
+ *  outlined chips, as the design draws them. */
+export function ShearFooterBrand() {
+  const C = SHEAR_CHROME_COPY
+  return (
+    <>
+      <p className="shk-footer-line">{C.line}</p>
+      <address className="shk-footer-address">{C.address.map((a) => <span key={a}>{a}</span>)}</address>
+      <ul className="shk-footer-certs">{C.certifications.map((c) => <li key={c}>{c}</li>)}</ul>
+    </>
+  )
+}
 
 export function ShearMark({ logoUrl = null }: { logoUrl?: string | null }) {
   if (logoUrl) {

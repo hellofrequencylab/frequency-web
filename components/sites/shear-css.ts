@@ -108,6 +108,34 @@ ${A} [data-role][data-tone="band"] [data-part="cta"][data-kind="secondary"]{back
 ${A} [data-role][data-tone="band"] [data-part="price"],${A} [data-role][data-tone="band"] [data-part="date"]{color:var(--shk-clay-300)}
 ${A} [data-role][data-tone="band"] [data-part="cta"]:focus-visible,${A} [data-role][data-tone="band"] a:focus-visible{outline-color:var(--shk-on-deep)}
 
+/* THE PAGE. Every section runs edge to edge, as the design's do: the house page column and its gaps step aside, and each role block
+ * keeps its words in its own container with the gutter. Plain sections alternate linen and sunken sage so the page reads in bands,
+ * never as cards floating on a ground. */
+${A}[data-house-site]{background-color:var(--shk-bg)}
+${A}[data-house-site] .mw-page{padding-bottom:0}
+${A} .mw-wrap.mw-other{max-width:none;padding:0}
+${A} .mw-other>div{padding-block:0;margin:0}
+${A} .mw-other>div>*{margin-block:0}
+${A} [id]{scroll-margin-top:112px}
+${A} .site-doc-section:nth-child(even) [data-role]:not([data-tone]):not([data-role="hero"]){--c-canvas:var(--shk-sunken);background-color:var(--shk-sunken)}
+${A} .site-doc-section:nth-child(even) [data-role]:not([data-tone]) [data-card]{background-color:var(--shk-raised)}
+
+/* THE HERO (the design's Hero): the photograph fills the page edge to edge at full strength, a forest scrim rises from the right, and
+ * the words stand in the right column: a hairline before the caps eyebrow, the roman line with its italic phrase, the lead, then the
+ * sand pill and an underlined text link. */
+${A} [data-role="hero"][data-variant="full"]{min-height:clamp(34rem,78vh,54rem);align-items:center;padding-block:clamp(7rem,12vw,10rem) clamp(4rem,7vw,6rem)}
+${A} [data-role="hero"][data-variant="full"] [data-part="media"] img{opacity:1}
+${A} [data-role="hero"][data-variant="full"] [data-part="media"]::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent 28%,color-mix(in srgb,var(--shk-deep) 62%,transparent) 62%,color-mix(in srgb,var(--shk-deep) 78%,transparent)),linear-gradient(0deg,color-mix(in srgb,var(--shk-deep) 45%,transparent),transparent 40%);pointer-events:none}
+${A} [data-role="hero"][data-variant="full"] [data-part="copy"]{justify-self:end;width:min(100%,34rem);color:var(--shk-on-deep)}
+${A} [data-role="hero"][data-variant="full"] [data-part="eyebrow"]{display:inline-flex;align-items:center;gap:14px;color:var(--shk-on-deep)}
+${A} [data-role="hero"][data-variant="full"] [data-part="eyebrow"]::before{content:"";width:28px;height:1px;background:currentColor;opacity:.7}
+${A} [data-role="hero"][data-variant="full"] [data-part="title"]{color:var(--shk-on-deep)}
+${A} [data-role="hero"][data-variant="full"] [data-part="title"] em{color:var(--shk-on-deep)}
+${A} [data-role="hero"][data-variant="full"] [data-part="lead"]{color:var(--shk-on-deep);opacity:.9}
+${A} [data-role="hero"][data-variant="full"] [data-part="cta"]{background:var(--shk-sand-50);border-color:var(--shk-sand-50);color:var(--shk-sage-900)}
+${A} [data-role="hero"][data-variant="full"] [data-part="cta"][data-kind="secondary"]{min-height:auto;padding:4px 0;border:0;border-bottom:1px solid currentColor;border-radius:0;background:transparent;color:var(--shk-on-deep);box-shadow:none}
+@media (max-width:720px){${A} [data-role="hero"][data-variant="full"] [data-part="media"]::after{background:linear-gradient(0deg,color-mix(in srgb,var(--shk-deep) 82%,transparent) 10%,color-mix(in srgb,var(--shk-deep) 35%,transparent) 70%,transparent)}${A} [data-role="hero"][data-variant="full"]{align-items:end}${A} [data-role="hero"][data-variant="full"] [data-part="copy"]{justify-self:stretch}}
+
 /* The hero over a photograph wears the scrim the design measured (on-deep text holds 4.5:1 over the brightest foliage). */
 ${A} [data-role="hero"][data-variant="full"] [data-part="media"],${A} [data-role="hero"][data-variant="glow"] [data-part="media"]{box-shadow:none}
 ${A} [data-role="hero"][data-variant="glow"]{background-color:var(--shk-deep);background-image:var(--shk-grain-light),var(--shk-light-fall),var(--shk-vignette);color:var(--shk-on-deep)}
@@ -139,6 +167,12 @@ ${A} .shk-footer-ground .hs-footer-col a,${A} .shk-footer-ground .hs-footer-link
 ${A} .shk-footer-ground .hs-footer-col a:hover,${A} .shk-footer-ground .hs-footer-links a:hover{background-size:100% 1px}
 ${A} .shk-footer-ground .hs-footer{max-width:calc(var(--shk-container) + 2 * var(--shk-gutter));margin:var(--shk-space-16) auto 0;padding:var(--shk-space-6) var(--shk-gutter) 0;box-sizing:border-box;border-top:1px solid var(--shk-line-deep);background:none;display:flex;flex-wrap:wrap;justify-content:space-between;gap:var(--shk-space-3) var(--shk-space-8);font-family:var(--shk-font-sans);font-size:13px;color:var(--shk-on-deep-muted)}
 ${A} .shk-footer-ground .hs-footer a,${A} .shk-footer-ground .hs-footer-line,${A} .shk-footer-ground .hs-footer-note{color:var(--shk-on-deep-muted)}
+${A} .shk-footer-ground .hs-footer-brand{max-width:380px}
+${A} .shk-footer-ground .hs-footer-brand p.shk-footer-line{margin-top:var(--shk-space-2);font-weight:400;font-size:20px;line-height:1.45}
+${A} .shk-footer-ground .shk-footer-address{display:flex;flex-direction:column;gap:2px;font-style:normal;font-family:var(--shk-font-sans);font-size:14px;line-height:1.6;color:var(--shk-on-deep-muted)}
+${A} .shk-footer-ground .shk-footer-certs{display:flex;flex-wrap:wrap;gap:8px;margin:var(--shk-space-4) 0 0;padding:0;list-style:none}
+${A} .shk-footer-ground .shk-footer-certs li{padding:6px 12px;border:1px solid var(--shk-line-deep);border-radius:var(--shk-radius-pill);font-family:var(--shk-font-sans);font-size:12px;line-height:1.3;color:var(--shk-on-deep-muted);white-space:nowrap}
+@media (min-width:761px){${A} .shk-footer-ground .hs-footer-top[data-columns]{grid-template-columns:minmax(0,1.4fr) repeat(3,minmax(0,1fr))}}
 @media (max-width:760px){${A} .shk-footer-ground .hs-footer-top{grid-template-columns:1fr 1fr}${A} .shk-footer-ground .hs-footer-brand{grid-column:1/-1}}
 
 @media (prefers-reduced-motion:reduce){${A} [data-role] *{transition:none!important;animation:none!important}${A} [data-role] [data-part="item"]:hover [data-part="media"] img{transform:none}}
