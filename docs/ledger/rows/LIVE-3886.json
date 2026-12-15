@@ -1,0 +1,20 @@
+{
+  "id": "LIVE-3886",
+  "title": "Welcome a guest who joins a membership on a Space website, naming the account step, and tell the Space",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/billing/subscription-receipt.ts",
+    "ref": "LIVE-3880 open follow-up: \"a welcome email to a guest member naming the account step\"."
+  },
+  "detail": "A guest joining a membership on a Space website (LIVE-3880) paid with a card and an address and was told nothing by us: no record of the plan, and no word that an account with the same address is what makes the membership visible and manageable. reconcileGuestMembership now calls sendGuestSpaceMembershipReceipts on the insert that first records the guest row, the same exactly-once rule as the member receipt (LIVE-344): the 23505 loser of the .created/.updated race and every later update send nothing. The welcome goes to the address Stripe collected through the money receipt seam (lib/billing/receipt-email.ts, straight to the outbox with no preference gate, as the guest ticket receipt does) and says the Space, the plan, the price per period, what the tier includes, and one step: make an account with this same email. Its one link is the sign-in door prefilled with the address and landing on the Space (the guest ticket receipt's claim shape, ADR-854), so the tap proves the address before claim_guest_memberships attaches anything. The Space owner gets the same bell and email a member join sends, with no actor, naming the address that joined. Best-effort on every path: a failed read or send is logged and never throws into the webhook. Open follow-up: the guest rows in the Space console.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3886.mjs",
+    "evidence": "Fails on live-site-plans (LIVE-3880): the guest insert records the row and tells nobody. Passes on this branch."
+  },
+  "closed": "2026-12-15",
+  "wave": "W7"
+}
