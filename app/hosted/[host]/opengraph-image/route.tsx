@@ -11,6 +11,8 @@ import { loadMensworkFonts } from '@/lib/og/load-menswork-fonts'
 import { MENSWORK_CARD_SIZE, MensworkSiteCard } from '@/lib/og/menswork-site-card'
 import { WEBSITE_CARD_SIZE, WebsiteCard } from '@/lib/og/website-card'
 import { loadStageFonts } from '@/lib/og/load-stage-fonts'
+import { SHEAR_CARD_SIZE, ShearSiteCard, shearHomeHero } from '@/lib/og/shear-site-card'
+import { loadShearCardAssets } from '@/lib/og/load-shear-card-assets'
 
 // THE WEBSITE'S SHARE CARD (LIVE-870). `/opengraph-image` on a Menswork website's own host, rewritten here
 // by the proxy (lib/sites/host.ts, one-segment paths), and named in every page's og:image by siteMetadata
@@ -39,6 +41,22 @@ export async function GET(_req: Request, { params }: { params: Promise<{ host: s
   const brandName = website?.chrome?.name ?? (space.brandName?.trim() || space.name)
   const headline = readSiteHero(space.preferences).heading ?? space.tagline?.trim() ?? null
   const domain = host.replace(/^www\./, '')
+  // The Shear theme draws its own card (LIVE-3876): the site's opening words beside the arched portrait, in its own faces.
+  if (website?.theme === 'Shear') {
+    const assets = await loadShearCardAssets()
+    const hero = shearHomeHero(website)
+    return cardResponse(
+      <ShearSiteCard headline={hero.headline} eyebrow={hero.eyebrow} domain={domain} mark={assets.mark} portrait={assets.portrait} />,
+      {
+        ...SHEAR_CARD_SIZE,
+        fonts: [
+          { name: 'Playfair', data: assets.display, weight: 300, style: 'normal' },
+          { name: 'Playfair', data: assets.italic, weight: 300, style: 'italic' },
+          { name: 'Mona Sans', data: assets.label, weight: 500, style: 'normal' },
+        ],
+      },
+    )
+  }
   if (!menswork) {
     const [logo, cover, fonts] = await Promise.all([
       brand.logo ? fetchRemoteImage(brand.logo) : Promise.resolve(null),

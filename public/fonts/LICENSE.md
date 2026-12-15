@@ -34,3 +34,17 @@ families, licensed under the **SIL Open Font License, Version 1.1** (https://scr
 They are the Latin subsets the app already ships under `app/fonts/*.woff2`, converted to plain
 TrueType (Satori cannot parse WOFF2) and cut to one weight each (Satori draws a variable font at its
 default instance only). `lib/og/load-stage-fonts.ts` opens them for every share card.
+
+---
+
+# Playfair and Mona Sans
+
+`Playfair-Light.woff` and `Playfair-LightItalic.woff` (300) are from **Playfair** (the 2.0 redraw), and `MonaSans-Medium.woff`
+(500) is from **Mona Sans**, the Shear theme's display and label faces, both licensed under the
+**SIL Open Font License, Version 1.1**.
+
+- Playfair: Copyright © The Playfair Project Authors (https://github.com/clauseggers/Playfair).
+- Mona Sans: Copyright © GitHub, Inc. (https://github.com/github/mona-sans).
+- License: https://scripts.sil.org/OFL
+
+They are the Latin subsets from Fontsource, read locally by `lib/og/load-shear-card-assets.ts` for the Shear website's share card.
