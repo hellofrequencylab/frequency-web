@@ -105,7 +105,7 @@ export function FrequencyCourse({ v }: { v: CourseView }) {
         </Link>
         {v.hasPreview && (
           <Link className="btn btn-ghost fq-iri-rim" href={`/courses/${v.slug}/week-1`}>
-            Read Week 1 free
+            Preview the first week
           </Link>
         )}
       </DirHero>
@@ -158,7 +158,7 @@ export function FrequencyCourse({ v }: { v: CourseView }) {
                         </ul>
                         {i === 0 && v.hasPreview && (
                           <p className="dd-fine">
-                            <Link href={`/courses/${v.slug}/week-1`}>Read this part free, no account needed.</Link>
+                            <Link href={`/courses/${v.slug}/week-1`}>Preview this week free, no account needed.</Link>
                           </p>
                         )}
                       </details>
