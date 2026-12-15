@@ -67,9 +67,9 @@ describe('the Shear Karma site keeps every door on the site', () => {
     expect(html.match(/<li[^>]*data-kind="package"/g)?.length).toBe(4)
     expect(html).toContain('The Journey')
     const gifts = page.doc.content.find((b) => b.type === 'RoleShop')!
-    expect(gifts.props.live).toBe(true)
+    expect((gifts.props as Record<string, unknown>).live).toBe(true)
     const packs = page.doc.content.find((b) => b.type === 'RoleBooking')!
-    expect(packs.props.packages).toBe(true)
+    expect((packs.props as Record<string, unknown>).packages).toBe(true)
   })
 
   it('takes the letter signup in the card, on every page that carries it', () => {
