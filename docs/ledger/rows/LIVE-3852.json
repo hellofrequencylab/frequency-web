@@ -1,0 +1,20 @@
+{
+  "id": "LIVE-3852",
+  "title": "Serve Shear Karma's website in the Shear theme, with its lockup, forest footer and the nine designed pages",
+  "lane": "live",
+  "priority": "P1",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "lib/sites/kits/shear-site.ts",
+    "ref": "Owner 2026-12-14: \"Do a triple pass on this design system and make sure every element is fully programmed into the theme kit.\""
+  },
+  "detail": "The second Shear pass (the theme itself is LIVE-3845). Released for publishing (WEBSITE_THEMES_LIVE) with its public render: the site page wears the shear skin with its register and accent family and loads Playfair and Mona Sans; the site chrome draws the transparent round leaf-wreath mark (ink on Linen, sand on Evening and the forest footer) and closes on the forest footer, now laid out the way the design system's SiteFooter is (the brand column with the italic tagline, the link columns under expanded caps, a quiet legal row, two columns on a phone), with the credit as the quiet line. The ServiceMenu rows are the design's: no art plate, the name and description on the left, the price in clay numerals with the time under it on the right. The designed site `shear-site` is registered (private, by id): the nine pages of the design system's Rebuild on Frequency map (Home, Salon, Spa and Body, Healing, The Collective, Gatherings, Memberships, Our Story, Visit), every block a role block the owner edits, filled from the site audit (the GlossGenius menu and prices, memberships and packages, gift cards, the practitioners, hours, Suite B, the cancellation policy, the certifications), the closing calls and statements on the leaf band, and SHEAR_CARE_NOTE beside every healing offer. scripts/render/shear-site.render.tsx draws every page in the real chrome.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3852.mjs",
+    "evidence": "Fails on main: no Shear site is served and there is no designed site. Passes on this branch."
+  },
+  "closed": "2026-12-14",
+  "wave": "W7"
+}

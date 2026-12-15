@@ -59,6 +59,7 @@ import type { FooterBadgeMode } from '@/lib/sites/site-badge'
 import { SiteSkinStyle } from './site-skin-style'
 import { AidenTyackBar, AidenTyackLogo, AIDEN_TYACK_CHROME_COPY } from './aiden-tyack-chrome'
 import { JackUpTheVibeLogo, JUV_CHROME_COPY } from './jack-up-the-vibe-chrome'
+import { ShearLogo, SHEAR_CHROME_COPY } from './shear-chrome'
 import type { SiteLook } from '@/lib/theme/site-style'
 import { HouseHeader, type HouseHeaderLink, type SiteLogoMode } from './house-header'
 import { SiteFooterAdmin, type SiteAdminNavLink } from './site-admin-bar'
@@ -140,8 +141,8 @@ export function skinCss(skin: SiteSkin | null, look = ''): string {
   if (skin.theme === 'cyberwitch') return HOUSE_CSS + FREQUENCY_PAGE_CSS + CYBERWITCH_CSS
   if (skin.theme === 'mindless') return HOUSE_CSS + FREQUENCY_PAGE_CSS + MINDLESS_CSS
   if (skin.theme === 'aiden-tyack') return HOUSE_CSS + FREQUENCY_PAGE_CSS + AIDEN_TYACK_CSS
-  if (skin.theme === 'shear') return HOUSE_CSS + FREQUENCY_PAGE_CSS + SHEAR_CSS
   if (skin.theme === 'jack-up-the-vibe') return HOUSE_CSS + FREQUENCY_PAGE_CSS + JUV_CSS
+  if (skin.theme === 'shear') return HOUSE_CSS + FREQUENCY_PAGE_CSS + SHEAR_CSS
   if (skin.theme === 'services') return HOUSE_CSS + FREQUENCY_PAGE_CSS + SERVICES_SITE_CSS
   if (skin.theme === 'travel') return HOUSE_CSS + FREQUENCY_PAGE_CSS + TRAVEL_SITE_SKIN_CSS
   return HOUSE_CSS + MENSWORK_CSS + MENSWORK_PAGE_CSS
@@ -265,9 +266,11 @@ export function SiteChrome({
   // Jack Up the Vibe draws the emblem lockup (the fork emblem and the name in Orbitron small caps) on a paper bar with the yellow Book
   // button, and closes on the earth footer that leads with the scope line (components/sites/jack-up-the-vibe-chrome.tsx).
   const juv = skin?.theme === 'jack-up-the-vibe'
+  // Shear draws the round leaf-wreath mark (ink on Linen, sand on Evening and the forest footer) and closes on the forest footer with the
+  // quiet credit line (components/sites/shear-chrome.tsx).
   const shk = skin?.theme === 'shear'
   /** Jack Up the Vibe credits Frequency with the quiet line, never the badge (the design's footer has no badge). */
-  const credit: FooterBadgeMode = juv && creditProp === 'badge' ? 'line' : creditProp
+  const credit: FooterBadgeMode = (juv || shk) && creditProp === 'badge' ? 'line' : creditProp
   // New World's footer is the same kit footer (handoff ui_kits/site/Chrome.jsx SiteFooter): closing line and button, contact lines with
   // their icons, the dim wordmark. Without a closing band of its own it closes on the blurb and the site's own button.
   const kitFoot = sv || skin?.theme === 'new-world'
@@ -301,7 +304,7 @@ export function SiteChrome({
       megaChevron={fh ? <FreeHumanGlyph name="chevron-down" size={14} /> : null}
       defaultMega={fh ? previewMega : null}
       menuFoot={designer ? phoneMenuFoot(footer?.utility ?? null) : null}
-      brandMark={sv ? <span className="sv-wordmark" style={{ ['--sv-wm-len' as string]: brandName.length }}>{brandName}</span> : wild ? <WhLogoMark name={brandName} lockup="horizontal" size={46} className="wh-logo-header" /> : midnight ? <MidnightLogo name={brandName} tagline={tagline} /> : nk ? <NetworkKitLogo name={brandName} tagline={tagline} logoUrl={logoUrl} /> : tk ? <TempleKitLogo name={brandName} tagline={tagline ?? TEMPLE_KIT_CHROME_COPY.tagline} logoUrl={logoUrl} /> : fh ? <FreeHumanLogo name={brandName} tagline={tagline ?? (isFreeHumanMovement(spaceSlug, brandName) ? FREE_HUMAN_MOVEMENT_CHROME.tagline : null)} logoUrl={logoUrl} /> : at ? <AidenTyackLogo name={brandName} tagline={tagline} logoUrl={logoUrl} /> : juv ? <JackUpTheVibeLogo name={brandName} logoUrl={logoUrl} /> : null}
+      brandMark={sv ? <span className="sv-wordmark" style={{ ['--sv-wm-len' as string]: brandName.length }}>{brandName}</span> : wild ? <WhLogoMark name={brandName} lockup="horizontal" size={46} className="wh-logo-header" /> : midnight ? <MidnightLogo name={brandName} tagline={tagline} /> : nk ? <NetworkKitLogo name={brandName} tagline={tagline} logoUrl={logoUrl} /> : tk ? <TempleKitLogo name={brandName} tagline={tagline ?? TEMPLE_KIT_CHROME_COPY.tagline} logoUrl={logoUrl} /> : fh ? <FreeHumanLogo name={brandName} tagline={tagline ?? (isFreeHumanMovement(spaceSlug, brandName) ? FREE_HUMAN_MOVEMENT_CHROME.tagline : null)} logoUrl={logoUrl} /> : at ? <AidenTyackLogo name={brandName} tagline={tagline} logoUrl={logoUrl} /> : juv ? <JackUpTheVibeLogo name={brandName} logoUrl={logoUrl} /> : shk ? <ShearLogo name={brandName} logoUrl={logoUrl} /> : null}
     />
   )
   const year = new Date().getFullYear()
@@ -395,7 +398,7 @@ export function SiteChrome({
 
       <main id="top">{children}</main>
 
-      <div className={wild ? 'wh-footer-ground' : temple ? 'tp-footer-ground' : nk ? 'nk-footer-ground' : tk ? 'tk-footer-ground' : at ? 'at-footer-ground' : juv ? 'juv-footer-ground' : fh ? 'fh-footer-ground fh-sky fh-flow-t' : undefined} data-footer={nk ? ((showBrandFooter ?? !!skin) ? 'full' : 'minimal') : undefined}>
+      <div className={wild ? 'wh-footer-ground' : temple ? 'tp-footer-ground' : nk ? 'nk-footer-ground' : tk ? 'tk-footer-ground' : at ? 'at-footer-ground' : juv ? 'juv-footer-ground' : shk ? 'shk-footer-ground' : fh ? 'fh-footer-ground fh-sky fh-flow-t' : undefined} data-footer={nk ? ((showBrandFooter ?? !!skin) ? 'full' : 'minimal') : undefined}>
       {designer && (showBrandFooter ?? !!skin) && <DesignerFooterTop footer={footer} brandName={brandName} homeHref={homeHref} logoUrl={logoUrl ?? null} slug={spaceSlug} />}
       {fh && (showBrandFooter ?? !!skin) && <FreeHumanFooterTop brandName={brandName} homeHref={homeHref} tagline={tagline} logoUrl={logoUrl ?? null} links={links} footer={footer} slug={spaceSlug} />}
       {!designer && !fh && (showBrandFooter ?? !!skin) && (
@@ -416,6 +419,8 @@ export function SiteChrome({
                 <AidenTyackLogo name={brandName} tagline={tagline} logoUrl={logoUrl} />
               ) : juv ? (
                 <JackUpTheVibeLogo name={brandName} logoUrl={logoUrl} />
+              ) : shk ? (
+                <ShearLogo name={brandName} logoUrl={logoUrl} />
               ) : kitFoot && (footer?.band || !sv) ? (
                 <span className="sv-wordmark">{brandName}</span>
               ) : (
@@ -433,7 +438,7 @@ export function SiteChrome({
               </>
             ) : (
               <>
-                {(tk || at || juv ? footer?.blurb : footer?.blurb ?? tagline) && <p>{footer?.blurb ?? tagline}</p>}
+                {(tk || at || juv || shk ? footer?.blurb : footer?.blurb ?? tagline) && <p>{footer?.blurb ?? tagline}</p>}
                 {kitFoot && !sv && cta && (
                   <a className="sv-btn sv-btn--accent" href={cta.href} {...(cta.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>
                     <span>{cta.label}</span>
@@ -502,7 +507,7 @@ export function SiteChrome({
         {footer?.note ? <span className="hs-footer-note">{footer.note}</span> : juv ? <span className="hs-footer-note">{JUV_CHROME_COPY.note}</span> : null}
         {checkIn && <CheckInBadge href={checkIn.href} line={checkIn.line} />}
         {credit === 'badge' && !tk && <PartnerBadge />}
-        {((credit === 'line' && !nk) || (credit === 'badge' && (tk || at))) && <PartnerLine label={tk ? TEMPLE_KIT_CHROME_COPY.credit : fh ? FREE_HUMAN_CHROME_COPY.credit : at ? AIDEN_TYACK_CHROME_COPY.credit : juv ? JUV_CHROME_COPY.credit : undefined} />}
+        {((credit === 'line' && !nk) || (credit === 'badge' && (tk || at))) && <PartnerLine label={tk ? TEMPLE_KIT_CHROME_COPY.credit : fh ? FREE_HUMAN_CHROME_COPY.credit : at ? AIDEN_TYACK_CHROME_COPY.credit : juv ? JUV_CHROME_COPY.credit : shk ? SHEAR_CHROME_COPY.credit : undefined} />}
       </footer>
       </div>
     </div>
