@@ -4,19 +4,21 @@ import { SHEAR_ACCENTS, SHEAR_PALETTE, SHEAR_SURFACE, shearAccentId, shearAccent
 import { SHEAR_CSS } from '@/components/sites/shear-css'
 import { isPrivateTheme, mayWearTheme, themesForSpace } from '@/lib/theme/site-style'
 import { WEBSITE_THEMES_LIVE } from '@/lib/sites/editor/state'
+import { SHEAR_CHROME_COPY, SHEAR_MARK_SRC } from '@/components/sites/shear-chrome'
+import { shearSiteKit } from '@/lib/sites/kits/shear-site'
 import { presentationDefault } from '@/components/sites/presentation'
 
 // THE SHEAR THEME (LIVE-3845, private to the shearkarma Space, owner 2026-12-14): the design system's measured families and grounds,
-// the skin's fence and signature (grain, arch, forest band) and the design's role defaults. Editor preview first: the public render,
-// the lockup and the release for publishing follow with the site kit (LIVE-3844).
+// the skin's fence and signature (grain, arch, forest band), the design's role defaults, the lockup and the quiet credit, and the
+// nine-page site kit it is released with.
 
 describe('Shear theme', () => {
-  it('is private, worn only by its own Space, and held from publishing until its public render ships', () => {
+  it('is private, worn only by its own Space, and released for publishing with its public render', () => {
     expect(isPrivateTheme('shear')).toBe(true)
     expect(mayWearTheme('shear', 'shearkarma', 'new-world')).toBe(true)
     expect(mayWearTheme('shear', 'someone-else', 'new-world')).toBe(false)
     expect(themesForSpace('someone-else').some((t) => t.id === 'shear')).toBe(false)
-    expect(WEBSITE_THEMES_LIVE.has('Shear')).toBe(false)
+    expect(WEBSITE_THEMES_LIVE.has('Shear')).toBe(true)
   })
 
   it('keeps every family readable: the label on the fill and the accent text on its ground pass AA in both registers', () => {
@@ -69,5 +71,21 @@ describe('Shear theme', () => {
     expect(presentationDefault('Shear', 'offerings')).toBe('list')
     expect(presentationDefault('Shear', 'statement')).toBe('band')
     expect(presentationDefault('Shear', 'gallery')).toBe('mosaic')
+  })
+
+  it('draws the transparent wreath with the quiet credit line', () => {
+    expect(SHEAR_CHROME_COPY.credit).toBe('Built on Frequency')
+    expect(SHEAR_MARK_SRC.linen).toMatch(/^\/sites\/shear\/logo\/.+\.webp$/)
+    expect(SHEAR_MARK_SRC.evening).toMatch(/^\/sites\/shear\/logo\/.+\.webp$/)
+  })
+
+  it('ships the nine designed pages, every block a role block, in the house voice', () => {
+    const kit = shearSiteKit()
+    expect(kit.theme).toBe('Shear')
+    expect(kit.pages.map((p) => p.slug)).toEqual(['home', 'salon', 'spa', 'healing', 'collective', 'gatherings', 'memberships', 'story', 'visit'])
+    for (const page of kit.pages) for (const b of page.blocks) expect(b.type, page.slug).toMatch(/^Role[A-Z]/)
+    const words = JSON.stringify(kit)
+    expect(words).not.toMatch(/—|!/)
+    expect(words).toContain('Suite B')
   })
 })

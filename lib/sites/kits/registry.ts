@@ -104,6 +104,8 @@ LOADERS['aiden-tyack-general'] = () => import('./aiden-tyack-variants').then((m)
 LOADERS['aiden-tyack-site'] = () => import('./aiden-tyack-site').then((m) => m.aidenTyackSiteKit())
 // The site designed for Jack Up the Vibe (`jack-up-the-vibe-site`, LIVE-3164): its four pages. Private the same way: reached only by id.
 LOADERS['jack-up-the-vibe-site'] = () => import('./jack-up-the-vibe-site').then((m) => m.jackUpTheVibeSiteKit())
+// The site designed for Shear Karma (`shear-site`): its nine pages. Private the same way: reached only by id.
+LOADERS['shear-site'] = () => import('./shear-site').then((m) => m.shearSiteKit())
 // Travel's one kit (`travel-general`, LIVE-3234): the design export's twelve pages, plus the sign-up page every General kit
 // carries (LIVE-3245). It is the General kit id every theme names (lib/spaces/starter-site.ts).
 LOADERS['travel-general'] = () => import('./travel-variants').then((m) => m.travelKit()).then((k) => withJoinPage(k, 'general'))
