@@ -2,8 +2,9 @@ import { layoutDefault } from '@/lib/page-editor/layout'
 import { SHEAR_ACCENTS, SHEAR_CARE_NOTE } from '@/lib/theme/shear'
 import type { KitPage, SiteKit } from './types'
 
-// THE SHEAR KARMA SITE (`shear-site`): the nine calm pages of the "Shear Karma" design system's Rebuild on Frequency map
+// THE SHEAR KARMA SITE (`shear-site`): the calm pages of the "Shear Karma" design system's Rebuild on Frequency map
 // (frequency-blocks.md §3: Home, Salon, Spa and Body, Healing, The Collective, Gatherings, Memberships and Gifts, Our Story, Visit),
+// and the Journal (LIVE-3884),
 // filled from its site audit of shearkarma.com (14 Dec 2026): the GlossGenius menu with today's prices, the memberships and packages,
 // the practitioners, the hours, the address with Suite B, the cancellation policy, the certifications. PRIVATE like its theme: no index
 // lists it, so only the Space `shearkarma` is ever given it, by id.
@@ -12,11 +13,17 @@ import type { KitPage, SiteKit } from './types'
 // (the skin, components/sites/shear-css.ts, dresses each in the system's look):
 //   · Hero: the full hero over the portrait; PageIntro: the minimal hero;
 //   · StatementBand: the statement band (the forest band over the leaf texture), its facts as items;
-//   · ServiceMenu: the ruled offerings list, prices in the clay numerals, each line a door to the booking sheet;
+//   · ServiceMenu: the ruled offerings list, prices in the clay numerals, each line a door to the site's own Book page;
 //   · Notice: the story's ruled note (pricing notes, the care note beside healing, the cancellation policy);
 //   · FeatureList: the steps grid (Karmic Rituals) and the business list (what the space includes);
 //   · PlanCard: membership tiers; ZigZag: the split story with the arched portrait; PractitionerCard: the people grid;
 //   · EventCard: the gatherings rows; Testimonial: proof as a quote; Gallery: the mosaic; VisitInfo: locations + contact.
+//
+// EVERY DOOR STAYS ON THE SITE (LIVE-3884, owner 2026-12-15): no link here leaves for GlossGenius, the old shearkarma.com/post
+// pages or Frequency. Each is a `~/` address the site mapper (siteLocalHref) resolves to the site's own page: `~/book` is the
+// site's Book page once the Space takes bookings and its contact form until then; a plan or a package goes to the Memberships
+// page, which holds the plans, the packages and the gift cards; a journal entry goes to the Journal page; the letter takes the
+// email right in its card. Only the map link (directions), phone and email lines point anywhere else.
 //
 // HOUSE VOICE (docs/marketing/voice-and-language-guide.md): no em dashes, no exclamation marks, no emoji. Prices are GlossGenius's, the
 // source of truth for booking (site audit §3); a price that varies says "from". No medical claims: the care note sits beside healing.
@@ -31,7 +38,14 @@ const role = (type: string, props: Record<string, unknown>): Block => ({ type, p
 /** A section that sits right under the one before it (a page intro). */
 const flush = { ...layoutDefault, spaceTop: 'none' }
 const none = { primaryLabel: '', primaryHref: '', secondaryLabel: '', secondaryHref: '' }
-const BOOK = '~/visit'
+/** Booking, on the site: its Book page once the Space takes bookings, its contact form until then (siteLocalHref). */
+const BOOK = '~/book'
+/** The page that holds the plans, the packages and the gift cards. */
+const SHOP = '~/memberships'
+/** The contact form, on the Visit page. */
+const ASK = '~/visit#ask'
+/** The journal, on the site. */
+const JOURNAL = '~/journal'
 
 /** The menu (site audit §3, GlossGenius). [title, body, price, meta] */
 type Line = [title: string, body: string, price: string, meta: string]
@@ -82,15 +96,15 @@ const note = (noteLabel: string, text: string, extra: Record<string, unknown> = 
 
 /** The plans (site audit §4). */
 const PLANS = [
-  { name: 'Color Touch-Up', price: '$90', per: '/ month', blurb: 'One root touch-up a month.', features: 'One root touch-up each month\n10% off every other service\n10% off Innersense retail', badge: 'Saves $17', featured: true, label: 'Join', href: BOOK },
-  { name: 'Scalp Spa', price: '$85', per: '/ month', blurb: 'A Be Balanced scalp spa with blowout each month.', features: 'One scalp spa with blowout\n10% off retail', badge: '', featured: false, label: 'Join', href: BOOK },
-  { name: 'Intuitive Massage', price: '$95', per: '/ month', blurb: 'One Reiki-infused massage a month.', features: 'One 60 minute Intuitive Massage\nSaves $30 a month', badge: '', featured: false, label: 'Join', href: BOOK },
+  { name: 'Color Touch-Up', price: '$90', per: '/ month', blurb: 'One root touch-up a month.', features: 'One root touch-up each month\n10% off every other service\n10% off Innersense retail', badge: 'Saves $17', featured: true, label: 'Join', href: SHOP },
+  { name: 'Scalp Spa', price: '$85', per: '/ month', blurb: 'A Be Balanced scalp spa with blowout each month.', features: 'One scalp spa with blowout\n10% off retail', badge: '', featured: false, label: 'Join', href: SHOP },
+  { name: 'Intuitive Massage', price: '$95', per: '/ month', blurb: 'One Reiki-infused massage a month.', features: 'One 60 minute Intuitive Massage\nSaves $30 a month', badge: '', featured: false, label: 'Join', href: SHOP },
 ]
 const PACKAGES = [
-  { name: 'The Journey', price: '$2,222', per: 'program', blurb: 'Three months of soul work, in person or online.', features: 'Releasing conditioning and energetic trauma\nEmotional work with Sharla\nTools to carry it home', badge: 'Saves $618', featured: true, label: 'Ask about it', href: BOOK },
-  { name: 'Scalp Spa package', price: '$380', per: 'four visits', blurb: 'Buy three, the fourth is ours.', features: 'Four Be Balanced scalp spas\nSaves $100', badge: '', featured: false, label: 'Book', href: BOOK },
-  { name: 'Rooting package', price: '$360', per: 'four visits', blurb: 'Four color touch-ups.', features: 'Four Rooting Your Inner Self\nSaves $100', badge: '', featured: false, label: 'Book', href: BOOK },
-  { name: 'Massage package', price: '$375', per: 'four visits', blurb: 'Buy three 60 minute massages, the fourth is ours.', features: 'Four Intuitive Massages\nSaves $125', badge: '', featured: false, label: 'Book', href: BOOK },
+  { name: 'The Journey', price: '$2,222', per: 'program', blurb: 'Three months of soul work, in person or online.', features: 'Releasing conditioning and energetic trauma\nEmotional work with Sharla\nTools to carry it home', badge: 'Saves $618', featured: true, label: 'Ask about it', href: ASK },
+  { name: 'Scalp Spa package', price: '$380', per: 'four visits', blurb: 'Buy three, the fourth is ours.', features: 'Four Be Balanced scalp spas\nSaves $100', badge: '', featured: false, label: 'Ask to buy', href: ASK },
+  { name: 'Rooting package', price: '$360', per: 'four visits', blurb: 'Four color touch-ups.', features: 'Four Rooting Your Inner Self\nSaves $100', badge: '', featured: false, label: 'Ask to buy', href: ASK },
+  { name: 'Massage package', price: '$375', per: 'four visits', blurb: 'Buy three 60 minute massages, the fourth is ours.', features: 'Four Intuitive Massages\nSaves $125', badge: '', featured: false, label: 'Ask to buy', href: ASK },
 ]
 
 /** The people (site audit §6), in their own words where the site has them. */
@@ -129,7 +143,7 @@ const PRICING = 'Prices reflect time, product and technique. Extra time is bille
 /** The closing call every page ends on: the forest band. */
 const closing = (title = 'Come home *to yourself.*', lead = 'Book a visit, or start with a conversation.') => role('RoleCta', {
   variant: 'band', tone: 'band', eyebrow: 'When you are ready', title, lead,
-  primaryLabel: 'Book a visit', primaryHref: BOOK, secondaryLabel: 'Ask a question', secondaryHref: '~/visit#ask',
+  primaryLabel: 'Book a visit', primaryHref: BOOK, secondaryLabel: 'Ask a question', secondaryHref: ASK,
 })
 const intro = (eyebrow: string, title: string, lead: string) => role('RoleHero', {
   variant: 'minimal', eyebrow, title, lead, image: '', alt: '', ...none,
@@ -175,7 +189,7 @@ function pages(): KitPage[] {
   })
   const next = role('RoleGatherings', {
     variant: 'rows', eyebrow: 'In the sanctuary', title: 'Come to *the next one.*', lead: '', live: true, count: 3, image: '', alt: '',
-    empty: 'New sound baths and circles are on the way. Follow along on the Space.', actionLabel: 'Every gathering', actionHref: '~/gatherings', items: [],
+    empty: 'New sound baths and circles are on the way. Join the letter to hear first.', actionLabel: 'Every gathering', actionHref: '~/gatherings', items: [],
   })
   const kind = role('RoleProof', {
     variant: 'quote', eyebrow: 'Kind words', title: '', lead: '',
@@ -189,7 +203,7 @@ function pages(): KitPage[] {
   })
   const letter = role('RoleLetter', {
     variant: 'card', eyebrow: 'Letters', title: 'A slower note, *once a month.*', lead: 'Seasonal rituals, Collective gatherings and the odd open appointment. Nothing more.',
-    primaryLabel: 'Join the letter', primaryHref: '~/visit#ask', note: 'One letter a month. Leave any time.',
+    form: true, field: 'Email address', primaryLabel: 'Join the letter', primaryHref: '', note: 'One letter a month. Leave any time.',
   })
 
   // SALON
@@ -221,7 +235,7 @@ function pages(): KitPage[] {
   const spaIntro = intro('Spa and body', 'Rest, *all the way down.*', 'Intuitive massage with Reiki, scalp spa and red light, in a quiet room at the back of the studio.')
   const massagePlan = role('RoleMembership', {
     variant: 'tiers', eyebrow: 'Keep it going', title: 'Massage, *every month.*', lead: '',
-    items: [PLANS[2], PACKAGES[3]],
+    items: [PLANS[2], { ...PACKAGES[3], label: 'See the packages', href: SHOP }],
   })
 
   // HEALING
@@ -236,7 +250,7 @@ function pages(): KitPage[] {
   const journey = role('RoleMembership', { variant: 'spotlight', eyebrow: 'The program', title: 'The *Journey.*', lead: 'Three months of soul work, in person or online.', items: [PACKAGES[0]] })
   const meditation = role('RoleGatherings', {
     variant: 'rows', eyebrow: 'Thursday meditation', title: 'Sit *with us.*', lead: 'Guided meditation most Thursdays: Balance, a Synchronicity cacao circle, and Encompass on the full moon by Zoom.',
-    live: true, count: 4, image: '', alt: '', empty: 'The next circles are being set. Follow along on the Space.', actionLabel: '', actionHref: '', items: [],
+    live: true, count: 4, image: '', alt: '', empty: 'The next circles are being set. Join the letter to hear first.', actionLabel: '', actionHref: '', items: [],
   })
 
   // THE COLLECTIVE
@@ -245,18 +259,17 @@ function pages(): KitPage[] {
   const practise = role('RoleStatement', {
     variant: 'band', tone: 'band', eyebrow: 'Practise here', title: 'Join the Holistic Healing *Collective.*',
     lead: '$49 a month for practitioners: the event space at $50 an hour off, the healing room at $20 an hour, marketing support, priority booking, free setup time, key-code access and 20% off services.',
-    primaryLabel: 'Ask about joining', primaryHref: '~/visit#ask', secondaryLabel: '', secondaryHref: '', items: [],
+    primaryLabel: 'Ask about joining', primaryHref: ASK, secondaryLabel: '', secondaryHref: '', items: [],
   })
 
   // GATHERINGS
   const gatherIntro = intro('Gatherings', 'Sound, circles *and training.*', 'Sound baths, meditation, women’s circles, couples workshops and Reiki certification, in the sanctuary.')
   const calendar = role('RoleGatherings', {
     variant: 'rows', eyebrow: '', title: '', lead: '', live: true, count: 12, image: '', alt: '', layout: flush,
-    empty: 'New dates are on the way. Follow along on the Space.', actionLabel: '', actionHref: '', items: [],
+    empty: 'New dates are on the way. Join the letter to hear first.', actionLabel: '', actionHref: '', items: [],
   })
   // The gatherings the studio holds through the year without a fixed calendar (site audit §5): each row asks for the next date,
   // so the page is never empty while the calendar above fills from the Space's own events.
-  const ASK = '~/visit#ask'
   const yearRound = role('RoleOfferings', {
     variant: 'menu', eyebrow: 'Through the year', title: 'Ask for *the next date.*', lead: 'These come round again and again. Ask and we will tell you when the next one is.',
     actionLabel: '', actionHref: '', live: false,
@@ -282,11 +295,13 @@ function pages(): KitPage[] {
 
   // MEMBERSHIPS AND GIFTS
   const memIntro = intro('Memberships and gifts', 'A little care, *every month.*', 'Three memberships, four packages and gift cards for someone you love.')
-  const memberships = role('RoleMembership', { variant: 'tiers', eyebrow: 'Memberships', title: '', lead: '', layout: flush, items: PLANS })
+  // On this page a Join opens the form (the page is already the plans); the Space's own tiers, once set, take the cards and their
+  // buttons join on the site.
+  const memberships = role('RoleMembership', { variant: 'tiers', eyebrow: 'Memberships', title: '', lead: '', layout: flush, items: PLANS.map((p) => ({ ...p, href: ASK })) })
   const packages = role('RoleMembership', { variant: 'tiers', eyebrow: 'Packages', title: 'Buy a few, *the next is ours.*', lead: '', items: PACKAGES })
   const gifts = role('RoleShop', {
     variant: 'grid', eyebrow: 'Gift cards', title: 'Give *a visit.*', lead: 'Sent by email on the day you choose, with your message. Sales are final.', actionLabel: '', actionHref: '',
-    items: ['$50', '$75', '$100', '$200'].map((v) => ({ name: v, price: 'Gift card', image: '', badge: '', href: BOOK })).concat([{ name: 'Any amount', price: 'Gift card', image: '', badge: '', href: BOOK }]),
+    items: ['$50', '$75', '$100', '$200'].map((v) => ({ name: v, price: 'Gift card', image: '', badge: '', href: ASK })).concat([{ name: 'Any amount', price: 'Gift card', image: '', badge: '', href: ASK }]),
   })
 
   // OUR STORY
@@ -312,12 +327,20 @@ function pages(): KitPage[] {
       { value: '2026', label: 'Kindness Certified Company', note: '' },
     ],
   })
+  // The journal (LIVE-3884): the entries the old site kept under /post, on the site's own Journal page. Our Story shows them
+  // as doors to that page; the page itself lists them.
+  const ENTRIES = [
+    { title: 'Your hair is not a casualty', kind: 'Journal', meta: 'August 2025', image: PROFILE },
+    { title: 'The Kind Company Inspiration Award', kind: 'News', meta: 'March 2024', image: LEAF },
+  ]
   const journal = role('RoleLibrary', {
-    variant: 'grid', eyebrow: 'Journal', title: 'Notes on *slow beauty.*', lead: '', actionLabel: '', actionHref: '',
-    items: [
-      { title: 'Your hair is not a casualty', kind: 'Journal', meta: 'August 2025', image: PROFILE, href: '' },
-      { title: 'The Kind Company Inspiration Award', kind: 'News', meta: 'March 2024', image: LEAF, href: '' },
-    ],
+    variant: 'grid', eyebrow: 'Journal', title: 'Notes on *slow beauty.*', lead: '', actionLabel: 'Read the journal', actionHref: JOURNAL,
+    items: ENTRIES.map((e) => ({ ...e, href: JOURNAL })),
+  })
+  const journalIntro = intro('Journal', 'Notes on *slow beauty.*', 'Stories and news from the studio, written here and kept here.')
+  const entries = role('RoleLibrary', {
+    variant: 'grid', eyebrow: '', title: '', lead: '', actionLabel: '', actionHref: '', layout: flush,
+    items: ENTRIES.map((e) => ({ ...e, href: '' })),
   })
 
   // VISIT
@@ -339,9 +362,9 @@ function pages(): KitPage[] {
     ],
   })
   const ask = role('RoleContact', {
-    variant: 'split', eyebrow: 'Ask a question', title: 'Write *to us.*', lead: 'For bookings, the booking sheet is fastest. For everything else, here we are.',
+    variant: 'split', eyebrow: 'Ask a question', title: 'Write *to us.*', lead: 'Ask about a booking, a membership, a gift card or the space. A person will answer.',
     items: [{ label: 'Phone', value: '(760) 402-5844', href: 'tel:+17604025844' }, { label: 'Email', value: 'hello@shearkarma.com', href: 'mailto:hello@shearkarma.com' }],
-    form: true, topics: 'A booking question\nSpace rental\nThe Collective\nSomething else', primaryLabel: 'Send', primaryHref: '', secondaryLabel: '', secondaryHref: '', note: '',
+    form: true, topics: 'A booking\nA membership, package or gift card\nSpace rental\nThe Collective\nSomething else', primaryLabel: 'Send', primaryHref: '', secondaryLabel: '', secondaryHref: '', note: '',
   })
   const faq = role('RoleFaq', {
     variant: 'split', eyebrow: 'Questions', title: 'Before you *come in.*', lead: 'Anything else, write to us and a person will answer.', live: false,
@@ -364,6 +387,7 @@ function pages(): KitPage[] {
     { slug: 'gatherings', label: 'Gatherings', seo: seo('Gatherings', 'Sound baths, meditation circles, workshops and Reiki training at Shear Karma, and the event space to rent.'), blocks: bands([gatherIntro, calendar, yearRound, rental, closing('Hold your gathering *here.*', 'Ask for a date and we will write back within a day.')]) },
     { slug: 'memberships', label: 'Memberships', seo: seo('Memberships and gifts', 'Shear Karma memberships, packages and gift cards: color, scalp spa, massage and The Journey.'), blocks: bands([memIntro, memberships, packages, gifts, closing()]) },
     { slug: 'story', label: 'Our story', seo: seo('Our story', 'Shear Karma: a non-toxic salon since 2011, the first certified green salon in North County San Diego.'), blocks: bands([storyIntro, karma, proofs, journal, closing()]) },
+    { slug: 'journal', label: 'Journal', seo: seo('Journal', 'Notes on slow beauty from Shear Karma: stories and news from the non-toxic salon, spa and healing house in Carlsbad.'), blocks: bands([journalIntro, entries, letter, closing()]) },
     { slug: 'visit', label: 'Visit', seo: seo('Visit', 'Shear Karma, 2810 Pio Pico Drive, Suite B, Carlsbad. Hours, parking, the cancellation policy and how to reach us.'), blocks: bands([visitIntro, findUs, policy, firstVisit, ask, faq]) },
   ]
 }
@@ -371,9 +395,9 @@ function pages(): KitPage[] {
 export function shearSiteKit(): SiteKit {
   return {
     id: 'shear-site', version: 1, theme: 'Shear', niche: 'general', label: 'Shear Karma · the designed site',
-    description: 'The nine pages designed for Shear Karma: Home, Salon, Spa and Body, Healing, The Collective, Gatherings, Memberships, Our Story and Visit.',
+    description: 'The pages designed for Shear Karma: Home, Salon, Spa and Body, Healing, The Collective, Gatherings, Memberships, Our Story, Journal and Visit.',
     accent: SHEAR_ACCENTS.sage.day.accent,
-    chrome: { tagline: 'Salon · Spa · Healing', cta: { label: 'Book', href: '/visit' } },
+    chrome: { tagline: 'Salon · Spa · Healing', cta: { label: 'Book', href: '/book' } },
     pages: pages(),
   }
 }
