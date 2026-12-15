@@ -10,6 +10,7 @@ const checks = [
   [css.includes(':has(> [data-part="item"]:last-child:nth-child(even)) > [data-part="item"]:last-child{grid-column:span 2}'), 'an even mosaic still strands its last photo'],
   [css.includes('[data-role="gallery"][data-variant="mosaic"] [data-part="list"]{grid-auto-rows:1fr}'), 'a wide mosaic\'s rows still run uneven beside the lead photo'],
   [css.includes('[data-role="steps"][data-variant="grid"] [data-part="list"]:has(> :nth-child(2):last-child){grid-template-columns:repeat(2,minmax(0,1fr))}'), 'two step cards still sit in three columns'],
+  [read('components/sites/shear-css.ts').includes(':only-child){grid-template-columns:minmax(0,30rem);justify-content:start}'), 'a lone Shear plan card still floats in the middle, off its heading'],
   [/roleHeroLeads = first\?\.type === 'RoleHero'/.test(page) && /\|\| roleHeroLeads/.test(page), 'a page that opens with a role Hero still carries a second, hidden h1'],
 ]
 const fails = checks.filter(([ok]) => !ok).map(([, why]) => why)
