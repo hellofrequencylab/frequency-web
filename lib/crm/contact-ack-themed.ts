@@ -4,6 +4,7 @@ import { copperArmoryKitEmail } from '@/lib/theme/copper-armory-kit-email'
 import { meldKitEmail } from '@/lib/theme/meld-kit-email'
 import { hofKitEmail } from '@/lib/theme/hearts-on-fire-kit-email'
 import { celestialTableKitEmail } from '@/lib/theme/celestial-table-kit-email'
+import { shearKitEmail } from '@/lib/theme/shear-kit-email'
 import { houseKitNoteEmail, houseKitWelcomeEmail } from '@/lib/theme/house-kit-email'
 import { mayWearTheme, readSiteStyle } from '@/lib/theme/site-style'
 
@@ -81,6 +82,15 @@ export function themedContactAck(input: ThemedAckInput): EmailPayload | null {
     const mail = input.signup
       ? celestialTableKitEmail('welcome', brand, { lead: `${hi}Twelve feasts a year, the same small table. Here is how the next one works.`, ctaUrl: input.siteUrl.includes('/spaces/') ? input.siteUrl : `${input.siteUrl.replace(/\/$/, '')}/feast` })
       : celestialTableKitEmail('inquiry', brand, { lead: `${hi}A host replies within a few days.`, quote })
+    return { to: input.to, subject: input.signup ? `Welcome to ${input.spaceName}` : `Thanks for writing to ${input.spaceName}`, html: mail.html, text: mail.text }
+  }
+
+  // Shear: the design system's Welcome on a signup, its Inquiry on a message (the message quoted back).
+  if (style.theme === 'shear' && mayWearTheme('shear', input.slug)) {
+    const brand = { name: input.spaceName, postalLine: PLATFORM_POSTAL_LINE, siteUrl: input.siteUrl, unsubscribeUrl: input.unsubscribeUrl }
+    const mail = input.signup
+      ? shearKitEmail('welcome', brand, { lead: `${hi}Here is how to book, what to expect on your first visit, and where to find us.` })
+      : shearKitEmail('inquiry', brand, { lead: `${hi}Someone from the studio will write back within a day. Here is what you sent.`, quote })
     return { to: input.to, subject: input.signup ? `Welcome to ${input.spaceName}` : `Thanks for writing to ${input.spaceName}`, html: mail.html, text: mail.text }
   }
 

@@ -269,3 +269,5 @@ export function shearAccentVars(brandAccent: string | null | undefined): AccentV
   };
 }
 
+/** The care note the design keeps beside every healing offer (Notice component, "About energy work"). */
+export const SHEAR_CARE_NOTE = "Our healing sessions support emotional and energetic wellbeing. They are not a substitute for medical care, and we do not diagnose or treat physical conditions.";

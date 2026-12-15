@@ -87,6 +87,7 @@ import { COPPER_ARMORY_EMAIL_TYPES, copperArmoryKitEmail, type CopperArmoryEmail
 import { MELD_EMAIL_TYPES, meldKitEmail, type MeldEmailBrand } from '@/lib/theme/meld-kit-email'
 import { HOF_EMAIL_TYPES, hofKitEmail, type HofEmailBrand } from '@/lib/theme/hearts-on-fire-kit-email'
 import { CT_EMAIL_TYPES, celestialTableKitEmail, type CtEmailBrand } from '@/lib/theme/celestial-table-kit-email'
+import { SHEAR_EMAIL_TYPES, shearKitEmail, type ShearEmailBrand, type ShearEmailFacts } from '@/lib/theme/shear-kit-email'
 import QRCode from 'qrcode'
 import { TRAVEL_EMAIL_TYPES, travelKitEmail, type TravelEmailBrand } from '@/lib/theme/travel-kit-email'
 import { NEW_WORLD_EMAIL_TIDE, NEW_WORLD_EMAIL_TYPES, newWorldKitEmail, newWorldKitEmailFrom } from '@/lib/theme/new-world-kit-email'
@@ -349,6 +350,23 @@ const COPPER_ARMORY_BRAND: CopperArmoryEmailBrand = {
 const HOF_BRAND: HofEmailBrand = { name: 'Hearts on Fire', postalLine: PLATFORM_POSTAL_LINE, siteUrl: 'https://heart-on-fire.frequencylocal.com', unsubscribeUrl: `${SITE}/unsubscribe/s` }
 // The private Celestial Table theme's eleven letters, for the celestial-table Space's own mail.
 const CT_BRAND: CtEmailBrand = { name: 'The Celestial Table', postalLine: PLATFORM_POSTAL_LINE, siteUrl: 'https://celestialtable.com', unsubscribeUrl: `${SITE}/unsubscribe/s` }
+// The private Shear theme's eleven letters, for the shearkarma Space's own mail. The facts are the design system's own sample record
+// (its Email card), handed in the way a send hands them in: the kit itself types no name, date, price or number.
+const SHEAR_BRAND: ShearEmailBrand = { name: 'Shear Karma', postalLine: PLATFORM_POSTAL_LINE, address: '2810 Pio Pico Drive, Suite B, Carlsbad, CA 92008', siteUrl: 'https://shearkarma.frequencylocal.com', unsubscribeUrl: `${SITE}/unsubscribe/s`, hours: 'Tue to Sat from 10 · Mon 1 to 6 · Closed Sunday' }
+const SHEAR_PHOTO = 'https://frequencylocal.com/sites/shear/photos'
+const SHEAR_FACTS: Partial<Record<(typeof SHEAR_EMAIL_TYPES)[number], ShearEmailFacts>> = {
+  'booking-confirmation': { date: '2027-01-21T10:00:00Z', rows: [{ label: 'Service', value: 'Scalp Spa', sub: '90 minutes' }, { label: 'With', value: 'Sharla Fagan' }, { label: 'Where', value: 'Suite B', sub: '2810 Pio Pico Dr' }, { label: 'Price', value: '$380' }], secondary: 'Manage or reschedule from your Frequency account.' },
+  reminder: { date: '2027-01-21T14:00:00Z', rows: [{ label: 'Service', value: 'Rooting colour', sub: '2 hours' }, { label: 'With', value: 'April Kisselburg' }] },
+  welcome: { image: `${SHEAR_PHOTO}/hero-knit-portrait.webp`, rows: [{ label: 'Hours', value: 'Tue to Sat from 10', sub: 'Mon 1 to 6 · Closed Sunday' }, { label: 'Parking', value: 'Free, outside Suite B' }], secondary: 'Or reply with a question. A person reads every one.' },
+  'review-request': { quote: 'How did you feel when you walked out?' },
+  receipt: { rows: [{ label: 'The Journey', value: '$2,222.00' }, { label: 'Tip', value: '$200.00' }, { label: 'Eco fee', value: '$2.00', sub: 'Funds Green Circle recycling' }], total: ['Paid', '$2,424.00'] },
+  post: { image: `${SHEAR_PHOTO}/golden-hour-profile.webp`, kicker: 'From the journal · 4 min read', title: 'Why we went non-toxic in 2011.', lead: 'Fifteen years ago Sharla stopped using ammonia. Here is what changed for our team, our guests and the scalp.' },
+  event: { image: `${SHEAR_PHOTO}/leaf-blades.webp`, title: 'New moon sound bath.', date: '2027-01-18T19:00:00Z', rows: [{ label: 'With', value: 'Kacie Lee Sears' }, { label: 'Where', value: 'The studio' }, { label: 'Price', value: '$35' }], note: 'Wear something soft. We bring the blankets, eye pillows and tea.', noteLabel: 'What to bring' },
+  order: { items: [{ title: 'Scalp oil', meta: 'Rosemary and cedar · 30 ml', price: '$38.00' }, { title: 'Linen hair wrap', meta: 'Natural flax', price: '$24.00' }], itemsTotal: ['Total', '$62.00'] },
+  member: { rows: [{ label: 'Plan', value: 'Intuitive Massage' }, { label: 'Each month', value: '$95' }, { label: 'This month', value: '1 session ready to book' }], secondary: 'Change or pause your membership any time.' },
+  newsletter: { image: `${SHEAR_PHOTO}/leaf-blades.webp`, quote: 'Rest is not a reward. It is the work.', quoteBy: 'Sharla Fagan', items: [{ kicker: 'Gathering', title: 'New moon sound bath', meta: 'Sunday the 18th, 7pm' }, { kicker: 'Journal', title: 'Caring for colour between visits', meta: 'Three habits for a calm scalp' }] },
+  inquiry: { quote: 'Is the healing room available to rent on Saturday afternoons for a small breathwork circle?', quoteBy: 'Your message · Space rental', rows: [{ label: 'Reply by', value: 'Tomorrow' }] },
+}
 const MELD_BRAND: MeldEmailBrand = { name: 'Meld', postalLine: PLATFORM_POSTAL_LINE, siteUrl: 'https://meld.frequencylocal.com', unsubscribeUrl: `${SITE}/unsubscribe/s` }
 // The Travel theme's eleven letters in Day and Night (LIVE-3232). The facts are the design export's own sample record
 // (ui_kits/site/data.js), handed in the way a send hands them in: the kit itself types no name, date, price or code.
@@ -510,5 +528,6 @@ export const SAMPLE_SPECS: readonly SampleSpec[] = [
   ...MELD_EMAIL_TYPES.map((type) => ({ id: `meld-${type}`, group: 'Spaces and campaigns' as const, run: () => ({ to: TO, ...meldKitEmail(type, MELD_BRAND) }) })),
   ...HOF_EMAIL_TYPES.map((type) => ({ id: `hearts-on-fire-${type}`, group: 'Spaces and campaigns' as const, run: () => ({ to: TO, ...hofKitEmail(type, HOF_BRAND) }) })),
   ...CT_EMAIL_TYPES.map((type) => ({ id: `celestial-table-${type}`, group: 'Spaces and campaigns' as const, run: () => ({ to: TO, ...celestialTableKitEmail(type, CT_BRAND) }) })),
+  ...SHEAR_EMAIL_TYPES.map((type) => ({ id: `shear-${type}`, group: 'Spaces and campaigns' as const, run: () => ({ to: TO, ...shearKitEmail(type, SHEAR_BRAND, SHEAR_FACTS[type]) }) })),
   ...TRAVEL_EMAIL_TYPES.flatMap((type) => (['day', 'night'] as const).map((mode) => ({ id: `travel-${type}${mode === 'night' ? '-night' : ''}`, group: 'Spaces and campaigns' as const, run: () => ({ to: TO, ...travelKitEmail(type, mode, TRAVEL_BRAND, TRAVEL_FACTS[type]) }) }))),
 ]

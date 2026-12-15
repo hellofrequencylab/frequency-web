@@ -122,6 +122,24 @@ ${A} .shk-logo-name{position:absolute;width:1px;height:1px;overflow:hidden;clip-
 ${A} .shk-footer-ground{position:relative;isolation:isolate;background-color:var(--shk-deep);background-image:var(--shk-grain-light),var(--shk-light-fall),var(--shk-vignette);color:var(--shk-on-deep);--color-text:var(--shk-on-deep);--color-text-muted:var(--shk-on-deep-muted);--color-text-subtle:var(--shk-on-deep-muted);--color-border:var(--shk-line-deep)}
 ${A} .shk-footer-ground a{color:var(--shk-on-deep)}
 ${A} .shk-footer-ground .shk-mark{width:96px;height:96px}
+${A} [data-role="offerings"][data-variant="list"] [data-part="art"]{display:none}
+${A} [data-role="offerings"][data-variant="list"] [data-part="item"]{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"text price" "text meta";column-gap:var(--shk-space-8);row-gap:var(--shk-space-1);align-items:start}
+${A} [data-role="offerings"][data-variant="list"] [data-part="text"]{grid-area:text}
+${A} [data-role="offerings"][data-variant="list"] [data-part="price"]{grid-area:price;justify-self:end;text-align:end;font-family:var(--shk-font-display);font-weight:400;font-size:22px;line-height:1.2;color:var(--shk-clay)}
+${A} [data-role="offerings"][data-variant="list"] [data-part="meta"]{grid-area:meta;justify-self:end;margin:0;font-family:var(--shk-font-sans);font-size:11px;font-weight:600;font-stretch:var(--shk-label-stretch);letter-spacing:var(--shk-label-track);text-transform:uppercase;color:var(--color-text-muted)}
+${A} [data-role="offerings"][data-variant="list"] [data-part="name"] a{color:inherit;text-decoration:none}
+${A} [data-role="offerings"][data-variant="list"] [data-part="name"] a:hover{color:var(--color-primary)}
+${A} .shk-footer-ground{padding-block:var(--shk-space-20) var(--shk-space-12)}
+${A} .shk-footer-ground .hs-footer-top{max-width:calc(var(--shk-container) + 2 * var(--shk-gutter));margin:0 auto;padding:0 var(--shk-gutter);border:0;background:none;display:grid;grid-template-columns:minmax(0,1.3fr) repeat(auto-fit,minmax(150px,1fr));align-items:start;gap:var(--shk-space-12) var(--shk-space-16);box-sizing:border-box}
+${A} .shk-footer-ground .hs-footer-brand{display:flex;flex-direction:column;gap:var(--shk-space-4);max-width:340px}
+${A} .shk-footer-ground .hs-footer-brand p{margin:0;font-family:var(--shk-font-display);font-style:italic;font-weight:300;font-size:19px;line-height:1.5;color:var(--shk-on-deep)}
+${A} .shk-footer-ground .hs-footer-col,${A} .shk-footer-ground .hs-footer-links{display:flex;flex-direction:column;align-items:flex-start;gap:var(--shk-space-3)}
+${A} .shk-footer-ground .hs-footer-col-title{margin-bottom:var(--shk-space-2);font-family:var(--shk-font-sans);font-size:11px;font-weight:600;line-height:1.4;font-stretch:var(--shk-label-stretch);letter-spacing:var(--shk-label-track);text-transform:uppercase;color:var(--shk-on-deep-muted)}
+${A} .shk-footer-ground .hs-footer-col a,${A} .shk-footer-ground .hs-footer-links a{font-family:var(--shk-font-sans);font-size:15px;line-height:1.5;color:var(--shk-on-deep);text-decoration:none;background:linear-gradient(currentColor,currentColor) 0 100%/0 1px no-repeat;transition:background-size var(--shk-dur-calm,.45s) var(--shk-ease-breath,ease)}
+${A} .shk-footer-ground .hs-footer-col a:hover,${A} .shk-footer-ground .hs-footer-links a:hover{background-size:100% 1px}
+${A} .shk-footer-ground .hs-footer{max-width:calc(var(--shk-container) + 2 * var(--shk-gutter));margin:var(--shk-space-16) auto 0;padding:var(--shk-space-6) var(--shk-gutter) 0;box-sizing:border-box;border-top:1px solid var(--shk-line-deep);background:none;display:flex;flex-wrap:wrap;justify-content:space-between;gap:var(--shk-space-3) var(--shk-space-8);font-family:var(--shk-font-sans);font-size:13px;color:var(--shk-on-deep-muted)}
+${A} .shk-footer-ground .hs-footer a,${A} .shk-footer-ground .hs-footer-line,${A} .shk-footer-ground .hs-footer-note{color:var(--shk-on-deep-muted)}
+@media (max-width:760px){${A} .shk-footer-ground .hs-footer-top{grid-template-columns:1fr 1fr}${A} .shk-footer-ground .hs-footer-brand{grid-column:1/-1}}
 
 @media (prefers-reduced-motion:reduce){${A} [data-role] *{transition:none!important;animation:none!important}${A} [data-role] [data-part="item"]:hover [data-part="media"] img{transform:none}}
 @media (prefers-reduced-transparency:reduce){${A},${A} [data-role],${A} [data-role] [data-card]{background-image:none}}
