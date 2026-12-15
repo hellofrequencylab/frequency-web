@@ -275,14 +275,61 @@ async function priorSpacePlan(spaceId: string): Promise<SpacePlan | null> {
   }
 }
 
+/** A guest membership's subscription event (LIVE-3880): upsert its space_guest_memberships row by subscription id and
+ *  return the profile that claimed it, or null while it is still unclaimed (nothing more to do). Throws on a failed
+ *  write so the webhook releases its claim and Stripe retries, like the member path.
+ *  authz-delegated: a Stripe-signed event drives this; the row is bound to the space, tier and address stamped in the
+ *  subscription metadata at the gated guest checkout. */
+async function reconcileGuestMembership(sub: Stripe.Subscription, spaceId: string, tierId: string | null, guestEmail: string): Promise<string | null> {
+  const payment = paymentStatusForSubscription(sub.status)
+  const status: 'active' | 'cancelled' = payment === 'canceled' ? 'cancelled' : 'active'
+  const subInterval = sub.items?.data?.[0]?.price?.recurring?.interval
+  const billingInterval: 'month' | 'year' = subInterval === 'year' || (!subInterval && sub.metadata?.billing_interval === 'year') ? 'year' : 'month'
+  const db = createAdminClient() as unknown as {
+    from: (t: string) => {
+      select: (c: string) => { eq: (c: string, v: string) => { maybeSingle: () => Promise<{ data: { id: string; claimed_profile_id: string | null } | null }> } }
+      update: (v: Record<string, unknown>) => { eq: (c: string, v: string) => Promise<{ error: WriteError }> }
+      insert: (rows: Record<string, unknown>[]) => Promise<{ error: WriteError }>
+    }
+  }
+  const { data: row } = await db.from('space_guest_memberships').select('id, claimed_profile_id').eq('stripe_subscription_id', sub.id).maybeSingle()
+  if (row) {
+    // Once claimed, the membership row is the record and the member path below keeps it current.
+    if (row.claimed_profile_id) return row.claimed_profile_id
+    const { error } = await db
+      .from('space_guest_memberships')
+      .update({ status, payment_status: payment, billing_interval: billingInterval, ...(tierId ? { tier_id: tierId } : {}), updated_at: new Date().toISOString() })
+      .eq('id', row.id)
+    if (error) throw new Error(`space_guest_membership update failed: ${writeErrorMessage(error)}`)
+    return null
+  }
+  // First sight of this subscription: record it only once the first payment is confirmed, like the member insert.
+  if (payment !== 'active' || !tierId) return null
+  const { error } = await db.from('space_guest_memberships').insert([
+    { space_id: spaceId, tier_id: tierId, guest_email: guestEmail, stripe_subscription_id: sub.id, status: 'active', payment_status: payment, billing_interval: billingInterval },
+  ])
+  // The .created and .updated events race on the unique subscription id; the loser's 23505 means it is recorded.
+  if (error && error.code !== '23505') throw new Error(`space_guest_membership insert failed: ${writeErrorMessage(error)}`)
+  return null
+}
+
 /** Reconcile a `space_membership` subscription event: upsert the membership's subscription id +
  *  payment_status onto the member's row in this space. No-ops on missing ids. Idempotent.
  *  authz-delegated: a Stripe-signed webhook event drives this; the write is bound to the
  *  (space_id, member_id) stamped in the subscription metadata at the gated checkout. */
 export async function reconcileSpaceMembershipSubscription(sub: Stripe.Subscription): Promise<void> {
   const spaceId = sub.metadata?.space_id
-  const memberId = sub.metadata?.member_id
   const tierId = sub.metadata?.tier_id
+  const guestEmail = sub.metadata?.guest_email?.trim().toLowerCase() || null
+  // A GUEST JOIN from a Space website (LIVE-3880) carries the buyer's address instead of a profile. Until the buyer
+  // proves that address at sign-in its record is the space_guest_memberships row; once claimed, the subscription's
+  // later events (a renewal, a failed card, a cancel) land on the membership it became, through the same path below.
+  let memberId = sub.metadata?.member_id
+  if (!memberId && guestEmail && spaceId) {
+    const claimedBy = await reconcileGuestMembership(sub, spaceId, tierId ?? null, guestEmail)
+    if (!claimedBy) return
+    memberId = claimedBy
+  }
   if (!spaceId || !memberId) return
   const payment = paymentStatusForSubscription(sub.status)
   // status column is CHECK-constrained to active/cancelled; payment_status carries the finer Stripe state.
