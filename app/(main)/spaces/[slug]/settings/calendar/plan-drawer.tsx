@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useState, useTransition, type FormEvent, type KeyboardEvent, type ReactNode } from 'react'
+import { useCallback, useEffect, useId, useRef, useState, useTransition, type FormEvent, type KeyboardEvent, type ReactNode } from 'react'
 import Link from 'next/link'
 import { Dialog } from '@/components/ui/dialog'
 import { DrawerResizeHandle } from '@/components/ui/drawer-resize-handle'
@@ -33,6 +33,7 @@ import type { CrmTask } from '@/lib/crm/tasks'
 import {
   acceptVeraChecklist,
   addPlanTodo,
+  archiveSpacePlan,
   deleteSpacePlan,
   attachEventToPlan,
   listPlanLinkableEvents,
@@ -59,6 +60,8 @@ import { PlanTodoDetails } from './plan-todo-details'
 import { groupTodos, todoDetails, type TodoGroup } from '@/lib/calendar/todo-details'
 import { PlanCollaborators } from './plan-collaborators'
 import { PlanOwnerField } from './plan-owner-field'
+import { setProjectStatus } from './project-deal-actions'
+import type { ProjectStatus } from '@/lib/calendar/project-status'
 import { DealFactsPanel } from '../plans/deal-facts-panel'
 import type { DealFacts } from '@/lib/crm/deal-facts-core'
 import { PlanCategoryField } from './plan-category-field'
@@ -172,8 +175,17 @@ export function PlanDrawer({
   const [syncedKey, setSyncedKey] = useState(planKey)
   // THE PENCIL'S END DATE (SCAN-1404), as the field shows it: yyyy-mm-dd or ''.
   const [pencilEnds, setPencilEnds] = useState(plan?.holdUntil ?? '')
+  // SAVES AS YOU GO (build brief 2026-12-15: "fields save on change, revert on refusal, no Save button").
+  // `saved` is what the server last accepted: a refusal puts the fields back to it.
+  const [saved, setSaved] = useState(() => ({ key: draftKey(planValues(plan), planRepeatRows(plan)), values: planValues(plan), rows: planRepeatRows(plan) }))
+  const [saveState, setSaveState] = useState<'idle' | 'saving' | 'saved'>('idle')
+  // An archive can be taken back from the notice for as long as the panel stays open.
+  const [undoArchive, setUndoArchive] = useState<{ planId: string; status: ProjectStatus } | null>(null)
   if (planKey !== syncedKey) {
     setSyncedKey(planKey)
+    setSaved({ key: draftKey(planValues(plan), planRepeatRows(plan)), values: planValues(plan), rows: planRepeatRows(plan) })
+    setSaveState('idle')
+    setUndoArchive(null)
     setPencilEnds(plan?.holdUntil ?? '')
     setShareOpen(false)
     setValues(planValues(plan))
@@ -292,6 +304,69 @@ export function PlanDrawer({
   useEffect(() => {
     if (livePlanId) void markThreadRead('plan', livePlanId)
   }, [livePlanId, comments.length])
+  // ONE WRITE PER PAUSE. The fields save themselves a moment after the last change; a save the server
+  // refuses puts every field back to what it last accepted and says why. A blank title waits: it is a
+  // person mid-retype, not a rename to nothing.
+  const draft = draftKey(values, rows)
+  const dirty = plan !== null && !readOnly && draft !== saved.key && (values.title ?? '').trim() !== ''
+  const persist = (): Promise<void> => {
+    if (!plan) return Promise.resolve()
+    const client = isClientPlan(plan)
+    const snapshot = { key: draft, values, rows }
+    // A client Plan sends its client stage (SCAN-1405); the action writes it only when it changed.
+    // The callback still hears the event-side stage, which is what every caller keys its views by.
+    const stage = (client ? plan.stage : values.stage || plan.stage) as SpacePlan['stage']
+    setSaveState('saving')
+    return saveSpacePlan(slug, plan.id, {
+      title: values.title ?? '',
+      notes: values.notes ?? '',
+      stage: client ? values.stage || plan.clientStage || CLIENT_STAGE_START : stage,
+      targetKind: values.targetKind ?? plan.targetKind,
+      // The repeats' rows, as the action's own shapes. parsePlanLinks keeps only http(s) urls and
+      // parsePlanFiles only real Loom references; both cap where the controls' `max` stops Add.
+      links: (rows.links ?? []).map((row) => ({ url: row.url ?? '', label: row.label ?? '' })),
+      files: (rows.files ?? [])
+        .map((row) => assetRefFromField(row[REPEAT_ITEM_SELF]))
+        .filter((ref): ref is NonNullable<typeof ref> => ref !== null),
+    }).then(
+      (res) => {
+        if (isError(res)) {
+          setError(res.error)
+          setValues(saved.values)
+          setRows(saved.rows)
+          setSaveState('idle')
+        } else {
+          setError(null)
+          setSaved(snapshot)
+          setSaveState('saved')
+          onSaved?.(plan.id, stage)
+        }
+      },
+      () => {
+        setError('That did not save. Check your connection and change it again.')
+        setValues(saved.values)
+        setRows(saved.rows)
+        setSaveState('idle')
+      },
+    )
+  }
+  const persistRef = useRef(persist)
+  useEffect(() => {
+    persistRef.current = persist
+  })
+  useEffect(() => {
+    if (!dirty || saveState === 'saving') return
+    const timer = setTimeout(() => void persistRef.current(), SAVE_PAUSE_MS)
+    return () => clearTimeout(timer)
+  }, [dirty, draft, saveState])
+  // Closing never drops the last keystrokes: what is unsaved goes out as the panel shuts.
+  const close = () => {
+    if (dirty && saveState !== 'saving') void persist()
+    // An archive is told to the page as the panel shuts, so Undo stays in reach until then.
+    if (undoArchive) onArchived?.(undoArchive.planId)
+    onClose()
+  }
+
   if (!plan) return null
 
   // One place both halves of the to-do list re-read from: the readiness bar counts OPEN to-dos, so
@@ -511,6 +586,8 @@ export function PlanDrawer({
   // under one fold. Every other project keeps these blocks where they always were.
   const isDeal = shape === 'deal'
   const goesLive = !client && plan.targetKind === 'event'
+  // Only an event that holds a Pencil or is in Production is on its way to a published page (build brief 2026-12-15).
+  const publishes = goesLive && ((values.stage || plan.stage) === 'pencil' || (values.stage || plan.stage) === 'production')
   const scheduleEl = (
     <ProjectScheduleFields key={`schedule-${plan.id}`} slug={slug} planId={plan.id} startOn={plan.startOn ?? null} dueOn={plan.dueOn ?? null} status={plan.status} readOnly={readOnly} onSaved={() => onSaved?.(plan.id, plan.stage)} />
   )
@@ -587,33 +664,43 @@ export function PlanDrawer({
     })
   }
 
-  const save = (e: FormEvent) => {
-    e.preventDefault()
-    if (readOnly) return
+  const archive = () => {
+    if (!plan) return
     setError(null)
+    setNotice(null)
+    const was = plan.status ?? 'active'
     start(async () => {
-      // A client Plan sends its client stage (SCAN-1405); the action writes it only when it changed.
-      // The callback still hears the event-side stage, which is what every caller keys its views by.
-      const stage = (client ? plan.stage : values.stage || plan.stage) as SpacePlan['stage']
-      const res = await saveSpacePlan(slug, plan.id, {
-        title: values.title ?? '',
-        notes: values.notes ?? '',
-        stage: client ? values.stage || plan.clientStage || CLIENT_STAGE_START : stage,
-        targetKind: values.targetKind ?? plan.targetKind,
-        // The repeats' rows, as the action's own shapes. parsePlanLinks keeps only http(s) urls and
-        // parsePlanFiles only real Loom references; both cap where the controls' `max` stops Add.
-        links: (rows.links ?? []).map((row) => ({ url: row.url ?? '', label: row.label ?? '' })),
-        files: (rows.files ?? [])
-          .map((row) => assetRefFromField(row[REPEAT_ITEM_SELF]))
-          .filter((ref): ref is NonNullable<typeof ref> => ref !== null),
-      })
+      const res = await archiveSpacePlan(slug, plan.id)
       if (isError(res)) setError(res.error)
       else {
-        onSaved?.(plan.id, stage)
-        onClose()
+        setUndoArchive({ planId: plan.id, status: was === 'deferred' ? 'active' : was })
+        setNotice('Archived. It is off every list, and its penciled dates are gone.')
       }
     })
   }
+  const takeArchiveBack = () => {
+    if (!undoArchive) return
+    const { planId, status } = undoArchive
+    setError(null)
+    start(async () => {
+      const res = await setProjectStatus(slug, planId, status)
+      if (isError(res)) setError(res.error)
+      else {
+        setUndoArchive(null)
+        setNotice('Back on your lists.')
+        onSaved?.(planId, plan.stage)
+      }
+    })
+  }
+  // People and sharing sits under More: the menu row unfolds it and brings it into view.
+  const openSharing = () => {
+    setShareOpen(true)
+    setTimeout(() => document.querySelector('[data-plan-shares]')?.scrollIntoView?.({ block: 'center' }), 0)
+  }
+  const askVera = () =>
+    start(async () => {
+      setProposal(await veraPlanProposal(slug, plan.id))
+    })
 
   function remove() {
     if (!plan) return
@@ -635,8 +722,8 @@ export function PlanDrawer({
     // Plan opens as a full-height drawer on the right, full width on a phone: the title stays pinned at
     // the top, the body scrolls on its own all the way down, and Save sits pinned at the bottom, so no
     // part of a long Plan is ever out of reach behind the page's own scroll.
-    <PlanCardShell inline={inline} open={open} onClose={onClose}>
-      <form onSubmit={save} className="flex min-h-0 flex-1 flex-col" data-plan-drawer>
+    <PlanCardShell inline={inline} open={open} onClose={close}>
+      <form onSubmit={(e: FormEvent) => e.preventDefault()} className="flex min-h-0 flex-1 flex-col" data-plan-drawer>
         <header className="flex items-start justify-between gap-3 border-b border-border px-5 py-4">
           <div className="min-w-0">
             <p className="text-meta font-semibold uppercase tracking-wide text-muted">{SPACE_PLAN_MANIFEST.label}</p>
@@ -648,9 +735,40 @@ export function PlanDrawer({
               </p>
             )}
           </div>
-          <Button type="button" variant="ghost" size="sm" onClick={onClose} disabled={pending} aria-label="Close this project">
-            Close
-          </Button>
+          <div className="flex shrink-0 items-center gap-1">
+            {!readOnly && (
+              <PlanActionsMenu
+                trigger={(menu) => (
+                  <Button type="button" variant="secondary" size="sm" disabled={pending} {...menu}>
+                    Actions
+                  </Button>
+                )}
+                items={[
+                  // Waits out its round trip and says what it made (LIVE-467): the menu is off while pending.
+                  {
+                    key: 'again',
+                    run: () => {
+                      setError(null)
+                      setNotice(null)
+                      start(async () => {
+                        const res = await runPlanAgain(slug, plan.id)
+                        if (isError(res)) setError(res.error)
+                        else setNotice(`New project started: "${res.data.title}". Find it on Projects under Pencil.`)
+                      })
+                    },
+                    label: 'Run it again',
+                  },
+                  { key: 'vera', label: 'Ask Vera', run: askVera },
+                  { key: 'share', label: 'People and sharing', run: openSharing },
+                  { key: 'archive', label: 'Archive', run: archive },
+                  { key: 'delete', label: 'Delete forever', run: remove, danger: true },
+                ]}
+              />
+            )}
+            <Button type="button" variant="ghost" size="sm" onClick={close} disabled={pending} aria-label="Close this project">
+              Close
+            </Button>
+          </div>
         </header>
         <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain px-5 py-4" data-plan-drawer-body>
         <div className="space-y-3" data-plan-production-summary>
@@ -671,9 +789,9 @@ export function PlanDrawer({
           {/* "BEFORE THIS CAN GO LIVE" IS AN EVENT'S SENTENCE (owner 2026-12-15, a team onboarding project
               read "Still needed before this can go live"). Only an event goes live; any other project
               says "Still to do", and says nothing when all that is left is the to-dos listed below. */}
-          {!isDeal && shape !== 'simple' && gaps && gaps.length > 0 && (goesLive || !gaps.every(isOpenTodoGap)) && (
-            <div className="rounded-control bg-info-bg px-3 py-2 text-body-sm text-info" data-plan-gaps={goesLive ? 'live' : 'todo'}>
-              <p className="font-medium">{goesLive ? 'Still needed before this can go live' : 'Still to do'}</p>
+          {!isDeal && shape !== 'simple' && gaps && gaps.length > 0 && (publishes || !gaps.every(isOpenTodoGap)) && (
+            <div className="rounded-control bg-info-bg px-3 py-2 text-body-sm text-info" data-plan-gaps={publishes ? 'live' : 'todo'}>
+              <p className="font-medium">{publishes ? 'Before this event can publish' : 'Still to do'}</p>
               <ul className="mt-1 list-disc pl-5">{gaps.map((g) => <li key={g}>{g}</li>)}</ul>
             </div>
           )}
@@ -994,44 +1112,9 @@ export function PlanDrawer({
         </div>
 
         {/* MORE (SCAN-1504): what a project needs once in a while waits behind one fold. */}
-        <details className="rounded-control border border-border px-3 py-2" data-plan-more>
+        <details className="rounded-control border border-border px-3 py-2" data-plan-more open={shareOpen || proposal !== null || undefined}>
           <summary className="cursor-pointer text-body-sm font-semibold text-text">More</summary>
           <div className="mt-3 space-y-3">
-        <div className="flex flex-wrap gap-2">
-          {/* Both write or read on a round trip, so both wait it out (LIVE-467): unguarded, a second
-              tap on Run it again made a second Plan, and Ask Vera asked twice. */}
-          <Button
-            type="button"
-            size="sm"
-            variant="secondary"
-            disabled={pending}
-            onClick={() => {
-              setError(null)
-              setNotice(null)
-              start(async () => {
-                const res = await runPlanAgain(slug, plan.id)
-                if (isError(res)) setError(res.error)
-                else setNotice(`New project started: "${res.data.title}". Find it on Projects under Pencil.`)
-              })
-            }}
-          >
-            Run it again
-          </Button>
-          <Button
-            type="button"
-            size="sm"
-            variant="ghost"
-            disabled={pending}
-            onClick={() =>
-              start(async () => {
-                setProposal(await veraPlanProposal(slug, plan.id))
-              })
-            }
-          >
-            Ask Vera
-          </Button>
-        </div>
-
         {proposal && (
           <div className="rounded-control border border-border px-3 py-2 text-body-sm">
             <p className="font-medium">Proposal. Nothing here is published.</p>
@@ -1180,8 +1263,13 @@ export function PlanDrawer({
 
         <footer className="space-y-2 border-t border-border bg-surface px-5 py-3">
         {notice && (
-          <p role="status" className="text-body-sm text-text" data-plan-notice>
-            {notice}
+          <p role="status" className="flex flex-wrap items-center gap-2 text-body-sm text-text" data-plan-notice>
+            <span>{notice}</span>
+            {undoArchive && (
+              <Button type="button" variant="ghost" size="sm" disabled={pending} onClick={takeArchiveBack} data-plan-archive-undo>
+                Undo
+              </Button>
+            )}
           </p>
         )}
         {error && (
@@ -1190,29 +1278,85 @@ export function PlanDrawer({
           </p>
         )}
         <div className="flex flex-wrap items-center justify-between gap-2">
-          {/* The way out for a Plan started by mistake (HYG-120). Reversible in SQL, not yet in the
-              UI, and the confirm says so rather than promising a restore button that does not exist. */}
-          {!readOnly && (
-            <div className="flex flex-wrap gap-2">
-              <Button type="button" variant="dangerOutline" size="sm" disabled={pending} onClick={remove}>
-                Delete forever
-              </Button>
-            </div>
-          )}
-          <div className="flex gap-2">
-            <Button type="button" variant="secondary" size="sm" onClick={onClose} disabled={pending}>
-              Close
-            </Button>
-            {!readOnly && (
-              <Button type="submit" size="sm" disabled={pending}>
-                {pending ? 'Saving' : 'Save project'}
-              </Button>
-            )}
-          </div>
+          <p className="text-meta text-muted" aria-live="polite" data-plan-save-state={saveState}>
+            {readOnly ? '' : saveState === 'saving' ? 'Saving' : dirty ? 'Saving in a moment' : saveState === 'saved' ? 'Saved' : 'Changes save as you make them'}
+          </p>
+          <Button type="button" variant="secondary" size="sm" onClick={close} disabled={pending}>
+            Close
+          </Button>
         </div>
         </footer>
       </form>
     </PlanCardShell>
+  )
+}
+
+/** How long the fields wait after the last change before they save. */
+const SAVE_PAUSE_MS = 900
+
+/** What a save would send, as one string: the fields differ from the saved ones when this does. */
+function draftKey(values: Record<string, string>, rows: Record<string, RepeatRow[]>): string {
+  return JSON.stringify([values.title ?? '', values.notes ?? '', values.stage ?? '', values.targetKind ?? '', rows.links ?? [], rows.files ?? []])
+}
+
+interface PlanAction {
+  key: string
+  label: string
+  run: () => void
+  danger?: boolean
+}
+
+/** THE ONE ACTIONS MENU (build brief 2026-12-15): what a project needs once in a while, behind one
+ *  button in the header. Escape or a click outside closes it; picking a row closes it and runs it. */
+function PlanActionsMenu({
+  items,
+  trigger,
+}: {
+  items: readonly PlanAction[]
+  trigger: (menu: { onClick: () => void; 'aria-haspopup': 'menu'; 'aria-expanded': boolean; 'aria-controls': string | undefined }) => ReactNode
+}) {
+  const [open, setOpen] = useState(false)
+  const ref = useRef<HTMLDivElement>(null)
+  const menuId = useId()
+  useEffect(() => {
+    if (!open) return
+    const onDown = (e: MouseEvent) => {
+      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false)
+    }
+    const onKey = (e: globalThis.KeyboardEvent) => {
+      if (e.key === 'Escape') setOpen(false)
+    }
+    document.addEventListener('mousedown', onDown)
+    document.addEventListener('keydown', onKey)
+    return () => {
+      document.removeEventListener('mousedown', onDown)
+      document.removeEventListener('keydown', onKey)
+    }
+  }, [open])
+  return (
+    <div ref={ref} className="relative" data-plan-actions>
+      {trigger({ onClick: () => setOpen((v) => !v), 'aria-haspopup': 'menu', 'aria-expanded': open, 'aria-controls': open ? menuId : undefined })}
+      {open ? (
+        <ul id={menuId} role="menu" aria-label="Project actions" className="absolute right-0 top-full z-50 mt-1 flex w-max min-w-44 flex-col rounded-card border border-border bg-surface p-1 shadow-pop">
+          {items.map((item) => (
+            <li key={item.key} role="none">
+              <button
+                type="button"
+                role="menuitem"
+                data-plan-action={item.key}
+                className={`block w-full rounded-control-nested px-3 py-2 text-left text-body-sm font-semibold hover:bg-surface-elevated ${item.danger ? 'text-danger' : 'text-text'}`}
+                onClick={() => {
+                  setOpen(false)
+                  item.run()
+                }}
+              >
+                {item.label}
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+    </div>
   )
 }
 
