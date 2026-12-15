@@ -10,6 +10,7 @@ import { BookingSummary } from '@/components/spaces/booking-summary'
 import { EmptyState } from '@/components/ui/empty-state'
 import { SegmentedControl } from '@/components/ui/segmented-control'
 import { formatPriceCents } from '@/lib/commerce/types'
+import { slugify } from '@/lib/utils'
 import { servicePriceLabel } from '@/lib/spaces/booking-terms'
 import { CalendarDays } from 'lucide-react'
 
@@ -264,7 +265,7 @@ export function BookingServiceMember({
               <li key={g.id}>
                 <a
                   href={`#${g.id}`}
-                  className="inline-flex min-h-9 items-center rounded-full border border-border bg-surface px-3.5 text-meta font-semibold text-text transition-colors hover:border-primary/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                  className="inline-flex min-h-9 items-center rounded-pill border border-border bg-surface px-3.5 text-meta font-semibold text-text transition-colors hover:border-primary/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                 >
                   {g.name}
                 </a>
@@ -297,7 +298,7 @@ export function groupServices(services: ServiceType[]): { id: string; name: stri
     if (!byName.has(name)) { byName.set(name, []); order.push(name) }
     byName.get(name)!.push(s)
   }
-  const slug = (n: string) => `services-${n.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'group'}`
+  const slug = (n: string) => `services-${slugify(n) || 'group'}`
   const out = order.map((name) => ({ id: slug(name), name, services: byName.get(name)! }))
   if (loose.length) out.push({ id: 'services-more', name: order.length ? 'More services' : 'Services', services: loose })
   return out

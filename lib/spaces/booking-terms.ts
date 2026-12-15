@@ -108,6 +108,40 @@ export function servicePriceModesPatch(modes: Record<string, ServicePriceMode>):
   return { [PRICE_MODES_PREF_KEY]: kept }
 }
 
+// ── Groups (LIVE-3912) ──────────────────────────────────────────────────────────────────────────
+
+/** The key on `spaces.preferences`: a map of service id to the group it sits under on the Book page. */
+const CATEGORIES_PREF_KEY = 'bookingCategories'
+
+/** A group name as saved: trimmed, one line, at most 60 characters; blank reads as none. Total. */
+export function cleanServiceCategory(v: unknown): string | null {
+  if (typeof v !== 'string') return null
+  const t = v.replace(/\s+/g, ' ').trim().slice(0, 60)
+  return t || null
+}
+
+/** Read the groups off a Space's preferences. Anything unreadable is dropped. Total. */
+export function readServiceCategories(preferences: unknown): Record<string, string> {
+  const raw = preferences && typeof preferences === 'object' ? (preferences as Record<string, unknown>)[CATEGORIES_PREF_KEY] : null
+  const out: Record<string, string> = {}
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return out
+  for (const [id, name] of Object.entries(raw as Record<string, unknown>)) {
+    const clean = cleanServiceCategory(name)
+    if (clean) out[id] = clean
+  }
+  return out
+}
+
+/** The preferences patch that saves the groups (this key only). Services with no group are left out. */
+export function serviceCategoriesPatch(groups: Record<string, string | null>): Record<string, unknown> {
+  const kept: Record<string, string> = {}
+  for (const [id, name] of Object.entries(groups)) {
+    const clean = cleanServiceCategory(name)
+    if (clean) kept[id] = clean
+  }
+  return { [CATEGORIES_PREF_KEY]: kept }
+}
+
 // ── Policy ──────────────────────────────────────────────────────────────────────────────────────
 
 /** The longest policy an owner can write. */

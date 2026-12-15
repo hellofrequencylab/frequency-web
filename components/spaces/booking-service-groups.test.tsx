@@ -8,7 +8,8 @@ vi.mock('@/lib/spaces/booking-actions', () => ({
 }))
 
 import { BookingServiceMember, groupServices } from './booking-service-member'
-import { cleanServiceCategory, type ServiceType } from '@/lib/spaces/booking'
+import type { ServiceType } from '@/lib/spaces/booking'
+import { cleanServiceCategory, readServiceCategories, serviceCategoriesPatch } from '@/lib/spaces/booking-terms'
 import { SHEAR_CSS } from '@/components/sites/shear-css'
 
 const svc = (id: string, name: string, category: string | null) =>
@@ -49,8 +50,14 @@ describe('the Book page groups services (LIVE-3912)', () => {
     expect(form).toContain('Group (optional)')
     expect(form).toMatch(/category: r\.category\.trim\(\) \|\| null/)
     const lib = readFileSync('lib/spaces/booking.ts', 'utf8')
-    expect(lib).toMatch(/const shapes = \[withCategory, withMeeting/)
-    expect(lib).toMatch(/for \(const cols of \[SERVICE_TYPE_COLS_CATEGORY,/)
+    expect(lib).toMatch(/patchSpacePreferences\(spaceId, serviceCategoriesPatch\(groups\)\)/)
+    expect(lib).toMatch(/category: groups\[s\.id\] \?\? null/)
+  })
+
+  it('keeps the groups on the Space\'s preferences, by service id', () => {
+    expect(serviceCategoriesPatch({ a: ' Scalp  Spa ', b: null, c: '' })).toEqual({ bookingCategories: { a: 'Scalp Spa' } })
+    expect(readServiceCategories({ bookingCategories: { a: 'Color', b: 4, c: '  ' } })).toEqual({ a: 'Color' })
+    expect(readServiceCategories(null)).toEqual({})
   })
 
   it('dresses the group headings and links in the Shear theme', () => {
