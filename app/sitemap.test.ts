@@ -147,7 +147,7 @@ const readers = vi.hoisted(() => ({
   // sitemap's practices read through the production reader and the scripted admin client.
   real: null as null | ((sort?: string) => Promise<unknown[]>),
 }))
-vi.mock('@/lib/journey-plans', () => ({ listPublicJourneys: () => readers.journeys() }))
+vi.mock('@/lib/journey-plans', () => ({ listPublicJourneys: () => readers.journeys(), withoutSandboxJourneys: async <T,>(plans: T) => plans }))
 vi.mock('@/lib/practices', async (importOriginal) => {
   const real = await importOriginal<typeof import('@/lib/practices')>()
   readers.real = real.listPublicPractices as (sort?: string) => Promise<unknown[]>

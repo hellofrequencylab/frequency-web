@@ -224,7 +224,7 @@ export default async function DashboardsPage({ searchParams }: { searchParams: P
             {pins.map((p) => (
               <li key={p.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
                 <p className="min-w-0 text-text">
-                  {p.handle ? <Link href={`/u/${p.handle}`} className="font-semibold hover:underline">{p.name}</Link> : <span className="font-semibold">{p.name}</span>}{' '}
+                  {p.handle ? <Link href={`/people/${p.handle}`} className="font-semibold hover:underline">{p.name}</Link> : <span className="font-semibold">{p.name}</span>}{' '}
                   {p.handle && <span className="text-body-sm text-muted">@{p.handle}</span>}{' '}
                   <span className="text-body-sm text-muted">sees</span> <Badge>{nameOf(p.key)}</Badge>
                 </p>

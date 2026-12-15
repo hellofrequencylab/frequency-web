@@ -23,6 +23,7 @@ import { CYBERWITCH_CSS } from './cyberwitch-css'
 import { MINDLESS_CSS } from './mindless-css'
 import { AIDEN_TYACK_CSS } from './aiden-tyack-css'
 import { JUV_CSS } from './jack-up-the-vibe-css'
+import { SHEAR_CSS } from './shear-css'
 import { TRAVEL_SITE_SKIN_CSS } from './travel-css'
 import { TravelSiteChrome } from './travel-chrome'
 import type { TravelChromeState } from '@/lib/sites/travel-chrome'
@@ -108,7 +109,7 @@ export type SiteLink = HouseHeaderLink
  *  re-pointed), then draws its own date line under the header (components/sites/wildheart-now-line.tsx).
  *  Network layers the same way and carries its color scheme (lib/theme/network.ts) on the site root. */
 interface SiteSkin {
-  theme: 'menswork' | 'wildheart' | 'network' | 'network-kit' | 'temple' | 'temple-kit' | 'midnight' | 'designer' | 'free-human' | 'new-world' | 'services' | 'cyberwitch' | 'mindless' | 'aiden-tyack' | 'jack-up-the-vibe' | 'travel'
+  theme: 'menswork' | 'wildheart' | 'network' | 'network-kit' | 'temple' | 'temple-kit' | 'midnight' | 'designer' | 'free-human' | 'new-world' | 'services' | 'cyberwitch' | 'mindless' | 'aiden-tyack' | 'jack-up-the-vibe' | 'travel' | 'shear'
   season: MensworkSeason
   /** Network and Network Theme Kit: the scheme the owner's accent picked. */
   scheme?: NetworkSchemeId
@@ -139,6 +140,7 @@ export function skinCss(skin: SiteSkin | null, look = ''): string {
   if (skin.theme === 'cyberwitch') return HOUSE_CSS + FREQUENCY_PAGE_CSS + CYBERWITCH_CSS
   if (skin.theme === 'mindless') return HOUSE_CSS + FREQUENCY_PAGE_CSS + MINDLESS_CSS
   if (skin.theme === 'aiden-tyack') return HOUSE_CSS + FREQUENCY_PAGE_CSS + AIDEN_TYACK_CSS
+  if (skin.theme === 'shear') return HOUSE_CSS + FREQUENCY_PAGE_CSS + SHEAR_CSS
   if (skin.theme === 'jack-up-the-vibe') return HOUSE_CSS + FREQUENCY_PAGE_CSS + JUV_CSS
   if (skin.theme === 'services') return HOUSE_CSS + FREQUENCY_PAGE_CSS + SERVICES_SITE_CSS
   if (skin.theme === 'travel') return HOUSE_CSS + FREQUENCY_PAGE_CSS + TRAVEL_SITE_SKIN_CSS
@@ -263,6 +265,7 @@ export function SiteChrome({
   // Jack Up the Vibe draws the emblem lockup (the fork emblem and the name in Orbitron small caps) on a paper bar with the yellow Book
   // button, and closes on the earth footer that leads with the scope line (components/sites/jack-up-the-vibe-chrome.tsx).
   const juv = skin?.theme === 'jack-up-the-vibe'
+  const shk = skin?.theme === 'shear'
   /** Jack Up the Vibe credits Frequency with the quiet line, never the badge (the design's footer has no badge). */
   const credit: FooterBadgeMode = juv && creditProp === 'badge' ? 'line' : creditProp
   // New World's footer is the same kit footer (handoff ui_kits/site/Chrome.jsx SiteFooter): closing line and button, contact lines with
@@ -333,12 +336,12 @@ export function SiteChrome({
       data-house-site=""
       data-house-fonts={themeFonts ? 'theme' : 'house'}
       data-house-theme={skin?.theme}
-      data-th={skin?.theme === 'new-world' || skin?.theme === 'services' || skin?.theme === 'mindless' ? skin.register ?? 'night' : skin?.theme === 'aiden-tyack' || juv ? skin.register ?? 'day' : undefined}
+      data-th={skin?.theme === 'new-world' || skin?.theme === 'services' || skin?.theme === 'mindless' ? skin.register ?? 'night' : skin?.theme === 'aiden-tyack' || juv || shk ? skin.register ?? 'day' : undefined}
       data-type={skin?.dials?.type}
       data-motion={skin?.dials?.motion}
       data-image={skin?.dials?.image}
       data-season={net || nk ? undefined : skin?.season}
-      data-scheme={net || nk ? skin?.scheme : skin?.theme === 'aiden-tyack' || juv ? skin.family : undefined}
+      data-scheme={net || nk ? skin?.scheme : skin?.theme === 'aiden-tyack' || juv || shk ? skin.family : undefined}
       data-sign={skin?.theme === 'wildheart' ? sky(new Date()).sign : undefined}
       data-site-corners={look.corners}
       data-site-spacing={look.spacing}

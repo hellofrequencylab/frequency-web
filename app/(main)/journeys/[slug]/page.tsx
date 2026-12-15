@@ -7,7 +7,7 @@ import { ShareImageProvider } from '@/modules/qr'
 import { QrShareDropdown } from '@/modules/qr'
 import { getCallerProfile, isPlatformStaff } from '@/lib/auth'
 import { getJourneyCapabilities } from '@/lib/core/load-capabilities'
-import { getJourneyView, getPlan, getPlanAuthor, listJourneyCoHostSpaces, getCompletedLessonIds, listPublicJourneys, getPlanRemixMode, getRemixCredit, countPublicRemixes } from '@/lib/journey-plans'
+import { getJourneyView, getPlan, getPlanAuthor, listJourneyCoHostSpaces, getCompletedLessonIds, listPublicLibraryJourneys, getPlanRemixMode, getRemixCredit, countPublicRemixes } from '@/lib/journey-plans'
 import { listJourneyGuides } from '@/lib/journeys/guides'
 import { getSpaceById, loadRootSpaceId } from '@/lib/spaces/store'
 import { cadenceUnit } from '@/lib/journeys/schedule'
@@ -220,7 +220,7 @@ export default async function JourneyPlanPage({
   // OPEN SOURCE REMIXING (owner 2026-12-01): the Remix button shows only when this Journey is open to
   // remix (lib/journeys/remix-policy.ts), and a remix carries a credit line back to its original.
   const [publicJourneys, friends, remixMode, remixCredit, remixCount] = await Promise.all([
-    listPublicJourneys(),
+    listPublicLibraryJourneys(),
     profileId ? listFriendsOnJourney(profileId, plan.id) : Promise.resolve([]),
     plan.visibility === 'public' && profileId ? getPlanRemixMode(plan) : Promise.resolve('off' as const),
     getRemixCredit(plan.fork_of),

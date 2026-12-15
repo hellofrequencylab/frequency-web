@@ -24,6 +24,7 @@ import { COPPER_ARMORY_ACCENTS } from '@/lib/theme/copper-armory'
 import { MELD_ACCENTS } from '@/lib/theme/meld'
 import { HOF_ACCENTS } from '@/lib/theme/hearts-on-fire'
 import { CT_ACCENTS } from '@/lib/theme/celestial-table'
+import { SHEAR_ACCENTS } from '@/lib/theme/shear'
 import { TRAVEL_ACCENTS } from '@/lib/theme/travel'
 import { PREVIEW_KIT_ORDER } from '@/lib/theme/preview-tokens'
 import { SITE_THEME_DEFS } from '@/lib/theme/site-style'
@@ -225,6 +226,12 @@ const KIT_IMAGERY: Record<MegaThemeId, KitImagery> = {
     strip: ['/sites/celestial-table/photos/bread-pass.jpg', '/sites/celestial-table/photos/candles-table.jpg', '/sites/celestial-table/photos/conversation-table.jpg'], nav1: 'The feasts', cta2: 'Save a seat',
     covers: ['/sites/celestial-table/photos/solstice-table.jpg', '/sites/celestial-table/photos/bread-pass.jpg'], portraits: ['/sites/celestial-table/photos/conversation-table.jpg'],
   },
+  // Private: the Shear Karma design system's own photographs (public/sites/shear/photos), never on the public builder.
+  shear: {
+    hero: '/sites/shear/photos/hero-knit-portrait.webp', heroPos: '30% 30%', portrait: '/sites/shear/photos/golden-hour-profile.webp', portraitPos: 'center 30%',
+    strip: ['/sites/shear/photos/golden-hour-profile.webp', '/sites/shear/photos/leaf-blades.webp', '/sites/shear/photos/hero-knit-portrait.webp'], nav1: 'Services', cta2: 'Our story',
+    covers: ['/sites/shear/photos/hero-knit-portrait.webp', '/sites/shear/photos/leaf-blades.webp'], portraits: ['/sites/shear/photos/golden-hour-profile.webp'],
+  },
   // Private: Meld's own drawings (public/sites/meld/illustrations, the design export). Meld draws no photographs of people.
   meld: {
     hero: '/sites/meld/illustrations/circle-table.svg', heroPos: 'center', portrait: '/sites/meld/logos/meld-avatar-sand.svg', portraitPos: 'center',
@@ -309,6 +316,8 @@ const KIT_ACCENTS: Record<MegaThemeId, readonly PreviewAccent[]> = {
   meld: MELD_ACCENTS.map((a) => ({ name: a.label, fill: a.accent, text: a.text })),
   'hearts-on-fire': HOF_ACCENTS.map((a) => ({ name: a.label, fill: a.accent, text: a.text })),
   'celestial-table': CT_ACCENTS.map((a) => ({ name: a.label, fill: a.accent, text: a.text })),
+  // Shear's three families (lib/theme/shear.ts), Sage first, on the Linen register.
+  shear: (Object.keys(SHEAR_ACCENTS) as (keyof typeof SHEAR_ACCENTS)[]).map((id) => ({ name: SHEAR_ACCENTS[id].label, fill: SHEAR_ACCENTS[id].day.accent, text: SHEAR_ACCENTS[id].day.text === SHEAR_ACCENTS[id].day.accent ? null : SHEAR_ACCENTS[id].day.text })),
   'copper-armory': COPPER_ARMORY_ACCENTS.map((a) => ({ name: a.label, fill: a.accent, text: a.text })),
   travel: TRAVEL_ACCENTS.map((a) => ({ name: a.label, fill: a.accent, text: a.text })),
   'daniel-tyack': [

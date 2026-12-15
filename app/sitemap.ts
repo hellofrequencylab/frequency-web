@@ -15,7 +15,7 @@ import {
   type SitemapEventEntry,
 } from "@/lib/events/series-seo";
 import { getSeriesDisplayConfig } from "@/lib/events/series-config";
-import { listPublicJourneys } from "@/lib/journey-plans";
+import { listPublicJourneys, withoutSandboxJourneys } from "@/lib/journey-plans";
 import { houseSpaceId } from "@/lib/courses/library";
 import { courseHref, isCourse } from "@/lib/courses/tracks";
 import { listPublicPractices } from "@/lib/practices";
@@ -533,7 +533,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       // moderator-removed events were advertised here. ADR-903 closed that at the RPC, but this
       // reader stays a direct table read — it needs the recurrence columns the RPC never projected.
       sectionRead("events", listSitemapEventEntries({ occurrences: indexedOccurrences, failClosed: true })),
-      sectionRead("journeys", listPublicJourneys({ failClosed: true })),
+      sectionRead("journeys", listPublicJourneys({ failClosed: true }).then(withoutSandboxJourneys)),
       getOrganizerRoutes(),
       getSpotlightRoutes(),
       // Each legacy reader opts into the shared fail-closed ladder for this sitemap.

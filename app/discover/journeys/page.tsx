@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import { shareCardImages, twitterCardImages } from '@/lib/og/share-card-url'
-import { listPublicJourneys } from '@/lib/journey-plans'
+import { listPublicLibraryJourneys } from '@/lib/journey-plans'
 import { JsonLd } from '@/components/json-ld'
 import { breadcrumbSchema, journeyListSchema } from '@/lib/jsonld'
 import { OG_SITE, SITE_NAME } from '@/lib/site'
@@ -30,7 +30,7 @@ export const metadata: Metadata = {
 export const revalidate = 3600
 
 export default async function DiscoverJourneysPage() {
-  const journeys = await listPublicJourneys()
+  const journeys = await listPublicLibraryJourneys()
   const schema = [
     breadcrumbSchema([
       { name: 'Discover', path: '/discover' },
