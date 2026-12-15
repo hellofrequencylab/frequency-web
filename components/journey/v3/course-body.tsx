@@ -8,6 +8,7 @@ import { focusFacts, splitTitle } from '@/lib/journeys/lesson-markdown'
 import { stepKindLine } from '@/lib/journeys/step-kind'
 import type { JourneyTree, Phase } from '@/lib/journeys/tree'
 import { whatsLeft } from '@/lib/journeys/whats-left'
+import { orderWaitingOn, type StepOrder } from '@/lib/journeys/step-order'
 import { formatDateWeekday, formatDayOfMonth, formatWeekday } from '@/lib/format-date'
 import { HOME_TZ } from '@/lib/time/zone'
 import { JourneyCover } from './journey-cover'
@@ -87,6 +88,7 @@ export function CourseBody({
   kickoff,
   aboutHref,
   aboutStays,
+  stepOrder = 'free',
   manage,
   side,
   details,
@@ -111,6 +113,8 @@ export function CourseBody({
   aboutHref: string
   /** An enrolled member is sent from the About page back here; this keeps them on it. */
   aboutStays?: boolean
+  /** 'in_order' when the host asks for each step in turn (lib/journeys/step-order.ts). */
+  stepOrder?: StepOrder
   /** Manage, price, QR: only for whoever runs the Journey. */
   manage: React.ReactNode
   /** Run, people, guide, more Journeys. */
@@ -132,6 +136,9 @@ export function CourseBody({
   // The week the member is in: the one holding the next step. Caught up or finished, none is current.
   const currentIndex = next ? next.phaseIndex : -1
   const left = whatsLeft(tree, next?.lesson.id)
+  // Steps in order (host setting): a step that waits is shown, says what it opens after, and is not a link.
+  const waitingOn = orderWaitingOn(tree, stepOrder)
+  const titleOf = (id: string) => splitTitle(lessons.find((l) => l.id === id)?.title || '').name || 'the step before'
   const weeksDone = tree.phases.filter((p) => p.complete).length
 
   // The next dated meetup from now: the week's own first, then the kickoff.
@@ -282,30 +289,42 @@ export function CourseBody({
                       <div className="c">
                         <div className="wh">
                           <h3 className={isCurrent ? 'h2' : 'h3'}>
-                            {!isCurrent && !lock.locked && steps[0] ? <Link href={playHref(slug, steps[0].id)}>{heading}</Link> : heading}
+                            {!isCurrent && !lock.locked && steps[0] && !waitingOn.has(steps[0].id) ? <Link href={playHref(slug, steps[0].id)}>{heading}</Link> : heading}
                           </h3>
                           <span className="t2">{state}</span>
                         </div>
                         {line ? <p className={isCurrent ? 'why' : 'ln'}>{line}</p> : null}
-                        {isCurrent ? (
+                        {isCurrent || (!lock.locked && !p.complete && steps.some((l) => !waitingOn.has(l.id))) ? (
                           <>
                             <ol className="jy-steps">
                               {steps.map((l) => {
                                 const here = next?.lesson.id === l.id
                                 const t = splitTitle(l.title || 'Step')
-                                const sub = [stepKindLine(l.type, l.estMinutes, t.kind), l.required ? null : 'Optional'].filter(Boolean).join(' · ')
+                                const after = waitingOn.get(l.id)
+                                const sub = after
+                                  ? `Opens after ${titleOf(after)}`
+                                  : [stepKindLine(l.type, l.estMinutes, t.kind), l.required ? null : 'Optional'].filter(Boolean).join(' · ')
+                                const row = (
+                                  <>
+                                    <span className={l.done ? 'jy-dot d' : here ? 'jy-dot n' : 'jy-dot'} aria-hidden="true">
+                                      <FqIcon name="check" />
+                                    </span>
+                                    <span className="grow">
+                                      <span className="sr-only">{l.done ? 'Done. ' : here ? 'You are here. ' : ''}</span>
+                                      <span className="t1">{t.name}</span>
+                                      {sub ? <span className="t2">{sub}</span> : null}
+                                    </span>
+                                  </>
+                                )
                                 return (
                                   <li key={l.id}>
-                                    <Link href={playHref(slug, l.id)} aria-current={here ? 'step' : undefined}>
-                                      <span className={l.done ? 'jy-dot d' : here ? 'jy-dot n' : 'jy-dot'} aria-hidden="true">
-                                        <FqIcon name="check" />
-                                      </span>
-                                      <span className="grow">
-                                        <span className="sr-only">{l.done ? 'Done. ' : here ? 'You are here. ' : ''}</span>
-                                        <span className="t1">{t.name}</span>
-                                        {sub ? <span className="t2">{sub}</span> : null}
-                                      </span>
-                                    </Link>
+                                    {after ? (
+                                      <span className="wait">{row}</span>
+                                    ) : (
+                                      <Link href={playHref(slug, l.id)} aria-current={here ? 'step' : undefined}>
+                                        {row}
+                                      </Link>
+                                    )}
                                   </li>
                                 )
                               })}

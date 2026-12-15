@@ -126,6 +126,9 @@ button.jy-left:hover {background:var(--fq-track)}
 .jy-prog .bar {display:block;height:4px;border-radius:var(--fq-radius-orb);background:var(--fq-track);overflow:hidden}
 .jy-prog .bar i {display:block;height:100%;border-radius:inherit;background:var(--fq-text-strong)}
 .jy-head .jy-prog {max-width:320px;margin-top:10px}
+/* Steps in order: a step that waits on the one before it. Same row as a step link, quieter, not a link. */
+.jy-steps .wait {display:flex;align-items:center;gap:14px;min-height:52px;padding:8px 12px;color:var(--fq-text-muted)}
+.jy-steps .wait .t1 {color:var(--fq-text-muted)}
 .jy-outline {display:flex;flex-direction:column;min-height:0;background:var(--fq-surface-card);box-shadow:var(--fq-shadow-float),0 0 0 1px var(--fq-border-hair);border-radius:var(--fq-radius-l)}
 .jy-outline .top {flex:none;display:flex;align-items:center;gap:12px;padding:16px 12px 12px 24px}
 .jy-outline .ft {flex:none;padding:12px 24px 20px;border-top:1px solid var(--fq-border-hair)}
