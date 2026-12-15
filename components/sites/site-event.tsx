@@ -31,6 +31,7 @@ export async function SiteEvent({
   origin,
   siteBase,
   gatheringsHref,
+  askHref = null,
 }: {
   spaceSlug: string
   eventSlug: string
@@ -40,6 +41,9 @@ export async function SiteEvent({
   siteBase: string
   /** The site's gatherings page, where a visitor goes when this one has passed. */
   gatheringsHref: string | null
+  /** The site's own way to write in (its Contact page, the page holding its form, else a mail link). When joining is not
+   *  open, a visitor can still ask to hold a seat there, on the site (LIVE-3909). */
+  askHref?: string | null
 }) {
   const read = await readSiteEvent(spaceSlug, eventSlug)
   if (!read) notFound()
@@ -123,11 +127,15 @@ export async function SiteEvent({
                 slug={event.slug}
                 signInHref={`${origin}/auth/site-login?slug=${encodeURIComponent(spaceSlug)}&next=${encodeURIComponent(here)}`}
                 nextHref={gatheringsHref}
+                askHref={askHref}
                 onSite
               />
             </>
           ) : (
-            <p className="text-body-sm text-muted">Joining opens soon.</p>
+            <>
+              <p className="text-body-sm text-muted">Joining opens soon.</p>
+              {askHref && <a href={askHref} className="font-medium underline underline-offset-4">Ask to hold a seat</a>}
+            </>
           )}
         </aside>
       </div>

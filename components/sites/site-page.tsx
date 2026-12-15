@@ -716,6 +716,7 @@ export async function SitePage({
             origin={origin}
             siteBase={siteBase}
             gatheringsHref={pages.some((p) => p.slug === 'gatherings') ? siteHref(siteBase, 'gatherings') : null}
+            askHref={siteLinks.contactHref ?? siteLinks.formHref ?? (siteLinks.email ? `mailto:${siteLinks.email}` : null)}
           />
         ) : website && websitePage && mwLive ? (
           <WebsiteDocument doc={websitePage.doc} theme={editorTheme} config={config} metadata={{ space: websiteSpace, websiteFeatures }} live={mwLive} links={siteLinks} origin={origin} title={websitePage.label} />

@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-3909",
+  "title": "An event on a website whose joining is not open offers to hold a seat, on the site",
+  "lane": "live",
+  "priority": "P2",
+  "size": "XS",
+  "status": "done",
+  "source": {
+    "file": "components/events/public-join-door.tsx",
+    "ref": "Owner 2026-12-15: design passes over shearkarma.frequencylocal.com. The Reiki Level 1 Certification page (no tickets yet, the Space has no payouts) said only Tickets aren't on sale for this event yet, with no next step."
+  },
+  "detail": "Premise re-tested (ADR-1082): true. The site event page (LIVE-3879) draws the public join door; for not_ready, rsvp_closed and tickets_closed it printed one line and nothing else, and with no join door at all it said Joining opens soon. A visitor who wanted the seat had nowhere to go on the site. The door now takes an optional askHref, and the site passes its own way to write in (its Contact page, else the page holding its contact form, else a mail link), so those states end with Ask to hold a seat; the Joining opens soon state gets the same link. Off a website nothing changes (no askHref). No migration.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3909.mjs",
+    "checked": "2026-12-15",
+    "evidence": "Fails on main (all three parts). Passes on this branch. vitest components/events/public-join-door-ask.test.tsx (new) and components/sites pass."
+  },
+  "closed": "2026-12-15",
+  "wave": "W7"
+}
