@@ -8,7 +8,7 @@ const kit = existsSync('lib/sites/kits/shear-site.ts') ? readFileSync('lib/sites
 for (const [name, key] of [['Sharla Fagan', 'sharla'], ['April Kisselburg', 'april'], ['Chrystal Higgins', 'chrystal'], ['Kacie Lee Sears', 'kacie'], ['Juliana Robey', 'juliana'], ['Michelle René', 'michelleRene'], ['Michelle Bulda', 'michelleBulda']]) {
   if (!new RegExp(`name: '${name}'[^\\n]*photo: PORTRAIT\\.${key}\\b`).test(kit)) bad.push(`${name} has no portrait of her own`)
 }
-if (!/static\.wixstatic\.com\/media\//.test(kit)) bad.push('the portraits are not the studio’s own photographs')
+if (!kit.includes('const WIX = (id: string) => `https://static.wixstatic.com/media/${id}')) bad.push('the portraits are not the studio’s own photographs')
 
 if (bad.length) {
   console.error(`LIVE-3866 FAIL\n  ${bad.join('\n  ')}`)
