@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-3887",
+  "title": "Booking tells people what they need before they book: any service length, prices, a booking policy, and links that stay on the website",
+  "lane": "live",
+  "priority": "P1",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "components/spaces/booking-service-types-form.tsx",
+    "ref": "Owner 2026-12-15, a live walkthrough of the Shear Karma Space's booking setup (Money > Bookings, and shearkarma.frequencylocal.com/book). Owner ruling the same day: a website stands alone and its functions stay on the site."
+  },
+  "detail": "Premise re-tested (ADR-1082): true on all five. (1) LENGTH: the Services form offered six lengths (15 to 120 minutes) though the server takes 5 to 480; it is now a typed number in 5 minute steps across the server's range, with the common salon lengths suggested, checked before save. (2) PRICE: space_service_types already has price_cents and the booking pages already drew it, but no owner screen set it, and every save of the form cleared it. The form now has a price field. A price is one of three kinds: paid (taken at booking when the Space has payments on, the LIVE-2594 meaning, and what every priced service was before), shown (a set price, only shown) and from (a starting price, shown as From $65, never charged). The kind is kept on the Space's preferences by service id (bookingPriceModes), so no migration; the product sync links a product only for a paid price and the $3 floor applies only to one. (3) POLICY: the Space's booking policy is a new Booking policy form on the Bookings screen, stored on preferences (bookingPolicy), shown at the confirm step on the Space's Book page and the website's, and printed in the guest hold email and the booker's confirmation (not the owner's notice). (4) CHEVRON: the shared Select's chevron svg has no size of its own and a website never loads the member sheet that sizes it, so outside a role block it drew at the width of its box on every website theme, not only Shear. The base website sheet (HOUSE_CSS) now sizes and pins it under a weightless :where() scope, so a theme or role block that draws its own arrow still wins. (5) LINKS: BOOK-027 took a guest's links off every free subdomain because one that was never attached (hq) had no certificate. There is no wildcard certificate, so that worry is real for a subdomain that does not load, and only for that one. The links now stay on a published website's free subdomain when it answers 200 over https at send time (servedFreeAddress, a yes remembered 10 minutes, a no for 1), and still open Frequency otherwise, so BOOK-027's probe passes unchanged. No migration.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3887.mjs",
+    "checked": "2026-12-15",
+    "evidence": "Fails on main (all five parts). Passes on this branch. vitest: booking-terms, booking-terms-surfaces, service-product-sync, email-booking-policy, house-css, site-address and site-booking pass."
+  },
+  "closed": "2026-12-15",
+  "wave": "W7"
+}

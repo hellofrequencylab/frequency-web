@@ -6,6 +6,7 @@ import {
   readPublicBookingSetup,
   getSpaceBookingTimezone,
   bookingDepositsLive,
+  readSpaceBookingPolicy,
 } from '@/lib/spaces/booking'
 import { getMyProfileId } from '@/lib/auth'
 import { getVisibleSpaceBySlug } from '@/lib/spaces/store'
@@ -79,9 +80,10 @@ export async function BookingMember({
   if (services.length > 0) {
     // P4 (dark): deposits need canTakePayments, payoutsLive AND the payments gate on this Space (LIVE-753), so this resolves
     // false until an owner turns payments on; the picker then keeps the free confirm-only path.
-    const [timezone, depositsLive] = await Promise.all([
+    const [timezone, depositsLive, policy] = await Promise.all([
       getSpaceBookingTimezone(spaceId),
       bookingDepositsLive(spaceId),
+      readSpaceBookingPolicy(spaceId),
     ])
     return (
       <>
@@ -91,6 +93,7 @@ export async function BookingMember({
           services={services}
           timezone={timezone}
           depositsLive={depositsLive}
+          policy={policy}
           initialServiceId={serviceId}
           initialStartsAt={startsAt}
           lockService={!!only}
@@ -147,12 +150,12 @@ export async function BookingMember({
   }
 
   // Resolve the Space timezone for labeling; the picker shows every slot in the viewer's own tz (P2).
-  const timezone = await getSpaceBookingTimezone(spaceId)
+  const [timezone, policy] = await Promise.all([getSpaceBookingTimezone(spaceId), readSpaceBookingPolicy(spaceId)])
 
   return (
     <>
       <BookingMine spaceId={spaceId} />
-      <BookingPicker spaceId={spaceId} slots={slots} spaceTimezone={timezone} initialStartsAt={startsAt} />
+      <BookingPicker spaceId={spaceId} slots={slots} spaceTimezone={timezone} initialStartsAt={startsAt} policy={policy} />
     </>
   )
 }
@@ -184,7 +187,7 @@ async function GuestBooking({
   }
 
   const guest = { slug: visible.slug }
-  const setup = await readPublicBookingSetup(spaceId)
+  const [setup, policy] = await Promise.all([readPublicBookingSetup(spaceId), readSpaceBookingPolicy(spaceId)])
   const services = only ? setup.services.filter((s) => s.id === only.serviceId) : setup.services
   if (only && services.length === 0) {
     return <EmptyState icon={CalendarDays} title="No open times right now." description="Check back soon for new times." />
@@ -196,6 +199,7 @@ async function GuestBooking({
         services={services}
         timezone={setup.timezone}
         guest={guest}
+        policy={policy}
         initialServiceId={serviceId}
         initialStartsAt={startsAt}
         lockService={!!only}
@@ -214,5 +218,5 @@ async function GuestBooking({
       />
     )
   }
-  return <BookingPicker spaceId={spaceId} slots={slots} spaceTimezone={setup.timezone} guest={guest} initialStartsAt={startsAt} />
+  return <BookingPicker spaceId={spaceId} slots={slots} spaceTimezone={setup.timezone} guest={guest} initialStartsAt={startsAt} policy={policy} />
 }

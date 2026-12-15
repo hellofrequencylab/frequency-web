@@ -12,6 +12,7 @@ import { readProfileData } from '@/lib/spaces/profile-data'
 import { isEmptyServicesPage } from '@/lib/sites/empty-services'
 import { readSiteBooking } from '@/lib/sites/site-booking'
 import { SiteBooking } from '@/components/sites/site-booking'
+import { readBookingPolicy } from '@/lib/spaces/booking-terms'
 import { siteLinkMapFor } from '@/lib/sites/site-link-map'
 import { SiteEvent, readSiteEvent } from '@/components/sites/site-event'
 import { SiteJoin, readSiteJoinTier } from '@/components/sites/site-join'
@@ -699,6 +700,7 @@ export async function SitePage({
                 timezone={booking.timezone}
                 origin={origin}
                 depositsLive={booking.services.some((s) => s.productId) && (await bookingDepositsLive(space.id))}
+                policy={readBookingPolicy(space.preferences)}
               />
             </div>
           </div>

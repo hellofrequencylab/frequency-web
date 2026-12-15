@@ -32,6 +32,7 @@ import {
   setSpaceServiceTypes as setSpaceServiceTypesImpl,
   setSpaceSchedule as setSpaceScheduleImpl,
   setBookingFollowUp as setBookingFollowUpImpl,
+  setBookingPolicy as setBookingPolicyImpl,
   setServiceHosts as setServiceHostsImpl,
   listOpenSlots as listOpenSlotsImpl,
   createBooking as createBookingImpl,
@@ -83,6 +84,11 @@ export async function setBookingFollowUp(
   input: { enabled: boolean; note: string },
 ): Promise<ActionResult> {
   return setBookingFollowUpImpl(spaceId, input)
+}
+
+/** LIVE-3887: save the Space's booking policy, shown before a booker confirms and in their emails. canEditProfile. */
+export async function setBookingPolicy(spaceId: string, policy: string): Promise<ActionResult> {
+  return setBookingPolicyImpl(spaceId, policy)
 }
 
 /** BOOK-019: set who takes one service, and whether by turns or together. canEditProfile. */

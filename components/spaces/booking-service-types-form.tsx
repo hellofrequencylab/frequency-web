@@ -11,6 +11,16 @@ import { isError } from '@/lib/action-result'
 import { setSpaceServiceTypes } from '@/lib/spaces/booking-actions'
 import type { ServiceType, ServiceTypeInput, BookingQuestion } from '@/lib/spaces/booking'
 import { IconButton } from '@/components/ui/icon-button'
+import {
+  SERVICE_MINUTES_MAX,
+  SERVICE_MINUTES_MIN,
+  SERVICE_MINUTES_STEP,
+  parseServiceMinutes,
+  parseServicePrice,
+  serviceLengthWords,
+  servicePriceInput,
+  type ServicePriceMode,
+} from '@/lib/spaces/booking-terms'
 
 // OWNER SERVICE TYPES EDITOR (client, P1, ADR-605). The Practitioner defines the reusable bookable
 // offerings members pick from ("30 minute intro", "60 minute session"): a name, a duration, and an
@@ -21,9 +31,15 @@ import { IconButton } from '@/components/ui/icon-button'
 // BOOK-013: a saved service carries a "Copy link" control: /spaces/<slug>/book?service=<id> opens the
 // Book page straight on that service, for a bio link, an email or a Spotlight Link card.
 //
+// LIVE-3887 (a salon's live setup): the length is any 5 minute step from 5 to 480 minutes, typed, with the
+// common ones offered as you type (a haircut runs 40, a color 135; the old list stopped at six choices). Each
+// service can show a price: a set price, or a starting price ("From $65"). With payments on, the owner
+// chooses whether a set price is taken at booking or only shown; a starting price is only ever shown.
+//
 // COPY: plain labels, no narrated feelings, no em/en dashes (CONTENT-VOICE §10). Tokens only.
 
-const DURATIONS = [15, 30, 45, 60, 90, 120] as const
+/** The lengths offered as you type. Any 5 minute step in range can be typed. */
+const COMMON_MINUTES = [15, 30, 40, 45, 60, 75, 80, 90, 105, 120, 135, 150, 180, 240] as const
 
 // Matches the server cap: cleanServiceInput in lib/spaces/booking.ts slices descriptions to
 // 1,000 characters. The counter makes the cap visible, so a full field never silently swallows
@@ -34,7 +50,14 @@ interface ServiceDraft {
   id: string | null
   name: string
   description: string
-  durationMinutes: number
+  /** The length as typed, in minutes. Checked on save (parseServiceMinutes). */
+  minutes: string
+  /** LIVE-3887: the price as typed, in dollars. '' = no price shown. */
+  price: string
+  /** LIVE-3887: a starting price ("From $65"), which is only ever shown. */
+  priceFrom: boolean
+  /** LIVE-3887: take a set price at booking (only offered while the Space has payments on). */
+  payAtBooking: boolean
   questions: BookingQuestion[]
   /** BOOK-010: where it happens. '' = not set. BOOK-024: 'zoom' = a Zoom meeting per booking (the link
    *  field is then the optional fallback). */
@@ -80,7 +103,10 @@ function toDrafts(services: ServiceType[]): ServiceDraft[] {
     id: s.id,
     name: s.name,
     description: s.description ?? '',
-    durationMinutes: s.durationMinutes,
+    minutes: String(s.durationMinutes),
+    price: servicePriceInput(s.priceCents),
+    priceFrom: s.priceMode === 'from',
+    payAtBooking: (s.priceCents ?? 0) > 0 && (s.priceMode ?? 'paid') === 'paid',
     questions: s.questions,
     locationKind: s.meetingProvider === 'zoom' ? 'zoom' : (s.location?.kind ?? ''),
     locationValue: s.location?.value ?? '',
@@ -99,7 +125,11 @@ export function BookingServiceTypesForm({
   spaceId,
   slug,
   initialServices,
+  paymentsOn = false,
 }: {
+  /** LIVE-3887: whether this Space's bookings take payment (bookingDepositsLive). Only then is "Take
+   *  payment at booking" offered; a service that already takes payment keeps doing so either way. */
+  paymentsOn?: boolean
   spaceId: string
   /** The Space slug, for each saved service's shareable Book link (BOOK-013). */
   slug: string
@@ -131,7 +161,10 @@ export function BookingServiceTypesForm({
         id: null,
         name: '',
         description: '',
-        durationMinutes: 30,
+        minutes: '30',
+        price: '',
+        priceFrom: false,
+        payAtBooking: false,
         questions: [],
         locationKind: '',
         locationValue: '',
@@ -193,12 +226,27 @@ export function BookingServiceTypesForm({
         setError(`The backup link for ${r.name.trim()} needs to start with https://`)
         return
       }
+      const minutes = parseServiceMinutes(r.minutes)
+      if (minutes === null) {
+        setError(
+          `Set a length for ${r.name.trim()} from ${SERVICE_MINUTES_MIN} to ${SERVICE_MINUTES_MAX} minutes, in ${SERVICE_MINUTES_STEP} minute steps.`,
+        )
+        return
+      }
+      const priceCents = parseServicePrice(r.price)
+      if (priceCents === undefined) {
+        setError(`Type the price for ${r.name.trim()} as a number, like 65 or 65.50. Leave it blank to show no price.`)
+        return
+      }
+      const priceMode: ServicePriceMode = r.priceFrom ? 'from' : r.payAtBooking ? 'paid' : 'shown'
       const kind = r.locationKind === 'zoom' ? 'video' : r.locationKind
       services.push({
         id: r.id,
         name: r.name.trim(),
         description: r.description.trim() || null,
-        durationMinutes: r.durationMinutes,
+        durationMinutes: minutes,
+        priceCents,
+        priceMode,
         active: true,
         sortOrder: services.length,
         questions: r.questions
@@ -257,18 +305,31 @@ export function BookingServiceTypesForm({
                   maxLength={120}
                 />
               </label>
-              <label className="flex flex-col gap-1">
-                <span className="text-meta font-medium text-muted">Length</span>
-                <Select
-                  value={r.durationMinutes}
-                  onChange={(e) => update(i, { durationMinutes: Number(e.target.value) })}
-                >
-                  {DURATIONS.map((m) => (
-                    <option key={m} value={m}>
-                      {m} min
-                    </option>
-                  ))}
-                </Select>
+              <label className="flex w-28 flex-col gap-1">
+                <span className="text-meta font-medium text-muted">Length (minutes)</span>
+                <Input
+                  type="number"
+                  inputMode="numeric"
+                  min={SERVICE_MINUTES_MIN}
+                  max={SERVICE_MINUTES_MAX}
+                  step={SERVICE_MINUTES_STEP}
+                  list="service-length-choices"
+                  value={r.minutes}
+                  onChange={(e) => update(i, { minutes: e.target.value })}
+                  aria-describedby={`service-length-hint-${i}`}
+                  data-service-length
+                />
+              </label>
+              <label className="flex w-28 flex-col gap-1">
+                <span className="text-meta font-medium text-muted">Price (optional)</span>
+                <Input
+                  inputMode="decimal"
+                  value={r.price}
+                  onChange={(e) => update(i, { price: e.target.value })}
+                  placeholder="65"
+                  maxLength={12}
+                  data-service-price
+                />
               </label>
               {r.id && (
                 <IconButton
@@ -290,6 +351,34 @@ export function BookingServiceTypesForm({
                 <Trash2 className="h-4 w-4" aria-hidden />
               </IconButton>
             </div>
+            <p id={`service-length-hint-${i}`} className="text-meta text-muted">
+              {parseServiceMinutes(r.minutes) === null
+                ? `Any length from ${SERVICE_MINUTES_MIN} to ${SERVICE_MINUTES_MAX} minutes, in ${SERVICE_MINUTES_STEP} minute steps.`
+                : `Runs ${serviceLengthWords(parseServiceMinutes(r.minutes) as number)}.`}
+            </p>
+            {r.price.trim() ? (
+              <div className="flex flex-wrap items-center gap-x-5 gap-y-2" data-service-price-kind>
+                <Checkbox
+                  label="Starting price, shown as From"
+                  checked={r.priceFrom}
+                  onChange={(e) => update(i, { priceFrom: e.target.checked })}
+                />
+                {(paymentsOn || r.payAtBooking) && !r.priceFrom ? (
+                  <Checkbox
+                    label="Take payment when they book"
+                    checked={r.payAtBooking}
+                    onChange={(e) => update(i, { payAtBooking: e.target.checked })}
+                  />
+                ) : null}
+                <p className="basis-full text-meta text-muted">
+                  {r.priceFrom
+                    ? 'People see this as the starting price. Nothing is charged when they book.'
+                    : r.payAtBooking
+                      ? 'People pay this when they book.'
+                      : 'People see this price on your booking page. Nothing is charged when they book.'}
+                </p>
+              </div>
+            ) : null}
             <label className="flex flex-col gap-1">
               <span className="text-meta font-medium text-muted">Description (optional)</span>
               <Textarea
@@ -442,6 +531,11 @@ export function BookingServiceTypesForm({
             </div>
           </div>
         ))}
+        <datalist id="service-length-choices">
+          {COMMON_MINUTES.map((m) => (
+            <option key={m} value={m} label={serviceLengthWords(m)} />
+          ))}
+        </datalist>
         <button
           type="button"
           onClick={addRow}

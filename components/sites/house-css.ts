@@ -22,6 +22,13 @@ html:has([data-house-site]),body:has([data-house-site]){background:var(--color-c
 [data-house-site] main{flex:1}
 [data-house-site] a{text-decoration:none}
 [data-house-site] img{display:block}
+/* THE DROPDOWN CHEVRON ON EVERY WEBSITE (LIVE-3887). The shared Select is a span.mu-select around a select and a chevron svg that
+   carries no size of its own: the member sheet sizes it, and a website never loads that sheet, so outside a role block the chevron
+   drew at the full width of its box (the time zone menu on a website's Book page, first seen on the Shear theme). Size and pin it
+   here, once, for every theme. :where() keeps the scope weightless, so a theme or a role block that draws its own arrow still wins. */
+:where([data-house-site]) .mu-select{position:relative}
+:where([data-house-site]) .mu-select>svg{position:absolute;inset-inline-end:.75rem;top:50%;width:1rem;height:1rem;transform:translateY(-50%);pointer-events:none;opacity:.7}
+:where([data-house-site]) .mu-select>select{appearance:none;-webkit-appearance:none;padding-inline:.75rem 2.25rem;min-height:2.5rem;max-width:100%;cursor:pointer}
 .hs-serif,.hs-h1,.hs-h2,.hs-brand{font-family:var(--hs-serif),Georgia,serif;font-weight:400}
 .hs-eyebrow{display:inline-flex;align-items:center;gap:10px;font-size:12px;font-weight:600;letter-spacing:.25em;text-transform:uppercase;color:var(--color-primary-strong)}
 .hs-h2{margin:0;font-size:clamp(2.4rem,4.8vw,3.8rem);line-height:1.04;letter-spacing:-.02em;text-wrap:balance}
