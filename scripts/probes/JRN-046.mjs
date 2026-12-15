@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// JRN-045 (owner 2026-12-15: "bounce around onboarding lessons without finishing each in order.
+// JRN-046 (owner 2026-12-15: "bounce around onboarding lessons without finishing each in order.
 // Hosts should be able to set a strict order or not"): the rebuilt Course page lists the steps of
 // every week that is open, each one a link, so a learner can jump to any of them; when the host
 // asks for steps in order, a step that waits says what it opens after and is not a link. Fails when
@@ -7,7 +7,7 @@
 import fs from 'node:fs'
 
 const read = (p) => (fs.existsSync(p) ? fs.readFileSync(p, 'utf8') : '')
-const fail = (m) => { console.error(`JRN-045: ${m}`); process.exit(1) }
+const fail = (m) => { console.error(`JRN-046: ${m}`); process.exit(1) }
 const code = (s) => s.replace(/\/\/.*$/gm, '').replace(/\{\/\*[\s\S]*?\*\/\}/g, '').replace(/\/\*[\s\S]*?\*\//g, '')
 
 const page = code(read('app/(main)/journeys/[slug]/learn/page.tsx'))
