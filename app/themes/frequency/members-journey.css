@@ -11,7 +11,6 @@
   container: jy / inline-size;
   --jy-check: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M3 7.5 5.8 10 11 4' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
 }
-@keyframes jy-in {from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 .jy-ic {flex:none;width:44px;height:44px;display:grid;place-items:center;border:none;border-radius:50%;background:none;color:var(--fq-text-strong);text-decoration:none}
 .jy-ic:hover {background:var(--fq-track)}
 .jy-body {flex:1;min-height:0;display:grid;grid-template-columns:248px minmax(0,1fr) 248px;gap:32px;padding:0 24px}
@@ -94,7 +93,7 @@ button.jy-left:hover {background:var(--fq-track)}
 .jy-check {display:flex;flex-direction:column;gap:10px;margin:0;padding:0;border:none}
 .jy-check legend {padding:0 0 16px;font:500 19px/1.35 var(--fq-font-sans);color:var(--fq-text-strong);text-wrap:pretty}
 .jy-opt {display:flex;align-items:flex-start;gap:14px;min-height:56px;padding:16px 18px;border-radius:var(--fq-radius-m);background:var(--fq-surface-card);box-shadow:inset 0 0 0 1px var(--fq-border-strong);font:400 16px/1.45 var(--fq-font-sans);color:var(--fq-text-strong);cursor:pointer}
-.jy-opt:not(.no {box-shadow:inset 0 0 0 2px var(--fq-text-strong)}
+.jy-opt:not(.no,.yes):has(input:checked) {box-shadow:inset 0 0 0 2px var(--fq-text-strong)}
 .jy-opt .why2 {display:none;margin-top:6px;font:400 14px/1.45 var(--fq-font-sans);color:var(--fq-text-body)}
 .jy-opt.no {box-shadow:inset 0 0 0 2px var(--fq-warning)}
 .jy-opt.yes {box-shadow:inset 0 0 0 2px var(--fq-success)}
@@ -344,7 +343,7 @@ button.jy-left:hover {background:var(--fq-track)}
 }
 @keyframes jy-up {from{transform:translateY(24px);opacity:0}to{transform:none;opacity:1}}
 @media (prefers-reduced-motion:reduce) {
-  .jy-timer::before, .jy-rings i, .jy-pop, .did, .dots i {animation:none!important}
+  .jy-left .dots i.pop, [data-practice=run] .jy-timer::before, .jy-rings i.new, .jy-pop {animation:none!important}
   .btn, .jy-card, .jy-wk>summary .fq-icon {transition:none}
   .btn:hover, .jy-card:hover {transform:none}
 }
