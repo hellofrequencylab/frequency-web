@@ -1,0 +1,20 @@
+{
+  "id": "LIVE-3896",
+  "title": "One migration for saved views, to-do priority and labels on projects and to-dos",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "supabase/migrations/20270350020000_work_views.sql",
+    "ref": "Owner 2026-12-15 16:26Z cards: \"Build all nine PRs in order\", \"Fixed fields plus Labels\". Plan https://claude.ai/artifact/WsftWAoq6t13JUbaLi3UBL, step \"Saved views, labels and priority\"."
+  },
+  "detail": "The view bar could not remember a view, a to-do had no priority, and nothing could carry a label, because the database had nowhere to keep any of them. One additive migration adds all three so the gate runs once: space_work_views (a named view of one screen, its layout, group, filter and sort as jsonb, its maker's own until shared with the Space team; the team reads through private.can_write_space_content, and only the maker changes or removes a view), crm_tasks.priority (low, medium, high, urgent, or unset), and labels on space_plans and crm_tasks (plain text, at most 12). The new columns ride the tables' existing rules, so who can read or write a project or a to-do does not change. No screen reads any of it yet; the saved views menu, the To-dos screen and Labels land after it is applied. Migration only, applied after merge per docs/DATABASE.md.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3896.mjs",
+    "evidence": "Failed on main (no migration). Passes now. supabase/tests/space_work_views.test.sql holds 16 pgTAP checks: maker-only private views, shared views read by the team, strangers and forged owners refused, priority and label limits."
+  },
+  "closed": "2026-12-15",
+  "wave": "W7"
+}
