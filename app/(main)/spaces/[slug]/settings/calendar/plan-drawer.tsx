@@ -937,7 +937,7 @@ export function PlanDrawer({
             guest reads and writes it from the read-only drawer too: it is the one door a guest has
             from the day the share is accepted. A written comment is a record (no update policy);
             the author may take their own back and the thread says so in place. */}
-        {!isDeal && commentsEl}
+        {!isDeal && !settingsOnly && commentsEl}
         {/* A DEAL KEEPS ITS EXTRAS ONE FOLD DOWN (owner 2026-12-02: "clarify and minimize the options"): the
             days and status, who else works it, its saved links and the team's comments. */}
         {isDeal && (
