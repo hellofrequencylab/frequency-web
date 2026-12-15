@@ -153,13 +153,44 @@ ${A} [data-role="hero"][data-variant="full"] [data-part="title"] em{color:var(--
 ${A} [data-role="hero"][data-variant="full"] [data-part="lead"]{color:var(--shk-on-deep);opacity:.9}
 ${A} [data-role="hero"][data-variant="full"] [data-part="cta"]{background:var(--shk-sand-50);border-color:var(--shk-sand-50);color:var(--shk-sage-900)}
 ${A} [data-role="hero"][data-variant="full"] [data-part="cta"][data-kind="secondary"]{min-height:auto;padding:4px 0;border:0;border-bottom:1px solid currentColor;border-radius:0;background:transparent;color:var(--shk-on-deep);box-shadow:none}
-@media (max-width:720px){${A} [data-role="hero"][data-variant="full"] [data-part="media"]::after{background:linear-gradient(0deg,color-mix(in srgb,var(--shk-deep) 82%,transparent) 10%,color-mix(in srgb,var(--shk-deep) 35%,transparent) 70%,transparent)}${A} [data-role="hero"][data-variant="full"]{align-items:end}${A} [data-role="hero"][data-variant="full"] [data-part="copy"]{justify-self:stretch}}
+/* "Photo side: Left" mirrors the hero for a photograph whose subject stands on the right: the scrim rises from the left and the
+ * words take the left column, so they never fall across a face. */
+${A} [data-role="hero"][data-variant="full"][data-flip] [data-part="media"]::after{background:linear-gradient(270deg,transparent 28%,color-mix(in srgb,var(--shk-deep) 62%,transparent) 62%,color-mix(in srgb,var(--shk-deep) 78%,transparent)),linear-gradient(0deg,color-mix(in srgb,var(--shk-deep) 45%,transparent),transparent 40%)}
+${A} [data-role="hero"][data-variant="full"][data-flip] [data-part="copy"]{justify-self:start}
+@media (max-width:720px){${A} [data-role="hero"][data-variant="full"] [data-part="media"]::after,${A} [data-role="hero"][data-variant="full"][data-flip] [data-part="media"]::after{background:linear-gradient(0deg,color-mix(in srgb,var(--shk-deep) 82%,transparent) 10%,color-mix(in srgb,var(--shk-deep) 35%,transparent) 70%,transparent)}${A} [data-role="hero"][data-variant="full"]{align-items:end}${A} [data-role="hero"][data-variant="full"] [data-part="copy"],${A} [data-role="hero"][data-variant="full"][data-flip] [data-part="copy"]{justify-self:stretch}}
 
 /* The hero over a photograph wears the scrim the design measured (on-deep text holds 4.5:1 over the brightest foliage). */
 ${A} [data-role="hero"][data-variant="full"] [data-part="media"],${A} [data-role="hero"][data-variant="glow"] [data-part="media"]{box-shadow:none}
 ${A} [data-role="hero"][data-variant="glow"]{background-color:var(--shk-deep);background-image:var(--shk-grain-light),var(--shk-light-fall),var(--shk-vignette);color:var(--shk-on-deep)}
 
 /* The lockup and the forest footer. */
+/* THE NAVBAR (the design's NavBar): a full-width bar, never a floating pill. Linen with grain and a hairline; the 64px wreath on the
+ * left; the pages in small wide-tracked caps whose underline draws from the left (and stays on the current page); one Book pill on
+ * the right. On a page that opens with the full hero it is the transparent variant, laid over the photograph: sand wreath, sand
+ * links, an on-image Book pill and a deep hairline. Under 1180px the pages fold behind the menu button. */
+${A} .hs-header{position:sticky;top:0;padding:0;animation:none;opacity:1;transform:none;z-index:50}
+${A} .hs-header[data-hidden]{opacity:1;transform:none;pointer-events:auto}
+${A} .hs-pill{max-width:none;margin:0;min-height:88px;padding:12px max(var(--shk-gutter),calc((100% - var(--shk-container)) / 2));column-gap:var(--shk-space-8);border-radius:0;background-color:var(--shk-bg);background-image:var(--shk-grain);background-size:var(--shk-grain-size);-webkit-backdrop-filter:none;backdrop-filter:none;border-bottom:1px solid var(--shk-line);box-shadow:none;animation:none}
+${A} .hs-header .hs-brand{padding-left:0}
+${A} .hs-header .shk-mark{width:64px;height:64px}
+${A} .hs-nav{-webkit-mask-image:none;mask-image:none;justify-self:center}
+${A} .hs-nav-track{gap:4px clamp(18px,2vw,30px);padding:0;font-family:var(--shk-font-sans);font-size:11.5px;font-weight:600;font-stretch:var(--shk-label-stretch);letter-spacing:.14em;text-transform:uppercase}
+${A} .hs-nav a,${A} .hs-nav-mega{padding:8px 0;border-radius:0;color:var(--shk-ink);background:linear-gradient(currentColor,currentColor) 0 100%/0 1px no-repeat;transition:color var(--shk-dur-calm) var(--shk-ease-settle),background-size var(--shk-dur-calm) var(--shk-ease-settle)}
+${A} .hs-nav a:hover,${A} .hs-nav-mega:hover{background-color:transparent;background-size:100% 1px;color:var(--shk-primary)}
+${A} .hs-nav a[aria-current="page"]{background-size:100% 1px;color:var(--shk-primary)}
+${A} .hs-header .hs-btn-dark{min-height:44px;padding-inline:26px;background:var(--shk-primary);color:var(--shk-on-primary);box-shadow:var(--shk-shadow-button)}
+${A} .hs-menu-button{background:transparent;border:1px solid var(--shk-line-strong);color:var(--shk-ink)}
+@media (min-width:1180px){${A} .hs-pill{grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"logo nav cta"}${A} .hs-menu{display:none}}
+@media (max-width:1179px){${A} .hs-menu{display:block}${A} .hs-pill{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"logo cta";min-height:72px}${A} .hs-header .hs-nav{display:none}${A} .hs-header .shk-mark{width:52px;height:52px}}
+/* Transparent over the opening photograph. */
+${A}:has(main .site-doc-section:nth-child(1 of .site-doc-section) [data-role="hero"][data-variant="full"]) .hs-header{position:absolute;left:0;right:0;top:0}
+${A}:has(main .site-doc-section:nth-child(1 of .site-doc-section) [data-role="hero"][data-variant="full"]) .hs-pill{background:linear-gradient(color-mix(in srgb,var(--shk-deep) 55%,transparent),transparent);border-bottom-color:var(--shk-line-deep)}
+${A}:has(main .site-doc-section:nth-child(1 of .site-doc-section) [data-role="hero"][data-variant="full"]) .hs-nav a{color:var(--shk-on-deep)}
+${A}:has(main .site-doc-section:nth-child(1 of .site-doc-section) [data-role="hero"][data-variant="full"]) .hs-nav a:hover,${A}:has(main .site-doc-section:nth-child(1 of .site-doc-section) [data-role="hero"][data-variant="full"]) .hs-nav a[aria-current="page"]{color:var(--shk-on-deep)}
+${A}:has(main .site-doc-section:nth-child(1 of .site-doc-section) [data-role="hero"][data-variant="full"]) .hs-header .hs-btn-dark{background:var(--shk-sand-50);color:var(--shk-sage-900)}
+${A}:has(main .site-doc-section:nth-child(1 of .site-doc-section) [data-role="hero"][data-variant="full"]) .hs-menu-button{border-color:var(--shk-on-deep-muted);color:var(--shk-on-deep)}
+${A}:has(main .site-doc-section:nth-child(1 of .site-doc-section) [data-role="hero"][data-variant="full"]) .hs-header .shk-mark--linen{display:none}
+${A}:has(main .site-doc-section:nth-child(1 of .site-doc-section) [data-role="hero"][data-variant="full"]) .hs-header .shk-mark--evening{display:block}
 ${A} .shk-logo{display:inline-flex;align-items:center;gap:var(--shk-space-3);color:inherit;text-decoration:none}
 ${A} .shk-mark{display:block;width:56px;height:56px;object-fit:contain}
 ${A} .shk-mark--evening{display:none}
