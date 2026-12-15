@@ -20,11 +20,12 @@ describe('Nocturne event rows on a website host', () => {
   it('gives every live event row a button to its event page', () => {
     const html = draw({ space: { events: [event], series: [] }, links })
     expect(html).toContain('$44')
-    expect(html).toContain('href="https://frequency.example/events/hypnotic-sound-2099-12-02"')
+    // LIVE-3879: the Space's event is drawn on its own website, so the button stays on the site.
+    expect(html).toContain('href="/events/hypnotic-sound-2099-12-02"')
   })
 
-  it('keeps an owner-typed link to an app page on the app origin', () => {
-    expect(hrefOf('https://frequency.example/events/x', { links })).toBe('https://frequency.example/events/x')
+  it('keeps an owner-typed event link on the site, and other app pages on the app origin', () => {
+    expect(hrefOf('https://frequency.example/events/x', { links })).toBe('/events/x')
     expect(hrefOf('https://frequency.example/market/y', { links })).toBe('https://frequency.example/market/y')
   })
 

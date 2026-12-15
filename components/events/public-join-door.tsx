@@ -20,12 +20,21 @@ export function PublicJoinDoorBox({
   door,
   eventId,
   slug,
+  signInHref: signInOverride,
+  nextHref,
+  onSite = false,
 }: {
   door: PublicJoinDoor
   eventId: string
   slug: string
+  /** Where "Log in" goes. A Space website passes its own visitor sign-in so the reader never leaves the site. */
+  signInHref?: string
+  /** Where "Find what is on next" goes once the event has passed. A Space website passes its gatherings page. */
+  nextHref?: string | null
+  /** Drawn on a Space website (LIVE-3879): the "Already on Frequency?" line is left off, the site is not Frequency. */
+  onSite?: boolean
 }) {
-  const signInHref = `/sign-in?next=/events/${slug}`
+  const signInHref = signInOverride ?? `/sign-in?next=/events/${slug}`
   const line = (text: string) => <p className="text-body-sm text-muted">{text}</p>
 
   let body: React.ReactNode
@@ -50,7 +59,7 @@ export function PublicJoinDoorBox({
       body = (
         <div className="space-y-2">
           {line('This one has passed. Another gathering near you is already on the calendar.')}
-          <Link href="/discover/events" className="font-medium text-primary-strong hover:underline">
+          <Link href={nextHref ?? '/discover/events'} className="font-medium text-primary-strong hover:underline">
             Find what is on next
           </Link>
         </div>
@@ -72,7 +81,7 @@ export function PublicJoinDoorBox({
   return (
     <div className="space-y-3" data-public-join-door={door.kind}>
       {body}
-      {offersGuestPath && (
+      {offersGuestPath && !onSite && (
         <p className="text-meta text-muted">
           Already on Frequency?{' '}
           <Link href={signInHref} className="font-medium text-primary-strong hover:underline">

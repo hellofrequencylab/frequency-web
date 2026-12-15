@@ -175,7 +175,8 @@ describe('live rows', () => {
     expect(live).not.toContain('Cancelled one')
     expect(live).not.toContain('Past one')
     expect(live).not.toContain('Thursday supper table')
-    expect(live).toContain('href="https://frequency.example/events/soon"')
+    // LIVE-3879: an event the Space runs is drawn on its own website, so the row links there, not to Frequency.
+    expect(live).toContain('href="/events/soon"')
     expect(render('gatherings', fixture('gatherings', 'rows', { live: false }), metadata)).toContain('Thursday supper table')
     expect(render('gatherings', fixture('gatherings', 'rows'))).toContain('Thursday supper table')
   })
