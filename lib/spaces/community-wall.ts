@@ -8,7 +8,7 @@
 //
 // No row in space_wall_settings means the defaults the owner has not changed: anyone reads, members
 // post, and followers post, reply and react too (LIVE-3948, owner 2026-12-15: following is enough to
-// post; migration 20270350030000 made the database read a missing row the same way).
+// post; migration 20270350040000 made the database read a missing row the same way).
 
 import { createAdminClient } from '@/lib/supabase/admin'
 import { type WallArrival } from './community-wall-core'

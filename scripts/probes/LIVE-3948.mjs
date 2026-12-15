@@ -6,7 +6,7 @@
 import { readFileSync, existsSync } from 'node:fs'
 
 const read = (p) => (existsSync(new URL(`../../${p}`, import.meta.url)) ? readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8') : '')
-const migration = read('supabase/migrations/20270350030000_wall_followers_post_by_default.sql')
+const migration = read('supabase/migrations/20270350040000_wall_followers_post_by_default.sql')
 const wall = read('lib/spaces/community-wall.ts')
 const core = read('lib/spaces/community-wall-core.ts')
 const page = read('app/(main)/spaces/[slug]/(profile)/community/page.tsx')

@@ -5,7 +5,7 @@
 --   READ   default (anyone): anon and an outsider read a wall post; members-only: they do not, a Space
 --          member, the staff and the owner still do; a private Space is never read by an outsider.
 --   WRITE  a paid Space member posts; an outsider does not; a follower does by default (LIVE-3948,
---          20270350030000) and does not once the owner turns followers off; nobody can stamp a Space id on a PUBLIC post to dodge
+--          20270350040000) and does not once the owner turns followers off; nobody can stamp a Space id on a PUBLIC post to dodge
 --          the wall rules.
 --   MODERATE the moderator rung removes another person's wall post; the viewer rung does not.
 --   CATALOG the three helpers are SECURITY DEFINER in `private` only; posts still has exactly one
