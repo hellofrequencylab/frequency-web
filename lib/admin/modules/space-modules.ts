@@ -273,7 +273,7 @@ export const SPACE_MODULES: readonly SpaceModule[] = [
   { id: 'space.program', label: 'Program', desc: 'Run your model as a Program: your flagship circle becomes the blueprint, and members start Chapters anywhere.', Icon: Network, family: 'growth', hub: 'programs', slot: 'engage', gate: { kind: 'feature', fn: 'program' }, featureKey: 'program', render: 'link', deepLink: (s) => `${base(s)}/settings/program`, order: 57.7, tier: 'primary', priority: 33.8, access: 'premium', freeNote: programCatalogNote(), parent: 'space.content' },
   // Leadership (LIVE-862) left the console menu (LIVE-3874, owner 2026-12-15: "remove executive overview and
   // yearly cal ... from admin menu", "If a theme has that keep it"). Its page stays, opened from the blue admin
-  // footer of a Bold or Wildheart website, the themes that carry the two pages.
+  // footer of a Bold website, the theme that carries the two pages.
   // Shop is now a first-class GATEABLE feature keyed on the `shop` function (SpaceFunctionKey), so it can
   // be turned off, role-gated, and entitlement-gated (the `storefront` tier key) like every sibling
   // offering — it is no longer the always-on outlier. Free Spaces can sell; a paid plan lowers fees.

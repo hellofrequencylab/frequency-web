@@ -199,9 +199,8 @@ describe('the website admin links', () => {
     expect(links.menu.some((l) => l.footerOnly)).toBe(false)
     expect(links.console).toBe('/spaces/x/manage')
     expect(links.check).toBe('/admin/session')
-    // The Bold and Wildheart themes keep both pages.
+    // The Bold theme keeps both pages.
     expect(siteAdminNavLinks({ overview: 'o', calendar: 'c', console: 'k' }).menu.map((l) => l.label)).toEqual(['Executive Overview', 'Yearly Calendar'])
-    expect(siteAdminNavLinks({ overview: 'o', calendar: 'c', console: 'k' }, null, 'wildheart').menu.map((l) => l.label)).toEqual(['Vision', 'Calendar'])
   })
 
   it('a house-look site keeps the management handoff without leadership pages', () => {

@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // LIVE-3874 (owner 2026-12-15: "remove executive overview and yearly cal", "from admin menu", "but from the
 // site as well", then "If a theme has that keep it"). The Executive Overview and the Yearly Calendar stay
-// only on the themes that carry them (Bold, and Wildheart as Vision and Calendar). Every other website's admin
+// only on the theme that carries them (Bold); Wildheart's Vision and Calendar links, which never opened a page,
+// are gone too (owner: "remove them"). Every other website's admin
 // links list the Website builder alone and point at the Space console home, and the Space console menu has
 // no Leadership row. The Leadership page itself stays, opened from those themes' admin footer.
 //
@@ -19,7 +20,8 @@ if (!builder || !/label: 'Website builder'/.test(builder) || /Executive Overview
 if (!/label: 'Executive Overview'/.test(bar) || !/label: 'Yearly Calendar'/.test(bar)) bad.push('the Bold theme lost its Executive Overview or Yearly Calendar link')
 
 const page = r('components/sites/site-page.tsx')
-if (!page.includes("boldSite || wildSite ? siteAdminLinks(origin, space.slug, siteBase, null, wildSite ? 'wildheart' : undefined) : siteAdminLinks(origin, space.slug, siteBase, null, 'builder')")) bad.push('the website does not keep the two pages to the Bold and Wildheart themes')
+if (!page.includes("boldSite ? siteAdminLinks(origin, space.slug, siteBase, null) : siteAdminLinks(origin, space.slug, siteBase, null, 'builder')")) bad.push('the website does not keep the two pages to the Bold theme')
+if (/label: '(Vision|Calendar)'/.test(bar)) bad.push('Wildheart still links Vision or Calendar')
 if (!/theme === 'network' \|\| theme === 'builder' \? `\$\{origin\}\/spaces\/\$\{slug\}\/manage`/.test(page)) bad.push('a builder-only site still links the Leadership page')
 
 if (/id: 'space\.leadership'/.test(r('lib/admin/modules/space-modules.ts'))) bad.push('the Space console menu still has a Leadership row')
@@ -35,4 +37,4 @@ if (bad.length) {
   console.error('LIVE-3874:\n- ' + bad.join('\n- '))
   process.exit(1)
 }
-console.log('LIVE-3874 ok: the Executive Overview and Yearly Calendar stay on Bold and Wildheart only, and left the console menu')
+console.log('LIVE-3874 ok: the Executive Overview and Yearly Calendar stay on Bold only, and left the console menu')

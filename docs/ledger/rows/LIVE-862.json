@@ -9,7 +9,7 @@
     }
   },
   "append": {
-    "detail": "\n\n2026-12-15 (LIVE-3874, owner: \"remove executive overview and yearly cal ... from admin menu\", \"If a theme has that keep it\"): the space.leadership row left the console menu; the page stays, opened from a Bold or Wildheart website's admin footer, and only those themes list the two pages. The probe runs live-3874-retire-overview-calendar.mjs, which keeps the rest of this row's checks."
+    "detail": "\n\n2026-12-15 (LIVE-3874, owner: \"remove executive overview and yearly cal ... from admin menu\", \"If a theme has that keep it\"): the space.leadership row left the console menu; the page stays, opened from a Bold website's admin footer, and only that theme lists the two pages. The probe runs live-3874-retire-overview-calendar.mjs, which keeps the rest of this row's checks."
   },
   "wave": "W7"
 }

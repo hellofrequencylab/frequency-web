@@ -129,10 +129,12 @@ assert.ok(sheet.includes('.hs-nav .hs-nav-admin{') && sheet.includes('background
 assert.ok(sheet.includes('.hs-member-pill{') && sheet.includes('.hs-member-avatar{'), 'the account pill')
 assert.ok(sheet.includes('.hs-nav a{') && sheet.includes('font-size:12px') && sheet.includes('.hs-nav a[aria-current="page"]::after{opacity:1}'), 'the 12px nav with the active underline')
 const sitePage = readFileSync('components/sites/site-page.tsx', 'utf8')
-assert.ok(sitePage.includes("siteAdminLinks(origin, space.slug, siteBase, null, wildSite ? 'wildheart' : undefined)"), 'the site names the admin pages Vision and Calendar on this theme')
+// LIVE-3874 (owner 2026-12-15, "remove them"): Wildheart's Vision and Calendar admin links never opened a page
+// (the site serves those two only on the Bold theme), so a Wildheart site lists the Website builder alone.
+assert.ok(sitePage.includes("boldSite ? siteAdminLinks(origin, space.slug, siteBase, null) : siteAdminLinks(origin, space.slug, siteBase, null, 'builder')"), 'a Wildheart site lists the Website builder alone')
 assert.ok(sitePage.includes('footer={skin ? siteFooterFor(readSiteFooter(space.preferences), siteLinks, origin) : null}'), 'the site reads the footer words')
 const adminBar = readFileSync('components/sites/site-admin-bar.tsx', 'utf8')
-assert.ok(adminBar.includes("wild ? { label: 'Vision' }") && adminBar.includes("wild ? { label: 'Calendar' }"))
+assert.ok(!/label: 'Vision'/.test(adminBar), 'no Vision admin link')
 
 // 4. Tokens only, under budget, islands only on Wildheart pages.
 assert.ok(!/#[0-9a-f]{3,8}\b/i.test(sheet) && !/rgba?\(/.test(sheet), 'the skin carries no colour literal')
