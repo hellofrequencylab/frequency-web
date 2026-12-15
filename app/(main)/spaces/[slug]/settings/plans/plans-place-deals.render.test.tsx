@@ -19,6 +19,12 @@ const writes = vi.hoisted(() => ({
   move: vi.fn(async () => ({ data: undefined })),
   start: vi.fn(async () => ({ data: { planId: 'p-d1', title: 'Wellness retreat booking', href: '', created: true, framework: null, todosAdded: 0 } })),
 }))
+vi.mock('@/lib/work-views/saved-view-actions', () => ({
+  listWorkViews: async () => [],
+  saveWorkView: async () => ({ data: { id: 'v' } }),
+  shareWorkView: async () => ({ data: undefined }),
+  removeWorkView: async () => ({ data: undefined }),
+}))
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: nav.push, refresh: nav.refresh }),
   useSearchParams: () => new URLSearchParams(nav.search),
