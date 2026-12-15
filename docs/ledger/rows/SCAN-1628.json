@@ -1,0 +1,20 @@
+{
+  "id": "SCAN-1628",
+  "title": "Builder and /for search titles fit a search result",
+  "lane": "live",
+  "priority": "P3",
+  "size": "XS",
+  "status": "done",
+  "source": {
+    "file": "lib/seo/frequency-pages.ts",
+    "ref": "Customer path audit 2026-12-15: rendered <title> lengths with the site name: /for 82, /launch-your-website 78, /launch-your-business 76, /free-spotlight 75, /post-your-event 72. Search cuts at about 60."
+  },
+  "detail": "Titles: 'Free Spotlight: your own link page in 3 minutes', 'Launch Your Website: your own site in 5 minutes', 'Post Your Event: on the calendar in 3 minutes', 'Launch Your Business: all of it in 12 minutes', /for 'Software for coaches, studios, hosts and venues'. The /vs titles stay long on purpose: shortening them drops the card-processing caveat a 0% claim must carry (LIVE-913). Expected lift: small; the builder's promise reads whole in results.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/SCAN-1628.mjs",
+    "evidence": "Failed on main before the change. Passes now."
+  },
+  "wave": "W7",
+  "closed": "2026-12-15"
+}

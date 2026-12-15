@@ -12,7 +12,8 @@ import { shareCardImages, twitterCardImages } from '@/lib/og/share-card-url'
 // route, like /networks, and the sitemap lists it.
 export const revalidate = 3600
 
-const TITLE = 'Software for coaches, studios, hosts, venues, Non Profits and networks'
+// SCAN-1628: under ~60 characters with the site name, so search shows it whole (it was 82).
+const TITLE = 'Software for coaches, studios, hosts and venues'
 const DESCRIPTION =
   'Pick the door that fits how you work. Frequency gives coaches, studios, event hosts, venues, Non Profits and networks one home for bookings, members and events in North County San Diego.'
 
