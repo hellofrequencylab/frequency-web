@@ -1,5 +1,5 @@
 {
-  "id": "LIVE-3843",
+  "id": "LIVE-3845",
   "title": "Shear is a private theme on the Shear Karma Space, drawn in its editor from the Shear Karma design system",
   "lane": "live",
   "priority": "P1",
@@ -12,7 +12,7 @@
   "detail": "First pass of the Shear build (theme, then the site kit). The theme id `shear` (editor `Shear`) is private: offered only to the Space `shear-karma` (PRIVATE_THEME_SITES), never on a public picker. This row is the theme and its editor preview; the public render, the logo lockup and the release for publishing (WEBSITE_THEMES_LIVE) ship with the site kit (LIVE-3844), the Celestial Table split. lib/theme/shear.ts holds the design system's tokens.json line for line under the `--shk-` prefix, scoped to [data-house-theme=\"shear\"]: Linen (Day) first with an Evening register (data-th=\"night\"), three accent families measured for AA in both registers (Sage, Clay, Forest; any other hex is `custom`), corners and spacing dials, film grain generated as SVG noise, the leaf-blade texture, layered green-black shadows. components/sites/shear-css.ts re-points the Services role sheet at those tokens (the Travel and Celestial Table way) and adds the Shear layer through the role blocks' data-role/data-part hooks: grain on every ground, the arch (radius-pill on the top corners) on portraits and story photographs, the forest band over the leaf texture with light falling from the top, Playfair 2.0 set wide and light with a narrower italic exhale, expanded Mona Sans caps, sage pills with a glint, fields set a breath into the page. Faces: Playfair and Mona Sans self-hosted with next/font in the Space's own editor only. Registered everywhere a private theme is: Mega Theme and surface (flat Linen palette for mail and Spotlight), editor theme list, labels, canvas skin and fonts, contract seed and regenerated block-contract map, schema2 dials (Linen default), manifest, presentation defaults, preview tokens, imagery and accents and theme audit, plus the skin sheet a published page will wear. The theme styles the website only; the member area, Space console and admin are untouched (ADR-1906).",
   "verify": {
     "kind": "cmd",
-    "cmd": "node scripts/probes/LIVE-3843.mjs",
+    "cmd": "node scripts/probes/LIVE-3845.mjs",
     "evidence": "Fails on main: no Shear theme is registered, offered or private. Passes on this branch."
   },
   "closed": "2026-12-14",

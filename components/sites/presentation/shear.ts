@@ -1,6 +1,6 @@
 import type { PresentationDefaults } from './index'
 
-// Default role layouts for Shear (LIVE-3843), from the "Shear Karma" design system's components and its Rebuild on Frequency map: each
+// Default role layouts for Shear (LIVE-3845), from the "Shear Karma" design system's components and its Rebuild on Frequency map: each
 // of the 22 role blocks in the version the design draws first, dressed by the skin (components/sites/shear-css.ts): the arch on
 // portraits and story photographs, the forest band over the leaf texture, the clay ember on prices and dates. A layout the owner
 // picked wins.

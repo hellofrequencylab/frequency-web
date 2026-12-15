@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// LIVE-3843 (owner 2026-12-14: "Create the Space and build out a theme called Shear"). Pins the consequence: Shear is a registered
+// LIVE-3845 (owner 2026-12-14: "Create the Space and build out a theme called Shear"). Pins the consequence: Shear is a registered
 // private theme worn only by the Space `shear-karma` and released for publishing; its tokens are the "Shear Karma" design system's,
 // line for line, under the `--shk-` prefix and scoped to [data-house-theme="shear"] (never :root); the skin draws the design's
 // signature (film grain, the arch, the forest band over the leaf texture); the editor loads its faces. The public render, the
@@ -29,7 +29,7 @@ if (!existsSync('lib/themes/manifests/shear.manifest.json')) bad.push('no manife
 for (const f of ['photos/hero-knit-portrait.webp', 'photos/golden-hour-profile.webp', 'photos/leaf-blades.webp']) if (!existsSync(`public/sites/shear/${f}`)) bad.push(`missing public/sites/shear/${f}`)
 
 if (bad.length) {
-  console.error(`LIVE-3843 FAIL\n  ${bad.join('\n  ')}`)
+  console.error(`LIVE-3845 FAIL\n  ${bad.join('\n  ')}`)
   process.exit(1)
 }
-console.log('LIVE-3843 ok: Shear is a private theme on the shear-karma Space with the design system\'s tokens, faces, grain, arch and forest band')
+console.log('LIVE-3845 ok: Shear is a private theme on the shear-karma Space with the design system\'s tokens, faces, grain, arch and forest band')
