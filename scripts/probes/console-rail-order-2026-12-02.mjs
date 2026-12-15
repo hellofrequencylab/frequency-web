@@ -47,7 +47,7 @@ const PROBES = {
   'SCAN-1555': () => {
     const f = []
     const model = code('lib/calendar/plans-place.ts')
-    if (!/PLANS_VIEWS = \['list', 'board', 'messages'\]/.test(model)) f.push('Projects has no Messages view')
+    if (!/PLANS_VIEWS = \['list', 'board', (?:'cards', )?'messages'\]/.test(model)) f.push('Projects has no Messages view')
     const place = code('app/(main)/spaces/[slug]/settings/plans/plans-place.tsx')
     if (!/\{ value: 'messages', label: 'Messages' \}/.test(place)) f.push('the view toggle does not offer Messages')
     if (!/<PlansMessages/.test(place) || !/aria-label="Deals to message"/.test(place)) f.push('the Messages view has no people list on the left')
@@ -55,7 +55,7 @@ const PROBES = {
     const drawer = code('app/(main)/spaces/[slug]/settings/calendar/plan-drawer.tsx')
     if (!/function PlanCardShell\(/.test(drawer) || !/data-plan-card-inline/.test(drawer)) f.push('the project card cannot draw in place')
     const test = code('app/(main)/spaces/[slug]/settings/plans/plans-place.render.test.tsx')
-    if (!test.includes("['List', 'Board', 'Messages']")) f.push('no test pins List, Board, Messages')
+    if (!test.includes("['List', 'Board', 'Messages']") && !test.includes("['List', 'Board', 'Cards', 'Messages']")) f.push('no test pins List, Board, Messages')
     return f
   },
   // The Deal's card carries the emails traded with its person, read from the CRM inbox's own threads, so the

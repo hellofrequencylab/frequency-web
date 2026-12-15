@@ -21,7 +21,7 @@ const PROBES = {
     const f = []
     const place = code(`${SETTINGS}/plans/plans-place.tsx`)
     if (/Deals by stage|clientColumns|splitClientCards|boardFor\(/.test(place)) f.push('the Projects page still draws a second Deals board')
-    if (!/label="Projects by (?:stage|status)"[^>]*lead=\{looseColumn\}/.test(place)) f.push('deals with no project do not lead the one board')
+    if (!/label=(?:"Projects by (?:stage|status)"|\{`Projects by [^`]*`\})[^>]*lead=\{looseColumn\}/.test(place)) f.push('deals with no project do not lead the one board')
     if (/buildClientBoard/.test(code(`${SETTINGS}/plans/page.tsx`))) f.push('the page still builds a client board')
     if (!/CLIENT_BOARD_STAGE\[/.test(code('lib/calendar/planner/adapters.ts'))) f.push('a deal does not take the column its own stage matches')
     return f

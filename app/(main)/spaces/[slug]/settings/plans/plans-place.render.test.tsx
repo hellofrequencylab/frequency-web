@@ -119,7 +119,7 @@ describe('the Plans page', () => {
   // Owner 2026-12-01, the simplify audit: Templates live inside Start a project, not on a tab.
   it('keeps the Templates inside Start a project, with Start from template and Save as template', () => {
     draw()
-    expect(Array.from(host.querySelectorAll('[aria-label="Projects views"] button')).map((b) => b.textContent)).toEqual(['List', 'Board', 'Messages'])
+    expect(Array.from(host.querySelectorAll('[aria-label="Projects views"] button')).map((b) => b.textContent)).toEqual(['List', 'Board', 'Cards', 'Messages'])
     act(() =>
       root.render(
         <StartPlanButton slug="meld" playbooks={[{ id: 'pb', spaceId: 's', title: 'Open house', eventType: 'workshop', taskTitles: ['Chairs', 'Tea'], notes: null }]}>
@@ -305,5 +305,45 @@ describe('the Plans page', () => {
     })
     expect(setProjectStatus).toHaveBeenCalledWith('meld', 'retreat', 'done')
     replaceState.mockRestore()
+  })
+  // BOARD BY ANY GROUP, AND CARDS (owner 2026-12-15: "card views, Kanban views").
+  it('the Board groups by owner with a column per teammate, and a card dropped on a person is handed to them', async () => {
+    nav.search = 'view=board&group=owner'
+    draw()
+    const cols = Array.from(host.querySelectorAll('[data-board-column]'))
+    expect(cols.map((c) => c.getAttribute('data-board-column'))).toEqual(['ana', 'nobody'])
+    expect(cols[0].textContent).toContain('Spring retreat')
+    const { setProjectOwner } = await import('../calendar/project-deal-actions')
+    const drop = new Event('drop', { bubbles: true }) as Event & { dataTransfer: unknown }
+    drop.dataTransfer = { getData: () => 'roof' }
+    await act(async () => {
+      cols[0].dispatchEvent(drop)
+    })
+    expect(setProjectOwner).toHaveBeenCalledWith('meld', 'roof', 'ana')
+  })
+
+  it('the plain Board is still by status, and a card dropped on Done is set Done', async () => {
+    nav.search = 'view=board'
+    draw()
+    expect(Array.from(host.querySelectorAll('[data-board-column]')).map((c) => c.getAttribute('data-board-column'))).toEqual(['active', 'deferred', 'done'])
+    expect(host.querySelector('[data-view-bar]')!.textContent).not.toContain('Reset')
+    const { setProjectStatus } = await import('../calendar/project-deal-actions')
+    const drop = new Event('drop', { bubbles: true }) as Event & { dataTransfer: unknown }
+    drop.dataTransfer = { getData: () => 'roof' }
+    await act(async () => {
+      host.querySelector('[data-board-column="done"]')!.dispatchEvent(drop)
+    })
+    expect(setProjectStatus).toHaveBeenCalledWith('meld', 'roof', 'done')
+  })
+
+  it('Cards draws every project as a card under the bar\'s groups', () => {
+    nav.search = 'view=cards'
+    draw()
+    const view = host.querySelector('[data-cards-view]')!
+    expect(Array.from(view.querySelectorAll('[data-work-group]')).map((g) => g.getAttribute('data-work-group'))).toEqual(['todo', 'events'])
+    expect(view.querySelectorAll('[data-plan-card]')).toHaveLength(3)
+    nav.search = 'view=cards&group=none&sort=title'
+    draw()
+    expect(Array.from(host.querySelectorAll('[data-plan-card]')).map((c) => c.getAttribute('data-plan-card'))).toEqual(['old', 'roof', 'retreat'])
   })
 })

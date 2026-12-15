@@ -19,7 +19,7 @@ for (const fn of ['parseWorkView', 'workViewQuery', 'matchesWorkView', 'sortWork
 if (!/WORK_GROUPS = \['type', 'status', 'owner', 'none'\]/.test(view)) bad.push('the List cannot group by type, status, owner or nothing')
 if (!/data-view-bar/.test(bar) || (bar.match(/<Select/g) ?? []).length < 4) bad.push('the view bar does not carry Group, whose, status and Sort')
 if (!/<ViewBar view=\{work\}/.test(place)) bad.push('the Projects page draws no view bar')
-if (!/workViewQuery\(opts\.work\)/.test(href)) bad.push("the view bar's choices do not ride in the page address")
+if (!/workViewQuery\(opts\.work[,)]/.test(href)) bad.push("the view bar's choices do not ride in the page address")
 if (!/matchesWorkView\(/.test(place)) bad.push('the who and status filters do not narrow the projects')
 if (!/data-custom-list/.test(place) || !/groupWorkRows\(/.test(place)) bad.push('the List does not regroup by the view bar')
 if (!/aria-label=\{`Status of \$\{card\.title\}`\}/.test(place)) bad.push('a List row cannot change its status in place')

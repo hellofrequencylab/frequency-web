@@ -6,7 +6,7 @@
 
 import type { SpacePlan } from './plans'
 import type { StatusColumn } from './project-status-board'
-import { workViewQuery, type WorkView } from '@/lib/work-views/view'
+import { workViewQuery, type WorkGroup, type WorkView } from '@/lib/work-views/view'
 
 /** A column of the one project board: Active, Deferred or Done (owner 2026-12-01 23:01Z, LIVE-2653).
  *  Deals sit on it too. */
@@ -15,12 +15,23 @@ export type PlansCard = PlansColumn['cards'][number]
 
 // Three views (owner 2026-12-01: "List and Board"; owner 2026-12-02: "List, Board and Messages"). The List opens first. Dated projects
 // draw as bars on the Calendar, and Templates live inside Start a project, so neither is a tab here.
-const PLANS_VIEWS = ['list', 'board', 'messages'] as const
+// Cards joined on 2026-12-15 (owner: "list views with all the details, card views, Kanban views").
+const PLANS_VIEWS = ['list', 'board', 'cards', 'messages'] as const
 export type PlansView = (typeof PLANS_VIEWS)[number]
 
 /** The view a link asked for, else the List. An older link's `?view=timeline` or `?view=templates` lands on the List. */
 export function plansView(raw: string | null | undefined): PlansView {
   return (PLANS_VIEWS as readonly string[]).includes(raw ?? '') ? (raw as PlansView) : 'list'
+}
+
+/** How a layout groups when the address names no grouping: the Board by status, the List and Cards by type. */
+export function plansDefaultGroup(view: PlansView): WorkGroup {
+  return view === 'board' ? 'status' : 'type'
+}
+
+/** The groupings a layout can draw. A Board always has columns, so it has no "No groups". */
+export function plansGroups(view: PlansView): readonly WorkGroup[] {
+  return view === 'board' ? ['status', 'owner', 'type'] : ['type', 'status', 'owner', 'none']
 }
 
 type TargetKind = SpacePlan['targetKind']
@@ -158,7 +169,7 @@ export function plansPlaceHref(
   if (opts.view && opts.view !== 'list') q.set('view', opts.view)
   if (opts.kind && opts.kind !== 'all') q.set('kind', opts.kind)
   // The view bar's Group, who, status and Sort ride in the address too, so a view is a link (owner 2026-12-15).
-  for (const [k, v] of workViewQuery(opts.work)) q.set(k, v)
+  for (const [k, v] of workViewQuery(opts.work, plansDefaultGroup(opts.view ?? 'list'))) q.set(k, v)
   if (opts.plan) q.set('plan', opts.plan)
   if (opts.deal) q.set('deal', opts.deal)
   const s = q.toString()

@@ -50,11 +50,13 @@ function oneOf<T extends string>(list: readonly T[], raw: string | null | undefi
   return (list as readonly string[]).includes(raw ?? '') ? (raw as T) : fallback
 }
 
-/** The view an address asked for. Anything it does not name, or names wrongly, takes the default. */
-export function parseWorkView(get: (key: string) => string | null | undefined): WorkView {
+/** The view an address asked for. Anything it does not name, or names wrongly, takes the default. A layout
+ *  can have its own plain grouping (a Board groups by status, a List by type): `defaultGroup` is what the
+ *  address means when it names none. */
+export function parseWorkView(get: (key: string) => string | null | undefined, defaultGroup: WorkGroup = DEFAULT_WORK_VIEW.group): WorkView {
   const owner = (get('owner') ?? '').trim()
   return {
-    group: oneOf(WORK_GROUPS, get('group'), DEFAULT_WORK_VIEW.group),
+    group: oneOf(WORK_GROUPS, get('group'), defaultGroup),
     sort: oneOf(WORK_SORTS, get('sort'), DEFAULT_WORK_VIEW.sort),
     owner: owner && owner.length <= 64 ? owner : OWNER_ANYONE,
     status: oneOf(WORK_STATUS_FILTERS, get('status'), DEFAULT_WORK_VIEW.status),
@@ -62,10 +64,10 @@ export function parseWorkView(get: (key: string) => string | null | undefined): 
 }
 
 /** The address pairs for a view, leaving out every default so the plain link stays plain. */
-export function workViewQuery(view: Partial<WorkView> | null | undefined): [string, string][] {
+export function workViewQuery(view: Partial<WorkView> | null | undefined, defaultGroup: WorkGroup = DEFAULT_WORK_VIEW.group): [string, string][] {
   const out: [string, string][] = []
   if (!view) return out
-  if (view.group && view.group !== DEFAULT_WORK_VIEW.group) out.push(['group', view.group])
+  if (view.group && view.group !== defaultGroup) out.push(['group', view.group])
   if (view.sort && view.sort !== DEFAULT_WORK_VIEW.sort) out.push(['sort', view.sort])
   if (view.owner && view.owner !== OWNER_ANYONE) out.push(['owner', view.owner])
   if (view.status && view.status !== DEFAULT_WORK_VIEW.status) out.push(['status', view.status])
@@ -73,8 +75,8 @@ export function workViewQuery(view: Partial<WorkView> | null | undefined): [stri
 }
 
 /** True when the view narrows or reorders anything: the bar then offers Reset. */
-export function isCustomWorkView(view: WorkView): boolean {
-  return workViewQuery(view).length > 0
+export function isCustomWorkView(view: WorkView, defaultGroup: WorkGroup = DEFAULT_WORK_VIEW.group): boolean {
+  return workViewQuery(view, defaultGroup).length > 0
 }
 
 /** The plain facts a row gives the bar. Every screen maps its own rows onto this. */

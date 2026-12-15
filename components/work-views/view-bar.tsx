@@ -35,6 +35,7 @@ export function ViewBar({
   people,
   viewerId,
   groups = WORK_GROUPS,
+  defaultGroup = 'type',
   showGroup = true,
   showSort = true,
 }: {
@@ -44,12 +45,14 @@ export function ViewBar({
   viewerId: string | null
   /** The groupings this screen can draw. */
   groups?: readonly WorkGroup[]
+  /** The grouping this layout wears when the address names none: Reset returns to it. */
+  defaultGroup?: WorkGroup
   /** A layout with fixed columns (the Board) has no Group or Sort of its own yet. */
   showGroup?: boolean
   showSort?: boolean
 }) {
   const id = useId()
-  const custom = isCustomWorkView(view)
+  const custom = isCustomWorkView(view, defaultGroup)
   const ownerOptions = [
     { value: OWNER_ANYONE, label: 'Anyone' },
     ...(viewerId ? [{ value: OWNER_ME, label: 'Mine' }] : []),
@@ -65,7 +68,7 @@ export function ViewBar({
           id={`${id}-group`}
           aria-label="Group by"
           wrapperClassName="inline-block w-max max-w-full"
-          tone={view.group !== 'type' ? 'active' : 'default'}
+          tone={view.group !== defaultGroup ? 'active' : 'default'}
           value={view.group}
           onChange={(e) => onChange({ ...view, group: e.target.value as WorkGroup })}
           options={groups.map((g) => ({ value: g, label: g === 'none' ? WORK_GROUP_LABELS[g] : `By ${WORK_GROUP_LABELS[g].toLowerCase()}` }))}
@@ -101,7 +104,7 @@ export function ViewBar({
         />
       ) : null}
       {custom ? (
-        <Button type="button" variant="ghost" size="sm" onClick={() => onChange({ group: 'type', sort: 'default', owner: OWNER_ANYONE, status: 'any' })}>
+        <Button type="button" variant="ghost" size="sm" onClick={() => onChange({ group: defaultGroup, sort: 'default', owner: OWNER_ANYONE, status: 'any' })}>
           Reset
         </Button>
       ) : null}
