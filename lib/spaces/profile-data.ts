@@ -18,6 +18,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 import { formatPriceAmount } from '@/lib/commerce/types'
+import { slugify } from '@/lib/utils'
 import { normalizeSpaceKind, spaceKindLabel, isSpaceKind, type SpaceKind } from './categories'
 import { findSubject, type SubjectChoice } from '@/lib/taxonomy/subjects'
 
@@ -431,7 +432,7 @@ export function groupOfferings<T extends { group?: string }>(items: T[]): Offeri
     const norm = label ? label.toLowerCase() : ''
     let g = byKey.get(norm)
     if (!g) {
-      const slug = norm.replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')
+      const slug = slugify(norm)
       g = { label, key: label ? slug || `group-${groups.length + 1}` : 'more', items: [] }
       byKey.set(norm, g)
       groups.push(g)
