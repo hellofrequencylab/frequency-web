@@ -56,11 +56,11 @@ export const BOC_FAQ: { q: string; a: string }[] = [
   },
   {
     q: 'What if it isn’t for me?',
-    a: `${BOC_REFUND_LINE} Reply to your receipt and Daniel refunds you, no questions. Each Run has ${BOC_SEATS} seats, so a seat you give back goes to someone else.`,
+    a: `${BOC_REFUND_LINE} Reply to your receipt and we refund you, no questions. Each Run has ${BOC_SEATS} seats, so a seat you give back goes to someone else.`,
   },
   {
     q: 'When is the next workshop?',
-    a: `The launch Run meets Thursdays, 10 to 11:30 AM Pacific, on Zoom: January 7, 14, 21 and 28, 2027, the month Frequency launches. Each Run has ${BOC_SEATS} seats. Join and Daniel emails your Zoom link before the first session. New Runs start through the year.`,
+    a: `The launch Run meets Thursdays, 10 to 11:30 AM Pacific, on Zoom: January 7, 14, 21 and 28, 2027, the month Frequency launches. Each Run has ${BOC_SEATS} seats. Join and Daniel and Emily email your Zoom link before the first session. New Runs start through the year.`,
   },
   {
     q: 'How much time does it take?',
@@ -98,7 +98,7 @@ const WEEKS = [
 
 /** How each live session runs on PULSE: what happens in each beat. */
 const PULSE = [
-  { title: 'Presence · The idea', body: 'A story from Daniel and the one idea for the week. Nothing to do yet but arrive.' },
+  { title: 'Presence · The idea', body: 'A story from that week’s teacher and the one idea for the week. Nothing to do yet but arrive.' },
   { title: 'Unite · Check in and count', body: 'Say how your week went, then update your number: how many people came back.' },
   { title: 'Lead · Learn the meeting', body: 'The week’s meeting, beat by beat, with a worked example. Then you practice it with the others in the room.' },
   { title: 'Settle · Feel it', body: 'A short body practice for what the week stirs up: overwhelm, the urge to apologize, saying your price.' },
