@@ -11022,6 +11022,63 @@
         "Real local service, anon and authenticated calendar suite API acceptance",
         "Always destroy dispatched staging containers and volumes"
       ]
+    },
+    {
+      "pullRequest": 6380,
+      "expiresAt": "2026-12-19T00:00:00Z",
+      "migrations": [
+        {
+          "file": "supabase/migrations/20270350020000_work_views.sql",
+          "sha256": "c117a1d277ff5cb82d675e87f0c373a2de56c0824c8a9a71d032fc99758a4ff4"
+        }
+      ],
+      "reviewedChanges": [
+        {
+          "file": "docs/ledger/rows/LIVE-3896.json",
+          "status": "added",
+          "sha256": "0867c17e781769237cb9785eee4e45384668979223ccf6b84ffe162e67b426e7",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "scripts/probes/LIVE-3896.mjs",
+          "status": "added",
+          "sha256": "2f38b93f8dc4d4fff115b0a1fac480371ff9a638afc4aaed68265dbe93122f7c",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "scripts/table-grants.txt",
+          "status": "modified",
+          "sha256": "3caf82974acb05d253f15f44a9e377e50d0ee173af52c069d86fd1d16f2e8dcc",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "supabase/migrations/20270350020000_work_views.sql",
+          "status": "added",
+          "sha256": "c117a1d277ff5cb82d675e87f0c373a2de56c0824c8a9a71d032fc99758a4ff4",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "supabase/tests/space_work_views.test.sql",
+          "status": "added",
+          "sha256": "9f8c5012772f35a39ea5606e698dec5c4cfabf2c951dcac7f3c2c8d7aa45f9e5",
+          "baseMode": "000000",
+          "headMode": "100644"
+        }
+      ],
+      "workflowPath": ".github/workflows/db-tests.yml",
+      "workflowSha256": "c75247647a7fe4d4e032bc7afd7d5f2711747394d21d2390da5a8feb853c4fb7",
+      "apiAcceptanceStep": "Real local service, anon and authenticated calendar suite API acceptance",
+      "requiredSteps": [
+        "Start local Supabase (applies all migrations)",
+        "Run pgTAP RLS/RPC tests",
+        "Refuse an unstated permanent skip in the TAP output",
+        "Real local service, anon and authenticated calendar suite API acceptance",
+        "Always destroy dispatched staging containers and volumes"
+      ]
     }
   ]
 }

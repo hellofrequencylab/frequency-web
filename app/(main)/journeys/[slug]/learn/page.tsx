@@ -150,6 +150,7 @@ export default async function JourneyLearnPage({ params }: { params: Promise<{ s
           // that page back to the course, so CourseBody keeps them there (aboutStays); an author is
           // never redirected and a course has its own sales page.
           aboutHref={salesHref}
+          stepOrder={r.stepOrder}
           aboutStays={!isAuthor && salesHref === `/journeys/${slug}`}
           manage={
             canManageJourney ? (

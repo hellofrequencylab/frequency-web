@@ -1,7 +1,7 @@
 // FIXTURE RENDER: the rebuilt Course page (JRN-041, components/journey/v3/course-body.tsx) on the
 // Business of Community 101's real copy, written to $RENDER_OUT/journey-course-v3-<state>.html.
 // RENDER_DONE = steps done; RENDER_STATE: run (default: Run dates, week 3+ still to open),
-// solo (no dates), caught (everything open is done), manager.
+// solo (no dates), caught (everything open is done), manager. RENDER_ORDER=in_order: steps in order.
 import { createElement } from 'react'
 import { it, vi } from 'vitest'
 import { bocFixture, writePage } from './journey-fixture'
@@ -27,6 +27,7 @@ it('renders the rebuilt Course page', async () => {
     createElement(CourseBody, {
       slug: 'x', title: f.plan.title, summary: 'Four weeks to a community that pays its own way.', eyebrow: 'Creator Lab · Core Course',
       metaLine: state === 'solo' ? `On your own time · ${f.tree.phases.length} weeks` : 'Your Run runs Jan 7 through Jan 28.',
+      stepOrder: process.env.RENDER_ORDER === 'in_order' ? 'in_order' : 'free',
       tree: f.tree, locks, unit: 'week', cycle: null, phaseFocusById: f.phaseFocusById, phaseEvents, kickoff: null,
       aboutHref: '/journeys/x?preview=1',
       manage: state === 'manager' ? [btn('Manage'), btn('$398'), btn('QR')] : null,

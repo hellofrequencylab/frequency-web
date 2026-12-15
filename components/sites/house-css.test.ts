@@ -34,3 +34,27 @@ describe('the dropdown chevron on a website (LIVE-3887)', () => {
     }
   })
 })
+
+// LIVE-3891: a website's own buy and join panels (the data-site-checkout aside: a membership's join page, a product, package or gift card
+// page, an event's ticket door) are built from the kit's Button, Input, Label and SegmentedControl, whose look lives in the
+// member sheet a website never loads. The pay button drew as bare text and a gift card's amounts ran together.
+describe('the buy and join panel on a website (LIVE-3891)', () => {
+  const rule = (selector: string) => HOUSE_CSS.split('\n').find((line) => line.startsWith(`${selector}{`)) ?? ''
+  const at = (part: string) => rule(`:where([data-house-site]) [data-site-checkout] ${part}`)
+
+  it('draws the pay button, the email field, its label and the amount choices from the site\'s own tokens', () => {
+    expect(at('.btn')).toContain('min-height:3rem')
+    expect(at('.btn.pa')).toContain('background:var(--color-primary)')
+    expect(at('.btn.pa')).toContain('color:var(--color-text-on-primary)')
+    expect(at('.input')).toContain('border:1px solid var(--color-border)')
+    expect(at('.mu-label')).toContain('display:block')
+    expect(at('.mu-seg')).toContain('gap:.5rem')
+    expect(at('.mu-seg>.on')).toContain('background:var(--color-primary)')
+  })
+
+  it('reaches every theme and stays weightless, so a theme can still dress its own panel', () => {
+    for (const theme of [undefined, ...SITE_SKIN_NAMES]) expect(siteSkinCss(theme), String(theme)).toContain(':where([data-house-site]) [data-site-checkout] .btn.pa{')
+    expect(HOUSE_CSS).not.toMatch(/^\[data-house-site\] \[data-site-checkout\]/m)
+    expect(HOUSE_CSS).not.toMatch(/#[0-9a-f]{3,8}\b/i)
+  })
+})
