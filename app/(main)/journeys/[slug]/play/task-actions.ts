@@ -39,3 +39,33 @@ export async function reportUnclearTaskAction(slug: string, itemId: string, note
   })
   return ok()
 }
+
+// THE REBUILT FOCUS VIEW (JRN-037): "Was this clear?" sits in the StepBar after every step, not only on a
+// team task. A task keeps its own report above (its key files it under the task); any other step lands in
+// the same Help gaps list under the Journey's slug, with the step's title, so the author sees which step lost
+// people. The same door as the lesson: the enrolled member, the author, or someone who runs the Space.
+export async function reportUnclearStepAction(slug: string, itemId: string, note: string): Promise<ActionResult<void>> {
+  const caller = await getCallerProfile()
+  if (!caller) return fail('Sign in first.')
+  const said = typeof note === 'string' ? note.trim().slice(0, 400) : ''
+  if (!said) return fail('Say what was unclear, in a line or two.')
+
+  const loaded = await getPlan(slug)
+  if (!loaded) return fail('Step not found.')
+  const item = loaded.items.find((it) => it.id === itemId)
+  if (!item) return fail('Step not found.')
+  if (readTaskSettings(item.settings)) return reportUnclearTaskAction(slug, itemId, said)
+  const entry = await loadJourneyEntryFacts(caller.id, loaded.plan)
+  if (!canEnterJourney(entry)) return fail('Step not found.')
+
+  await logHelpQuery({
+    question: `Unclear Journey step "${item.title ?? 'Untitled'}" in ${loaded.plan.title}: ${said}`,
+    confidence: 0,
+    answered: false,
+    deflected: true,
+    topCategory: 'journey-step',
+    topSlug: slug,
+    profileId: caller.id,
+  })
+  return ok()
+}
