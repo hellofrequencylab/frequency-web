@@ -6,14 +6,14 @@ import { isPrivateTheme, mayWearTheme, themesForSpace } from '@/lib/theme/site-s
 import { WEBSITE_THEMES_LIVE } from '@/lib/sites/editor/state'
 import { presentationDefault } from '@/components/sites/presentation'
 
-// THE SHEAR THEME (LIVE-3845, private to the shear-karma Space, owner 2026-12-14): the design system's measured families and grounds,
+// THE SHEAR THEME (LIVE-3845, private to the shearkarma Space, owner 2026-12-14): the design system's measured families and grounds,
 // the skin's fence and signature (grain, arch, forest band) and the design's role defaults. Editor preview first: the public render,
 // the lockup and the release for publishing follow with the site kit (LIVE-3844).
 
 describe('Shear theme', () => {
   it('is private, worn only by its own Space, and held from publishing until its public render ships', () => {
     expect(isPrivateTheme('shear')).toBe(true)
-    expect(mayWearTheme('shear', 'shear-karma', 'new-world')).toBe(true)
+    expect(mayWearTheme('shear', 'shearkarma', 'new-world')).toBe(true)
     expect(mayWearTheme('shear', 'someone-else', 'new-world')).toBe(false)
     expect(themesForSpace('someone-else').some((t) => t.id === 'shear')).toBe(false)
     expect(WEBSITE_THEMES_LIVE.has('Shear')).toBe(false)

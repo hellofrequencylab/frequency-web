@@ -266,7 +266,7 @@ export const SITE_THEME_DEFS: readonly SiteThemeDef[] = [
     defaultFonts: 'classic',
   },
   {
-    // THE SHEAR THEME (id `shear`, lib/theme/shear.ts): PRIVATE to the Space `shear-karma`, the holistic salon, spa and healing
+    // THE SHEAR THEME (id `shear`, lib/theme/shear.ts): PRIVATE to the Space `shearkarma`, the holistic salon, spa and healing
     // collective in Carlsbad, from the owner's Claude Design system "Shear Karma" (2026-12-14). Linen and film grain, a deep sage for
     // every action, one clay ember, the forest band over leaf texture, the arch on portraits; Playfair wide and light over Mona Sans.
     id: 'shear',
@@ -297,7 +297,7 @@ export const SITE_THEME_DEFS: readonly SiteThemeDef[] = [
  *   · `hearts-on-fire`, drawn for the Space `heart-on-fire` (owner 2026-12-10: "Get every line of code locked in").
  *   · `celestial-table`, drawn for the Space `celestial-table` and celestialtable.com (owner 2026-12-10: "Build this into the frequency theme kits").
  *   · `jack-up-the-vibe`, drawn for the Space `jack-up-the-vibe` (Jack Glassford's practice), from the owner's Claude Design handoff.
- *   · `shear`, drawn for the Space `shear-karma` (Shear Karma, Carlsbad; owner 2026-12-14: "Create the Space and build out a theme called Shear").
+ *   · `shear`, drawn for the Space `shearkarma` (Shear Karma, Carlsbad; owner 2026-12-14: "Create the Space and build out a theme called Shear").
  *  Travel was held back here while its website kit was built and joined the public pickers with it (LIVE-3245).
  *  Free Human and Mindless joined the public pickers on the owner's word (2026-11-18, 2026-11-19). A new private theme adds its
  *  id to the set and its sites to the map, in the same change. */
@@ -315,7 +315,7 @@ export const PRIVATE_THEME_SITES: Readonly<Partial<Record<SiteThemeId, readonly 
   meld: ['meld'],
   'hearts-on-fire': ['heart-on-fire'],
   'celestial-table': ['celestial-table'],
-  shear: ['shear-karma'],
+  shear: ['shearkarma'],
 }
 
 /** Whether a theme is private: offered only to its own sites, never shown publicly. */
