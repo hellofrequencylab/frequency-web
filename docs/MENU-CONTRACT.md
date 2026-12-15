@@ -212,6 +212,10 @@ delete or overwrite them. The old role/function gates continue to determine cont
 management access. Primary selection follows the current public section; a management workspace
 never marks Home active at the same time.
 
+## The Frequency Space inside the admin console (ADR-2027, 2026-12-15)
+
+The branded Frequency Space (`hq`) is the admin console seen from outside. For platform staff its console rows are drawn as one place, **Frequency Space**, after Team in the admin rail (`frequencySpacePlace` in `components/frequency/admin/admin-console.tsx`, projected from `spaceNavItems`, so it types no row by hand). Its Projects, To-dos and Today redirect to the platform's own (`lib/spaces/frequency-face.ts`); its Calendar stays its own. Non-staff members of hq's team keep the ordinary Space console.
+
 ## Do not
 
 - Do not hand‑roll a per‑scope menu array in a page/component — renaming the variable no longer helps.

@@ -73,6 +73,26 @@ export function platformPlaces(rootSlug: string | null): AdminNavItem[] {
   return PLATFORM_PLACES.map((p) => (own[p.key] ? { ...p, match: [...(p.match ?? []), ...own[p.key].map((seg) => `/spaces/${rootSlug}/settings/${seg}`)] } : p))
 }
 
+/** THE FREQUENCY SPACE, AS A PLACE IN THE ADMIN RAIL (owner 2026-12-15, card "One console, linked";
+ *  lib/spaces/frequency-face.ts). The branded public Space (`hq`) is the admin console seen from the outside, so
+ *  its console rows sit here, under one row after Team, instead of in a second console. Its Today and Projects
+ *  are left out: they are the platform's own (Today, Projects above), which the face's pages redirect to.
+ *  Home becomes the row itself. PURE over the Space console's own rows (spaceNavItems). */
+export function frequencySpacePlace(face: { slug: string; items: readonly AdminNavItem[] }): AdminNavItem {
+  const base = `/spaces/${face.slug}`
+  const skip = new Set(['today', 'plans', 'dashboard'])
+  return {
+    key: 'frequency-space',
+    label: 'Frequency Space',
+    href: `${base}/manage`,
+    icon: 'space',
+    match: [`${base}/settings`, `${base}/crm`, `${base}/marketing`, `${base}/journeys`, `${base}/practices`, `${base}/loom`, `${base}/setup`],
+    children: face.items
+      .filter((item) => !skip.has(item.key))
+      .map((item) => ({ key: `face-${item.key}`, label: item.label, href: item.href, external: item.external, match: item.match })),
+  }
+}
+
 /** The whole rail, top to bottom: Today, then Overview (the /admin exec read), then Calendar and Projects,
  *  then the other worlds (owner 2026-12-02: "Move Overview under today and before calendar"). A place drawn at
  *  the top is not listed again inside its world. Without an Overview row (a viewer it is hidden from) the
@@ -118,13 +138,15 @@ export function adminNavItems(categories: ResolvedCategory[], viewer: MenuViewer
   return out
 }
 
-export async function FrequencyAdminConsole({ profileId, role, webRole, staffRole, rootSlug = null, children }: {
+export async function FrequencyAdminConsole({ profileId, role, webRole, staffRole, rootSlug = null, face = null, children }: {
   profileId: string
   role: CommunityRole
   webRole: WebRole
   staffRole: StaffRole | null
   /** The Frequency root Space's handle, when this console frames one of its pages (space-console.tsx). */
   rootSlug?: string | null
+  /** The Frequency Space's console rows (spaceNavItems over `hq`), drawn as one place after Team. Staff only. */
+  face?: { slug: string; items: readonly AdminNavItem[] } | null
   children: ReactNode
 }) {
   const viewer: MenuViewer = { viewerRole: viewerRoleFor({ loggedIn: true, communityRole: role, webRole }), staffRole }
@@ -135,7 +157,7 @@ export async function FrequencyAdminConsole({ profileId, role, webRole, staffRol
     resolveOperatorContext({ id: profileId, webRole }),
     getUnreadCount().catch(() => 0),
   ])
-  const places = isStaff(webRole) ? platformPlaces(rootSlug) : []
+  const places = isStaff(webRole) ? [...platformPlaces(rootSlug), ...(face ? [frequencySpacePlace(face)] : [])] : []
   const items = adminRail(places, adminNavItems(menu.categories, viewer, reports))
   const name = me?.display_name ?? 'You'
   return (
@@ -155,6 +177,7 @@ export async function FrequencyAdminConsole({ profileId, role, webRole, staffRol
       links={[
         { key: 'feed', label: 'Feed', href: '/feed' },
         { key: 'site', label: 'Site home', href: '/?home' },
+        ...(face && isStaff(webRole) ? [{ key: 'frequency-space', label: 'Frequency Space page', href: `/spaces/${face.slug}` }] : []),
         { key: 'help', label: 'Help', href: '/help' },
         ...(items.some((i) => i.href === '/admin/support' || i.children?.some((c) => c.href === '/admin/support')) ? [{ key: 'support', label: 'Support inbox', href: '/admin/support' }] : []),
       ]}

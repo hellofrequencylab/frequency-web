@@ -4,7 +4,7 @@ vi.mock('server-only', () => ({}))
 
 import { activeNav, foldAfterScroll, hrefScore, itemBadge, menuGroups, phoneSlots, slideTypes, type AdminNavItem } from './nav-model'
 import { spaceNavItems } from './space-console'
-import { adminNavItems, adminRail, platformPlaces } from './admin-console'
+import { adminNavItems, adminRail, frequencySpacePlace, platformPlaces } from './admin-console'
 import type { ResolvedCategory, ResolvedItem } from '@/lib/menus/types'
 
 const q = (s = '') => new URLSearchParams(s)
@@ -114,6 +114,18 @@ describe('the operator console sidebar', () => {
   it('reads Today, Overview, Calendar, Projects, Team, then the other worlds', () => {
     const rail = adminRail(platformPlaces('frequency'), adminNavItems(categories, { viewerRole: 'janitor' }, 0))
     expect(rail.map((i) => i.label)).toEqual(['Today', 'Overview', 'Calendar', 'Projects', 'Team', 'Community'])
+  })
+  // Owner 2026-12-15 (card "One console, linked"): the Frequency Space is a place in the admin rail, after Team.
+  it('draws the Frequency Space as one place after Team, without a second Today or Projects', () => {
+    const face = frequencySpacePlace({ slug: 'hq', items: spaceNavItems('hq', true) })
+    const rail = adminRail([...platformPlaces('frequency'), face], adminNavItems(categories, { viewerRole: 'janitor' }, 0))
+    expect(rail.map((i) => i.label)).toEqual(['Today', 'Overview', 'Calendar', 'Projects', 'Team', 'Frequency Space', 'Community'])
+    expect(face.href).toBe('/spaces/hq/manage')
+    const keys = face.children!.map((c) => c.key)
+    expect(keys).not.toContain('face-today')
+    expect(keys).not.toContain('face-plans')
+    expect(keys).toContain('face-calendar')
+    expect(activeNav(rail, '/spaces/hq/settings/offerings', new URLSearchParams()).item?.key).toBe('frequency-space')
   })
   it('keeps the places in their own order when Overview is hidden', () => {
     const rail = adminRail(platformPlaces(null), adminNavItems(categories, { viewerRole: 'host' }, 0))
