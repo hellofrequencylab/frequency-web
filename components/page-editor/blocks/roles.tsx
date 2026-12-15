@@ -428,6 +428,32 @@ function liveBooking(metadata: Props | undefined) {
   return rows
 }
 
+/** The Space's own active products as shop rows (LIVE-3882), read off the live bag the site render attaches: the design
+ *  system's ProductCard (name, maker, price, a tag, a line, a monogram when there is no photo). Each links to the
+ *  product's page on the website itself (`/shop/<id>`), never to Frequency. Empty with no bag (the editor canvas). */
+function liveShop(metadata: Props | undefined): Props[] {
+  return (readNewWorldLive(spaceOf(metadata))?.products ?? []).slice(0, 24).map((r) => ({
+    name: r.name, price: r.price, badge: r.tag, detail: r.body, category: r.tag, maker: r.maker, mark: r.mark,
+    image: r.image ?? '', alt: '', label: r.kind === 'gift_card' ? 'Choose an amount' : 'View', href: r.path,
+  }))
+}
+
+/** The Space's packages as booking rows (LIVE-3882): the design system's BookingCard (name, a line, what it holds, the
+ *  price under the word Package, a saving as its badge). The first leads when there is more than one. */
+function livePackages(metadata: Props | undefined): Props[] {
+  const rows = (readNewWorldLive(spaceOf(metadata))?.products ?? []).filter((r) => r.kind === 'package').slice(0, 6)
+  return rows.map((r, i) => ({
+    title: r.name, body: r.body, includes: r.includes.join('\n'), duration: r.duration, price: r.price, priceLabel: 'Package',
+    badge: r.badge, featured: rows.length > 1 && i === 0, label: 'Buy', href: r.path,
+  }))
+}
+
+/** The Shop role draws the Space's products only when the owner asked (LIVE-3882): a Shop block written before the
+ *  role went live keeps its typed products, so no site changes under its owner. A new block starts with it on. */
+const shopLiveAsked = (p: Props) => p.live === true
+/** The Booking role draws packages in place of open times only when asked. */
+const packagesAsked = (p: Props) => p.packages === true && liveAsked(p)
+
 // ── Gatherings ─────────────────────────────────────────────────────────────────────────────
 
 interface EventRow { id: string; slug?: string; title: string; startsAt: string; location?: string | null; isCancelled?: boolean }
@@ -742,16 +768,26 @@ function StatsBlock({ p, metadata }: Ctx) {
 
 // ── Shop ───────────────────────────────────────────────────────────────────────────────────
 
+/** A product's picture: its photo, or its initials as a monogram when it has none and carries a mark. */
+function ProductMedia({ s }: { s: Props }) {
+  const src = img(s.image)
+  if (src) return <Media src={src} alt={str(s.alt)} focus={focusOf(s.focus)} />
+  return str(s.mark) ? <figure data-part="media" data-monogram=""><span data-part="mark" aria-hidden="true">{str(s.mark)}</span></figure> : null
+}
+
 function ShopBlock({ p, metadata }: Ctx) {
   const variant = roleVariant('shop', p.variant, metadata)
-  // A Space has no shop of its own to read yet (listings belong to people, not Spaces): on a live page the sample draws nothing.
-  if (emptyLive(p, metadata, false)) return null
-  const items = arr(p.items).filter((s) => str(s.name))
+  // The Space's own active products when asked (LIVE-3882), each sold on its own page of the site; else the products the
+  // owner typed. A live page holding only the sample copy draws nothing.
+  const liveRows = shopLiveAsked(p) ? liveShop(metadata) : []
+  if (emptyLive(p, metadata, liveRows.length > 0)) return null
+  const items = (liveRows.length ? liveRows : arr(p.items)).filter((s) => str(s.name))
   // With the filters on (LIVE-2517) the list is the one client piece: tabs by category, the count and a price sort over the same items.
   if (p.filters === true) {
     const rows: RoleShopItem[] = items.map((s) => ({
       name: str(s.name), price: str(s.price), badge: str(s.badge), detail: str(s.detail), category: str(s.category),
       image: img(s.image), alt: str(s.alt), focus: focusOf(s.focus) ?? null, href: str(s.href) ? hrefOf(str(s.href), metadata) : null,
+      maker: str(s.maker), mark: str(s.mark), label: str(s.label),
     }))
     return (
       <Frame role="shop" p={p} variant={variant}>
@@ -764,17 +800,22 @@ function ShopBlock({ p, metadata }: Ctx) {
     <Frame role="shop" p={p} variant={variant}>
       <Heading p={p}>{ctaOf(p, metadata)}</Heading>
       <ul data-part="list" data-el="items">
-        {items.map((s, i) => (
-          <li key={i} data-part="item" data-el={`items.${i}`} data-card={variant === 'list' ? undefined : ''}>
-            <Media src={img(s.image)} alt={str(s.alt)} focus={focusOf(s.focus)} />
-            <div data-part="text">
-              {str(s.badge) && <span data-part="badge">{str(s.badge)}</span>}
-              <Name text={str(s.name)} href={str(s.href)} metadata={metadata} />
-              {str(s.detail) && <p data-part="meta">{str(s.detail)}</p>}
-            </div>
-            {str(s.price) && <span data-part="price">{str(s.price)}</span>}
-          </li>
-        ))}
+        {items.map((s, i) => {
+          const to = str(s.href) ? hrefOf(str(s.href), metadata) : null
+          return (
+            <li key={i} data-part="item" data-el={`items.${i}`} data-card={variant === 'list' ? undefined : ''}>
+              <ProductMedia s={s} />
+              <div data-part="text">
+                {str(s.badge) && <span data-part="badge">{str(s.badge)}</span>}
+                <Name text={str(s.name)} href={str(s.href)} metadata={metadata} />
+                {str(s.maker) && <p data-part="maker">{str(s.maker)}</p>}
+                {str(s.detail) && <p data-part="meta">{str(s.detail)}</p>}
+              </div>
+              {str(s.price) && <span data-part="price">{str(s.price)}</span>}
+              {to && str(s.label) && <span data-part="go" aria-hidden="true">{str(s.label)}</span>}
+            </li>
+          )
+        })}
       </ul>
     </Frame>
   )
@@ -918,19 +959,44 @@ function FirstVisitBlock({ p, metadata }: Ctx) {
   )
 }
 
+/** A booking row that is a package (LIVE-3882): it has a price or a list of what it holds. */
+const isPackageRow = (s: Props) => !!str(s.price) || lines(s.includes).length > 0
+
 function BookingBlock({ p, metadata }: Ctx) {
   const variant = roleVariant('booking', p.variant, metadata)
-  // The Space's own openings when it publishes availability (BLD-213); else the owner's typed times; a live page holding only
-  // the sample copy draws nothing.
-  const live = liveAsked(p) ? liveBooking(metadata) : []
+  // The Space's packages when asked (LIVE-3882), each bought on its own page of the site; else the Space's own openings
+  // when it publishes availability (BLD-213); else the owner's typed rows. A live page holding only the sample copy draws nothing.
+  const live = packagesAsked(p) ? livePackages(metadata) : liveAsked(p) && p.packages !== true ? liveBooking(metadata) : []
   if (emptyLive(p, metadata, live.length > 0)) return null
   const items = (live.length ? live : arr(p.items).filter((s) => str(s.title))).slice(0, 6) as Props[]
+  // One package leads at most: the first one marked.
+  const lead = items.findIndex((s) => s.featured === true && isPackageRow(s))
   return (
     <Frame role="booking" p={p} variant={variant}>
       <Heading p={p}>{ctaOf(p, metadata)}</Heading>
       <ul data-part="list" data-el="items">
         {items.map((s, i) => {
           const to = str(s.href) ? hrefOf(str(s.href), metadata) : null
+          if (isPackageRow(s)) return (
+            <li key={i} data-part="item" data-el={`items.${i}`} data-kind="package" data-featured={i === lead ? '' : undefined} data-card={variant === 'cards' ? '' : undefined}>
+              <div data-part="text">
+                {str(s.badge) && <span data-part="badge">{str(s.badge)}</span>}
+                <Name text={str(s.title)} href={str(s.href)} metadata={metadata} />
+                {str(s.body) && <p data-part="body">{str(s.body)}</p>}
+              </div>
+              {lines(s.includes).length > 0 && (
+                <ul data-part="includes">
+                  {lines(s.includes).map((l, n) => <li key={n} data-part="include">{l}</li>)}
+                </ul>
+              )}
+              <div data-part="cost">
+                {str(s.priceLabel) && <span data-part="pricelabel">{str(s.priceLabel)}</span>}
+                {str(s.price) && <b data-part="price">{str(s.price)}</b>}
+                {str(s.duration) && <span data-part="duration">{str(s.duration)}</span>}
+              </div>
+              {to && <span data-part="go" aria-hidden="true">{str(s.label) || '→'}</span>}
+            </li>
+          )
           return (
             <li key={i} data-part="item" data-el={`items.${i}`} data-card={variant === 'cards' ? '' : undefined}>
               <div data-part="when">
@@ -1132,10 +1198,11 @@ export const rolesComponents: Record<string, ComponentConfig> = {
     items: { type: 'array', label: 'Figures', hint: 'Real numbers only.', arrayFields: { value: text('Number'), label: text('What it counts'), note: text('Small line') } },
   }, StatsBlock),
   [ROLES.shop.type]: role('shop', {
+    live: yesNo('Use the Space\'s own products (each one is sold on its own page of this site)'),
     ...head, ...action,
     filters: yesNo('Let people sort the products (tabs by category, and a price sort)'),
-    items: { type: 'array', label: 'Products', arrayFields: { image, alt: text('Photo description', 'For screen readers.'), focus: text('Photo crop', 'Where the crop sits, like 50% 30%. Leave empty for the middle.'), name: text('Name'), price: text('Price'), badge: text('Badge'), detail: text('Line under the name', 'Material, size or finish.'), category: text('Category', 'Used for the tabs, like Belts.'), href: text('Link', LINK_HINT) } },
-  }, ShopBlock),
+    items: { type: 'array', label: 'Products', arrayFields: { image, alt: text('Photo description', 'For screen readers.'), focus: text('Photo crop', 'Where the crop sits, like 50% 30%. Leave empty for the middle.'), name: text('Name'), price: text('Price'), badge: text('Badge'), detail: text('Line under the name', 'Material, size or finish.'), category: text('Category', 'Used for the tabs, like Belts.'), maker: text('Maker (optional)'), mark: text('Initials when there is no photo (optional)', 'Two letters, drawn as a monogram.'), label: text('Button words (optional)', 'Shown when the product has a link, like View.'), href: text('Link', LINK_HINT) } },
+  }, ShopBlock, { live: true }),
   [ROLES.library.type]: role('library', {
     live: yesNo('Use the Space\'s own posts, Journeys and Practices'),
     ...head, ...action,
@@ -1161,8 +1228,14 @@ export const rolesComponents: Record<string, ComponentConfig> = {
   }, FirstVisitBlock),
   [ROLES.booking.type]: role('booking', {
     ...head, ...action,
-    items: { type: 'array', label: 'Open times', hint: 'Type the times that have room. They are your words until the Space\'s own openings are connected.', arrayFields: { day: text('Day'), time: text('Time'), title: text('Name'), note: text('Small line'), href: text('Link', LINK_HINT) } },
-  }, BookingBlock),
+    packages: yesNo('Show the Space\'s packages (each one is bought on its own page of this site)'),
+    items: { type: 'array', label: 'Open times or packages', hint: 'Type the times that have room, or a package with its price and what it holds. They are your words until the Space\'s own are connected.', arrayFields: {
+      day: text('Day'), time: text('Time'), title: text('Name'), note: text('Small line'), href: text('Link', LINK_HINT),
+      body: area('Package: line under the name'), includes: area('Package: what it holds', 'One per line.'), duration: text('Package: how long it runs'),
+      price: text('Package: price'), priceLabel: text('Package: word over the price', 'Like Package.'), badge: text('Package: badge'),
+      featured: yesNo('Package: lead with this one'), label: text('Package: button words'),
+    } },
+  }, BookingBlock, { packages: false }),
   [ROLES.locations.type]: role('locations', {
     ...head,
     live: yesNo('Use the Space\'s own address, hours and contact lines'),
@@ -1203,8 +1276,9 @@ export function roleHasSpaceRows(id: RoleId, metadata: Props | undefined, now: D
     case 'stats': return liveStats(metadata).length > 0
     case 'people': return liveTeam(metadata).length > 0
     case 'chapters': return liveChapters(metadata).length > 0
-    case 'booking': return liveBooking(metadata).length > 0
+    case 'booking': return liveBooking(metadata).length > 0 || livePackages(metadata).length > 0
     case 'locations': return liveLocation(metadata) !== null
+    case 'shop': return liveShop(metadata).length > 0
     case 'library': return liveLibrary(metadata).length > 0
     case 'membership': return livePlans(metadata).length > 0
     default: return false
@@ -1232,7 +1306,7 @@ export function rolePreviewMetadata(id: RoleId, metadata: Props | undefined, now
  *  stored snapshot stays when the row is gone), read once so the email lens shows what the send will fix. */
 export function roleRowsAtSend(id: RoleId, p: Props, metadata: Props | undefined, now = new Date()): Props[] {
   const stored = arr(p.items)
-  if (!ROLES[id].live || !liveAsked(p)) return stored
+  if (!ROLES[id].live || !liveAsked(p) || (id === 'shop' && !shopLiveAsked(p))) return stored
   const live: Props[] = (() => {
     switch (id) {
       case 'gatherings': return liveEvents(metadata, now, Math.max(1, Math.min(12, Number(p.count) || 6)))
@@ -1241,6 +1315,7 @@ export function roleRowsAtSend(id: RoleId, p: Props, metadata: Props | undefined
       case 'stats': return liveStats(metadata)
       case 'people': return liveTeam(metadata)
       case 'chapters': return liveChapters(metadata)
+      case 'shop': return liveShop(metadata)
       case 'membership': return livePlans(metadata)
       default: return []
     }

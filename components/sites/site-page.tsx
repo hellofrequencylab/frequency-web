@@ -15,6 +15,7 @@ import { SiteBooking } from '@/components/sites/site-booking'
 import { readBookingPolicy } from '@/lib/spaces/booking-terms'
 import { siteLinkMapFor } from '@/lib/sites/site-link-map'
 import { SiteEvent, readSiteEvent } from '@/components/sites/site-event'
+import { SiteProduct, readSiteProduct } from '@/components/sites/site-product'
 import { SiteJournal } from '@/components/sites/site-journal'
 import { SITE_JOURNAL_PATH, docHasLibraryRole, siteJournalRows } from '@/lib/sites/site-journal'
 import { loadSiteJournal, readSiteJournalEntry } from '@/lib/sites/site-journal-load'
@@ -109,7 +110,7 @@ import { config } from '@/lib/page-editor/config'
 import { publishedWebsitePage, publishedWebsiteSnapshot, resolveWebsiteChrome, resolveWebsiteChromeCta } from '@/lib/sites/editor/state'
 import { refreshAssetRefUrls } from '@/lib/library/resolve-refs'
 import { loadWebsiteFeatures } from '@/lib/sites/editor/live-data'
-import { docHasLivePlanRoles, docHasNewWorldBlocks, docHasNewWorldWall } from '@/lib/sites/new-world-live'
+import { docHasLivePlanRoles, docHasLiveShopRoles, docHasNewWorldBlocks, docHasNewWorldWall } from '@/lib/sites/new-world-live'
 import { loadNewWorldLive } from '@/lib/sites/new-world-live-load'
 import { travelChromeOf } from '@/lib/sites/travel-chrome'
 import { docHasTravelBlocks } from '@/lib/sites/travel-live-from'
@@ -180,6 +181,20 @@ export async function siteEventMetadata(slug: string, eventSlug: string): Promis
     alternates: { canonical },
     robots: { index: true, follow: true },
     openGraph: { title, description, url: canonical, siteName: brandName, type: 'article' },
+    ...(space.brandLogoUrl ? { icons: { icon: [{ url: space.brandLogoUrl }], apple: [{ url: space.brandLogoUrl }] } } : {}),
+  }
+}
+
+/** A product's page on the site (LIVE-3882): the product's name under the site's name. Not indexed: an owner may keep a
+ *  product unlisted and still sell it from the site, so the page is a door and never a search result. */
+export async function siteProductMetadata(slug: string, productId: string): Promise<Metadata> {
+  const space = await projectLocalSiteSpace(await getSiteSpace(slug))
+  if (!space || !readWebsitePublished(space.preferences)) return { title: 'Site', robots: { index: false } }
+  const brandName = resolveSiteHeaderBrand(space, publishedWebsiteSnapshot(space.preferences)).name
+  const product = await readSiteProduct(space.id, productId)
+  return {
+    title: { absolute: product ? `${product.title} | ${brandName}` : brandName },
+    robots: { index: false, follow: true },
     ...(space.brandLogoUrl ? { icons: { icon: [{ url: space.brandLogoUrl }], apple: [{ url: space.brandLogoUrl }] } } : {}),
   }
 }
@@ -281,6 +296,7 @@ export async function SitePage({
   pageSlug = HOME_SLUG,
   base,
   eventSlug,
+  productId,
   journalSlug,
   joinTierId,
 }: {
@@ -288,6 +304,8 @@ export async function SitePage({
   pageSlug?: string
   /** An event drawn on the site itself (LIVE-3879, components/sites/site-event.tsx): `/events/<slug>`. */
   eventSlug?: string
+  /** A product sold on the site itself (LIVE-3882, components/sites/site-product.tsx): `/shop/<product id>`. */
+  productId?: string
   /** A journal piece read on the site itself (LIVE-3883, components/sites/site-journal.tsx): `/journal/<slug>`. */
   journalSlug?: string
   /** A membership joined on the site itself (LIVE-3880, components/sites/site-join.tsx): `/join/<tier id>`. */
@@ -307,7 +325,7 @@ export async function SitePage({
   // over them, resolved once (lib/sites/site-brand.ts) for the header, the title and the share card.
   const websiteBrand = resolveSiteHeaderBrand(space, website)
   const brandName = websiteBrand.name
-  const savedWebsitePage = eventSlug || journalSlug || joinTierId ? null : website?.pages.find((p) => p.slug === pageSlug) ?? null
+  const savedWebsitePage = eventSlug || journalSlug || joinTierId || productId ? null : website?.pages.find((p) => p.slug === pageSlug) ?? null
   const websitePage = savedWebsitePage ? { ...savedWebsitePage, doc: await refreshAssetRefUrls(savedWebsitePage.doc, { websiteSpaceId: space.id }) } : null
   // The site THEME picks the skin (Bold is the Menswork skin), the website FONT SET the faces (ADR-1726).
   // A PAGE may wear its own theme (LIVE-699, preferences.siteStyle.pages); every other page keeps the site's.
@@ -484,7 +502,8 @@ export async function SitePage({
   const eventPage = !!eventSlug
   const journalPage = !!journalSlug
   const joinPage = !!joinTierId
-  if (!journalPage && !eventPage && !joinPage && !contactPage && !bookPage && !accountPage && !websitePage && !hasPage(space.preferences, pageSlug)) notFound()
+  const productPage = !!productId
+  if (!journalPage && !eventPage && !joinPage && !productPage && !contactPage && !bookPage && !accountPage && !websitePage && !hasPage(space.preferences, pageSlug)) notFound()
 
   // Stamp the tenant so any block that resolves its rows from the active Space reads THIS one, the same
   // line the public page carries.
@@ -564,7 +583,8 @@ export async function SitePage({
       : null,
     websitePage ? loadWebsiteFeatures(space.id, [websitePage.doc]) : {},
     // The New World plans, shop and posts blocks read the Space's memberships, shop and library (LIVE-2053); read only when the page draws one.
-    websitePage ? (docHasLivePlanRoles(websitePage.doc) || docHasNewWorldBlocks(websitePage.doc) ? loadNewWorldLive(space.id, space.slug, docHasNewWorldWall(websitePage.doc)) : null) : null,
+    // The role Membership block (LIVE-3880) and the role Shop and Booking blocks (LIVE-3882) read the same bag.
+    websitePage ? (docHasLivePlanRoles(websitePage.doc) || docHasLiveShopRoles(websitePage.doc) || docHasNewWorldBlocks(websitePage.doc) ? loadNewWorldLive(space.id, space.slug, docHasNewWorldWall(websitePage.doc)) : null) : null,
     // The Library role block draws the Space's own posts, Journeys and Practices (LIVE-3883); read only when the page draws one.
     websitePage && docHasLibraryRole(websitePage.doc) ? loadSiteJournal(space.id) : null,
   ])
@@ -670,7 +690,15 @@ export async function SitePage({
         seasonNow={seasonNow ? { module: seasonNow.module, theme: seasonNow.theme, next: seasonNow.next?.startsAt ?? null } : null}
         admin={netSite ? siteAdminLinks(origin, space.slug, siteBase, null, 'network') : boldSite ? siteAdminLinks(origin, space.slug, siteBase, null) : siteAdminLinks(origin, space.slug, siteBase, null, 'builder')}
       >
-        {journalPage && journalSlug ? (
+        {productPage && productId ? (
+          <SiteProduct
+            spaceId={space.id}
+            spaceSlug={space.slug}
+            productId={productId}
+            brandName={brandName}
+            shopHref={pages.some((p) => p.slug === 'shop') ? siteHref(siteBase, 'shop') : null}
+          />
+        ) : journalPage && journalSlug ? (
           <SiteJournal
             spaceId={space.id}
             spaceSlug={space.slug}

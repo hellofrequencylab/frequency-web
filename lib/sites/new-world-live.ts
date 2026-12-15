@@ -11,7 +11,8 @@
 // attaches the result under `metadata.space.newWorld` only when the page carries a New World block.
 
 import type { MembershipTier } from '@/lib/spaces/memberships'
-import type { CommerceProduct } from '@/lib/commerce/types'
+import type { CommerceProduct, CommerceVariant } from '@/lib/commerce/types'
+import { siteProductFacts, siteProductPath, type SiteProductKind } from './site-shop'
 import type { SpacePracticesData } from '@/lib/spaces/content-data'
 import { formatPriceCents } from '@/lib/commerce/types'
 
@@ -35,6 +36,28 @@ export interface NewWorldLiveRow {
   joinPath?: string | null
 }
 
+/** One product as the website's role blocks draw it (LIVE-3882): the design system's ProductCard in the Shop role and its
+ *  BookingCard in the Booking role. Words only. `path` is the product's page on the Space website itself, site-relative. */
+interface SiteShopRow {
+  id: string
+  kind: SiteProductKind
+  name: string
+  /** Who sells it: the Space's own name. */
+  maker: string
+  body: string
+  price: string
+  /** "Package", "Gift card" or ''. */
+  tag: string
+  /** A saving the owner wrote ("Saves $100"), or ''. */
+  badge: string
+  includes: string[]
+  duration: string
+  /** Initials for the monogram a card draws when there is no photo. */
+  mark: string
+  image: string | null
+  path: string
+}
+
 /** A function's live state: `on` is the Space's own switch (a kit with the function off renders nothing), `rows` its rows. */
 interface NewWorldLiveList {
   on: boolean
@@ -45,6 +68,9 @@ export interface NewWorldLive {
   plans: NewWorldLiveList
   shop: NewWorldLiveList
   posts: NewWorldLiveList
+  /** The Space's ACTIVE products for the website's Shop and Booking role blocks (LIVE-3882). Not gated by the Shop
+   *  function switch or the Market listing switch: a product's own status is the one switch the website respects. */
+  products?: SiteShopRow[]
   /** The community wall (LIVE-2108): present only when the page draws the wall block. */
   wall?: NewWorldWallList
 }
@@ -90,6 +116,30 @@ export interface NewWorldLiveInput {
   tiers: readonly MembershipTier[]
   products: readonly CommerceProduct[]
   practices: SpacePracticesData | null
+  /** Each product's options, by product id, for a "From $50" price (LIVE-3882). Absent reads as none. */
+  variants?: ReadonlyMap<string, readonly CommerceVariant[]>
+  /** The Space's name, printed as the maker on a product card. */
+  maker?: string
+}
+
+/** The product kinds a Space website sells on its own page (LIVE-3882): the two a visitor can pay for with an email
+ *  alone (lib/commerce/checkout.ts GUEST_BUYABLE_KINDS, less a Journey, which is sold from its own page). */
+const SITE_SHOP_KINDS: ReadonlySet<string> = new Set(['physical', 'digital'])
+
+/** PURE: the website's product rows from the Space's catalog. Active products only, in the catalog's own order. */
+export function siteShopRowsFrom(products: readonly CommerceProduct[], variants: ReadonlyMap<string, readonly CommerceVariant[]> = new Map(), maker = ''): SiteShopRow[] {
+  return products
+    .filter((p) => p.status === 'active' && SITE_SHOP_KINDS.has(p.productKind) && p.title.trim())
+    .map((p) => {
+      const f = siteProductFacts(p, variants.get(p.id) ?? [])
+      return { id: p.id, kind: f.kind, name: p.title.trim(), maker: maker.trim(), body: f.body, price: f.price, tag: f.tag, badge: f.badge, includes: f.includes, duration: f.duration, mark: f.mark, image: p.images[0] ?? null, path: siteProductPath(p.id) }
+    })
+}
+
+/** Does this doc carry a role Shop or Booking block (LIVE-3882)? Both can draw the Space's products, so the site
+ *  render reads the catalog only for a page that has one. */
+export function docHasLiveShopRoles(doc: unknown): boolean {
+  return /"type":"Role(?:Shop|Booking)"/.test(JSON.stringify(doc ?? null))
 }
 
 /** "$20 / mo", "$200 / yr" or "Free" (a tier never shows a blank price; the design prints every plan's). */
@@ -199,6 +249,7 @@ export function newWorldLiveFrom(input: NewWorldLiveInput): NewWorldLive {
     plans: { on: input.switches.memberships, rows: input.switches.memberships ? plans : [] },
     shop: { on: input.switches.shop, rows: input.switches.shop ? shop : [] },
     posts: { on: input.switches.journeys || input.switches.practices, rows: posts },
+    products: siteShopRowsFrom(input.products, input.variants, input.maker),
   }
 }
 
@@ -216,5 +267,6 @@ export function readNewWorldLive(space: unknown): NewWorldLive | null {
   if (!plans || !shop || !posts) return null
   const w = b.wall
   const wall = w && typeof w === 'object' && typeof w.on === 'boolean' && Array.isArray(w.rows) ? { on: w.on, href: typeof w.href === 'string' ? w.href : null, rows: w.rows } : undefined
-  return wall ? { plans, shop, posts, wall } : { plans, shop, posts }
+  const products = Array.isArray(b.products) ? { products: b.products } : {}
+  return wall ? { plans, shop, posts, ...products, wall } : { plans, shop, posts, ...products }
 }

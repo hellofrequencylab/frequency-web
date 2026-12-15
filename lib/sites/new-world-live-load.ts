@@ -4,6 +4,7 @@ import { getSpaceById } from '@/lib/spaces/store'
 import { spaceFunctionDef, spaceFunctionEnabled, type SpaceFunctionKey } from '@/lib/spaces/functions'
 import { listMembershipTiers } from '@/lib/spaces/memberships'
 import { listPublicSpaceCatalog } from '@/lib/commerce/products'
+import { listVariantsForProducts } from '@/lib/commerce/variants'
 import { getSpacePractices } from '@/lib/spaces/content-data'
 import { createPublicClient } from '@/lib/supabase/public'
 import { readFeedRpc } from '@/lib/feed/load-feed'
@@ -40,11 +41,14 @@ export const loadNewWorldLive = cache(async (spaceId: string, slug: string | nul
     const switches = { memberships: on('memberships'), shop: on('shop'), journeys: on('journeys'), practices: on('practices') }
     const [tiers, products, practices, wallList] = await Promise.all([
       switches.memberships ? listMembershipTiers(spaceId) : Promise.resolve([]),
-      switches.shop ? listPublicSpaceCatalog(spaceId).catch(() => []) : Promise.resolve([]),
+      // The catalog is read whatever the Shop switch says (LIVE-3882): the website's role blocks draw every active
+      // product, and newWorldLiveFrom keeps the New World shop block behind the switch as before.
+      listPublicSpaceCatalog(spaceId).catch(() => []),
       switches.journeys || switches.practices ? getSpacePractices(spaceId).catch(() => null) : Promise.resolve(null),
       wall ? readPublicWall(spaceId, slug) : Promise.resolve(null),
     ])
-    const live = newWorldLiveFrom({ slug, switches, tiers, products, practices })
+    const variants = await listVariantsForProducts(products.map((p) => p.id)).catch(() => new Map())
+    const live = newWorldLiveFrom({ slug, switches, tiers, products, practices, variants, maker: space.name })
     return wallList ? { ...live, wall: wallList } : live
   } catch {
     return EMPTY

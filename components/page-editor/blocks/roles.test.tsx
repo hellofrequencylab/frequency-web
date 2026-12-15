@@ -30,7 +30,10 @@ function fixture(id: RoleId, variant: string, extra: Record<string, unknown> = {
       story: { portrait: '/images/hero.jpg', image: '/images/hero.jpg', caption: 'At the table.', note: 'Descriptive only.', noteLabel: 'Worth knowing', noteTone: 'exploratory' },
       gatherings: { image: '/images/hero.jpg', alt: 'A supper table', actionLabel: 'Full calendar', actionHref: '~/events' },
       proof: { items: items.map((i) => ({ ...i, photo: '/images/hero.jpg' })) },
-      shop: { actionLabel: 'See all', actionHref: '~/shop', items: items.map((i) => ({ ...i, image: '/images/hero.jpg', badge: 'New', href: '~/shop' })) },
+      // LIVE-3882: the last product has no photo, so it draws its monogram, its maker and its button words.
+      shop: { actionLabel: 'See all', actionHref: '~/shop', items: [...items.map((i) => ({ ...i, image: '/images/hero.jpg', badge: 'New', href: '~/shop' })), { name: 'Gift card', price: 'From $50', mark: 'GC', maker: 'The studio', label: 'View', href: '~/shop' }] },
+      // LIVE-3882: the last row is a package card (a badge, a line, what it holds, the price under its word, a button).
+      booking: { items: [...items, { title: 'Massage package', body: 'Four sessions.', includes: 'Buy three\nThe fourth is ours', duration: 'Valid one year', price: '$375', priceLabel: 'Package', badge: 'Saves $125', featured: true, label: 'Buy', href: '~/book' }] },
       library: { actionLabel: 'See all', actionHref: '~/library', items: items.map((i) => ({ ...i, image: '/images/hero.jpg', excerpt: 'A line or two about it.', href: '~/library' })) },
       people: { items: items.map((i) => ({ ...i, photo: '/images/hero.jpg', href: '~/about' })) },
       gallery: { actionLabel: 'See all', actionHref: '~/gallery', items: items.map((i) => ({ ...i, image: '/images/hero.jpg', alt: 'A room' })) },
@@ -310,6 +313,66 @@ describe('live rows', () => {
     expect(html).toContain('/spaces/demo/book')
     expect(html).not.toContain('Your first open session')
   })
+  // LIVE-3882: the Shop and Booking roles draw the Space's own products, each sold on its own page of the site.
+  describe('the Space\'s products (LIVE-3882)', () => {
+    const id = (n: number) => `00000000-0000-4000-8000-00000000000${n}`
+    const row = (n: number, over: Record<string, unknown>) => ({ id: id(n), kind: 'product', name: 'Hair oil', maker: 'Shear Karma', body: '', price: '$20', tag: '', badge: '', includes: [], duration: '', mark: 'HO', image: null, path: `/shop/${id(n)}`, ...over })
+    const products = [
+      row(1, { kind: 'package', name: 'Scalp Spa package', body: 'Four Be Balanced scalp spas', price: '$380', tag: 'Package', badge: 'Saves $100', includes: ['Buy three, the fourth is ours'], mark: 'SS' }),
+      row(2, { kind: 'package', name: 'Massage package', body: 'Four 60 minute Intuitive Massages', price: '$375', tag: 'Package', badge: 'Saves $125', includes: ['Buy three, the fourth is ours'], mark: 'MP' }),
+      row(3, { kind: 'gift_card', name: 'Gift card', body: 'Sent by email with its code.', price: 'From $50', tag: 'Gift card', mark: 'GC' }),
+    ]
+    // The shop switch is OFF and its New World list empty: the website still draws every active product.
+    const shopSpace = { ...space, newWorld: { plans: { on: false, rows: [] }, shop: { on: false, rows: [] }, posts: { on: false, rows: [] }, products } }
+    const links = { origin: 'https://frequency.example', slug: 'demo', siteBase: '', pages: [], bookHref: null, contactHref: null, email: null }
+
+    it('Shop draws each product as a card with its monogram, maker and price, linked to its page on the site', () => {
+      const html = render('shop', { ...sampleOf('shop'), live: true, actionLabel: '' }, { space: shopSpace, links })
+      expect(html).toContain('Scalp Spa package')
+      expect(html).toContain('From $50')
+      expect(html).toContain('data-monogram')
+      expect(html).toContain('<span data-part="mark" aria-hidden="true">GC</span>')
+      expect(html).toContain('<p data-part="maker">Shear Karma</p>')
+      expect(html).toContain(`href="/shop/${id(3)}"`)
+      expect(html).not.toContain('frequency.example')
+      expect(html).not.toContain('/market/')
+      expect(html).not.toContain('First thing')
+    })
+
+    it('Shop keeps a block written before the role went live on its typed products', () => {
+      const typed = { ...sampleOf('shop'), sample: false, items: [{ name: 'Leather belt', price: '$140' }] }
+      const html = render('shop', typed, { space: shopSpace, links })
+      expect(html).toContain('Leather belt')
+      expect(html).not.toContain('Scalp Spa package')
+    })
+
+    it('Shop with the filters on hands the same products to the sorting list', () => {
+      const html = render('shop', { ...sampleOf('shop'), live: true, filters: true }, { space: shopSpace, links })
+      expect(html).toContain('Gift card')
+      expect(html).toContain(`href="/shop/${id(1)}"`)
+      expect(html).toContain('<span data-part="mark" aria-hidden="true">SS</span>')
+    })
+
+    it('Booking draws the packages as cards when asked: what each holds, the price under its word, one leading', () => {
+      const html = render('booking', { ...sampleOf('booking'), packages: true, variant: 'cards' }, { space: shopSpace, links })
+      expect(html).toContain('Massage package')
+      expect(html).toContain('<li data-part="include">Buy three, the fourth is ours</li>')
+      expect(html).toContain('<span data-part="pricelabel">Package</span>')
+      expect(html).toContain('<b data-part="price">$380</b>')
+      expect(html).toContain('<span data-part="badge">Saves $100</span>')
+      expect(html).toContain(`href="/shop/${id(2)}"`)
+      expect(html.match(/data-featured=""/g)).toHaveLength(1)
+      expect(html).not.toContain('Gift card')
+      expect(html).not.toContain('Thu, Nov 12')
+      expect(html).not.toContain('Your first open session')
+    })
+
+    it('Booking keeps the open times unless packages are asked for, and draws nothing for a sample with no packages', () => {
+      expect(render('booking', sampleOf('booking'), { space: shopSpace, links })).toContain('Thu, Nov 12')
+      expect(render('booking', { ...sampleOf('booking'), packages: true }, { space: { ...empty, newWorld: { ...shopSpace.newWorld, products: [] } }, links })).toBe('')
+    })
+  })
+
   it('a block the owner has written stays when the Space has no rows, and live can be turned off', () => {
     const own = { ...sampleOf('stats'), sample: false, items: [{ value: '40', label: 'Years in practice' }] }
     expect(render('stats', own, { space: empty })).toContain('Years in practice')

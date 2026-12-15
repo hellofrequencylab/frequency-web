@@ -631,7 +631,8 @@ export async function createCommerceCheckout(input: CheckoutInput): Promise<Comm
         order_id: orderId,
         ...gaMeta,
       },
-      ...checkoutReturnFields(ui, {
+      ...checkoutReturnFields(ui, input.returnTo ?? {
+        // A Space website passes its own product page as `returnTo` (LIVE-3882), so its buyer never leaves the site.
         // A member comes back to My orders. A guest comes back through the sign-in door to the
         // Journey's welcome (see guestSlug above); a guest whose slug could not be read still comes
         // back through sign-in rather than to a member page the shell would bounce.

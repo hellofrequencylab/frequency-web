@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { docHasNewWorldBlocks, docHasNewWorldWall, newWorldLiveFrom, planPriceLabel, readNewWorldLive, wallPostsFrom, type NewWorldLiveInput, type NewWorldWallSource } from './new-world-live'
+import { docHasLiveShopRoles, docHasNewWorldBlocks, docHasNewWorldWall, newWorldLiveFrom, planPriceLabel, readNewWorldLive, wallPostsFrom, type NewWorldLiveInput, type NewWorldWallSource } from './new-world-live'
 import type { MembershipTier } from '@/lib/spaces/memberships'
 import type { CommerceProduct } from '@/lib/commerce/types'
 
@@ -30,6 +30,33 @@ describe('newWorldLiveFrom', () => {
   it('turns active products into shop cards that open the Market listing, skipping journeys sold as products', () => {
     const live = newWorldLiveFrom(input({ products: [product({}), product({ id: 'j', productKind: 'journey' }), product({ id: 'd', status: 'draft' })] }))
     expect(live.shop.rows).toEqual([{ id: 'p1', name: 'Tote', body: 'Heavy canvas', price: '$18', meta: 'Merch', href: '/market/p1', image: 'https://cdn/x.jpg', featured: false }])
+  })
+
+  it('lists every active product for the website whatever the Shop and Market switches say (LIVE-3882)', () => {
+    const off = { memberships: false, shop: false, journeys: false, practices: false }
+    const catalog = [
+      product({ id: 'a', title: 'Scalp Spa package', description: 'Four scalp spas. Saves $100.', priceCents: 38000, productKind: 'digital', marketPublished: false, images: [] }),
+      product({ id: 'g', title: 'Gift card', description: 'Sent by email.', priceCents: 5000, productKind: 'digital', marketPublished: false, images: [], metadata: { delivery: { mode: 'gift_card' } } }),
+      product({ id: 'j', productKind: 'journey' }),
+      product({ id: 's', productKind: 'service' }),
+      product({ id: 'd', status: 'draft' }),
+      product({ id: 'x', status: 'archived' }),
+    ]
+    const variants = new Map([['g', [{ id: 'v1', productId: 'g', name: '$50', options: {}, priceCents: 5000, stock: null, sku: null, sortOrder: 0, active: true, createdAt: '' }, { id: 'v2', productId: 'g', name: '$200', options: {}, priceCents: 20000, stock: null, sku: null, sortOrder: 1, active: true, createdAt: '' }]]])
+    const live = newWorldLiveFrom(input({ switches: off, products: catalog, variants, maker: 'Shear Karma' }))
+    expect(live.shop).toEqual({ on: false, rows: [] })
+    expect(live.products?.map((r) => [r.id, r.kind, r.price, r.tag, r.path, r.maker])).toEqual([
+      ['a', 'package', '$380', 'Package', '/shop/a', 'Shear Karma'],
+      ['g', 'gift_card', 'From $50', 'Gift card', '/shop/g', 'Shear Karma'],
+    ])
+    expect(live.products?.[0]).toMatchObject({ badge: 'Saves $100', body: 'Four scalp spas', mark: 'SS', image: null })
+    expect(readNewWorldLive({ newWorld: live })?.products).toHaveLength(2)
+  })
+
+  it('knows a page that carries a role Shop or Booking block', () => {
+    expect(docHasLiveShopRoles({ content: [{ type: 'RoleShop', props: {} }] })).toBe(true)
+    expect(docHasLiveShopRoles({ content: [{ type: 'RoleBooking', props: {} }] })).toBe(true)
+    expect(docHasLiveShopRoles({ content: [{ type: 'RoleMembership', props: {} }] })).toBe(false)
   })
 
   it('turns journeys and practices into post rows, journeys first, with the kind as the small line', () => {
