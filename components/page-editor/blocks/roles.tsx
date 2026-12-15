@@ -228,11 +228,81 @@ function OfferingCard({ s, metadata }: { s: Props; metadata?: Props }) {
   )
 }
 
+/** One row of the Service menu: the photo when there is one, the name and its line, then the price over the practical
+ *  details, and the row's own button. With no button the name links and the link covers the row. */
+function MenuRow({ s, metadata }: { s: Props; metadata?: Props }) {
+  const meta = str(s.meta).split(/\s+·\s+/).filter(Boolean)
+  return (
+    <>
+      {img(s.image) && <Media src={img(s.image)} alt={str(s.alt)} focus={focusOf(s.focus)} />}
+      <div data-part="text">
+        {str(s.badge) && <span data-part="badge">{str(s.badge)}</span>}
+        <Name text={str(s.title)} href={str(s.label) ? undefined : str(s.href)} metadata={metadata} />
+        {str(s.body) && <p data-part="body">{str(s.body)}</p>}
+      </div>
+      {(str(s.price) || meta.length > 0) && (
+        <p data-part="aside">
+          {str(s.price) && <span data-part="price">{str(s.price)}</span>}
+          {meta.length > 0 && <span data-part="meta">{meta.map((m, j) => <span key={j}>{m}</span>)}</span>}
+        </p>
+      )}
+      {str(s.label) && <Cta label={str(s.label)} href={str(s.href)} kind="secondary" metadata={metadata} />}
+    </>
+  )
+}
+
+/** A group's anchor: the block's id and the group's words, so two menus on one page never share one. */
+const groupAnchor = (blockId: string, name: string, i: number) => `menu-${(blockId || 'offerings').replace(/[^\w-]/g, '')}-${name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || i}`
+
+/** THE SERVICE MENU (LIVE-3856): a long list of services or products read the way a spa or salon menu reads. Rows keep the
+ *  order the owner wrote; each `group` word starts a section with its own heading, and with two or more sections a row of
+ *  chips at the top jumps straight to each one. Rows with no group sit together at the top, under no heading. */
+function OfferingsMenu({ p, items, metadata }: { p: Props; items: Props[]; metadata?: Props }) {
+  const groups: { name: string; rows: { s: Props; i: number }[] }[] = []
+  items.forEach((s, i) => {
+    const name = str(s.group)
+    const last = groups[groups.length - 1]
+    const same = groups.find((g) => g.name === name)
+    if (same) same.rows.push({ s, i })
+    else if (last && !last.name && !name) last.rows.push({ s, i })
+    else groups.push({ name, rows: [{ s, i }] })
+  })
+  const named = groups.filter((g) => g.name)
+  const id = str(p.id)
+  return (
+    <>
+      {named.length > 1 && (
+        <nav data-part="jump" aria-label={str(p.title) ? `${str(p.title).replace(/[*_]/g, '')}: sections` : 'Sections'}>
+          {named.map((g, k) => <a key={k} href={`#${groupAnchor(id, g.name, k)}`}>{g.name}</a>)}
+        </nav>
+      )}
+      <div data-part="groups" data-el="items">
+        {groups.map((g, k) => (
+          <section key={k} data-part="group" id={g.name ? groupAnchor(id, g.name, named.indexOf(g)) : undefined} aria-label={g.name || undefined}>
+            {g.name && <h3 data-part="group-title">{g.name}</h3>}
+            <ul data-part="list">
+              {g.rows.map(({ s, i }) => (
+                <li key={i} data-part="item" data-el={`items.${i}`} data-photo={img(s.image) ? '' : undefined}><MenuRow s={s} metadata={metadata} /></li>
+              ))}
+            </ul>
+          </section>
+        ))}
+      </div>
+    </>
+  )
+}
+
 function OfferingsBlock({ p, metadata }: Ctx) {
   const variant = roleVariant('offerings', p.variant, metadata)
   const liveRows = liveAsked(p) ? liveOfferings(metadata) : []
   if (emptyLive(p, metadata, liveRows.length > 0)) return null
   const items = (liveRows.length ? liveRows : arr(p.items)).filter((s) => str(s.title))
+  if (variant === 'menu') return (
+    <Frame role="offerings" p={p} variant={variant}>
+      <Heading p={p}>{str(p.actionLabel) && <div data-part="actions" data-el-group><Cta label={str(p.actionLabel)} href={str(p.actionHref)} kind="secondary" metadata={metadata} el="actionLabel" /></div>}</Heading>
+      <OfferingsMenu p={p} items={items} metadata={metadata} />
+    </Frame>
+  )
   return (
     <Frame role="offerings" p={p} variant={variant}>
       <Heading p={p}>{str(p.actionLabel) && <div data-part="actions" data-el-group><Cta label={str(p.actionLabel)} href={str(p.actionHref)} kind="secondary" metadata={metadata} el="actionLabel" /></div>}</Heading>
