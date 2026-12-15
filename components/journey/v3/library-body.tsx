@@ -5,6 +5,7 @@ import { phStyle } from '@/components/frequency/members/shared/avatar'
 import type { MemberJourneyProgress } from '@/lib/journeys/progress'
 import { splitTitle } from '@/lib/journeys/lesson-markdown'
 import { stepKindLine } from '@/lib/journeys/step-kind'
+import { formatDateLong } from '@/lib/format-date'
 import { HOME_TZ } from '@/lib/time/zone'
 import { JourneyCover } from './journey-cover'
 import { UpNext } from './up-next'
@@ -45,7 +46,7 @@ function shape(j: MemberJourneyProgress): string | null {
 
 function finishedLine(j: MemberJourneyProgress): string {
   if (!j.finishedAt) return 'Finished'
-  return `Finished ${new Date(j.finishedAt).toLocaleDateString('en-US', { timeZone: HOME_TZ, month: 'long', day: 'numeric', year: 'numeric' })}`
+  return `Finished ${formatDateLong(j.finishedAt, HOME_TZ)}`
 }
 
 function Cover({ j }: { j: MemberJourneyProgress }) {

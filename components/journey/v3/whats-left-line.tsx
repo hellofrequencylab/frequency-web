@@ -1,5 +1,7 @@
 import type { WhatsLeft } from '@/lib/journeys/whats-left'
 import { whatsLeftLine } from '@/lib/journeys/whats-left'
+import { formatDateWeekday } from '@/lib/format-date'
+import { HOME_TZ } from '@/lib/time/zone'
 
 // THE WHAT'S-LEFT LINE on Course and Library (design part WhatsLeft, 2026-12-15 "Frequency Journeys").
 // The one progress mark on a Journey view: one circle for each step of the week the member is in
@@ -15,7 +17,7 @@ const MANY_FROM = 8
 
 /** "Mon, Jan 11": the day a week opens, in the member-facing form the path uses. */
 export function opensDay(iso: string): string {
-  return new Date(iso).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })
+  return formatDateWeekday(iso, HOME_TZ)
 }
 
 export function WhatsLeftLine({
