@@ -588,7 +588,7 @@ export async function SitePage({
         spaceSlug={space.slug}
         credit={effectiveFooterBadge(readFooterBadge(space.preferences), badgeRemovalHeld(space.plan, space.entitlements))}
         seasonNow={seasonNow ? { module: seasonNow.module, theme: seasonNow.theme, next: seasonNow.next?.startsAt ?? null } : null}
-        admin={netSite ? siteAdminLinks(origin, space.slug, siteBase, null, 'network') : siteAdminLinks(origin, space.slug, siteBase, null, wildSite ? 'wildheart' : undefined)}
+        admin={netSite ? siteAdminLinks(origin, space.slug, siteBase, null, 'network') : boldSite ? siteAdminLinks(origin, space.slug, siteBase, null) : siteAdminLinks(origin, space.slug, siteBase, null, 'builder')}
       >
         {website && websitePage && mwLive ? (
           <WebsiteDocument doc={websitePage.doc} theme={editorTheme} config={config} metadata={{ space: websiteSpace, websiteFeatures }} live={mwLive} links={siteLinks} origin={origin} title={websitePage.label} />
@@ -820,14 +820,15 @@ export function mensworkSiteMenu(homeHref: string, pages: { label: string }[], p
 
 /** A Menswork website's blue admin links: the admin pages on the site's own host (base ``), else through
  *  the console's handoff, and the console's Leadership page as the labelled Frequency link. */
-export function siteAdminLinks(origin: string, slug: string, siteBase: string, current: 'overview' | 'calendar' | 'editor' | null = null, theme?: 'wildheart' | 'network') {
+export function siteAdminLinks(origin: string, slug: string, siteBase: string, current: 'overview' | 'calendar' | 'editor' | null = null, theme?: 'network' | 'builder') {
   const page = (view: 'overview' | 'calendar' | 'editor') => (siteBase === '' ? `/admin/${view}` : `${origin}${siteAdminHandoffPath(slug, view)}`)
   return siteAdminNavLinks(
     {
       overview: page('overview'),
       calendar: page('calendar'),
       editor: page('editor'),
-      console: `${origin}/spaces/${slug}/manage/leadership`,
+      // The Leadership page edits the overview, so only a theme that carries it links there (LIVE-3874).
+      console: theme === 'network' || theme === 'builder' ? `${origin}/spaces/${slug}/manage` : `${origin}/spaces/${slug}/manage/leadership`,
       // SCAN-970: who may see these links. The site's own host asks its pass cookie; Frequency's host the session.
       check: siteBase === '' ? '/admin/session' : `${origin}/api/sites/${slug}/admin-session`,
     },

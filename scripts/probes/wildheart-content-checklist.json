@@ -485,6 +485,10 @@
     {
       "text": "Year",
       "why": "the nav label under 1180px; the site keeps the full page names"
+    },
+    {
+      "text": "Vision",
+      "why": "the admin Vision link (the Executive Overview) never opened on Wildheart and was removed by the owner 2026-12-15 (LIVE-3874)"
     }
   ]
 }
