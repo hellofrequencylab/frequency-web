@@ -51,6 +51,7 @@ import { parseWizardResume, type WizardResume } from '@/lib/launch/wizard-resume
 import { CLOCK_BUDGET_MS, formatClock } from '@/lib/launch/clock'
 import { PREVIEW_FONT_SHEET, previewAccentVars, previewTokens } from '@/lib/theme/preview-tokens'
 import { firstLine, type KnownFacts } from '@/lib/feature-builder/carry'
+import { LAUNCH_BUSINESS } from '@/lib/feature-builder/catalog'
 import { OFFER_MAX } from '@/lib/create-space/intents-from-offer'
 import './create-space.css'
 import './create-space-themes.css'
@@ -528,6 +529,7 @@ function Island({ arrival, draftToken, claimError = null, initialResume = null, 
         <div className="fq-grain" aria-hidden="true" />
         <div className="cs-grid" data-mode={mode}>
           <div className="cs-top">
+            {intro ? <span className="fb-kicker"><FqIcon name="space" size={14} />{LAUNCH_BUSINESS.name}<b>{newSpacePlanLine()}</b></span> : null}
             <Heading id={shell ? undefined : 'cs-h1'} className="cs-h1" data-morph="h1">
               <span>{h1Lead}</span><em className="fq-iri-text">{h1Time}</em>
               {intro ? <span className="cs-sr"> {INTRO_H1_CLAUSE}</span> : null}

@@ -85,6 +85,11 @@
 .cs-grid[data-mode="intro"]{grid-template-rows:auto auto minmax(0,1fr)}
 .cs-grid[data-mode="building"]{grid-template-rows:auto auto minmax(0,1fr)}
 .cs-top{grid-column:1/-1;display:flex;flex-direction:column;gap:clamp(10px,1.8vh,18px);min-width:0}
+/* The builder kicker chip (SCAN-1629): every builder, Launch Your Business included, opens on the same chip, so the
+   family reads as one. Shared here because feature-studio.tsx loads this sheet too. */
+.fb-kicker{display:inline-flex;align-items:center;gap:8px;height:32px;padding:0 6px 0 12px;border-radius:999px;background:var(--fq-surface-glass);box-shadow:inset 0 0 0 1px var(--fq-border-hair);font:600 12px/1 var(--fq-font-display);letter-spacing:.12em;text-transform:uppercase;color:var(--fq-text-strong)}
+.fb-kicker b{height:22px;padding:0 9px;border-radius:999px;display:inline-flex;align-items:center;background:color-mix(in oklab,var(--fq-accent-2) 18%,transparent);color:var(--fq-text-strong);font-weight:700;letter-spacing:.08em}
+@media (max-width:900px){.fb-kicker{height:auto;min-height:32px;flex-wrap:wrap;row-gap:5px;padding:5px 6px 5px 12px;border-radius:18px;font-size:11px;letter-spacing:.08em}}
 .cs-eyebrow{font:600 12px/1 var(--fq-font-display);letter-spacing:.14em;text-transform:uppercase;color:var(--fq-accent-2);display:flex;align-items:center;gap:10px}
 .cs-dot{width:8px;height:8px;border-radius:50%;background:var(--fq-accent-2);box-shadow:0 0 12px var(--fq-accent-2)}
 /* The look rows: theme buttons, then accent buttons, one tight line in the hero (wraps under on a phone). */
