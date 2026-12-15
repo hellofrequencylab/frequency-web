@@ -156,6 +156,26 @@ const BOOK: { week: string; page: string }[] = [
   { week: 'Week 4 · The Exchange', page: 'The money page' },
 ]
 
+/** The two teachers (owner 2026-12-15: Daniel and Emily teach it as equals, each with an area). Facts only from
+ *  their own record: Emily's from the CV she sent Daniel on 2026-12-12. Both teach every session together (owner card
+ *  2026-12-15, "Both lead every week"); each card names the area that person holds. */
+const GUIDES: { name: string; role: string; photo: string; bio: string; holds: string }[] = [
+  {
+    name: 'Daniel Tyack',
+    role: 'Founder, Frequency',
+    photo: 'guide-daniel',
+    bio: 'Daniel has spent years building and leading rooms, from music to men’s work to ceremony, and leads breathwork and sits in North County San Diego. He founded Frequency and created PULSE, the rhythm every session runs on. He also built the pricing and the tools that let a gathering pay for itself.',
+    holds: 'the room and the money: gatherings people come back to, and a price that covers them',
+  },
+  {
+    name: 'Emily Rajcic',
+    role: 'COO, Frequency',
+    photo: 'guide-emily',
+    bio: 'Emily has spent seven years as the operations partner to founders, turning big ideas into weekly rhythms a team can actually keep. She rolled out company-wide goal setting at Dr. Bronner’s, served as Chief of Staff through a startup’s seed round, and built a research coalition from scratch for a regenerative beekeeping nonprofit. She has taught yoga for over ten years and co-facilitates retreats grounded in nervous system regulation. She runs Frequency day to day.',
+    holds: 'the rhythm and the people: the weekly plan, the opening agreements, and staying steady through the hard parts',
+  },
+]
+
 function Img({ shot, sizes, className, priority }: { shot: Shot; sizes: string; className?: string; priority?: boolean }) {
   return (
     // eslint-disable-next-line @next/next/no-img-element -- the .pa-boc slot sizes its own img (object-fit cover)
@@ -218,7 +238,7 @@ function SaveSeat() {
         priceLabel={BOC_PRICE}
         triggerClassName="btn fq-iri-btn"
         doneTitle="You are in."
-        doneBody="You are enrolled in The Business of Community 101. Your receipt is on its way, and Daniel emails your Zoom link before the first session."
+        doneBody="You are enrolled in The Business of Community 101. Your receipt is on its way, and Daniel and Emily email your Zoom link before the first session."
         doneHref={`/journeys/${BOC_JOURNEY_SLUG}/learn`}
       />
     )
@@ -278,9 +298,11 @@ export function FrequencyBusinessOfCommunity({ run }: { run: RunCopy }) {
               <span className="boc-faces">
                 {/* eslint-disable-next-line @next/next/no-img-element -- a 44px face, sized by .boc-faces */}
                 <img {...photoImg(p('guide-daniel'), '44px')} alt="Daniel Tyack" />
+                {/* eslint-disable-next-line @next/next/no-img-element -- a 44px face, sized by .boc-faces */}
+                <img {...photoImg(p('guide-emily'), '44px')} alt="Emily Rajcic" />
               </span>
               <p>
-                Led by <b>Daniel Tyack</b>. Hosted by <b>Frequency</b>. On Zoom. {bocPriceLine()} {BOC_SEATS} seats a Run.{' '}
+                Taught live by <b>Daniel Tyack</b> and <b>Emily Rajcic</b>. Hosted by <b>Frequency</b>. On Zoom. {bocPriceLine()} {BOC_SEATS} seats a Run.{' '}
                 {BOC_REFUND_LINE}
               </p>
             </div>
@@ -524,7 +546,7 @@ export function FrequencyBusinessOfCommunity({ run }: { run: RunCopy }) {
                 <ul className="boc-list">
                   <li>
                     <Check />
-                    Four 90-minute sessions with Daniel
+                    Four 90-minute sessions with Daniel and Emily
                   </li>
                   <li>
                     <Check />
@@ -579,34 +601,33 @@ export function FrequencyBusinessOfCommunity({ run }: { run: RunCopy }) {
         </div>
       </section>
 
-      <section className="sec boc-warm" id="guides" data-screen-label="07 Your guide">
+      <section className="sec boc-warm" id="guides" data-screen-label="07 Your guides">
         <div className="wrap">
           <Head
-            label="Your guide"
+            label="Your guides"
             title={
               <>
-                Taught by someone who runs <em className="boc-s">communities</em> and builds the tools to make them work.
+                Taught by two people who do this <em className="boc-s">work</em> every week.
               </>
             }
           >
-            Daniel leads every session of the workshop. Frequency hosts it.
+            Daniel holds the room and the money. Emily holds the rhythm and the people. They teach every session together.
           </Head>
-          <div className="boc-guides" style={{ gridTemplateColumns: '1fr', maxWidth: 640, marginInline: 'auto' }}>
-            <article className="boc-guide">
-              {/* eslint-disable-next-line @next/next/no-img-element -- a 160px round portrait, sized by .boc-guide-ph */}
-              <img className="boc-guide-ph" loading="lazy" decoding="async" {...photoImg(p('guide-daniel'), '160px')} alt="Daniel Tyack" />
-              <div>
-                <span className="boc-lab">Founder and Architect, Frequency</span>
-                <h3 className="boc-h3">Daniel Tyack</h3>
-                <p className="boc-p">
-                  Daniel has spent years building and leading rooms, from music to men’s work to ceremony. He founded Frequency
-                  and created PULSE, the format the workshop runs on.
-                </p>
-                <p className="boc-m boc-leads-line">
-                  <b>Leads</b> the live sessions, the stories and the Settle practice
-                </p>
-              </div>
-            </article>
+          <div className="boc-guides">
+            {GUIDES.map((g) => (
+              <article className="boc-guide" key={g.name}>
+                {/* eslint-disable-next-line @next/next/no-img-element -- a 160px round portrait, sized by .boc-guide-ph */}
+                <img className="boc-guide-ph" loading="lazy" decoding="async" {...photoImg(p(g.photo), '160px')} alt={g.name} />
+                <div>
+                  <span className="boc-lab">{g.role}</span>
+                  <h3 className="boc-h3">{g.name}</h3>
+                  <p className="boc-p">{g.bio}</p>
+                  <p className="boc-m boc-leads-line">
+                    <b>Holds</b> {g.holds}
+                  </p>
+                </div>
+              </article>
+            ))}
           </div>
           <p className="boc-m boc-center">
             Hosted by Frequency, a community collective for people who gather others. The workshop is part of Frequency’s

@@ -7,8 +7,8 @@
 export const BOC_PRICE = '$398'
 
 /** Seats in a Run (owner card 2026-12-11, "Refund thru Jan 14 + 12 seats"). The checkout enforces the cap through
- *  journey_plans.enroll_cap (lib/journeys/paid.ts), which counts every open enrolment, the guide's included, so the
- *  plan's enroll_cap is set to BOC_SEATS + 1 for Daniel's own seat. */
+ *  journey_plans.enroll_cap (lib/journeys/paid.ts), which counts every open enrolment, the guides' included, so the
+ *  plan's enroll_cap is set to BOC_SEATS + 2 for the two teachers' seats (Daniel and Emily, owner 2026-12-15). */
 export const BOC_SEATS = 12
 
 /** The refund promise for the January Run (owner card 2026-12-11): full refund through the end of Week 2, the same rule

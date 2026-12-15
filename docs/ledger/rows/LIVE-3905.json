@@ -1,0 +1,20 @@
+{
+  "id": "LIVE-3905",
+  "title": "The Business of Community names Daniel and Emily as co-teachers, each with an area, teaching every session together",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "components/frequency/site/pages/courses/business-of-community.tsx",
+    "ref": "Owner 2026-12-15 20:37Z: \"Set her up as a co teacher for the business of community. She and Daniel should be positioned equally, as experts, who hold an area of expertise.\" Proposal https://claude.ai/artifact/F846WNamVYrWoAXTrCnK6J."
+  },
+  "detail": "The sales page said \"Led by Daniel Tyack\" in the hero, \"Four 90-minute sessions with Daniel\" on the workshop card, and showed one guide card under \"Daniel leads every session\", while Emily Rajcic was already a guide on the Journey and a teacher on the January Run. Now the hero shows both faces and says \"Taught live by Daniel Tyack and Emily Rajcic\", the workshop card names both, and \"Your guides\" shows two cards side by side (the design's two-column grid, which a one-card override had collapsed). Both teach every session together (owner card 2026-12-15, \"Both lead every week\"). Daniel (Founder) holds the room and the money; Emily (COO) holds the rhythm and the people. Emily's bio uses only facts from the CV she sent on 2026-12-12; nothing private (her defense and recovery work, contact details, money split, chart reads) is on the page. The FAQ no longer says Daniel alone refunds or emails the Zoom link, and the Presence beat is the week's teacher's story. Emily's portrait is her own profile photo, cropped square. The seat comment in boc-offer.ts now says the cap is 12 plus two teachers' seats (the live cap is 14).",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3905.mjs",
+    "evidence": "Fails on main (hero, card, guides, FAQ and portrait checks). Passes on the branch. LIVE-3660, LIVE-3253, LIVE-3600, EMAIL-098 probes still pass."
+  },
+  "closed": "2026-12-15",
+  "wave": "W7"
+}
