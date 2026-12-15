@@ -1,0 +1,20 @@
+{
+  "id": "JRN-044",
+  "title": "Journey steps in any order by default, a host switch for strict order, and team onboarding always open in any order",
+  "lane": "live",
+  "priority": "P1",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "lib/journeys/step-order.ts",
+    "ref": "Owner 2026-12-15: \"I want users to be able to bounce around onboarding lessons without finishing each in order. Hosts should be able to set a strict order or not. For the employee onboarding / training, make sure users can skip around freely. Create clear progress indicatorss on everything\""
+  },
+  "detail": "lib/journeys/step-order.ts is the one rule: stepOrderOf(plan) is 'free' unless the host turns on the existing journey_plans.sequential column (no migration), and a team onboarding track (category Team Onboarding) is always free; orderWaitingOn(tree, order) maps each step a strict-order learner cannot open yet to the first required step still to do (optional steps never hold anything, done steps stay open). Journey settings gain a Steps in order switch beside Repeats each year (fixed off with a plain reason on a team track). completeJourneyLessonAction refuses a held step with the step to finish first, and skips the week drip on a team track; loadJourneyLearnRoute drops the drip anchor for team tracks so every week is open on Course and in Focus. Focus (JOURNEY_V3) shows a held step as words, never a lock: the step says it opens after the named step, the StepBar says Opens after with Go to that step, and the outline lists Opens after on held steps. The setting copies on duplicate. Progress on Course and Library (steps done line and bar) is JRN-042 in the Course lane.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/JRN-044.mjs",
+    "evidence": "Fails on main: no step order rule. Passes on this branch."
+  },
+  "closed": "2026-12-15",
+  "wave": "W7"
+}

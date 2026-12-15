@@ -147,6 +147,7 @@ export default async function JourneyPlayPage({
         loggedPracticeIds={loggedToday}
         partialByPractice={partialByPractice}
         practiceMetaByLesson={practiceMetaByLesson}
+        stepOrder={r.stepOrder}
         certificateEnabled={plan.certificate_enabled}
         anchorStart={r.anchorStart}
         dripIntervalDays={r.dripIntervalDays}

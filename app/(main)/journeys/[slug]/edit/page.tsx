@@ -13,6 +13,7 @@ import { JourneyBuilder } from '@/components/journey/v2/journey-builder'
 import { JourneyComposer } from '@/components/journey/v2/journey-composer'
 import { JourneyDangerZone } from '@/components/journey/v2/journey-danger-zone'
 import { JourneyExport } from '@/components/journey/v2/journey-export'
+import { teamTrackOpensAll } from '@/lib/journeys/step-order'
 
 // Journeys v2 — the structure editor route (ADR-252, J4b). Loads the plan's block tree and hands
 // it to the client editor. Only a caller `canEditJourney` admits may open it; everyone else is sent
@@ -122,6 +123,8 @@ export default async function EditJourneyPage({ params }: { params: Promise<{ sl
             initialCertificateEnabled={plan.certificate_enabled}
             initialDripIntervalDays={plan.drip_interval_days}
             initialOngoing={plan.ongoing}
+            initialSequential={plan.sequential ?? false}
+            orderFixedFree={teamTrackOpensAll(plan)}
             initialCoverImage={plan.cover_image}
             initialReview={veraReview}
             initialDifficulty={(plan as unknown as { difficulty?: string | null }).difficulty ?? null}
