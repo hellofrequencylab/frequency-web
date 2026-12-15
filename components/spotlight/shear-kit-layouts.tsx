@@ -52,7 +52,7 @@ export function shearSpotlightHtml(look: Look, c: ShearSpotlightContent): string
       ]
     : [
         { label: 'Book a visit', sub: 'Salon, spa, healing', href: d.book, image: '' },
-        { label: 'The salon', sub: 'Non-toxic colour and cuts', href: d.salon, image: '' },
+        { label: 'The salon', sub: 'Non-toxic color and cuts', href: d.salon, image: '' },
         { label: 'Memberships and gifts', sub: 'Plans, packages and gift cards', href: d.memberships, image: '' },
         { label: 'The Collective', sub: 'Practitioners who share our rooms', href: d.collective, image: '' },
       ]

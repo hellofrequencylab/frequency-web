@@ -6,7 +6,7 @@
 //     so the text name is kept for screen readers only. A Space that uploaded a logo of its own has it in place of the mark.
 //   · THE CREDIT: the quiet line, never the badge, so the forest footer keeps its calm.
 //
-// Every size and colour is the skin's (components/sites/shear-css.ts, `.shk-*`); nothing here spells a value.
+// Every size and color is the skin's (components/sites/shear-css.ts, `.shk-*`); nothing here spells a value.
 
 /** The design's marks (assets/Logos), served from public/: the supplied mark recoloured, nothing redrawn. */
 export const SHEAR_MARK_SRC = { linen: '/sites/shear/logo/shear-karma-mark-ink.webp', evening: '/sites/shear/logo/shear-karma-mark-sand.webp' } as const
@@ -84,7 +84,7 @@ export function ShearLogo({ name, logoUrl = null }: { name: string; logoUrl?: st
 const SERVICES = /salon|spa|healing|body/i
 const PLAIN = /gathering|member/i
 const DESC: [RegExp, string][] = [
-  [/salon/i, 'Non-toxic colour, cuts and care'],
+  [/salon/i, 'Non-toxic color, cuts and care'],
   [/spa|body/i, 'Intuitive massage, scalp spa and red light'],
   [/healing/i, 'Reiki, Soul Rejuvenation and one-to-one sessions'],
   [/story/i, 'Non-toxic since 2011, and why'],
