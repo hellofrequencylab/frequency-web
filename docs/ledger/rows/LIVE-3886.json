@@ -1,0 +1,20 @@
+{
+  "id": "LIVE-3886",
+  "title": "Projects gets a view bar: group, filter by person and status, sort, and change a status in the row",
+  "lane": "live",
+  "priority": "P1",
+  "size": "L",
+  "status": "done",
+  "source": {
+    "file": "app/(main)/spaces/[slug]/settings/plans/plans-place.tsx",
+    "ref": "Owner 2026-12-15 16:20Z: \"I want to be able to see different views, list views with all the details, card views, Kanban views, timeline views... I want there to be controls everywhere... minimal control sets and maximum ease of use\". Card 16:26Z: \"Build all nine PRs in order\". Plan https://claude.ai/artifact/WsftWAoq6t13JUbaLi3UBL, step 1 of 9."
+  },
+  "detail": "The Projects page had one fixed List (a table per type) and one fixed Board, with four type chips and a title search as its only controls: no way to see one person's work, only what is overdue, or the projects in date order. Now one view bar sits above the List and the Board with the same small set everywhere: Group (type, status, owner, none), whose (anyone, mine, a teammate), status (any, active, overdue, deferred, done) and Sort (needs a date first, next date, title, owner, to-dos left). Every choice lives in the page address, so a view is a link, and Reset returns to the plain page. The engine is pure and screen-blind (lib/work-views/view.ts) so the To-dos, Calendar and My work screens can draw through the same bar in the later steps. A List row's status is now a control in the row; the title still opens the project. The default view is unchanged. Not in this step: column choice, Cards, Timeline, saved views.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3886.mjs",
+    "evidence": "Failed on main (every check: no view engine, no bar, nothing in the address). Passes now. Unit tests for the engine and render tests for the bar, the grouped List and the in-row status pass; not yet looked at in a browser."
+  },
+  "closed": "2026-12-15",
+  "wave": "W7"
+}
