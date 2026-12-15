@@ -19,6 +19,15 @@ describe('the work view in the address', () => {
   })
 })
 
+describe('a layout with its own plain grouping', () => {
+  it('a Board means status when the address names no group, and writes type when it is not the plain one', () => {
+    expect(parseWorkView(params({}), 'status').group).toBe('status')
+    expect(workViewQuery({ ...DEFAULT_WORK_VIEW, group: 'status' }, 'status')).toEqual([])
+    expect(workViewQuery(DEFAULT_WORK_VIEW, 'status')).toEqual([['group', 'type']])
+    expect(isCustomWorkView({ ...DEFAULT_WORK_VIEW, group: 'status' }, 'status')).toBe(false)
+  })
+})
+
 describe('the who and status filters', () => {
   const mine = row({ id: 'a', ownerId: 'u1' })
   const theirs = row({ id: 'b', ownerId: 'u2', status: 'done' })

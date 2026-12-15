@@ -28,6 +28,8 @@ import {
   needsADate,
   planKindFilter,
   planKindLabel,
+  plansDefaultGroup,
+  plansGroups,
   plansPlaceHref,
   plansView,
   projectsChip,
@@ -61,6 +63,7 @@ import { makeProjectADeal } from '../calendar/project-deal-actions'
 const VIEW_SEGMENTS: { value: PlansView; label: string }[] = [
   { value: 'list', label: 'List' },
   { value: 'board', label: 'Board' },
+  { value: 'cards', label: 'Cards' },
   { value: 'messages', label: 'Messages' },
 ]
 
@@ -89,7 +92,7 @@ function useUrlState(slug: string) {
   const planId = params.get('plan')
   const dealId = params.get('deal')
   // The view bar's choices (owner 2026-12-15): Group, who, status and Sort, read from the address.
-  const work = parseWorkView((k) => params.get(k))
+  const work = parseWorkView((k) => params.get(k), plansDefaultGroup(view))
   const go = (next: { view?: PlansView; kind?: ProjectsChip; plan?: string | null; deal?: string | null; work?: WorkView }, push = false) => {
     const href = plansPlaceHref(slug, { view, kind: chip, plan: planId, deal: dealId, work, ...next })
     // An opened Plan or deal marks its entry, so closing it can step back off that entry (see closeOpen).
@@ -312,10 +315,11 @@ export function PlansPlace({
   const shownTotal = shown.reduce((n, c) => n + c.cards.length, 0) + (showLoose ? looseDeals.length : 0)
   // A CUSTOM LIST (owner 2026-12-15): once the bar groups by something other than type, or sorts, the List
   // is one plain table per group in the bar's order. The default view keeps its own tables below.
-  const customList = work.group !== 'type' || work.sort !== 'default'
+  const customList = view === 'list' && (work.group !== 'type' || work.sort !== 'default')
   const ownerName = (id: string | null) => (id ? (teamById.get(id)?.name ?? '') : '')
-  const workGroups = customList
-    ? groupWorkRows(
+  const workGroups = view === 'messages'
+    ? []
+    : groupWorkRows(
         sortWorkRows(
           shown.flatMap((col) => col.cards.map((card): WorkRow & { card: PlansCard } => ({ id: card.id, title: card.title, status: card.status, overdue: card.overdue, ownerId: ownerOf(card), nextDate: card.nextDate ?? card.dueOn, todoCount: card.todoCount, todoDone: card.todoDone, card }))),
           work.sort,
@@ -332,7 +336,40 @@ export function PlansPlace({
           },
         },
       )
-    : []
+  // THE BOARD GROUPS BY THE BAR TOO (owner 2026-12-15: "Kanban views"). By status in its own order it is the
+  // board it always was, hints and all. Any other grouping or order draws the same cards in the bar's
+  // columns: by owner every teammate has a column, even an empty one, so a card can be dragged to them.
+  const plainBoard = work.group === 'status' && work.sort === 'default'
+  const groupByKey = new Map(workGroups.map((g) => [g.key, g] as const))
+  const cardsOf = (key: string) => groupByKey.get(key)?.rows.map((r) => r.card) ?? []
+  const boardColumns: BoardColumn[] = plainBoard
+    ? shown
+    : work.group === 'status'
+      ? shown.map((col) => {
+          const rank = new Map(workGroups.flatMap((g) => g.rows).map((r, i) => [r.id, i] as const))
+          return { ...col, cards: [...col.cards].sort((a, b) => (rank.get(a.id) ?? 0) - (rank.get(b.id) ?? 0)) }
+        })
+      : work.group === 'owner'
+        ? [
+            ...team.map((m) => ({ key: m.id, label: m.name, hint: '', cards: cardsOf(m.id) })),
+            ...(cardsOf('nobody').length ? [{ key: 'nobody', label: 'No owner yet', hint: 'Drag a card to a person to hand it over.', cards: cardsOf('nobody') }] : []),
+          ]
+        : workGroups.map((g) => ({ key: g.key, label: g.label, hint: '', cards: g.rows.map((r) => r.card) }))
+  // DRAG A CARD TO A COLUMN (owner 2026-12-15: "easy assignment of tasks"): onto a status it takes that
+  // status, onto a person it is theirs. The card's own panel does the same from the keyboard.
+  const canDrop = work.group === 'status' || work.group === 'owner'
+  const onDropCard = (cardId: string, columnKey: string) => {
+    if (!canDrop || columnKey === 'nobody') return
+    const card = shown.flatMap((c) => c.cards).find((c) => c.id === cardId)
+    if (!card) return
+    if (work.group === 'status' ? card.status === columnKey : ownerOf(card) === columnKey) return
+    setStartError(null)
+    startProject(async () => {
+      const res = work.group === 'status' ? await setProjectStatus(slug, cardId, columnKey) : await setProjectOwner(slug, cardId, columnKey)
+      if (isError(res)) setStartError(res.error)
+      else router.refresh()
+    })
+  }
   const undatedShown = shown.map((col) => ({ ...col, cards: col.cards.filter((c) => needsADate(c, planById.get(c.id))) }))
   const datedShown = shown.map((col) => ({ ...col, cards: col.cards.filter((c) => !needsADate(c, planById.get(c.id))) }))
   // Opening a Plan adds a history entry, so Back closes the drawer; closing one that was opened here
@@ -373,7 +410,7 @@ export function PlansPlace({
   return (
     <div className="space-y-5">
       <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-        <SegmentedControl label="Projects views" value={view} onChange={(v) => go({ view: v, plan: null })} segments={VIEW_SEGMENTS} />
+        <SegmentedControl label="Projects views" value={view} onChange={(v) => go({ view: v, plan: null, work: { ...work, group: plansDefaultGroup(v) } })} segments={VIEW_SEGMENTS} />
           <div className="flex flex-col gap-3 md:flex-row md:items-center">
           {view === 'messages' ? null : (
           <div role="group" aria-label="Type of project" className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 md:flex-wrap md:overflow-visible md:pb-0">
@@ -400,7 +437,7 @@ export function PlansPlace({
       </div>
 
       {view === 'messages' ? null : (
-        <ViewBar view={work} onChange={(next) => go({ work: next })} people={team} viewerId={viewerId} showGroup={view === 'list'} showSort={view === 'list'} />
+        <ViewBar view={work} onChange={(next) => go({ work: next })} people={team} viewerId={viewerId} groups={plansGroups(view)} defaultGroup={plansDefaultGroup(view)} />
       )}
 
       {view === 'messages' ? (
@@ -527,8 +564,48 @@ export function PlansPlace({
             )
           })}
         </div>
+      ) : view === 'cards' ? (
+        // CARDS (owner 2026-12-15: "card views"): the same projects as a grid of cards under the bar's
+        // groups, in the bar's order. A tap shows the card's panel, the same as on the Board.
+        <div className="space-y-5" data-cards-view>
+          {workGroups.map((g) => (
+            <section key={g.key} aria-label={`${g.label}, ${g.rows.length}`} data-work-group={g.key} className="space-y-2">
+              {work.group === 'none' ? null : (
+                <h2 className="text-body font-semibold text-text">
+                  {g.label} <span className="text-meta font-normal text-subtle">{g.rows.length}</span>
+                </h2>
+              )}
+              <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
+                {g.rows.map((r) => (
+                  <PlanCard key={r.id} card={r.card} teamById={teamById} onOpen={onOpen} quick={listEdit} showOwnerName />
+                ))}
+              </ul>
+            </section>
+          ))}
+          {showLoose ? (
+            <section aria-label={`Deals not started, ${looseDeals.length}`} data-work-group="loose-deals" className="space-y-2">
+              <h2 className="text-body font-semibold text-text">
+                Deals not started <span className="text-meta font-normal text-subtle">{looseDeals.length}</span>
+              </h2>
+              <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
+                {looseDeals.map((d) => (
+                  <LooseDealCard key={d.id} deal={d} stage={stageName.get(d.stageId ?? '') ?? ''} onOpen={onOpenDeal} pending={starting} />
+                ))}
+              </ul>
+            </section>
+          ) : null}
+        </div>
       ) : (
-        <PlansBoard columns={shown} label="Projects by status" teamById={teamById} onOpen={onOpen} lead={looseColumn} quick={listEdit} />
+        <PlansBoard
+          columns={boardColumns}
+          label={`Projects by ${work.group === 'owner' ? 'owner' : work.group === 'type' ? 'type' : 'status'}`}
+          teamById={teamById}
+          onOpen={onOpen}
+          lead={looseColumn}
+          quick={listEdit}
+          onDropCard={canDrop ? onDropCard : undefined}
+          busy={starting}
+        />
       )}
 
       {startError ? (
@@ -578,12 +655,40 @@ type CardQuick = { slug: string; team: SuiteTeamMember[]; onChanged: () => void;
 // A TAP SHOWS THE CARD'S QUICK PANEL, EDIT OPENS IT (owner 2026-12-01: "click on the card for settings or to
 // move it, without it fully opening. Create an Edit button that opens it."). The panel moves the project to
 // another stage, hands it to someone, or archives it, right on the board; Edit opens the full drawer.
-function PlanCard({ card, teamById, onOpen, quick }: { card: PlansCard; teamById: ReadonlyMap<string, SuiteTeamMember>; onOpen: (id: string) => void; quick?: CardQuick }) {
+function PlanCard({
+  card,
+  teamById,
+  onOpen,
+  quick,
+  draggable = false,
+  showOwnerName = false,
+}: {
+  card: PlansCard
+  teamById: ReadonlyMap<string, SuiteTeamMember>
+  onOpen: (id: string) => void
+  quick?: CardQuick
+  /** On a Board whose columns take a drop: the card can be dragged to another column. */
+  draggable?: boolean
+  /** The Cards view has room for the owner's name beside their face. */
+  showOwnerName?: boolean
+}) {
   const deferred = card.status === 'deferred'
   const [showQuick, setShowQuick] = useState(false)
   const panelId = useId()
   return (
-    <li className={`rounded-card border bg-surface transition-colors ${showQuick ? 'border-border-strong' : 'border-border hover:border-border-strong'}`}>
+    <li
+      className={`rounded-card border bg-surface transition-colors ${showQuick ? 'border-border-strong' : 'border-border hover:border-border-strong'}`}
+      draggable={draggable || undefined}
+      data-plan-card={card.id}
+      onDragStart={
+        draggable
+          ? (e) => {
+              e.dataTransfer.setData('text/plain', card.id)
+              e.dataTransfer.effectAllowed = 'move'
+            }
+          : undefined
+      }
+    >
       <button
         type="button"
         onClick={() => (quick ? setShowQuick((v) => !v) : onOpen(card.id))}
@@ -608,6 +713,7 @@ function PlanCard({ card, teamById, onOpen, quick }: { card: PlansCard; teamById
         {card.team[0] ? (
           <span className="flex items-center gap-2">
             <OwnerAvatar id={card.team[0]} teamById={teamById} />
+            {showOwnerName ? <span className="min-w-0 truncate text-meta text-muted">{teamById.get(card.team[0])?.name}</span> : null}
           </span>
         ) : null}
       </button>
@@ -710,6 +816,10 @@ function PassedFold({ count, children }: { count: number; children: ReactNode })
   )
 }
 
+/** A column of the Projects board. By status it is one of the three status columns; by owner or type it is
+ *  one of the view bar's groups. */
+type BoardColumn = { key: string; label: string; hint: string; dot?: string; cards: PlansCard[] }
+
 function PlansBoard({
   columns,
   label,
@@ -717,8 +827,13 @@ function PlansBoard({
   onOpen,
   lead = null,
   quick,
+  onDropCard,
+  busy = false,
 }: {
-  columns: PlansColumn[]
+  /** A card dropped on a column. Absent on a grouping a drop cannot change. */
+  onDropCard?: (cardId: string, columnKey: string) => void
+  busy?: boolean
+  columns: BoardColumn[]
   label: string
   teamById: ReadonlyMap<string, SuiteTeamMember>
   onOpen: (id: string) => void
@@ -730,33 +845,59 @@ function PlansBoard({
   // Five event columns, or four deal stages plus the deals not started (SCAN-1405): the widest grid
   // matches the board.
   const wide = columns.length + (lead ? 1 : 0) === 4 ? '2xl:grid-cols-4' : '2xl:grid-cols-5'
+  const [over, setOver] = useState<string | null>(null)
   return (
-    <div role="group" aria-label={label} className={`grid gap-3 sm:grid-cols-2 lg:grid-cols-3 ${wide}`}>
+    <div role="group" aria-label={label} aria-busy={busy || undefined} className={`grid gap-3 sm:grid-cols-2 lg:grid-cols-3 ${wide}`}>
       {lead}
       {columns.map((col) => {
         const { live, passed } = foldPastPencils(col.cards)
         return (
-          <section key={col.key} aria-label={`${col.label}, ${col.cards.length}`} className="flex min-w-0 flex-col gap-3 rounded-card border border-border bg-canvas p-3">
+          <section
+            key={col.key}
+            aria-label={`${col.label}, ${col.cards.length}`}
+            data-board-column={col.key}
+            className={`flex min-w-0 flex-col gap-3 rounded-card border bg-canvas p-3 ${over === col.key ? 'border-border-strong' : 'border-border'}`}
+            onDragOver={
+              onDropCard
+                ? (e) => {
+                    e.preventDefault()
+                    e.dataTransfer.dropEffect = 'move'
+                    if (over !== col.key) setOver(col.key)
+                  }
+                : undefined
+            }
+            onDragLeave={onDropCard ? () => setOver((k) => (k === col.key ? null : k)) : undefined}
+            onDrop={
+              onDropCard
+                ? (e) => {
+                    e.preventDefault()
+                    setOver(null)
+                    const id = e.dataTransfer.getData('text/plain')
+                    if (id) onDropCard(id, col.key)
+                  }
+                : undefined
+            }
+          >
             <header className="space-y-1">
               <div className="flex items-center gap-2">
-                <span aria-hidden className="h-2 w-2 shrink-0 rounded-pill" style={{ background: col.dot }} />
+                {col.dot ? <span aria-hidden className="h-2 w-2 shrink-0 rounded-pill" style={{ background: col.dot }} /> : null}
                 <h2 className="text-body-sm font-semibold text-text">{col.label}</h2>
                 <span className="ml-auto text-meta text-subtle">{col.cards.length}</span>
               </div>
-              <p className="text-meta text-muted">{col.hint}</p>
+              {col.hint ? <p className="text-meta text-muted">{col.hint}</p> : null}
             </header>
             {col.cards.length === 0 ? <p className="py-3 text-center text-meta text-subtle">Nothing here</p> : null}
             {live.length ? (
               <ul className="space-y-2">
                 {live.map((card) => (
-                  <PlanCard key={card.id} card={card} teamById={teamById} onOpen={onOpen} quick={quick} />
+                  <PlanCard key={card.id} card={card} teamById={teamById} onOpen={onOpen} quick={quick} draggable={Boolean(onDropCard)} />
                 ))}
               </ul>
             ) : null}
             <PassedFold count={passed.length}>
               <ul className="space-y-2">
                 {passed.map((card) => (
-                  <PlanCard key={card.id} card={card} teamById={teamById} onOpen={onOpen} quick={quick} />
+                  <PlanCard key={card.id} card={card} teamById={teamById} onOpen={onOpen} quick={quick} draggable={Boolean(onDropCard)} />
                 ))}
               </ul>
             </PassedFold>
