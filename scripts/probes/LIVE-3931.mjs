@@ -9,5 +9,7 @@ if ((block.match(/: hrefOf\(str\(c\.href\), metadata\)/g) ?? []).length < 2) fai
 if (!/href: text\('Or a link'/.test(block)) fail('the circle link has no editor field')
 const page = readFileSync('components/sites/site-page.tsx', 'utf8')
 if (/href: `\$\{home0\}#(chapters|circles|events)`/.test(page)) fail('the header search still points chapters, circles or events at a Home-only anchor')
+const footer = readFileSync('lib/sites/site-footer.ts', 'utf8')
+if (!/if \(m\[1\] !== links\.slug\) return `\$\{origin\}\$\{href\}`/.test(footer)) fail('a chapter path in the footer lands on the site Home')
 if (!/cartHref=\{`\$\{home0\}\/#merch`\}/.test(page)) fail('the cart still points at #merch on pages that have no merch section')
 console.log('LIVE-3931: Network website links reach Frequency')

@@ -37,3 +37,15 @@ describe('Network blocks send typed Frequency links to Frequency', () => {
     expect(html).toContain('See details')
   })
 })
+
+describe('the website footer sends another Space to Frequency', () => {
+  it('opens a chapter path on Frequency and keeps the site’s own page on the site', async () => {
+    const { siteFooterFor } = await import('@/lib/sites/site-footer')
+    const footer = siteFooterFor(
+      { columns: [{ title: 'Locations', lines: [], links: [{ label: 'La Jolla', href: '/spaces/the-group-la-jolla' }, { label: 'Fridays', href: '/spaces/the-group/fridays' }] }], blurb: null, line: null, note: null, suffix: null, copyright: null, logo: null, band: null, subscribe: null, utility: null },
+      links,
+      'https://frequencylocal.com',
+    )
+    expect(footer?.columns[0].links.map((l) => l.href)).toEqual(['https://frequencylocal.com/spaces/the-group-la-jolla', '/fridays'])
+  })
+})

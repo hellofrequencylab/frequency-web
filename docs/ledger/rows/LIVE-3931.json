@@ -1,6 +1,6 @@
 {
   "id": "LIVE-3931",
-  "title": "Network website links reach Frequency: typed Frequency addresses, circle card links, header search and cart",
+  "title": "Network website links reach Frequency: typed Frequency addresses, circle card links, footer chapter paths, header search and cart",
   "lane": "live",
   "priority": "P1",
   "size": "S",
@@ -9,7 +9,7 @@
     "file": "components/page-editor/blocks/network.tsx",
     "ref": "Owner 2026-12-15 22:22Z on thegrouplocal.com: \"I want any link to an event, chapter, or group to bounce back over to frequency where it is hosted ... Don't miss a single link.\""
   },
-  "detail": "A three-pass link scan of thegrouplocal.com (The Group's Network website) found four things the content alone could not fix. A full Frequency address typed into a Network block (https://frequencylocal.com/events/<slug>) was folded onto the site's own event page by siteLocalHref, and any other Frequency path the site has no page for (like /post-your-event) was dropped, so the button vanished. A circle card had no way to link anywhere unless a Frequency circle slug existed, so nine member-led circle cards were dead ends. The header search sent every chapter, circle and event to #chapters, #circles or #events, which exist only on Home, so from any other page a result went nowhere. The cart pointed at #merch, also Home-only. Now a typed address on the app origin opens on Frequency as written (the Space's own /spaces/<slug>/<page> paths still become the site's pages), a circle card takes an optional link with an editor field, the search opens chapters, circles and events on Frequency, and the cart opens Home's merch section. The Group's content (links, host prompts) is edited separately through its website editor state.",
+  "detail": "A three-pass link scan of thegrouplocal.com (The Group's Network website) found four things the content alone could not fix. A full Frequency address typed into a Network block (https://frequencylocal.com/events/<slug>) was folded onto the site's own event page by siteLocalHref, and any other Frequency path the site has no page for (like /post-your-event) was dropped, so the button vanished. A circle card had no way to link anywhere unless a Frequency circle slug existed, so nine member-led circle cards were dead ends. The header search sent every chapter, circle and event to #chapters, #circles or #events, which exist only on Home, so from any other page a result went nowhere. The cart pointed at #merch, also Home-only. A footer link to another Space (/spaces/the-group-la-jolla) stayed a bare path, so on the website’s own domain all six chapter links silently opened the site’s Home. Now a typed address on the app origin opens on Frequency as written (the Space's own /spaces/<slug>/<page> paths still become the site's pages), a circle card takes an optional link with an editor field, the search opens chapters, circles and events on Frequency, the cart opens Home's merch section, and a footer path to another Space opens on Frequency. The Group's content (links, host prompts) is edited separately through its website editor state.",
   "verify": {
     "kind": "cmd",
     "cmd": "node scripts/probes/LIVE-3931.mjs",
