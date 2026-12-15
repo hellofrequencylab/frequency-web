@@ -89,7 +89,7 @@ button.jy-left:hover {background:var(--fq-track)}
 .jy-practice .k {color:var(--fq-text-strong)}
 .jy-practice .c p {margin:0;font:400 16px/1.5 var(--fq-font-sans);color:var(--fq-text-strong);text-wrap:balance}
 .jy-video {position:relative;aspect-ratio:16/9;border-radius:var(--fq-radius-l);overflow:hidden;background:var(--fq-sand-200) center/cover}
-.jy-video button {position:absolute;inset:0;margin:auto;width:72px;height:72px;display:grid;place-items:center;border:none;border-radius:50%;background:var(--fq-pa);color:var(--fq-ink);box-shadow:var(--fq-pa-glow),inset 0 0 0 1px rgba(255,255,255,.5)}
+.jy-video button {position:absolute;inset:0;margin:auto;width:72px;height:72px;display:grid;place-items:center;border:none;border-radius:50%;background:var(--fq-pa);color:var(--fq-ink);box-shadow:var(--fq-pa-glow),inset 0 0 0 1px color-mix(in oklab,var(--fq-surface-card) 50%,transparent)}
 .jy-video .len {position:absolute;right:14px;bottom:14px;padding:7px 11px;border-radius:var(--fq-radius-orb);background:var(--fq-ink);color:var(--fq-text-on-accent);font:500 13px/1 var(--fq-font-sans)}
 .jy-check {display:flex;flex-direction:column;gap:10px;margin:0;padding:0;border:none}
 .jy-check legend {padding:0 0 16px;font:500 19px/1.35 var(--fq-font-sans);color:var(--fq-text-strong);text-wrap:pretty}
@@ -144,11 +144,11 @@ button.jy-left:hover {background:var(--fq-track)}
 .jy-dot.d {background:var(--fq-text-strong);color:var(--fq-surface-card);box-shadow:none}
 .jy-dot.n {background:var(--fq-pa-orb);box-shadow:0 0 0 1.5px var(--fq-text-strong)}
 .jy-meet {display:flex;align-items:center;gap:14px;margin:4px 12px 14px;padding:12px 0 0;border-top:1px solid var(--fq-border-hair)}
-.jy-date {flex:none;width:48px;height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;border-radius:14px;background:var(--fq-live-soft);color:var(--fq-live);font:600 11px/1 var(--fq-font-sans)}
+.jy-date {flex:none;width:48px;height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;border-radius:14px;background:var(--fq-live-soft);color:var(--fq-live);font:600 11px/1 var(--fq-font-sans)} /* token-ok: the design system date chip and eyebrow label step (Frequency Journeys, 2026-12-15) */
 .jy-date b {font:500 19px/1 var(--fq-font-display);letter-spacing:-.04em}
 .jy-date.calm {background:var(--fq-track);color:var(--fq-text-strong)}
 .jy-pop {position:absolute;z-index:5;top:140px;right:calc(50% - 430px);width:400px;max-height:640px}
-.jy-scrim {position:absolute;inset:0;z-index:4;background:rgba(30,27,24,.22)}
+.jy-scrim {position:absolute;inset:0;z-index:4;background:color-mix(in oklab,var(--fq-ink) 22%,transparent)}
 [data-outline=shut] .jy-pop, [data-outline=shut] .jy-scrim {display:none}
 .jy-head {display:flex;flex-direction:column;gap:16px}
 .jy-title .tt {display:flex;flex-direction:column;gap:14px}
@@ -273,7 +273,7 @@ button.jy-left:hover {background:var(--fq-track)}
   .jy-do {padding:20px}
   .jy-practice {flex-direction:column;align-items:center;text-align:center;gap:20px}
   .jy-practice .c {align-items:center}
-  .jy-bar, .jy-bar.solo {margin:0;padding:6px 16px calc(16px + env(safe-area-inset-bottom));border-radius:var(--fq-radius-l) var(--fq-radius-l) 0 0;grid-template-columns:48px minmax(0,1fr);gap:0 10px;box-shadow:0 -10px 30px -18px rgba(30,27,24,.3),0 -1px 0 var(--fq-border-hair)}
+  .jy-bar, .jy-bar.solo {margin:0;padding:6px 16px calc(16px + env(safe-area-inset-bottom));border-radius:var(--fq-radius-l) var(--fq-radius-l) 0 0;grid-template-columns:48px minmax(0,1fr);gap:0 10px;box-shadow:0 -10px 30px -18px color-mix(in oklab,var(--fq-ink) 30%,transparent),0 -1px 0 var(--fq-border-hair)}
   .jy-bar .next, .jy-bar .did {grid-column:1/-1;grid-row:2;min-height:46px;display:flex;align-items:center;gap:8px}
   .jy-bar .did {gap:0}
   .jy-bar .next .t2 {flex:none}
@@ -301,7 +301,7 @@ button.jy-left:hover {background:var(--fq-track)}
   .jy-title .jy-thumb {display:block;width:72px;height:72px;border-radius:20px}
   .jy-title .tt {gap:7px}
   .jy-title .h1 {font-size:22px;line-height:1.1;letter-spacing:-.04em}
-  .jy-title .k {font-size:10px;letter-spacing:.1em}
+  .jy-title .k {font-size:11px;letter-spacing:.1em} /* token-ok: the design system date chip and eyebrow label step (Frequency Journeys, 2026-12-15) */
   .jy-title .mt {font-size:13px}
   .jy-head {gap:8px}
   .jy-crumb {margin:-4px 0 -8px}
