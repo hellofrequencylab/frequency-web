@@ -15,11 +15,12 @@ export type PlansCard = PlansColumn['cards'][number]
 
 // Three views (owner 2026-12-01: "List and Board"; owner 2026-12-02: "List, Board and Messages"). The List opens first. Dated projects
 // draw as bars on the Calendar, and Templates live inside Start a project, so neither is a tab here.
-// Cards joined on 2026-12-15 (owner: "list views with all the details, card views, Kanban views").
-const PLANS_VIEWS = ['list', 'board', 'cards', 'messages'] as const
+// Cards and the Timeline joined on 2026-12-15 (owner: "list views with all the details, card views, Kanban
+// views, timeline views"), which reverses the 2026-12-01 call to leave the Timeline to the Calendar.
+const PLANS_VIEWS = ['list', 'board', 'cards', 'timeline', 'messages'] as const
 export type PlansView = (typeof PLANS_VIEWS)[number]
 
-/** The view a link asked for, else the List. An older link's `?view=timeline` or `?view=templates` lands on the List. */
+/** The view a link asked for, else the List. An older link's `?view=templates` lands on the List. */
 export function plansView(raw: string | null | undefined): PlansView {
   return (PLANS_VIEWS as readonly string[]).includes(raw ?? '') ? (raw as PlansView) : 'list'
 }

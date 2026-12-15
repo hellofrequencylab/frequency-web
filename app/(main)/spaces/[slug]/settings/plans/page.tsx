@@ -17,6 +17,7 @@ import { dealHref } from '@/lib/crm/deal-href'
 import { dealIsCurrent, projectDeals } from '@/lib/crm/project-deals'
 import { dealIdsByPlan } from '@/lib/crm/client-plan'
 import { statusBoard } from '@/lib/calendar/project-status-board'
+import { projectRuns } from '@/lib/calendar/project-bars'
 import { loadDealsPace } from '@/lib/crm/deals-pace'
 import { loadDealFacts } from '@/lib/crm/pipeline'
 import { HOME_TZ } from '@/lib/time/home-zone'
@@ -78,6 +79,8 @@ export default async function SpacePlansPage({
   // regrouped by each project's status (lib/calendar/project-status-board.ts).
   const columns = loaded && ownData ? statusBoard(buildBoard(ownData, loaded.suite.todayKey, space.id), ownPlans, loaded.suite.todayKey) : []
   const kindById = Object.fromEntries(ownPlans.map((p) => [p.id, p.targetKind]))
+  // THE TIMELINE'S BARS (owner 2026-12-15): each project's own days, else the run of its dates and to-dos.
+  const runs = loaded && ownData ? projectRuns(ownPlans, loaded.suite.todayKey, ownData) : {}
   // Each Pencil's candidate dates (Option A, B...), so the drawer can keep one (SCAN-1404).
   const heldByPlan: Record<string, PlanHeldDate[]> = {}
   for (const i of loaded?.suite.data.items ?? []) {
@@ -153,6 +156,8 @@ export default async function SpacePlansPage({
           team={loaded.suite.team}
           heldByPlan={heldByPlan}
           deals={deals}
+          runs={runs}
+          today={loaded.suite.todayKey}
           viewerId={viewerProfileId}
         />
         </>

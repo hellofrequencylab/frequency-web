@@ -149,6 +149,26 @@ export function derivedSpan(p: DatedProject & { targetKind?: string | null }, to
   return { id: p.id, title: p.title, from: run.from, to: run.to, startOn: null, dueOn: null, status, overdue: false, done: false, derived: true }
 }
 
+/** Every project's run of days for the Timeline, by project id: its own start and due days (a start alone
+ *  counts), else the run read off its dates and to-dos. A project with no day at all is left out. */
+export function projectRuns(
+  plans: readonly (DatedProject & { stage?: string | null; targetKind?: string | null })[],
+  today: string,
+  days: ProjectDays,
+): Record<string, { from: string; to: string; derived?: true }> {
+  const out: Record<string, { from: string; to: string; derived?: true }> = {}
+  for (const p of plans) {
+    const own = projectSpan(p, today)
+    if (own) {
+      out[p.id] = { from: own.from, to: own.to }
+      continue
+    }
+    const read = derivedSpan(p, today, days)
+    if (read) out[p.id] = { from: read.from, to: read.to, derived: true }
+  }
+  return out
+}
+
 /** The bars a window of `days` consecutive columns from `windowStart` draws, in lanes so two projects
  *  on the same days never sit on top of each other. The same stacking the all-day row uses
  *  (lib/calendar/planner/week-layout.ts `bandSegments`). */

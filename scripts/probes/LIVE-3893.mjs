@@ -10,7 +10,7 @@ const pure = read('lib/calendar/plans-place.ts')
 const view = read('lib/work-views/view.ts')
 const bad = []
 
-if (!/PLANS_VIEWS = \['list', 'board', 'cards', 'messages'\]/.test(pure)) bad.push('Cards is not a Projects view')
+if (!/PLANS_VIEWS = \['list', 'board', 'cards', (?:'timeline', )?'messages'\]/.test(pure)) bad.push('Cards is not a Projects view')
 if (!/export function plansDefaultGroup\(/.test(pure) || !/export function plansGroups\(/.test(pure)) bad.push('the Board has no grouping of its own to fall back to')
 if (!/defaultGroup: WorkGroup = DEFAULT_WORK_VIEW\.group\): WorkView/.test(view)) bad.push('a layout cannot have its own plain grouping in the address')
 if (!/data-cards-view/.test(place)) bad.push('the Projects page draws no Cards layout')

@@ -37,16 +37,17 @@ const PROBES = {
     if (!/type="search"/.test(place) || !/matchesProjectSearch\(c\.title, search\)/.test(place)) f.push('Projects has no search box that narrows the list by title')
     return f
   },
-  // Two views, List first. No Timeline tab (the Calendar draws dated projects) and no Templates tab
-  // (Templates live inside Start a project).
+  // List first, then Board. No Templates tab (Templates live inside Start a project). The Timeline half of
+  // this pin was reversed by the owner on 2026-12-15 ("timeline views"); the old plans-timeline.tsx stays gone
+  // and the Timeline now draws from components/work-views/timeline.tsx.
   'SCAN-1438': () => {
     const f = []
     const model = code('lib/calendar/plans-place.ts')
-    if (!/PLANS_VIEWS = \['list', 'board'(, 'cards')?(, 'messages')?\]/.test(model)) f.push('the Projects views do not start List then Board')
+    if (!/PLANS_VIEWS = \['list', 'board'(, 'cards')?(, 'timeline')?(, 'messages')?\]/.test(model)) f.push('the Projects views do not start List then Board')
     if (!/: 'list'\n\}/.test(model)) f.push('a plain Projects link does not open the List')
     if (existsSync(new URL('app/(main)/spaces/[slug]/settings/plans/plans-timeline.tsx', root))) f.push('the Timeline tab is still there')
     const place = code(PLACE)
-    if (/view === 'templates'|view === 'timeline'/.test(place)) f.push('the page still draws a Templates or Timeline tab')
+    if (/view === 'templates'/.test(place)) f.push('the page still draws a Templates tab')
     if (!/data-start-templates/.test(place) || !/<PlanTemplates/.test(place)) f.push('Start a project does not carry the Templates')
     if (!/<StartPlanButton slug=\{space\.slug\} playbooks=\{loaded\.playbooks\}/.test(code(PAGE))) f.push('the Start a project button is not handed the Templates')
     if (!/calendarProjectSpans/.test(code('components/calendar-suite/suite-month.tsx'))) f.push('the Calendar no longer draws dated projects')

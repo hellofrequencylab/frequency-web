@@ -26,12 +26,14 @@ vi.mock('../calendar/plan-actions', () => ({
 vi.mock('../calendar/project-deal-actions', () => ({
   setProjectOwner: vi.fn(async () => ({ data: undefined })),
   setProjectStatus: vi.fn(async () => ({ data: undefined })),
+  setProjectSchedule: vi.fn(async () => ({ data: undefined })),
 }))
 vi.mock('../calendar/plan-drawer', () => ({
   PlanDrawer: ({ plan, open }: { plan: SpacePlan | null; open: boolean }) =>
     open && plan ? <div data-testid="drawer">{plan.title}</div> : null,
 }))
 
+import type { ComponentProps } from 'react'
 import { PlansPlace, StartPlanButton } from './plans-place'
 
 const today = '2026-11-29'
@@ -73,7 +75,7 @@ afterEach(() => {
   host.remove()
 })
 
-function draw() {
+function draw(extra: Partial<ComponentProps<typeof PlansPlace>> = {}) {
   act(() =>
     root.render(
       <PlansPlace
@@ -83,6 +85,7 @@ function draw() {
         plans={plans}
         pencilByPlan={{}}
         team={[{ id: 'ana', name: 'Ana Ruiz', avatarUrl: null }]}
+        {...extra}
       />,
     ),
   )
@@ -119,7 +122,7 @@ describe('the Plans page', () => {
   // Owner 2026-12-01, the simplify audit: Templates live inside Start a project, not on a tab.
   it('keeps the Templates inside Start a project, with Start from template and Save as template', () => {
     draw()
-    expect(Array.from(host.querySelectorAll('[aria-label="Projects views"] button')).map((b) => b.textContent)).toEqual(['List', 'Board', 'Cards', 'Messages'])
+    expect(Array.from(host.querySelectorAll('[aria-label="Projects views"] button')).map((b) => b.textContent)).toEqual(['List', 'Board', 'Cards', 'Timeline', 'Messages'])
     act(() =>
       root.render(
         <StartPlanButton slug="meld" playbooks={[{ id: 'pb', spaceId: 's', title: 'Open house', eventType: 'workshop', taskTitles: ['Chairs', 'Tea'], notes: null }]}>
@@ -345,5 +348,61 @@ describe('the Plans page', () => {
     nav.search = 'view=cards&group=none&sort=title'
     draw()
     expect(Array.from(host.querySelectorAll('[data-plan-card]')).map((c) => c.getAttribute('data-plan-card'))).toEqual(['old', 'roof', 'retreat'])
+  })
+
+  // THE TIMELINE (owner 2026-12-15: "timeline views").
+  const dated = plans.map((p) => (p.id === 'retreat' ? { ...p, startOn: '2026-12-01', dueOn: '2026-12-10' } : p))
+  const runs = { retreat: { from: '2026-12-01', to: '2026-12-10' } }
+
+  it('the Timeline draws a bar on a project\'s own days and a dashed one where the days were read', () => {
+    nav.search = 'view=timeline'
+    draw({ plans: dated, runs, today })
+    const view = host.querySelector('[data-timeline]')!
+    expect(view.getAttribute('data-timeline-zoom')).toBe('month')
+    expect(Array.from(view.querySelectorAll('[aria-label="Timeline zoom"] button')).map((b) => b.textContent)).toEqual(['2 weeks', '6 weeks', 'Quarter'])
+    const own = view.querySelector('[data-timeline-bar="retreat"]')!
+    expect(own.getAttribute('aria-label')).toBe('Spring retreat, Tue, Dec 1 to Thu, Dec 10, Active')
+    expect(own.hasAttribute('data-derived')).toBe(false)
+    // Fix the roof has no days of its own: its next date draws, dashed.
+    expect(view.querySelector('[data-timeline-bar="roof"]')!.hasAttribute('data-derived')).toBe(true)
+    expect(Array.from(view.querySelectorAll('[data-work-group]')).map((g) => g.getAttribute('data-work-group'))).toEqual(['todo', 'events'])
+    expect(view.querySelector('[data-timeline-today]')).not.toBeNull()
+  })
+
+  it('a bar dragged along the Timeline moves the project by whole days, and a read bar stays put', async () => {
+    nav.search = 'view=timeline'
+    draw({ plans: dated, runs, today })
+    const { setProjectSchedule } = await import('../calendar/project-deal-actions')
+    // Six weeks across 420 pixels: ten pixels a day.
+    for (const t of Array.from(host.querySelectorAll<HTMLElement>('[data-timeline-track]'))) t.getBoundingClientRect = () => ({ width: 420 }) as DOMRect
+    const pointer = (el: Element, type: string, clientX: number) => {
+      const ev = new MouseEvent(type, { bubbles: true, clientX, button: 0 })
+      act(() => void el.dispatchEvent(ev))
+    }
+    const bar = host.querySelector('[data-timeline-bar="retreat"]')!
+    pointer(bar, 'pointerdown', 100)
+    pointer(bar, 'pointermove', 131)
+    expect(bar.textContent).toBe('+3 days')
+    await act(async () => void bar.dispatchEvent(new MouseEvent('pointerup', { bubbles: true, clientX: 131 })))
+    expect(setProjectSchedule).toHaveBeenCalledWith('meld', 'retreat', { startOn: '2026-12-04', dueOn: '2026-12-13', status: 'active' })
+    const read = host.querySelector('[data-timeline-bar="roof"]')!
+    pointer(read, 'pointerdown', 100)
+    pointer(read, 'pointermove', 160)
+    pointer(read, 'pointerup', 160)
+    expect(setProjectSchedule).toHaveBeenCalledTimes(1)
+  })
+
+  it('the Timeline steps Earlier and Later, and zooms', () => {
+    nav.search = 'view=timeline'
+    draw({ plans: dated, runs, today })
+    const range = () => host.querySelector('[data-timeline-range]')!.textContent
+    const first = range()
+    const click = (name: string) => act(() => Array.from(host.querySelectorAll<HTMLButtonElement>('[data-timeline] button')).find((b) => b.textContent === name)!.click())
+    click('Later')
+    expect(range()).not.toBe(first)
+    click('Today')
+    expect(range()).toBe(first)
+    click('Quarter')
+    expect(host.querySelector('[data-timeline]')!.getAttribute('data-timeline-zoom')).toBe('quarter')
   })
 })
