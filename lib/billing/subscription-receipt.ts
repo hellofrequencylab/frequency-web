@@ -16,7 +16,8 @@
 // second, then one per renewal, per card change, per status flip), so "the caller already deduped
 // it" has to mean something specific on each path, and each caller states which:
 //   • the membership receipt runs only on the INSERT that created the membership (a duplicate insert
-//     returns 23505 and sends nothing);
+//     returns 23505 and sends nothing); the guest membership welcome (LIVE-3886) runs on the same
+//     rule, on the INSERT into space_guest_memberships;
 //   • the plan receipt runs only on the free -> paid TRANSITION, read from the Space's stored plan
 //     BEFORE the reconcile writes the new one, so a redelivery reads paid -> paid and sends nothing;
 //   • the invoice receipt runs only when the ledger append reported `recorded: true`, which is the
@@ -190,6 +191,147 @@ export async function sendSpaceMembershipReceipts(opts: {
       memberProfileId: opts.memberProfileId,
       err,
     })
+  }
+}
+
+// ── 1b. A guest joins a paid tier on a Space website, with an email and no account ───────────────
+
+const LOG_GUEST = '[guest space-membership receipt]'
+
+/** The tier a guest joined: its name and what it includes. Best-effort, like tierName above: an
+ *  unreadable tier costs the label and the list, never the message. */
+async function tierNameAndBenefits(tierId: string | null | undefined): Promise<{ name: string; benefits: string[] }> {
+  const fallback = { name: 'Membership', benefits: [] as string[] }
+  if (!tierId) return fallback
+  try {
+    const { data, error } = await createAdminClient()
+      .from('space_membership_tiers')
+      .select('name, benefits')
+      .eq('id', tierId)
+      .maybeSingle()
+    if (error) {
+      console.warn(`${LOG_GUEST} tier unreadable`, { tierId, error: error.message })
+      return fallback
+    }
+    const row = data as { name?: string | null; benefits?: unknown } | null
+    const raw: unknown = row?.benefits
+    const benefits = Array.isArray(raw)
+      ? raw.filter((b): b is string => typeof b === 'string').map((b) => b.trim()).filter(Boolean)
+      : []
+    return { name: (row?.name ?? '').trim() || 'Membership', benefits }
+  } catch {
+    return fallback
+  }
+}
+
+/** The one account offer a guest member gets: the sign-in door, carrying their address and landing
+ *  on the Space. The same shape the guest ticket receipt builds (lib/events/guest-ticket-email.ts). */
+export function guestMembershipClaimUrl(spaceSlug: string, guestEmail: string): string {
+  return `${appUrl()}/sign-in?next=${encodeURIComponent(`/spaces/${spaceSlug}`)}&email=${encodeURIComponent(guestEmail)}`
+}
+
+/**
+ * Welcome a guest who joined a membership on a Space website (LIVE-3886), and tell the Space.
+ *
+ * THE GUEST'S ONLY RECORD. They paid with a card and an address: there is no account, no settings
+ * page and no bell, so this message is all they hold. It says what they joined, what it costs, what
+ * it includes, and the ONE step that makes it manageable: make an account with this same address.
+ *
+ * 🔴 THE CLAIM LINK IS THE SIGN-IN DOOR, NEVER A TOKEN. Stripe collected this address; it did not
+ * prove it. Signing in sends a link TO the address, and that tap is the proof. Only then does
+ * `claim_guest_memberships()` attach the membership, reading the address out of auth.users. Do not
+ * turn this into a one-click account: it would hand a paid membership to whoever typed an address.
+ *
+ * NO PROFILE, SO NO SEND GATE: the address goes straight to the outbox, which still checks
+ * suppression at drain time. The same rule the guest ticket receipt runs on.
+ *
+ * Called ONLY from the first-payment INSERT in reconcileGuestMembership. An update (a renewal, a
+ * failed card, a cancel) and the 23505 loser of the `.created`/`.updated` race send nothing.
+ *
+ * BEST-EFFORT ON EVERY PATH; every failure is logged. Resolves void on every path.
+ */
+export async function sendGuestSpaceMembershipReceipts(opts: {
+  spaceId: string
+  /** The address Stripe collected, already normalised by the caller. */
+  guestEmail: string
+  tierId: string | null
+  sub: Stripe.Subscription
+}): Promise<void> {
+  try {
+    const space = await spaceReceiptTarget(opts.spaceId)
+    if (!space) {
+      console.error(`${LOG_GUEST} space not found; nobody was told about a new paying guest member`, {
+        spaceId: opts.spaceId,
+        subscriptionId: opts.sub.id,
+      })
+      return
+    }
+    const tier = await tierNameAndBenefits(opts.tierId)
+    const price = subscriptionPriceLabel(opts.sub)
+    const when = receiptDate()
+
+    // ── The guest's welcome ──────────────────────────────────────────────────────────────────
+    await sendMoneyReceipt({
+      to: opts.guestEmail,
+      subject: `Your ${tier.name} membership at ${space.name}`,
+      content: {
+        greetingName: null,
+        lead: `Your ${tier.name} membership at ${space.name} is active.`,
+        lines: [
+          { label: 'Space', value: space.name },
+          { label: 'Membership', value: tier.name },
+          { label: 'Price', value: price ?? '' },
+          { label: 'Started', value: when },
+          ...tier.benefits.map((b, i) => ({ label: i === 0 ? 'Included' : 'Also included', value: b })),
+        ],
+        closing: [
+          'One step left: make an account with this same email address. That is where you see your membership and manage it, including cancelling.',
+          'It renews on its own until you cancel it.',
+          'Keep this email as your record of what you joined and what it costs.',
+        ],
+        actionLabel: 'Make your account',
+        actionUrl: guestMembershipClaimUrl(space.slug, opts.guestEmail),
+      },
+      logTag: LOG_GUEST,
+      context: { spaceId: opts.spaceId, subscriptionId: opts.sub.id, side: 'guest' },
+    })
+
+    // ── The Space's notice ───────────────────────────────────────────────────────────────────
+    // The same bell and email a member join sends, with no actor: a guest has no profile to name,
+    // so the Space is told the address that joined.
+    if (!space.ownerProfileId) {
+      console.error(`${LOG_GUEST} space has no owner; the new-member notice was NOT sent`, { spaceId: opts.spaceId })
+      return
+    }
+    await notifyEarner({
+      recipientProfileId: space.ownerProfileId,
+      actorProfileId: null,
+      type: SPACE_MEMBER_PAID_NOTIFICATION_TYPE,
+      referenceType: 'space',
+      referenceId: space.slug,
+      bellBody: `Someone joined ${tier.name} at ${space.name}`,
+      subject: `${opts.guestEmail} joined ${tier.name}`,
+      content: {
+        greetingName: await displayNameFor(space.ownerProfileId),
+        lead: `${opts.guestEmail} joined ${tier.name} at ${space.name} from your website and is paying for it.`,
+        lines: [
+          { label: 'Member', value: opts.guestEmail },
+          { label: 'Membership', value: tier.name },
+          { label: 'Price', value: price ?? '' },
+          { label: 'Started', value: when },
+        ],
+        closing: [
+          'It renews on its own. The money goes to your payout account on your usual payout schedule.',
+          'They joined with an email and no account yet. Once they make one with that address, they show up as a member and anything the tier unlocks opens to them.',
+        ],
+        actionLabel: `Go to ${space.name}`,
+        actionUrl: `${appUrl()}/spaces/${space.slug}`,
+      },
+      logTag: LOG_GUEST,
+      context: { spaceId: opts.spaceId, subscriptionId: opts.sub.id, side: 'space' },
+    })
+  } catch (err) {
+    console.error(`${LOG_GUEST} guest membership receipts failed`, { spaceId: opts.spaceId, subscriptionId: opts.sub.id, err })
   }
 }
 

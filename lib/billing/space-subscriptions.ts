@@ -35,7 +35,7 @@ import { isFoundingMonthMetadata } from './founding-month'
 import { lapseFoundingStatus } from '@/lib/founding/status'
 import { setSpaceSeatQuantity } from '@/lib/spaces/seats'
 import { syncTierCircleAccess } from '@/lib/spaces/tier-circle'
-import { sendSpaceMembershipReceipts, sendSpacePlanReceipt } from './subscription-receipt'
+import { sendGuestSpaceMembershipReceipts, sendSpaceMembershipReceipts, sendSpacePlanReceipt } from './subscription-receipt'
 
 /** The metadata kinds the space subscription webhook handles. */
 type SubscriptionKind = 'space_plan' | 'space_membership'
@@ -310,6 +310,12 @@ async function reconcileGuestMembership(sub: Stripe.Subscription, spaceId: strin
   ])
   // The .created and .updated events race on the unique subscription id; the loser's 23505 means it is recorded.
   if (error && error.code !== '23505') throw new Error(`space_guest_membership insert failed: ${writeErrorMessage(error)}`)
+  // WELCOME THE GUEST AND TELL THE SPACE (LIVE-3886), on the same rule as the member receipt below: exactly one of the
+  // two racing inserts returns no error, and that one sends. The 23505 loser and every later update send nothing.
+  // Best-effort: the module never throws, and the catch keeps a settled payment from ever becoming a webhook retry.
+  if (!error) {
+    await sendGuestSpaceMembershipReceipts({ spaceId, guestEmail, tierId, sub }).catch(() => {})
+  }
   return null
 }
 

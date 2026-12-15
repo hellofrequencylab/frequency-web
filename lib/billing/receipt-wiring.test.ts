@@ -11,6 +11,7 @@ import type Stripe from 'stripe'
 //   • the one-off lanes (tip, donation) flip `pending` -> `succeeded` and `.select()`
 //     returns zero rows the second time;
 //   • the Space membership lane INSERTS the membership, and the second insert returns 23505;
+//   • the guest membership lane (LIVE-3886) INSERTS the guest row on the same rule;
 //   • the Space plan lane reads the plan BEFORE it writes, so the second run reads paid -> paid;
 //   • the member invoice lane sends only when the ledger reported `recorded: true`, which is
 //     exactly-once on the invoice id.
@@ -65,6 +66,7 @@ const receipts = vi.hoisted(() => ({
   donation: vi.fn(async (_a: Record<string, unknown>) => {}),
   tipper: vi.fn(async (_a: Record<string, unknown>) => {}),
   membership: vi.fn(async (_a: Record<string, unknown>) => {}),
+  guestMembership: vi.fn(async (_a: Record<string, unknown>) => {}),
   plan: vi.fn(async (_a: Record<string, unknown>) => {}),
   invoice: vi.fn(async (_a: Record<string, unknown>) => {}),
 }))
@@ -72,6 +74,7 @@ vi.mock('./donation-receipt', () => ({ sendDonationReceipts: receipts.donation, 
 vi.mock('./tip-receipt', () => ({ sendTipperReceipt: receipts.tipper }))
 vi.mock('./subscription-receipt', () => ({
   sendSpaceMembershipReceipts: receipts.membership,
+  sendGuestSpaceMembershipReceipts: receipts.guestMembership,
   sendSpacePlanReceipt: receipts.plan,
   sendMembershipInvoiceReceipt: receipts.invoice,
   SPACE_MEMBER_PAID_NOTIFICATION_TYPE: 'x',
@@ -193,6 +196,58 @@ describe('the Space membership lane sends only on the first payment', () => {
     state.push('space_memberships', { data: [], error: null })
     await reconcileSpaceMembershipSubscription(sub('incomplete'))
     expect(receipts.membership).not.toHaveBeenCalled()
+  })
+})
+
+describe('the guest membership lane welcomes only on the insert that recorded it (LIVE-3886)', () => {
+  const sub = (status: string) =>
+    ({
+      id: 'sub_g1',
+      status,
+      metadata: { kind: 'space_membership', space_id: 's-1', guest_email: ' Jo@Example.com ', tier_id: 'tier-1' },
+      items: { data: [] },
+    }) as unknown as Stripe.Subscription
+
+  it('the INSERT welcomes; the losing insert of the same checkout (23505) does not', async () => {
+    state.push(
+      'space_guest_memberships',
+      { data: null, error: null }, // first sight of this subscription
+      { data: null, error: null }, // the insert lands
+      { data: null, error: null }, // the racing event read before that insert was visible
+      { data: null, error: { code: '23505', message: 'duplicate' } }, // and its insert loses
+    )
+    await reconcileSpaceMembershipSubscription(sub('active'))
+    await reconcileSpaceMembershipSubscription(sub('active'))
+    expect(receipts.guestMembership).toHaveBeenCalledTimes(1)
+    expect(receipts.guestMembership.mock.calls[0][0]).toMatchObject({ spaceId: 's-1', guestEmail: 'jo@example.com', tierId: 'tier-1' })
+    // A guest is not a member yet: the member receipt stays silent.
+    expect(receipts.membership).not.toHaveBeenCalled()
+  })
+
+  it('a later event on the recorded row (a renewal, a failed card, a cancel) welcomes nobody', async () => {
+    for (const status of ['active', 'past_due', 'canceled']) {
+      state.push('space_guest_memberships', { data: { id: 'g-1', claimed_profile_id: null }, error: null }, { data: null, error: null })
+      await reconcileSpaceMembershipSubscription(sub(status))
+    }
+    expect(receipts.guestMembership).not.toHaveBeenCalled()
+  })
+
+  it('a first event that is not yet a confirmed payment welcomes nobody', async () => {
+    state.push('space_guest_memberships', { data: null, error: null })
+    await reconcileSpaceMembershipSubscription(sub('incomplete'))
+    expect(receipts.guestMembership).not.toHaveBeenCalled()
+  })
+
+  it('an insert that fails outright throws for a retry and welcomes nobody', async () => {
+    state.push('space_guest_memberships', { data: null, error: null }, { data: null, error: { code: '42501', message: 'denied' } })
+    await expect(reconcileSpaceMembershipSubscription(sub('active'))).rejects.toThrow(/space_guest_membership insert failed/)
+    expect(receipts.guestMembership).not.toHaveBeenCalled()
+  })
+
+  it('a welcome that rejects never reaches the webhook', async () => {
+    receipts.guestMembership.mockRejectedValueOnce(new Error('mailer down') as never)
+    state.push('space_guest_memberships', { data: null, error: null }, { data: null, error: null })
+    await expect(reconcileSpaceMembershipSubscription(sub('active'))).resolves.toBeUndefined()
   })
 })
 
