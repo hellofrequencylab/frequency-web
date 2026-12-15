@@ -21097,6 +21097,7 @@ export type Database = {
       }
       space_plans: {
         Row: {
+          accepted_at: string | null
           archived_at: string | null
           contact_id: string | null
           created_at: string
@@ -21118,8 +21119,10 @@ export type Database = {
           target_kind: string
           title: string
           updated_at: string
+          visibility: string
         }
         Insert: {
+          accepted_at?: string | null
           archived_at?: string | null
           contact_id?: string | null
           created_at?: string
@@ -21141,8 +21144,10 @@ export type Database = {
           target_kind?: string
           title: string
           updated_at?: string
+          visibility?: string
         }
         Update: {
+          accepted_at?: string | null
           archived_at?: string | null
           contact_id?: string | null
           created_at?: string
@@ -21164,6 +21169,7 @@ export type Database = {
           target_kind?: string
           title?: string
           updated_at?: string
+          visibility?: string
         }
         Relationships: [
           {
