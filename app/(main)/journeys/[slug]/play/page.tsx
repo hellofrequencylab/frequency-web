@@ -25,6 +25,7 @@ import type { FocusPracticeMeta } from '@/components/journey/v3/focus/step-pract
 import { practiceZapValue } from '@/lib/zaps'
 // The rebuilt Journey parts and the quiet shell on Journey views (JOURNEY_V3).
 import '@/app/themes/active/members-journey'
+import { offersCertified } from '@/lib/courses/tracks'
 
 // THE FOCUS PLAYER (/journeys/<slug>/play) — one lesson at a time with nothing else on screen. The
 // shell drops its header, rails and tab bar here (page-chrome's full-viewport list); the player's
@@ -150,6 +151,7 @@ export default async function JourneyPlayPage({
         stepOrder={r.stepOrder}
         memberName={caller?.display_name ?? null}
         certificateEnabled={plan.certificate_enabled}
+        certifyHref={offersCertified(plan.slug) ? `/courses/${plan.slug}/certify` : null}
         anchorStart={r.anchorStart}
         dripIntervalDays={r.dripIntervalDays}
         initialLessonId={lesson ?? openAt}

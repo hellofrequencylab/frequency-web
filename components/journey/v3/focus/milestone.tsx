@@ -9,7 +9,9 @@
 //                    the way on: the next step when it is open, else back to the Course.
 //   • Journey done → "You made it through.", what it took (weeks, steps) and what it paid (Gems, read
 //                    from the grant itself, never a made-up number), and the certificate when the host
-//                    turned it on. The certificate's tier reads Attended; Certified waits on a capstone.
+//                    turned it on. The certificate reads Certified (owner 2026-12-15, JRN-048): the finish
+//                    issues the credential and Share certificate opens its public page. A course that
+//                    certifies by review shows the way to send in the Community Book instead.
 
 import { useEffect, useRef } from 'react'
 import Link from 'next/link'
@@ -35,6 +37,10 @@ export interface FocusMilestone {
   steps: number
   certificate: boolean
   nextUp: NextUp[]
+  /** The Certified credential the finish just issued (public at /credentials/<id>), when there is one. */
+  credentialId?: string | null
+  /** A course that certifies by review: where to send in the Community Book instead. */
+  certifyHref?: string | null
 }
 
 export function MilestoneView({
@@ -55,6 +61,8 @@ export function MilestoneView({
   useEffect(() => headRef.current?.focus(), [])
   const isJourney = milestone.kind === 'journey'
   const weeks = milestone.weeksDone.length
+  const reviewFirst = !!milestone.certifyHref
+  const credentialHref = milestone.credentialId ? `/credentials/${milestone.credentialId}` : null
   const unitWord = (n: number) => `${milestone.unit}${n === 1 ? '' : 's'}`
 
   return (
@@ -101,7 +109,7 @@ export function MilestoneView({
 
         {isJourney && milestone.certificate && (
           <div className="jy-cert fq-iri-rim">
-            <span className="k">Certificate · Attended</span>
+            <span className="k">{reviewFirst ? 'Certificate · Certified after review' : 'Certificate · Certified'}</span>
             <span className="h2">{milestone.title}</span>
             {memberName && (
               <>
@@ -144,11 +152,19 @@ export function MilestoneView({
       <div className="jy-acts">
         {isJourney ? (
           <>
-            {milestone.certificate && (
+            {milestone.certificate && reviewFirst && milestone.certifyHref ? (
+              <Link href={milestone.certifyHref} className="btn pa lg">
+                Send in your Community Book
+              </Link>
+            ) : milestone.certificate && credentialHref ? (
+              <Link href={credentialHref} className="btn pa lg">
+                Share certificate
+              </Link>
+            ) : milestone.certificate ? (
               <button type="button" className="btn pa lg" onClick={() => window.print()}>
                 Save certificate
               </button>
-            )}
+            ) : null}
             <Link href={libraryHref} className={milestone.certificate ? 'btn lg' : 'btn pa lg'}>
               Back to Library
             </Link>

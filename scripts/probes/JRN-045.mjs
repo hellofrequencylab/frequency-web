@@ -11,7 +11,7 @@ const mile = read('components/journey/v3/focus/milestone.tsx')
 if (!mile) fail('there is no Focus milestone view.')
 if (!/className="jy-rings"/.test(mile)) fail('the milestone has no ring per week.')
 if (!/You made it/.test(mile) || !/, <span className="serif">done\.<\/span>/.test(mile)) fail('the milestone does not say the week or Journey is done.')
-if (!/Certificate · Attended/.test(mile) || !/milestone\.certificate/.test(mile)) fail('a finished Journey shows no certificate.')
+if (!/Certificate · Certified/.test(mile) || !/milestone\.certificate/.test(mile)) fail('a finished Journey shows no certificate.')
 if (!/jy-nextup/.test(mile)) fail('a finished week does not say what comes next.')
 if (/locked|Locked|%/.test(mile.replace(/^\s*\/\/.*$/gm, ''))) fail('member copy talks in locks or percents.')
 

@@ -66,6 +66,8 @@ export interface FocusPlayerProps {
   /** The practice's length, cadence and pay, keyed by lesson id (the PracticeCard). */
   practiceMetaByLesson?: Record<string, FocusPracticeMeta>
   certificateEnabled?: boolean
+  /** A course that certifies by review (the Community Book): where to send it in. Null for every other Journey. */
+  certifyHref?: string | null
   anchorStart?: string | null
   dripIntervalDays?: number
   initialLessonId?: string | null
@@ -192,6 +194,7 @@ export function FocusPlayer({
   stepOrder = 'free',
   memberName = null,
   certificateEnabled = false,
+  certifyHref = null,
   anchorStart = null,
   dripIntervalDays = 7,
   initialLessonId = null,
@@ -329,7 +332,7 @@ export function FocusPlayer({
       if (j) {
         setFinish({
           kind: 'journey', title, gems, unit, weekIndex: phaseIndex, weeksDone, steps: order.length,
-          certificate: certificateEnabled, nextUp: [],
+          certificate: certificateEnabled, nextUp: [], credentialId: res.data.credentialId, certifyHref,
         })
       } else if (ph) {
         const after = tree.phases[phaseIndex + 1]
