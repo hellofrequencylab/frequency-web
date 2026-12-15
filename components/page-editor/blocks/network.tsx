@@ -61,6 +61,10 @@ function hrefOf(raw: string, metadata: Props | undefined): string | null {
   const links = metadata?.links as SiteLinkMap | undefined
   // Every way of writing to the Space lands on its own Contact page, where the form is.
   if (links?.contactHref && /^mailto:/i.test(raw)) return links.contactHref
+  // A full Frequency address the owner typed (https://frequencylocal.com/events/...) is a deliberate door to
+  // Frequency (owner ask 2026-12-15: event, chapter and group links "bounce back over to Frequency where it
+  // is hosted"), so it opens there as written, never folded onto a same-named page of the site.
+  if (links?.origin && raw.startsWith(`${links.origin}/`)) return raw
   // A Space path the website has no page for (Memberships, Shop, Calendar) opens on Frequency itself.
   if (links) return siteLocalHref(raw, links)?.href ?? (/^\/(?:spaces|circles|events|market)(?:\/|[?#]|$)|^\/sign-in(?:[?#]|$)/.test(raw) ? `${links.origin}${raw}` : null)
   return safeUrl(raw) || (raw.startsWith('/') ? raw : null)
@@ -603,7 +607,8 @@ export function NetworkCirclesBlock({ p, metadata, now = new Date(), pad, vis }:
     // slug therefore remains a valid door when its circle is absent from that partial list.
     // Old documents can still resolve an exact name against the public rows already loaded.
     const circleSlug = str(c.circleSlug) || str(community.find((circle) => str(circle.name).toLowerCase() === title.toLowerCase())?.slug)
-    const circleHref = circleSlug ? `${origin}/circles/${encodeURIComponent(circleSlug)}` : null
+    // A typed link (the group's own page or series on Frequency) opens the card when no Frequency circle does.
+    const circleHref = circleSlug ? `${origin}/circles/${encodeURIComponent(circleSlug)}` : str(c.href) ? hrefOf(str(c.href), metadata) : null
     return { id: `c${i}`, icon: str(c.icon), title, body: str(c.body), when: str(c.when), where: str(c.where), next, nextHref: next ? eventHref(next, metadata) : null, circleHref }
   }).filter((c) => c.title)
   if (cards.length === 0) return null
@@ -643,7 +648,7 @@ function circlePreviews({ p, metadata, now = new Date() }: { p: Props; metadata?
     const ahead = rows.filter((e) => e.title.toLowerCase().includes(match))
     const known = community.find((circle) => str(circle.slug) === str(c.circleSlug) || str(circle.name).toLowerCase() === title.toLowerCase())
     const circleSlug = str(c.circleSlug) || str(known?.slug)
-    const circleHref = circleSlug ? `${origin}/circles/${encodeURIComponent(circleSlug)}` : null
+    const circleHref = circleSlug ? `${origin}/circles/${encodeURIComponent(circleSlug)}` : hrefOf(str(c.href), metadata)
     const nextHref = ahead[0] ? eventHref(ahead[0], metadata) : null
     const door = circleHref ? { label: str(p.joinLabel) || 'Join on Frequency', href: circleHref } : nextHref ? { label: 'RSVP on Frequency', href: nextHref } : null
     const cover = img(known?.imageUrl)
@@ -1082,7 +1087,7 @@ export const networkComponents: Record<string, ComponentConfig> = {
   NetworkCircles: block('Circles (next dates live)', {
     anchor, ...head, ...action,
     circleLabel: text('Circle link', 'On the card, opens the circle on Frequency. Defaults to View circle.'), detailsLabel: text('Card link when there is no door', 'Opens the pop-up card. Defaults to See details.'), joinLabel: text('Pop-up card button', 'Opens the circle on Frequency. Defaults to Join on Frequency.'),
-    circles: { type: 'array', label: 'Circles', arrayFields: { icon: iconField, title: text('Name'), body: area('Body text'), when: text('When'), where: text('Where'), circleSlug: text('Circle slug', 'The last part of its Frequency circle URL. Opens the circle even when no event is scheduled.'), match: text('Matches events titled', 'Optional. Defaults to the circle name.') } },
+    circles: { type: 'array', label: 'Circles', arrayFields: { icon: iconField, title: text('Name'), body: area('Body text'), when: text('When'), where: text('Where'), circleSlug: text('Circle slug', 'The last part of its Frequency circle URL. Opens the circle even when no event is scheduled.'), href: text('Or a link', 'Optional. Where the card opens when there is no circle slug, like its page on Frequency.'), match: text('Matches events titled', 'Optional. Defaults to the circle name.') } },
   }, { anchor: '', eyebrow: 'Circles', title: '', lead: '', actionLabel: '', actionHref: '', circleLabel: 'View circle', detailsLabel: 'See details', joinLabel: 'Join on Frequency', circles: [] }, NetworkCircles),
   NetworkFounder: block('Founder', {
     anchor, eyebrow: head.eyebrow, quote: area('Quote', VOICE_HINT), body: area('Body text', 'Each new line starts a paragraph.'), image, alt: text('Photo description', 'For screen readers.'), focus: focusField,

@@ -147,7 +147,10 @@ export function siteFooterFor(footer: SiteFooter | null, links: SiteLinkMap, ori
     // Every way of writing to the Space opens its own Contact page, where the form is.
     if (/^mailto:/i.test(href) && links.contactHref) return links.contactHref
     const m = /^\/spaces\/([^/?#]+)(?:\/([^/?#]+))?\/?(?:[?#].*)?$/.exec(href)
-    if (!m || m[1] !== links.slug) return href
+    if (!m) return href
+    // Another Space (a Network's chapter) lives on Frequency: on the website's own domain a bare
+    // /spaces/<chapter> path would land on the site's Home, so it opens on Frequency (LIVE-3931).
+    if (m[1] !== links.slug) return `${origin}${href}`
     const seg = m[2]
     const local = siteLocalHref(href, links)
     if (local && seg && (links.pages.includes(seg) || seg === 'contact' || seg === 'book')) return local.href

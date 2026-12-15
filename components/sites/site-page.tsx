@@ -633,21 +633,22 @@ export async function SitePage({
   })
 
   // The Network website's header tools: a search over the site's own pages, chapters, circles and events, and
-  // the account cluster (Log in, Sign up, Cart, Profile). The search never leaves the site.
+  // the account cluster (Log in, Sign up, Cart, Profile). Pages stay on the site; a chapter, circle or event
+  // opens where it is hosted on Frequency (owner ask 2026-12-15), since an in-page anchor only worked on Home.
   const home0 = homeHref === '/' ? '' : homeHref
   const searchItems: SearchItem[] = netSite
     ? [
         ...pages.filter((pg) => pg.slug !== HOME_SLUG).map((pg) => ({ label: pg.label, kicker: 'Page', href: siteHref(siteBase, pg.slug) })),
         ...(hasContact ? [{ label: 'Contact', kicker: 'Page', href: siteHref(siteBase, SITE_CONTACT_SLUG) }] : []),
-        ...(websiteContent?.chapters ?? []).map((c) => ({ label: c.name, kicker: 'Chapter', href: `${home0}#chapters` })),
-        ...(mwLive?.circles ?? []).map((c) => ({ label: c.name, kicker: 'Circle', href: `${home0}#circles` })),
-        ...(mwLive?.events ?? []).slice(0, 30).map((e) => ({ label: e.title, kicker: `Event · ${e.startsAt.slice(0, 10)}`, href: `${home0}#events` })),
+        ...(websiteContent?.chapters ?? []).map((c) => ({ label: c.name, kicker: 'Chapter', href: `${origin}/spaces/${encodeURIComponent(c.slug)}` })),
+        ...(mwLive?.circles ?? []).map((c) => ({ label: c.name, kicker: 'Circle', href: `${origin}/circles/${encodeURIComponent(c.slug)}` })),
+        ...(mwLive?.events ?? []).slice(0, 30).map((e) => ({ label: e.title, kicker: `Event · ${e.startsAt.slice(0, 10)}`, href: `${origin}/events/${encodeURIComponent(e.slug)}` })),
       ]
     : []
   const networkTools = netSite ? (
     <>
       <NetworkSearch items={searchItems} />
-      <NetworkAccount origin={origin} slug={space.slug} cartHref={`${home0}#merch`} />
+      <NetworkAccount origin={origin} slug={space.slug} cartHref={`${home0}/#merch`} />
     </>
   ) : null
 
