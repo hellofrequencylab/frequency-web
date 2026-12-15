@@ -59,7 +59,7 @@ import type { FooterBadgeMode } from '@/lib/sites/site-badge'
 import { SiteSkinStyle } from './site-skin-style'
 import { AidenTyackBar, AidenTyackLogo, AIDEN_TYACK_CHROME_COPY } from './aiden-tyack-chrome'
 import { JackUpTheVibeLogo, JUV_CHROME_COPY } from './jack-up-the-vibe-chrome'
-import { ShearLogo, ShearFooterBrand, shearFooterColumns, SHEAR_CHROME_COPY } from './shear-chrome'
+import { ShearLogo, ShearFooterBrand, shearFooterColumns, shearNavLinks, SHEAR_CHROME_COPY } from './shear-chrome'
 import type { SiteLook } from '@/lib/theme/site-style'
 import { HouseHeader, type HouseHeaderLink, type SiteLogoMode } from './house-header'
 import { SiteFooterAdmin, type SiteAdminNavLink } from './site-admin-bar'
@@ -280,6 +280,8 @@ export function SiteChrome({
   // Aiden Tyack splits its menu round the lockup (the design's Header): the first three pages on the left, the rest on the right. The
   // name is the way home, so Home leaves the menu; the right-hand pages ride in the tools slot (the phone menu still lists them all).
   const atLinks = at ? links.filter((l) => l.href !== homeHref && !/^home$/i.test(l.label)) : null
+  // Shear sorts its pages into the design's mega menu: Services and About open panels; Gatherings and Memberships stay plain.
+  const shkLinks: HouseHeaderLink[] | null = skin?.theme === 'shear' ? shearNavLinks(links, homeHref, cta?.href ?? null) : null
   const atRight = atLinks && atLinks.length > 3 ? (
     <span className="at-nav-right">
       {atLinks.slice(3).map((l) => <a key={`${l.href}:${l.label}`} href={l.href} aria-current={l.current ? 'page' : undefined}>{l.label}</a>)}
@@ -291,7 +293,7 @@ export function SiteChrome({
     <HouseHeader
       brandName={brandName}
       homeHref={homeHref}
-      links={fhLinks ?? atLinks ?? links}
+      links={fhLinks ?? atLinks ?? shkLinks ?? links}
       adminLinks={fh ? null : adminLinks?.menu ?? null}
       adminCheck={fh ? null : adminLinks?.check ?? null}
       cta={at ? null : tk && cta && /^book/i.test(cta.label) ? { ...cta, short: 'Book' } : cta}
@@ -302,7 +304,7 @@ export function SiteChrome({
       member={member}
       tools={sv && svPhone ? <a className="sv-head-phone" href={svPhone.href}><Phone size={14} strokeWidth={2} aria-hidden="true" />{svPhone.label}</a> : tk ? <TempleKitTools origin={appOrigin()} slug={spaceSlug ?? ''} shopHref={tkShop} /> : fh ? <FreeHumanTools origin={appOrigin()} slug={spaceSlug ?? ''} shopHref={fhShop} /> : at ? <>{atRight}{tools}</> : tools}
       megaChevron={fh ? <FreeHumanGlyph name="chevron-down" size={14} /> : null}
-      defaultMega={fh ? previewMega : null}
+      defaultMega={fh || shk ? previewMega : null}
       menuFoot={designer ? phoneMenuFoot(footer?.utility ?? null) : null}
       brandMark={sv ? <span className="sv-wordmark" style={{ ['--sv-wm-len' as string]: brandName.length }}>{brandName}</span> : wild ? <WhLogoMark name={brandName} lockup="horizontal" size={46} className="wh-logo-header" /> : midnight ? <MidnightLogo name={brandName} tagline={tagline} /> : nk ? <NetworkKitLogo name={brandName} tagline={tagline} logoUrl={logoUrl} /> : tk ? <TempleKitLogo name={brandName} tagline={tagline ?? TEMPLE_KIT_CHROME_COPY.tagline} logoUrl={logoUrl} /> : fh ? <FreeHumanLogo name={brandName} tagline={tagline ?? (isFreeHumanMovement(spaceSlug, brandName) ? FREE_HUMAN_MOVEMENT_CHROME.tagline : null)} logoUrl={logoUrl} /> : at ? <AidenTyackLogo name={brandName} tagline={tagline} logoUrl={logoUrl} /> : juv ? <JackUpTheVibeLogo name={brandName} logoUrl={logoUrl} /> : shk ? <ShearLogo name={brandName} logoUrl={logoUrl} /> : null}
     />
