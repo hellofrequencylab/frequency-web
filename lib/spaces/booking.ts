@@ -40,7 +40,7 @@ import { type ActionResult, ok, fail } from '@/lib/action-result'
 import { checkSpaceBookingMeter, checkSpaceServicesMeter } from '@/lib/spaces/counted-meters'
 import { chargeablePrice, syncServiceProducts } from '@/lib/spaces/service-product-sync'
 import { sellingPriceError } from '@/lib/billing/paid-price-floor'
-import { bookingPolicyPatch, cleanServicePriceMode, readBookingPolicy, readServicePriceModes, servicePriceModeOf, servicePriceModesPatch, type ServicePriceMode } from '@/lib/spaces/booking-terms'
+import { bookingPolicyPatch, cleanServiceCategory, cleanServicePriceMode, readBookingPolicy, readServiceCategories, readServicePriceModes, serviceCategoriesPatch, servicePriceModeOf, servicePriceModesPatch, type ServicePriceMode } from '@/lib/spaces/booking-terms'
 import { blockingRange, type EntryRow } from '@/lib/calendar/entries'
 import { expandPencilSeries, seriesRule } from '@/lib/calendar/pencil-series'
 import { eventInstant, isValidTimeZone, HOME_TZ } from '@/lib/time/zone'
@@ -117,6 +117,8 @@ export interface ServiceType {
   /** BOOK-024: 'zoom' = each booking gets its own Zoom meeting on the host's account (the location link,
    *  when set, is the fallback). Null = the location alone, as before. */
   meetingProvider?: 'zoom' | null
+  /** LIVE-3912: the group this service sits under on the Book page ("Color Design", "Scalp Spa"). Null = none. */
+  category?: string | null
 }
 
 /** LIVE-2849: one host a booker may pick, as the booking page names them. */
@@ -910,12 +912,18 @@ async function readSpacePreferences(spaceId: string): Promise<unknown> {
   }
 }
 
-/** LIVE-3887: stamp each priced service with how its price works. The kinds live on the Space's
- *  preferences, read only when a service carries a price, so a Space of free services costs no extra read. */
+/** LIVE-3887: stamp each priced service with how its price works, and (LIVE-3912) every service with its Book
+ *  page group. Both live on the Space's preferences, read once; a Space with no services costs no read. */
 async function withPriceModes(spaceId: string, services: ServiceType[]): Promise<ServiceType[]> {
-  if (!services.some((s) => (s.priceCents ?? 0) > 0)) return services
-  const modes = readServicePriceModes(await readSpacePreferences(spaceId))
-  return services.map((s) => ((s.priceCents ?? 0) > 0 ? { ...s, priceMode: servicePriceModeOf(modes, s.id) } : s))
+  if (!services.length) return services
+  // LIVE-3912: the Book page groups live on the same preferences, so one read serves both.
+  const prefs = await readSpacePreferences(spaceId)
+  const modes = readServicePriceModes(prefs)
+  const groups = readServiceCategories(prefs)
+  return services.map((s) => {
+    const priced = (s.priceCents ?? 0) > 0 ? { ...s, priceMode: servicePriceModeOf(modes, s.id) } : s
+    return { ...priced, category: groups[s.id] ?? null }
+  })
 }
 
 /** LIVE-3887: the Space's booking policy, as a booker reads it before they confirm. '' when the owner
@@ -1764,6 +1772,8 @@ export interface ServiceTypeInput {
   bookingWindowDays?: number | null
   /** BOOK-024: 'zoom' makes a Zoom meeting per booking. Null clears it; omitted = unchanged. */
   meetingProvider?: 'zoom' | null
+  /** LIVE-3912: the Book page group. Null or blank clears it; omitted = unchanged. */
+  category?: string | null
 }
 
 /** Coerce raw booking questions to a clean, stable list (each gets an id; blank labels dropped). */
@@ -1799,6 +1809,8 @@ function cleanServiceInput(raw: ServiceTypeInput, index: number): {
   booking_window_days: number | null | undefined
   /** undefined = the caller did not say, so a saved value is kept. */
   meeting_provider: 'zoom' | null | undefined
+  /** undefined = the caller did not say, so a saved value is kept. */
+  category: string | null | undefined
 } | null {
   const name = typeof raw.name === 'string' ? raw.name.trim().slice(0, 120) : ''
   if (!name) return null
@@ -1827,6 +1839,7 @@ function cleanServiceInput(raw: ServiceTypeInput, index: number): {
     min_notice_minutes: raw.minNoticeMinutes === undefined ? undefined : optionalInt(raw.minNoticeMinutes, 0, 43200),
     booking_window_days: raw.bookingWindowDays === undefined ? undefined : optionalInt(raw.bookingWindowDays, 1, 365),
     meeting_provider: raw.meetingProvider === undefined ? undefined : raw.meetingProvider === 'zoom' ? 'zoom' : null,
+    category: raw.category === undefined ? undefined : cleanServiceCategory(raw.category),
   }
 }
 
@@ -1956,6 +1969,21 @@ export async function setSpaceServiceTypes(
     }
     if (!(await patchSpacePreferences(spaceId, servicePriceModesPatch(modes)))) {
       return fail('Your services saved, but how each price works did not. Save again.')
+    }
+  }
+  // LIVE-3912: save each service's Book page group, by the id each row ended up with (matched on place and name,
+  // as above). A caller that did not send a group keeps the saved one.
+  if (clean.some((c) => c.category !== undefined)) {
+    const key = (order: number, name: string) => `${order}\n${name}`
+    const wanted = new Map(clean.map((c) => [key(c.sort_order, c.name), c.category] as const))
+    const groups: Record<string, string> = {}
+    for (const s of await readServiceTypes(spaceId, { activeOnly: false })) {
+      const sent = wanted.get(key(s.sortOrder, s.name))
+      const group = sent === undefined ? (s.category ?? null) : sent
+      if (group) groups[s.id] = group
+    }
+    if (!(await patchSpacePreferences(spaceId, serviceCategoriesPatch(groups)))) {
+      return fail('Your services saved, but their groups did not. Save again.')
     }
   }
   // LIVE-2594: a priced service takes payment at booking. Keep each service's product link in step with its price

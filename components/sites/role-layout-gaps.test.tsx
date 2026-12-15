@@ -44,6 +44,6 @@ describe('a wide mosaic keeps its rows even (LIVE-3908)', () => {
 describe('a lone plan card lines up with its heading on Shear (LIVE-3908)', () => {
   it('sits at the start of the row, under the left-aligned heading, not in the middle', async () => {
     const { SHEAR_CSS } = await import('./shear-css')
-    expect(SHEAR_CSS).toContain('[data-role="membership"] [data-part="list"]:has(> [data-part="item"]:only-child){grid-template-columns:minmax(0,30rem);justify-content:start}')
+    expect(SHEAR_CSS).toContain('[data-role="membership"]:not([data-variant="spotlight"]) [data-part="list"]:has(> [data-part="item"]:only-child){grid-template-columns:minmax(0,30rem);justify-content:start}')
   })
 })

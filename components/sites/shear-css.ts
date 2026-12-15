@@ -124,6 +124,7 @@ ${A} [data-role][data-tone="surface"] [data-card]{background-color:var(--shk-rai
 @media (max-width:760px){${A} .hs-header .hs-nav{display:none}${A} [data-role="locations"] [data-part="item"]{grid-template-columns:1fr;gap:2px}${A} [data-role="shop"] [data-part="list"]{grid-template-columns:repeat(2,minmax(0,1fr))}}
 /* Two forest bands in a row keep a seam: a hairline of light between them. */
 ${A} .site-doc-section:has([data-tone="band"])+.site-doc-section [data-role][data-tone="band"]{box-shadow:inset 0 1px 0 var(--shk-line-deep)}
+${A} .site-doc-section:has([data-role]:not([data-tone="band"]):not([data-tone="surface"]):not([data-variant="full"]))+.site-doc-section [data-role]:not([data-tone="band"]):not([data-tone="surface"]):not([data-space-top]:not([data-space-top=""])):not([data-variant="center"]:not(:has([data-part="title"]))){padding-block-start:calc(var(--sp-section) * .45)}
 /* A note (the cancellation policy, pricing, energy work) is a quiet paper card in its band, never a strip of its own. */
 ${A} [data-role="story"][data-variant="center"]:not(:has([data-part="title"])){padding-block:0 var(--sp-section)}
 ${A} [data-role="story"][data-variant="center"]:not(:has([data-part="title"])) [data-part="inner"]{max-width:46rem}
@@ -133,7 +134,7 @@ ${A} [data-role="story"][data-variant="center"]:not(:has([data-part="title"])) [
 /* An empty calendar says what is coming in a dashed paper card, centred, never a loose line. */
 ${A} [data-role="gatherings"] [data-part="empty"]{margin:0;padding:var(--shk-space-8);border:1px dashed var(--shk-line-strong);border-radius:var(--shk-radius-md);background:color-mix(in srgb,var(--shk-raised) 70%,transparent);text-align:center;font-family:var(--shk-font-display);font-style:italic;font-size:20px;line-height:1.45;color:var(--color-text-muted)}
 /* A single plan (The Journey) stands centred, not hanging on the left. */
-${A} [data-role="membership"] [data-part="list"]:has(> [data-part="item"]:only-child){grid-template-columns:minmax(0,30rem);justify-content:start}
+${A} [data-role="membership"]:not([data-variant="spotlight"]) [data-part="list"]:has(> [data-part="item"]:only-child){grid-template-columns:minmax(0,30rem);justify-content:start}
 /* Practitioner cards in a row share one height. */
 ${A} [data-role="people"] [data-part="list"]{align-items:stretch}
 /* Three photographs: one tall on the left, two stacked on the right, no hole. */
@@ -315,6 +316,9 @@ ${A} [data-service-name]{font-family:var(--shk-font-display);font-weight:400;fon
 ${A} [data-service-card] [data-service-price]{font-family:var(--shk-font-display);font-weight:400;font-variant-numeric:lining-nums proportional-nums;font-size:1.125rem;color:var(--shk-clay)}
 ${A} [data-service-length]{font-family:var(--shk-font-label);font-size:.6875rem;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--shk-ink-muted)}
 ${A} [data-service-note]{color:var(--shk-ink-muted)}
+${A} [data-service-group-name]{font-family:var(--shk-font-display);font-weight:400;font-variation-settings:var(--shk-title-axes);font-size:clamp(1.625rem,3vw,2.125rem);line-height:1.15;letter-spacing:0;color:var(--shk-ink);padding-block-end:.5rem;border-block-end:1px solid var(--shk-line)}
+${A} [data-service-groups-nav] a{font-family:var(--shk-font-label);font-size:.8125rem;font-weight:500;letter-spacing:.02em;border-color:var(--shk-line);background:var(--shk-surface);color:var(--shk-ink);border-radius:var(--shk-radius-pill)}
+${A} [data-service-groups-nav] a:hover{border-color:var(--shk-primary);color:var(--shk-primary)}
 ${A} .hs-event-join{background:var(--shk-surface);border-color:var(--shk-line);border-radius:var(--shk-radius-lg);transition:box-shadow var(--shk-dur-calm) var(--shk-ease-breath)}
 ${A} .hs-event-join:hover{box-shadow:var(--shk-shadow-lift)}
 /* A PRODUCT'S PAGE (LIVE-3882): the design system's ProductCard at page size. A paper card with a hairline edge; with no photo

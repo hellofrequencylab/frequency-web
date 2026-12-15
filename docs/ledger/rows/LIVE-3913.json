@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-3913",
+  "title": "Role cards share a baseline, short lists fill their row, and Shear sections keep an even rhythm",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "components/sites/role-blocks-css.ts",
+    "ref": "Owner 2026-12-15: double check all design elements; make sure every block in the theme is fully evolved. A block-by-block pass over shearkarma.frequencylocal.com on desktop and phone."
+  },
+  "detail": "Premise re-tested (ADR-1082): true, each seen live. (1) Membership tiers and package cards set price and button straight after their text, so cards in one row put them at different heights; the card rows now give the middle (features or includes) the spare height, so cost and button sit at the foot. (2) Four packages wrapped three and one; four now sit two by two. (3) A lone spotlight plan (The Journey on Healing) sat in half a row; it now spans the row with price and button on the right, name and price a size up. Shear's lone-plan rule (LIVE-3908) now skips the spotlight. (4) Two people in a grid (the salon team) sat in a quarter-width column each; two now sit side by side, photo beside words. (5) A linked event row had no sign it opens; it ends in an arrow. (6) On the Shear site two plain sections in a row stacked two full section paddings (about 250px); the second now starts at under half, a section the owner spaced by hand or a band is left alone. All CSS; every theme gets 1 to 5.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3913.mjs",
+    "checked": "2026-12-15",
+    "evidence": "Fails on main (all seven parts). Passes on this branch. Previewed live by injecting the rules on /memberships, /healing, /salon and /gatherings. vitest components/sites (65 files) passes, with the LIVE-3908 lone-plan test updated to the spotlight exception; new components/sites/role-card-rhythm.test.ts."
+  },
+  "closed": "2026-12-15",
+  "wave": "W7"
+}
