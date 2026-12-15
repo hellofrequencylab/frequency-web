@@ -1,0 +1,20 @@
+{
+  "id": "LIVE-3868",
+  "title": "Let a Space set each service's group, price type and length",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "app/(main)/spaces/[slug]/setup/space-setup-spark.tsx",
+    "ref": "Owner 2026-12-14: \"Make sure the space page reflects the site.\""
+  },
+  "detail": "A Space's services list (profileData.offerings) carries a menu group (LIVE-3860), a price type (fixed, from, free, contact) and a length, and the Space page reads all three, but no screen in the app could set them: the setup's Offerings step edited title, blurb and price only. So a Space could not show the grouped, timed menu its own website shows (Shear Karma: 'from $120', '60 min', Cuts and styling, Colour). The step now edits each service's Group, Price type (Set price, From, Free, Ask) and Minutes, and saves them; a blank group or length clears it, and a set price stores no model (the default).",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3868.mjs",
+    "evidence": "Fails on main: the Offerings step has no group, price type or length. Passes on this branch."
+  },
+  "closed": "2026-12-14",
+  "wave": "W7"
+}

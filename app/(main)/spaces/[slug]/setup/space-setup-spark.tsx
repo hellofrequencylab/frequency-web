@@ -182,8 +182,15 @@ export function SpaceSetupSpark({
           // A blank blurb or price clears it; the rest of the row rides through untouched.
           delete next.blurb
           delete next.price
+          delete next.group
+          delete next.durationMinutes
           if (r.data.blurb?.trim()) next.blurb = r.data.blurb.trim()
           if (r.price.trim() && Number.isFinite(price) && price >= 0) next.price = price
+          // The menu group and the length (LIVE-3868): a long list reads grouped, each row with its time.
+          if (r.data.group?.trim()) next.group = r.data.group.trim().slice(0, 40)
+          const minutes = Number(r.data.durationMinutes)
+          if (Number.isInteger(minutes) && minutes > 0) next.durationMinutes = minutes
+          if (!next.priceModel || next.priceModel === 'fixed') delete next.priceModel
           return next
         })
       return Promise.all([setSpaceBusinessInfo(slug, { offerings })])
@@ -389,12 +396,44 @@ export function SpaceSetupSpark({
               </Label>
               <Textarea id={`setup-offering-${r.key}-blurb`} rows={2} maxLength={600} value={r.data.blurb ?? ''} onChange={(e) => update(r.key, { blurb: e.target.value })} placeholder="What it is and who it is for." />
             </div>
-            <div className="flex items-end gap-3">
-              <div className="w-40">
+            <TextField id={`setup-offering-${r.key}-group`} label="Group" value={r.data.group ?? ''} onChange={(v) => update(r.key, { group: v })} placeholder="Hair, Spa, Healing" maxLength={40} />
+            <div className="flex flex-wrap items-end gap-3">
+              <div className="w-36">
+                <Label htmlFor={`setup-offering-${r.key}-model`} className="mb-1 block font-semibold">
+                  Price type
+                </Label>
+                <select
+                  id={`setup-offering-${r.key}-model`}
+                  value={r.data.priceModel ?? 'fixed'}
+                  onChange={(e) => update(r.key, { priceModel: e.target.value as SpaceOffering['priceModel'] })}
+                  className="h-10 w-full rounded-control border border-border bg-surface px-3 text-body-sm"
+                >
+                  <option value="fixed">Set price</option>
+                  <option value="from">From</option>
+                  <option value="free">Free</option>
+                  <option value="contact">Ask</option>
+                </select>
+              </div>
+              <div className="w-32">
                 <Label htmlFor={`setup-offering-${r.key}-price`} className="mb-1 block font-semibold">
                   Price
                 </Label>
                 <Input id={`setup-offering-${r.key}-price`} type="number" inputMode="decimal" min={0} step="0.01" value={r.price} onChange={(e) => update(r.key, { price: e.target.value })} placeholder="0" />
+              </div>
+              <div className="w-28">
+                <Label htmlFor={`setup-offering-${r.key}-length`} className="mb-1 block font-semibold">
+                  Minutes
+                </Label>
+                <Input
+                  id={`setup-offering-${r.key}-length`}
+                  type="number"
+                  inputMode="numeric"
+                  min={0}
+                  step={5}
+                  value={typeof r.data.durationMinutes === 'number' ? String(r.data.durationMinutes) : ''}
+                  onChange={(e) => update(r.key, { durationMinutes: e.target.value ? Number(e.target.value) : undefined })}
+                  placeholder="60"
+                />
               </div>
               <button
                 type="button"
@@ -409,7 +448,7 @@ export function SpaceSetupSpark({
         <button type="button" onClick={add} className="inline-flex items-center gap-1.5 text-body-sm font-semibold text-primary-strong transition-colors hover:text-primary">
           <Plus className="h-4 w-4" aria-hidden /> Add an offering
         </button>
-        <p className="text-meta text-subtle">Prices are in dollars. Length, deposits, and packages are set on each offering later.</p>
+        <p className="text-meta text-subtle">Prices are in dollars. Offerings that share a group show together under its name on your Space. Deposits and packages are set on each offering later.</p>
       </div>,
     )
   }
