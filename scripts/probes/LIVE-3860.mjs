@@ -9,7 +9,7 @@ import { existsSync, readFileSync } from 'node:fs'
 const bad = []
 const read = (p) => (existsSync(p) ? readFileSync(p, 'utf8') : '')
 const data = read('lib/spaces/profile-data.ts')
-if (!/export const OFFERINGS_MENU_AT = 6\b/.test(data)) bad.push('no menu threshold at six offerings')
+if (!/const OFFERINGS_MENU_AT = 6\b/.test(data)) bad.push('no menu threshold at six offerings')
 if (!/export function groupOfferings/.test(data)) bad.push('offerings are never grouped')
 if (!/const group = str\(row\.group\)/.test(data)) bad.push('an offering group is never parsed')
 const menu = read('components/page-editor/blocks/offerings-menu.tsx')

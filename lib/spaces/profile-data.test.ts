@@ -351,8 +351,7 @@ describe('mergeField (single source of truth)', () => {
 
 describe('offerings menu layout (many services)', () => {
   it('keeps big cards for short lists and switches to the menu at six', async () => {
-    const { offeringsLayout, OFFERINGS_MENU_AT } = await import('./profile-data')
-    expect(OFFERINGS_MENU_AT).toBe(6)
+    const { offeringsLayout } = await import('./profile-data')
     expect(offeringsLayout(5)).toBe('cards')
     expect(offeringsLayout(6)).toBe('menu')
     expect(offeringsLayout(16)).toBe('menu')

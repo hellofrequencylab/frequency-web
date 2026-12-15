@@ -401,7 +401,7 @@ export function isServiceListed(service: SpaceOffering): boolean {
 
 /** At or above this many offerings, a storefront switches from big cards to a compact menu (name,
  *  short line, length, price per row), the salon / spa price-list pattern. Below it, cards read fine. */
-export const OFFERINGS_MENU_AT = 6
+const OFFERINGS_MENU_AT = 6
 
 /** Which layout an offerings list of this size gets. PURE. */
 export function offeringsLayout(count: number): 'cards' | 'menu' {
@@ -409,7 +409,7 @@ export function offeringsLayout(count: number): 'cards' | 'menu' {
 }
 
 /** One heading's worth of offerings. `label` is null for the ungrouped bucket. */
-export interface OfferingGroup<T> {
+interface OfferingGroup<T> {
   label: string | null
   /** A URL-safe anchor id fragment for the group's jump link. */
   key: string
