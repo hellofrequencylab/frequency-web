@@ -414,3 +414,6 @@ transfer_ticket_atomic               internal
 
 # LIVE-3145: atomic Space handle change; service role only (lib/spaces/slug-history.ts), the migration revokes anon and authenticated.
 rename_space_slug  internal
+
+# LIVE-3880: claim a proven address's guest memberships at sign-in (lib/spaces/claim-guest-memberships-on-sign-in.ts); auth.uid() keyed, anon revoked.
+claim_guest_memberships  authenticated
