@@ -133,7 +133,7 @@ ${A} [data-role="story"][data-variant="center"]:not(:has([data-part="title"])) [
 /* An empty calendar says what is coming in a dashed paper card, centred, never a loose line. */
 ${A} [data-role="gatherings"] [data-part="empty"]{margin:0;padding:var(--shk-space-8);border:1px dashed var(--shk-line-strong);border-radius:var(--shk-radius-md);background:color-mix(in srgb,var(--shk-raised) 70%,transparent);text-align:center;font-family:var(--shk-font-display);font-style:italic;font-size:20px;line-height:1.45;color:var(--color-text-muted)}
 /* A single plan (The Journey) stands centred, not hanging on the left. */
-${A} [data-role="membership"] [data-part="list"]:has(> [data-part="item"]:only-child){grid-template-columns:minmax(0,30rem);justify-content:center}
+${A} [data-role="membership"] [data-part="list"]:has(> [data-part="item"]:only-child){grid-template-columns:minmax(0,30rem);justify-content:start}
 /* Practitioner cards in a row share one height. */
 ${A} [data-role="people"] [data-part="list"]{align-items:stretch}
 /* Three photographs: one tall on the left, two stacked on the right, no hole. */

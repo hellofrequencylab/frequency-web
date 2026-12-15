@@ -98,7 +98,10 @@ export interface MensworkPageInput {
 export function MensworkPage({ blocks, plan, live, links, origin, pageTitle, renderOther, now = new Date(), wrapSection }: MensworkPageInput) {
   // One h1 per page: a leading hero owns it, else the first heading-type text block, else a hidden page title.
   // A Network hero (kind `own`) draws its own h1, so it leads the page the same way.
-  const leadsWithHero = plan[0]?.kind === 'hero' || (plan[0]?.kind === 'own' && plan[0].hero)
+  // A role Hero with a heading draws its own h1 too (LIVE-3908), so a page that opens with one carries no hidden title.
+  const first = plan[0] && !Array.isArray(plan[0].at) ? blocks[plan[0].at] : undefined
+  const roleHeroLeads = first?.type === 'RoleHero' && typeof first.props?.title === 'string' && first.props.title.trim() !== ''
+  const leadsWithHero = plan[0]?.kind === 'hero' || (plan[0]?.kind === 'own' && plan[0].hero) || roleHeroLeads
   const headAt = plan.find((p) => p.kind === 'text' && HEADING_TYPES.has(blocks[p.at].type))
   const ctx: Ctx = { links, origin, live, now, h1At: leadsWithHero || !headAt || Array.isArray(headAt.at) ? null : headAt.at }
   return (
