@@ -1,4 +1,5 @@
 import { HOME_TZ } from '@/lib/time/home-zone'
+import { formatDateMedium, formatDateShort } from '@/lib/format-date'
 import { SectionHeader } from '@/components/ui/section-header'
 import { Badge } from '@/components/ui/badge'
 import { ProgressTrack } from '@/components/ui/progress-track'
@@ -19,8 +20,6 @@ const ACCOUNT_WORDS: Record<PayeeAccountState, string> = {
   not_ready: 'Stripe still setting up',
 }
 
-const day = (ms: number) => new Date(ms).toLocaleDateString('en-US', { timeZone: HOME_TZ, month: 'short', day: 'numeric' })
-
 export async function StartupSplitSection() {
   const ledger = await loadStartupSplit()
   return (
@@ -35,7 +34,7 @@ export async function StartupSplitSection() {
           <p className="text-body-sm text-text">
             Each month, what Frequency keeps {ledger.basis === 'after_fees' ? 'after Stripe fees and refunds' : 'after refunds, before Stripe fees'} is split equally until each person has{' '}
             {dollars(ledger.capPerPayeeCents)}. Anything above {dollars(ledger.capPerPayeeCents * 2)} stays in the Frequency account. Counting from{' '}
-            {new Date(ledger.startsAtMs).toLocaleDateString('en-US', { timeZone: HOME_TZ, dateStyle: 'medium' })}.{' '}
+            {formatDateMedium(ledger.startsAtMs, HOME_TZ)}.{' '}
             {ledger.live ? (
               <Badge tone="success" size="sm">Paying out</Badge>
             ) : (
@@ -90,7 +89,7 @@ export async function StartupSplitSection() {
                               <span className="text-text">{r.label ?? 'Payment'}</span>
                               <span className="block text-meta text-muted">{r.chargeId}</span>
                             </td>
-                            <td className={TD}>{day(r.createdMs)}</td>
+                            <td className={TD}>{formatDateShort(r.createdMs, HOME_TZ)}</td>
                             <td className={`${TD} ${NUM}`}>{dollars(r.countedCents)}</td>
                             {ledger.payees.map((p) => (
                               <td key={p.key} className={`${TD} ${NUM}`}>
