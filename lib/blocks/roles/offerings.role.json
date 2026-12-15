@@ -21,7 +21,7 @@
       "items": {
         "type": "list",
         "min": 1,
-        "max": 12,
+        "max": 40,
         "item": {
           "title": "text<=60",
           "body": "text<=240",
@@ -35,7 +35,8 @@
           "note": "text<=240?",
           "meta": "text<=120?",
           "sample": "text<=30?",
-          "label": "text<=24?"
+          "label": "text<=24?",
+          "group": "text<=40?"
         }
       }
     },
@@ -80,6 +81,10 @@
     "split": {
       "label": "List beside the heading",
       "thumb": "split"
+    },
+    "menu": {
+      "label": "Service menu",
+      "thumb": "rows"
     }
   },
   "default": "cards",
@@ -156,14 +161,19 @@
   "parts": [
     "actions",
     "art",
+    "aside",
     "badge",
     "body",
     "cta",
     "eyebrow",
     "foot",
+    "group",
+    "group-title",
+    "groups",
     "heading",
     "inner",
     "item",
+    "jump",
     "kicker",
     "list",
     "media",

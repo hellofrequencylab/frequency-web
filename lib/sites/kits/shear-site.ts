@@ -69,9 +69,11 @@ const HEALING: Line[] = [
   ['Throat chakra clearing', 'For the words that have been waiting.', '$45', '30 min'],
   ['Energy healing add-on', 'Add to any salon or spa service.', 'from $25', '15 min'],
 ]
-const menu = (eyebrow: string, title: string, lines: Line[], extra: Record<string, unknown> = {}) => role('RoleOfferings', {
-  variant: 'list', eyebrow, title, lead: '', actionLabel: '', actionHref: '', live: false,
-  items: lines.map(([t, body, price, meta]) => ({ title: t, body, price, meta, href: BOOK, image: '' })), ...extra,
+/** A whole page's services as one Service menu (LIVE-3856): one section per group, the chips at the top jump to each, and every
+ *  row carries its own Book button into the booking page. */
+const serviceMenu = (eyebrow: string, title: string, lead: string, groups: [string, Line[]][], extra: Record<string, unknown> = {}) => role('RoleOfferings', {
+  variant: 'menu', eyebrow, title, lead, actionLabel: '', actionHref: '', live: false,
+  items: groups.flatMap(([group, lines]) => lines.map(([t, body, price, meta]) => ({ title: t, body, price, meta, href: BOOK, label: 'Book', group, image: '' }))), ...extra,
 })
 const note = (noteLabel: string, text: string, extra: Record<string, unknown> = {}) => role('RoleStory', {
   variant: 'center', tone: 'surface', eyebrow: '', title: '', lead: '', quote: '', image: '', alt: '', layout: flush,
@@ -310,9 +312,9 @@ function pages(): KitPage[] {
   const seo = (title: string, description: string) => ({ title, description })
   return [
     { slug: 'home', label: 'Home', seo: seo('Shear Karma · Non-toxic salon, spa and healing in Carlsbad', 'A non-toxic salon, spa and healing house in Carlsbad, North County San Diego. Clean colour, intuitive massage and energy work since 2011.'), blocks: [hero, doors, rooted, next, kind, plans, inside, letter, closing()] },
-    { slug: 'salon', label: 'Salon', seo: seo('The salon', 'Non-toxic cuts and colour with Innersense, Cezanne and Curl Cult in Carlsbad. Every visit ends with a Karmic Ritual.'), blocks: [salonIntro, menu('Hair', 'Cuts and *styling.*', HAIR), menu('Colour', 'Colour *designs.*', COLOUR), menu('Treatments', 'Scalp and *hair care.*', TREATMENTS), note('Pricing notes', PRICING), rituals, innersense, salonTeam, closing()] },
-    { slug: 'spa', label: 'Spa and body', seo: seo('Spa and body', 'Intuitive massage with Reiki, scalp spa and red light therapy in Carlsbad.'), blocks: [spaIntro, menu('', '', BODY, { layout: flush }), menu('Scalp spa', 'For the *crown.*', TREATMENTS.slice(0, 1)), note('About energy work', SHEAR_CARE_NOTE), massagePlan, closing()] },
-    { slug: 'healing', label: 'Healing', seo: seo('Healing', 'Reiki, Soul Rejuvenation and one-to-one energy healing in the Shear Karma sanctuary, Carlsbad.'), blocks: [sanctuary, menu('Sessions', 'Healing *sessions.*', HEALING), note('About energy work', SHEAR_CARE_NOTE), journey, meditation, closing()] },
+    { slug: 'salon', label: 'Salon', seo: seo('The salon', 'Non-toxic cuts and colour with Innersense, Cezanne and Curl Cult in Carlsbad. Every visit ends with a Karmic Ritual.'), blocks: [salonIntro, serviceMenu('The menu', 'Cuts, colour and *care.*', 'Every service begins with a consultation and ends with a Karmic Ritual.', [['Cuts and styling', HAIR], ['Colour', COLOUR], ['Scalp and hair care', TREATMENTS]]), note('Pricing notes', PRICING), rituals, innersense, salonTeam, closing()] },
+    { slug: 'spa', label: 'Spa and body', seo: seo('Spa and body', 'Intuitive massage with Reiki, scalp spa and red light therapy in Carlsbad.'), blocks: [spaIntro, serviceMenu('', '', '', [['Massage and body', BODY], ['Scalp spa', TREATMENTS.slice(0, 1)]], { layout: flush }), note('About energy work', SHEAR_CARE_NOTE), massagePlan, closing()] },
+    { slug: 'healing', label: 'Healing', seo: seo('Healing', 'Reiki, Soul Rejuvenation and one-to-one energy healing in the Shear Karma sanctuary, Carlsbad.'), blocks: [sanctuary, serviceMenu('Sessions', 'Healing *sessions.*', '', [['', HEALING]]), note('About energy work', SHEAR_CARE_NOTE), journey, meditation, closing()] },
     { slug: 'collective', label: 'The Collective', seo: seo('The Collective', 'The practitioners who share the Shear Karma rooms: massage, Reiki, breathwork, yoga, sound and heart healing.'), blocks: [collectiveIntro, collective, practise, closing('Practise *with us.*', 'Ask about a room, or book with one of the Collective.')] },
     { slug: 'gatherings', label: 'Gatherings', seo: seo('Gatherings', 'Sound baths, meditation circles, workshops and Reiki training at Shear Karma, and the event space to rent.'), blocks: [gatherIntro, calendar, rental, closing('Hold your gathering *here.*', 'Ask for a date and we will write back within a day.')] },
     { slug: 'memberships', label: 'Memberships', seo: seo('Memberships and gifts', 'Shear Karma memberships, packages and gift cards: colour, scalp spa, massage and The Journey.'), blocks: [memIntro, memberships, packages, gifts, closing()] },
