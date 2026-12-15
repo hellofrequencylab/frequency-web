@@ -12,6 +12,7 @@ import { readProfileData } from '@/lib/spaces/profile-data'
 import { isEmptyServicesPage } from '@/lib/sites/empty-services'
 import { readSiteBooking } from '@/lib/sites/site-booking'
 import { SiteBooking } from '@/components/sites/site-booking'
+import { siteLinkMapFor } from '@/lib/sites/site-link-map'
 import { SiteEvent, readSiteEvent } from '@/components/sites/site-event'
 import { bookingDepositsLive } from '@/lib/spaces/booking'
 import { buildHouseContact, buildHouseHome, HouseHome } from '@/components/sites/house-home'
@@ -761,15 +762,8 @@ export async function siteChromeBasics(space: Space, siteBase: string) {
   // Every page reads it: Book links on Home and in the header open /book only when it is served.
   const booking = await readSiteBooking(space.id)
   const pages = publishedWebsiteSnapshot(space.preferences)?.pages ?? readProfilePages(space.preferences)
-  const siteLinks: SiteLinkMap = {
-    origin,
-    slug: space.slug,
-    siteBase,
-    pages: pages.map((p) => p.slug),
-    contactHref: hasContact ? siteHref(siteBase, SITE_CONTACT_SLUG) : null,
-    bookHref: booking.takesBookings ? siteHref(siteBase, SITE_BOOK_SLUG) : null,
-    email: readProfileData(space.preferences).email?.trim() || null,
-  }
+  // One builder for this map and the Spotlight's (lib/sites/site-link-map.ts, LIVE-3881).
+  const siteLinks: SiteLinkMap = await siteLinkMapFor(space, siteBase)
   const pageLinks = pages
     .filter((p) => p.slug !== HOME_SLUG && !hiddenFromMenu(space, p))
     .map((p) => ({ href: siteHref(siteBase, p.slug), label: p.label }))
