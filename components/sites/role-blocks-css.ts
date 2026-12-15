@@ -115,7 +115,7 @@ const STEPS = `
 [data-role="steps"] [data-part="list"]{list-style:none;margin:0;padding:0;display:grid;gap:var(--sp-gap)}
 [data-role="steps"] [data-part="item"]{display:grid;gap:calc(var(--sp-gap) * .6);align-content:start}
 [data-role="steps"][data-variant="grid"] [data-part="item"]{padding:calc(var(--sp-gap) * 1.5)}
-@container (min-width:44rem){[data-role="steps"][data-variant="grid"] [data-part="list"]{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@container (min-width:44rem){[data-role="steps"][data-variant="grid"] [data-part="list"]{grid-template-columns:repeat(3,minmax(0,1fr))}[data-role="steps"][data-variant="grid"] [data-part="list"]:has(> :nth-child(2):last-child){grid-template-columns:repeat(2,minmax(0,1fr))}[data-role="steps"][data-variant="grid"] [data-part="list"]:has(> :nth-child(4):last-child){grid-template-columns:repeat(2,minmax(0,1fr))}}
 [data-role="steps"][data-variant="timeline"] [data-part="list"]{gap:0;border-inline-start:2px solid var(--c-line-strong);margin-inline-start:.75rem}
 [data-role="steps"][data-variant="timeline"] [data-part="item"]{position:relative;padding:0 0 calc(var(--sp-gap) * 2) calc(var(--sp-gap) * 2.25)}
 [data-role="steps"][data-variant="timeline"] [data-part="item"]:last-child{padding-bottom:0}
@@ -459,7 +459,12 @@ const GALLERY = `
 [data-role="gallery"][data-variant="mosaic"] [data-part="list"]{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-flow:dense}
 [data-role="gallery"][data-variant="mosaic"] [data-part="item"] [data-part="media"]{height:100%}
 [data-role="gallery"][data-variant="mosaic"] [data-part="item"]:first-child{grid-column:span 2}
-@container (min-width:44rem){[data-role="gallery"][data-variant="mosaic"] [data-part="list"]{grid-template-columns:repeat(4,minmax(0,1fr))}[data-role="gallery"][data-variant="mosaic"] [data-part="item"]:first-child{grid-column:span 2;grid-row:span 2}[data-role="gallery"][data-variant="mosaic"] [data-part="item"]:first-child [data-part="media"]{--rb-ratio:1/1}}
+/* A mosaic never leaves a hole (LIVE-3908): the lead photo spans the first row, so an even count would strand the last photo
+   alone in a half-empty row; it takes the whole row instead. On a wide screen the lead is two by two beside four, so four
+   photos would leave a gap after the fourth: it takes the last two columns. */
+[data-role="gallery"][data-variant="mosaic"] [data-part="list"]:has(> [data-part="item"]:last-child:nth-child(even)) > [data-part="item"]:last-child{grid-column:span 2}
+[data-role="gallery"][data-variant="mosaic"] [data-part="list"]:has(> [data-part="item"]:last-child:nth-child(even)) > [data-part="item"]:last-child [data-part="media"]{--rb-ratio:8/3}
+@container (min-width:44rem){[data-role="gallery"][data-variant="mosaic"] [data-part="list"]{grid-template-columns:repeat(4,minmax(0,1fr))}[data-role="gallery"][data-variant="mosaic"] [data-part="item"]:first-child{grid-column:span 2;grid-row:span 2}[data-role="gallery"][data-variant="mosaic"] [data-part="item"]:first-child [data-part="media"]{--rb-ratio:1/1}[data-role="gallery"][data-variant="mosaic"] [data-part="list"]{grid-auto-rows:1fr}[data-role="gallery"][data-variant="mosaic"] [data-part="item"]:not(:first-child){grid-template-rows:minmax(0,1fr) auto}[data-role="gallery"][data-variant="mosaic"] [data-part="item"]:not(:first-child) [data-part="media"]{aspect-ratio:auto;height:100%;min-height:9rem}}
 [data-role="gallery"][data-variant="carousel"] [data-part="list"]{display:flex;overflow-x:auto;scroll-snap-type:x proximity;gap:var(--sp-gap);padding-block-end:calc(var(--sp-gap) * .75)}
 [data-role="gallery"][data-variant="carousel"] [data-part="item"]{flex:0 0 min(22rem,82%);scroll-snap-align:start}
 `

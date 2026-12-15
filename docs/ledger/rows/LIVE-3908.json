@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-3908",
+  "title": "Role blocks leave no holes and a page opening with a role Hero carries one h1",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "components/sites/role-blocks-css.ts",
+    "ref": "Owner 2026-12-15: multiple design passes over every page of shearkarma.frequencylocal.com. Pass 1 found the home gallery's four photos leaving a hole, the Salon page's two Karmic Rituals in a three-column grid, and two h1s on every page that opens with a Hero."
+  },
+  "detail": "Premise re-tested (ADR-1082): true on all three, seen live. (1) GALLERY: the Mosaic lays the lead photo two by two beside a column of smaller ones; four photos left an empty cell after the fourth on a wide screen and stranded it alone in a half row on a phone, and the smaller photos ran shorter than the lead so the rows were uneven. The last photo of an even count now takes the rest of its row as a wide banner (8/3), and at the wide size the rows are equal and each smaller photo fills its cell. (2) STEPS: the Three cards layout always set three columns, so two steps left an empty third; two or four now set two columns. (3) H1: the shared page renderer (MensworkPage, which draws role pages on every theme) added a hidden page title unless the page opened with a house hero, but a role Hero draws its own h1, so pages opening with one carried two. A leading role Hero with a heading now owns the h1; a page that opens with anything else, or with a Hero without a heading, still gets the hidden title. Every theme. No migration.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3908.mjs",
+    "checked": "2026-12-15",
+    "evidence": "Fails on main (all four parts). Passes on this branch. vitest components/sites passes (318), with components/sites/role-layout-gaps.test.tsx new. The gallery rules were injected into the live Shear home page and checked by eye."
+  },
+  "closed": "2026-12-15",
+  "wave": "W7"
+}
