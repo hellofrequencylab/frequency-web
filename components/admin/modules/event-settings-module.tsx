@@ -33,6 +33,7 @@ import { EventLoomPicker } from '@/components/admin/modules/event-loom-picker'
 import { VenueAutocomplete } from '@/components/admin/venue-autocomplete'
 import { EventHeaderControls } from '@/components/admin/modules/event-header-controls'
 import { EventCohostChooser } from '@/components/admin/modules/event-cohost-chooser'
+import { EventZoomButton } from '@/components/admin/modules/event-zoom-button'
 import { KeptDatesNotice } from '@/components/admin/modules/event-kept-dates-notice'
 import { EventPlacementField } from '@/components/events/event-placement-field'
 import { EventShareField } from '@/components/events/event-share-field'
@@ -504,6 +505,10 @@ function EventSettingsRail({ data, engage }: { data: EventData; engage: EventCor
                 }}
                 onPin={setPin}
               />
+            )}
+            {/* LIVE-3926: an online event with no join link can get a meeting on the host's own Zoom. */}
+            {section.key === 'where' && values.attendanceMode !== 'in_person' && !values.onlineUrl?.trim() && (
+              <EventZoomButton eventId={eventId} slug={eventSlug} onMade={(url) => update('onlineUrl', url)} />
             )}
           </div>
         ))}
