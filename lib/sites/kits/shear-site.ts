@@ -254,6 +254,22 @@ function pages(): KitPage[] {
     variant: 'rows', eyebrow: '', title: '', lead: '', live: true, count: 12, image: '', alt: '', layout: flush,
     empty: 'New dates are on the way. Follow along on the Space.', actionLabel: '', actionHref: '', items: [],
   })
+  // The gatherings the studio holds through the year without a fixed calendar (site audit §5): each row asks for the next date,
+  // so the page is never empty while the calendar above fills from the Space's own events.
+  const ASK = '~/visit#ask'
+  const yearRound = role('RoleOfferings', {
+    variant: 'menu', eyebrow: 'Through the year', title: 'Ask for *the next date.*', lead: 'These come round again and again. Ask and we will tell you when the next one is.',
+    actionLabel: '', actionHref: '', live: false,
+    items: ([
+      ['Sound and meditation', 'New Moon Sound Bath', 'Sound and stillness on the new moon.', 'Monthly'],
+      ['Sound and meditation', 'Charity Sound Bath', 'A sound bath held for a cause.', ''],
+      ['Sound and meditation', 'Thursday meditation', 'Balance, a Synchronicity cacao circle, and Encompass on the full moon by Zoom.', 'Most Thursdays'],
+      ['Circles and workshops', 'Coffee and Conscious Conversation', 'A conversation circle with Juliana.', 'Monthly'],
+      ['Circles and workshops', 'Women’s circles', 'Circles for women, to sit and share.', ''],
+      ['Circles and workshops', 'Couples workshops', 'Workshops for two.', ''],
+      ['Training', 'Reiki certification', 'Level 1 training in the sanctuary, with payment plans.', 'One day'],
+    ] as const).map(([group, title, body, meta]) => ({ title, body, price: '', meta, href: ASK, label: 'Ask for the next date', group, image: '' })),
+  })
   const rental = role('RoleBusiness', {
     variant: 'list', eyebrow: 'Rent the space', title: 'Hold your gathering *here.*', lead: '$100 an hour. Ask for a date and we will write back within a day.',
     items: [
@@ -345,7 +361,7 @@ function pages(): KitPage[] {
     { slug: 'spa', label: 'Spa and body', seo: seo('Spa and body', 'Intuitive massage with Reiki, scalp spa and red light therapy in Carlsbad.'), blocks: bands([spaIntro, serviceMenu('', '', '', [['Massage and body', BODY], ['Scalp spa', TREATMENTS.slice(0, 1)]], { layout: flush }), note('About energy work', SHEAR_CARE_NOTE), massagePlan, closing()]) },
     { slug: 'healing', label: 'Healing', seo: seo('Healing', 'Reiki, Soul Rejuvenation and one-to-one energy healing in the Shear Karma sanctuary, Carlsbad.'), blocks: bands([sanctuary, serviceMenu('Sessions', 'Healing *sessions.*', '', [['', HEALING]]), note('About energy work', SHEAR_CARE_NOTE), journey, meditation, closing()]) },
     { slug: 'collective', label: 'The Collective', seo: seo('The Collective', 'The practitioners who share the Shear Karma rooms: massage, Reiki, breathwork, yoga, sound and heart healing.'), blocks: bands([collectiveIntro, collective, practise, closing('Practise *with us.*', 'Ask about a room, or book with one of the Collective.')]) },
-    { slug: 'gatherings', label: 'Gatherings', seo: seo('Gatherings', 'Sound baths, meditation circles, workshops and Reiki training at Shear Karma, and the event space to rent.'), blocks: bands([gatherIntro, calendar, rental, closing('Hold your gathering *here.*', 'Ask for a date and we will write back within a day.')]) },
+    { slug: 'gatherings', label: 'Gatherings', seo: seo('Gatherings', 'Sound baths, meditation circles, workshops and Reiki training at Shear Karma, and the event space to rent.'), blocks: bands([gatherIntro, calendar, yearRound, rental, closing('Hold your gathering *here.*', 'Ask for a date and we will write back within a day.')]) },
     { slug: 'memberships', label: 'Memberships', seo: seo('Memberships and gifts', 'Shear Karma memberships, packages and gift cards: colour, scalp spa, massage and The Journey.'), blocks: bands([memIntro, memberships, packages, gifts, closing()]) },
     { slug: 'story', label: 'Our story', seo: seo('Our story', 'Shear Karma: a non-toxic salon since 2011, the first certified green salon in North County San Diego.'), blocks: bands([storyIntro, karma, proofs, journal, closing()]) },
     { slug: 'visit', label: 'Visit', seo: seo('Visit', 'Shear Karma, 2810 Pio Pico Drive, Suite B, Carlsbad. Hours, parking, the cancellation policy and how to reach us.'), blocks: bands([visitIntro, findUs, policy, firstVisit, ask, faq]) },
