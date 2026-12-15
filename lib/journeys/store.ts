@@ -15,6 +15,8 @@ export interface CheckConfig {
   /** Index of the correct option. */
   answer: number
   explanation: string | null
+  /** Optional reason per option, aligned with `options` (a wrong pick shows its own reason). */
+  reasons?: (string | null)[]
 }
 
 /** Parse `settings.check` into a CheckConfig, or null if absent/malformed (then the
@@ -25,7 +27,15 @@ export function parseCheck(settings: unknown): CheckConfig | null {
   const options = c.options.filter((o): o is string => typeof o === 'string')
   if (options.length < 2) return null
   const answer = typeof c.answer === 'number' ? Math.min(Math.max(0, Math.floor(c.answer)), options.length - 1) : 0
-  return { question: c.question, options, answer, explanation: typeof c.explanation === 'string' ? c.explanation : null }
+  const rawReasons = Array.isArray(c.reasons) ? c.reasons : []
+  const reasons = options.map((_, i) => (typeof rawReasons[i] === 'string' && (rawReasons[i] as string).trim() ? (rawReasons[i] as string) : null))
+  return {
+    question: c.question,
+    options,
+    answer,
+    explanation: typeof c.explanation === 'string' ? c.explanation : null,
+    ...(reasons.some(Boolean) ? { reasons } : {}),
+  }
 }
 
 /** Vera's per-slot coaching line for a practice block, from `settings.coaching_prompt`. Null for

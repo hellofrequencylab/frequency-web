@@ -26,6 +26,7 @@ export function SuiteProjectBar({
       style={style}
       data-overdue={bar.overdue || undefined}
       data-done={bar.done || undefined}
+      data-derived={bar.derived || undefined}
       data-status={bar.status}
       data-starts={bar.startsHere || undefined}
       data-ends={bar.endsHere || undefined}

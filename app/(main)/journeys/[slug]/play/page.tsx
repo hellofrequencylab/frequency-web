@@ -21,6 +21,8 @@ import { asWebRole } from '@/lib/core/roles'
 import { journeyV3Enabled } from '@/lib/journeys/v3'
 import { FocusPlayer } from '@/components/journey/v3/focus/focus-player'
 import { TaskBeats } from '@/components/journey/v3/focus/task-beats'
+import type { FocusPracticeMeta } from '@/components/journey/v3/focus/step-practice'
+import { practiceZapValue } from '@/lib/zaps'
 // The rebuilt Journey parts and the quiet shell on Journey views (JOURNEY_V3).
 import '@/app/themes/active/members-journey'
 
@@ -73,12 +75,19 @@ export default async function JourneyPlayPage({
   const pillarByLesson: Record<string, string> = {}
   const practiceIdByLesson: Record<string, string> = {}
   const usesTimerByLesson: Record<string, boolean> = {}
+  const practiceMetaByLesson: Record<string, FocusPracticeMeta> = {}
   for (const [itemId, practice] of extras.practiceByItem) {
     const pillar = practice.domain_id ? byId.get(practice.domain_id) ?? null : null
     detailById[itemId] = <PracticeDetail practice={practice} pillar={pillar} />
     if (pillar) pillarByLesson[itemId] = pillar.name
     practiceIdByLesson[itemId] = practice.id
     usesTimerByLesson[itemId] = practice.uses_timer
+    practiceMetaByLesson[itemId] = {
+      minutes: practice.duration_min ?? null,
+      cadence: practice.cadence ?? null,
+      zaps: practiceZapValue(practice),
+      summary: practice.summary ?? null,
+    }
   }
 
   // TEAM ONBOARDING: a lesson on an onboarding track is a task, and its card (Tour, Open my sandbox, Play,
@@ -137,6 +146,7 @@ export default async function JourneyPlayPage({
         phaseEventsById={r.phaseEventsById}
         loggedPracticeIds={loggedToday}
         partialByPractice={partialByPractice}
+        practiceMetaByLesson={practiceMetaByLesson}
         certificateEnabled={plan.certificate_enabled}
         anchorStart={r.anchorStart}
         dripIntervalDays={r.dripIntervalDays}

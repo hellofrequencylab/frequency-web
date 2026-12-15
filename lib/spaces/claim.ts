@@ -211,6 +211,37 @@ export const resolveSpaceClaimAny = cache(async function resolveSpaceClaimAny(
 })
 
 /**
+ * LIVE-3890: hand a just-claimed Space's listed (found) events to its new owner. Only events this Space
+ * hosts that were listed for claim (claim_token set) and are still hostless, unclaimed and not removed.
+ * Mirrors claimEvent's write (host_id + claimed_at, token kept). Never throws.
+ */
+export async function claimSpaceListedEvents(
+  spaceId: string,
+  profileId: string,
+  claimedAtIso: string,
+): Promise<void> {
+  if (!spaceId || !profileId) return
+  try {
+    await (createAdminClient() as unknown as { from: (t: string) => EventsClaimQuery })
+      .from('events')
+      .update({ host_id: profileId, claimed_at: claimedAtIso })
+      .eq('host_space_id', spaceId)
+      .not('claim_token', 'is', null)
+      .is('host_id', null)
+      .is('claimed_at', null)
+      .is('removed_at', null)
+  } catch {
+    // Best-effort: the Space claim already stands; the owner can still claim each event by its link.
+  }
+}
+interface EventsClaimQuery extends PromiseLike<{ error: unknown }> {
+  update: (patch: Record<string, unknown>) => EventsClaimQuery
+  eq: (col: string, val: unknown) => EventsClaimQuery
+  not: (col: string, op: string, val: null) => EventsClaimQuery
+  is: (col: string, val: null) => EventsClaimQuery
+}
+
+/**
  * Claim a seeded Space: transfer ownership to `profileId`. A COMPARE-AND-SET filtered on (token,
  * unclaimed) so it only succeeds when the Space is still unclaimed and a race lets exactly one claimer
  * win. On success the owner column flips to the claimer and claimed_by/claimed_at stamp; then the claimer
@@ -245,6 +276,12 @@ export async function claimSpace(token: string, profileId: string): Promise<Clai
     // Seat the claimer as an admin member (upsert on (space_id, profile_id)), so the owner role reads
     // consistently through getSpaceCapabilities. Best-effort: the owner column already transferred.
     await addSpaceMember({ spaceId, profileId, role: 'admin', status: 'active' })
+    // LIVE-3890: the events we listed for this business come with the Space. A found event is moved
+    // into the organizer's Space (host_space_id) before the claim email goes out, but claiming the
+    // Space used to leave every one of those events hostless, so the new owner could not edit or
+    // cancel them and each still showed "the organizer hasn't claimed this listing yet". Same
+    // compare-and-set as claimEvent: only rows still unclaimed and hostless move. Best-effort.
+    await claimSpaceListedEvents(spaceId, profileId, nowIso)
     // Complete the hand-off: revoke the seeder/operator's seeded admin membership. Without this the staffer
     // who seeded the Space keeps a durable active `admin` space_members row (full canManageMembers /
     // canEditProfile) on the customer's Space even after they claim it. Skip when the prior owner is the

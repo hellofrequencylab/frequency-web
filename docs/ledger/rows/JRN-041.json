@@ -1,0 +1,20 @@
+{
+  "id": "JRN-041",
+  "title": "Rebuild the Course page: Up next, the week path, Course and About as two tabs, and no dock",
+  "lane": "live",
+  "priority": "P1",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "components/journey/v3/course-body.tsx",
+    "ref": "Owner 2026-12-15: build the Claude Design system \"Frequency Journeys\" (build handoff, lane B: Course, Library, Journey nav). Design parts CourseDesktop, CoursePhone, WeekPath, UpNext, JourneyNav, Tablet."
+  },
+  "detail": "The Course page (/journeys/<slug>/learn) on the JOURNEY_V3 switch (staff always, members when it is on). Before: a cover band, a hero with a percentage ring, \"2 of 10 steps done\" and a segmented bar, every week as an open card with a clock on the ones not open yet, four buttons under the title, and the four-tab dock floating over the app's tab bar on a phone. After: a way back to the Library; the title with the cover as a thumb beside it on a phone; Course and About as two tabs (components/journey/v3/journey-tabs.tsx, the Journey nav that replaces the dock; an enrolled member's About tab carries ?preview=1, a course goes to its own sales page); Up next with ONE filled Continue, the step's kind and minutes, and what's left from lib/journeys/whats-left.ts with the time; then the path on one thread, a circle per week. The week the member is in is larger and shows its steps, its focus line and its dated meetup; done and coming weeks are one line each; a week still to open says \"Opens Mon, Jan 11\" with no lock mark. Caught up and finished are finishes, so their button is an outline. Whoever runs the Journey gets one extra row: Manage, price, QR. Run, people, guide and more Journeys sit beside the path when the column is 960px or wider and after it when it is not. The Run's \"% together\" meter is not drawn (one count per screen); the panel says how many are on the Run. Fix for both views: an enrolled member no longer reads \"0 people on this Journey\" (adopt_count can trail an enrolment, so the viewer counts). Off the switch the page is unchanged and keeps its dock (LIVE-866, JRN-016/020/022/023 hold). Not in this row: putting the Journey panels into the shell's own right rail, and the About page's tabs (lane C). Checked at 390, 834 and 1440 in Commons and Commons night with scripts/render/journey-course-v3.render.tsx.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/JRN-041.mjs",
+    "evidence": "Fails on main: the Course page has no rebuilt view behind JOURNEY_V3 and an enrolled member can read 0 people. Passes on this branch."
+  },
+  "closed": "2026-12-15",
+  "wave": "W7"
+}

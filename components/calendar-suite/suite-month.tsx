@@ -310,7 +310,7 @@ export function SuiteMonth({
   const selectedKey = selKey(sel)
   const selectedPlan = sel?.kind === 'plan' ? sel.id : ''
   // Projects are the team's works: switching Works off in Show hides their bars with the rest.
-  const projects = useMemo(() => (data.hidden?.works ? [] : calendarProjectSpans(data.plans, ctx.today)), [data.hidden?.works, data.plans, ctx.today])
+  const projects = useMemo(() => (data.hidden?.works ? [] : calendarProjectSpans(data.plans, ctx.today, data)), [data, ctx.today])
   return (
     <div className="cal-month" ref={root} data-ready="false">
       <MonthGridWeekdays className="cal-weekdays" hidden />
