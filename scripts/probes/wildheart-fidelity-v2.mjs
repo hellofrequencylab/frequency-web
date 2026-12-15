@@ -129,10 +129,11 @@ assert.ok(sheet.includes('.hs-nav .hs-nav-admin{') && sheet.includes('background
 assert.ok(sheet.includes('.hs-member-pill{') && sheet.includes('.hs-member-avatar{'), 'the account pill')
 assert.ok(sheet.includes('.hs-nav a{') && sheet.includes('font-size:12px') && sheet.includes('.hs-nav a[aria-current="page"]::after{opacity:1}'), 'the 12px nav with the active underline')
 const sitePage = readFileSync('components/sites/site-page.tsx', 'utf8')
-assert.ok(sitePage.includes("siteAdminLinks(origin, space.slug, siteBase, null, wildSite ? 'wildheart' : undefined)"), 'the site names the admin pages Vision and Calendar on this theme')
+assert.ok(sitePage.includes("siteAdminLinks(origin, space.slug, siteBase, null, wildSite ? 'wildheart' : undefined)"), 'the site asks for the Wildheart admin links')
 assert.ok(sitePage.includes('footer={skin ? siteFooterFor(readSiteFooter(space.preferences), siteLinks, origin) : null}'), 'the site reads the footer words')
 const adminBar = readFileSync('components/sites/site-admin-bar.tsx', 'utf8')
-assert.ok(adminBar.includes("wild ? { label: 'Vision' }") && adminBar.includes("wild ? { label: 'Calendar' }"))
+// LIVE-3874 (owner 2026-12-15): the Vision and Calendar admin pages (Executive Overview, Yearly Calendar) are retired.
+assert.ok(!/label: '(Vision|Calendar|Executive Overview|Yearly Calendar)'/.test(adminBar), 'no retired admin page is linked')
 
 // 4. Tokens only, under budget, islands only on Wildheart pages.
 assert.ok(!/#[0-9a-f]{3,8}\b/i.test(sheet) && !/rgba?\(/.test(sheet), 'the skin carries no colour literal')

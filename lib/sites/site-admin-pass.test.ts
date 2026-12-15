@@ -49,8 +49,11 @@ describe('the website admin pass', () => {
   })
 
   it('names the views and the console handoff', () => {
-    expect(siteAdminView('calendar')).toBe('calendar')
+    expect(siteAdminView('editor')).toBe('editor')
     expect(siteAdminView('enter')).toBeNull()
-    expect(siteAdminHandoffPath('heart-on-fire', 'overview')).toBe('/spaces/heart-on-fire/manage/leadership/open?to=overview')
+    // LIVE-3874: the Executive Overview and Yearly Calendar are retired.
+    expect(siteAdminView('overview')).toBeNull()
+    expect(siteAdminView('calendar')).toBeNull()
+    expect(siteAdminHandoffPath('heart-on-fire', 'editor')).toBe('/spaces/heart-on-fire/manage/leadership/open?to=editor')
   })
 })

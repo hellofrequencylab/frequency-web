@@ -108,11 +108,14 @@ describe('routeSiteHost', () => {
 
   it('serves the admin pages on the site itself (LIVE-864)', () => {
     const at = (p: string) => routeSiteHost('theheartonfire.com', p, '')
-    expect(at('/admin')).toEqual({ kind: 'rewrite', pathname: '/hosted/theheartonfire.com/admin/overview' })
-    expect(at('/admin/calendar')).toEqual({ kind: 'rewrite', pathname: '/hosted/theheartonfire.com/admin/calendar' })
+    expect(at('/admin')).toEqual({ kind: 'rewrite', pathname: '/hosted/theheartonfire.com/admin/editor' })
+    expect(at('/admin/editor')).toEqual({ kind: 'rewrite', pathname: '/hosted/theheartonfire.com/admin/editor' })
+    // LIVE-3874: the Executive Overview and Yearly Calendar are retired.
+    expect(at('/admin/overview')).toEqual({ kind: 'not-found' })
+    expect(at('/admin/calendar')).toEqual({ kind: 'not-found' })
     expect(at('/admin/enter')).toEqual({ kind: 'rewrite', pathname: '/hosted/theheartonfire.com/admin/enter' })
     expect(at('/admin/other')).toEqual({ kind: 'not-found' })
-    expect(at('/admin/calendar/x')).toEqual({ kind: 'not-found' })
+    expect(at('/admin/editor/x')).toEqual({ kind: 'not-found' })
     expect(routeSiteHost('frequencylocal.com', '/admin', '')).toEqual({ kind: 'none' })
   })
 })

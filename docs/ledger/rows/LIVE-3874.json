@@ -1,0 +1,19 @@
+{
+  "id": "LIVE-3874",
+  "title": "Executive Overview and Yearly Calendar retired from the admin menus and the websites",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "components/sites/site-admin-bar.tsx",
+    "ref": "Owner ask 2026-12-15 03:00Z (thread Remove Executive overview and yearly calendar): \"remove executive overview and yearly cal\", \"from admin menu\", \"but from the site as well\"."
+  },
+  "detail": "FOUND: a Space website's blue admin links (header menu and footer section) listed Executive Overview and Yearly Calendar (Wildheart: Vision, Calendar) beside the Website builder, and served them at /admin/overview and /admin/calendar (/admin defaulted to the overview). The Space console carried a Leadership page (/spaces/<slug>/manage/leadership, menu row space.leadership under Gather) to edit the overview and open the two pages. FIX: the admin links list the Website builder alone and the console link goes to the Space console home; /admin is the Website builder and /admin/overview, /admin/calendar 404; the admin pass knows one view (editor); the hosted admin page renders only the builder; the Leadership page, its save action, the menu row and the overview/calendar components and helpers are deleted. KEPT: the builder handoff route manage/leadership/open (every builder door links it), withoutLeadershipPreferences and the reserved preferences key so a leftover overview never reaches a public projection. No migration: any stored overview text stays in space_private_state, unread. Supersedes LIVE-862, LIVE-864, LIVE-868 and LIVE-869, whose probes now run this row's.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/live-3874-retire-overview-calendar.mjs"
+  },
+  "wave": "W7",
+  "closed": "2026-12-15"
+}

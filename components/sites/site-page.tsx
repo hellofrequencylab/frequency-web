@@ -782,7 +782,7 @@ const SPACE_FEATURE_PATHS: Record<string, string> = {
  * a Space feature or page the site has no page for links to it on the Space page, and a Home anchor
  * links back to Home from the other pages.
  */
-export function siteMenuLinks(
+function siteMenuLinks(
   space: Space,
   chrome: { homeHref: string; pages: { slug: string; label: string }[]; hasContact: boolean; booking: { takesBookings: boolean }; origin: string },
   siteBase: string,
@@ -814,20 +814,17 @@ export function siteLogo(space: Space, image: string | null): { logoUrl: string 
 }
 
 /** A Menswork site's menu: its pages, the same on every page (the design system's site nav). */
-export function mensworkSiteMenu(homeHref: string, pages: { label: string }[], pageLinks: { href: string; label: string }[]) {
+function mensworkSiteMenu(homeHref: string, pages: { label: string }[], pageLinks: { href: string; label: string }[]) {
   return [{ href: homeHref, label: pages[0]?.label ?? 'Home' }, ...pageLinks]
 }
 
-/** A Menswork website's blue admin links: the admin pages on the site's own host (base ``), else through
- *  the console's handoff, and the console's Leadership page as the labelled Frequency link. */
-export function siteAdminLinks(origin: string, slug: string, siteBase: string, current: 'overview' | 'calendar' | 'editor' | null = null, theme?: 'wildheart' | 'network') {
-  const page = (view: 'overview' | 'calendar' | 'editor') => (siteBase === '' ? `/admin/${view}` : `${origin}${siteAdminHandoffPath(slug, view)}`)
+/** A Menswork website's blue admin links: the Website builder on the site's own host (base ``), else through
+ *  the console's handoff, and the Space console as the labelled Frequency link. */
+export function siteAdminLinks(origin: string, slug: string, siteBase: string, current: 'editor' | null = null, theme?: 'wildheart' | 'network') {
   return siteAdminNavLinks(
     {
-      overview: page('overview'),
-      calendar: page('calendar'),
-      editor: page('editor'),
-      console: `${origin}/spaces/${slug}/manage/leadership`,
+      editor: siteBase === '' ? '/admin/editor' : `${origin}${siteAdminHandoffPath(slug, 'editor')}`,
+      console: `${origin}/spaces/${slug}/manage`,
       // SCAN-970: who may see these links. The site's own host asks its pass cookie; Frequency's host the session.
       check: siteBase === '' ? '/admin/session' : `${origin}/api/sites/${slug}/admin-session`,
     },
