@@ -292,3 +292,5 @@ site_watch_runs
 team_profiles
 # LIVE-3724 Team notes; service role only (lib/team/notes.ts behind requireAdmin, readers at the writer's rank or above).
 team_notes
+# LIVE-3880 guest memberships bought on a Space website; service role only (the webhook and claim_guest_memberships).
+space_guest_memberships

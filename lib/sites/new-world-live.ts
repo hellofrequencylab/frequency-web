@@ -25,6 +25,14 @@ export interface NewWorldLiveRow {
   href: string | null
   image: string | null
   featured: boolean
+  /** A plan's included perks, one line each (LIVE-3880). Absent on shop and library rows. */
+  features?: string[]
+  /** A plan's price split for a PlanCard: the amount ("$90") and its period ("/ month"). Absent elsewhere. */
+  amount?: string
+  per?: string
+  /** A plan's join page on the Space website itself, `/join/<tier id>` (LIVE-3880), or null for a free tier,
+   *  which is joined in the app. Site-relative: the role block keeps it on the site. */
+  joinPath?: string | null
 }
 
 /** A function's live state: `on` is the Space's own switch (a kit with the function off renders nothing), `rows` its rows. */
@@ -97,6 +105,11 @@ export function docHasNewWorldBlocks(doc: unknown): boolean {
 }
 
 /** Does this doc carry the community wall block? The wall read runs only then (LIVE-2108). */
+/** Does this doc carry a role Membership block (LIVE-3880)? Its plans read the same live rows. */
+export function docHasLivePlanRoles(doc: unknown): boolean {
+  return /"type":"RoleMembership"/.test(JSON.stringify(doc ?? null))
+}
+
 export function docHasNewWorldWall(doc: unknown): boolean {
   return /"type":"NewWorldSpaceWall"/.test(JSON.stringify(doc ?? null))
 }
@@ -147,6 +160,10 @@ export function newWorldLiveFrom(input: NewWorldLiveInput): NewWorldLive {
     href: plansHref,
     image: null,
     featured: tiers.length > 1 && i === 0,
+    features: t.benefits.map((b) => b.trim()).filter(Boolean),
+    amount: t.priceCents > 0 ? formatPriceCents(t.priceCents) : 'Free',
+    per: t.priceCents > 0 ? (t.interval === 'year' ? '/ year' : t.interval === 'month' ? '/ month' : '') : '',
+    joinPath: t.id && t.priceCents > 0 ? `/join/${t.id}` : null,
   }))
   const shop: NewWorldLiveRow[] = input.products
     .filter((p) => p.status === 'active' && p.productKind !== 'journey' && p.title.trim())
