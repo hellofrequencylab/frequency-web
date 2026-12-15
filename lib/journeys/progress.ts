@@ -9,6 +9,7 @@
 import { createAdminClient } from '@/lib/supabase/admin'
 import { buildJourneyTree, leafTitle, type BlockRow } from './tree'
 import { cadenceUnit } from './schedule'
+import { whatsLeft, type WhatsLeft } from './whats-left'
 
 function db() {
   return createAdminClient()
@@ -45,6 +46,9 @@ export interface MemberJourneyProgress {
   phasePercents: number[]
   /** Required lessons still to do. */
   lessonsLeft: number
+  /** What's left in the week (or month) the member is in: the one count Library, Course and Focus
+   *  all show (lib/journeys/whats-left.ts). */
+  whatsLeft: WhatsLeft
 }
 
 const BLOCK_COLS = 'id, parent_id, block_type, sort_order, title, required, est_minutes, practice_id'
@@ -134,14 +138,24 @@ export async function getMemberJourneyProgress(
 
   const planIds = enrollments.map((e) => e.plan_id)
 
-  // One read each for the block trees + the member's completed lessons across all enrolled plans.
-  const [{ data: itemRows }, { data: progRows }] = await Promise.all([
-    admin.from('journey_plan_items').select(BLOCK_COLS).in('plan_id', planIds),
-    admin.from('journey_lesson_progress').select('plan_id, item_id').eq('profile_id', profileId).in('plan_id', planIds),
-  ])
+  // One read per plan for its block tree and the member's completed lessons. A single read across
+  // every enrolled plan hit PostgREST's 1000-row cap (supabase/config.toml max_rows) for a member on
+  // many Journeys, so a Journey's items or done marks silently dropped and Library showed 0% where
+  // Course showed 10% (team-a-welcome, 2026-12-15). Per plan, each read matches what Course reads.
+  const perPlan = await Promise.all(
+    planIds.map(async (planId) => {
+      const [{ data: items }, { data: prog }] = await Promise.all([
+        admin.from('journey_plan_items').select(`plan_id, ${BLOCK_COLS}`).eq('plan_id', planId).order('sort_order', { ascending: true }),
+        admin.from('journey_lesson_progress').select('plan_id, item_id').eq('profile_id', profileId).eq('plan_id', planId),
+      ])
+      return { items: items ?? [], prog: prog ?? [] }
+    }),
+  )
+  const itemRows = perPlan.flatMap((p) => p.items)
+  const progRows = perPlan.flatMap((p) => p.prog)
 
   const blocksByPlan = new Map<string, BlockRow[]>()
-  for (const row of itemRows ?? []) {
+  for (const row of itemRows) {
     const r = row as Record<string, unknown>
     const planId = String(r.plan_id)
     const list = blocksByPlan.get(planId) ?? []
@@ -149,7 +163,7 @@ export async function getMemberJourneyProgress(
     blocksByPlan.set(planId, list)
   }
   const doneByPlan = new Map<string, string[]>()
-  for (const row of progRows ?? []) {
+  for (const row of progRows) {
     const r = row as { plan_id: string; item_id: string }
     const list = doneByPlan.get(r.plan_id) ?? []
     list.push(r.item_id)
@@ -184,6 +198,7 @@ export async function getMemberJourneyProgress(
       unit: cadenceUnit(plan.drip_interval_days ?? 7),
       phasePercents: tree.phases.map((p) => p.percent),
       lessonsLeft: Math.max(0, tree.totalRequired - tree.doneRequired),
+      whatsLeft: whatsLeft(tree),
     })
   }
   return out

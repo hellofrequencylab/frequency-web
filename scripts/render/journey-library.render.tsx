@@ -11,7 +11,9 @@ const j = (o: Partial<MemberJourneyProgress> & { slug: string; title: string; ph
   return {
     planId: o.slug, emoji: null, accent: null, percent, phasesComplete: done, phasesTotal: o.phasePercents.length, complete: percent === 100,
     nextLesson: percent === 100 ? null : { id: 'n', title: 'Lesson · Run a room people come back to', href: '#' },
-    inCohort: false, coverImage: null, ongoing: false, coverFocus: null, unit: 'week', lessonsLeft: percent === 100 ? 0 : 9, ...o,
+    inCohort: false, coverImage: null, ongoing: false, coverFocus: null, unit: 'week', lessonsLeft: percent === 100 ? 0 : 9,
+    whatsLeft: { phaseId: null, phaseIndex: done, steps: [], currentId: null, stepsLeft: percent === 100 ? 0 : 3, minutesLeft: null, weekDone: false, journeyDone: percent === 100 },
+    ...o,
   }
 }
 const JOURNEYS = [

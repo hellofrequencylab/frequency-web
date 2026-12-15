@@ -35,6 +35,9 @@ import { SITE_THEMES } from '@/lib/theme/site-style'
 import { SITE_DESIGN } from '@/lib/theme/design'
 import { LEGAL_LINKS } from '@/lib/nav/legal-links'
 import { BOC_PRICE } from '@/lib/courses/boc-offer'
+import { LAUNCH_BUSINESS, OPEN_FEATURES } from '@/lib/feature-builder/catalog'
+import { FOUNDING_YEAR_PLAIN_LINE, foundingYearOpen } from '@/lib/billing/founding-year'
+import { CREATOR_CALL_LABEL, CREATOR_CALL_URL } from '@/lib/events/creator-call'
 import { localListingSection } from '@/lib/seo/llms-local'
 
 // The themes a Space website can wear, read from the list the pickers offer (lib/theme/site-style.ts)
@@ -110,7 +113,7 @@ const pages = (input: PricingGridInput, plans: Offering[], all: Offering[]): { p
     : []),
   // /what-is-frequency merged into /about (SCAN-1017): one explainer, with the FAQ on it.
   { path: '/about', label: 'About', desc: `What ${SITE_NAME} is, how it works (Circles and Events, with The Lab planned for 2028), why it exists, and the people building it.` },
-  { path: '/spaces', label: 'Spaces, for businesses and organizations', desc: 'How a venue, studio, practitioner or organization grows a Space on Frequency: run it on Crew, keep 100% of your own bookings after card processing, pay only on the business the network sends you. A Collective also gets a public partner page: the Spaces it partners with and one shared calendar of their events.' },
+  { path: '/spaces', label: 'Spaces, for businesses and organizations', desc: 'How a venue, studio, practitioner or organization grows a Space on Frequency: open it free, sell on Business, keep 100% of your own bookings after card processing, pay only on the business the network sends you. A Collective also gets a public partner page: the Spaces it partners with and one shared calendar of their events.' },
   { path: '/help/spaces/your-website', label: 'Space websites', desc: 'Any Space can publish its pages as a standalone website on a free subdomain, or on its own domain with the custom domain add-on on Business and Non Profit (included with Collective). ' + THEME_LIBRARY_LINE + ' Guests book on the site without an account.' },
   { path: '/discover', label: 'Discover', desc: 'Live Circles and Events near you, sorted by Channel.' },
   { path: NORTH_COUNTY_PATH, label: 'North County San Diego', desc: `Community groups and local events in the founding towns: ${FOUNDING_CITIES.join(', ')}. Each town links to its own page.` },
@@ -267,6 +270,22 @@ async function helpSection(): Promise<string[]> {
 
 // The founding towns (SCAN-1226), always listed so the place is named in the file on opening day, when no
 // town has cleared the density gate yet. Its own section, so "## Cities" stays the density-gated list.
+// How a business starts (SCAN-1624). The corpus named the operator doors by who you are, but never where to begin
+// or the one live offer, so an assistant asked "how do I put my coaching practice on Frequency" had no link to give.
+// Read from the builder catalog and the Founding Year module, so a renamed builder or a closed offer moves here too.
+function startSection(now: Date = new Date()): string[] {
+  return [
+    `## Start your business on ${SITE_NAME}`,
+    'Every builder works before you make an account: answer a few questions, watch it take shape, and save it with your email at the end. Opening a Space is free. Selling starts at Business.',
+    `- [${LAUNCH_BUSINESS.name}](${abs(LAUNCH_BUSINESS.href)}): ${LAUNCH_BUSINESS.promise} About ${LAUNCH_BUSINESS.minutes} minutes.`,
+    // Start a Series is left out: its promise names a weekly rhythm, and this corpus makes no weekly promise.
+    ...OPEN_FEATURES.filter((f) => f.id !== 'series').map((f) => `- [${f.name}](${abs(f.href)}): ${f.promise} About ${f.minutes} minutes.`),
+    `- [${CREATOR_CALL_LABEL}](${CREATOR_CALL_URL}): a quick tour, and we set your page up with you.`,
+    ...(foundingYearOpen(now) ? [`- [Founding Year](${abs('/pricing')}): ${FOUNDING_YEAR_PLAIN_LINE}`] : []),
+    '',
+  ]
+}
+
 function foundingSection(): string[] {
   return [
     `## ${FOUNDING_PLACE}`,
@@ -332,6 +351,7 @@ export async function GET() {
     '## Key pages',
     ...pages(input, plans, all).map((p) => `- [${p.label}](${abs(p.path)}): ${p.desc}`),
     '',
+    ...startSection(),
     '## Live directories',
     ...DIRECTORIES.map((p) => `- [${p.label}](${abs(p.path)}): ${p.desc}`),
     '',

@@ -114,6 +114,12 @@ describe('routeSiteHost', () => {
     expect(routeSiteHost('shearkarma.frequencylocal.com', '/shop', '')).toEqual({ kind: 'rewrite', pathname: '/hosted/shearkarma.frequencylocal.com/shop' })
   })
 
+  it('serves a membership join on the site itself (LIVE-3880)', () => {
+    const id = '00000000-0000-4000-8000-000000000001'
+    expect(routeSiteHost('shearkarma.frequencylocal.com', `/join/${id}`, '')).toEqual({ kind: 'rewrite', pathname: `/hosted/shearkarma.frequencylocal.com/join.${id}` })
+    expect(routeSiteHost('shearkarma.frequencylocal.com', '/join/not-a-tier', '')).toEqual({ kind: 'not-found' })
+  })
+
   it('draws an event on the site itself (LIVE-3879)', () => {
     expect(routeSiteHost('shearkarma.frequencylocal.com', '/events/reiki-level-1', '')).toEqual({ kind: 'rewrite', pathname: '/hosted/shearkarma.frequencylocal.com/events.reiki-level-1' })
     expect(routeSiteHost('danieltyack.com', '/events/abc', '')).toEqual({ kind: 'rewrite', pathname: '/hosted/danieltyack.com/events.abc' })

@@ -321,6 +321,9 @@ export function siteLocalHref(url: unknown, m: SiteLinkMap): { href: string; ext
   // A Space product is sold on the website itself (LIVE-3882): `/shop/<product id>` stays on the site.
   const product = /^\/shop\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\/?(?:[?#].*)?$/.exec(path)
   if (product) return { href: `${m.siteBase}/shop/${product[1]}`, external: false }
+  // Joining a membership happens on the website itself too (LIVE-3880): `/join/<tier id>`.
+  const join = /^\/join\/([0-9a-f-]{36})\/?(?:[?#].*)?$/.exec(path)
+  if (join) return { href: `${m.siteBase}/join/${join[1]}`, external: false }
   const match = /^\/spaces\/([^/?#]+)(?:\/([^/?#]+))?\/?(?:[?#].*)?$/.exec(path)
   if (!match || decodeURIComponent(match[1]) !== m.slug) return null
   const seg = match[2] ? decodeURIComponent(match[2]) : null

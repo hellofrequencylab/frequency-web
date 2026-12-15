@@ -1053,6 +1053,12 @@ Three COO tools from LIVE-3746. Decisions and Vendors and access are Site Admin 
 **Turning on the two registers.** Both pages ship before their tables. Until migration `20270349980000_ops_decisions_vendors.sql` is applied (the house way: `execute_sql` for the DDL, then the ledger insert at the file's own version, see `docs/DATABASE.md`), each page says it is not switched on yet, the three levels and the usual list still show, and the summaries return null numbers. The support block needs no migration.
 
 
+## Journey rebuild (JOURNEY_V3)
+
+`JOURNEY_V3` defaults off. Same `envFlag` contract. Off, members get the Journey views as they were; staff (`isStaff`) always get the rebuilt ones (`lib/journeys/v3.ts`), so each view can be checked live as it merges. The rebuild follows the 2026-12-15 Claude Design system "Frequency Journeys": one progress line from `lib/journeys/whats-left.ts`, the `jy-` parts in `app/themes/frequency/members-journey.css`, rails present in Focus.
+
+**Gate before turning it on.** Focus, Course and Library are merged behind the switch and checked by staff at 390, 834 and 1440 px in Commons and Commons night, including a team onboarding Journey and a paid Journey. Owner target: on before the January Run starts (2027-01-07). Then set `JOURNEY_V3` to `1` and redeploy. To roll back, unset it and redeploy.
+
 ## Site Watch
 
 `SITE_WATCH_ENABLED` defaults off. Same `envFlag` contract. The `site-watch` cron (`/api/cron/site-watch`, daily 12:30 UTC, before Vera's 13:00 brief) reads GA4 and Ads cost (Data API), Search Console (clicks and sitemaps), real-visitor Core Web Vitals and rage clicks (`interaction_events`), email bounces, complaints and delays (`email_events`), failed payments and disputes (`stripe_webhook_events`), stale crons (`cron_run_markers`), queue lag, sign-ups, code scans from datacenter towns and a live fetch of six public pages (status, time, security headers). Rules in `lib/site-watch/rules.ts` compare each number with its own recent baseline. One row per problem in `site_watch_findings`; the run log is `site_watch_runs`. Staff read it at `/admin/site-watch` and Vera answers it as the `site_health` admin question.

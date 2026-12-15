@@ -171,6 +171,18 @@ describe('live rows', () => {
     },
   }
 
+  it('Membership draws the Space tiers as plans that join on the site itself (LIVE-3880)', () => {
+    const plan = { id: 't1', name: 'Color Touch-Up', body: 'One root touch-up a month.', price: '$90 / mo', meta: '', href: '/spaces/demo/memberships', image: null, featured: true,
+      features: ['One root touch-up each month', '10% off every other service'], amount: '$90', per: '/ month', joinPath: '/join/00000000-0000-4000-8000-000000000001' }
+    const withPlans = { ...metadata, space: { ...metadata.space, newWorld: { plans: { on: true, rows: [plan] }, shop: { on: false, rows: [] }, posts: { on: false, rows: [] } } } }
+    const html = render('membership', fixture('membership', 'tiers'), withPlans)
+    expect(html).toContain('Color Touch-Up')
+    expect(html).toContain('One root touch-up each month')
+    expect(html).toContain('href="/join/00000000-0000-4000-8000-000000000001"')
+    expect(html).not.toContain('frequency.example/spaces/demo/memberships')
+    expect(render('membership', fixture('membership', 'tiers', { live: false }), withPlans)).not.toContain('Color Touch-Up')
+  })
+
   it('Gatherings draws the Space events soonest first, and the written dates when asked not to or when there are none', () => {
     const live = render('gatherings', fixture('gatherings', 'rows'), metadata)
     expect(live.indexOf('Sooner one')).toBeGreaterThan(-1)
