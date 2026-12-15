@@ -104,7 +104,7 @@ export async function SiteEvent({
             </div>
           )}
         </div>
-        <aside className="hs-event-join h-fit space-y-4 rounded-card border border-border bg-surface p-6" aria-label="Join">
+        <aside data-site-checkout="" className="hs-event-join h-fit space-y-4 rounded-card border border-border bg-surface p-6" aria-label="Join">
           {ended ? (
             <>
               <h2 className="hs-h4">This one has passed</h2>
