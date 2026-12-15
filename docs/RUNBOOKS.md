@@ -1292,6 +1292,22 @@ Check: GA4 Admin, DebugView or Realtime shows `sign_up` after a fresh signup in 
 
 **The Business of Community link** (LIVE-2742) still carries `partner_split=1` metadata. Nothing reads it on a sale now.
 
+## Start-up split
+
+**What it is (LIVE-3870, owner 2026-12-15).** Each calendar month (Pacific), what Frequency keeps from the payments that land in its Stripe account is split 50/50 between Daniel Tyack and Emily Rajcic until each has $5,000; anything above $10,000 stays in the account. Owner rulings 2026-12-15: counted after Stripe fees and refunds; everything Frequency keeps (plans, Founding Years, Business of Community, the fee Frequency keeps on Space sales; never the host's share; cash is not counted); both halves pay out by transfer; payments from Dec 14 2026 00:00 Pacific on. Rule: `lib/billing/startup-split-core.ts` (pure, `STARTUP_SPLIT`). Money: `lib/billing/startup-split.ts`. Ledger: the "Start-up split" section on `/admin/money`.
+
+**Stripe is the ledger.** Every transfer carries metadata `startup_split=1`, `charge`, `month`, `payee`, in `transfer_group ssplit_<charge>`. Each pass recomputes every month from Stripe and moves only the difference between a payment's target and what the payee holds from it, so a refund takes money back and lets a later payment that month use the freed room. Idempotency keys are `ssplit:<charge>:<payee>:<count>:<target>`.
+
+**Payees' accounts.** A share is paid only into `profiles.stripe_account_id` on the payee's own profile, once Stripe says transfers are active. Emily has none yet: her share shows as owed and is paid on the first pass after she connects (Settings, Billing, payouts). Nothing is ever sent to anyone else.
+
+**Gate before turning it on:** the owner says go on a decision card in the thread; the `/admin/money` section's numbers match Stripe for the month; the balance holds the owed total. Then set `STARTUP_SPLIT_LIVE=1` in Vercel production and redeploy. The half-hourly reconcile-transfers cron does the rest.
+
+**Off / kill switch:** blank `STARTUP_SPLIT_LIVE` and redeploy. Nothing already sent is touched; owed amounts keep showing.
+
+**Watch:** `startup_split.transferred` / `startup_split.reversed` (info), `startup_split.move_failed`, `startup_split.read_failed` (error). The cron's JSON carries `startupSplit` (live, transfers, reversals, owedCents, failed). In Stripe, Connect, Transfers, search `metadata['startup_split']`.
+
+The retired partner split (above) ignores any payment from Dec 14 2026 on, even one an old payment link still tags `partner_split=1`.
+
 ## Crew Space tools
 
 `CREW_SPACE_TOOLS` (LIVE-2901, owner ruling 2026-12-02, `lib/pricing/billed-crew.ts`, `lib/pricing/crew-space-sync.ts`). Blank: nothing changes. On (`1` / `true` / `on`): every Space owned by a member who pays for Crew carries the management tools (the keys in `CREW_SPACE_ENTITLEMENT_KEYS`, `lib/pricing/plans.ts`) in its reserved `entitlements.crew` namespace, and `spaceEntitlements` unions them. The Space keeps `plan = 'free'`, so every meter stays at the free Space size and the payments gate keeps selling off. Sending identity and custom domain are never in the set.

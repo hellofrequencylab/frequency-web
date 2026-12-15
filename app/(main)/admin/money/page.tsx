@@ -11,6 +11,7 @@ import { HOME_TZ } from '@/lib/time/home-zone'
 import { FOUNDING_YEAR } from '@/lib/billing/founding-year'
 import { FOUNDING_MONTH } from '@/lib/billing/founding-month'
 import { loadMoney } from '@/lib/ops/money'
+import { StartupSplitSection } from './startup-split-section'
 import { MIN_CHURN_BASE, MONEY_KINDS, MONEY_KIND_LABEL, dollars, monthLabel, tileDollars, targetPercent, type ChurnEvent, type PayerBasis, type PayerLine } from '@/lib/ops/money-core'
 
 // /admin/money (LIVE-3740): what Frequency itself earns, in one page. Monthly recurring revenue and what
@@ -178,6 +179,8 @@ export default async function AdminMoneyPage() {
             <ProgressTrack value={percent} label={`Monthly recurring revenue is ${percent}% of the year one target`} size="lg" />
           </div>
         </section>
+
+        <StartupSplitSection />
 
         <section aria-labelledby="mrr">
           <SectionHeader id="mrr" title="What monthly recurring revenue is made of" />
