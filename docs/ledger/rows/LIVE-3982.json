@@ -1,15 +1,15 @@
 {
   "id": "LIVE-3982",
-  "title": "A frequ.co tap lands with its real source, so GA4 stops filing local group posts, flyers and tags under Direct",
+  "title": "A frequ.co tap lands with its real source, so GA4 stops filing NFC tags, share links and outreach taps under Direct",
   "lane": "live",
   "priority": "P1",
   "size": "S",
   "status": "done",
   "source": {
     "file": "app/q/[slug]/route.ts",
-    "ref": "Owner 2026-12-15 growth loop: \"give me the top 5 suggestions, make the changes, run it for a bit, re analize and keep improving\". Deep audit Nov 29-Dec 15: local groups made 5 of 15 sign-ups from 43 taps, yet GA4 showed those visits as Direct/Unassigned."
+    "ref": "Owner 2026-12-15 growth loop: \"give me the top 5 suggestions, make the changes, run it for a bit, re analize and keep improving\". Prod qr_codes 2026-12-15: the 6 nfc-tag codes (130 taps) point at bare paths, share-signup (17), outreach and mailing codes carry no utm marks; only the hand-built local-groups-dec targets did."
   },
-  "detail": "The /q door logged the scan and stamped first-touch acquisition, but its final redirect added no utm marks, so GA4 could not tell a local group post or an NFC tag from someone typing the address. Same-site landings (url codes and one-link splashes) now carry an allowlisted utm_source/utm_medium pair chosen from the code's source_tag (local-groups -> local-groups/social, share -> share/social, whatsapp claims -> outreach/whatsapp, outreach -> outreach/email, Frequency mailings -> frequency/email, anything else qr_scan/qr) plus the code id as utm_campaign, a UUID the sanitizer keeps. A target that already names its utm_source, and any off-site target, is left exactly as it was. No migration.",
+  "detail": "The /q door logged the scan and stamped first-touch acquisition, but its final redirect added nothing, so a code whose target had no utm marks (every NFC tag, the share-signup link, outreach and mailing codes, 88 untagged codes) reached GA4 as Direct. Same-site landings (url codes and one-link splashes) now carry an allowlisted utm_source/utm_medium pair chosen from the code's source_tag (local-groups -> local-groups/social, share -> share/social, whatsapp claims -> outreach/whatsapp, outreach -> outreach/email, Frequency mailings -> frequency/email, anything else qr_scan/qr) plus the code id as utm_campaign, a UUID the sanitizer keeps. A target that already names its utm_source (the hand-built local-groups-dec links), and any off-site target, is left exactly as it was. No migration.",
   "verify": {
     "kind": "cmd",
     "cmd": "node scripts/probes/LIVE-3982.mjs",

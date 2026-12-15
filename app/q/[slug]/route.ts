@@ -52,8 +52,8 @@ export async function GET(request: Request, { params }: { params: Promise<{ slug
   const admin = createAdminClient()
   const origin = requestAppOrigin(request.url)
   const to = (path: string) => NextResponse.redirect(new URL(path, origin))
-  // LIVE-3982: a tap on a frequ.co link used to land with no utm marks, so GA4 filed every local
-  // group post, flyer and tag under Direct. Same-site landings now carry an allowlisted source
+  // LIVE-3982: a code whose target had no utm marks (every NFC tag, share and outreach links)
+  // reached GA4 as Direct. Same-site landings now carry an allowlisted source
   // pair (lib/analytics/sanitize.ts) plus the code's id as utm_campaign (a UUID, which the
   // sanitizer keeps), unless the target already names its own source. Off-site targets are untouched.
   const tagged = (target: string, sourceTag: string | null, codeId: string): URL => {
