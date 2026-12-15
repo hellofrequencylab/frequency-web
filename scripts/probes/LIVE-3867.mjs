@@ -9,7 +9,8 @@ const css = existsSync('components/sites/shear-css.ts') ? readFileSync('componen
 if (!/\$\{A\} \.hs-pill\{max-width:none;margin:0;min-height:88px;[^}]*border-radius:0/.test(css)) bad.push('the header is still the floating house pill')
 if (!/\.hs-header \.shk-mark\{width:64px;height:64px\}/.test(css)) bad.push('the wreath is not the design’s 64px')
 if (!/\.hs-nav-track\{[^}]*text-transform:uppercase/.test(css)) bad.push('the links are not the design’s wide-tracked caps')
-if (!/:has\(main \.site-doc-section:nth-child\(1 of \.site-doc-section\) \[data-role="hero"\]\[data-variant="full"\]\) \.hs-header\{position:absolute/.test(css)) bad.push('the bar is not transparent over the opening photograph')
+// The bar lies over the opening photograph (LIVE-3873 made it fixed so it also stays with the reader) and is clear there.
+if (!/:has\(main \.site-doc-section:nth-child\(1 of \.site-doc-section\) \[data-role="hero"\]\[data-variant="full"\]\) \.hs-header\{position:(absolute|fixed)/.test(css) || !css.includes('.hs-header:not([data-scrolled]):not([data-open]) .hs-pill{background:linear-gradient(')) bad.push('the bar is not transparent over the opening photograph')
 if (!/\[data-role="hero"\]\[data-variant="full"\]\[data-flip\] \[data-part="copy"\]\{justify-self:start\}/.test(css)) bad.push('the hero cannot mirror for a subject on the right')
 
 if (bad.length) {
