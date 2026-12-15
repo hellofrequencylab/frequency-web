@@ -1,6 +1,6 @@
 import type { CSSProperties } from 'react'
 import type { ChipModel } from '@/lib/calendar/planner/chip'
-import { calendarLook } from '@/lib/calendar/planner/kinds'
+import { calendarLook, isNamedMeeting } from '@/lib/calendar/planner/kinds'
 
 // THE CHIP (README 1.3, section 6). One look for an item on the month grid: the kind's fill, border
 // and text from the presentation table, the title over a line of option, short word, short time and
@@ -42,7 +42,10 @@ export function SuiteChip({
   // kept for runs (all-day and multi-day bands), which read as bars. A Busy block is the same line in a
   // quieter grey with a hollow dot, never a hatched card. A to-do keeps its check ring and plain text.
   const dotted = !isTodo && !model.band
-  const quiet = model.kind === 'private' || model.kind === 'unavailable'
+  // A booking, a team meeting or a Google event with its own title is a meeting and reads like an event; only
+  // anonymous busy time (a bare "Busy" block) stays quiet.
+  const meeting = isNamedMeeting(model.kind, model.title)
+  const quiet = (model.kind === 'private' || model.kind === 'unavailable') && !meeting
   const style: CSSProperties = isTodo
     ? { background: 'transparent', border: '1px solid transparent', color: done ? 'var(--text-faint)' : 'var(--text-strong)' }
     : dotted
@@ -80,7 +83,7 @@ export function SuiteChip({
       {...dragProps}
     >
       {isTodo ? <span className="cal-chip-check" data-done={done || undefined} aria-hidden /> : null}
-      {dotted ? <span className="cal-chip-dot" data-hollow={quiet || model.kind === 'pencil' || undefined} style={{ color: model.kind === 'event' ? 'var(--cal-accent)' : look.dot }} aria-hidden /> : null}
+      {dotted ? <span className="cal-chip-dot" data-hollow={quiet || model.kind === 'pencil' || undefined} style={{ color: model.kind === 'event' || meeting ? 'var(--cal-accent)' : look.dot }} aria-hidden /> : null}
       <span className="cal-chip-text">
         {/* The time leads the title on one line, the way a day is read: when, then what. */}
         <span className="cal-chip-t">

@@ -68,7 +68,7 @@ Copying the link doesn't change it. If it ever leaks, find **Private team feed**
 
 Feeds are one-way: they send your dates out to a calendar app. Two-way sync is a separate thing, listed under **Two-way sync** in the same settings sheet. Here is what is true today:
 
-- **Google Calendar.** Built, and not switched on yet. The row is there without a Connect button. When it opens, the Space owner or an admin connects it, your events go out to Google, and your team's busy times come back as Unavailable.
+- **Google Calendar.** Built, and not switched on yet. The row is there without a Connect button. When it opens, the Space owner or an admin connects it, your events go out to Google, and your Google meetings come back under their own names, for your team only. An event you mark private in Google, or one with no title, shows as Busy.
 - **Outlook.** Not built yet. The feeds work in Outlook today.
 - **Apple Calendar.** Apple does not let other apps connect to iCloud calendars, so a feed is the way.
 - **Notion.** Notion Calendar shows your Google calendars, so it follows once Google is connected.
