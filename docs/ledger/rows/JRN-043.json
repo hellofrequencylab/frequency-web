@@ -1,0 +1,20 @@
+{
+  "id": "JRN-043",
+  "title": "Journey Focus harder steps: the practice card with its timer states, a reason per wrong answer, and a refused check-off that offers the fix",
+  "lane": "live",
+  "priority": "P1",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "components/journey/v3/focus/step-practice.tsx",
+    "ref": "Owner 2026-12-15 Journey rebuild; Claude Design system \"Frequency Journeys\" (PracticeCard, KnowledgeCheck, StepBar states Practice ready, Moving on not logged, Continued not logged, Refused)."
+  },
+  "detail": "Behind JOURNEY_V3, a practice step in Focus draws components/journey/v3/focus/step-practice.tsx: one ring (today's banked share of the sit, full once logged) and one orb button. A timer practice says Start with its length, or Continue with the time left when a partial is banked, and opens the On Air timer; it never offers a one-tap log, because logPractice refuses that on a timer practice (SCAN-723) and the timer is the only path that can log time. A Log it practice logs from the orb. Logged says what it paid (practiceZapValue). The StepBar adds Practice ready (Start the timer), keeps Moving on not logged (the timer for a timer practice, Log it and finish otherwise, plus Continue without logging), Continued not logged (Log it or the timer beside Undo) and Refused, which now offers the move that fixes it instead of retrying the wrong action. Knowledge checks can carry an optional reason per option (settings.check.reasons, written by the Journey editor beside each wrong option, no migration); a wrong pick shows its own reason, else a plain try-again line. Fixture: RENDER_KIND=practice|check on scripts/render/journey-focus-v3.render.tsx.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/JRN-043.mjs",
+    "evidence": "Fails on main: Focus still draws the old practice button. Passes on this branch."
+  },
+  "closed": "2026-12-15",
+  "wave": "W7"
+}

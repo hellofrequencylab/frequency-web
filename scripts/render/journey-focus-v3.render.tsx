@@ -20,6 +20,19 @@ it('renders the rebuilt focus view', async () => {
   const { LessonProse } = await import('@/components/journey/v2/learn/lesson-prose')
   const bodyById = Object.fromEntries(Object.entries(f.lessonsById).map(([id, l]) => [id, createElement(LessonProse, null, (l as { body: string }).body)]))
   const { FocusPlayer } = await import('@/components/journey/v3/focus/focus-player')
-  const el = createElement(FocusPlayer, { slug: 'x', title: f.plan.title, tree: f.tree, lessonsById: f.lessonsById, bodyById, phaseFocusById: f.phaseFocusById, initialLessonId: f.order[at] } as never)
-  await writePage(`journey-focus-v3-${at}-${done}`, el)
+  // RENDER_KIND=practice draws the step as a timer practice (PracticeCard); RENDER_KIND=check as a question.
+  const kind = process.env.RENDER_KIND ?? ''
+  const id = f.order[at]
+  const extra: Record<string, unknown> = {}
+  if (kind === 'practice') {
+    extra.practiceIdByLesson = { [id]: 'p1' }
+    extra.usesTimerByLesson = { [id]: true }
+    extra.practiceMetaByLesson = { [id]: { minutes: 10, cadence: 'daily', zaps: 10, summary: 'Sit somewhere you can come back to tomorrow. Breathe in for four, out for six.' } }
+    extra.partialByPractice = process.env.RENDER_PARTIAL ? { p1: { bankedSec: 216, targetSec: 600 } } : {}
+  }
+  const lessonsById = kind === 'check'
+    ? { ...f.lessonsById, [id]: { ...(f.lessonsById as Record<string, object>)[id], type: 'check', check: { question: 'What makes a practice stick?', options: ['Doing it at the same time and place', 'Doing it for an hour at a time'], answer: 0, explanation: 'A fixed cue does the remembering for you.', reasons: [null, 'Long sits are hard to repeat. Short and daily wins.'] } } }
+    : f.lessonsById
+  const el = createElement(FocusPlayer, { slug: 'x', title: f.plan.title, tree: f.tree, lessonsById, bodyById, phaseFocusById: f.phaseFocusById, initialLessonId: id, ...extra } as never)
+  await writePage(`journey-focus-v3-${at}-${done}${kind ? `-${kind}` : ''}${process.env.RENDER_PARTIAL ? '-partial' : ''}`, el)
 })

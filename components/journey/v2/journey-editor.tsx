@@ -84,20 +84,32 @@ function CheckEditor({ initial, disabled, onSave }: { initial: CheckConfig | nul
       <Input value={cfg.question} disabled={disabled} onChange={(e) => setCfg({ ...cfg, question: e.target.value })} onBlur={() => onSave(cfg)} aria-label="Question" placeholder="Question" />
       <div className="space-y-1.5">
         {cfg.options.map((opt, i) => (
-          <div key={i} className="flex items-center gap-2">
+          <div key={i} className="flex items-start gap-2">
             <button
               type="button"
               disabled={disabled}
               onClick={() => commit({ ...cfg, answer: i })}
               aria-label="Mark as the correct answer"
               title="Correct answer"
-              className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-pill border text-2xs font-bold ${cfg.answer === i ? 'border-success text-success' : 'border-border text-muted hover:border-text'}`}
+              className={`mt-2 flex h-6 w-6 shrink-0 items-center justify-center rounded-pill border text-2xs font-bold ${cfg.answer === i ? 'border-success text-success' : 'border-border text-muted hover:border-text'}`}
             >
               {cfg.answer === i ? <Check className="h-3.5 w-3.5" /> : String.fromCharCode(65 + i)}
             </button>
-            <Input value={opt} disabled={disabled} onChange={(e) => { const o = [...cfg.options]; o[i] = e.target.value; setCfg({ ...cfg, options: o }) }} onBlur={() => onSave(cfg)} aria-label={`Option ${i + 1}`} placeholder={`Option ${i + 1}`} />
+            <div className="min-w-0 grow space-y-1">
+              <Input value={opt} disabled={disabled} onChange={(e) => { const o = [...cfg.options]; o[i] = e.target.value; setCfg({ ...cfg, options: o }) }} onBlur={() => onSave(cfg)} aria-label={`Option ${i + 1}`} placeholder={`Option ${i + 1}`} />
+              {cfg.answer !== i && (
+                <Input
+                  value={cfg.reasons?.[i] ?? ''}
+                  disabled={disabled}
+                  onChange={(e) => { const r = cfg.options.map((_, j) => cfg.reasons?.[j] ?? null); r[i] = e.target.value; setCfg({ ...cfg, reasons: r }) }}
+                  onBlur={() => onSave(cfg)}
+                  aria-label={`Why option ${i + 1} is not it`}
+                  placeholder="Why not this one (optional)"
+                />
+              )}
+            </div>
             {cfg.options.length > 2 && (
-              <button type="button" disabled={disabled} onClick={() => { const o = cfg.options.filter((_, j) => j !== i); commit({ ...cfg, options: o, answer: Math.min(cfg.answer, o.length - 1) }) }} aria-label="Remove option" className="flex h-8 w-8 shrink-0 items-center justify-center rounded text-subtle hover:text-danger">
+              <button type="button" disabled={disabled} onClick={() => { const o = cfg.options.filter((_, j) => j !== i); const r = cfg.reasons?.filter((_, j) => j !== i); commit({ ...cfg, options: o, ...(r ? { reasons: r } : {}), answer: Math.min(cfg.answer, o.length - 1) }) }} aria-label="Remove option" className="flex h-8 w-8 shrink-0 items-center justify-center rounded text-subtle hover:text-danger">
                 <X className="h-3.5 w-3.5" />
               </button>
             )}
