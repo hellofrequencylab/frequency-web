@@ -52,7 +52,7 @@ export function quickAnswers(opts: {
     },
     {
       q: `How does ${SITE_NAME} work?`,
-      a: `Open What's happening (${abs('/discover/events')}), the calendar of public Events near you, or browse Circles (${abs('/discover/circles')}). Save your spot, show up, and check in at the door. Hosts start a Circle free, or open a Space with Crew, post Events, and take RSVPs. Selling starts at Business; Crew takes donations and tips.${themes}`,
+      a: `Open What's happening (${abs('/discover/events')}), the calendar of public Events near you, or browse Circles (${abs('/discover/circles')}). Save your spot, show up, and check in at the door. Hosts start a Circle free, or open a Space free, post Events, and take RSVPs. Selling starts at Business. Crew is a way to back the work, and it takes donations and tips.${themes}`,
     },
     {
       q: `Where is ${SITE_NAME} available?`,

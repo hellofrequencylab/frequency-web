@@ -66,6 +66,19 @@ export interface SitePageState {
 
 export const DEFAULT_PAGE: SitePageState = { mood: 'page', energy: 'flow', hues: ['v', 'a', 'c'], side: 'p', locked: true }
 
+/** The operator door (lib/site.ts OPERATOR_CTA_HREF, owner 2026-10-22): signed out it opens the builder that needs
+ *  no account. Spelled here, not imported, so the header's page table stays free of lib/site's nav registry;
+ *  lib/frequency/site-pages.test.ts holds the two equal. */
+export const OPERATOR_DOOR = '/spaces/new'
+
+/** The header's action on a page written for a business (SCAN-1622). The side default is "Get started" -> /join, and
+ *  /join is the member beta sign-up only since LIVE-3662, so a coach who pressed it on /pricing or a theme page
+ *  landed on "Find circles and events near you" with no way to a Space. */
+const OPERATOR_HEADER: HeaderCta = { href: OPERATOR_DOOR, label: 'Open your Space' }
+
+/** A page whose body IS the action (a builder, the walkthrough booking): no header button pulling the other way. */
+const ACTION_PAGE: SitePageState = { ...DEFAULT_PAGE, cta: 'none' }
+
 /** The README's table, by route. The Features row joins when its route does. */
 export const SITE_PAGES: Record<string, SitePageState> = {
   // Home opens on the Host side (owner 2026-12-02: creators and hosts first); a stored choice still wins.
@@ -84,7 +97,20 @@ export const SITE_PAGES: Record<string, SitePageState> = {
   ...(ROUTES.features
     ? { [ROUTES.features]: { mood: 'features', energy: 'flow', hues: ['v', 'a', 's'], side: 'p', locked: true } satisfies SitePageState }
     : {}),
-  [ROUTES.pricing]: { mood: 'pricing', energy: 'still', hues: ['s', 'v', 'a'], side: 'e', locked: true, quiet: 1 },
+  [ROUTES.pricing]: { mood: 'pricing', energy: 'still', hues: ['s', 'v', 'a'], side: 'e', locked: true, quiet: 1, cta: OPERATOR_HEADER },
+  // Business pages carry the operator door in the header (SCAN-1622). A niche door's own <SitePage cta> still wins.
+  '/for': { ...DEFAULT_PAGE, cta: OPERATOR_HEADER },
+  '/themes': { ...DEFAULT_PAGE, cta: OPERATOR_HEADER },
+  '/vs': { ...DEFAULT_PAGE, cta: OPERATOR_HEADER },
+  // The builders and the walkthrough booking: the page is the action (SCAN-1622).
+  [ROUTES.createSpace]: ACTION_PAGE,
+  [ROUTES.launchBusiness]: ACTION_PAGE,
+  '/free-spotlight': ACTION_PAGE,
+  '/launch-your-website': ACTION_PAGE,
+  '/post-your-event': ACTION_PAGE,
+  '/start-a-series': ACTION_PAGE,
+  '/email-marketing': ACTION_PAGE,
+  '/walkthrough': ACTION_PAGE,
   '/stories': { mood: 'stories', energy: 'flow', hues: ['c', 's', 'v'], side: 'p', locked: true },
   // Join is the one page besides Home that is not locked: its Looking / Hosting switch is the side
   // switch (`data-set`), as Join.html runs it, and it reads `#people` / `#spaces` on arrival. Its

@@ -790,8 +790,10 @@ export function FrequencyPricing({
             <div className="fq-grain" aria-hidden="true" />
             <div className="wrap">
               <div className="sh pb-sh-c">
+                {/* SCAN-1625: the label said "Every paid plan has every tool" over a heading that starts with Member,
+                    the free door, so the page read as if Member were a paid plan. */}
                 <div className="label">
-                  <b>Every paid plan</b>has every tool
+                  <b>Three doors</b>members always free
                 </div>
                 <h2 className="h-l">Member, Business or Collective.</h2>
                 <p className="pb-note">{DOORS_LINE}</p>

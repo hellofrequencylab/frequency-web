@@ -66,10 +66,20 @@ interface SpaceMembershipCheckoutResult {
 export async function createSpaceMembershipCheckout(
   spaceId: string,
   tierId: string,
-  memberId: string,
+  memberId: string | null,
   selected: BillingInterval = 'month',
-  opts: { ui?: CheckoutUi } = {},
+  opts: {
+    ui?: CheckoutUi
+    /** A GUEST JOIN on the Space website (LIVE-3880): no profile, the buyer's address instead. The subscription is
+     *  stamped `guest_email` in place of `member_id`, the webhook records it in space_guest_memberships, and the
+     *  buyer's account takes it over at sign-in once the address is proven (claim_guest_memberships). */
+    guestEmail?: string
+    /** Where Stripe returns the buyer. A Space website passes its own pages so the join never leaves the site. */
+    returnTo?: { successUrl: string; cancelUrl: string }
+  } = {},
 ): Promise<SpaceMembershipCheckoutResult> {
+  const guestEmail = !memberId && opts.guestEmail ? opts.guestEmail.trim().toLowerCase() : null
+  if (!memberId && !guestEmail) return { reason: 'error' }
   if (!stripe) return { reason: 'billing_off' }
   if (!(await billingLive())) return { reason: 'billing_off' }
 
@@ -147,7 +157,7 @@ export async function createSpaceMembershipCheckout(
     // one the collective sourced (referral / discovery) pays the space plan's NETWORK rate. Fail-safe:
     // ambiguity classifies as self, so we never bill a network rate on an own booking.
     const { source } = await classifyOrderSource({
-      buyerProfileId: memberId,
+      buyerProfileId: memberId ?? null,
       sellerProfileId: space.owner_profile_id,
       sellerSpaceId: space.id, // enables the relationship check (ADR-913)
     })
@@ -171,7 +181,10 @@ export async function createSpaceMembershipCheckout(
       kind: 'space_membership',
       space_id: spaceId,
       tier_id: tierId,
-      member_id: memberId,
+      // Exactly one of the two is set: a member's profile, or a guest's address on a website join (LIVE-3880). An empty
+      // value is a key Stripe does not keep, so the webhook reads whichever one is present.
+      member_id: memberId ?? '',
+      guest_email: memberId ? '' : guestEmail ?? '',
       billing_interval: interval,
       // A finder's fee is charged ONCE (ADR-1978): this mark tells the invoice webhook to drop it
       // after the first payment (./membership-finders-fee.ts). Absent on an own-audience join.
@@ -184,7 +197,7 @@ export async function createSpaceMembershipCheckout(
     // CUSTOMER's address: it is what every invoice receipt is sent to. This session set NEITHER a
     // customer nor a customer_email, so a member who started paying monthly here was unreachable by
     // Stripe as well as by us. See ./receipt-address.ts for the whole rule.
-    const receiptEmail = await receiptEmailFor(memberId)
+    const receiptEmail = guestEmail ?? (await receiptEmailFor(memberId))
     const session = await stripe.checkout.sessions.create({
       mode: 'subscription',
       line_items: [
@@ -227,15 +240,18 @@ export async function createSpaceMembershipCheckout(
         metadata,
       },
       ...(receiptEmail ? { customer_email: receiptEmail } : {}),
-      client_reference_id: memberId,
+      ...(memberId ? { client_reference_id: memberId } : {}),
       metadata,
       // Hosted takes success_url + cancel_url; an elements session REJECTS both and takes a single
       // return_url. Hand-writing either pair fails at RUNTIME, in a money path, because the stripe
       // package ships no type declarations (docs/CHECKOUT.md §3).
-      ...checkoutReturnFields(ui, {
-        successUrl: `${appUrl()}/spaces/${space.slug ?? spaceId}?membership=joined&session_id={CHECKOUT_SESSION_ID}`,
-        cancelUrl: `${appUrl()}/spaces/${space.slug ?? spaceId}`,
-      }),
+      ...checkoutReturnFields(
+        ui,
+        opts.returnTo ?? {
+          successUrl: `${appUrl()}/spaces/${space.slug ?? spaceId}?membership=joined&session_id={CHECKOUT_SESSION_ID}`,
+          cancelUrl: `${appUrl()}/spaces/${space.slug ?? spaceId}`,
+        },
+      ),
     })
 
     // 🔴 TRAP 1 (docs/CHECKOUT.md §3), and it was live in this file: `!session.url` is TRUE FOR
