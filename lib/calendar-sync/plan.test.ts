@@ -126,29 +126,41 @@ describe('planPush', () => {
   })
 })
 
-describe('busy time comes back as times only', () => {
+describe('busy time comes back as named blocks', () => {
   const remote: RemoteEvent[] = [
     { id: 'a', etag: '"1"', cancelled: false, transparent: false, summary: 'Private dentist', location: 'Somewhere', start: { dateTime: '2026-12-01T17:00:00Z' }, end: { dateTime: '2026-12-01T18:00:00Z' } },
     { id: 'b', etag: '"1"', cancelled: false, transparent: false, summary: 'Trip', location: null, start: { date: '2026-12-10' }, end: { date: '2026-12-12' } },
     { id: 'free', etag: '"1"', cancelled: false, transparent: true, summary: null, location: null, start: { dateTime: '2026-12-01T17:00:00Z' }, end: { dateTime: '2026-12-01T18:00:00Z' } },
     { id: 'gone', etag: '"1"', cancelled: true, transparent: false, summary: null, location: null, start: { dateTime: '2026-12-01T17:00:00Z' }, end: { dateTime: '2026-12-01T18:00:00Z' } },
     { id: 'ours', etag: '"1"', cancelled: false, transparent: false, summary: null, location: null, start: { dateTime: '2026-12-01T17:00:00Z' }, end: { dateTime: '2026-12-01T18:00:00Z' }, frequencyEventId: 'x' },
+    { id: 'hidden', etag: '"1"', cancelled: false, transparent: false, summary: 'Therapy', location: null, start: { dateTime: '2026-12-02T17:00:00Z' }, end: { dateTime: '2026-12-02T18:00:00Z' }, private: true },
+    { id: 'untitled', etag: '"1"', cancelled: false, transparent: false, summary: '  ', location: null, start: { dateTime: '2026-12-03T17:00:00Z' }, end: { dateTime: '2026-12-03T18:00:00Z' } },
   ]
 
-  it('mirrors busy events in the Space zone, without titles, and skips free, cancelled and our own copies', () => {
+  it('mirrors busy events in the Space zone under their titles ("Busy" when private or untitled), and skips free, cancelled and our own copies', () => {
     expect(busyBlocks(remote, 'America/Los_Angeles')).toEqual([
-      { externalId: 'a', allDay: false, startsAt: '2026-12-01T09:00:00Z', endsAt: '2026-12-01T10:00:00Z' },
-      { externalId: 'b', allDay: true, startsAt: '2026-12-10T00:00:00Z', endsAt: '2026-12-12T00:00:00Z' },
+      { externalId: 'a', allDay: false, title: 'Private dentist', startsAt: '2026-12-01T09:00:00Z', endsAt: '2026-12-01T10:00:00Z' },
+      { externalId: 'b', allDay: true, title: 'Trip', startsAt: '2026-12-10T00:00:00Z', endsAt: '2026-12-12T00:00:00Z' },
+      { externalId: 'hidden', allDay: false, title: 'Busy', startsAt: '2026-12-02T09:00:00Z', endsAt: '2026-12-02T10:00:00Z' },
+      { externalId: 'untitled', allDay: false, title: 'Busy', startsAt: '2026-12-03T09:00:00Z', endsAt: '2026-12-03T10:00:00Z' },
     ])
   })
 
   it('adds only new blocks and removes only blocks that went away', () => {
     const wanted = busyBlocks(remote, 'America/Los_Angeles')
     const mirrored = [
-      { id: 'keep', externalId: 'a', startsAt: '2026-12-01T09:00:00+00:00', endsAt: '2026-12-01T10:00:00+00:00' },
-      { id: 'drop', externalId: 'old', startsAt: '2026-11-30T09:00:00+00:00', endsAt: '2026-11-30T10:00:00+00:00' },
+      { id: 'keep', externalId: 'a', title: 'Private dentist', startsAt: '2026-12-01T09:00:00+00:00', endsAt: '2026-12-01T10:00:00+00:00' },
+      { id: 'drop', externalId: 'old', title: 'Busy', startsAt: '2026-11-30T09:00:00+00:00', endsAt: '2026-11-30T10:00:00+00:00' },
+      { id: 'hid-keep', externalId: 'hidden', title: 'Busy', startsAt: '2026-12-02T09:00:00+00:00', endsAt: '2026-12-02T10:00:00+00:00' },
+      { id: 'unt-keep', externalId: 'untitled', title: 'Busy', startsAt: '2026-12-03T09:00:00+00:00', endsAt: '2026-12-03T10:00:00+00:00' },
     ]
     expect(diffBusy(wanted, mirrored)).toEqual({ insert: [wanted[1]], remove: ['drop'] })
+  })
+
+  it('replaces a block mirrored as "Busy" once its event has a title', () => {
+    const wanted = busyBlocks(remote, 'America/Los_Angeles').slice(0, 1)
+    const mirrored = [{ id: 'old-busy', externalId: 'a', title: 'Busy', startsAt: '2026-12-01T09:00:00+00:00', endsAt: '2026-12-01T10:00:00+00:00' }]
+    expect(diffBusy(wanted, mirrored)).toEqual({ insert: wanted, remove: ['old-busy'] })
   })
 })
 
