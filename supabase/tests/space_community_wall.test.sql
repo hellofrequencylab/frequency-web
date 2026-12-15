@@ -4,8 +4,8 @@
 -- from scope_id by sync_post_scope_arc). This file proves, from both directions:
 --   READ   default (anyone): anon and an outsider read a wall post; members-only: they do not, a Space
 --          member, the staff and the owner still do; a private Space is never read by an outsider.
---   WRITE  a paid Space member posts; an outsider and (by default) a follower do not; a follower does
---          once the owner lets followers interact; nobody can stamp a Space id on a PUBLIC post to dodge
+--   WRITE  a paid Space member posts; an outsider does not; a follower does by default (LIVE-3948,
+--          20270350040000) and does not once the owner turns followers off; nobody can stamp a Space id on a PUBLIC post to dodge
 --          the wall rules.
 --   MODERATE the moderator rung removes another person's wall post; the viewer rung does not.
 --   CATALOG the three helpers are SECURITY DEFINER in `private` only; posts still has exactly one
@@ -173,20 +173,20 @@ select throws_ok(
 
 select set_config('request.jwt.claims',
   json_build_object('sub', '00000000-0000-4000-a400-000000000005', 'role', 'authenticated')::text, true);
-select throws_ok(
-  $$ insert into posts (author_id, body, scope_id, scope_space_id, visibility, post_type)
-     values ('00000000-0000-4000-b400-000000000005', 'follower', '00000000-0000-4000-c400-00000000000a', '00000000-0000-4000-c400-00000000000a', 'cluster', 'feed') $$,
-  '42501', null, 'by default a follower cannot post on the wall');
-
-reset role;
-update public.space_wall_settings set followers_interact = true where space_id = '00000000-0000-4000-c400-00000000000a';
-set local role authenticated;
-select set_config('request.jwt.claims',
-  json_build_object('sub', '00000000-0000-4000-a400-000000000005', 'role', 'authenticated')::text, true);
 select lives_ok(
   $$ insert into posts (author_id, body, scope_id, scope_space_id, visibility, post_type)
      values ('00000000-0000-4000-b400-000000000005', 'follower ok', '00000000-0000-4000-c400-00000000000a', '00000000-0000-4000-c400-00000000000a', 'cluster', 'feed') $$,
-  'once the owner lets followers interact, a follower posts');
+  'by default a follower posts on the wall (LIVE-3948)');
+
+reset role;
+update public.space_wall_settings set followers_interact = false where space_id = '00000000-0000-4000-c400-00000000000a';
+set local role authenticated;
+select set_config('request.jwt.claims',
+  json_build_object('sub', '00000000-0000-4000-a400-000000000005', 'role', 'authenticated')::text, true);
+select throws_ok(
+  $$ insert into posts (author_id, body, scope_id, scope_space_id, visibility, post_type)
+     values ('00000000-0000-4000-b400-000000000005', 'follower', '00000000-0000-4000-c400-00000000000a', '00000000-0000-4000-c400-00000000000a', 'cluster', 'feed') $$,
+  '42501', null, 'once the owner turns followers off, a follower cannot post');
 
 -- ── MODERATE ──────────────────────────────────────────────────────────────────────────────────────
 select set_config('request.jwt.claims',

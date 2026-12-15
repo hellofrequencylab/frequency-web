@@ -4,14 +4,14 @@ description: Every Space has a Community wall. Where to find it, who can read an
 category: groups
 order: 6
 published: 2026-09-20
-updated: 2026-11-18
+updated: 2026-12-15
 audience: member
 featureKeys: [hubs, circles, posts]
-keywords: [community wall, discussion, post on a space, comment, reply, space feed, announce]
+keywords: [community wall, discussion, post on a space, comment, reply, space feed, announce, follow to post]
 status: published
 ---
 
-Want to talk with the people at a Space? Every Space has a **Community** tab: a wall where the team and its members post, and replies sit under each post.
+Want to talk with the people at a Space? Every Space has a **Community** tab: a wall where the team, its members and its followers post, and replies sit under each post.
 
 **Where to find it:** open a Space and tap **Community**.
 
@@ -21,15 +21,16 @@ Want to talk with the people at a Space? Every Space has a **Community** tab: a 
 - Reply under any post to join the conversation.
 - Beside the wall you will see a little about the Space, how many members and followers it has, what is coming up on its calendar, and the Circles it runs.
 
-If the box is not there, the wall tells you why and shows a **See how to join** button. A few common reasons:
+If the box is not there, a note in its place says what posting takes, with the button that gets you there. A few common reasons:
 
-- **You are not signed in.** Sign in first.
-- **Posting is for members.** The Space keeps posting to its team and members. Join to post.
+- **You are not signed in.** Tap **Sign in**.
+- **You do not follow the Space yet.** Tap **Follow** and the box appears.
+- **Posting is for members.** The Space has turned followers off. If it sells memberships, tap **See how to join**. If it does not, only its team posts for now.
 - **The wall is for members.** Some Spaces keep the whole conversation for the people inside. You will see "This wall is for members" until you join.
 
 ## Follow or join
 
-Following a Space lets you read a public wall. Whether followers can also reply and react is up to the Space. Members can do both, and can post unless the Space keeps posting to its team.
+Following a Space is enough to post, reply and react on its wall, unless the Space turns that off. Members can do all three, and can post unless the Space keeps posting to its team.
 
 ## If you run the Space
 
@@ -37,7 +38,7 @@ Open **Community** on your Space and tap **Wall settings**. You choose:
 
 - **Who can read the wall**: **Anyone**, or **Members only**.
 - **Who can post**: **Team and members**, or **Team only**.
-- **Followers can reply and high five**: a switch that lets followers join in on a public wall.
+- **Followers can post, reply and high five**: on by default. Turn it off to keep the wall to your team and members.
 
 From the same page you can pin or hide a post, review anything that was reported, and ban someone from the wall. Your team can also mark a post as **Announce**, so it shows on the wall as a notice from the team.
 
