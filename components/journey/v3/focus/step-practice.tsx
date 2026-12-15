@@ -64,7 +64,7 @@ export function PracticeCard({
   partial: PartialToday | null
   warmupMessage?: string | null
   onLogged: (practiceId: string) => void
-  /** Move on without the practice (the StepBar then asks once, README "Moving on, not logged"). */
+  /** Skip the practice: the step is marked done in one tap, unlogged (owner 2026-12-15: practices can be skipped and not logged). The done bar still offers Log it. */
   onSkip?: () => void
 }) {
   const router = useRouter()
@@ -137,7 +137,7 @@ export function PracticeCard({
         )}
         {onSkip && (
           <button type="button" className="btn txt" onClick={onSkip}>
-            Not now, move on
+            Skip the practice for now
           </button>
         )}
         {error && (

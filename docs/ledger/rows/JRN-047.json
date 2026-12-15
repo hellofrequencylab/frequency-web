@@ -1,0 +1,20 @@
+{
+  "id": "JRN-047",
+  "title": "Journey Focus: skip a step's practice in one tap, without logging it",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "components/journey/v3/focus/step-practice.tsx",
+    "ref": "Owner 2026-12-15: \"Practices can be skipped and not logged.\""
+  },
+  "detail": "The practice card's skip (Skip the practice for now) now marks the step done in one tap, unlogged, instead of opening the Moving on, not logged bar first. Mark complete on an unlogged practice still asks once (Log it and finish, or Continue without logging), so someone who did the practice is reminded to log it. After a skip the done bar still offers Log it (or the timer). The check-off action never waits on a practice log.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/JRN-047.mjs",
+    "evidence": "Fails on main: the skip opens a second ask. Passes on this branch."
+  },
+  "closed": "2026-12-15",
+  "wave": "W7"
+}

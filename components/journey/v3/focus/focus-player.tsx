@@ -508,7 +508,7 @@ export function FocusPlayer({
             partial={partialByPractice[practiceId] ?? null}
             warmupMessage={lesson.warmupMessage}
             onLogged={(pid) => setLocallyLogged((s) => new Set(s).add(pid))}
-            onSkip={isDone ? undefined : () => setSkipLog(true)}
+            onSkip={isDone || pending ? undefined : complete}
           />
         )}
         {isCheck && lesson.check && <KnowledgeCheck config={lesson.check} picked={isDone ? lesson.check.answer : picked} result={isDone ? 'right' : checked} onPick={(i) => {
