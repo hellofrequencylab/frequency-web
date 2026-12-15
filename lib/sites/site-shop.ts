@@ -22,7 +22,7 @@ export function siteProductPath(productId: string): string {
 
 export type SiteProductKind = 'package' | 'gift_card' | 'product'
 
-export interface SiteProductFacts {
+interface SiteProductFacts {
   kind: SiteProductKind
   /** The small tag on the card: "Package", "Gift card", or '' for a plain product. */
   tag: string

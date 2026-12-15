@@ -38,7 +38,7 @@ export interface NewWorldLiveRow {
 
 /** One product as the website's role blocks draw it (LIVE-3882): the design system's ProductCard in the Shop role and its
  *  BookingCard in the Booking role. Words only. `path` is the product's page on the Space website itself, site-relative. */
-export interface SiteShopRow {
+interface SiteShopRow {
   id: string
   kind: SiteProductKind
   name: string
