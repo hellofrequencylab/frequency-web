@@ -52,6 +52,20 @@ export async function GET(request: Request, { params }: { params: Promise<{ slug
   const admin = createAdminClient()
   const origin = requestAppOrigin(request.url)
   const to = (path: string) => NextResponse.redirect(new URL(path, origin))
+  // LIVE-3982: a tap on a frequ.co link used to land with no utm marks, so GA4 filed every local
+  // group post, flyer and tag under Direct. Same-site landings now carry an allowlisted source
+  // pair (lib/analytics/sanitize.ts) plus the code's id as utm_campaign (a UUID, which the
+  // sanitizer keeps), unless the target already names its own source. Off-site targets are untouched.
+  const tagged = (target: string, sourceTag: string | null, codeId: string): URL => {
+    const url = new URL(target, origin)
+    const bare = (host: string) => host.replace(/^www\./, '')
+    if (bare(url.host) !== bare(new URL(origin).host) || url.searchParams.has('utm_source')) return url
+    const [source, medium] = scanSourcePair(sourceTag)
+    url.searchParams.set('utm_source', source)
+    url.searchParams.set('utm_medium', medium)
+    url.searchParams.set('utm_campaign', codeId)
+    return url
+  }
   const unavailable = to('/code-unavailable')
 
   // `splash` isn't in the generated DB types yet (ADR-246), so the typed `.select` rejects it. Read
@@ -335,7 +349,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ slug
   if (splash) {
     const shortcut = splashRedirectLink(splash)
     if (shortcut) {
-      return withReferral(NextResponse.redirect(new URL(shortcut.url, origin)))
+      return withReferral(NextResponse.redirect(tagged(shortcut.url, code.source_tag, code.id)))
     }
     // Render the splash landing itself (cookies are set via withReferral on the HTML response).
     const html = renderSplashPage(splash, origin)
@@ -349,7 +363,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ slug
     const switched =
       code.switch_at && code.alt_target_url && new Date(code.switch_at).getTime() <= Date.now()
     const target = abTarget ?? (switched ? code.alt_target_url! : code.target_url!)
-    return withReferral(NextResponse.redirect(new URL(target, origin)))
+    return withReferral(NextResponse.redirect(tagged(target, code.source_tag, code.id)))
   }
   if (code.destination_type === 'node' && code.node_id) {
     // Carry the tap marker through so the check-in counts as an NFC tap, not a QR scan.
@@ -515,4 +529,16 @@ async function eventTitle(
 ): Promise<string | null> {
   const { data } = await admin.from('events').select('title').eq('id', eventId).maybeSingle()
   return data?.title ?? null
+}
+
+/** LIVE-3982: the allowlisted utm pair a code's source_tag lands as. Every pair here must be in
+ *  the sanitizer's pair list (lib/analytics/sanitize.ts) or GA4 never sees it. */
+function scanSourcePair(sourceTag: string | null): [string, string] {
+  const tag = (sourceTag ?? '').toLowerCase()
+  if (tag.startsWith('local-groups')) return ['local-groups', 'social']
+  if (tag.startsWith('share')) return ['share', 'social']
+  if (tag.includes('whatsapp')) return ['outreach', 'whatsapp']
+  if (tag.startsWith('outreach')) return ['outreach', 'email']
+  if (/^(creator-beta|personal-list|members-|jan01-)/.test(tag)) return ['frequency', 'email']
+  return ['qr_scan', 'qr']
 }
