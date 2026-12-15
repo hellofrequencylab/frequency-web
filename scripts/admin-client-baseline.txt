@@ -91,6 +91,9 @@
 # lib/billing/partner-split.ts (added 2026-12-02, LIVE-2667): the 50/50 partner split runs from the Stripe
 # webhook and the reconcile-transfers cron (no session). It reads two fixed partner profiles' payout account,
 # a Space's name for the payout notice, and writes the partner's own bell; no id comes from a browser.
+# lib/billing/startup-split.ts (added 2026-12-15, LIVE-3870): the 50/50 Daniel/Emily start-up split runs from
+# the reconcile-transfers cron (no session) and the staff-gated /admin/money page. It reads only two fixed
+# payee profiles' stripe_account_id; no id comes from a browser and nothing is written.
 # lib/billing/founding-month-record.ts (added 2026-12-02, LIVE-2952): the monthly Founding Business twin of
 # founding-year-record.ts. It claims, activates and releases the Space's founding_members row from the Stripe
 # webhook (no session) or the on-page settle; founding_members is reached only through the service role, and
@@ -903,6 +906,7 @@ lib/billing/space-membership-checkout.ts
 lib/billing/space-plan-checkout.ts
 lib/billing/space-subscription-items.ts
 lib/billing/space-subscriptions.ts
+lib/billing/startup-split.ts
 lib/billing/subscription-receipt.ts
 lib/billing/ticket-refund-notify.ts
 lib/billing/ticket-sale-notify.ts

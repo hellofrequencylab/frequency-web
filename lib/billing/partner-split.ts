@@ -27,6 +27,7 @@ import { profileAccountEmail } from '@/lib/profiles/account-email'
 import { resolveSendGate } from '@/lib/comms/send-gate'
 import { formatPriceCents } from '@/lib/commerce/types'
 import { log, briefError } from '@/lib/log'
+import { STARTUP_SPLIT } from '@/lib/billing/startup-split-core'
 
 const PARTNER_SPLIT = {
   /** Refunds and chargebacks of tagged payments keep settling until here (chargebacks run to 120 days). */
@@ -152,6 +153,9 @@ export async function settlePartnerSplit(paymentIntentId: string): Promise<Settl
   try {
     const pi = await stripe.paymentIntents.retrieve(paymentIntentId, { expand: ['latest_charge.balance_transaction'] })
     if (pi.metadata?.[PARTNER_SPLIT.metadataKey] !== '1') return { ...out, status: 'not_tagged' }
+    // LIVE-3870: a payment from the start-up split's start on belongs to that split (50/50 Daniel and Emily),
+    // even if an old payment link still stamps partner_split=1 on it. This split never pays it.
+    if (pi.created * 1000 >= STARTUP_SPLIT.startsAtMs) return { ...out, status: 'not_tagged' }
     const charge = typeof pi.latest_charge === 'object' ? pi.latest_charge : null
     const bt = charge && typeof charge.balance_transaction === 'object' ? charge.balance_transaction : null
     if (!charge || !bt || charge.status !== 'succeeded') return { ...out, status: 'no_charge' }

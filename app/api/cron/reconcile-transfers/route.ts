@@ -12,6 +12,8 @@
  * (lib/commerce/split-refund.ts reconcileSplitReversals).
  * Then the sales side (LIVE-2564): a ticket, donation or order paid in Stripe but still pending here
  * is settled (lib/billing/sales-reconcile.ts reconcilePendingSales), 25 sessions per kind.
+ * Then the start-up split (LIVE-3870, lib/billing/startup-split.ts): each counted payment is brought to
+ * its 50/50 target for Daniel and Emily, a dry run unless STARTUP_SPLIT_LIVE.
  * Idempotent and bounded; safe to run at any time. Requires CRON_SECRET.
  */
 
@@ -25,6 +27,7 @@ import { huntsRepairPass } from '@/lib/hunts/commerce-webhook'
 import { huntsSponsorPass } from '@/lib/hunts/sponsor-settlement'
 import { reconcilePendingSales } from '@/lib/billing/sales-reconcile'
 import { reconcilePartnerSplits } from '@/lib/billing/partner-split'
+import { reconcileStartupSplit } from '@/lib/billing/startup-split'
 import { log, briefError } from '@/lib/log'
 
 export const dynamic = 'force-dynamic'
@@ -57,9 +60,15 @@ async function handler(req: NextRequest) {
       log.error('cron.reconcile_transfers.partner_split_failed', { error: briefError(err) })
       return null
     })
+    // LIVE-3870: the start-up split (50/50 Daniel and Emily to $5,000 each a month). A dry run that moves
+    // nothing until STARTUP_SPLIT_LIVE; never fatal to the rest of this pass.
+    const startupSplit = await reconcileStartupSplit().catch((err) => {
+      log.error('cron.reconcile_transfers.startup_split_failed', { error: briefError(err) })
+      return null
+    })
     const summary = budget.summary(result.orders + reversals.orders, result.remainingOrders + reversals.remainingOrders)
-    log.info('cron.reconcile_transfers', { ...result, reversals, sales, partnerSplit, ...summary })
-    return NextResponse.json({ ok: true, ...result, reversals, hunts, sponsors, sales, partnerSplit, budget: summary })
+    log.info('cron.reconcile_transfers', { ...result, reversals, sales, partnerSplit, startupSplit, ...summary })
+    return NextResponse.json({ ok: true, ...result, reversals, hunts, sponsors, sales, partnerSplit, startupSplit, budget: summary })
   } catch (err) {
     log.error('cron.reconcile_transfers.failed', { error: briefError(err) })
     return NextResponse.json({ error: 'transfer reconcile failed' }, { status: 500 })
