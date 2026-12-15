@@ -94,17 +94,31 @@ const PACKAGES = [
 ]
 
 /** The people (site audit §6), in their own words where the site has them. */
+/** The team's own portraits, from the studio's own site (shearkarma.com /meet-the-practitioners and /salon-team, where each photo's
+ *  alt text or placement names the person). They stay on the Wix CDN, which next.config.ts allows for Spaces built from a Wix site,
+ *  until the owner uploads her own; served as a 4:5 crop for the arched portrait. */
+const WIX = (id: string) => `https://static.wixstatic.com/media/${id}/v1/fill/w_640,h_800,al_c,q_85,enc_auto/${id}`
+const PORTRAIT = {
+  sharla: WIX('957034_fa74466cc0b049a082799e224ad53a0f~mv2.jpeg'),
+  april: WIX('957034_a510aede3dd84fc69463c82eaafd94da~mv2.jpg'),
+  chrystal: WIX('957034_7658779d880147c3905dc36b0a2d5f06~mv2.png'),
+  kacie: WIX('a5ae71_47273f7a82ca4c2f8edb2f77d79d902b~mv2.jpg'),
+  juliana: WIX('957034_d56d87ad03f84779b101ae89b909ddf5~mv2.jpeg'),
+  michelleRene: WIX('a5ae71_ce5439ee0ccd4bb68213eecddc32e0eb~mv2.jpg'),
+  michelleBulda: WIX('a5ae71_1c0d006f1a0547f7a01700b8fab1b6bc~mv2.webp'),
+} as const
+
 const SALON_TEAM = [
-  { name: 'Sharla Fagan', role: 'Founder · colour and soul healing', bio: 'About thirty years in salons. Certified Emotional Intelligence Life Coach, Jikiden Reiki practitioner and Berkeley Psychic Institute teacher.', photo: '', href: '' },
-  { name: 'April Kisselburg', role: 'Stylist', bio: 'Twenty years behind the chair, and the signature shampoo massage people come back for.', photo: '', href: '' },
+  { name: 'Sharla Fagan', role: 'Founder · colour and soul healing', bio: 'About thirty years in salons. Certified Emotional Intelligence Life Coach, Jikiden Reiki practitioner and Berkeley Psychic Institute teacher.', photo: PORTRAIT.sharla, href: '' },
+  { name: 'April Kisselburg', role: 'Stylist', bio: 'Twenty years behind the chair, and the signature shampoo massage people come back for.', photo: PORTRAIT.april, href: '' },
   { name: 'Luna De Souza', role: 'Stylist and healer', bio: 'Energy healing, bodywork and Reiki.', photo: '', href: '' },
 ]
 const COLLECTIVE = [
-  { name: 'Chrystal Higgins', role: 'LMT · Reiki Master Teacher', bio: 'Intuitive massage and Reiki.', photo: '', href: '' },
-  { name: 'Kacie Lee Sears', role: 'My Healing Heart', bio: 'Heart healing, grief and boundaries, and Peace of Heart ritual jewellery.', photo: '', href: '' },
-  { name: 'Juliana Robey', role: 'Embodiment and relationship coach', bio: 'Hatha yoga, breathwork, somatics, couples work and women’s circles. RYT-200.', photo: '', href: '' },
-  { name: 'Michelle René', role: 'Soulful Massage', bio: 'Thirty-five years of bodywork.', photo: '', href: '' },
-  { name: 'Michelle Bulda', role: 'Yoga, Reiki and sound', bio: 'Yoga, Reiki and sound healing.', photo: '', href: '' },
+  { name: 'Chrystal Higgins', role: 'LMT · Reiki Master Teacher', bio: 'Intuitive massage and Reiki.', photo: PORTRAIT.chrystal, href: '' },
+  { name: 'Kacie Lee Sears', role: 'My Healing Heart', bio: 'Heart healing, grief and boundaries, and Peace of Heart ritual jewellery.', photo: PORTRAIT.kacie, href: '' },
+  { name: 'Juliana Robey', role: 'Embodiment and relationship coach', bio: 'Hatha yoga, breathwork, somatics, couples work and women’s circles. RYT-200.', photo: PORTRAIT.juliana, href: '' },
+  { name: 'Michelle René', role: 'Soulful Massage', bio: 'Thirty-five years of bodywork.', photo: PORTRAIT.michelleRene, href: '' },
+  { name: 'Michelle Bulda', role: 'Yoga, Reiki and sound', bio: 'Yoga, Reiki and sound healing.', photo: PORTRAIT.michelleBulda, href: '' },
   { name: 'Luna De Souza', role: 'Stylist and healer', bio: 'Energy healing, bodywork and Reiki.', photo: '', href: '' },
 ]
 
