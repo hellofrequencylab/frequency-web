@@ -314,7 +314,7 @@ function OfferingsBlock({ p, metadata }: Ctx) {
           <li key={i} data-part="item" data-el={`items.${i}`} data-card={variant === 'cards' || variant === 'split' ? '' : undefined}>
             {richOffering(s) ? <OfferingCard s={s} metadata={metadata} /> : (
               <>
-                <Media src={img(s.image)} />
+                <Media src={img(s.image)} alt={str(s.alt)} />
                 <div data-part="text">
                   <Name text={str(s.title)} href={str(s.href)} metadata={metadata} />
                   {str(s.body) && <p data-part="body">{str(s.body)}</p>}
@@ -841,7 +841,7 @@ function LibraryBlock({ p, metadata }: Ctx) {
       <ul data-part="list" data-el="items">
         {items.map((s, i) => (
           <li key={i} data-part="item" data-el={`items.${i}`} data-card={variant === 'list' ? undefined : ''}>
-            <Media src={img(s.image)} />
+            <Media src={img(s.image)} alt={str(s.alt)} />
             <div data-part="text">
               {str(s.kind) && <span data-part="kind">{str(s.kind)}</span>}
               <Name text={str(s.title)} href={str(s.href)} metadata={metadata} />
@@ -921,7 +921,7 @@ function ChaptersBlock({ p, metadata }: Ctx) {
       <ul data-part="list" data-el="items">
         {items.map((s, i) => (
           <li key={i} data-part="item" data-el={`items.${i}`} data-card={variant === 'grid' ? '' : undefined}>
-            <Media src={img(s.image)} />
+            <Media src={img(s.image)} alt={str(s.alt)} />
             <div data-part="text">
               <Name text={str(s.name)} href={str(s.href)} metadata={metadata} />
               {str(s.place) && <p data-part="meta">{str(s.place)}</p>}
@@ -1133,7 +1133,7 @@ export const rolesComponents: Record<string, ComponentConfig> = {
     ...head, ...action,
     live: yesNo('Use the Space\'s own practices, journeys and circles'),
     items: { type: 'array', label: 'Offerings', arrayFields: {
-      image, title: text('Name'), body: area('Line under the name'), price: text('Price'), href: text('Link', LINK_HINT),
+      image, alt: text('Photo description', 'For screen readers.'), title: text('Name'), body: area('Line under the name'), price: text('Price'), href: text('Link', LINK_HINT),
       kicker: text('Who it is for (optional)', 'A few words above the name.'), badge: text('Badge (optional)'),
       points: area('What it includes (optional)', 'One per line.'), noteLabel: text('Note heading (optional)'), note: area('Note (optional)'),
       meta: text('Details (optional)', 'Separate them with a dot, like 90 min · In person.'), sample: text('Sample tag (optional)', 'For a price or time that is still a placeholder.'),
@@ -1206,7 +1206,7 @@ export const rolesComponents: Record<string, ComponentConfig> = {
   [ROLES.library.type]: role('library', {
     live: yesNo('Use the Space\'s own posts, Journeys and Practices'),
     ...head, ...action,
-    items: { type: 'array', label: 'Things to watch, read or do', arrayFields: { image, title: text('Name'), kind: text('Kind'), excerpt: area('A line or two about it'), meta: text('Length or detail'), href: text('Link', LINK_HINT) } },
+    items: { type: 'array', label: 'Things to watch, read or do', arrayFields: { image, alt: text('Photo description', 'For screen readers.'), title: text('Name'), kind: text('Kind'), excerpt: area('A line or two about it'), meta: text('Length or detail'), href: text('Link', LINK_HINT) } },
   }, LibraryBlock),
   [ROLES.people.type]: role('people', {
     live: yesNo('Use the Space\'s own team'),
@@ -1220,7 +1220,7 @@ export const rolesComponents: Record<string, ComponentConfig> = {
   [ROLES.chapters.type]: role('chapters', {
     live: yesNo('Use the Space\'s own chapters'),
     ...head, ...action,
-    items: { type: 'array', label: 'Groups', arrayFields: { image, name: text('Name'), place: text('Place'), body: area('Line under the name'), href: text('Link', LINK_HINT) } },
+    items: { type: 'array', label: 'Groups', arrayFields: { image, alt: text('Photo description', 'For screen readers.'), name: text('Name'), place: text('Place'), body: area('Line under the name'), href: text('Link', LINK_HINT) } },
   }, ChaptersBlock),
   [ROLES.firstvisit.type]: role('firstvisit', {
     ...head,
