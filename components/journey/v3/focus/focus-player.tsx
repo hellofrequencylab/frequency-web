@@ -18,7 +18,7 @@ import { useRouter } from 'next/navigation'
 import { FqIcon, type FqIconName } from '@/components/frequency/icon'
 import { useMindless } from '@/components/on-air/mindless'
 import { PracticeCard, usePracticeTimer, type FocusPracticeMeta } from '@/components/journey/v3/focus/step-practice'
-import { TrophyCelebration, type TrophyMilestone } from '@/components/journey/v2/trophy-celebration'
+import { MilestoneView, type FocusMilestone } from '@/components/journey/v3/focus/milestone'
 import { completeJourneyLessonAction, uncompleteJourneyLessonAction } from '@/app/(main)/journeys/[slug]/learn/actions'
 import { reportUnclearStepAction } from '@/app/(main)/journeys/[slug]/play/task-actions'
 import { logPracticeAction } from '@/app/(main)/practices/actions'
@@ -58,6 +58,8 @@ export interface FocusPlayerProps {
   phaseEventsById?: Record<string, { meetup: PhaseEvent | null; gathering: PhaseEvent | null }>
   loggedPracticeIds?: string[]
   partialByPractice?: Record<string, PartialToday>
+  /** The learner's name, for the certificate. */
+  memberName?: string | null
   /** 'free' (any order, the default) or 'in_order' (the host's "Steps in order", JRN-044). */
   stepOrder?: StepOrder
   /** The practice's length, cadence and pay, keyed by lesson id (the PracticeCard). */
@@ -187,6 +189,7 @@ export function FocusPlayer({
   partialByPractice = {},
   practiceMetaByLesson = {},
   stepOrder = 'free',
+  memberName = null,
   certificateEnabled = false,
   anchorStart = null,
   dripIntervalDays = 7,
@@ -206,8 +209,8 @@ export function FocusPlayer({
   const [refusal, setRefusal] = useState<{ text: string; from: 'complete' | 'log' } | null>(null)
   const [skipLog, setSkipLog] = useState(false)
   const [outlineOpen, setOutlineOpen] = useState(false)
-  const [finish, setFinish] = useState<TrophyMilestone | null>(null)
-  const [milestone, setMilestone] = useState<TrophyMilestone | null>(null)
+  const [finish, setFinish] = useState<FocusMilestone | null>(null)
+  const [milestone, setMilestone] = useState<FocusMilestone | null>(null)
   const [picked, setPicked] = useState<number | null>(null)
   const [checked, setChecked] = useState<'right' | 'wrong' | null>(null)
   const actRef = useRef<HTMLButtonElement>(null)
@@ -266,6 +269,9 @@ export function FocusPlayer({
   const phase = live.phases[phaseIndex] ?? null
   const weekName = phase ? phaseHeading(phase.title, phaseIndex, unit) : null
   const left = whatsLeft(live, selectedId)
+  // The whole Journey's count, on the outline (owner 2026-12-15: clear progress on every view).
+  const requiredAll = live.phases.flatMap((p) => p.modules.flatMap((m) => m.lessons)).filter((l) => l.required)
+  const stepsDoneLine = `${requiredAll.filter((l) => l.done).length} of ${requiredAll.length} steps done`
   const leftLine = whatsLeftLine(left, unit)
   const leftShort = whatsLeftLine(left, unit, { short: true })
 
@@ -317,18 +323,31 @@ export function FocusPlayer({
       const j = ev.find((e) => e.kind === 'journey_complete')
       const ph = ev.find((e) => e.kind === 'phase_complete')
       // The finish waits behind one more tap in the same spot ("Finish Week 1"), not a pop-up mid-step.
+      // Which weeks are done once this step counts (the filled rings on the milestone).
+      const weeksDone = live.phases.map((p) => p.modules.every((m) => m.lessons.every((l) => !l.required || l.done || l.id === id)))
       if (j) {
-        const steps = order.length
         setFinish({
-          kind: 'journey', title, gems, certificate: certificateEnabled, unit, homeHref: `/journeys/${slug}/learn`,
-          stats: [`${steps} ${steps === 1 ? 'step' : 'steps'}`, `${tree.phases.length} ${unit}${tree.phases.length === 1 ? '' : 's'}`],
+          kind: 'journey', title, gems, unit, weekIndex: phaseIndex, weeksDone, steps: order.length,
+          certificate: certificateEnabled, nextUp: [],
         })
       } else if (ph) {
         const after = tree.phases[phaseIndex + 1]
+        const events = after ? phaseEventsById[after.id] : undefined
+        const meet = events?.meetup ?? events?.gathering ?? null
+        const opensAt = locks[phaseIndex + 1]?.unlockAt ?? null
+        const nextUp = [
+          ...(meet ? [{ at: new Date(meet.startsAt), title: meet.title, sub: null }] : []),
+          ...(after
+            ? [{
+                at: opensAt && locks[phaseIndex + 1]?.locked ? opensAt : null,
+                title: `${phaseHeading(after.title, phaseIndex + 1, unit).split(' · ')[0]} ${locks[phaseIndex + 1]?.locked ? 'opens soon' : 'is open'}`,
+                sub: `${phaseHeading(after.title, phaseIndex + 1, unit).split(' · ').slice(1).join(' · ') || ''}`.trim() || null,
+              }]
+            : []),
+        ]
         setFinish({
-          kind: 'phase', gems, unit,
-          title: phase ? phaseHeading(phase.title, phaseIndex, unit) : `${unit === 'month' ? 'Month' : 'Week'} done`,
-          next: after ? phaseHeading(after.title, phaseIndex + 1, unit) : null,
+          kind: 'phase', gems, unit, weekIndex: phaseIndex, weeksDone, steps: order.length, certificate: false, nextUp,
+          title: phase ? phaseHeading(phase.title, phaseIndex, unit).split(' · ')[0] : unit === 'month' ? 'This month' : 'This week',
         })
       }
       router.refresh()
@@ -734,7 +753,20 @@ export function FocusPlayer({
 
   return (
     <div className="jy-root jy-focusview">
-      {milestone && <TrophyCelebration milestone={milestone} onDismiss={() => setMilestone(null)} />}
+      {milestone ? (
+        <div className="jy-focus">
+          <MilestoneView
+            milestone={milestone}
+            memberName={memberName}
+            courseHref={`/journeys/${slug}/learn`}
+            libraryHref="/journeys/library"
+            nextStep={nextId && !lockedAt(nextId) && !waitingOn.has(nextId) ? () => {
+              setMilestone(null)
+              goTo(nextId)
+            } : null}
+          />
+        </div>
+      ) : (
       <div className="jy-focus">
         <div className="jy-place">
           <Link className="back" href={`/journeys/${slug}/learn`}>
@@ -752,13 +784,17 @@ export function FocusPlayer({
           {isDone ? `Done. ${leftLine}.` : ''}
         </p>
       </div>
+      )}
 
       {outlineOpen && (
         <>
           <div className="jy-scrim" onClick={() => setOutlineOpen(false)} aria-hidden />
           <div className="jy-outline jy-pop" role="dialog" aria-modal="true" aria-label="Outline" ref={outlineRef}>
             <div className="top">
-              <h2 className="h3 grow">{title}</h2>
+              <div className="grow">
+                <h2 className="h3">{title}</h2>
+                <span className="t2">{stepsDoneLine}</span>
+              </div>
               <button type="button" className="jy-ic" onClick={() => setOutlineOpen(false)} aria-label="Close the outline">
                 <FqIcon name="close" />
               </button>
