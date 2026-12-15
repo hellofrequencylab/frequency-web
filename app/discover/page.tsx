@@ -18,6 +18,7 @@ import {
   faqSchema,
 } from '@/lib/jsonld'
 import { dayInZone, HOME_TZ } from '@/lib/time/zone'
+import { sinkLowListedEvents } from '@/lib/spaces/listed-low'
 import { FrequencyDiscoverHub } from '@/components/frequency/site/pages/discover/frequency-discover-hub'
 
 // Evergreen Q&A — drives the FAQ section below and its FAQPage schema.
@@ -93,14 +94,17 @@ export const revalidate = 3600
 // a shorter page. None of that is maskable. See the `/discover` note in test/e2e/surfaces.ts for
 // what to read such a failure as.
 export default async function DiscoverHubPage() {
-  const [channels, circles, events, posts, counts, cityClusters] = await Promise.all([
+  const [channels, circles, upcoming, posts, counts, cityClusters] = await Promise.all([
     getTopicalChannels(),
     getPublicCircles(6),
-    getPublicEvents(4),
+    getPublicEvents(24),
     getPublicPosts(3),
     getPublicCounts(),
     getPublicCityClusters(),
   ])
+  // The shelf fills its 4 seats from everyone else's gatherings first, so a low-listed Space (LIVE-3964,
+  // lib/spaces/listed-low.ts) only takes a seat the rest leave empty. The picks still read soonest first.
+  const events = (await sinkLowListedEvents(upcoming)).slice(0, 4).sort((a, b) => a.starts_at.localeCompare(b.starts_at))
 
   // Circle counts per channel for the topic grid.
   const allCircles = await getPublicCircles(200)

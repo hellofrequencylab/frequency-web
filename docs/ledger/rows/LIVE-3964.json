@@ -1,0 +1,20 @@
+{
+  "id": "LIVE-3964",
+  "title": "A Space set to list low never leads a Frequency index: directory and home ranking last, never featured, event shelves fill from others first",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/spaces/listed-low.ts",
+    "ref": "Owner 2026-12-15 23:17Z: \"Don't make the group or any the group sub groups list very high on the index. No features.\""
+  },
+  "detail": "The Group (Network, 7 chapters, about 74 upcoming dates) ranked #1 on the home page and /spaces by standing, and its chapter dates filled the first cards of the home This week shelf, the /discover events shelf and the /events Coming up strip. A new preferences switch, listedLow, keeps a Space listed but never leading: listNetworkedSpaces puts it after every other Space in every order but A to Z, the directory's Featured and Founding rows never pick it (even an operator pick), the home and /discover shelves fill their seats from everyone else's gatherings first and keep date order, and the /events default order puts its dates after the rest. Standing itself is unchanged. The switch is set by SQL on the-group and its chapter Spaces; the @frequency found events from The Group's old calendar are not The Group's and stay as they were.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3964.mjs",
+    "evidence": "Failed on main (the directory had no low-listed order). Passes now; lib/spaces/listed-low.test.ts covers the switch reader, the stable sink, and the Featured and Founding rows skipping a low-listed Space."
+  },
+  "closed": "2026-12-15",
+  "wave": "W7"
+}

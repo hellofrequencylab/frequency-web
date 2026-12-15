@@ -28,6 +28,7 @@ import { spaceKind, spaceKindPillLabel, readProfileData } from './profile-data'
 // rollup, so the directory and `space_standing` can never disagree about what standing means.
 import { careScore, standingScore, type StandingResult } from './standing'
 import { isSpaceKind, type SpaceKind } from './categories'
+import { readListedLow, sinkListedLow } from './listed-low'
 import { isSubjectKey, SUBJECTS } from '@/lib/taxonomy/subjects'
 import { readHeaderCtaPreference, resolveHeaderCta } from './header-cta'
 // The logo-backdrop reader is PURE and dependency-light (it and its module import only the focal-point
@@ -139,6 +140,9 @@ export interface NetworkedSpace {
    *  (`preferences.directoryFeatured`, set from /admin/spaces/[id], LIVE-1018). A MARK for the row
    *  only: like the Founding badge it never enters the standing score, so exposure stays earned. */
   directoryFeatured: boolean
+  /** True when an operator set this Space to list low (`preferences.listedLow`, LIVE-3964,
+   *  lib/spaces/listed-low.ts): every sort but A to Z puts it after the rest, and no lead row picks it. */
+  listedLow: boolean
   /** True when the profile is too empty to index (SCAN-1617, lib/seo/thin-space.ts): no arranged page, under
    *  a dozen words about itself and no upcoming events. The sitemap leaves it out and the page says noindex. */
   thin?: boolean
@@ -656,6 +660,7 @@ export const listNetworkedSpaces = cache(
           standingDetail,
           boosted: boostedIds.has(r.id),
           directoryFeatured: readDirectoryFeatured(r.preferences),
+          listedLow: readListedLow(r.preferences),
           thin: isThinSpace({
             preferences: r.preferences,
             about: r.about,
@@ -679,7 +684,9 @@ export const listNetworkedSpaces = cache(
         spaces.sort((a, b) => (b.memberCount ?? -1) - (a.memberCount ?? -1) || a.name.localeCompare(b.name))
       }
 
-      return spaces
+      // LISTED LOW (owner 2026-12-15, LIVE-3964): a Space set to list low follows every other Space in
+      // every order but A to Z, which is a lookup, not a ranking.
+      return wantSort === 'name' ? spaces : sinkListedLow(spaces, (s) => s.listedLow)
     } catch (err) {
       // A transport failure is REPORTED, never swallowed (LIVE-331): the sitemap and the discover
       // hubs decide what a failed regeneration means. Anything else is the deterministic class
