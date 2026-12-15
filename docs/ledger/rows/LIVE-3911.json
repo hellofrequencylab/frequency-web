@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-3911",
+  "title": "A Space's hours on its website keep one day per line",
+  "lane": "live",
+  "priority": "P3",
+  "size": "XS",
+  "status": "done",
+  "source": {
+    "file": "components/page-editor/blocks/roles.tsx",
+    "ref": "Owner 2026-12-15: design passes over shearkarma.frequencylocal.com. The Visit page's live hours (five lines in Business Info) printed as one long dotted line that wrapped mid-day on a phone."
+  },
+  "detail": "Premise re-tested (ADR-1082): true. liveLocation joined the Space's hours lines with a middle dot. It now keeps them as lines, and the Locations value sets white-space:pre-line on every theme, so each day sits on its own line. Owner-typed rows are unchanged (a single line draws as before). No migration.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3911.mjs",
+    "checked": "2026-12-15",
+    "evidence": "Fails on main (both parts). Passes on this branch. vitest components/sites/location-hours.test.tsx (new) fails on main and passes here; components/sites passes."
+  },
+  "closed": "2026-12-15",
+  "wave": "W7"
+}

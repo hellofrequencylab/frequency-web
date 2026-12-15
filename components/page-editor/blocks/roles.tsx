@@ -380,7 +380,8 @@ function liveLocation(metadata: Props | undefined) {
   const prof = spaceOf(metadata)?.profile as Record<string, unknown> | undefined
   if (!prof) return null
   const address = str(prof.address)
-  const hours = str(prof.hours).split(/\n+/).map((l) => l.trim()).filter(Boolean).join(' · ')
+  const hours = str(prof.hours).split(/\n+/).map((l) => l.trim())
+    .filter(Boolean).join('\n') // one day per line: the value keeps its breaks (role-blocks-css pre-line)
   const items = [
     { label: 'Hours', value: hours },
     { label: 'Phone', value: str(prof.phone) },
