@@ -18,11 +18,12 @@ import { groupTodos } from '@/lib/calendar/todo-details'
 import { TASK_PRIORITY_LABELS, type CrmTask, type TaskStatus } from '@/lib/crm/tasks-core'
 import { quickAddDayLabel, readQuickAdd } from '@/lib/work-views/quick-add'
 import { TODO_STATUS_LABELS } from '@/lib/work-views/todo-view'
+import { LabelsField } from '@/components/work-views/labels-field'
 import { PlanCommentThread } from '../../calendar/plan-comment-thread'
 import { PlanDrawer } from '../../calendar/plan-drawer'
 import { PlanTodoDetails } from '../../calendar/plan-todo-details'
-import { setProjectStatus } from '../../calendar/project-deal-actions'
-import { quickAddTodo, setTodoStatus } from '../../todos/actions'
+import { setProjectLabels, setProjectStatus } from '../../calendar/project-deal-actions'
+import { quickAddTodo, setTodoLabels, setTodoStatus } from '../../todos/actions'
 
 // A PROJECT'S OWN PAGE, client half (Projects redesign build brief, step 4). The to-do lists are the page.
 // A list is a lead its to-dos share ("Venue: call them", "Venue: sign"), the same lists the to-do rows have
@@ -49,6 +50,7 @@ export function ProjectPage({
   comments,
   team,
   today,
+  openTodoId = null,
 }: {
   slug: string
   plan: SpacePlan
@@ -56,13 +58,15 @@ export function ProjectPage({
   comments: PlanCommentView[]
   team: readonly Person[]
   today: string
+  /** The to-do to show open when the page loads (a link from To-dos). */
+  openTodoId?: string | null
 }) {
   const router = useRouter()
   const [pending, start] = useTransition()
   const [text, setText] = useState('')
   const [list, setList] = useState(NO_LIST)
   const [error, setError] = useState<string | null>(null)
-  const [openId, setOpenId] = useState<string | null>(null)
+  const [openId, setOpenId] = useState<string | null>(openTodoId)
   const [settingsOpen, setSettingsOpen] = useState(false)
 
   const order = orderPlanTodos(todos)
@@ -140,6 +144,7 @@ export function ProjectPage({
         {isOpen ? (
           <div className="plan-todo-fold">
             <PlanTodoDetails key={`${t.id}-${t.notes ?? ''}`} slug={slug} taskId={t.id} title={t.title} notes={t.notes} onSaved={() => router.refresh()} />
+            <LabelsField labels={t.labels ?? []} what={`"${t.title}"`} onSave={(next) => setTodoLabels(slug, t.id, next)} />
             <PlanCommentThread
               slug={slug}
               planId={plan.id}
@@ -180,6 +185,9 @@ export function ProjectPage({
         <Button type="button" variant="secondary" size="sm" onClick={() => setSettingsOpen(true)} data-project-settings>
           Project settings
         </Button>
+      </div>
+      <div data-project-labels>
+        <LabelsField labels={plan.labels ?? []} what="this project" onSave={(next) => setProjectLabels(slug, plan.id, next)} />
       </div>
 
       <form onSubmit={add} className="space-y-1" data-project-add>

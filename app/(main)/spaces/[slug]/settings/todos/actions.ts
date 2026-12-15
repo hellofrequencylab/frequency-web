@@ -7,11 +7,12 @@ import { addCollaboratorAssignee } from '@/lib/calendar/plan-members-store'
 import { recordPlanActivity } from '@/lib/calendar/plan-activity-store'
 import { getSpacePlan, listSharedPlanIds } from '@/lib/calendar/plans-store'
 import { dayKeyIn } from '@/lib/calendar/day-grid-nav'
-import { createTask, getTaskInPlans, getTaskInScope, updateTaskStatusInPlans, updateTaskStatusInScope } from '@/lib/crm/tasks'
+import { createTask, getTaskInPlans, getTaskInScope, setTaskLabelsInScope, updateTaskStatusInPlans, updateTaskStatusInScope } from '@/lib/crm/tasks'
 import { getSpaceTeam } from '@/lib/spaces/content-data'
 import { getSpaceCapabilities } from '@/lib/spaces/entitlements'
 import { spaceFunctionAccess } from '@/lib/spaces/functions'
 import { getVisibleSpaceBySlug } from '@/lib/spaces/store'
+import { cleanLabels } from '@/lib/work-views/labels'
 import { readQuickAdd } from '@/lib/work-views/quick-add'
 import { TODO_STATUS_LABELS } from '@/lib/work-views/todo-view'
 
@@ -105,4 +106,20 @@ export async function setTodoStatus(slug: string, taskId: string, rawStatus: unk
   }
   revalidate(slug)
   return ok()
+}
+
+/** Set a to-do's labels (owner 2026-12-15: fixed fields plus Labels). This Space's own to-dos only. A
+ *  to-do on a project is written only when the caller can read that project on their own session, so
+ *  a Private project's to-do cannot be labelled by someone who is not on it. */
+export async function setTodoLabels(slug: string, taskId: string, rawLabels: unknown): Promise<ActionResult<{ labels: string[] }>> {
+  const editor = await resolveEditor(slug)
+  if (!editor) return fail('You do not have access to this Space.')
+  if (typeof taskId !== 'string' || !UUID_RE.test(taskId)) return fail('That to-do no longer exists.')
+  const task = await getTaskInScope(taskId, editor.spaceId)
+  if (!task) return fail('That to-do no longer exists.')
+  if (task.planId && !(await getSpacePlan(editor.spaceId, task.planId))) return fail('That to-do no longer exists.')
+  const labels = cleanLabels(rawLabels)
+  if (!(await setTaskLabelsInScope(taskId, labels, editor.spaceId))) return fail('The labels could not be saved.')
+  revalidate(slug)
+  return ok({ labels })
 }

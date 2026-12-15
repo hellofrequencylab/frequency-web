@@ -9,10 +9,15 @@ const nav = vi.hoisted(() => ({ push: vi.fn(), refresh: vi.fn() }))
 const todoActions = vi.hoisted(() => ({
   quickAddTodo: vi.fn(async () => ({ data: { id: 'new' } })),
   setTodoStatus: vi.fn(async () => ({ data: undefined })),
+  setTodoLabels: vi.fn(async (_slug: string, _id: string, labels: string[]) => ({ data: { labels } })),
+}))
+const projectActions = vi.hoisted(() => ({
+  setProjectStatus: vi.fn(async () => ({ data: undefined })),
+  setProjectLabels: vi.fn(async (_slug: string, _id: string, labels: string[]) => ({ data: { labels } })),
 }))
 vi.mock('next/navigation', () => ({ useRouter: () => nav }))
 vi.mock('../../todos/actions', () => todoActions)
-vi.mock('../../calendar/project-deal-actions', () => ({ setProjectStatus: vi.fn(async () => ({ data: undefined })) }))
+vi.mock('../../calendar/project-deal-actions', () => projectActions)
 vi.mock('../../calendar/plan-drawer', () => ({
   PlanDrawer: ({ open, settingsOnly }: { open: boolean; settingsOnly?: boolean }) => (open ? <div data-testid="settings" data-settings-only={String(Boolean(settingsOnly))} /> : null),
 }))
@@ -89,5 +94,34 @@ describe("a project's own page", () => {
     expect(host.querySelector('[data-testid="settings"]')).toBeNull()
     act(() => (host.querySelector('[data-project-settings]') as HTMLButtonElement).click())
     expect(host.querySelector('[data-testid="settings"]')!.getAttribute('data-settings-only')).toBe('true')
+  })
+
+  // LABELS AND THE LINK FROM TO-DOS (LIVE-3988).
+  it('adds and removes a project label, saving the whole set each time', async () => {
+    act(() => root.render(<ProjectPage slug="meld" plan={{ ...plan, labels: ['Launch'] } as SpacePlan} todos={TODOS} comments={[]} team={[]} today="2026-12-15" />))
+    const box = host.querySelector('[data-project-labels] input[aria-label="Add a label to this project"]') as HTMLInputElement
+    const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!
+    await act(async () => {
+      setter.call(box, ' q1  plan ')
+      box.dispatchEvent(new Event('input', { bubbles: true }))
+    })
+    await act(async () => box.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })))
+    expect(projectActions.setProjectLabels).toHaveBeenCalledWith('meld', 'p1', ['Launch', 'q1 plan'])
+    await act(async () => (host.querySelector('[aria-label="Remove the label Launch from this project"]') as HTMLButtonElement).click())
+    expect(projectActions.setProjectLabels).toHaveBeenLastCalledWith('meld', 'p1', ['q1 plan'])
+  })
+
+  it('puts a label back and says why when the server refuses', async () => {
+    projectActions.setProjectLabels.mockResolvedValueOnce({ error: 'You do not have access to this Space.' } as never)
+    act(() => root.render(<ProjectPage slug="meld" plan={{ ...plan, labels: ['Launch'] } as SpacePlan} todos={TODOS} comments={[]} team={[]} today="2026-12-15" />))
+    await act(async () => (host.querySelector('[aria-label="Remove the label Launch from this project"]') as HTMLButtonElement).click())
+    expect(host.querySelector('[data-project-labels]')!.textContent).toContain('Launch')
+    expect(host.querySelector('[data-project-labels] [role="alert"]')!.textContent).toContain('You do not have access')
+  })
+
+  it('opens the to-do a link from To-dos names, with its labels to edit', () => {
+    act(() => root.render(<ProjectPage slug="meld" plan={plan} todos={TODOS} comments={[]} team={[]} today="2026-12-15" openTodoId="c" />))
+    expect(host.querySelectorAll('[data-testid="details"]').length).toBe(1)
+    expect(host.querySelector('input[aria-label=\'Add a label to "Send invites"\']')).not.toBeNull()
   })
 })

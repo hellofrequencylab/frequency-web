@@ -329,6 +329,28 @@ export async function setTaskNotesInScope(taskId: string, notes: string | null, 
   }
 }
 
+/** Set ONE task's labels inside a Space; an empty list clears them. Same scope rule as
+ *  `setTaskNotesInScope`. The caller passes labels already cleaned (lib/work-views/labels.ts). */
+export async function setTaskLabelsInScope(taskId: string, labels: string[], spaceId: string): Promise<boolean> {
+  const id = typeof taskId === 'string' ? taskId.trim() : ''
+  const space = typeof spaceId === 'string' ? spaceId.trim() : ''
+  if (!id || !space) return false
+  try {
+    const db = createAdminClient() as unknown as {
+      from: (t: string) => { update: (p: Record<string, unknown>) => ScopedUpdateQuery }
+    }
+    const { data, error } = await db
+      .from('crm_tasks')
+      .update({ labels, updated_at: new Date().toISOString() })
+      .eq('id', id)
+      .eq('space_id', space)
+      .select('id')
+    return !error && !!data?.length
+  } catch {
+    return false
+  }
+}
+
 /** Delete ONE task inside a Space (the Details panel's Delete). Same scope rule as `retitleTaskInScope`. */
 export async function deleteTaskInScope(taskId: string, spaceId: string): Promise<boolean> {
   const id = typeof taskId === 'string' ? taskId.trim() : ''

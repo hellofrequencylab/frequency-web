@@ -25,8 +25,19 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 
 export const metadata = { title: 'Project' }
 
-export default async function SpaceProjectPage({ params }: { params: Promise<{ slug: string; planId: string }> }) {
+export default async function SpaceProjectPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ slug: string; planId: string }>
+  searchParams: Promise<{ todo?: string | string[]; from?: string | string[] }>
+}) {
   const { slug, planId } = await params
+  // A TO-DO OPENS OVER ITS PROJECT (build brief 2026-12-15): To-dos sends ?todo=<id>&from=todos, the page
+  // opens that to-do in place and Back returns to To-dos.
+  const query = await searchParams
+  const openTodo = typeof query.todo === 'string' && UUID_RE.test(query.todo) ? query.todo : null
+  const fromTodos = query.from === 'todos'
   if (!UUID_RE.test(planId)) notFound()
   const caller = await getCallerProfile()
   const viewerProfileId = caller?.id ?? null
@@ -46,7 +57,7 @@ export default async function SpaceProjectPage({ params }: { params: Promise<{ s
 
   return (
     <ConsoleFocusTemplate
-      back={{ href: `/spaces/${space.slug}/settings/plans`, label: 'Projects' }}
+      back={fromTodos ? { href: `/spaces/${space.slug}/settings/todos`, label: 'To-dos' } : { href: `/spaces/${space.slug}/settings/plans`, label: 'Projects' }}
       eyebrow={planKindLabel(plan.targetKind)}
       title={plan.title}
       width="wide"
@@ -59,6 +70,7 @@ export default async function SpaceProjectPage({ params }: { params: Promise<{ s
         comments={'data' in comments ? comments.data : []}
         team={team.map((m) => ({ id: m.profileId, name: m.name, handle: m.handle }))}
         today={dayKeyIn(space.timeZone, new Date())}
+        openTodoId={openTodo && todos.some((t) => t.id === openTodo) ? openTodo : null}
       />
     </ConsoleFocusTemplate>
   )
