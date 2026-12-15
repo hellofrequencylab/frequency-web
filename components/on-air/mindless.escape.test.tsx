@@ -33,6 +33,9 @@ function escape() {
   return act(async () => { document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })) })
 }
 beforeEach(() => {
+  // The phone sheet owns these assertions. jsdom 31.2 answers matchMedia for a fixed 1024px window,
+  // which would open the web dialog instead, so pin a phone viewport.
+  vi.stubGlobal('matchMedia', () => ({ matches: false }))
   window.localStorage.clear()
   load.mockReset()
   refresh.mockReset()
@@ -41,7 +44,7 @@ beforeEach(() => {
   document.body.append(container)
   root = createRoot(container)
 })
-afterEach(async () => { await act(async () => root.unmount()); container.remove() })
+afterEach(async () => { await act(async () => root.unmount()); container.remove(); vi.unstubAllGlobals() })
 
 describe('Mindless escape ownership', () => {
   it.each([['mindless', 'still-session'], ['movement', 'move-session']])('does not destroy %s when a nested popup handles Escape', async (timerKind, testId) => {

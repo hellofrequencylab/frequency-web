@@ -132,7 +132,10 @@ describe('the grid chip prints the stage word (LIVE-470)', () => {
   })
 
   it('measures the width itself where there are no media queries', () => {
-    // jsdom has no matchMedia, which is the fallback path: the rule still has to fire.
+    // A browser with no matchMedia is the fallback path: the rule still has to fire. jsdom grew a
+    // matchMedia of its own in 31.2 (fixed at a 1024px viewport), so take it away here; afterEach
+    // puts it back.
+    delete (window as { matchMedia?: unknown }).matchMedia
     const real = window.innerWidth
     try {
       Object.defineProperty(window, 'innerWidth', { configurable: true, value: NARROW_GRID_WIDTH })

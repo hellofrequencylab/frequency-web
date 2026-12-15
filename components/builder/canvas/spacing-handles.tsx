@@ -39,7 +39,9 @@ export function SpacingHandles({
   const stepOf = (edge: SpacingEdge) => (drag?.edge === edge ? drag.step : spacingStepOf(style, edge))
   const down = (edge: SpacingEdge) => (e: PointerEvent<HTMLDivElement>) => {
     if (readOnly) return
-    e.currentTarget.setPointerCapture?.(e.pointerId)
+    // Capture is a nicety (the drag keeps tracking off the handle), never a precondition: the call
+    // throws NotFoundError when the pointer is no longer active, and that must not cancel the drag.
+    try { e.currentTarget.setPointerCapture?.(e.pointerId) } catch { /* drag still works without capture */ }
     const from = spacingStepOf(style, edge)
     hold({ edge, from, y: e.clientY, step: from })
   }
