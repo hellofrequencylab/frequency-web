@@ -157,22 +157,22 @@ const BOOK: { week: string; page: string }[] = [
 ]
 
 /** The two teachers (owner 2026-12-15: Daniel and Emily teach it as equals, each with an area). Facts only from
- *  their own record: Emily's from the CV she sent Daniel on 2026-12-12. Each leads two weeks and holds one PULSE
- *  beat every week. */
-const GUIDES: { name: string; role: string; photo: string; bio: string; leads: string }[] = [
+ *  their own record: Emily's from the CV she sent Daniel on 2026-12-12. Both teach every session together (owner card
+ *  2026-12-15, "Both lead every week"); each card names the area that person holds. */
+const GUIDES: { name: string; role: string; photo: string; bio: string; holds: string }[] = [
   {
     name: 'Daniel Tyack',
     role: 'Founder, Frequency',
     photo: 'guide-daniel',
     bio: 'Daniel has spent years building and leading rooms, from music to men’s work to ceremony, and leads breathwork and sits in North County San Diego. He founded Frequency and created PULSE, the rhythm every session runs on. He also built the pricing and the tools that let a gathering pay for itself.',
-    leads: 'Week 3, The Gathering, and Week 4, The Exchange, plus the check-in every week',
+    holds: 'the room and the money: gatherings people come back to, and a price that covers them',
   },
   {
     name: 'Emily Rajcic',
     role: 'COO, Frequency',
     photo: 'guide-emily',
     bio: 'Emily has spent seven years as the operations partner to founders, turning big ideas into weekly rhythms a team can actually keep. She rolled out company-wide goal setting at Dr. Bronner’s, served as Chief of Staff through a startup’s seed round, and built a research coalition from scratch for a regenerative beekeeping nonprofit. She has taught yoga for over ten years and co-facilitates retreats grounded in nervous system regulation. She runs Frequency day to day.',
-    leads: 'Week 1, The Engine, and Week 2, The Container, plus the Settle practice every week',
+    holds: 'the rhythm and the people: the weekly plan, the opening agreements, and staying steady through the hard parts',
   },
 ]
 
@@ -611,7 +611,7 @@ export function FrequencyBusinessOfCommunity({ run }: { run: RunCopy }) {
               </>
             }
           >
-            Daniel holds the room and the money. Emily holds the rhythm and the people. Both are on every call.
+            Daniel holds the room and the money. Emily holds the rhythm and the people. They teach every session together.
           </Head>
           <div className="boc-guides">
             {GUIDES.map((g) => (
@@ -623,7 +623,7 @@ export function FrequencyBusinessOfCommunity({ run }: { run: RunCopy }) {
                   <h3 className="boc-h3">{g.name}</h3>
                   <p className="boc-p">{g.bio}</p>
                   <p className="boc-m boc-leads-line">
-                    <b>Leads</b> {g.leads}
+                    <b>Holds</b> {g.holds}
                   </p>
                 </div>
               </article>

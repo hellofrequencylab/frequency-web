@@ -1,6 +1,7 @@
 // LIVE-3905: The Business of Community is taught by Daniel Tyack and Emily Rajcic as equals (owner 2026-12-15: "She and
 // Daniel should be positioned equally, as experts, who hold an area of expertise"). The sales page names both in the
-// hero, the workshop card and the guides section, each with a role, a bio and the weeks they lead; no line says
+// hero, the workshop card and the guides section, each with a role, a bio and the area they hold, and both teach every
+// session (owner card 2026-12-15, "Both lead every week"); no line says
 // Daniel alone leads or refunds; Emily's portrait ships beside Daniel's.
 import { existsSync, readFileSync } from 'node:fs'
 
@@ -14,7 +15,8 @@ if (!kit.includes("p('guide-emily')")) bad.push('the hero has no face for Emily'
 if (!kit.includes('Four 90-minute sessions with Daniel and Emily')) bad.push('the workshop card names Daniel alone')
 if (!/name: 'Emily Rajcic',\s*role: 'COO, Frequency'/.test(kit)) bad.push('the guides section has no Emily card with her role')
 if (!/name: 'Daniel Tyack',\s*role: 'Founder, Frequency'/.test(kit)) bad.push('the guides section has no Daniel card with his role')
-if ((kit.match(/leads: 'Week \d/g) || []).length !== 2) bad.push('each guide does not name the weeks they lead')
+if ((kit.match(/holds: '/g) || []).length !== 2) bad.push('each guide does not name the area they hold')
+if (!kit.includes('They teach every session together')) bad.push('the guides section does not say both teach every session')
 if (kit.includes('Daniel leads every session')) bad.push('the page still says Daniel leads every session')
 if (kit.includes("gridTemplateColumns: '1fr', maxWidth: 640")) bad.push('the guides grid is still forced to one card')
 
