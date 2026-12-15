@@ -74,7 +74,7 @@ const GRAIN = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'
 const GRAIN_LIGHT = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.78' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .96 0 0 0 0 .94 0 0 0 0 .9 0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E")`;
 
 /** The leaf-blade photograph the forest band breathes over (assets/Photography, served from public/). */
-export const SHEAR_LEAF_TEXTURE_SRC = "/sites/shear/photos/leaf-blades.webp";
+const SHEAR_LEAF_TEXTURE_SRC = "/sites/shear/photos/leaf-blades.webp";
 
 /** The design's token block (tokens.json colour, type, spacing, radius, shadow, texture, duration and easing). Linen is the root;
  *  Evening follows. Names are the design's, prefixed `--shk-`. */
@@ -269,5 +269,3 @@ export function shearAccentVars(brandAccent: string | null | undefined): AccentV
   };
 }
 
-/** The care note the design keeps beside every healing offer (Notice component, "About energy work"). */
-export const SHEAR_CARE_NOTE = "Our healing sessions support emotional and energetic wellbeing. They are not a substitute for medical care, and we do not diagnose or treat physical conditions.";
