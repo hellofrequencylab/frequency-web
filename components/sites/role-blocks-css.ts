@@ -528,7 +528,7 @@ const BOOKING = `
 [data-role="booking"][data-variant="board"] [data-part="item"][data-kind="package"]{padding-block:calc(var(--sp-gap) * 1.4)}
 [data-role="booking"][data-variant="board"] [data-part="list"]{gap:0;border-block-start:1px solid var(--c-line-strong)}
 [data-role="booking"][data-variant="board"] [data-part="item"]{padding-inline:0;border-block-end:1px solid var(--c-line)}
-@container (min-width:44rem){[data-role="booking"][data-variant="cards"] [data-part="list"]{grid-template-columns:repeat(auto-fit,minmax(16rem,1fr))}[data-role="booking"][data-variant="cards"] [data-part="item"]{grid-template-columns:1fr auto;align-content:start}[data-role="booking"][data-variant="cards"] [data-part="when"]{grid-column:1 / -1}}
+@container (min-width:44rem){[data-role="booking"][data-variant="cards"] [data-part="list"]{grid-template-columns:repeat(auto-fit,minmax(16rem,1fr))}[data-role="booking"][data-variant="cards"] [data-part="item"]:not([data-kind="package"]){grid-template-columns:1fr auto;align-content:start}[data-role="booking"][data-variant="cards"] [data-part="when"]{grid-column:1 / -1}}
 `
 
 const LOCATIONS = `

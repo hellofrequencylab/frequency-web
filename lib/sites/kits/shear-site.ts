@@ -298,9 +298,14 @@ function pages(): KitPage[] {
   // On this page a Join opens the form (the page is already the plans); the Space's own tiers, once set, take the cards and their
   // buttons join on the site.
   const memberships = role('RoleMembership', { variant: 'tiers', eyebrow: 'Memberships', title: '', lead: '', layout: flush, items: PLANS.map((p) => ({ ...p, href: ASK })) })
-  const packages = role('RoleMembership', { variant: 'tiers', eyebrow: 'Packages', title: 'Buy a few, *the next is ours.*', lead: '', items: PACKAGES })
+  // The packages and gift cards are the Space's own products (LIVE-3882): each card opens its product page on the site, where it is
+  // bought with an email. The typed rows below stand in only until the Space's products are connected.
+  const packages = role('RoleBooking', {
+    variant: 'cards', eyebrow: 'Packages', title: 'Buy a few, *the next is ours.*', lead: '', actionLabel: '', actionHref: '', packages: true,
+    items: PACKAGES.map((k) => ({ title: k.name, day: '', body: k.blurb, includes: k.features, price: k.price, priceLabel: 'Package', badge: k.badge, label: k.label, href: k.href })),
+  })
   const gifts = role('RoleShop', {
-    variant: 'grid', eyebrow: 'Gift cards', title: 'Give *a visit.*', lead: 'Sent by email on the day you choose, with your message. Sales are final.', actionLabel: '', actionHref: '',
+    live: true, variant: 'grid', eyebrow: 'Gift cards', title: 'Give *a visit.*', lead: 'Sent by email on the day you choose, with your message. Sales are final.', actionLabel: '', actionHref: '',
     items: ['$50', '$75', '$100', '$200'].map((v) => ({ name: v, price: 'Gift card', image: '', badge: '', href: ASK })).concat([{ name: 'Any amount', price: 'Gift card', image: '', badge: '', href: ASK }]),
   })
 
