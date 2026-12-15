@@ -44,7 +44,7 @@ type TargetKind = SpacePlan['targetKind']
  *  team's own to-do work, so it sits under To Do and still reads as itself on its row. Every target lands
  *  under exactly one chip. */
 export const PLAN_KIND_FILTERS = [
-  { key: 'all', label: 'All', targets: null },
+  { key: 'all', label: 'Projects', targets: null },
   { key: 'todo', label: 'To Do', targets: ['program', 'journey', 'maintenance', 'feature', 'general'] },
   { key: 'events', label: 'Events', targets: ['event'] },
   { key: 'clients', label: 'Deals', targets: ['client'] },
@@ -102,10 +102,13 @@ export function planKindFilter(raw: string | null | undefined): PlanKindFilter {
   return PLAN_KIND_FILTERS.some((f) => f.key === raw) ? (raw as PlanKindFilter) : 'all'
 }
 
-/** True when a Plan of this target kind shows under the chip. An unknown kind shows under All only. */
+/** True when a Plan of this target kind shows under the chip. An unknown kind shows under Projects only. */
 export function matchesPlanKind(targetKind: string | null | undefined, filter: PlanKindFilter): boolean {
   const def = PLAN_KIND_FILTERS.find((f) => f.key === filter)
-  if (!def || def.targets === null) return true
+  // DEALS KEEP THEIR OWN VIEW (owner 2026-12-15 card: "Deals in their own saved view"): the plain Projects
+  // view is the team's own work, and a Space with hundreds of deals no longer buries it. A deal is still a
+  // project; it shows under Deals.
+  if (!def || def.targets === null) return targetKind !== 'client'
   return (def.targets as readonly string[]).includes(targetKind ?? '')
 }
 

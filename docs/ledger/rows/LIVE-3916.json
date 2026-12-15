@@ -1,0 +1,20 @@
+{
+  "id": "LIVE-3916",
+  "title": "Deals keep their own view: the plain Projects view shows the team's work without them",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/calendar/plans-place.ts",
+    "ref": "Owner 2026-12-15 16:26Z card: \"Deals in their own saved view\" (out of the default Projects view, still a project type). On Frequency's own Space 325 of 342 live projects were deals."
+  },
+  "detail": "Projects opened on everything, and on a Space that runs outreach that meant hundreds of deals with a handful of real projects under them, on the List, the Board, Cards and the Timeline alike. Now the plain view is the team's own work: events, programs, journeys, upkeep and general projects. A deal is still a project and still opens the same panel; it shows under the Deals chip, which is its own view with its own table of facts, and Messages still lists deals. Deals with no project yet lead the Deals view only. The first chip reads Projects, not All, because it no longer shows everything. A Space whose projects are all deals sees \"No projects besides your deals\" with one tap to the deals. Links that name a kind keep working. Re-pinned on purpose: SCAN-1437 and SCAN-1552 pinned the first chip's old word, All. Not yet looked at in a browser.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3916.mjs",
+    "evidence": "Failed on main (the plain view kept deals). Passes now; unit tests cover the kind match, render tests cover deals missing from the plain List and Board, showing under Deals, and starting a deal's project from there."
+  },
+  "closed": "2026-12-15",
+  "wave": "W7"
+}

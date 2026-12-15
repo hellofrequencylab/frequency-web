@@ -31,7 +31,8 @@ const PROBES = {
     const f = []
     const model = code('lib/calendar/plans-place.ts')
     const labels = [...model.matchAll(/\{ key: '[a-z]+', label: '([^']+)', targets:/g)].map((m) => m[1])
-    if (labels.join(', ') !== 'All, To Do, Events, Deals') f.push(`the chips read ${labels.join(', ')}, not All, To Do, Events, Deals`)
+    // Owner 2026-12-15 card "Deals in their own saved view" (LIVE-3916): the first chip is the team's own Projects, without the deals, so it no longer reads All.
+    if (labels.join(', ') !== 'Projects, To Do, Events, Deals') f.push(`the chips read ${labels.join(', ')}, not Projects, To Do, Events, Deals`)
     if (!/RETIRED_CHIPS\.includes/.test(model)) f.push('a link to a retired chip no longer lands under To Do')
     const place = code(PLACE)
     if (!/type="search"/.test(place) || !/matchesProjectSearch\(c\.title, search\)/.test(place)) f.push('Projects has no search box that narrows the list by title')
