@@ -1,0 +1,20 @@
+{
+  "id": "LIVE-3975",
+  "title": "The Frequency Space and the admin console are one: staff run hq from the admin console, with one Projects list and one to-do pool",
+  "lane": "live",
+  "priority": "P1",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "lib/spaces/frequency-face.ts",
+    "ref": "Owner 2026-12-15 23:32Z (\"Can we make the Frequency space @frequency synonymous with Frequency admin? It runs the Frequency space but is fully connected with the main CRM, projects, team, etc. Features are of course role based.\") and his card pick 23:34Z, \"One console, linked\"."
+  },
+  "detail": "Two Space rows are both Frequency: hq, the branded public Space (page, bookings, services, FAQs), and the hidden root Space, which holds the back office (919 contacts, 323 deals, 325 projects, sequences, campaigns). The admin console already drew the root Space's Calendar and Projects, but hq had its own separate Space console with its own Projects list (the 6 house programs) and its own to-dos, and never reached the CRM. Now, for platform staff, hq's console pages draw inside the admin console under a Frequency Space row after Team (Home, Spotlight, Calendar, Community, Programs, Offerings, Marketing, Check in, Settings), and the admin rail shows that row on every admin page too. hq's Projects, To-dos and Today open the platform's own (the root Space's Projects and To-dos, admin Today), keeping the rest of the path and the query, so there is one list of each. hq keeps its own Calendar, since its walkthrough bookings, availability and Google Calendar connection belong to it. Anyone on hq's team who is not staff keeps the ordinary Space console. Access is unchanged: staff roles already decide what each person can do. No migration.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node --no-warnings scripts/probes/LIVE-3975.mjs",
+    "evidence": "Failed on main (no lib/spaces/frequency-face.ts). Passes now. frequency-face.test.ts pins the redirects; nav-model.test.ts pins the rail order Today, Overview, Calendar, Projects, Team, Frequency Space."
+  },
+  "closed": "2026-12-15",
+  "wave": "W7"
+}

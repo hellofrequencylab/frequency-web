@@ -17,6 +17,10 @@ import { FrequencyAdminConsole } from './admin-console'
 import { isStaff } from '@/lib/core/roles'
 import { getStaffMember } from '@/lib/staff'
 import type { AdminNavItem } from './nav-model'
+import { headers } from 'next/headers'
+import { redirect } from 'next/navigation'
+import { FREQUENCY_FACE_SLUG, frequencyWorkRedirect, isFrequencyFace } from '@/lib/spaces/frequency-face'
+import { getRootSpaceSlug } from '@/lib/spaces/root-slug'
 
 // THE SPACE CONSOLE IN THE FREQUENCY SHELL (/spaces/<slug>/manage, /crm and /settings under
 // SITE_DESIGN === 'frequency'). The sidebar is the console's own hub tabs, SPACE_HUB_SECTIONS (the
@@ -144,6 +148,27 @@ export async function FrequencySpaceConsole({ slug, children }: { slug: string; 
   if (!isConsoleSpaceType(space.type)) return children
   const { canManage, staffViewing } = await resolveSpaceManageAccess(space, caller.id, caller.webRole)
   if (!canManage && !staffViewing) return children
+  // THE FREQUENCY SPACE IS THE ADMIN CONSOLE SEEN FROM OUTSIDE (owner 2026-12-15, card "One console, linked";
+  // lib/spaces/frequency-face.ts). For platform staff its pages draw in the admin frame under the "Frequency
+  // Space" row, and its Today, Projects and To-dos open the platform's own, so there is one list of each.
+  // Anyone else on its team keeps the ordinary Space console below.
+  if (isFrequencyFace(space.slug) && isStaff(caller.webRole)) {
+    const h = await headers()
+    const to = frequencyWorkRedirect(h.get('x-pathname') ?? '', h.get('x-search') ?? '', await getRootSpaceSlug())
+    if (to) redirect(to)
+    const staff = await getStaffMember().catch(() => null)
+    return (
+      <FrequencyAdminConsole
+        profileId={caller.id}
+        role={caller.community_role}
+        webRole={caller.webRole}
+        staffRole={staff?.role ?? null}
+        face={{ slug: FREQUENCY_FACE_SLUG, items: spaceNavItems(FREQUENCY_FACE_SLUG, canManage) }}
+      >
+        {children}
+      </FrequencyAdminConsole>
+    )
+  }
 
   const [me, contexts, unread] = await Promise.all([
     getCachedViewerProfile(),
