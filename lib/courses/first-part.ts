@@ -51,9 +51,9 @@ export function firstPart(items: JourneyPlanItem[]): CoursePart | null {
   return { title: top.title ?? 'Week 1', intro: top.body?.trim() || null, steps }
 }
 
-export type PreviewBlock = { kind: 'p'; text: string } | { kind: 'list'; items: string[] }
+type PreviewBlock = { kind: 'p'; text: string } | { kind: 'list'; items: string[] }
 
-export interface PartPreview {
+interface PartPreview {
   /** The step the excerpt comes from (the part's first lesson, else its first step with a body). */
   stepId: string
   title: string
