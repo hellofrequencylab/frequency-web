@@ -91,7 +91,7 @@ export const SITE_PAGES: Record<string, SitePageState> = {
     hues: ['s', 'm', 'v'],
     side: 'e',
     locked: true,
-    cta: { href: ROUTES.openSpace, label: 'Open your Space' },
+    cta: { href: OPERATOR_DOOR, label: 'Open your Space' },
   },
   // Features: flow, violet / aqua / sun. Each half sets its own side colour (People aqua, Spaces sun).
   ...(ROUTES.features
