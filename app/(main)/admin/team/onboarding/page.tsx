@@ -3,7 +3,6 @@ import { GraduationCap } from 'lucide-react'
 import { requireAdmin } from '@/lib/admin/guard'
 import { AdminTemplate } from '@/components/templates'
 import { EmptyState } from '@/components/ui/empty-state'
-import { StatCard } from '@/components/ui/stat-card'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Select } from '@/components/ui/select'
@@ -26,99 +25,108 @@ import { enrollAssignedAction, mintOnboardingLinkAction, revokeOnboardingLinkAct
 // and enrolls anyone who has an account in each track's Journey. Nothing on this page emails or notifies anyone.
 export const dynamic = 'force-dynamic'
 
-const SEAT_LABEL = { done: 'Finished', enrolled: 'Enrolled', ready: 'Not enrolled yet', waiting: 'Not built yet' } as const
-const SEAT_TONE = { done: 'success', enrolled: 'primary', ready: 'warning', waiting: 'neutral' } as const
+// ONE STATE, ONE ACTION (owner 2026-12-14: "super confusing"). Each teammate is a row: who they are, one line
+// that says where they stand, and the one button that moves them on. Not set up: "Set up onboarding" saves the
+// layers their role already opens. Set up: copy (or make) their onboarding link. Changing layers or the buddy is
+// tucked under "Change tracks or buddy"; the core-plus-layers model is unchanged.
 
-// THE ONBOARDING LINK (LIVE-3787): the Janitor makes it, copies it and sends it himself, by text or in person.
-// Frequency never sends it. It works once, for 14 days, and a new link or Revoke ends the old one.
-function OnboardingLink({ p }: { p: RosterPerson }) {
+type Flash = 'saved' | 'error' | 'linked' | 'revoked' | null
+
+const FLASH: Record<Exclude<Flash, null>, { text: string; alert?: boolean }> = {
+  saved: { text: 'Saved.' },
+  linked: { text: 'Link ready. Copy it and send it yourself.' },
+  revoked: { text: 'Link revoked. It no longer opens.' },
+  error: { text: 'That did not save. Nothing changed. Try again.', alert: true },
+}
+
+function stateLine(p: RosterPerson): string {
+  const layers = p.layers.filter((l) => l.on).length
+  const tracks = `the core and ${layers} ${layers === 1 ? 'layer' : 'layers'}`
+  if (!p.assigned) return `Not set up yet. Their role gives them ${tracks}.`
+  if (p.pending) return `Set up with ${tracks}. They are enrolled when they make an account.`
+  return seatLine(Object.fromEntries(p.tracks.map((t) => [t.slug, t.seat])))
+}
+
+function PrimaryAction({ p }: { p: RosterPerson }) {
+  if (!p.assigned) {
+    return (
+      <form action={saveOnboardingAction}>
+        <input type="hidden" name="id" value={p.id} />
+        <input type="hidden" name="buddy" value={p.buddy ?? ''} />
+        {p.layers.filter((l) => l.on).map((l) => <input key={l.slug} type="hidden" name="layer" value={l.slug} />)}
+        <Button type="submit" size="sm">{p.pending ? 'Set up onboarding' : 'Set up and enroll'}</Button>
+      </form>
+    )
+  }
   const live = p.link?.token ? `${SITE_URL}${ONBOARDING_LINK_PATH}/${p.link.token}` : null
-  return (
-    <div className="mt-4 border-t border-border pt-4">
-      <p className="text-meta font-semibold uppercase text-muted">Onboarding link</p>
-      {live && p.link ? (
-        <>
-          <p className="mt-1 text-meta text-muted">Works once, until {formatDateMedium(p.link.exp)}. Send it yourself. Frequency never emails it.</p>
-          <div className="mt-2 break-all"><CopyInvite text={live} /></div>
-        </>
-      ) : (
-        <p className="mt-1 text-meta text-muted">
-          {p.link?.usedAt ? `Their link was used ${formatDateMedium(p.link.usedAt)}.` : p.link ? 'Their link has expired.' : 'No link yet.'}{' '}
-          {p.pending ? 'Opening one and signing in puts them on the Team and enrolls them.' : 'Opening one enrolls them and lands them on their onboarding.'}
-        </p>
-      )}
-      <div className="mt-2 flex flex-wrap gap-2">
-        <form action={mintOnboardingLinkAction}>
-          <input type="hidden" name="id" value={p.id} />
-          <Button type="submit" size="sm" variant="secondary">{live ? 'Replace with a new link' : 'Make an onboarding link'}</Button>
-        </form>
-        {live && (
+  if (live && p.link) {
+    return (
+      <div className="flex flex-col items-start gap-1 sm:items-end">
+        <div className="flex flex-wrap gap-2">
+          <CopyInvite text={live} label="Copy onboarding link" button />
           <form action={revokeOnboardingLinkAction}>
             <input type="hidden" name="id" value={p.id} />
             <Button type="submit" size="sm" variant="ghost">Revoke</Button>
           </form>
-        )}
+        </div>
+        <p className="text-meta text-muted">Works once, until {formatDateMedium(p.link.exp)}. Frequency never sends it.</p>
+        <p className="max-w-xs select-all break-all text-meta text-subtle">{live}</p>
       </div>
+    )
+  }
+  return (
+    <div className="flex flex-col items-start gap-1 sm:items-end">
+      <form action={mintOnboardingLinkAction}>
+        <input type="hidden" name="id" value={p.id} />
+        <Button type="submit" size="sm" variant="secondary">{p.link ? 'Make a new onboarding link' : 'Make onboarding link'}</Button>
+      </form>
+      {p.link && <p className="text-meta text-muted">{p.link.usedAt ? `Last link used ${formatDateMedium(p.link.usedAt)}.` : 'Last link expired.'}</p>}
     </div>
   )
 }
 
-type Flash = 'saved' | 'error' | 'linked' | 'revoked' | null
-
 function Person({ p, buddies, flash }: { p: RosterPerson; buddies: { value: string; label: string }[]; flash: Flash }) {
-  const seats = Object.fromEntries(p.tracks.map((t) => [t.slug, t.seat]))
+  const role = p.staffRole ? STAFF_ROLE_LABEL[p.staffRole] : groupLabel(p.group)
   return (
-    <li className="flex flex-col rounded-card border border-border bg-surface p-4">
-      <div className="flex flex-wrap items-start justify-between gap-2">
+    <li className="py-5">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="min-w-0">
-          <p className="truncate font-semibold text-text">{p.name}</p>
-          <p className="truncate text-body-sm text-muted">{p.position || 'No position yet'}</p>
+          <p className="font-semibold text-text">
+            {p.name}
+            <span className="font-normal text-muted"> · {p.position || role}</span>
+          </p>
+          <p className="mt-1 flex items-center gap-2 text-body-sm text-muted">
+            <Badge tone={p.assigned ? 'success' : 'warning'} size="sm">{p.assigned ? 'Set up' : 'Not set up'}</Badge>
+            <span>{stateLine(p)}</span>
+          </p>
         </div>
-        <span className="flex flex-wrap gap-1">
-          <Badge tone={p.group === 'staff' ? 'primary' : p.group === 'volunteer' ? 'success' : 'neutral'} size="sm">{groupLabel(p.group)}</Badge>
-          {p.staffRole && <Badge size="sm">{STAFF_ROLE_LABEL[p.staffRole]}</Badge>}
-          {p.pending && <Badge tone="warning" size="sm">No account yet</Badge>}
-          <Badge tone={p.assigned ? 'success' : 'neutral'} size="sm">{p.assigned ? 'Assigned' : 'Not assigned'}</Badge>
-        </span>
+        <PrimaryAction p={p} />
       </div>
 
-      {flash === 'saved' && <p role="status" className="mt-3 rounded-card bg-success-bg p-2 text-body-sm text-text">Saved. {p.pending ? 'They are enrolled when they sign in.' : 'Their tracks are up to date.'}</p>}
-      {flash === 'linked' && <p role="status" className="mt-3 rounded-card bg-success-bg p-2 text-body-sm text-text">Link ready below. Copy it and send it yourself.</p>}
-      {flash === 'revoked' && <p role="status" className="mt-3 rounded-card bg-success-bg p-2 text-body-sm text-text">Link revoked. It no longer opens.</p>}
-      {flash === 'error' && <p role="alert" className="mt-3 rounded-card bg-danger-bg p-2 text-body-sm text-text">That did not save. Nothing changed. Try again.</p>}
-
-      <div className="mt-4">
-        <p className="text-meta font-semibold uppercase text-muted">Tracks now</p>
-        <ul className="mt-1 space-y-1 text-body-sm">
-          {p.tracks.map((t) => (
-            <li key={t.slug} className="flex items-baseline justify-between gap-2">
-              <span className="min-w-0 truncate text-text">{t.code}. {t.title}{t.core && <span className="text-muted"> · core</span>}</span>
-              {!p.pending && p.assigned && <Badge tone={SEAT_TONE[t.seat]} size="sm">{SEAT_LABEL[t.seat]}</Badge>}
-            </li>
-          ))}
-        </ul>
-        <p className="mt-2 text-meta text-muted">
-          {p.pending ? 'No account yet, so no seats. Saving keeps their layers ready for the day they sign in.' : p.assigned ? seatLine(seats) : 'Save to assign these tracks and enroll them.'}
+      {flash && (
+        <p role={FLASH[flash].alert ? 'alert' : 'status'} className={`mt-3 rounded-card p-2 text-body-sm text-text ${FLASH[flash].alert ? 'bg-danger-bg' : 'bg-success-bg'}`}>
+          {FLASH[flash].text}
         </p>
-      </div>
+      )}
 
-      <form action={saveOnboardingAction} className="mt-4 space-y-3 border-t border-border pt-4">
-        <input type="hidden" name="id" value={p.id} />
-        <fieldset>
-          <legend className="text-meta font-semibold uppercase text-muted">Layers</legend>
-          <p className="text-meta text-muted">The core (A, B, C) is always on. Tick any layer to add it; untick one to leave it out.</p>
-          <div className="mt-2 grid gap-2 sm:grid-cols-2">
-            {p.layers.map((l) => (
-              <Checkbox key={l.slug} name="layer" value={l.slug} defaultChecked={l.on} label={`${l.code}. ${l.title}`} hint={l.byRule ? 'Opened by their role' : undefined} />
-            ))}
-          </div>
-        </fieldset>
-        <Field label="Buddy">
-          <Select name="buddy" defaultValue={p.buddy ?? ''} emptyLabel="You, the Janitor who assigns" options={buddies.filter((b) => b.value !== p.id)} />
-        </Field>
-        <Button type="submit" size="sm" variant={p.assigned ? 'secondary' : 'primary'}>{p.assigned ? 'Save' : p.pending ? 'Save and assign' : 'Save, assign and enroll'}</Button>
-      </form>
-      <OnboardingLink p={p} />
+      <details className="mt-3">
+        <summary className="cursor-pointer text-body-sm font-semibold text-primary">Change tracks or buddy</summary>
+        <form action={saveOnboardingAction} className="mt-3 space-y-3 rounded-card border border-border bg-surface p-4">
+          <input type="hidden" name="id" value={p.id} />
+          <fieldset>
+            <legend className="text-body-sm text-muted">Everyone gets the core (A, B, C). Layers ticked now come from their role; change any.</legend>
+            <div className="mt-2 grid gap-1 sm:grid-cols-2 lg:grid-cols-3">
+              {p.layers.map((l) => (
+                <Checkbox key={l.slug} name="layer" value={l.slug} defaultChecked={l.on} label={`${l.code}. ${l.title}`} />
+              ))}
+            </div>
+          </fieldset>
+          <Field label="Buddy">
+            <Select name="buddy" defaultValue={p.buddy ?? ''} emptyLabel="You" options={buddies.filter((b) => b.value !== p.id)} />
+          </Field>
+          <Button type="submit" size="sm" variant="secondary">{p.assigned ? 'Save changes' : p.pending ? 'Save and set up' : 'Save and enroll'}</Button>
+        </form>
+      </details>
     </li>
   )
 }
@@ -137,36 +145,34 @@ export default async function TeamOnboardingPage({ searchParams }: { searchParam
       eyebrow="Team"
       icon={GraduationCap}
       title="Team onboarding"
-      description="Set each teammate's tracks and buddy, then copy their onboarding link. Saving enrolls anyone who has an account. Nothing here emails anyone."
+      description="Set each teammate up, then copy their onboarding link and send it yourself. Nothing here emails anyone."
       width="wide"
       actions={<Link href="/admin/team" className="text-body-sm font-semibold text-primary underline-offset-4 hover:underline">Open Team</Link>}
     >
-      <div className="mb-8 grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <StatCard label="On the team" value={people.length} detail={`${people.filter((p) => p.pending).length} with no account yet`} />
-        <StatCard label="Assigned" value={assigned.length} detail={`${people.length - assigned.length} not assigned`} />
-        <StatCard label="Tracks built" value={`${built} of ${TRACKS.length}`} detail={built < TRACKS.length ? 'Tracks not built yet are skipped for now' : 'Every track is live'} />
-        <StatCard label="Seats owed" value={owed} detail={owed > 0 ? 'Assigned people missing a seat' : 'Everyone assigned is enrolled'} />
-      </div>
-
-      {caught != null && <p role="status" className="mb-6 rounded-card bg-success-bg p-3 text-body-sm text-text">{caught === 0 ? 'Everyone assigned already had every seat.' : `Added ${caught} ${caught === 1 ? 'seat' : 'seats'}.`}</p>}
+      {caught != null && <p role="status" className="mb-6 rounded-card bg-success-bg p-3 text-body-sm text-text">{caught === 0 ? 'Everyone set up already had every seat.' : `Added ${caught} ${caught === 1 ? 'seat' : 'seats'}.`}</p>}
 
       {people.length === 0 ? (
         <EmptyState
           icon={GraduationCap}
           title="Nobody is on the Team yet"
-          description="Add someone on the Team page first. Then set their tracks here."
+          description="Add someone on the Team page first. Then set up their onboarding here."
           action={<Link href="/admin/team" className="font-semibold text-primary hover:underline">Open Team</Link>}
         />
       ) : (
         <>
-          <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+          <p className="text-body-sm text-muted">
+            {assigned.length} of {people.length} set up{built < TRACKS.length ? ` · ${TRACKS.length - built} tracks not built yet` : ''}
+          </p>
+          <ul className="mt-2 divide-y divide-border rounded-card border border-border bg-surface px-4">
             {people.map((p) => <Person key={p.id} p={p} buddies={buddies} flash={sp.saved === p.id ? 'saved' : sp.linked === p.id ? 'linked' : sp.revoked === p.id ? 'revoked' : sp.error === p.id ? 'error' : null} />)}
           </ul>
-          <form action={enrollAssignedAction} className="mt-8 flex flex-wrap items-center gap-3 rounded-card border border-border bg-surface p-4">
-            <p className="min-w-0 flex-1 text-body-sm text-muted">A track built after someone was assigned, or a teammate who has signed up since, gets their seats here. Only people you have assigned are enrolled.</p>
-            <input type="hidden" name="run" value="catch-up" />
-            <Button type="submit" size="sm" variant="secondary">Catch up enrollments</Button>
-          </form>
+          {owed > 0 && (
+            <form action={enrollAssignedAction} className="mt-6 flex flex-wrap items-center gap-3 rounded-card border border-border bg-surface p-4">
+              <p className="min-w-0 flex-1 text-body-sm text-muted">{owed} {owed === 1 ? 'seat is' : 'seats are'} missing for people already set up (a new track, or they signed up since).</p>
+              <input type="hidden" name="run" value="catch-up" />
+              <Button type="submit" size="sm" variant="secondary">Catch up enrollments</Button>
+            </form>
+          )}
         </>
       )}
     </AdminTemplate>
