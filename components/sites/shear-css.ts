@@ -315,6 +315,9 @@ ${A} [data-service-name]{font-family:var(--shk-font-display);font-weight:400;fon
 ${A} [data-service-card] [data-service-price]{font-family:var(--shk-font-display);font-weight:400;font-variant-numeric:lining-nums proportional-nums;font-size:1.125rem;color:var(--shk-clay)}
 ${A} [data-service-length]{font-family:var(--shk-font-label);font-size:.6875rem;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--shk-ink-muted)}
 ${A} [data-service-note]{color:var(--shk-ink-muted)}
+${A} [data-service-group-name]{font-family:var(--shk-font-display);font-weight:400;font-variation-settings:var(--shk-title-axes);font-size:clamp(1.625rem,3vw,2.125rem);line-height:1.15;letter-spacing:0;color:var(--shk-ink);padding-block-end:.5rem;border-block-end:1px solid var(--shk-line)}
+${A} [data-service-groups-nav] a{font-family:var(--shk-font-label);font-size:.8125rem;font-weight:500;letter-spacing:.02em;border-color:var(--shk-line);background:var(--shk-surface);color:var(--shk-ink);border-radius:var(--shk-radius-pill)}
+${A} [data-service-groups-nav] a:hover{border-color:var(--shk-primary);color:var(--shk-primary)}
 ${A} .hs-event-join{background:var(--shk-surface);border-color:var(--shk-line);border-radius:var(--shk-radius-lg);transition:box-shadow var(--shk-dur-calm) var(--shk-ease-breath)}
 ${A} .hs-event-join:hover{box-shadow:var(--shk-shadow-lift)}
 /* A PRODUCT'S PAGE (LIVE-3882): the design system's ProductCard at page size. A paper card with a hairline edge; with no photo
