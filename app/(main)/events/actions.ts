@@ -28,7 +28,7 @@ import {
 } from '@/lib/event-recurrence'
 import { resolveSubmittedRepeat, validateRecurrenceUntil } from '@/lib/events/recurrence'
 import { resolveRegionScopeId } from '@/lib/events/event-drafts'
-import { listSpaceEventCreatorIds, journeyLinkPatch } from '@/lib/events/placement'
+import { canCreateSpaceEvent, journeyLinkPatch } from '@/lib/events/placement'
 import { canEditJourney } from '@/lib/journeys/authoring'
 import { retirePencilToEvent } from '@/lib/calendar/entries-store'
 import { transitionSpacePlanRows } from '@/lib/calendar/plans-store'
@@ -481,8 +481,7 @@ export async function createEvent(formData: FormData): Promise<ActionResult<{ sl
   } else if (scopeChoice === 'space') {
     // Editor+ managers create under the space (the Calendar console admits editors); the narrower
     // admin-only steward set stays the approval authority for external placement requests.
-    const creators = await listSpaceEventCreatorIds(formScopeId as string)
-    if (!creators.includes(myProfileId)) {
+    if (!(await canCreateSpaceEvent(formScopeId as string, myProfileId))) {
       return fail('You can only add an event to a space you help run.')
     }
     spaceIdForPlacement = formScopeId
@@ -574,7 +573,7 @@ export async function createEvent(formData: FormData): Promise<ActionResult<{ sl
   // app/(main)/admin/events/actions.ts) already write through the admin client for the same
   // reason. The authority is the app-level checks above, not the row policy: `host_id` is the
   // VERIFIED caller (getMyProfileId), `space_id` / `host_space_id` come from the re-derived
-  // ownership (circle.editSettings / listSpaceEventCreatorIds), `scope_id` from the caller's own
+  // ownership (circle.editSettings / canCreateSpaceEvent), `scope_id` from the caller's own
   // region, and the Journey link is authorized before we get here. Nothing in this payload is
   // taken from the form as an identity, so the service role widens nothing a caller can write.
   //

@@ -364,6 +364,24 @@ export async function listSpaceEventCreatorIds(spaceId: string): Promise<string[
   return [...new Set([...byRole, ...leads])]
 }
 
+/** May this person CREATE an event under this Space? The listed creators (owner, editor+, place leads), plus anyone the
+ *  Space's own capability gate lets edit it (getSpaceCapabilities canEditProfile: a Network's central admin, and platform
+ *  staff, who already edit the Space's page and site). Without the second half the Space console offered staff a "New
+ *  event" button whose form quietly dropped the Space and built a personal event. Fail-safe to false. */
+export async function canCreateSpaceEvent(spaceId: string, profileId: string): Promise<boolean> {
+  const creators = await listSpaceEventCreatorIds(spaceId)
+  if (creators.includes(profileId)) return true
+  try {
+    const { data: space } = await untyped().from('spaces').select('id, owner_profile_id, status').eq('id', spaceId).maybeSingle()
+    const row = space as { id: string; owner_profile_id: string | null; status: string } | null
+    if (!row || row.status !== 'active') return false
+    const { getSpaceCapabilities } = await import('@/lib/spaces/entitlements')
+    return (await getSpaceCapabilities({ id: row.id, ownerProfileId: row.owner_profile_id }, profileId)).canEditProfile
+  } catch {
+    return false
+  }
+}
+
 async function listSpaceIdsByRoles(spaceId: string, roles: string[]): Promise<string[]> {
   const admin = untyped()
   const ids = new Set<string>()
