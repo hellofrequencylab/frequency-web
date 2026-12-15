@@ -12,7 +12,7 @@ if (!/s\.directoryFeatured && !s\.listedLow/.test(sections) || !/all\.filter\(\(
 const shelf = readFileSync('components/frequency/site/pages/shared/data.ts', 'utf8')
 if (!/sinkLowListedEvents\(folded\)/.test(shelf)) fail('the home shelf does not fill from other gatherings first')
 const hub = readFileSync('app/discover/page.tsx', 'utf8')
-if (!/getPublicEvents\(4, \{ lowLast: true \}\)/.test(hub)) fail('the /discover shelf does not fill from other gatherings first')
+if (!/sinkLowListedEvents\(upcoming\)\)\.slice\(0, 4\)/.test(hub)) fail('the /discover shelf does not fill from other gatherings first')
 const index = readFileSync('app/(main)/events/index-data.ts', 'utf8')
 if (!/const byLow = listedLow\(a\) - listedLow\(b\)/.test(index)) fail('the /events default order does not put a low-listed Space last')
 console.log('LIVE-3964: low-listed Spaces never lead a Frequency index')
