@@ -279,6 +279,8 @@ export function isHostedPath(pathname: string): boolean {
  *  answers through this function's own rewrite of a site host, so the cached site pages need no Host
  *  header check of their own (PROG-E10 phase 5, LIVE-784). */
 const SITE_ADMIN_SEGMENT = 'admin'
+/** The website's own event pages (LIVE-3879): `/events/<slug>`. */
+export const SITE_EVENTS_SEGMENT = 'events'
 const SITE_VISITOR_SEGMENT = '_s'
 const SITE_VISITOR_PATHS: ReadonlySet<string> = new Set(['enter', 'me', 'exit'])
 const SITE_ADMIN_PATHS: ReadonlySet<string> = new Set(['overview', 'calendar', 'editor', 'enter', 'session'])
@@ -337,6 +339,11 @@ export function routeSiteHost(
   }
   if (segments.length === 1 && /^[a-z0-9][a-z0-9-]*$/.test(segments[0])) {
     return { kind: 'rewrite', pathname: `${HOSTED_PREFIX}/${h}/${segments[0]}` }
+  }
+  // An event on the website itself (LIVE-3879): `/events/<slug>` is drawn by the site, with its RSVP and ticket door,
+  // so a visitor never leaves for Frequency to join a gathering the Space runs.
+  if (segments.length === 2 && segments[0] === SITE_EVENTS_SEGMENT && /^[a-z0-9][a-z0-9-]*$/.test(segments[1])) {
+    return { kind: 'rewrite', pathname: `${HOSTED_PREFIX}/${h}/${SITE_EVENTS_SEGMENT}/${segments[1]}` }
   }
   // A website stands alone (owner ruling 2026-10-07, ADR-1723: "When a user is on the website, they should
   // never be re directed back to the main site for anything."). A Space path, from a block the theme does

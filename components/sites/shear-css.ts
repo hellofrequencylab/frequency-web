@@ -302,4 +302,11 @@ ${A} .shk-footer-ground .shk-footer-certs li{padding:6px 12px;border:1px solid v
 @media print{${A},${A} [data-role]{background-image:none}}
 `
 
-export const SHEAR_CSS = `${SHEAR_TOKENS_CSS}${SHEAR_ACCENT_CSS}${SHEAR_DIALS_CSS}${BLOCK_ALIASES}${ROLE_BLOCKS}${ELEMENTS}${SHEAR_LAYER}`
+export const SHEAR_CSS = `${SHEAR_TOKENS_CSS}${SHEAR_ACCENT_CSS}${SHEAR_DIALS_CSS}${BLOCK_ALIASES}${ROLE_BLOCKS}${ELEMENTS}${SHEAR_LAYER}
+/* LIVE-3879: an event on the site wears the EventCard. The date stone is an arch on accent-soft, the month in the accent,
+   the day in Playfair 300; the join box is a surface panel with a line edge that lifts on hover. */
+${A} .hs-event-stone{border-radius:var(--shk-radius-pill) var(--shk-radius-pill) var(--shk-radius-sm) var(--shk-radius-sm);background:var(--shk-accent-soft)}
+${A} .hs-event-stone-day{font-family:var(--shk-font-display);font-weight:300;color:var(--shk-ink)}
+${A} .hs-event-join{background:var(--shk-surface);border-color:var(--shk-line);border-radius:var(--shk-radius-lg);transition:box-shadow var(--shk-dur-calm) var(--shk-ease-breath)}
+${A} .hs-event-join:hover{box-shadow:var(--shk-shadow-lift)}
+`
