@@ -11079,6 +11079,105 @@
         "Real local service, anon and authenticated calendar suite API acceptance",
         "Always destroy dispatched staging containers and volumes"
       ]
+    },
+    {
+      "pullRequest": 6403,
+      "expiresAt": "2026-12-19T00:00:00Z",
+      "migrations": [
+        {
+          "file": "supabase/migrations/20270350030000_wall_followers_post_by_default.sql",
+          "sha256": "e70ae4e442b5c710989f9a96317c63fbce611e1203b8abf55f1b1c9b476577e0"
+        }
+      ],
+      "reviewedChanges": [
+        {
+          "file": "app/(main)/spaces/[slug]/(profile)/community/page.tsx",
+          "status": "modified",
+          "sha256": "2f5e60dacb1275887e3b7bfd3cd482569199f94ca04bcaac624f0661a428985e",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "app/(main)/spaces/[slug]/manage/community/wall-settings-form.tsx",
+          "status": "modified",
+          "sha256": "3f244bf730f3901e45552aecd82046556c466e9b0f51c4aeb5888f5d635bf12b",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "components/spaces/follow-space-button.tsx",
+          "status": "modified",
+          "sha256": "bfb7b93398758ac21fa136a174406ad5375cf223106a05e08c76df9d1d6fc937",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "content/help/groups/talk-on-a-space.md",
+          "status": "modified",
+          "sha256": "c612936e7ff44b59ef1a306625fe8502c640e751770ae024817fb731f9844f22",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "docs/ledger/rows/LIVE-3948.json",
+          "status": "added",
+          "sha256": "064180cb7bac39828ff994ba277234511511d64f917ea3008417c239b8a5b2d7",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/spaces/community-wall-core.ts",
+          "status": "modified",
+          "sha256": "f3935754db75438068791cc70defb9b9d0c36bd0e261477757ed2a8c374a043f",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/spaces/community-wall.test.ts",
+          "status": "modified",
+          "sha256": "c3a31120386d220af2dc0ea608f40e995ec9ff6155b48ba28b951e6b13453d4d",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/spaces/community-wall.ts",
+          "status": "modified",
+          "sha256": "83d9848d4f0010625b7fa61be0800ab9e6bc8e1b62f077681d7ec1e7665ff7f4",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "scripts/probes/LIVE-3948.mjs",
+          "status": "added",
+          "sha256": "65254f292a6566ef2501028b34aacac8bd538a3808599f0d17832057eb1ecc6c",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "supabase/migrations/20270350030000_wall_followers_post_by_default.sql",
+          "status": "added",
+          "sha256": "e70ae4e442b5c710989f9a96317c63fbce611e1203b8abf55f1b1c9b476577e0",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "supabase/tests/space_community_wall.test.sql",
+          "status": "modified",
+          "sha256": "0920cba8633ce7b6a4bd7517f8a4565010509f5b96d1a18b717daf4c35de74c7",
+          "baseMode": "100644",
+          "headMode": "100644"
+        }
+      ],
+      "workflowPath": ".github/workflows/db-tests.yml",
+      "workflowSha256": "c75247647a7fe4d4e032bc7afd7d5f2711747394d21d2390da5a8feb853c4fb7",
+      "apiAcceptanceStep": "Real local service, anon and authenticated calendar suite API acceptance",
+      "requiredSteps": [
+        "Start local Supabase (applies all migrations)",
+        "Run pgTAP RLS/RPC tests",
+        "Refuse an unstated permanent skip in the TAP output",
+        "Real local service, anon and authenticated calendar suite API acceptance",
+        "Always destroy dispatched staging containers and volumes"
+      ]
     }
   ]
 }
