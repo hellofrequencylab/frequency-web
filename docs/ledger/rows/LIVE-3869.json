@@ -1,0 +1,20 @@
+{
+  "id": "LIVE-3869",
+  "title": "Keep the Shear NavBar's pages from running under the wreath and the Book pill",
+  "lane": "live",
+  "priority": "P0",
+  "size": "XS",
+  "status": "done",
+  "source": {
+    "file": "components/sites/shear-css.ts",
+    "ref": "Owner 2026-12-14, on the live Shear Karma site after LIVE-3867: the eleven page links ran under the wreath and the Book pill."
+  },
+  "detail": "LIVE-3867 laid the pages in a row from 1180px, but the Shear Karma site carries eleven pages in wide-tracked caps, which need about 1500px: at a laptop width the row spilled under the wreath on the left and the Book pill on the right. The row now shows only from 1600px; narrower, the pages fold behind the menu button (on the transparent bar too), and the row is clipped to its own grid column so it can never spill.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3869.mjs",
+    "evidence": "Fails on main: the row shows from 1180px and can spill. Passes on this branch."
+  },
+  "closed": "2026-12-14",
+  "wave": "W7"
+}
