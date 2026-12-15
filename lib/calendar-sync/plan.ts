@@ -18,9 +18,10 @@ import { eventInstant, resolveZone, zoneOffsetMinutes } from '@/lib/time/zone'
 //      it is a conflict too, with the same two answers.
 //
 // PULL. Every other event on the connected calendar that is not cancelled and not marked free
-// becomes an Unavailable block on the Space calendar: times only, titled "Busy", never the private
-// title, attendees or notes. The blocks are mirrored, so a block whose source moved or went away
-// is removed on the next sync.
+// becomes an Unavailable block on the Space calendar, team only, under the event's own title (owner
+// 2026-12-14: "Make them show as named meeting times"), or "Busy" when it has none or Google marks it
+// private or confidential. Never attendees or notes. The blocks are mirrored, so a block whose source
+// moved, was renamed or went away is replaced or removed on the next sync.
 
 export type DatePoint = { date: string } | { dateTime: string; timeZone?: string }
 
@@ -53,6 +54,8 @@ export interface RemoteEvent {
   frequencySpaceId?: string
   fingerprint?: string
   detached?: boolean
+  /** Google's visibility is private or confidential: the title is not brought over. */
+  private?: boolean
 }
 
 export interface RemoteBody {
@@ -216,6 +219,15 @@ export interface BusyBlock {
   startsAt: string
   endsAt: string
   allDay: boolean
+  /** The event's title, or "Busy". */
+  title: string
+}
+
+/** The title a mirrored block wears. */
+export const BUSY_TITLE = 'Busy'
+function blockTitle(r: RemoteEvent): string {
+  if (r.private) return BUSY_TITLE
+  return norm(r.summary).slice(0, 300) || BUSY_TITLE
 }
 
 /** A busy block already mirrored onto the Space calendar. */
@@ -224,6 +236,7 @@ export interface MirroredBlock {
   externalId: string
   startsAt: string
   endsAt: string
+  title: string
 }
 
 function wallInZone(ms: number, zone: string): string {
@@ -244,6 +257,7 @@ export function busyBlocks(remote: RemoteEvent[], spaceZone: string | null | und
     out.push({
       externalId: r.id,
       allDay,
+      title: blockTitle(r),
       // An all-day date is already a wall date; a timed one is an instant, moved into the Space's zone.
       startsAt: allDay ? new Date(startMs).toISOString().replace(/\.\d{3}Z$/, 'Z') : wallInZone(startMs, zone),
       endsAt: allDay ? new Date(endMs).toISOString().replace(/\.\d{3}Z$/, 'Z') : wallInZone(endMs, zone),
@@ -254,7 +268,10 @@ export function busyBlocks(remote: RemoteEvent[], spaceZone: string | null | und
 
 /** What to add and what to remove so the mirrored blocks match the remote busy blocks. */
 export function diffBusy(wanted: BusyBlock[], mirrored: MirroredBlock[]): { insert: BusyBlock[]; remove: string[] } {
-  const key = (b: { externalId: string; startsAt: string; endsAt: string }) => `${b.externalId}|${Date.parse(b.startsAt)}|${Date.parse(b.endsAt)}`
+  // The title is part of the key, so a renamed event (and every block mirrored as "Busy" before titles came
+  // over) is replaced on the next sync.
+  const key = (b: { externalId: string; startsAt: string; endsAt: string; title: string }) =>
+    `${b.externalId}|${Date.parse(b.startsAt)}|${Date.parse(b.endsAt)}|${b.title}`
   const have = new Map(mirrored.map((m) => [key(m), m.id]))
   const want = new Set(wanted.map(key))
   return {

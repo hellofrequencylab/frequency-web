@@ -36,7 +36,7 @@ function change(value: unknown): GoogleChange {
   return { id: value.id, kind: 'event', etag: value.etag, start: point(value.start), end: point(value.end) }
 }
 
-/** Read a whole provider delta before the caller advances its cursor. Imported entries contain no private titles or attendees. */
+/** Read a whole provider delta before the caller advances its cursor. Imported entries carry an event's title only when Google does not mark it private, and never attendees. */
 export async function readGoogleCalendarChanges({
   accessToken, calendarId, syncToken, request = fetch,
 }: { accessToken: string; calendarId: string; syncToken?: string; request?: Fetch }): Promise<
@@ -109,7 +109,7 @@ export async function updateGoogleCalendarTimes({
 // makes. Every write on an existing event carries If-Match, so an edit made there in the seconds
 // between the read and the write comes back as a conflict instead of being overwritten.
 
-const WINDOW_FIELDS = 'summary,nextPageToken,items(id,etag,status,summary,location,start,end,transparency,extendedProperties/private)'
+const WINDOW_FIELDS = 'summary,nextPageToken,items(id,etag,status,summary,location,start,end,transparency,visibility,extendedProperties/private)'
 
 function remoteEvent(value: unknown): RemoteEvent | null {
   if (!isRecord(value) || typeof value.id !== 'string' || !value.id || typeof value.etag !== 'string') return null
@@ -130,6 +130,8 @@ function remoteEvent(value: unknown): RemoteEvent | null {
     etag: value.etag,
     cancelled,
     transparent: value.transparency === 'transparent',
+    // Marked private or confidential in Google: its title stays there and the block reads "Busy".
+    ...(value.visibility === 'private' || value.visibility === 'confidential' ? { private: true } : {}),
     summary: text(value.summary),
     location: text(value.location),
     start,

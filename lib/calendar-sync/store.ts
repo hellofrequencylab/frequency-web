@@ -71,7 +71,7 @@ type Table = {
   insert(rows: Record<string, unknown>[]): Query<Row[]>
 }
 type EntryTable = {
-  select(columns: string): Query<{ id: string; starts_at: string; ends_at: string; source_id: string | null; metadata: unknown }[]>
+  select(columns: string): Query<{ id: string; title: string | null; starts_at: string; ends_at: string; source_id: string | null; metadata: unknown }[]>
   insert(rows: Record<string, unknown>[]): PromiseLike<{ error: unknown }>
   update(value: Record<string, unknown>): Query<unknown[]>
 }
@@ -250,7 +250,7 @@ export async function deleteSyncConnection(spaceId: string, provider: CalendarPr
  *  Each carries the connection that wrote it, so a block left by an earlier connection is removed. */
 export async function listMirroredBlocks(spaceId: string, provider: CalendarProvider, fromWall: string | null, db?: SyncDb): Promise<(MirroredBlock & { connectionId: string | null })[]> {
   try {
-    let q = (await entries(db)).select('id,starts_at,ends_at,source_id,metadata').eq('space_id', spaceId).eq('source_kind', MIRROR_KIND).is('removed_at', null)
+    let q = (await entries(db)).select('id,title,starts_at,ends_at,source_id,metadata').eq('space_id', spaceId).eq('source_kind', MIRROR_KIND).is('removed_at', null)
     // By the END, like the pull's wanted list (SCAN-1471), so a block that began before today is still
     // diffed and removed when its Google event goes away.
     if (fromWall) q = q.gt('ends_at', fromWall)
@@ -259,7 +259,7 @@ export async function listMirroredBlocks(spaceId: string, provider: CalendarProv
     return data.flatMap((r) => {
       const meta = r.metadata && typeof r.metadata === 'object' ? (r.metadata as Record<string, unknown>) : {}
       if (meta.provider !== provider || typeof meta.external_id !== 'string') return []
-      return [{ id: r.id, externalId: meta.external_id, startsAt: r.starts_at, endsAt: r.ends_at, connectionId: r.source_id }]
+      return [{ id: r.id, externalId: meta.external_id, startsAt: r.starts_at, endsAt: r.ends_at, title: r.title ?? 'Busy', connectionId: r.source_id }]
     })
   } catch {
     return []
@@ -273,7 +273,7 @@ export async function insertMirroredBlocks(connection: SyncConnection, blocks: B
       blocks.map((b) => ({
         space_id: connection.spaceId,
         kind: 'unavailable',
-        title: 'Busy',
+        title: b.title,
         all_day: b.allDay,
         starts_at: b.startsAt,
         ends_at: b.endsAt,

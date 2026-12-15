@@ -179,3 +179,13 @@ export function calendarLook(kind: PlannerKind): KindLook {
 export function kindLook(kind: string | null | undefined): KindLook {
   return (kind && (KINDS as Record<string, KindLook>)[kind]) || KINDS.private
 }
+
+/** A Busy-kind item that is really a meeting with a name (owner 2026-12-14: "Make them show as named meeting
+ *  times"): a booked session or a team meeting (private layer), or a block mirrored from Google under its own
+ *  title. Only a bare "Busy" block, or a Google event marked private, stays anonymous busy time. */
+export function isNamedMeeting(kind: string, title: string | null | undefined): boolean {
+  if (kind === 'private') return true
+  if (kind !== 'unavailable') return false
+  const t = (title ?? '').trim()
+  return t !== '' && t !== 'Busy'
+}
