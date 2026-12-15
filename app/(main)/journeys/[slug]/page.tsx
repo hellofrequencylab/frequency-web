@@ -363,6 +363,8 @@ export default async function JourneyPlanPage({
           ...(refundLine ? [{ q: 'Can I get my money back?', a: refundLine }] : []),
         ]
     const frequencyCourse = isCourse({ ...plan, category: plan.category ?? null }, hostSpace?.slug === HOUSE_SPACE_SLUG ? hostSpace.id : null)
+    // The one till, handed in as props: only one branch of this page ever renders (journey-sale-wiring.test.ts).
+    const till = { offer, buyControl, tierGate, keepInTouch }
     const enrollControl = (
       <EnrollCta
         planId={plan.id}
@@ -372,10 +374,7 @@ export default async function JourneyPlanPage({
         isAuthor={isAuthor}
         enrollAction={adoptPlanAction}
         forkAction={remixMode !== 'off' && !isAuthor ? forkPlanAction : undefined}
-        offer={offer}
-        buyControl={buyControl}
-        tierGate={tierGate}
-        keepInTouch={keepInTouch}
+        {...till}
       />
     )
     return (
@@ -398,18 +397,18 @@ export default async function JourneyPlanPage({
           refundLine={refundLine}
           leads={leads.map((l) => ({ href: l.href, name: l.name, sub: l.sub, avatarUrl: l.avatarUrl ?? null }))}
           outcomes={readJourneyOutcomes(plan.page_config)}
-          reviews={
-            reviewProductId && reviews && (reviews.count > 0 || (!!profileId && !!rawOffer && !canManageJourney && purchased)) ? (
-              <ProductReviews
-                productId={reviewProductId}
-                productTitle={plan.title}
-                reviews={reviews}
-                myReview={myReview}
-                signedIn={!!profileId}
-                canReview={!!profileId && !!rawOffer && !canManageJourney && purchased}
-                canModerate={operator}
-              />
-            ) : null
+          reviewProps={
+            reviewProductId && reviews
+              ? {
+                  productId: reviewProductId,
+                  productTitle: plan.title,
+                  reviews,
+                  myReview,
+                  signedIn: !!profileId,
+                  canReview: !!profileId && !!rawOffer && !canManageJourney && purchased,
+                  canModerate: operator,
+                }
+              : null
           }
           faq={faq}
           qna={

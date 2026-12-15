@@ -6,6 +6,7 @@ import type { JourneyTree, Phase } from '@/lib/journeys/tree'
 import type { JourneyFaqItem } from '@/lib/journeys/faq'
 import { JourneyCover } from './journey-cover'
 import { JourneyTabs } from './journey-tabs'
+import { ProductReviews } from '@/components/marketplace/product-reviews'
 
 // THE ABOUT PAGE, rebuilt (design parts AboutDesktop / AboutPhone / PriceCard, 2026-12-15 "Frequency
 // Journeys"; behind JOURNEY_V3, lib/journeys/v3.ts). Its job: help someone decide, and let them say yes
@@ -58,7 +59,7 @@ export function AboutBody({
   refundLine,
   leads,
   outcomes,
-  reviews,
+  reviewProps,
   faq,
   qna,
   credits,
@@ -88,8 +89,9 @@ export function AboutBody({
   refundLine: string
   leads: AboutLead[]
   outcomes: string[]
-  /** The reviews block, or null when there are none yet. */
-  reviews: React.ReactNode
+  /** The product's reviews, or null when nothing sells this Journey. With none yet (and no way to write
+   *  one) the section says so plainly instead of drawing an empty block. */
+  reviewProps: React.ComponentProps<typeof ProductReviews> | null
   faq: JourneyFaqItem[]
   qna: React.ReactNode
   credits: React.ReactNode
@@ -215,7 +217,11 @@ export function AboutBody({
 
               <section aria-labelledby="jy-reviews">
                 <h2 className="h2" id="jy-reviews">Reviews</h2>
-                {reviews ?? <p className="t2">None yet. What people say after they finish will show up here.</p>}
+                {reviewProps && (reviewProps.reviews.count > 0 || reviewProps.canReview) ? (
+                  <ProductReviews {...reviewProps} />
+                ) : (
+                  <p className="t2">None yet. What people say after they finish will show up here.</p>
+                )}
               </section>
 
               {faq.length > 0 && (

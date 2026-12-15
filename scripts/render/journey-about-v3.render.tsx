@@ -31,7 +31,7 @@ it('renders the rebuilt About page', async () => {
       refundLine: free ? '' : 'Full refund through January 14, the end of Week 2.',
       leads: [{ href: '/people/danieltyack', name: 'Daniel Tyack', sub: 'Founder of Frequency. Somatic guide and facilitator.', avatarUrl: null }],
       outcomes: ['A half hour a week that runs the whole thing', 'Agreements people actually keep', 'A price that pays for the room'],
-      reviews: null,
+      reviewProps: null,
       faq: [
         { q: 'Do I have to do the steps in order?', a: 'No. Do them in any order. The count on the Course page shows what is left.' },
         { q: 'Do I get a certificate?', a: 'Yes. Finish every step and you are Certified, with a page you can share.' },
