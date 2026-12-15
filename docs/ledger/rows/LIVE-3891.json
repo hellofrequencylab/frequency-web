@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-3891",
+  "title": "A website's own buy and join panel draws a real pay button, email field and amount choices on every theme",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "components/sites/house-css.ts",
+    "ref": "Owner 2026-12-15, a live walkthrough of shearkarma.frequencylocal.com after LIVE-3889: the gift card page and a membership's join page drew an unstyled form."
+  },
+  "detail": "Premise re-tested (ADR-1082): true. The site's own checkout panels (LIVE-3879 event ticket door, LIVE-3880 membership join page, LIVE-3882 product, package and gift card page, all the .hs-event-join aside, now marked data-site-checkout) are built from the shared kit's Button, Input, Label and SegmentedControl. Their look lives in the member sheet (.btn, .btn.pa, .input, .mu-label, .mu-seg in app/themes/frequency/members-ui.css), and a website never loads that sheet, the same cause as the LIVE-3887 chevron. On the live Shear site the Join button measured a transparent background and zero padding, the email field zero border, the label sat inline beside its field and a gift card's four amounts ran together as $50$75$100$200. The base website sheet (HOUSE_CSS) now draws those five parts inside that panel (scoped by its data-site-checkout mark, so no new house class every skin must redraw) from the site's own tokens (--color-primary, --color-text-on-primary, --color-border, --color-canvas), under a weightless :where() scope so a theme's own panel rules still win. It reaches every theme because every skin starts with the base sheet. No migration.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3891.mjs",
+    "checked": "2026-12-15",
+    "evidence": "Fails on main (four parts). Passes on this branch. vitest components/sites/house-css.test.ts passes (two new cases, every theme). The rules were injected into the live Shear join page and checked by eye: a sage pill Join button, a bordered linen email field, the label above it."
+  },
+  "closed": "2026-12-15",
+  "wave": "W7"
+}

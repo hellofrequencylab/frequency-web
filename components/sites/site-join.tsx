@@ -43,7 +43,7 @@ export async function SiteJoin({ spaceId, spaceSlug, tierId, brandName }: { spac
             </ul>
           )}
         </article>
-        <aside className="hs-event-join space-y-4 rounded-card border border-border bg-surface p-6" aria-label={`Join ${tier.name}`}>
+        <aside data-site-checkout="" className="hs-event-join space-y-4 rounded-card border border-border bg-surface p-6" aria-label={`Join ${tier.name}`}>
           <h2 className="hs-h4">Join {brandName}</h2>
           <SiteJoinForm spaceSlug={spaceSlug} tierId={tier.id} ctaLabel={`Join for ${price}${per ? ` ${per}` : ''}`} />
         </aside>

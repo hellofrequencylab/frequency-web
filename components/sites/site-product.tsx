@@ -86,7 +86,7 @@ export async function SiteProduct({ spaceId, spaceSlug, productId, brandName, sh
             {delivery && <p className="mt-8 text-meta text-muted">{DELIVERY_PROMISE[delivery.mode]}</p>}
           </div>
         </article>
-        <aside className="hs-event-join space-y-4 rounded-card border border-border bg-surface p-6" aria-label={`Buy ${product.title}`}>
+        <aside data-site-checkout="" className="hs-event-join space-y-4 rounded-card border border-border bg-surface p-6" aria-label={`Buy ${product.title}`}>
           <h2 className="hs-h4">{facts.kind === 'gift_card' ? 'Choose an amount' : `Buy from ${brandName}`}</h2>
           {soldOut ? (
             <p className="text-body-sm text-muted">This one is sold out for now.</p>
