@@ -40,6 +40,9 @@ import {
   type PlansView,
 } from '@/lib/calendar/plans-place'
 import { ViewBar } from '@/components/work-views/view-bar'
+import { Timeline, type TimelineGroup } from '@/components/work-views/timeline'
+import { movedDays } from '@/lib/work-views/timeline'
+import { projectDay } from '@/lib/calendar/project-status'
 import { groupWorkRows, matchesWorkView, parseWorkView, sortWorkRows, type WorkRow, type WorkView } from '@/lib/work-views/view'
 import { formatMoney } from '@/lib/crm/pipeline-core'
 import { dealTodoLine, type ProjectDeal } from '@/lib/crm/project-deals'
@@ -64,6 +67,7 @@ const VIEW_SEGMENTS: { value: PlansView; label: string }[] = [
   { value: 'list', label: 'List' },
   { value: 'board', label: 'Board' },
   { value: 'cards', label: 'Cards' },
+  { value: 'timeline', label: 'Timeline' },
   { value: 'messages', label: 'Messages' },
 ]
 
@@ -250,7 +254,13 @@ export function PlansPlace({
   heldByPlan = {},
   deals = null,
   viewerId = null,
+  runs = {},
+  today = null,
 }: {
+  /** Each project's run of days for the Timeline: its own start and due days, else the run of its dates and to-dos. */
+  runs?: Readonly<Record<string, { from: string; to: string; derived?: true }>>
+  /** Today in the Space's own time zone, for the Timeline's window. */
+  today?: string | null
   slug: string
   /** Who is looking, so the view bar's "Mine" means them. */
   viewerId?: string | null
@@ -366,6 +376,31 @@ export function PlansPlace({
     setStartError(null)
     startProject(async () => {
       const res = work.group === 'status' ? await setProjectStatus(slug, cardId, columnKey) : await setProjectOwner(slug, cardId, columnKey)
+      if (isError(res)) setStartError(res.error)
+      else router.refresh()
+    })
+  }
+  // THE TIMELINE (owner 2026-12-15: "timeline views"). The same projects under the bar's groups, each a bar
+  // on its own days. A project with no day of its own draws the run of its dates and to-dos, dashed, or
+  // its next date alone; those are read, not set, so only a bar on the project's own days can be dragged.
+  const timelineGroups: TimelineGroup[] = view !== 'timeline'
+    ? []
+    : workGroups.map((g) => ({
+        key: g.key,
+        label: g.label,
+        rows: g.rows.map((r) => {
+          const run = runs[r.id] ?? (projectDay(r.card.nextDate) ? { from: projectDay(r.card.nextDate) as string, to: projectDay(r.card.nextDate) as string, derived: true as const } : null)
+          return { id: r.id, title: r.title, from: run?.from ?? null, to: run?.to ?? null, derived: run?.derived, tone: r.card.overdue ? ('overdue' as const) : r.card.status, meta: planKindLabel(filterKinds[r.id]) }
+        }),
+      }))
+  const onMoveBar = (id: string, delta: number) => {
+    const plan = planById.get(id)
+    const card = shown.flatMap((c) => c.cards).find((c) => c.id === id)
+    if (!plan || !card) return
+    const next = movedDays({ startOn: projectDay(plan.startOn), dueOn: projectDay(plan.dueOn) }, delta)
+    setStartError(null)
+    startProject(async () => {
+      const res = await setProjectSchedule(slug, id, { ...next, status: card.status })
       if (isError(res)) setStartError(res.error)
       else router.refresh()
     })
@@ -564,6 +599,16 @@ export function PlansPlace({
             )
           })}
         </div>
+      ) : view === 'timeline' ? (
+        <Timeline
+          groups={timelineGroups}
+          today={today ?? new Date().toISOString().slice(0, 10)}
+          label="Projects on a timeline"
+          showGroupHeads={work.group !== 'none'}
+          onOpen={onOpen}
+          onMove={deals?.readOnly ? undefined : onMoveBar}
+          busy={starting}
+        />
       ) : view === 'cards' ? (
         // CARDS (owner 2026-12-15: "card views"): the same projects as a grid of cards under the bar's
         // groups, in the bar's order. A tap shows the card's panel, the same as on the Board.

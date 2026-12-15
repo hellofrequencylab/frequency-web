@@ -59,7 +59,8 @@ describe('the kind chips', () => {
     expect(plansView('board')).toBe('board')
     expect(plansView('messages')).toBe('messages')
     expect(plansView('templates')).toBe('list')
-    expect(plansView('timeline')).toBe('list')
+    // Owner 2026-12-15: the Timeline is a view again.
+    expect(plansView('timeline')).toBe('timeline')
   })
 })
 
