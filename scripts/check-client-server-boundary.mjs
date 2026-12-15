@@ -80,9 +80,11 @@ const ROOTS = ['app', 'components', 'lib', 'hooks']
  * Module floor tightened 2026-10-26 to ~69% of the measured 4798-module graph (4802 on CI merge).
  * This retains the stricter discovery-branch floor while incorporating main's independent
  * correction that the old 2400 floor fell below half of the current graph.
+ * Module floor tightened again 2026-12-15 to ~69% of the measured 6603-module graph: the graph had grown
+ * past twice the 3300 floor, which is the vacuous-floor line the guard's own test refuses.
  * Lower them only beside a real deletion, and name it — never to go green. */
 const MIN_CLIENT_ENTRYPOINTS = 812
-const MIN_MODULES = 3300
+const MIN_MODULES = 4550
 const QUIET = process.argv.includes('--probe')
 
 const say = (...a) => { if (!QUIET) console.log(...a) }

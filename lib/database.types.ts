@@ -4283,9 +4283,11 @@ export type Database = {
           due_offset_days: number | null
           est_minutes: number | null
           id: string
+          labels: string[]
           notes: string | null
           phase: string | null
           plan_id: string | null
+          priority: string | null
           space_id: string | null
           start_minute: number | null
           status: string
@@ -4303,9 +4305,11 @@ export type Database = {
           due_offset_days?: number | null
           est_minutes?: number | null
           id?: string
+          labels?: string[]
           notes?: string | null
           phase?: string | null
           plan_id?: string | null
+          priority?: string | null
           space_id?: string | null
           start_minute?: number | null
           status?: string
@@ -4323,9 +4327,11 @@ export type Database = {
           due_offset_days?: number | null
           est_minutes?: number | null
           id?: string
+          labels?: string[]
           notes?: string | null
           phase?: string | null
           plan_id?: string | null
+          priority?: string | null
           space_id?: string | null
           start_minute?: number | null
           status?: string
@@ -21100,6 +21106,7 @@ export type Database = {
           files: Json
           hold_until: string | null
           id: string
+          labels: string[]
           links: Json
           notes: string | null
           owner_profile_id: string | null
@@ -21122,6 +21129,7 @@ export type Database = {
           files?: Json
           hold_until?: string | null
           id?: string
+          labels?: string[]
           links?: Json
           notes?: string | null
           owner_profile_id?: string | null
@@ -21144,6 +21152,7 @@ export type Database = {
           files?: Json
           hold_until?: string | null
           id?: string
+          labels?: string[]
           links?: Json
           notes?: string | null
           owner_profile_id?: string | null
@@ -22021,6 +22030,60 @@ export type Database = {
             foreignKeyName: "space_wall_settings_space_id_fkey"
             columns: ["space_id"]
             isOneToOne: true
+            referencedRelation: "spaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      space_work_views: {
+        Row: {
+          config: Json
+          created_at: string
+          id: string
+          name: string
+          owner_profile_id: string
+          position: number
+          screen: string
+          shared: boolean
+          space_id: string
+          updated_at: string
+        }
+        Insert: {
+          config?: Json
+          created_at?: string
+          id?: string
+          name: string
+          owner_profile_id: string
+          position?: number
+          screen: string
+          shared?: boolean
+          space_id: string
+          updated_at?: string
+        }
+        Update: {
+          config?: Json
+          created_at?: string
+          id?: string
+          name?: string
+          owner_profile_id?: string
+          position?: number
+          screen?: string
+          shared?: boolean
+          space_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "space_work_views_owner_profile_id_fkey"
+            columns: ["owner_profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "space_work_views_space_id_fkey"
+            columns: ["space_id"]
+            isOneToOne: false
             referencedRelation: "spaces"
             referencedColumns: ["id"]
           },

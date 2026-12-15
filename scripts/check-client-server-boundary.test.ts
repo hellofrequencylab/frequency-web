@@ -144,7 +144,7 @@ describe('check:client-boundary — it cannot pass over nothing', () => {
     withFixture((fx) => {
       // Above MIN_MODULES, below MIN_CLIENT_ENTRYPOINTS: proves the two floors are independent,
       // and that "the walk read a lot of files" is not accepted as "the walk saw the client set".
-      for (let i = 0; i < 3500; i++) fx.add(`lib/ballast/m${i}.ts`, `export const m${i} = ${i}\n`)
+      for (let i = 0; i < 4700; i++) fx.add(`lib/ballast/m${i}.ts`, `export const m${i} = ${i}\n`)
       const { code, out } = run(fx.dir)
       expect(code).toBe(1)
       expect(out).toContain('found 0 client entry point(s)')

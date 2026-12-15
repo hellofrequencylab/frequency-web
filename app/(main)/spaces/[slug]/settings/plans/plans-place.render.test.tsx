@@ -11,6 +11,12 @@ import type { SpacePlan } from '@/lib/calendar/plans'
 // names, folds a Pencil whose dates all passed, and opens every Plan in the one Plan drawer by `?plan=`.
 
 const nav = vi.hoisted(() => ({ search: '', push: vi.fn(), refresh: vi.fn() }))
+vi.mock('@/lib/work-views/saved-view-actions', () => ({
+  listWorkViews: async () => [],
+  saveWorkView: async () => ({ data: { id: 'v' } }),
+  shareWorkView: async () => ({ data: undefined }),
+  removeWorkView: async () => ({ data: undefined }),
+}))
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: nav.push, refresh: nav.refresh }),
   useSearchParams: () => new URLSearchParams(nav.search),

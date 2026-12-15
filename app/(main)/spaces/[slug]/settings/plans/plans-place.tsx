@@ -2,6 +2,8 @@
 
 import { useId, useState, useTransition, type FormEvent, type ReactNode } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
+import { SavedViews } from '@/components/work-views/saved-views'
+import { PROJECTS_STARTER_VIEWS, savedViewHref, viewQueryFromParams } from '@/lib/work-views/saved-views'
 import { LayoutGrid, MessageSquare, Plus } from 'lucide-react'
 import { Avatar } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
@@ -106,7 +108,11 @@ function useUrlState(slug: string) {
     // left the project open (owner 2026-12-01). Our own marker is all this entry needs to carry.
     else window.history.replaceState({ fqPlan: (window.history.state as { fqPlan?: string | null } | null)?.fqPlan ?? null }, '', href)
   }
-  return { view, chip, planId, dealId, work, go }
+  // A NAMED VIEW (owner 2026-12-15) replaces the layout, the chip and the bar in one step, and closes
+  // whatever project was open: it is the screen's own address with nothing else on it.
+  const query = viewQueryFromParams((k) => params.get(k))
+  const openView = (q: Record<string, string>) => window.history.replaceState({ fqPlan: null }, '', savedViewHref(`/spaces/${slug}/settings/plans`, q))
+  return { view, chip, planId, dealId, work, go, query, openView }
 }
 
 /** The header's one primary action. Asks for a title and a kind, starts the Plan, and opens it. */
@@ -289,7 +295,7 @@ export function PlansPlace({
   team: SuiteTeamMember[]
 }) {
   const router = useRouter()
-  const { view, chip: kind, planId: planParam, dealId, work, go } = useUrlState(slug)
+  const { view, chip: kind, planId: planParam, dealId, work, go, query: viewQuery, openView } = useUrlState(slug)
   const [starting, startProject] = useTransition()
   const [startError, setStartError] = useState<string | null>(null)
   // The search box narrows what the chip keeps, by title. It lives on the page, not in the address.
@@ -470,6 +476,10 @@ export function PlansPlace({
             </div>
           </div>
       </div>
+
+      {view === 'messages' ? null : (
+        <SavedViews slug={slug} screen="projects" query={viewQuery} starters={PROJECTS_STARTER_VIEWS} allLabel="All projects" onOpen={openView} />
+      )}
 
       {view === 'messages' ? null : (
         <ViewBar view={work} onChange={(next) => go({ work: next })} people={team} viewerId={viewerId} groups={plansGroups(view)} defaultGroup={plansDefaultGroup(view)} />
