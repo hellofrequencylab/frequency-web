@@ -210,6 +210,9 @@ const GATHERINGS = `
 [data-role="gatherings"][data-variant="agenda"] [data-part="item"]{background:transparent;border:0;border-radius:0;box-shadow:none;border-block-end:1px solid var(--c-line)}
 [data-role="gatherings"][data-variant="split"] [data-part="side"]{display:grid;gap:calc(var(--sp-gap) * 1.5);align-content:start;min-width:0}
 @container (min-width:56rem){[data-role="gatherings"][data-variant="split"][data-media] [data-part="inner"]{grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);align-items:start}}
+[data-role="gatherings"][data-variant="rows"] [data-part="item"]:has([data-part="name"] a){grid-template-columns:auto minmax(0,1fr) auto}
+[data-role="gatherings"][data-variant="rows"] [data-part="item"]:has([data-part="name"] a)::after{content:"\\2192";font-size:1.25rem;line-height:1;color:var(--c-text-subtle);transition:transform .2s ease,color .2s ease}
+[data-role="gatherings"][data-variant="rows"] [data-part="item"]:has([data-part="name"] a):hover::after{color:var(--c-accent-text);transform:translateX(3px)}
 `
 
 const MEMBERSHIP = `
@@ -233,6 +236,10 @@ const MEMBERSHIP = `
 [data-role="membership"][data-variant="spotlight"] [data-part="item"][data-featured] [data-part="badge"]{background:var(--c-on-band);color:var(--c-band)}
 [data-role="membership"][data-variant="spotlight"] [data-part="item"][data-featured] [data-part="cta"]{background:var(--c-on-band);border-color:var(--c-on-band);color:var(--c-band)}
 @container (min-width:56rem){[data-role="membership"][data-variant="spotlight"] [data-part="list"]{grid-template-columns:minmax(0,1.3fr) minmax(0,.9fr);align-items:stretch}[data-role="membership"][data-variant="spotlight"] [data-part="item"][data-featured]{grid-row:span 3}}
+[data-role="membership"] [data-part="item"]:has(> [data-part="features"]){grid-template-rows:auto 1fr auto}
+[data-role="membership"] [data-part="item"] > [data-part="features"]{align-self:start}
+[data-role="membership"][data-variant="spotlight"] [data-part="list"]:has(> [data-part="item"]:only-child){grid-template-columns:minmax(0,1fr)}
+@container (min-width:48rem){[data-role="membership"][data-variant="spotlight"] [data-part="item"]:only-child:has(> [data-part="features"]){grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);grid-template-rows:auto 1fr;column-gap:calc(var(--sp-gap) * 3);align-items:start;padding:calc(var(--sp-gap) * 2.2)}[data-role="membership"][data-variant="spotlight"] [data-part="item"]:only-child:has(> [data-part="features"]) > [data-part="text"]:first-child{grid-column:1;grid-row:1}[data-role="membership"][data-variant="spotlight"] [data-part="item"]:only-child:has(> [data-part="features"]) > [data-part="features"]{grid-column:1;grid-row:2}[data-role="membership"][data-variant="spotlight"] [data-part="item"]:only-child:has(> [data-part="features"]) > [data-part="text"]:last-child{grid-column:2;grid-row:1 / span 2;align-self:end;justify-items:end;text-align:end}[data-role="membership"][data-variant="spotlight"] [data-part="item"]:only-child [data-part="name"]{font-size:clamp(1.5rem,1.1rem + 1.2cqi,2rem)}[data-role="membership"][data-variant="spotlight"] [data-part="item"]:only-child [data-part="price"]{font-size:2.75rem}}
 `
 
 const PROOF = `
@@ -448,6 +455,7 @@ const PEOPLE = `
 [data-role="people"][data-variant="list"] [data-part="item"]{grid-template-columns:1fr;align-items:center;gap:calc(var(--sp-gap) * 1.25);padding:calc(var(--sp-gap) * 1.1) 0;border-block-end:1px solid var(--c-line)}
 [data-role="people"][data-variant="list"] [data-part="item"]:has([data-part="media"]){grid-template-columns:4.5rem 1fr}
 [data-role="people"][data-variant="list"] [data-part="item"] [data-part="media"]{--rb-ratio:1/1;border-radius:var(--r-media)}
+@container (min-width:48rem){[data-role="people"][data-variant="grid"] [data-part="list"]:has(> [data-part="item"]:nth-child(2):last-child){grid-template-columns:repeat(2,minmax(0,1fr))}[data-role="people"][data-variant="grid"] [data-part="list"]:has(> [data-part="item"]:nth-child(2):last-child) [data-part="item"]:has(> [data-part="media"]){grid-template-columns:minmax(0,.85fr) minmax(0,1fr);align-items:stretch;align-content:stretch}[data-role="people"][data-variant="grid"] [data-part="list"]:has(> [data-part="item"]:nth-child(2):last-child) [data-part="item"] > [data-part="media"]{--rb-ratio:auto;height:100%;min-height:16rem}[data-role="people"][data-variant="grid"] [data-part="list"]:has(> [data-part="item"]:nth-child(2):last-child) [data-part="text"]{align-content:center}}
 `
 
 const GALLERY = `
@@ -534,6 +542,11 @@ const BOOKING = `
 [data-role="booking"][data-variant="board"] [data-part="list"]{gap:0;border-block-start:1px solid var(--c-line-strong)}
 [data-role="booking"][data-variant="board"] [data-part="item"]{padding-inline:0;border-block-end:1px solid var(--c-line)}
 @container (min-width:44rem){[data-role="booking"][data-variant="cards"] [data-part="list"]{grid-template-columns:repeat(auto-fit,minmax(16rem,1fr))}[data-role="booking"][data-variant="cards"] [data-part="item"]:not([data-kind="package"]){grid-template-columns:1fr auto;align-content:start}[data-role="booking"][data-variant="cards"] [data-part="when"]{grid-column:1 / -1}}
+[data-role="booking"][data-variant="cards"] [data-part="item"][data-kind="package"]:has(> [data-part="includes"]){grid-template-rows:auto 1fr auto auto}
+[data-role="booking"][data-variant="cards"] [data-part="item"][data-kind="package"] > [data-part="includes"]{align-self:start}
+[data-role="booking"][data-variant="cards"] [data-part="item"][data-kind="package"]:not(:has(> [data-part="includes"])){grid-template-rows:1fr auto auto}
+[data-role="booking"][data-variant="cards"] [data-part="item"][data-kind="package"]:not(:has(> [data-part="includes"])) > [data-part="text"]{align-self:start}
+@container (min-width:44rem){[data-role="booking"][data-variant="cards"] [data-part="list"]:has(> [data-part="item"]:nth-child(4):last-child){grid-template-columns:repeat(2,minmax(0,1fr))}}
 `
 
 const LOCATIONS = `
