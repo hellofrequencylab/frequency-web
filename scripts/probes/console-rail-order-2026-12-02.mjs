@@ -21,7 +21,8 @@ const PROBES = {
     if (!test.includes("['Today', 'Overview', 'Calendar', 'Projects', 'Team', 'Community']")) f.push('no test pins Today, Overview, Calendar, Projects')
     const model = code('lib/calendar/plans-place.ts')
     const labels = [...model.matchAll(/\{ key: '[a-z]+', label: '([^']+)', targets:/g)].map((m) => m[1])
-    if (labels.join(', ') !== 'All, To Do, Events, Deals') f.push(`the Projects chips read ${labels.join(', ')}, not All, To Do, Events, Deals`)
+    // Owner 2026-12-15 card "Deals in their own saved view" (LIVE-3916): the first chip reads Projects, not All.
+    if (labels.join(', ') !== 'Projects, To Do, Events, Deals') f.push(`the Projects chips read ${labels.join(', ')}, not Projects, To Do, Events, Deals`)
     if (!/RETIRED_CHIPS = \['other'/.test(model)) f.push("an older ?kind=other link no longer lands on To Do")
     return f
   },

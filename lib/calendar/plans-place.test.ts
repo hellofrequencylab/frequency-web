@@ -24,8 +24,10 @@ describe('the kind chips', () => {
   // Owner 2026-12-01: "Deals can be a type of project. Event can be another. Feature Request another."
   // Owner 2026-12-01, the simplify audit: four chips. Owner 2026-12-02: "All | To Do | Events | Deals", so
   // every other type sits under To Do.
-  it('read All, To Do, Events, Deals', () => {
-    expect(PLAN_KIND_FILTERS.map((f) => f.label)).toEqual(['All', 'To Do', 'Events', 'Deals'])
+  // Owner 2026-12-15 card, "Deals in their own saved view": the first chip is the team's own Projects, and
+  // a deal shows under Deals alone.
+  it('read Projects, To Do, Events, Deals', () => {
+    expect(PLAN_KIND_FILTERS.map((f) => f.label)).toEqual(['Projects', 'To Do', 'Events', 'Deals'])
   })
 
   it('put every stored target kind under exactly one chip besides All', () => {
@@ -44,6 +46,8 @@ describe('the kind chips', () => {
     expect(matchesPlanKind('maintenance', 'todo')).toBe(true)
     expect(matchesPlanKind('maintenance', 'events')).toBe(false)
     expect(matchesPlanKind('anything', 'all')).toBe(true)
+    expect(matchesPlanKind('event', 'all')).toBe(true)
+    expect(matchesPlanKind('client', 'all')).toBe(false)
     expect(planKindLabel('maintenance')).toBe('Upkeep')
     expect(planKindLabel('journey')).toBe('Journey')
     expect(planKindLabel('feature')).toBe('Feature request')

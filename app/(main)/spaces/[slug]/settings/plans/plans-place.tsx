@@ -317,7 +317,7 @@ export function PlansPlace({
   // THE VIEW BAR NARROWS BY WHO AND STATUS (owner 2026-12-15). A deal with no project yet has no owner and
   // no status of its own, so it shows only while neither is being narrowed.
   const narrowed = work.owner !== 'anyone' || work.status !== 'any'
-  const showLoose = looseDeals.length > 0 && (kind === 'all' || kind === 'clients') && !narrowed
+  const showLoose = looseDeals.length > 0 && kind === 'clients' && !narrowed
   // ONE BOARD FOR EVERYTHING (owner 2026-12-01). Every project, deals included, sits on the same columns;
   // a deal's own stage (Setup, Launch, Running, Done) shows on its card and in the drawer.
   const teamById = new Map(team.map((m) => [m.id, m]))
@@ -329,6 +329,8 @@ export function PlansPlace({
   }))
   const total = columns.reduce((n, c) => n + c.cards.length, 0) + allLooseDeals.length
   const shownTotal = shown.reduce((n, c) => n + c.cards.length, 0) + (showLoose ? looseDeals.length : 0)
+  // Every project here is a deal (owner 2026-12-15: deals keep their own view): the plain view says so.
+  const onlyDeals = kind === 'all' && !narrowed && shownTotal === 0
   // A CUSTOM LIST (owner 2026-12-15): once the bar groups by something other than type, or sorts, the List
   // is one plain table per group in the bar's order. The default view keeps its own tables below.
   const customList = view === 'list' && (work.group !== 'type' || work.sort !== 'default')
@@ -523,8 +525,8 @@ export function PlansPlace({
       ) : shownTotal === 0 ? (
         <EmptyState
           variant="no-results"
-          title={search.trim() ? `Nothing matches "${search.trim()}"` : kind === 'clients' ? 'No deals right now' : kind === 'todo' ? 'Nothing to do right now' : `No ${PLAN_KIND_FILTERS.find((f) => f.key === kind)?.label ?? ''} projects right now`}
-          description={search.trim() ? 'Try a shorter word, or clear the search.' : 'Try All to see every project.'}
+          title={search.trim() ? `Nothing matches "${search.trim()}"` : onlyDeals ? 'No projects besides your deals' : kind === 'clients' ? 'No deals right now' : kind === 'todo' ? 'Nothing to do right now' : kind === 'all' ? 'No projects match right now' : `No ${PLAN_KIND_FILTERS.find((f) => f.key === kind)?.label ?? ''} projects right now`}
+          description={search.trim() ? 'Try a shorter word, or clear the search.' : onlyDeals ? 'Deals keep their own view. Start a project up top for anything else.' : 'Try Projects to see the team\'s work, or Deals for the deals.'}
           action={
             <Button
               type="button"
@@ -532,10 +534,10 @@ export function PlansPlace({
               size="sm"
               onClick={() => {
                 setSearch('')
-                go({ kind: 'all', work: { ...work, owner: 'anyone', status: 'any' } })
+                go({ kind: onlyDeals ? 'clients' : 'all', work: { ...work, owner: 'anyone', status: 'any' } })
               }}
             >
-              Show all
+              {onlyDeals ? 'Show deals' : 'Show projects'}
             </Button>
           }
         />

@@ -92,15 +92,24 @@ const chips = () => Array.from(host.querySelectorAll('[aria-label="Type of proje
 describe('deals on the Projects page', () => {
   it('has no Deals tab of its own: Deals is one of the project kinds', () => {
     draw()
-    expect(chips()).toEqual(['All', 'To Do', 'Events', 'Deals'])
+    expect(chips()).toEqual(['Projects', 'To Do', 'Events', 'Deals'])
     draw(null)
-    expect(chips()).toEqual(['All', 'To Do', 'Events', 'Deals'])
+    expect(chips()).toEqual(['Projects', 'To Do', 'Events', 'Deals'])
   })
 
   // Owner 2026-12-01, "One board for everything": no second Deals board; a deal with no project leads the
   // one project board as Not started.
-  it('shows a deal with no project as Not started on the one project board under All', () => {
+  // Owner 2026-12-15 card, "Deals in their own saved view": the plain Projects view is the team's own work.
+  it('keeps deals out of the plain Projects view, on the List and on the Board', () => {
+    draw()
+    expect(host.textContent).not.toContain('Wellness retreat booking')
     nav.search = 'view=board'
+    draw()
+    expect(host.querySelector('section[aria-label^="Not started"]')).toBeNull()
+  })
+
+  it('shows a deal with no project as Not started on the one project board under Deals', () => {
+    nav.search = 'view=board&kind=clients'
     draw()
     expect(host.querySelector('[aria-label="Deals by stage"]')).toBeNull()
     const board = host.querySelector('[aria-label="Projects by status"]')!
@@ -118,11 +127,12 @@ describe('deals on the Projects page', () => {
   })
 
   it('starts the project when a deal with no project is opened, and opens it', async () => {
+    nav.search = 'kind=clients'
     draw()
     const card = Array.from(host.querySelectorAll('button')).find((b) => b.textContent?.includes('Wellness retreat booking'))!
     await act(async () => card.click())
     expect(writes.start).toHaveBeenCalledWith('meld', 'd1')
-    expect(nav.push).toHaveBeenCalledWith('/spaces/meld/settings/plans?plan=p-d1', { scroll: false })
+    expect(nav.push).toHaveBeenCalledWith('/spaces/meld/settings/plans?kind=clients&plan=p-d1', { scroll: false })
   })
 
   it('shows a deal that has a project once, as that project, and opens the project for a deal link', () => {
