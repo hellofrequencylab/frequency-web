@@ -23,6 +23,7 @@ function space(over: Partial<NetworkedSpace> & { id: string }): NetworkedSpace {
     standing: 0,
     boosted: false,
     directoryFeatured: false,
+    listedLow: false,
     ...over,
   } as NetworkedSpace
 }

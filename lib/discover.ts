@@ -29,6 +29,7 @@ import { eventHasEnded } from '@/lib/events/end-time'
 import { collapseSeriesRows, seriesFetchLimit, seriesUpcomingFloor, TEASER_CARDS_PER_SERIES } from '@/lib/events/series'
 import { dayInZone, HOME_TZ } from '@/lib/time/zone'
 import { cityCentroid } from '@/lib/maps/city-centroids'
+import { sinkLowListedEvents } from '@/lib/spaces/listed-low'
 
 // ── Row shapes (mirror the RPC RETURNS TABLE columns) ─────────────────────────
 
@@ -401,7 +402,9 @@ export async function readThroughPublicEventsSnapshot<T>(
   throw new PublicEventsUnavailableError(key)
 }
 
-export async function getPublicEvents(limit = 50): Promise<PublicEvent[]> {
+/** `lowLast` (LIVE-3964): a shelf of a few picks fills from everyone else's gatherings first, so a
+ *  low-listed Space (lib/spaces/listed-low.ts) only takes a seat the rest leave empty. */
+export async function getPublicEvents(limit = 50, opts: { lowLast?: boolean } = {}): Promise<PublicEvent[]> {
   const supabase = createPublicClient()
   const fetchLimit = seriesFetchLimit(limit)
   // SCAN-1210: never a soft [] for a failed read; see the public_events snapshot above.
@@ -409,7 +412,10 @@ export async function getPublicEvents(limit = 50): Promise<PublicEvent[]> {
     listRead<PublicEvent>('public_events', () => supabase.rpc('public_events', { _limit: fetchLimit })),
   )
   const floor = seriesUpcomingFloor(dayInZone(new Date(), HOME_TZ))
-  return collapseSeriesRows(rows, { upcomingFrom: floor, perSeries: TEASER_CARDS_PER_SERIES }).slice(0, limit)
+  const folded = collapseSeriesRows(rows, { upcomingFrom: floor, perSeries: TEASER_CARDS_PER_SERIES })
+  if (!opts.lowLast) return folded.slice(0, limit)
+  // Low-listed gatherings only fill seats the rest leave empty; the picks still read soonest first.
+  return (await sinkLowListedEvents(folded)).slice(0, limit).sort((a, b) => a.starts_at.localeCompare(b.starts_at))
 }
 
 export async function getPublicEventBySlug(slug: string): Promise<PublicEvent | null> {

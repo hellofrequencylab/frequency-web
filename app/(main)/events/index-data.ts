@@ -33,6 +33,7 @@ import { getSeriesDisplayConfig } from '@/lib/events/series-config'
 import type { CatalogFacet, SortOption } from '@/lib/events/catalog-types'
 import type { EventMapPin } from '@/components/events/events-map'
 import type { Json } from '@/lib/database.types'
+import { lowListedSpaceIds } from '@/lib/spaces/listed-low'
 
 export type EventRow = {
   id: string
@@ -436,6 +437,8 @@ export async function getEventsIndexData(params: EventsIndexParams): Promise<Eve
     .order('starts_at', { ascending: true })
     .limit(SERIES_WIDE_READ)
     .then(({ data }) => (data ?? []) as unknown as EventRow[])
+  // The Spaces set to list low (LIVE-3964), read beside the public set and awaited at the sort.
+  const lowListedP = lowListedSpaceIds()
 
   // The public read above is issued BEFORE the viewer is awaited (PERF-008): it needs only the query
   // gate. On every /events render the (main) layout has already resolved this request-cached row, so
@@ -799,6 +802,8 @@ export async function getEventsIndexData(params: EventsIndexParams): Promise<Eve
 
   // ONE comparator for the whole list. It orders the cards AND, under a stated sort, elects which
   // date of a series stands for it (SERIES-RANK, ADR-1680), so the two can never disagree.
+  const lowSpaces = await lowListedP
+  const listedLow = (e: EventRow) => (e.host_space_id && lowSpaces.has(e.host_space_id) ? 1 : 0)
   const compareEvents = (a: EventRow, b: EventRow): number => {
     if (effectiveSort === 'distance') {
       const da = eventDistanceKm(a)
@@ -827,6 +832,9 @@ export async function getEventsIndexData(params: EventsIndexParams): Promise<Eve
     const featured = (e: EventRow) => (e.featured_at ? 0 : 1)
     const byFeatured = featured(a) - featured(b)
     if (byFeatured !== 0) return byFeatured
+    // A Space set to list low (owner 2026-12-15, LIVE-3964) follows everyone else in the default order.
+    const byLow = listedLow(a) - listedLow(b)
+    if (byLow !== 0) return byLow
     // Inside the featured band, the most recent pick leads; outside it, soonest first as always.
     if (a.featured_at && b.featured_at && a.featured_at !== b.featured_at) {
       return b.featured_at.localeCompare(a.featured_at)

@@ -73,9 +73,10 @@ export function buildDirectorySections(
   )
   const limit = showLimit(params.show)
 
-  const picked = all.filter((s) => s.directoryFeatured)
+  // A Space set to list low (LIVE-3964) is never featured and never leads the Founding row.
+  const picked = all.filter((s) => s.directoryFeatured && !s.listedLow)
   const featuredPicked = picked.length > 0
-  const byStanding = [...all].sort((a, b) => b.standing - a.standing || a.name.localeCompare(b.name))
+  const byStanding = all.filter((s) => !s.listedLow).sort((a, b) => b.standing - a.standing || a.name.localeCompare(b.name))
   const featured = filtering ? [] : (featuredPicked ? picked : byStanding.slice(0, 3)).slice(0, FEATURED_MAX)
   const featuredIds = new Set(featured.map((s) => s.id))
   const founding = filtering

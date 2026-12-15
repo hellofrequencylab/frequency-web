@@ -96,7 +96,7 @@ export default async function DiscoverHubPage() {
   const [channels, circles, events, posts, counts, cityClusters] = await Promise.all([
     getTopicalChannels(),
     getPublicCircles(6),
-    getPublicEvents(4),
+    getPublicEvents(4, { lowLast: true }),
     getPublicPosts(3),
     getPublicCounts(),
     getPublicCityClusters(),

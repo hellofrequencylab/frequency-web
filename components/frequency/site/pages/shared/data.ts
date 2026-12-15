@@ -20,6 +20,7 @@
 import type { PublicEvent } from '@/lib/discover'
 import { collapseSeriesRows, seriesFetchLimit, seriesUpcomingFloor, TEASER_CARDS_PER_SERIES } from '@/lib/events/series'
 import { listNetworkedSpaces } from '@/lib/spaces/discovery'
+import { sinkLowListedEvents } from '@/lib/spaces/listed-low'
 import { createPublicClient } from '@/lib/supabase/public'
 import { dayInZone, HOME_TZ } from '@/lib/time/zone'
 import type { FqIconName } from '@/components/frequency/icon'
@@ -118,10 +119,13 @@ async function readUpcomingEvents(limit: number): Promise<PublicEvent[] | null> 
   const { data, error } = await createPublicClient().rpc('public_events', { _limit: seriesFetchLimit(limit) })
   if (error) return null
   const floor = seriesUpcomingFloor(dayInZone(new Date(), HOME_TZ))
-  return collapseSeriesRows((data ?? []) as PublicEvent[], {
+  const folded = collapseSeriesRows((data ?? []) as PublicEvent[], {
     upcomingFrom: floor,
     perSeries: TEASER_CARDS_PER_SERIES,
-  }).slice(0, limit)
+  })
+  // A low-listed Space's gatherings only take seats everyone else's leave empty (LIVE-3964); the
+  // shelf still reads soonest first.
+  return (await sinkLowListedEvents(folded)).slice(0, limit).sort((a, b) => a.starts_at.localeCompare(b.starts_at))
 }
 
 export async function getWhatsOn(limit = 12): Promise<WhatsOn> {
