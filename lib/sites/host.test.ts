@@ -107,6 +107,12 @@ describe('routeSiteHost', () => {
     expect(routeSiteHost('danieltyack.com', '/spaces/danieltyack/book/extra', '')).toEqual({ kind: 'not-found' })
   })
 
+  it('reads a journal piece on the site itself (LIVE-3883)', () => {
+    expect(routeSiteHost('shearkarma.frequencylocal.com', '/journal/slow-beauty-1a2b3c4d', '')).toEqual({ kind: 'rewrite', pathname: '/hosted/shearkarma.frequencylocal.com/journal.slow-beauty-1a2b3c4d' })
+    expect(routeSiteHost('shearkarma.frequencylocal.com', '/journal/Not_A_Slug', '')).toEqual({ kind: 'not-found' })
+    expect(routeSiteHost('shearkarma.frequencylocal.com', '/journal', '')).toEqual({ kind: 'rewrite', pathname: '/hosted/shearkarma.frequencylocal.com/journal' })
+  })
+
   it('draws an event on the site itself (LIVE-3879)', () => {
     expect(routeSiteHost('shearkarma.frequencylocal.com', '/events/reiki-level-1', '')).toEqual({ kind: 'rewrite', pathname: '/hosted/shearkarma.frequencylocal.com/events.reiki-level-1' })
     expect(routeSiteHost('danieltyack.com', '/events/abc', '')).toEqual({ kind: 'rewrite', pathname: '/hosted/danieltyack.com/events.abc' })

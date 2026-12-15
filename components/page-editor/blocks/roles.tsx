@@ -14,6 +14,7 @@ import { presentationDefault } from '@/components/sites/presentation'
 import { RoleContactForm, RoleLetterForm } from './role-forms'
 import { RoleBgVideo } from './role-video'
 import { RoleShopGrid, type RoleShopItem } from './role-shop'
+import { readSiteJournalRows } from '@/lib/sites/site-journal'
 
 // ── The seventeen role blocks (docs/THEME-COHESION.md section 2, ADR-1923, LIVE-1858 and LIVE-1859) ─────────────────────────────────
 // Hero, Steps, Offerings, Gatherings, Membership, Proof, FAQ and CTA (LIVE-1858), then Statement, Letter, Contact, Stats,
@@ -759,11 +760,18 @@ function ShopBlock({ p, metadata }: Ctx) {
 
 // ── Library ────────────────────────────────────────────────────────────────────────────────
 
+/** The Space's own journal as library rows (LIVE-3883), read off the rows the site render attaches
+ *  (lib/sites/site-journal.ts): the team's posts, then its Journeys and Practices. Each row links to its reading page
+ *  on the website itself (`/journal/<slug>`). Empty when the render attached none (the editor canvas, a preview). */
+function liveLibrary(metadata: Props | undefined): Props[] {
+  return readSiteJournalRows(spaceOf(metadata)).map((r) => ({ ...r }))
+}
+
 function LibraryBlock({ p, metadata }: Ctx) {
   const variant = roleVariant('library', p.variant, metadata)
-  // Same as the shop: no Space-owned source yet, so only the owner's own words show on a live page.
-  if (emptyLive(p, metadata, false)) return null
-  const items = arr(p.items).filter((s) => str(s.title))
+  const liveRows = liveAsked(p) ? liveLibrary(metadata) : []
+  if (emptyLive(p, metadata, liveRows.length > 0)) return null
+  const items = (liveRows.length ? liveRows : arr(p.items)).filter((s) => str(s.title))
   return (
     <Frame role="library" p={p} variant={variant}>
       <Heading p={p}>{ctaOf(p, metadata)}</Heading>
@@ -774,6 +782,7 @@ function LibraryBlock({ p, metadata }: Ctx) {
             <div data-part="text">
               {str(s.kind) && <span data-part="kind">{str(s.kind)}</span>}
               <Name text={str(s.title)} href={str(s.href)} metadata={metadata} />
+              {str(s.excerpt) && <p data-part="body">{str(s.excerpt)}</p>}
               {str(s.meta) && <p data-part="meta">{str(s.meta)}</p>}
             </div>
           </li>
@@ -1106,8 +1115,9 @@ export const rolesComponents: Record<string, ComponentConfig> = {
     items: { type: 'array', label: 'Products', arrayFields: { image, alt: text('Photo description', 'For screen readers.'), focus: text('Photo crop', 'Where the crop sits, like 50% 30%. Leave empty for the middle.'), name: text('Name'), price: text('Price'), badge: text('Badge'), detail: text('Line under the name', 'Material, size or finish.'), category: text('Category', 'Used for the tabs, like Belts.'), href: text('Link', LINK_HINT) } },
   }, ShopBlock),
   [ROLES.library.type]: role('library', {
+    live: yesNo('Use the Space\'s own posts, Journeys and Practices'),
     ...head, ...action,
-    items: { type: 'array', label: 'Things to watch, read or do', arrayFields: { image, title: text('Name'), kind: text('Kind'), meta: text('Length or detail'), href: text('Link', LINK_HINT) } },
+    items: { type: 'array', label: 'Things to watch, read or do', arrayFields: { image, title: text('Name'), kind: text('Kind'), excerpt: area('A line or two about it'), meta: text('Length or detail'), href: text('Link', LINK_HINT) } },
   }, LibraryBlock),
   [ROLES.people.type]: role('people', {
     live: yesNo('Use the Space\'s own team'),
@@ -1173,6 +1183,7 @@ export function roleHasSpaceRows(id: RoleId, metadata: Props | undefined, now: D
     case 'chapters': return liveChapters(metadata).length > 0
     case 'booking': return liveBooking(metadata).length > 0
     case 'locations': return liveLocation(metadata) !== null
+    case 'library': return liveLibrary(metadata).length > 0
     default: return false
   }
 }

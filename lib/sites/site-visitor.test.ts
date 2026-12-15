@@ -92,6 +92,14 @@ describe('where a handoff may land', () => {
   })
 })
 
+describe('a handoff back to a page the site draws itself', () => {
+  it('lands on an event or a journal piece, and on no other two-part path', () => {
+    expect(safeSitePath('/journal/slow-beauty-1a2b3c4d')).toBe('/journal/slow-beauty-1a2b3c4d')
+    expect(safeSitePath('/events/reiki-level-1')).toBe('/events/reiki-level-1')
+    for (const bad of ['/journal/a/b', '/journal//evil.com', '/journal/..', '/admin/enter', '/journal/A', '/journal/x?y=1']) expect(safeSitePath(bad)).toBe('/')
+  })
+})
+
 describe('routing the visitor paths on a website host', () => {
   it('rewrites the three paths to the site route and 404s anything else under /_s', () => {
     expect(routeSiteHost(HOST, '/_s/enter', '?t=x')).toEqual({ kind: 'rewrite', pathname: `/hosted/${HOST}/visitor/enter` })
