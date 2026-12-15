@@ -1,0 +1,20 @@
+{
+  "id": "LIVE-3853",
+  "title": "Give the Shear Karma Space's mail the design system's eleven letters",
+  "lane": "live",
+  "priority": "P1",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "lib/theme/shear-kit-email.ts",
+    "ref": "Owner 2026-12-14: \"Do a triple pass on this design system and make sure every element is fully programmed into the theme kit.\""
+  },
+  "detail": "lib/theme/shear-kit-email.ts builds the Shear Karma design system's Email component line for line, for all eleven types (booking confirmation, reminder, welcome, review request, receipt, post, event, order, member, newsletter, inquiry): the sage-oat ground, a 600px paper card, the ink wreath over a hairline with a clay fleuron, an optional arched photograph, the sage caps kicker, the light Playfair heading with its sage italic, the lead, then (only when the send has the facts) the ticket with a clay date tile, rows with a heavy-ruled clay total, item lines with thumbnails, a quote on a clay rule and the one-tap rating; ONE sage pill with a quiet line, a sand note, the sign-off and the forest footer with the sand wreath and the unsubscribe link. Email-safe (tables, inline hex, bgcolor; the wreath as PNG). Defaults are the design's words and what is always true of the studio (the cancellation policy); no sample person, price, date or number ships. Contact receipts for the shearkarma Space are the Welcome (signup) and the Inquiry (the message quoted back); all eleven are in the email-sample catalog with the design system's sample facts handed in the way a send hands them in.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3853.mjs",
+    "evidence": "Fails on main: the Space sends no Shear letters. Passes on this branch."
+  },
+  "closed": "2026-12-14",
+  "wave": "W7"
+}
