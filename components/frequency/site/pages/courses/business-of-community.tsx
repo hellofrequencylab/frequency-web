@@ -290,7 +290,7 @@ export function FrequencyBusinessOfCommunity({ run }: { run: RunCopy }) {
             <div className="ctas">
               <SaveSeat />
               <Link className="btn btn-ghost fq-iri-rim" href={WEEK_ONE}>
-                Read Week 1 free
+                Preview the first week
               </Link>
             </div>
             <CallFirst />

@@ -1,12 +1,12 @@
-// /courses/<slug>/week-1: the first part of a course, in full, free to read. Same kit as the course page
-// (dir-parts), a reading column of the steps beside the one action. Lesson bodies are the author's Markdown,
-// drawn by the help center's renderer in its bare mode so this page's own styles dress the prose.
+// /courses/<slug>/week-1: a preview of the first part of a course, free to read with no account. Same kit as the
+// course page (dir-parts), a reading column beside the one action. Owner 2026-12-15: the whole week dumped on the page
+// read as a mess, so the page is now "Preview the first week": what the week covers, step by step, then a short
+// taste of the lesson. The full steps open in the course itself.
 
 import Link from 'next/link'
-import { HelpMarkdown } from '@/components/help/help-markdown'
 import { KeepGoing } from '@/components/frequency/site/shell/keep-going'
 import { LIBRARY_NAME } from '@/lib/courses/tracks'
-import type { CoursePart } from '@/lib/courses/first-part'
+import { partPreview, type CoursePart } from '@/lib/courses/first-part'
 import { runLabel } from '@/lib/courses/run-format'
 import type { CourseView } from './course'
 import { ActionPanel, DetailBody, DirHero, DirPage, Fact, photo } from '../discover/dir-parts'
@@ -31,6 +31,7 @@ export function FrequencyCourseWeek({ v, part }: { v: CourseView; part: CoursePa
   const first = v.sessions[0]
   const minutes = part.steps.reduce((n, s) => n + (s.minutes ?? 0), 0)
   const isBoc = v.slug === BOC_JOURNEY_SLUG
+  const preview = partPreview(part)
   const primary = isBoc
     ? { href: BOC_COURSE_PAGE, label: `Join for ${BOC_PRICE}` }
     : first
@@ -43,11 +44,11 @@ export function FrequencyCourseWeek({ v, part }: { v: CourseView; part: CoursePa
           { label: 'Home', href: '/' },
           { label: LIBRARY_NAME, href: '/courses' },
           { label: v.title, href: v.path },
-          { label: part.title },
+          { label: 'Preview' },
         ]}
         image={v.image || photo('gathering-03.jpg')}
         title={part.title}
-        lede={`Free to read from ${v.title}. No account needed.`}
+        lede={`Preview the first week of ${v.title}. No account needed.`}
         facts={
           <>
             <Fact icon="lesson">{part.steps.length} steps</Fact>
@@ -60,17 +61,53 @@ export function FrequencyCourseWeek({ v, part }: { v: CourseView; part: CoursePa
         main={
           <article className="dd-week">
             {part.intro && <p className="dd-prose">{part.intro}</p>}
-            {part.steps.map((s) => (
-              <section key={s.id} id={`step-${s.id}`}>
+            <section id="this-week">
+              <h2>
+                What’s in this week
+                <small>{[`${part.steps.length} steps`, minutes > 0 ? `about ${minutes} minutes` : null].filter(Boolean).join(' · ')}</small>
+              </h2>
+              <ol className="dd-list">
+                {part.steps.map((s) => (
+                  <li key={s.id}>
+                    {s.title}
+                    <small>{[KIND[s.kind] ?? 'Step', s.minutes ? `${s.minutes} min` : null].filter(Boolean).join(' · ')}</small>
+                  </li>
+                ))}
+              </ol>
+            </section>
+            {preview && (
+              <section id={`step-${preview.stepId}`}>
                 <h2>
-                  {s.title}
-                  <small>{[KIND[s.kind] ?? 'Step', s.minutes ? `${s.minutes} min` : null].filter(Boolean).join(' · ')}</small>
+                  {preview.title}
+                  <small>A taste of this week’s lesson</small>
                 </h2>
-                {s.body ? <HelpMarkdown bare>{s.body}</HelpMarkdown> : null}
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+                  {preview.blocks.map((b, i) =>
+                    b.kind === 'p' ? (
+                      <p key={i} className="dd-prose">
+                        {b.text}
+                      </p>
+                    ) : (
+                      <ul key={i} className="dd-list">
+                        {b.items.map((it, j) => (
+                          <li key={j}>{it}</li>
+                        ))}
+                      </ul>
+                    ),
+                  )}
+                </div>
               </section>
-            ))}
-            <p className="dd-prose">
-              That’s the first part. The rest of the course is on <Link href={v.path}>the course page</Link>.
+            )}
+            <p className="dd-prose" style={{ marginTop: 32 }}>
+              {isBoc || first
+                ? 'That’s the preview. The full lesson and the homework open when you join, and you practice the meeting live together. '
+                : 'That’s the preview. The whole course is free on Frequency. '}
+              <Link href={primary.href}>{primary.label}</Link>
+              {primary.href !== v.path && (
+                <>
+                  {' '}or read <Link href={v.path}>about the course</Link>.
+                </>
+              )}
             </p>
           </article>
         }
@@ -92,7 +129,7 @@ export function FrequencyCourseWeek({ v, part }: { v: CourseView; part: CoursePa
               </Link>
             </ActionPanel>
             <ActionPanel title="Read it later">
-              <p>Send this part to your inbox{first ? ', with the dates' : ''}.</p>
+              <p>Send this preview to your inbox{first ? ', with the dates' : ''}.</p>
               <CourseLeadForm slug={v.slug} />
             </ActionPanel>
           </>
