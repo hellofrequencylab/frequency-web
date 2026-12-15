@@ -17,6 +17,8 @@ import { loadLessonTasks, loadTaskPerson } from '@/lib/team/onboarding/task-cont
 import { TaskPanel } from '@/components/team/onboarding/task-panel'
 import { TaskClarity } from '@/components/team/onboarding/task-clarity'
 import { hasProof } from '@/lib/team/onboarding/proofs'
+// The rebuilt Journey parts and the quiet shell on Journey views (JOURNEY_V3).
+import '@/app/themes/active/members-journey'
 
 // THE FOCUS PLAYER (/journeys/<slug>/play) — one lesson at a time with nothing else on screen. The
 // shell drops its header, rails and tab bar here (page-chrome's full-viewport list); the player's
