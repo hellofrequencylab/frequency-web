@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { UsersRound } from 'lucide-react'
 import { requireAdmin } from '@/lib/admin/guard'
 import { AdminTemplate } from '@/components/templates'
+import { ONBOARDING_HOME } from '@/lib/team/onboarding/contract'
 import { SectionHeader } from '@/components/ui/section-header'
 import { EmptyState } from '@/components/ui/empty-state'
 import { StatCard } from '@/components/ui/stat-card'
@@ -161,7 +162,12 @@ export default async function TeamPage({ searchParams }: { searchParams: Promise
       title="Team"
       description="Staff, volunteers and collaborators: each person's position, to-dos, projects and connections. Everyone here is a CRM record with a Team tag."
       width="wide"
-      actions={<Link href="/admin/plans" className="text-body-sm font-semibold text-primary underline-offset-4 hover:underline">Open Projects</Link>}
+      actions={
+        <span className="flex flex-wrap gap-4">
+          <Link href={ONBOARDING_HOME} className="text-body-sm font-semibold text-primary underline-offset-4 hover:underline">My onboarding</Link>
+          <Link href="/admin/plans" className="text-body-sm font-semibold text-primary underline-offset-4 hover:underline">Open Projects</Link>
+        </span>
+      }
     >
       <datalist id="team-positions">{POSITION_SUGGESTIONS.map((p) => <option key={p} value={p} />)}</datalist>
 

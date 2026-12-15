@@ -4,13 +4,13 @@ import { requireAdmin } from '@/lib/admin/guard'
 import { AdminTemplate } from '@/components/templates'
 import { EmptyState } from '@/components/ui/empty-state'
 import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
+import { Button, buttonClasses } from '@/components/ui/button'
 import { Select } from '@/components/ui/select'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Field } from '@/components/ui/field'
 import { STAFF_ROLE_LABEL } from '@/lib/core/staff-roles'
 import { groupLabel } from '@/lib/team/team-core'
-import { TRACKS } from '@/lib/team/onboarding/contract'
+import { ONBOARDING_HOME, TRACKS } from '@/lib/team/onboarding/contract'
 import { seatLine } from '@/lib/team/onboarding/assign'
 import { loadOnboardingRoster, type RosterPerson } from '@/lib/team/onboarding/assign-store'
 import { CopyInvite } from '@/components/circles/copy-invite'
@@ -47,7 +47,12 @@ function stateLine(p: RosterPerson): string {
   return seatLine(Object.fromEntries(p.tracks.map((t) => [t.slug, t.seat])))
 }
 
-function PrimaryAction({ p }: { p: RosterPerson }) {
+function PrimaryAction({ p, me }: { p: RosterPerson; me: boolean }) {
+  // Your own row (owner 2026-12-15: "I'd like to jump back into mine, but there's no link"): a straight way back
+  // into your onboarding. It never makes a link; a link is for sending to someone else.
+  if (me && p.assigned) {
+    return <Link href={ONBOARDING_HOME} className={buttonClasses('primary', 'sm')}>Open my onboarding</Link>
+  }
   if (!p.assigned) {
     return (
       <form action={saveOnboardingAction}>
@@ -85,7 +90,7 @@ function PrimaryAction({ p }: { p: RosterPerson }) {
   )
 }
 
-function Person({ p, buddies, flash }: { p: RosterPerson; buddies: { value: string; label: string }[]; flash: Flash }) {
+function Person({ p, me, buddies, flash }: { p: RosterPerson; me: boolean; buddies: { value: string; label: string }[]; flash: Flash }) {
   const role = p.staffRole ? STAFF_ROLE_LABEL[p.staffRole] : groupLabel(p.group)
   return (
     <li className="py-5">
@@ -100,7 +105,7 @@ function Person({ p, buddies, flash }: { p: RosterPerson; buddies: { value: stri
             <span>{stateLine(p)}</span>
           </p>
         </div>
-        <PrimaryAction p={p} />
+        <PrimaryAction p={p} me={me} />
       </div>
 
       {flash && (
@@ -132,7 +137,7 @@ function Person({ p, buddies, flash }: { p: RosterPerson; buddies: { value: stri
 }
 
 export default async function TeamOnboardingPage({ searchParams }: { searchParams: Promise<{ saved?: string; error?: string; linked?: string; revoked?: string; caught?: string }> }) {
-  await requireAdmin('admin')
+  const admin = await requireAdmin('admin')
   const sp = await searchParams
   const { people, built } = await loadOnboardingRoster()
   const buddies = people.filter((p) => !p.pending).map((p) => ({ value: p.id, label: p.name }))
@@ -147,7 +152,12 @@ export default async function TeamOnboardingPage({ searchParams }: { searchParam
       title="Team onboarding"
       description="Set each teammate up, then copy their onboarding link and send it yourself. Nothing here emails anyone."
       width="wide"
-      actions={<Link href="/admin/team" className="text-body-sm font-semibold text-primary underline-offset-4 hover:underline">Open Team</Link>}
+      actions={
+        <span className="flex flex-wrap gap-4">
+          <Link href={ONBOARDING_HOME} className="text-body-sm font-semibold text-primary underline-offset-4 hover:underline">My onboarding</Link>
+          <Link href="/admin/team" className="text-body-sm font-semibold text-primary underline-offset-4 hover:underline">Open Team</Link>
+        </span>
+      }
     >
       {caught != null && <p role="status" className="mb-6 rounded-card bg-success-bg p-3 text-body-sm text-text">{caught === 0 ? 'Everyone set up already had every seat.' : `Added ${caught} ${caught === 1 ? 'seat' : 'seats'}.`}</p>}
 
@@ -164,7 +174,7 @@ export default async function TeamOnboardingPage({ searchParams }: { searchParam
             {assigned.length} of {people.length} set up{built < TRACKS.length ? ` · ${TRACKS.length - built} tracks not built yet` : ''}
           </p>
           <ul className="mt-2 divide-y divide-border rounded-card border border-border bg-surface px-4">
-            {people.map((p) => <Person key={p.id} p={p} buddies={buddies} flash={sp.saved === p.id ? 'saved' : sp.linked === p.id ? 'linked' : sp.revoked === p.id ? 'revoked' : sp.error === p.id ? 'error' : null} />)}
+            {people.map((p) => <Person key={p.id} p={p} me={p.id === admin.profileId} buddies={buddies} flash={sp.saved === p.id ? 'saved' : sp.linked === p.id ? 'linked' : sp.revoked === p.id ? 'revoked' : sp.error === p.id ? 'error' : null} />)}
           </ul>
           {owed > 0 && (
             <form action={enrollAssignedAction} className="mt-6 flex flex-wrap items-center gap-3 rounded-card border border-border bg-surface p-4">
