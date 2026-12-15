@@ -6,6 +6,7 @@
 //   * a price of $3 or more, no link   -> create the Space's own service product at that price, make it active, link it
 //   * a price, linked to our product   -> keep the product's price and name in step, and keep it active
 //   * no price (free), linked          -> unlink, so the service books free again (the product is left as it is)
+//   * a price that is only shown        -> the same as no price: 'shown' and 'from' never take payment (LIVE-3887)
 //   * a link to a product this Space does not own is never touched.
 //
 // The product is NOT published to the Market (market_published false): it exists so the booking can take payment.
@@ -23,6 +24,8 @@ export interface PricedService {
   durationMinutes: number
   priceCents: number | null
   productId: string | null
+  /** LIVE-3887: 'shown' and 'from' prices are only shown, never taken at booking. Absent reads as 'paid'. */
+  priceMode?: 'paid' | 'shown' | 'from'
 }
 
 /** The product fields the sync reads, for a product the service links to. */
@@ -47,7 +50,8 @@ export function chargeablePrice(cents: number | null | undefined): cents is numb
 
 /** What to do for one service, given its linked product (null when unlinked or unreadable). PURE. */
 export function planServiceProduct(spaceId: string, s: PricedService, linked: LinkedProduct | null): ServiceProductStep {
-  const paid = chargeablePrice(s.priceCents)
+  // LIVE-3887: a price that is only shown ('shown', 'from') never takes payment, so it holds no product link.
+  const paid = chargeablePrice(s.priceCents) && (s.priceMode ?? 'paid') === 'paid'
   if (!s.productId) return paid ? { kind: 'create' } : { kind: 'none' }
   // A link we cannot read, or to another owner's product, is left exactly as it is.
   if (!linked || linked.ownerSpaceId !== spaceId) return { kind: 'none' }

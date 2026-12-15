@@ -38,7 +38,10 @@ export function SiteBooking({
   timezone,
   origin = null,
   depositsLive = false,
+  policy = null,
 }: {
+  /** LIVE-3887: the Space's booking policy, shown before the visitor confirms. */
+  policy?: string | null
   spaceId: string
   slug: string
   services: ServiceType[]
@@ -58,15 +61,16 @@ export function SiteBooking({
         guest={{ slug }}
         initialServiceId={serviceId}
         depositsLive={depositsLive}
+        policy={policy}
         payOnFrequency={origin ? { origin, slug } : null}
       />
     )
   }
-  return <SiteFlatBooking spaceId={spaceId} slug={slug} timezone={timezone} />
+  return <SiteFlatBooking spaceId={spaceId} slug={slug} timezone={timezone} policy={policy} />
 }
 
 /** No services: load the Space's open times on mount and hand them to the guest picker. */
-function SiteFlatBooking({ spaceId, slug, timezone }: { spaceId: string; slug: string; timezone: string }) {
+function SiteFlatBooking({ spaceId, slug, timezone, policy }: { spaceId: string; slug: string; timezone: string; policy: string | null }) {
   const [slots, setSlots] = useState<OpenSlot[] | null>(null)
 
   useEffect(() => {
@@ -99,5 +103,5 @@ function SiteFlatBooking({ spaceId, slug, timezone }: { spaceId: string; slug: s
       />
     )
   }
-  return <BookingPicker spaceId={spaceId} slots={slots} spaceTimezone={timezone} guest={{ slug }} />
+  return <BookingPicker spaceId={spaceId} slots={slots} spaceTimezone={timezone} guest={{ slug }} policy={policy} />
 }

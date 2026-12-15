@@ -1,14 +1,15 @@
 import { Suspense } from 'react'
 import { getSpaceCapabilities } from '@/lib/spaces/entitlements'
 import { spaceFunctionAccess } from '@/lib/spaces/functions'
-import { listSpaceAvailability, listSpaceServiceTypes, getSpaceSchedule, getServiceHostsForEditor, resolveBookingZone } from '@/lib/spaces/booking'
+import { listSpaceAvailability, listSpaceServiceTypes, getSpaceSchedule, getServiceHostsForEditor, resolveBookingZone, bookingDepositsLive } from '@/lib/spaces/booking'
 import { BookingAvailabilityForm } from '@/modules/booking'
 import { BookingAvailabilitySummary } from '@/modules/booking'
 import { BookingServiceTypesForm } from '@/modules/booking'
 import { BookingScheduleForm } from '@/modules/booking'
-import { BookingFollowUpForm, BookingServiceHostsForm, BookingZoomConnect } from '@/modules/booking'
+import { BookingFollowUpForm, BookingPolicyForm, BookingServiceHostsForm, BookingZoomConnect } from '@/modules/booking'
 import { readZoomStatus } from '@/lib/integrations/zoom/actions'
 import { readFollowUpSettings } from '@/lib/spaces/booking-follow-up'
+import { readBookingPolicy } from '@/lib/spaces/booking-terms'
 import { BookingOwnerList } from '@/modules/booking'
 import { FeatureLockedNotice } from '@/components/spaces/feature-locked-notice'
 import { SectionHeader } from '@/components/ui/section-header'
@@ -57,12 +58,14 @@ export async function AvailabilitySection({
     )
   }
 
-  const [windows, services, schedule, hosts, zoom] = await Promise.all([
+  const [windows, services, schedule, hosts, zoom, paymentsOn] = await Promise.all([
     listSpaceAvailability(space.id),
     listSpaceServiceTypes(space.id),
     getSpaceSchedule(space.id),
     getServiceHostsForEditor(space.id),
     readZoomStatus(),
+    // LIVE-3887: only a Space that takes payment is offered "Take payment when they book" on a price.
+    bookingDepositsLive(space.id).catch(() => false),
   ])
   // Seed the timezone from the schedule (P2) or the saved windows, else a sensible default.
   // BOOK-001: never seed UTC or a value the runtime cannot read. The Space's own calendar zone is the
@@ -83,10 +86,10 @@ export async function AvailabilitySection({
       <section>
         <SectionHeader title="Services" />
         <p className="-mt-2 mb-4 text-body-sm text-muted">
-          Name what members can book and how long each one runs. Members pick a service, then a time.
+          Name what members can book, how long each one runs and what it costs. Members pick a service, then a time.
         </p>
         <fieldset disabled={staffViewing} className="contents">
-          <BookingServiceTypesForm spaceId={space.id} slug={space.slug} initialServices={services} />
+          <BookingServiceTypesForm spaceId={space.id} slug={space.slug} initialServices={services} paymentsOn={paymentsOn} />
         </fieldset>
       </section>
 
@@ -148,6 +151,19 @@ export async function AvailabilitySection({
             initialSettings={schedule.settings}
             initialOverrides={schedule.overrides}
           />
+        </fieldset>
+      </section>
+
+      {/* THE BOOKING POLICY (LIVE-3887): the owner's own lines on cancelling, moving and no-shows. A booker
+          reads it before they confirm, and it is repeated in their confirmation email. */}
+      <section>
+        <SectionHeader title="Booking policy" />
+        <p className="-mt-2 mb-4 text-body-sm text-muted">
+          Say how cancelling and moving a time works with you. People read it before they confirm, and it is
+          in their confirmation email.
+        </p>
+        <fieldset disabled={staffViewing} className="contents">
+          <BookingPolicyForm spaceId={space.id} initial={readBookingPolicy(space.preferences)} />
         </fieldset>
       </section>
 

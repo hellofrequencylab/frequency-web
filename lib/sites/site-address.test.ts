@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { requestSiteAddress, siteAddressState, starterSiteState } from './site-address'
+import { forgetServedAddresses, requestSiteAddress, servedFreeAddress, siteAddressState, starterSiteState } from './site-address'
 
 const answer = (status: number) => (async () => new Response(null, { status })) as unknown as typeof fetch
 
@@ -46,5 +46,37 @@ describe('requesting the address', () => {
     const got = await requestSiteAddress('www', async () => { called = true; return { ok: true } })
     expect(called).toBe(false)
     expect(got).toMatchObject({ host: null, requested: false })
+  })
+})
+
+// LIVE-3887: a guest's booking links may use the free subdomain only while it loads over https (BOOK-027's worry
+// was a subdomain with no certificate, not the subdomain itself).
+describe("a guest's links use the free address only once it loads (LIVE-3887)", () => {
+  it('names the host on a 200, and nothing on a certificate error, a redirect or a slug with no address', async () => {
+    forgetServedAddresses()
+    expect(await servedFreeAddress('shearkarma', { fetchImpl: answer(200) })).toBe('shearkarma.frequencylocal.com')
+    forgetServedAddresses()
+    const down = (async () => { throw new TypeError('fetch failed: certificate') }) as unknown as typeof fetch
+    expect(await servedFreeAddress('hq', { fetchImpl: down })).toBeNull()
+    expect(await servedFreeAddress('moved', { fetchImpl: answer(308) })).toBeNull()
+    expect(await servedFreeAddress('admin', { fetchImpl: answer(200) })).toBeNull()
+  })
+
+  it('remembers a yes for a while and a no for a minute, so one mail looks once', async () => {
+    forgetServedAddresses()
+    let looks = 0
+    const count = (status: number) => (async () => { looks++; return new Response(null, { status }) }) as unknown as typeof fetch
+    let t = 1_000_000
+    const now = () => t
+    await servedFreeAddress('alli', { fetchImpl: count(200), now })
+    await servedFreeAddress('alli', { fetchImpl: count(200), now })
+    expect(looks).toBe(1)
+    t += 11 * 60 * 1000
+    await servedFreeAddress('alli', { fetchImpl: count(502), now })
+    expect(looks).toBe(2)
+    expect(await servedFreeAddress('alli', { fetchImpl: count(200), now })).toBeNull()
+    t += 61 * 1000
+    expect(await servedFreeAddress('alli', { fetchImpl: count(200), now })).toBe('alli.frequencylocal.com')
+    expect(looks).toBe(3)
   })
 })

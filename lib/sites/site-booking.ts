@@ -5,6 +5,7 @@ import { appOrigin } from '@/lib/sites/host'
 import { guestBookingPageUrl, siteBaseUrl } from '@/lib/sites/seo'
 import { getSiteSpace } from '@/lib/sites/site-cache'
 import { boundSiteDomain } from '@/lib/sites/site-domain'
+import { servedFreeAddress } from '@/lib/sites/site-address'
 import { readWebsitePublished } from '@/lib/spaces/website'
 import type { Space } from '@/lib/spaces/types'
 
@@ -40,21 +41,27 @@ export async function readSiteBooking(spaceId: string): Promise<SiteBooking> {
 type GuestLinkSpace = Pick<Space, 'id' | 'slug'> & { domain?: string | null; parentId?: string | null; ownerProfileId?: string | null }
 
 /** The absolute URL of one guest booking page (BOOK-003, lib/sites/seo.ts guestBookingPageUrl): on the
- *  site's one canonical origin (its bound domain, else its free subdomain) while the website is published,
+ *  site's own origin (its bound domain, else its free subdomain once that loads) while the website is published,
  *  else on the Space page on Frequency, where /book and /confirm-booking both answer. The publish flag
  *  comes from the cached site read (getSiteSpace), so a mail costs no extra query on a warm cache. */
 async function guestBookingUrl(space: GuestLinkSpace, pageSlug: string): Promise<string> {
-  const [bound, site] = await Promise.all([
+  const [domain, site] = await Promise.all([
     boundSiteDomain({ id: space.id, slug: space.slug, domain: space.domain ?? null, parentId: space.parentId, ownerProfileId: space.ownerProfileId }),
     getSiteSpace(space.slug).catch(() => null),
   ])
-  // BOOK-027: only a bound custom domain keeps a guest's links on the website. The free
-  // <slug>.frequencylocal.com subdomain has no valid certificate, so a guest who clicked their confirm link
-  // there hit a browser security wall (2026-12-04, the walkthrough on hq). Without a bound domain the links
-  // open the Space page on Frequency, where /book, /confirm-booking and /manage-booking all answer.
+  const published = readWebsitePublished(site?.preferences)
+  // LIVE-3887 (owner 2026-12-15: a website stands alone, and its functions stay on the site): the host a guest's
+  // links may use. A bound custom domain, as before. Else the site's free <slug>.frequencylocal.com address, but
+  // only once it answers over https right now (servedFreeAddress), which is the whole of BOOK-027's worry: a free
+  // subdomain gets its certificate when it is attached, there is no wildcard, and one that was never attached
+  // (hq, 2026-12-04) met the guest with a browser security wall. The website serves /book, /confirm-booking and
+  // /manage-booking itself, and keeps answering the last two after it moves to its own domain (subdomainKeepsPath).
+  const bound = domain ?? (published ? await servedFreeAddress(space.slug) : null)
+  // BOOK-027: with no host that is known to load, the links open the Space page on Frequency, where /book,
+  // /confirm-booking and /manage-booking all answer.
   if (!bound) return guestBookingPageUrl('', false, appOrigin(), space.slug, pageSlug)
   const base = siteBaseUrl(space.slug, bound, appOrigin())
-  return guestBookingPageUrl(base, readWebsitePublished(site?.preferences), appOrigin(), space.slug, pageSlug)
+  return guestBookingPageUrl(base, published, appOrigin(), space.slug, pageSlug)
 }
 
 /** The absolute URL of the Book page a guest's emails link to: the Space website's own when it is

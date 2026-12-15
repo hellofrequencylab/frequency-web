@@ -40,6 +40,7 @@ import { type ActionResult, ok, fail } from '@/lib/action-result'
 import { checkSpaceBookingMeter, checkSpaceServicesMeter } from '@/lib/spaces/counted-meters'
 import { chargeablePrice, syncServiceProducts } from '@/lib/spaces/service-product-sync'
 import { sellingPriceError } from '@/lib/billing/paid-price-floor'
+import { bookingPolicyPatch, cleanServicePriceMode, readBookingPolicy, readServicePriceModes, servicePriceModeOf, servicePriceModesPatch, type ServicePriceMode } from '@/lib/spaces/booking-terms'
 import { blockingRange, type EntryRow } from '@/lib/calendar/entries'
 import { expandPencilSeries, seriesRule } from '@/lib/calendar/pencil-series'
 import { eventInstant, isValidTimeZone, HOME_TZ } from '@/lib/time/zone'
@@ -94,6 +95,9 @@ export interface ServiceType {
   durationMinutes: number
   /** Display-only price in cents (null = free). The free booking path never charges. */
   priceCents: number | null
+  /** LIVE-3887: how the price works. 'paid' is taken at booking when the Space has payments on (LIVE-2594);
+   *  'shown' and 'from' ("From $65") are only shown. Absent reads as 'paid'. */
+  priceMode?: ServicePriceMode
   active: boolean
   sortOrder: number
   /** P3 booking questions asked at booking (ordered). Empty when none. */
@@ -888,6 +892,38 @@ function mapServiceTypeRow(r: ServiceTypeRow): ServiceType {
   }
 }
 
+/** A Space's `preferences` blob, for the booking settings kept on it (LIVE-3887: the price kinds and the
+ *  booking policy). Service-role; FAIL-SAFE to null, which reads as "nothing set". Never throws. */
+async function readSpacePreferences(spaceId: string): Promise<unknown> {
+  try {
+    const db = createAdminClient() as unknown as {
+      from: (t: string) => {
+        select: (c: string) => {
+          eq: (c: string, v: string) => { maybeSingle: () => Promise<{ data: { preferences: unknown } | null }> }
+        }
+      }
+    }
+    const { data } = await db.from('spaces').select('preferences').eq('id', spaceId).maybeSingle()
+    return data?.preferences ?? null
+  } catch {
+    return null
+  }
+}
+
+/** LIVE-3887: stamp each priced service with how its price works. The kinds live on the Space's
+ *  preferences, read only when a service carries a price, so a Space of free services costs no extra read. */
+async function withPriceModes(spaceId: string, services: ServiceType[]): Promise<ServiceType[]> {
+  if (!services.some((s) => (s.priceCents ?? 0) > 0)) return services
+  const modes = readServicePriceModes(await readSpacePreferences(spaceId))
+  return services.map((s) => ((s.priceCents ?? 0) > 0 ? { ...s, priceMode: servicePriceModeOf(modes, s.id) } : s))
+}
+
+/** LIVE-3887: the Space's booking policy, as a booker reads it before they confirm. '' when the owner
+ *  wrote none. Service-role, no caller check: the policy is shown to anyone who can open the Book page. */
+export async function readSpaceBookingPolicy(spaceId: string): Promise<string> {
+  return readBookingPolicy(await readSpacePreferences(spaceId))
+}
+
 /** Read a Space's service types (service-role; FAIL-SAFE to [], so a missing table pre-migration is
  *  silent). Tries the P3 read (with questions); falls back to base columns when that column is absent.
  *  `activeOnly` filters to bookable ones for the member picker. Sorted by sort_order. */
@@ -895,8 +931,8 @@ async function readServiceTypes(
   spaceId: string,
   opts: { activeOnly: boolean },
 ): Promise<ServiceType[]> {
-  const finish = (data: ServiceTypeRow[]) => {
-    const mapped = data.map(mapServiceTypeRow)
+  const finish = async (data: ServiceTypeRow[]) => {
+    const mapped = await withPriceModes(spaceId, data.map(mapServiceTypeRow))
     return opts.activeOnly ? mapped.filter((s) => s.active) : mapped
   }
   for (const cols of [SERVICE_TYPE_COLS_MEETING, SERVICE_TYPE_COLS_RULES, SERVICE_TYPE_COLS_LOC, SERVICE_TYPE_COLS_P3]) {
@@ -1714,6 +1750,8 @@ export interface ServiceTypeInput {
   description?: string | null
   durationMinutes: number
   priceCents?: number | null
+  /** LIVE-3887: how the price works ('paid', 'shown' or 'from'). Omitted = unchanged. */
+  priceMode?: ServicePriceMode
   active?: boolean
   sortOrder?: number
   /** P3 booking questions asked at booking (ordered). */
@@ -1750,6 +1788,8 @@ function cleanServiceInput(raw: ServiceTypeInput, index: number): {
   description: string | null
   duration_minutes: number
   price_cents: number | null
+  /** undefined = the caller did not say, so the saved kind is kept. */
+  price_mode: ServicePriceMode | undefined
   active: boolean
   sort_order: number
   questions: BookingQuestion[]
@@ -1779,6 +1819,7 @@ function cleanServiceInput(raw: ServiceTypeInput, index: number): {
     description,
     duration_minutes: duration,
     price_cents: price,
+    price_mode: raw.priceMode === undefined ? undefined : cleanServicePriceMode(raw.priceMode),
     active: raw.active !== false,
     sort_order: Number.isInteger(raw.sortOrder) ? (raw.sortOrder as number) : index,
     questions: cleanQuestions(raw.questions),
@@ -1820,8 +1861,13 @@ export async function setSpaceServiceTypes(
       return c ? [c] : []
     })
 
-  // LIVE-2594: a price now takes payment at booking, so it must clear the paid floor ($3), or be free.
-  const underFloor = clean.find((c) => c.price_cents !== null && c.price_cents > 0 && !chargeablePrice(c.price_cents))
+  // LIVE-3887: how each price works. A caller that did not say keeps the saved kind (a new service is 'paid').
+  const savedModes = clean.some((c) => c.price_mode === undefined) ? readServicePriceModes(await readSpacePreferences(spaceId)) : {}
+  const modeOf = (c: (typeof clean)[number]): ServicePriceMode => c.price_mode ?? (c.id ? servicePriceModeOf(savedModes, c.id) : 'paid')
+
+  // LIVE-2594: a paid price takes payment at booking, so it must clear the paid floor ($3), or be free. A price
+  // that is only shown ('shown', 'from') is never charged, so the floor does not apply to it.
+  const underFloor = clean.find((c) => modeOf(c) === 'paid' && c.price_cents !== null && c.price_cents > 0 && !chargeablePrice(c.price_cents))
   if (underFloor) return fail(`${underFloor.name}: ${sellingPriceError(underFloor.price_cents, 'item')} Leave it blank to keep it free.`)
 
   // Bookable services (space_services, LIVE-750). Only a set that grows asks.
@@ -1898,6 +1944,19 @@ export async function setSpaceServiceTypes(
     }
   } catch {
     return fail('Could not save your services. Try again.')
+  }
+  // LIVE-3887: save how each price works, by the id each row ended up with (a new row has no id until it is
+  // inserted, so rows are matched on their place and name). Written before the product sync below reads it.
+  if (clean.some((c) => c.price_mode !== undefined)) {
+    const key = (order: number, name: string) => `${order}\n${name}`
+    const wanted = new Map(clean.map((c) => [key(c.sort_order, c.name), c.price_cents ? modeOf(c) : 'paid'] as const))
+    const modes: Record<string, ServicePriceMode> = {}
+    for (const s of await readServiceTypes(spaceId, { activeOnly: false })) {
+      modes[s.id] = wanted.get(key(s.sortOrder, s.name)) ?? 'paid'
+    }
+    if (!(await patchSpacePreferences(spaceId, servicePriceModesPatch(modes)))) {
+      return fail('Your services saved, but how each price works did not. Save again.')
+    }
   }
   // LIVE-2594: a priced service takes payment at booking. Keep each service's product link in step with its price
   // (lib/spaces/service-product-sync.ts). Fail-soft: the services are already saved.
@@ -2143,6 +2202,29 @@ export async function setBookingFollowUp(spaceId: string, input: { enabled: bool
   const { followUpPreferencesPatch } = await import('@/lib/spaces/booking-follow-up')
   const saved = await patchSpacePreferences(spaceId, followUpPreferencesPatch(input))
   return saved ? ok() : fail('Could not save your follow-up. Try again.')
+}
+
+/**
+ * Save a Space's booking policy (LIVE-3887): the few lines a booker reads before they confirm, repeated in
+ * their emails. Same gate as the scheduling rules. Stored on the Space's preferences, this key only.
+ */
+export async function setBookingPolicy(spaceId: string, policy: string): Promise<ActionResult> {
+  const profileId = await getMyProfileId()
+  if (!profileId) return fail('Sign in to change your booking policy.')
+
+  const space = await getSpaceById(spaceId)
+  if (!space) return fail('Space not found.')
+
+  const caps = await getSpaceCapabilities(space, profileId)
+  if (!caps.canEditProfile) return fail('You do not have permission to change the booking policy for this space.')
+  if (!spaceFunctionAccess(space, 'availability', caps.role))
+    return fail('Availability is not turned on for this space, or your role cannot use it.')
+
+  const saved = await patchSpacePreferences(spaceId, bookingPolicyPatch(policy))
+  if (!saved) return fail('Could not save your booking policy. Try again.')
+  // The website's Book page shows the policy (LIVE-835): refresh the cached site.
+  await refreshSiteSoft(space.slug)
+  return ok()
 }
 
 /**

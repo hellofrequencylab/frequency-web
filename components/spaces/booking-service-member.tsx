@@ -10,6 +10,7 @@ import { BookingSummary } from '@/components/spaces/booking-summary'
 import { EmptyState } from '@/components/ui/empty-state'
 import { SegmentedControl } from '@/components/ui/segmented-control'
 import { formatPriceCents } from '@/lib/commerce/types'
+import { servicePriceLabel } from '@/lib/spaces/booking-terms'
 import { CalendarDays } from 'lucide-react'
 
 // MEMBER SERVICE-FIRST BOOKING (client, P1, ADR-605). When a Space publishes service types, the member
@@ -47,7 +48,10 @@ export function BookingServiceMember({
   payOnFrequency = null,
   lockService = false,
   initialHostName = null,
+  policy = null,
 }: {
+  /** LIVE-3887: the Space's booking policy, shown before the booker confirms. */
+  policy?: string | null
   spaceId: string
   services: ServiceType[]
   /** The Space's configured IANA timezone (labeled; the picker shows times in the viewer's own tz). */
@@ -199,6 +203,7 @@ export function BookingServiceMember({
             guest={guest}
             initialStartsAt={selected.id === initialServiceId ? initialStartsAt : null}
             hostId={pickedHost}
+            policy={policy}
             aside={
               <>
                 <BookingSummary service={selected} />
@@ -224,8 +229,8 @@ export function BookingServiceMember({
             className="flex flex-col items-start gap-1.5 rounded-card border border-border bg-surface p-5 text-left lift-1 transition-colors hover:border-primary/60 hover:bg-surface-elevated focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
           >
             <span className="font-section text-card-title font-bold tracking-tight text-text">{service.name}</span>
-            {typeof service.priceCents === 'number' && service.priceCents > 0 && (
-              <span className="text-meta font-semibold text-text">{formatPriceCents(service.priceCents)}</span>
+            {servicePriceLabel(service) && (
+              <span className="text-meta font-semibold text-text" data-service-price>{servicePriceLabel(service)}</span>
             )}
             <span className="flex items-center gap-1.5 text-meta font-semibold text-muted">
               <Clock className="h-3.5 w-3.5 shrink-0" aria-hidden />

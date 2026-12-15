@@ -27,6 +27,7 @@ import {
   type BookingWhere,
 } from '@/lib/email'
 import { madeWithUrl } from '@/lib/marketing/made-with'
+import { readBookingPolicy } from '@/lib/spaces/booking-terms'
 import { envString } from '@/lib/env/string'
 
 const APP_URL = process.env.NEXT_PUBLIC_APP_URL ?? 'https://frequencylocal.com'
@@ -297,6 +298,16 @@ async function bookingTimezone(admin: Admin, spaceId: string): Promise<string> {
   }
 }
 
+/** LIVE-3887: the Space's booking policy, for the booker's emails. '' when none or unreadable. Never throws. */
+async function bookingPolicyOf(admin: Admin, spaceId: string): Promise<string> {
+  try {
+    const { data } = await looseFrom(admin, 'spaces').select('preferences').eq('id', spaceId).maybeSingle()
+    return readBookingPolicy((data as { preferences?: unknown } | null)?.preferences)
+  } catch {
+    return ''
+  }
+}
+
 // ── BOOK-008 / BOOK-014: what a booking's mail needs that its caller may not hold ─────────────────
 
 /** The calendar identity of a booking's invite: the first booking of its rescheduled_from chain is the UID,
@@ -459,6 +470,8 @@ export async function notifyBookingConfirmed(ctx: BookingNotifyContext): Promise
         durationMinutes: mins,
         otherPartyName: ctx.spaceName,
         manageUrl: ctx.guest?.manageUrl ?? manageUrl,
+        // LIVE-3887: the booker's copy repeats the Space's policy. The owner wrote it, so theirs does not.
+        policy: await bookingPolicyOf(admin, ctx.spaceId),
         // A guest's calendar entry links back to the website, like their email.
         icsBase64: ctx.guest
           ? buildBookingIcsBase64({ ...inviteBase, url: ctx.guest.manageUrl })
@@ -607,6 +620,7 @@ export async function notifyGuestBookingHold(ctx: {
       durationMinutes: durationMinutes(ctx.startsAt, ctx.endsAt),
       confirmUrl: ctx.confirmUrl,
       holdMinutes: ctx.holdMinutes,
+      policy: await bookingPolicyOf(admin, ctx.spaceId),
     })
   } catch (err) {
     console.error('[booking-notify] guest hold email failed', err)
