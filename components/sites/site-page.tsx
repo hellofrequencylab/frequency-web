@@ -13,6 +13,7 @@ import { isEmptyServicesPage } from '@/lib/sites/empty-services'
 import { readSiteBooking } from '@/lib/sites/site-booking'
 import { SiteBooking } from '@/components/sites/site-booking'
 import { siteLinkMapFor } from '@/lib/sites/site-link-map'
+import { SiteEvent, readSiteEvent } from '@/components/sites/site-event'
 import { bookingDepositsLive } from '@/lib/spaces/booking'
 import { buildHouseContact, buildHouseHome, HouseHome } from '@/components/sites/house-home'
 import { HouseBlock } from '@/components/sites/house-sections'
@@ -156,6 +157,28 @@ import { badgeRemovalHeld, effectiveFooterBadge, readFooterBadge } from '@/lib/s
 // (lib/sites/site-booking.ts) and 404s otherwise. A visitor books there with a name and an email, through the
 // guest-mode picker (components/sites/site-booking.tsx), and is never sent to Frequency.
 
+/** An event page on the site (LIVE-3879): the event's title under the site's name, on the site's own canonical. Indexed
+ *  only for the hosting Space's own events; another host's event is not this site's page. */
+export async function siteEventMetadata(slug: string, eventSlug: string): Promise<Metadata> {
+  const space = await projectLocalSiteSpace(await getSiteSpace(slug))
+  if (!space || !readWebsitePublished(space.preferences)) return { title: 'Site', robots: { index: false } }
+  const brandName = resolveSiteHeaderBrand(space, publishedWebsiteSnapshot(space.preferences)).name
+  const read = await readSiteEvent(space.slug, eventSlug)
+  if (!read?.own) return { title: { absolute: brandName }, robots: { index: false } }
+  const title = `${read.event.title} | ${brandName}`
+  const description = (read.event.description ?? '').replace(/\s+/g, ' ').trim().slice(0, 155) || `${read.event.title} at ${brandName}.`
+  const siteBase = siteBaseUrl(space.slug, await boundSiteDomain(space), appOrigin())
+  const canonical = `${siteBase}/events/${read.event.slug}`
+  return {
+    title: { absolute: title },
+    description,
+    alternates: { canonical },
+    robots: { index: true, follow: true },
+    openGraph: { title, description, url: canonical, siteName: brandName, type: 'article' },
+    ...(space.brandLogoUrl ? { icons: { icon: [{ url: space.brandLogoUrl }], apple: [{ url: space.brandLogoUrl }] } } : {}),
+  }
+}
+
 export async function siteMetadata(slug: string, pageSlug: string = HOME_SLUG): Promise<Metadata> {
   const space = await projectLocalSiteSpace(await getSiteSpace(slug))
   if (!space) return { title: 'Site', robots: { index: false } }
@@ -216,9 +239,12 @@ export async function SitePage({
   slug,
   pageSlug = HOME_SLUG,
   base,
+  eventSlug,
 }: {
   slug: string
   pageSlug?: string
+  /** An event drawn on the site itself (LIVE-3879, components/sites/site-event.tsx): `/events/<slug>`. */
+  eventSlug?: string
   /** The path the site's links hang off: `/sites/<slug>` by default, `` on the Space's own domain or
    *  its free subdomain. */
   base?: string
@@ -234,7 +260,7 @@ export async function SitePage({
   // over them, resolved once (lib/sites/site-brand.ts) for the header, the title and the share card.
   const websiteBrand = resolveSiteHeaderBrand(space, website)
   const brandName = websiteBrand.name
-  const savedWebsitePage = website?.pages.find((p) => p.slug === pageSlug) ?? null
+  const savedWebsitePage = eventSlug ? null : website?.pages.find((p) => p.slug === pageSlug) ?? null
   const websitePage = savedWebsitePage ? { ...savedWebsitePage, doc: await refreshAssetRefUrls(savedWebsitePage.doc, { websiteSpaceId: space.id }) } : null
   // The site THEME picks the skin (Bold is the Menswork skin), the website FONT SET the faces (ADR-1726).
   // A PAGE may wear its own theme (LIVE-699, preferences.siteStyle.pages); every other page keeps the site's.
@@ -408,7 +434,8 @@ export async function SitePage({
   const contactPage = pageSlug === SITE_CONTACT_SLUG && hasContact
   const bookPage = pageSlug === SITE_BOOK_SLUG && booking.takesBookings
   const accountPage = pageSlug === SITE_ACCOUNT_SLUG && templeSite
-  if (!contactPage && !bookPage && !accountPage && !websitePage && !hasPage(space.preferences, pageSlug)) notFound()
+  const eventPage = !!eventSlug
+  if (!eventPage && !contactPage && !bookPage && !accountPage && !websitePage && !hasPage(space.preferences, pageSlug)) notFound()
 
   // Stamp the tenant so any block that resolves its rows from the active Space reads THIS one, the same
   // line the public page carries.
@@ -591,7 +618,15 @@ export async function SitePage({
         seasonNow={seasonNow ? { module: seasonNow.module, theme: seasonNow.theme, next: seasonNow.next?.startsAt ?? null } : null}
         admin={netSite ? siteAdminLinks(origin, space.slug, siteBase, null, 'network') : boldSite ? siteAdminLinks(origin, space.slug, siteBase, null) : siteAdminLinks(origin, space.slug, siteBase, null, 'builder')}
       >
-        {website && websitePage && mwLive ? (
+        {eventPage && eventSlug ? (
+          <SiteEvent
+            spaceSlug={space.slug}
+            eventSlug={eventSlug}
+            origin={origin}
+            siteBase={siteBase}
+            gatheringsHref={pages.some((p) => p.slug === 'gatherings') ? siteHref(siteBase, 'gatherings') : null}
+          />
+        ) : website && websitePage && mwLive ? (
           <WebsiteDocument doc={websitePage.doc} theme={editorTheme} config={config} metadata={{ space: websiteSpace, websiteFeatures }} live={mwLive} links={siteLinks} origin={origin} title={websitePage.label} />
         ) : model ? (
           <>

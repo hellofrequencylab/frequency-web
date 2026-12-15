@@ -102,8 +102,14 @@ describe('routeSiteHost', () => {
   })
 
   it('answers any other deeper path with not found on the site', () => {
-    expect(routeSiteHost('danieltyack.com', '/events/abc', '')).toEqual({ kind: 'not-found' })
+    expect(routeSiteHost('danieltyack.com', '/events/abc/extra', '')).toEqual({ kind: 'not-found' })
+    expect(routeSiteHost('danieltyack.com', '/events/Not_A_Slug', '')).toEqual({ kind: 'not-found' })
     expect(routeSiteHost('danieltyack.com', '/spaces/danieltyack/book/extra', '')).toEqual({ kind: 'not-found' })
+  })
+
+  it('draws an event on the site itself (LIVE-3879)', () => {
+    expect(routeSiteHost('shearkarma.frequencylocal.com', '/events/reiki-level-1', '')).toEqual({ kind: 'rewrite', pathname: '/hosted/shearkarma.frequencylocal.com/events.reiki-level-1' })
+    expect(routeSiteHost('danieltyack.com', '/events/abc', '')).toEqual({ kind: 'rewrite', pathname: '/hosted/danieltyack.com/events.abc' })
   })
 
   it('serves the admin pages on the site itself (LIVE-864)', () => {
