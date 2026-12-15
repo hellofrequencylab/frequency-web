@@ -217,6 +217,11 @@ describe('prices and links', () => {
       expect(siteLocalHref('/journal/slow-beauty-1a2b3c4d', m)).toEqual({ href: `${m.siteBase}/journal/slow-beauty-1a2b3c4d`, external: false })
     })
 
+    it('keeps a membership join on the site (LIVE-3880)', () => {
+      const id = '00000000-0000-4000-8000-000000000001'
+      expect(siteLocalHref(`/join/${id}`, m)).toEqual({ href: `${m.siteBase}/join/${id}`, external: false })
+    })
+
     it('keeps an event on the site (LIVE-3879)', () => {
       expect(siteLocalHref('/events/reiki-level-1', m)).toEqual({ href: `${m.siteBase}/events/reiki-level-1`, external: false })
       expect(siteLocalHref('https://frequencylocal.com/events/reiki-level-1', m)?.href).toBe(`${m.siteBase}/events/reiki-level-1`)

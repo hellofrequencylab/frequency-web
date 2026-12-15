@@ -1,0 +1,20 @@
+{
+  "id": "SCAN-1625",
+  "title": "Pricing plans label stops calling Member a paid plan",
+  "lane": "live",
+  "priority": "P3",
+  "size": "XS",
+  "status": "done",
+  "source": {
+    "file": "components/frequency/site/pages/pricing/frequency-pricing.tsx",
+    "ref": "Customer path audit 2026-12-15: /pricing #plans read 'Every paid plan has every tool' directly over 'Member, Business or Collective.', so the free Member door read as a paid plan."
+  },
+  "detail": "The label reads 'Three doors, members always free'. The every-tool line stays in the body (DOORS_LINE). Expected lift: one less contradiction on the page where a buyer decides.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/SCAN-1625.mjs",
+    "evidence": "Failed on main before the change. Passes now."
+  },
+  "wave": "W7",
+  "closed": "2026-12-15"
+}

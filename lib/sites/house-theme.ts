@@ -321,6 +321,9 @@ export function siteLocalHref(url: unknown, m: SiteLinkMap): { href: string; ext
   // A journal piece is read on the website itself (LIVE-3883): `/journal/<slug>` stays on the site.
   const journal = /^\/journal\/([a-z0-9][a-z0-9-]*)\/?(?:[?#].*)?$/.exec(path)
   if (journal) return { href: `${m.siteBase}/journal/${journal[1]}`, external: false }
+  // Joining a membership happens on the website itself too (LIVE-3880): `/join/<tier id>`.
+  const join = /^\/join\/([0-9a-f-]{36})\/?(?:[?#].*)?$/.exec(path)
+  if (join) return { href: `${m.siteBase}/join/${join[1]}`, external: false }
   const match = /^\/spaces\/([^/?#]+)(?:\/([^/?#]+))?\/?(?:[?#].*)?$/.exec(path)
   if (!match || decodeURIComponent(match[1]) !== m.slug) return null
   const seg = match[2] ? decodeURIComponent(match[2]) : null

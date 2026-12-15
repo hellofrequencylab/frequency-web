@@ -10825,6 +10825,203 @@
         "Real local service, anon and authenticated calendar suite API acceptance",
         "Always destroy dispatched staging containers and volumes"
       ]
+    },
+    {
+      "pullRequest": 6352,
+      "expiresAt": "2026-12-19T00:00:00Z",
+      "migrations": [
+        {
+          "file": "supabase/migrations/20270350010000_space_guest_memberships.sql",
+          "sha256": "6173d7b10c76155cb504d7127c218aeecab4d568f81fe09b12d2c1c8a158d978"
+        }
+      ],
+      "reviewedChanges": [
+        {
+          "file": "app/hosted/[host]/[page]/page.tsx",
+          "status": "modified",
+          "sha256": "2e1f3b88873d4514680f2d7f66c3d51ff3d5d485510870d64b5b3da274a6a356",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "components/page-editor/blocks/roles.test.tsx",
+          "status": "modified",
+          "sha256": "95e8407dd8038347ca704d73abccc8de993c98638659ea182121f532f16f5431",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "components/page-editor/blocks/roles.tsx",
+          "status": "modified",
+          "sha256": "df5b2f8b2f4a44e735e0158246d26d95e44b884a51c59e56674827af56c0e06c",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "components/sites/site-join-form.tsx",
+          "status": "added",
+          "sha256": "7bdd4b62f5136414f045ff8f27bccba515cf68914270e965720a7d5c85895925",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "components/sites/site-join.tsx",
+          "status": "added",
+          "sha256": "0c5b4b9df7ed182e4152dc1be510eb8fd2248f98383ce1253b00b57c72166c92",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "components/sites/site-page.tsx",
+          "status": "modified",
+          "sha256": "cf88b0f76e2f9ef40642e8f59666e5e87e6e8ae909288588a8f73a54bfb959ea",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "docs/ledger/rows/LIVE-3880.json",
+          "status": "added",
+          "sha256": "c7617c83d8b7c429b5fb77ba1485a753bde7023105683b704c05b53e62cc0db3",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/auth/post-sign-in.ts",
+          "status": "modified",
+          "sha256": "007accdc4bef8b70341e047ea3367ff248ad486bc62ae51dc617072c9274d446",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/billing/space-membership-checkout.ts",
+          "status": "modified",
+          "sha256": "376864912c8ad7376c96c4e3fb1d1f5234d5a4dfa844dc0cacd35b59d9cc6b23",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/billing/space-subscriptions.ts",
+          "status": "modified",
+          "sha256": "77542fffd89254e0a40985328a26857b75393f236dcd819b6a5934074fd1c5d6",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/blocks/roles/membership.role.json",
+          "status": "modified",
+          "sha256": "599d462df3f0470ce3016f1a6a3bf0cc915d4e9ff3c4c722edcbe33ec3415850",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/sites/host.test.ts",
+          "status": "modified",
+          "sha256": "72100a5442697ab04eb5aa93c731be91eff03258bac1f6a94e0f1f9a6d259c71",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/sites/host.ts",
+          "status": "modified",
+          "sha256": "b5accf53e88d55f01ee42a963e260ce2c4da76d691ce1327082fff7205fbbc57",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/sites/house-theme.test.ts",
+          "status": "modified",
+          "sha256": "ba46345ec3e53c5e8b8e56504d1715abd2075d65a8e9aff119b883df11deda26",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/sites/house-theme.ts",
+          "status": "modified",
+          "sha256": "c5b57d56316434cd77b3e4d1b74ed0db511a7a7db4bdbf236ebb0eb83a9d7530",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/sites/new-world-live.ts",
+          "status": "modified",
+          "sha256": "7eef2c1ed4e50f8b2e0ad1d3af13df8983eb3d5a5780fd1e9797b38ab8caf60f",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/sites/site-join-actions.ts",
+          "status": "added",
+          "sha256": "900009abcaf819e52192af1bdf4342e38b90250dfe76fec363748833005945d7",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/spaces/claim-guest-memberships-on-sign-in.ts",
+          "status": "added",
+          "sha256": "94fbfc18dc453b32a8dd88f43d7c374d80551b3740988607ef01c3165626f8f0",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "scripts/check-schema-contract.mjs",
+          "status": "modified",
+          "sha256": "e1001f41fa8dbe7129954abad4314b1dacdf10a35fe984e8089fb3e7dc575e9e",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "scripts/function-grants.txt",
+          "status": "modified",
+          "sha256": "2b05085240a72c3d50871e01f1b65569eacc9b06230e8a6d0e98cf45a009c165",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "scripts/probes/LIVE-3880.mjs",
+          "status": "added",
+          "sha256": "04c0d5edbf287cb7bade1e8ab005d1bbe898309ad37de9d9e84297e8a9c7c033",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "scripts/rls-deny-all.txt",
+          "status": "modified",
+          "sha256": "7a94da2c08a8663c1da6222db45dab18c29478d707936d7c2e7a3c5e9314e9f3",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "scripts/table-grants.txt",
+          "status": "modified",
+          "sha256": "3a61aee5c1538f23ba90ee74719c61162f1713bb469f8adcc659c1265cf6560a",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "supabase/migrations/20270350010000_space_guest_memberships.sql",
+          "status": "added",
+          "sha256": "6173d7b10c76155cb504d7127c218aeecab4d568f81fe09b12d2c1c8a158d978",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "supabase/tests/space_guest_memberships.test.sql",
+          "status": "added",
+          "sha256": "372784de79e108955ed833a87749ac3d913a1a6da4644c4e3286c840c4a512c5",
+          "baseMode": "000000",
+          "headMode": "100644"
+        }
+      ],
+      "workflowPath": ".github/workflows/db-tests.yml",
+      "workflowSha256": "c75247647a7fe4d4e032bc7afd7d5f2711747394d21d2390da5a8feb853c4fb7",
+      "apiAcceptanceStep": "Real local service, anon and authenticated calendar suite API acceptance",
+      "requiredSteps": [
+        "Start local Supabase (applies all migrations)",
+        "Run pgTAP RLS/RPC tests",
+        "Refuse an unstated permanent skip in the TAP output",
+        "Real local service, anon and authenticated calendar suite API acceptance",
+        "Always destroy dispatched staging containers and volumes"
+      ]
     }
   ]
 }

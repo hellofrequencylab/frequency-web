@@ -17,6 +17,7 @@ import { SiteEvent, readSiteEvent } from '@/components/sites/site-event'
 import { SiteJournal } from '@/components/sites/site-journal'
 import { SITE_JOURNAL_PATH, docHasLibraryRole, siteJournalRows } from '@/lib/sites/site-journal'
 import { loadSiteJournal, readSiteJournalEntry } from '@/lib/sites/site-journal-load'
+import { SiteJoin, readSiteJoinTier } from '@/components/sites/site-join'
 import { bookingDepositsLive } from '@/lib/spaces/booking'
 import { buildHouseContact, buildHouseHome, HouseHome } from '@/components/sites/house-home'
 import { HouseBlock } from '@/components/sites/house-sections'
@@ -107,7 +108,7 @@ import { config } from '@/lib/page-editor/config'
 import { publishedWebsitePage, publishedWebsiteSnapshot, resolveWebsiteChrome, resolveWebsiteChromeCta } from '@/lib/sites/editor/state'
 import { refreshAssetRefUrls } from '@/lib/library/resolve-refs'
 import { loadWebsiteFeatures } from '@/lib/sites/editor/live-data'
-import { docHasNewWorldBlocks, docHasNewWorldWall } from '@/lib/sites/new-world-live'
+import { docHasLivePlanRoles, docHasNewWorldBlocks, docHasNewWorldWall } from '@/lib/sites/new-world-live'
 import { loadNewWorldLive } from '@/lib/sites/new-world-live-load'
 import { travelChromeOf } from '@/lib/sites/travel-chrome'
 import { docHasTravelBlocks } from '@/lib/sites/travel-live-from'
@@ -204,6 +205,20 @@ export async function siteJournalMetadata(slug: string, journalSlug: string): Pr
   }
 }
 
+/** A membership's join page on the site (LIVE-3880): the plan's name under the site's name. Not indexed: it is a door,
+ *  not content, and its plan is listed on the site's own memberships page. */
+export async function siteJoinMetadata(slug: string, tierId: string): Promise<Metadata> {
+  const space = await projectLocalSiteSpace(await getSiteSpace(slug))
+  if (!space || !readWebsitePublished(space.preferences)) return { title: 'Site', robots: { index: false } }
+  const brandName = resolveSiteHeaderBrand(space, publishedWebsiteSnapshot(space.preferences)).name
+  const tier = await readSiteJoinTier(space.id, tierId)
+  return {
+    title: { absolute: tier ? `Join ${tier.name} | ${brandName}` : brandName },
+    robots: { index: false, follow: true },
+    ...(space.brandLogoUrl ? { icons: { icon: [{ url: space.brandLogoUrl }], apple: [{ url: space.brandLogoUrl }] } } : {}),
+  }
+}
+
 export async function siteMetadata(slug: string, pageSlug: string = HOME_SLUG): Promise<Metadata> {
   const space = await projectLocalSiteSpace(await getSiteSpace(slug))
   if (!space) return { title: 'Site', robots: { index: false } }
@@ -266,6 +281,7 @@ export async function SitePage({
   base,
   eventSlug,
   journalSlug,
+  joinTierId,
 }: {
   slug: string
   pageSlug?: string
@@ -273,6 +289,8 @@ export async function SitePage({
   eventSlug?: string
   /** A journal piece read on the site itself (LIVE-3883, components/sites/site-journal.tsx): `/journal/<slug>`. */
   journalSlug?: string
+  /** A membership joined on the site itself (LIVE-3880, components/sites/site-join.tsx): `/join/<tier id>`. */
+  joinTierId?: string
   /** The path the site's links hang off: `/sites/<slug>` by default, `` on the Space's own domain or
    *  its free subdomain. */
   base?: string
@@ -288,7 +306,7 @@ export async function SitePage({
   // over them, resolved once (lib/sites/site-brand.ts) for the header, the title and the share card.
   const websiteBrand = resolveSiteHeaderBrand(space, website)
   const brandName = websiteBrand.name
-  const savedWebsitePage = eventSlug || journalSlug ? null : website?.pages.find((p) => p.slug === pageSlug) ?? null
+  const savedWebsitePage = eventSlug || journalSlug || joinTierId ? null : website?.pages.find((p) => p.slug === pageSlug) ?? null
   const websitePage = savedWebsitePage ? { ...savedWebsitePage, doc: await refreshAssetRefUrls(savedWebsitePage.doc, { websiteSpaceId: space.id }) } : null
   // The site THEME picks the skin (Bold is the Menswork skin), the website FONT SET the faces (ADR-1726).
   // A PAGE may wear its own theme (LIVE-699, preferences.siteStyle.pages); every other page keeps the site's.
@@ -464,7 +482,8 @@ export async function SitePage({
   const accountPage = pageSlug === SITE_ACCOUNT_SLUG && templeSite
   const eventPage = !!eventSlug
   const journalPage = !!journalSlug
-  if (!journalPage && !eventPage && !contactPage && !bookPage && !accountPage && !websitePage && !hasPage(space.preferences, pageSlug)) notFound()
+  const joinPage = !!joinTierId
+  if (!journalPage && !eventPage && !joinPage && !contactPage && !bookPage && !accountPage && !websitePage && !hasPage(space.preferences, pageSlug)) notFound()
 
   // Stamp the tenant so any block that resolves its rows from the active Space reads THIS one, the same
   // line the public page carries.
@@ -544,7 +563,7 @@ export async function SitePage({
       : null,
     websitePage ? loadWebsiteFeatures(space.id, [websitePage.doc]) : {},
     // The New World plans, shop and posts blocks read the Space's memberships, shop and library (LIVE-2053); read only when the page draws one.
-    websitePage && docHasNewWorldBlocks(websitePage.doc) ? loadNewWorldLive(space.id, space.slug, docHasNewWorldWall(websitePage.doc)) : null,
+    websitePage ? (docHasLivePlanRoles(websitePage.doc) || docHasNewWorldBlocks(websitePage.doc) ? loadNewWorldLive(space.id, space.slug, docHasNewWorldWall(websitePage.doc)) : null) : null,
     // The Library role block draws the Space's own posts, Journeys and Practices (LIVE-3883); read only when the page draws one.
     websitePage && docHasLibraryRole(websitePage.doc) ? loadSiteJournal(space.id) : null,
   ])
@@ -659,6 +678,8 @@ export async function SitePage({
             siteBase={siteBase}
             backHref={pages.some((p) => p.slug === SITE_JOURNAL_PATH) ? siteHref(siteBase, SITE_JOURNAL_PATH) : homeHref}
           />
+        ) : joinPage && joinTierId ? (
+          <SiteJoin spaceId={space.id} spaceSlug={space.slug} tierId={joinTierId} brandName={brandName} />
         ) : eventPage && eventSlug ? (
           <SiteEvent
             spaceSlug={space.slug}

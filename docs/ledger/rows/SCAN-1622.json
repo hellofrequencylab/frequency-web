@@ -1,0 +1,20 @@
+{
+  "id": "SCAN-1622",
+  "title": "Business pages' header button opens a Space instead of the member beta sign-up",
+  "lane": "live",
+  "priority": "P1",
+  "size": "XS",
+  "status": "done",
+  "source": {
+    "file": "lib/frequency/site-pages.ts",
+    "ref": "Customer path audit 2026-12-15: signed out at 1280px, the header button on /pricing, /for, /themes/*, /vs/*, all six builders and /walkthrough read 'Get started' and opened /join, which is the member beta sign-up only since LIVE-3662 ('Find circles and events near you'), with one line out to /post-your-event and no way to a Space. Only /spaces and the niche doors carried Open your Space."
+  },
+  "detail": "Business pages (/pricing, /for, /themes, /vs and their children) carry 'Open your Space' -> OPERATOR_CTA_HREF (/spaces/new, the builder that needs no account) in the header. The builders and the walkthrough booking carry no header button (the page is the action, as /join already does). People pages keep Get started. A niche door's own <SitePage cta> still wins. Expected lift: the most-seen button on the pages a business owner reads now leads to a Space; before, a click there dropped them in the member sign-up.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/SCAN-1622.mjs",
+    "evidence": "Failed on main before the change. Passes now."
+  },
+  "wave": "W7",
+  "closed": "2026-12-15"
+}

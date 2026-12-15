@@ -15,6 +15,7 @@ import { RoleContactForm, RoleLetterForm } from './role-forms'
 import { RoleBgVideo } from './role-video'
 import { RoleShopGrid, type RoleShopItem } from './role-shop'
 import { readSiteJournalRows } from '@/lib/sites/site-journal'
+import { readNewWorldLive } from '@/lib/sites/new-world-live'
 
 // ── The seventeen role blocks (docs/THEME-COHESION.md section 2, ADR-1923, LIVE-1858 and LIVE-1859) ─────────────────────────────────
 // Hero, Steps, Offerings, Gatherings, Membership, Proof, FAQ and CTA (LIVE-1858), then Statement, Letter, Contact, Stats,
@@ -489,9 +490,30 @@ function GatheringsBlock({ p, metadata, now = new Date() }: Ctx & { now?: Date }
 
 // ── Membership ─────────────────────────────────────────────────────────────────────────────
 
+/** The Space's own membership tiers as plan rows (LIVE-3880), read off the live bag the site render attaches. Each paid
+ *  plan's button joins on the website itself (`/join/<tier>`), so a visitor is never sent to Frequency to join; a free
+ *  plan keeps the owner's own link. Empty when the render attached no bag (the editor canvas, a preview). */
+function livePlans(metadata: Props | undefined): Props[] {
+  const live = readNewWorldLive(spaceOf(metadata))
+  if (!live?.plans.on) return []
+  return live.plans.rows.map((r) => ({
+    name: r.name,
+    price: r.amount ?? r.price,
+    per: r.per ?? '',
+    blurb: r.body,
+    features: (r.features ?? []).join('\n'),
+    badge: '',
+    featured: r.featured,
+    label: 'Join',
+    href: r.joinPath ?? '',
+  }))
+}
+
 function MembershipBlock({ p, metadata }: Ctx) {
   const variant = roleVariant('membership', p.variant, metadata)
-  const plans = arr(p.items).filter((s) => str(s.name))
+  const liveRows = liveAsked(p) ? livePlans(metadata) : []
+  if (emptyLive(p, metadata, liveRows.length > 0)) return null
+  const plans = (liveRows.length ? liveRows : arr(p.items)).filter((s) => str(s.name))
   // The spotlight needs one lead plan; with none marked, the middle plan leads so the layout never draws flat.
   const lead = plans.findIndex((s) => s.featured === true)
   const featured = variant === 'spotlight' && lead < 0 ? Math.floor(plans.length / 2) : lead
@@ -1184,6 +1206,7 @@ export function roleHasSpaceRows(id: RoleId, metadata: Props | undefined, now: D
     case 'booking': return liveBooking(metadata).length > 0
     case 'locations': return liveLocation(metadata) !== null
     case 'library': return liveLibrary(metadata).length > 0
+    case 'membership': return livePlans(metadata).length > 0
     default: return false
   }
 }
@@ -1218,6 +1241,7 @@ export function roleRowsAtSend(id: RoleId, p: Props, metadata: Props | undefined
       case 'stats': return liveStats(metadata)
       case 'people': return liveTeam(metadata)
       case 'chapters': return liveChapters(metadata)
+      case 'membership': return livePlans(metadata)
       default: return []
     }
   })()
