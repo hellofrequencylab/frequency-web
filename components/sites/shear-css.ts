@@ -338,7 +338,7 @@ ${A} [data-book-lead-card] [data-service-name]{font-size:clamp(1.75rem,1.3rem + 
 ${A} [data-book-lead-card] [data-service-length],${A} [data-book-lead-card] [data-service-note]{color:var(--shk-on-deep-muted)}
 ${A} [data-book-lead-go]{background:var(--shk-on-deep);color:var(--shk-deep);font-family:var(--shk-font-sans);font-size:.75rem;letter-spacing:.16em;text-transform:uppercase}
 ${A} [data-book-lead-card]:hover [data-book-lead-go]{background:var(--shk-sand-50)}
-${A} [data-booking-summary] h3{font-family:var(--shk-font-display);font-weight:400;font-variation-settings:var(--shk-title-axes);font-size:clamp(1.5rem,1.2rem + 1vw,2rem);line-height:1.15;letter-spacing:0;color:var(--shk-ink)}
+${A} [data-booking-picker] [data-booking-summary] h3,${A} [data-booking-summary] h3{font-family:var(--shk-font-display);font-weight:400;font-variation-settings:var(--shk-title-axes);font-size:clamp(1.5rem,1.2rem + 1vw,2rem);line-height:1.15;letter-spacing:0;color:var(--shk-ink)}
 ${A} [data-booking-summary] [data-service-price]{font-family:var(--shk-font-display);font-size:1.125rem;color:var(--shk-clay)}
 ${A} [data-booking-picker] h3{font-family:var(--shk-font-display);font-weight:400;font-size:1.375rem;letter-spacing:0;color:var(--shk-ink)}
 ${A} [data-booking-picker] button[data-open]{background:var(--shk-surface);box-shadow:inset 0 0 0 1px var(--shk-line);border-radius:var(--shk-radius-pill);font-family:var(--shk-font-sans);color:var(--shk-ink)}

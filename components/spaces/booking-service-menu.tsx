@@ -46,6 +46,15 @@ export function ServiceMenu({
     return () => io.disconnect()
   }, [groups])
 
+  // On a phone the rail is a sideways row of chips: keep the current one in view as the reader moves.
+  const rail = useRef<HTMLUListElement>(null)
+  useEffect(() => {
+    const list = rail.current
+    const chip = list?.querySelector<HTMLElement>('[aria-current]')
+    if (!list || !chip || list.scrollWidth <= list.clientWidth) return
+    list.scrollTo({ left: chip.offsetLeft - list.clientWidth / 2 + chip.offsetWidth / 2, behavior: 'smooth' })
+  }, [active])
+
   return (
     <div className="space-y-10" data-book-menu>
       {lead.length > 0 && (
@@ -88,7 +97,7 @@ export function ServiceMenu({
 
       <div className="lg:grid lg:grid-cols-[minmax(0,13rem)_minmax(0,1fr)] lg:gap-14">
         <nav aria-label="Service groups" data-service-groups-nav className="sticky top-20 z-10 -mx-1 mb-8 lg:top-28 lg:mx-0 lg:mb-0 lg:self-start">
-          <ul className="flex gap-2 overflow-x-auto px-1 py-2 [scrollbar-width:none] lg:flex-col lg:gap-0 lg:overflow-visible lg:p-0">
+          <ul ref={rail} className="relative flex gap-2 overflow-x-auto px-1 py-2 [scrollbar-width:none] lg:flex-col lg:gap-0 lg:overflow-visible lg:p-0">
             {groups.map((g, i) => (
               <li key={g.id} className="shrink-0">
                 <a
