@@ -1,0 +1,20 @@
+{
+  "id": "JRN-045",
+  "title": "Journey Focus milestones: Week done and Journey done in the Focus view, with the certificate and a steps-done line",
+  "lane": "live",
+  "priority": "P1",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "components/journey/v3/focus/milestone.tsx",
+    "ref": "Journey rebuild lane A3 (design parts MilestonesDesktop, MilestonesPhone, Certificate); owner 2026-12-15 \"Create clear progress indicatorss on everything\""
+  },
+  "detail": "Behind JOURNEY_V3. Finishing a week or the Journey in Focus replaces the old TrophyCelebration pop-up with MilestoneView inside the Focus view: one ring per week (finished ones filled, the one just finished fills once and is held still under reduced motion), Week N done with Gems and what comes next (the next week's meetup or gathering and when the next week opens), Keep going or Back to Course; a finished Journey shows weeks, steps and Gems from the grant, and the certificate (tier Attended, member name, date) when the host turned it on, with Save certificate (print) and Back to Library. The Focus outline header gains an N of M steps done line. Certified waits on a capstone (owner question).",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/JRN-045.mjs",
+    "evidence": "Fails on main: no milestone view, TrophyCelebration still used. Passes on this branch."
+  },
+  "closed": "2026-12-15",
+  "wave": "W7"
+}
