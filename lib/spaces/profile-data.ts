@@ -99,6 +99,9 @@ export interface SpaceOffering {
   slidingScaleMax?: number
   /** Public visibility (default 'listed'; a missing value is treated as listed). */
   visibility?: ServiceVisibility
+  /** OPTIONAL menu group ("Hair", "Spa", "Healing"). Offerings that share a group render under one
+   *  heading once the list is long enough for the menu layout (see `offeringsLayout`). */
+  group?: string
 }
 
 /** The central, single-source Space profile data. All optional + fail-safe. Business facts first,
@@ -238,6 +241,8 @@ export function readProfileData(preferences: unknown): SpaceProfileData {
       if (slidingScaleMax !== undefined) out.slidingScaleMax = slidingScaleMax
       const visibility = enumOf(row.visibility, VISIBILITY)
       if (visibility) out.visibility = visibility
+      const group = str(row.group)?.slice(0, 40)
+      if (group) out.group = group
       return out
     })
     .filter((o): o is SpaceOffering => o !== null)
@@ -392,4 +397,48 @@ export function formatServicePackage(service: SpaceOffering): string | null {
 /** Whether a service should render on the PUBLIC storefront (listed / unset = yes, private = no). PURE. */
 export function isServiceListed(service: SpaceOffering): boolean {
   return service.visibility !== 'private'
+}
+
+/** At or above this many offerings, a storefront switches from big cards to a compact menu (name,
+ *  short line, length, price per row), the salon / spa price-list pattern. Below it, cards read fine. */
+export const OFFERINGS_MENU_AT = 6
+
+/** Which layout an offerings list of this size gets. PURE. */
+export function offeringsLayout(count: number): 'cards' | 'menu' {
+  return count >= OFFERINGS_MENU_AT ? 'menu' : 'cards'
+}
+
+/** One heading's worth of offerings. `label` is null for the ungrouped bucket. */
+export interface OfferingGroup<T> {
+  label: string | null
+  /** A URL-safe anchor id fragment for the group's jump link. */
+  key: string
+  items: T[]
+}
+
+/**
+ * Buckets offerings by their `group`, keeping the operator's order: groups appear in the order their
+ * first item does, and items keep their order inside a group. Group names match case-insensitively
+ * (the first spelling wins as the label). Offerings with no group collect into one unlabeled bucket,
+ * placed where the first of them appears; when NO offering has a group, the result is one unlabeled
+ * bucket holding everything. PURE.
+ */
+export function groupOfferings<T extends { group?: string }>(items: T[]): OfferingGroup<T>[] {
+  const groups: OfferingGroup<T>[] = []
+  const byKey = new Map<string, OfferingGroup<T>>()
+  for (const item of items) {
+    const label = item.group?.trim() || null
+    const norm = label ? label.toLowerCase() : ''
+    let g = byKey.get(norm)
+    if (!g) {
+      const slug = norm.replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')
+      g = { label, key: label ? slug || `group-${groups.length + 1}` : 'more', items: [] }
+      byKey.set(norm, g)
+      groups.push(g)
+    }
+    g.items.push(item)
+  }
+  // An unlabeled bucket beside labeled ones reads as "More" so every section still has a heading.
+  if (groups.length > 1) for (const g of groups) if (!g.label) g.label = 'More'
+  return groups
 }

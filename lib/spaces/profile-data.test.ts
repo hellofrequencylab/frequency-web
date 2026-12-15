@@ -348,3 +348,41 @@ describe('mergeField (single source of truth)', () => {
     expect(mergeField(undefined, undefined)).toBeUndefined()
   })
 })
+
+describe('offerings menu layout (many services)', () => {
+  it('keeps big cards for short lists and switches to the menu at six', async () => {
+    const { offeringsLayout, OFFERINGS_MENU_AT } = await import('./profile-data')
+    expect(OFFERINGS_MENU_AT).toBe(6)
+    expect(offeringsLayout(5)).toBe('cards')
+    expect(offeringsLayout(6)).toBe('menu')
+    expect(offeringsLayout(16)).toBe('menu')
+  })
+
+  it('groups by group name in first-seen order, case-insensitively, with a More bucket', async () => {
+    const { groupOfferings } = await import('./profile-data')
+    const groups = groupOfferings([
+      { title: 'Cut', group: 'Hair' },
+      { title: 'Massage', group: 'Healing' },
+      { title: 'Color', group: 'hair' },
+      { title: 'Rental' },
+    ])
+    expect(groups.map((g) => [g.label, g.key, g.items.map((i) => i.title)])).toEqual([
+      ['Hair', 'hair', ['Cut', 'Color']],
+      ['Healing', 'healing', ['Massage']],
+      ['More', 'more', ['Rental']],
+    ])
+  })
+
+  it('returns one unlabeled bucket when nothing is grouped', async () => {
+    const { groupOfferings } = await import('./profile-data')
+    const groups = groupOfferings<{ title: string; group?: string }>([{ title: 'A' }, { title: 'B' }])
+    expect(groups).toHaveLength(1)
+    expect(groups[0].label).toBeNull()
+  })
+
+  it('parses and bounds an offering group', async () => {
+    const p = readProfileData({ profileData: { offerings: [{ title: 'Cut', group: '  Hair  ' }, { title: 'X', group: 7 }] } })
+    expect(p.offerings?.[0].group).toBe('Hair')
+    expect(p.offerings?.[1].group).toBeUndefined()
+  })
+})
