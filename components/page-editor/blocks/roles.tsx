@@ -372,7 +372,7 @@ function liveChapters(metadata: Props | undefined) {
   return raw
     .filter((c): c is { name: string; city: string | null; tagline: string | null; slug: string } => !!c && typeof (c as { name?: unknown }).name === 'string' && typeof (c as { slug?: unknown }).slug === 'string')
     .slice(0, 25)
-    .map((c) => ({ name: c.name, place: c.city ?? '', body: c.tagline ?? '', image: '', href: `/spaces/${c.slug}` }))
+    .map((c) => ({ name: c.name, place: c.city ?? '', body: c.tagline ?? '', image: '', alt: '', href: `/spaces/${c.slug}` }))
 }
 
 /** The Space's own address and contact lines, from the one Business Info form (profile-data.ts) every surface reads. */
@@ -400,7 +400,7 @@ function liveOfferings(metadata: Props | undefined) {
     ...list(practices.journeys).map((x) => ({ title: str(x.title), body: str(x.summary), href: `/journeys/${str(x.slug)}` })),
     ...list(sp?.community).map((x) => ({ title: str(x.name), body: str(x.about), href: `/circles/${str(x.slug)}` })),
   ]
-  return rows.filter((r) => r.title).slice(0, 6).map((r) => ({ ...r, image: '', price: '' }))
+  return rows.filter((r) => r.title).slice(0, 6).map((r) => ({ ...r, image: '', alt: '', price: '' }))
 }
 
 /** The Space's next open booking slots as rows (BLD-213): the public door's open instants, each labelled in the Space's own
