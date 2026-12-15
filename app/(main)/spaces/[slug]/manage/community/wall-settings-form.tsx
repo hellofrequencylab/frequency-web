@@ -68,9 +68,9 @@ export function WallSettingsForm({ slug, initial }: Props) {
       <div className="flex items-start justify-between gap-4">
         <div>
           <p id="followers-interact" className="text-body-sm font-semibold text-text">
-            Followers can reply and high five
+            Followers can post, reply and high five
           </p>
-          <p className="text-body-sm text-muted">Followers always read a public wall. This lets them join in.</p>
+          <p className="text-body-sm text-muted">Followers always read a public wall. On by default; turn it off to keep posting to the team and members.</p>
         </div>
         <Switch
           checked={followersInteract}

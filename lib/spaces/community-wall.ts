@@ -7,7 +7,8 @@
 // grants anything, so a mistake here can mislabel a button but cannot let anyone read or write.
 //
 // No row in space_wall_settings means the defaults the owner has not changed: anyone reads, members
-// post, followers may not interact.
+// post, and followers post, reply and react too (LIVE-3948, owner 2026-12-15: following is enough to
+// post; migration 20270350030000 made the database read a missing row the same way).
 
 import { createAdminClient } from '@/lib/supabase/admin'
 import { type WallArrival } from './community-wall-core'
@@ -26,7 +27,7 @@ export type WallSettings = {
 export const DEFAULT_WALL_SETTINGS: WallSettings = {
   readAccess: 'anyone',
   postAccess: 'members',
-  followersInteract: false,
+  followersInteract: true,
 }
 
 /** The standing that decides what the wall page offers this viewer. Highest first. */
@@ -39,7 +40,7 @@ export function wallSettingsFromRow(
   return {
     readAccess: row.read_access === 'members' ? 'members' : 'anyone',
     postAccess: row.post_access === 'team' ? 'team' : 'members',
-    followersInteract: row.followers_interact === true,
+    followersInteract: row.followers_interact !== false,
   }
 }
 
