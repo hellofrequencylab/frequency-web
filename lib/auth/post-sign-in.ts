@@ -1,4 +1,5 @@
 import { claimGuestSeatsOnSignIn, type SessionClient } from '@/lib/events/guest-seat-claim'
+import { claimGuestMembershipsOnSignIn, type MembershipSessionClient } from '@/lib/spaces/claim-guest-memberships-on-sign-in'
 import { setHomeRegionFromClaimedSeats, type HomeRegionClient } from '@/lib/events/guest-home-region'
 import {
   convertLeadsOnSignIn,
@@ -56,6 +57,8 @@ export async function runGuestClaims(supabase: unknown, profileId: string): Prom
   await setHomeRegionFromClaimedSeats(supabase as HomeRegionClient, profileId)
   await convertLeadsOnSignIn(supabase as LeadSessionClient)
   await claimGuestTicketsOnSignIn(supabase as TicketSessionClient)
+  // LIVE-3880: a membership bought on a Space website with this proven address becomes the member's own.
+  await claimGuestMembershipsOnSignIn(supabase as MembershipSessionClient, profileId)
   return seatLanding
 }
 

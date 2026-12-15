@@ -16,6 +16,8 @@ import { accentColor, accentTint } from '@/lib/studio/accents'
 import { JOURNEY_ICON_MAP, DefaultJourneyIcon } from '@/lib/studio/journey-icons'
 import { splitTitle } from '@/lib/journeys/lesson-markdown'
 import '@/app/themes/active/members-c'
+// The rebuilt Journey parts and the quiet shell on Journey views (JOURNEY_V3).
+import '@/app/themes/active/members-journey'
 
 export const metadata: Metadata = { title: 'Your Library', robots: { index: false } }
 export const dynamic = 'force-dynamic'

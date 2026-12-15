@@ -42,7 +42,7 @@ import { MemberSearch } from './member-search'
 import { BellButton, BellSheet } from './bell'
 import { calmSpine, type NavViewer } from '@/lib/nav/registry'
 import { getInitials } from '@/lib/utils'
-import { isFullTakeover, isFullViewportEditor, isFullWidthEditor } from '@/lib/layout/page-chrome'
+import { isFullTakeover, isFullViewportEditor, isFullWidthEditor, journeyViewOf } from '@/lib/layout/page-chrome'
 import { FEED_HREF, FQ_ABOUT_LINKS, FQ_NAV, MESSAGES_HREF, SEARCH_HREF, FQ_SHORTCUTS, FQ_SITE_LINKS, areaFor, canShow, homeFeedItem, photoUrl, resolveHref, type FqMenuGroup, type FqNavSection } from './nav'
 import { avatarBg } from './avatar'
 import { CircleMark } from './circle-mark'
@@ -100,6 +100,9 @@ interface FqHeaderProps {
   standing?: React.ReactNode
   /** The Vera launch box for a member with a launch running, resolved behind Suspense; null otherwise. */
   launch?: Promise<LaunchBoxView | null>
+  /** This viewer gets the rebuilt Journey views (lib/journeys/v3.ts): Focus keeps the header, and on
+   *  Journey views Zap goes quiet (an outline) so the view's one action is the only filled thing. */
+  journeyV3?: boolean
 }
 
 export function FqHeader({
@@ -120,6 +123,7 @@ export function FqHeader({
   standing,
   accountTools,
   launch,
+  journeyV3 = false,
 }: FqHeaderProps) {
   const pathname = usePathname() ?? ''
   const router = useRouter()
@@ -232,10 +236,15 @@ export function FqHeader({
     }
   }, [meOn])
 
-  if (isFullViewportEditor(pathname)) return null
+  if (isFullViewportEditor(pathname, { journeyV3 })) return null
+  // The rebuilt Journey views (2026-12-15 design): Zap is an outline there, and while a step is open
+  // (Focus) the header drops Zap and the section pill's fill. On a phone the StepBar is Focus's one
+  // bottom bar, so the tab bar steps aside there too.
+  const journeyView = journeyV3 ? journeyViewOf(pathname) : null
   // The tab bar steps aside where the page owns the bottom edge: a full-width builder, a takeover (the
   // Mindless door and timer, the scanner) and a message thread, whose composer sits at its foot.
-  const showTabBar = !isFullWidthEditor(pathname) && !isFullTakeover(pathname) && !/^\/messages\/.+/.test(pathname)
+  const showTabBar =
+    !isFullWidthEditor(pathname) && !isFullTakeover(pathname) && !/^\/messages\/.+/.test(pathname) && journeyView !== 'focus'
 
   const toggle = (k: Exclude<Open, null>) => {
     // Zap is not a header sheet any more: it opens the one Capture pop-up (CaptureLauncher, mounted in
@@ -267,7 +276,7 @@ export function FqHeader({
   return (
     <>
       <NavProgress />
-      <header className={hdrClass} ref={hdrRef}>
+      <header className={hdrClass} ref={hdrRef} data-journey={journeyView ?? undefined}>
         <div className="ap-hdr-l">
           <Link href={FEED_HREF} className="ap-logo fq-logo-flow" aria-label="Frequency, your Feed" onClick={onLogo} />
           <Link href={FEED_HREF} className="ap-roundel" aria-label="Frequency, your Feed" onClick={onLogo} />
@@ -312,10 +321,12 @@ export function FqHeader({
             {messagesUnread > 0 && <i />}
           </Link>
           <BellButton unreadCount={unreadCount} open={open === 'bell'} onToggle={() => toggle('bell')} />
-          <button type="button" className="btn pa ap-zap" aria-haspopup="dialog" onClick={() => toggle('zap')} aria-label="Zap">
-            <FqIcon name="zap" />
-            <span className="ap-zap-l">Zap</span>
-          </button>
+          {journeyView !== 'focus' && (
+            <button type="button" className={journeyView ? 'btn ap-zap jy-zap-quiet' : 'btn pa ap-zap'} aria-haspopup="dialog" onClick={() => toggle('zap')} aria-label="Zap">
+              <FqIcon name="zap" />
+              <span className="ap-zap-l">Zap</span>
+            </button>
+          )}
         </div>
         <div className="ap-hdr-r">
           {launch && (

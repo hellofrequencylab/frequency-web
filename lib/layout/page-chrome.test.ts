@@ -6,6 +6,8 @@ import {
   railArchetypeFor,
   isFullWidthEditor,
   isFullViewportEditor,
+  journeyViewOf,
+  journeyRailPlan,
   mergeChrome,
   isSafeRoute,
   MANAGED_ROUTES,
@@ -531,5 +533,33 @@ describe('isJourneyMode', () => {
     for (const p of ['/journeys', '/journeys/x', '/journeys/x/edit', '/journeys/x/launch', '/discover/journeys/x', '/journeys/x/learning']) {
       expect(isJourneyMode(p)).toBe(false)
     }
+  })
+})
+
+// 2026-12-15 Journey rebuild (JOURNEY_V3, design "Frequency Journeys" MicroRails + Tablet parts):
+// rails are present on every Journey view, micro in Focus, and Focus is no longer a takeover for a
+// viewer on the switch. Off the switch the old contract above holds.
+describe('the rebuilt Journey views keep the rails', () => {
+  it('names each Journey view from its path', () => {
+    expect(journeyViewOf('/journeys/team-a-welcome/play')).toBe('focus')
+    expect(journeyViewOf('/journeys/team-a-welcome/learn')).toBe('course')
+    expect(journeyViewOf('/journeys/team-a-welcome')).toBe('about')
+    expect(journeyViewOf('/journeys/library')).toBe('library')
+    for (const p of ['/journeys', '/journeys/new', '/journeys/mine', '/journeys/x/edit', '/journeys/x/guide']) {
+      expect(journeyViewOf(p), p).toBeNull()
+    }
+  })
+
+  it('is not a takeover in Focus on the switch, and still is off it', () => {
+    expect(isFullViewportEditor('/journeys/x/play', { journeyV3: true })).toBe(false)
+    expect(isFullViewportEditor('/journeys/x/play')).toBe(true)
+  })
+
+  it('starts the rails per view, Focus always micro with quiet counts', () => {
+    expect(journeyRailPlan('/journeys/x/play')).toEqual({ left: 'micro', right: 'micro', quietCounts: true, forced: true })
+    expect(journeyRailPlan('/journeys/x/learn')).toMatchObject({ left: 'auto', right: 'auto', forced: false })
+    expect(journeyRailPlan('/journeys/library')).toMatchObject({ left: 'auto', right: 'micro', forced: false })
+    expect(journeyRailPlan('/journeys/x')).toMatchObject({ left: 'micro', right: 'micro', forced: false })
+    expect(journeyRailPlan('/feed')).toBeNull()
   })
 })

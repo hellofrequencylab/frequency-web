@@ -494,3 +494,5 @@ space_slug_history  internal
 # HYG-260: Site Watch findings and runs; service role only, the migration revokes anon and authenticated.
 site_watch_findings  internal
 site_watch_runs  internal
+# LIVE-3880: guest memberships; service role only, the migration revokes anon and authenticated.
+space_guest_memberships  internal
