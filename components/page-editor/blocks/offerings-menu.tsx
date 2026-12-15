@@ -40,9 +40,10 @@ export function OfferingsMenu({ items, ink }: { items: MenuItem[]; ink?: boolean
           ))}
         </nav>
       )}
-      <div className={grouped ? 'grid gap-x-10 gap-y-8 lg:grid-cols-2' : ''}>
+      {/* Columns, not a grid: a long group and a short one sit side by side without a hole under the short one. */}
+      <div className={grouped ? 'gap-x-10 lg:columns-2' : ''}>
         {groups.map((g) => (
-          <section key={g.key} id={grouped ? `offerings-${g.key}` : undefined} className="scroll-mt-36" aria-label={g.label ?? undefined}>
+          <section key={g.key} id={grouped ? `offerings-${g.key}` : undefined} className={grouped ? 'mb-8 break-inside-avoid scroll-mt-36' : 'scroll-mt-36'} aria-label={g.label ?? undefined}>
             {grouped && (
               <h3 className={`font-section text-body-lg font-bold tracking-tight ${ink ? 'text-on-ink' : 'text-text'}`}>{g.label}</h3>
             )}
