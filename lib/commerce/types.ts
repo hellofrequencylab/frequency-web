@@ -110,6 +110,10 @@ export interface CheckoutInput {
    *  the expired-session path instead of holding it for Stripe's 24-hour default (SCAN-715).
    *  Absent = Stripe's default. */
   expiresInSeconds?: number
+  /** Where Stripe returns the buyer (LIVE-3882). A Space website passes its own product page so buying never leaves
+   *  the site. 🔴 SERVER-BUILT ONLY: the caller derives both from the Space's own site address, never from anything a
+   *  browser sent, so a checkout cannot be pointed at another site. Absent = the app's own return pages. */
+  returnTo?: { successUrl: string; cancelUrl: string }
 }
 
 // ── Variants (Etsy-Grade Phase 2) ───────────────────────────────────────────

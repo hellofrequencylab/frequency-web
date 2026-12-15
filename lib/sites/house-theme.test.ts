@@ -213,6 +213,12 @@ describe('prices and links', () => {
       expect(siteLocalHref('/spaces/danieltyack/retreats', { ...m, siteBase: '/sites/danieltyack' })).toEqual({ href: '/sites/danieltyack/retreats', external: false })
     })
 
+    it('keeps a product on the site (LIVE-3882)', () => {
+      const id = '541c3871-27b3-4bea-b712-be2ba7ae4374'
+      expect(siteLocalHref(`/shop/${id}`, m)).toEqual({ href: `${m.siteBase}/shop/${id}`, external: false })
+      expect(siteLocalHref(`https://frequencylocal.com/shop/${id}?x=1`, m)?.href).toBe(`${m.siteBase}/shop/${id}`)
+    })
+
     it('keeps an event on the site (LIVE-3879)', () => {
       expect(siteLocalHref('/events/reiki-level-1', m)).toEqual({ href: `${m.siteBase}/events/reiki-level-1`, external: false })
       expect(siteLocalHref('https://frequencylocal.com/events/reiki-level-1', m)?.href).toBe(`${m.siteBase}/events/reiki-level-1`)

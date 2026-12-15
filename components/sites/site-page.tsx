@@ -14,6 +14,7 @@ import { readSiteBooking } from '@/lib/sites/site-booking'
 import { SiteBooking } from '@/components/sites/site-booking'
 import { siteLinkMapFor } from '@/lib/sites/site-link-map'
 import { SiteEvent, readSiteEvent } from '@/components/sites/site-event'
+import { SiteProduct, readSiteProduct } from '@/components/sites/site-product'
 import { bookingDepositsLive } from '@/lib/spaces/booking'
 import { buildHouseContact, buildHouseHome, HouseHome } from '@/components/sites/house-home'
 import { HouseBlock } from '@/components/sites/house-sections'
@@ -104,7 +105,7 @@ import { config } from '@/lib/page-editor/config'
 import { publishedWebsitePage, publishedWebsiteSnapshot, resolveWebsiteChrome, resolveWebsiteChromeCta } from '@/lib/sites/editor/state'
 import { refreshAssetRefUrls } from '@/lib/library/resolve-refs'
 import { loadWebsiteFeatures } from '@/lib/sites/editor/live-data'
-import { docHasNewWorldBlocks, docHasNewWorldWall } from '@/lib/sites/new-world-live'
+import { docHasLiveShopRoles, docHasNewWorldBlocks, docHasNewWorldWall } from '@/lib/sites/new-world-live'
 import { loadNewWorldLive } from '@/lib/sites/new-world-live-load'
 import { travelChromeOf } from '@/lib/sites/travel-chrome'
 import { docHasTravelBlocks } from '@/lib/sites/travel-live-from'
@@ -179,6 +180,20 @@ export async function siteEventMetadata(slug: string, eventSlug: string): Promis
   }
 }
 
+/** A product's page on the site (LIVE-3882): the product's name under the site's name. Not indexed: an owner may keep a
+ *  product unlisted and still sell it from the site, so the page is a door and never a search result. */
+export async function siteProductMetadata(slug: string, productId: string): Promise<Metadata> {
+  const space = await projectLocalSiteSpace(await getSiteSpace(slug))
+  if (!space || !readWebsitePublished(space.preferences)) return { title: 'Site', robots: { index: false } }
+  const brandName = resolveSiteHeaderBrand(space, publishedWebsiteSnapshot(space.preferences)).name
+  const product = await readSiteProduct(space.id, productId)
+  return {
+    title: { absolute: product ? `${product.title} | ${brandName}` : brandName },
+    robots: { index: false, follow: true },
+    ...(space.brandLogoUrl ? { icons: { icon: [{ url: space.brandLogoUrl }], apple: [{ url: space.brandLogoUrl }] } } : {}),
+  }
+}
+
 export async function siteMetadata(slug: string, pageSlug: string = HOME_SLUG): Promise<Metadata> {
   const space = await projectLocalSiteSpace(await getSiteSpace(slug))
   if (!space) return { title: 'Site', robots: { index: false } }
@@ -240,11 +255,14 @@ export async function SitePage({
   pageSlug = HOME_SLUG,
   base,
   eventSlug,
+  productId,
 }: {
   slug: string
   pageSlug?: string
   /** An event drawn on the site itself (LIVE-3879, components/sites/site-event.tsx): `/events/<slug>`. */
   eventSlug?: string
+  /** A product sold on the site itself (LIVE-3882, components/sites/site-product.tsx): `/shop/<product id>`. */
+  productId?: string
   /** The path the site's links hang off: `/sites/<slug>` by default, `` on the Space's own domain or
    *  its free subdomain. */
   base?: string
@@ -260,7 +278,7 @@ export async function SitePage({
   // over them, resolved once (lib/sites/site-brand.ts) for the header, the title and the share card.
   const websiteBrand = resolveSiteHeaderBrand(space, website)
   const brandName = websiteBrand.name
-  const savedWebsitePage = eventSlug ? null : website?.pages.find((p) => p.slug === pageSlug) ?? null
+  const savedWebsitePage = eventSlug || productId ? null : website?.pages.find((p) => p.slug === pageSlug) ?? null
   const websitePage = savedWebsitePage ? { ...savedWebsitePage, doc: await refreshAssetRefUrls(savedWebsitePage.doc, { websiteSpaceId: space.id }) } : null
   // The site THEME picks the skin (Bold is the Menswork skin), the website FONT SET the faces (ADR-1726).
   // A PAGE may wear its own theme (LIVE-699, preferences.siteStyle.pages); every other page keeps the site's.
@@ -435,7 +453,8 @@ export async function SitePage({
   const bookPage = pageSlug === SITE_BOOK_SLUG && booking.takesBookings
   const accountPage = pageSlug === SITE_ACCOUNT_SLUG && templeSite
   const eventPage = !!eventSlug
-  if (!eventPage && !contactPage && !bookPage && !accountPage && !websitePage && !hasPage(space.preferences, pageSlug)) notFound()
+  const productPage = !!productId
+  if (!eventPage && !productPage && !contactPage && !bookPage && !accountPage && !websitePage && !hasPage(space.preferences, pageSlug)) notFound()
 
   // Stamp the tenant so any block that resolves its rows from the active Space reads THIS one, the same
   // line the public page carries.
@@ -515,7 +534,8 @@ export async function SitePage({
       : null,
     websitePage ? loadWebsiteFeatures(space.id, [websitePage.doc]) : {},
     // The New World plans, shop and posts blocks read the Space's memberships, shop and library (LIVE-2053); read only when the page draws one.
-    websitePage && docHasNewWorldBlocks(websitePage.doc) ? loadNewWorldLive(space.id, space.slug, docHasNewWorldWall(websitePage.doc)) : null,
+    // The role Shop and Booking blocks read the same bag for the Space's products (LIVE-3882).
+    websitePage && (docHasNewWorldBlocks(websitePage.doc) || docHasLiveShopRoles(websitePage.doc)) ? loadNewWorldLive(space.id, space.slug, docHasNewWorldWall(websitePage.doc)) : null,
   ])
   const websiteSpace = websiteContent ? (newWorldLive ? { ...websiteContent, newWorld: newWorldLive } : websiteContent) : undefined
   // Bold's season bar names the module now and the next Circle Night; Wildheart's date line names the sky
@@ -618,7 +638,15 @@ export async function SitePage({
         seasonNow={seasonNow ? { module: seasonNow.module, theme: seasonNow.theme, next: seasonNow.next?.startsAt ?? null } : null}
         admin={netSite ? siteAdminLinks(origin, space.slug, siteBase, null, 'network') : boldSite ? siteAdminLinks(origin, space.slug, siteBase, null) : siteAdminLinks(origin, space.slug, siteBase, null, 'builder')}
       >
-        {eventPage && eventSlug ? (
+        {productPage && productId ? (
+          <SiteProduct
+            spaceId={space.id}
+            spaceSlug={space.slug}
+            productId={productId}
+            brandName={brandName}
+            shopHref={pages.some((p) => p.slug === 'shop') ? siteHref(siteBase, 'shop') : null}
+          />
+        ) : eventPage && eventSlug ? (
           <SiteEvent
             spaceSlug={space.slug}
             eventSlug={eventSlug}

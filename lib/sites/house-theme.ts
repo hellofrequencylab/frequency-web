@@ -318,6 +318,9 @@ export function siteLocalHref(url: unknown, m: SiteLinkMap): { href: string; ext
   // A Space event is drawn on the website itself (LIVE-3879): `/events/<slug>` stays on the site.
   const event = /^\/events\/([a-z0-9][a-z0-9-]*)\/?(?:[?#].*)?$/.exec(path)
   if (event) return { href: `${m.siteBase}/events/${event[1]}`, external: false }
+  // A Space product is sold on the website itself (LIVE-3882): `/shop/<product id>` stays on the site.
+  const product = /^\/shop\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\/?(?:[?#].*)?$/.exec(path)
+  if (product) return { href: `${m.siteBase}/shop/${product[1]}`, external: false }
   const match = /^\/spaces\/([^/?#]+)(?:\/([^/?#]+))?\/?(?:[?#].*)?$/.exec(path)
   if (!match || decodeURIComponent(match[1]) !== m.slug) return null
   const seg = match[2] ? decodeURIComponent(match[2]) : null

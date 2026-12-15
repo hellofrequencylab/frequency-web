@@ -6,7 +6,7 @@
   "why": "A few things people can buy from you.",
   "group": "More",
   "icon": "tag",
-  "live": false,
+  "live": true,
   "replaces": [
     "MidnightShop",
     "NetworkKitShop",
@@ -23,7 +23,10 @@
           "price": "text<=24?",
           "image": "image?",
           "badge": "text<=20?",
-          "href": "link?"
+          "href": "link?",
+          "maker": "text<=60?",
+          "mark": "text<=3?",
+          "label": "text<=24?"
         }
       }
     },
@@ -153,10 +156,13 @@
     "badge",
     "cta",
     "eyebrow",
+    "go",
     "heading",
     "inner",
     "item",
     "list",
+    "maker",
+    "mark",
     "media",
     "name",
     "price",

@@ -401,6 +401,14 @@ const SHOP = `
 [data-role="shop"][data-variant="list"] [data-part="item"]{grid-template-columns:1fr auto;align-items:center;gap:calc(var(--sp-gap) * 1.25);padding:calc(var(--sp-gap) * .9) 0;border-block-end:1px solid var(--c-line)}
 [data-role="shop"][data-variant="list"] [data-part="item"]:has([data-part="media"]){grid-template-columns:4rem 1fr auto}
 [data-role="shop"][data-variant="list"] [data-part="media"]{width:4rem}
+[data-role="shop"] [data-part="media"][data-monogram]{display:grid;place-items:center;aspect-ratio:var(--rb-ratio,1/1);background:var(--c-accent-bg)}
+[data-role="shop"] [data-part="mark"]{font-family:var(--f-display);font-weight:var(--w-display);font-size:2.75rem;line-height:1;letter-spacing:var(--track-display);color:var(--c-accent-text)}
+[data-role="shop"] [data-part="maker"]{margin:0;font-family:var(--f-label);font-size:.75rem;letter-spacing:.08em;text-transform:uppercase;color:var(--c-text-subtle)}
+[data-role="shop"] [data-part="go"]{font-family:var(--f-label);font-size:.8125rem;font-weight:600;letter-spacing:.04em;color:var(--c-accent-text)}
+[data-role="shop"][data-variant="grid"] [data-part="go"],[data-role="shop"][data-variant="rail"] [data-part="go"]{padding:0 calc(var(--sp-gap) * 1.1) calc(var(--sp-gap) * 1.1)}
+[data-role="shop"][data-variant="grid"] [data-part="item"]:has([data-part="go"]) [data-part="price"],[data-role="shop"][data-variant="rail"] [data-part="item"]:has([data-part="go"]) [data-part="price"]{padding-block-end:calc(var(--sp-gap) * .4)}
+[data-role="shop"][data-variant="list"] [data-part="go"]{display:none}
+[data-role="shop"][data-variant="list"] [data-part="mark"]{font-size:1.125rem}
 `
 
 const LIBRARY = `
@@ -502,6 +510,20 @@ const BOOKING = `
 [data-role="booking"] [data-part="time"]{font-family:var(--f-label);font-size:.8125rem;color:var(--c-text-subtle)}
 [data-role="booking"] [data-part="text"]{display:grid;gap:.15rem;min-width:0}
 [data-role="booking"] [data-part="go"]{font-size:1.25rem;color:var(--c-accent-text)}
+[data-role="booking"] [data-part="item"][data-kind="package"]{grid-template-columns:1fr;align-items:start;align-content:start;gap:calc(var(--sp-gap) * .9)}
+[data-role="booking"] [data-part="item"][data-kind="package"][data-featured]{border-color:var(--c-accent)}
+[data-role="booking"] [data-part="item"][data-kind="package"] [data-part="text"]{gap:.5rem;justify-items:start}
+[data-role="booking"] [data-part="badge"]{padding:.2rem .65rem;border-radius:var(--r-control);background:var(--c-accent);color:var(--c-on-accent);font-family:var(--f-label);font-size:.6875rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase}
+[data-role="booking"] [data-part="includes"]{list-style:none;margin:0;padding:calc(var(--sp-gap) * .8) 0 0;display:grid;gap:.5rem;border-block-start:1px solid var(--c-line);font-size:.9375rem;color:var(--c-text-muted)}
+[data-role="booking"] [data-part="include"]{position:relative;padding-inline-start:1.25rem}
+[data-role="booking"] [data-part="include"]::before{content:"";position:absolute;inset-inline-start:0;inset-block-start:.55em;width:.4rem;height:.4rem;border-radius:50%;background:var(--c-accent)}
+[data-role="booking"] [data-part="cost"]{display:flex;flex-wrap:wrap;align-items:baseline;gap:.35rem .75rem}
+[data-role="booking"] [data-part="pricelabel"]{flex-basis:100%;font-family:var(--f-label);font-size:.6875rem;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--c-text-subtle)}
+[data-role="booking"] [data-part="price"]{font-family:var(--f-display);font-weight:var(--w-display);font-size:2rem;line-height:1;color:var(--c-text)}
+[data-role="booking"] [data-part="duration"]{font-family:var(--f-label);font-size:.8125rem;color:var(--c-text-subtle)}
+[data-role="booking"] [data-part="item"][data-kind="package"] [data-part="go"]{justify-self:start;padding:.6rem 1.1rem;border-radius:var(--r-control);background:var(--c-accent);color:var(--c-on-accent);font-family:var(--f-label);font-size:.8125rem;font-weight:600;letter-spacing:.04em}
+[data-role="booking"] [data-part="item"][data-kind="package"]:has([data-part="name"] a:hover) [data-part="go"]{background:var(--c-accent-hover)}
+[data-role="booking"][data-variant="board"] [data-part="item"][data-kind="package"]{padding-block:calc(var(--sp-gap) * 1.4)}
 [data-role="booking"][data-variant="board"] [data-part="list"]{gap:0;border-block-start:1px solid var(--c-line-strong)}
 [data-role="booking"][data-variant="board"] [data-part="item"]{padding-inline:0;border-block-end:1px solid var(--c-line)}
 @container (min-width:44rem){[data-role="booking"][data-variant="cards"] [data-part="list"]{grid-template-columns:repeat(auto-fit,minmax(16rem,1fr))}[data-role="booking"][data-variant="cards"] [data-part="item"]{grid-template-columns:1fr auto;align-content:start}[data-role="booking"][data-variant="cards"] [data-part="when"]{grid-column:1 / -1}}

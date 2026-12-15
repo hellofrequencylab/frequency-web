@@ -309,4 +309,19 @@ ${A} .hs-event-stone{border-radius:var(--shk-radius-pill) var(--shk-radius-pill)
 ${A} .hs-event-stone-day{font-family:var(--shk-font-display);font-weight:300;color:var(--shk-ink)}
 ${A} .hs-event-join{background:var(--shk-surface);border-color:var(--shk-line);border-radius:var(--shk-radius-lg);transition:box-shadow var(--shk-dur-calm) var(--shk-ease-breath)}
 ${A} .hs-event-join:hover{box-shadow:var(--shk-shadow-lift)}
+/* A PRODUCT'S PAGE (LIVE-3882): the design system's ProductCard at page size. A paper card with a hairline edge; with no photo
+   a soft sage field holds the product's initials in the display face; the price is large and light; a saving sits in a pill. */
+${A} .hs-product-card{background-color:var(--shk-surface);background-image:var(--shk-grain);border-color:var(--shk-line);border-radius:var(--shk-radius-lg);box-shadow:var(--shk-shadow-edge)}
+${A} .hs-product-mark{background:var(--shk-accent-soft)}
+${A} .hs-product-mark span{font-family:var(--shk-font-display);font-weight:300;color:var(--shk-accent-text)}
+${A} .hs-product-price span:first-child{font-family:var(--shk-font-display);font-weight:300;color:var(--shk-ink)}
+${A} .hs-product-saving{border-radius:var(--shk-radius-pill);background:var(--shk-accent-soft);color:var(--shk-accent-text)}
+${A} .hs-product-includes{border-color:var(--shk-line)}
+/* The Shop role's ProductCard and the Booking role's package card (LIVE-3882): the monogram sits on the same sage field, and a
+   leading package wears the accent hairline. */
+${A} [data-role="shop"] [data-part="media"][data-monogram]{background:var(--shk-accent-soft)}
+${A} [data-role="shop"] [data-part="mark"]{font-weight:300}
+${A} [data-role="booking"] [data-part="item"][data-kind="package"]{border-radius:var(--shk-radius-lg)}
+${A} [data-role="booking"] [data-part="item"][data-kind="package"] [data-part="price"]{font-weight:300}
+${A} [data-role="booking"] [data-part="item"][data-kind="package"] [data-part="go"]{border-radius:var(--shk-radius-pill)}
 `

@@ -19,6 +19,10 @@ export type RoleShopItem = {
   alt: string
   focus: string | null
   href: string | null
+  /** Who makes or sells it, the initials a monogram draws when there is no photo, and the button words (LIVE-3882). */
+  maker?: string
+  mark?: string
+  label?: string
 }
 
 const SORTS = ['Featured', 'Price: low to high', 'Price: high to low'] as const
@@ -59,16 +63,20 @@ export function RoleShopGrid({ items, card }: { items: RoleShopItem[]; card: boo
       <ul data-part="list" data-el="items">
         {shown.map((s) => (
           <li key={`${s.name}:${s.price}:${s.image}`} data-part="item" data-card={card ? '' : undefined}>
-            {s.image && (
+            {s.image ? (
               // eslint-disable-next-line @next/next/no-img-element -- owner photo on an arbitrary host
               <figure data-part="media"><img src={s.image} alt={s.alt} loading="lazy" style={s.focus ? { objectPosition: s.focus } : undefined} /></figure>
-            )}
+            ) : s.mark ? (
+              <figure data-part="media" data-monogram=""><span data-part="mark" aria-hidden="true">{s.mark}</span></figure>
+            ) : null}
             <div data-part="text">
               {s.badge && <span data-part="badge">{s.badge}</span>}
               <h3 data-part="name">{s.href ? <a href={s.href} {...(/^https?:\/\//.test(s.href) ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>{s.name}</a> : s.name}</h3>
+              {s.maker && <p data-part="maker">{s.maker}</p>}
               {s.detail && <p data-part="meta">{s.detail}</p>}
             </div>
             {s.price && <span data-part="price">{s.price}</span>}
+            {s.href && s.label && <span data-part="go" aria-hidden="true">{s.label}</span>}
           </li>
         ))}
       </ul>

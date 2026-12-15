@@ -281,6 +281,10 @@ export function isHostedPath(pathname: string): boolean {
 const SITE_ADMIN_SEGMENT = 'admin'
 /** The website's own event pages (LIVE-3879): `/events/<slug>`. */
 export const SITE_EVENTS_SEGMENT = 'events'
+/** The website's own product pages (LIVE-3882): `/shop/<product id>`. */
+export const SITE_SHOP_SEGMENT = 'shop'
+/** A product id in a site path (a UUID). */
+const SITE_PRODUCT_ID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 
 /** A site item page (`/events/<slug>`) is served by the site's one-segment page route, as `events.<slug>`: a page slug
  *  never holds a dot, so only this rewrite can make one, and the site keeps a single page route (PAGE-FRAMEWORK). */
@@ -357,6 +361,11 @@ export function routeSiteHost(
   // so a visitor never leaves for Frequency to join a gathering the Space runs.
   if (segments.length === 2 && segments[0] === SITE_EVENTS_SEGMENT && /^[a-z0-9][a-z0-9-]*$/.test(segments[1])) {
     return { kind: 'rewrite', pathname: `${HOSTED_PREFIX}/${h}/${siteItemPage(SITE_EVENTS_SEGMENT, segments[1])}` }
+  }
+  // A product on the website itself (LIVE-3882): `/shop/<product id>` is drawn by the site and paid on the page, so a
+  // visitor never leaves for Frequency to buy what the Space sells.
+  if (segments.length === 2 && segments[0] === SITE_SHOP_SEGMENT && SITE_PRODUCT_ID_RE.test(segments[1])) {
+    return { kind: 'rewrite', pathname: `${HOSTED_PREFIX}/${h}/${siteItemPage(SITE_SHOP_SEGMENT, segments[1])}` }
   }
   // A website stands alone (owner ruling 2026-10-07, ADR-1723: "When a user is on the website, they should
   // never be re directed back to the main site for anything."). A Space path, from a block the theme does
