@@ -307,6 +307,14 @@ export const SHEAR_CSS = `${SHEAR_TOKENS_CSS}${SHEAR_ACCENT_CSS}${SHEAR_DIALS_CS
    the day in Playfair 300; the join box is a surface panel with a line edge that lifts on hover. */
 ${A} .hs-event-stone{border-radius:var(--shk-radius-pill) var(--shk-radius-pill) var(--shk-radius-sm) var(--shk-radius-sm);background:var(--shk-accent-soft)}
 ${A} .hs-event-stone-day{font-family:var(--shk-font-display);font-weight:300;color:var(--shk-ink)}
+/* THE BOOK PAGE'S SERVICES (LIVE-3910): the shared booking picker draws each service as a kit card in the app's sans; on
+   Shear it wears the site's card, the display serif for the name, and the clay price every menu and package card uses. */
+${A} [data-service-card]{background-color:var(--shk-surface);background-image:var(--shk-grain);border-color:var(--shk-line);border-radius:var(--shk-radius-lg);box-shadow:var(--shk-shadow-edge);padding:1.35rem 1.5rem;gap:.35rem;transition:box-shadow var(--shk-dur-calm) var(--shk-ease-breath),border-color var(--shk-dur-calm) var(--shk-ease-breath)}
+${A} [data-service-card]:hover{box-shadow:var(--shk-shadow-lift);border-color:var(--shk-accent-soft);background-color:var(--shk-surface)}
+${A} [data-service-name]{font-family:var(--shk-font-display);font-weight:400;font-variation-settings:var(--shk-title-axes);font-size:1.25rem;line-height:1.25;letter-spacing:0;color:var(--shk-ink)}
+${A} [data-service-card] [data-service-price]{font-family:var(--shk-font-display);font-weight:400;font-variant-numeric:lining-nums proportional-nums;font-size:1.125rem;color:var(--shk-clay)}
+${A} [data-service-length]{font-family:var(--shk-font-label);font-size:.6875rem;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--shk-ink-muted)}
+${A} [data-service-note]{color:var(--shk-ink-muted)}
 ${A} .hs-event-join{background:var(--shk-surface);border-color:var(--shk-line);border-radius:var(--shk-radius-lg);transition:box-shadow var(--shk-dur-calm) var(--shk-ease-breath)}
 ${A} .hs-event-join:hover{box-shadow:var(--shk-shadow-lift)}
 /* A PRODUCT'S PAGE (LIVE-3882): the design system's ProductCard at page size. A paper card with a hairline edge; with no photo
