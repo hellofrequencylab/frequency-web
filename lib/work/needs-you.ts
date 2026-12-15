@@ -19,6 +19,7 @@ import {
   type NeedsYouTagInput,
   type NeedsYouWho,
 } from './needs-you-core'
+import { isOpenTask } from '@/lib/crm/tasks-core'
 
 // WHAT NEEDS YOU, the read half (SCAN-1399). One loader for every Today: one Space (the Space console)
 // or every Space the viewer runs (the Console). The pure grouping, wording and counting is
@@ -108,7 +109,7 @@ async function readSpace(space: ScopedSpace, now: Date, tags: readonly NeedsYouT
   const pending = shareRows.filter((r) => r.status === 'pending')
   const subjects = pending.length ? await resolveShareSubjects(pending.map((r) => r.plan_id)) : new Map()
   const productions = plans.filter((p) => p.stage === 'production').slice(0, 25)
-  const dealIds = [...new Set(tasks.flatMap((t) => (t.status === 'open' && !t.planId && t.dealId ? [t.dealId] : [])))]
+  const dealIds = [...new Set(tasks.flatMap((t) => (isOpenTask(t.status) && !t.planId && t.dealId ? [t.dealId] : [])))]
   const [published, dealTitles] = await Promise.all([
     Promise.all(productions.map(async (p) => ((await planHasPublishedEntry(space.id, p.id)) ? p.id : null))),
     readDealTitles(space.id, dealIds),

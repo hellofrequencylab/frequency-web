@@ -1,0 +1,20 @@
+{
+  "id": "LIVE-3961",
+  "title": "Governance Personnel names its holders: Daniel Tyack as Janitor, Emily Rajcic as COO, each linked to their team profile",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "app/(brief)/build/governance/governance-html.ts",
+    "ref": "Owner 2026-12-15 22:40Z: \"Instead of Filled for Janitor, link Daniel Tyack's team profile. Add Emily as the COO\" (Emily Rajcic was made COO 2026-12-14, team tag position COO)."
+  },
+  "detail": "The /build/governance Personnel table showed the Janitor as a bare Filled chip and the COO as Open, and the side button, the purpose line, the org chart, the COO role page, the COO job description and the /build index card all still called the COO an open seat. The Janitor and COO status cells are now filled chips that name the holder and link /team/people/<profile id> (Daniel Tyack, Emily Rajcic); the hero names Emily under Who runs it; 'Two positions are filled today'; the side button reads 'The COO role'; the chart box shows Emily; the COO page and job description read 'Held by Emily Rajcic' and the Status row links her profile. The handoff generator is not in the repo, so the generated HTML is hand-edited with a header note. The two PDFs still say Open seat (static files). The /team/people page opens for teammates only.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3961.mjs",
+    "evidence": "Failed on main (Janitor row has no profile link and reads Filled). Passes now; LIVE-3690 and LIVE-3693 probes still pass."
+  },
+  "closed": "2026-12-15",
+  "wave": "W7"
+}

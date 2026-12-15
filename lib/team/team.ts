@@ -21,6 +21,7 @@ import {
   type TeamTaskRow,
 } from './team-core'
 import { ONBOARDING_KEY, carriedOnboarding } from './onboarding/assign'
+import { OPEN_TASK_STATUSES } from '@/lib/crm/tasks-core'
 
 // THE TEAM BOARD, the read and write half (owner 2026-12-13). The pure model is ./team-core.
 //
@@ -336,7 +337,7 @@ async function loadBoard(now: Date): Promise<{ board: TeamBoard; astro: Readonly
 
   const [people, taskRows, ownedPlans, memberRows, spaceRows, roleRows, prefRows] = await Promise.all([
     readPeople(ids),
-    rows('tasks', () => db().from('crm_tasks').select('id, title, due_at, assignee_profile_id, plan_id, space_id').eq('status', 'open').in('assignee_profile_id', ids).limit(MAX)),
+    rows('tasks', () => db().from('crm_tasks').select('id, title, due_at, assignee_profile_id, plan_id, space_id').in('status', OPEN_TASK_STATUSES).in('assignee_profile_id', ids).limit(MAX)),
     // Sales Deals (client projects) are read apart, ids only, so hundreds of them never crowd out real work.
     rows('plans_owned', () => db().from('space_plans').select('id, title, status, due_on, target_kind, space_id, owner_profile_id').is('archived_at', null).or(`target_kind.is.null,target_kind.neq.${DEAL_KIND}`).in('owner_profile_id', ids).limit(MAX)),
     rows('plan_members', () => db().from('space_plan_members').select('plan_id, profile_id').in('profile_id', ids).limit(MAX)),

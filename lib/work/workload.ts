@@ -5,6 +5,7 @@ import { listTasks } from '@/lib/crm/tasks'
 import { getSpaceTeam } from '@/lib/spaces/content-data'
 import { dayKeyIn } from '@/lib/calendar/day-grid-nav'
 import { buildWorkload, type WorkloadModel, type WorkloadPerson } from './workload-core'
+import { isOpenTask } from '@/lib/crm/tasks-core'
 
 // TEAM WORKLOAD, the read half (Phase 5 of the Projects, Calendar and Team plan). The pure model is
 // lib/work/workload-core.ts, re-exported here so a server caller has one import.
@@ -48,7 +49,7 @@ export async function loadWorkload(space: { id: string; timeZone?: string | null
   const [tasks, team] = await Promise.all([listTasks({ spaceId: space.id, limit: 500 }), getSpaceTeam(space.id)])
   const teamIds = new Set(team.map((m) => m.profileId))
   const outside = [
-    ...new Set(tasks.flatMap((t) => (t.status === 'open' && t.assigneeProfileId && !teamIds.has(t.assigneeProfileId) ? [t.assigneeProfileId] : []))),
+    ...new Set(tasks.flatMap((t) => (isOpenTask(t.status) && t.assigneeProfileId && !teamIds.has(t.assigneeProfileId) ? [t.assigneeProfileId] : []))),
   ]
   const people = await readPeople(outside)
   return buildWorkload({

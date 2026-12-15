@@ -31,8 +31,11 @@ function queryFor(table: string) {
   const eqs: [string, string][] = []
   lastEqs[table] = eqs
   let isCount = false
+  const ins: [string, readonly string[]][] = []
   const matches = (): Row[] =>
-    store[table]!.filter((r) => eqs.every(([col, val]) => r[col] === val))
+    store[table]!.filter(
+      (r) => eqs.every(([col, val]) => r[col] === val) && ins.every(([col, vals]) => vals.includes(r[col] as string)),
+    )
   const api = {
     select(_cols?: string, opts?: { count?: string; head?: boolean }) {
       if (opts?.count) isCount = true
@@ -54,13 +57,12 @@ function queryFor(table: string) {
     limit() {
       return Promise.resolve({ data: matches(), error: null })
     },
-    in(col: string, ids: string[]) {
-      // Apply any recorded eqs (e.g. a space_id scope set before .in) AND the id membership, so an
-      // id `in` read stays space-scoped just like the real query builder.
-      return Promise.resolve({
-        data: matches().filter((r) => ids.includes(r[col] as string)),
-        error: null,
-      })
+    in(col: string, ids: readonly string[]) {
+      // Membership is one more recorded filter, and the query stays chainable (and awaitable through
+      // `then` below) like the real builder: countOpenTasks filters `.in('status', ...)` first and
+      // keeps chaining, and an id `in` read stays space-scoped by the eqs recorded before it.
+      ins.push([col, ids])
+      return api
     },
     maybeSingle() {
       return Promise.resolve({ data: matches()[0] ?? null, error: null })
@@ -187,6 +189,13 @@ describe('countOpenTasks', () => {
     const n = await countOpenTasks('space-A')
     expect(spaceFilterValue('crm_tasks')).toBe('space-A')
     expect(n).toBe(1)
+  })
+  it('counts a Doing to-do as open and leaves a done one out', async () => {
+    store.crm_tasks.push(
+      { id: 'k-doing', title: '', status: 'doing', plan_id: null, created_at: 'x', space_id: 'space-A' },
+      { id: 'k-done', title: '', status: 'done', plan_id: null, created_at: 'x', space_id: 'space-A' },
+    )
+    expect(await countOpenTasks('space-A')).toBe(2)
   })
 })
 

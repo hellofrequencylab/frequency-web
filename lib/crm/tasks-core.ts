@@ -13,8 +13,18 @@
 
 // ── Vocabulary (kept in lock-step with the code default in the migration) ─────────────────────────
 
-export type TaskStatus = 'open' | 'done' | 'snoozed'
-export const TASK_STATUSES: readonly TaskStatus[] = ['open', 'done', 'snoozed']
+export type TaskStatus = 'open' | 'doing' | 'done' | 'snoozed'
+export const TASK_STATUSES: readonly TaskStatus[] = ['open', 'doing', 'done', 'snoozed']
+
+/** The statuses that mean "still to do". Doing is open work somebody has started, so EVERY count of
+ *  open to-dos (Today, the digest, workload, a project's "3 left") reads this list and never the
+ *  single word 'open' (Projects redesign build brief, step 2). Queries use `.in('status', ...)`. */
+export const OPEN_TASK_STATUSES: readonly TaskStatus[] = ['open', 'doing']
+
+/** Whether a to-do is still to do: To do or Doing. */
+export function isOpenTask(status: string | null | undefined): boolean {
+  return status === 'open' || status === 'doing'
+}
 
 /** The filter buckets the Tasks surface offers (mine / all / overdue / by-contact). Pure `filterTasks`
  *  reads one of these against a caller's viewer id + an optional contact id. */
@@ -24,6 +34,16 @@ export const TASK_FILTERS: readonly TaskFilter[] = ['mine', 'all', 'overdue', 'b
 /** Where a Plan to-do sits around the Production date (crm_tasks.phase, calendar suite pass 2). */
 type TaskPhase = 'before' | 'day_of' | 'after'
 const TASK_PHASES: readonly TaskPhase[] = ['before', 'day_of', 'after']
+
+/** How much a to-do matters (crm_tasks.priority, 20270350020000). Null means nobody set one. */
+export type TaskPriority = 'low' | 'medium' | 'high' | 'urgent'
+const TASK_PRIORITIES: readonly TaskPriority[] = ['urgent', 'high', 'medium', 'low']
+export const TASK_PRIORITY_LABELS: Record<TaskPriority, string> = { urgent: 'Urgent', high: 'High', medium: 'Medium', low: 'Low' }
+
+/** A stored or posted priority, or null when it is not one of the four words. */
+export function normalizePriority(raw: unknown): TaskPriority | null {
+  return typeof raw === 'string' && (TASK_PRIORITIES as readonly string[]).includes(raw) ? (raw as TaskPriority) : null
+}
 
 /** The most minutes one estimate may hold: a week of work, which is far past any one to-do. */
 const MAX_EST_MINUTES = 10_080
@@ -54,6 +74,8 @@ export interface CreateTaskInput {
   estMinutes?: number | null
   /** Minute of the day the to-do starts, in the Space time zone (0 to 1439). */
   startMinute?: number | null
+  /** Low, medium, high or urgent. Omit for none. */
+  priority?: string | null
 }
 
 /** One task row as the app consumes it (camelCase). */
@@ -84,6 +106,10 @@ export interface CrmTask {
   /** Set on a to-do of a Plan another Space shared with the viewer's Space (LIVE-544): that host
    *  Space's name, so the inbox can say whose Plan it is. Absent on this Space's own rows. */
   sharedFrom?: string | null
+  /** Low, medium, high or urgent, or null when nobody set one. */
+  priority?: TaskPriority | null
+  /** The to-do's Labels (plain words). */
+  labels?: string[]
 }
 
 /** The snake_case row shape written to `crm_tasks` (what the insert sends). */
@@ -101,6 +127,7 @@ export interface TaskInsert {
   phase?: TaskPhase | null
   est_minutes?: number | null
   start_minute?: number | null
+  priority?: TaskPriority | null
 }
 
 function oneLine(raw: unknown, cap: number): string | null {
@@ -205,6 +232,7 @@ export function buildTaskInsert(input: CreateTaskInput, spaceId?: string | null)
   const phase = normalizePhase(input.phase)
   const estMinutes = normalizeEstMinutes(input.estMinutes)
   const startMinute = normalizeStartMinute(input.startMinute)
+  const priority = normalizePriority(input.priority)
 
   const dueAt =
     typeof input.dueAt === 'string' && !Number.isNaN(Date.parse(input.dueAt))
@@ -227,13 +255,14 @@ export function buildTaskInsert(input: CreateTaskInput, spaceId?: string | null)
     ...(phase === null ? {} : { phase }),
     ...(estMinutes === null ? {} : { est_minutes: estMinutes }),
     ...(startMinute === null ? {} : { start_minute: startMinute }),
+    ...(priority === null ? {} : { priority }),
   }
 }
 
 /** Whether a task is OVERDUE: open (not done/snoozed) with a due date already in the past. Pure; takes
  *  `now` so it is deterministic in tests. A task with no due date is never overdue. */
 export function isOverdue(task: Pick<CrmTask, 'status' | 'dueAt'>, now: number = Date.now()): boolean {
-  if (task.status !== 'open') return false
+  if (!isOpenTask(task.status)) return false
   if (!task.dueAt) return false
   const due = Date.parse(task.dueAt)
   if (Number.isNaN(due)) return false
@@ -272,7 +301,7 @@ export function filterTasks(
  *  (a task with no due date sinks below dated ones); newest-created breaks a remaining tie. Pure and
  *  deterministic (never mutates the input). */
 export function sortTasks(tasks: readonly CrmTask[]): CrmTask[] {
-  const statusRank: Record<TaskStatus, number> = { open: 0, snoozed: 1, done: 2 }
+  const statusRank: Record<TaskStatus, number> = { doing: 0, open: 0, snoozed: 1, done: 2 }
   return [...(tasks ?? [])].sort((a, b) => {
     const sr = statusRank[a.status] - statusRank[b.status]
     if (sr !== 0) return sr
@@ -295,7 +324,7 @@ interface TaskCounts {
 export function summarizeTasks(tasks: readonly CrmTask[], now: number = Date.now()): TaskCounts {
   const list = tasks ?? []
   return {
-    open: list.filter((t) => t.status === 'open').length,
+    open: list.filter((t) => isOpenTask(t.status)).length,
     overdue: list.filter((t) => isOverdue(t, now)).length,
     snoozed: list.filter((t) => t.status === 'snoozed').length,
     done: list.filter((t) => t.status === 'done').length,

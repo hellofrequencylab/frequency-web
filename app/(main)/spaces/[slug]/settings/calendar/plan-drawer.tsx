@@ -154,6 +154,9 @@ export function PlanDrawer({
   const [activity, setActivity] = useState<PlanActivityView[]>([])
   // WHO A TO-DO CAN GO TO (LIVE-544): both teams when the Plan is shared, this team alone otherwise.
   const [assignees, setAssignees] = useState<AssigneeChoice[]>([])
+  // The names arrive a moment after the panel opens. Until they do, the owner reads as loading, never
+  // as "A past teammate" (owner 2026-12-15: an active teammate showed as past while the list loaded).
+  const [assigneesReady, setAssigneesReady] = useState(false)
   const [linkableEvents, setLinkableEvents] = useState<
     { id: string; title: string; whenLabel: string; planId: string | null }[]
   >([])
@@ -188,6 +191,7 @@ export function PlanDrawer({
     setOpenThread(null)
     setActivity([])
     setAssignees([])
+    setAssigneesReady(false)
     setLinkableEvents([])
     setLinkEventId('')
   }
@@ -221,10 +225,14 @@ export function PlanDrawer({
       })
     listPlanAssignees(slug, plan.id)
       .then((res) => {
-        if (live && !isError(res)) setAssignees(res.data)
+        if (!live) return
+        if (!isError(res)) setAssignees(res.data)
+        setAssigneesReady(true)
       })
       .catch(() => {
-        if (live) setAssignees([])
+        if (!live) return
+        setAssignees([])
+        setAssigneesReady(true)
       })
     return () => {
       live = false
@@ -644,7 +652,7 @@ export function PlanDrawer({
         <div className="space-y-3" data-plan-production-summary>
           <dl className="grid grid-cols-2 gap-3 rounded-control border border-border bg-surface-elevated p-3 text-body-sm">
             {shape === 'event' && <div><dt className="text-meta text-muted">Stage</dt><dd className="font-semibold text-text">{planStageLabel(values.stage || plan.stage)}</dd></div>}
-            <div><dt className="text-meta text-muted">Owner</dt><dd className="font-semibold text-text">{readOnly ? ownerName(plan.ownerProfileId, assignees) : <PlanOwnerField key={plan.id} slug={slug} planId={plan.id} ownerProfileId={plan.ownerProfileId ?? null} people={assignees} onSaved={() => onSaved?.(plan.id, plan.stage)} />}</dd></div>
+            <div><dt className="text-meta text-muted">Owner</dt><dd className="font-semibold text-text">{!assigneesReady && plan.ownerProfileId ? <span className="text-muted" data-plan-owner-loading>Loading</span> : readOnly ? ownerName(plan.ownerProfileId, assignees) : <PlanOwnerField key={plan.id} slug={slug} planId={plan.id} ownerProfileId={plan.ownerProfileId ?? null} people={assignees} onSaved={() => onSaved?.(plan.id, plan.stage)} />}</dd></div>
             {/* THE CATEGORY (owner 2026-12-02: "I need to be able to categorize each project"): To Do, Events or Deals. */}
             <div><dt className="text-meta text-muted">Category</dt><dd className="font-semibold text-text">{readOnly ? (PROJECT_CATEGORIES.find((c) => c.key === projectCategory(plan.targetKind))?.label ?? 'To Do') : <PlanCategoryField key={`category-${plan.id}-${plan.targetKind}`} slug={slug} planId={plan.id} targetKind={plan.targetKind} onSaved={(targetKind) => { setValues((v) => ({ ...v, targetKind })); onSaved?.(plan.id, plan.stage) }} />}</dd></div>
             {shape === 'event' && <div className="col-span-2"><dt className="text-meta text-muted">Readiness</dt><dd className="font-semibold text-text" data-plan-readiness={readinessFailed ? 'failed' : gaps === null ? 'checking' : 'known'}>{readinessLabel}</dd></div>}

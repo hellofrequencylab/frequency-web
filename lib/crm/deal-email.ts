@@ -5,6 +5,7 @@ import { escapeLike } from '@/lib/search-sanitize'
 import { recordPlanActivity } from '@/lib/calendar/plan-activity-store'
 import { emailInNotes, type DealEmailDraft, type DealEmailFacts } from '@/lib/ai/deal-email-core'
 import { REACH_OUT_TODO_PREFIX, movesForward, pickCreatorStage } from './creator-deal-core'
+import { OPEN_TASK_STATUSES } from '@/lib/crm/tasks-core'
 
 // EMAIL THE PERSON ON A DEAL, FROM ITS PROJECT (owner ask 2026-12-02: "draft an email to the person from the
 // deal, directly from Project management"). The reads the drawer's composer starts from, and the record a
@@ -23,6 +24,7 @@ type Loose = {
 }
 type Q = {
   eq: (k: string, v: string) => Q
+  in: (k: string, v: readonly string[]) => Q
   is: (k: string, v: null) => Q
   like: (k: string, v: string) => Q
   ilike: (k: string, v: string) => Q
@@ -129,7 +131,7 @@ export async function recordDealEmailSent(input: {
         .update({ status: 'done', completed_at: stamp, updated_at: stamp })
         .eq('space_id', spaceId)
         .eq('deal_id', dealId)
-        .eq('status', 'open')
+        .in('status', OPEN_TASK_STATUSES)
         .like('title', `${REACH_OUT_TODO_PREFIX}%`)
     }
   } catch {

@@ -256,3 +256,6 @@
 
 html:has(.gv-root){scroll-behavior:smooth}
 @media (prefers-reduced-motion:reduce){html:has(.gv-root){scroll-behavior:auto}}
+/* Hand edit (LIVE-3961, owner 2026-12-15): a Personnel status chip that names its holder links to their team profile. */
+.gv-root a.chip{text-decoration:none}
+.gv-root a.chip:hover{box-shadow:inset 0 0 0 1px currentColor}

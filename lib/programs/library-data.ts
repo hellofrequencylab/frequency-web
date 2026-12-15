@@ -11,6 +11,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { HOUSE_SPACE_SLUG } from '@/lib/courses/tracks'
 import { KIT_SLOT_KEYS, KIT_SLOTS, PROGRAM_TODO_TEMPLATE, kitProgress, type KitItemRow } from './kit'
+import { OPEN_TASK_STATUSES } from '@/lib/crm/tasks-core'
 
 // Untyped admin handle: program_kit_items is new and not in the generated types (ADR-246).
 function db(): SupabaseClient {
@@ -79,7 +80,7 @@ export async function listLibraryPrograms(): Promise<LibraryProgramSummary[]> {
     db().from('circles').select('topical_channel_id').in('topical_channel_id', ids).neq('status', 'archived'),
     db().from('program_kit_items').select('channel_id, slot, body, image_url, link_url, status').in('channel_id', ids),
     planIds.length
-      ? db().from('crm_tasks').select('plan_id').in('plan_id', planIds).eq('status', 'open')
+      ? db().from('crm_tasks').select('plan_id').in('plan_id', planIds).in('status', OPEN_TASK_STATUSES)
       : Promise.resolve({ data: [] as { plan_id: string }[] }),
   ])
 

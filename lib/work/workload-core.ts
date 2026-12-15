@@ -11,6 +11,7 @@
 
 import type { CrmTask } from '@/lib/crm/tasks-core'
 import { addDays } from '@/lib/calendar/planner/days'
+import { isOpenTask } from '@/lib/crm/tasks-core'
 
 /** The hours one person's week holds before the strip warns: a standard working week. */
 export const WEEK_CAPACITY_MINUTES = 40 * 60
@@ -85,7 +86,7 @@ export function buildWorkload(input: {
 
   let unassigned = 0
   for (const t of input.tasks) {
-    if (t.status !== 'open') continue
+    if (!isOpenTask(t.status)) continue
     if (!t.assigneeProfileId) {
       unassigned++
       continue

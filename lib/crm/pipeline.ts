@@ -54,6 +54,7 @@ export type {
   CrmContact,
   SpaceTask,
 } from '@/lib/crm/pipeline-core'
+import { OPEN_TASK_STATUSES } from '@/lib/crm/tasks-core'
 
 function db() {
   return createAdminClient()
@@ -161,7 +162,7 @@ export async function getActivities(dealId: string, spaceId?: string): Promise<C
 // opens instead of counting next week's calls too.
 export async function countOpenTasks(spaceId?: string, opts: { dueThroughToday?: boolean; now?: Date } = {}): Promise<number> {
   let q = scopeBySpace(
-    db().from('crm_tasks').select('id', { count: 'exact', head: true }).eq('status', 'open'),
+    db().from('crm_tasks').select('id', { count: 'exact', head: true }).in('status', OPEN_TASK_STATUSES),
     spaceId,
   ).is('plan_id', null)
   if (opts.dueThroughToday) q = q.lt('due_at', dueCutoff(opts.now ?? new Date()))

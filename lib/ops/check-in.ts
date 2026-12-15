@@ -75,6 +75,7 @@ import {
   type TeamAgendaIn,
   type Trend,
 } from './check-in-core'
+import { OPEN_TASK_STATUSES } from '@/lib/crm/tasks-core'
 
 type Row = Record<string, unknown>
 type Res = { data: Row[] | null; error: { message?: string; code?: string } | null; count?: number | null }
@@ -219,7 +220,7 @@ async function readPipeline(db: Db, now: Date, weekStart: string): Promise<Pipel
       if (!rootId) throw new Error('no root Space')
       // Due today or overdue, by the home day: the same cut countOpenTasks({ dueThroughToday }) makes.
       const cutoff = `${addDays(dayKey(now), 1)}T00:00:00.000Z`
-      const due = await rows(db.from('crm_tasks').select('id, deal_id').eq('space_id', rootId).eq('status', 'open').is('plan_id', null).lt('due_at', cutoff).limit(1000))
+      const due = await rows(db.from('crm_tasks').select('id, deal_id').eq('space_id', rootId).in('status', OPEN_TASK_STATUSES).is('plan_id', null).lt('due_at', cutoff).limit(1000))
       return { total: due.length, deals: new Set(due.map((d) => str(d.deal_id)).filter(Boolean)).size }
     }),
     soft('walkthroughs', () =>

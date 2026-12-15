@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useTransition } from 'react'
+import { useRouter } from 'next/navigation'
 import { Check, Plus } from 'lucide-react'
 import { buttonClasses } from '@/components/ui/button'
 import { followSpace, unfollowSpace } from '@/lib/spaces/follows-actions'
@@ -21,17 +22,22 @@ export function FollowSpaceButton({
   spaceId,
   spaceName,
   initialFollowing = false,
+  refreshAfter = false,
   className,
 }: {
   spaceId: string
   spaceName: string
   initialFollowing?: boolean
+  /** Re-render the page once the follow lands, for a surface whose content depends on it (the
+   *  Community wall's post note, LIVE-3948: a wall open to followers shows the box after a follow). */
+  refreshAfter?: boolean
   /** Override the default `secondary md` button tokens — e.g. the on-cover styling the Hero overlay
    *  passes so Follow stays legible on a photo. Falls back to the standard secondary token string. */
   className?: string
 }) {
   const [following, setFollowing] = useState(initialFollowing)
   const [isPending, startTransition] = useTransition()
+  const router = useRouter()
 
   function toggle() {
     const next = !following
@@ -40,6 +46,7 @@ export function FollowSpaceButton({
     startTransition(async () => {
       const result = next ? await followSpace(spaceId) : await unfollowSpace(spaceId)
       if (isError(result)) setFollowing(!next)
+      else if (refreshAfter) router.refresh()
     })
   }
 

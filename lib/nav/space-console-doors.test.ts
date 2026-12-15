@@ -27,6 +27,7 @@ const INNER_DOORS: Record<string, { file: string; needle: string; why: string }>
   'manage/modules': { file: 'app/(main)/spaces/[slug]/manage/console.tsx', needle: '/manage/modules', why: 'a Profile & Settings control' },
   'manage/offer': { file: 'lib/launch/step-screens.ts', needle: '/manage/offer', why: 'a Setup step starts it' },
   'settings/billing/verify': { file: 'app/(main)/spaces/[slug]/settings/billing/billing-body.tsx', needle: 'billing/verify', why: 'a step of Plan and billing' },
+  'settings/todos': { file: 'app/(main)/spaces/[slug]/settings/plans/page.tsx', needle: '/settings/todos', why: 'the To-dos button on Projects opens it (LIVE-3952)' },
   'settings/plans': { file: 'components/calendar-suite/calendar-suite.tsx', needle: 'plansPlaceHref', why: 'a Plan opens from the Calendar' },
   'settings/shop/items/new': { file: 'app/(main)/spaces/[slug]/settings/shop/page.tsx', needle: '/items/new', why: 'the Shop console header adds an item (LIVE-3293)' },
   'settings/shop/items/[id]': { file: 'app/(main)/spaces/[slug]/settings/shop/catalog-tab.tsx', needle: '/items/${p.id}', why: 'each catalog row opens its editor (LIVE-3293)' },

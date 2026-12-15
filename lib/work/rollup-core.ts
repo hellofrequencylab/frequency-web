@@ -10,6 +10,7 @@ import type { CrmTask } from '@/lib/crm/tasks-core'
 import { isOverdue } from '@/lib/crm/tasks-core'
 import { isPastPencil } from '@/lib/calendar/past-pencil'
 import { dealHref } from '@/lib/crm/deal-href'
+import { isOpenTask } from '@/lib/crm/tasks-core'
 
 export interface WorkSpace {
   id: string
@@ -96,7 +97,7 @@ export function buildWorkRollup(
     const planTitle = new Map(spacePlans.map((p) => [p.id, p.title]))
     const openByPlan = new Map<string, number>()
     for (const t of tasks) {
-      if (t.status !== 'open' || seenTodo.has(t.id)) continue
+      if (!isOpenTask(t.status) || seenTodo.has(t.id)) continue
       seenTodo.add(t.id)
       if (t.planId) openByPlan.set(t.planId, (openByPlan.get(t.planId) ?? 0) + 1)
       const todo: WorkTodo = {
