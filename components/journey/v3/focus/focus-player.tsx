@@ -19,6 +19,7 @@ import { FqIcon, type FqIconName } from '@/components/frequency/icon'
 import { useMindless } from '@/components/on-air/mindless'
 import { PracticeCard, usePracticeTimer, type FocusPracticeMeta } from '@/components/journey/v3/focus/step-practice'
 import { MilestoneView, type FocusMilestone } from '@/components/journey/v3/focus/milestone'
+import { StepsDone } from '@/components/journey/v3/steps-done'
 import { completeJourneyLessonAction, uncompleteJourneyLessonAction } from '@/app/(main)/journeys/[slug]/learn/actions'
 import { reportUnclearStepAction } from '@/app/(main)/journeys/[slug]/play/task-actions'
 import { logPracticeAction } from '@/app/(main)/practices/actions'
@@ -271,7 +272,7 @@ export function FocusPlayer({
   const left = whatsLeft(live, selectedId)
   // The whole Journey's count, on the outline (owner 2026-12-15: clear progress on every view).
   const requiredAll = live.phases.flatMap((p) => p.modules.flatMap((m) => m.lessons)).filter((l) => l.required)
-  const stepsDoneLine = `${requiredAll.filter((l) => l.done).length} of ${requiredAll.length} steps done`
+  const stepsDoneCount = requiredAll.filter((l) => l.done).length
   const leftLine = whatsLeftLine(left, unit)
   const leftShort = whatsLeftLine(left, unit, { short: true })
 
@@ -793,7 +794,7 @@ export function FocusPlayer({
             <div className="top">
               <div className="grow">
                 <h2 className="h3">{title}</h2>
-                <span className="t2">{stepsDoneLine}</span>
+                <StepsDone done={stepsDoneCount} total={requiredAll.length} />
               </div>
               <button type="button" className="jy-ic" onClick={() => setOutlineOpen(false)} aria-label="Close the outline">
                 <FqIcon name="close" />

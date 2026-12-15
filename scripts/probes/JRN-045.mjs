@@ -18,7 +18,7 @@ if (/locked|Locked|%/.test(mile.replace(/^\s*\/\/.*$/gm, ''))) fail('member copy
 const focus = read('components/journey/v3/focus/focus-player.tsx')
 if (/TrophyCelebration/.test(focus)) fail('Focus still opens the old trophy pop-up.')
 if (!/<MilestoneView/.test(focus)) fail('Focus does not open the milestone view.')
-if (!/of \$\{requiredAll\.length\} steps done/.test(focus)) fail('Focus has no steps-done line.')
+if (!/<StepsDone done=\{stepsDoneCount\} total=\{requiredAll\.length\} \/>/.test(focus)) fail('Focus has no steps-done line.')
 
 const page = read('app/(main)/journeys/[slug]/play/page.tsx')
 if (!/memberName=/.test(page)) fail('the certificate is not given the member name.')
