@@ -34,6 +34,7 @@ import { useRouter } from 'next/navigation'
 import { CalendarPlus, Loader2, Plus, Sparkles, Trash2, UsersRound } from 'lucide-react'
 import { SparkShell } from '@/components/studio/spark'
 import { Input, Label, Textarea } from '@/components/ui/field'
+import { Select } from '@/components/ui/select'
 import { ImageUpload } from '@/components/ui/image-upload'
 import { AccentPicker, TextField, TextareaField } from '@/components/spaces/space-form'
 import { isError, type ActionResult } from '@/lib/action-result'
@@ -402,17 +403,16 @@ export function SpaceSetupSpark({
                 <Label htmlFor={`setup-offering-${r.key}-model`} className="mb-1 block font-semibold">
                   Price type
                 </Label>
-                <select
+                <Select
                   id={`setup-offering-${r.key}-model`}
                   value={r.data.priceModel ?? 'fixed'}
                   onChange={(e) => update(r.key, { priceModel: e.target.value as SpaceOffering['priceModel'] })}
-                  className="h-10 w-full rounded-control border border-border bg-surface px-3 text-body-sm"
                 >
                   <option value="fixed">Set price</option>
                   <option value="from">From</option>
                   <option value="free">Free</option>
                   <option value="contact">Ask</option>
-                </select>
+                </Select>
               </div>
               <div className="w-32">
                 <Label htmlFor={`setup-offering-${r.key}-price`} className="mb-1 block font-semibold">
