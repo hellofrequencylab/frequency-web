@@ -21,6 +21,8 @@ import { getSpaceContentData, getSpaceSectionPresence } from '@/lib/spaces/conte
 import { spaceHasActiveMembershipTiers } from '@/lib/spaces/memberships'
 import { readSiteStyle } from '@/lib/theme/site-style'
 import { SpaceProfileModules } from '@/components/widgets/space-profile/space-profile-modules'
+import { liveSiteLinkMap } from '@/lib/sites/site-link-map'
+import { SiteLinkScope } from '@/components/spotlight/site-link-scope'
 
 // THE SPACE SPOTLIGHT PAGE: a Space's one-column link page (lib/spaces/spotlight.ts). The identity header
 // mirrors the member Spotlight's (logo, name, tagline, centered), wearing the Space's own accent and page
@@ -80,6 +82,9 @@ export async function SpaceSpotlight({
 }) {
   markSpotlightRender()
   const saved = spaceSpotlightGrid(readSpaceSpotlight(space.preferences))
+  // A Space with a live website sends every Spotlight door to that website, never to Frequency (LIVE-3881).
+  const siteMap = await liveSiteLinkMap(space).catch(() => null)
+  const toSite = (body: ReactNode) => (siteMap ? <SiteLinkScope map={siteMap}>{body}</SiteLinkScope> : body)
   const grid = appOrigin ? spotlightSiteGrid(saved) : saved
 
   // A Space on a theme with whole-page layouts wears its owner's pick (default: the theme's Stack). The console preview draws
@@ -115,7 +120,7 @@ export async function SpaceSpotlight({
     return (
       <SpotlightAccent space={space}>
         <div className="min-h-screen bg-canvas">
-          <ThemedSpaceSpotlight space={space} tagline={tagline} saved={saved} appOrigin={appOrigin} travelLive={travelLive} meldEvents={meldEvents} hofEvents={hofEvents} ctEvents={ctEvents} shearEvents={shearEvents} presence={presence} />
+          {toSite(<ThemedSpaceSpotlight space={space} tagline={tagline} saved={saved} appOrigin={appOrigin} travelLive={travelLive} meldEvents={meldEvents} hofEvents={hofEvents} ctEvents={ctEvents} shearEvents={shearEvents} presence={presence} />)}
         </div>
       </SpotlightAccent>
     )
@@ -128,7 +133,7 @@ export async function SpaceSpotlight({
           <SpotlightHeader space={space} tagline={tagline} />
 
           <div className="mt-8">
-            <SpaceProfileModules space={toProfileContext(space)} grid={grid} />
+            {toSite(<SpaceProfileModules space={toProfileContext(space)} grid={grid} />)}
           </div>
 
           <footer className="mt-12 text-center">
