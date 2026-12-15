@@ -27,7 +27,6 @@ import {
   type BookingWhere,
 } from '@/lib/email'
 import { madeWithUrl } from '@/lib/marketing/made-with'
-import { readBookingPolicy } from '@/lib/spaces/booking-terms'
 import { envString } from '@/lib/env/string'
 
 const APP_URL = process.env.NEXT_PUBLIC_APP_URL ?? 'https://frequencylocal.com'
@@ -298,11 +297,15 @@ async function bookingTimezone(admin: Admin, spaceId: string): Promise<string> {
   }
 }
 
-/** LIVE-3887: the Space's booking policy, for the booker's emails. '' when none or unreadable. Never throws. */
+/** LIVE-3887: the Space's booking policy, for the booker's emails. '' when none or unreadable. Never throws.
+ *  Read straight off `preferences.bookingPolicy`, which bookingPolicyPatch (lib/spaces/booking-terms.ts) already cleaned
+ *  and capped on save; this module keeps its reviewed import closure (scripts/probes/lifecycle-copy.mjs, LIVE-1317). */
 async function bookingPolicyOf(admin: Admin, spaceId: string): Promise<string> {
   try {
     const { data } = await looseFrom(admin, 'spaces').select('preferences').eq('id', spaceId).maybeSingle()
-    return readBookingPolicy((data as { preferences?: unknown } | null)?.preferences)
+    const prefs = (data as { preferences?: unknown } | null)?.preferences
+    const policy = prefs && typeof prefs === 'object' ? (prefs as Record<string, unknown>).bookingPolicy : null
+    return typeof policy === 'string' ? policy.trim().slice(0, 800) : ''
   } catch {
     return ''
   }

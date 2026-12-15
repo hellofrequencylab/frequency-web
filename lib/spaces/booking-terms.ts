@@ -47,7 +47,7 @@ export function serviceLengthWords(minutes: number): string {
 export type ServicePriceMode = 'paid' | 'shown' | 'from'
 
 /** The highest price the form accepts, in cents ($100,000). */
-export const SERVICE_PRICE_MAX_CENTS = 10_000_000
+const SERVICE_PRICE_MAX_CENTS = 10_000_000
 
 /** A price the owner typed in dollars ("65", "65.50", "$1,200"), as cents. A blank field is no price
  *  (`null`); anything unreadable, negative or over the cap is `undefined`. Total. */
