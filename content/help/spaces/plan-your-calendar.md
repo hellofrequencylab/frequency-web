@@ -24,7 +24,7 @@ Every gathering on its way moves through the same stages.
 - **Planning.** Decided, and being put together.
 - **Production.** Ready to run.
 
-A gathering that falls through can be marked **Cancelled** and stays in your history.
+A gathering that falls through can be marked **Cancelled** and stays in your history. Cancelled dates drop off the month and the Agenda so they don't clutter your weeks; open the event or **Manage events** to find them.
 
 Pencil and Planning dates stay on your team's view only. They never show on the public calendar. A visitor sees an event once you publish it.
 

@@ -123,6 +123,9 @@ export function SuiteRail({
   // The undated list folds to its first few (owner 2026-12-10): twelve big pills pushed the Show list
   // and the small month out of view. The rest are one press away.
   const [allInbox, setAllInbox] = useState(false)
+  // And it starts closed (owner 2026-12-14, against Google's calendar): a list of sixty undated to-dos under
+  // the month read as part of the calendar. The heading opens it.
+  const [inboxOpen, setInboxOpen] = useState(false)
   const inboxShown = allInbox ? inbox : inbox.slice(0, INBOX_FOLD)
 
   return (
@@ -160,9 +163,11 @@ export function SuiteRail({
                       <FqIcon name={layer.icon} size={14} />
                     </span>
                   </span>
-                  <span className="cal-layer-label">{layer.label}</span>
-                  {/* A zero says nothing; only a layer that holds something shows its count. */}
-                  {counts[layer.key] > 0 ? <span className="cal-count">{counts[layer.key]}</span> : null}
+                  {/* A plain list of names, like a diary's calendars (owner 2026-12-14): the count of what each
+                      holds this month moved to the tooltip, where it answers without a column of numbers. */}
+                  <span className="cal-layer-label" title={counts[layer.key] > 0 ? `${counts[layer.key]} this month` : undefined}>
+                    {layer.label}
+                  </span>
                 </button>
               </li>
             )
@@ -174,28 +179,35 @@ export function SuiteRail({
       {inbox.length > 0 ? (
         <section id="cal-inbox" aria-label="No date yet">
           <h3 className="cal-caps cal-rail-h">
-            No date yet <span className="cal-count">{inbox.length}</span>
-          </h3>
-          <ul className="cal-plain cal-inbox">
-            {inboxShown.map((t) => (
-              <li key={t.id}>
-                <button
-                  type="button"
-                  className="cal-inchip"
-                  data-selected={(sel?.kind === 'todo' && sel.id === t.id) || undefined}
-                  onClick={() => onSelect({ kind: 'todo', id: t.id })}
-                  {...dnd.dragProps('todo', t.id)}
-                >
-                  <span className="cal-chip-check" aria-hidden />
-                  <span className="cal-inchip-t">{t.title}</span>
-                </button>
-              </li>
-            ))}
-          </ul>
-          {inbox.length > INBOX_FOLD ? (
-            <button type="button" className="cal-more cal-inbox-more" aria-expanded={allInbox} onClick={() => setAllInbox((v) => !v)}>
-              {allInbox ? 'Show fewer' : `Show all ${inbox.length}`}
+            <button type="button" className="cal-inbox-toggle" aria-expanded={inboxOpen} aria-controls="cal-inbox-list" onClick={() => setInboxOpen((v) => !v)}>
+              <FqIcon name="chevron" size={12} className="cal-inbox-chev" />
+              No date yet <span className="cal-count">{inbox.length}</span>
             </button>
+          </h3>
+          {inboxOpen ? (
+            <>
+              <ul className="cal-plain cal-inbox" id="cal-inbox-list">
+                {inboxShown.map((t) => (
+                  <li key={t.id}>
+                    <button
+                      type="button"
+                      className="cal-inchip"
+                      data-selected={(sel?.kind === 'todo' && sel.id === t.id) || undefined}
+                      onClick={() => onSelect({ kind: 'todo', id: t.id })}
+                      {...dnd.dragProps('todo', t.id)}
+                    >
+                      <span className="cal-chip-check" aria-hidden />
+                      <span className="cal-inchip-t">{t.title}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+              {inbox.length > INBOX_FOLD ? (
+                <button type="button" className="cal-more cal-inbox-more" aria-expanded={allInbox} onClick={() => setAllInbox((v) => !v)}>
+                  {allInbox ? 'Show fewer' : `Show all ${inbox.length}`}
+                </button>
+              ) : null}
+            </>
           ) : null}
         </section>
       ) : null}
