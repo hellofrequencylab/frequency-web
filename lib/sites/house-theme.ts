@@ -317,7 +317,7 @@ export function siteLocalHref(url: unknown, m: SiteLinkMap): { href: string; ext
       return null
     }
   }
-  // The Space's own spelling of an item page (LIVE-3892): an owner's `~/shop/<id>` reaches here as `/spaces/<slug>/shop/<id>`
+  // The Space's own spelling of an item page (LIVE-3894): an owner's `~/shop/<id>` reaches here as `/spaces/<slug>/shop/<id>`
   // (the `~/` form the editor tells them to use), and an event, journal piece or join page the same way. Those are the
   // website's item pages too, so this Space's spelling is read as the bare path the checks below keep on the site.
   const own = /^\/spaces\/([^/?#]+)(\/(?:events|shop|journal|join)\/[^?#]*(?:[?#].*)?)$/.exec(path)

@@ -207,7 +207,7 @@ describe('prices and links', () => {
       expect(siteLocalHref('/spaces/danieltyack/book', { ...m, contactHref: null, email: null })).toBeNull()
     })
 
-    it('keeps the owner\'s ~/ spelling of an item page on the site (LIVE-3892)', () => {
+    it('keeps the owner\'s ~/ spelling of an item page on the site (LIVE-3894)', () => {
       const id = '71bc5bed-89a1-4af5-89dd-d25a11098fdf'
       // An owner types ~/shop/<id>; the role blocks turn ~/ into /spaces/<slug>/ before the map reads it.
       expect(siteLocalHref(`/spaces/danieltyack/shop/${id}`, m)).toEqual({ href: `/shop/${id}`, external: false })
