@@ -231,8 +231,10 @@ describe('the Founding Year on the cards (owner 2026-12-02)', () => {
     expect(html).toContain('<dt>Setup</dt>')
     expect(html).toContain('Full refund any time before February 1, 2027')
     // The Founder price is a deal against the regular price, in plain sight (owner 2026-12-03, LIVE-3049).
-    expect(html).toContain('<s>$149/mo</s>')
-    expect(html).toContain('Save $600 a year')
+    // Owner card 2026-12-16 (SCAN-1639): Collective sells the Founding Year in both periods like Business, so its
+    // Monthly "$99 against $149/mo" deal and its "Start a Collective" free-builder button are gone.
+    expect(html).not.toContain('<s>$149/mo</s>')
+    expect(html).not.toContain('Start a Collective')
     expect(html).toContain('<s>$1,490/yr</s>')
     expect(html).toContain('$500 on the year')
     expect(html).toContain('<dt>You save</dt>')
