@@ -3,7 +3,7 @@
 // console when tagged or sorted as such"). No IO, safe on the client and the server.
 //
 // WHO IS ON THE TEAM: a person is on it when they carry the governed `team` member tag (lib/traits/registry.ts,
-// a member_tags row). The tag's context holds their group (staff, volunteer, collaborator) and their position
+// a member_tags row). The tag's context holds their group (operations, crew, collaborator) and their position
 // (free text, with the Governance seats offered as suggestions). Nothing new is stored: the person stays one
 // CRM record, their to-dos are crm_tasks, their projects are space_plans (owner or collaborator), and their
 // connections are the Spaces they help run, the /build library roles they hold, and the teammates they share
@@ -19,22 +19,29 @@ import { workTogether } from '@/lib/astrology/work-together'
 
 export const TEAM_TAG = 'team'
 
+// The three circles of the Team, in the order the board draws them (owner 2026-12-16: "an operational map of
+// everyone energetically. Operations up front ... with Crew and Collaborators after").
 export const TEAM_GROUPS = [
-  { key: 'staff', label: 'Staff', one: 'Staff' },
-  { key: 'volunteer', label: 'Volunteers', one: 'Volunteer' },
-  { key: 'collaborator', label: 'Collaborators', one: 'Collaborator' },
+  { key: 'operations', label: 'Operations', one: 'Operations', blurb: 'Core team: owners and staff' },
+  { key: 'crew', label: 'Crew', one: 'Crew', blurb: 'Our volunteer leaders' },
+  { key: 'collaborator', label: 'Collaborators', one: 'Collaborator', blurb: 'People we work with outside Operations and Crew' },
 ] as const
 export type TeamGroup = (typeof TEAM_GROUPS)[number]['key']
+
+/** Group keys written before the 2026-12-16 rename, read as their new group. */
+const LEGACY_GROUP: Record<string, TeamGroup> = { staff: 'operations', volunteer: 'crew' }
 
 /** Positions offered as you type, from the Governance org chart (/build/governance). Any text is allowed. */
 export const POSITION_SUGGESTIONS = ['Founder', 'Janitor', 'COO', "Women's Council", 'Steward', 'Anchor', 'Connector', 'Keeper'] as const
 
 const POSITION_MAX = 60
 
-/** A tag context read back as a group and a position. Anything unreadable is a collaborator with no position. */
+/** A tag context read back as a group and a position. Anything unreadable is a collaborator with no position.
+ *  The old keys (staff, volunteer) still read, as Operations and Crew. */
 export function readTeamContext(ctx: unknown): { group: TeamGroup; position: string } {
   const c = ctx && typeof ctx === 'object' ? (ctx as Record<string, unknown>) : {}
-  const group = TEAM_GROUPS.some((g) => g.key === c.group) ? (c.group as TeamGroup) : 'collaborator'
+  const raw = typeof c.group === 'string' ? (LEGACY_GROUP[c.group] ?? c.group) : null
+  const group = TEAM_GROUPS.some((g) => g.key === raw) ? (raw as TeamGroup) : 'collaborator'
   const position = typeof c.position === 'string' ? c.position.trim().slice(0, POSITION_MAX) : ''
   return { group, position }
 }

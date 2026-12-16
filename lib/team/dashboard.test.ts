@@ -5,7 +5,7 @@ import { connectionMap, supportThisWeek, teamWiring } from './dashboard'
 
 const SKY = {"v": 2, "precision": "timed", "instantMs": 639791100000, "personality": {"sun": 20.837, "moon": 210.228, "mercury": 39.963, "venus": 334.779, "mars": 322.572, "jupiter": 93.939, "saturn": 294.871, "uranus": 279.584, "neptune": 284.566, "pluto": 227.103, "northNode": 314.089}, "design": {"sun": 292.837, "moon": 139.209, "mercury": 283.298, "venus": 301.954, "mars": 258.344, "jupiter": 93.628, "saturn": 287.055, "uranus": 276.484, "neptune": 282.483, "pluto": 227.383, "northNode": 316.535}, "angles": {"asc": 166.789, "mc": 73.876}} as BirthSky
 const card = (id: string, name: string, over: Partial<TeamCard> = {}): TeamCard => ({
-  id, pending: false, name, handle: null, avatarUrl: null, lastSeenAt: null, group: 'staff', position: '', crmHref: '',
+  id, pending: false, name, handle: null, avatarUrl: null, lastSeenAt: null, group: 'operations', position: '', crmHref: '',
   todos: { open: 0, overdue: 0, next: [] }, projects: { open: 0, overdue: 0, list: [] }, deals: { open: 0, todos: 0 },
   spaces: [], libraryRoles: [], worksWith: [], astro: null, chemistry: [], humanDesign: null, ...over,
 })

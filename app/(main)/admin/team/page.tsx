@@ -54,7 +54,7 @@ function Card({ c, answers }: { c: TeamCard; answers: TeamProfileAnswers | undef
           <span className="block truncate font-semibold text-text group-hover:text-primary group-hover:underline">{c.name}</span>
           <span className="block truncate text-body-sm text-muted">{c.position || 'No position yet'}</span>
           <span className="mt-1 flex flex-wrap gap-1">
-            <Badge tone={c.group === 'staff' ? 'primary' : c.group === 'volunteer' ? 'success' : 'neutral'} size="sm">{groupLabel(c.group)}</Badge>
+            <Badge tone={c.group === 'operations' ? 'primary' : c.group === 'crew' ? 'success' : 'neutral'} size="sm">{groupLabel(c.group)}</Badge>
             {c.pending && <Badge tone="warning" size="sm">No account yet</Badge>}
             {c.libraryRoles.map((r) => <Badge key={r} size="sm">Library: {r}</Badge>)}
           </span>
@@ -148,7 +148,9 @@ export default async function TeamPage({ searchParams }: { searchParams: Promise
     loadTeamSuggestions(new Set(board.cards.map((c) => c.id))),
     readTeamAnswers(board.cards.filter((c) => !c.pending).map((c) => c.id)),
   ])
-  const active = TEAM_GROUPS.find((g) => g.key === sp.group)?.key as TeamGroup | undefined
+  // Old links (?group=staff, ?group=volunteer) still land on their renamed group.
+  const wanted = sp.group === 'staff' ? 'operations' : sp.group === 'volunteer' ? 'crew' : sp.group
+  const active = TEAM_GROUPS.find((g) => g.key === wanted)?.key as TeamGroup | undefined
   const cards = active ? board.cards.filter((c) => c.group === active) : board.cards
   const { totals } = board
   const map = connectionMap(board.cards, board.pairs)
@@ -161,7 +163,7 @@ export default async function TeamPage({ searchParams }: { searchParams: Promise
       eyebrow="Projects"
       icon={UsersRound}
       title="Team"
-      description="Staff, volunteers and collaborators: each person's position, to-dos, projects and connections. Everyone here is a CRM record with a Team tag."
+      description="Operations first, then Crew, then Collaborators: each person's position, to-dos, projects and connections. Everyone here is a CRM record with a Team tag."
       width="wide"
       actions={
         <span className="flex flex-wrap gap-4">
@@ -248,7 +250,26 @@ export default async function TeamPage({ searchParams }: { searchParams: Promise
             description="Add someone below: start typing a name, @handle or email and pick them from the list. They stay one person in the CRM; the Team tag just puts them on this board."
           />
         ) : (
-          <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">{cards.map((c) => <Card key={c.id} c={c} answers={answers.get(c.id)} />)}</ul>
+          // The operational map (owner 2026-12-16): one band per group, Operations up front, then Crew, then
+          // Collaborators. An empty group still shows its band so the shape of the team reads at a glance.
+          <div className="flex flex-col gap-8">
+            {TEAM_GROUPS.filter((g) => !active || g.key === active).map((g) => {
+              const inGroup = cards.filter((c) => c.group === g.key)
+              return (
+                <section key={g.key} aria-labelledby={`team-group-${g.key}`}>
+                  <div className="mb-3 flex flex-wrap items-baseline gap-x-3">
+                    <h2 id={`team-group-${g.key}`} className="font-display text-lead text-text">{g.label} · {inGroup.length}</h2>
+                    <p className="text-body-sm text-muted">{g.blurb}</p>
+                  </div>
+                  {inGroup.length === 0 ? (
+                    <p className="rounded-card border border-dashed border-border p-4 text-body-sm text-muted">Nobody in {g.label} yet.</p>
+                  ) : (
+                    <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">{inGroup.map((c) => <Card key={c.id} c={c} answers={answers.get(c.id)} />)}</ul>
+                  )}
+                </section>
+              )
+            })}
+          </div>
         )}
       </section>
 
@@ -300,7 +321,7 @@ export default async function TeamPage({ searchParams }: { searchParams: Promise
         {sp.missing && <p className="mb-3 text-body-sm text-danger">Could not add {sp.missing}. Try their @handle, or an email address (someone with no account yet joins as their CRM contact, and nobody emails them).</p>}
         <form action={addTeamMemberAction} className="flex flex-wrap items-end gap-2 rounded-card border border-border bg-surface p-4">
           <TeamWhoPicker search={searchTeamPeopleAction} />
-          <Field label="Group"><Select name="group" defaultValue="staff" options={GROUP_OPTIONS} /></Field>
+          <Field label="Group"><Select name="group" defaultValue="operations" options={GROUP_OPTIONS} /></Field>
           <Field label="Position"><PositionInput /></Field>
           <Button type="submit" size="sm">Add to Team</Button>
         </form>

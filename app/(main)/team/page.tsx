@@ -45,7 +45,7 @@ export default async function TeamProfilePage({ searchParams }: { searchParams: 
     return (
       <FocusTemplate title="Team profile" description="This page is for people on the Frequency Team.">
         <p className="text-body text-muted">
-          If you help run Frequency as staff, a volunteer or a collaborator, ask Daniel to add you to the Team. Then your team profile lives
+          If you help run Frequency in Operations, on the Crew or as a collaborator, ask Daniel to add you to the Team. Then your team profile lives
           here.
         </p>
       </FocusTemplate>

@@ -59,7 +59,7 @@ export const TRACKS: readonly TrackDef[] = [
   { slug: 'team-a-welcome', code: 'A', title: 'Welcome and how we work', level: 1, audience: { all: true } },
   { slug: 'team-b-member', code: 'B', title: 'Frequency as a member', level: 1, audience: { all: true } },
   { slug: 'team-c-space', code: 'C', title: 'Running a Space', level: 1, audience: { all: true } },
-  { slug: 'team-l1-hosting', code: 'L1', title: 'Hosting and community', level: 2, audience: { groups: ['volunteer'], staffRoles: ['operations', 'support'], communityAtLeast: 'host' } },
+  { slug: 'team-l1-hosting', code: 'L1', title: 'Hosting and community', level: 2, audience: { groups: ['crew'], staffRoles: ['operations', 'support'], communityAtLeast: 'host' } },
   { slug: 'team-l2-programs', code: 'L2', title: 'Programs and teaching', level: 2, audience: { staffRoles: ['operations'] } },
   { slug: 'team-l3-sales', code: 'L3', title: 'Sales and CRM', level: 2, audience: { staffRoles: ['marketer', 'operations'] } },
   { slug: 'team-l4-email', code: 'L4', title: 'Email and automation', level: 2, audience: { staffRoles: ['marketer'] } },
