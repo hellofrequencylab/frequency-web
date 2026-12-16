@@ -214,13 +214,15 @@ describe('the Founding Year on the cards (owner 2026-12-02)', () => {
     // "Starts on monthly with prompts to save by paying yearly. I don't want to hit them with yearly sticker shock first."
     expect(html).toContain('data-period="month"')
     expect(html).not.toContain('data-period="year"')
-    expect(html).toContain('href="/pricing/founding/business?period=month"')
+    // Owner card 2026-12-16 ("Pay first, hide the free card", LIVE-4220): the Business card sells only the Founding
+    // Year while it is on sale. No "$0, free until February 1" deal, no "Start Business free" button.
+    expect(html).not.toContain('href="/pricing/founding/business?period=month"')
+    expect(html).not.toContain('Start Business free')
+    expect(html).not.toContain('Business, free until February 1')
     expect(html).toContain('href="/pricing/founding/business"')
     expect(html).toContain('href="/pricing/founding/collective"')
     expect(html).toContain('$441')
-    expect(html).toContain('Pay yearly for your Founding Year and save $147')
     // One paid name (owner card 2026-12-11, "One name: Founding Year").
-    expect(html).toContain('Business, free until February 1')
     expect(html).not.toContain('Creator Beta offer')
     expect(html).not.toContain('Founding Business')
     // No seat counter (owner card 2026-12-11, "Founding Year only, rest below"); the setup call and the refund ride
