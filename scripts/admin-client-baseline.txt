@@ -27,6 +27,7 @@
 # FH-043: lib/hunts/team-store.ts reads the caller's own team membership (hunt_teams, hunt_team_members and the team run's hunt_progress are service role only, no policy) after the action derived the profile, returns a member count and never a roster, and writes only through the hunt_team_* commands, which check the roster again under their own locks.
 # FH-044: lib/hunts/edition-store.ts releases an edition after authorizeHuntAction (owner or admin), reads a run only for its own subject and old grants only for the profile the action derived, and reads the legacy Regulars and QR campaign rows (select only) to start an unpublished draft: it writes hunts, hunt_versions and hunt_mission_placements and never a legacy table, a run, a claim or a grant.
 # LIVE-2345: lib/how/private-readers.ts reads only the anonymous how.* rows in engagement_events (actor null, written by /api/how/beacon) for the requireAdmin (marketing read) Private pages report; it writes nothing.
+# LIVE-4210: lib/founder/pay-first-actions.ts reads the caller's own display_name (session-derived profile id) to name their placeholder Space, and writes spaces.name on the one Space the caller is an admin of (getSpaceCapabilities isAdmin checked first), as the console's own rename does. It reads nobody else's rows.
 # JOURNEY GUIDES (owner 2026-11-17, JRN-015): journey_plan_guides is service role only (RLS on, no policy).
 #   lib/journeys/guides.ts, app/(main)/spaces/[slug]/journeys/guide-actions.ts: read a Journey's guides; writes behind the Space steward check in the action.
 # check:admin-client baseline — every file allowed to import the RLS-bypassing service-role
@@ -1155,6 +1156,7 @@ lib/finance/dashboard.ts
 lib/finance/record.ts
 lib/flowweb/claim-io.ts
 lib/flowweb/crm-io.ts
+lib/founder/pay-first-actions.ts
 lib/founding/status.ts
 lib/frequency-signature-data.ts
 lib/funnels/overrides.ts

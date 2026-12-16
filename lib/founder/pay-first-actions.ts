@@ -2,8 +2,8 @@
 
 // THE PAY-FIRST FOUNDER PATH (owner 2026-12-16, LIVE-4210). The Founding Year buttons used to start a Space, walk its
 // setup (name, theme, Spotlight) and leave the payment for the very end. Daniel asked for the payment first. So
-// /founding/<plan> takes the Founding Year payment before anything else, and /spaces/<slug>/welcome asks for the name,
-// the handle and the theme afterwards.
+// /founding/<plan> takes the Founding Year payment before anything else (email, then card), and /spaces/<slug>/welcome
+// books the setup call and offers the optional name, offer and look afterwards.
 //
 // A Space plan is billed to a Space (the subscription, the Founding Year record and the course seat all key on its
 // id), so the money path stays exactly the one every other Space plan uses: startSpaceLoadoutCheckout and its settle.
@@ -11,8 +11,8 @@
 // the person, marks it `preferences.founderPayFirst`, and opens its checkout on the same page. A second press reuses
 // that Space, so a closed checkout never leaves a trail of placeholders behind.
 //
-// saveFounderSetup is the step after paying: the Space's name, its handle and its theme, then it goes live in the
-// directory. Every write goes through the action the console already uses for it (updateSpaceProfile,
+// saveFounderSetup is the optional step after paying (owner card 2026-12-16, "Pay first, hide the free card"): a
+// business name, what they offer and a look, every one skippable, because the setup call books first. Every write goes through the action the console already uses for it (updateSpaceProfile,
 // changeSpaceHandle, applyMegaTheme behind the same edit check), so nothing here can do what the owner could not
 // already do in their settings.
 
@@ -75,15 +75,23 @@ export async function startFounderCheckout(input: {
   if (isError(space)) return space
   const checkout = await startSpaceLoadoutCheckout(space.data.slug, { plan, interval: period, forceHosted: input.forceHosted === true })
   if (isError(checkout)) return checkout
-  return ok({ slug: space.data.slug, ...checkout.data })
+  // The start of the Founding Year funnel, so starts read against commerce.purchase (owner audit 2026-12-16). Never
+  // worth failing a checkout for.
+  await import('@/lib/analytics/track')
+    .then(({ track }) => track('commerce.checkout_started', { kind: 'founding_year', plan, period }, profileId))
+    .catch(() => null)
+  // Both session shapes pass through: the on-page form's secret, or the hosted URL when the form cannot be offered.
+  return ok({ slug: space.data.slug, clientSecret: checkout.data.clientSecret, url: checkout.data.url, sessionId: checkout.data.sessionId })
 }
 
-/** The setup step after paying: name, handle and theme, then the Space goes live in the directory. */
+/** The optional step after paying: a business name, the one line on what they offer, and a look. Every field may be
+ *  left blank (owner 2026-12-16: the setup call does the rest). A name also takes a matching handle when one is free,
+ *  and lists the Space in the directory; without a name the placeholder stays private. */
 export async function saveFounderSetup(input: {
   spaceId: string
-  name: string
-  handle: string
-  theme: string | null
+  name?: string | null
+  offer?: string | null
+  theme?: string | null
 }): Promise<ActionResult<{ slug: string }>> {
   const profileId = await getMyProfileId()
   if (!profileId) return fail('Sign in to set up your Space.')
@@ -92,17 +100,10 @@ export async function saveFounderSetup(input: {
   const caps = await getSpaceCapabilities(space, profileId)
   if (!caps.isAdmin) return fail('Only the owner can set up this Space.')
 
-  const name = input.name.trim()
-  if (!name) return fail('Give your Space a name.')
+  const name = (input.name ?? '').replace(/\s+/g, ' ').trim()
   if (name.length > 200) return fail('That name is too long. Keep it under 200 characters.')
-
-  let slug = space.slug
-  const handle = input.handle.trim().toLowerCase()
-  if (handle && handle !== space.slug) {
-    const renamed = await changeSpaceHandle(space.id, handle)
-    if (isError(renamed)) return renamed
-    slug = renamed.data.slug
-  }
+  const offer = (input.offer ?? '').replace(/\s+/g, ' ').trim()
+  if (offer.length > 160) return fail('Keep what you offer to one short line.')
 
   if (input.theme) {
     if (!isMegaThemeId(input.theme)) return fail('Choose one of the themes.')
@@ -111,11 +112,27 @@ export async function saveFounderSetup(input: {
     if (!applied.ok) return fail(applied.error)
   }
 
-  // The name and going live last, so a refused handle or theme leaves the placeholder private to fix and retry.
-  const profile = await updateSpaceProfile(space.id, { brandName: name, visibility: 'network' })
-  if (isError(profile)) return profile
-  const db = createAdminClient() as unknown as { from: (t: string) => { update: (p: Record<string, unknown>) => { eq: (c: string, v: string) => Promise<{ error: unknown }> } } }
-  await db.from('spaces').update({ name }).eq('id', space.id)
+  let slug = space.slug
+  if (name) {
+    // A handle that matches the name when it is free; a taken one keeps the placeholder handle, which they can change in Settings.
+    const wanted = slugify(name).slice(0, 40).replace(/-+$/, '')
+    if (wanted.length >= 2 && wanted !== space.slug) {
+      const renamed = await changeSpaceHandle(space.id, wanted)
+      if (!isError(renamed)) slug = renamed.data.slug
+    }
+  }
+
+  if (name || offer) {
+    const profile = await updateSpaceProfile(space.id, {
+      ...(name ? { brandName: name, visibility: 'network' as const } : {}),
+      ...(offer ? { tagline: offer } : {}),
+    })
+    if (isError(profile)) return profile
+  }
+  if (name) {
+    const db = createAdminClient() as unknown as { from: (t: string) => { update: (p: Record<string, unknown>) => { eq: (c: string, v: string) => Promise<{ error: unknown }> } } }
+    await db.from('spaces').update({ name }).eq('id', space.id)
+  }
   const marker = readFounderPayFirst(space.preferences)
   if (marker) await patchSpacePreferences(space.id, { [FOUNDER_PAY_FIRST_KEY]: { ...marker, setupDone: true } })
   return ok({ slug })

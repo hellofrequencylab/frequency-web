@@ -347,6 +347,15 @@ module; a creator asks it and never restates the number.
   how the receipt, the trial-ending notice and the Founder record tell it from a real trial. The Founder
   row is written from the paid session (`lib/billing/founding-year-record.ts`), never from the held
   subscription.
+- **A Founding Year is paid before any setup (LIVE-4210, owner card 2026-12-16 "Pay first, hide the free
+  card").** Someone with no Space who presses a Founding Year button lands on the public `/founding/<plan>`
+  page (`lib/pricing/founding-links.ts`). A visitor gives an email and types the code it sends (the `/join`
+  send and code, so the account is proven before money moves); the page comes back with the card form open.
+  `startFounderCheckout` (`lib/founder/pay-first-actions.ts`) makes a private placeholder Space marked
+  `preferences.founderPayFirst` and opens its checkout through `startSpaceLoadoutCheckout`, the same seam
+  every Space plan uses. After paying, `/spaces/<slug>/welcome` books the 15-minute setup call first; the
+  name, the offer and the look are optional. `components/founder/theme-upsell-slot.tsx` is the one place the
+  theme buyout button goes on that step.
 - **The server decides what is paid, never the browser.** The free door of a paid thing refuses on
   its own: `createBooking` refuses a service with a linked product while `bookingDepositsLive()` is
   true (SEC-029), `joinTier` refuses a paid membership tier while billing is live (SEC-028), and the

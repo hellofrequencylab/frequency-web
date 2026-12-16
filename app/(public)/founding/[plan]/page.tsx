@@ -20,8 +20,11 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 }
 
-// /founding/<plan> (LIVE-4210, owner 2026-12-16): the pay-first Founder path. The Founding Year is paid here, FIRST,
-// and the Space's name, handle and theme come after, on /spaces/<slug>/welcome. lib/founder/pay-first-actions.ts
+// /founding/<plan> (LIVE-4210, owner card 2026-12-16 "Pay first, hide the free card"): the pay-first Founder path. The
+// Founding Year is paid here, FIRST: a signed-out visitor gives an email, types the code it sends (the same send and
+// code the /join entry uses, so the account is proven before money moves), and lands back here with the card form
+// open. The setup call, the name, the offer and the look come after, on /spaces/<slug>/welcome. A public page (the
+// (public) group), so the member shell never bounces a visitor to the sign-in page first. lib/founder/pay-first-actions.ts
 // explains why a private placeholder Space is made behind the button. Someone who already runs a Space keeps the
 // plan page they always had (lib/pricing/founding-links.ts), and a paid placeholder goes on to its welcome step.
 export default async function FoundingPayFirstPage({
@@ -29,19 +32,20 @@ export default async function FoundingPayFirstPage({
   searchParams,
 }: {
   params: Promise<{ plan: string }>
-  searchParams: Promise<{ period?: string }>
+  searchParams: Promise<{ period?: string; pay?: string }>
 }) {
   const plan = asFoundingYearPlan((await params).plan)
   if (!plan) notFound()
   // The monthly Founding Business ($0 until February 1) is Business only; Collective is the year.
-  const period = plan === 'business' && (await searchParams).period === 'month' ? 'month' : 'year'
-  const here = period === 'month' ? `/founding/${plan}?period=month` : `/founding/${plan}`
+  const query = await searchParams
+  const period = plan === 'business' && query.period === 'month' ? 'month' : 'year'
+  // Where the emailed sign-in code or link comes back to: this page, signed in, with the card form opening by itself.
+  const returnTo = period === 'month' ? `/founding/${plan}?period=month&pay=1` : `/founding/${plan}?pay=1`
 
-  const profileId = await getMyProfileId()
-  if (!profileId) redirect(`/sign-in?next=${encodeURIComponent(here)}`)
   if (!foundingYearOpen()) redirect('/pricing')
+  const profileId = await getMyProfileId()
 
-  const operated = await listOperatedSpaces(profileId)
+  const operated = profileId ? await listOperatedSpaces(profileId) : []
   if (operated.length === 1) {
     const space = await getSpaceBySlug(operated[0].slug)
     if (space && founderSetupPending(space.preferences)) {
@@ -65,10 +69,13 @@ export default async function FoundingPayFirstPage({
     <FocusTemplate
       eyebrow="Founding Year"
       title={`Claim your ${label} Founding Year`}
-      description="Pay first. Name your Space and pick your theme right after."
+      description="Your email, then your card. We set up your Space with you on a short call right after."
       width="narrow"
     >
       <FounderPayFirst
+        signedIn={Boolean(profileId)}
+        returnTo={returnTo}
+        autoPay={Boolean(profileId) && query.pay === '1'}
         plan={plan}
         period={period}
         planLabel={label}

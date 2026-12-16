@@ -40,3 +40,25 @@ export function placeholderHandle(nameSlug: string, tail: string): string {
   const clean = tail.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 6) || '0'
   return `${base}-${clean}`
 }
+
+/** The look a pay-first Space starts in (it is born in it) and the first tile on the welcome step. */
+export const FOUNDER_DEFAULT_THEME = 'new-world' as const
+
+// THREE SUGGESTIONS FOR THEIR KIND OF WORK (owner 2026-12-16, buy path audit: "New World as the default plus 3
+// suggestions"). Read from the one line they wrote about what they offer, so nobody faces the full gallery after
+// paying. Every id here is a public Mega Theme the pickers offer; the welcome step drops any that is not.
+const SUGGESTION_RULES: readonly { words: RegExp; themes: readonly string[] }[] = [
+  { words: /\b(hair|salon|barber|nail|lash|brow|massage|spa|facial|esthetic|tattoo|groom)/i, themes: ['services', 'designer', 'bold'] },
+  { words: /\b(coach|healing|healer|therap|wellness|breath|somatic|reiki|sound|meditat|yoga|retreat)/i, themes: ['wildheart', 'free-human', 'services'] },
+  { words: /\b(temple|ritual|ceremon|tarot|astrolog|witch|moon|spirit|mystic)/i, themes: ['temple-kit', 'cyberwitch', 'wildheart'] },
+  { words: /\b(music|dj|party|parties|concert|art|artist|gallery|club|nightlife|festival)/i, themes: ['bold', 'mindless', 'midnight'] },
+  { words: /\b(network|community|chapter|nonprofit|non-profit|collective|members|circle)/i, themes: ['network-kit', 'designer', 'wildheart'] },
+]
+const DEFAULT_SUGGESTIONS: readonly string[] = ['services', 'wildheart', 'bold']
+
+/** Three theme ids to suggest beside the default, from what they offer. Never the default itself. PURE. */
+export function founderThemeSuggestions(offer: string | null | undefined): string[] {
+  const text = (offer ?? '').trim()
+  const rule = text ? SUGGESTION_RULES.find((r) => r.words.test(text)) : undefined
+  return (rule?.themes ?? DEFAULT_SUGGESTIONS).filter((id) => id !== FOUNDER_DEFAULT_THEME).slice(0, 3)
+}

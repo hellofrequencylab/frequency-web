@@ -1,20 +1,31 @@
 'use client'
 
-import { useState, useTransition } from 'react'
+import { useEffect, useRef, useState, useTransition } from 'react'
 import Link from 'next/link'
 import { Check } from 'lucide-react'
 import CheckoutPanel from '@/components/billing/checkout-panel'
 import { Button, buttonClasses } from '@/components/ui/button'
+import { Field, Input } from '@/components/ui/field'
+import { BotCheck } from '@/components/frequency/auth/bot-check'
+import { BOT_CHECK_FIELD, botCheckSiteKey } from '@/lib/auth/bot-check'
+import { sendSignupLink } from '@/app/sign-in/actions'
+import { EmailCodeForm } from '@/app/sign-in/email-code-form'
 import { warmStripeBrowser } from '@/lib/billing/stripe-browser'
 import { isError } from '@/lib/action-result'
 import { startFounderCheckout } from '@/lib/founder/pay-first-actions'
 import { settleSpaceLoadoutAction } from '@/app/(main)/spaces/[slug]/settings/billing/actions'
 
-// THE PAY-FIRST FOUNDER CARD (LIVE-4210). One price, one button, and the card form under it. Once paid, the next
-// step is naming the Space and picking its theme (/spaces/<slug>/welcome). The session comes from the same Space plan
+// THE PAY-FIRST FOUNDER CARD (LIVE-4210). One price, one button, and the card form under it. A signed-out visitor
+// gives an email first: the same send the /join entry uses (sendSignupLink, which makes the account for a new
+// address), then the six-digit code from that email, which signs this page in and comes back with the card form
+// open (`autoPay`). The email link does the same from another browser. Once paid, the next step is booking the setup
+// call (/spaces/<slug>/welcome). The session comes from the same Space plan
 // checkout every plan uses, so both shapes are handled: an on-page client secret, or a hosted URL when the form cannot
 // be offered, and a failed form falls back to hosted with forceHosted (docs/CHECKOUT.md §3).
 export function FounderPayFirst({
+  signedIn,
+  returnTo,
+  autoPay,
   plan,
   period,
   planLabel,
@@ -23,6 +34,12 @@ export function FounderPayFirst({
   saveLabel,
   lines,
 }: {
+  /** False shows the email step before the card. */
+  signedIn: boolean
+  /** Where the emailed code or link signs them in and lands (this page, with `pay=1`). */
+  returnTo: string
+  /** Signed in and back from the email step: open the card form without another tap. */
+  autoPay: boolean
   plan: 'business' | 'collective'
   period: 'year' | 'month'
   planLabel: string
@@ -34,6 +51,42 @@ export function FounderPayFirst({
   const [error, setError] = useState<string | null>(null)
   const [session, setSession] = useState<{ clientSecret: string; sessionId: string | null; slug: string } | null>(null)
   const [pending, start] = useTransition()
+  const [email, setEmail] = useState('')
+  const [sentTo, setSentTo] = useState<string | null>(null)
+  const [botRound, setBotRound] = useState(0)
+  const botRef = useRef('')
+  const autoStarted = useRef(false)
+
+  // Back from the email step, signed in: the card form opens by itself, once.
+  useEffect(() => {
+    if (!autoPay || autoStarted.current) return
+    autoStarted.current = true
+    pay()
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- runs once on arrival
+  }, [autoPay])
+
+  function sendCode() {
+    const address = email.trim()
+    if (!/^\S+@\S+\.\S+$/.test(address)) {
+      setError('Enter the email you want your receipt and your Space on.')
+      return
+    }
+    setError(null)
+    warmStripeBrowser()
+    start(async () => {
+      // The invisible check hands its token over a moment after load; wait briefly for it, as /join does.
+      for (let i = 0; i < 20 && !botRef.current && botCheckSiteKey(); i++) await new Promise((r) => setTimeout(r, 200))
+      const fd = new FormData()
+      fd.set('email', address)
+      fd.set('next', returnTo)
+      if (botRef.current) fd.set(BOT_CHECK_FIELD, botRef.current)
+      const res = await sendSignupLink(fd)
+      botRef.current = ''
+      setBotRound((n) => n + 1)
+      if (res.ok) setSentTo(address)
+      else setError(res.error)
+    })
+  }
 
   function pay() {
     setError(null)
@@ -83,13 +136,43 @@ export function FounderPayFirst({
             onFellBack={fallBackToHosted}
             onPaid={session.sessionId ? () => settleSpaceLoadoutAction(session.sessionId as string) : undefined}
             doneTitle="You’re a Founder."
-            doneBody="A receipt is on its way to your email. Next, name your Space and pick its look."
+            doneBody="A receipt is on its way to your email. Next, book your 15-minute setup call."
             doneExtra={
               <Link href={`/spaces/${session.slug}/welcome`} className={buttonClasses('primary', 'md', 'mt-3')}>
-                Set up my Space
+                Book my setup call
               </Link>
             }
           />
+        </div>
+      ) : !signedIn ? (
+        <div className="mt-6 grid gap-3">
+          {sentTo ? (
+            <>
+              <p className="text-body-sm text-text">
+                We sent a code to <b>{sentTo}</b>. Type it here and your card form opens.
+              </p>
+              <EmailCodeForm email={sentTo} />
+              <button type="button" className="justify-self-start text-meta text-muted underline underline-offset-2" onClick={() => setSentTo(null)}>
+                Use a different email
+              </button>
+            </>
+          ) : (
+            <form
+              className="grid gap-3"
+              onSubmit={(e) => {
+                e.preventDefault()
+                sendCode()
+              }}
+            >
+              <Field label="Your email">
+                <Input type="email" name="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" />
+              </Field>
+              <Button type="submit" className="w-full" loading={pending} disabled={pending}>
+                {pending ? 'Sending your code' : 'Continue to payment'}
+              </Button>
+            </form>
+          )}
+          <BotCheck key={botRound} onToken={(t) => (botRef.current = t)} />
         </div>
       ) : (
         <Button className="mt-6 w-full" onClick={pay} onPointerEnter={warmStripeBrowser} onFocus={warmStripeBrowser} loading={pending} disabled={pending}>
@@ -97,7 +180,7 @@ export function FounderPayFirst({
         </Button>
       )}
       {error ? <p className="mt-3 text-body-sm text-danger" role="alert">{error}</p> : null}
-      <p className="mt-4 text-meta text-subtle">Your Space’s name, handle and theme come right after paying.</p>
+      <p className="mt-4 text-meta text-subtle">After paying you book a 15-minute call and we set up your Space with you.</p>
     </div>
   )
 }

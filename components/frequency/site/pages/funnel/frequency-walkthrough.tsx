@@ -42,7 +42,7 @@ async function walkthroughSpace(viewerProfileId: string | null) {
   return null
 }
 
-async function WalkthroughBooking({ startsAt, option }: { startsAt: string | null; option: WalkthroughOption }) {
+export async function WalkthroughBooking({ startsAt, option }: { startsAt: string | null; option: WalkthroughOption }) {
   const space = await walkthroughSpace(await getMyProfileId())
   if (!space) return <p className="fwk-empty">Booking is paused for a moment. Reply to our email and we&apos;ll send you times.</p>
   // BOOK-033: a longer length books its own service (the engine slices times by its duration). A length whose
