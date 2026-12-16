@@ -536,7 +536,7 @@ function PlanCard({ view }: { view: PlanCardView }) {
         </div>
         <div className="pk-buy">
           {view.amounts ? (
-            // The Crew card sells right here (owner 2026-12-16): Monthly or Once, an amount, and the card form.
+            // The Crew card sells right here (owner 2026-12-16): a monthly amount and the card form (Crew is monthly only).
             <CrewCheckout amounts={view.amounts} />
           ) : pair ? (
             <>
@@ -675,7 +675,7 @@ export function FrequencyPricing({
               <span className="pl-fig">
                 <strong>Choose a price</strong>
               </span>
-              <span className="pl-beta">Once or monthly</span>
+              <span className="pl-beta">A month, your pick</span>
             </span>
           </span>
         </>
@@ -841,7 +841,7 @@ export function FrequencyPricing({
                               view={{
                                 ...cardView(crew, CREW_HUE, null),
                                 // A thank you, not a plan: no monthly figure, no yearly prompt.
-                                who: 'Back the work, at any amount you like.',
+                                who: 'A monthly thank you that backs the work behind Frequency, at any amount you like.',
                                 yearly: null,
                                 save: null,
                                 deal: undefined,
