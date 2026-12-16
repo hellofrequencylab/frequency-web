@@ -366,10 +366,9 @@ export function MemberPricingBox({
     return crewOther.trim() === '' ? crewCents : typed
   }, [crewCents, crewOther])
   const crewValid = Number.isFinite(crewAmount) && crewAmount >= data.crew.minCents
-  // ONCE OR MONTHLY (owner card 2026-12-14, "Their pick, once or monthly"; LIVE-3814). Once is a one-time gift
-  // that backs the work and changes no plan; monthly is Crew. Once always opens Stripe's own page.
-  const [crewOnce, setCrewOnce] = useState(false)
-  const crewPer = crewOnce ? ' once' : yearly ? '/yr' : '/mo'
+  // NO ONE-TIME CREW (owner 2026-12-16 "this is monthly only", LIVE-4362; retires the 12-14 Once or Monthly pick
+  // of LIVE-3814). Crew is a recurring amount; gifts already paid once stay booked as they were.
+  const crewPer = yearly ? '/yr' : '/mo'
 
   /** Mint the Space plan session for the open checkout. A newer request wins; a stale answer is dropped. */
   const mintSpace = useCallback(
@@ -395,22 +394,20 @@ export function MemberPricingBox({
       setError(`Choose ${money(data.crew.minCents)} a month or more.`)
       return
     }
-    if (crewAmount > data.crew.maxCents && !window.confirm(crewOnce ? `That is ${money(crewAmount)}, once. Is that what you meant?` : `That is ${money(crewAmount)} a month, every month. Is that what you meant?`)) return
-    const key = `crew-${crewAmount}-${crewOnce ? 'once' : period}`
+    if (crewAmount > data.crew.maxCents && !window.confirm(`That is ${money(crewAmount)} a month, every month. Is that what you meant?`)) return
+    const key = `crew-${crewAmount}-${period}`
     const id = ++requestId.current
     setSession(null)
     setError(null)
     warmStripeBrowser()
     startTransition(async () => {
-      const res = crewOnce
-        ? await startMembershipCheckout(crewAmount, 'once', { forceHosted: true })
-        : await startMembershipCheckout(crewAmount, yearly ? 'annual' : 'monthly')
+      const res = await startMembershipCheckout(crewAmount, yearly ? 'annual' : 'monthly')
       if (id !== requestId.current) return
       if (isError(res)) setError(res.error)
       else if (res.data.clientSecret) setSession({ key, clientSecret: res.data.clientSecret, sessionId: res.data.sessionId ?? null })
       else if (res.data.url) window.location.href = res.data.url
     })
-  }, [crewValid, crewAmount, crewOnce, data.crew.minCents, data.crew.maxCents, period, yearly])
+  }, [crewValid, crewAmount, data.crew.minCents, data.crew.maxCents, period, yearly])
 
   const hostedFallback = useCallback(() => {
     setSession(null)
@@ -421,12 +418,12 @@ export function MemberPricingBox({
         if (!isError(res) && res.data.url) window.location.href = res.data.url
         else setError('Could not start checkout. Please try again.')
       } else if (action.kind === 'crew') {
-        const res = await startMembershipCheckout(crewAmount, crewOnce ? 'once' : yearly ? 'annual' : 'monthly', { forceHosted: true })
+        const res = await startMembershipCheckout(crewAmount, yearly ? 'annual' : 'monthly', { forceHosted: true })
         if (!isError(res) && res.data.url) window.location.href = res.data.url
         else setError('Could not start checkout. Please try again.')
       }
     })
-  }, [action, space, period, yearly, networkPackage, crewAmount, crewOnce])
+  }, [action, space, period, yearly, networkPackage, crewAmount])
 
   /** Press a rung's button, from the panel or the comparison row. */
   const activate = useCallback(
@@ -486,12 +483,12 @@ export function MemberPricingBox({
   // ── the checkout's order summary ─────────────────────────────────────────────────────────────────
   const isCrewCheckout = action.kind === 'crew'
   // Crew yearly is the same math the server charges (yearlyFromMonthly), never a typed multiple.
-  const summaryCents = isCrewCheckout ? (crewValid ? (yearly && !crewOnce ? yearlyFromMonthly(crewAmount) : crewAmount) : 0) : price ?? 0
+  const summaryCents = isCrewCheckout ? (crewValid ? (yearly ? yearlyFromMonthly(crewAmount) : crewAmount) : 0) : price ?? 0
   // The Founding Year (LIVE-2541) is paid today, so it never shows the trial line.
   const foundingYear = yearly && !nonprofit && !isCrewCheckout && tier.foundingYear ? tier.foundingYear : null
   const trial = !isCrewCheckout && !foundingYear && data.trialDays > 0
   const total = trial ? 0 : summaryCents
-  const sessionKey = isCrewCheckout ? `crew-${crewAmount}-${crewOnce ? 'once' : period}` : action.kind === 'space' ? `${action.plan}-${period}-${networkPackage}` : ''
+  const sessionKey = isCrewCheckout ? `crew-${crewAmount}-${period}` : action.kind === 'space' ? `${action.plan}-${period}-${networkPackage}` : ''
   const liveSession = session && session.key === sessionKey ? session : null
 
   return (
@@ -652,27 +649,10 @@ export function MemberPricingBox({
             <div className="pbx-co-col">
               <span className="pbx-label">Your order</span>
               <span className="pbx-co-title">
-                {tier.name}, {isCrewCheckout && crewOnce ? 'once' : yearly ? 'yearly' : 'monthly'}
+                {tier.name}, {yearly ? 'yearly' : 'monthly'}
               </span>
               {isCrewCheckout ? (
                 <>
-                  <div className="pbx-chips" role="radiogroup" aria-label="How often">
-                    {([false, true] as const).map((once) => (
-                      <button
-                        key={String(once)}
-                        type="button"
-                        role="radio"
-                        className="pbx-chip"
-                        aria-checked={crewOnce === once}
-                        onClick={() => {
-                          setCrewOnce(once)
-                          setSession(null)
-                        }}
-                      >
-                        {once ? 'Once' : yearly ? 'Yearly' : 'Monthly'}
-                      </button>
-                    ))}
-                  </div>
                   <div className="pbx-chips">
                     {data.crew.presetCents.map((c) => (
                       <button
@@ -686,8 +666,7 @@ export function MemberPricingBox({
                           setSession(null)
                         }}
                       >
-                        {money(c)}
-                        {crewOnce ? '' : '/mo'}
+                        {money(c)}/mo
                       </button>
                     ))}
                   </div>
@@ -698,8 +677,8 @@ export function MemberPricingBox({
                       setCrewOther(e.target.value)
                       setSession(null)
                     }}
-                    placeholder={crewOnce ? 'Another amount' : 'Another amount a month'}
-                    aria-label={crewOnce ? 'Another amount, in dollars' : 'Another amount per month, in dollars'}
+                    placeholder="Another amount a month"
+                    aria-label="Another amount per month, in dollars"
                   />
                 </>
               ) : null}
