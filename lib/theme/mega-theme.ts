@@ -69,6 +69,8 @@ export const MEGA_THEMES: readonly MegaThemeDef[] = [
   { id: 'daniel-tyack', editor: 'DanielTyack', site: 'daniel-tyack' },
   // PRIVATE to the `consciouscopperarmory` Space. Its website pages are a self-styled kit (components/sites/copper-armory-site.tsx).
   { id: 'copper-armory', editor: 'CopperArmory', site: 'copper-armory' },
+  // Alloy: the public twin of the forge (lib/theme/alloy.ts). Its website pages are the same kit under its own root (components/sites/alloy-site.tsx).
+  { id: 'alloy', editor: 'Alloy', site: 'alloy' },
   // PRIVATE (PRIVATE_THEME_SITES): drawn for Jack Up the Vibe. Editor preview only until the owner publishes it.
   { id: 'jack-up-the-vibe', editor: 'JackUpTheVibe', site: 'jack-up-the-vibe' },
   // Travel (LIVE-3230): the trips, retreats and hosted-group theme. Held on the owner's Space until its website kit lands, then offered to every Space.
@@ -84,6 +86,8 @@ export const MEGA_THEMES: readonly MegaThemeDef[] = [
   // PRIVATE to the `shearkarma` Space (owner 2026-12-14: "Create the Space and build out a theme called Shear"). Its website wears the
   // native role blocks through the Shear skin (components/sites/shear-css.ts).
   { id: 'shear', editor: 'Shear', site: 'shear' },
+  // PUBLIC twin of Shear (owner 2026-12-16), with its own neutral kit: the Boutique skin (components/sites/boutique-css.ts).
+  { id: 'boutique', editor: 'Boutique', site: 'boutique' },
   // Celestial (owner 2026-12-16): the PUBLIC twin of The Celestial Table, the same design with none of the program's content
   // (lib/theme/celestial.ts). Held back with no sites until its kit is released, the way Travel was.
   { id: 'celestial', editor: 'Celestial', site: 'celestial' },

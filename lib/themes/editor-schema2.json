@@ -646,5 +646,41 @@
       "hero": "fixed",
       "accent": "supported"
     }
+  },
+  "boutique": {
+    "dials": {
+      "register": {
+        "supported": true,
+        "default": "day"
+      },
+      "corners": "supported",
+      "spacing": "supported",
+      "header": "supported",
+      "footer": "supported",
+      "type": "fixed",
+      "motion": "fixed",
+      "image": "fixed",
+      "hero": "fixed",
+      "accent": "supported"
+    }
+  },
+  "alloy": {
+    "dials": {
+      "register": { "supported": true, "default": "night" },
+      "corners": "supported",
+      "spacing": "supported",
+      "header": "supported",
+      "footer": "supported",
+      "type": "fixed",
+      "motion": "fixed",
+      "image": "fixed",
+      "hero": "fixed",
+      "accent": "supported"
+    },
+    "looks": [
+      { "id": "forge", "label": "Forge", "dials": { "register": "night", "corners": "subtle", "spacing": "balanced", "header": "bar", "footer": "full" } },
+      { "id": "foundry", "label": "Foundry", "dials": { "register": "night", "corners": "square", "spacing": "compact", "header": "bar", "footer": "full" } },
+      { "id": "showroom", "label": "Showroom", "dials": { "register": "day", "corners": "soft", "spacing": "airy", "header": "pill", "footer": "minimal" } }
+    ]
   }
 }

@@ -1,0 +1,84 @@
+{
+  "schema": 2,
+  "id": "alloy",
+  "legacyIds": {
+    "editor": "Alloy",
+    "site": "alloy"
+  },
+  "offered": false,
+  "site": {
+    "label": "Alloy",
+    "description": "Forged and brushed: charred grounds, cream inks and a metal plate in copper, brass or steel. Night first, with a Day register.",
+    "defaultFonts": "modern"
+  },
+  "library": null,
+  "editor": {
+    "tokens": {
+      "source": "lib/sites/editor/theme-contract.json",
+      "path": [
+        "themes",
+        "Alloy"
+      ]
+    },
+    "dials": {
+      "register": {
+        "supported": true,
+        "default": "night"
+      },
+      "corners": "supported",
+      "spacing": "supported",
+      "header": "supported",
+      "footer": "supported",
+      "type": "fixed",
+      "motion": "fixed",
+      "image": "fixed",
+      "hero": "fixed",
+      "accent": "supported"
+    },
+    "looks": [
+      {
+        "id": "forge",
+        "label": "Forge",
+        "dials": {
+          "register": "night",
+          "corners": "subtle",
+          "spacing": "balanced",
+          "header": "bar",
+          "footer": "full"
+        }
+      },
+      {
+        "id": "foundry",
+        "label": "Foundry",
+        "dials": {
+          "register": "night",
+          "corners": "square",
+          "spacing": "compact",
+          "header": "bar",
+          "footer": "full"
+        }
+      },
+      {
+        "id": "showroom",
+        "label": "Showroom",
+        "dials": {
+          "register": "day",
+          "corners": "soft",
+          "spacing": "airy",
+          "header": "pill",
+          "footer": "minimal"
+        }
+      }
+    ]
+  },
+  "core": {
+    "names": {
+      "source": "lib/theme/block-contract-map.json",
+      "path": [
+        "themes",
+        "alloy",
+        "names"
+      ]
+    }
+  }
+}

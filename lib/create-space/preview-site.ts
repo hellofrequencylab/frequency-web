@@ -22,12 +22,14 @@ import { WILDHEART_PALETTE, WILDHEART_SEASONS } from '@/lib/theme/wildheart'
 import { MENSWORK_PALETTE, MENSWORK_SEASONS, MENSWORK_SEASON_INFO } from '@/lib/theme/menswork'
 import { DANIEL_TYACK_INKS } from '@/lib/theme/daniel-tyack'
 import { COPPER_ARMORY_ACCENTS } from '@/lib/theme/copper-armory'
+import { ALLOY_METALS } from '@/lib/theme/alloy'
 import { MELD_ACCENTS } from '@/lib/theme/meld'
 import { COWORK_ACCENT_LIST } from '@/lib/theme/cowork'
 import { HOF_ACCENTS } from '@/lib/theme/hearts-on-fire'
 import { CT_ACCENTS } from '@/lib/theme/celestial-table'
 import { CELESTIAL_ACCENTS } from '@/lib/theme/celestial'
 import { SHEAR_ACCENTS } from '@/lib/theme/shear'
+import { BOUTIQUE_ACCENTS } from '@/lib/theme/boutique'
 import { TRAVEL_ACCENTS } from '@/lib/theme/travel'
 import { PREVIEW_KIT_ORDER } from '@/lib/theme/preview-tokens'
 import { SITE_THEME_DEFS } from '@/lib/theme/site-style'
@@ -250,6 +252,12 @@ const KIT_IMAGERY: Record<MegaThemeId, KitImagery> = {
     strip: ['/sites/shear/photos/golden-hour-profile.webp', '/sites/shear/photos/leaf-blades.webp', '/sites/shear/photos/hero-knit-portrait.webp'], nav1: 'Services', cta2: 'Our story',
     covers: ['/sites/shear/photos/hero-knit-portrait.webp', '/sites/shear/photos/leaf-blades.webp'], portraits: ['/sites/shear/photos/golden-hour-profile.webp'],
   },
+  // Boutique (public): the design's own photographs, copied to public/sites/boutique/photos so Shear's folder stays its own.
+  boutique: {
+    hero: '/sites/boutique/photos/hero-knit-portrait.webp', heroPos: '30% 30%', portrait: '/sites/boutique/photos/golden-hour-profile.webp', portraitPos: 'center 30%',
+    strip: ['/sites/boutique/photos/golden-hour-profile.webp', '/sites/boutique/photos/leaf-blades.webp', '/sites/boutique/photos/hero-knit-portrait.webp'], nav1: 'Services', cta2: 'Our story',
+    covers: ['/sites/boutique/photos/hero-knit-portrait.webp', '/sites/boutique/photos/leaf-blades.webp'], portraits: ['/sites/boutique/photos/golden-hour-profile.webp'],
+  },
   // Co-Work (public): the five drawings it shares with Meld (public/sites/cowork/illustrations, from the Meld export), and no
   // logo or photograph of any real group: a Space's own pictures replace them.
   cowork: {
@@ -262,6 +270,12 @@ const KIT_IMAGERY: Record<MegaThemeId, KitImagery> = {
     hero: '/sites/meld/illustrations/circle-table.svg', heroPos: 'center', portrait: '/sites/meld/logos/meld-avatar-sand.svg', portraitPos: 'center',
     strip: ['/sites/meld/illustrations/focus.svg', '/sites/meld/illustrations/lesson.svg', '/sites/meld/illustrations/ask-round.svg'], nav1: 'Ways to meet', cta2: 'Find a Circle',
     covers: ['/sites/meld/illustrations/circle-table.svg', '/sites/meld/illustrations/venue.svg'], portraits: ['/sites/meld/logos/meld-avatar-sand.svg'],
+  },
+  // Alloy's own sample art (public/sites/alloy/samples): plain metal pieces on a forge ground, never a real maker's photographs.
+  alloy: {
+    hero: '/sites/alloy/samples/workbench.svg', heroPos: 'center', portrait: '/sites/alloy/samples/maker.svg', portraitPos: 'center 30%',
+    strip: ['/sites/alloy/samples/piece-ring.svg', '/sites/alloy/samples/piece-bowl.svg', '/sites/alloy/samples/piece-pendant.svg'], nav1: 'Shop', cta2: 'See the pieces',
+    covers: ['/sites/alloy/samples/workbench.svg', '/sites/alloy/samples/piece-ring.svg', '/sites/alloy/samples/piece-bowl.svg', '/sites/alloy/samples/piece-pendant.svg'], portraits: ['/sites/alloy/samples/maker.svg'],
   },
   // Private: the Armory's own photographs of its work (public/sites/copper-armory/products), from the design export.
   'copper-armory': {
@@ -345,8 +359,11 @@ const KIT_ACCENTS: Record<MegaThemeId, readonly PreviewAccent[]> = {
   celestial: CELESTIAL_ACCENTS.map((a) => ({ name: a.label, fill: a.accent, text: a.text })),
   // Shear's three families (lib/theme/shear.ts), Sage first, on the Linen register.
   shear: (Object.keys(SHEAR_ACCENTS) as (keyof typeof SHEAR_ACCENTS)[]).map((id) => ({ name: SHEAR_ACCENTS[id].label, fill: SHEAR_ACCENTS[id].day.accent, text: SHEAR_ACCENTS[id].day.text === SHEAR_ACCENTS[id].day.accent ? null : SHEAR_ACCENTS[id].day.text })),
+  boutique: (Object.keys(BOUTIQUE_ACCENTS) as (keyof typeof BOUTIQUE_ACCENTS)[]).map((id) => ({ name: BOUTIQUE_ACCENTS[id].label, fill: BOUTIQUE_ACCENTS[id].day.accent, text: BOUTIQUE_ACCENTS[id].day.text === BOUTIQUE_ACCENTS[id].day.accent ? null : BOUTIQUE_ACCENTS[id].day.text })),
   'copper-armory': COPPER_ARMORY_ACCENTS.map((a) => ({ name: a.label, fill: a.accent, text: a.text })),
   travel: TRAVEL_ACCENTS.map((a) => ({ name: a.label, fill: a.accent, text: a.text })),
+  // Alloy's three metals (lib/theme/alloy.ts), Copper first.
+  alloy: ALLOY_METALS.map((m) => ({ name: m.label, fill: m.accent, text: m.text })),
   'daniel-tyack': [
     { name: DANIEL_TYACK_INKS.hibiscus.label, fill: DANIEL_TYACK_INKS.hibiscus.accent, text: null },
     { name: DANIEL_TYACK_INKS.lagoon.label, fill: DANIEL_TYACK_INKS.lagoon.accent, text: DANIEL_TYACK_INKS.lagoon.text },

@@ -61,6 +61,9 @@ import { juvScheme } from '@/lib/theme/jack-up-the-vibe'
 import { SHEAR_CSS } from '@/components/sites/shear-css'
 import { SHEAR_FONT_CLASS } from '@/components/sites/shear-fonts'
 import { shearScheme } from '@/lib/theme/shear'
+import { BOUTIQUE_CSS } from '@/components/sites/boutique-css'
+import { BOUTIQUE_FONT_CLASS } from '@/components/sites/boutique-fonts'
+import { boutiqueScheme } from '@/lib/theme/boutique'
 import { COWORK_CSS } from '@/components/sites/cowork-css'
 import { MELD_FONT_CLASS } from '@/components/sites/meld-fonts'
 import { coworkScheme } from '@/lib/theme/cowork'
@@ -71,6 +74,8 @@ import { TRAVEL_FONT_CLASS } from '@/components/sites/travel-fonts'
 import { DanielTyackPublicPage, danielTyackMeta, danielTyackPageOf } from '@/components/sites/daniel-tyack-public'
 import { CopperArmoryPublicPage, copperArmoryPageOf } from '@/components/sites/copper-armory-public'
 import { copperArmoryMeta } from '@/components/sites/copper-armory-pages'
+import { AlloyPublicPage, alloyPageOf } from '@/components/sites/alloy-public'
+import { alloyMeta } from '@/components/sites/alloy-pages'
 import { MeldPublicPage, meldMeta, meldPageOf } from '@/components/sites/meld-public'
 import { HofContactPage, HofPublicPage, hofMeta, hofPageOf } from '@/components/sites/hearts-on-fire-public'
 import { CelestialTablePublicPage, ctMeta, ctPageOf } from '@/components/sites/celestial-table-public'
@@ -257,13 +262,15 @@ export async function siteMetadata(slug: string, pageSlug: string = HOME_SLUG): 
   const kitPage = danielTyackPageOf(kitTheme, space.slug, pageSlug)
   // The private Conscious Copper Armory kit names its own pages too (LIVE-3171).
   const copperPage = copperArmoryPageOf(kitTheme, space.slug, pageSlug)
+  // The public Alloy kit (the forge's twin) names the same pages under the Space's own name.
+  const alloyPage = alloyPageOf(kitTheme, space.slug, pageSlug)
   // The private Meld kit names its own six pages (LIVE-3383).
   const meldPage = meldPageOf(kitTheme, space.slug, pageSlug)
   // The private Hearts on Fire kit names its own six pages (owner 2026-12-10).
   const hofPage = hofPageOf(kitTheme, space.slug, pageSlug)
   // The private Celestial Table kit names its own two pages: home and the next feast (owner 2026-12-10).
   const ctPage = ctPageOf(kitTheme, space.slug, pageSlug)
-  const kitMeta = kitPage ? danielTyackMeta(kitPage) : copperPage ? copperArmoryMeta(copperPage) : meldPage ? meldMeta(meldPage) : hofPage ? hofMeta(hofPage) : ctPage ? ctMeta(ctPage) : null
+  const kitMeta = kitPage ? danielTyackMeta(kitPage) : copperPage ? copperArmoryMeta(copperPage) : alloyPage ? alloyMeta(alloyPage, brandName, space.tagline) : meldPage ? meldMeta(meldPage) : hofPage ? hofMeta(hofPage) : ctPage ? ctMeta(ctPage) : null
   const page = (kitMeta ? { slug: pageSlug, label: kitMeta.title } : null) ??
     websitePage ??
     readProfilePages(space.preferences).find((p) => p.slug === pageSlug) ??
@@ -385,6 +392,8 @@ export async function SitePage({
   // Shear (lib/theme/shear.ts): PRIVATE to the Space `shear-karma`. Linen and film grain, sage, one clay ember and the forest band; Linen
   // first with an Evening register, and the root names the accent family the way Jack Up the Vibe does.
   const shearSite = siteStyle.theme === 'shear'
+  // Boutique (lib/theme/boutique.ts): Shear's public twin, the same skin under its own root and tokens (--btq-*).
+  const boutiqueSite = siteStyle.theme === 'boutique'
   // Co-Work (lib/theme/cowork.ts): the public duplicate of Meld. Cream paper, clay and sea, Day first with a Dusk register; the root
   // names the accent family (Clay, Sea or Sun) the way Shear does, and the faces are the ones Meld self-hosts.
   const coworkSite = siteStyle.theme === 'cowork'
@@ -428,6 +437,8 @@ export async function SitePage({
                     ? { theme: 'jack-up-the-vibe' as const, season: mensworkSeason(new Date()), register: siteDials(siteStyle, themeEditor('jack-up-the-vibe').own).register === 'night' ? ('night' as const) : ('day' as const), family: juvScheme(websiteBrand.accent), dials: siteRootDials(siteDials(siteStyle, themeEditor('jack-up-the-vibe').own)) }
                   : shearSite
                     ? { theme: 'shear' as const, season: mensworkSeason(new Date()), register: siteDials(siteStyle, themeEditor('shear').own).register === 'night' ? ('night' as const) : ('day' as const), family: shearScheme(websiteBrand.accent) }
+                  : boutiqueSite
+                    ? { theme: 'boutique' as const, season: mensworkSeason(new Date()), register: siteDials(siteStyle, themeEditor('boutique').own).register === 'night' ? ('night' as const) : ('day' as const), family: boutiqueScheme(websiteBrand.accent) }
                   : coworkSite
                     ? { theme: 'cowork' as const, season: mensworkSeason(new Date()), register: siteDials(siteStyle, themeEditor('cowork').own).register === 'night' ? ('night' as const) : ('day' as const), family: coworkScheme(websiteBrand.accent) }
                   : celestialSite
@@ -437,7 +448,7 @@ export async function SitePage({
                   : servicesSite
                     ? { theme: 'services' as const, season: mensworkSeason(new Date()), register: siteDials(siteStyle).register === 'day' ? ('day' as const) : ('night' as const), dials: servicesDials(siteDials(siteStyle, themeEditor('services').own)) }
                     : null
-  const siteFontClass = wildSite ? WILDHEART_FONT_CLASS : netSite ? NETWORK_FONT_CLASS : networkKitSite ? NETWORK_KIT_FONT_CLASS : templeSite || templeKitSite ? TEMPLE_FONT_CLASS : midnightSite ? MIDNIGHT_FONT_CLASS : designerSite ? DESIGNER_FONT_CLASS : freeHumanSite ? FREE_HUMAN_FONT_CLASS : newWorldSite ? NEW_WORLD_FONT_CLASS : servicesSite ? SERVICES_FONT_CLASS : cyberwitchSite ? CYBERWITCH_FONT_CLASS : mindlessSite ? MINDLESS_FONT_CLASS : aidenTyackSite || craftsmanSite ? AIDEN_TYACK_FONT_CLASS : juvSite ? JUV_FONT_CLASS : shearSite ? SHEAR_FONT_CLASS : coworkSite ? MELD_FONT_CLASS : travelSite ? TRAVEL_FONT_CLASS : undefined
+  const siteFontClass = wildSite ? WILDHEART_FONT_CLASS : netSite ? NETWORK_FONT_CLASS : networkKitSite ? NETWORK_KIT_FONT_CLASS : templeSite || templeKitSite ? TEMPLE_FONT_CLASS : midnightSite ? MIDNIGHT_FONT_CLASS : designerSite ? DESIGNER_FONT_CLASS : freeHumanSite ? FREE_HUMAN_FONT_CLASS : newWorldSite ? NEW_WORLD_FONT_CLASS : servicesSite ? SERVICES_FONT_CLASS : cyberwitchSite ? CYBERWITCH_FONT_CLASS : mindlessSite ? MINDLESS_FONT_CLASS : aidenTyackSite || craftsmanSite ? AIDEN_TYACK_FONT_CLASS : juvSite ? JUV_FONT_CLASS : shearSite ? SHEAR_FONT_CLASS : boutiqueSite ? BOUTIQUE_FONT_CLASS : coworkSite ? MELD_FONT_CLASS : travelSite ? TRAVEL_FONT_CLASS : undefined
   // The owner's global styles over the theme the site actually wears (ADR-1728).
   const lookOverrides = siteLookOverrides(render.lookStyle)
   const fullFooter = siteLook(render.lookStyle).footer === 'full'
@@ -454,8 +465,8 @@ export async function SitePage({
     return (
       <AccentScope vars={accentVars} theme={theme}>
         {skin ? (
-          <div data-house-theme={skin.theme} data-th={skin.theme === 'new-world' || skin.theme === 'services' || skin.theme === 'mindless' ? skin.register ?? 'night' : skin.theme === 'aiden-tyack' || skin.theme === 'craftsman' || skin.theme === 'jack-up-the-vibe' || skin.theme === 'shear' || skin.theme === 'cowork' ? skin.register ?? 'day' : undefined} data-type={skin.dials?.type} data-motion={skin.dials?.motion} data-image={skin.dials?.image} data-season={skin.theme === 'celestial' ? skin.celestial?.season ?? undefined : skin.season} data-theme={skin.theme === 'celestial' ? (skin.celestial?.register === 'night' ? 'night' : 'parchment') : undefined} data-time={skin.theme === 'travel' ? skin.register : undefined} data-scheme={skin.theme === 'aiden-tyack' || skin.theme === 'craftsman' || skin.theme === 'jack-up-the-vibe' || skin.theme === 'shear' || skin.theme === 'cowork' ? skin.family : skin.scheme} className={siteFontClass}>
-            <style>{wildSite ? WILDHEART_CSS : netSite ? NETWORK_CSS : networkKitSite ? NETWORK_KIT_CSS : templeSite ? TEMPLE_CSS : templeKitSite ? TEMPLE_KIT_CSS : midnightSite ? MIDNIGHT_CSS : designerSite ? DESIGNER_CSS : freeHumanSite ? FREE_HUMAN_CSS : newWorldSite ? NEW_WORLD_CSS + NEW_WORLD_DIALS_CSS : cyberwitchSite ? CYBERWITCH_CSS : mindlessSite ? MINDLESS_CSS : aidenTyackSite ? AIDEN_TYACK_CSS : craftsmanSite ? CRAFTSMAN_CSS : juvSite ? JUV_CSS : shearSite ? SHEAR_CSS : coworkSite ? COWORK_CSS : celestialSite ? CELESTIAL_CSS : travelSite ? TRAVEL_CSS : servicesSite ? SERVICES_SITE_CSS : MENSWORK_CSS}</style>
+          <div data-house-theme={skin.theme} data-th={skin.theme === 'new-world' || skin.theme === 'services' || skin.theme === 'mindless' ? skin.register ?? 'night' : skin.theme === 'aiden-tyack' || skin.theme === 'craftsman' || skin.theme === 'jack-up-the-vibe' || skin.theme === 'shear' || skin.theme === 'cowork' || skin.theme === 'boutique' ? skin.register ?? 'day' : undefined} data-type={skin.dials?.type} data-motion={skin.dials?.motion} data-image={skin.dials?.image} data-season={skin.theme === 'celestial' ? skin.celestial?.season ?? undefined : skin.season} data-theme={skin.theme === 'celestial' ? (skin.celestial?.register === 'night' ? 'night' : 'parchment') : undefined} data-time={skin.theme === 'travel' ? skin.register : undefined} data-scheme={skin.theme === 'aiden-tyack' || skin.theme === 'craftsman' || skin.theme === 'jack-up-the-vibe' || skin.theme === 'shear' || skin.theme === 'cowork' || skin.theme === 'boutique' ? skin.family : skin.scheme} className={siteFontClass}>
+            <style>{wildSite ? WILDHEART_CSS : netSite ? NETWORK_CSS : networkKitSite ? NETWORK_KIT_CSS : templeSite ? TEMPLE_CSS : templeKitSite ? TEMPLE_KIT_CSS : midnightSite ? MIDNIGHT_CSS : designerSite ? DESIGNER_CSS : freeHumanSite ? FREE_HUMAN_CSS : newWorldSite ? NEW_WORLD_CSS + NEW_WORLD_DIALS_CSS : cyberwitchSite ? CYBERWITCH_CSS : mindlessSite ? MINDLESS_CSS : aidenTyackSite ? AIDEN_TYACK_CSS : craftsmanSite ? CRAFTSMAN_CSS : juvSite ? JUV_CSS : shearSite ? SHEAR_CSS : boutiqueSite ? BOUTIQUE_CSS : coworkSite ? COWORK_CSS : celestialSite ? CELESTIAL_CSS : travelSite ? TRAVEL_CSS : servicesSite ? SERVICES_SITE_CSS : MENSWORK_CSS}</style>
             <SiteComingSoon brandName={brandName} profileHref={profileHref} />
           </div>
         ) : (
@@ -506,6 +517,15 @@ export async function SitePage({
     const copperCta = (await siteChromeBasics(space, siteBase)).cta
     const copper = await CopperArmoryPublicPage({ space, page: copperPage, siteBase, siteStyle, cta: copperCta })
     if (copper) return copper
+  }
+
+  // The public Alloy kit: the forge's pages under the Space's own name, from its live shop, events, FAQ and reviews. A
+  // feature page whose feature is off answers null, and the normal render below takes the address.
+  const alloyPage = alloyPageOf(siteStyle.theme, space.slug, pageSlug)
+  if (alloyPage) {
+    const alloyCta = (await siteChromeBasics(space, siteBase)).cta
+    const alloy = await AlloyPublicPage({ space, page: alloyPage, siteBase, siteStyle, cta: alloyCta })
+    if (alloy) return alloy
   }
 
   const { origin, hasContact, contactInMenu, booking, pages, homeHref, siteLinks, cta, pageLinks, tagline } = await siteChromeBasics(space, siteBase)
