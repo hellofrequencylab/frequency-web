@@ -112,6 +112,25 @@ export async function recordFoundingYearFromSession(s: Stripe.Checkout.Session):
   }
 }
 
+/** THE COURSE COMES WITH COLLECTIVE TOO (owner card 2026-12-16, "Included; monthly Business pays $398"). The Business
+ *  of Community is included with any Founding Year AND with Collective, so a paid Collective checkout (monthly or a
+ *  yearly that is not a Founding Year) seats the Space owner the same way, while the course bonus is open. Monthly
+ *  Business gets no seat: it is $0 until February 1, so a free seat there could be taken and the plan cancelled before
+ *  the first charge. Only a session that actually took money counts (a trial session never does). NEVER THROWS. */
+export async function recordCollectiveCourseSeatFromSession(s: Stripe.Checkout.Session): Promise<void> {
+  try {
+    const meta = (s.metadata ?? {}) as Record<string, string>
+    if (meta.kind !== 'space_plan' || isFoundingYearMetadata(meta)) return
+    if (meta.plan !== 'collective' && meta.plan !== 'nonprofit_collective') return
+    if (s.payment_status !== 'paid' || typeof s.amount_total !== 'number' || s.amount_total <= 0) return
+    const spaceId = meta.space_id || s.client_reference_id || null
+    if (!spaceId) return
+    await enrolFoundingYearInBoc(spaceId, new Date().toISOString())
+  } catch (err) {
+    console.error('[founding-year] collective course seat failed:', err)
+  }
+}
+
 /** THE COURSE COMES WITH IT (LIVE-3254). A Founding Year paid by December 31 includes The Business of
  *  Community (lib/courses/boc-offer.ts); paid in January it includes the recordings and a seat in the next live run
  *  (owner card 2026-12-11, "Founding Year, two stages"), so a January buyer is seated the same way. Since LIVE-3253 the course is a paid Journey, so its free door is

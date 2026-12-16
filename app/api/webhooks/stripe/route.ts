@@ -64,7 +64,7 @@ import { notifyTrialEnding } from '@/lib/billing/trial-ending-notify'
 import { reconcileBundleSubscription } from '@/lib/billing/bundle-seats'
 import { grantBetaFounding } from '@/lib/billing/beta-founding'
 import { foundingPaymentSignal } from '@/lib/billing/founding-payment'
-import { recordFoundingYearFromSession } from '@/lib/billing/founding-year-record'
+import { recordCollectiveCourseSeatFromSession, recordFoundingYearFromSession } from '@/lib/billing/founding-year-record'
 import { activateFoundingMonthFromInvoice, recordFoundingMonthFromSession, releaseFoundingMonthOnCancel } from '@/lib/billing/founding-month-record'
 import { dealWonOnPayment } from '@/lib/crm/deal-won'
 import { lapseFoundingStatus } from '@/lib/founding/status'
@@ -238,6 +238,8 @@ export async function POST(req: Request) {
     await recordCrewGiftFromSession(s)
     // LIVE-2541: a paid Founding Year marks the Space's Founder row. It no-ops on any other session.
     await recordFoundingYearFromSession(s)
+    // Owner card 2026-12-16: a paid Collective checkout includes The Business of Community too.
+    await recordCollectiveCourseSeatFromSession(s)
     // LIVE-2952: a monthly Founding Business holds a Founder seat from its completed checkout.
     await recordFoundingMonthFromSession(s)
     // SCAN-1387: a paid Frequency sale (Crew, a Space plan, a Founding Year) wins the payer's open

@@ -1,0 +1,20 @@
+{
+  "id": "LIVE-4030",
+  "title": "The Business of Community comes with a Collective plan too, and its price line says so",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/billing/founding-year-record.ts",
+    "ref": "Owner card 2026-12-16 01:06Z, \"Included; monthly Business pays $398\": the course is included with any Founding Year or Collective; monthly Business pays the course price. Plan doc https://claude.ai/artifact/SKWMApgxWzLFCkxYUfYYzH."
+  },
+  "detail": "A Founding Year already seated its owner in The Business of Community (LIVE-3254), but a Collective bought any other way (monthly, or yearly outside the Founding Year) gave no seat, though the owner ruled the course included with Collective. A paid Collective or Non Profit Collective checkout now seats the Space owner the same way, from the webhook and from the on-page settle, while the course bonus is open (live run through December 31, recordings and the next live run through January 31). Only a session that took money counts, so a trial never seats anyone. Monthly Business gets no seat on purpose: it costs $0 until February 1, so a free seat there could be taken and the plan cancelled before the first charge; it pays $398, and the $398 credit toward a Founding Year stays. The price line on the course pages and llms-full now reads \"or included with a Founding Year or a Collective plan\". No migration, no Stripe change.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-4030.mjs",
+    "evidence": "Failed on main (no Collective seat recorder, price line named only the Founding Year). Passes now. founding-year-record.test.ts pins a paid Collective seated and no seat for monthly Business, a trial, a Founding Year session or after January 31."
+  },
+  "closed": "2026-12-16",
+  "wave": "W7"
+}
