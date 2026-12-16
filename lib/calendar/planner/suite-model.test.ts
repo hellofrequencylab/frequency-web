@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  SUITE_TABS,
   SUITE_VIEWS,
   countByMonth,
   layerCounts,
@@ -40,8 +41,9 @@ const data: PlannerData = {
 }
 
 describe('tabs', () => {
-  it('offers four: Month, Week, Day and Agenda (Plans are a place of their own, SCAN-1397)', () => {
-    expect(SUITE_VIEWS).toEqual(['month', 'week', 'day', 'agenda'])
+  it('offers four tabs: Month, Week, Day and Agenda (Plans are a place of their own, SCAN-1397)', () => {
+    expect(SUITE_VIEWS).toEqual(['month', 'week', 'agenda'])
+    expect(SUITE_TABS).toEqual(['month', 'week', 'day', 'agenda'])
   })
   it('gives Day a tab of its own', () => {
     expect(tabOf('day')).toBe('day')

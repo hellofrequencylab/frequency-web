@@ -19,7 +19,7 @@ import { nowMinutes } from '@/lib/calendar/planner/now'
 import {
   countByMonth,
   resolveSuiteView,
-  SUITE_VIEWS,
+  SUITE_TABS,
   suiteKeyAction,
   type SuiteView,
 } from '@/lib/calendar/planner/suite-model'
@@ -600,7 +600,7 @@ export function CalendarSuite(props: CalendarSuiteProps) {
         <SuiteCommand
           today={todayKey}
           timeZone={props.timeZone ?? HOME_TZ}
-          views={SUITE_VIEWS}
+          views={SUITE_TABS}
           plans={data.plans}
           items={data.items}
           onRun={runCommand}

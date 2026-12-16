@@ -27,6 +27,6 @@ const css = read('app/themes/frequency/admin-pages.css')
 if (!/\.cal-pbars \{[^}]*margin-top: var\(--cal-day-head\)/.test(css)) fail('the project bars still sit above the dates')
 
 const model = read('lib/calendar/planner/suite-model.ts')
-if (!/SUITE_VIEWS = \['month', 'week', 'day', 'agenda'\]/.test(model)) fail('Day is not a tab')
+if (!/SUITE_TABS = \['month', 'week', 'day', 'agenda'\]/.test(model)) fail('Day is not a tab')
 
 console.log('LIVE-4072: the month stays readable with many deals, and Day is a tab')
