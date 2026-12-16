@@ -60,7 +60,7 @@ import { SITE_DIAL_KEYS, isDialAccent, isSiteDialValue, type SiteDialKey } from 
 //
 // Pure and fail-safe: a malformed node reads as the defaults.
 
-export type SiteThemeId = 'frequency' | 'bold' | 'wildheart' | 'network' | 'network-kit' | 'temple' | 'temple-kit' | 'midnight' | 'designer' | 'free-human' | 'services' | 'new-world' | 'cyberwitch' | 'mindless' | 'aiden-tyack' | 'daniel-tyack' | 'copper-armory' | 'jack-up-the-vibe' | 'travel' | 'meld' | 'hearts-on-fire' | 'celestial-table' | 'shear' | 'craftsman'
+export type SiteThemeId = 'frequency' | 'bold' | 'wildheart' | 'network' | 'network-kit' | 'temple' | 'temple-kit' | 'midnight' | 'designer' | 'free-human' | 'services' | 'new-world' | 'cyberwitch' | 'mindless' | 'aiden-tyack' | 'daniel-tyack' | 'copper-armory' | 'jack-up-the-vibe' | 'travel' | 'meld' | 'cowork' | 'hearts-on-fire' | 'celestial-table' | 'shear' | 'craftsman'
 
 interface SiteThemeDef {
   id: SiteThemeId
@@ -257,6 +257,16 @@ export const SITE_THEME_DEFS: readonly SiteThemeDef[] = [
     defaultFonts: 'modern',
   },
   {
+    // THE CO-WORK THEME (id `cowork`, lib/theme/cowork.ts): the public duplicate of the private Meld theme (owner 2026-12-16:
+    // "duplicate themes with the full kit, available in the theme store"). Meld's exact look (its tokens, role-block skin and
+    // component sheet, re-pointed at [data-house-theme="cowork"]) with every Meld name, logo, photo and line of copy taken out:
+    // the header wears the Space's own name and logo, and the kit pages carry neutral sample words. Meld itself is untouched.
+    id: 'cowork',
+    label: 'Co-Work',
+    description: 'Cream paper, clay and sea: arches, paper grain and big friendly type, for coworking, study and maker groups. Day first, with a Dusk register.',
+    defaultFonts: 'modern',
+  },
+  {
     // THE HEARTS ON FIRE THEME (id `hearts-on-fire`, lib/theme/hearts-on-fire.ts): PRIVATE to the Space `heart-on-fire`, Frequency's
     // house men's work Program, from the owner's Claude Design export "Hearts on Fire Design System" (2026-12-10). Charcoal,
     // one constant teal, one seasonal accent; the 60° chamfer; Sofia Sans Extra Condensed over Barlow and IBM Plex Mono.
@@ -307,11 +317,12 @@ export const SITE_THEME_DEFS: readonly SiteThemeDef[] = [
  *   · `celestial-table`, drawn for the Space `celestial-table` and celestialtable.com (owner 2026-12-10: "Build this into the frequency theme kits").
  *   · `jack-up-the-vibe`, drawn for the Space `jack-up-the-vibe` (Jack Glassford's practice), from the owner's Claude Design handoff.
  *   · `shear`, drawn for the Space `shearkarma` (Shear Karma, Carlsbad; owner 2026-12-14: "Create the Space and build out a theme called Shear").
+ *   · `cowork` (Co-Work), the public duplicate of Meld: held here with no site while its kit is built, then it leaves this set.
  *  Craftsman (the public twin of Aiden Tyack) is held back here, with no sites, while its kit pages and library entry are built.
  *  Travel was held back here while its website kit was built and joined the public pickers with it (LIVE-3245).
  *  Free Human and Mindless joined the public pickers on the owner's word (2026-11-18, 2026-11-19). A new private theme adds its
  *  id to the set and its sites to the map, in the same change. */
-const RETIRED_FROM_PICKERS: ReadonlySet<SiteThemeId> = new Set(['frequency', 'network', 'temple', 'aiden-tyack', 'daniel-tyack', 'copper-armory', 'celestial-table', 'shear', 'hearts-on-fire', 'jack-up-the-vibe', 'meld', 'craftsman'])
+const RETIRED_FROM_PICKERS: ReadonlySet<SiteThemeId> = new Set(['frequency', 'network', 'temple', 'aiden-tyack', 'daniel-tyack', 'copper-armory', 'celestial-table', 'shear', 'hearts-on-fire', 'cowork', 'jack-up-the-vibe', 'meld', 'craftsman'])
 
 /** The Spaces (by slug) each private theme is offered to. Every private id has an entry, even an empty one. */
 export const PRIVATE_THEME_SITES: Readonly<Partial<Record<SiteThemeId, readonly string[]>>> = {
@@ -323,6 +334,8 @@ export const PRIVATE_THEME_SITES: Readonly<Partial<Record<SiteThemeId, readonly 
   'copper-armory': ['consciouscopperarmory'],
   'jack-up-the-vibe': ['jack-up-the-vibe'],
   meld: ['meld'],
+  // Held back while its Spotlight, emails and kit pages are built (as Travel was), then offered to every Space.
+  cowork: [],
   'hearts-on-fire': ['heart-on-fire'],
   'celestial-table': ['celestial-table'],
   shear: ['shearkarma'],
@@ -427,6 +440,7 @@ export const THEME_LOOK: Record<SiteThemeId, SiteLook> = {
   'jack-up-the-vibe': { corners: 'soft', spacing: 'balanced', header: 'bar', footer: 'full' },
   travel: { corners: 'soft', spacing: 'airy', header: 'bar', footer: 'full' },
   meld: { corners: 'soft', spacing: 'airy', header: 'bar', footer: 'full' },
+  cowork: { corners: 'soft', spacing: 'airy', header: 'bar', footer: 'full' },
   'hearts-on-fire': { corners: 'square', spacing: 'airy', header: 'bar', footer: 'full' },
   'celestial-table': { corners: 'soft', spacing: 'airy', header: 'bar', footer: 'full' },
   shear: { corners: 'soft', spacing: 'airy', header: 'bar', footer: 'full' },
@@ -471,7 +485,7 @@ const MAX_PAGE_THEMES = 30
 const record = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v)
 
 export function isSiteThemeId(v: unknown): v is SiteThemeId {
-  return v === 'frequency' || v === 'bold' || v === 'wildheart' || v === 'network' || v === 'network-kit' || v === 'temple' || v === 'temple-kit' || v === 'midnight' || v === 'designer' || v === 'free-human' || v === 'services' || v === 'new-world' || v === 'cyberwitch' || v === 'mindless' || v === 'aiden-tyack' || v === 'daniel-tyack' || v === 'copper-armory' || v === 'jack-up-the-vibe' || v === 'travel' || v === 'meld' || v === 'hearts-on-fire' || v === 'celestial-table' || v === 'shear' || v === 'craftsman'
+  return v === 'frequency' || v === 'bold' || v === 'wildheart' || v === 'network' || v === 'network-kit' || v === 'temple' || v === 'temple-kit' || v === 'midnight' || v === 'designer' || v === 'free-human' || v === 'services' || v === 'new-world' || v === 'cyberwitch' || v === 'mindless' || v === 'aiden-tyack' || v === 'daniel-tyack' || v === 'copper-armory' || v === 'jack-up-the-vibe' || v === 'travel' || v === 'meld' || v === 'cowork' || v === 'hearts-on-fire' || v === 'celestial-table' || v === 'shear' || v === 'craftsman'
 }
 
 export function readSiteStyle(preferences: unknown): SiteStyle {

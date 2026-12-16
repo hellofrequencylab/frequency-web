@@ -61,6 +61,9 @@ import { juvScheme } from '@/lib/theme/jack-up-the-vibe'
 import { SHEAR_CSS } from '@/components/sites/shear-css'
 import { SHEAR_FONT_CLASS } from '@/components/sites/shear-fonts'
 import { shearScheme } from '@/lib/theme/shear'
+import { COWORK_CSS } from '@/components/sites/cowork-css'
+import { MELD_FONT_CLASS } from '@/components/sites/meld-fonts'
+import { coworkScheme } from '@/lib/theme/cowork'
 import { TRAVEL_CSS } from '@/components/sites/travel-css'
 import { TRAVEL_FONT_CLASS } from '@/components/sites/travel-fonts'
 import { DanielTyackPublicPage, danielTyackMeta, danielTyackPageOf } from '@/components/sites/daniel-tyack-public'
@@ -380,6 +383,9 @@ export async function SitePage({
   // Shear (lib/theme/shear.ts): PRIVATE to the Space `shear-karma`. Linen and film grain, sage, one clay ember and the forest band; Linen
   // first with an Evening register, and the root names the accent family the way Jack Up the Vibe does.
   const shearSite = siteStyle.theme === 'shear'
+  // Co-Work (lib/theme/cowork.ts): the public duplicate of Meld. Cream paper, clay and sea, Day first with a Dusk register; the root
+  // names the accent family (Clay, Sea or Sun) the way Shear does, and the faces are the ones Meld self-hosts.
+  const coworkSite = siteStyle.theme === 'cowork'
   // The site THEME picks the skin (Bold is the Menswork skin), the website FONT SET the faces (ADR-1726).
   const theme = render.fonts
   // The Menswork page theme dresses the whole website (lib/theme/menswork.ts): its palette, shapes and the
@@ -417,12 +423,14 @@ export async function SitePage({
                     ? { theme: 'jack-up-the-vibe' as const, season: mensworkSeason(new Date()), register: siteDials(siteStyle, themeEditor('jack-up-the-vibe').own).register === 'night' ? ('night' as const) : ('day' as const), family: juvScheme(websiteBrand.accent), dials: siteRootDials(siteDials(siteStyle, themeEditor('jack-up-the-vibe').own)) }
                   : shearSite
                     ? { theme: 'shear' as const, season: mensworkSeason(new Date()), register: siteDials(siteStyle, themeEditor('shear').own).register === 'night' ? ('night' as const) : ('day' as const), family: shearScheme(websiteBrand.accent) }
+                  : coworkSite
+                    ? { theme: 'cowork' as const, season: mensworkSeason(new Date()), register: siteDials(siteStyle, themeEditor('cowork').own).register === 'night' ? ('night' as const) : ('day' as const), family: coworkScheme(websiteBrand.accent) }
                   : travelSite
                     ? { theme: 'travel' as const, season: mensworkSeason(new Date()), register: siteDials(siteStyle, themeEditor('travel').own).register === 'night' ? ('night' as const) : ('day' as const), travel: travelChromeOf(websitePage?.doc) }
                   : servicesSite
                     ? { theme: 'services' as const, season: mensworkSeason(new Date()), register: siteDials(siteStyle).register === 'day' ? ('day' as const) : ('night' as const), dials: servicesDials(siteDials(siteStyle, themeEditor('services').own)) }
                     : null
-  const siteFontClass = wildSite ? WILDHEART_FONT_CLASS : netSite ? NETWORK_FONT_CLASS : networkKitSite ? NETWORK_KIT_FONT_CLASS : templeSite || templeKitSite ? TEMPLE_FONT_CLASS : midnightSite ? MIDNIGHT_FONT_CLASS : designerSite ? DESIGNER_FONT_CLASS : freeHumanSite ? FREE_HUMAN_FONT_CLASS : newWorldSite ? NEW_WORLD_FONT_CLASS : servicesSite ? SERVICES_FONT_CLASS : cyberwitchSite ? CYBERWITCH_FONT_CLASS : mindlessSite ? MINDLESS_FONT_CLASS : aidenTyackSite || craftsmanSite ? AIDEN_TYACK_FONT_CLASS : juvSite ? JUV_FONT_CLASS : shearSite ? SHEAR_FONT_CLASS : travelSite ? TRAVEL_FONT_CLASS : undefined
+  const siteFontClass = wildSite ? WILDHEART_FONT_CLASS : netSite ? NETWORK_FONT_CLASS : networkKitSite ? NETWORK_KIT_FONT_CLASS : templeSite || templeKitSite ? TEMPLE_FONT_CLASS : midnightSite ? MIDNIGHT_FONT_CLASS : designerSite ? DESIGNER_FONT_CLASS : freeHumanSite ? FREE_HUMAN_FONT_CLASS : newWorldSite ? NEW_WORLD_FONT_CLASS : servicesSite ? SERVICES_FONT_CLASS : cyberwitchSite ? CYBERWITCH_FONT_CLASS : mindlessSite ? MINDLESS_FONT_CLASS : aidenTyackSite || craftsmanSite ? AIDEN_TYACK_FONT_CLASS : juvSite ? JUV_FONT_CLASS : shearSite ? SHEAR_FONT_CLASS : coworkSite ? MELD_FONT_CLASS : travelSite ? TRAVEL_FONT_CLASS : undefined
   // The owner's global styles over the theme the site actually wears (ADR-1728).
   const lookOverrides = siteLookOverrides(render.lookStyle)
   const fullFooter = siteLook(render.lookStyle).footer === 'full'
@@ -439,8 +447,8 @@ export async function SitePage({
     return (
       <AccentScope vars={accentVars} theme={theme}>
         {skin ? (
-          <div data-house-theme={skin.theme} data-th={skin.theme === 'new-world' || skin.theme === 'services' || skin.theme === 'mindless' ? skin.register ?? 'night' : skin.theme === 'aiden-tyack' || skin.theme === 'craftsman' || skin.theme === 'jack-up-the-vibe' || skin.theme === 'shear' ? skin.register ?? 'day' : undefined} data-type={skin.dials?.type} data-motion={skin.dials?.motion} data-image={skin.dials?.image} data-season={skin.season} data-time={skin.theme === 'travel' ? skin.register : undefined} data-scheme={skin.theme === 'aiden-tyack' || skin.theme === 'craftsman' || skin.theme === 'jack-up-the-vibe' || skin.theme === 'shear' ? skin.family : skin.scheme} className={siteFontClass}>
-            <style>{wildSite ? WILDHEART_CSS : netSite ? NETWORK_CSS : networkKitSite ? NETWORK_KIT_CSS : templeSite ? TEMPLE_CSS : templeKitSite ? TEMPLE_KIT_CSS : midnightSite ? MIDNIGHT_CSS : designerSite ? DESIGNER_CSS : freeHumanSite ? FREE_HUMAN_CSS : newWorldSite ? NEW_WORLD_CSS + NEW_WORLD_DIALS_CSS : cyberwitchSite ? CYBERWITCH_CSS : mindlessSite ? MINDLESS_CSS : aidenTyackSite ? AIDEN_TYACK_CSS : craftsmanSite ? CRAFTSMAN_CSS : juvSite ? JUV_CSS : shearSite ? SHEAR_CSS : travelSite ? TRAVEL_CSS : servicesSite ? SERVICES_SITE_CSS : MENSWORK_CSS}</style>
+          <div data-house-theme={skin.theme} data-th={skin.theme === 'new-world' || skin.theme === 'services' || skin.theme === 'mindless' ? skin.register ?? 'night' : skin.theme === 'aiden-tyack' || skin.theme === 'craftsman' || skin.theme === 'jack-up-the-vibe' || skin.theme === 'shear' || skin.theme === 'cowork' ? skin.register ?? 'day' : undefined} data-type={skin.dials?.type} data-motion={skin.dials?.motion} data-image={skin.dials?.image} data-season={skin.season} data-time={skin.theme === 'travel' ? skin.register : undefined} data-scheme={skin.theme === 'aiden-tyack' || skin.theme === 'craftsman' || skin.theme === 'jack-up-the-vibe' || skin.theme === 'shear' || skin.theme === 'cowork' ? skin.family : skin.scheme} className={siteFontClass}>
+            <style>{wildSite ? WILDHEART_CSS : netSite ? NETWORK_CSS : networkKitSite ? NETWORK_KIT_CSS : templeSite ? TEMPLE_CSS : templeKitSite ? TEMPLE_KIT_CSS : midnightSite ? MIDNIGHT_CSS : designerSite ? DESIGNER_CSS : freeHumanSite ? FREE_HUMAN_CSS : newWorldSite ? NEW_WORLD_CSS + NEW_WORLD_DIALS_CSS : cyberwitchSite ? CYBERWITCH_CSS : mindlessSite ? MINDLESS_CSS : aidenTyackSite ? AIDEN_TYACK_CSS : craftsmanSite ? CRAFTSMAN_CSS : juvSite ? JUV_CSS : shearSite ? SHEAR_CSS : coworkSite ? COWORK_CSS : travelSite ? TRAVEL_CSS : servicesSite ? SERVICES_SITE_CSS : MENSWORK_CSS}</style>
             <SiteComingSoon brandName={brandName} profileHref={profileHref} />
           </div>
         ) : (

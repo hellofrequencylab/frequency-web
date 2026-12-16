@@ -23,6 +23,7 @@ import { MENSWORK_PALETTE, MENSWORK_SEASONS, MENSWORK_SEASON_INFO } from '@/lib/
 import { DANIEL_TYACK_INKS } from '@/lib/theme/daniel-tyack'
 import { COPPER_ARMORY_ACCENTS } from '@/lib/theme/copper-armory'
 import { MELD_ACCENTS } from '@/lib/theme/meld'
+import { COWORK_ACCENT_LIST } from '@/lib/theme/cowork'
 import { HOF_ACCENTS } from '@/lib/theme/hearts-on-fire'
 import { CT_ACCENTS } from '@/lib/theme/celestial-table'
 import { SHEAR_ACCENTS } from '@/lib/theme/shear'
@@ -241,6 +242,13 @@ const KIT_IMAGERY: Record<MegaThemeId, KitImagery> = {
     strip: ['/sites/shear/photos/golden-hour-profile.webp', '/sites/shear/photos/leaf-blades.webp', '/sites/shear/photos/hero-knit-portrait.webp'], nav1: 'Services', cta2: 'Our story',
     covers: ['/sites/shear/photos/hero-knit-portrait.webp', '/sites/shear/photos/leaf-blades.webp'], portraits: ['/sites/shear/photos/golden-hour-profile.webp'],
   },
+  // Co-Work (public): the five drawings it shares with Meld (public/sites/cowork/illustrations, from the Meld export), and no
+  // logo or photograph of any real group: a Space's own pictures replace them.
+  cowork: {
+    hero: '/sites/cowork/illustrations/circle-table.svg', heroPos: 'center', portrait: '/sites/cowork/illustrations/lesson.svg', portraitPos: 'center',
+    strip: ['/sites/cowork/illustrations/focus.svg', '/sites/cowork/illustrations/lesson.svg', '/sites/cowork/illustrations/ask-round.svg'], nav1: 'Ways to meet', cta2: 'Find a table',
+    covers: ['/sites/cowork/illustrations/circle-table.svg', '/sites/cowork/illustrations/venue.svg'], portraits: ['/sites/cowork/illustrations/lesson.svg'],
+  },
   // Private: Meld's own drawings (public/sites/meld/illustrations, the design export). Meld draws no photographs of people.
   meld: {
     hero: '/sites/meld/illustrations/circle-table.svg', heroPos: 'center', portrait: '/sites/meld/logos/meld-avatar-sand.svg', portraitPos: 'center',
@@ -323,6 +331,7 @@ const distinctProfiles = <K extends string>(profiles: Record<K, { label: string;
 
 const KIT_ACCENTS: Record<MegaThemeId, readonly PreviewAccent[]> = {
   meld: MELD_ACCENTS.map((a) => ({ name: a.label, fill: a.accent, text: a.text })),
+  cowork: COWORK_ACCENT_LIST.map((a) => ({ name: a.label, fill: a.accent, text: a.on === '#FFFFFF' ? null : '#2A1F1A' })),
   'hearts-on-fire': HOF_ACCENTS.map((a) => ({ name: a.label, fill: a.accent, text: a.text })),
   'celestial-table': CT_ACCENTS.map((a) => ({ name: a.label, fill: a.accent, text: a.text })),
   // Shear's three families (lib/theme/shear.ts), Sage first, on the Linen register.
