@@ -53,14 +53,25 @@ export async function loadTeamCalendarSuite(
   // can scroll to has its rows.
   const horizon = operatorHorizonWindow(now)
 
+  // ONE ROUND OF READS (LIVE-4042). Nothing below waits on another, so they leave together: read one after
+  // the other they were ten round trips in a row and the Projects page took three seconds to fill.
   // The team's calendar: every event under this Space, co-hosted events, the private layer and day notes.
-  const { events, ownedRows, dayNotes } = await loadAdminCalendar(space.id, {
-    canManage,
-    year: initialYear,
-    month1: initialMonth1,
-    now,
-    entryWindow: horizon,
-  })
+  // Plans called off in the last 90 days feed the Kanban's Cancelled column; the pencil ids say which date
+  // each Plan opens its Production from (PROG-CAL3); the share rows are SHARED WITH YOU (PROG-CAL7, LIVE-541),
+  // read on the session so RLS decides which shares it may see; the to-dos are Plan to-dos and CRM follow-ups
+  // alike (PROG-CAL4, ADR-1386 owner ruling 3).
+  const [{ events, ownedRows, dayNotes }, plans, cancelledPlans, playbooks, pencilRead, shareRows, todos, team, teamRoomHref] = await Promise.all([
+    loadAdminCalendar(space.id, { canManage, year: initialYear, month1: initialMonth1, now, entryWindow: horizon }),
+    canManage ? listSpacePlans(space.id) : [],
+    canManage ? listRecentlyCancelledPlans(space.id, now) : [],
+    canManage ? listPlaybooks(space.id) : [],
+    canManage ? listPlanPencilEntryIds(space.id) : {},
+    canManage ? listIncomingPlanShareRows(space.id) : [],
+    canManage ? listTasksWithShared(space.id) : [],
+    getSpaceTeam(space.id),
+    readSpaceTeamRoomHref(space.id),
+  ])
+  const pencilByPlan = plans.length === 0 ? {} : pencilRead
 
   // The same sky the members see, over a window wider than the opening month (astronomy-engine stays on
   // the server: 116 KB in the browser build against 9.3 KB of markers).
@@ -68,23 +79,17 @@ export async function loadTeamCalendarSuite(
   const skyWindow = widenDayRange(horizon.fromDay, horizon.toDay, 1)
   const sky = skyOn ? astroMarkersInRange(skyWindow[0], skyWindow[1], space.timeZone) : []
 
-  const plans = canManage ? await listSpacePlans(space.id) : []
-  // Plans called off in the last 90 days, for the Kanban's Cancelled column.
-  const cancelledPlans = canManage ? await listRecentlyCancelledPlans(space.id, now) : []
-  const playbooks = canManage ? await listPlaybooks(space.id) : []
-  // Which date each Plan opens its Production from (PROG-CAL3).
-  const pencilByPlan = plans.length === 0 ? {} : await listPlanPencilEntryIds(space.id)
-
-  // SHARED WITH YOU (PROG-CAL7, LIVE-541), read on the session so RLS decides which shares it may see.
-  const shareRows = canManage ? await listIncomingPlanShareRows(space.id) : []
-  const subjects: Map<string, ShareSubject> = shareRows.length ? await resolveShareSubjects(shareRows.map((r) => r.plan_id)) : new Map()
+  // THE SECOND ROUND: what needs the plans or the share rows. SHARED WITH SPACES (P7) is the collaborators'
+  // and the Network's public dates for the sixth Show tile.
+  const [subjects, sharedPlanRows, sharedLayer] = await Promise.all([
+    shareRows.length ? resolveShareSubjects(shareRows.map((r) => r.plan_id)) : new Map<string, ShareSubject>(),
+    shareRows.some((r) => r.status === 'accepted') ? listPlansSharedWith(space.id) : [],
+    canManage
+      ? loadSharedLayer(space, { planIds: plans.map((p) => p.id), year: initialYear, month1: initialMonth1, fromDay: horizon.fromDay, toDay: horizon.toDay })
+      : null,
+  ])
   const incomingShares = shareRows.filter((r) => r.status === 'pending').map((r) => incomingFromRow(r, subjects.get(r.plan_id)))
-  const sharedPlans: SharedPlanView[] = shareRows.some((r) => r.status === 'accepted')
-    ? (await listPlansSharedWith(space.id)).map((plan) => ({ plan, hostName: subjects.get(plan.id)?.hostName ?? null }))
-    : []
-
-  // THE TEAM'S TO-DOS (PROG-CAL4): Plan to-dos and CRM follow-ups alike (ADR-1386 owner ruling 3).
-  const todos = canManage ? await listTasksWithShared(space.id) : []
+  const sharedPlans: SharedPlanView[] = sharedPlanRows.map((plan) => ({ plan, hostName: subjects.get(plan.id)?.hostName ?? null }))
 
   // "N upcoming events." GATHERINGS, not materialised occurrences (LIVE-198 / SERIES-COUNT).
   const upcomingCount = countSeries(ownedRows as SeriesRow[], { upcomingFrom: upcomingEventFloor(now) })
@@ -117,16 +122,6 @@ export async function loadTeamCalendarSuite(
       return ''
     }
   })()
-  // SHARED WITH SPACES (P7): the collaborators' and the Network's public dates for the sixth Show tile.
-  const sharedLayer = canManage
-    ? await loadSharedLayer(space, {
-        planIds: plans.map((p) => p.id),
-        year: initialYear,
-        month1: initialMonth1,
-        fromDay: horizon.fromDay,
-        toDay: horizon.toDay,
-      })
-    : null
   const data = adaptCalendar({
     ownSpaceId: space.id,
     events,
@@ -137,7 +132,6 @@ export async function loadTeamCalendarSuite(
     hostShares: sharedLayer?.hostShares,
     sharedSources: sharedLayer?.sources,
   })
-  const [team, teamRoomHref] = await Promise.all([getSpaceTeam(space.id), readSpaceTeamRoomHref(space.id)])
 
   const suite: CalendarSuiteProps = {
     slug,
