@@ -18,6 +18,7 @@ import { EmailCodeForm } from '@/app/sign-in/email-code-form'
 import { startMembershipCheckout, settleMembershipCheckoutAction } from '@/app/(main)/upgrade/actions'
 import { warmStripeBrowser } from '@/lib/billing/stripe-browser'
 import { isError } from '@/lib/action-result'
+import { Input } from '@/components/ui/field'
 import { useCrewOn } from './plan-period'
 
 type Per = 'month' | 'once'
@@ -188,7 +189,8 @@ export function CrewCheckout({ amounts }: { amounts: { cents: number[]; suggeste
       {picked === 'other' && (
         <label className="pk-crew-other">
           <span aria-hidden="true">$</span>
-          <input
+          <Input
+            variant="seamless"
             type="text"
             inputMode="decimal"
             aria-label="Your amount in dollars"
@@ -214,7 +216,7 @@ export function CrewCheckout({ amounts }: { amounts: { cents: number[]; suggeste
             <form onSubmit={sendCode}>
               <label>
                 <span>Your email, for your Crew mark and receipt</span>
-                <input type="email" name="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" />
+                <Input type="email" name="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" />
               </label>
               <button type="submit" className="btn fq-iri-btn" disabled={pending}>
                 {pending ? 'Sending your code' : 'Continue'}
