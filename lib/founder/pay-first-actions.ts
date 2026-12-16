@@ -11,10 +11,8 @@
 // the person, marks it `preferences.founderPayFirst`, and opens its checkout on the same page. A second press reuses
 // that Space, so a closed checkout never leaves a trail of placeholders behind.
 //
-// saveFounderSetup is the optional step after paying (owner card 2026-12-16, "Pay first, hide the free card"): a
-// business name, what they offer and a look, every one skippable, because the setup call books first. Every write goes through the action the console already uses for it (updateSpaceProfile,
-// changeSpaceHandle, applyMegaTheme behind the same edit check), so nothing here can do what the owner could not
-// already do in their settings.
+// The name, the offer and the look are set with the owner on the setup call (owner 2026-12-16 21:31Z, LIVE-4251), so
+// nothing here writes them.
 
 import { headers } from 'next/headers'
 import { SITE_URL } from '@/lib/site'
@@ -28,12 +26,8 @@ import { recordSpacePlanFromSessionId } from '@/lib/billing/space-plan-checkout'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { createSpace } from '@/lib/spaces/provision'
 import { getSpaceById, getSpaceBySlug, patchSpacePreferences } from '@/lib/spaces/store'
-import { getSpaceCapabilities } from '@/lib/spaces/entitlements'
 import { listOperatedSpaces } from '@/lib/spaces/operated'
-import { updateSpaceProfile } from '@/lib/spaces/profile-settings'
-import { changeSpaceHandle } from '@/lib/spaces/handle-actions'
 import { asFoundingYearPlan, foundingYearOpen } from '@/lib/billing/founding-year'
-import { isMegaThemeId } from '@/lib/theme/mega-theme'
 import { slugify } from '@/lib/utils'
 import { startSpaceLoadoutCheckout } from '@/app/(main)/spaces/[slug]/settings/billing/actions'
 import { type ActionResult, fail, isError, ok } from '@/lib/action-result'
@@ -217,58 +211,4 @@ export async function finishFounderGuest(sessionId: string): Promise<ActionResul
   const { sendFounderWelcomeEmail } = await import('@/lib/email')
   await sendFounderWelcomeEmail({ to: ownerEmail, welcomeUrl: `${SITE_URL}${welcome}` }).catch(() => null)
   return ok({ next: destination })
-}
-
-/** The optional step after paying: a business name, the one line on what they offer, and a look. Every field may be
- *  left blank (owner 2026-12-16: the setup call does the rest). A name also takes a matching handle when one is free,
- *  and lists the Space in the directory; without a name the placeholder stays private. */
-export async function saveFounderSetup(input: {
-  spaceId: string
-  name?: string | null
-  offer?: string | null
-  theme?: string | null
-}): Promise<ActionResult<{ slug: string }>> {
-  const profileId = await getMyProfileId()
-  if (!profileId) return fail('Sign in to set up your Space.')
-  const space = await getSpaceById(input.spaceId)
-  if (!space) return fail('Space not found.')
-  const caps = await getSpaceCapabilities(space, profileId)
-  if (!caps.isAdmin) return fail('Only the owner can set up this Space.')
-
-  const name = (input.name ?? '').replace(/\s+/g, ' ').trim()
-  if (name.length > 200) return fail('That name is too long. Keep it under 200 characters.')
-  const offer = (input.offer ?? '').replace(/\s+/g, ' ').trim()
-  if (offer.length > 160) return fail('Keep what you offer to one short line.')
-
-  if (input.theme) {
-    if (!isMegaThemeId(input.theme)) return fail('Choose one of the themes.')
-    const { applyMegaTheme } = await import('@/lib/theme/apply-mega-theme')
-    const applied = await applyMegaTheme(space.id, input.theme)
-    if (!applied.ok) return fail(applied.error)
-  }
-
-  let slug = space.slug
-  if (name) {
-    // A handle that matches the name when it is free; a taken one keeps the placeholder handle, which they can change in Settings.
-    const wanted = slugify(name).slice(0, 40).replace(/-+$/, '')
-    if (wanted.length >= 2 && wanted !== space.slug) {
-      const renamed = await changeSpaceHandle(space.id, wanted)
-      if (!isError(renamed)) slug = renamed.data.slug
-    }
-  }
-
-  if (name || offer) {
-    const profile = await updateSpaceProfile(space.id, {
-      ...(name ? { brandName: name, visibility: 'network' as const } : {}),
-      ...(offer ? { tagline: offer } : {}),
-    })
-    if (isError(profile)) return profile
-  }
-  if (name) {
-    const db = createAdminClient() as unknown as { from: (t: string) => { update: (p: Record<string, unknown>) => { eq: (c: string, v: string) => Promise<{ error: unknown }> } } }
-    await db.from('spaces').update({ name }).eq('id', space.id)
-  }
-  const marker = readFounderPayFirst(space.preferences)
-  if (marker) await patchSpacePreferences(space.id, { [FOUNDER_PAY_FIRST_KEY]: { ...marker, setupDone: true } })
-  return ok({ slug })
 }
