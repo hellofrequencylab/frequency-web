@@ -92,11 +92,21 @@ export async function loadAdminCalendar(
 
   // includeUnpublished: the team's calendar badges drafts on purpose. Every public reader takes the gated
   // default of listEventsForSpace (lib/events/store.ts).
-  const ownedRows = await listOwnedEventRows(spaceId, now)
+  // ONE ROUND (LIVE-4056): the events and THE PRIVATE LAYER (this window's entries, read on the caller's own
+  // session so RLS decides what a viewer sees) do not wait on each other, so they leave together. Only the
+  // engagement read below needs the event ids. Booked sessions (BOOK-011) answer only someone who may edit.
+  const grid = entryWindow ?? monthGridWindow(year, month1)
+  const [ownedRows, coHostedRows, entryItems, dayNotes, dueItems, plans, bookingItems] = await Promise.all([
+    listOwnedEventRows(spaceId, now),
+    listSpaceCalendarEvents(spaceId, { fromDay: `${year - 1}-01-01` }),
+    listStaffCalendarItems(spaceId, grid.fromDay, grid.toDay, { editable: canManage }),
+    listDayNotes(spaceId),
+    listDueDateItems(spaceId, grid.fromDay, grid.toDay),
+    canManage ? listSpacePlans(spaceId) : Promise.resolve([]),
+    canManage ? listBookingCalendarItems(spaceId, grid.fromDay, grid.toDay) : Promise.resolve([]),
+  ])
   const ownedIds = new Set(ownedRows.map((r) => r.id))
-  const sharedRows = (await listSpaceCalendarEvents(spaceId, { fromDay: `${year - 1}-01-01` })).filter(
-    (r) => !ownedIds.has(r.id),
-  )
+  const sharedRows = coHostedRows.filter((r) => !ownedIds.has(r.id))
   const engagement =
     ownedRows.length || sharedRows.length
       ? await listCalendarEngagement([...ownedRows.map((r) => r.id), ...sharedRows.map((r) => r.id)])
@@ -158,17 +168,6 @@ export async function loadAdminCalendar(
     }),
   ].filter((e): e is CalendarEvent => e !== null)
 
-  // THE PRIVATE LAYER: this month's entries. Other months load as the calendar browses. Read on the
-  // caller's own session, so RLS decides what a viewer sees.
-  const grid = entryWindow ?? monthGridWindow(year, month1)
-  const [entryItems, dayNotes, dueItems, plans, bookingItems] = await Promise.all([
-    listStaffCalendarItems(spaceId, grid.fromDay, grid.toDay, { editable: canManage }),
-    listDayNotes(spaceId),
-    listDueDateItems(spaceId, grid.fromDay, grid.toDay),
-    canManage ? listSpacePlans(spaceId) : Promise.resolve([]),
-    // Booked sessions (BOOK-011). The reader answers only someone who may edit the Space.
-    canManage ? listBookingCalendarItems(spaceId, grid.fromDay, grid.toDay) : Promise.resolve([]),
-  ])
   events.push(...entryItems, ...dueItems, ...bookingItems)
 
   return { events, ownedRows, dayNotes, plans }

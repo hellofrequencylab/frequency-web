@@ -1,0 +1,20 @@
+{
+  "id": "LIVE-4056",
+  "title": "The team calendar reads its events, private layer and to-dos together, fewer waits on Projects and the Space Calendar",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/calendar/admin-calendar.ts",
+    "ref": "Owner 2026-12-16 01:50Z: \"The projects pages are loading super slow\". After LIVE-4042 and LIVE-4045 the Frequency Space's Projects page fills in about 2.0 seconds; the database shows no slow statement, so what is left is reads waiting on each other."
+  },
+  "detail": "Inside the one loader Projects, the Space Calendar console and the Calendar tab's Admin view share, loadAdminCalendar read the Space's own events, then its co-hosted events, then their engagement, then the private layer: four waits in a row where only the engagement read needs anything from the others. The events and the private layer now leave together and the engagement read follows, two waits. listTasksWithShared read the Space's to-dos and then the ids of plans shared with it; the two now leave together. The Space Calendar console page itself (owner 2026-12-16 02:27Z: \"Calendar is loading slow as well\") waited for the access check, the capabilities, the team calendar, the public view's rows and the co-host requests one after another; it now reads the first two together and the last three together. Same reads, same arguments, same gates; what the pages show does not change. No migration.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-4056.mjs",
+    "evidence": "Failed on main (four waits in loadAdminCalendar; the to-dos waited). Passes now."
+  },
+  "closed": "2026-12-16",
+  "wave": "W7"
+}
