@@ -48,7 +48,9 @@ import { siteSubdomainHost } from '@/lib/sites/host'
 import { CopperArmoryKitSpotlightLayout } from '@/components/spotlight/copper-armory-kit-layouts'
 import { COPPER_ARMORY_FONT_CLASS } from '@/components/sites/copper-armory-fonts'
 import { copperArmorySpacePage } from '@/lib/spotlight/copper-armory-space-page'
-import type { CopperArmoryKitLayoutId, TravelKitLayoutId } from '@/lib/spotlight/layouts'
+import { AlloyKitSpotlightLayout } from '@/components/spotlight/alloy-kit-layouts'
+import { alloySpacePage } from '@/lib/spotlight/alloy-space-page'
+import type { AlloyKitLayoutId, CopperArmoryKitLayoutId, TravelKitLayoutId } from '@/lib/spotlight/layouts'
 import { TravelKitSpotlightLayout } from '@/components/spotlight/travel-kit-layouts'
 import { TRAVEL_FONT_CLASS } from '@/components/sites/travel-fonts'
 import { travelSpacePage, type TravelSpaceLive } from '@/lib/spotlight/travel-space-page'
@@ -132,6 +134,13 @@ export function ThemedSpaceSpotlight({ space, tagline, saved, appOrigin, travelL
     if (!c) return null
     if (facts.button) drop = new Set(['links', 'button'])
     body = wrap(COPPER_ARMORY_FONT_CLASS, <CopperArmoryKitSpotlightLayout layout={layout as CopperArmoryKitLayoutId} content={c} />, false)
+  } else if (theme === 'alloy') {
+    // Alloy (LIVE-4290): the forge's six looks in the owner's metal, drawn only from the Space's own links and button.
+    const siteHost = space.domain?.trim() || siteSubdomainHost(space.slug)
+    const c = alloySpacePage(space, facts, siteHost ? `https://${siteHost}` : `${appOrigin ?? ''}/spaces/${space.slug}`)
+    if (!c) return null
+    if (facts.button) drop = new Set(['links', 'button'])
+    body = wrap(COPPER_ARMORY_FONT_CLASS, <AlloyKitSpotlightLayout layout={layout as AlloyKitLayoutId} content={c} />, false)
   } else if (theme === 'meld') {
     // The private Meld theme (LIVE-3384): the export's own six looks. The doors are Meld's (Find a Circle, Start one, Ask
     // the room), so the owner's Links and Button keep their own blocks below; the website is the doors' home when it is live.

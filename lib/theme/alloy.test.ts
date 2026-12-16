@@ -1,0 +1,69 @@
+import { readFileSync } from 'node:fs'
+import { describe, expect, it } from 'vitest'
+import { ALLOY_METALS, alloyMetal, alloyMetalInks } from '@/lib/theme/alloy'
+import { ALLOY_EMAIL_TYPES, alloyKitEmail } from '@/lib/theme/alloy-kit-email'
+import { ALLOY_KIT_CSS } from '@/components/sites/alloy-css'
+import { COPPER_ARMORY_KIT_CSS } from '@/components/sites/copper-armory-css'
+import { SITE_THEMES, isPrivateTheme, mayWearTheme } from '@/lib/theme/site-style'
+import { asSpotlightLayoutId, spaceLayoutId, spaceLooksFor } from '@/lib/spotlight/layouts'
+import { THEME_LIBRARY } from '@/lib/themes/library'
+
+// ALLOY (LIVE-4291): the generic twin of the private forge theme. It wears the forge's tokens under its own root with a metal
+// dial, carries none of the original's names, words or photographs, and stays held back until its release PR.
+
+const read = (f: string) => readFileSync(f, 'utf8')
+const KIT_FILES = ['lib/theme/alloy.ts', 'lib/theme/alloy-kit-email.ts', 'components/sites/alloy-css.ts', 'components/sites/alloy-pages.ts', 'components/sites/alloy-site.tsx', 'components/sites/alloy-public.tsx', 'lib/spotlight/alloy-space-page.ts', 'components/spotlight/alloy-kit-layouts.tsx', 'components/sites/editor/alloy-site-preview.tsx']
+
+describe('Alloy', () => {
+  it('is held back: registered, private, worn by no Space and off every public list', () => {
+    expect(isPrivateTheme('alloy')).toBe(true)
+    expect(mayWearTheme('alloy', 'someone-else', 'new-world')).toBe(false)
+    expect(mayWearTheme('alloy', 'consciouscopperarmory', 'copper-armory')).toBe(false)
+    expect(SITE_THEMES.some((t) => t.id === 'alloy')).toBe(false)
+    expect(THEME_LIBRARY.some((t) => t.id === 'alloy')).toBe(false)
+  })
+
+  it('is the forge under its own root: Copper Alloy is token for token the original, the other metals only remap the plate', () => {
+    expect(ALLOY_KIT_CSS.startsWith(COPPER_ARMORY_KIT_CSS.replaceAll('[data-house-theme="copper-armory"]', '[data-house-theme="alloy"]'))).toBe(true)
+    expect(ALLOY_KIT_CSS).not.toContain('data-house-theme="copper-armory"')
+    for (const metal of ['brass', 'steel']) expect(ALLOY_KIT_CSS).toContain(`[data-house-theme="alloy"][data-ca-metal="${metal}"]`)
+    expect(ALLOY_KIT_CSS).not.toContain('data-ca-metal="copper"')
+  })
+
+  it('reads the metal from the accent dial by id, label or hex, and falls back to Copper', () => {
+    expect(ALLOY_METALS.map((m) => m.id)).toEqual(['copper', 'brass', 'steel'])
+    for (const m of ALLOY_METALS) {
+      expect(alloyMetal(m.id)).toBe(m.id)
+      expect(alloyMetal(m.label)).toBe(m.id)
+      expect(alloyMetal(m.accent.toUpperCase())).toBe(m.id)
+    }
+    expect(alloyMetal(null)).toBe('copper')
+    expect(alloyMetal('#123456')).toBe('copper')
+  })
+
+  it('carries none of the private original\'s names, products, words or pictures', () => {
+    for (const f of KIT_FILES) {
+      // Comments, import lines and code identifiers that point at the shared forge components are code, not content.
+      const src = read(f).replace(/^\s*(\/\/|\*|\/\*).*$/gm, '').replace(/^import .*$/gm, '').replace(/from '[^']*'/g, '').replace(/\b\w*(COPPER_ARMORY|CopperArmory|copperArmory)\w*\b/g, '').replace(/'\[data-house-theme="copper-armory"\]'/g, '')
+      expect(src, f).not.toMatch(/Conscious|Armory|Emmanuel|consciouscopperarmory|logo-mark|finger-map|ankh|It's a RING|eagle/i)
+      expect(src, f).not.toContain('/sites/copper-armory/')
+    }
+  })
+
+  it('writes eleven email-safe letters in Night and Day for every metal', () => {
+    expect(ALLOY_EMAIL_TYPES).toHaveLength(11)
+    const brand = { name: 'Your Space name', postalLine: '1 Main St', siteUrl: 'https://yourspace.example', unsubscribeUrl: 'https://yourspace.example/u' }
+    for (const m of ALLOY_METALS) for (const mode of ['night', 'day'] as const) for (const type of ALLOY_EMAIL_TYPES) {
+      const mail = alloyKitEmail(type, mode, m.id, brand)
+      expect(mail.html).not.toContain('var(--')
+      expect(mail.html).toContain(mode === 'night' ? alloyMetalInks(m.id).night : alloyMetalInks(m.id).day)
+      expect(mail.subject.length).toBeGreaterThan(3)
+    }
+  })
+
+  it('draws six Spotlight looks for its own Space, and a member Spotlight can never store one', () => {
+    expect(spaceLooksFor('alloy').map((l) => l.look)).toEqual(['stack', 'card-wall', 'story', 'calendar-first', 'shop-front', 'profile'])
+    expect(spaceLayoutId('alloy', 'story')).toBe('alloy-kit:story')
+    expect(asSpotlightLayoutId('alloy-kit:stack')).toBeNull()
+  })
+})
