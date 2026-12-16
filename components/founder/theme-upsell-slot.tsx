@@ -1,8 +1,22 @@
 'use client'
 
-// THE ONE-BUTTON THEME UPSELL SLOT (LIVE-4210). The welcome step's look picker renders this under the theme the
-// owner has picked. Empty on purpose: the exclusive theme licence work (Own This Theme, OwnThisThemeButton) fills
-// it in its own change, so the two never edit the same lines. Renders nothing today.
-export function ThemeUpsellSlot(_props: { spaceId: string; themeId: string }): null {
-  return null
+import { OwnThisThemeButton } from '@/components/themes/own-this-theme-button'
+
+// THE ONE-BUTTON THEME UPSELL SLOT (LIVE-4210, filled by LIVE-4204). The welcome step's look picker renders this under
+// the theme the owner has picked. It is the "Own This Theme!" button (owner 2026-12-16: "The theme buyout upgrade should
+// be a one button upsell"): it shows only when that theme is for sale to this Space and opens its own $997 checkout on
+// this page, never the builder. Off (renders nothing) until THEME_EXCLUSIVES_ENABLED.
+
+// Names for the five themes that can be sold (ruled 2026-12-16). Any other theme never shows the button, so it needs none.
+const SELLABLE_NAMES: Record<string, string> = {
+  bold: 'Bold',
+  cyberwitch: 'Cyber Witch',
+  'network-kit': 'Network',
+  'temple-kit': 'Temple',
+  travel: 'Travel',
+}
+
+export function ThemeUpsellSlot({ spaceId, themeId }: { spaceId: string; themeId: string }) {
+  if (!SELLABLE_NAMES[themeId]) return null
+  return <OwnThisThemeButton spaceId={spaceId} themeId={themeId} themeLabel={SELLABLE_NAMES[themeId]} />
 }
