@@ -37,9 +37,9 @@ const THEME_EXCLUSIVE_PRICE_CENTS = 99700
 const HOLD_MINUTES = 32
 const SESSION_MINUTES = 31
 
-/** The themes on offer (owner card 2026-12-16, "Kits + Travel demo"). New World, Default, every private theme and the
- *  worn themes are never sold; Mindless and Honey stay off. */
-const SELLABLE_THEMES: readonly string[] = ['bold', 'cyberwitch', 'network-kit', 'temple-kit', 'travel']
+/** The themes on offer (owner card 2026-12-16, "Kits + Travel demo"; owner 2026-12-16 "For Sale: Craftsman"). New World, Default,
+ *  every private theme and the worn themes are never sold; Mindless and Honey stay off. */
+const SELLABLE_THEMES: readonly string[] = ['bold', 'craftsman', 'cyberwitch', 'network-kit', 'temple-kit', 'travel']
 
 /** Travel's only wearer is Frequency's own demo; on a Travel sale it moves to New World (owner card 2026-12-16). */
 const TRAVEL_DEMO_SLUG = 'longtabletrips'

@@ -22,7 +22,8 @@ wears it** (`spaces.preferences.siteStyle.theme`, published or not). From the sa
 
 Owner 2026-12-16 (card): for sale are Bold, Cyber Witch, Network kit, Temple kit and Travel. The Travel demo Space
 (`longtabletrips`, owned by @frequency) does not block a sale; on a Travel sale it moves to New World. Mindless and Honey
-(`free-human`) stay off sale because house sites wear them.
+(`free-human`) stay off sale because house sites wear them. Craftsman (the public twin of a private client theme) joined the
+list when it was offered (owner 2026-12-16: "For Sale: Craftsman", LIVE-4332).
 
 Refund (owner 2026-12-16, card): a full refund within 14 days of the sale if the buyer has not published a site with the
 theme; the theme then returns to the library. After that the sale is final.
