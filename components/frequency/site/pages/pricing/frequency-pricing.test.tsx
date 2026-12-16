@@ -117,7 +117,7 @@ describe('the Frequency pricing body', () => {
     expect(crewSide).not.toMatch(/\/mo</)
   })
 
-  it('makes Crew loud on the Member step and sells it on the page, never via /upgrade (owner 2026-12-16)', () => {
+  it('makes Crew loud on the Member step and sells it monthly on the page, never via /upgrade (owner 2026-12-16)', () => {
     const html = render()
     const step = html.slice(html.indexOf('id="pl-tab-member"'), html.indexOf('id="pl-tab-business"'))
     expect(step).toMatch(/data-crew-show="on"[^>]*>Join The Crew</)
@@ -125,8 +125,10 @@ describe('the Frequency pricing body', () => {
     expect(step).toContain('<strong>Free</strong>')
     const panel = html.slice(html.indexOf('id="pl-panel-member"'), html.indexOf('id="pl-panel-business"'))
     const crewSide = panel.slice(panel.indexOf('data-crew-show="on"'))
-    expect(crewSide).toContain('aria-label="How often"')
+    // Crew is monthly only (owner 2026-12-16 22:55Z): no Once choice anywhere on the card.
     expect(crewSide).toContain('Join the Crew, $10 a month')
+    expect(crewSide).not.toMatch(/>Once</)
+    expect(crewSide).not.toContain('Once or monthly')
     expect(crewSide).not.toContain('href="/upgrade"')
   })
 
