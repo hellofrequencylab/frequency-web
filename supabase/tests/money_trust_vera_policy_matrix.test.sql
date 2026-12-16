@@ -70,6 +70,7 @@ insert into _deny_matrix (tbl, denied) values
   ('store_redemptions',           'insert,update,delete'),
   ('stripe_webhook_events',       'select,insert,update,delete'),
   ('supporter_contributions',     'insert,update,delete'),
+  ('theme_exclusives',            'select,insert,update,delete'),
   ('tips',                        'insert,update,delete'),
   ('zap_config',                  'insert,update,delete'),
   ('zap_transactions',            'insert,update,delete'),

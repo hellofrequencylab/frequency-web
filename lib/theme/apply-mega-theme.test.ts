@@ -8,6 +8,8 @@ const mocks = vi.hoisted(() => ({
   updates: [] as Record<string, unknown>[],
   merges: [] as { id: string; path: string[]; patch: Record<string, unknown> }[],
   refresh: vi.fn(),
+  // LIVE-4200: the sold-theme list a save reads; null = the read failed.
+  sold: new Map<string, string | null>() as Map<string, string | null> | null,
 }))
 vi.mock('@/lib/spaces/store', () => ({
   getSpaceById: async () => (mocks.row ? { slug: mocks.row.slug, brandAccent: mocks.row.brand_accent, preferences: mocks.row.preferences } : null),
@@ -15,6 +17,7 @@ vi.mock('@/lib/spaces/store', () => ({
   fillSpaceBrandAccent: async (_id: string, accent: string) => { mocks.updates.push({ brand_accent: accent }); return true },
 }))
 vi.mock('@/lib/sites/site-cache', () => ({ refreshSite: mocks.refresh }))
+vi.mock('@/lib/theme/exclusives', () => ({ soldThemesFor: async (spaceId: string) => (mocks.sold ? { themes: mocks.sold, spaceId } : null) }))
 vi.mock('@/lib/profiles/meta', () => ({
   mergeProfileMetaPath: async (_c: unknown, id: string, path: string[], patch: Record<string, unknown>) => { mocks.merges.push({ id, path, patch }); return { meta: {}, error: null } },
 }))
@@ -66,6 +69,17 @@ describe('applyMegaTheme', () => {
     mocks.updates = []
     mocks.merges = []
     mocks.refresh.mockReset()
+    mocks.sold = new Map()
+  })
+
+  it('refuses a theme sold to another Space, applies one sold to this Space, and refuses when the sold list cannot be read (LIVE-4200)', async () => {
+    mocks.sold = new Map([['bold', 'other-space']])
+    expect(await applyMegaTheme('s1', 'bold')).toMatchObject({ ok: false })
+    expect(mocks.patches).toEqual([])
+    mocks.sold = new Map([['bold', 's1']])
+    expect(await applyMegaTheme('s1', 'bold')).toMatchObject({ ok: true })
+    mocks.sold = null
+    expect(await applyMegaTheme('s1', 'designer')).toMatchObject({ ok: false, error: 'Could not check that theme. Try again.' })
   })
 
   it('refuses an unknown theme before touching anything', async () => {

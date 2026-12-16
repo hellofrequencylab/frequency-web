@@ -123,6 +123,7 @@ stripe_webhook_events
 studio_draft
 studio_steer
 team_members
+theme_exclusives
 trust_scores
 trust_signals
 vera_autonomy_decisions

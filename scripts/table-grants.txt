@@ -336,6 +336,7 @@ supporter_contributions              authenticated
 team_members                         internal
 team_notes                           internal
 team_profiles                        internal
+theme_exclusives                     internal
 themes                               public
 tips                                 authenticated
 topical_channel_memberships          authenticated

@@ -1,0 +1,63 @@
+# Exclusive theme licences
+
+Status lives in [`docs/BUILD-BACKLOG.json`](BUILD-BACKLOG.json) (rows LIVE-4200 onward), not here. This page explains the
+design. The owner-facing design doc is https://claude.ai/artifact/CEBjZxtbKCJkhwFTYD3fVC.
+
+It is a one-time promo, "Own This Theme!" (owner 2026-12-16: "be the first and only user with this theme. Once it's
+claimed, it cannot be used or purchased"), shown on /themes and each theme's page. Not a theme store.
+
+Owner 2026-12-16: "if nobody is using the theme yet, or if it's not officially applied to a site, someone can purchase it
+as an exclusive theme for themselves. This is a buy once and it's taken out of the library."
+
+## The rule
+
+A Space owner may buy a **public** website theme, once, paid to Frequency on the platform Stripe account, when **no Space
+wears it** (`spaces.preferences.siteStyle.theme`, published or not). From the sale on:
+
+- the theme leaves every public surface (/themes, the kit page, every picker, the create-a-space look step, the sitemap,
+  llms.txt, share cards), and
+- only the buying Space may wear it. The Space keeps it for good; if that Space is deleted the theme stays retired.
+
+Owner 2026-12-16 (card): for sale are Bold, Cyber Witch, Network kit, Temple kit and Travel. The Travel demo Space
+(`longtabletrips`, owned by @frequency) does not block a sale; on a Travel sale it moves to New World. Mindless and Honey
+(`free-human`) stay off sale because house sites wear them.
+
+Refund (owner 2026-12-16, card): a full refund within 14 days of the sale if the buyer has not published a site with the
+theme; the theme then returns to the library. After that the sale is final.
+
+Never for sale: New World (the default for new Spaces), the core Frequency theme (`frequency`), and every private theme in
+`RETIRED_FROM_PICKERS` (`lib/theme/site-style.ts`). A theme someone only has in an editor draft does not block a sale; after
+the sale that draft cannot be published with it.
+
+## The record
+
+`public.theme_exclusives` (migration `20270350100000_theme_exclusives.sql`), one row per attempt:
+
+| status | meaning |
+| :--- | :--- |
+| `held` | a checkout is open; reserves the theme until `held_until` (30 minutes) |
+| `sold` | paid; `space_id` owns the theme (null once that Space is gone, and the theme stays retired) |
+| `refunded` | paid back inside the refund window; the theme returns to the library |
+| `expired` | a hold that lapsed with no payment |
+
+The partial unique index `theme_exclusives_one_live_idx` allows one `held` or `sold` row per theme, so two buyers can never
+both pay. Writes are service role only. `public.sold_site_themes()` (SECURITY DEFINER, granted to anon) returns theme id and
+owning Space id and nothing else.
+
+## Where it is enforced
+
+`lib/theme/exclusives.ts` `soldThemesFor(spaceId)` reads the sold list. Every **save** of a theme passes it to
+`mayWearTheme(theme, slug, current, sold)`: `applyMegaTheme` (theme picks from every editor), the Identity and branding
+form (`lib/spaces/profile-settings.ts`) and a page's own theme in the website editor (`saveWebsiteStyle`). A sold theme
+may be worn only by its owner, or by a Space that already wears it. If the sold list cannot be read, the save **refuses**
+("Could not check that theme. Try again.") and logs `[theme-exclusives]`, so an outage never lets a second Space take a sold
+theme.
+
+## Build order
+
+1. Table, reader and save checks (LIVE-4200).
+2. Public surfaces and pickers drop sold themes.
+3. Checkout: availability check, hold, on-page payment through `lib/billing/checkout-ui.ts`, webhook settle, theme applied
+   to the buyer's editor draft (never auto-published), receipt. Behind the rollout switch `THEME_EXCLUSIVES_ENABLED`.
+4. The "Own This Theme!" offer on /themes and each theme's page (no buy button in the editor), the draft notice, the admin refund action, a help article.
+5. Switch on after one live test purchase and refund.

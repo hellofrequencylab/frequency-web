@@ -167,6 +167,8 @@ export const SUSPENSION_EXEMPT: Record<string, string> = {
   ops_budget_entries: 'spend entries written by Site Admin actions only (service role only); no member write path',
   ops_decisions: 'decision log written by Site Admin actions only (service role only); no member write path',
   ops_vendors: 'vendor and access register written by Site Admin actions only (service role only); no member write path',
+  // LIVE-4200: exclusive theme licences, written only by the checkout action and the Stripe webhook through the service role.
+  theme_exclusives: 'theme licence holds and sales written by the checkout action and Stripe webhook (service role only); no member write path',
 }
 
 /** Column names that mark a row as authored by a member. Kept here, next to the ledger, so the

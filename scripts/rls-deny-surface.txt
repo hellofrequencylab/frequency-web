@@ -93,6 +93,9 @@ space_ticket_rsvps                   money      insert,update,delete
 store_redemptions                    money      insert,update,delete
 stripe_webhook_events                money      select,insert,update,delete
 supporter_contributions              money      insert,update,delete
+# Exclusive theme licences (LIVE-4200): RLS on, zero policies, service role only; the public read is the
+# SECURITY DEFINER public.sold_site_themes(), which returns theme id and Space id and no money.
+theme_exclusives                     money      select,insert,update,delete
 tips                                 money      insert,update,delete
 zap_config                           money      insert,update,delete
 zap_transactions                     money      insert,update,delete

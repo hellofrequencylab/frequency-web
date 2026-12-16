@@ -323,13 +323,20 @@ export function isPrivateTheme(id: string): boolean {
   return RETIRED_FROM_PICKERS.has(id as SiteThemeId)
 }
 
+/** Themes sold as exclusive licences (LIVE-4200): theme id to the id of the Space that owns it (null once that Space is gone,
+ *  and the theme stays retired). Read from the database by lib/theme/exclusives.ts; a save passes it with the saving Space. */
+export type SoldThemes = { themes: ReadonlyMap<string, string | null>; spaceId: string }
+
 /** Whether the Space `slug`, which wears `current` today, may wear `theme`: any public theme, the theme it already wears, or a
- *  private theme assigned to it. An unknown id never may. */
-export function mayWearTheme(theme: string, slug: string | null | undefined, current?: string | null): boolean {
+ *  private theme assigned to it. An unknown id never may. A public theme sold to another Space (`sold`) is barred like a
+ *  private one; every save passes `sold`, render-time checks of the house private themes need not. */
+export function mayWearTheme(theme: string, slug: string | null | undefined, current?: string | null, sold?: SoldThemes): boolean {
   if (!isSiteThemeId(theme)) return false
   // Default is the read fallback every Space without a saved theme already wears (DEFAULT_SITE_THEME), so a save may always
   // return to it; it is still never offered in a picker (themesForSpace).
-  if (!isPrivateTheme(theme) || theme === current || theme === 'frequency') return true
+  if (theme === current || theme === 'frequency') return true
+  if (sold?.themes.has(theme)) return sold.themes.get(theme) === sold.spaceId
+  if (!isPrivateTheme(theme)) return true
   return !!slug && (PRIVATE_THEME_SITES[theme] ?? []).includes(slug)
 }
 
