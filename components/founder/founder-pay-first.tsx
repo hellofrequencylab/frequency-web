@@ -12,13 +12,13 @@ import { sendSignupLink } from '@/app/sign-in/actions'
 import { EmailCodeForm } from '@/app/sign-in/email-code-form'
 import { warmStripeBrowser } from '@/lib/billing/stripe-browser'
 import { isError } from '@/lib/action-result'
-import { startFounderCheckout } from '@/lib/founder/pay-first-actions'
+import { finishFounderGuest, startFounderCheckout, startFounderGuestCheckout } from '@/lib/founder/pay-first-actions'
 import { settleSpaceLoadoutAction } from '@/app/(main)/spaces/[slug]/settings/billing/actions'
 
-// THE PAY-FIRST FOUNDER CARD (LIVE-4210). One price, one button, and the card form under it. A signed-out visitor
-// gives an email first: the same send the /join entry uses (sendSignupLink, which makes the account for a new
-// address), then the six-digit code from that email, which signs this page in and comes back with the card form
-// open (`autoPay`). The email link does the same from another browser. Once paid, the next step is booking the setup
+// THE PAY-FIRST FOUNDER CARD (LIVE-4210, LIVE-4230). One price, one button, and the card form under it. A signed-out
+// visitor gives an email and goes straight to the card (startFounderGuestCheckout); once paid, finishFounderGuest
+// signs them in from the paid session. Only an address that already has an account takes the /join sign-in code
+// first (sendSignupLink + EmailCodeForm), which signs this page in and comes back with the card form open (`autoPay`). Once paid, the next step is booking the setup
 // call (/spaces/<slug>/welcome). The session comes from the same Space plan
 // checkout every plan uses, so both shapes are handled: an on-page client secret, or a hosted URL when the form cannot
 // be offered, and a failed form falls back to hosted with forceHosted (docs/CHECKOUT.md §3).
@@ -49,7 +49,8 @@ export function FounderPayFirst({
   lines: readonly string[]
 }) {
   const [error, setError] = useState<string | null>(null)
-  const [session, setSession] = useState<{ clientSecret: string; sessionId: string | null; slug: string } | null>(null)
+  const [session, setSession] = useState<{ clientSecret: string; sessionId: string | null; slug: string; guest: boolean } | null>(null)
+  const [nextHref, setNextHref] = useState<string | null>(null)
   const [pending, start] = useTransition()
   const [email, setEmail] = useState('')
   const [sentTo, setSentTo] = useState<string | null>(null)
@@ -65,7 +66,18 @@ export function FounderPayFirst({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- runs once on arrival
   }, [autoPay])
 
-  function sendCode() {
+  /** The bot check token, waited for briefly as /join does (it arrives a moment after load), then spent. */
+  async function takeBotToken(): Promise<string> {
+    for (let i = 0; i < 20 && !botRef.current && botCheckSiteKey(); i++) await new Promise((r) => setTimeout(r, 200))
+    const token = botRef.current
+    botRef.current = ''
+    setBotRound((n) => n + 1)
+    return token
+  }
+
+  /** Email, then card (owner card 2026-12-16 "Move the code after payment"). A new address goes straight to the card
+   *  form; an address that already has an account gets the sign-in code first. */
+  function continueWithEmail(forceHosted = false) {
     const address = email.trim()
     if (!/^\S+@\S+\.\S+$/.test(address)) {
       setError('Enter the email you want your receipt and your Space on.')
@@ -74,18 +86,25 @@ export function FounderPayFirst({
     setError(null)
     warmStripeBrowser()
     start(async () => {
-      // The invisible check hands its token over a moment after load; wait briefly for it, as /join does.
-      for (let i = 0; i < 20 && !botRef.current && botCheckSiteKey(); i++) await new Promise((r) => setTimeout(r, 200))
-      const fd = new FormData()
-      fd.set('email', address)
-      fd.set('next', returnTo)
-      if (botRef.current) fd.set(BOT_CHECK_FIELD, botRef.current)
-      const res = await sendSignupLink(fd)
-      botRef.current = ''
-      setBotRound((n) => n + 1)
-      if (res.ok) setSentTo(address)
-      else setError(res.error)
+      const r = await startFounderGuestCheckout({ plan, period, email: address, captchaToken: await takeBotToken(), forceHosted })
+      if (isError(r)) setError(r.error)
+      else if (r.data.needsCode) await sendCode(address)
+      else if (r.data.clientSecret && r.data.slug) setSession({ clientSecret: r.data.clientSecret, sessionId: r.data.sessionId ?? null, slug: r.data.slug, guest: true })
+      else if (r.data.url) window.location.href = r.data.url
+      else setError('Could not start checkout. Try again.')
     })
+  }
+
+  /** The sign-in code, for an address that already has an account: typed here, it comes back with the card form open. */
+  async function sendCode(address: string) {
+    const fd = new FormData()
+    fd.set('email', address)
+    fd.set('next', returnTo)
+    const token = await takeBotToken()
+    if (token) fd.set(BOT_CHECK_FIELD, token)
+    const res = await sendSignupLink(fd)
+    if (res.ok) setSentTo(address)
+    else setError(res.error)
   }
 
   function pay() {
@@ -94,15 +113,20 @@ export function FounderPayFirst({
     start(async () => {
       const r = await startFounderCheckout({ plan, period })
       if (isError(r)) setError(r.error)
-      else if (r.data.clientSecret) setSession({ clientSecret: r.data.clientSecret, sessionId: r.data.sessionId ?? null, slug: r.data.slug })
+      else if (r.data.clientSecret) setSession({ clientSecret: r.data.clientSecret, sessionId: r.data.sessionId ?? null, slug: r.data.slug, guest: false })
       else if (r.data.url) window.location.href = r.data.url
       else setError('Could not start checkout. Try again.')
     })
   }
 
   function fallBackToHosted() {
+    const wasGuest = session?.guest === true
     setSession(null)
     setError('Opening secure checkout…')
+    if (wasGuest) {
+      continueWithEmail(true)
+      return
+    }
     start(async () => {
       const r = await startFounderCheckout({ plan, period, forceHosted: true })
       if (!isError(r) && r.data.url) window.location.href = r.data.url
@@ -134,11 +158,21 @@ export function FounderPayFirst({
             clientSecret={session.clientSecret}
             priceLabel={priceLabel}
             onFellBack={fallBackToHosted}
-            onPaid={session.sessionId ? () => settleSpaceLoadoutAction(session.sessionId as string) : undefined}
+            onPaid={
+              session.sessionId
+                ? session.guest
+                  ? async () => {
+                      // Settles the plan and signs the buyer in from the paid session (lib/founder/pay-first-actions.ts).
+                      const r = await finishFounderGuest(session.sessionId as string)
+                      if (!isError(r)) setNextHref(r.data.next)
+                    }
+                  : () => settleSpaceLoadoutAction(session.sessionId as string)
+                : undefined
+            }
             doneTitle="You’re a Founder."
             doneBody="A receipt is on its way to your email. Next, book your 15-minute setup call."
             doneExtra={
-              <Link href={`/spaces/${session.slug}/welcome`} className={buttonClasses('primary', 'md', 'mt-3')}>
+              <Link href={nextHref ?? `/spaces/${session.slug}/welcome`} className={buttonClasses('primary', 'md', 'mt-3')}>
                 Book my setup call
               </Link>
             }
@@ -149,7 +183,7 @@ export function FounderPayFirst({
           {sentTo ? (
             <>
               <p className="text-body-sm text-text">
-                We sent a code to <b>{sentTo}</b>. Type it here and your card form opens.
+                You already have an account. We sent a code to <b>{sentTo}</b>. Type it here and your card form opens.
               </p>
               <EmailCodeForm email={sentTo} />
               <button type="button" className="justify-self-start text-meta text-muted underline underline-offset-2" onClick={() => setSentTo(null)}>
@@ -161,14 +195,14 @@ export function FounderPayFirst({
               className="grid gap-3"
               onSubmit={(e) => {
                 e.preventDefault()
-                sendCode()
+                continueWithEmail()
               }}
             >
               <Field label="Your email">
                 <Input type="email" name="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" />
               </Field>
               <Button type="submit" className="w-full" loading={pending} disabled={pending}>
-                {pending ? 'Sending your code' : 'Continue to payment'}
+                {pending ? 'Opening checkout' : 'Continue to payment'}
               </Button>
             </form>
           )}

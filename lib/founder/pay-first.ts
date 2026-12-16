@@ -1,13 +1,16 @@
 // THE PAY-FIRST FOUNDER PATH, pure half (LIVE-4210). The marker a placeholder Space carries until its owner has named
 // it after paying, and the words and handle that placeholder starts with. PURE and client-safe: no IO, no money.
 
-/** The `spaces.preferences` key a pay-first placeholder carries: `{ plan, period, setupDone }`. */
+/** The `spaces.preferences` key a pay-first placeholder carries: `{ plan, period, setupDone, guest }`. */
 export const FOUNDER_PAY_FIRST_KEY = 'founderPayFirst'
 
 export interface FounderPayFirst {
   plan: 'business' | 'collective'
   period: 'year' | 'month'
   setupDone: boolean
+  /** Opened by a visitor who gave only an email (owner card 2026-12-16 "Move the code after payment"): the paid
+   *  checkout signs them in once, then this goes false so the session id can never sign anyone in again. */
+  guest: boolean
 }
 
 /** Read the marker off a Space's preferences, or null when it is not a pay-first Space. */
@@ -18,7 +21,7 @@ export function readFounderPayFirst(preferences: unknown): FounderPayFirst | nul
   const r = raw as Record<string, unknown>
   const plan = r.plan === 'collective' ? 'collective' : r.plan === 'business' ? 'business' : null
   if (!plan) return null
-  return { plan, period: r.period === 'month' ? 'month' : 'year', setupDone: r.setupDone === true }
+  return { plan, period: r.period === 'month' ? 'month' : 'year', setupDone: r.setupDone === true, guest: r.guest === true }
 }
 
 /** Does this Space still owe its setup step (paid first, not named yet)? */
@@ -61,4 +64,30 @@ export function founderThemeSuggestions(offer: string | null | undefined): strin
   const text = (offer ?? '').trim()
   const rule = text ? SUGGESTION_RULES.find((r) => r.words.test(text)) : undefined
   return (rule?.themes ?? DEFAULT_SUGGESTIONS).filter((id) => id !== FOUNDER_DEFAULT_THEME).slice(0, 3)
+}
+
+/** How long after a pay-first checkout opened its paid session may still sign the buyer in (the session itself lives 35 minutes). */
+export const FOUNDER_GUEST_SIGN_IN_WINDOW_SECONDS = 3 * 60 * 60
+
+/** A plain email shape check, before anything is asked of Supabase. PURE. */
+export function looksLikeEmail(value: string): boolean {
+  return value.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)
+}
+
+/** May this paid checkout sign its buyer in? Only a guest placeholder not yet used, its session complete and recent,
+ *  and the address Stripe took equal to the account the placeholder belongs to. PURE. */
+export function guestSignInAllowed(input: {
+  marker: FounderPayFirst | null
+  sessionStatus: string | null | undefined
+  sessionCreatedUnix: number | null | undefined
+  nowUnix: number
+  paidEmail: string | null | undefined
+  ownerEmail: string | null | undefined
+}): boolean {
+  if (!input.marker?.guest) return false
+  if (input.sessionStatus !== 'complete') return false
+  if (typeof input.sessionCreatedUnix !== 'number' || input.nowUnix - input.sessionCreatedUnix > FOUNDER_GUEST_SIGN_IN_WINDOW_SECONDS) return false
+  const paid = (input.paidEmail ?? '').trim().toLowerCase()
+  const owner = (input.ownerEmail ?? '').trim().toLowerCase()
+  return Boolean(paid) && paid === owner
 }
