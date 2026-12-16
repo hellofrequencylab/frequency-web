@@ -49,6 +49,7 @@ export function SpaceBrandingModule() {
         defaultCtaLabel={data.defaultCtaLabel}
         pageTheme={data.pageTheme}
         siteStyle={data.siteStyle}
+        claimedThemes={data.claimedThemes}
         heroHeight={heroLook?.height as HeroHeight | undefined}
         heroButtonOrientation={heroLook?.buttonOrientation as HeroButtonOrientation | undefined}
         readOnly={data.readOnly}

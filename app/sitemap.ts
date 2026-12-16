@@ -1,3 +1,5 @@
+import { claimedThemeIds } from "@/lib/theme/exclusives";
+import { themePagePath } from "@/lib/themes/library";
 import type { MetadataRoute } from "next";
 import { resolveProfileSiteCanonical } from '@/lib/sites/profile-canonical'
 import { SITE_URL } from "@/lib/site";
@@ -896,7 +898,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     );
   }
 
-  return xmlSafe([...staticRoutes, ...helpRoutes, ...dynamicRoutes, ...organizerRoutes, ...spotlightRoutes]);
+  // A theme a Space bought outright is off sale and its page 404s (LIVE-4201), so it is not advertised either.
+  const claimedPages = new Set([...(await claimedThemeIds())].map((id) => `${SITE_URL}${themePagePath(id)}`));
+  const listed = claimedPages.size ? staticRoutes.filter((r) => !claimedPages.has(r.url)) : staticRoutes;
+  return xmlSafe([...listed, ...helpRoutes, ...dynamicRoutes, ...organizerRoutes, ...spotlightRoutes]);
 }
 
 // Next's sitemap serializer writes <loc> and <image:loc> verbatim (resolve-route-data.js), so one

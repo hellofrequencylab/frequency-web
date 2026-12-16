@@ -13,6 +13,7 @@ import { isPreviewKit } from '@/lib/create-space/preview-site'
 import { launchEntryEnabled } from '@/lib/launch/enabled'
 import { freeSpotlightHref } from '@/lib/launch/entry'
 import { themePagePath } from '@/lib/themes/library'
+import { claimedThemeIds } from '@/lib/theme/exclusives'
 import { BETA_ENDS_DAY_LABEL } from '@/lib/core/launch-dates'
 import { LastKitLink } from './last-kit-link'
 import { KitShowcase } from './kit-showcase/kit-showcase'
@@ -34,7 +35,7 @@ const KIT_THEMES: Record<string, { theme: string | null; slug: string }> = {
   travel: { theme: 'travel', slug: 'travel' },
 }
 
-export function themeShowcaseLinks(): ShowcaseLinks {
+export function themeShowcaseLinks(claimedThemes: ReadonlySet<string> = new Set()): ShowcaseLinks {
   const launch = launchEntryEnabled()
   const kits: ShowcaseLinks['kits'] = {}
   for (const [id, k] of Object.entries(KIT_THEMES)) {
@@ -47,13 +48,15 @@ export function themeShowcaseLinks(): ShowcaseLinks {
       theme: k.theme,
     }
   }
-  return { start: launch ? freeSpotlightHref('themes') : createSpaceHref(), plans: '/pricing', foundingUntil: `${BETA_ENDS_DAY_LABEL}, 2027`, kits }
+  // A theme a Space bought outright leaves the gallery (LIVE-4201, owner 2026-12-16: "Once it's claimed, it cannot be used or purchased").
+  const claimed = Object.entries(KIT_THEMES).filter(([, k]) => k.theme && claimedThemes.has(k.theme)).map(([id]) => id)
+  return { start: launch ? freeSpotlightHref('themes') : createSpaceHref(), plans: '/pricing', foundingUntil: `${BETA_ENDS_DAY_LABEL}, 2027`, kits, claimed }
 }
 
-export function FrequencyThemes() {
+export async function FrequencyThemes() {
   return (
     <>
-      <KitShowcase links={themeShowcaseLinks()} />
+      <KitShowcase links={themeShowcaseLinks(await claimedThemeIds())} />
       <LastKitLink />
     </>
   )

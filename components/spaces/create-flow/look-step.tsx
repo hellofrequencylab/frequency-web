@@ -9,15 +9,18 @@ import type { MegaThemeId } from '@/lib/theme/mega-theme'
 export function LookStep({
   value,
   arrivedTheme = null,
+  claimed = [],
   onChange,
 }: {
   value: MegaThemeId | null
   arrivedTheme?: MegaThemeId | null
+  /** Themes a Space bought outright (LIVE-4201): not offered. */
+  claimed?: readonly string[]
   onChange: (theme: MegaThemeId | null) => void
 }) {
   return (
     <div className="grid gap-3 @xl:grid-cols-2" role="group" aria-label="Your look">
-      {WIZARD_THEMES.map((t) => (
+      {WIZARD_THEMES.filter((t) => !claimed.includes(t.id)).map((t) => (
         <ChoiceTile
           key={t.id}
           on={value === t.id}
