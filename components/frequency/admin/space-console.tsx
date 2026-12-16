@@ -146,7 +146,16 @@ export async function FrequencySpaceConsole({ slug, children }: { slug: string; 
     if (!isStaff(caller.webRole)) return children
     const staff = await getStaffMember().catch(() => null)
     return (
-      <FrequencyAdminConsole profileId={caller.id} role={caller.community_role} webRole={caller.webRole} staffRole={staff?.role ?? null} rootSlug={space.slug}>
+      <FrequencyAdminConsole
+        profileId={caller.id}
+        role={caller.community_role}
+        webRole={caller.webRole}
+        staffRole={staff?.role ?? null}
+        rootSlug={space.slug}
+        // The Frequency Space row stays in the rail on the back office's own pages too (Projects, To-dos,
+        // Calendar), the same rows the admin layout passes (ADR-2027: "also shown on every admin page").
+        face={{ slug: FREQUENCY_FACE_SLUG, items: spaceNavItems(FREQUENCY_FACE_SLUG, false) }}
+      >
         {children}
       </FrequencyAdminConsole>
     )
