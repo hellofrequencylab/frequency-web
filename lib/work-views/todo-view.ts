@@ -167,6 +167,7 @@ export function groupTodoRows(rows: readonly TodoRow[], group: WorkGroup, ctx: {
 /** The To-dos screen's starters. The plain screen is the viewer's own open to-dos. */
 export const TODOS_STARTER_VIEWS: readonly { key: string; name: string; query: Record<string, string> }[] = [
   { key: 'everyone', name: 'Everyone', query: { owner: 'anyone' } },
+  { key: 'mywork', name: 'My work, all Spaces', query: { view: 'mywork' } },
   { key: 'load', name: 'Team load', query: { view: 'load' } },
   { key: 'doing', name: 'Doing', query: { status: 'doing' } },
   { key: 'overdue', name: 'Overdue', query: { owner: 'anyone', status: 'overdue' } },

@@ -12,6 +12,8 @@ import { resolveSpaceManageAccess, getSpaceCapabilities } from '@/lib/spaces/ent
 import { spaceFunctionAccess } from '@/lib/spaces/functions'
 import { getVisibleSpaceBySlug } from '@/lib/spaces/store'
 import { mayChangeTodo, workSeat } from '@/lib/spaces/work-seat'
+import { loadMyWork } from '@/lib/work/my-work'
+import { MY_WORK_VIEW } from '@/lib/work-views/my-work'
 import { TodosPlace, type TodoItem } from './todos-place'
 
 // TO-DOS, ITS OWN SCREEN (Projects redesign build brief, step 2). Every to-do in the Space on one list,
@@ -26,8 +28,8 @@ import { TodosPlace, type TodoItem } from './todos-place'
 
 export const metadata = { title: 'To-dos' }
 
-export default async function SpaceTodosPage({ params }: { params: Promise<{ slug: string }> }) {
-  const { slug } = await params
+export default async function SpaceTodosPage({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const [{ slug }, query] = await Promise.all([params, searchParams])
   const caller = await getCallerProfile()
   const viewerProfileId = caller?.id ?? null
 
@@ -69,6 +71,8 @@ export default async function SpaceTodosPage({ params }: { params: Promise<{ slu
       own: t.spaceId === space.id,
       canChange: mayChangeTodo(seat, viewerProfileId, t.assigneeProfileId),
     }))
+  // MY WORK ACROSS SPACES (build brief step 7): read only when the address asks, and only the caller's own.
+  const myWork = canRead && query.view === MY_WORK_VIEW ? await loadMyWork(viewerProfileId) : null
   // A Collaborator is shown the people on their own to-dos and nobody else on the team.
   const onTheirWork = new Set(todos.map((t) => t.assigneeId))
   const people = team.filter((m) => !collaborator || m.profileId === viewerProfileId || onTheirWork.has(m.profileId))
@@ -101,6 +105,8 @@ export default async function SpaceTodosPage({ params }: { params: Promise<{ slu
           todos={todos}
           team={people.map((m) => ({ id: m.profileId, name: m.name, handle: m.handle, avatarUrl: m.avatarUrl }))}
           collaborator={collaborator}
+          myWork={myWork}
+          spaceId={space.id}
           viewerId={viewerProfileId}
           today={dayKeyIn(space.timeZone, new Date())}
           projects={projects}

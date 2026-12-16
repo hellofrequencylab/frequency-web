@@ -415,6 +415,33 @@ export async function listTasksInPlans(planIds: readonly string[], limit = 500):
   }
 }
 
+/**
+ * One person's open to-dos across a set of Spaces, for "My work across Spaces". Service-role read,
+ * FAIL-SAFE to []. The caller passes the signed-in person's own id and only Spaces they hold a seat in,
+ * and still owes the project check: a to-do on a project shows only if that project reads on their session.
+ */
+export async function listOpenTasksAssignedTo(profileId: string, spaceIds: readonly string[], limit = 500): Promise<CrmTask[]> {
+  const ids = [...new Set(spaceIds.filter(Boolean))]
+  if (!profileId || ids.length === 0) return []
+  try {
+    const db = createAdminClient() as unknown as {
+      from: (t: string) => { select: (c: string) => TaskQuery }
+    }
+    const { data, error } = await db
+      .from('crm_tasks')
+      .select(ROW_COLS)
+      .eq('assignee_profile_id', profileId)
+      .in('space_id', ids)
+      .in('status', OPEN_TASK_STATUSES)
+      .order('created_at', { ascending: false })
+      .limit(Math.min(Math.max(limit, 1), 500))
+    if (error || !data) return []
+    return data.map(mapTaskRow)
+  } catch {
+    return []
+  }
+}
+
 /** One task, by id, on one of the given Plans. Null outside that set. */
 export async function getTaskInPlans(taskId: string, planIds: readonly string[]): Promise<CrmTask | null> {
   const ids = [...new Set(planIds.filter(Boolean))]
