@@ -6,7 +6,8 @@
 //
 // 🔴 IMPORT SEAM (build-budget, DEPLOY-SAFETY): this file is the ONLY module that may import
 // 'astronomy-engine', and this file may only be imported from the profile-save path
-// (app/(main)/settings/connections/match-actions.ts) and tests. Never from a root layout, a
+// (app/(main)/settings/connections/match-actions.ts), the team birth chart save
+// (lib/astrology/birth-input.ts, server-only, imported only by app/(main)/team/birth-actions.ts) and tests. Never from a root layout, a
 // shared server module, or anything reachable from the app shell — anything reachable from a
 // shared module is multiplied by every route beneath it. chart.test.ts pins both directions
 // of this seam. The data shapes live in ./chart-data and pairwise compatibility in

@@ -4,10 +4,10 @@ description: For the Frequency Team. Your chart writes most of your profile; six
 category: leading
 order: 20
 published: 2026-12-13
-updated: 2026-12-14
+updated: 2026-12-16
 audience: member
 featureKeys: []
-keywords: [team, team profile, staff profile, astrology, human design, chinese zodiac, how to work with me, volunteer, staff, collaborator]
+keywords: [team, team profile, birth chart, birth time, birth city, staff profile, astrology, human design, chinese zodiac, how to work with me, volunteer, staff, collaborator]
 status: published
 ---
 
@@ -25,9 +25,23 @@ Most of your profile comes from your chart, in three groups:
 - **How I work.** Your Sun, Moon, Mercury, Saturn, Jupiter and Mars.
 - **My design.** Your Human Design type, authority and profile, and your Chinese year.
 
-To turn it on, open **Settings, Connections**. Add your birth date and turn on astrology. Add your birth time and city to get Human Design, your houses and your Midheaven.
+## Enter or edit your birth chart
 
-Your birth details stay private to you. Only the reading shows on your profile.
+Open **/team** and find **Your birth chart**, right under your profile.
+
+1. Turn on **Use astrology on the Team**.
+2. Pick your **birth date**.
+3. Add your **birth time**. Don't know it? Tick **I don't know the time**. You still get your signs, just not your Rising sign, houses, Midheaven or Human Design.
+4. Search your **birth city** and pick it from the list. The time only counts with the city, because the city sets the time zone.
+5. Press **Save birth chart**. Your reading, chart wheel and Human Design update right away.
+
+To start over, press **Remove birth details**. The same details also live under **Settings, Connections**, so a change in one place shows in the other.
+
+Your birth details are private. Only you and Team admins see them. Teammates see your reading and your birthday (month and day), never the year, the time or the place.
+
+## Entering a chart for a teammate (admins)
+
+Open the teammate from the Team page. Their profile has a **birth chart** box with the same fields. Fill it in and press **Save birth chart**. It works for someone who has no account yet too: when they sign up, their chart moves onto their account with them.
 
 ## Work match
 

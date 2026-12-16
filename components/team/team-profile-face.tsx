@@ -131,15 +131,15 @@ export function TeamProfileFace({
   )
 }
 
-/** The link every empty chart points at: birth details live on your own match settings, owner-only. */
+/** The link every empty chart points at: your birth chart editor on /team, private to you and admins (LIVE-4095). */
 export function AddBirthDetailsLink() {
   return (
     <>
-      Add your birth date, and your birth time and city for Human Design and your Midheaven, under{' '}
-      <Link href="/settings/connections" className="font-semibold text-primary-strong underline">
-        Settings, Connections
+      Add your birth date, and your birth time and city for Human Design and your Midheaven, in{' '}
+      <Link href="/team#birth-chart" className="font-semibold text-primary-strong underline">
+        Your birth chart
       </Link>
-      , and turn on astrology. They stay private to you; only the reading shows here.
+      {' '}below. They stay private to you and Team admins; only the reading shows here.
     </>
   )
 }

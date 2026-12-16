@@ -149,11 +149,13 @@ describe('the ephemeris import seam', () => {
     for (const f of typeOnly) expect(runtime, `${f} is on both sides`).not.toContain(f)
   })
 
-  it('lib/astrology/chart.ts is imported only by the profile-save action (and tests)', () => {
+  it('lib/astrology/chart.ts is imported only by the two birth-save paths (and tests)', () => {
     const importers = sources
       .filter((f) => /from\s+['"](@\/lib\/astrology\/chart|\.\/chart)['"]/.test(readFileSync(f, 'utf8')))
       .map((f) => f.slice(repo.length + 1))
       .filter((f) => !/\.test\.(ts|tsx)$/.test(f))
-    expect(importers.sort()).toEqual([join('app', '(main)', 'settings', 'connections', 'match-actions.ts')])
+    // The member's own match settings, and the team profile birth chart editor's save (LIVE-4095), which the
+    // team save action reaches through lib/astrology/birth-input.ts (server-only, one action importer).
+    expect(importers.sort()).toEqual([join('app', '(main)', 'settings', 'connections', 'match-actions.ts'), join('lib', 'astrology', 'birth-input.ts')].sort())
   })
 })
