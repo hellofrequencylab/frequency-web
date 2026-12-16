@@ -1,6 +1,6 @@
 'use client'
 
-import { createContext, useContext, useId, useState, useTransition, type CSSProperties, type FormEvent, type ReactNode } from 'react'
+import { createContext, useContext, useId, useRef, useState, useTransition, type CSSProperties, type FormEvent, type ReactNode } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { SavedViews } from '@/components/work-views/saved-views'
 import { PROJECTS_STARTER_VIEWS, savedViewHref, viewQueryFromParams } from '@/lib/work-views/saved-views'
@@ -759,6 +759,9 @@ type CardQuick = { slug: string; team: SuiteTeamMember[]; onChanged: () => void;
 // A TAP SHOWS THE CARD'S QUICK PANEL, EDIT OPENS IT (owner 2026-12-01: "click on the card for settings or to
 // move it, without it fully opening. Create an Edit button that opens it."). The panel moves the project to
 // another stage, hands it to someone, or archives it, right on the board; Edit opens the full drawer.
+/** How long a finger rests on a card before its move panel opens. */
+const LONG_PRESS_MS = 500
+
 function PlanCard({
   card,
   teamById,
@@ -779,8 +782,34 @@ function PlanCard({
   const deferred = card.status === 'deferred'
   const [showQuick, setShowQuick] = useState(false)
   const panelId = useId()
+  // A LONG PRESS STANDS IN FOR A DRAG (Projects redesign build brief, step 8). A finger cannot drag a card
+  // between columns, so holding one opens the same move panel a tap does, and the tap that follows the
+  // hold is swallowed so the panel does not close again.
+  const hold = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const held = useRef(false)
+  const endHold = () => {
+    if (hold.current) clearTimeout(hold.current)
+    hold.current = null
+  }
   return (
     <li
+      data-plan-card-hold={quick ? 'true' : undefined}
+      onPointerDown={
+        quick
+          ? (e) => {
+              if (e.pointerType !== 'touch') return
+              held.current = false
+              endHold()
+              hold.current = setTimeout(() => {
+                held.current = true
+                setShowQuick(true)
+              }, LONG_PRESS_MS)
+            }
+          : undefined
+      }
+      onPointerUp={quick ? endHold : undefined}
+      onPointerCancel={quick ? endHold : undefined}
+      onPointerMove={quick ? (e) => (Math.abs(e.movementX) + Math.abs(e.movementY) > 6 ? endHold() : undefined) : undefined}
       className={`rounded-card border bg-surface transition-colors ${showQuick ? 'border-border-strong' : 'border-border hover:border-border-strong'}`}
       draggable={draggable || undefined}
       data-plan-card={card.id}
@@ -795,7 +824,14 @@ function PlanCard({
     >
       <button
         type="button"
-        onClick={() => (quick ? setShowQuick((v) => !v) : onOpen(card.id))}
+        onClick={() => {
+          if (held.current) {
+            held.current = false
+            return
+          }
+          if (quick) setShowQuick((v) => !v)
+          else onOpen(card.id)
+        }}
         aria-expanded={quick ? showQuick : undefined}
         aria-controls={quick && showQuick ? panelId : undefined}
         className="group flex w-full flex-col gap-2 rounded-card p-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"

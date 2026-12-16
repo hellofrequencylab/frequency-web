@@ -217,6 +217,47 @@ describe('the Plans page', () => {
     expect(host.querySelector('[data-testid="drawer"]')!.textContent).toBe('Spring retreat')
   })
 
+  // A LONG PRESS STANDS IN FOR A DRAG ON A PHONE (build brief step 8).
+  it('holding a card with a finger opens its move panel, and the tap that ends the hold does not close it', () => {
+    vi.useFakeTimers()
+    try {
+      nav.search = 'view=board'
+      draw()
+      const card = Array.from(host.querySelectorAll('button')).find((b) => b.textContent?.includes('Spring retreat'))!
+      const li = card.closest('[data-plan-card-hold]')!
+      const down = (type: string) => {
+        const e = new Event('pointerdown', { bubbles: true })
+        Object.defineProperty(e, 'pointerType', { value: type })
+        act(() => {
+          li.dispatchEvent(e)
+        })
+      }
+      // A mouse press is not a hold.
+      down('mouse')
+      act(() => {
+        vi.advanceTimersByTime(600)
+      })
+      expect(host.querySelector('[data-plan-card-quick]')).toBeNull()
+      // A short touch is a tap, not a hold.
+      down('touch')
+      act(() => {
+        vi.advanceTimersByTime(200)
+        li.dispatchEvent(new Event('pointerup', { bubbles: true }))
+        vi.advanceTimersByTime(600)
+      })
+      expect(host.querySelector('[data-plan-card-quick]')).toBeNull()
+      down('touch')
+      act(() => {
+        vi.advanceTimersByTime(500)
+      })
+      expect(host.querySelector('[data-plan-card-quick]')).not.toBeNull()
+      act(() => card.click())
+      expect(host.querySelector('[data-plan-card-quick]')).not.toBeNull()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('a card tap shows Status, Owner, Edit and Delete in place, and Status saves', async () => {
     const actions = await import('../calendar/project-deal-actions')
     nav.search = 'view=board'
@@ -367,7 +408,7 @@ describe('the Plans page', () => {
     draw({ plans: dated, runs, today })
     const view = host.querySelector('[data-timeline]')!
     expect(view.getAttribute('data-timeline-zoom')).toBe('month')
-    expect(Array.from(view.querySelectorAll('[aria-label="Timeline zoom"] button')).map((b) => b.textContent)).toEqual(['2 weeks', '6 weeks', 'Quarter'])
+    expect(Array.from(view.querySelectorAll('[aria-label="Timeline zoom"] button')).map((b) => b.textContent)).toEqual(['1 week', '2 weeks', '6 weeks', 'Quarter'])
     const own = view.querySelector('[data-timeline-bar="retreat"]')!
     expect(own.getAttribute('aria-label')).toBe('Spring retreat, Tue, Dec 1 to Thu, Dec 10, Active')
     expect(own.hasAttribute('data-derived')).toBe(false)

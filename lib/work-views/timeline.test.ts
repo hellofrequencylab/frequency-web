@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { dragDays, movedDays, shiftTimeline, timelineBar, timelineDayLeft, timelineTicks, timelineWindow } from './timeline'
+import { dragDays, movedDays, shiftTimeline, timelineBar, timelineDayLeft, timelineTicks, timelineWindow, defaultTimelineZoom } from './timeline'
 
 describe('the Timeline window', () => {
   it('opens on the week before the anchor and shows whole weeks', () => {
@@ -54,5 +54,14 @@ describe('the Timeline window', () => {
   it('moves only the days a project has', () => {
     expect(movedDays({ startOn: '2026-12-01', dueOn: '2026-12-10' }, 3)).toEqual({ startOn: '2026-12-04', dueOn: '2026-12-13' })
     expect(movedDays({ startOn: null, dueOn: '2026-12-10' }, -2)).toEqual({ startOn: null, dueOn: '2026-12-08' })
+  })
+
+  it('opens a phone on one week, this week, with a tick a day', () => {
+    expect([defaultTimelineZoom(true), defaultTimelineZoom(false)]).toEqual(['week', 'month'])
+    const win = timelineWindow('week', '2026-12-16')
+    expect(win.days).toBe(7)
+    expect(win.start <= '2026-12-16' && win.end >= '2026-12-16').toBe(true)
+    expect(timelineTicks(win, 'week')).toHaveLength(7)
+    expect(shiftTimeline('2026-12-16', 'week', -1)).toBe('2026-12-09')
   })
 })
