@@ -20,6 +20,8 @@ import { rewardEventsForTransition, type JourneyRewardEvent } from '@/lib/journe
 import { grantJourneyRewards, grantExtraCreditIfAny, type GrantedJourneyReward } from '@/lib/journeys/grants'
 import { canEditJourney } from '@/lib/journeys/authoring'
 import { taskCheckBlock } from '@/lib/team/onboarding/task-gate'
+import { syncTrackTodos } from '@/lib/team/onboarding/project-todos'
+import { TEAM_ONBOARDING_CATEGORY } from '@/lib/team/onboarding/contract'
 import { issueCertifiedOnFinish } from '@/lib/courses/credentials'
 import { offersCertified } from '@/lib/courses/tracks'
 
@@ -139,6 +141,9 @@ export async function completeJourneyLessonAction(
     credentialId = await issueCertifiedOnFinish(planId, caller.id)
   }
 
+  // Team onboarding (owner 2026-12-16): the track's to-do in Projects mirrors this Journey. Never throws.
+  if (loaded.plan.category === TEAM_ONBOARDING_CATEGORY) await syncTrackTodos(caller.id)
+
   revalidatePath(`/journeys/${slug}/learn`)
   return ok({ events, granted, bonusZaps, credentialId })
 }
@@ -171,6 +176,8 @@ export async function uncompleteJourneyLessonAction(
 
   const unticked = await uncompleteLesson(caller.id, itemId)
   if (!unticked.ok) return fail(unticked.error)
+  // The count on the track's to-do goes back; a ticked to-do stays ticked.
+  if (loaded.plan.category === TEAM_ONBOARDING_CATEGORY) await syncTrackTodos(caller.id)
 
   revalidatePath(`/journeys/${slug}/learn`)
   return ok(null)
