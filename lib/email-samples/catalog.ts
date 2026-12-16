@@ -86,6 +86,7 @@ import { MINDLESS_SURFACE } from '@/lib/theme/mindless'
 import { MINDLESS_EMAIL_TYPES, mindlessKitEmail, type MindlessKitEmailBrand } from '@/lib/theme/mindless-kit-email'
 import { COPPER_ARMORY_EMAIL_TYPES, copperArmoryKitEmail, type CopperArmoryEmailBrand } from '@/lib/theme/copper-armory-kit-email'
 import { MELD_EMAIL_TYPES, meldKitEmail, type MeldEmailBrand } from '@/lib/theme/meld-kit-email'
+import { COWORK_EMAIL_TYPES, coworkKitEmail, type CoworkEmailBrand } from '@/lib/theme/cowork-kit-email'
 import { HOF_EMAIL_TYPES, hofKitEmail, type HofEmailBrand } from '@/lib/theme/hearts-on-fire-kit-email'
 import { CT_EMAIL_TYPES, celestialTableKitEmail, type CtEmailBrand } from '@/lib/theme/celestial-table-kit-email'
 import { SHEAR_EMAIL_TYPES, shearKitEmail, type ShearEmailBrand, type ShearEmailFacts } from '@/lib/theme/shear-kit-email'
@@ -369,6 +370,8 @@ const SHEAR_FACTS: Partial<Record<(typeof SHEAR_EMAIL_TYPES)[number], ShearEmail
   inquiry: { quote: 'Is the healing room available to rent on Saturday afternoons for a small breathwork circle?', quoteBy: 'Your message · Space rental', rows: [{ label: 'Reply by', value: 'Tomorrow' }] },
 }
 const MELD_BRAND: MeldEmailBrand = { name: 'Meld', postalLine: PLATFORM_POSTAL_LINE, siteUrl: 'https://meld.frequencylocal.com', unsubscribeUrl: `${SITE}/unsubscribe/s` }
+// The public Co-Work theme's eleven letters (LIVE-4285), Meld's build with the Space's name as the masthead.
+const COWORK_BRAND: CoworkEmailBrand = { name: 'Your Space name', postalLine: PLATFORM_POSTAL_LINE, siteUrl: 'https://yourspace.example', unsubscribeUrl: `${SITE}/unsubscribe/s` }
 // The Travel theme's eleven letters in Day and Night (LIVE-3232). The facts are the design export's own sample record
 // (ui_kits/site/data.js), handed in the way a send hands them in: the kit itself types no name, date, price or code.
 const TRAVEL_BRAND: TravelEmailBrand = { name: 'Travel', postalLine: PLATFORM_POSTAL_LINE, siteUrl: 'https://travel.example', unsubscribeUrl: `${SITE}/unsubscribe/s` }
@@ -528,6 +531,7 @@ export const SAMPLE_SPECS: readonly SampleSpec[] = [
   ...SERVICES_EMAIL_TYPES.map((type) => ({ id: `services-${type}`, group: 'Spaces and campaigns' as const, run: () => ({ to: TO, ...servicesKitEmail(type, SERVICES_BRAND) }) })),
   ...COPPER_ARMORY_EMAIL_TYPES.flatMap((type) => (['night', 'day'] as const).map((mode) => ({ id: `copper-armory-${type}${mode === 'day' ? '-day' : ''}`, group: 'Spaces and campaigns' as const, run: () => ({ to: TO, ...copperArmoryKitEmail(type, mode, COPPER_ARMORY_BRAND) }) }))),
   ...MELD_EMAIL_TYPES.map((type) => ({ id: `meld-${type}`, group: 'Spaces and campaigns' as const, run: () => ({ to: TO, ...meldKitEmail(type, MELD_BRAND) }) })),
+  ...COWORK_EMAIL_TYPES.map((type) => ({ id: `cowork-${type}`, group: 'Spaces and campaigns' as const, run: () => ({ to: TO, ...coworkKitEmail(type, COWORK_BRAND) }) })),
   ...HOF_EMAIL_TYPES.map((type) => ({ id: `hearts-on-fire-${type}`, group: 'Spaces and campaigns' as const, run: () => ({ to: TO, ...hofKitEmail(type, HOF_BRAND) }) })),
   ...CT_EMAIL_TYPES.map((type) => ({ id: `celestial-table-${type}`, group: 'Spaces and campaigns' as const, run: () => ({ to: TO, ...celestialTableKitEmail(type, CT_BRAND) }) })),
   ...SHEAR_EMAIL_TYPES.map((type) => ({ id: `shear-${type}`, group: 'Spaces and campaigns' as const, run: () => ({ to: TO, ...shearKitEmail(type, SHEAR_BRAND, SHEAR_FACTS[type]) }) })),
