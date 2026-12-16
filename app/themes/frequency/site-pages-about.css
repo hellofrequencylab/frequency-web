@@ -1,0 +1,175 @@
+/* THE ABOUT PAGE (.pa-about, /about). Built from the owner's design canvas "Frequency About page" (2026-12-16):
+   round photos on a flowing line, two overlapping circles, a ring with one open place. Scoped to its own root
+   class like the showcase sheet, so a client-side navigation that keeps this sheet loaded restyles nothing else.
+   --fq- tokens for type, ground and text. The four --ab- colours are the design system's iridescent stops (pink,
+   sky, aqua) and the ink that sits on them; the core ships the stops only inside gradients. The canvas's violet
+   is the orb's sky stop here: the violet family stays off the platform (ADR-1792). Placements are the
+   canvas's own percentages. The one loop stops under prefers-reduced-motion and the footer's Pause motion.
+   Imported by components/frequency/site/pages/about. */
+@layer components {
+
+[data-design="frequency"] [data-kit="site"] .pa-about{--ab-pink:#FF9BD8;--ab-sky:#B3C6FF;--ab-aqua:#8FE9FF;--ab-ink:var(--fq-uv-900)} /* token-ok: iridescent stops */
+
+/* ── Shared ── */
+[data-design="frequency"] [data-kit="site"] .pa-about section{position:relative;overflow:hidden;color:var(--fq-text-body);font:400 17px/1.6 var(--fq-font-sans)}
+[data-design="frequency"] [data-kit="site"] .pa-about :is(h1,h2,h3){font-family:var(--fq-font-display);font-weight:600;color:var(--fq-text-strong);margin:0;text-wrap:balance}
+[data-design="frequency"] [data-kit="site"] .pa-about section p{margin:0;text-wrap:pretty}
+[data-design="frequency"] [data-kit="site"] .pa-about .ab-bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+[data-design="frequency"] [data-kit="site"] .pa-about .ab-shade{position:absolute;inset:0}
+[data-design="frequency"] [data-kit="site"] .pa-about .ab-round{display:block;aspect-ratio:1;border-radius:50%;object-fit:cover}
+[data-design="frequency"] [data-kit="site"] .pa-about .ab-serif, [data-design="frequency"] [data-kit="site"] .pa-about .ab-say{font:400 italic clamp(34px,3.8vw,54px)/1.1 var(--fq-font-serif);color:var(--fq-text-strong)}
+[data-design="frequency"] [data-kit="site"] .pa-about .ab-flow{position:absolute;left:0;top:0;width:100%;height:100%}
+[data-design="frequency"] [data-kit="site"] .pa-about .ab-flow .s1{stop-color:var(--ab-aqua)}
+[data-design="frequency"] [data-kit="site"] .pa-about .ab-flow .s2{stop-color:var(--ab-sky)}
+[data-design="frequency"] [data-kit="site"] .pa-about .ab-flow .s3{stop-color:var(--ab-pink)}
+
+/* ── 01 Hero ── */
+[data-design="frequency"] [data-kit="site"] .pa-about .ab-hero{min-height:min(920px,100svh);display:flex;align-items:flex-end}
+[data-design="frequency"] [data-kit="site"] .pa-about .ab-hero .ab-bg{object-position:50% 40%}
+[data-design="frequency"] [data-kit="site"] .pa-about .ab-hero .ab-shade{background:linear-gradient(180deg,transparent 0%,transparent 24%,color-mix(in oklab,var(--fq-bg-canvas) 50%,transparent) 56%,color-mix(in oklab,var(--fq-bg-canvas) 90%,transparent) 82%,var(--fq-bg-canvas) 100%)}
+[data-design="frequency"] [data-kit="site"] .pa-about .ab-hero .wrap{width:100%;box-sizing:border-box;padding-top:clamp(260px,40vh,360px);padding-bottom:64px;display:flex;flex-direction:column;gap:30px}
+[data-design="frequency"] [data-kit="site"] .pa-about .ab-hero h1{font-size:clamp(21px,6.7vw,96px);line-height:1;letter-spacing:-.05em}
+[data-design="frequency"] [data-kit="site"] .pa-about .ab-hero h1 span{display:block;padding-bottom:.08em}
+[data-design="frequency"] [data-kit="site"] .pa-about .ab-hero-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:28px 64px}
+[data-design="frequency"] [data-kit="site"] .pa-about .ab-hero-row p{flex:1 1 420px;max-width:50ch;font-size:clamp(18px,1.6vw,22px);line-height:1.5;color:var(--fq-text-strong)}
+
+/* ── 02 Gathered ── */
+[data-design="frequency"] [data-kit="site"] .pa-about .ab-scatter{position:relative;max-width:1680px;margin:0 auto;aspect-ratio:1440/1500}
+[data-design="frequency"] [data-kit="site"] .pa-about .ab-scatter>*{position:absolute}
+[data-design="frequency"] [data-kit="site"] .pa-about .ab-gathered-tx{left:8.33%;top:8%;width:50%;display:flex;flex-direction:column;gap:26px}
+[data-design="frequency"] [data-kit="site"] .pa-about .ab-gathered-tx h2{max-width:11ch;font-size:clamp(34px,5.4vw,84px);line-height:1;letter-spacing:-.05em}
+[data-design="frequency"] [data-kit="site"] .pa-about .ab-gathered-tx p{max-width:38ch;font-size:clamp(18px,1.4vw,21px);line-height:1.5}
+[data-design="frequency"] [data-kit="site"] .pa-about .ab-say{font-size:clamp(32px,4.1vw,64px);line-height:1.02;text-wrap:balance}
+[data-design="frequency"] [data-kit="site"] .pa-about .ab-at-parachute{left:64.58%;top:4%;width:32.64%}
+[data-design="frequency"] [data-kit="site"] .pa-about .ab-at-dance{left:87.64%;top:31.33%;width:21.53%}
+[data-design="frequency"] [data-kit="site"] .pa-about .ab-at-songs{left:53.89%;top:33.33%;width:18.19%}
+[data-design="frequency"] [data-kit="site"] .pa-about .ab-at-dinner{left:-9.03%;top:42.67%;width:36.81%}
+[data-design="frequency"] [data-kit="site"] .pa-about .ab-at-bowls{left:31.39%;top:40.67%;width:13.89%}
+[data-design="frequency"] [data-kit="site"] .pa-about .ab-at-fire{left:70.14%;top:58.67%;width:26.67%}
+[data-design="frequency"] [data-kit="site"] .pa-about .ab-at-hoops{left:32.08%;top:64%;width:17.36%}
+[data-design="frequency"] [data-kit="site"] .pa-about .ab-at-writing{left:53.06%;top:74.67%;width:20.14%}
+[data-design="frequency"] [data-kit="site"] .pa-about .ab-say-a{left:49.03%;top:54.13%;width:23.61%}
+[data-design="frequency"] [data-kit="site"] .pa-about .ab-say-b{left:9.17%;top:82.67%;width:20.83%}
+[data-design="frequency"] [data-kit="site"] .pa-about .ab-say-c{left:76.11%;top:87.33%;width:22.22%}
+[data-design="frequency"] [data-kit="site"] .pa-about .ab-drift{animation:ab-drift 9s ease-in-out infinite alternate}
+[data-design="frequency"] [data-kit="site"] .pa-about .ab-drift-1{animation-duration:12s;animation-delay:-4s}
+[data-design="frequency"] [data-kit="site"] .pa-about .ab-drift-2{animation-duration:15s;animation-delay:-9s}
+@keyframes ab-drift{from{transform:translateY(-9px)}to{transform:translateY(9px)}}
+@media (prefers-reduced-motion:reduce){
+  [data-design="frequency"] [data-kit="site"] .pa-about .ab-drift{animation:none}
+}
+
+/* ── 03 Mission ── */
+[data-design="frequency"] [data-kit="site"] .pa-about .ab-mission{min-height:clamp(860px,72vw,1080px);scroll-margin-top:72px}
+[data-design="frequency"] [data-kit="site"] .pa-about .ab-mission .ab-bg{object-position:50% 100%}
+[data-design="frequency"] [data-kit="site"] .pa-about .ab-mission .ab-shade{background:linear-gradient(180deg,var(--fq-bg-canvas) 0%,color-mix(in oklab,var(--fq-bg-canvas) 50%,transparent) 20%,color-mix(in oklab,var(--fq-bg-canvas) 42%,transparent) 50%,color-mix(in oklab,var(--fq-bg-canvas) 4%,transparent) 72%,color-mix(in oklab,var(--fq-bg-sunken) 20%,transparent) 88%,var(--fq-bg-sunken) 100%)}
+[data-design="frequency"] [data-kit="site"] .pa-about .ab-mission .wrap{padding-top:clamp(120px,11vw,168px);padding-bottom:420px;display:flex;flex-direction:column;align-items:center;gap:32px;text-align:center}
+[data-design="frequency"] [data-kit="site"] .pa-about .ab-mission h2{max-width:17ch;font-size:clamp(34px,5.8vw,82px);line-height:1.02;letter-spacing:-.05em}
+[data-design="frequency"] [data-kit="site"] .pa-about .ab-mission p:not(.ab-serif){max-width:44ch;font-size:clamp(19px,1.9vw,25px);line-height:1.5;color:var(--fq-text-strong)}
+
+/* ── 04 Circles and bridges. The lens is the second disc drawn again inside the first, so the overlap is exact at any width. ── */
+[data-design="frequency"] [data-kit="site"] .pa-about .ab-build{background:var(--fq-bg-sunken);padding:clamp(40px,4vw,64px) 0 clamp(72px,8vw,116px)}
+[data-design="frequency"] [data-kit="site"] .pa-about .ab-discs{position:relative;aspect-ratio:1200/690}
+[data-design="frequency"] [data-kit="site"] .pa-about .ab-discs>*{position:absolute}
+[data-design="frequency"] [data-kit="site"] .pa-about .ab-disc{width:57.4%;aspect-ratio:1;border-radius:50%;overflow:hidden;top:0}
+[data-design="frequency"] [data-kit="site"] .pa-about .ab-disc-a{left:0;background:var(--ab-pink)}
+[data-design="frequency"] [data-kit="site"] .pa-about .ab-disc-b{right:0;background:var(--ab-aqua)}
+[data-design="frequency"] [data-kit="site"] .pa-about .ab-lens{position:absolute;left:74.2%;top:0;width:100%;aspect-ratio:1;border-radius:50%;background:var(--ab-sky)}
+[data-design="frequency"] [data-kit="site"] .pa-about .ab-disc-tx{width:33%;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:clamp(12px,1.6vw,22px);color:var(--ab-ink)}
+[data-design="frequency"] [data-kit="site"] .pa-about .ab-tx-a{left:7%}
+[data-design="frequency"] [data-kit="site"] .pa-about .ab-tx-b{left:61%}
+[data-design="frequency"] [data-kit="site"] .pa-about .ab-disc-tx h2{font-size:clamp(28px,4.5vw,64px);line-height:1;letter-spacing:-.05em;color:var(--ab-ink)}
+[data-design="frequency"] [data-kit="site"] .pa-about .ab-disc-tx p{font-size:clamp(16px,1.4vw,20px);line-height:1.45}
+[data-design="frequency"] [data-kit="site"] .pa-about .ab-together{left:43%;width:14%;top:50%;transform:translateY(-50%);text-align:center;font-size:clamp(22px,2.6vw,40px);line-height:1;color:var(--ab-ink)}
+
+/* ── 05 Team ── */
+[data-design="frequency"] [data-kit="site"] .pa-about .ab-team{padding:clamp(80px,9vw,132px) 0}
+[data-design="frequency"] [data-kit="site"] .pa-about .ab-team .ab-flow{height:900px}
+[data-design="frequency"] [data-kit="site"] .pa-about .ab-h{font-size:clamp(34px,4.8vw,66px);line-height:1.02;letter-spacing:-.045em;margin-bottom:56px}
+[data-design="frequency"] [data-kit="site"] .pa-about .ab-h-s{font-size:clamp(26px,3vw,40px);line-height:1.05;letter-spacing:-.04em}
+[data-design="frequency"] [data-kit="site"] .pa-about .ab-team .ab-h-s{margin-top:104px}
+[data-design="frequency"] [data-kit="site"] .pa-about .ab-two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:64px clamp(40px,5vw,80px)}
+[data-design="frequency"] [data-kit="site"] .pa-about .ab-pair{position:relative;width:min(100%,500px);aspect-ratio:42/34;margin-bottom:32px}
+[data-design="frequency"] [data-kit="site"] .pa-about .ab-pair>*{position:absolute}
+[data-design="frequency"] [data-kit="site"] .pa-about .ab-portrait{left:0;top:0;width:76%;object-position:50% 35%}
+[data-design="frequency"] [data-kit="site"] .pa-about .ab-second{right:0;bottom:0;width:44%;box-shadow:0 0 0 8px var(--fq-bg-canvas)}
+[data-design="frequency"] [data-kit="site"] .pa-about .ab-person h3{font-size:clamp(28px,2.7vw,38px);line-height:1.05;letter-spacing:-.04em}
+[data-design="frequency"] [data-kit="site"] .pa-about .ab-role{margin:8px 0 16px;font-weight:600;line-height:1.4;color:var(--fq-x-aqua-neon)}
+[data-design="frequency"] [data-kit="site"] .pa-about .ab-person .ab-lead{max-width:46ch;margin-bottom:16px;font-size:19px;line-height:1.5;color:var(--fq-text-strong)}
+[data-design="frequency"] [data-kit="site"] .pa-about .ab-person>p{max-width:52ch}
+[data-design="frequency"] [data-kit="site"] .pa-about .ab-person:nth-child(2){margin-top:120px}
+[data-design="frequency"] [data-kit="site"] .pa-about .ab-advisor{display:flex;flex-wrap:wrap;align-items:flex-start;gap:24px 32px}
+[data-design="frequency"] [data-kit="site"] .pa-about .ab-advisor .ab-round{width:168px;flex:none;box-shadow:0 0 0 1px var(--fq-border-strong)}
+[data-design="frequency"] [data-kit="site"] .pa-about .ab-advisor>div{flex:1 1 260px}
+[data-design="frequency"] [data-kit="site"] .pa-about .ab-advisor h3{font-size:28px;line-height:1.1;letter-spacing:-.035em}
+[data-design="frequency"] [data-kit="site"] .pa-about .ab-advisor .ab-role{font-size:16px;color:var(--fq-x-sun-neon)}
+
+/* ── 06 Questions ── */
+[data-design="frequency"] [data-kit="site"] .pa-about .ab-questions{padding:0 0 clamp(96px,10vw,150px)}
+[data-design="frequency"] [data-kit="site"] .pa-about .ab-questions .ab-h{margin-bottom:28px}
+
+/* ── 07 Crew. The rise is wider than the page, so the arc meets both edges without a shoulder. ── */
+[data-design="frequency"] [data-kit="site"] .pa-about .ab-crew{isolation:isolate;scroll-margin-top:64px;padding:clamp(130px,15vw,220px) 0 clamp(80px,9vw,132px);color:var(--ab-ink)}
+[data-design="frequency"] [data-kit="site"] .pa-about .ab-rise{position:absolute;z-index:-1;inset:0 -30%;border-radius:50% 50% 0 0/clamp(110px,25vw,380px) clamp(110px,25vw,380px) 0 0;background:linear-gradient(112deg,var(--ab-pink) 18%,var(--ab-sky) 49%,var(--ab-aqua) 82%)}
+[data-design="frequency"] [data-kit="site"] .pa-about .ab-crew .ab-two{align-items:center;gap:56px clamp(40px,5vw,80px)}
+[data-design="frequency"] [data-kit="site"] .pa-about .ab-crew-tx{display:flex;flex-direction:column;align-items:flex-start;gap:24px}
+[data-design="frequency"] [data-kit="site"] .pa-about .ab-crew h2{font-size:clamp(40px,6vw,86px);line-height:.98;letter-spacing:-.05em;color:var(--ab-ink)}
+[data-design="frequency"] [data-kit="site"] .pa-about .ab-crew .ab-lead{max-width:32ch;font-size:clamp(21px,1.9vw,26px);font-weight:600;line-height:1.32}
+[data-design="frequency"] [data-kit="site"] .pa-about .ab-crew p:not(.ab-lead){max-width:46ch;font-size:19px;line-height:1.5}
+[data-design="frequency"] [data-kit="site"] .pa-about .ab-ctas{display:flex;flex-wrap:wrap;gap:12px;margin-top:8px}
+[data-design="frequency"] [data-kit="site"] .pa-about .ab-btn-ink{background:var(--ab-ink);color:var(--fq-text-strong);box-shadow:none}
+[data-design="frequency"] [data-kit="site"] .pa-about .ab-btn-line{background:transparent;color:var(--ab-ink);box-shadow:inset 0 0 0 2px var(--ab-ink)}
+[data-design="frequency"] [data-kit="site"] .pa-about .ab-crew .btn:focus-visible{outline-color:var(--ab-ink)}
+[data-design="frequency"] [data-kit="site"] .pa-about .ab-ring{position:relative;width:100%;max-width:600px;aspect-ratio:1;margin:0 auto}
+[data-design="frequency"] [data-kit="site"] .pa-about .ab-ring>*{position:absolute}
+[data-design="frequency"] [data-kit="site"] .pa-about .ab-huddle{left:19%;top:19%;width:62%}
+[data-design="frequency"] [data-kit="site"] .pa-about .ab-spot{width:15%}
+[data-design="frequency"] [data-kit="site"] .pa-about .ab-spot-0{left:61.16%;top:3.76%}
+[data-design="frequency"] [data-kit="site"] .pa-about .ab-spot-1{left:84.42%;top:32.93%}
+[data-design="frequency"] [data-kit="site"] .pa-about .ab-spot-2{left:76.12%;top:69.31%}
+[data-design="frequency"] [data-kit="site"] .pa-about .ab-spot-3{left:23.84%;top:81.24%}
+[data-design="frequency"] [data-kit="site"] .pa-about .ab-spot-4{left:0.58%;top:52.07%}
+[data-design="frequency"] [data-kit="site"] .pa-about .ab-spot-5{left:8.88%;top:15.69%}
+[data-design="frequency"] [data-kit="site"] .pa-about .ab-dot{width:5.42%;aspect-ratio:1;border-radius:50%;background:var(--ab-ink)}
+[data-design="frequency"] [data-kit="site"] .pa-about .ab-dot-0{left:80.92%;top:20.48%}
+[data-design="frequency"] [data-kit="site"] .pa-about .ab-dot-1{left:89.21%;top:56.85%}
+[data-design="frequency"] [data-kit="site"] .pa-about .ab-dot-2{left:65.96%;top:86.04%}
+[data-design="frequency"] [data-kit="site"] .pa-about .ab-dot-3{left:47.29%;top:90.29%}
+[data-design="frequency"] [data-kit="site"] .pa-about .ab-dot-4{left:13.67%;top:74.10%}
+[data-design="frequency"] [data-kit="site"] .pa-about .ab-dot-5{left:5.38%;top:37.73%}
+[data-design="frequency"] [data-kit="site"] .pa-about .ab-dot-6{left:28.63%;top:8.54%}
+[data-design="frequency"] [data-kit="site"] .pa-about .ab-you{left:42.5%;top:-.5%;width:15%;aspect-ratio:1;box-sizing:border-box;border-radius:50%;border:2.5px dashed var(--ab-ink);display:grid;place-items:center;font:600 clamp(14px,1.5vw,21px)/1 var(--fq-font-display);letter-spacing:-.03em}
+@media (max-width:980px){
+  [data-design="frequency"] [data-kit="site"] .pa-about .ab-person:nth-child(2){margin-top:0}
+  [data-design="frequency"] [data-kit="site"] .pa-about .ab-gathered-tx{top:4%;gap:18px}
+  [data-design="frequency"] [data-kit="site"] .pa-about .ab-gathered-tx p{max-width:34ch;font-size:17px}
+}
+@media (max-width:760px){
+  [data-design="frequency"] [data-kit="site"] .pa-about .ab-flow{display:none}
+  [data-design="frequency"] [data-kit="site"] .pa-about .ab-scatter{aspect-ratio:390/1510}
+  [data-design="frequency"] [data-kit="site"] .pa-about .ab-gathered-tx p{max-width:38ch;font-size:18px}
+  [data-design="frequency"] [data-kit="site"] .pa-about .ab-gathered-tx{left:18px;right:18px;top:72px;width:auto}
+  [data-design="frequency"] [data-kit="site"] .pa-about .ab-at-parachute{left:50.26%;top:24.5%;width:64.1%}
+  [data-design="frequency"] [data-kit="site"] .pa-about .ab-at-dance{left:-14.36%;top:39.74%;width:51.28%}
+  [data-design="frequency"] [data-kit="site"] .pa-about .ab-at-songs{left:5.64%;top:27.81%;width:38.46%}
+  [data-design="frequency"] [data-kit="site"] .pa-about .ab-at-dinner{left:38.46%;top:49.67%;width:76.92%}
+  [data-design="frequency"] [data-kit="site"] .pa-about .ab-at-bowls{left:4.62%;top:56.29%;width:29.74%}
+  [data-design="frequency"] [data-kit="site"] .pa-about .ab-at-fire{left:-15.38%;top:80.13%;width:64.1%}
+  [data-design="frequency"] [data-kit="site"] .pa-about .ab-at-hoops{left:8.72%;top:66.23%;width:34.87%}
+  [data-design="frequency"] [data-kit="site"] .pa-about .ab-at-writing{left:54.36%;top:77.48%;width:41.03%}
+  [data-design="frequency"] [data-kit="site"] .pa-about .ab-say-a{left:43.08%;top:43.05%;width:51.28%}
+  [data-design="frequency"] [data-kit="site"] .pa-about .ab-say-b{left:50.26%;top:70.86%;width:46.15%}
+  [data-design="frequency"] [data-kit="site"] .pa-about .ab-say-c{left:52.82%;top:92.05%;width:43.59%}
+  [data-design="frequency"] [data-kit="site"] .pa-about .ab-advisor>.ab-round{width:100%;max-width:500px}
+  [data-design="frequency"] [data-kit="site"] .pa-about .ab-advisor>div{flex-basis:100%}
+  [data-design="frequency"] [data-kit="site"] .pa-about .ab-discs{aspect-ratio:354/760}
+  [data-design="frequency"] [data-kit="site"] .pa-about .ab-disc{width:118%}
+  [data-design="frequency"] [data-kit="site"] .pa-about .ab-disc-a{left:-24%}
+  [data-design="frequency"] [data-kit="site"] .pa-about .ab-disc-b{right:-24%;top:auto;bottom:0}
+  [data-design="frequency"] [data-kit="site"] .pa-about .ab-lens{left:30%;top:82%}
+  [data-design="frequency"] [data-kit="site"] .pa-about .ab-disc-tx{width:80%}
+  [data-design="frequency"] [data-kit="site"] .pa-about .ab-tx-a{left:2%;top:25%}
+  [data-design="frequency"] [data-kit="site"] .pa-about .ab-tx-b{left:20%;top:79%}
+  [data-design="frequency"] [data-kit="site"] .pa-about .ab-together{left:33%;width:40%}
+}
+}

@@ -21,8 +21,8 @@ import { SITE_DESIGN } from '@/lib/theme/design'
 //   funnel   the sign-up Funnels (lib/funnels), managed at /pages/sequences
 //   fixed    fixed copy with nothing an operator edits (legal, sign-in, email pages)
 //
-// THE DESIGN SWITCH DECIDES SOME ROWS (ADR-1737). Under the Frequency design the bodies of /, /the-
-// community, /spaces, /pricing and /circles are coded pages, and the block document each slug still
+// THE DESIGN SWITCH DECIDES SOME ROWS (ADR-1737). Under the Frequency design the bodies of /, /about,
+// /the-community, /spaces, /pricing and /circles are coded pages, and the block document each slug still
 // carries in `pages` is NOT what the visitor sees, so those rows read `coded` there and `blocks` under
 // DAWN. CODED_UNDER_FREQUENCY mirrors the `SITE_DESIGN === 'frequency'` branch in each route file;
 // lib/pages/index-catalog.test.ts reads those files to keep the set honest both ways.
@@ -55,7 +55,7 @@ export interface PageIndexSection {
 }
 
 /** The slugs whose route file renders a coded design page under Frequency (its `SITE_DESIGN` branch). */
-export const CODED_UNDER_FREQUENCY: ReadonlySet<string> = new Set(['home', 'the-community', 'spaces', 'pricing', 'circles', 'business-of-community'])
+export const CODED_UNDER_FREQUENCY: ReadonlySet<string> = new Set(['home', 'about', 'the-community', 'spaces', 'pricing', 'circles', 'business-of-community'])
 
 const FREQUENCY = SITE_DESIGN === 'frequency'
 
