@@ -42,7 +42,7 @@ export const CORE_TOKEN_NAMES = [
 export type CoreTokenName = (typeof CORE_TOKEN_NAMES)[number]
 
 /** The ten site themes (lib/theme/site-style.ts SiteThemeId). */
-export const CONTRACT_THEME_IDS = ['frequency', 'bold', 'wildheart', 'network', 'network-kit', 'temple', 'temple-kit', 'midnight', 'designer', 'free-human', 'services', 'new-world', 'cyberwitch', 'mindless', 'aiden-tyack', 'craftsman', 'daniel-tyack', 'copper-armory', 'jack-up-the-vibe', 'travel', 'meld', 'cowork', 'hearts-on-fire', 'celestial-table', 'shear', 'boutique', 'celestial'] as const
+export const CONTRACT_THEME_IDS = ['frequency', 'bold', 'wildheart', 'network', 'network-kit', 'temple', 'temple-kit', 'midnight', 'designer', 'free-human', 'services', 'new-world', 'cyberwitch', 'mindless', 'aiden-tyack', 'craftsman', 'daniel-tyack', 'copper-armory', 'jack-up-the-vibe', 'travel', 'meld', 'cowork', 'hearts-on-fire', 'celestial-table', 'shear', 'boutique', 'celestial', 'alloy'] as const
 
 export type ContractThemeId = (typeof CONTRACT_THEME_IDS)[number]
 
@@ -88,6 +88,7 @@ const SCOPE: Readonly<Record<ContractThemeId, string>> = {
   shear: '[data-house-theme="shear"]',
   boutique: '[data-house-theme="boutique"]',
   celestial: '[data-house-theme="celestial"]',
+  alloy: '[data-house-theme="alloy"]',
 }
 
 type Generated = { themes: Record<string, { names: Record<string, string> }> }

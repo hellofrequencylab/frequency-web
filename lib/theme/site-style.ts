@@ -60,7 +60,7 @@ import { SITE_DIAL_KEYS, isDialAccent, isSiteDialValue, type SiteDialKey } from 
 //
 // Pure and fail-safe: a malformed node reads as the defaults.
 
-export type SiteThemeId = 'frequency' | 'bold' | 'wildheart' | 'network' | 'network-kit' | 'temple' | 'temple-kit' | 'midnight' | 'designer' | 'free-human' | 'services' | 'new-world' | 'cyberwitch' | 'mindless' | 'aiden-tyack' | 'daniel-tyack' | 'copper-armory' | 'jack-up-the-vibe' | 'travel' | 'meld' | 'cowork' | 'hearts-on-fire' | 'celestial-table' | 'shear' | 'boutique' | 'celestial' | 'craftsman'
+export type SiteThemeId = 'frequency' | 'bold' | 'wildheart' | 'network' | 'network-kit' | 'temple' | 'temple-kit' | 'midnight' | 'designer' | 'free-human' | 'services' | 'new-world' | 'cyberwitch' | 'mindless' | 'aiden-tyack' | 'daniel-tyack' | 'copper-armory' | 'jack-up-the-vibe' | 'travel' | 'meld' | 'cowork' | 'hearts-on-fire' | 'celestial-table' | 'shear' | 'boutique' | 'celestial' | 'craftsman' | 'alloy'
 
 interface SiteThemeDef {
   id: SiteThemeId
@@ -310,6 +310,15 @@ export const SITE_THEME_DEFS: readonly SiteThemeDef[] = [
     description: 'Candlelit parchment and gilt, with one accent that follows the season: arched windows, soft serif type and a Night register.',
     defaultFonts: 'classic',
   },
+  {
+    // THE ALLOY THEME (id `alloy`, lib/theme/alloy.ts): the public, generic twin of the private Copper Armory forge, for any
+    // maker, workshop or small-batch shop. The same charred grounds, cream inks, Oswald caps over Roboto Condensed and brushed
+    // plate, with a choice of metal (Copper, Brass or Steel) and none of the original's names, product, words or photographs.
+    id: 'alloy',
+    label: 'Alloy',
+    description: 'Forged and brushed: charred grounds, cream inks and a metal plate in copper, brass or steel. Night first, with a Day register.',
+    defaultFonts: 'modern',
+  },
 ]
 
 /** PRIVATE THEMES (owner ask 2026-11-22: "a private / custom theme feature... themes for different sites, that won't go in the
@@ -333,6 +342,7 @@ export const SITE_THEME_DEFS: readonly SiteThemeDef[] = [
  *   · `hearts-on-fire`, drawn for the Space `heart-on-fire` (owner 2026-12-10: "Get every line of code locked in").
  *   · `celestial-table`, drawn for the Space `celestial-table` and celestialtable.com (owner 2026-12-10: "Build this into the frequency theme kits").
  *   · `jack-up-the-vibe`, drawn for the Space `jack-up-the-vibe` (Jack Glassford's practice), from the owner's Claude Design handoff.
+ *   · `alloy`, the public twin of `copper-armory`, held back (no site) until its kit and library entry land together.
  *   · `shear`, drawn for the Space `shearkarma` (Shear Karma, Carlsbad; owner 2026-12-14: "Create the Space and build out a theme called Shear").
  *   · `cowork` (Co-Work), the public duplicate of Meld: held here with no site while its kit is built, then it leaves this set.
  *  Craftsman (the public twin of Aiden Tyack) is held back here, with no sites, while its kit pages and library entry are built.
@@ -340,7 +350,7 @@ export const SITE_THEME_DEFS: readonly SiteThemeDef[] = [
  *  public twin of The Celestial Table, the same way (LIVE-4343).
  *  Free Human and Mindless joined the public pickers on the owner's word (2026-11-18, 2026-11-19). A new private theme adds its
  *  id to the set and its sites to the map, in the same change. */
-const RETIRED_FROM_PICKERS: ReadonlySet<SiteThemeId> = new Set(['frequency', 'network', 'temple', 'aiden-tyack', 'daniel-tyack', 'copper-armory', 'celestial-table', 'shear', 'boutique', 'hearts-on-fire', 'cowork', 'craftsman', 'jack-up-the-vibe', 'meld'])
+const RETIRED_FROM_PICKERS: ReadonlySet<SiteThemeId> = new Set(['frequency', 'network', 'temple', 'aiden-tyack', 'daniel-tyack', 'copper-armory', 'alloy', 'celestial-table', 'shear', 'boutique', 'hearts-on-fire', 'cowork', 'craftsman', 'jack-up-the-vibe', 'meld'])
 
 /** The Spaces (by slug) each private theme is offered to. Every private id has an entry, even an empty one. */
 export const PRIVATE_THEME_SITES: Readonly<Partial<Record<SiteThemeId, readonly string[]>>> = {
@@ -362,6 +372,8 @@ export const PRIVATE_THEME_SITES: Readonly<Partial<Record<SiteThemeId, readonly 
   // Held back while its kit is built (like Travel, LIVE-3245); the release PR moves it to the public pickers.
   boutique: [],
   craftsman: [],
+  // Held back, worn by no site, while its kit lands; it joins the public pickers with its library entry.
+  alloy: [],
 }
 
 /** Whether a theme is private: offered only to its own sites, never shown publicly. */
@@ -469,6 +481,7 @@ export const THEME_LOOK: Record<SiteThemeId, SiteLook> = {
   boutique: { corners: 'soft', spacing: 'airy', header: 'bar', footer: 'full' },
   celestial: { corners: 'soft', spacing: 'airy', header: 'bar', footer: 'full' },
   craftsman: { corners: 'square', spacing: 'airy', header: 'bar', footer: 'full' },
+  alloy: { corners: 'subtle', spacing: 'balanced', header: 'bar', footer: 'full' },
 }
 
 export interface SiteLook {
@@ -484,7 +497,7 @@ type SiteDialStore = Partial<Record<SiteDialKey | 'accent', string>>
 /** What the new dials resolve to before the owner changes anything. A theme's manifest default beats these. */
 const THEME_DIAL_FALLBACK: Record<SiteDialKey, string> = { register: 'day', type: 'caps', motion: 'full', hero: 'glow', image: 'glow' }
 /** Themes whose own register is night. */
-const NIGHT_THEMES: ReadonlySet<SiteThemeId> = new Set(['midnight', 'new-world', 'services', 'cyberwitch', 'mindless'])
+const NIGHT_THEMES: ReadonlySet<SiteThemeId> = new Set(['midnight', 'new-world', 'services', 'cyberwitch', 'mindless', 'alloy'])
 
 export interface SiteStyle {
   theme: SiteThemeId
@@ -509,7 +522,7 @@ const MAX_PAGE_THEMES = 30
 const record = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v)
 
 export function isSiteThemeId(v: unknown): v is SiteThemeId {
-  return v === 'frequency' || v === 'bold' || v === 'wildheart' || v === 'network' || v === 'network-kit' || v === 'temple' || v === 'temple-kit' || v === 'midnight' || v === 'designer' || v === 'free-human' || v === 'services' || v === 'new-world' || v === 'cyberwitch' || v === 'mindless' || v === 'aiden-tyack' || v === 'daniel-tyack' || v === 'copper-armory' || v === 'jack-up-the-vibe' || v === 'travel' || v === 'meld' || v === 'cowork' || v === 'hearts-on-fire' || v === 'celestial-table' || v === 'shear' || v === 'boutique' || v === 'celestial' || v === 'craftsman'
+  return v === 'frequency' || v === 'bold' || v === 'wildheart' || v === 'network' || v === 'network-kit' || v === 'temple' || v === 'temple-kit' || v === 'midnight' || v === 'designer' || v === 'free-human' || v === 'services' || v === 'new-world' || v === 'cyberwitch' || v === 'mindless' || v === 'aiden-tyack' || v === 'daniel-tyack' || v === 'copper-armory' || v === 'jack-up-the-vibe' || v === 'travel' || v === 'meld' || v === 'cowork' || v === 'hearts-on-fire' || v === 'celestial-table' || v === 'shear' || v === 'boutique' || v === 'celestial' || v === 'craftsman' || v === 'alloy'
 }
 
 export function readSiteStyle(preferences: unknown): SiteStyle {
