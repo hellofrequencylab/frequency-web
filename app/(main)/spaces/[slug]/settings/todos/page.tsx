@@ -99,7 +99,7 @@ export default async function SpaceTodosPage({ params }: { params: Promise<{ slu
         <TodosPlace
           slug={space.slug}
           todos={todos}
-          team={people.map((m) => ({ id: m.profileId, name: m.name, handle: m.handle }))}
+          team={people.map((m) => ({ id: m.profileId, name: m.name, handle: m.handle, avatarUrl: m.avatarUrl }))}
           collaborator={collaborator}
           viewerId={viewerProfileId}
           today={dayKeyIn(space.timeZone, new Date())}
