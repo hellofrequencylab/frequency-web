@@ -86,6 +86,8 @@ export async function loadAdminCalendar(
     now: Date
     /** Wider than the visible month for List and Projects. Default is the month grid window. */
     entryWindow?: { fromDay: string; toDay: string }
+    /** False when the caller reads the Space's plans itself and does not want them read again (LIVE-4099). */
+    withPlans?: boolean
     /** Times each read by name for the slow-read line (LIVE-4064). */
     watch?: Pick<SlowReadWatch, 'time'>
   },
@@ -106,7 +108,9 @@ export async function loadAdminCalendar(
     time('entries', listStaffCalendarItems(spaceId, grid.fromDay, grid.toDay, { editable: canManage })),
     time('dayNotes', listDayNotes(spaceId)),
     time('due', listDueDateItems(spaceId, grid.fromDay, grid.toDay)),
-    time('plans', canManage ? listSpacePlans(spaceId) : Promise.resolve([])),
+    // The team suite reads the plans itself, so it asks this loader to leave them out (LIVE-4099): the list
+    // is the slowest read on the page and was being read twice.
+    time('plans', canManage && opts.withPlans !== false ? listSpacePlans(spaceId) : Promise.resolve([])),
     time('bookings', canManage ? listBookingCalendarItems(spaceId, grid.fromDay, grid.toDay) : Promise.resolve([])),
   ])
   const ownedIds = new Set(ownedRows.map((r) => r.id))
