@@ -12,6 +12,7 @@ import { createClient } from '@/lib/supabase/server'
 import { getMyProfileId } from '@/lib/auth'
 import { getEventCapabilities } from '@/lib/core/load-capabilities'
 import { doorCounts } from '@/lib/events/ticket-pass-store'
+import { FocusTemplate } from '@/components/templates'
 import { DoorScanner } from '@/components/events/door-scanner'
 
 export const dynamic = 'force-dynamic'
@@ -33,5 +34,11 @@ export default async function DoorScanPage({ params }: { params: Promise<{ slug:
   const caps = await getEventCapabilities(ev.id)
   if (!caps.has('event.editSettings')) notFound()
 
-  return <DoorScanner eventId={ev.id} slug={slug} title={ev.title} initialCounts={await doorCounts(ev.id)} />
+  // The scanner itself is a full-screen camera layer above the page; the Focus shell is what is under
+  // it (and what a reader with no camera script sees).
+  return (
+    <FocusTemplate eyebrow="Scan tickets" title={ev.title}>
+      <DoorScanner eventId={ev.id} slug={slug} title={ev.title} initialCounts={await doorCounts(ev.id)} />
+    </FocusTemplate>
+  )
 }
