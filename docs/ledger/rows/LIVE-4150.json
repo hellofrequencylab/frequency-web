@@ -1,0 +1,20 @@
+{
+  "id": "LIVE-4150",
+  "title": "A Space owner without a Founding Year sees on Today that a Year paid by December 31 seats them in the live January course, and the course page says the seats left once few remain",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/courses/boc-year-nudge.ts",
+    "ref": "Owner 2026-12-16 \"I want to incentivize members to register for a year using the workshop addon, before January\", card \"All of it\". Plan https://claude.ai/artifact/VjjXmy63P8W7tY53GTsJjs."
+  },
+  "detail": "The Founding Year includes the live January Run of The Business of Community when paid by December 31, but nothing inside the product said so to the people who decide: Space owners. Today in the Space console now shows one quiet card to an owner (never a staff preview) whose Space holds no Founding Year and is not on Collective or Network: \"Join by December 31 and you are in the room January 7\", the Year price and the course price from the catalog, and one button to the Space's billing page on Business, Yearly. It is gone at the end of December 31 Pacific (bocBonusStage). The course page now reads its seats from real enrolments (getJourneyOffer + seatLine): it stays quiet while more than five are left, then says \"N spots left in this Run\" or \"This Run is full\" in the hero and the closer. No migration, no Stripe change, no email.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-4150.mjs",
+    "evidence": "Failed on main (no Today card, seats typed as 12). Passes now. lib/courses/boc-year-nudge.test.ts pins the December copy, the Pacific midnight cutoff, and the Year, Collective and Network exclusions."
+  },
+  "closed": "2026-12-16",
+  "wave": "W7"
+}
