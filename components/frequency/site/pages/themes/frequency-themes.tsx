@@ -33,6 +33,7 @@ const KIT_THEMES: Record<string, { theme: string | null; slug: string }> = {
   honey: { theme: 'free-human', slug: 'free-human' },
   mindless: { theme: 'mindless', slug: 'mindless' },
   travel: { theme: 'travel', slug: 'travel' },
+  celestial: { theme: 'celestial', slug: 'celestial' },
 }
 
 export function themeShowcaseLinks(claimedThemes: ReadonlySet<string> = new Set()): ShowcaseLinks {
