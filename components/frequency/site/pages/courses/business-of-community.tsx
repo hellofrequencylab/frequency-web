@@ -306,7 +306,9 @@ function CallFirst() {
 
 /** `run` is the dates the calendar holds (lib/courses/run-copy.ts, SCAN-1377): no date on this page is typed by hand,
  *  so it cannot keep saying a run starts after it has begun. */
-export function FrequencyBusinessOfCommunity({ run }: { run: RunCopy }) {
+export function FrequencyBusinessOfCommunity({ run, seats = null }: { run: RunCopy; seats?: string | null }) {
+  // "3 spots left" or "Full", read from real enrolments by the route (lib/journeys/paid.ts seatLine); null says nothing.
+  const seatsNote = seats === 'Full' ? 'This Run is full.' : seats ? `${seats} in this Run.` : `${BOC_SEATS} seats a Run.`
   return (
     <div className="pa-page pa-boc" data-motion-scope style={{ display: 'contents' }}>
       <section className="boc-hero" data-screen-label="01 Hero">
@@ -347,7 +349,7 @@ export function FrequencyBusinessOfCommunity({ run }: { run: RunCopy }) {
                 <img {...photoImg(p('guide-emily'), '44px')} alt="Emily Rajcic" />
               </span>
               <p>
-                Taught live by <b>Daniel Tyack</b> and <b>Emily Rajcic</b>. Hosted by <b>Frequency</b>. On Zoom. {bocPriceLine()} {BOC_SEATS} seats a Run.{' '}
+                Taught live by <b>Daniel Tyack</b> and <b>Emily Rajcic</b>. Hosted by <b>Frequency</b>. On Zoom. {bocPriceLine()} {seatsNote}{' '}
                 {BOC_REFUND_LINE}
               </p>
             </div>
@@ -760,7 +762,7 @@ export function FrequencyBusinessOfCommunity({ run }: { run: RunCopy }) {
           <Img shot={{ src: p('group-hug'), alt: '' }} sizes="100vw" />
         </div>
         <div className="wrap boc-close-in">
-          <span className="boc-k">{bocLadder() ? '' : `${BOC_PRICE} · `}Four weeks · {BOC_SEATS} seats · {run.starts}</span>
+          <span className="boc-k">{bocLadder() ? '' : `${BOC_PRICE} · `}Four weeks · {seats ?? `${BOC_SEATS} seats`} · {run.starts}</span>
           <h2 className="boc-h2 boc-close-h">
             Build a community people come <em className="boc-s">back</em> to.
           </h2>

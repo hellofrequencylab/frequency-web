@@ -1,4 +1,5 @@
 import { Suspense } from 'react'
+import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { ConsoleFocusTemplate } from '@/components/templates/console-templates'
 import { SegmentedLinks } from '@/components/ui/segmented-control'
@@ -12,6 +13,9 @@ import { resolveSpaceManageAccess, getSpaceCapabilities } from '@/lib/spaces/ent
 import { spaceFunctionAccess } from '@/lib/spaces/functions'
 import { consoleBack } from '@/lib/spaces/console-back'
 import { loadNeedsYou, type NeedsYouWho } from '@/lib/work/needs-you'
+import { buttonClasses } from '@/components/ui/button'
+import { getFoundingStatus } from '@/lib/founding/status'
+import { bocYearNudge } from '@/lib/courses/boc-year-nudge'
 
 // TODAY IN THE SPACE CONSOLE (SCAN-1399, the "four places" plan, ADR-1994). One to-do list for a Space's
 // team: the decisions waiting on you (co-host offers, Pencils ending, Productions not public yet), then the
@@ -75,6 +79,12 @@ export default async function SpaceTodayPage({
     viewer,
   })
   const canEdit = canManage && caps.canEditProfile
+  // The course push (LIVE-4150): an owner without a Founding Year sees one card until December 31. Never in a staff
+  // preview, and the founding read only runs while the offer does.
+  const nudge =
+    canManage && !staffViewing && bocYearNudge(space, false)
+      ? bocYearNudge(space, Boolean((await getFoundingStatus({ spaceId: space.id }))?.foundingYear))
+      : null
   const base = `/spaces/${space.slug}/settings/today`
 
   return (
@@ -87,6 +97,15 @@ export default async function SpaceTodayPage({
       actions={canEdit ? <AddTodoButton spaces={model.spaces} /> : undefined}
     >
       <div className="flex flex-col gap-6">
+        {nudge ? (
+          <section data-boc-year-nudge className="rounded-card border border-border bg-surface-elevated/50 px-4 py-3">
+            <p className="text-body-sm font-semibold text-text">{nudge.title}</p>
+            <p className="mt-1 text-body-sm text-muted">{nudge.body}</p>
+            <Link href={nudge.href} className={buttonClasses('primary', 'sm', 'mt-2.5')}>
+              {nudge.cta}
+            </Link>
+          </section>
+        ) : null}
         <SegmentedLinks
           label="Whose to-dos"
           activeHref={who === 'everyone' ? `${base}?who=everyone` : base}

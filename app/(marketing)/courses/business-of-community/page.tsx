@@ -30,6 +30,7 @@ import { LIBRARY_NAME } from '@/lib/courses/tracks'
 import { FrequencyBusinessOfCommunity } from '@/components/frequency/site/pages/courses/business-of-community'
 import { OG_SITE, SITE_NAME } from '@/lib/site'
 import { runCopy } from '@/lib/courses/run-copy'
+import { getJourneyOffer, seatLine } from '@/lib/journeys/paid'
 
 export const revalidate = 3600
 
@@ -63,6 +64,9 @@ export function generateMetadata(): Metadata {
 
 export default async function BusinessOfCommunityPage() {
   const [page, course] = await Promise.all([getPublishedPage(SLUG), loadCoursePage(JOURNEY_SLUG).catch(() => null)])
+  // Seats left in the Run, from real enrolments (LIVE-4150). seatLine stays quiet until five or fewer are left.
+  const offer = course ? await getJourneyOffer(course.plan.id) : null
+  const seats = offer ? seatLine(offer) : null
   const published = page?.doc ?? null
   const data: Data | null = isWellFormed(published) ? published : null
   return (
@@ -100,7 +104,7 @@ export default async function BusinessOfCommunityPage() {
           <BlockRender config={platformConfig} data={data} />
         </>
       ) : (
-        <FrequencyBusinessOfCommunity run={runCopy(course?.context.sessions ?? [], 4)} />
+        <FrequencyBusinessOfCommunity run={runCopy(course?.context.sessions ?? [], 4)} seats={seats} />
       )}
     </>
   )
