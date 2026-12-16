@@ -13,6 +13,7 @@ const todoActions = vi.hoisted(() => ({
 }))
 const projectActions = vi.hoisted(() => ({
   setProjectStatus: vi.fn(async () => ({ data: undefined })),
+  setProjectOwner: vi.fn(async () => ({ data: undefined })),
   setProjectLabels: vi.fn(async (_slug: string, _id: string, labels: string[]) => ({ data: { labels } })),
   setProjectVisibility: vi.fn(async (_slug: string, _id: string, on: boolean) => ({ data: { visibility: on ? 'private' : 'team' } })),
 }))
@@ -171,5 +172,21 @@ describe("a project's own page", () => {
     expect(pills.map((a) => [a.textContent, a.getAttribute('href'), a.target])).toEqual([['Your onboarding', 'https://example.test/onboarding', '_blank']])
     expect(pills[0].querySelectorAll('svg').length).toBe(2)
     expect(pills[0].className).toContain('text-primary-strong')
+  })
+
+  // THE OWNER CHANGES ON THE PAGE (owner 2026-12-16).
+  it('hands the project to another teammate from the page', async () => {
+    const team = [
+      { id: 'u1', name: 'Daniel Tyack', handle: 'daniel' },
+      { id: 'u2', name: 'Emily Rajcic', handle: 'emily' },
+    ]
+    act(() => root.render(<ProjectPage slug="meld" plan={plan} todos={TODOS} comments={[]} team={team} today="2026-12-15" />))
+    const pick = host.querySelector('[data-project-owner] select[aria-label="Owner"]') as HTMLSelectElement
+    expect([...pick.options].map((o) => o.textContent)).toEqual(['Daniel Tyack', 'Emily Rajcic'])
+    await act(async () => {
+      pick.value = 'u2'
+      pick.dispatchEvent(new Event('change', { bubbles: true }))
+    })
+    expect(projectActions.setProjectOwner).toHaveBeenCalledWith('meld', 'p1', 'u2')
   })
 })

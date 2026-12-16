@@ -2,7 +2,8 @@ import 'server-only'
 import type { ReactNode } from 'react'
 import { getCachedViewerProfile, getCallerProfile } from '@/lib/auth'
 import { getVisibleSpaceBySlug } from '@/lib/spaces/store'
-import { resolveSpaceManageAccess } from '@/lib/spaces/entitlements'
+import { getSpaceCapabilities, resolveSpaceManageAccess } from '@/lib/spaces/entitlements'
+import { workSeat } from '@/lib/spaces/work-seat'
 import { isConsoleSpaceType } from '@/lib/spaces/types'
 import { SPACE_MODULES } from '@/lib/admin/modules/space-modules'
 import { SPACE_HUB_SECTIONS, sectionForModule, type SpaceHubSection } from '@/lib/admin/modules/space-hub'
@@ -70,6 +71,11 @@ const NAV_GROUP = {
 const SETTINGS_PAGES = ['manage/layout', 'manage/mode', 'manage/modules', 'setup']
 
 /** The hub tabs as sidebar rows, each claiming its catalog rows' pages, in groups. PURE. */
+/** A Collaborator's whole menu: their To-dos. The projects they are on open from there. */
+function collaboratorNavItems(slug: string): AdminNavItem[] {
+  return [{ key: 'todos', label: 'To-dos', href: `/spaces/${slug}/settings/todos`, icon: 'projects', match: [`/spaces/${slug}/settings/plans`], phone: { label: 'To-dos', slot: 0 } }]
+}
+
 export function spaceNavItems(slug: string, editor: boolean): AdminNavItem[] {
   const base = `/spaces/${slug}`
   const tab = new Map<string, AdminNavItem>(SPACE_HUB_SECTIONS.map((section) => [section.key, {
@@ -147,7 +153,10 @@ export async function FrequencySpaceConsole({ slug, children }: { slug: string; 
   }
   if (!isConsoleSpaceType(space.type)) return children
   const { canManage, staffViewing } = await resolveSpaceManageAccess(space, caller.id, caller.webRole)
-  if (!canManage && !staffViewing) return children
+  // A COLLABORATOR (build brief 2026-12-15, step 6) gets the console frame with the one place they can
+  // use, their To-dos. Everything else is left out of the menu, never greyed; each page still gates itself.
+  const collaborator = !canManage && !staffViewing && workSeat(await getSpaceCapabilities(space, caller.id)) === 'collaborator'
+  if (!canManage && !staffViewing && !collaborator) return children
   // THE FREQUENCY SPACE IS THE ADMIN CONSOLE SEEN FROM OUTSIDE (owner 2026-12-15, card "One console, linked";
   // lib/spaces/frequency-face.ts). For platform staff its pages draw in the admin frame under the "Frequency
   // Space" row, and its Today, Projects and To-dos open the platform's own, so there is one list of each.
@@ -176,13 +185,13 @@ export async function FrequencySpaceConsole({ slug, children }: { slug: string; 
     getUnreadCount().catch(() => 0),
   ])
   const name = space.brandName?.trim() || space.name
-  const role = space.ownerProfileId === caller.id ? 'Owner' : canManage ? 'Team' : 'Staff preview'
-  const items = spaceNavItems(space.slug, canManage)
+  const role = space.ownerProfileId === caller.id ? 'Owner' : canManage ? 'Team' : collaborator ? 'Collaborator' : 'Staff preview'
+  const items = collaborator ? collaboratorNavItems(space.slug) : spaceNavItems(space.slug, canManage)
 
   return (
     <AdminShell
       withinMain
-      homeHref={`/spaces/${space.slug}/manage`}
+      homeHref={collaborator ? `/spaces/${space.slug}/settings/todos` : `/spaces/${space.slug}/manage`}
       crumbRoot={name}
       navLabel={`${name} console`}
       space={{
@@ -206,7 +215,7 @@ export async function FrequencySpaceConsole({ slug, children }: { slug: string; 
         { key: 'help', label: 'Help', href: '/help' },
         { key: 'support', label: 'Contact support', href: '/support' },
       ]}
-      search={{ href: `/spaces/${space.slug}/manage?section=resonance`, label: 'Search people, events' }}
+      search={{ href: collaborator ? '/search' : `/spaces/${space.slug}/manage?section=resonance`, label: 'Search people, events' }}
       alerts={{ href: '/inbox', unread }}
       me={{ name: me?.display_name ?? 'You', avatarUrl: me?.avatar_url ?? null, href: '/profile' }}
       // The same Finish setup pill the members header shows, from the same loader (LIVE-2320). It reads the

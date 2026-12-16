@@ -1,5 +1,6 @@
 import 'server-only'
 import { createClient } from '@/lib/supabase/server'
+import { getSpaceTeam } from '@/lib/spaces/content-data'
 import { listSpaceMembers } from '@/lib/spaces/membership'
 import { listTasks, listTasksInPlans, type CrmTask } from '@/lib/crm/tasks'
 import { listPlanShareRows, listPlansSharedWith, listSharedPlanIds } from './plans-store'
@@ -42,6 +43,12 @@ export async function assigneeChoicesForPlan(planId: string, hostSpaceId: string
     for (const m of members) if (m.status === 'active') people.push({ profileId: m.profileId, spaceId: sp.id })
   }
   const names = await readProfileNames(people.map((p) => p.profileId))
+  // A TEAMMATE ALWAYS HAS A NAME (owner 2026-12-16: Emily, an Admin of the Space, was offered as "A member
+  // of Frequency"). A profile the caller's own session cannot read still belongs to someone seated on a
+  // team this project is worked by, so the name comes from that team's own list (getSpaceTeam).
+  if (people.some((p) => !names.has(p.profileId))) {
+    for (const sp of spaces) for (const m of await getSpaceTeam(sp.id)) if (!names.has(m.profileId) && m.name) names.set(m.profileId, m.name)
+  }
   const spaceName = new Map(spaces.map((s) => [s.id, s.name]))
   return assigneeChoices(
     people.map((p) => ({ profileId: p.profileId, spaceName: spaceName.get(p.spaceId) ?? null, displayName: names.get(p.profileId) ?? null })),
