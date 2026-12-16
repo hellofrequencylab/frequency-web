@@ -21,7 +21,9 @@ import { TODO_STATUS_LABELS } from '@/lib/work-views/todo-view'
 import { LabelsField } from '@/components/work-views/labels-field'
 import { PlanCommentThread } from '../../calendar/plan-comment-thread'
 import { PlanDrawer } from '../../calendar/plan-drawer'
+import { ProjectPrivacy } from './project-privacy'
 import { PlanTodoDetails } from '../../calendar/plan-todo-details'
+import { TodoLinkPills } from '../../calendar/plan-todo-links'
 import { setProjectLabels, setProjectStatus } from '../../calendar/project-deal-actions'
 import { quickAddTodo, setTodoLabels, setTodoStatus } from '../../todos/actions'
 
@@ -51,6 +53,8 @@ export function ProjectPage({
   team,
   today,
   openTodoId = null,
+  canSetPrivacy = false,
+  seesAsAdmin = false,
 }: {
   slug: string
   plan: SpacePlan
@@ -60,6 +64,10 @@ export function ProjectPage({
   today: string
   /** The to-do to show open when the page loads (a link from To-dos). */
   openTodoId?: string | null
+  /** A Space Admin or the project's owner: the Private switch shows in Project settings. Hidden otherwise. */
+  canSetPrivacy?: boolean
+  /** The viewer reads this Private project only through their Admin seat, so the page says so. */
+  seesAsAdmin?: boolean
 }) {
   const router = useRouter()
   const [pending, start] = useTransition()
@@ -141,6 +149,7 @@ export function ProjectPage({
             />
           </span>
         </div>
+        {isOpen ? null : <TodoLinkPills notes={t.notes} collapsed />}
         {isOpen ? (
           <div className="plan-todo-fold">
             <PlanTodoDetails key={`${t.id}-${t.notes ?? ''}`} slug={slug} taskId={t.id} title={t.title} notes={t.notes} onSaved={() => router.refresh()} />
@@ -186,6 +195,14 @@ export function ProjectPage({
           Project settings
         </Button>
       </div>
+      {plan.visibility === 'private' && (
+        <p className="flex flex-wrap items-center gap-2 text-meta text-muted" data-project-private>
+          <Badge tone="neutral" size="sm">
+            Private
+          </Badge>
+          {seesAsAdmin ? 'You see this as an Admin. The team does not see this project.' : 'Only the people on this project and Space Admins see it.'}
+        </p>
+      )}
       <div data-project-labels>
         <LabelsField labels={plan.labels ?? []} what="this project" onSave={(next) => setProjectLabels(slug, plan.id, next)} />
       </div>
@@ -264,6 +281,7 @@ export function ProjectPage({
         plan={plan}
         open={settingsOpen}
         settingsOnly
+        settingsExtra={canSetPrivacy ? <ProjectPrivacy slug={slug} planId={plan.id} visibility={plan.visibility ?? 'team'} /> : null}
         onClose={() => setSettingsOpen(false)}
         onSaved={() => router.refresh()}
         onArchived={() => router.push(`/spaces/${slug}/settings/plans`)}

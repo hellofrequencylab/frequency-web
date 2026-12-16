@@ -5,6 +5,7 @@ import { isAssetRef, type AssetRef } from '@/lib/library/asset-ref'
 import { calendarPresentation, entryStage, type CalendarPresentation, type EntryStage } from './registry'
 import { withReturnPath } from '@/lib/events/return-path'
 import { projectStatus, type ProjectStatus } from './project-status'
+import { projectVisibility, type ProjectVisibility } from './project-privacy'
 
 export const PLAN_STAGES = ['pencil', 'plan', 'production'] as const
 export type PlanStage = (typeof PLAN_STAGES)[number]
@@ -101,12 +102,14 @@ export interface SpacePlan {
   labels?: string[]
   /** When a Feature request left Triage (owner 2026-12-15). Null on a request still waiting, and on every other type. */
   acceptedAt?: string | null
+  /** Team (the default) or Private: only its owner, the people on it and Space Admins read a Private one. */
+  visibility?: ProjectVisibility
   createdAt: string
   updatedAt: string
 }
 
 export const PLAN_COLS =
-  'id, space_id, title, stage, notes, links, files, target_kind, playbook_id, owner_profile_id, created_by, archived_at, hold_until, start_on, due_on, status, labels, accepted_at, created_at, updated_at'
+  'id, space_id, title, stage, notes, links, files, target_kind, playbook_id, owner_profile_id, created_by, archived_at, hold_until, start_on, due_on, status, labels, accepted_at, visibility, created_at, updated_at'
 
 export interface PlanInput {
   title: string
@@ -352,6 +355,7 @@ export function mapPlanRow(r: {
   status?: string | null
   labels?: string[] | null
   accepted_at?: string | null
+  visibility?: string | null
   created_at: string
   updated_at: string
 }): SpacePlan {
@@ -375,6 +379,7 @@ export function mapPlanRow(r: {
     status: projectStatus(r.status),
     labels: Array.isArray(r.labels) ? r.labels : [],
     acceptedAt: r.accepted_at ?? null,
+    visibility: projectVisibility(r.visibility),
     createdAt: r.created_at,
     updatedAt: r.updated_at,
   }

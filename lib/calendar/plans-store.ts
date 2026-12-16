@@ -13,6 +13,7 @@ import {
 import type { PlanPlaybook } from './playbooks'
 import { planAnchorDayKey, type AnchorCandidate } from './relative-schedule'
 import { log } from '@/lib/log'
+import type { ProjectVisibility } from './project-privacy'
 import { dayKeyIn } from './day-grid-nav'
 
 // PLAN IO (ADR-1386). Caller session, so RLS on space_plans is the lock.
@@ -165,6 +166,27 @@ export async function listRecentlyCancelledPlans(spaceId: string, now: Date = ne
   }
 }
 
+/** Who to ask about a Private project the caller cannot read (build brief step 6: a link to a project
+ *  someone cannot see says it is private and who to ask). Read under service role, because the caller's
+ *  own session is refused the row; it hands back the owner's id and nothing else, and only for a live
+ *  Private project of THIS Space, so it says nothing about any other project. */
+export async function privatePlanOwner(spaceId: string, planId: string): Promise<{ ownerProfileId: string | null } | null> {
+  try {
+    const { data, error } = await createAdminClient()
+      .from('space_plans')
+      .select('owner_profile_id')
+      .eq('space_id', spaceId)
+      .eq('id', planId)
+      .eq('visibility', 'private')
+      .is('archived_at', null)
+      .limit(1)
+    if (error || !data?.[0]) return null
+    return { ownerProfileId: data[0].owner_profile_id }
+  } catch {
+    return null
+  }
+}
+
 export async function getSpacePlan(spaceId: string, planId: string): Promise<SpacePlan | null> {
   try {
     const { data, error } = await (await db())
@@ -217,7 +239,7 @@ export async function insertSpacePlan(
  *  union. The serialisation boundary says so here, once, rather than at every call site, and
  *  nowhere else in this file casts the client. An absent key is left absent, so a partial write
  *  still only touches the columns it names. */
-function planWritePayload(write: Partial<PlanWrite> & { archived_at?: string | null; hold_until?: string | null; owner_profile_id?: string | null; deal_id?: string | null; start_on?: string | null; due_on?: string | null; status?: string; labels?: string[]; accepted_at?: string | null }) {
+function planWritePayload(write: Partial<PlanWrite> & { archived_at?: string | null; hold_until?: string | null; owner_profile_id?: string | null; deal_id?: string | null; start_on?: string | null; due_on?: string | null; status?: string; labels?: string[]; accepted_at?: string | null; visibility?: ProjectVisibility }) {
   const { links, files, ...rest } = write
   return {
     ...rest,
@@ -229,7 +251,7 @@ function planWritePayload(write: Partial<PlanWrite> & { archived_at?: string | n
 export async function updateSpacePlan(
   spaceId: string,
   planId: string,
-  write: Partial<PlanWrite> & { archived_at?: string | null; hold_until?: string | null; owner_profile_id?: string | null; deal_id?: string | null; start_on?: string | null; due_on?: string | null; status?: string; labels?: string[]; accepted_at?: string | null },
+  write: Partial<PlanWrite> & { archived_at?: string | null; hold_until?: string | null; owner_profile_id?: string | null; deal_id?: string | null; start_on?: string | null; due_on?: string | null; status?: string; labels?: string[]; accepted_at?: string | null; visibility?: ProjectVisibility },
 ): Promise<{ data: SpacePlan } | { error: string }> {
   const { data, error } = await (await db())
     .from('space_plans')

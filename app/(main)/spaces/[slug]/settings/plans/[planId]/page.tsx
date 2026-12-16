@@ -1,8 +1,11 @@
 import { notFound } from 'next/navigation'
+import { EmptyState } from '@/components/ui/empty-state'
 import { ConsoleFocusTemplate } from '@/components/templates/console-templates'
 import { getCallerProfile } from '@/lib/auth'
 import { dayKeyIn } from '@/lib/calendar/day-grid-nav'
-import { getSpacePlan } from '@/lib/calendar/plans-store'
+import { listPlanMemberIds } from '@/lib/calendar/plan-members-store'
+import { getSpacePlan, privatePlanOwner } from '@/lib/calendar/plans-store'
+import { maySetProjectVisibility, privateProjectNotice, seesPrivateAsAdmin } from '@/lib/calendar/project-privacy'
 import { planKindLabel } from '@/lib/calendar/plans-place'
 import { getSpaceTeam } from '@/lib/spaces/content-data'
 import { setActiveSpace } from '@/lib/spaces/active-space'
@@ -51,9 +54,24 @@ export default async function SpaceProjectPage({
   if (!staffViewing && !spaceFunctionAccess(space, 'events', caps.role)) notFound()
 
   const plan = await getSpacePlan(space.id, planId)
+  // A LINK TO A PRIVATE PROJECT (build brief step 6): someone on the team who is not on it is told it is
+  // private and who to ask, never shown a bare "not found". Its title and everything in it stay unread.
+  const hidden = plan ? null : await privatePlanOwner(space.id, planId)
+  if (hidden) {
+    const owner = hidden.ownerProfileId ? (await getSpaceTeam(space.id)).find((m) => m.profileId === hidden.ownerProfileId) : null
+    return (
+      <ConsoleFocusTemplate back={{ href: `/spaces/${space.slug}/settings/plans`, label: 'Projects' }} eyebrow="Project" title="Private project" width="wide" consoleMeasure="full">
+        <div data-project-private-notice>
+          <EmptyState title="This project is private" description={privateProjectNotice(owner?.name ?? null)} />
+        </div>
+      </ConsoleFocusTemplate>
+    )
+  }
   if (!plan || plan.archivedAt) notFound()
 
-  const [todos, comments, team] = await Promise.all([listPlanTodos(space.slug, plan.id), listPlanComments(space.slug, plan.id), getSpaceTeam(space.id)])
+  const membersRead = plan.visibility === 'private' ? listPlanMemberIds(plan.id) : Promise.resolve<string[]>([])
+  const [todos, comments, team, memberIds] = await Promise.all([listPlanTodos(space.slug, plan.id), listPlanComments(space.slug, plan.id), getSpaceTeam(space.id), membersRead])
+  const isAdmin = caps.isAdmin || staffViewing
 
   return (
     <ConsoleFocusTemplate
@@ -71,6 +89,8 @@ export default async function SpaceProjectPage({
         team={team.map((m) => ({ id: m.profileId, name: m.name, handle: m.handle }))}
         today={dayKeyIn(space.timeZone, new Date())}
         openTodoId={openTodo && todos.some((t) => t.id === openTodo) ? openTodo : null}
+        canSetPrivacy={maySetProjectVisibility({ isAdmin: caps.isAdmin, viewerId: viewerProfileId, ownerId: plan.ownerProfileId })}
+        seesAsAdmin={seesPrivateAsAdmin({ visibility: plan.visibility ?? 'team', isAdmin, viewerId: viewerProfileId, ownerId: plan.ownerProfileId, memberIds })}
       />
     </ConsoleFocusTemplate>
   )
