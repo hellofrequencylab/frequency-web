@@ -137,20 +137,19 @@ export function FounderPayFirst({
   return (
     <div className="rounded-card border border-border bg-surface p-6 lift-1">
       <p className="eyebrow text-primary-strong">{planLabel}</p>
-      <p className="mt-2 flex flex-wrap items-baseline gap-x-3 gap-y-1">
-        <span className="text-display-h2 font-black text-text">{priceLabel}</span>
-        {regularLabel && period === 'year' ? <s className="text-body text-muted">{regularLabel}</s> : null}
-        {regularLabel && period === 'month' ? <span className="text-body text-muted">{regularLabel}</span> : null}
-      </p>
+      <p className="mt-2 text-display-h3 font-black text-text">{priceLabel}</p>
+      {regularLabel ? <p className="mt-1 text-body-sm text-muted">{regularLabel}</p> : null}
       {saveLabel ? <p className="mt-1 text-body-sm font-bold text-success">{saveLabel}</p> : null}
-      <ul className="mt-4 grid gap-2">
-        {lines.map((line) => (
-          <li key={line} className="flex gap-2 text-body-sm text-muted">
-            <Check className="mt-0.5 h-4 w-4 shrink-0 text-primary-strong" aria-hidden />
-            <span>{line}</span>
-          </li>
-        ))}
-      </ul>
+      {lines.length > 0 ? (
+        <ul className="mt-4 grid gap-2">
+          {lines.map((line) => (
+            <li key={line} className="flex gap-2 text-body-sm text-muted">
+              <Check className="mt-0.5 h-4 w-4 shrink-0 text-primary-strong" aria-hidden />
+              <span>{line}</span>
+            </li>
+          ))}
+        </ul>
+      ) : null}
 
       {session ? (
         <div className="mt-5">
@@ -214,7 +213,7 @@ export function FounderPayFirst({
         </Button>
       )}
       {error ? <p className="mt-3 text-body-sm text-danger" role="alert">{error}</p> : null}
-      <p className="mt-4 text-meta text-subtle">After paying you book a 15-minute call and we set up your Space with you.</p>
+      <p className="mt-4 text-meta text-subtle">After paying you book your 15-minute setup call.</p>
     </div>
   )
 }
