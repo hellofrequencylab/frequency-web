@@ -437,3 +437,8 @@ host scans at the door. Plan and later phases: [`docs/TICKETS-AND-WALLET.md`](TI
   store treats an RSVP whose holder has a live ticket as paid (`holdsLiveTicket`) and `doorCounts`
   counts that person once. Cash is the host's **Paid cash, check in** (attendance mark only; no cash
   record yet).
+- **Add to Google Wallet** (LIVE-4172): `buildGoogleTicketSaveUrl` (`lib/wallet/google.ts`) signs a
+  Save to Wallet JWT for an EventTicket pass (class per event, object per seat) whose QR is the ticket
+  pass URL, so the scanner reads it like the ticket page. No venue on the pass. The ticket page shows
+  the button only when `GOOGLE_WALLET_*` is set. Apple Wallet (`.pkpass`) waits on the Apple
+  Developer account (LIVE-4173, OWN-090).
