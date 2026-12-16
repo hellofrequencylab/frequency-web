@@ -1,4 +1,4 @@
-import { HEX_ACCENT } from "@/lib/spaces/accent";
+import { HEX_ACCENT, contrastRatio, type AccentVars } from "@/lib/spaces/accent";
 import type { ThemeSurface } from "@/lib/theme/surface-vars";
 // THE BOUTIQUE THEME (code id `boutique`, editor theme `Boutique`). PUBLIC: the twin of the private Shear theme (lib/theme/shear.ts),
 // made for anyone in the theme library (owner 2026-12-16: "duplicate themes with the full kit, available in the theme store"). Same
@@ -17,7 +17,7 @@ import type { ThemeSurface } from "@/lib/theme/surface-vars";
 // never styles a member, Space console or admin area (ADR-1906).
 
 /** The brand scales (tokens.json), literal. Mail and the token block read these; nothing else spells a hex. */
-const BOUTIQUE_PALETTE = {
+export const BOUTIQUE_PALETTE = {
   sage50: "#F3F5EF", sage100: "#E3E8DC", sage200: "#CDD6C3", sage300: "#B3BFA8", sage400: "#9CAA90", sage500: "#84957A",
   sage600: "#6B7C61", sage700: "#556650", sage800: "#3E4C3A", sage900: "#263022",
   clay100: "#F3E5DC", clay300: "#DDB5A3", clay500: "#C08A73", clay700: "#94573F",
@@ -213,7 +213,7 @@ ${NIGHT}[data-scheme="${id}"]{--btq-accent:${n.accent};--btq-accent-hover:${n.ho
 ${S}[data-scheme="custom"]:not([data-th="night"]){--btq-accent:var(--color-primary);--btq-accent-hover:var(--color-primary-hover);--btq-accent-text:var(--color-primary-strong);--btq-accent-bg:var(--color-primary-bg);--btq-on-accent:var(--color-text-on-primary)}`;
 
 /** The family a colour is (matched on either register's fill), or null for any other colour. */
-function boutiqueAccentId(hex: string | null | undefined): BoutiqueAccentId | null {
+export function boutiqueAccentId(hex: string | null | undefined): BoutiqueAccentId | null {
   const want = hex?.trim().toUpperCase();
   if (!want) return null;
   return (Object.keys(BOUTIQUE_ACCENTS) as BoutiqueAccentId[]).find((id) => BOUTIQUE_ACCENTS[id].day.accent.toUpperCase() === want || BOUTIQUE_ACCENTS[id].night.accent.toUpperCase() === want) ?? null;
@@ -242,6 +242,32 @@ export const BOUTIQUE_SURFACE = {
   accent: { accent: P.accent, text: P.accent, on: P.sand50, bg: P.accentSoft },
   semantic: { success: P.success, info: P.primary, danger: P.danger },
 } as const satisfies ThemeSurface;
+
+/** The Space's --color-primary* family on a Boutique website (Linen values; Evening re-points the skin's own tokens). No accent, or a
+ *  family: that family's measured ramp. Any other hex: that hex, a deeper text shade, and a label (sand or ink) that reads. */
+export function boutiqueAccentVars(brandAccent: string | null | undefined): AccentVars {
+  const accent = brandAccent?.trim() || null;
+  const family = accent && HEX_ACCENT.test(accent) ? boutiqueAccentId(accent) : null;
+  if (!accent || !HEX_ACCENT.test(accent) || family) {
+    const f = BOUTIQUE_ACCENTS[family ?? "sage"].day;
+    return {
+      "--color-primary": f.accent,
+      "--color-primary-hover": f.hover,
+      "--color-primary-strong": f.text,
+      "--color-primary-bg": f.bg,
+      "--color-text-on-primary": f.on,
+    };
+  }
+  const sand = P.sand50;
+  const ink = P.ink;
+  return {
+    "--color-primary": accent,
+    "--color-primary-hover": `color-mix(in srgb, ${accent} 82%, black)`,
+    "--color-primary-strong": `color-mix(in srgb, ${accent} 70%, black)`,
+    "--color-primary-bg": `color-mix(in srgb, ${accent} 10%, ${P.bg})`,
+    "--color-text-on-primary": contrastRatio(sand, accent) >= 4.5 ? sand : ink,
+  };
+}
 
 /** The care note the theme keeps beside every energy-work offer (the Notice block, "About energy work"). */
 export const BOUTIQUE_CARE_NOTE = "Our healing sessions support emotional and energetic wellbeing. They are not a substitute for medical care, and we do not diagnose or treat physical conditions.";

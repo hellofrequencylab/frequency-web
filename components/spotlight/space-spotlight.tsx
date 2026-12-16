@@ -106,8 +106,8 @@ export async function SpaceSpotlight({
     const ctEvents = readSiteStyle(space.preferences).theme === 'celestial-table'
       ? (await loadMensworkLive(space.id, { events: true, circles: false, journeys: false }).catch(() => null))?.events ?? []
       : undefined
-    // Shear's looks read the Space's next live gatherings for the next-up ticket and Calendar first.
-    const shearEvents: ShearSpotlightEvent[] | undefined = readSiteStyle(space.preferences).theme === 'shear'
+    // Shear's looks read the Space's next live gatherings for the next-up ticket and Calendar first; Boutique's (its public twin) too.
+    const shearEvents: ShearSpotlightEvent[] | undefined = (readSiteStyle(space.preferences).theme === 'shear' || readSiteStyle(space.preferences).theme === 'boutique')
       ? (await loadMensworkLive(space.id, { events: true, circles: false, journeys: false }).catch(() => null))?.events.map((e) => ({ title: e.title, href: `${appOrigin ?? ''}/events/${e.slug}`, startsAt: e.startsAt, place: e.location?.trim() || null })) ?? []
       : undefined
     // Which of the Space's pages have something on them, so a kit door never opens an empty Book, Events, Reviews or

@@ -91,6 +91,7 @@ import { HOF_EMAIL_TYPES, hofKitEmail, type HofEmailBrand } from '@/lib/theme/he
 import { CT_EMAIL_TYPES, celestialTableKitEmail, type CtEmailBrand } from '@/lib/theme/celestial-table-kit-email'
 import { CELESTIAL_EMAIL_TYPES, celestialKitEmail, type CelestialEmailBrand } from '@/lib/theme/celestial-kit-email'
 import { SHEAR_EMAIL_TYPES, shearKitEmail, type ShearEmailBrand, type ShearEmailFacts } from '@/lib/theme/shear-kit-email'
+import { BOUTIQUE_EMAIL_TYPES, boutiqueKitEmail, type BoutiqueEmailBrand, type BoutiqueEmailFacts } from '@/lib/theme/boutique-kit-email'
 import QRCode from 'qrcode'
 import { TRAVEL_EMAIL_TYPES, travelKitEmail, type TravelEmailBrand } from '@/lib/theme/travel-kit-email'
 import { NEW_WORLD_EMAIL_TIDE, NEW_WORLD_EMAIL_TYPES, newWorldKitEmail, newWorldKitEmailFrom } from '@/lib/theme/new-world-kit-email'
@@ -379,6 +380,23 @@ const SHEAR_FACTS: Partial<Record<(typeof SHEAR_EMAIL_TYPES)[number], ShearEmail
   newsletter: { image: `${SHEAR_PHOTO}/leaf-blades.webp`, quote: 'Rest is not a reward. It is the work.', quoteBy: 'Sharla Fagan', items: [{ kicker: 'Gathering', title: 'New moon sound bath', meta: 'Sunday the 18th, 7pm' }, { kicker: 'Journal', title: 'Caring for colour between visits', meta: 'Three habits for a calm scalp' }] },
   inquiry: { quote: 'Is the healing room available to rent on Saturday afternoons for a small breathwork circle?', quoteBy: 'Your message · Space rental', rows: [{ label: 'Reply by', value: 'Tomorrow' }] },
 }
+// The public Boutique theme's eleven letters (LIVE-4281), for the kit's sample studio "Linden House": every name, address,
+// price and date here is invented sample data, never a real studio's.
+const BOUTIQUE_BRAND: BoutiqueEmailBrand = { name: 'Linden House', postalLine: PLATFORM_POSTAL_LINE, address: '128 Linden Lane, Suite 2', hours: 'Tue to Sat, 10 to 6', siteUrl: 'https://example.com', unsubscribeUrl: `${SITE}/unsubscribe/s` }
+const BOUTIQUE_PHOTO = 'https://frequencylocal.com/sites/boutique/photos'
+const BOUTIQUE_FACTS: Partial<Record<(typeof BOUTIQUE_EMAIL_TYPES)[number], BoutiqueEmailFacts>> = {
+  'booking-confirmation': { date: '2027-01-21T10:00:00Z', rows: [{ label: 'Service', value: 'Signature facial', sub: '60 minutes' }, { label: 'With', value: 'Ava Reyes' }, { label: 'Price', value: '$120' }] },
+  reminder: { date: '2027-01-21T14:00:00Z', rows: [{ label: 'Service', value: 'Cut and color', sub: '2 hours' }, { label: 'With', value: 'Noor Haddad' }] },
+  welcome: { image: `${BOUTIQUE_PHOTO}/hero-knit-portrait.webp`, rows: [{ label: 'Hours', value: 'Tue to Sat, 10 to 6' }, { label: 'Parking', value: 'Free, behind the building' }] },
+  'review-request': { quote: 'How did you feel when you walked out?' },
+  receipt: { rows: [{ label: 'Signature facial', value: '$120.00' }, { label: 'Tip', value: '$20.00' }], total: ['Paid', '$140.00'] },
+  post: { image: `${BOUTIQUE_PHOTO}/golden-hour-profile.webp`, kicker: 'From the journal · 3 min read', title: 'A slower kind of care.', lead: 'Why we leave room in every appointment, and what it changes for you.' },
+  event: { image: `${BOUTIQUE_PHOTO}/leaf-blades.webp`, title: 'An evening of rest.', date: '2027-01-18T19:00:00Z', rows: [{ label: 'Where', value: 'The studio' }, { label: 'Price', value: '$35' }] },
+  order: { items: [{ title: 'Hair oil', meta: 'Rosemary · 30 ml', price: '$32.00' }, { title: 'Linen hair wrap', meta: 'Natural flax', price: '$24.00' }], itemsTotal: ['Total', '$56.00'] },
+  member: { rows: [{ label: 'Plan', value: 'Monthly care' }, { label: 'Each month', value: '$95' }, { label: 'This month', value: '1 session ready to book' }], secondary: 'Change or pause your membership any time.' },
+  newsletter: { image: `${BOUTIQUE_PHOTO}/leaf-blades.webp`, items: [{ kicker: 'Event', title: 'An evening of rest', meta: 'Sunday the 18th, 7pm' }, { kicker: 'Journal', title: 'A slower kind of care', meta: '3 min read' }] },
+  inquiry: { quote: 'Do you have any openings for a facial next Saturday morning?', quoteBy: 'Your message', rows: [{ label: 'Reply by', value: 'Tomorrow' }] },
+}
 const MELD_BRAND: MeldEmailBrand = { name: 'Meld', postalLine: PLATFORM_POSTAL_LINE, siteUrl: 'https://meld.frequencylocal.com', unsubscribeUrl: `${SITE}/unsubscribe/s` }
 // The public Co-Work theme's eleven letters (LIVE-4285), Meld's build with the Space's name as the masthead.
 const COWORK_BRAND: CoworkEmailBrand = { name: 'Your Space name', postalLine: PLATFORM_POSTAL_LINE, siteUrl: 'https://yourspace.example', unsubscribeUrl: `${SITE}/unsubscribe/s` }
@@ -548,5 +566,6 @@ export const SAMPLE_SPECS: readonly SampleSpec[] = [
   ...CELESTIAL_EMAIL_TYPES.map((type) => ({ id: `celestial-kit-${type}`, group: 'Spaces and campaigns' as const, run: () => ({ to: TO, ...celestialKitEmail(type, CELESTIAL_BRAND, CELESTIAL_FACTS[type]) }) })),
   ...CT_EMAIL_TYPES.map((type) => ({ id: `celestial-table-${type}`, group: 'Spaces and campaigns' as const, run: () => ({ to: TO, ...celestialTableKitEmail(type, CT_BRAND) }) })),
   ...SHEAR_EMAIL_TYPES.map((type) => ({ id: `shear-${type}`, group: 'Spaces and campaigns' as const, run: () => ({ to: TO, ...shearKitEmail(type, SHEAR_BRAND, SHEAR_FACTS[type]) }) })),
+  ...BOUTIQUE_EMAIL_TYPES.map((type) => ({ id: `boutique-${type}`, group: 'Spaces and campaigns' as const, run: () => ({ to: TO, ...boutiqueKitEmail(type, BOUTIQUE_BRAND, BOUTIQUE_FACTS[type]) }) })),
   ...TRAVEL_EMAIL_TYPES.flatMap((type) => (['day', 'night'] as const).map((mode) => ({ id: `travel-${type}${mode === 'night' ? '-night' : ''}`, group: 'Spaces and campaigns' as const, run: () => ({ to: TO, ...travelKitEmail(type, mode, TRAVEL_BRAND, TRAVEL_FACTS[type]) }) }))),
 ]

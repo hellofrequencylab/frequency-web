@@ -56,11 +56,14 @@ import { MeldKitSpotlightLayout } from '@/components/spotlight/meld-kit-layouts'
 import { meldSpacePage, type MeldSpotlightEvent } from '@/lib/spotlight/meld-space-page'
 import { CoworkKitSpotlightLayout } from '@/components/spotlight/cowork-kit-layouts'
 import { coworkSpacePage } from '@/lib/spotlight/cowork-space-page'
-import type { MeldKitLayoutId, CoworkKitLayoutId, HofKitLayoutId, CelestialTableKitLayoutId, ShearKitLayoutId } from '@/lib/spotlight/layouts'
+import type { MeldKitLayoutId, CoworkKitLayoutId, HofKitLayoutId, CelestialTableKitLayoutId, ShearKitLayoutId, BoutiqueKitLayoutId } from '@/lib/spotlight/layouts'
 import { CelestialTableKitSpotlightLayout } from '@/components/spotlight/celestial-table-kit-layouts'
 import { ShearKitSpotlightLayout } from '@/components/spotlight/shear-kit-layouts'
 import { SHEAR_FONT_CLASS } from '@/components/sites/shear-fonts'
 import { shearSpacePage, type ShearSpotlightEvent } from '@/lib/spotlight/shear-space-page'
+import { BoutiqueKitSpotlightLayout } from '@/components/spotlight/boutique-kit-layouts'
+import { BOUTIQUE_FONT_CLASS } from '@/components/sites/boutique-fonts'
+import { boutiqueSpacePage } from '@/lib/spotlight/boutique-space-page'
 import { ctSpacePage } from '@/lib/spotlight/ct-space-page'
 import type { MwEvent } from '@/lib/sites/menswork-data'
 import { HofKitSpotlightLayout } from '@/components/spotlight/hearts-on-fire-kit-layouts'
@@ -168,6 +171,15 @@ export function ThemedSpaceSpotlight({ space, tagline, saved, appOrigin, travelL
     if (!c) return null
     drop = new Set()
     body = wrap(undefined, <div className={SHEAR_FONT_CLASS}><ShearKitSpotlightLayout layout={layout as ShearKitLayoutId} content={c} /></div>, false)
+  } else if (theme === 'boutique') {
+    // The public Boutique theme (LIVE-4281): Shear's six looks with the Space's own logo (or its initial), its next live events,
+    // and neutral studio doors (Book, the salon, memberships and gifts, the team), so the owner's Links keep their own blocks below.
+    const siteHost = space.domain?.trim() || siteSubdomainHost(space.slug)
+    const origin = appOrigin ?? ''
+    const c = boutiqueSpacePage(space, tagline, origin, siteHost ? `https://${siteHost}` : `${origin}/spaces/${space.slug}`, shearEvents ?? [])
+    if (!c) return null
+    drop = new Set()
+    body = wrap(undefined, <div className={BOUTIQUE_FONT_CLASS}><BoutiqueKitSpotlightLayout layout={layout as BoutiqueKitLayoutId} content={c} /></div>, false)
   } else if (theme === 'celestial-table') {
     // The private Celestial Table theme: the export's own looks, with the next live feast. The doors are the Program's (a seat,
     // the feasts, Join the year, Host, Moon notes), so the owner's Links and Button keep their own blocks below.

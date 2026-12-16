@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-4281",
+  "title": "Boutique theme: its own Spotlight looks, eleven emails, contact receipt and website share card, made public from Shear's",
+  "lane": "live",
+  "priority": "P2",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "components/spotlight/boutique-kit-layouts.tsx",
+    "ref": "Owner 2026-12-16 21:45Z: \"duplicate themes with the full kit, available in the theme store\" (Shear Karma, call it Boutique). Part 2 of 3 after LIVE-4280; release to the library is LIVE-4282."
+  },
+  "detail": "BEFORE: a Space on Boutique got the plain block Spotlight, the generic mail and the generic website share card; Shear's looks, letters and card were private and carried Shear Karma's wreath, policy and sample record. FIX: the six Spotlight looks (components/spotlight/boutique-kit-layouts.tsx) with the Space's own logo or its initial in the ringed chip and neutral studio doors (Book, the salon, memberships and gifts, the team, events), content from lib/spotlight/boutique-space-page.ts, drawn by the themed Spotlight and kept out of member Spotlights; the eleven emails (lib/theme/boutique-kit-email.ts) with the Space's logo or name as the wordmark and a neutral notice line; the contact receipt in the Boutique letter; Linden House samples in the email catalog; the website share card (lib/og/boutique-site-card.tsx) with the site's name as the wordmark and a committed portrait; the theme audit reads it as a day theme. Shear is unchanged.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/live-4281.mjs",
+    "evidence": "Fails on main (the Boutique Spotlight, emails and card do not exist). Passes on this branch.",
+    "checked": "2026-12-16"
+  },
+  "closed": "2026-12-16",
+  "wave": "W7"
+}
