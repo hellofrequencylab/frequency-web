@@ -326,12 +326,12 @@ export const SITE_THEME_DEFS: readonly SiteThemeDef[] = [
  *   · `jack-up-the-vibe`, drawn for the Space `jack-up-the-vibe` (Jack Glassford's practice), from the owner's Claude Design handoff.
  *   · `shear`, drawn for the Space `shearkarma` (Shear Karma, Carlsbad; owner 2026-12-14: "Create the Space and build out a theme called Shear").
  *   · `cowork` (Co-Work), the public duplicate of Meld: held here with no site while its kit is built, then it leaves this set.
- *   · `celestial`, the public twin of The Celestial Table, held back with no sites while its kit is built (owner 2026-12-16).
  *  Craftsman (the public twin of Aiden Tyack) is held back here, with no sites, while its kit pages and library entry are built.
- *  Travel was held back here while its website kit was built and joined the public pickers with it (LIVE-3245).
+ *  Travel was held back here while its website kit was built and joined the public pickers with it (LIVE-3245); Celestial, the
+ *  public twin of The Celestial Table, the same way (LIVE-4343).
  *  Free Human and Mindless joined the public pickers on the owner's word (2026-11-18, 2026-11-19). A new private theme adds its
  *  id to the set and its sites to the map, in the same change. */
-const RETIRED_FROM_PICKERS: ReadonlySet<SiteThemeId> = new Set(['frequency', 'network', 'temple', 'aiden-tyack', 'daniel-tyack', 'copper-armory', 'celestial-table', 'celestial', 'shear', 'hearts-on-fire', 'cowork', 'craftsman', 'jack-up-the-vibe', 'meld'])
+const RETIRED_FROM_PICKERS: ReadonlySet<SiteThemeId> = new Set(['frequency', 'network', 'temple', 'aiden-tyack', 'daniel-tyack', 'copper-armory', 'celestial-table', 'shear', 'hearts-on-fire', 'cowork', 'craftsman', 'jack-up-the-vibe', 'meld'])
 
 /** The Spaces (by slug) each private theme is offered to. Every private id has an entry, even an empty one. */
 export const PRIVATE_THEME_SITES: Readonly<Partial<Record<SiteThemeId, readonly string[]>>> = {
@@ -350,8 +350,6 @@ export const PRIVATE_THEME_SITES: Readonly<Partial<Record<SiteThemeId, readonly 
   'hearts-on-fire': ['heart-on-fire'],
   'celestial-table': ['celestial-table'],
   shear: ['shearkarma'],
-  // Held back while its kit is built, like Travel was; it joins the public pickers with its release.
-  celestial: [],
   craftsman: [],
 }
 
