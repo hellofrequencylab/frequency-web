@@ -900,7 +900,14 @@ export function journeyCourseSchema(
     ...((plan as { difficulty?: string | null }).difficulty
       ? { educationalLevel: (plan as { difficulty?: string | null }).difficulty === 'gentle' ? 'Beginner' : 'Intermediate' }
       : {}),
-    ...(minutes > 0 ? { timeRequired: `PT${minutes}M` } : {}),
+    // A live Run takes its sessions' time, not the lessons' reading estimates: four 90-minute meetings
+    // are six hours, and saying "107 minutes" beside a schedule of four 90-minute meetings contradicted
+    // the schedule in the same node (SCAN-1636).
+    ...(live
+      ? { timeRequired: `PT${opts.run!.sessions * opts.run!.sessionMinutes}M` }
+      : minutes > 0
+        ? { timeRequired: `PT${minutes}M` }
+        : {}),
     ...(opts.outcomes?.length ? { teaches: opts.outcomes } : {}),
     ...(phases.length
       ? {

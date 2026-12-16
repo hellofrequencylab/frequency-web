@@ -1,0 +1,20 @@
+{
+  "id": "SCAN-1636",
+  "title": "A live course's schema states its real time: four 90-minute meetings, not 107 minutes",
+  "lane": "live",
+  "priority": "P3",
+  "size": "XS",
+  "status": "done",
+  "source": {
+    "file": "lib/jsonld.ts",
+    "ref": "Final sweep 2026-12-16 (Daniel: \"seo / geo dominant\"): prod /courses/business-of-community Course JSON-LD read timeRequired PT107M (the sum of the Journey lessons' est_minutes) while its CourseInstance courseSchedule said 4 x PT90M weekly, Jan 7 to Jan 28."
+  },
+  "detail": "journeyCourseSchema now states timeRequired from the live Run (sessions x session minutes, PT360M for BoC) when one exists, and from the lessons' estimates only for a self-paced course. The rest of the node (Offer $398 Paid, CourseInstance Online with both guides, Syllabus weeks, teaches) was already complete. Expected lift: the Course info result and AI answers quote a six-hour live course instead of a 107-minute one. No migration.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/SCAN-1636.mjs",
+    "evidence": "Failed on main (timeRequired from lessons for a live Run). Passes now."
+  },
+  "closed": "2026-12-16",
+  "wave": "W7"
+}
