@@ -22,6 +22,7 @@ import meld from './meld'
 import heartsOnFire from './hearts-on-fire'
 import celestialTable from './celestial-table'
 import shear from './shear'
+import boutique from './boutique'
 
 // THE PRESENTATION LAYER (docs/THEME-COHESION.md section 2, ADR-1923, LIVE-1861). A theme never names a role block;
 // it supplies the layout each role takes by default, so the same Hero block is full-bleed on Nocturne and split on
@@ -44,6 +45,7 @@ const BY_THEME: Record<WebsiteTheme, PresentationDefaults> = {
   HeartsOnFire: heartsOnFire,
   CelestialTable: celestialTable,
   Shear: shear,
+  Boutique: boutique,
 }
 
 /** The layout this theme draws a role in when the owner has not picked one, or undefined for the role's own default. */

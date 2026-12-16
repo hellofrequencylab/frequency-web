@@ -26,7 +26,9 @@ import { HOF_TOKEN_NAMES } from '@/lib/theme/hearts-on-fire'
 import { CT_CSS } from '@/components/sites/celestial-table-css'
 import { CT_TOKEN_NAMES } from '@/lib/theme/celestial-table'
 import { SHEAR_CSS } from '@/components/sites/shear-css'
+import { BOUTIQUE_CSS } from '@/components/sites/boutique-css'
 import { SHEAR_TOKEN_NAMES } from '@/lib/theme/shear'
+import { BOUTIQUE_TOKEN_NAMES } from '@/lib/theme/boutique'
 import { COPPER_ARMORY_TOKEN_NAMES } from '@/lib/theme/copper-armory'
 import { JUV_TOKENS_CSS } from '@/lib/theme/jack-up-the-vibe'
 import { TRAVEL_CSS } from '@/components/sites/travel-css'
@@ -71,12 +73,13 @@ const SHEETS: Record<Exclude<ContractThemeId, 'frequency'>, { css: string; selec
   'hearts-on-fire': { css: HOF_CSS, selector: '[data-house-theme="hearts-on-fire"]' },
   'celestial-table': { css: CT_CSS, selector: '[data-house-theme="celestial-table"]' },
   shear: { css: SHEAR_CSS, selector: '[data-house-theme="shear"]' },
+  boutique: { css: BOUTIQUE_CSS, selector: '[data-house-theme="boutique"]' },
 }
 
 /** The seed's key for each theme (lib/sites/editor/theme-contract.json). */
 const SEED_KEY: Record<ContractThemeId, string> = {
   frequency: 'DAWN', bold: 'Menswork', wildheart: 'Wildheart', network: 'Network', 'network-kit': 'NetworkKit',
-  temple: 'Temple', 'temple-kit': 'TempleKit', midnight: 'Midnight', designer: 'Designer', 'free-human': 'FreeHuman', services: 'Services', 'new-world': 'NewWorld', cyberwitch: 'CyberWitch', mindless: 'Mindless', 'aiden-tyack': 'AidenTyack', 'daniel-tyack': 'DanielTyack', 'copper-armory': 'CopperArmory', 'jack-up-the-vibe': 'JackUpTheVibe', travel: 'Travel', meld: 'Meld', 'hearts-on-fire': 'HeartsOnFire', 'celestial-table': 'CelestialTable', shear: 'Shear',
+  temple: 'Temple', 'temple-kit': 'TempleKit', midnight: 'Midnight', designer: 'Designer', 'free-human': 'FreeHuman', services: 'Services', 'new-world': 'NewWorld', cyberwitch: 'CyberWitch', mindless: 'Mindless', 'aiden-tyack': 'AidenTyack', 'daniel-tyack': 'DanielTyack', 'copper-armory': 'CopperArmory', 'jack-up-the-vibe': 'JackUpTheVibe', travel: 'Travel', meld: 'Meld', 'hearts-on-fire': 'HeartsOnFire', 'celestial-table': 'CelestialTable', shear: 'Shear', boutique: 'Boutique',
 }
 
 type Decls = Map<string, string>
@@ -288,6 +291,12 @@ describe('core token contract (LIVE-1856)', () => {
     expect(SHEAR_TOKEN_NAMES.filter((name) => !declaredNames.has(name))).toEqual([])
     expect(SHEAR_TOKEN_NAMES.length).toBeGreaterThanOrEqual(90)
     expect(SHEAR_CSS).not.toMatch(/(?:^|[,{]\s*):root\s*\{/m)
+  })
+  it('declares every Boutique design token under its own theme namespace, scoped off :root (owner 2026-12-16)', () => {
+    const declaredNames = new Set([...BOUTIQUE_CSS.matchAll(/(--btq-[a-z0-9-]+)\s*:/g)].map((m) => m[1]))
+    expect(BOUTIQUE_TOKEN_NAMES.filter((name) => !declaredNames.has(name))).toEqual([])
+    expect(BOUTIQUE_TOKEN_NAMES.length).toBeGreaterThanOrEqual(90)
+    expect(BOUTIQUE_CSS).not.toMatch(/(?:^|[,{]\s*):root\s*\{/m)
   })
   it('declares every Meld design token under the private theme namespace, scoped off :root (LIVE-3381)', () => {
     const declaredNames = new Set([...MELD_CSS.matchAll(/(--ml-[a-z0-9-]+)\s*:/g)].map((m) => m[1]))

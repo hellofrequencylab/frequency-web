@@ -25,6 +25,7 @@ import { MELD_ACCENTS } from '@/lib/theme/meld'
 import { HOF_ACCENTS } from '@/lib/theme/hearts-on-fire'
 import { CT_ACCENTS } from '@/lib/theme/celestial-table'
 import { SHEAR_ACCENTS } from '@/lib/theme/shear'
+import { BOUTIQUE_ACCENTS } from '@/lib/theme/boutique'
 import { TRAVEL_ACCENTS } from '@/lib/theme/travel'
 import { PREVIEW_KIT_ORDER } from '@/lib/theme/preview-tokens'
 import { SITE_THEME_DEFS } from '@/lib/theme/site-style'
@@ -232,6 +233,12 @@ const KIT_IMAGERY: Record<MegaThemeId, KitImagery> = {
     strip: ['/sites/shear/photos/golden-hour-profile.webp', '/sites/shear/photos/leaf-blades.webp', '/sites/shear/photos/hero-knit-portrait.webp'], nav1: 'Services', cta2: 'Our story',
     covers: ['/sites/shear/photos/hero-knit-portrait.webp', '/sites/shear/photos/leaf-blades.webp'], portraits: ['/sites/shear/photos/golden-hour-profile.webp'],
   },
+  // Boutique (public): the design's own photographs, copied to public/sites/boutique/photos so Shear's folder stays its own.
+  boutique: {
+    hero: '/sites/boutique/photos/hero-knit-portrait.webp', heroPos: '30% 30%', portrait: '/sites/boutique/photos/golden-hour-profile.webp', portraitPos: 'center 30%',
+    strip: ['/sites/boutique/photos/golden-hour-profile.webp', '/sites/boutique/photos/leaf-blades.webp', '/sites/boutique/photos/hero-knit-portrait.webp'], nav1: 'Services', cta2: 'Our story',
+    covers: ['/sites/boutique/photos/hero-knit-portrait.webp', '/sites/boutique/photos/leaf-blades.webp'], portraits: ['/sites/boutique/photos/golden-hour-profile.webp'],
+  },
   // Private: Meld's own drawings (public/sites/meld/illustrations, the design export). Meld draws no photographs of people.
   meld: {
     hero: '/sites/meld/illustrations/circle-table.svg', heroPos: 'center', portrait: '/sites/meld/logos/meld-avatar-sand.svg', portraitPos: 'center',
@@ -318,6 +325,7 @@ const KIT_ACCENTS: Record<MegaThemeId, readonly PreviewAccent[]> = {
   'celestial-table': CT_ACCENTS.map((a) => ({ name: a.label, fill: a.accent, text: a.text })),
   // Shear's three families (lib/theme/shear.ts), Sage first, on the Linen register.
   shear: (Object.keys(SHEAR_ACCENTS) as (keyof typeof SHEAR_ACCENTS)[]).map((id) => ({ name: SHEAR_ACCENTS[id].label, fill: SHEAR_ACCENTS[id].day.accent, text: SHEAR_ACCENTS[id].day.text === SHEAR_ACCENTS[id].day.accent ? null : SHEAR_ACCENTS[id].day.text })),
+  boutique: (Object.keys(BOUTIQUE_ACCENTS) as (keyof typeof BOUTIQUE_ACCENTS)[]).map((id) => ({ name: BOUTIQUE_ACCENTS[id].label, fill: BOUTIQUE_ACCENTS[id].day.accent, text: BOUTIQUE_ACCENTS[id].day.text === BOUTIQUE_ACCENTS[id].day.accent ? null : BOUTIQUE_ACCENTS[id].day.text })),
   'copper-armory': COPPER_ARMORY_ACCENTS.map((a) => ({ name: a.label, fill: a.accent, text: a.text })),
   travel: TRAVEL_ACCENTS.map((a) => ({ name: a.label, fill: a.accent, text: a.text })),
   'daniel-tyack': [

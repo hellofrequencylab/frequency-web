@@ -151,6 +151,16 @@ const SHAPE: Record<MegaThemeId, Shape> = {
     emFont: "'Playfair', 'Playfair Display', Georgia, serif",
     button: { bg: '#556650', ink: '#FBF8F2' },
   },
+  // Boutique (lib/theme/boutique.ts): Shear's public twin, the same faces, shapes and sage action.
+  boutique: {
+    display: "'Playfair', 'Playfair Display', Georgia, serif", body: "'Mona Sans', 'Helvetica Neue', Arial, sans-serif",
+    weight: '300', textCase: 'none', track: '-.01em', label: '.28em',
+    btn: '999px', card: '24px', inner: '12px', photo: '999px 999px 12px 12px', mat: '0',
+    shadow: () => '0 0 0 1px rgba(31,38,28,.03),0 1px 2px rgba(31,38,28,.05),0 8px 20px -10px rgba(31,38,28,.1),0 24px 48px -28px rgba(31,38,28,.16)',
+    rule: '0', ring: '0',
+    emFont: "'Playfair', 'Playfair Display', Georgia, serif",
+    button: { bg: '#556650', ink: '#FBF8F2' },
+  },
   // Meld (lib/theme/meld.ts, private): Bricolage Grotesque 800 with tight tracking over Hanken Grotesk, pill buttons, 32px cards
   // and arched photos, the soft warm shadow, and the clay action with white text on every filled button.
   meld: {

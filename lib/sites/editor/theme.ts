@@ -48,6 +48,7 @@ export const WEBSITE_THEME_FONT_VARS: Record<WebsiteTheme, [display: string, bod
   HeartsOnFire: ['hof-display', 'hof-body', 'hof-mono'],
   CelestialTable: ['ct-display', 'ct-display', 'ct-sans'],
   Shear: ['shk-display', 'shk-sans', 'shk-sans'],
+  Boutique: ['btq-display', 'btq-sans', 'btq-sans'],
 }
 
 export function websiteThemeVars(theme: WebsiteTheme, brandAccent?: string | null, date = new Date()): CSSProperties {
