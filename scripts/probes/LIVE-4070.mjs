@@ -11,7 +11,7 @@ const ctas = page.match(/<div className="ctas">[\s\S]*?<\/div>/g) ?? []
 if (ctas.length < 2 || !ctas.every((c) => /<YearFirst \/>\s*<SaveSeat \/>/.test(c))) bad.push('the hero and closer do not lead with the Year, then the course alone')
 if (!page.includes('Get it with a Founding Year, {ladder.yearPrice}')) bad.push('no Founding Year button')
 if (!page.includes('`Course only, ${BOC_PRICE}`')) bad.push('the course button is not labelled Course only')
-if (!/<s>\{ladder\.anchor\}<\/s>/.test(page) || !page.includes('You save')) bad.push('no struck anchor with the saving spelled out')
+if (!/<s>\{ladder\.anchor\}<\/s>/.test(page) || !page.includes('Save{\' \'}')) bad.push('no struck anchor with the saving spelled out')
 if (!page.includes('doneExtra=') || !page.includes('Add a year of Business for {ladder.addYear}')) bad.push('the thank-you does not offer the Year for the difference')
 const ladder = read('lib/courses/boc-ladder.ts')
 if (!ladder.includes('FOUNDING_YEAR.renewalCents.business + BOC_CREDIT_CENTS') || !ladder.includes('creditedYearCents(year)')) bad.push('the ladder numbers are not read from the catalog')

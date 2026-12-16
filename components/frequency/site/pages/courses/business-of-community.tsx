@@ -288,7 +288,7 @@ function YearAnchor() {
   if (!ladder) return null
   return (
     <p className="boc-anchor">
-      A year of Business plus the course <s>{ladder.anchor}</s> <b>{ladder.yearPrice}</b> with a Founding Year. You save{' '}
+      A year of Business + this course: <s>{ladder.anchor}</s> <b>{ladder.yearPrice}</b> with a Founding Year. Save{' '}
       <b>{ladder.saving}</b>.
     </p>
   )
@@ -760,7 +760,7 @@ export function FrequencyBusinessOfCommunity({ run }: { run: RunCopy }) {
           <Img shot={{ src: p('group-hug'), alt: '' }} sizes="100vw" />
         </div>
         <div className="wrap boc-close-in">
-          <span className="boc-k">{BOC_PRICE} · Four weeks · {BOC_SEATS} seats · {run.starts}</span>
+          <span className="boc-k">{bocLadder() ? '' : `${BOC_PRICE} · `}Four weeks · {BOC_SEATS} seats · {run.starts}</span>
           <h2 className="boc-h2 boc-close-h">
             Build a community people come <em className="boc-s">back</em> to.
           </h2>
