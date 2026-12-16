@@ -1594,6 +1594,16 @@ export default async function EventDetailPage({
           </p>
         )}
 
+        {/* SHOW MY TICKET (LIVE-4170): a registered member's pass, the QR the host scans at the door. */}
+        {myProfileId && viewerRegistered && !hasEnded && !event.is_cancelled && (
+          <Link
+            href={`/events/${event.slug}/ticket`}
+            className="inline-flex items-center gap-2 text-body-sm font-bold text-primary-strong hover:underline"
+          >
+            <Ticket className="h-4 w-4" aria-hidden /> Show my ticket
+          </Link>
+        )}
+
         {/* The when-line + calendar links moved OUT of this box into the Event Details card
             (the `event-when-where` module) — owner spec. Only the online join link stays here:
             it's the action a remote guest needs at RSVP time (the venue line + map stay in the

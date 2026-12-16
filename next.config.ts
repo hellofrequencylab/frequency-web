@@ -194,8 +194,10 @@ const securityHeaders = [
 // still under `camera=()`. The scanner handles that itself: when the document it mounts in
 // refuses the camera, it re-loads /scan as its own document, once (lib/scan/camera-policy.ts,
 // called from components/scan/scanner.tsx). Any new getUserMedia route joins CAMERA_ROUTES AND
-// makes the same check.
-const CAMERA_ROUTES = ['/scan'] as const
+// makes the same check. LIVE-4170 added the host's door scanner (/scan/door/<event slug>), which reads
+// ticket QRs at the event door; CAMERA_ROUTE_PATTERNS is the same list as regex for the lookahead.
+const CAMERA_ROUTES = ['/scan', '/scan/door/:slug'] as const
+const CAMERA_ROUTE_PATTERNS = ['scan', 'scan/door/[^/]+'] as const
 const PERMISSIONS_POLICY_DEFAULT = 'camera=(), microphone=(), geolocation=(self)'
 const PERMISSIONS_POLICY_CAMERA = 'camera=(self), microphone=(), geolocation=(self)'
 // `/:path((?!scan/?$).*)`: every path but the camera routes (a trailing slash included, and the
@@ -205,7 +207,7 @@ const PERMISSIONS_POLICY_CAMERA = 'camera=(self), microphone=(), geolocation=(se
 // the aidentyack.com background clips (mp4, webm) and the Meld fonts (woff2, LIVE-3395) included. A new format (avif) goes uncached
 // until it is added here, which is the safe way to be wrong.
 const STATIC_ART_EXT = 'jpg|jpeg|png|svg|webp|mp4|webm|woff2'
-const notCameraRoute =`/:path((?!(?:${CAMERA_ROUTES.map((r) => r.slice(1)).join('|')})/?$).*)`
+const notCameraRoute =`/:path((?!(?:${CAMERA_ROUTE_PATTERNS.join('|')})/?$).*)`
 
 // Exactly the five faces the active Stage loader opens. Named paths avoid tracing unrelated fonts
 // into every share-card function; the retired Nunito loader's Black/Liberation faces are no longer used.

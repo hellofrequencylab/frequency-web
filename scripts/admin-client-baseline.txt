@@ -493,6 +493,7 @@
 # HYG-260 Site Watch: the daily cron reads platform-wide counts (email_events, stripe_webhook_events, interaction_events, profiles, qr_scans) and writes the service-role-only site_watch tables; staff-only admin page and Vera's staff lookup read them.
 # LIVE-3782: lib/spaces/sandbox-guard.ts reads one Space's is_sandbox flag and owner (and, for a sandbox, the owner's own account address) so a send, a checkout or an outside service can refuse a practice sandbox. Callers include crons and webhooks with no session, and it never returns a row to a member.
 # LIVE-3783: lib/spaces/sandbox-maker.ts and lib/spaces/sandbox-seed.ts make a teammate's own practice sandbox (caller re-checked: team member tag or staff, the slug is theirs and is_sandbox) and seed it with example.test fakes from the system profile, writes no member session may make across tables; the seed's 90-day archive runs from the onboarding-throughput cron with no session. Neither returns another member's row.
+# LIVE-4170: lib/events/ticket-pass-store.ts reads one seat (event_rsvps / event_tickets) and its event for the ticket page, only after the URL token's HMAC verifies (a guest seat has no session), and returns the holder's name, admits and state with no venue, host or other guest. Its one write, markSeatAtDoor, is the host's attendance mark (lib/events/attendance.ts), called only by the door scanner action after the event.editSettings gate.
 app/(main)/(marketplace)/market/service-actions.ts
 app/(main)/admin/actions.ts
 app/(main)/admin/ai/load-ai.ts
@@ -1484,3 +1485,4 @@ test/authz/check-authz-lib.test.ts
 app/(main)/admin/dashboards/page.tsx
 lib/dashboards/store.ts
 lib/events/event-zoom.ts
+lib/events/ticket-pass-store.ts

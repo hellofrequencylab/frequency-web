@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button'
 import { createClient } from '@/lib/supabase/server'
 import { guestSeatState, loadGuestSeat, type SeatRpcClient } from '@/lib/events/guest-seat'
 import { formatEventWhen, resolveZone } from '@/lib/time/zone'
+import { signTicketPass, ticketPassPath } from '@/lib/events/ticket-pass'
 import { GuestSeatForm } from './seat-form'
 
 // THE GUEST'S SEAT PAGE (PROG-GD2). Reached from the one link in the receipt email.
@@ -76,6 +77,8 @@ export default async function GuestSeatPage({
 
   const state = guestSeatState(seat)
   const whenAbsolute = formatEventWhen(seat.startsAt, resolveZone(seat.timeZone))
+  // The door pass (LIVE-4170): the QR the host scans. Only a seat that is actually going has one to show.
+  const passToken = state === 'going' ? signTicketPass('rsvp', seat.rsvpId) : null
 
   return (
     <FocusTemplate
@@ -89,6 +92,11 @@ export default async function GuestSeatPage({
       }
       back={{ href: eventHref, label: 'Event' }}
     >
+      {passToken && (
+        <Button asChild className="mb-5">
+          <Link href={ticketPassPath(slug, passToken)}>Show my ticket</Link>
+        </Button>
+      )}
       <GuestSeatForm
         token={token}
         slug={slug}
