@@ -58,8 +58,13 @@ theme.
 ## Build order
 
 1. Table, reader and save checks (LIVE-4200).
-2. Public surfaces and pickers drop sold themes.
-3. Checkout: availability check, hold, on-page payment through `lib/billing/checkout-ui.ts`, webhook settle, theme applied
-   to the buyer's editor draft (never auto-published), receipt. Behind the rollout switch `THEME_EXCLUSIVES_ENABLED`.
-4. The "Own This Theme!" offer on /themes and each theme's page (no buy button in the editor), the draft notice, the admin refund action, a help article.
+2. Public surfaces and pickers drop sold themes (LIVE-4201).
+3. The one-button upsell (LIVE-4202, owner 2026-12-16: "The theme buyout upgrade should be a one button upsell"):
+   `components/themes/own-this-theme-button.tsx` sits beside a theme the person has picked for their Space. It shows only
+   when `themeOffer` says yes (switch on, one of the five, worn by no other Space, no live hold or sale), holds the theme
+   for about 30 minutes, takes $997 on the page through `lib/billing/checkout-ui.ts`, and the webhook or the on-page
+   settle turns the hold into the sale (`lib/theme/exclusive-sale.ts`). The buyer already wears or picked the theme, so
+   nothing is applied for them; a Travel sale moves the demo to New World. Behind `THEME_EXCLUSIVES_ENABLED`
+   (docs/RUNBOOKS.md). Where the button is placed (a pay-first Founder path is being designed) is decided in step 4.
+4. The "Own This Theme!" offer on /themes and each theme's page, the admin refund action, a help article.
 5. Switch on after one live test purchase and refund.
