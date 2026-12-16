@@ -19,6 +19,7 @@ import copperArmory from './copper-armory'
 import jackUpTheVibe from './jack-up-the-vibe'
 import travel from './travel'
 import meld from './meld'
+import cowork from './cowork'
 import heartsOnFire from './hearts-on-fire'
 import celestialTable from './celestial-table'
 import shear from './shear'
@@ -41,6 +42,7 @@ const BY_THEME: Record<WebsiteTheme, PresentationDefaults> = {
   JackUpTheVibe: jackUpTheVibe,
   Travel: travel,
   Meld: meld,
+  CoWork: cowork,
   HeartsOnFire: heartsOnFire,
   CelestialTable: celestialTable,
   Shear: shear,
