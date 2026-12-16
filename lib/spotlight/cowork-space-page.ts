@@ -6,7 +6,7 @@ import { mayWearTheme, readSiteStyle } from '@/lib/theme/site-style'
 // website the doors open its kit pages (Find a table, Ways to meet, Join free, Host); without one they open the Space.
 // Calendar first draws only the Space's real upcoming gatherings, by date.
 
-export interface CoworkSpotlightEvent { title: string; href: string; startsAt: string; town: string | null }
+interface CoworkSpotlightEvent { title: string; href: string; startsAt: string; town: string | null }
 
 export interface CoworkSpotlightContent {
   name: string
