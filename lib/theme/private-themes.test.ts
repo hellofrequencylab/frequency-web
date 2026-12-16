@@ -53,8 +53,9 @@ describe('private themes', () => {
 
   it('may be worn only by an assigned Space, or one that already wears it', () => {
     expect(mayWearTheme('network', 'the-group', 'network')).toBe(true)
-    expect(mayWearTheme('network', 'the-group-oceanside', 'new-world')).toBe(true)
-    expect(mayWearTheme('temple', 'royaltemple', 'new-world')).toBe(true)
+    // Merged into their kits (LIVE-4252): The Group and Royal Temple are offered the old two no more.
+    expect(mayWearTheme('network', 'the-group-oceanside', 'new-world')).toBe(false)
+    expect(mayWearTheme('temple', 'royaltemple', 'new-world')).toBe(false)
     expect(mayWearTheme('network', 'someone-else', 'new-world')).toBe(false)
     expect(mayWearTheme('temple', null, 'new-world')).toBe(false)
     // Aiden Tyack (owner 2026-11-22: "@aidentyack will own Vanta and Aidentyack.com") is drawn for aidentyack.com alone.
@@ -77,8 +78,9 @@ describe('private themes', () => {
   it('offers a Space the public themes plus its own private ones, and never offers Default', () => {
     expect(themesForSpace('someone-else')).toEqual(SITE_THEMES)
     expect(themesForSpace(null)).toEqual(SITE_THEMES)
-    expect(themesForSpace('the-group').map((t) => t.id)).toEqual([...SITE_THEMES.map((t) => t.id), 'network'])
-    expect(themesForSpace('royaltemple').map((t) => t.id)).toEqual([...SITE_THEMES.map((t) => t.id), 'temple'])
+    expect(themesForSpace('the-group').map((t) => t.id)).toEqual(SITE_THEMES.map((t) => t.id))
+    expect(themesForSpace('royaltemple').map((t) => t.id)).toEqual(SITE_THEMES.map((t) => t.id))
+    expect(themesForSpace('danieltyack').map((t) => t.id)).toEqual([...SITE_THEMES.map((t) => t.id), 'daniel-tyack'])
     expect(themesForSpace('aidentyack').map((t) => t.id)).toEqual([...SITE_THEMES.map((t) => t.id), 'aiden-tyack'])
     expect(themesForSpace('danieltyack').map((t) => t.id)).toEqual([...SITE_THEMES.map((t) => t.id), 'daniel-tyack'])
     expect(themesForSpace('someone-else').some((t) => t.id === 'daniel-tyack')).toBe(false)
@@ -123,6 +125,6 @@ describe('private themes', () => {
   it('leaves a theme another Space bought outright out of the pickers (LIVE-4201)', () => {
     expect(themesForSpace('someone-else', ['bold']).some((t) => t.id === 'bold')).toBe(false)
     expect(themesForSpace('someone-else', ['bold'])).toHaveLength(SITE_THEMES.length - 1)
-    expect(themesForSpace('the-group', ['bold', 'cyberwitch']).map((t) => t.id)).toEqual([...SITE_THEMES.filter((t) => t.id !== 'bold' && t.id !== 'cyberwitch').map((t) => t.id), 'network'])
+    expect(themesForSpace('the-group', ['bold', 'cyberwitch']).map((t) => t.id)).toEqual([...SITE_THEMES.filter((t) => t.id !== 'bold' && t.id !== 'cyberwitch').map((t) => t.id)])
   })
 })
