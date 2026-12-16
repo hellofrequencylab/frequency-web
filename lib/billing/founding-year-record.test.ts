@@ -43,7 +43,7 @@ vi.mock('@/lib/supabase/admin', () => ({
   }),
 }))
 
-import { recordFoundingYearFromSession } from './founding-year-record'
+import { recordCollectiveCourseSeatFromSession, recordFoundingYearFromSession } from './founding-year-record'
 import type Stripe from 'stripe'
 
 const session = (over: Partial<Stripe.Checkout.Session> = {}) =>
@@ -125,5 +125,36 @@ describe('recordFoundingYearFromSession', () => {
     await recordFoundingYearFromSession(session())
     expect(h.writes).toHaveLength(0)
     expect(h.enrolls).toHaveLength(1)
+  })
+})
+
+describe('recordCollectiveCourseSeatFromSession (owner card 2026-12-16)', () => {
+  const collective = (over: Partial<Stripe.Checkout.Session> = {}) =>
+    session({ id: 'cs_col', amount_total: 9900, metadata: { kind: 'space_plan', space_id: 'space-1', plan: 'collective', billing_interval: 'month' }, ...over })
+
+  it('seats the owner of a paid Collective while the course bonus is open', async () => {
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date('2026-12-20T18:00:00Z'))
+    try {
+      await recordCollectiveCourseSeatFromSession(collective())
+      expect(h.enrolls).toEqual([{ plan_id: 'boc-plan', profile_id: 'owner-1' }])
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('gives no seat to monthly Business, a trial, a Founding Year session, or after January 31', async () => {
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date('2026-12-20T18:00:00Z'))
+    try {
+      await recordCollectiveCourseSeatFromSession(collective({ metadata: { kind: 'space_plan', space_id: 'space-1', plan: 'business', billing_interval: 'month' } }))
+      await recordCollectiveCourseSeatFromSession(collective({ payment_status: 'no_payment_required', amount_total: 0 }))
+      await recordCollectiveCourseSeatFromSession(collective({ metadata: { kind: 'space_plan', space_id: 'space-1', plan: 'collective', founding_year: 'prepay' } }))
+      vi.setSystemTime(new Date('2027-02-02T18:00:00Z'))
+      await recordCollectiveCourseSeatFromSession(collective())
+      expect(h.enrolls).toEqual([])
+    } finally {
+      vi.useRealTimers()
+    }
   })
 })

@@ -58,11 +58,12 @@ export function bocBonusLabel(nowMs: number = Date.now()): string | null {
   return null
 }
 
-/** The price sentence. It names the Founding Year inclusion only while a bonus is live, so a page rendered after it
+/** The price sentence. It names the Founding Year and Collective inclusion (owner card 2026-12-16; monthly Business
+ *  pays the course price) only while a bonus is live, so a page rendered after it
  *  stops promising it. Call it at render time, never into a module-level constant. */
 export function bocPriceLine(nowMs: number = Date.now()): string {
   const stage = bocBonusStage(nowMs)
-  if (stage === 'live') return `${BOC_PRICE}, or included with a Founding Year paid by December 31.`
-  if (stage === 'recordings') return `${BOC_PRICE}, or the recordings and a seat in the next live run with a Founding Year paid by January 31.`
+  if (stage === 'live') return `${BOC_PRICE}, or included with a Founding Year or a Collective plan paid by December 31.`
+  if (stage === 'recordings') return `${BOC_PRICE}, or the recordings and a seat in the next live run with a Founding Year or a Collective plan paid by January 31.`
   return `${BOC_PRICE}.`
 }

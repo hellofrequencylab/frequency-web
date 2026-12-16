@@ -43,7 +43,7 @@ import {
   foundingYearRenewsAtUnix,
   type FoundingYearPlan,
 } from './founding-year'
-import { recordFoundingYearFromSession } from './founding-year-record'
+import { recordCollectiveCourseSeatFromSession, recordFoundingYearFromSession } from './founding-year-record'
 import { FOUNDING_MONTH_METADATA_VALUE, foundingMonthApplies, foundingMonthFirstChargeUnix } from './founding-month'
 import { recordFoundingMonthFromSession } from './founding-month-record'
 import { founderSeatsTaken } from './founder-seats'
@@ -662,6 +662,8 @@ export async function recordSpacePlanFromSessionId(sessionId: string): Promise<b
   await routeSpaceSubscription(sub)
   // A Founding Year is recorded from the paid session, not the (held) subscription (LIVE-2541).
   await recordFoundingYearFromSession(session)
+  // A paid Collective includes The Business of Community too (owner card 2026-12-16).
+  await recordCollectiveCourseSeatFromSession(session)
   // A monthly Founding Business holds its seat from the completed session (LIVE-2952).
   await recordFoundingMonthFromSession(session)
   return true
