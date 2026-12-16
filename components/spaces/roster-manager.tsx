@@ -45,16 +45,16 @@ export interface RosterRow {
 }
 
 // The assignable rungs, member-facing nouns (the ladder, lib/spaces/membership.ts). 'viewer' reads as
-// the plain "Member".
+// "Collaborator" (build brief 2026-12-15, step 6): on the projects they are added to, nothing else.
 const ROLE_OPTIONS: { value: SpaceRole; label: string }[] = [
-  { value: 'viewer', label: 'Member' },
+  { value: 'viewer', label: 'Collaborator' },
   { value: 'editor', label: 'Editor' },
   { value: 'moderator', label: 'Moderator' },
   { value: 'admin', label: 'Admin' },
 ]
 
 const ROLE_LABEL: Record<SpaceRole, string> = {
-  viewer: 'Member',
+  viewer: 'Collaborator',
   editor: 'Editor',
   moderator: 'Moderator',
   admin: 'Admin',
@@ -379,8 +379,8 @@ export function RosterManager({
       </div>
 
       <p className="text-meta text-subtle">
-        Roles climb a ladder: Member, Editor, Moderator, Admin. Editors can shape the space, Moderators
-        can invite, Admins can manage the team. Suspending a member keeps their history but pauses their
+        Roles climb a ladder: Collaborator, Editor, Moderator, Admin. Collaborators work on the projects they
+        are added to, Editors can shape the space, Moderators can invite, Admins can manage the team. Suspending a member keeps their history but pauses their
         access until you reactivate them. {ROLE_LABEL.admin}s and the Owner manage members.
       </p>
     </div>

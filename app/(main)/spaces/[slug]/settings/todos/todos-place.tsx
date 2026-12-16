@@ -38,6 +38,7 @@ import {
 } from '@/lib/work-views/todo-view'
 import { hiddenColumnsWord, OWNER_ME, parseHiddenColumns, parseWorkView, type WorkView } from '@/lib/work-views/view'
 import { PlanTodoDetails } from '../calendar/plan-todo-details'
+import { TodoLinkPills } from '../calendar/plan-todo-links'
 import { quickAddTodo, setTodoLabels, setTodoStatus } from './actions'
 
 // THE TO-DOS SCREEN (Projects redesign build brief, step 2). Every to-do in the Space on one list: it
@@ -271,6 +272,7 @@ export function TodosPlace({
                           ) : null}
                         </span>
                       </div>
+                      {isOpen ? null : <TodoLinkPills notes={t.notes} collapsed />}
                       {isOpen ? (
                         <div className="plan-todo-fold">
                           <PlanTodoDetails key={`${t.id}-${t.notes ?? ''}`} slug={slug} taskId={t.id} title={t.title} notes={t.notes} readOnly={!t.own} onSaved={() => router.refresh()} />

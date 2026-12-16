@@ -14,12 +14,18 @@ const todoActions = vi.hoisted(() => ({
 const projectActions = vi.hoisted(() => ({
   setProjectStatus: vi.fn(async () => ({ data: undefined })),
   setProjectLabels: vi.fn(async (_slug: string, _id: string, labels: string[]) => ({ data: { labels } })),
+  setProjectVisibility: vi.fn(async (_slug: string, _id: string, on: boolean) => ({ data: { visibility: on ? 'private' : 'team' } })),
 }))
 vi.mock('next/navigation', () => ({ useRouter: () => nav }))
 vi.mock('../../todos/actions', () => todoActions)
 vi.mock('../../calendar/project-deal-actions', () => projectActions)
 vi.mock('../../calendar/plan-drawer', () => ({
-  PlanDrawer: ({ open, settingsOnly }: { open: boolean; settingsOnly?: boolean }) => (open ? <div data-testid="settings" data-settings-only={String(Boolean(settingsOnly))} /> : null),
+  PlanDrawer: ({ open, settingsOnly, settingsExtra }: { open: boolean; settingsOnly?: boolean; settingsExtra?: React.ReactNode }) =>
+    open ? (
+      <div data-testid="settings" data-settings-only={String(Boolean(settingsOnly))}>
+        {settingsExtra}
+      </div>
+    ) : null,
 }))
 vi.mock('../../calendar/plan-comment-thread', () => ({ PlanCommentThread: () => <div data-testid="thread" /> }))
 vi.mock('../../calendar/plan-todo-details', () => ({ PlanTodoDetails: () => <div data-testid="details" /> }))
@@ -123,5 +129,47 @@ describe("a project's own page", () => {
     act(() => root.render(<ProjectPage slug="meld" plan={plan} todos={TODOS} comments={[]} team={[]} today="2026-12-15" openTodoId="c" />))
     expect(host.querySelectorAll('[data-testid="details"]').length).toBe(1)
     expect(host.querySelector('input[aria-label=\'Add a label to "Send invites"\']')).not.toBeNull()
+  })
+
+  // PRIVATE PROJECTS (LIVE-4001).
+  it('offers the Private switch only to someone who may flip it, and flips it', async () => {
+    draw()
+    await act(async () => (host.querySelector('[data-project-settings]') as HTMLButtonElement).click())
+    expect(host.querySelector('[data-project-privacy]')).toBeNull()
+    act(() => root.render(<ProjectPage slug="meld" plan={plan} todos={TODOS} comments={[]} team={[]} today="2026-12-15" canSetPrivacy />))
+    const sw = host.querySelector('[data-project-privacy="team"] [role="switch"]') as HTMLButtonElement
+    expect(sw.getAttribute('aria-checked')).toBe('false')
+    await act(async () => sw.click())
+    expect(projectActions.setProjectVisibility).toHaveBeenCalledWith('meld', 'p1', true)
+    expect(host.querySelector('[data-project-privacy="private"]')).not.toBeNull()
+  })
+
+  it('steps the switch back and says why when the server refuses', async () => {
+    projectActions.setProjectVisibility.mockResolvedValueOnce({ error: 'Only the owner of this project or a Space Admin can change who sees it.' } as never)
+    act(() => root.render(<ProjectPage slug="meld" plan={plan} todos={TODOS} comments={[]} team={[]} today="2026-12-15" canSetPrivacy />))
+    await act(async () => (host.querySelector('[data-project-settings]') as HTMLButtonElement).click())
+    await act(async () => (host.querySelector('[data-project-privacy] [role="switch"]') as HTMLButtonElement).click())
+    expect(host.querySelector('[data-project-privacy="team"]')).not.toBeNull()
+    expect(host.querySelector('[data-project-privacy] [role="alert"]')!.textContent).toContain('Only the owner')
+  })
+
+  it('marks a Private project, and tells an Admin who is not on it that they see it as an Admin', () => {
+    const hidden = { ...plan, visibility: 'private' } as SpacePlan
+    act(() => root.render(<ProjectPage slug="meld" plan={hidden} todos={TODOS} comments={[]} team={[]} today="2026-12-15" />))
+    expect(host.querySelector('[data-project-private]')!.textContent).toContain('Only the people on this project')
+    act(() => root.render(<ProjectPage slug="meld" plan={hidden} todos={TODOS} comments={[]} team={[]} today="2026-12-15" seesAsAdmin />))
+    expect(host.querySelector('[data-project-private]')!.textContent).toContain('You see this as an Admin')
+    draw()
+    expect(host.querySelector('[data-project-private]')).toBeNull()
+  })
+
+  // LINKS READ AS LINKS, ON THE CLOSED ROW TOO (owner 2026-12-16).
+  it('draws a to-do\'s links as pills under the closed row, each one a real link', () => {
+    const linked = [todo({ id: 'e', title: 'Sign in', notes: 'Fill in your profile.\nYour onboarding: https://example.test/onboarding' }), ...TODOS]
+    act(() => root.render(<ProjectPage slug="meld" plan={plan} todos={linked} comments={[]} team={[]} today="2026-12-15" />))
+    const pills = [...host.querySelectorAll('[data-plan-todo-pills="row"] a')] as HTMLAnchorElement[]
+    expect(pills.map((a) => [a.textContent, a.getAttribute('href'), a.target])).toEqual([['Your onboarding', 'https://example.test/onboarding', '_blank']])
+    expect(pills[0].querySelectorAll('svg').length).toBe(2)
+    expect(pills[0].className).toContain('text-primary-strong')
   })
 })

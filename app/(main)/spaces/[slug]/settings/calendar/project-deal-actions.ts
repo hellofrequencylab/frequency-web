@@ -19,6 +19,7 @@ import { projectDeals, type ProjectDeal } from '@/lib/crm/project-deals'
 import { normalizeHoldUntil } from '@/lib/calendar/plans'
 import { categoryTarget, PROJECT_CATEGORIES } from '@/lib/calendar/plans-place'
 import { PROJECT_STATUSES, PROJECT_STATUS_LABELS, type ProjectStatus } from '@/lib/calendar/project-status'
+import { maySetProjectVisibility, type ProjectVisibility } from '@/lib/calendar/project-privacy'
 import { cleanLabels } from '@/lib/work-views/labels'
 
 // A PROJECT'S OWNER AND ITS DEAL (owner 2026-12-01: "roll everything into Projects. Deals are just a thing
@@ -245,4 +246,28 @@ export async function setProjectLabels(slug: string, planId: string, rawLabels: 
   }
   revalidatePath(`/spaces/${slug}/settings/plans`)
   return ok({ labels })
+}
+
+/** Make a project Private or hand it back to the Team (Projects redesign build brief, step 6). A Space
+ *  Admin or the project's owner may; any other Editor is refused, because hiding a project they do not own
+ *  could lock them out of it. The write runs on the caller's own session, so the row policy is the lock. */
+export async function setProjectVisibility(slug: string, planId: string, makePrivate: unknown): Promise<ActionResult<{ visibility: ProjectVisibility }>> {
+  const editor = await resolveProjectEditor(slug, planId)
+  if (!editor) return fail(DENIED)
+  if (!maySetProjectVisibility({ isAdmin: editor.caps.isAdmin, viewerId: editor.profileId, ownerId: editor.plan.ownerProfileId })) {
+    return fail('Only the owner of this project or a Space Admin can change who sees it.')
+  }
+  const visibility: ProjectVisibility = makePrivate === true ? 'private' : 'team'
+  if ((editor.plan.visibility ?? 'team') === visibility) return ok({ visibility })
+  const res = await updateSpacePlan(editor.space.id, planId, { visibility })
+  if ('error' in res) return fail(GONE)
+  await recordPlanActivity({
+    planId,
+    actorProfileId: editor.profileId,
+    actorSpaceId: editor.space.id,
+    kind: 'field',
+    summary: visibility === 'private' ? 'Made this project private.' : 'Opened this project to the team.',
+  })
+  revalidatePath(`/spaces/${slug}/settings/plans`)
+  return ok({ visibility })
 }

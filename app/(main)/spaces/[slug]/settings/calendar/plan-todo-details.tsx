@@ -3,9 +3,9 @@
 import { useState, useTransition } from 'react'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/field'
-import { chipClasses } from '@/components/ui/chip'
 import { isError } from '@/lib/action-result'
 import { todoDetails } from '@/lib/calendar/todo-details'
+import { TodoLinkPills } from './plan-todo-links'
 import { describeSpaceTodo } from './task-actions'
 
 // WHAT A TO-DO OPENS TO (owner 2026-12-15: "I want todos to be clickable, with a dropdown description,
@@ -102,15 +102,9 @@ export function PlanTodoDetails({
         </div>
       )}
       {details.links.length > 0 && (
-        <ul className="plan-todo-links" data-plan-todo-links>
-          {details.links.map((l) => (
-            <li key={l.href} className="min-w-0 max-w-full">
-              <a href={l.href} className={chipClasses(false, 'max-w-full truncate')} title={l.href} target="_blank" rel="noopener noreferrer">
-                {l.label}
-              </a>
-            </li>
-          ))}
-        </ul>
+        <div data-plan-todo-links>
+          <TodoLinkPills notes={notes} />
+        </div>
       )}
       {empty && readOnly ? <p className="text-meta text-muted">No description yet.</p> : null}
       {!readOnly && (

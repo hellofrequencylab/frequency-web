@@ -42,17 +42,17 @@ import { IconButton } from '@/components/ui/icon-button'
 //
 // Plain labels, the space-role nouns, no em/en dashes.
 
-// The roles an owner may invite at, shown as the member-facing nouns (the ladder, lib/spaces/
-// membership.ts). 'viewer' reads as the plain "Member".
+// The roles an owner may invite at (Projects redesign build brief 2026-12-15, step 6): Admin, Editor and
+// Collaborator, Editor picked. A Collaborator holds the 'viewer' seat. Moderator is not offered to a new
+// teammate; someone who already holds it keeps it, and the label below still names it.
 const ROLE_OPTIONS: { value: SpaceRole; label: string }[] = [
-  { value: 'viewer', label: 'Member' },
-  { value: 'editor', label: 'Editor' },
-  { value: 'moderator', label: 'Moderator' },
   { value: 'admin', label: 'Admin' },
+  { value: 'editor', label: 'Editor' },
+  { value: 'viewer', label: 'Collaborator' },
 ]
 
 const ROLE_LABEL: Record<SpaceRole, string> = {
-  viewer: 'Member',
+  viewer: 'Collaborator',
   editor: 'Editor',
   moderator: 'Moderator',
   admin: 'Admin',
@@ -61,10 +61,10 @@ const ROLE_LABEL: Record<SpaceRole, string> = {
 // What each role can do, one plain line under the role picker, so the pick means something
 // (owner 2026-12-01: new teammates start as Editor; whoever invites them can raise it).
 const ROLE_HINT: Record<SpaceRole, string> = {
-  viewer: 'On the team, without changing anything.',
+  viewer: 'Works on the projects they are added to, and their own to-dos. Sees nothing else.',
   editor: 'Runs projects, events and to-dos. The usual pick.',
   moderator: 'Everything an Editor does, plus looking after the wall and chat.',
-  admin: 'Everything, including the team, contacts and billing.',
+  admin: 'Everything, including the team, contacts, billing and Private projects.',
 }
 
 function RoleHint({ role, id }: { role: SpaceRole; id: string }) {

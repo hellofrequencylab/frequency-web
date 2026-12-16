@@ -57,6 +57,7 @@ import { assignPlanTodo, listPlanAssignees } from './task-actions'
 import type { AssigneeChoice } from '@/lib/calendar/shared-tasks-core'
 import { PlanCommentThread } from './plan-comment-thread'
 import { PlanTodoDetails } from './plan-todo-details'
+import { TodoLinkPills } from './plan-todo-links'
 import { groupTodos, todoDetails, type TodoGroup } from '@/lib/calendar/todo-details'
 import { PlanCollaborators } from './plan-collaborators'
 import { PlanOwnerField } from './plan-owner-field'
@@ -97,6 +98,7 @@ export function PlanDrawer({
   inline = false,
   dealFacts = null,
   settingsOnly = false,
+  settingsExtra = null,
 }: {
   slug: string
   plan: SpacePlan | null
@@ -122,6 +124,8 @@ export function PlanDrawer({
   inline?: boolean
   /** A Deal's facts (LIVE-3195): where it came from, the email, what they do and its dates. */
   dealFacts?: DealFacts | null
+  /** One more settings row from the host, drawn above the More fold (the project page's Private switch). */
+  settingsExtra?: ReactNode
   /** THE PROJECT HAS ITS OWN PAGE (owner 2026-12-15: "When the side rail opens, it should only open the
    *  settings for the project"). Opened from that page, the panel leaves the to-dos and the comments to it. */
   settingsOnly?: boolean
@@ -477,6 +481,7 @@ export function PlanDrawer({
             </span>
           </span>
         </div>
+        {isOpen ? null : <TodoLinkPills notes={t.notes} collapsed />}
         {isOpen && plan && (
           <div className="plan-todo-fold" data-plan-todo-comments={t.id}>
             <PlanTodoDetails
@@ -1110,6 +1115,8 @@ export function PlanDrawer({
             </Button>
           )}
         </div>
+
+        {settingsExtra}
 
         {/* MORE (SCAN-1504): what a project needs once in a while waits behind one fold. */}
         <details className="rounded-control border border-border px-3 py-2" data-plan-more open={shareOpen || proposal !== null || undefined}>
