@@ -84,6 +84,9 @@ export const MEGA_THEMES: readonly MegaThemeDef[] = [
   // PRIVATE to the `shearkarma` Space (owner 2026-12-14: "Create the Space and build out a theme called Shear"). Its website wears the
   // native role blocks through the Shear skin (components/sites/shear-css.ts).
   { id: 'shear', editor: 'Shear', site: 'shear' },
+  // Celestial (owner 2026-12-16): the PUBLIC twin of The Celestial Table, the same design with none of the program's content
+  // (lib/theme/celestial.ts). Held back with no sites until its kit is released, the way Travel was.
+  { id: 'celestial', editor: 'Celestial', site: 'celestial' },
 ]
 
 /** THE THEME EVERY NEW SPACE STARTS IN (LIVE-2058, owner 2026-11-03: "New World is the new mega template"). A Space created

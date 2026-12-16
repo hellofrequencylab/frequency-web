@@ -54,7 +54,9 @@ import { TRAVEL_FONT_CLASS } from '@/components/sites/travel-fonts'
 import { travelSpacePage, type TravelSpaceLive } from '@/lib/spotlight/travel-space-page'
 import { MeldKitSpotlightLayout } from '@/components/spotlight/meld-kit-layouts'
 import { meldSpacePage, type MeldSpotlightEvent } from '@/lib/spotlight/meld-space-page'
-import type { MeldKitLayoutId, HofKitLayoutId, CelestialTableKitLayoutId, ShearKitLayoutId } from '@/lib/spotlight/layouts'
+import { CoworkKitSpotlightLayout } from '@/components/spotlight/cowork-kit-layouts'
+import { coworkSpacePage } from '@/lib/spotlight/cowork-space-page'
+import type { MeldKitLayoutId, CoworkKitLayoutId, HofKitLayoutId, CelestialTableKitLayoutId, ShearKitLayoutId } from '@/lib/spotlight/layouts'
 import { CelestialTableKitSpotlightLayout } from '@/components/spotlight/celestial-table-kit-layouts'
 import { ShearKitSpotlightLayout } from '@/components/spotlight/shear-kit-layouts'
 import { SHEAR_FONT_CLASS } from '@/components/sites/shear-fonts'
@@ -139,6 +141,15 @@ export function ThemedSpaceSpotlight({ space, tagline, saved, appOrigin, travelL
     if (!c) return null
     drop = new Set()
     body = wrap(undefined, <MeldKitSpotlightLayout layout={layout as MeldKitLayoutId} content={c} />, false)
+  } else if (theme === 'cowork') {
+    // The public Co-Work theme (LIVE-4284): Meld's six looks wearing the Space's own name, logo and tagline. The doors are
+    // the kit's (Find a table, Ways to meet, Join free, Host), so the owner's Links and Button keep their own blocks below.
+    const siteHost = space.domain?.trim() || siteSubdomainHost(space.slug)
+    const origin = appOrigin ?? ''
+    const c = coworkSpacePage(space, tagline, origin, siteHost ? `https://${siteHost}` : `${origin}/spaces/${space.slug}`, meldEvents ?? [])
+    if (!c) return null
+    drop = new Set()
+    body = wrap(undefined, <CoworkKitSpotlightLayout layout={layout as CoworkKitLayoutId} content={c} accent={accent} />, false)
   } else if (theme === 'hearts-on-fire') {
     // The private Hearts on Fire theme (LIVE-3403): the export's own looks. The doors are the Program's (the calendar, the
     // Circles, the year, Start one, Ask), so the owner's Links and Button keep their own blocks below.
