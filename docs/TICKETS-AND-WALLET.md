@@ -22,7 +22,7 @@ Wallet and Google Wallet.
 | Phase | Row | What |
 |---|---|---|
 | 1 | LIVE-4170 | Ticket pass per seat + host door scanner. See EVENTS-SYSTEM 2026-12-16. |
-| 2 | LIVE-4171 | Pay at the door from the "Owes" screen. Owner card: Stripe pay QR the guest pays on their own phone, plus a cash button (recommended). Needs a door-payment record on the seat (migration). |
+| 2 | LIVE-4171 | Pay at the door from the "Owes" screen: a Stripe checkout QR the guest pays on their own phone (the event's own ticket checkout, no migration), plus a cash button. A cash record on the seat is not built. |
 | 3 | LIVE-4172 | Add to Google Wallet (EventTicket pass, `lib/wallet/google.ts` extended) and Apple Wallet (signed `.pkpass`). |
 
 ## Wallet setup the owner does once

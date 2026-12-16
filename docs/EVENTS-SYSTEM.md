@@ -430,3 +430,10 @@ host scans at the door. Plan and later phases: [`docs/TICKETS-AND-WALLET.md`](TI
   and waits for "Collected, check in"; else checked in. The only write is the host's attendance
   mark (`lib/events/attendance.ts`, two columns, no Zaps). It joins `/scan` in `CAMERA_ROUTES`
   (`next.config.ts`) so it gets `camera=(self)`; Manage links to it with a plain `<a>`.
+- **Pay at the door by card** (LIVE-4171): on Owes, `startDoorPayment` opens the event's own hosted
+  ticket checkout (`createTicketCheckout`, so destination charge, fees and receipt are unchanged) in the
+  holder's name for the general tier and the seat's head count, and the scanner shows it as a QR the
+  guest pays on their own phone. A ticket does not take over an RSVP the person made themselves, so the
+  store treats an RSVP whose holder has a live ticket as paid (`holdsLiveTicket`) and `doorCounts`
+  counts that person once. Cash is the host's **Paid cash, check in** (attendance mark only; no cash
+  record yet).

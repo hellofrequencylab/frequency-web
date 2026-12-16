@@ -22,11 +22,15 @@ interface PassEvent {
   isCancelled: boolean
   /** One admission's price at the door, 0 for a free event. */
   doorPriceCents: number
+  /** The tier a door card payment buys (the general one), or null for a flat-price event. */
+  generalTierId: string | null
 }
 
 interface LoadedPass {
   token: string
   seatId: string
+  /** Who a door payment is charged to: the member, else the guest's address. */
+  holder: { profileId: string | null; guestEmail: string | null }
   event: PassEvent
   seat: DoorSeat
   holderName: string
@@ -65,7 +69,7 @@ async function loadPassEvent(eventId: string): Promise<PassEvent | null> {
     db.from('events').select('id, slug, title, starts_at, ends_at, time_zone, is_cancelled, price_cents').eq('id', eventId).maybeSingle(),
     db
       .from('event_ticket_types')
-      .select('pricing_mode, price_cents, member_only, space_members_only, active, sort_order')
+      .select('id, pricing_mode, price_cents, member_only, space_members_only, active, sort_order')
       .eq('event_id', eventId)
       .order('sort_order', { ascending: true }),
   ])
@@ -80,13 +84,15 @@ async function loadPassEvent(eventId: string): Promise<PassEvent | null> {
     price_cents: number | null
   } | null
   if (!e) return null
-  const tierRows = ((tiers ?? []) as unknown as {
+  const rawTiers = (tiers ?? []) as unknown as {
+    id: string
     pricing_mode: string
     price_cents: number | null
     member_only: boolean | null
     space_members_only: boolean | null
     active: boolean | null
-  }[]).map<DoorPriceTier>((t) => ({
+  }[]
+  const tierRows = rawTiers.map<DoorPriceTier>((t) => ({
     pricingMode: t.pricing_mode,
     priceCents: t.price_cents,
     memberOnly: !!t.member_only,
@@ -102,6 +108,7 @@ async function loadPassEvent(eventId: string): Promise<PassEvent | null> {
     timeZone: e.time_zone,
     isCancelled: !!e.is_cancelled,
     doorPriceCents: doorPriceCents(e.price_cents, tierRows),
+    generalTierId: rawTiers.find((t) => t.active !== false && !t.member_only && !t.space_members_only)?.id ?? null,
   }
 }
 
@@ -145,9 +152,14 @@ async function loadSeatPass(kind: PassSeatKind, id: string, token: string): Prom
     }
     const event = await loadPassEvent(r.event_id)
     if (!event) return null
+    // Paid at the door by card (LIVE-4171), or bought a ticket after making the RSVP themselves: the
+    // ticket does not take over an RSVP the person made (from_ticket_id stays null, migration
+    // 20270345005100), so a live ticket held by the same person is what says this seat is paid.
+    const paidElsewhere = event.doorPriceCents > 0 && (await holdsLiveTicket(r.event_id, r.profile_id, r.guest_email))
     return {
       token,
       seatId: r.id,
+      holder: { profileId: r.profile_id, guestEmail: r.guest_email },
       event,
       holderName: await holderName(r.profile_id, r.guest_name ?? nameFromEmail(r.guest_email)),
       seat: {
@@ -156,7 +168,7 @@ async function loadSeatPass(kind: PassSeatKind, id: string, token: string): Prom
         approvalStatus: r.approval_status,
         refunded: false,
         attendedAt: r.attended_at,
-        paidOnline: !!r.from_ticket_id,
+        paidOnline: !!r.from_ticket_id || paidElsewhere,
         admits: 1 + Math.max(0, Number(r.plus_ones) || 0),
       },
     }
@@ -169,6 +181,7 @@ async function loadSeatPass(kind: PassSeatKind, id: string, token: string): Prom
   return {
     token,
     seatId: t.id,
+    holder: { profileId: t.buyer_profile_id, guestEmail: t.guest_email },
     event,
     holderName: await holderName(t.buyer_profile_id, nameFromEmail(t.guest_email)),
     seat: {
@@ -181,6 +194,20 @@ async function loadSeatPass(kind: PassSeatKind, id: string, token: string): Prom
       admits: Math.max(1, Number(t.qty) || 1),
     },
   }
+}
+
+/** Does this person (a member, or a guest by address) hold a live ticket for the event? */
+async function holdsLiveTicket(eventId: string, profileId: string | null, guestEmail: string | null): Promise<boolean> {
+  if (!profileId && !guestEmail) return false
+  let q = createAdminClient()
+    .from('event_tickets')
+    .select('id')
+    .eq('event_id', eventId)
+    .eq('status', 'succeeded')
+    .is('refunded_at', null)
+  q = profileId ? q.eq('buyer_profile_id', profileId) : q.eq('guest_email', (guestEmail ?? '').toLowerCase())
+  const { data } = await q.limit(1)
+  return ((data ?? []) as unknown[]).length > 0
 }
 
 /**
@@ -212,18 +239,48 @@ export async function myTicketPassToken(eventId: string, profileId: string): Pro
 export async function doorCounts(eventId: string): Promise<{ in: number; total: number }> {
   const db = createAdminClient()
   const [{ data: rsvps }, { data: tickets }] = await Promise.all([
-    db.from('event_rsvps').select('attended_at, from_ticket_id, approval_status').eq('event_id', eventId).eq('status', 'going'),
-    db.from('event_tickets').select('attended_at, refunded_at').eq('event_id', eventId).eq('status', 'succeeded'),
+    db
+      .from('event_rsvps')
+      .select('attended_at, from_ticket_id, approval_status, profile_id, guest_email')
+      .eq('event_id', eventId)
+      .eq('status', 'going'),
+    db.from('event_tickets').select('attended_at, refunded_at, buyer_profile_id, guest_email').eq('event_id', eventId).eq('status', 'succeeded'),
   ])
-  // An RSVP minted from a ticket is the same person as that ticket; count the ticket once.
-  const r = ((rsvps ?? []) as { attended_at: string | null; from_ticket_id: string | null; approval_status: string | null }[]).filter(
-    (x) => !x.from_ticket_id && x.approval_status !== 'pending',
+  const t = ((tickets ?? []) as { attended_at: string | null; refunded_at: string | null; buyer_profile_id: string | null; guest_email: string | null }[]).filter(
+    (x) => !x.refunded_at,
   )
-  const t = ((tickets ?? []) as { attended_at: string | null; refunded_at: string | null }[]).filter((x) => !x.refunded_at)
-  return {
-    in: r.filter((x) => x.attended_at).length + t.filter((x) => x.attended_at).length,
-    total: r.length + t.length,
+  // One person, one count. An RSVP minted from a ticket, or held by someone who also holds a ticket (a
+  // door card payment, or a ticket bought after RSVPing), is that ticket's person: it counts as in when
+  // either of the two was scanned.
+  const key = (p: string | null, e: string | null) => (p ? `p:${p}` : e ? `e:${e.toLowerCase()}` : null)
+  const ticketIn = new Map<string, boolean>()
+  for (const x of t) {
+    const k = key(x.buyer_profile_id, x.guest_email)
+    if (k) ticketIn.set(k, (ticketIn.get(k) ?? false) || !!x.attended_at)
   }
+  const rsvpRows = ((rsvps ?? []) as {
+    attended_at: string | null
+    from_ticket_id: string | null
+    approval_status: string | null
+    profile_id: string | null
+    guest_email: string | null
+  }[]).filter((x) => x.approval_status !== 'pending')
+  let inCount = t.filter((x) => x.attended_at).length
+  let total = t.length
+  for (const x of rsvpRows) {
+    const k = key(x.profile_id, x.guest_email)
+    if (x.from_ticket_id || (k && ticketIn.has(k))) {
+      // The ticket already counts this person; an RSVP-side scan still counts them as in.
+      if (x.attended_at && k && ticketIn.get(k) === false) {
+        inCount += 1
+        ticketIn.set(k, true)
+      }
+      continue
+    }
+    total += 1
+    if (x.attended_at) inCount += 1
+  }
+  return { in: inCount, total }
 }
 
 /**
