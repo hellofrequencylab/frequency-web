@@ -1,0 +1,20 @@
+{
+  "id": "SCAN-1641",
+  "title": "Add-on and Network buttons on /pricing lead to a checkout or the setup call, never a bare sign-in page or the free builder",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/pricing/addon-links.ts",
+    "ref": "Pricing paths audit 2026-12-16, leftovers reported to Daniel; Daniel 22:27Z: \"Fix everythign you can\"."
+  },
+  "detail": "BEFORE: signed out, every add-on button (Add a domain, Add a Space, Add a chapter, Choose yearly, Add a site) opened a bare Sign in page, and a member with no Space then landed in the free builder headed \"Always free\". The Network card's \"Start a Network\" opened /spaces/new?plan=network, the same free builder. FIX: Add a domain (rides on Business) and Add a Space (rides on Collective) send anyone with no Space to that plan's pay-first checkout, /founding/<plan>, which signs a visitor in on the way and sends an existing owner on to their own plan page; after the Founding Year closes, the builder on that plan. Network extras stay sign-in for a signed-out visitor (only a Network buys them) and send someone with no Space to the 30-minute setup call. \"Start a Network\" goes through /pricing/add/network: an owner lands on Plan and billing on Network, where the checkout is on the page (several Spaces get the pick list, \"Pick the Space for your Network\"); anyone with no Space books the setup call. No migration.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/SCAN-1641.mjs",
+    "evidence": "Fails on main (custom_domain has no startPlan). Passes on this branch."
+  },
+  "closed": "2026-12-16",
+  "wave": "W7"
+}

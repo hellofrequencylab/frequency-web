@@ -11,6 +11,7 @@ describe('pick the Space a purchase is for (SCAN-1638)', () => {
     expect(readPickSpace('/settings/billing?plan=business&period=year')?.label).toBe('your Business Founding Year')
     expect(readPickSpace('/settings/billing?plan=collective&period=year')?.label).toBe('your Collective Founding Year')
     expect(readPickSpace('/settings/billing?addon=collective_space')?.label).toBe('another partner Space')
+    expect(readPickSpace('/settings/billing?plan=network')?.label).toBe('your Network')
     expect(readPickSpace('/manage/layout')?.label).toBe('your custom domain')
     expect(readPickSpace('/settings/billing/verify')?.label).toBe('Non Profit verification')
   })
