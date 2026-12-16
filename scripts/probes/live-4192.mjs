@@ -14,7 +14,7 @@ if (!/onDragEnter=\{onDragEnter\}/.test(src) || !/onDragOver=\{onDragOver\}/.tes
 if (!/includes\('Files'\)/.test(src)) fail.push('drops are not limited to real file drags')
 if (!/void onFiles\(Array\.from\(e\.dataTransfer\.files\)\)/.test(src)) fail.push('a drop does not run the Upload button path')
 if (!/Drop photos to upload/.test(src)) fail.push('no drop overlay')
-if (!/role="progressbar"/.test(src) || !/aria-live="polite"/.test(src)) fail.push('no announced upload progress')
+if (!/<ProgressTrack /.test(src) || !/aria-live="polite"/.test(src)) fail.push('no announced upload progress')
 if (!/type="file"[\s\S]{0,80}multiple/.test(src)) fail.push('the Upload button lost its multi-file input')
 if (!existsSync('components/admin/email-studio/loom/loom-image-popup.test.tsx')) fail.push('no drag and drop test')
 

@@ -12,6 +12,7 @@ import {
 import { isHeicFile, prepareImageForUpload } from '@/lib/library/image-shrink'
 import { Input, Textarea } from '@/components/ui/field'
 import { buttonClasses } from '@/components/ui/button'
+import { ProgressTrack } from '@/components/ui/progress-track'
 
 // THE LOOM PHOTO POPUP (Email Studio canvas, Slice B). Clicking an image slot on the WYSIWYG email canvas
 // opens this dialog to manage the slot's photo through Loom (the media library): PICK an existing image from
@@ -241,7 +242,7 @@ export function LoomImagePopup({
         {dragging && (
           // The drop overlay. pointer-events-none so the drag events keep landing on the card underneath.
           <div
-            className="pointer-events-none absolute inset-2 z-10 flex flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-primary bg-primary-bg/85 text-center"
+            className="pointer-events-none absolute inset-2 z-10 flex flex-col items-center justify-center gap-2 rounded-card border-2 border-dashed border-primary bg-primary-bg/85 text-center"
             aria-hidden
           >
             <Upload className="h-7 w-7 text-primary-strong" />
@@ -315,19 +316,7 @@ export function LoomImagePopup({
                     <p className="text-meta font-medium text-muted">
                       Uploading {Math.min(progress.done + 1, progress.total)} of {progress.total}
                     </p>
-                    <div
-                      className="h-1.5 overflow-hidden rounded-pill bg-surface-elevated"
-                      role="progressbar"
-                      aria-label="Upload progress"
-                      aria-valuemin={0}
-                      aria-valuemax={progress.total}
-                      aria-valuenow={progress.done}
-                    >
-                      <div
-                        className="h-full rounded-pill bg-primary transition-[width] duration-300"
-                        style={{ width: `${Math.round((progress.done / progress.total) * 100)}%` }}
-                      />
-                    </div>
+                    <ProgressTrack value={progress.done} max={progress.total} label="Upload progress" size="sm" animate />
                   </>
                 )}
               </div>
