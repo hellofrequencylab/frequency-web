@@ -15,9 +15,9 @@ const read = (p) => (existsSync(p) ? readFileSync(p, 'utf8') : (fail.push(`missi
 const need = (file, re, why) => { if (!re.test(read(file))) fail.push(`${file}: ${why}`) }
 
 const sale = 'lib/theme/exclusive-sale.ts'
-need(sale, /SELLABLE_THEMES: readonly string\[\] = \['bold', 'cyberwitch', 'network-kit', 'temple-kit', 'travel'\]/, 'the five sellable themes are not pinned')
+// Owner 2026-12-16 22:01-22:06Z (LIVE-4242): Bold and Network off, Honey on; Program looks never sold.\nneed(sale, /SELLABLE_THEMES: readonly string\[\] = \['cyberwitch', 'free-human', 'temple-kit', 'travel'\]/, 'the sellable themes are not pinned')
 need(sale, /envFlag\('THEME_EXCLUSIVES_ENABLED'\)[\s\S]{0,200}billingLive\(\)/, 'the sale is not behind the switch and live billing')
-need(sale, /preferences->siteStyle->>theme[\s\S]{0,400}TRAVEL_DEMO_SLUG/, 'a theme another Space wears is not refused')
+need(sale, /preferences->siteStyle->>theme[\s\S]{0,400}WEARERS_THAT_DO_NOT_COUNT/, 'a theme another Space wears is not refused')
 need(sale, /THEME_EXCLUSIVE_PRICE_CENTS = 99700/, 'the price is not $997')
 need(sale, /status: 'held'[\s\S]{0,1400}stripe\.checkout\.sessions\.create\(/, 'no hold is written before the session')
 need(sale, /kind: KIND[\s\S]*checkoutReturnFields\(ui,[\s\S]*resolveCheckoutSession\(session, ui,/, 'the checkout bypasses the seam')

@@ -84,6 +84,9 @@ export const MEGA_THEMES: readonly MegaThemeDef[] = [
   { id: 'shear', editor: 'Shear', site: 'shear' },
   // PUBLIC twin of Shear (owner 2026-12-16), with its own neutral kit: the Boutique skin (components/sites/boutique-css.ts).
   { id: 'boutique', editor: 'Boutique', site: 'boutique' },
+  // Celestial (owner 2026-12-16): the PUBLIC twin of The Celestial Table, the same design with none of the program's content
+  // (lib/theme/celestial.ts). Held back with no sites until its kit is released, the way Travel was.
+  { id: 'celestial', editor: 'Celestial', site: 'celestial' },
 ]
 
 /** THE THEME EVERY NEW SPACE STARTS IN (LIVE-2058, owner 2026-11-03: "New World is the new mega template"). A Space created

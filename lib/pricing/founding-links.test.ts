@@ -22,7 +22,10 @@ describe('Founding Year buttons (LIVE-2645)', () => {
     // LIVE-2754: the plan page opens on the named plan's Yearly, where the Founding price is.
     expect(resolveFoundingStart('business', { signedIn: true, spaceSlugs: ['studio'] })).toBe('/spaces/studio/settings/billing?plan=business&period=year')
     expect(resolveFoundingStart('collective', { signedIn: true, spaceSlugs: ['studio'] })).toBe('/spaces/studio/settings/billing?plan=collective&period=year')
-    expect(resolveFoundingStart('business', { signedIn: true, spaceSlugs: ['a', 'b'] })).toBe('/spaces/operating')
+    // SCAN-1638: the pick list carries the plan page, so the claim is not lost one click later.
+    expect(resolveFoundingStart('business', { signedIn: true, spaceSlugs: ['a', 'b'] })).toBe(
+      `/spaces/operating?then=${encodeURIComponent('/settings/billing?plan=business&period=year')}`,
+    )
   })
 
   it('keep Monthly for a signed-out Founding Business claim (funnel check 2026-12-03)', () => {

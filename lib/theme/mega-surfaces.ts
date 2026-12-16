@@ -32,6 +32,7 @@ import { MELD_SURFACE } from '@/lib/theme/meld'
 import { COWORK_SURFACE } from '@/lib/theme/cowork'
 import { HOF_SURFACE } from '@/lib/theme/hearts-on-fire'
 import { CT_SURFACE } from '@/lib/theme/celestial-table'
+import { CELESTIAL_SURFACE } from '@/lib/theme/celestial'
 import { SHEAR_SURFACE } from '@/lib/theme/shear'
 import { BOUTIQUE_SURFACE } from '@/lib/theme/boutique'
 import { WILDHEART_PALETTE as W } from '@/lib/theme/wildheart'
@@ -105,4 +106,5 @@ export const MEGA_SURFACES: Partial<Record<MegaThemeId, ThemeSurface>> = {
   'celestial-table': CT_SURFACE,
   shear: SHEAR_SURFACE,
   boutique: BOUTIQUE_SURFACE,
+  celestial: CELESTIAL_SURFACE,
 }
