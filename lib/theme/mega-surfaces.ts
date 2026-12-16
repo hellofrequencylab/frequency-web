@@ -31,6 +31,7 @@ import { TRAVEL_SURFACE } from '@/lib/theme/travel'
 import { MELD_SURFACE } from '@/lib/theme/meld'
 import { HOF_SURFACE } from '@/lib/theme/hearts-on-fire'
 import { CT_SURFACE } from '@/lib/theme/celestial-table'
+import { CELESTIAL_SURFACE } from '@/lib/theme/celestial'
 import { SHEAR_SURFACE } from '@/lib/theme/shear'
 import { WILDHEART_PALETTE as W } from '@/lib/theme/wildheart'
 import type { MegaThemeId } from '@/lib/theme/mega-theme'
@@ -101,4 +102,5 @@ export const MEGA_SURFACES: Partial<Record<MegaThemeId, ThemeSurface>> = {
   'hearts-on-fire': HOF_SURFACE,
   'celestial-table': CT_SURFACE,
   shear: SHEAR_SURFACE,
+  celestial: CELESTIAL_SURFACE,
 }

@@ -372,6 +372,9 @@ export function WebsiteCanvas({ doc, theme, device, config, metadata, live, link
     } else if (theme === 'CelestialTable') {
       // The private Celestial Table skin: native blocks in parchment, gilt and the season's accent, scoped to this canvas root.
       void import('../site-skin-css').then(({ privateEditorSkinCss }) => { if (current) setSkinSheet(privateEditorSkinCss('celestial-table') ?? '') })
+    } else if (theme === 'Celestial') {
+      // Celestial, the public twin of The Celestial Table: the same native blocks in parchment and gilt, scoped to this canvas root.
+      void import('../site-skin-css').then(({ privateEditorSkinCss }) => { if (current) setSkinSheet(privateEditorSkinCss('celestial') ?? '') })
     } else if (theme === 'CopperArmory') {
       // The private Conscious Copper Armory skin (LIVE-3170): native blocks in the forge, scoped to this canvas root.
       void import('../site-skin-css').then(({ privateEditorSkinCss }) => { if (current) setSkinSheet(privateEditorSkinCss('copper-armory') ?? '') })
