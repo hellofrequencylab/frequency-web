@@ -7,7 +7,7 @@ published: 2026-12-16
 updated: 2026-12-16
 audience: member
 featureKeys: []
-keywords: [card at the door, apple pay, cash, ticket, tickets, qr, scan, scanner, door, check in, check-in, attendance, pay at the door, owes, guest list]
+keywords: [google wallet, apple wallet, wallet pass, card at the door, apple pay, cash, ticket, tickets, qr, scan, scanner, door, check in, check-in, attendance, pay at the door, owes, guest list]
 status: published
 ---
 
@@ -19,6 +19,8 @@ Everyone who registers for your event gets a ticket with a QR code. At the door,
 - **Guests without an account:** the email they got when they registered has a link to their spot. That page has a **Show my ticket** button.
 
 The ticket shows the event, their name, how many people it lets in, and the QR. Ask them to turn their screen brightness up.
+
+On Android, the ticket can also be saved to Google Wallet with **Add to Google Wallet**. The pass in Wallet has the same QR, so it scans at the door the same way. Apple Wallet is coming.
 
 ## Scan tickets at the door
 

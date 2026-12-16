@@ -6,7 +6,8 @@ import { SITE_URL } from '@/lib/site'
 import { renderQrSvg } from '@/lib/qr/render'
 import { doorVerdict, ticketPassPath } from '@/lib/events/ticket-pass'
 import { loadTicketPass } from '@/lib/events/ticket-pass-store'
-import { formatEventWhen, resolveZone } from '@/lib/time/zone'
+import { eventInstant, formatEventWhen, resolveZone } from '@/lib/time/zone'
+import { buildGoogleTicketSaveUrl } from '@/lib/wallet/google'
 
 // THE TICKET (LIVE-4170). One seat's pass: the event, the holder's name, how many it admits, and the QR
 // the host scans at the door (app/(main)/scan/door/[slug]). Reached from "Show my ticket" on the event
@@ -49,8 +50,24 @@ export default async function TicketPage({ params }: { params: Promise<{ slug: s
   const who = pass.seat.admits > 1 ? `${pass.holderName} + ${pass.seat.admits - 1}` : pass.holderName
   const when = formatEventWhen(pass.event.startsAt, resolveZone(pass.event.timeZone))
   // The QR carries the ticket's own URL: a guest's camera opens this page, the host's scanner reads it.
-  const svg = await renderQrSvg(`${SITE_URL}${ticketPassPath(pass.event.slug, pass.token)}`, 320)
+  const ticketUrl = `${SITE_URL}${ticketPassPath(pass.event.slug, pass.token)}`
+  const svg = await renderQrSvg(ticketUrl, 320)
   const live = verdict.kind === 'admit' || verdict.kind === 'owes' || verdict.kind === 'already_in'
+  // ADD TO GOOGLE WALLET (LIVE-4172): null until the GOOGLE_WALLET_* settings exist, so the button only
+  // appears once Wallet is set up. The pass carries the same QR as this page.
+  const zone = resolveZone(pass.event.timeZone)
+  const googleWalletUrl =
+    live && !pass.event.isCancelled
+      ? buildGoogleTicketSaveUrl({
+          seatKey: pass.token.split('.')[0],
+          eventId: pass.event.id,
+          eventTitle: pass.event.title,
+          startsAt: eventInstant(pass.event.startsAt, zone),
+          endsAt: eventInstant(pass.event.endsAt, zone),
+          holderName: pass.holderName,
+          url: ticketUrl,
+        })
+      : null
 
   const stateLine =
     pass.event.isCancelled
@@ -88,6 +105,13 @@ export default async function TicketPage({ params }: { params: Promise<{ slug: s
             dangerouslySetInnerHTML={{ __html: svg }}
           />
         ) : null}
+        {googleWalletUrl && (
+          <Button asChild variant="secondary" className="w-full">
+            <a href={googleWalletUrl} target="_blank" rel="noopener noreferrer">
+              Add to Google Wallet
+            </a>
+          </Button>
+        )}
         <p className="text-meta text-muted">Turn your screen brightness up at the door.</p>
       </div>
     </FocusTemplate>

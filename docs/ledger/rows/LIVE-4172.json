@@ -1,0 +1,20 @@
+{
+  "id": "LIVE-4172",
+  "title": "A ticket can be saved to Google Wallet, with the same QR the host scans at the door",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/wallet/google.ts",
+    "ref": "Owner 2026-12-16 14:07Z: \"figure out how to get our tickets in Apple Wallet and other wallet systems.\""
+  },
+  "detail": "Before: the only Wallet code was a Google pass for a member's connect code, and no ticket could go into any wallet. Now the ticket page (LIVE-4170) offers Add to Google Wallet: buildGoogleTicketSaveUrl signs a Save to Wallet link (RS256 over node:crypto, no new package) for an EventTicket pass, one class per event (name and real start/end time) and one object per seat (holder name, QR). The QR is the ticket pass URL, so the door scanner reads a pass shown from Wallet exactly like the ticket page. No venue goes on the pass (hidden-address events, ADR-825). The button shows only while GOOGLE_WALLET_ISSUER_ID, GOOGLE_WALLET_SA_EMAIL and GOOGLE_WALLET_SA_PRIVATE_KEY are set; they are not set in production yet (owner setup in docs/TICKETS-AND-WALLET.md). Apple Wallet is LIVE-4173.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-4172.mjs",
+    "evidence": "Failed on main (no ticket builder). Passes now; lib/wallet/google-ticket.test.ts signs with a generated RSA key, verifies the signature and reads back the class, object and QR."
+  },
+  "closed": "2026-12-16",
+  "wave": "W7"
+}
