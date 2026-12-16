@@ -70,7 +70,7 @@ describe('Own This Theme! offer', () => {
     m.wearers = [{ id: 'rt', slug: 'royaltemple' }]
     expect(await themeOffer('s1', 'temple-kit')).toEqual({ sellable: true })
     m.wearers = [{ id: 'fh', slug: 'freehumanmovement' }]
-    expect(await themeOffer('s1', 'free-human')).toEqual({ sellable: true })
+    expect(await themeOffer('s1', 'free-human')).toEqual({ sellable: false, reason: 'worn' })
     m.wearers = [{ id: 'rt', slug: 'royaltemple' }]
     expect(await themeOffer('s1', 'travel')).toEqual({ sellable: false, reason: 'worn' })
   })

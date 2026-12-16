@@ -27,7 +27,8 @@ Owner 2026-12-16 (card): for sale are Bold, Cyber Witch, Network kit, Temple kit
 CHANGED (owner 2026-12-16 22:01Z, LIVE-4242): "Bold: Not for Sale (Hearts on Fire parent)", "Honey: for sale", "Temple and
 Temple kit are the same. Royal temple doesn't count as using it for now". For sale now: Cyber Witch, Honey, Network kit,
 Temple kit and Travel. Wearers that do not count (`WEARERS_THAT_DO_NOT_COUNT` in `lib/theme/exclusive-sale.ts`): the Travel
-demo, Royal Temple on the Temple kit, and Free Human Movement (Frequency's own house site) on Honey.
+demo and Royal Temple on the Temple kit. Free Human Movement (Frequency's house site) still wears Honey and still counts, so
+Honey cannot sell until that is settled (owner question skipped 2026-12-16 22:04Z).
 
 Refund (owner 2026-12-16, card): a full refund within 14 days of the sale if the buyer has not published a site with the
 theme; the theme then returns to the library. After that the sale is final.

@@ -43,11 +43,11 @@ const SESSION_MINUTES = 31
 const SELLABLE_THEMES: readonly string[] = ['cyberwitch', 'free-human', 'network-kit', 'temple-kit', 'travel']
 
 /** Spaces that wear a sellable theme without counting as its user (owner 2026-12-16 22:01Z: "Royal temple doesn't count as
- *  using it for now"; Free Human Movement is Frequency's own house site in Honey; Longtable Trips is the Travel demo). */
+ *  using it for now"; Longtable Trips is the Travel demo). Free Human Movement still wears Honey and still counts: whether it
+ *  should not is an open owner question, so Honey stays unsellable while that house site wears it. */
 const WEARERS_THAT_DO_NOT_COUNT: Readonly<Record<string, readonly string[]>> = {
   travel: ['longtabletrips'],
   'temple-kit': ['royaltemple'],
-  'free-human': ['freehumanmovement'],
 }
 
 /** Travel's only wearer is Frequency's own demo; on a Travel sale it moves to New World (owner card 2026-12-16). */

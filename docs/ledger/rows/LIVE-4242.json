@@ -9,7 +9,7 @@
     "file": "lib/theme/exclusive-sale.ts",
     "ref": "Owner 2026-12-16 22:01Z: \"Bold: Not for Sale (Hearts on Fire parent - Spaces)\", \"Honey: for sale\", \"Temple and Temple kit are the same. Royal temple doesn't count as using it for now\". docs/THEME-EXCLUSIVES.md."
   },
-  "detail": "BEFORE: SELLABLE_THEMES was Bold, Cyber Witch, Network kit, Temple kit and Travel, and only the Travel demo was excused from the worn check. FIX: Bold leaves the sale (Hearts on Fire's site is built on it) and Honey (free-human) joins it. WEARERS_THAT_DO_NOT_COUNT replaces the Travel-only exception: longtabletrips on Travel (still moved to New World on a sale), royaltemple on the Temple kit, and freehumanmovement (Frequency's house site) on Honey. The founder slot's names, the LIVE-4202 probe pins, the runbook and THEME-EXCLUSIVES follow.",
+  "detail": "BEFORE: SELLABLE_THEMES was Bold, Cyber Witch, Network kit, Temple kit and Travel, and only the Travel demo was excused from the worn check. FIX: Bold leaves the sale (Hearts on Fire's site is built on it) and Honey (free-human) joins it. WEARERS_THAT_DO_NOT_COUNT replaces the Travel-only exception: longtabletrips on Travel (still moved to New World on a sale), and royaltemple on the Temple kit. freehumanmovement still counts on Honey (owner question open), so Honey cannot sell while it wears it. The founder slot's names, the LIVE-4202 probe pins, the runbook and THEME-EXCLUSIVES follow.",
   "verify": {
     "kind": "cmd",
     "cmd": "node scripts/probes/live-4242.mjs",
