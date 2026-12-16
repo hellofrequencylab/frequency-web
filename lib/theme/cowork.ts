@@ -35,7 +35,7 @@ function duskBody(css: string): string {
 export const COWORK_TOKENS_CSS = `${toCowork(MELD_TOKENS_CSS)}\n${COWORK_ROOT}[data-th="night"]{${duskBody(MELD_TOKENS_CSS)}}`
 
 /** The three inks the design draws, for both registers: clay (every primary action, the default), sea (links and focus in Meld) and
- *  sun (warm highlights, always with ink text). `hover` is the pressed fill, `soft` the tint behind it, `on` the label on the fill. */
+ *  sun (warm highlights; by day a deep gold so it reads as text on the paper). `hover` is the pressed fill, `soft` the tint behind it, `on` the label on the fill. */
 const COWORK_ACCENTS = {
   clay: {
     label: 'Clay',
@@ -49,7 +49,9 @@ const COWORK_ACCENTS = {
   },
   sun: {
     label: 'Sun',
-    day: { accent: '#F2B33D', hover: '#DE9E24', soft: '#FCEBC4', on: '#2A1F1A' },
+    // Day Sun is the deep gold of the sun (4.7:1 on the paper, 5.1:1 under white): Meld's bright #F2B33D drawn as text on the
+    // cream paper read at 1.7:1, so it stays the tint, the Dusk fill and the email's highlight (LIVE-4286).
+    day: { accent: '#946508', hover: '#7A5306', soft: '#FCEBC4', on: '#FFFFFF' },
     night: { accent: '#F2B33D', hover: '#F6C665', soft: '#4A3A1A', on: '#221A16' },
   },
 } as const
