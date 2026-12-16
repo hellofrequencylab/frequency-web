@@ -82,6 +82,11 @@
   }
   [data-design="frequency"] [data-kit="site"] header.nav.is-scrolled {
     height: var(--fq-site-nav-scrolled) !important;
+    /* The scrolled bar's frost. The kit writes it beside its -webkit- twin, both !important, and the CSS minifier
+       folds that pair into the prefixed one alone, so Chrome shipped the bar with no blur at all: page text (the
+       /pricing "I want to" chips) read through the menu links (owner 2026-12-16). Written unprefixed alone, it
+       survives the minifier, the same as the open mega menu's frost does. */
+    backdrop-filter: blur(20px) saturate(1.3) !important;
   }
 
   /* The prototype's Log in and avatar are <button>s; here they are links, so they need the box. */

@@ -4,7 +4,7 @@ description: What Crew is, what it adds, and how backing the work once or monthl
 category: membership
 order: 2
 published: 2026-10-06
-updated: 2026-12-14
+updated: 2026-12-16
 audience: member
 featureKeys: [vault]
 keywords: [paid membership, upgrade, boost, supporter, pay what you want, subscription, cancel crew, host more]
@@ -29,12 +29,15 @@ Crew is about backing the community and hosting a little more. It does not sell.
 
 ## Join Crew
 
-Where to find it: open **You** in the top menu, then **Join Crew**. That is the [upgrade page](/upgrade).
+The quickest way is the [pricing page](/pricing). Turn on **Want to join Crew?** on the Member card. The Member step changes to **Join The Crew** with **Choose a price**, and the Crew card opens under it.
 
-1. Pick Crew.
-2. Choose an amount. Crew is pay what you want. The page offers three amounts with the suggested one already picked, plus a field for any other amount at or above the floor. Every amount buys exactly the same Crew.
-3. Pick how often: **Monthly** makes you Crew, or **Once** to back the work with a one-time gift. A one-time gift is a thank you: it changes no plan, and your receipt comes by email.
-4. Pay with your card. Monthly opens the card fields on that page; Once opens Stripe's secure page.
+1. Pick how often: **Monthly** makes you Crew, or **Once** backs the work with a one-time gift. A one-time gift is a thank you: it changes no plan, and your receipt comes by email.
+2. Choose an amount. Crew is pay what you want. The card offers three amounts with the suggested one already picked, plus **Any amount** for your own figure at or above the floor. Every amount buys exactly the same Crew.
+3. Tap **Join the Crew**. The card form opens right there on the page. Pay, and you are in.
+
+Not signed in? The card asks for your email and sends you a code. Type the code and the card form opens on the same page, with your amount still picked.
+
+You can also join from **You** in the top menu, then **Join Crew** (the [upgrade page](/upgrade)).
 
 If now is not the time, just leave the page. Everything free stays free.
 

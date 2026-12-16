@@ -23,7 +23,7 @@ function render() {
       faq={pricingFaq(input)}
       yearlyNote="Yearly is two months free."
       addOns={pricingAddOns(input)}
-      crewAmounts={{ cents: PWYW_CONFIG_DEFAULT.presetCents, suggested: PWYW_CONFIG_DEFAULT.suggestedCents }}
+      crewAmounts={{ cents: PWYW_CONFIG_DEFAULT.presetCents, suggested: PWYW_CONFIG_DEFAULT.suggestedCents, minCents: PWYW_CONFIG_DEFAULT.minCents }}
     />,
   )
 }
@@ -104,8 +104,10 @@ describe('the Frequency pricing body', () => {
 
   it('flips the Member card to Crew with a small switch, priced as a question, never a fee (owner 2026-12-14)', () => {
     const html = render()
+    const plans = html.slice(html.indexOf('id="plans"'), html.indexOf('id="features"'))
+    // The Crew scope wraps the whole ladder (owner 2026-12-16), so the Member step flips with the card.
+    expect(plans).toContain('data-crew="off"')
     const panel = html.slice(html.indexOf('id="pl-panel-member"'), html.indexOf('id="pl-panel-business"'))
-    expect(panel).toContain('data-crew="off"')
     expect(panel).toContain('data-crew-show="off"')
     expect(panel).toContain('data-crew-show="on"')
     expect(panel).toContain('Want to join Crew?')
@@ -113,6 +115,19 @@ describe('the Frequency pricing body', () => {
     // The Crew side names no monthly price.
     const crewSide = panel.slice(panel.indexOf('data-crew-show="on"'))
     expect(crewSide).not.toMatch(/\/mo</)
+  })
+
+  it('makes Crew loud on the Member step and sells it on the page, never via /upgrade (owner 2026-12-16)', () => {
+    const html = render()
+    const step = html.slice(html.indexOf('id="pl-tab-member"'), html.indexOf('id="pl-tab-business"'))
+    expect(step).toMatch(/data-crew-show="on"[^>]*>Join The Crew</)
+    expect(step).toContain('<strong>Choose a price</strong>')
+    expect(step).toContain('<strong>Free</strong>')
+    const panel = html.slice(html.indexOf('id="pl-panel-member"'), html.indexOf('id="pl-panel-business"'))
+    const crewSide = panel.slice(panel.indexOf('data-crew-show="on"'))
+    expect(crewSide).toContain('aria-label="How often"')
+    expect(crewSide).toContain('Join the Crew, $10 a month')
+    expect(crewSide).not.toContain('href="/upgrade"')
   })
 
   it('never zeroes a section top (the eyebrow would sit on the fx seam)', () => {
@@ -231,8 +246,10 @@ describe('the Founding Year on the cards (owner 2026-12-02)', () => {
     expect(html).toContain('<dt>Setup</dt>')
     expect(html).toContain('Full refund any time before February 1, 2027')
     // The Founder price is a deal against the regular price, in plain sight (owner 2026-12-03, LIVE-3049).
-    expect(html).toContain('<s>$149/mo</s>')
-    expect(html).toContain('Save $600 a year')
+    // Owner card 2026-12-16 (SCAN-1639): Collective sells the Founding Year in both periods like Business, so its
+    // Monthly "$99 against $149/mo" deal and its "Start a Collective" free-builder button are gone.
+    expect(html).not.toContain('<s>$149/mo</s>')
+    expect(html).not.toContain('Start a Collective')
     expect(html).toContain('<s>$1,490/yr</s>')
     expect(html).toContain('$500 on the year')
     expect(html).toContain('<dt>You save</dt>')

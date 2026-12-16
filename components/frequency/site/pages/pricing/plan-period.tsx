@@ -103,9 +103,11 @@ export function NonprofitSwitch() {
 
 const CrewContext = createContext<{ on: boolean; setOn: (next: boolean) => void } | null>(null)
 
-/** Wrap the Member panel whose card flips to the Crew card (owner 2026-12-14: members are always free, and Crew
+/** Wrap the plan ladder whose Member step and card flip to Crew (owner 2026-12-14: members are always free, and Crew
  *  is a fun way to back the work, opened from a small switch on the Member card). Both cards render on the
- *  server, each in a `data-crew-show` wrapper, and this island writes `data-crew` so CSS shows one. */
+ *  server, each in a `data-crew-show` wrapper, and this island writes `data-crew` so CSS shows one. It wraps the
+ *  whole ladder (owner 2026-12-16, "should be more pronounced"), so the Member step flips with the card:
+ *  "Join The Crew" under its name and "Choose a price" in place of "Free". */
 export function CrewScope({ children }: { children: React.ReactNode }) {
   const [on, setOn] = useState(false)
   return (
@@ -115,6 +117,11 @@ export function CrewScope({ children }: { children: React.ReactNode }) {
       </div>
     </CrewContext.Provider>
   )
+}
+
+/** The Crew scope's state, for an island inside it (the Crew checkout opens the card on a sign-in round trip). */
+export function useCrewOn() {
+  return useContext(CrewContext)
 }
 
 /** "Want to join Crew?" A small switch on the Member card, and its way back on the Crew card. `sw` opts it out of

@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-4285",
+  "title": "Co-Work emails: eleven letters with the Space's name as the masthead",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/theme/cowork-kit-email.ts",
+    "ref": "Owner 2026-12-16 21:46Z: \"I want all of these to be duplicate themes with the full kit, available in the theme store.\" Co-Work = Meld's public duplicate (LIVE-4283)."
+  },
+  "detail": "BEFORE: Co-Work had no letters; Meld's (lib/theme/meld-kit-email.ts) carry Meld's lockup picture, its 'business branch' footer and Meld rules (Free, Cornerstones, the Meld Channel). FIX: coworkKitEmail draws the same eleven (confirm, reminder, welcome, review, receipt, post, event, order, member, newsletter, inquiry) in Meld's email-safe build, with the Space's name set in the display face as the masthead, neutral coworking defaults (no price, person, town or date), and the button in the Space's accent family (Clay default, Sea, Sun). Listed in the email samples as cowork-*; a Co-Work Space's contact and signup receipts use its Welcome and Inquiry. Meld's file is unchanged.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/live-4285.mjs",
+    "evidence": "Fails on main (no Co-Work emails). Passes on this branch.",
+    "checked": "2026-12-16"
+  },
+  "closed": "2026-12-16",
+  "wave": "W7"
+}
