@@ -11325,6 +11325,13 @@
           "headMode": "100644"
         },
         {
+          "file": "docs/security/definer-rpc-review.md",
+          "status": "modified",
+          "sha256": "b09de6aceffcd2a2239360d332513f9998c308b823fd40067c2a6f056050ddf6",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
           "file": "lib/database.types.ts",
           "status": "modified",
           "sha256": "36ef432c084295daac468c42e514391006cf5e70bbcf346ea8004062782302b2",
@@ -11384,6 +11391,13 @@
           "file": "lib/theme/site-style.ts",
           "status": "modified",
           "sha256": "10a59dd1559871c56fd572baa93fdb9ce2ab4eee748d7680eee3fd87d148d6c2",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "scripts/function-grants.txt",
+          "status": "modified",
+          "sha256": "be2bd023e055ec38bbbab2a5350daba2049647d0c4f8b700f6423a8216b4df77",
           "baseMode": "100644",
           "headMode": "100644"
         },
