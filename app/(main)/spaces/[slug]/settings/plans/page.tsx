@@ -25,6 +25,9 @@ import { loadDealFacts } from '@/lib/crm/pipeline'
 import { HOME_TZ } from '@/lib/time/home-zone'
 import { dealsPaceLine } from '@/lib/crm/deals-pace-core'
 import { PlansPlace, StartPlanButton } from './plans-place'
+import { TriageDesk } from './triage-desk'
+import { listTriagePlans } from '@/lib/calendar/plans-store'
+import { mayTriage, triageTabLabel } from '@/lib/calendar/triage'
 import type { PlanHeldDate } from '../calendar/plan-drawer'
 
 // PROJECTS, ITS OWN PLACE (SCAN-1403, ADR-1994, ADR-2001). One of the places a Space team works in (Today,
@@ -117,6 +120,12 @@ export default async function SpacePlansPage({
     }
   }
 
+  // TRIAGE (build brief 2026-12-15, step 5): Feature requests nobody has answered wait on their own desk,
+  // out of every other view. Admins and Editors see the tab and its count; a Collaborator does not.
+  const canTriage = loaded !== null && caps.canEditProfile && mayTriage(caps.role, caps.isAdmin)
+  const waiting = canTriage ? await listTriagePlans(space.id) : []
+  const onTriage = canTriage && query.desk === 'triage'
+
   // THE DEALS PACE (LIVE-2722): on Frequency's own Projects, one line counts this week's creator calls
   // and the Founding Year money against the December goal. Other Spaces never see it.
   const pace = deals && space.type === 'root' ? dealsPaceLine(await loadDealsPace(space.id, now)) : null
@@ -136,6 +145,11 @@ export default async function SpacePlansPage({
             <Link href={`/spaces/${space.slug}/settings/todos`} className={buttonClasses('secondary', 'md')}>
               To-dos
             </Link>
+            {canTriage ? (
+              <Link href={onTriage ? `/spaces/${space.slug}/settings/plans` : `/spaces/${space.slug}/settings/plans?desk=triage`} className={buttonClasses('secondary', 'md')} aria-current={onTriage ? 'page' : undefined} data-triage-tab>
+                {onTriage ? 'Back to Projects' : triageTabLabel(waiting.length)}
+              </Link>
+            ) : null}
             <StartPlanButton slug={space.slug} playbooks={loaded.playbooks} team={loaded.suite.team} viewerId={viewerProfileId}>Start a project</StartPlanButton>
           </div>
         ) : undefined
@@ -155,6 +169,19 @@ export default async function SpacePlansPage({
           variant="permission"
           title="Projects are for this Space's team"
           description="You can look at the calendar and its events. The Projects, their to-dos and the Templates stay with the people who run this Space."
+        />
+      ) : onTriage ? (
+        <TriageDesk
+          slug={space.slug}
+          viewerId={viewerProfileId}
+          team={loaded.suite.team.map((m) => ({ id: m.id, name: m.name }))}
+          requests={waiting.map((p) => ({
+            id: p.id,
+            title: p.title,
+            notes: p.notes,
+            askedBy: loaded.suite.team.find((m) => m.id === p.createdBy)?.name ?? null,
+            askedOn: p.createdAt,
+          }))}
         />
       ) : (
         <>

@@ -14,7 +14,7 @@ vi.mock('@/lib/supabase/server', () => ({
   createClient: async () => ({
     from: () => {
       const c: Record<string, unknown> = {}
-      for (const m of ['select', 'eq', 'is', 'order']) c[m] = () => c
+      for (const m of ['select', 'eq', 'is', 'or', 'order']) c[m] = () => c
       c.range = (from: number, to: number) => {
         ranges.push([from, to])
         const n = Math.max(0, Math.min(to + 1, total) - from)

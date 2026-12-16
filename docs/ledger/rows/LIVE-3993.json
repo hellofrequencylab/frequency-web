@@ -1,0 +1,20 @@
+{
+  "id": "LIVE-3993",
+  "title": "Feature requests wait on a Triage desk until an Admin or Editor accepts, defers or declines them",
+  "lane": "live",
+  "priority": "P1",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "app/(main)/spaces/[slug]/settings/plans/triage-desk.tsx",
+    "ref": "The \"Projects redesign: build brief\" https://claude.ai/artifact/Bs8HAPcV48mpUTzs8Pppnj, step 5, and the owner's 2026-12-15 rulings: \"New Feature requests wait in Triage, out of every other view, until accepted\"; no votes on requests; Collaborators cannot file requests."
+  },
+  "detail": "A Feature request was a project like any other: the moment it was typed it sat in the Projects list beside the work the team had agreed to do, with nobody asked whether to do it. The step 1 migration added accepted_at for this (LIVE-3930) and nothing read it. Now a Feature request with no accepted_at is in Triage. The plans list every screen reads (listSpacePlans) leaves those rows out in the query itself, so Projects, the Calendar, the Board, the Timeline and saved views never see one. Projects gains a Triage button with the count, shown to Admins and Editors only. The desk lists the waiting requests oldest first with who asked and when, and File a request is its main button. Accept asks who owns it, then stamps accepted_at, sets the status Active and hands it to that owner, who is told at once through the existing owner notice. Not now stamps accepted_at and sets Deferred, so Projects lists it as put away. Won't do archives it, and Undo brings it back to Triage. Every answer is written to the project's record. The actions re-check the seat on the server (mayTriage: Admin or Editor), run on the caller's session, and refuse a request that is no longer waiting. Requests that existed before the migration were marked accepted then, so nothing in use moved. Not in this row: the asker hearing the answer in the morning digest (LIVE-3994). No migration.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3993.mjs",
+    "evidence": "Failed on main (no desk, the list did not leave waiting requests out). Passes now. lib/calendar/triage.test.ts pins who may triage and what waits; triage-desk.render.test.tsx pins Accept with an owner, Not now, Won't do with Undo and File a request."
+  },
+  "closed": "2026-12-15",
+  "wave": "W7"
+}

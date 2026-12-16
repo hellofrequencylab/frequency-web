@@ -99,12 +99,14 @@ export interface SpacePlan {
   status?: ProjectStatus
   /** The project's Labels (fixed fields plus Labels, owner 2026-12-15). Optional so a Plan built by hand still fits. */
   labels?: string[]
+  /** When a Feature request left Triage (owner 2026-12-15). Null on a request still waiting, and on every other type. */
+  acceptedAt?: string | null
   createdAt: string
   updatedAt: string
 }
 
 export const PLAN_COLS =
-  'id, space_id, title, stage, notes, links, files, target_kind, playbook_id, owner_profile_id, created_by, archived_at, hold_until, start_on, due_on, status, labels, created_at, updated_at'
+  'id, space_id, title, stage, notes, links, files, target_kind, playbook_id, owner_profile_id, created_by, archived_at, hold_until, start_on, due_on, status, labels, accepted_at, created_at, updated_at'
 
 export interface PlanInput {
   title: string
@@ -349,6 +351,7 @@ export function mapPlanRow(r: {
   due_on?: string | null
   status?: string | null
   labels?: string[] | null
+  accepted_at?: string | null
   created_at: string
   updated_at: string
 }): SpacePlan {
@@ -371,6 +374,7 @@ export function mapPlanRow(r: {
     dueOn: normalizeHoldUntil(r.due_on),
     status: projectStatus(r.status),
     labels: Array.isArray(r.labels) ? r.labels : [],
+    acceptedAt: r.accepted_at ?? null,
     createdAt: r.created_at,
     updatedAt: r.updated_at,
   }
@@ -461,4 +465,10 @@ export function keepExplicitExceptions(
 ): string[] {
   const skip = new Set(exceptionDates.filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d)))
   return generatedDayKeys.filter((d) => !skip.has(d))
+}
+
+/** WAITING IN TRIAGE (owner ruling 2026-12-15: "New Feature requests wait in Triage, out of every other
+ *  view, until accepted"). A Feature request nobody has answered yet. */
+export function isInTriage(plan: Pick<SpacePlan, 'targetKind' | 'acceptedAt'>): boolean {
+  return plan.targetKind === 'feature' && !plan.acceptedAt
 }
