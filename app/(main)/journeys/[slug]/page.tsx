@@ -39,6 +39,7 @@ import type { ListingComment } from '@/lib/marketplace/listing-comments'
 import { itemsToBlocks, OutcomesBlock, InstructorBlock, JourneyFaq, AtAGlanceCard, EnrollCta, journeyFacts } from '@/components/journey/discovery-widgets'
 import { OG_SITE } from '@/lib/site'
 import { QuestSponsorRewards } from '@/components/quest/quest-sponsor-rewards'
+import { TEAM_ONBOARDING_CATEGORY } from '@/lib/team/onboarding/contract'
 // The rebuilt Journey parts and the quiet shell on Journey views (JOURNEY_V3).
 import '@/app/themes/active/members-journey'
 
@@ -104,6 +105,10 @@ export default async function JourneyPlanPage({
   const { plan, items, adopted } = view
 
   const isAuthor = !!profileId && plan.author_id === profileId
+  // TEAM ONBOARDING (LIVE-4052): a track is a private Journey with no sales page, and its to-dos and links
+  // point here. Send the teammate to the track itself; the player keeps the same door (enrolled, author or
+  // manager), so nobody else gets in.
+  if (!isAuthor && plan.category === TEAM_ONBOARDING_CATEGORY) redirect(`/journeys/${plan.slug}/play`)
   if (!isAuthor && plan.visibility === 'private') notFound()
 
   // ── AUTHOR. A DRAFT still opens in the editor. A published Journey stays on this page: it is
