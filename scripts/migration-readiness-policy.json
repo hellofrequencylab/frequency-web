@@ -11299,6 +11299,147 @@
         "Real local service, anon and authenticated calendar suite API acceptance",
         "Always destroy dispatched staging containers and volumes"
       ]
+    },
+    {
+      "pullRequest": 6458,
+      "expiresAt": "2026-12-23T00:00:00Z",
+      "migrations": [
+        {
+          "file": "supabase/migrations/20270350100000_theme_exclusives.sql",
+          "sha256": "01f25769f76b8d763d59bc1bbfe16dcabdcd1b9f20649b8a3e3c05b60db915bb"
+        }
+      ],
+      "reviewedChanges": [
+        {
+          "file": "docs/THEME-EXCLUSIVES.md",
+          "status": "added",
+          "sha256": "04aebc3af1551a72ac8382c07bcb7684709b99e7c9d57ef8e5f508f32b7ed943",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "docs/ledger/rows/LIVE-4200.json",
+          "status": "added",
+          "sha256": "68692c467b6cefb06683dd84392603820d815e592e8fa082ba8c549ec6325f47",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/database.types.ts",
+          "status": "modified",
+          "sha256": "36ef432c084295daac468c42e514391006cf5e70bbcf346ea8004062782302b2",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/moderation/suspension-coverage.ts",
+          "status": "modified",
+          "sha256": "0d11dbd97859c0251bd0c57398f9d6ca063eee127b5a69911dad34ed6b567dbb",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/sites/editor/actions.ts",
+          "status": "modified",
+          "sha256": "98196803fdec08f3ea35650c9f8d33ff77f52f5e789183154a3f49339b30d801",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/spaces/profile-settings.ts",
+          "status": "modified",
+          "sha256": "11db0ba9c60e2f4fffda703775b2cf2091ed56f8b3c8345cd8f73baa0687da61",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/theme/apply-mega-theme.test.ts",
+          "status": "modified",
+          "sha256": "d82cb59b7042b3d31894ff05007e1f9f212288faeb07cac966eeb713b7f52418",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/theme/apply-mega-theme.ts",
+          "status": "modified",
+          "sha256": "de6cd3beb12c5f60dfb1c7f024b9846a3fe1ce150a00539fef0bbb8612e9cb16",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/theme/exclusives.ts",
+          "status": "added",
+          "sha256": "25b2754814d3d383851ff4eb2f906407a36025d3d97e03c3446a5b27403b0dcb",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/theme/private-themes.test.ts",
+          "status": "modified",
+          "sha256": "634f081de6d78af918d5885bb4570f44215de7127f90ffedcf9bc4f916f6a573",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/theme/site-style.ts",
+          "status": "modified",
+          "sha256": "10a59dd1559871c56fd572baa93fdb9ce2ab4eee748d7680eee3fd87d148d6c2",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "scripts/probes/live-4200.mjs",
+          "status": "added",
+          "sha256": "de5c9cc471b5ab64af383d0ce50433cdd7880a2c99c5f94f43deb1a512b1f772",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "scripts/rls-deny-all.txt",
+          "status": "modified",
+          "sha256": "f83d00bad9611e017e79633c4eb0cbc7d67f8229d610e38792e931142177882a",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "scripts/rls-deny-surface.txt",
+          "status": "modified",
+          "sha256": "f1900fcf083cf8393a82da06cbf71d92952fd3761faaa95dee567d8ee492dfda",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "scripts/table-grants.txt",
+          "status": "modified",
+          "sha256": "bb6e60c607a4c87c1f0649fdcacfb97c08cfc7d6a1fbdece7032cb7df62a63d0",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "supabase/migrations/20270350100000_theme_exclusives.sql",
+          "status": "added",
+          "sha256": "01f25769f76b8d763d59bc1bbfe16dcabdcd1b9f20649b8a3e3c05b60db915bb",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "supabase/tests/money_trust_vera_policy_matrix.test.sql",
+          "status": "modified",
+          "sha256": "fb18e81fe4d54e5a519a7affce620f4be741502a08d0c7a547b445b38c4b865d",
+          "baseMode": "100644",
+          "headMode": "100644"
+        }
+      ],
+      "workflowPath": ".github/workflows/db-tests.yml",
+      "workflowSha256": "c75247647a7fe4d4e032bc7afd7d5f2711747394d21d2390da5a8feb853c4fb7",
+      "apiAcceptanceStep": "Real local service, anon and authenticated calendar suite API acceptance",
+      "requiredSteps": [
+        "Start local Supabase (applies all migrations)",
+        "Run pgTAP RLS/RPC tests",
+        "Refuse an unstated permanent skip in the TAP output",
+        "Real local service, anon and authenticated calendar suite API acceptance",
+        "Always destroy dispatched staging containers and volumes"
+      ]
     }
   ]
 }
