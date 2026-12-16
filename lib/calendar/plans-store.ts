@@ -106,6 +106,31 @@ export async function listTriagePlans(spaceId: string): Promise<SpacePlan[]> {
   }
 }
 
+/**
+ * Which of these projects the caller may read, with their titles: one read on the SESSION, so the
+ * database's own rules (Private projects, Collaborator seats) decide. For lists that gather to-dos
+ * across Spaces through the service role and must drop every to-do on a project the caller cannot open.
+ * Archived projects and requests still in Triage are left out. FAIL-SAFE to an empty map.
+ */
+export async function readablePlanTitles(planIds: readonly string[]): Promise<Map<string, string>> {
+  const ids = [...new Set(planIds.filter(Boolean))].slice(0, 500)
+  const out = new Map<string, string>()
+  if (ids.length === 0) return out
+  try {
+    const client = await db()
+    const { data, error } = await client.from('space_plans').select('id, title').in('id', ids).is('archived_at', null).or(NOT_IN_TRIAGE)
+    if (error || !data) {
+      planReadFailed('titles', error)
+      return out
+    }
+    for (const r of data) out.set(r.id, r.title)
+    return out
+  } catch (err) {
+    planReadFailed('titles', err)
+    return out
+  }
+}
+
 export async function listSpacePlans(spaceId: string): Promise<SpacePlan[]> {
   try {
     const client = await db()

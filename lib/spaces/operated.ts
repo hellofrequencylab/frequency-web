@@ -42,7 +42,7 @@ export interface OperatedSpace {
 }
 
 // The untyped `space_members` builder (the table isn't in the generated types yet, ADR-246).
-type AdminMemberRow = { space_id: string }
+type AdminMemberRow = { space_id: string; role?: string | null }
 type MembersQuery = {
   select: (cols: string) => MembersQuery
   eq: (col: string, val: string) => MembersQuery
@@ -264,3 +264,43 @@ export const hasOperatedSpaces = cache(
     }
   },
 )
+
+/** A Space a person holds a seat in, for work that follows the person across Spaces. */
+interface SeatedSpace {
+  id: string
+  slug: string
+  name: string
+  timeZone: string | null
+  /** They run the work there (owner, admin, editor, moderator); false for a Collaborator's seat. */
+  team: boolean
+}
+
+/** More Spaces than this and a person's list would be a report. */
+const MAX_SEATED_SPACES = 25
+
+/**
+ * Every active Space where this person has a seat: the ones they own, and every ACTIVE space_members
+ * row whatever its role (the root Space included, where the Frequency team's own work lives). For "My
+ * work across Spaces". Keyed on the caller's own profile id, never a request value. FAIL-SAFE to [].
+ */
+export const listSeatedSpaces = cache(async (profileId: string | null | undefined): Promise<SeatedSpace[]> => {
+  if (!profileId) return []
+  try {
+    const [ownedRes, seatRes] = (await Promise.all([
+      spacesTable().select('id').eq('owner_profile_id', profileId),
+      membersTable().select('space_id, role').eq('profile_id', profileId).eq('status', 'active'),
+    ])) as [{ data: OwnedSpaceRow[] | null; error: unknown }, { data: AdminMemberRow[] | null; error: unknown }]
+    const team = new Map<string, boolean>()
+    for (const r of seatRes.error ? [] : (seatRes.data ?? [])) team.set(r.space_id, r.role !== 'viewer')
+    for (const r of ownedRes.error ? [] : (ownedRes.data ?? [])) team.set(r.id, true)
+    const spaces = await Promise.all([...team.keys()].slice(0, MAX_SEATED_SPACES * 2).map((id) => getSpaceById(id)))
+    const out: SeatedSpace[] = []
+    for (const space of spaces) {
+      if (!space || space.status !== 'active') continue
+      out.push({ id: space.id, slug: space.slug, name: space.brandName ?? space.name, timeZone: space.timeZone ?? null, team: team.get(space.id) === true })
+    }
+    return out.sort((a, b) => a.name.localeCompare(b.name)).slice(0, MAX_SEATED_SPACES)
+  } catch {
+    return []
+  }
+})

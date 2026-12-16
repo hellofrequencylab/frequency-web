@@ -16,6 +16,7 @@ import { isError } from '@/lib/action-result'
 import { TASK_PRIORITY_LABELS, type TaskStatus } from '@/lib/crm/tasks-core'
 import { quickAddDayLabel, readQuickAdd } from '@/lib/work-views/quick-add'
 import { savedViewHref, viewQueryFromParams } from '@/lib/work-views/saved-views'
+import { MY_WORK_VIEW, parseMyWorkGrouping, type MyWorkItem } from '@/lib/work-views/my-work'
 import { TEAM_LOAD_VIEW } from '@/lib/work-views/team-load'
 import {
   TODO_DEFAULT_GROUP,
@@ -41,6 +42,7 @@ import { hiddenColumnsWord, OWNER_ME, parseHiddenColumns, parseWorkView, type Wo
 import { PlanTodoDetails } from '../calendar/plan-todo-details'
 import { TodoLinkPills } from '../calendar/plan-todo-links'
 import { quickAddTodo, setTodoLabels, setTodoStatus } from './actions'
+import { MyWork } from './my-work'
 import { TeamLoad } from './team-load'
 
 // THE TO-DOS SCREEN (Projects redesign build brief, step 2). Every to-do in the Space on one list: it
@@ -80,6 +82,8 @@ export function TodosPlace({
   today,
   projects,
   collaborator = false,
+  myWork = null,
+  spaceId = null,
 }: {
   slug: string
   todos: readonly TodoItem[]
@@ -91,6 +95,10 @@ export function TodosPlace({
   /** A Collaborator's To-dos: a new to-do needs one of their projects and goes to their own name, saved
    *  views and the project's page are left out, and only their own to-dos tick. */
   collaborator?: boolean
+  /** The viewer's open to-dos across every Space they have a seat in. The server reads them only when the
+   *  address asks for My work, so this is null on every other view. */
+  myWork?: readonly MyWorkItem[] | null
+  spaceId?: string | null
 }) {
   const router = useRouter()
   const params = useSearchParams()
@@ -106,7 +114,12 @@ export function TodosPlace({
     const qs = new URLSearchParams(todoViewQuery(next, loose, hide)).toString()
     window.history.replaceState(null, '', qs ? `${base}?${qs}` : base)
   }
-  const openView = (q: Record<string, string>) => window.history.replaceState(null, '', savedViewHref(base, q))
+  // MY WORK (build brief step 7) is read on the server, so opening it is a real visit, not an address edit.
+  const mine = params.get('view') === MY_WORK_VIEW
+  const openView = (q: Record<string, string>) => {
+    if (q.view === MY_WORK_VIEW) router.push(savedViewHref(base, q))
+    else window.history.replaceState(null, '', savedViewHref(base, q))
+  }
 
   const [text, setText] = useState('')
   const [project, setProject] = useState(collaborator ? (projects[0]?.id ?? '') : '')
@@ -200,7 +213,36 @@ export function TodosPlace({
 
       {collaborator ? null : <SavedViews slug={slug} screen="todos" query={viewQueryFromParams((k) => params.get(k))} starters={TODOS_STARTER_VIEWS} allLabel="Mine" onOpen={openView} />}
 
-      {load ? (
+      {collaborator && !mine ? (
+        <p className="text-body-sm">
+          <Link href={`${base}?view=${MY_WORK_VIEW}`} className="font-semibold text-primary-strong hover:underline" data-my-work-link>
+            My work across Spaces
+          </Link>
+        </p>
+      ) : null}
+
+      {mine ? (
+        myWork ? (
+          <MyWork
+            items={myWork}
+            grouping={parseMyWorkGrouping(params.get('group'))}
+            today={today}
+            hereSpaceId={spaceId}
+            onGroup={(next) => window.history.replaceState(null, '', savedViewHref(base, next === 'week' ? { view: MY_WORK_VIEW, group: 'week' } : { view: MY_WORK_VIEW }))}
+          />
+        ) : (
+          <EmptyState
+            variant="no-results"
+            title="My work across Spaces"
+            description="Your to-dos from every Space you are part of."
+            action={
+              <Link href={`${base}?view=${MY_WORK_VIEW}`} className="font-semibold text-primary-strong hover:underline">
+                Open My work
+              </Link>
+            }
+          />
+        )
+      ) : load ? (
         <TeamLoad todos={todos} team={team} today={today} onOpenPerson={(id) => openView({ owner: id })} />
       ) : (
         <>
