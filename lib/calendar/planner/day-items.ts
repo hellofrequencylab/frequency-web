@@ -56,3 +56,23 @@ export function dayItems(
   const todos = data.hidden?.todos ? [] : data.tasks.filter((t) => t.due === key)
   return { items, todos }
 }
+
+/** A day's to-dos with the deal follow-ups pulled out. A deal is a Plan whose target is a client. When
+ *  two or more deal to-dos fall on one day they draw as one line ("30 deal follow-ups") that opens the
+ *  day's list (owner 2026-12-15: a claim drive put thirty follow-ups on one Saturday). One alone stays
+ *  a to-do of its own. Order is kept. */
+export function splitDealTodos<T extends Pick<PlannerTask, 'plan'>>(
+  todos: readonly T[],
+  planById: ReadonlyMap<string, Pick<PlannerPlan, 'targetKind'>>,
+): { todos: T[]; deals: T[] } {
+  const deals = todos.filter((t) => !!t.plan && planById.get(t.plan)?.targetKind === 'client')
+  if (deals.length < 2) return { todos: [...todos], deals: [] }
+  return { todos: todos.filter((t) => !deals.includes(t)), deals }
+}
+
+/** The words on a grouped deal line: "30 deal follow-ups", "2 deal follow-ups, 1 done". */
+export function dealGroupLabel(deals: readonly Pick<PlannerTask, 'done'>[]): string {
+  const done = deals.filter((t) => t.done).length
+  const base = `${deals.length} deal follow-up${deals.length === 1 ? '' : 's'}`
+  return done ? `${base}, ${done} done` : base
+}

@@ -10,19 +10,23 @@ import type { PlannerData, PlannerLayer } from './types'
 export type SuiteView = 'day' | 'week' | 'month' | 'agenda'
 const ALL_VIEWS: readonly SuiteView[] = ['day', 'week', 'month', 'agenda']
 
-/** The tabs the calendar header offers: Month, Week and Agenda (SCAN-1397). */
+/** The ranges of time the calendar shows as views of their own: Month, Week and Agenda (SCAN-1397). */
 export const SUITE_VIEWS = ['month', 'week', 'agenda'] as const
-export type SuiteTab = (typeof SUITE_VIEWS)[number]
+/** The tabs the calendar header offers: those three, with Day after Week. Day was only reached by tapping a
+ *  date in Week; it is a tab of its own since the owner asked for a detailed day view (2026-12-15). */
+export const SUITE_TABS = ['month', 'week', 'day', 'agenda'] as const
+export type SuiteTab = (typeof SUITE_TABS)[number]
 
 export const SUITE_TAB_LABEL: Record<SuiteTab, string> = {
   month: 'Month',
   week: 'Week',
+  day: 'Day',
   agenda: 'Agenda',
 }
 
-/** The tab a view sits under. A day is a closer look at its week. */
+/** The tab a view sits under. Every view is its own tab now that Day has one. */
 export function tabOf(view: SuiteView): SuiteTab {
-  return view === 'day' ? 'week' : view
+  return view
 }
 
 const KEY_VIEW: Record<string, SuiteView> = {

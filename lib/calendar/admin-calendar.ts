@@ -1,4 +1,5 @@
 import 'server-only'
+import type { SlowReadWatch } from '@/lib/perf/slow-read'
 import { listCalendarEngagement, listEventsForSpace, listSpaceCalendarEvents } from '@/lib/events/store'
 import { formatEventWhen, eventInstant, dayInZone, HOME_TZ } from '@/lib/time/zone'
 import { eventDayKey } from '@/lib/events/calendar-grid'
@@ -85,9 +86,12 @@ export async function loadAdminCalendar(
     now: Date
     /** Wider than the visible month for List and Projects. Default is the month grid window. */
     entryWindow?: { fromDay: string; toDay: string }
+    /** Times each read by name for the slow-read line (LIVE-4064). */
+    watch?: Pick<SlowReadWatch, 'time'>
   },
 ): Promise<AdminCalendar> {
   const { canManage, year, month1, now, entryWindow } = opts
+  const time = <T,>(name: string, read: Promise<T>): Promise<T> => (opts.watch ? opts.watch.time(`cal.${name}`, read) : read)
   const nowIso = now.toISOString()
 
   // includeUnpublished: the team's calendar badges drafts on purpose. Every public reader takes the gated
@@ -97,19 +101,19 @@ export async function loadAdminCalendar(
   // engagement read below needs the event ids. Booked sessions (BOOK-011) answer only someone who may edit.
   const grid = entryWindow ?? monthGridWindow(year, month1)
   const [ownedRows, coHostedRows, entryItems, dayNotes, dueItems, plans, bookingItems] = await Promise.all([
-    listOwnedEventRows(spaceId, now),
-    listSpaceCalendarEvents(spaceId, { fromDay: `${year - 1}-01-01` }),
-    listStaffCalendarItems(spaceId, grid.fromDay, grid.toDay, { editable: canManage }),
-    listDayNotes(spaceId),
-    listDueDateItems(spaceId, grid.fromDay, grid.toDay),
-    canManage ? listSpacePlans(spaceId) : Promise.resolve([]),
-    canManage ? listBookingCalendarItems(spaceId, grid.fromDay, grid.toDay) : Promise.resolve([]),
+    time('owned', listOwnedEventRows(spaceId, now)),
+    time('coHosted', listSpaceCalendarEvents(spaceId, { fromDay: `${year - 1}-01-01` })),
+    time('entries', listStaffCalendarItems(spaceId, grid.fromDay, grid.toDay, { editable: canManage })),
+    time('dayNotes', listDayNotes(spaceId)),
+    time('due', listDueDateItems(spaceId, grid.fromDay, grid.toDay)),
+    time('plans', canManage ? listSpacePlans(spaceId) : Promise.resolve([])),
+    time('bookings', canManage ? listBookingCalendarItems(spaceId, grid.fromDay, grid.toDay) : Promise.resolve([])),
   ])
   const ownedIds = new Set(ownedRows.map((r) => r.id))
   const sharedRows = coHostedRows.filter((r) => !ownedIds.has(r.id))
   const engagement =
     ownedRows.length || sharedRows.length
-      ? await listCalendarEngagement([...ownedRows.map((r) => r.id), ...sharedRows.map((r) => r.id)])
+      ? await time('engagement', listCalendarEngagement([...ownedRows.map((r) => r.id), ...sharedRows.map((r) => r.id)]))
       : new Map()
 
   // Only a manager gets the click-to-edit affordance; a staff preview stays read-only.

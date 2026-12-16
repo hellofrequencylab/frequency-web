@@ -1,7 +1,7 @@
 import { stageLabel } from './board'
 import { dayLabel } from './days'
 import { KINDS, calendarLook } from './kinds'
-import { SUITE_TAB_LABEL, SUITE_VIEWS, type SuiteTab, type SuiteView } from './suite-model'
+import { SUITE_TAB_LABEL, SUITE_TABS, type SuiteTab, type SuiteView } from './suite-model'
 import type { PlannerItem, PlannerKind, PlannerPlan } from './types'
 
 // THE COMMAND BAR'S ANSWER LIST (README 4). What a person typed becomes, in this order: a row that
@@ -12,6 +12,7 @@ import type { PlannerItem, PlannerKind, PlannerPlan } from './types'
 export const TAB_KEY: Record<SuiteTab, string> = {
   month: 'M',
   week: 'W',
+  day: 'D',
   agenda: 'A',
 }
 
@@ -50,7 +51,7 @@ export function commandRows(opts: {
   if (q.length > 2 && opts.create) {
     rows.push({ id: 'create', type: 'create', label: opts.create.label, meta: opts.create.meta, dot: KINDS[CREATE_DOT[opts.create.kind]].dot })
   }
-  for (const tab of SUITE_VIEWS) {
+  for (const tab of SUITE_TABS) {
     if (!opts.views.includes(tab)) continue
     const label = SUITE_TAB_LABEL[tab].toLowerCase()
     if (!q || label.startsWith(q) || `go ${label}`.includes(q)) {

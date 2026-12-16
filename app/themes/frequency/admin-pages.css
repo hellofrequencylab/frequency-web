@@ -570,8 +570,24 @@ button.cal-tg-head:hover { background: var(--fq-track); }
    strip over the week) and in the Week's all-day row. Works violet edge; Overdue in the danger tone with
    the word; a Done project steps back. */
 .cal-suite { --cal-pbar-h: 22px; }
-.cal-week[data-pbars] { grid-template-rows: auto 1fr; }
-.cal-pbars { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px 0; padding: 3px 0 1px; background: transparent; }
+/* The bars lie under the day numbers, over the row they belong to (owner 2026-12-15): the strip and the days
+   share the row's one grid line, the strip is pushed down past the date line, and each day leaves a gap
+   (.cal-pgap) as tall as the strip so its chips start below the bars. --cal-plane is the strip's lane count. */
+.cal-week[data-pbars] { grid-template-rows: 1fr; --cal-day-head: 28px; }
+.cal-week[data-pbars] > .cal-day { grid-row: 1; }
+.cal-week[data-pbars] .cal-day-top { height: 22px; min-height: 22px; }
+.cal-pbars { grid-column: 1 / -1; grid-row: 1; align-self: start; position: relative; z-index: 1; margin-top: var(--cal-day-head); display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px 0; padding: 0; background: transparent; pointer-events: none; }
+.cal-pbars > * { pointer-events: auto; }
+.cal-pgap { flex: none; display: block; height: calc(var(--cal-plane, 0) * (var(--cal-pbar-h) + 2px)); }
+.cal-pbar-fold { grid-column: 1 / -1; justify-self: start; white-space: nowrap; margin: 0 3px; padding: 0 8px; min-height: var(--cal-pbar-h); border-radius: 8px; background: none; color: var(--fq-text-muted); font: 600 var(--fq-text-meta)/1 var(--fq-font-sans); cursor: pointer; }
+.cal-pbar-fold:hover { background: var(--fq-track); color: var(--fq-text-strong); }
+.cal-pbar-fold:focus-visible { outline: 2px solid var(--cal-select); outline-offset: 1px; }
+button.cal-num { padding: 0; border: 0; background: none; cursor: pointer; }
+button.cal-num:hover { background: var(--fq-track); }
+.cal-day[data-today] button.cal-num:hover { background: var(--cal-accent-text); }
+button.cal-num:focus-visible { outline: 2px solid var(--cal-select); outline-offset: 1px; }
+.cal-deal-group { cursor: pointer; }
+.cal-deal-group .cal-chip-t { color: var(--fq-text-muted); }
 .cal-pbar { display: flex; align-items: center; gap: 6px; min-width: 0; min-height: var(--cal-pbar-h); margin: 0 3px; padding: 2px 8px; border-radius: 3px; border: 1px solid color-mix(in oklab, var(--color-cal-works) 55%, transparent); border-left-width: 3px; background: color-mix(in oklab, var(--color-cal-works) 14%, var(--fq-surface-card)); color: var(--fq-text-strong); text-align: left; cursor: pointer; font: 600 var(--fq-text-meta)/1.2 var(--fq-font-sans); }
 .cal-pbar[data-starts] { border-top-left-radius: 10px; border-bottom-left-radius: 10px; }
 .cal-pbar[data-ends] { border-top-right-radius: 10px; border-bottom-right-radius: 10px; }
