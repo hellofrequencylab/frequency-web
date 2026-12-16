@@ -13,7 +13,7 @@ export type TeamWhoOption = {
 }
 
 export const WHO_MIN_CHARS = 2
-export const WHO_MAX_SHOWN = 8
+const WHO_MAX_SHOWN = 8
 
 /** The typed text as a search term: no leading @, no PostgREST grammar, lower case, capped. Null when too short. */
 export function whoTerm(raw: string): string | null {
@@ -29,7 +29,7 @@ export function whoTerm(raw: string): string | null {
 }
 
 export type WhoProfileRow = { id: string; handle: string | null; name: string | null; avatarUrl: string | null; email: string | null }
-export type WhoContactRow = { email: string; name: string | null }
+type WhoContactRow = { email: string; name: string | null }
 
 /** Rank: exact handle, then handle or name starting with the term, then email starting with it, then the rest. */
 function rank(term: string, handle: string, name: string, email: string): number {

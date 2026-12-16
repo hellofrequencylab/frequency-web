@@ -147,7 +147,7 @@ export function TeamWhoPicker({
         role="listbox"
         aria-label="People"
         hidden={!showList}
-        className="absolute left-0 top-full z-20 mt-1 max-h-72 w-[min(22rem,90vw)] overflow-auto rounded-control border border-border bg-surface-elevated py-1 text-body-sm shadow-lg"
+        className="absolute left-0 top-full z-20 mt-1 max-h-72 w-[min(22rem,90vw)] overflow-auto rounded-control border border-border bg-surface-elevated py-1 text-body-sm shadow-pop"
       >
         {options.map((o, i) => (
           <li
