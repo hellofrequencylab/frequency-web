@@ -25,6 +25,12 @@ describe('add-on links', () => {
       `/spaces/operating?then=${encodeURIComponent('/settings/billing?addon=collective_space')}`,
     )
   })
+  it('sends Get verified to verification inside the Space, and to the builder with no Space (SCAN-1640)', () => {
+    expect(addOnHref('nonprofit')).toBe('/pricing/add/nonprofit')
+    expect(resolveAddOn('nonprofit', { signedIn: true, spaceSlugs: ['hof'] })).toBe('/spaces/hof/settings/billing/verify')
+    expect(resolveAddOn('nonprofit', { signedIn: true, spaceSlugs: [] })).toBe('/spaces/new?plan=nonprofit')
+    expect(resolveAddOn('nonprofit', { signedIn: false, spaceSlugs: [] })).toBe('/spaces/new?plan=nonprofit')
+  })
   it('sends Crew to the upgrade page and the Independent Network to email', () => {
     expect(resolveAddOn('crew', { signedIn: true, spaceSlugs: [] })).toBe('/upgrade')
     expect(addOnHref('independent_network')).toMatch(/^mailto:/)
