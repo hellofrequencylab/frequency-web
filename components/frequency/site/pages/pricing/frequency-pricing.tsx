@@ -25,7 +25,6 @@ import { PLAN_STORY } from '@/lib/pricing/plan-story'
 import { NETWORK_PLAN } from '@/lib/pricing/plans'
 import type { AddOnGroups } from '@/lib/pricing/pricing-addons'
 import { COLLECTIVE_PARTNER_CAP, type FeatureGrid, type Offering } from '@/lib/pricing/pricing-grid'
-import { FOUNDING_MONTH } from '@/lib/billing/founding-month'
 import { FOUNDING_YEAR, FOUNDING_YEAR_REFUND_LINE, FOUNDING_YEAR_SETUP_LINE } from '@/lib/billing/founding-year'
 import { OWN_AUDIENCE_BPS, yearlyFromMonthly } from '@/lib/billing/pricing-keys'
 import { COLLECTIVE_FOUNDING_ENDS_LABEL } from '@/lib/pricing/beta'
@@ -363,25 +362,16 @@ function cardView(o: Offering, hue: string, founding: FoundingSectionView | null
     deal: { month: base.deal?.month ?? null, year: yearDeal },
   }
   if (plan === 'business') {
-    // Founding Business, monthly (owner card 2026-12-02, LIVE-2952): free through January 31, then the monthly price.
-    // Monthly is NOT locked (owner 2026-12-03: "Business is not grandfathered in at $49 unless they pay the full year /
-    // founding rate"), so the lock is the reason to pay for the Founding Year.
-    view.deal!.month = {
-      name: 'Business, free until February 1',
-      regular: o.monthly,
-      price: '$0',
-      until: `through ${FOUNDING_MONTH.freeThroughLabel}`,
-      rows: [
-        ['Then', `${o.monthly.replace('/mo', ' a month')}, month to month`],
-        ['Lock it', 'Pay for the Founding Year to lock your price'],
-        ['Finder’s fee', `None through ${FOUNDING_YEAR.yearEndsLabel}`],
-      ],
-      step: `Free through ${FOUNDING_MONTH.freeThroughLabel}, then ${o.monthly}`,
-    }
-    view.offer!.month = { tag: 'Business, free until February 1', lines: [closes] }
-    view.cta = { label: 'Start Business free', href: foundingStartHref('business', 'month') }
-    // Both periods are a Founding seat here, so the ordinary fine print (a 14-day trial, a finder's fee) would
-    // contradict the offer box beside it (funnel scan 2026-12-03). Only the own-people line still holds.
+    // ONE OFFER ON THE BUSINESS CARD (owner card 2026-12-16, "Pay first, hide the free card", LIVE-4220): until the
+    // Founding Year closes, both periods of this card sell the Year. The "$0, free until February 1" monthly deal and
+    // its free-start button sat beside the $441 offer and read as "wait until February". The free door is
+    // still open from the header and the /for doors; it is just not a choice on the page that sells the Year.
+    view.deal!.month = yearDeal
+    view.offer!.month = view.offer!.year
+    view.cta = view.ctaYear
+    view.save = null
+    // The ordinary fine print (a 14-day trial, a finder's fee) would contradict the offer box beside it (funnel scan
+    // 2026-12-03). Only the own-people line still holds.
     view.fine = [`Your own people: ${OWN_AUDIENCE_RATE} ${PLAN_STORY.plusProcessing}.`]
   }
   return view
@@ -730,23 +720,31 @@ export function FrequencyPricing({
           )}
           <p>
             {founding
-              ? `Business for a year that starts ${FOUNDING_YEAR.yearStartsLabel.replace(/, \d{4}$/, '')}, so December and January cost nothing. The price is locked while you keep the plan, there is no finder’s fee all year, and your own people are ${OWN_AUDIENCE_RATE} ${PLAN_STORY.plusProcessing}.`
+              ? `Every tool for a year, and we build your Space with you on a call. Your year starts ${FOUNDING_YEAR.yearStartsLabel.replace(/, \d{4}$/, '')}, so December and January cost nothing.`
               : `Members are always free. Sell with Business. Grow with Collective. Your own people are always ${OWN_AUDIENCE_RATE} ${PLAN_STORY.plusProcessing}.`}
           </p>
           <div className="ctas">
-            {/* LIVE-3218 (owner card 2026-12-08): the free walkthrough leads for every host; the one December
-                offer (LIVE-3219) is the Founding Year, so the seat button claims a year. */}
-            <a className="btn fq-iri-btn" href={CREATOR_CALL_URL}>
-              {CREATOR_CALL_LABEL}
-            </a>
+            {/* LIVE-4220 (owner card 2026-12-16, "Pay first, hide the free card"): while the Founding Year is on sale
+                the seat button leads and the free walkthrough is the second button. This reverses LIVE-3218's order
+                on this page only; with no Founding Year the walkthrough leads as before. */}
             {founding ? (
-              <Link className="btn btn-ghost fq-iri-rim" href={CLAIM_HREF.business}>
-                Claim a Founding Year seat
-              </Link>
+              <>
+                <Link className="btn fq-iri-btn" href={CLAIM_HREF.business}>
+                  Claim a Founding Year seat
+                </Link>
+                <a className="btn btn-ghost fq-iri-rim" href={CREATOR_CALL_URL}>
+                  {CREATOR_CALL_LABEL}
+                </a>
+              </>
             ) : (
-              <a className="btn btn-ghost fq-iri-rim" href="#plans">
-                See the plans
-              </a>
+              <>
+                <a className="btn fq-iri-btn" href={CREATOR_CALL_URL}>
+                  {CREATOR_CALL_LABEL}
+                </a>
+                <a className="btn btn-ghost fq-iri-rim" href="#plans">
+                  See the plans
+                </a>
+              </>
             )}
           </div>
           {founding && business && (
@@ -996,8 +994,8 @@ export function FrequencyPricing({
           kicker={beta ? `Founding Year · ${beta.daysLeft === 1 ? 'last day' : `${beta.daysLeft} days left`}` : 'Founding Year'}
           title="Claim your Founding Year."
           body={`${dollarsFromCents(FOUNDING_PRICE.business)} for a year that starts ${FOUNDING_YEAR.yearStartsLabel}, price locked while you keep the plan. ${FOUNDING_YEAR_SETUP_LINE}.${bocLine() ? ` ${bocLine()}` : ''} ${FOUNDING_YEAR_REFUND_LINE}. Seats close ${FOUNDING_CLOSES_LABEL}.`}
-          primary={{ href: CREATOR_CALL_URL, label: `${CREATOR_CALL_LABEL} →` }}
-          secondary={{ href: CLAIM_HREF.business, label: 'Claim a Founding Year seat' }}
+          primary={{ href: CLAIM_HREF.business, label: 'Claim a Founding Year seat' }}
+          secondary={{ href: CREATOR_CALL_URL, label: CREATOR_CALL_LABEL }}
           quiet={{ href: '#plans', label: 'Or compare every plan' }}
         />
       ) : (
