@@ -17,6 +17,7 @@ import { AIDEN_TYACK_CSS } from './aiden-tyack-css'
 import { CRAFTSMAN_CSS } from './craftsman-css'
 import { JUV_CSS } from './jack-up-the-vibe-css'
 import { SHEAR_CSS } from './shear-css'
+import { BOUTIQUE_CSS } from './boutique-css'
 import { COWORK_CSS } from './cowork-css'
 import { danielTyackEditorPreviewCss } from './daniel-tyack-css'
 import { copperArmoryEditorCss } from './copper-armory-css'
@@ -48,6 +49,7 @@ const SKINS = {
   craftsman: FREQUENCY_PAGE_CSS + CRAFTSMAN_CSS,
   'jack-up-the-vibe': FREQUENCY_PAGE_CSS + JUV_CSS,
   shear: FREQUENCY_PAGE_CSS + SHEAR_CSS,
+  boutique: FREQUENCY_PAGE_CSS + BOUTIQUE_CSS,
   cowork: FREQUENCY_PAGE_CSS + COWORK_CSS,
   services: FREQUENCY_PAGE_CSS + SERVICES_SITE_CSS,
   travel: FREQUENCY_PAGE_CSS + TRAVEL_SITE_SKIN_CSS,

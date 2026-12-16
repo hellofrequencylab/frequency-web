@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-4280",
+  "title": "Boutique theme: Shear's look as a theme of its own with a live website render and a neutral ten-page kit",
+  "lane": "live",
+  "priority": "P2",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "lib/theme/boutique.ts",
+    "ref": "Owner 2026-12-16 21:45Z: fan out a public duplicate of each private theme, \"Shear Karma (Call it Boutique)\", \"duplicate themes with the full kit, available in the theme store\". 21:47Z: Boutique is for sale (Own This Theme). Part 1 of 3: the theme and its website; Spotlight, emails and share card next; release to the library last."
+  },
+  "detail": "BEFORE: the linen, sage, forest band and arch look existed only as the private Shear theme, offered to one Space. FIX: a new theme id `boutique` (editor `Boutique`) on its own root [data-house-theme=\"boutique\"] and its own --btq-* tokens (lib/theme/boutique.ts, Shear's values line for line), its own skin (components/sites/boutique-css.ts), faces (boutique-fonts.ts), header and footer (boutique-chrome.tsx: the Space's name as a wide light wordmark or its uploaded logo, the mega menu sorted for any salon, spa or wellness boutique, the forest footer with the Space's own line and the quiet credit), role defaults, and a ten-page sample kit (`boutique-site`: Home, Salon, Spa, Wellness, Team, Events, Memberships, Our story, Journal, Visit) for a sample studio, Linden House, with 555 numbers and example.com mail. No Shear Karma name, link, photo of theirs, price or address. Wired through the site render, the editor canvas, theme lists, the contract maps and the preview tokens. Held back from every picker (private with no Spaces) until the release PR, the Travel way. Shear itself is unchanged.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/live-4280.mjs",
+    "evidence": "Fails on main (all nine checks). Passes on this branch.",
+    "checked": "2026-12-16"
+  },
+  "closed": "2026-12-16",
+  "wave": "W7"
+}
