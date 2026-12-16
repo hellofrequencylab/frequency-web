@@ -205,7 +205,7 @@ export const SITE_THEME_DEFS: readonly SiteThemeDef[] = [
   {
     // THE CRAFTSMAN THEME (id `craftsman`, lib/theme/craftsman.ts): PUBLIC, the generic twin of Aiden Tyack (owner 2026-12-16: "duplicate
     // themes with the full kit, available in the theme store"). The same measured design system on its own root, with neutral sample copy
-    // and generic photos (public/sites/craftsman). Held back from the pickers until its kit pages and library entry ship.
+    // and generic photos (public/sites/craftsman). Offered in the pickers with its Workshop kit (LIVE-4332).
     id: 'craftsman',
     label: 'Craftsman',
     description: 'Workshop leather under redwood shade, stitched by hand. Day first with a Night register, five accents.',
@@ -327,11 +327,11 @@ export const SITE_THEME_DEFS: readonly SiteThemeDef[] = [
  *   · `shear`, drawn for the Space `shearkarma` (Shear Karma, Carlsbad; owner 2026-12-14: "Create the Space and build out a theme called Shear").
  *   · `cowork` (Co-Work), the public duplicate of Meld: held here with no site while its kit is built, then it leaves this set.
  *   · `celestial`, the public twin of The Celestial Table, held back with no sites while its kit is built (owner 2026-12-16).
- *  Craftsman (the public twin of Aiden Tyack) is held back here, with no sites, while its kit pages and library entry are built.
+ *  Craftsman (the public twin of Aiden Tyack) was held back here while its kit pages were built and joined the pickers with them (LIVE-4332).
  *  Travel was held back here while its website kit was built and joined the public pickers with it (LIVE-3245).
  *  Free Human and Mindless joined the public pickers on the owner's word (2026-11-18, 2026-11-19). A new private theme adds its
  *  id to the set and its sites to the map, in the same change. */
-const RETIRED_FROM_PICKERS: ReadonlySet<SiteThemeId> = new Set(['frequency', 'network', 'temple', 'aiden-tyack', 'daniel-tyack', 'copper-armory', 'celestial-table', 'celestial', 'shear', 'hearts-on-fire', 'cowork', 'craftsman', 'jack-up-the-vibe', 'meld'])
+const RETIRED_FROM_PICKERS: ReadonlySet<SiteThemeId> = new Set(['frequency', 'network', 'temple', 'aiden-tyack', 'daniel-tyack', 'copper-armory', 'celestial-table', 'celestial', 'shear', 'hearts-on-fire', 'cowork', 'jack-up-the-vibe', 'meld'])
 
 /** The Spaces (by slug) each private theme is offered to. Every private id has an entry, even an empty one. */
 export const PRIVATE_THEME_SITES: Readonly<Partial<Record<SiteThemeId, readonly string[]>>> = {
@@ -352,7 +352,6 @@ export const PRIVATE_THEME_SITES: Readonly<Partial<Record<SiteThemeId, readonly 
   shear: ['shearkarma'],
   // Held back while its kit is built, like Travel was; it joins the public pickers with its release.
   celestial: [],
-  craftsman: [],
 }
 
 /** Whether a theme is private: offered only to its own sites, never shown publicly. */

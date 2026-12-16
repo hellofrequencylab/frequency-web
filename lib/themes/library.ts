@@ -12,6 +12,7 @@
 
 import type { MegaThemeId } from '@/lib/theme/mega-theme'
 import boldManifest from './manifests/bold.manifest.json' with { type: 'json' }
+import craftsmanManifest from './manifests/craftsman.manifest.json' with { type: 'json' }
 import cyberwitchManifest from './manifests/cyberwitch.manifest.json' with { type: 'json' }
 import mindlessManifest from './manifests/mindless.manifest.json' with { type: 'json' }
 import designerManifest from './manifests/designer.manifest.json' with { type: 'json' }
@@ -160,6 +161,15 @@ export const THEME_LIBRARY: readonly ThemeLibraryEntry[] = [
     surfaces: surfaces('ready', 'ready'),
   },
   {
+    // Offered 2026-12-16 (LIVE-4332, owner: "duplicate themes with the full kit, available in the theme store"): the public twin of a
+    // private client look, rebuilt on its own root with neutral sample copy and generic workshop photos.
+    id: 'craftsman',
+    tagline: 'Workshop leather under redwood shade, stitched by hand.',
+    madeFor: 'leatherworkers, woodworkers, makers, small workshops and anyone who sells what they make by hand',
+    signature: 'Day first with a Night register, a stitched tag mark, a redwood band and one accent from five.',
+    surfaces: surfaces('ready', 'ready'),
+  },
+  {
     // Offered 2026-12-08 (LIVE-3245), from the owner's Claude Design export "Travel Design System": the website kit, six Spotlight
     // layouts and eleven emails all shipped the same day, held by the four-part guard.
     id: 'travel',
@@ -250,6 +260,7 @@ interface ThemeManifestFacts {
 
 const THEME_MANIFESTS: Readonly<Record<string, ThemeManifestFacts>> = {
   bold: boldManifest,
+  craftsman: craftsmanManifest,
   cyberwitch: cyberwitchManifest,
   designer: designerManifest,
   'free-human': freeHumanManifest,

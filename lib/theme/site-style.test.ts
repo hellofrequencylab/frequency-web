@@ -51,6 +51,7 @@ describe('the site style', () => {
       ['services', 'Services', 'modern'],
       ['cyberwitch', 'CyberWitch', 'classic'],
       ['mindless', 'Mindless', 'modern'],
+      ['craftsman', 'Craftsman', 'classic'],
       ['travel', 'Travel', 'modern'],
     ])
     // The earlier network theme is worn by live sites but offered nowhere; it still resolves and renders.
