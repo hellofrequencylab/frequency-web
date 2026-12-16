@@ -18,18 +18,22 @@ const { BlockDocJsonLd } = loadProbeModule('lib/page-editor/block-seo.tsx', {
 // SCAN-1612: pages name their own drawn share card through these two leaf modules (real code, loaded here).
 const cards = { '@/lib/og/page-cards': loadProbeModule('lib/og/page-cards.ts'), '@/lib/og/share-card-url': loadProbeModule('lib/og/share-card-url.ts', { '@/lib/site': site }) }
 const frequency = loadProbeModule('lib/seo/frequency-pages.ts', { '@/lib/site': site, '@/lib/jsonld': schemas, ...cards })
+const FrequencyAbout = () => null
 const document = { content: [{ type: 'Hero', props: { title: 'Document hero must not become the canonical headline', body: 'A synthetic published document.' } }], root: { props: {} } }
 let publishedAt = '2099-12-31T10:00:00Z'
+let publishedDoc = document
 const dependencies = {
   'react/jsx-runtime': jsx, '@/lib/site': site, ...cards,
   '@/lib/page-editor/block-render': { BlockRender: noop }, '@/lib/page-editor/block-seo': { BlockDocJsonLd },
   '@/lib/page-editor/config': { config: {} }, '@/components/json-ld': { JsonLd }, '@/lib/jsonld': schemas,
-  '@/lib/page-editor/data': { getPublishedPage: async () => ({ doc: document, published_at: publishedAt }), latestDay: loadPureProbeExport('lib/page-editor/data.ts', 'latestDay') },
+  '@/lib/page-editor/data': { getPublishedPage: async () => ({ doc: publishedDoc, published_at: publishedAt }), latestDay: loadPureProbeExport('lib/page-editor/data.ts', 'latestDay') },
   '@/lib/page-editor/templates': { getTemplate: () => document, isWellFormed: value => Boolean(value?.content) },
   // PERF-032: these routes import their own template and the platform block set directly.
   '@/lib/page-editor/platform-config': { platformConfig: {} },
   '@/lib/page-editor/templates/well-formed': { isWellFormed: value => Boolean(value?.content) },
   ...Object.fromEntries(['about', 'how-to-start-a-circle', 'how-to-build-community', 'loneliness', 'friendship-as-an-adult', 'how-to-be-more-social'].map(slug => [`@/lib/page-editor/templates/${slug}`, { data: document }])),
+  // LIVE-4240: with nothing published, /about draws its coded page.
+  '@/components/frequency/site/pages/about/frequency-about': { FrequencyAbout },
   '@/lib/supabase/admin': { createAdminClient: () => ({}) }, '@/lib/page-editor/live-data': { getLiveData: async () => null },
 }
 function findNode(node, type) {
@@ -101,6 +105,15 @@ if (mode === 'freshness') {
   assert.notEqual(schema.headline, document.content[0].props.title, 'Published hero copy must not replace the canonical page headline')
   assert.equal(schema.dateModified, '2099-12-31')
   assert.match(schema.datePublished, /^\d{4}-\d{2}-\d{2}$/)
+  // LIVE-4240: the coded page is what a visitor gets while nothing is published, so it is held to the same schema.
+  publishedDoc = null
+  const coded = await about.default()
+  assert.ok(findNode(coded, FrequencyAbout), 'with nothing published /about draws the coded page')
+  const codedPage = findNode(coded, JsonLd).props.data.find(value => value['@type'] === 'AboutPage')
+  assert.equal(codedPage.headline, about.generateMetadata().title)
+  assert.match(codedPage.datePublished, /^\d{4}-\d{2}-\d{2}$/)
+  assert.match(codedPage.dateModified, /^\d{4}-\d{2}-\d{2}$/)
+  publishedDoc = document
   assertAlias('/the-lab', '/about')
   for (const seo of Object.values(frequency.FREQUENCY_PAGE_SEO)) {
     const nodes = frequency.frequencyPageJsonLd(seo)

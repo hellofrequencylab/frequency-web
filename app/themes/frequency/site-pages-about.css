@@ -2,12 +2,13 @@
    round photos on a flowing line, two overlapping circles, a ring with one open place. Scoped to its own root
    class like the showcase sheet, so a client-side navigation that keeps this sheet loaded restyles nothing else.
    --fq- tokens for type, ground and text. The four --ab- colours are the design system's iridescent stops (pink,
-   violet, aqua) and the ink that sits on them; the core ships them only inside gradients. Placements are the
+   sky, aqua) and the ink that sits on them; the core ships the stops only inside gradients. The canvas's violet
+   is the orb's sky stop here: the violet family stays off the platform (ADR-1792). Placements are the
    canvas's own percentages. The one loop stops under prefers-reduced-motion and the footer's Pause motion.
    Imported by components/frequency/site/pages/about. */
 @layer components {
 
-[data-design="frequency"] [data-kit="site"] .pa-about{--ab-pink:#FF9BD8;--ab-violet:#B8A2FF;--ab-aqua:#8FE9FF;--ab-ink:#140B22} /* token-ok: iridescent stops */
+[data-design="frequency"] [data-kit="site"] .pa-about{--ab-pink:#FF9BD8;--ab-sky:#B3C6FF;--ab-aqua:#8FE9FF;--ab-ink:var(--fq-uv-900)} /* token-ok: iridescent stops */
 
 /* ── Shared ── */
 [data-design="frequency"] [data-kit="site"] .pa-about section{position:relative;overflow:hidden;color:var(--fq-text-body);font:400 17px/1.6 var(--fq-font-sans)}
@@ -19,7 +20,7 @@
 [data-design="frequency"] [data-kit="site"] .pa-about .ab-serif, [data-design="frequency"] [data-kit="site"] .pa-about .ab-say{font:400 italic clamp(34px,3.8vw,54px)/1.1 var(--fq-font-serif);color:var(--fq-text-strong)}
 [data-design="frequency"] [data-kit="site"] .pa-about .ab-flow{position:absolute;left:0;top:0;width:100%;height:100%}
 [data-design="frequency"] [data-kit="site"] .pa-about .ab-flow .s1{stop-color:var(--ab-aqua)}
-[data-design="frequency"] [data-kit="site"] .pa-about .ab-flow .s2{stop-color:var(--ab-violet)}
+[data-design="frequency"] [data-kit="site"] .pa-about .ab-flow .s2{stop-color:var(--ab-sky)}
 [data-design="frequency"] [data-kit="site"] .pa-about .ab-flow .s3{stop-color:var(--ab-pink)}
 
 /* ── 01 Hero ── */
@@ -73,7 +74,7 @@
 [data-design="frequency"] [data-kit="site"] .pa-about .ab-disc{width:57.4%;aspect-ratio:1;border-radius:50%;overflow:hidden;top:0}
 [data-design="frequency"] [data-kit="site"] .pa-about .ab-disc-a{left:0;background:var(--ab-pink)}
 [data-design="frequency"] [data-kit="site"] .pa-about .ab-disc-b{right:0;background:var(--ab-aqua)}
-[data-design="frequency"] [data-kit="site"] .pa-about .ab-lens{position:absolute;left:74.2%;top:0;width:100%;aspect-ratio:1;border-radius:50%;background:var(--ab-violet)}
+[data-design="frequency"] [data-kit="site"] .pa-about .ab-lens{position:absolute;left:74.2%;top:0;width:100%;aspect-ratio:1;border-radius:50%;background:var(--ab-sky)}
 [data-design="frequency"] [data-kit="site"] .pa-about .ab-disc-tx{width:33%;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:clamp(12px,1.6vw,22px);color:var(--ab-ink)}
 [data-design="frequency"] [data-kit="site"] .pa-about .ab-tx-a{left:7%}
 [data-design="frequency"] [data-kit="site"] .pa-about .ab-tx-b{left:61%}
@@ -109,7 +110,7 @@
 
 /* ── 07 Crew. The rise is wider than the page, so the arc meets both edges without a shoulder. ── */
 [data-design="frequency"] [data-kit="site"] .pa-about .ab-crew{isolation:isolate;scroll-margin-top:64px;padding:clamp(130px,15vw,220px) 0 clamp(80px,9vw,132px);color:var(--ab-ink)}
-[data-design="frequency"] [data-kit="site"] .pa-about .ab-rise{position:absolute;z-index:-1;inset:0 -30%;border-radius:50% 50% 0 0/clamp(110px,25vw,380px) clamp(110px,25vw,380px) 0 0;background:linear-gradient(112deg,var(--ab-pink) 18%,var(--ab-violet) 49%,var(--ab-aqua) 82%)}
+[data-design="frequency"] [data-kit="site"] .pa-about .ab-rise{position:absolute;z-index:-1;inset:0 -30%;border-radius:50% 50% 0 0/clamp(110px,25vw,380px) clamp(110px,25vw,380px) 0 0;background:linear-gradient(112deg,var(--ab-pink) 18%,var(--ab-sky) 49%,var(--ab-aqua) 82%)}
 [data-design="frequency"] [data-kit="site"] .pa-about .ab-crew .ab-two{align-items:center;gap:56px clamp(40px,5vw,80px)}
 [data-design="frequency"] [data-kit="site"] .pa-about .ab-crew-tx{display:flex;flex-direction:column;align-items:flex-start;gap:24px}
 [data-design="frequency"] [data-kit="site"] .pa-about .ab-crew h2{font-size:clamp(40px,6vw,86px);line-height:.98;letter-spacing:-.05em;color:var(--ab-ink)}
@@ -159,6 +160,8 @@
   [data-design="frequency"] [data-kit="site"] .pa-about .ab-say-a{left:43.08%;top:43.05%;width:51.28%}
   [data-design="frequency"] [data-kit="site"] .pa-about .ab-say-b{left:50.26%;top:70.86%;width:46.15%}
   [data-design="frequency"] [data-kit="site"] .pa-about .ab-say-c{left:52.82%;top:92.05%;width:43.59%}
+  [data-design="frequency"] [data-kit="site"] .pa-about .ab-advisor>.ab-round{width:100%;max-width:500px}
+  [data-design="frequency"] [data-kit="site"] .pa-about .ab-advisor>div{flex-basis:100%}
   [data-design="frequency"] [data-kit="site"] .pa-about .ab-discs{aspect-ratio:354/760}
   [data-design="frequency"] [data-kit="site"] .pa-about .ab-disc{width:118%}
   [data-design="frequency"] [data-kit="site"] .pa-about .ab-disc-a{left:-24%}
