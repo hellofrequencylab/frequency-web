@@ -28,6 +28,7 @@ const ACTIONS: { call: string; definition: string }[] = [
   { call: 'startSpaceLoadoutCheckout(', definition: path.join('spaces', '[slug]', 'settings', 'billing', 'actions.ts') },
   { call: 'startSpaceMembershipCheckout(', definition: path.join('spaces', 'memberships-actions.ts') },
   { call: 'startDomainPurchaseCheckout(', definition: path.join('manage', 'layout', 'domain-purchase-actions.ts') },
+  { call: 'startFounderCheckout(', definition: path.join('lib', 'founder', 'pay-first-actions.ts') },
 ]
 
 /** The creators themselves. A module that ASKS for elements mode must read what elements returns. */

@@ -5,7 +5,7 @@ category: spaces
 order: 18
 group: Money and plans
 published: 2026-10-26
-updated: 2026-12-14
+updated: 2026-12-16
 audience: host
 featureKeys: [billing]
 keywords: [open beta, beta end date, founding year, founding offer, when does beta end, launch]
@@ -20,7 +20,7 @@ Beta access continues through January 31, 2027. Opening a Space is free, during 
 
 ## Understand Founding Year
 
-Founding Year is a paid first-year offer on the Business and Collective plans for eligible purchases during the beta. Pick Yearly on either plan and the Founding price shows on the card. It closes January 31, 2027. "Founding" is the one name for this offer. Check the [pricing page](/pricing) for current availability, price and terms.
+Founding Year is a paid first-year offer on the Business and Collective plans for eligible purchases during the beta. Press a Founding Year button and you pay first: enter your email, type the code we send, then add your card. Right after, you book a 15-minute setup call and we set up your Space with you. Naming it and picking a look are optional, and you can change both any time. If you already run a Space, pick Yearly on its Billing page and the Founding price shows on the card. The offer closes January 31, 2027. "Founding" is the one name for this offer. Check the [pricing page](/pricing) for current availability, price and terms.
 
 What comes with it:
 
