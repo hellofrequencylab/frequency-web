@@ -73,7 +73,7 @@ it('renders the Craftsman theme page surfaces', async () => {
   const links = { origin: 'https://example.com', slug: 'hollowoak', siteBase: '', pages: pages.map((p) => p.slug), contactHref: '/visit', bookHref: null, email: null }
   const live = { events: [], circles: [], offerings: [], memberships: [], chapters: [] }
   const home = pages.find((p) => p.slug === 'home') ?? pages[0]!
-  for (const register of ['day'] as const) {
+  for (const register of ['day', 'night'] as const) {
     const body = renderToStaticMarkup(
       h('div', { 'data-website-theme': 'Craftsman', style: websiteThemeVars('Craftsman' as never, accent) },
         h('style', null, WEBSITE_TOKEN_CSS),
@@ -85,7 +85,7 @@ it('renders the Craftsman theme page surfaces', async () => {
         h(WebsiteDocument as never, { doc: home.doc, theme: 'Craftsman', config, metadata: { space: { spaceId: 'fixture', slug: 'hollowoak' } }, live, links, origin: 'https://example.com', title: home.label } as never)),
       ),
     )
-    writeFileSync(`${out}/craftsman-home.html`, `<!doctype html><html><head><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">${FONTS}<link rel=stylesheet href="app.css"><style>html{scrollbar-width:none}</style></head><body>${body}</body></html>`)
+    writeFileSync(`${out}/craftsman-home${register === 'night' ? '-night' : ''}.html`, `<!doctype html><html><head><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">${FONTS}<link rel=stylesheet href="app.css"><style>html{scrollbar-width:none}</style></head><body>${body}</body></html>`)
   }
 
   // ---- Spotlight: the story layout with the theme's coaching copy as a live page.

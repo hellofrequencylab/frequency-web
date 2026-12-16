@@ -198,6 +198,7 @@ export const THEME_FEATURES: Record<ThemeFeatureId, ThemeFeatureCopy> = {
       'Handmade work sells on the hands that made it: the bench, the leather, the stitch. Craftsman is bone and pine, a walnut accent and a stitched edge, ' +
       'for makers who sell what they make. Your website, Spotlight, Space and emails wear it together, read from one profile.',
     signature: 'Day first with a Night register, a stitched tag mark, a redwood band and one accent from five.',
+    night: true,
     madeFor: 'leatherworkers, woodworkers, makers, small workshops and anyone who sells what they make by hand',
     pages: [
       ['Home', 'The work, who makes it and a way to order. The first thing people see.'],
@@ -209,6 +210,7 @@ export const THEME_FEATURES: Record<ThemeFeatureId, ThemeFeatureCopy> = {
     ],
     faq: [
       ['Is Craftsman only for leather?', 'No. It suits anyone who makes things by hand: wood, clay, metal, cloth. The words and photos you add decide what it is about.'],
+      ['Does it have a dark version?', 'Yes. Day is bone and pine with ink type. Night turns the page pine and the bands bone. Switch any time from your editor.'],
       ['Where do the prices come from?', 'From your own shop. Every price on the page is a product you set, so the page and the checkout always agree.'],
       ['Can I change it later?', 'Press Change theme in your editor. Your words, offers and photos stay saved. Craftsman is only the dress they wear.'],
       ['Will my Space look exactly like my website?', 'Your Space keeps Frequency’s page frame, so people on the network always know where they are. It wears your name, accent and offers.'],
