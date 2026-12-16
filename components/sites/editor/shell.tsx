@@ -98,6 +98,8 @@ export interface WebsiteEditorShellProps {
   siteStyle?: SiteStyle
   /** The Space's slug: the editor offers the public themes plus the private ones assigned to it (PRIVATE_THEME_SITES). */
   spaceSlug?: string | null
+  /** Public themes another Space bought outright (LIVE-4201); left out of this editor's theme pickers. */
+  claimedThemes?: readonly string[]
   /** The website has never been saved or published: open on Pick your look (LIVE-2043). */
   firstOpen?: boolean
   /** The token-request path (PROG-E10, D-1): present only while it is open; the panel is not drawn without it. */
@@ -173,10 +175,10 @@ function Icon({ label, hint, children, className = '', ...props }: { label: stri
   return <button type="button" className={k(`we-icon ${className}`)} aria-label={label} title={hint ?? label} {...props}>{children}</button>
 }
 
-export function WebsiteEditorShell({ host, brandName, logo, brandAccent, author, initial, config, metadata, live, links, origin, onSave, onPropose, onLayout, onPresence, siteStyle, defaultAccent, onStyle, fontClass, domain, firstOpen = false, onTokenRequest, spaceSlug }: WebsiteEditorShellProps) {
+export function WebsiteEditorShell({ host, brandName, logo, brandAccent, author, initial, config, metadata, live, links, origin, onSave, onPropose, onLayout, onPresence, siteStyle, defaultAccent, onStyle, fontClass, domain, firstOpen = false, onTokenRequest, spaceSlug, claimedThemes }: WebsiteEditorShellProps) {
   // PRIVATE THEMES: the shared catalog's public themes, plus this Space's own private ones (lib/theme/site-style.ts). Named as
   // the catalog list it stands in for, so every picker below still reads the one shared list.
-  const SITE_THEMES = themesForSpace(spaceSlug)
+  const SITE_THEMES = themesForSpace(spaceSlug, claimedThemes)
   const [people, setPeople] = useState<WebsitePresence[]>([])
   const cursor = useRef<WebsitePresence['cursor']>(null)
   useEffect(() => {

@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-4220",
+  "title": "/pricing sells one thing while the Founding Year is on sale: the seat button leads and the free Business card is gone",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "components/frequency/site/pages/pricing/frequency-pricing.tsx",
+    "ref": "Daniel 2026-12-16 19:41Z, decision card \"Which direction should the Founding Year buy path take?\": \"Pay first, hide the free card\"; then \"Let's build this all out\". Buy path audit https://claude.ai/artifact/WzJeaTgrWXx3Z9fThHGcTM."
+  },
+  "detail": "BEFORE: /pricing opened on \"Your Founding Year, $441\" but its filled button was the free walkthrough and the seat button was the outline one. Right under the hero the Business card, on Monthly, read \"$0, free through January 31\" with a \"Start Business free\" button, so the paid offer sat beside a free one that read as \"wait until February\". In 30 days 8 people started the builder and nobody paid for a Founding Year through the site.\n\nFIX: while a Founding Year is on sale the seat button is the filled button in the hero and the closer, with the walkthrough second. The Business card sells the Founding Year in both periods (same deal, same button), with no $0 monthly deal and no free-start button. The hero line is cut to the outcome (every tool for a year, built with you on a call, December and January cost nothing). The free door stays open from the header (Open your Space) and the /for doors, and /pricing/founding/business?period=month still works for links already sent. With no Founding Year on sale the page is unchanged.\n\nSUPERSEDES one line of LIVE-3047 (the $0 monthly tag as the marked price), one line of LIVE-2952 (/pricing states the monthly offer) and the two /pricing lines of LIVE-3218 (walkthrough leads); each verifies through this probe with its own probe as the argument. No migration. Expected lift: removes the free alternative from the pay decision; too little traffic to measure before January 31, read as seat-button clicks to paid.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/live-4220-founding-year-leads.mjs",
+    "evidence": "Fails on main (Start Business free and the $0 deal on the Business card; hero and closer lead with the walkthrough). Passes on this branch; the pricing component test passes (18).",
+    "checked": "2026-12-16"
+  },
+  "wave": "W7",
+  "closed": "2026-12-16"
+}

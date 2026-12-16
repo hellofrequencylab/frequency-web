@@ -1,9 +1,14 @@
-import { describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { FrequencyThemes, themeShowcaseLinks } from '@/components/frequency/site/pages/themes/frequency-themes'
 import { THEMES } from '@/components/frequency/site/pages/themes/kit-showcase/data'
 
+const claimed = vi.hoisted(() => ({ ids: new Set<string>() }))
+vi.mock('@/lib/theme/exclusives', () => ({ claimedThemeIds: async () => claimed.ids }))
+
 describe('the Theme Kits page', () => {
+  beforeEach(() => { claimed.ids = new Set() })
+
   // Owner 2026-11-19: "Make Sure Mindless and Honey have their full theme kit with all designs. List Honey in the themes, so we have 10."
   // The design's nine, plus Honey and Mindless, and Travel (owner 2026-12-10 "every theme kit has all of it's parts", LIVE-3441).
   it('has one section per kit, twelve in all', () => {
@@ -30,10 +35,20 @@ describe('the Theme Kits page', () => {
     expect(links.plans).toBe('/pricing')
   })
 
-  it('draws every kit, twelve See the full kit links, and no em dashes', () => {
-    const html = renderToStaticMarkup(<FrequencyThemes />)
+  it('draws every kit, twelve See the full kit links, and no em dashes', async () => {
+    const html = renderToStaticMarkup(await FrequencyThemes())
     expect((html.match(/class="ks-kit"/g) ?? []).length).toBe(12)
     expect((html.match(/See the full kit/g) ?? []).length).toBe(12)
     expect(html).not.toMatch(/—/)
+  })
+
+  // LIVE-4201 (owner 2026-12-16: "Once it's claimed, it cannot be used or purchased"): a theme a Space bought outright leaves the page.
+  it('drops a claimed theme from the page and from every count', async () => {
+    claimed.ids = new Set(['bold', 'cyberwitch'])
+    expect(themeShowcaseLinks(claimed.ids).claimed).toEqual(['bold', 'cyberwitch'])
+    const html = renderToStaticMarkup(await FrequencyThemes())
+    expect((html.match(/class="ks-kit"/g) ?? []).length).toBe(10)
+    expect((html.match(/See the full kit/g) ?? []).length).toBe(10)
+    expect(html).not.toContain('Dark, graphic and direct')
   })
 })

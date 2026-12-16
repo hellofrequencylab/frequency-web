@@ -13,6 +13,7 @@ import { isThemeFeatureId } from '@/lib/themes/theme-feature-data'
 import { SITE_THEMES } from '@/lib/theme/site-style'
 import { themeIdFromSlug, themeLibraryEntry, themeSlug } from '@/lib/themes/library'
 import { themeShareImage } from '@/lib/themes/share-cards'
+import { isThemeClaimed } from '@/lib/theme/exclusives'
 
 export const revalidate = 3600
 export const dynamicParams = false
@@ -55,6 +56,8 @@ export default async function ThemeKitPage({ params }: { params: Promise<{ theme
   const seo = seoFor(slug)
   const id = themeIdFromSlug(slug)
   if (!seo || !id) notFound()
+  // Claimed outright by a Space (LIVE-4201): the theme is off sale, so its page is gone.
+  if (await isThemeClaimed(id)) notFound()
   return (
     <>
       <JsonLd data={frequencyPageJsonLd(seo)} />

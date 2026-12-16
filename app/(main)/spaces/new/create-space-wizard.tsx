@@ -64,6 +64,7 @@ export function CreateSpaceWizard({
   pickerEnabled = false,
   arrivedNiche = null,
   arrivedTheme = null,
+  claimedThemes = [],
 }: {
   /** Show the four-question picker before the wizard (ADR-1883, behind SPACE_PICKER_ENABLED). */
   pickerEnabled?: boolean
@@ -73,6 +74,8 @@ export function CreateSpaceWizard({
   /** The Mega Theme a /themes page named (`?theme=`), already validated by the page. The new Space is dressed in it
    *  (applyMegaTheme) right after it is created. */
   arrivedTheme?: MegaThemeId | null
+  /** Themes a Space bought outright (LIVE-4201): left off the look step. */
+  claimedThemes?: readonly string[]
   choices: SpaceModeChoice[]
   heardAboutOptions?: readonly string[]
   /** The Mode a niche funnel pre-selected (`${type}:${variant}`), already validated by the page. */
@@ -235,7 +238,7 @@ export function CreateSpaceWizard({
         onVisibility={setVisibility}
       />
     ),
-    look: <LookStep value={theme} arrivedTheme={arrivedTheme} onChange={setTheme} />,
+    look: <LookStep value={theme} arrivedTheme={arrivedTheme} claimed={claimedThemes} onChange={setTheme} />,
     start: (
       <div className="space-y-5">
         <dl className="divide-y divide-border rounded-card border border-border">

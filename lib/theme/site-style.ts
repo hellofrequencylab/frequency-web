@@ -355,9 +355,11 @@ export const SITE_THEMES: readonly SiteThemeDef[] = SITE_THEME_DEFS.filter((t) =
 /** The themes the editor offers one Space: the public ones, then the private ones assigned to it, so a site can always switch
  *  back to its own. Default (`frequency`) is assigned to no one, so it is never offered (owner 2026-11-03: New World is the
  *  default); a Space that wears it still keeps it, because mayWearTheme allows the theme a Space already wears. */
-export function themesForSpace(slug: string | null | undefined): readonly SiteThemeDef[] {
+export function themesForSpace(slug: string | null | undefined, claimedElsewhere: readonly string[] = []): readonly SiteThemeDef[] {
   const own = slug ? SITE_THEME_DEFS.filter((t) => isPrivateTheme(t.id) && (PRIVATE_THEME_SITES[t.id] ?? []).includes(slug)) : []
-  return own.length ? [...SITE_THEMES, ...own] : SITE_THEMES
+  // A public theme another Space bought outright (LIVE-4201) leaves this Space's pickers; the saves refuse it anyway (LIVE-4200).
+  const open = claimedElsewhere.length ? SITE_THEMES.filter((t) => !claimedElsewhere.includes(t.id)) : SITE_THEMES
+  return own.length ? [...open, ...own] : open
 }
 
 const DEFAULT_SITE_THEME: SiteThemeId = 'frequency'

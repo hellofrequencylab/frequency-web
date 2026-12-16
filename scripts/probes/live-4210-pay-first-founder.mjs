@@ -66,7 +66,7 @@ const SUPERSEDED = [
   /a visitor with no Space is not sent to start one with the plan named/, // LIVE-2645
   /a visitor with no Space loses the period/, // LIVE-3047
 ]
-const FRAME = /^(\s*$|\s*at |node:|[A-Z]+-\d+[^:]*(FAIL|failed|open|FAILED)\b.*:?\s*$)/
+const FRAME = /^(\s*$|\s*at |node:|.*fails on lines this ruling did not retire:\s*$|[A-Z]+-\d+[^:]*(FAIL|failed|open|FAILED)\b.*:?\s*$)/
 const older = process.argv[2]
 if (older) {
   if (!/^scripts\/probes\/[\w.-]+\.mjs$/.test(older) || !existsSync(older)) {
