@@ -8,8 +8,10 @@ import { asSpotlightLayoutId, isHouseKitLayout, spaceLayoutId, spaceLooksFor, sp
 import { MEGA_SURFACES } from '@/lib/theme/mega-surfaces'
 import { THEME_PRESETS, validateSpotlightTheme } from '@/lib/spotlight/theme'
 
-const THEMES: HouseKitTheme[] = ['bold', 'wildheart', 'midnight', 'aiden-tyack', 'jack-up-the-vibe']
+const THEMES: HouseKitTheme[] = ['bold', 'wildheart', 'midnight', 'aiden-tyack', 'jack-up-the-vibe', 'celestial']
 const PRIVATE: HouseKitTheme[] = ['aiden-tyack', 'jack-up-the-vibe']
+// Celestial is public, but like Travel its layouts are drawn for a Space that wears the theme and never stored on a member Spotlight.
+const SPACE_ONLY: HouseKitTheme[] = [...PRIVATE, 'celestial']
 const RAW_COLOR = /#[0-9a-fA-F]{3,8}\b|\brgba?\(|\bhsla?\(/
 // The root's style attribute carries the theme's own token set; everything else must be free of literal colour.
 const body = (html: string) => html.replace(/<style>[\s\S]*?<\/style>/, '').replace(/ style="[^"]*"/, '')
@@ -23,7 +25,7 @@ describe('House kit Spotlight layouts (Bold, Wildheart, Nocturne, Aiden Tyack, J
       for (const id of ids) {
         expect(isHouseKitLayout(id)).toBe(true)
         // A private theme's layout is never a value a member Spotlight may store; a public one round-trips.
-        expect(asSpotlightLayoutId(id)).toBe(PRIVATE.includes(t) ? null : id)
+        expect(asSpotlightLayoutId(id)).toBe(SPACE_ONLY.includes(t) ? null : id)
       }
       expect(spaceLooksFor(t)).toHaveLength(6)
       expect(spaceLayoutId(t, 'story')).toBe(`${HOUSE_KIT_PREFIX[t]}:story`)

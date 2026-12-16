@@ -25,6 +25,7 @@ const EMAIL_PREFIX: Partial<Record<SiteThemeId, string>> = {
   cyberwitch: 'cyberwitch-',
   mindless: 'mindless-',
   travel: 'travel-',
+  celestial: 'celestial-kit-',
 }
 
 const offered = SITE_THEMES.map((t) => t.id)

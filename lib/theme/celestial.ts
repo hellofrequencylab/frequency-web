@@ -11,8 +11,9 @@ import { CT_ACCENTS, CT_SURFACE } from '@/lib/theme/celestial-table'
 
 export const CELESTIAL_ROOT = '[data-house-theme="celestial"]'
 
-/** The flat palette theme-aware mail and Spotlight read: the same parchment, card, ink, gilt and winter accent. */
-export const CELESTIAL_SURFACE = CT_SURFACE
+/** The flat palette theme-aware mail and Spotlight read: the same parchment, card and ink, with the design's brand gilt as the accent
+ *  (the private table's surface carries its winter feast ink; a public Spotlight opens on the gilt the swatches list first). */
+export const CELESTIAL_SURFACE = { ...CT_SURFACE, accent: { accent: CT_ACCENTS[0].accent, text: CT_ACCENTS[0].text, on: CT_ACCENTS[0].on, bg: '#ECD9AB' } } as const
 
 /** The inks the design draws: gilt (the default) and the four season accents. */
 export const CELESTIAL_ACCENTS = CT_ACCENTS

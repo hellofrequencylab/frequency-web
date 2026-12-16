@@ -431,7 +431,8 @@ function networkOffering(takeRate: string, networkRateBps: number, findersFee: s
     sells: true,
     featured: false,
     cta: networkCheckoutOpen()
-      ? { label: 'Start a Network', href: operatorStartHref('network') }
+      ? // Through the add-on route, so an owner reaches the Network checkout and a visitor the setup call (SCAN-1641).
+        { label: 'Start a Network', href: addOnHref('network') ?? operatorStartHref('network') }
       : { label: NETWORK_PLAN.quoteLabel, href: '/for/networks' },
   }
 }

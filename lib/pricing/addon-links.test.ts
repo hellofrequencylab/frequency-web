@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { addOnHref, addOnLabel, resolveAddOn } from './addon-links'
 import { catalogConfigByKey, defaultCatalogConfig } from './catalog-config'
 import { pricingAddOns } from './pricing-addons'
@@ -10,8 +10,22 @@ describe('add-on links', () => {
       `/sign-in?next=${encodeURIComponent('/pricing/add/network_chapter')}`,
     )
   })
-  it('sends a member with no Space to Create a Space', () => {
-    expect(resolveAddOn('custom_domain', { signedIn: true, spaceSlugs: [] })).toBe('/spaces/new')
+  it('sends someone with no Space to buy the plan the add-on rides on, never a bare sign-in page (SCAN-1641)', () => {
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date('2026-12-16T12:00:00Z'))
+    expect(resolveAddOn('custom_domain', { signedIn: true, spaceSlugs: [] })).toBe('/founding/business')
+    expect(resolveAddOn('custom_domain', { signedIn: false, spaceSlugs: [] })).toBe('/founding/business')
+    expect(resolveAddOn('collective_space', { signedIn: false, spaceSlugs: [] })).toBe('/founding/collective')
+    // After the Founding Year closes, the builder on that plan.
+    vi.setSystemTime(new Date('2027-03-01T12:00:00Z'))
+    expect(resolveAddOn('custom_domain', { signedIn: false, spaceSlugs: [] })).toBe('/spaces/new?plan=business')
+    vi.useRealTimers()
+  })
+  it('sends a Network to its checkout, and anyone with no Space to the setup call (SCAN-1641)', () => {
+    expect(addOnHref('network')).toBe('/pricing/add/network')
+    expect(resolveAddOn('network', { signedIn: false, spaceSlugs: [] })).toBe('/walkthrough?length=30')
+    expect(resolveAddOn('network', { signedIn: true, spaceSlugs: ['hof'] })).toBe('/spaces/hof/settings/billing?plan=network')
+    expect(resolveAddOn('network_sites', { signedIn: true, spaceSlugs: [] })).toBe('/walkthrough?length=30')
   })
   it('lands on the page inside the one Space they run', () => {
     expect(resolveAddOn('network_sites', { signedIn: true, spaceSlugs: ['hof'] })).toBe('/spaces/hof/settings/websites')
