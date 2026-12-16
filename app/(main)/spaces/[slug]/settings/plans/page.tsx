@@ -53,20 +53,27 @@ export default async function SpacePlansPage({
   const space = await getVisibleSpaceBySlug(slug, viewerProfileId)
   if (!space) notFound()
 
-  const { canManage, staffViewing } = await resolveSpaceManageAccess(space, viewerProfileId, caller?.webRole)
+  const [{ canManage, staffViewing }, caps] = await Promise.all([
+    resolveSpaceManageAccess(space, viewerProfileId, caller?.webRole),
+    getSpaceCapabilities(space, viewerProfileId),
+  ])
   if (!canManage && !staffViewing) notFound()
   setActiveSpace(space)
 
   const brandName = space.brandName ?? space.name
-  const caps = await getSpaceCapabilities(space, viewerProfileId)
   const featureLocked = !staffViewing && !spaceFunctionAccess(space, 'events', caps.role)
 
   const now = new Date()
   const { year: initialYear, month1: initialMonth1 } = openingMonth(now, space.timeZone, query)
-  const loaded =
-    featureLocked || !canManage
-      ? null
-      : await loadTeamCalendarSuite(space, {
+  const open = !featureLocked && canManage
+  // ONE ROUND OF READS (LIVE-4042): the calendar suite, the CRM's rows and the Triage desk do not wait on
+  // each other, so they leave together. Read in a row they made the page take three seconds to fill.
+  // TRIAGE (build brief 2026-12-15, step 5): Feature requests nobody has answered wait on their own desk,
+  // out of every other view. Admins and Editors see the tab and its count; a Collaborator does not.
+  const canTriage = open && caps.canEditProfile && mayTriage(caps.role, caps.isAdmin)
+  const [loaded, crm, waiting, paceLine] = await Promise.all([
+    open
+      ? loadTeamCalendarSuite(space, {
           canManage,
           initialYear,
           initialMonth1,
@@ -74,6 +81,12 @@ export default async function SpacePlansPage({
           returnPath: `/spaces/${slug}/settings/plans`,
           now,
         })
+      : null,
+    open ? readCrm(space, caps.role, now) : null,
+    canTriage ? listTriagePlans(space.id) : [],
+    // THE DEALS PACE (LIVE-2722): Frequency's own line, read beside the rest and drawn only with the deals.
+    open ? (async () => (space.type === 'root' ? dealsPaceLine(await loadDealsPace(space.id, now)) : null))() : null,
+  ])
 
   // This Space's own Plans, open and called off lately. A Plan another Space shares in is worked from the
   // calendar's Shared with you desk, where the drawer opens it read-only.
@@ -99,36 +112,24 @@ export default async function SpacePlansPage({
   // carry them (space_plans.deal_id): a deal with a project shows once, as that project; a deal without one
   // waits first on the Deals board. The rows are the CRM's own (getDeals, getStages, getSpaceTasks), read
   // with this Space's id; writes go through the Space deal actions, which re-check the gate.
-  const canUseCrm = loaded ? await spaceFunctionAccessLive(space, 'crm', caps.role, space.plan) : false
-  let deals = null
-  if (loaded && canUseCrm) {
-    const [crmDeals, stages, tasks, dealByPlan] = await Promise.all([getDeals(space.id), getStages(space.id), getSpaceTasks(space.id), dealIdsByPlan(space.id, { includeArchived: true })])
-    // The root Space's deals open on the Console Pipeline's deal page (lib/crm/deal-href.ts).
-    const rootId = space.type === 'root' ? space.id : null
-    if (stages.length > 0) {
-      const list = projectDeals(crmDeals, tasks, (id) => dealHref(id, space, rootId)).filter((d) => dealIsCurrent(d, now))
-      // Each deal's source, email, what they do and its dates, sorted by stage then next date (LIVE-3195).
-      const facts = await loadDealFacts(space.id, crmDeals, stages, now)
-      deals = {
-        list,
-        stages: [...stages].sort((a, b) => a.sort_order - b.sort_order).map((s) => ({ id: s.id, name: s.name })),
-        readOnly: !caps.canEditProfile,
-        dealByPlan,
-        facts,
-        timeZone: space.timeZone ?? HOME_TZ,
-      }
-    }
-  }
-
-  // TRIAGE (build brief 2026-12-15, step 5): Feature requests nobody has answered wait on their own desk,
-  // out of every other view. Admins and Editors see the tab and its count; a Collaborator does not.
-  const canTriage = loaded !== null && caps.canEditProfile && mayTriage(caps.role, caps.isAdmin)
-  const waiting = canTriage ? await listTriagePlans(space.id) : []
+  // The root Space's deals open on the Console Pipeline's deal page (lib/crm/deal-href.ts).
+  const rootId = space.type === 'root' ? space.id : null
+  const deals =
+    loaded && crm
+      ? {
+          list: projectDeals(crm.crmDeals, crm.tasks, (id) => dealHref(id, space, rootId)).filter((d) => dealIsCurrent(d, now)),
+          stages: [...crm.stages].sort((a, b) => a.sort_order - b.sort_order).map((s) => ({ id: s.id, name: s.name })),
+          readOnly: !caps.canEditProfile,
+          dealByPlan: crm.dealByPlan,
+          facts: crm.facts,
+          timeZone: space.timeZone ?? HOME_TZ,
+        }
+      : null
   const onTriage = canTriage && query.desk === 'triage'
 
   // THE DEALS PACE (LIVE-2722): on Frequency's own Projects, one line counts this week's creator calls
   // and the Founding Year money against the December goal. Other Spaces never see it.
-  const pace = deals && space.type === 'root' ? dealsPaceLine(await loadDealsPace(space.id, now)) : null
+  const pace = deals ? paceLine : null
 
   return (
     <ConsoleFocusTemplate
@@ -203,4 +204,21 @@ export default async function SpacePlansPage({
       )}
     </ConsoleFocusTemplate>
   )
+}
+
+type Space = NonNullable<Awaited<ReturnType<typeof getVisibleSpaceBySlug>>>
+
+/** The CRM's rows for a Space that runs CRM, read together; null when it does not (or has no stages yet).
+ *  Each deal's source, email, what they do and its dates come sorted by stage then next date (LIVE-3195). */
+async function readCrm(space: Space, role: Parameters<typeof spaceFunctionAccessLive>[2], now: Date) {
+  if (!(await spaceFunctionAccessLive(space, 'crm', role, space.plan))) return null
+  const [crmDeals, stages, tasks, dealByPlan] = await Promise.all([
+    getDeals(space.id),
+    getStages(space.id),
+    getSpaceTasks(space.id),
+    dealIdsByPlan(space.id, { includeArchived: true }),
+  ])
+  if (stages.length === 0) return null
+  const facts = await loadDealFacts(space.id, crmDeals, stages, now)
+  return { crmDeals, stages, tasks, dealByPlan, facts }
 }
