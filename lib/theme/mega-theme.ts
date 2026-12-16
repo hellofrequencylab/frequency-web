@@ -73,6 +73,8 @@ export const MEGA_THEMES: readonly MegaThemeDef[] = [
   { id: 'travel', editor: 'Travel', site: 'travel' },
   // PRIVATE to the `meld` Space (LIVE-3381). Its website pages are the export's own kit (components/sites/meld-site.tsx).
   { id: 'meld', editor: 'Meld', site: 'meld' },
+  // Co-Work (owner 2026-12-16): the public duplicate of Meld, offered to every Space. Native role blocks through the Co-Work skin.
+  { id: 'cowork', editor: 'CoWork', site: 'cowork' },
   // PRIVATE to the `heart-on-fire` Space (owner 2026-12-10). Its website pages are the export's own screens (components/sites/hearts-on-fire-public.tsx).
   { id: 'hearts-on-fire', editor: 'HeartsOnFire', site: 'hearts-on-fire' },
   // PRIVATE to the `celestial-table` Space (owner 2026-12-10). Its website pages are the export's own kit (components/sites/celestial-table-public.tsx).
