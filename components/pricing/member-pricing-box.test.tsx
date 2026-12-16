@@ -164,12 +164,15 @@ describe('the member pricing box', () => {
     expect(cta(el).textContent).toBe('Switch to yearly')
   })
 
-  it('prices Crew yearly with the same math the server charges', async () => {
+  // Owner 2026-12-16 "this is monthly only" (LIVE-4363): Yearly prices the plans, never Crew.
+  it('keeps Crew a monthly amount when Yearly is picked', async () => {
     const el = mount({ focus: 'personal', space: null })
     click(el.querySelectorAll('.pbx-period button')[1] as Element)
     await act(async () => cta(el).click())
     const go = el.querySelector('.pbx-co .pbx-cta') as HTMLButtonElement
-    expect(go.textContent).toContain(`$${yearlyFromMonthly(PWYW_CONFIG_DEFAULT.suggestedCents) / 100}/yr`)
+    expect(go.textContent).toContain(`$${PWYW_CONFIG_DEFAULT.suggestedCents / 100}/mo`)
+    expect(go.textContent).not.toContain('/yr')
+    expect(go.textContent).not.toContain(`$${yearlyFromMonthly(PWYW_CONFIG_DEFAULT.suggestedCents) / 100}`)
   })
 
   it('refuses a Crew amount under the floor and names the floor', async () => {

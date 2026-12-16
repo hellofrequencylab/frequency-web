@@ -277,7 +277,8 @@ export function buildPricingBox(input: PricingBoxInput): PricingBoxData {
       yearlyCents: null,
       note: {
         month: 'Pick what you pay. Every amount gets the same Crew.',
-        year: `Pick what you pay. ${annual}`,
+        // Crew is monthly only (owner 2026-12-16, LIVE-4363): Yearly prices the plans, never Crew.
+        year: 'Pick what you pay, billed monthly. Every amount gets the same Crew.',
       },
     }),
     tier('business', 'Space', SPACE_PLAN_LABEL.business, c.business, {
