@@ -7,11 +7,10 @@ import { OwnThisThemeButton } from '@/components/themes/own-this-theme-button'
 // be a one button upsell"): it shows only when that theme is for sale to this Space and opens its own $997 checkout on
 // this page, never the builder. Off (renders nothing) until THEME_EXCLUSIVES_ENABLED.
 
-// Names for the five themes that can be sold (ruled 2026-12-16). Any other theme never shows the button, so it needs none.
+// Names for the themes that can be sold (owner 2026-12-16 22:06Z: Cyber Witch, Honey, Temple, Travel). Any other theme never shows the button, so it needs none.
 const SELLABLE_NAMES: Record<string, string> = {
-  bold: 'Bold',
   cyberwitch: 'Cyber Witch',
-  'network-kit': 'Network',
+  'free-human': 'Honey',
   'temple-kit': 'Temple',
   travel: 'Travel',
 }
