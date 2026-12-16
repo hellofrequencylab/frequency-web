@@ -11425,7 +11425,7 @@
         {
           "file": "supabase/tests/money_trust_vera_policy_matrix.test.sql",
           "status": "modified",
-          "sha256": "fb18e81fe4d54e5a519a7affce620f4be741502a08d0c7a547b445b38c4b865d",
+          "sha256": "9fb3e50d7191dd7eeb5e3ff25392186dfa9ae8ccdc1066826266b7d3cb08d6bc",
           "baseMode": "100644",
           "headMode": "100644"
         }
