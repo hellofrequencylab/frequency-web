@@ -17,6 +17,7 @@ import { parsePlanHint, parseWizardHints } from '@/lib/spaces/create-wizard'
 import type { SpaceType } from '@/lib/spaces/types'
 import { getVeraConfig } from '@/lib/ai/vera/config'
 import { CreateSpaceWizard } from './create-space-wizard'
+import { claimedThemeIds } from '@/lib/theme/exclusives'
 
 // CREATE A SPACE — the Focus compose surface (ENTITY-SPACES-BUILD Wave B, Epic 1.6; Space Modes M3,
 // ADR-461/464). A centered, no-rail form. An authenticated member answers "what do you run?" (which maps
@@ -102,6 +103,8 @@ export default async function NewSpacePage({
   // The same operator-edited "How did you hear about us?" list signup asks (LIVE-808). Fail-safe to
   // the code defaults inside getVeraConfig.
   const heardAboutOptions = (await getVeraConfig()).induction.heardAbout
+  // Themes a Space bought outright (LIVE-4201) are off the look step, and a /themes link to one starts on no kit.
+  const claimedThemes = [...(await claimedThemeIds())]
 
   return (
     <FocusTemplate
@@ -126,7 +129,8 @@ export default async function NewSpacePage({
         heardAboutOptions={heardAboutOptions}
         pickerEnabled={envFlag('SPACE_PICKER_ENABLED')}
         arrivedNiche={arrivedNiche}
-        arrivedTheme={arrivedTheme}
+        arrivedTheme={arrivedTheme && claimedThemes.includes(arrivedTheme) ? null : arrivedTheme}
+        claimedThemes={claimedThemes}
       />
     </FocusTemplate>
   )

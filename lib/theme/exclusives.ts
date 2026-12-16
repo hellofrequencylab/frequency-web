@@ -31,3 +31,23 @@ export async function soldThemesFor(spaceId: string): Promise<SoldThemes | null>
   const themes = await loadSoldThemes()
   return themes ? { themes, spaceId } : null
 }
+
+/** The ids of every sold theme, for the public lists that drop them (LIVE-4201: /themes, the theme pages, the sitemap).
+ *  A failed read shows the full library: these lists only advertise, and every save still refuses a sold theme. */
+export async function claimedThemeIds(): Promise<ReadonlySet<string>> {
+  const themes = await loadSoldThemes()
+  return new Set(themes?.keys() ?? [])
+}
+
+/** The sold themes one Space may not pick, because another Space owns them: the `claimedElsewhere` argument of
+ *  themesForSpace. A failed read hides nothing; the save then refuses with "Could not check that theme". */
+export async function themesClaimedElsewhere(spaceId: string | null | undefined): Promise<string[]> {
+  const themes = await loadSoldThemes()
+  return themes ? [...themes].filter(([, owner]) => owner !== spaceId).map(([id]) => id) : []
+}
+
+/** A sold theme's sales page is gone for everyone (LIVE-4201, owner 2026-12-16: "Once it's claimed, it cannot be used or
+ *  purchased"): the /themes/<theme> pages 404 it. A failed read keeps the page up, as the gallery does. */
+export async function isThemeClaimed(themeId: string): Promise<boolean> {
+  return (await claimedThemeIds()).has(themeId)
+}

@@ -119,4 +119,10 @@ describe('private themes', () => {
     expect(AUDIT_THEMES.find((t) => t.id === 'travel')).toMatchObject({ skin: 'travel', offered: true })
     for (const slug of ['someone-else', 'the-group', 'royaltemple']) expect(themesForSpace(slug).some((t) => t.id === 'frequency'), slug).toBe(false)
   })
+
+  it('leaves a theme another Space bought outright out of the pickers (LIVE-4201)', () => {
+    expect(themesForSpace('someone-else', ['bold']).some((t) => t.id === 'bold')).toBe(false)
+    expect(themesForSpace('someone-else', ['bold'])).toHaveLength(SITE_THEMES.length - 1)
+    expect(themesForSpace('the-group', ['bold', 'cyberwitch']).map((t) => t.id)).toEqual([...SITE_THEMES.filter((t) => t.id !== 'bold' && t.id !== 'cyberwitch').map((t) => t.id), 'network'])
+  })
 })

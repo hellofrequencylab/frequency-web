@@ -20,6 +20,8 @@ export interface ShowcaseLinks {
   foundingUntil: string
   /** Per design kit id: where "Use <kit>" goes, and the kit's own page (null when it has none yet). */
   kits: Record<string, { use: string | null; page: string | null; /** The builder's kit id, for rememberKit() (lib/create-space/last-kit.ts) when this kit's section is in view. */ kit: string | null; /** The Mega Theme id behind this design kit (its manifest), or null. */ theme: string | null }>
+  /** Design kit ids whose theme a Space bought outright (LIVE-4201): no section, and out of every count. */
+  claimed?: readonly string[]
 }
 
 const SN: Record<string, string> = { website: 'Website', email: 'Email', spotlight: 'Spotlight', space: 'Space page' }
@@ -256,8 +258,10 @@ export function useKitShowcase(props: { heroKit?: string; alternate?: boolean; l
     }
   }
 
-  const N = THEMES.length
-  const all = THEMES.map((th, i) => build(th, i, N))
+  // A claimed theme (LIVE-4201) leaves the page: no section, and the counts below read the kits still on offer.
+  const OFFERED = props.links.claimed?.length ? THEMES.filter((t) => !props.links.claimed?.includes(t.id)) : THEMES
+  const N = OFFERED.length
+  const all = OFFERED.map((th, i) => build(th, i, N))
   const scenes = all.filter((th) => (filter === 'all' || th.reg === filter || th.temp === filter) && kitMatches(th.facts, { register, ready }))
   scenes.forEach((th, i) => {
     ;(th as Any).textOrder = (props.alternate ?? true) && i % 2 === 1 ? 2 : 0
@@ -282,7 +286,8 @@ export function useKitShowcase(props: { heroKit?: string; alternate?: boolean; l
   ]
   const base = byId(MIX.website) as Any
   const hf = feat.hero as number | undefined
-  const devs = HD.map(([id, s, kind, v, ov, accName]: Any, n: number) => {
+  // A claimed kit's devices drop out of the hero collage with its section (LIVE-4201).
+  const devs = HD.filter(([id]: Any) => byId(id)).map(([id, s, kind, v, ov, accName]: Any, n: number) => {
     const k = byId(id) as Any
     // A device that shows one named accent's picture wears that accent's dot too, not the kit's first one.
     const dotHex = (accName && (k.accents as Any[] | undefined)?.find((x: Any) => x.label === accName)?.hex) || k.accent
@@ -365,7 +370,7 @@ export function useKitShowcase(props: { heroKit?: string; alternate?: boolean; l
     lb: lbv,
     kitTotal: String(N),
     kitWord: WORDS[N] ?? String(N),
-    accentTotal: THEMES.reduce((n, t) => n + t.accents.length, 0),
+    accentTotal: OFFERED.reduce((n, t) => n + t.accents.length, 0),
     readyTotal: String(readyAll),
     readyLabel: `Of ${N * 4} surfaces ready today`,
     countLabel: `${scenes.length} of ${N}`,

@@ -85,6 +85,7 @@ export function SpaceBrandingForm({
   defaultCtaLabel,
   pageTheme,
   siteStyle,
+  claimedThemes,
   heroHeight = COVER_HEIGHT_DEFAULT,
   heroButtonOrientation = 'row',
   readOnly = false,
@@ -108,6 +109,8 @@ export function SpaceBrandingForm({
   pageTheme: SpaceThemeId
   /** The site style (ADR-1726): theme, sync and the Space page's own fonts. */
   siteStyle?: SiteStyle
+  /** Public themes another Space bought outright (LIVE-4201): left out of the theme picker. */
+  claimedThemes?: readonly string[]
   /** The hero cover height + button orientation (item 5, edited here now, not in the page builder). */
   heroHeight?: HeroHeight
   heroButtonOrientation?: HeroButtonOrientation
@@ -662,12 +665,12 @@ export function SpaceBrandingForm({
             <p className={labelClasses}>Theme</p>
             <StyleChoiceCards
               choices={[
-                ...themesForSpace(slug).map((t) => ({ id: t.id, label: t.label, detail: t.description, preview: t.defaultFonts })),
+                ...themesForSpace(slug, claimedThemes).map((t) => ({ id: t.id, label: t.label, detail: t.description, preview: t.defaultFonts })),
               ]}
               value={style.theme}
               disabled={readOnly || pending}
               onPick={(id) => {
-                const t = themesForSpace(slug).find((x) => x.id === id)!
+                const t = themesForSpace(slug, claimedThemes).find((x) => x.id === id)!
                 // A theme brings its own fonts; the owner can pick other fonts after.
                 setStyle({ ...style, theme: t.id })
                 setTheme(t.defaultFonts)

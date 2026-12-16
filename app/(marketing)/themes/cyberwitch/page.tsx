@@ -3,6 +3,8 @@
 // offered in the pickers yet, so the page stays out of search and the sitemap until it is, the way /themes/services does.
 // Its words come from THEME_FEATURES.cyberwitch, so the SEO lives here, the way /themes/[theme] builds Bold's and Wildheart's.
 import type { Metadata } from 'next'
+import { notFound } from 'next/navigation'
+import { isThemeClaimed } from '@/lib/theme/exclusives'
 import { RememberKit } from '@/components/frequency/site/pages/themes/remember-kit'
 import { JsonLd } from '@/components/json-ld'
 import { frequencyPageJsonLd, frequencyPageMetadata, type FrequencyPageSeo } from '@/lib/seo/frequency-pages'
@@ -29,7 +31,9 @@ const SEO: FrequencyPageSeo = {
 
 export const metadata: Metadata = frequencyPageMetadata(SEO)
 
-export default function CyberWitchThemePage() {
+export default async function CyberWitchThemePage() {
+  // Claimed outright by a Space (LIVE-4201): the theme is off sale, so its page is gone.
+  if (await isThemeClaimed('cyberwitch')) notFound()
   return (
     <>
       <JsonLd data={frequencyPageJsonLd(SEO)} />

@@ -17,6 +17,7 @@
 import { envFlag } from '@/lib/env/string'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { readSiteStyle, type SiteStyle } from '@/lib/theme/site-style'
+import { themesClaimedElsewhere } from '@/lib/theme/exclusives'
 import { getCallerProfile } from '@/lib/auth'
 import { renderPathEnabled } from '@/lib/platform-flags'
 import { ownerNodeLayout } from '@/lib/entity-blocks/node-seed'
@@ -211,6 +212,8 @@ interface SpaceBrandingData {
   pageTheme: SpaceThemeId
   /** The site style (ADR-1726): theme, website fonts, sync and the Space page's own fonts. */
   siteStyle: SiteStyle
+  /** Public themes another Space bought outright (LIVE-4201): the theme picker leaves them out. */
+  claimedThemes: string[]
   readOnly: boolean
 }
 
@@ -221,6 +224,7 @@ function buildBrandingData(
   caps: SpaceCaps,
   staffViewing: boolean,
   extras: ExtraRow,
+  claimedThemes: string[],
 ): SpaceBrandingData {
   const canUseProfile = staffViewing || spaceFunctionAccess(space, 'profile', caps.role)
   return {
@@ -238,6 +242,7 @@ function buildBrandingData(
     defaultCtaLabel: defaultPrimaryCtaLabel(space.type),
     pageTheme: parseSpaceTheme(space.preferences),
     siteStyle: readSiteStyle(space.preferences),
+    claimedThemes,
     readOnly: staffViewing || !canUseProfile,
   }
 }
@@ -258,11 +263,12 @@ export async function getSpaceBrandingData(slug: string): Promise<SpaceBrandingD
   )
   if (!canManage && !staffViewing) return null
 
-  const [caps, extras] = await Promise.all([
+  const [caps, extras, claimed] = await Promise.all([
     getSpaceCapabilities(space, viewerProfileId),
     readProfileExtras(space.id),
+    themesClaimedElsewhere(space.id),
   ])
-  return buildBrandingData(space, caps, staffViewing, extras)
+  return buildBrandingData(space, caps, staffViewing, extras, claimed)
 }
 
 // ── Settings (space.settings) ────────────────────────────────────────────────────────────────────────
@@ -641,14 +647,15 @@ export async function getSpaceRailCore(
   )
   if (!canManage && !staffViewing) return null
 
-  const [caps, extras] = await Promise.all([
+  const [caps, extras, claimed] = await Promise.all([
     getSpaceCapabilities(space, viewerProfileId),
     readProfileExtras(space.id),
+    themesClaimedElsewhere(space.id),
   ])
 
   return {
     basics: buildBasicsData(space, caps, staffViewing, extras),
-    branding: buildBrandingData(space, caps, staffViewing, extras),
+    branding: buildBrandingData(space, caps, staffViewing, extras, claimed),
     settings: buildSettingsData(space, caps, staffViewing, extras),
     page: buildPageData(space, staffViewing, canManage, pageSlug),
     hero: canManage ? buildHero(space) : null,
