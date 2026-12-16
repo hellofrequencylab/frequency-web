@@ -249,10 +249,12 @@ function SaveSeat() {
         doneHref={`/journeys/${BOC_JOURNEY_SLUG}/learn`}
         doneExtra={
           ladder?.addYear ? (
-            <p className="boc-m">
+            <p className="fq-colayer-b mt-2 text-meta text-muted">
               Your {BOC_PRICE} already counts toward a Founding Year.{' '}
-              <a href={foundingStartHref('business')}>Add a year of Business for {ladder.addYear}</a> (sign in with the
-              same email).
+              <a className="font-semibold underline underline-offset-2" href={foundingStartHref('business')}>
+                Add a year of Business for {ladder.addYear}
+              </a>
+              , signed in with the same email.
             </p>
           ) : undefined
         }
@@ -285,9 +287,9 @@ function YearAnchor() {
   const ladder = bocLadder()
   if (!ladder) return null
   return (
-    <p className="boc-m">
-      A year of Business plus the course: <s>{ladder.anchor}</s> <b>{ladder.yearPrice}</b> with a Founding Year. You save{' '}
-      {ladder.saving}.
+    <p className="boc-anchor">
+      A year of Business plus the course <s>{ladder.anchor}</s> <b>{ladder.yearPrice}</b> with a Founding Year. You save{' '}
+      <b>{ladder.saving}</b>.
     </p>
   )
 }
