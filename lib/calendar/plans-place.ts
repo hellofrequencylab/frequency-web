@@ -109,6 +109,13 @@ export function planKindFilter(raw: string | null | undefined): PlanKindFilter {
   return PLAN_KIND_FILTERS.some((f) => f.key === raw) ? (raw as PlanKindFilter) : 'all'
 }
 
+/** DEALS LOAD WHEN ASKED FOR (LIVE-4045). The plain Projects view hides deals, so the page does not read or
+ *  send them until the address asks: the Deals chip, the Messages layout, or an open project or deal. A Space
+ *  with hundreds of deals was sending over a megabyte the opening view never drew. */
+export function needsDeals(q: { kind?: string | null; view?: string | null; plan?: string | null; deal?: string | null }): boolean {
+  return projectsChip(q.kind) === 'clients' || plansView(q.view) === 'messages' || Boolean(q.plan) || Boolean(q.deal)
+}
+
 /** True when a Plan of this target kind shows under the chip. An unknown kind shows under Projects only. */
 export function matchesPlanKind(targetKind: string | null | undefined, filter: PlanKindFilter): boolean {
   const def = PLAN_KIND_FILTERS.find((f) => f.key === filter)
