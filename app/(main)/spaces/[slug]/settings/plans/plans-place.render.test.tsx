@@ -10,7 +10,7 @@ import type { SpacePlan } from '@/lib/calendar/plans'
 // SCAN-1403: the Plans page draws the one board model as a Board and a List, keeps the kind the chip
 // names, folds a Pencil whose dates all passed, and opens every Plan in the one Plan drawer by `?plan=`.
 
-const nav = vi.hoisted(() => ({ search: '', push: vi.fn(), refresh: vi.fn() }))
+const nav = vi.hoisted(() => ({ search: '', push: vi.fn(), refresh: vi.fn(), replace: vi.fn() }))
 vi.mock('@/lib/work-views/saved-view-actions', () => ({
   listWorkViews: async () => [],
   saveWorkView: async () => ({ data: { id: 'v' } }),
@@ -18,7 +18,7 @@ vi.mock('@/lib/work-views/saved-view-actions', () => ({
   removeWorkView: async () => ({ data: undefined }),
 }))
 vi.mock('next/navigation', () => ({
-  useRouter: () => ({ push: nav.push, refresh: nav.refresh }),
+  useRouter: () => ({ push: nav.push, refresh: nav.refresh, replace: nav.replace }),
   useSearchParams: () => new URLSearchParams(nav.search),
 }))
 vi.mock('../calendar/plan-actions', () => ({
@@ -453,5 +453,34 @@ describe('the Plans page', () => {
     expect(range()).toBe(first)
     click('Quarter')
     expect(host.querySelector('[data-timeline]')!.getAttribute('data-timeline-zoom')).toBe('quarter')
+  })
+
+  // LIVE-4045: the deals stay on the server until a step needs them.
+  it('asks the server for the deals on the first step to the Deals chip, and steps in place otherwise', () => {
+    nav.search = ''
+    nav.replace.mockClear()
+    draw({ dealsHeld: true, heldDeals: 3 })
+    const chip = (name: string) => Array.from(host.querySelectorAll<HTMLButtonElement>('[aria-label="Type of project"] button')).find((b) => b.textContent === name)!
+    act(() => chip('Events').click())
+    expect(nav.replace).not.toHaveBeenCalled()
+    act(() => chip('Deals').click())
+    expect(nav.replace).toHaveBeenCalledTimes(1)
+    expect(String(nav.replace.mock.calls[0][0])).toContain('kind=clients')
+  })
+
+  it('steps to the Deals chip in place once the deals are here', () => {
+    nav.search = ''
+    nav.replace.mockClear()
+    draw({})
+    act(() => Array.from(host.querySelectorAll<HTMLButtonElement>('[aria-label="Type of project"] button')).find((b) => b.textContent === 'Deals')!.click())
+    expect(nav.replace).not.toHaveBeenCalled()
+  })
+
+  it('asks again when the address already needs deals that were held back', () => {
+    nav.search = 'kind=clients'
+    nav.refresh.mockClear()
+    draw({ dealsHeld: true, heldDeals: 3 })
+    expect(nav.refresh).toHaveBeenCalled()
+    expect(host.querySelector('[data-deals-loading]')).not.toBeNull()
   })
 })

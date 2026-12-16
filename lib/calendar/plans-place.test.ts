@@ -16,8 +16,7 @@ import {
   matchesProjectSearch,
   needsADate,
   projectShape,
-  plansView,
-} from './plans-place'
+  plansView, needsDeals } from './plans-place'
 
 describe('the kind chips', () => {
   // Owner 2026-12-01: "Deals are just a thing you can do with Projects": the client kind reads Deals.
@@ -161,5 +160,12 @@ describe('projectShape: the type decides what the project drawer shows (SCAN-150
   })
   it('keeps every other project to the plain page', () => {
     for (const t of ['maintenance', 'feature', 'general', 'something-new']) expect(projectShape(t, false)).toBe('simple')
+  })
+})
+
+describe('needsDeals (LIVE-4045)', () => {
+  it('is false on the plain view and the other chips, true for Deals, Messages and an open project or deal', () => {
+    expect([needsDeals({}), needsDeals({ kind: 'events' }), needsDeals({ kind: 'todo', view: 'board' })]).toEqual([false, false, false])
+    expect([needsDeals({ kind: 'clients' }), needsDeals({ kind: 'deals' }), needsDeals({ view: 'messages' }), needsDeals({ plan: 'p' }), needsDeals({ deal: 'd' })]).toEqual([true, true, true, true, true])
   })
 })

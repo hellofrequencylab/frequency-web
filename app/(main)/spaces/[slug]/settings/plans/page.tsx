@@ -28,6 +28,7 @@ import { PlansPlace, StartPlanButton } from './plans-place'
 import { TriageDesk } from './triage-desk'
 import { listTriagePlans } from '@/lib/calendar/plans-store'
 import { mayTriage, triageTabLabel } from '@/lib/calendar/triage'
+import { needsDeals } from '@/lib/calendar/plans-place'
 import type { PlanHeldDate } from '../calendar/plan-drawer'
 
 // PROJECTS, ITS OWN PLACE (SCAN-1403, ADR-1994, ADR-2001). One of the places a Space team works in (Today,
@@ -66,6 +67,9 @@ export default async function SpacePlansPage({
   const now = new Date()
   const { year: initialYear, month1: initialMonth1 } = openingMonth(now, space.timeZone, query)
   const open = !featureLocked && canManage
+  // DEALS LOAD WHEN ASKED FOR (LIVE-4045): the plain view hides them, so it neither reads nor sends them.
+  const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? null
+  const withDeals = needsDeals({ kind: one(query.kind), view: one(query.view), plan: one(query.plan), deal: one(query.deal) })
   // ONE ROUND OF READS (LIVE-4042): the calendar suite, the CRM's rows and the Triage desk do not wait on
   // each other, so they leave together. Read in a row they made the page take three seconds to fill.
   // TRIAGE (build brief 2026-12-15, step 5): Feature requests nobody has answered wait on their own desk,
@@ -82,7 +86,7 @@ export default async function SpacePlansPage({
           now,
         })
       : null,
-    open ? readCrm(space, caps.role, now) : null,
+    open ? readCrm(space, caps.role, now, withDeals) : null,
     canTriage ? listTriagePlans(space.id) : [],
     // THE DEALS PACE (LIVE-2722): Frequency's own line, read beside the rest and drawn only with the deals.
     open ? (async () => (space.type === 'root' ? dealsPaceLine(await loadDealsPace(space.id, now)) : null))() : null,
@@ -90,7 +94,9 @@ export default async function SpacePlansPage({
 
   // This Space's own Plans, open and called off lately. A Plan another Space shares in is worked from the
   // calendar's Shared with you desk, where the drawer opens it read-only.
-  const ownPlans = loaded ? [...loaded.plans, ...loaded.cancelledPlans] : []
+  const everyPlan = loaded ? [...loaded.plans, ...loaded.cancelledPlans] : []
+  const ownPlans = withDeals ? everyPlan : everyPlan.filter((p) => p.targetKind !== 'client')
+  const heldDeals = everyPlan.length - ownPlans.length
   const ownIds = new Set(ownPlans.map((p) => p.id))
   const ownData = loaded ? { ...loaded.suite.data, plans: loaded.suite.data.plans.filter((p) => ownIds.has(p.id)) } : null
   // THE BOARD BY STATUS (owner 2026-12-01 23:01Z: Active, Deferred, Done): the one board model's cards,
@@ -115,13 +121,13 @@ export default async function SpacePlansPage({
   // The root Space's deals open on the Console Pipeline's deal page (lib/crm/deal-href.ts).
   const rootId = space.type === 'root' ? space.id : null
   const deals =
-    loaded && crm
+    loaded && crm && crm.rows
       ? {
-          list: projectDeals(crm.crmDeals, crm.tasks, (id) => dealHref(id, space, rootId)).filter((d) => dealIsCurrent(d, now)),
-          stages: [...crm.stages].sort((a, b) => a.sort_order - b.sort_order).map((s) => ({ id: s.id, name: s.name })),
+          list: projectDeals(crm.rows.crmDeals, crm.rows.tasks, (id) => dealHref(id, space, rootId)).filter((d) => dealIsCurrent(d, now)),
+          stages: [...crm.rows.stages].sort((a, b) => a.sort_order - b.sort_order).map((s) => ({ id: s.id, name: s.name })),
           readOnly: !caps.canEditProfile,
-          dealByPlan: crm.dealByPlan,
-          facts: crm.facts,
+          dealByPlan: crm.rows.dealByPlan,
+          facts: crm.rows.facts,
           timeZone: space.timeZone ?? HOME_TZ,
         }
       : null
@@ -129,7 +135,7 @@ export default async function SpacePlansPage({
 
   // THE DEALS PACE (LIVE-2722): on Frequency's own Projects, one line counts this week's creator calls
   // and the Founding Year money against the December goal. Other Spaces never see it.
-  const pace = deals ? paceLine : null
+  const pace = crm ? paceLine : null
 
   return (
     <ConsoleFocusTemplate
@@ -196,6 +202,8 @@ export default async function SpacePlansPage({
           team={loaded.suite.team}
           heldByPlan={heldByPlan}
           deals={deals}
+          heldDeals={crm && !crm.rows ? heldDeals : 0}
+          dealsHeld={Boolean(crm && !crm.rows)}
           runs={runs}
           today={loaded.suite.todayKey}
           viewerId={viewerProfileId}
@@ -209,9 +217,12 @@ export default async function SpacePlansPage({
 type Space = NonNullable<Awaited<ReturnType<typeof getVisibleSpaceBySlug>>>
 
 /** The CRM's rows for a Space that runs CRM, read together; null when it does not (or has no stages yet).
- *  Each deal's source, email, what they do and its dates come sorted by stage then next date (LIVE-3195). */
-async function readCrm(space: Space, role: Parameters<typeof spaceFunctionAccessLive>[2], now: Date) {
+ *  `rows` is null while the address has not asked for the deals (LIVE-4045): the Space runs CRM, and its
+ *  deals wait for the Deals chip. Each deal's source, email, what they do and its dates come sorted by stage
+ *  then next date (LIVE-3195). */
+async function readCrm(space: Space, role: Parameters<typeof spaceFunctionAccessLive>[2], now: Date, withDeals: boolean) {
   if (!(await spaceFunctionAccessLive(space, 'crm', role, space.plan))) return null
+  if (!withDeals) return (await getStages(space.id)).length === 0 ? null : { rows: null }
   const [crmDeals, stages, tasks, dealByPlan] = await Promise.all([
     getDeals(space.id),
     getStages(space.id),
@@ -220,5 +231,5 @@ async function readCrm(space: Space, role: Parameters<typeof spaceFunctionAccess
   ])
   if (stages.length === 0) return null
   const facts = await loadDealFacts(space.id, crmDeals, stages, now)
-  return { crmDeals, stages, tasks, dealByPlan, facts }
+  return { rows: { crmDeals, stages, tasks, dealByPlan, facts } }
 }

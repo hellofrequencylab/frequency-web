@@ -1,6 +1,6 @@
 'use client'
 
-import { createContext, useContext, useId, useRef, useState, useTransition, type CSSProperties, type FormEvent, type ReactNode } from 'react'
+import { createContext, useContext, useEffect, useId, useRef, useState, useTransition, type CSSProperties, type FormEvent, type ReactNode } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { SavedViews } from '@/components/work-views/saved-views'
 import { PROJECTS_STARTER_VIEWS, savedViewHref, viewQueryFromParams } from '@/lib/work-views/saved-views'
@@ -28,6 +28,7 @@ import {
   filterColumns,
   foldPastPencils,
   matchesPlanKind,
+  needsDeals,
   matchesProjectSearch,
   needsADate,
   planKindFilter,
@@ -117,7 +118,9 @@ function useListColumns() {
   return { has, style }
 }
 
-function useUrlState(slug: string) {
+/** `fetchDeals` is set while the server still holds the deals back (LIVE-4045): a step to an address that
+ *  needs them goes through the router, so the page comes back with them. */
+function useUrlState(slug: string, fetchDeals: ((href: string) => void) | null = null) {
   const params = useSearchParams()
   const view = plansView(params.get('view'))
   const chip = projectsChip(params.get('kind'))
@@ -128,6 +131,8 @@ function useUrlState(slug: string) {
   const hidden = parseHiddenColumns(params.get('hide'), PROJECT_LIST_COLUMNS, PROJECT_LIST_HIDDEN)
   const go = (next: { view?: PlansView; kind?: ProjectsChip; plan?: string | null; deal?: string | null; work?: WorkView; hidden?: readonly ProjectListColumn[] }, push = false) => {
     const href = plansPlaceHref(slug, { view, kind: chip, plan: planId, deal: dealId, work, hidden, ...next })
+    const to = { view, kind: chip, ...next }
+    if (fetchDeals && needsDeals({ kind: to.kind, view: to.view }) && !next.plan && !next.deal) return fetchDeals(href)
     // An opened Plan or deal marks its entry, so closing it can step back off that entry (see closeOpen).
     if (push) window.history.pushState({ fqPlan: next.plan ?? next.deal ?? null }, '', href)
     // Never hand Next its own history state back: an entry marked as the router's own (`__NA`) is
@@ -138,7 +143,11 @@ function useUrlState(slug: string) {
   // A NAMED VIEW (owner 2026-12-15) replaces the layout, the chip and the bar in one step, and closes
   // whatever project was open: it is the screen's own address with nothing else on it.
   const query = viewQueryFromParams((k) => params.get(k))
-  const openView = (q: Record<string, string>) => window.history.replaceState({ fqPlan: null }, '', savedViewHref(`/spaces/${slug}/settings/plans`, q))
+  const openView = (q: Record<string, string>) => {
+    const href = savedViewHref(`/spaces/${slug}/settings/plans`, q)
+    if (fetchDeals && needsDeals({ kind: q.kind, view: q.view })) return fetchDeals(href)
+    window.history.replaceState({ fqPlan: null }, '', href)
+  }
   return { view, chip, planId, dealId, work, hidden, go, query, openView }
 }
 
@@ -286,6 +295,8 @@ export function PlansPlace({
   team,
   heldByPlan = {},
   deals = null,
+  heldDeals = 0,
+  dealsHeld = false,
   viewerId = null,
   runs = {},
   today = null,
@@ -295,6 +306,10 @@ export function PlansPlace({
   /** Today in the Space's own time zone, for the Timeline's window. */
   today?: string | null
   slug: string
+  /** DEALS LOAD WHEN ASKED FOR (LIVE-4045): true while the Space runs CRM and the server has not sent its
+   *  deals, because the address had not asked for them. `heldDeals` counts the deal projects left out. */
+  dealsHeld?: boolean
+  heldDeals?: number
   /** Who is looking, so the view bar's "Mine" means them. */
   viewerId?: string | null
   /** DEALS ARE PROJECTS (owner 2026-12-01: "roll everything into Projects. Deals are just a thing you can
@@ -322,7 +337,15 @@ export function PlansPlace({
   team: SuiteTeamMember[]
 }) {
   const router = useRouter()
-  const { view, chip: kind, planId: planParam, dealId, work, hidden, go, query: viewQuery, openView } = useUrlState(slug)
+  // The deals arrive with the first step that needs them; the chip row says so while they are on the way.
+  const [fetchingDeals, startFetch] = useTransition()
+  const fetchDeals = dealsHeld ? (href: string) => startFetch(() => router.replace(href, { scroll: false })) : null
+  const { view, chip: kind, planId: planParam, dealId, work, hidden, go, query: viewQuery, openView } = useUrlState(slug, fetchDeals)
+  // Back or Forward can land on an address that needs the deals while they are still held: ask for them.
+  const missingDeals = dealsHeld && needsDeals({ kind, view })
+  useEffect(() => {
+    if (missingDeals) router.refresh()
+  }, [missingDeals, router])
   const [starting, startProject] = useTransition()
   const [startError, setStartError] = useState<string | null>(null)
   // The search box narrows what the chip keeps, by title. It lives on the page, not in the address.
@@ -356,7 +379,7 @@ export function PlansPlace({
     ...col,
     cards: col.cards.filter((c) => matchesProjectSearch(c.title, search) && matchesWorkView({ status: c.status, overdue: c.overdue, ownerId: ownerOf(c) }, work, viewerId)),
   }))
-  const total = columns.reduce((n, c) => n + c.cards.length, 0) + allLooseDeals.length
+  const total = columns.reduce((n, c) => n + c.cards.length, 0) + allLooseDeals.length + heldDeals
   const shownTotal = shown.reduce((n, c) => n + c.cards.length, 0) + (showLoose ? looseDeals.length : 0)
   // Every project here is a deal (owner 2026-12-15: deals keep their own view): the plain view says so.
   const onlyDeals = kind === 'all' && !narrowed && shownTotal === 0
@@ -495,7 +518,7 @@ export function PlansPlace({
         <SegmentedControl label="Projects views" value={view} onChange={(v) => go({ view: v, plan: null, work: { ...work, group: plansDefaultGroup(v) } })} segments={VIEW_SEGMENTS} />
           <div className="flex flex-col gap-3 md:flex-row md:items-center">
           {view === 'messages' ? null : (
-          <div role="group" aria-label="Type of project" className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 md:flex-wrap md:overflow-visible md:pb-0">
+          <div role="group" aria-label="Type of project" aria-busy={fetchingDeals || missingDeals || undefined} data-deals-held={dealsHeld || undefined} className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 md:flex-wrap md:overflow-visible md:pb-0">
             {PLAN_KIND_FILTERS.map((f) => (
               <button
                 key={f.key}
@@ -507,6 +530,11 @@ export function PlansPlace({
                 {f.label}
               </button>
             ))}
+            {fetchingDeals || missingDeals ? (
+              <span role="status" className="shrink-0 self-center text-meta text-muted" data-deals-loading>
+                Loading deals
+              </span>
+            ) : null}
           </div>
           )}
             <div className="md:w-56">
