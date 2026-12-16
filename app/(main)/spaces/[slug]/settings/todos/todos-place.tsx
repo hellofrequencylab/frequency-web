@@ -315,13 +315,9 @@ export function TodosPlace({
                               <div>
                                 <dt>Project</dt>
                                 <dd>
-                                  {collaborator ? (
-                                    <span className="font-semibold text-text">{t.planTitle ?? 'A project you are on'}</span>
-                                  ) : (
-                                    <Link href={t.own ? `/spaces/${slug}/settings/plans/${t.planId}?todo=${t.id}&from=todos` : `/spaces/${slug}/settings/plans?plan=${t.planId}`} className="font-semibold text-primary-strong hover:underline">
-                                      {t.planTitle ?? 'Open the project'}
-                                    </Link>
-                                  )}
+                                  <Link href={t.own ? `/spaces/${slug}/settings/plans/${t.planId}?todo=${t.id}&from=todos` : `/spaces/${slug}/settings/plans?plan=${t.planId}`} className="font-semibold text-primary-strong hover:underline">
+                                    {t.planTitle ?? 'Open the project'}
+                                  </Link>
                                 </dd>
                               </div>
                             ) : null}

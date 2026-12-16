@@ -79,11 +79,10 @@ describe('To-dos for a Collaborator', () => {
     expect(actions.quickAddTodo).toHaveBeenCalledWith('meld', 'Print signs @emily', 'p1')
   })
 
-  it('names the project without a link to a page they cannot open', async () => {
+  it('links the to-do to the page of its project', async () => {
     draw(true)
     await act(async () => (host.querySelector('.plan-todo-open') as HTMLButtonElement).click())
-    expect(host.querySelector('.plan-todo-facts a')).toBeNull()
-    expect(host.querySelector('.plan-todo-facts')!.textContent).toContain('Spring retreat')
+    expect(host.querySelector('.plan-todo-facts a')!.getAttribute('href')).toContain('/spaces/meld/settings/plans/p1?todo=a')
   })
 })
 
