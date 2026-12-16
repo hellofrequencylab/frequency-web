@@ -5,13 +5,44 @@
     "editor": "Celestial",
     "site": "celestial"
   },
-  "offered": false,
+  "offered": true,
   "site": {
     "label": "Celestial",
     "description": "Candlelit parchment and gilt, with one accent that follows the season: arched windows, soft serif type and a Night register.",
     "defaultFonts": "classic"
   },
-  "library": null,
+  "library": {
+    "tagline": "Parchment, gilt and candlelight. A table that turns with the seasons.",
+    "madeFor": "supper clubs, seasonal gatherings, hosts of long-table dinners and anyone who brings people to one table",
+    "signature": "Parchment by day and a deep night register, gilt ink with four season accents, arched frames and an engraved serif.",
+    "surfaces": [
+      {
+        "id": "spotlight",
+        "name": "Spotlight",
+        "status": "ready",
+        "carries": "Your link-in-bio page in the full look: ground, type, cards and one main button."
+      },
+      {
+        "id": "website",
+        "name": "Website",
+        "status": "ready",
+        "carries": "Every page, header, footer and block in the full look, on your own domain."
+      },
+      {
+        "id": "email",
+        "name": "Email",
+        "status": "ready",
+        "carries": "Receipts, reminders and newsletters in the same ground, type and button."
+      },
+      {
+        "id": "space",
+        "name": "Space page",
+        "status": "ready",
+        "carries": "Your fonts, your accent and your offers. It stays the Frequency page people already know."
+      }
+    ],
+    "page": "/themes/celestial"
+  },
   "editor": {
     "tokens": {
       "source": "lib/sites/editor/theme-contract.json",
