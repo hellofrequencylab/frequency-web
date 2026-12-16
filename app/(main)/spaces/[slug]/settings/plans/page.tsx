@@ -29,6 +29,7 @@ import { TriageDesk } from './triage-desk'
 import { listTriagePlans } from '@/lib/calendar/plans-store'
 import { mayTriage, triageTabLabel } from '@/lib/calendar/triage'
 import { needsDeals } from '@/lib/calendar/plans-place'
+import { slowReadWatch } from '@/lib/perf/slow-read'
 import type { PlanHeldDate } from '../calendar/plan-drawer'
 
 // PROJECTS, ITS OWN PLACE (SCAN-1403, ADR-1994, ADR-2001). One of the places a Space team works in (Today,
@@ -48,15 +49,17 @@ export default async function SpacePlansPage({
   searchParams: Promise<Record<string, string | string[] | undefined>>
 }) {
   const [{ slug }, query] = await Promise.all([params, searchParams])
-  const caller = await getCallerProfile()
+  // WHICH READ WAS SLOW (LIVE-4064): a slow load writes one line naming each read's time.
+  const watch = slowReadWatch(`projects-page ${slug}`)
+  const caller = await watch.time('caller', getCallerProfile())
   const viewerProfileId = caller?.id ?? null
 
-  const space = await getVisibleSpaceBySlug(slug, viewerProfileId)
+  const space = await watch.time('space', getVisibleSpaceBySlug(slug, viewerProfileId))
   if (!space) notFound()
 
   const [{ canManage, staffViewing }, caps] = await Promise.all([
-    resolveSpaceManageAccess(space, viewerProfileId, caller?.webRole),
-    getSpaceCapabilities(space, viewerProfileId),
+    watch.time('access', resolveSpaceManageAccess(space, viewerProfileId, caller?.webRole)),
+    watch.time('caps', getSpaceCapabilities(space, viewerProfileId)),
   ])
   if (!canManage && !staffViewing) notFound()
   setActiveSpace(space)
@@ -76,7 +79,7 @@ export default async function SpacePlansPage({
   // out of every other view. Admins and Editors see the tab and its count; a Collaborator does not.
   const canTriage = open && caps.canEditProfile && mayTriage(caps.role, caps.isAdmin)
   const [loaded, crm, waiting, paceLine] = await Promise.all([
-    open
+    watch.time('suite', open
       ? loadTeamCalendarSuite(space, {
           canManage,
           initialYear,
@@ -85,9 +88,9 @@ export default async function SpacePlansPage({
           returnPath: `/spaces/${slug}/settings/plans`,
           now,
         })
-      : null,
-    open ? readCrm(space, caps.role, now, withDeals) : null,
-    canTriage ? listTriagePlans(space.id) : [],
+      : null),
+    watch.time('crm', open ? readCrm(space, caps.role, now, withDeals) : null),
+    watch.time('triage', canTriage ? listTriagePlans(space.id) : []),
     // THE DEALS PACE (LIVE-2722): Frequency's own line, read beside the rest and drawn only with the deals.
     open ? (async () => (space.type === 'root' ? dealsPaceLine(await loadDealsPace(space.id, now)) : null))() : null,
   ])
@@ -132,6 +135,7 @@ export default async function SpacePlansPage({
         }
       : null
   const onTriage = canTriage && query.desk === 'triage'
+  watch.done()
 
   // THE DEALS PACE (LIVE-2722): on Frequency's own Projects, one line counts this week's creator calls
   // and the Founding Year money against the December goal. Other Spaces never see it.

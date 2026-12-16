@@ -221,6 +221,12 @@
   background: var(--color-surface-elevated);
   box-shadow: none;
 }
+/* A floating panel (a menu or popover laid over the page, such as the view bar's Show and filter panels) is never
+ *  see-through glass: the rows under it showed through its words. It paints the kit's solid card, like .cal-jump. */
+[data-design="frequency"] [data-kit="admin"] .ad-main :is(.absolute, .fixed).border.bg-surface:not(:is([data-space-theme], [data-space-page]) *) {
+  background: var(--fq-surface-card);
+  backdrop-filter: none;
+}
 /* The accent wash (a callout, a selected row, a recommended band) is the kit's `.soft`, not a violet tint. */
 [data-design="frequency"] [data-kit="admin"] .ad-main :is(.bg-primary-bg, .bg-primary\/5, .bg-primary\/10, .bg-primary\/15, .bg-primary\/20):not(:is([data-space-theme], [data-space-page]) *) {
   background: var(--fq-pa-soft);
@@ -579,7 +585,7 @@ button.cal-tg-head:hover { background: var(--fq-track); }
 .cal-pbars { grid-column: 1 / -1; grid-row: 1; align-self: start; position: relative; z-index: 1; margin-top: var(--cal-day-head); display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px 0; padding: 0; background: transparent; pointer-events: none; }
 .cal-pbars > * { pointer-events: auto; }
 .cal-pgap { flex: none; display: block; height: calc(var(--cal-plane, 0) * (var(--cal-pbar-h) + 2px)); }
-.cal-pbar-fold { grid-column: 1 / -1; justify-self: start; margin: 0 3px; padding: 0 8px; min-height: var(--cal-pbar-h); border-radius: 8px; background: none; color: var(--fq-text-muted); font: 600 var(--fq-text-meta)/1 var(--fq-font-sans); cursor: pointer; }
+.cal-pbar-fold { grid-column: 1 / -1; justify-self: start; white-space: nowrap; margin: 0 3px; padding: 0 8px; min-height: var(--cal-pbar-h); border-radius: 8px; background: none; color: var(--fq-text-muted); font: 600 var(--fq-text-meta)/1 var(--fq-font-sans); cursor: pointer; }
 .cal-pbar-fold:hover { background: var(--fq-track); color: var(--fq-text-strong); }
 .cal-pbar-fold:focus-visible { outline: 2px solid var(--cal-select); outline-offset: 1px; }
 button.cal-num { padding: 0; border: 0; background: none; cursor: pointer; }

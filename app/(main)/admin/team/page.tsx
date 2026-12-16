@@ -22,7 +22,8 @@ import { dayKeyIn } from '@/lib/calendar/day-grid-nav'
 import { readTeamAnswers } from '@/lib/team/profile'
 import type { TeamProfileAnswers } from '@/lib/team/profile-core'
 import { TeamProfileStrip } from '@/components/team/team-profile-face'
-import { addTeamMemberAction, removeTeamMemberAction, updateTeamMemberAction } from './actions'
+import { addTeamMemberAction, removeTeamMemberAction, searchTeamPeopleAction, updateTeamMemberAction } from './actions'
+import { TeamWhoPicker } from '@/components/team/team-who-picker'
 
 // TEAM (owner 2026-12-13: "Create Team under Projects and make it the dashboard for our staff, volunteers, and
 // collaborators ... position, connections, to do and projects"). A rollup of people over what already exists,
@@ -101,7 +102,7 @@ function Card({ c, answers }: { c: TeamCard; answers: TeamProfileAnswers | undef
       <div className="mt-4 text-body-sm">
         <p className="text-meta font-semibold uppercase text-muted">Chart</p>
         {c.humanDesign ? <p className="mt-1 font-semibold text-text">Human Design: {c.humanDesign}</p> : null}
-        {c.astro ? <p className="mt-1 text-text">{c.astro}</p> : <p className="mt-1 text-muted">No birth date shared yet. They add it, and opt in, under Settings, Connections.</p>}
+        {c.astro ? <p className="mt-1 text-text">{c.astro}</p> : <p className="mt-1 text-muted">No birth date yet. Add it on their profile, or they add their own on their team profile.</p>}
         {c.chemistry[0] ? (
           <p className="mt-1 text-meta text-muted">
             Best match: {c.chemistry[0].name}, {c.chemistry[0].band ?? `${matchScore(c.chemistry[0].score)} of 100`}
@@ -244,7 +245,7 @@ export default async function TeamPage({ searchParams }: { searchParams: Promise
           <EmptyState
             icon={UsersRound}
             title={active ? `No ${groupLabel(active, true).toLowerCase()} yet` : 'Nobody is on the Team yet'}
-            description="Add someone below by @handle or email. They stay one person in the CRM; the Team tag just puts them on this board."
+            description="Add someone below: start typing a name, @handle or email and pick them from the list. They stay one person in the CRM; the Team tag just puts them on this board."
           />
         ) : (
           <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">{cards.map((c) => <Card key={c.id} c={c} answers={answers.get(c.id)} />)}</ul>
@@ -298,7 +299,7 @@ export default async function TeamPage({ searchParams }: { searchParams: Promise
         <SectionHeader title="Add someone" />
         {sp.missing && <p className="mb-3 text-body-sm text-danger">Could not add {sp.missing}. Try their @handle, or an email address (someone with no account yet joins as their CRM contact, and nobody emails them).</p>}
         <form action={addTeamMemberAction} className="flex flex-wrap items-end gap-2 rounded-card border border-border bg-surface p-4">
-          <Field label="Who"><Input name="who" required placeholder="@handle or email" /></Field>
+          <TeamWhoPicker search={searchTeamPeopleAction} />
           <Field label="Group"><Select name="group" defaultValue="staff" options={GROUP_OPTIONS} /></Field>
           <Field label="Position"><PositionInput /></Field>
           <Button type="submit" size="sm">Add to Team</Button>

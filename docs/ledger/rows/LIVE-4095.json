@@ -1,0 +1,20 @@
+{
+  "id": "LIVE-4095",
+  "title": "A team profile has a birth chart editor: your own on /team, any teammate's for an admin",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "components/team/birth-chart-editor.tsx",
+    "ref": "Owner 2026-12-16 \"We need a way to enter / edit a birth chart in a team profile.\""
+  },
+  "detail": "Birth details for the Team could only be entered under Settings, Connections (a matching screen), and an admin had no way to enter them for a teammate, so a person added to the Team showed \"No birth date yet\" with nowhere to fix it. /team now has a \"Your birth chart\" box under the profile, and the admin teammate page (/admin/team/person/<id>) has the same box for that teammate, including someone with no account yet: birth date, birth time with \"I don't know the time\", birth city (picked from the list, which sets the time zone) and the Use astrology switch, saved together by one button with Remove birth details beside it. The save (app/(main)/team/birth-actions.ts) lets a person write only their own chart, and anyone else's only past requireAdmin('admin'), and only for someone on the Team. A member's chart goes to their own member_match_prefs row (the store Settings, Connections and the Team board already read); a no-account teammate's goes on their CRM contact as meta.team.birth with the switch, and moves onto their account at sign-up as before. The chart is computed by lib/astrology/birth-input.ts (server-only), now the second pinned importer of the ephemeris seam (chart.test.ts). Birth details are read back only into the editor; teammates still see the reading and the month and day. Empty-chart prompts now point at the editor. No migration. Follow-up the same day: the Birth date and Birth time labels sit above their fields (the time label had drawn beside its field), found on the live check.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-4095.mjs",
+    "evidence": "Failed on main (no editor, no save path for a teammate). Passes now."
+  },
+  "closed": "2026-12-16",
+  "wave": "W7"
+}

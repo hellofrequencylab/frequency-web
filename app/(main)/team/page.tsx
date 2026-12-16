@@ -8,14 +8,16 @@ import { requireProfileId, getCachedViewerProfile } from '@/lib/auth'
 import { getMyMatchPrefs } from '@/lib/match/prefs'
 import { ASK_STYLES, BEST_HOURS, MAX_MOTIVES, MOTIVES, QUESTION_COUNT, WORK_STAGES, answeredCount, dateChartReading, skyChartReading } from '@/lib/team/profile-core'
 import { isOnTeam, readProfileAnswers } from '@/lib/team/profile'
-import { loadTeamBoard } from '@/lib/team/team'
+import { loadTeamBoard, readTeamBirth } from '@/lib/team/team'
+import { BirthChartEditor } from '@/components/team/birth-chart-editor'
 import { Avatar } from '@/components/ui/avatar'
 import Link from 'next/link'
 import { saveTeamProfileAction } from './actions'
 
 // /team: YOUR TEAM PROFILE (owner 2026-12-13). Anyone with a live `team` tag sees their profile as teammates
-// see it, then answers six short questions. The chart half comes from the birth details they keep, private,
-// under Settings, Connections; only the reading shows here and on /admin/team.
+// see it, then answers six short questions. The chart half comes from the birth details they keep, private, in the
+// "Your birth chart" editor on this page (LIVE-4095; same store as Settings, Connections); only the reading shows to
+// teammates.
 
 export const dynamic = 'force-dynamic'
 export const metadata = { title: 'Your team profile', robots: { index: false } }
@@ -51,11 +53,12 @@ export default async function TeamProfilePage({ searchParams }: { searchParams: 
   }
 
   const sp = await searchParams
-  const [{ answers, updatedAt }, me, prefs, { board }] = await Promise.all([
+  const [{ answers, updatedAt }, me, prefs, { board }, birth] = await Promise.all([
     readProfileAnswers(profileId),
     getCachedViewerProfile(),
     getMyMatchPrefs(profileId),
     loadTeamBoard(),
+    readTeamBirth(profileId),
   ])
   const teammates = board.cards.filter((c) => c.id !== profileId)
   const name = me?.display_name?.trim() || 'You'
@@ -87,9 +90,13 @@ export default async function TeamProfilePage({ searchParams }: { searchParams: 
         <p className="mt-2 text-meta text-muted">
           {done} of {QUESTION_COUNT} answered
           {updatedAt ? `, last saved ${new Date(updatedAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}` : ''}.
-          {reading.lines.length > 0 && !reading.hasHouses ? ' Add your birth time and city under Settings, Connections for Human Design, your houses and your Midheaven.' : ''}
+          {reading.lines.length > 0 && !reading.hasHouses ? ' Add your birth time and city in Your birth chart below for Human Design, your houses and your Midheaven.' : ''}
         </p>
       </section>
+
+      <div className="mb-10">
+        <BirthChartEditor targetId={profileId} subject={null} initial={birth} />
+      </div>
 
       {teammates.length > 0 && (
         <section aria-labelledby="teammates-h" className="mb-10">

@@ -13,7 +13,8 @@ import { BirthWheel } from '@/components/team/birth-wheel'
 import { Bodygraph } from '@/components/team/bodygraph'
 import { bodygraphArt, wheelArt } from '@/lib/team/chart-art'
 import { humanDesignFromSky } from '@/lib/astrology/human-design'
-import { loadTeamDetails, loadTeamPerson } from '@/lib/team/team'
+import { loadTeamDetails, loadTeamPerson, readTeamBirth } from '@/lib/team/team'
+import { BirthChartEditor } from '@/components/team/birth-chart-editor'
 import { readProfileAnswers } from '@/lib/team/profile'
 import { deepReading } from '@/lib/team/team-depth'
 import { groupLabel, matchScore, teamPairHref } from '@/lib/team/team-core'
@@ -31,7 +32,7 @@ import { addTeamNoteAction, deleteTeamNoteAction, uploadTeamFileAction } from '.
 // birthday, details"; "more suggestion on how to support a team member"; "Build it all out").
 // Top to bottom: who they are and how to reach them, their work at a glance, their two charts, how to support
 // them, how they work with each teammate, their work, and the deep read. Admin only, like the Team page.
-// Birthday shows as a date; birth time and place never show.
+// Birthday shows as a date; birth time and place show only inside the birth chart editor (admins, LIVE-4095).
 export const dynamic = 'force-dynamic'
 
 export const metadata = { title: 'Team profile', robots: { index: false } }
@@ -53,7 +54,7 @@ export default async function TeamPersonPage({ params, searchParams }: { params:
   const { file: fileState } = await searchParams
   const id = decodeURIComponent(raw)
   const now = new Date()
-  const [person, details, notes] = await Promise.all([loadTeamPerson(id, now), loadTeamDetails(id, now), readTeamNotes(id, viewer, noteRank(webRole))])
+  const [person, details, notes, birth] = await Promise.all([loadTeamPerson(id, now), loadTeamDetails(id, now), readTeamNotes(id, viewer, noteRank(webRole)), readTeamBirth(id)])
   if (!person) notFound()
   const { card, astro, pairs } = person
   const self = viewer === card.id
@@ -293,6 +294,10 @@ export default async function TeamPersonPage({ params, searchParams }: { params:
         )}
       </section>
 
+      <div className="mb-10">
+        <BirthChartEditor targetId={card.id} subject={self ? null : first} initial={birth} />
+      </div>
+
       {deep ? (
         <section aria-label="Deep read">
           <h2 className="mb-3 font-display text-lead text-text">The deep read</h2>
@@ -303,7 +308,7 @@ export default async function TeamPersonPage({ params, searchParams }: { params:
           <EmptyState
             icon={Sparkles}
             title="No chart yet"
-            description={card.pending ? 'They have no account yet. Their read shows once birth details are on file.' : 'The read needs their birth date, time and city, which they add under Settings, Connections.'}
+            description={self ? 'Add your birth date, time and city in Your birth chart above.' : `Add ${first}'s birth date, time and city in the birth chart box above, or they add their own on their team profile.`}
           />
         </div>
       )}

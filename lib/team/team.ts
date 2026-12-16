@@ -22,6 +22,7 @@ import {
 } from './team-core'
 import { ONBOARDING_KEY, carriedOnboarding } from './onboarding/assign'
 import { OPEN_TASK_STATUSES } from '@/lib/crm/tasks-core'
+import { mergeWhoHits, whoTerm, type TeamWhoOption, type WhoProfileRow } from './who-search'
 
 // THE TEAM BOARD, the read and write half (owner 2026-12-13). The pure model is ./team-core.
 //
@@ -123,7 +124,7 @@ export async function grantTeamFromBlock(profileId: string, team: Record<string,
     // ignoreDuplicates: a member who already keeps their own match settings is never overwritten.
     const prefs = db() as unknown as { from: (t: string) => { upsert: (r: Row, o: Row) => PromiseLike<{ error: { message: string } | null }> } }
     const res = await prefs.from('member_match_prefs').upsert(
-      { profile_id: profileId, astrology_opt_in: true, birth_data: birth.birth_data ?? null, natal_chart: birth.natal_chart ?? null, birth_sky: birth.birth_sky ?? null },
+      { profile_id: profileId, astrology_opt_in: birth.astrology_opt_in !== false, birth_data: birth.birth_data ?? null, natal_chart: birth.natal_chart ?? null, birth_sky: birth.birth_sky ?? null },
       { onConflict: 'profile_id', ignoreDuplicates: true },
     )
     if (res.error) log.warn('team.promote_birth_failed', { db_error: res.error.message })
@@ -153,7 +154,8 @@ async function readPendingTeam(): Promise<{ tags: { profileId: string; context: 
     out.people.push({ id, name: str(r.display_name)?.trim() || String(r.email ?? 'New teammate'), handle: null, avatarUrl: str(team.avatar_url), lastSeenAt: null })
     const birth = objOrNull(team.birth)
     const date = str(objOrNull(birth?.birth_data)?.date)
-    const a = birth ? teamAstro(parseStoredChart(birth.natal_chart), date, parseBirthSky(birth.birth_sky)) : null
+    // A teammate with no account is read unless an admin turned their astrology off (LIVE-4095).
+    const a = birth && birth.astrology_opt_in !== false ? teamAstro(parseStoredChart(birth.natal_chart), date, parseBirthSky(birth.birth_sky)) : null
     if (a) out.astro.set(id, a)
   }
   return out
@@ -460,4 +462,139 @@ export async function findPerson(query: string): Promise<string | null> {
   }
   const data = await rows('find_handle', () => db().from('profiles').select('id').eq('handle', q).limit(1))
   return str(data[0]?.id)
+}
+
+// ── Birth details on a team profile (owner 2026-12-16: "a way to enter / edit a birth chart in a team profile") ──
+// PRIVATE: only the person (on /team) and an admin (on /admin/team/person/<id>) ever read these. A member's details
+// live on their own member_match_prefs row (the same row their match settings use); a teammate with no account
+// keeps them on their CRM contact as meta.team.birth, which moves onto their account when they sign up.
+// authz-delegated: every caller is app/(main)/team/birth-actions.ts or a page that checked the viewer first.
+
+type TeamBirthDetails = {
+  optIn: boolean
+  date: string
+  time: string
+  place: { label: string; lat: number; lng: number } | null
+}
+
+const EMPTY_BIRTH: TeamBirthDetails = { optIn: false, date: '', time: '', place: null }
+
+function birthDetailsFrom(optIn: boolean, data: unknown): TeamBirthDetails {
+  const b = objOrNull(data)
+  const p = objOrNull(b?.place)
+  const lat = typeof p?.lat === 'number' ? p.lat : null
+  const lng = typeof p?.lng === 'number' ? p.lng : null
+  return {
+    optIn,
+    date: str(b?.date) ?? '',
+    time: str(b?.time) ?? '',
+    place: p && str(p.label) && lat !== null && lng !== null ? { label: String(p.label), lat, lng } : null,
+  }
+}
+
+type PrefsDb = {
+  from: (t: string) => {
+    select: (c: string) => { eq: (k: string, v: string) => { limit: (n: number) => PromiseLike<{ data: Row[] | null; error: { message: string } | null }> } }
+    upsert: (r: Row, o: Row) => PromiseLike<{ error: { message: string } | null }>
+  }
+}
+const prefsDb = () => db() as unknown as PrefsDb
+
+/** One teammate's birth details, for the editor only. */
+export async function readTeamBirth(id: string): Promise<TeamBirthDetails> {
+  if (id.startsWith(PENDING_PREFIX)) {
+    const c = await rows('birth_pending', () => db().from('contacts').select('meta').eq('id', id.slice(PENDING_PREFIX.length)).is('profile_id', null).limit(1))
+    const birth = objOrNull(teamMeta(c[0]?.meta)?.birth)
+    return birth ? birthDetailsFrom(birth.astrology_opt_in !== false, birth.birth_data) : EMPTY_BIRTH
+  }
+  const r = await rows('birth_member', () => prefsDb().from('member_match_prefs').select('astrology_opt_in, birth_data').eq('profile_id', id).limit(1))
+  return r[0] ? birthDetailsFrom(r[0].astrology_opt_in === true, r[0].birth_data) : EMPTY_BIRTH
+}
+
+/** Is this id on the Team: a live team tag, or a pending teammate's contact. */
+export async function isTeamTarget(id: string): Promise<boolean> {
+  if (id.startsWith(PENDING_PREFIX)) {
+    const c = await rows('birth_target_pending', () => db().from('contacts').select('meta').eq('id', id.slice(PENDING_PREFIX.length)).is('profile_id', null).limit(1))
+    return teamMeta(c[0]?.meta) !== null
+  }
+  const t = await rows('birth_target', () => db().from('member_tags').select('profile_id').eq('tag_key', TEAM_TAG).eq('profile_id', id).is('expires_at', null).limit(1))
+  return t.length > 0
+}
+
+/** Write one teammate's birth details. `record` null clears them (the opt-in is kept as given). */
+export async function writeTeamBirth(
+  id: string,
+  optIn: boolean,
+  record: { birth_data: unknown; natal_chart: unknown; birth_sky: unknown } | null,
+): Promise<boolean> {
+  if (id.startsWith(PENDING_PREFIX)) {
+    const contactId = id.slice(PENDING_PREFIX.length)
+    const c = await rows('birth_write_pending', () => db().from('contacts').select('meta').eq('id', contactId).is('profile_id', null).limit(1))
+    const meta = { ...(objOrNull(c[0]?.meta) ?? {}) }
+    const team = teamMeta(meta)
+    if (!team) return false
+    const next: Row = { ...team }
+    if (record) next.birth = { ...record, astrology_opt_in: optIn }
+    else delete next.birth
+    meta.team = next
+    const { error } = await db().from('contacts').update({ meta: meta as never }).eq('id', contactId)
+    if (error) log.warn('team.birth_write_failed', { db_error: error.message })
+    return !error
+  }
+  const patch: Row = {
+    profile_id: id,
+    astrology_opt_in: optIn,
+    birth_data: record?.birth_data ?? null,
+    natal_chart: record?.natal_chart ?? null,
+    birth_sky: record?.birth_sky ?? null,
+    updated_at: new Date().toISOString(),
+  }
+  const { error } = await prefsDb().from('member_match_prefs').upsert(patch, { onConflict: 'profile_id' })
+  if (error) log.warn('team.birth_write_failed', { db_error: error.message })
+  return !error
+}
+
+/** People to offer in the "Add someone" Who box as the admin types: by name, @handle or email (owner 2026-12-16).
+ *  Account holders first; root-Space contacts with no account come after, since they can join as a CRM contact. */
+export async function searchTeamPeople(raw: string): Promise<TeamWhoOption[]> {
+  const term = whoTerm(raw)
+  if (!term) return []
+  const like = `%${term}%`
+  const [byName, byEmail, root] = await Promise.all([
+    rows('who_profiles', () =>
+      db().from('profiles').select('id, handle, display_name, avatar_url').or(`handle.ilike."${like}",display_name.ilike."${like}"`).is('suspended_at', null).limit(20),
+    ),
+    rows('who_contacts', () => db().from('contacts').select('email, display_name, profile_id, space_id').ilike('email', like).limit(30)),
+    rows('root_space', () => db().from('spaces').select('id').eq('type', 'root').limit(1)),
+  ])
+  const rootId = str(root[0]?.id)
+  const viaEmail = [...new Set(byEmail.map((c) => str(c.profile_id)).filter((v): v is string => !!v))].filter((id) => !byName.some((p) => p.id === id))
+  const extra = viaEmail.length
+    ? await rows('who_profiles_by_email', () => db().from('profiles').select('id, handle, display_name, avatar_url').in('id', viaEmail).is('suspended_at', null))
+    : []
+  const profileRows = [...byName, ...extra]
+  const ids = profileRows.map((p) => String(p.id))
+  const [emails, tags] = ids.length
+    ? await Promise.all([
+        rows('who_emails', () => db().from('contacts').select('profile_id, email').in('profile_id', ids).not('email', 'is', null).limit(100)),
+        rows('who_team', () => db().from('member_tags').select('profile_id').eq('tag_key', TEAM_TAG).is('expires_at', null).in('profile_id', ids)),
+      ])
+    : [[], []]
+  const emailOf = new Map<string, string>()
+  for (const e of emails) {
+    const id = str(e.profile_id)
+    const mail = str(e.email)
+    if (id && mail && !emailOf.has(id)) emailOf.set(id, mail)
+  }
+  const profiles: WhoProfileRow[] = profileRows.map((p) => ({
+    id: String(p.id),
+    handle: str(p.handle),
+    name: str(p.display_name),
+    avatarUrl: str(p.avatar_url),
+    email: emailOf.get(String(p.id)) ?? null,
+  }))
+  const pending = byEmail
+    .filter((c) => !str(c.profile_id) && rootId && str(c.space_id) === rootId && str(c.email))
+    .map((c) => ({ email: String(c.email), name: str(c.display_name) }))
+  return mergeWhoHits({ term, profiles, pending, teamIds: new Set(tags.map((t) => String(t.profile_id))) })
 }
