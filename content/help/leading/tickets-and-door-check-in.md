@@ -32,7 +32,7 @@ The screen tells you what to do:
 |---|---|
 | **Checked in** (green) | They are in. The scanner is ready for the next person in a moment. |
 | **Already in** | This ticket was scanned before, and it shows the time. |
-| **Owes $22** | They registered but have not paid. Collect the money, then tap **Collected, check in**. |
+| **Owes** and the amount | They registered but have not paid. Collect the money, then tap **Collected, check in**. |
 | **Waiting for approval** | You approve each guest for this event, and you have not approved them yet. |
 | **On the waitlist** | They do not have a spot yet. |
 | **Not valid** | The ticket was cancelled or refunded. |
