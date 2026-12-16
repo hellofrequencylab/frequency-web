@@ -6,6 +6,8 @@ design. The owner-facing design doc is https://claude.ai/artifact/CEBjZxtbKCJkhw
 It is a one-time promo, "Own This Theme!" (owner 2026-12-16: "be the first and only user with this theme. Once it's
 claimed, it cannot be used or purchased"), shown on /themes and each theme's page. Not a theme store.
 
+Price (owner 2026-12-16, card): $997, one time.
+
 Owner 2026-12-16: "if nobody is using the theme yet, or if it's not officially applied to a site, someone can purchase it
 as an exclusive theme for themselves. This is a buy once and it's taken out of the library."
 
