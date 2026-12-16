@@ -160,7 +160,10 @@
   [data-design="frequency"] [data-kit="site"] .pa-about .ab-say-a{left:43.08%;top:43.05%;width:51.28%}
   [data-design="frequency"] [data-kit="site"] .pa-about .ab-say-b{left:50.26%;top:70.86%;width:46.15%}
   [data-design="frequency"] [data-kit="site"] .pa-about .ab-say-c{left:52.82%;top:92.05%;width:43.59%}
-  [data-design="frequency"] [data-kit="site"] .pa-about .ab-advisor>.ab-round{width:100%;max-width:500px}
+  [data-design="frequency"] [data-kit="site"] .pa-about .ab-pair{aspect-ratio:100/95}
+  [data-design="frequency"] [data-kit="site"] .pa-about .ab-portrait{width:88%}
+  [data-design="frequency"] [data-kit="site"] .pa-about .ab-second{width:42%}
+  [data-design="frequency"] [data-kit="site"] .pa-about .ab-advisor>.ab-round{width:80%;max-width:400px}
   [data-design="frequency"] [data-kit="site"] .pa-about .ab-advisor>div{flex-basis:100%}
   [data-design="frequency"] [data-kit="site"] .pa-about .ab-discs{aspect-ratio:354/760}
   [data-design="frequency"] [data-kit="site"] .pa-about .ab-disc{width:118%}
