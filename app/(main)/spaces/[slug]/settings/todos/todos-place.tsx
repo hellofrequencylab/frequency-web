@@ -259,6 +259,7 @@ export function TodosPlace({
                           </span>
                           {hints.length ? <span className="plan-todo-hints">{hints.join(' · ')}</span> : null}
                         </button>
+                        {isOpen ? null : <TodoLinkPills notes={t.notes} collapsed inline />}
                         <span className="plan-todo-meta">
                           {shows('labels')
                             ? (t.labels ?? []).map((l) => (
@@ -288,7 +289,11 @@ export function TodosPlace({
                           ) : null}
                         </span>
                       </div>
-                      {isOpen ? null : <TodoLinkPills notes={t.notes} collapsed />}
+                      {isOpen ? null : (
+                        <div className="lg:hidden">
+                          <TodoLinkPills notes={t.notes} collapsed />
+                        </div>
+                      )}
                       {isOpen ? (
                         <div className="plan-todo-fold">
                           <PlanTodoDetails key={`${t.id}-${t.notes ?? ''}`} slug={slug} taskId={t.id} title={t.title} notes={t.notes} readOnly={!t.own || collaborator} onSaved={() => router.refresh()} />

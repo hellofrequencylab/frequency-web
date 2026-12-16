@@ -2,6 +2,7 @@
 
 import { useState, useTransition, type FormEvent } from 'react'
 import { useRouter } from 'next/navigation'
+import { Avatar } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -9,10 +10,12 @@ import { EmptyState } from '@/components/ui/empty-state'
 import { Input } from '@/components/ui/field'
 import { ProgressTrack } from '@/components/ui/progress-track'
 import { Select } from '@/components/ui/select'
+import { StatCard } from '@/components/ui/stat-card'
 import { isError, type ActionResult } from '@/lib/action-result'
 import type { PlanCommentView } from '@/lib/calendar/plan-comments'
 import { orderPlanTodos } from '@/lib/calendar/plan-todo-order'
 import type { SpacePlan } from '@/lib/calendar/plans'
+import { dueDistance, projectTodoStats } from '@/lib/calendar/project-stats'
 import { PROJECT_STATUSES, PROJECT_STATUS_LABELS, isProjectOverdue } from '@/lib/calendar/project-status'
 import { groupTodos } from '@/lib/calendar/todo-details'
 import { TASK_PRIORITY_LABELS, type CrmTask, type TaskStatus } from '@/lib/crm/tasks-core'
@@ -37,7 +40,11 @@ interface Person {
   id: string
   name: string
   handle?: string | null
+  avatarUrl?: string | null
 }
+
+/** How many faces the header shows before it counts the rest. */
+const MAX_FACES = 5
 
 const STATUS_OPTIONS: { value: TaskStatus; label: string }[] = [
   { value: 'open', label: TODO_STATUS_LABELS.open },
@@ -82,6 +89,12 @@ export function ProjectPage({
   const lists = groupTodos(order.open, todos)
   const listNames = groupTodos(todos).flatMap((g) => (g.name ? [g.name] : []))
   const doneCount = order.done.length
+  const stats = projectTodoStats(todos, today)
+  const owner = team.find((p) => p.id === plan.ownerProfileId) ?? null
+  const holders = stats.holders.flatMap((h) => {
+    const person = team.find((p) => p.id === h.id)
+    return person ? [{ id: h.id, open: h.open, name: person.name, avatarUrl: person.avatarUrl ?? null }] : []
+  })
   const overdue = isProjectOverdue(plan, today)
   const status = plan.status ?? 'active'
   const nameOf = (id: string | null) => (id ? (team.find((p) => p.id === id)?.name ?? '') : '')
@@ -131,6 +144,7 @@ export function ProjectPage({
             </span>
             {t.priority ? <span className="plan-todo-hints">{TASK_PRIORITY_LABELS[t.priority]} priority</span> : null}
           </button>
+          {isOpen ? null : <TodoLinkPills notes={t.notes} collapsed inline />}
           <span className="plan-todo-meta">
             {late ? (
               <Badge tone="danger" size="sm">
@@ -150,7 +164,11 @@ export function ProjectPage({
             />
           </span>
         </div>
-        {isOpen ? null : <TodoLinkPills notes={t.notes} collapsed />}
+        {isOpen ? null : (
+          <div className="lg:hidden">
+            <TodoLinkPills notes={t.notes} collapsed />
+          </div>
+        )}
         {isOpen ? (
           <div className="plan-todo-fold">
             <PlanTodoDetails key={`${t.id}-${t.notes ?? ''}`} slug={slug} taskId={t.id} title={t.title} notes={t.notes} onSaved={() => router.refresh()} />
@@ -172,39 +190,69 @@ export function ProjectPage({
 
   return (
     <div className="space-y-6" data-project-page>
-      <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
-        <Select
-          aria-label="Project status"
-          wrapperClassName="inline-block w-max max-w-full"
-          value={status}
-          tone={overdue ? 'active' : 'default'}
-          disabled={pending}
-          onChange={(e) => run(() => setProjectStatus(slug, plan.id, e.target.value))}
-          options={PROJECT_STATUSES.map((s) => ({ value: s, label: s === 'active' && overdue ? 'Overdue' : PROJECT_STATUS_LABELS[s] }))}
-        />
-        {/* THE OWNER CHANGES RIGHT HERE (owner 2026-12-16: "I need to be able to change ownership of projects"). */}
-        <div className="flex items-center gap-2" data-project-owner>
-          <span className="text-meta text-muted">Owner</span>
-          <PlanOwnerField
-            key={`${plan.id}-${plan.ownerProfileId ?? ''}`}
-            slug={slug}
-            planId={plan.id}
-            ownerProfileId={plan.ownerProfileId ?? null}
-            people={team.map((m) => ({ value: m.id, label: m.name }))}
-            onSaved={() => router.refresh()}
-          />
+      {/* THE HEADER (owner 2026-12-16: "This page needs a way cleaner layout. Improve the header and show more
+          stats like project owner + image"). Who owns it, with their face; where it stands; the people on it;
+          then the project in numbers. Every number is counted from the to-dos listed below. */}
+      <header className="space-y-4 rounded-card border border-border bg-surface-elevated p-4" data-project-header>
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
+          <div className="flex min-w-0 items-center gap-3" data-project-owner>
+            <Avatar src={owner?.avatarUrl ?? null} name={owner?.name ?? 'No owner'} size="lg" />
+            <div className="min-w-0">
+              <p className="text-meta text-muted">Owner</p>
+              <PlanOwnerField
+                key={`${plan.id}-${plan.ownerProfileId ?? ''}`}
+                slug={slug}
+                planId={plan.id}
+                ownerProfileId={plan.ownerProfileId ?? null}
+                people={team.map((m) => ({ value: m.id, label: m.name }))}
+                onSaved={() => router.refresh()}
+              />
+            </div>
+          </div>
+          <div>
+            <p className="text-meta text-muted">Status</p>
+            <Select
+              aria-label="Project status"
+              wrapperClassName="inline-block w-max max-w-full"
+              value={status}
+              tone={overdue ? 'active' : 'default'}
+              disabled={pending}
+              onChange={(e) => run(() => setProjectStatus(slug, plan.id, e.target.value))}
+              options={PROJECT_STATUSES.map((s) => ({ value: s, label: s === 'active' && overdue ? 'Overdue' : PROJECT_STATUS_LABELS[s] }))}
+            />
+          </div>
+          <div className="ml-auto flex flex-wrap items-center gap-4">
+            {holders.length > 0 ? (
+              <div data-project-people>
+                <p className="text-meta text-muted">On it</p>
+                <ul className="flex items-center -space-x-2" aria-label="People with open to-dos here">
+                  {holders.slice(0, MAX_FACES).map((h) => (
+                    <li key={h.id} title={`${h.name} · ${h.open} open`}>
+                      <Avatar src={h.avatarUrl} name={h.name} size="sm" ring />
+                    </li>
+                  ))}
+                  {holders.length > MAX_FACES ? <li className="pl-3 text-meta text-muted">+{holders.length - MAX_FACES}</li> : null}
+                </ul>
+              </div>
+            ) : null}
+            <Button type="button" variant="secondary" size="sm" onClick={() => setSettingsOpen(true)} data-project-settings>
+              Project settings
+            </Button>
+          </div>
         </div>
-        <p className="text-body-sm text-muted">{plan.dueOn ? `Due ${quickAddDayLabel(plan.dueOn)}` : 'No due date'}</p>
-        <div className="flex min-w-40 flex-1 items-center gap-3">
-          <ProgressTrack value={doneCount} max={Math.max(todos.length, 1)} label={`${doneCount} of ${todos.length} to-dos done`} size="sm" className="flex-1" />
+        <div className="flex items-center gap-3">
+          <ProgressTrack value={stats.done} max={Math.max(stats.total, 1)} label={`${stats.done} of ${stats.total} to-dos done`} size="sm" className="flex-1" />
           <span className="whitespace-nowrap text-meta text-muted">
-            {doneCount} of {todos.length} done
+            {stats.done} of {stats.total} done
           </span>
         </div>
-        <Button type="button" variant="secondary" size="sm" onClick={() => setSettingsOpen(true)} data-project-settings>
-          Project settings
-        </Button>
-      </div>
+        <div className="grid grid-cols-2 gap-3 md:grid-cols-4" data-project-stats>
+          <StatCard size="xs" label="Open" value={stats.open} detail={stats.undated ? `${stats.undated} with no day` : 'All dated'} />
+          <StatCard size="xs" label="Overdue" value={stats.overdue} detail={stats.overdue ? 'Past their day' : 'Nothing late'} />
+          <StatCard size="xs" label="Due this week" value={stats.thisWeek} detail="Today and the next six days" />
+          <StatCard size="xs" label="Due" value={plan.dueOn ? quickAddDayLabel(plan.dueOn) : 'No due date'} detail={dueDistance(plan.dueOn, today) ?? 'Set one in Project settings'} />
+        </div>
+      </header>
       {plan.visibility === 'private' && (
         <p className="flex flex-wrap items-center gap-2 text-meta text-muted" data-project-private>
           <Badge tone="neutral" size="sm">

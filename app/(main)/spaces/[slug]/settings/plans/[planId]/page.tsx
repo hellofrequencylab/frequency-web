@@ -86,7 +86,7 @@ export default async function SpaceProjectPage({
         plan={plan}
         todos={todos}
         comments={'data' in comments ? comments.data : []}
-        team={team.map((m) => ({ id: m.profileId, name: m.name, handle: m.handle }))}
+        team={team.map((m) => ({ id: m.profileId, name: m.name, handle: m.handle, avatarUrl: m.avatarUrl }))}
         today={dayKeyIn(space.timeZone, new Date())}
         openTodoId={openTodo && todos.some((t) => t.id === openTodo) ? openTodo : null}
         canSetPrivacy={maySetProjectVisibility({ isAdmin: caps.isAdmin, viewerId: viewerProfileId, ownerId: plan.ownerProfileId })}
