@@ -43,7 +43,7 @@ The same card also adds a **To-do** or a **Busy** block. Tick **The whole day** 
 
 ## Switch views
 
-The calendar has four views: **Month**, **Week**, **Day** and **Agenda**. **Day** shows one day hour by hour, with its all-day items, to-dos and projects at the top. Tap a date on the Month, or a day's heading in the Week, to open that day. Your projects live on the **Projects** page, and the calendar remembers the last view you used.
+The calendar has four views: **Month**, **Week**, **Day** and **Agenda**. **Day** shows one day hour by hour, with its all-day items, to-dos and projects at the top. Tap a date on the Month, or a day's heading in the Week, to open that day. Your projects live on the **Projects** page (see [A project's page](/help/spaces/project-page)), and the calendar remembers the last view you used.
 
 On the Month, a project with a due day shows as a thin bar under the dates of each week it runs through. A week shows two lines of projects and folds the rest behind **+N projects**; tap it to see them all. Deals never draw a bar. When two or more deal follow-ups fall on the same day they show as one line, such as **30 deal follow-ups**; tap it to see the whole list for that day.
 

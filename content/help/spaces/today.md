@@ -5,7 +5,7 @@ category: spaces
 order: 21
 group: Run it day to day
 published: 2026-11-30
-updated: 2026-11-30
+updated: 2026-12-16
 audience: host
 featureKeys: [events]
 keywords: [today, to-do, todo, tasks, what needs me, decisions, overdue, pencil, co-host, checklist, my day]
@@ -27,7 +27,7 @@ Your list is grouped so the urgent things sit on top:
 - **No date**: to-dos nobody set a date on.
 - **Nobody has these**: to-dos with no one assigned, so they don't fall through the cracks.
 
-Tap a row to open the Plan or the deal it belongs to, where the rest of the work lives. Tick the box to mark a to-do done.
+Tap a row to open the project or the deal it belongs to, where the rest of the work lives. Tick the box to mark a to-do done.
 
 If nothing needs you, the page says so, with a link to your calendar.
 
@@ -42,7 +42,7 @@ The switch at the top flips between **Mine**, the to-dos that are yours, and **E
 3. Pick a due date if it has one. Leave it empty for no date.
 4. Select **Add to-do** under the form.
 
-To-dos you add here show on your calendar too, and to-dos you add on a Plan show up here.
+To-dos you add here show on your calendar too, and to-dos you add on a project show up here.
 
 ## Common questions
 
@@ -56,9 +56,10 @@ You need a role that can edit the Space. Ask an owner or admin. See [Invite your
 
 ### Is this the same as my calendar?
 
-They share the same to-dos. The calendar shows them by day, beside your events and Plans. Today shows only what needs doing, in order. See [Plan your calendar](/help/spaces/plan-your-calendar).
+They share the same to-dos. The calendar shows them by day, beside your events and projects. [Your to-dos](/help/spaces/your-to-dos) shows every to-do in the Space on one list. Today shows only what needs doing, in order. See [Plan your calendar](/help/spaces/plan-your-calendar).
 
 ## Related
 
+- [Your to-dos](/help/spaces/your-to-dos)
 - [Plan your calendar](/help/spaces/plan-your-calendar)
 - [People & Messages](/help/spaces/community-resonance)
