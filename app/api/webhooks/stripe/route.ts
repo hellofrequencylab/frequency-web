@@ -98,6 +98,7 @@ import {
 import { recordTransferCreated, recordTransferReversed } from '@/lib/commerce/transfers'
 import { partnerSplitAfterChargeChange } from '@/lib/billing/partner-split'
 import { recordDomainPurchaseFromSession, abandonDomainPurchaseFromSession } from '@/lib/sites/domain-purchase'
+import { recordThemeExclusiveFromSession, abandonThemeExclusiveFromSession } from '@/lib/theme/exclusive-sale'
 import { track } from '@/lib/analytics/track'
 import { purchaseConversionFromSession, trialStartFromSession } from '@/lib/analytics/purchase'
 import { syncCrewSpaceEntitlements } from '@/lib/pricing/crew-space-sync'
@@ -234,6 +235,8 @@ export async function POST(req: Request) {
     // LIVE-781: a Space buying a domain. Only after the payment is confirmed does it buy at Vercel, and
     // it claims its `pending` row once, so a redelivery or the on-page settle cannot buy twice.
     await recordDomainPurchaseFromSession(s)
+    // LIVE-4202: an "Own This Theme!" buyout turns its hold into the sale once, and the theme leaves the library.
+    await recordThemeExclusiveFromSession(s)
     // LIVE-3814: a one-time Crew gift is booked once on the Foundation ledger. It grants no tier.
     await recordCrewGiftFromSession(s)
     // LIVE-2541: a paid Founding Year marks the Space's Founder row. It no-ops on any other session.
@@ -360,6 +363,7 @@ export async function POST(req: Request) {
         await abandonTicketFromSession(s)
         await abandonTipFromSession(s)
         await abandonDomainPurchaseFromSession(s)
+        await abandonThemeExclusiveFromSession(s)
         break
       }
 

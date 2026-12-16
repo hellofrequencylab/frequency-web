@@ -1492,3 +1492,17 @@ variable, redeploy, and set codes up again. Never leave it on.
 
 Symptom: a staff member sees "Two-step code required" (403) on an admin button. Their session did not pass a
 code (for example the tab was open before this shipped). Reload `/admin`; it sends them to the code step.
+
+## Own This Theme! switch (LIVE-4202)
+
+`THEME_EXCLUSIVES_ENABLED` defaults off. Same `envFlag` contract. While it is off the "Own This Theme!" button renders nothing and `startOwnThisTheme` refuses. It also needs billing live (`billingLive()`). Design: `docs/THEME-EXCLUSIVES.md`.
+
+**What it sells.** Bold, Cyber Witch, Network kit, Temple kit and Travel, $997 one time, on Frequency's own Stripe account, only while no other Space wears the theme (Travel's demo `longtabletrips` excepted; it moves to New World on a Travel sale). Starting checkout writes a `held` row in `theme_exclusives` for about 30 minutes; the webhook (`checkout.session.completed`) or the on-page settle turns it `sold`, and the theme leaves `/themes`, its page, the sitemap and every picker. An expired checkout sets the hold `expired`.
+
+**Gate before turning it on.** Migration `20270350100000_theme_exclusives` applied (done 2026-12-16), LIVE-4201 and LIVE-4202 on main, and one live test purchase and refund done with the owner (LIVE-4204). Then set `THEME_EXCLUSIVES_ENABLED` to `1` in Vercel (Production) and redeploy.
+
+**Reading it.** `select theme_id, space_id, status, held_until, sold_at, refunded_at from theme_exclusives order by created_at desc;` Logs carry `[theme-exclusive]`. A payment that lands after another buyer took the theme is refunded in full automatically (`refund_note` says so); a failed refund logs "refund by hand".
+
+**Refund (14 days, no site published with it).** Until the admin action ships (LIVE-4203): refund the payment in Stripe, then `update theme_exclusives set status = 'refunded', refunded_at = now(), refund_note = '<why>' where id = '<row id>';` The theme returns to the library within the hour.
+
+**Turn it off.** Unset the flag. Sold themes stay sold; nothing new sells.
