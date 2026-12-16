@@ -102,11 +102,14 @@ function MonthWeek({ week, ym, data, ctx, selectedKey, notes, sky, dnd, projects
           ) : null}
         </div>
       ) : null}
-      {week.map(({ date: day, inMonth }) => {
+      {week.map(({ date: day, inMonth }, col) => {
         // Saturday and Sunday carry a faint step so a week scans as five and two.
         const dow = new Date(`${day}T12:00:00Z`).getUTCDay()
         const weekend = dow === 0 || dow === 6 || undefined
-        if (!inMonth) return <div className="cal-day" data-out data-weekend={weekend} key={day} aria-hidden />
+        // Under a strip of bars each day names its column: the strip already fills the row's one line, and a
+        // day left to auto-placement would be pushed into new columns past it.
+        const place = rows ? { gridColumn: col + 1 } : undefined
+        if (!inMonth) return <div className="cal-day" data-out data-weekend={weekend} key={day} style={place} aria-hidden />
         const { items, todos: dayTodos } = dayItems(data, day)
         // A deal's follow-ups fold into one line once two fall on the day (owner 2026-12-15).
         const { todos, deals } = splitDealTodos(dayTodos, ctx.planById)
@@ -131,6 +134,7 @@ function MonthWeek({ week, ym, data, ctx, selectedKey, notes, sky, dnd, projects
           <div
             className="cal-day"
             key={day}
+            style={place}
             data-today={day === ctx.today || undefined}
             data-past={day < ctx.today || undefined}
             data-weekend={weekend}
