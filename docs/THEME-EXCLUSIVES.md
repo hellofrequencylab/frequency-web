@@ -70,6 +70,11 @@ theme.
    step's look picker (`components/founder/theme-upsell-slot.tsx`, /spaces/<slug>/welcome), under the picked theme. No
    offer on /themes, the theme pages or the editor. The theme pages' kit cards became plain cards with one Start button
    (LIVE-4203, buy-path audit).
+   MOVED (LIVE-4241, owner 2026-12-16 21:32Z: "Own this theme should come up at the final screen for choosing a theme.
+   Make it an upsell."): the button now sits wherever an owner settles their look: the website editor's Pick your look
+   sheet (above Open my site), the editor's Theme tab under the theme list, and Identity and branding under the Theme
+   cards. It shows for the picked theme only, and only when that theme is on offer to the Space. Still no offer on
+   /themes or the theme pages.
 5. Refunds (LIVE-4231): /admin/money "Own This Theme! sales" lists every sale with a Refund button while the 14-day rule
    allows it (`lib/theme/exclusive-refund.ts`). Stripe refunds first, then the row becomes `refunded`.
 6. Switch on after one live test purchase and refund, with the owner's go.

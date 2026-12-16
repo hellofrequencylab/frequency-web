@@ -15,6 +15,7 @@ import { DEFAULT_OBJECT_POSITION } from '@/lib/images/focal-point'
 import { AccentPicker } from '@/components/spaces/space-form'
 import { updateSpaceProfile } from '@/lib/spaces/profile-settings'
 import { SPACE_THEMES, type SpaceThemeId } from '@/lib/theme/space-themes'
+import { OwnThisThemeButton } from '@/components/themes/own-this-theme-button'
 import { SITE_LOOK_OPTIONS, THEME_LOOK, themesForSpace, siteLook, type SiteLookKey, type SiteStyle } from '@/lib/theme/site-style'
 import { SegmentedControl } from '@/components/ui/segmented-control'
 import { suggestTaglineAction } from '@/app/(main)/spaces/copilot-actions'
@@ -677,6 +678,8 @@ export function SpaceBrandingForm({
                 run(() => updateSpaceProfile(spaceId, { siteTheme: t.id, theme: t.defaultFonts }))
               }}
             />
+            {/* OWN THIS THEME! (LIVE-4241): the one-button buyout for the theme just picked; nothing unless it is on offer. */}
+            {readOnly ? null : <OwnThisThemeButton spaceId={spaceId} themeId={style.theme} themeLabel={themesForSpace(slug, claimedThemes).find((x) => x.id === style.theme)?.label} />}
           </div>
           {/* GLOBAL STYLES (ADR-1728): corners, spacing, header and footer, over the theme. Picking the
               theme's own value stores nothing, so a later theme switch brings that theme's default. */}
