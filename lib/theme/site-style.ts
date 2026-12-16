@@ -60,7 +60,7 @@ import { SITE_DIAL_KEYS, isDialAccent, isSiteDialValue, type SiteDialKey } from 
 //
 // Pure and fail-safe: a malformed node reads as the defaults.
 
-export type SiteThemeId = 'frequency' | 'bold' | 'wildheart' | 'network' | 'network-kit' | 'temple' | 'temple-kit' | 'midnight' | 'designer' | 'free-human' | 'services' | 'new-world' | 'cyberwitch' | 'mindless' | 'aiden-tyack' | 'daniel-tyack' | 'copper-armory' | 'jack-up-the-vibe' | 'travel' | 'meld' | 'hearts-on-fire' | 'celestial-table' | 'shear'
+export type SiteThemeId = 'frequency' | 'bold' | 'wildheart' | 'network' | 'network-kit' | 'temple' | 'temple-kit' | 'midnight' | 'designer' | 'free-human' | 'services' | 'new-world' | 'cyberwitch' | 'mindless' | 'aiden-tyack' | 'daniel-tyack' | 'copper-armory' | 'jack-up-the-vibe' | 'travel' | 'meld' | 'hearts-on-fire' | 'celestial-table' | 'shear' | 'craftsman'
 
 interface SiteThemeDef {
   id: SiteThemeId
@@ -203,6 +203,15 @@ export const SITE_THEME_DEFS: readonly SiteThemeDef[] = [
     defaultFonts: 'classic',
   },
   {
+    // THE CRAFTSMAN THEME (id `craftsman`, lib/theme/craftsman.ts): PUBLIC, the generic twin of Aiden Tyack (owner 2026-12-16: "duplicate
+    // themes with the full kit, available in the theme store"). The same measured design system on its own root, with neutral sample copy
+    // and generic photos (public/sites/craftsman). Held back from the pickers until its kit pages and library entry ship.
+    id: 'craftsman',
+    label: 'Craftsman',
+    description: 'Workshop leather under redwood shade, stitched by hand. Day first with a Night register, five accents.',
+    defaultFonts: 'classic',
+  },
+  {
     // THE DANIEL TYACK THEME: PRIVATE to Daniel's own Space/site. Built from the supplied "Daniel Tyack Design System" archive.
     // Leather and bone stocks, hibiscus lead ink, lagoon and plumeria slip inks, Anton/Hanken/Cormorant, and print registration marks.
     // Deliberately not published until the full page kit, assets and native block coverage have landed and been reviewed.
@@ -298,10 +307,11 @@ export const SITE_THEME_DEFS: readonly SiteThemeDef[] = [
  *   · `celestial-table`, drawn for the Space `celestial-table` and celestialtable.com (owner 2026-12-10: "Build this into the frequency theme kits").
  *   · `jack-up-the-vibe`, drawn for the Space `jack-up-the-vibe` (Jack Glassford's practice), from the owner's Claude Design handoff.
  *   · `shear`, drawn for the Space `shearkarma` (Shear Karma, Carlsbad; owner 2026-12-14: "Create the Space and build out a theme called Shear").
+ *  Craftsman (the public twin of Aiden Tyack) is held back here, with no sites, while its kit pages and library entry are built.
  *  Travel was held back here while its website kit was built and joined the public pickers with it (LIVE-3245).
  *  Free Human and Mindless joined the public pickers on the owner's word (2026-11-18, 2026-11-19). A new private theme adds its
  *  id to the set and its sites to the map, in the same change. */
-const RETIRED_FROM_PICKERS: ReadonlySet<SiteThemeId> = new Set(['frequency', 'network', 'temple', 'aiden-tyack', 'daniel-tyack', 'copper-armory', 'celestial-table', 'shear', 'hearts-on-fire', 'jack-up-the-vibe', 'meld'])
+const RETIRED_FROM_PICKERS: ReadonlySet<SiteThemeId> = new Set(['frequency', 'network', 'temple', 'aiden-tyack', 'daniel-tyack', 'copper-armory', 'celestial-table', 'shear', 'hearts-on-fire', 'jack-up-the-vibe', 'meld', 'craftsman'])
 
 /** The Spaces (by slug) each private theme is offered to. Every private id has an entry, even an empty one. */
 export const PRIVATE_THEME_SITES: Readonly<Partial<Record<SiteThemeId, readonly string[]>>> = {
@@ -316,6 +326,7 @@ export const PRIVATE_THEME_SITES: Readonly<Partial<Record<SiteThemeId, readonly 
   'hearts-on-fire': ['heart-on-fire'],
   'celestial-table': ['celestial-table'],
   shear: ['shearkarma'],
+  craftsman: [],
 }
 
 /** Whether a theme is private: offered only to its own sites, never shown publicly. */
@@ -419,6 +430,7 @@ export const THEME_LOOK: Record<SiteThemeId, SiteLook> = {
   'hearts-on-fire': { corners: 'square', spacing: 'airy', header: 'bar', footer: 'full' },
   'celestial-table': { corners: 'soft', spacing: 'airy', header: 'bar', footer: 'full' },
   shear: { corners: 'soft', spacing: 'airy', header: 'bar', footer: 'full' },
+  craftsman: { corners: 'square', spacing: 'airy', header: 'bar', footer: 'full' },
 }
 
 export interface SiteLook {
@@ -459,7 +471,7 @@ const MAX_PAGE_THEMES = 30
 const record = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v)
 
 export function isSiteThemeId(v: unknown): v is SiteThemeId {
-  return v === 'frequency' || v === 'bold' || v === 'wildheart' || v === 'network' || v === 'network-kit' || v === 'temple' || v === 'temple-kit' || v === 'midnight' || v === 'designer' || v === 'free-human' || v === 'services' || v === 'new-world' || v === 'cyberwitch' || v === 'mindless' || v === 'aiden-tyack' || v === 'daniel-tyack' || v === 'copper-armory' || v === 'jack-up-the-vibe' || v === 'travel' || v === 'meld' || v === 'hearts-on-fire' || v === 'celestial-table' || v === 'shear'
+  return v === 'frequency' || v === 'bold' || v === 'wildheart' || v === 'network' || v === 'network-kit' || v === 'temple' || v === 'temple-kit' || v === 'midnight' || v === 'designer' || v === 'free-human' || v === 'services' || v === 'new-world' || v === 'cyberwitch' || v === 'mindless' || v === 'aiden-tyack' || v === 'daniel-tyack' || v === 'copper-armory' || v === 'jack-up-the-vibe' || v === 'travel' || v === 'meld' || v === 'hearts-on-fire' || v === 'celestial-table' || v === 'shear' || v === 'craftsman'
 }
 
 export function readSiteStyle(preferences: unknown): SiteStyle {

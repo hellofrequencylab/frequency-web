@@ -293,7 +293,7 @@ const FREE_HUMAN_BRAND: FreeHumanEmailBrand = {
   unsubscribeUrl: `${SITE}/unsubscribe/s`,
   manageUrl: `${SITE}/manage-emails`,
 }
-/** The Bold, Wildheart and Aiden Tyack kits' four emails. Every default is generic and coaches the owner what to write there. */
+/** The Bold, Wildheart, Aiden Tyack and Craftsman kits' four emails. Every default is generic and coaches the owner what to write there. */
 const houseKitBrand = (theme: HouseKitEmailTheme): HouseKitEmailBrand => ({
   theme,
   spaceName: 'Your Space name',
@@ -308,6 +308,7 @@ const HOUSE_KIT_COVER: Record<HouseKitEmailTheme, string> = {
   bold: `${SITE}/brand/frequency/photos/boc-fire-night.jpg`,
   wildheart: `${SITE}/brand/wildheart/photos/cacao-circle.jpg`,
   'aiden-tyack': `${SITE}/sites/aiden-tyack/photos/riders-on-coast-road.webp`,
+  craftsman: `${SITE}/sites/craftsman/photos/hands-stitching-a-strap.webp`,
   'jack-up-the-vibe': `${SITE}/sites/jack-up-the-vibe/photos/jack-at-his-table-with-forks.webp`,
 }
 const HOUSE_KIT_DATES = [
@@ -520,6 +521,8 @@ export const SAMPLE_SPECS: readonly SampleSpec[] = [
   ...houseKitSamples('wildheart'),
   // The private Aiden Tyack theme's four letters (LIVE-2515), for the aidentyack Space's own mail.
   ...houseKitSamples('aiden-tyack'),
+  // The public Craftsman theme's four letters (Aiden Tyack's generic twin).
+  ...houseKitSamples('craftsman'),
   // The private Jack Up the Vibe theme's four letters (LIVE-3165), for the jack-up-the-vibe Space's own mail.
   ...houseKitSamples('jack-up-the-vibe'),
   ...NEW_WORLD_EMAIL_TYPES.map((type) => ({ id: `new-world-${type}`, group: 'Spaces and campaigns' as const, run: () => { const k = newWorldKitEmailFrom(newWorldKitSpotlightContent('general')); return { to: TO, ...newWorldKitEmail(type, { ...SERVICES_BRAND, ...k.brand, accent: NEW_WORLD_EMAIL_TIDE }, k.facts) } } })),

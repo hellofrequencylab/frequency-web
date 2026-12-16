@@ -36,6 +36,8 @@ const BY_THEME: Record<WebsiteTheme, PresentationDefaults> = {
   // Mindless draws each role's own default layout until its blocks carry their own looks.
   Mindless: {},
   AidenTyack: aidenTyack,
+  // Craftsman is Aiden Tyack's public twin (lib/theme/craftsman.ts): the same default layouts.
+  Craftsman: aidenTyack,
   DanielTyack: danielTyack,
   CopperArmory: copperArmory,
   JackUpTheVibe: jackUpTheVibe,

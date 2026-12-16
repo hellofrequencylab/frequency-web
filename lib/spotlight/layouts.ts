@@ -30,7 +30,7 @@ export type CelestialTableKitLayoutId = `celestial-table-kit:${LayoutName}`
 export type ShearKitLayoutId = `shear-kit:${LayoutName}`
 /** Bold, Wildheart and Nocturne share one layout set (LIVE-2357, components/spotlight/house-kit-layouts.tsx), each in its own tokens.
  *  The private Aiden Tyack theme wears it too (LIVE-2515): it has no Spotlight preset, so only its own Space's Spotlight reaches it. */
-type HouseKitLayoutId = `bold-kit:${LayoutName}` | `wildheart-kit:${LayoutName}` | `nocturne-kit:${LayoutName}` | `aiden-tyack-kit:${LayoutName}` | `jack-up-the-vibe-kit:${LayoutName}`
+type HouseKitLayoutId = `bold-kit:${LayoutName}` | `wildheart-kit:${LayoutName}` | `nocturne-kit:${LayoutName}` | `aiden-tyack-kit:${LayoutName}` | `craftsman-kit:${LayoutName}` | `jack-up-the-vibe-kit:${LayoutName}`
 export type SpotlightLayoutId = NetworkKitLayoutId | DesignerKitLayoutId | TempleKitLayoutId | FreeHumanLayoutId | NewWorldKitLayoutId | ServicesKitLayoutId | CyberWitchKitLayoutId | MindlessKitLayoutId | HouseKitLayoutId | CopperArmoryKitLayoutId | TravelKitLayoutId | MeldKitLayoutId | HofKitLayoutId | CelestialTableKitLayoutId | ShearKitLayoutId
 
 interface SpotlightLayoutInfo {
@@ -69,6 +69,8 @@ const SPOTLIGHT_LAYOUTS_BY_THEME: Record<string, readonly SpotlightLayoutInfo[]>
   wildheart: LAYOUT_BLURBS.map(([n, label, blurb]) => ({ id: `wildheart-kit:${n}` as HouseKitLayoutId, label, blurb })),
   midnight: LAYOUT_BLURBS.map(([n, label, blurb]) => ({ id: `nocturne-kit:${n}` as HouseKitLayoutId, label, blurb })),
   'aiden-tyack': LAYOUT_BLURBS.map(([n, label, blurb]) => ({ id: `aiden-tyack-kit:${n}` as HouseKitLayoutId, label, blurb })),
+  // Craftsman (public, LIVE-4331): Aiden Tyack's generic twin, drawn by the same house kit with neutral words and photos.
+  craftsman: LAYOUT_BLURBS.map(([n, label, blurb]) => ({ id: `craftsman-kit:${n}` as HouseKitLayoutId, label, blurb })),
   'jack-up-the-vibe': LAYOUT_BLURBS.map(([n, label, blurb]) => ({ id: `jack-up-the-vibe-kit:${n}` as HouseKitLayoutId, label, blurb })),
   'copper-armory': LAYOUT_BLURBS.map(([n, label, blurb]) => ({ id: `copper-armory-kit:${n}` as CopperArmoryKitLayoutId, label, blurb })),
   travel: LAYOUT_BLURBS.map(([n, label, blurb]) => ({ id: `travel-kit:${n}` as TravelKitLayoutId, label, blurb })),
@@ -130,7 +132,7 @@ export function isCyberWitchKitLayout(id: SpotlightLayoutId): id is CyberWitchKi
 
 /** True for a layout the shared house kit draws for Bold, Wildheart, Nocturne or Aiden Tyack (components/spotlight/house-kit-layouts.tsx). */
 export function isHouseKitLayout(id: SpotlightLayoutId): id is HouseKitLayoutId {
-  return id.startsWith('bold-kit:') || id.startsWith('wildheart-kit:') || id.startsWith('nocturne-kit:') || id.startsWith('aiden-tyack-kit:') || id.startsWith('jack-up-the-vibe-kit:')
+  return id.startsWith('bold-kit:') || id.startsWith('wildheart-kit:') || id.startsWith('nocturne-kit:') || id.startsWith('aiden-tyack-kit:') || id.startsWith('craftsman-kit:') || id.startsWith('jack-up-the-vibe-kit:')
 }
 
 /** True for a layout the Mindless theme draws (components/spotlight/mindless-kit-layouts.tsx). */
@@ -184,7 +186,7 @@ export function asSpotlightLook(v: unknown): SpotlightLook | null {
 const SPACE_THEME_LAYOUT_KEY: Record<string, string> = {
   'new-world': 'new-world', services: 'services', cyberwitch: 'cyberwitch', mindless: 'mindless', designer: 'designer-kit',
   'temple-kit': 'temple-kit', 'free-human': 'free-human', 'network-kit': 'network-kit', bold: 'bold', wildheart: 'wildheart', midnight: 'midnight',
-  'aiden-tyack': 'aiden-tyack', 'copper-armory': 'copper-armory', 'jack-up-the-vibe': 'jack-up-the-vibe', travel: 'travel', meld: 'meld', 'hearts-on-fire': 'hearts-on-fire', 'celestial-table': 'celestial-table', shear: 'shear',
+  'aiden-tyack': 'aiden-tyack', craftsman: 'craftsman', 'copper-armory': 'copper-armory', 'jack-up-the-vibe': 'jack-up-the-vibe', travel: 'travel', meld: 'meld', 'hearts-on-fire': 'hearts-on-fire', 'celestial-table': 'celestial-table', shear: 'shear',
 }
 /** The themes whose Space Spotlight wears a layout only once the owner has stored a look. */
 export const HOUSE_KIT_OPT_IN: ReadonlySet<string> = new Set(['bold', 'wildheart', 'midnight'])

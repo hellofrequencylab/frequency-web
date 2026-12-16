@@ -63,6 +63,8 @@ export const MEGA_THEMES: readonly MegaThemeDef[] = [
   { id: 'mindless', editor: 'Mindless', site: 'mindless' },
   // PRIVATE (PRIVATE_THEME_SITES): drawn for aidentyack.com. One id for its website, email and Space page, never on a public list.
   { id: 'aiden-tyack', editor: 'AidenTyack', site: 'aiden-tyack' },
+  // PUBLIC: Aiden Tyack's generic twin (lib/theme/craftsman.ts), the same design system with neutral sample copy and photos.
+  { id: 'craftsman', editor: 'Craftsman', site: 'craftsman' },
   // PRIVATE preview for the `danieltyack` Space only. Public publishing stays gated until the page kit is complete.
   { id: 'daniel-tyack', editor: 'DanielTyack', site: 'daniel-tyack' },
   // PRIVATE to the `consciouscopperarmory` Space. Its website pages are a self-styled kit (components/sites/copper-armory-site.tsx).
