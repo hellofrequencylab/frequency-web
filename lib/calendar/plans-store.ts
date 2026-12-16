@@ -78,6 +78,33 @@ const PLAN_LIST_CEILING = 2000
  * and the Projects board see a busy Space's older projects too (the list used to stop at 200). A Space
  * past the ceiling is logged, never silently cut.
  */
+/** Every plan but a Feature request nobody has answered: the PostgREST twin of `isInTriage`, negated. */
+const NOT_IN_TRIAGE = 'target_kind.neq.feature,accepted_at.not.is.null'
+
+/** THE TRIAGE DESK (owner 2026-12-15): this Space's Feature requests that nobody has answered, oldest
+ *  first so the longest wait is on top. Read on the caller's session; a failed read is an empty desk. */
+export async function listTriagePlans(spaceId: string): Promise<SpacePlan[]> {
+  try {
+    const { data, error } = await (await db())
+      .from('space_plans')
+      .select(PLAN_COLS)
+      .eq('space_id', spaceId)
+      .eq('target_kind', 'feature')
+      .is('accepted_at', null)
+      .is('archived_at', null)
+      .order('created_at', { ascending: true })
+      .limit(200)
+    if (error || !data) {
+      planReadFailed('triage', error)
+      return []
+    }
+    return data.map(mapPlanRow)
+  } catch (err) {
+    planReadFailed('triage', err)
+    return []
+  }
+}
+
 export async function listSpacePlans(spaceId: string): Promise<SpacePlan[]> {
   try {
     const client = await db()
@@ -88,6 +115,8 @@ export async function listSpacePlans(spaceId: string): Promise<SpacePlan[]> {
         .select(PLAN_COLS)
         .eq('space_id', spaceId)
         .is('archived_at', null)
+        // A Feature request still in Triage stays out of every list but Triage's own (owner 2026-12-15).
+        .or(NOT_IN_TRIAGE)
         .order('updated_at', { ascending: false })
         .order('id', { ascending: true })
         .range(from, from + PLAN_PAGE - 1)
@@ -188,7 +217,7 @@ export async function insertSpacePlan(
  *  union. The serialisation boundary says so here, once, rather than at every call site, and
  *  nowhere else in this file casts the client. An absent key is left absent, so a partial write
  *  still only touches the columns it names. */
-function planWritePayload(write: Partial<PlanWrite> & { archived_at?: string | null; hold_until?: string | null; owner_profile_id?: string | null; deal_id?: string | null; start_on?: string | null; due_on?: string | null; status?: string; labels?: string[] }) {
+function planWritePayload(write: Partial<PlanWrite> & { archived_at?: string | null; hold_until?: string | null; owner_profile_id?: string | null; deal_id?: string | null; start_on?: string | null; due_on?: string | null; status?: string; labels?: string[]; accepted_at?: string | null }) {
   const { links, files, ...rest } = write
   return {
     ...rest,
@@ -200,7 +229,7 @@ function planWritePayload(write: Partial<PlanWrite> & { archived_at?: string | n
 export async function updateSpacePlan(
   spaceId: string,
   planId: string,
-  write: Partial<PlanWrite> & { archived_at?: string | null; hold_until?: string | null; owner_profile_id?: string | null; deal_id?: string | null; start_on?: string | null; due_on?: string | null; status?: string; labels?: string[] },
+  write: Partial<PlanWrite> & { archived_at?: string | null; hold_until?: string | null; owner_profile_id?: string | null; deal_id?: string | null; start_on?: string | null; due_on?: string | null; status?: string; labels?: string[]; accepted_at?: string | null },
 ): Promise<{ data: SpacePlan } | { error: string }> {
   const { data, error } = await (await db())
     .from('space_plans')

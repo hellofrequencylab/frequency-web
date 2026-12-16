@@ -1,0 +1,18 @@
+{
+  "id": "LIVE-3994",
+  "title": "The person who filed a Feature request is not told when it is accepted, put off or declined",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "open",
+  "source": {
+    "file": "lib/work/today-digest-core.ts",
+    "ref": "The \"Projects redesign: build brief\" https://claude.ai/artifact/Bs8HAPcV48mpUTzs8Pppnj, step 5: \"asker hears in the morning digest, new owner at once\"."
+  },
+  "detail": "LIVE-3993 tells the new owner at once when a request is accepted, and writes every answer to the project's record. The asker learns only by looking. The brief asks that the asker hears in the morning digest. The digest is built from the Needs-you model (lib/work/today-digest-core.ts), which has no row for an answered request yet: it needs one line per request answered since the last digest, for the person who filed it, saying Accepted (and who owns it), Not now or Won't do. Expected lift: small today (few requests), but without it a declined request reads as ignored.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3994.mjs"
+  },
+  "wave": "W7"
+}
