@@ -203,7 +203,7 @@ export function asSpotlightLook(v: unknown): SpotlightLook | null {
 const SPACE_THEME_LAYOUT_KEY: Record<string, string> = {
   'new-world': 'new-world', services: 'services', cyberwitch: 'cyberwitch', mindless: 'mindless', designer: 'designer-kit',
   'temple-kit': 'temple-kit', 'free-human': 'free-human', 'network-kit': 'network-kit', bold: 'bold', wildheart: 'wildheart', midnight: 'midnight',
-  'aiden-tyack': 'aiden-tyack', craftsman: 'craftsman', 'copper-armory': 'copper-armory', 'jack-up-the-vibe': 'jack-up-the-vibe', travel: 'travel', meld: 'meld', cowork: 'cowork', 'hearts-on-fire': 'hearts-on-fire', 'celestial-table': 'celestial-table', shear: 'shear', boutique: 'boutique', celestial: 'celestial',
+  'aiden-tyack': 'aiden-tyack', craftsman: 'craftsman', 'copper-armory': 'copper-armory', 'jack-up-the-vibe': 'jack-up-the-vibe', travel: 'travel', meld: 'meld', cowork: 'cowork', 'hearts-on-fire': 'hearts-on-fire', 'celestial-table': 'celestial-table', shear: 'shear', celestial: 'celestial', boutique: 'boutique',
 }
 /** The themes whose Space Spotlight wears a layout only once the owner has stored a look. */
 export const HOUSE_KIT_OPT_IN: ReadonlySet<string> = new Set(['bold', 'wildheart', 'midnight'])
