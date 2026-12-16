@@ -853,7 +853,7 @@ export function WebsiteEditorShell({ host, brandName, logo, brandAccent, author,
   // OWN THIS THEME! (LIVE-4241, owner 2026-12-16: "should come up at the final screen for choosing a theme. Make it an
   // upsell."): the buyout for the theme on the draft, under every theme list and on Pick your look. Loaded lazily, so the
   // checkout code stays out of the editor's first bundle; it renders nothing unless the theme is on offer to this Space.
-  const themeUpsell = spaceId ? <OwnThisThemeButton spaceId={spaceId} themeId={siteThemeOf(draft.theme)} themeLabel={WEBSITE_THEME_LABEL[draft.theme]} host={host} /> : null
+  const themeUpsell = spaceId ? <OwnThisThemeButton spaceId={spaceId} themeId={siteThemeOf(draft.theme)} themeLabel={WEBSITE_THEME_LABEL[draft.theme]} /> : null
   const fqThemeTab = <>
     {draftsPanel}
     <div className="cap">Theme</div>

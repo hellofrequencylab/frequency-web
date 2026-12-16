@@ -10,30 +10,33 @@ import { getSpaceById } from '@/lib/spaces/store'
 import { getSpaceCapabilities } from '@/lib/spaces/entitlements'
 import { sandboxRefusal } from '@/lib/spaces/sandbox-guard'
 import { authorizeWebsiteEditor } from '@/lib/sites/editor/authorization'
+import { normalizeHost } from '@/lib/sites/host'
 import { type ActionResult, ok, fail } from '@/lib/action-result'
 import { rateLimitOk } from '@/lib/rate-limit'
 import { onPageCheckoutAvailable } from '@/lib/billing/stripe-browser'
 import { createThemeExclusiveCheckout, recordThemeExclusiveFromSessionId, themeOffer } from '@/lib/theme/exclusive-sale'
 
-/** The caller as an editor of `spaceId`, or null on any miss. On a Space's own site host (the website editor, which runs
- *  on `host` and signs people in with the site-admin pass rather than the Frequency session), the pass is the gate
- *  (LIVE-4361): before, the editor's offer check read no session there and the button never showed. */
-async function authorizeBuyer(spaceId: string, host?: string | null): Promise<string | null> {
-  if (host) {
-    const editor = await authorizeWebsiteEditor(host)
-    return editor && editor.space.id === spaceId ? spaceId : null
-  }
+/** The caller as an editor of `spaceId`, or null on any miss. Two sign-ins count, both read from the request itself:
+ *  the Frequency session (Identity and branding), and the site-admin pass on a Space's own site host, which is how the
+ *  website editor signs people in (LIVE-4361: before, the editor's offer check read no session there and the button never
+ *  showed). The pass is signed and bound to that host and Space, so it opens only the Space it was issued for. */
+async function authorizeBuyer(spaceId: string): Promise<string | null> {
+  if (!spaceId) return null
   const caller = await getCallerProfile()
-  if (!caller?.id || !spaceId) return null
-  const space = await getSpaceById(spaceId)
-  if (!space) return null
-  const caps = await getSpaceCapabilities(space, caller.id)
-  return caps.canEditProfile ? space.id : null
+  if (caller?.id) {
+    const space = await getSpaceById(spaceId)
+    if (!space) return null
+    const caps = await getSpaceCapabilities(space, caller.id)
+    if (caps.canEditProfile) return space.id
+  }
+  const requestHost = normalizeHost((await headers()).get('host'))
+  const editor = requestHost ? await authorizeWebsiteEditor(requestHost) : null
+  return editor?.space.id === spaceId ? spaceId : null
 }
 
 /** Is the button shown? Only for a theme this Space may own right now; every miss reads as "no button". */
-export async function ownThisThemeOffer(spaceId: string, themeId: string, host?: string | null): Promise<boolean> {
-  const id = await authorizeBuyer(spaceId, host)
+export async function ownThisThemeOffer(spaceId: string, themeId: string): Promise<boolean> {
+  const id = await authorizeBuyer(spaceId)
   if (!id || (await sandboxRefusal(id))) return false
   return (await themeOffer(id, themeId)).sellable
 }
@@ -43,9 +46,9 @@ export async function ownThisThemeOffer(spaceId: string, themeId: string, host?:
 export async function startOwnThisTheme(
   spaceId: string,
   themeId: string,
-  opts?: { forceHosted?: boolean; host?: string | null },
+  opts?: { forceHosted?: boolean },
 ): Promise<ActionResult<{ url?: string; clientSecret?: string; sessionId?: string }>> {
-  const id = await authorizeBuyer(spaceId, opts?.host)
+  const id = await authorizeBuyer(spaceId)
   if (!id) return fail('Only the people who run this Space can own a theme for it.')
   const sandbox = await sandboxRefusal(id) // a practice sandbox never pays
   if (sandbox) return fail(sandbox)

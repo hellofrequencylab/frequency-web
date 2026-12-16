@@ -16,9 +16,7 @@ import { ownThisThemeOffer, settleOwnThisTheme, startOwnThisTheme } from '@/lib/
 
 const PRICE_LABEL = '$997'
 
-/** `host`: the Space's own site host, when the button sits in the website editor there (its sign-in is the site-admin
- *  pass, not the Frequency session). Leave it out on frequencylocal.com pages. */
-export function OwnThisThemeButton({ spaceId, themeId, themeLabel, host }: { spaceId: string; themeId: string | null; themeLabel?: string; host?: string }) {
+export function OwnThisThemeButton({ spaceId, themeId, themeLabel }: { spaceId: string; themeId: string | null; themeLabel?: string }) {
   // Every answer is keyed to the Space and theme it was asked for, so picking another theme hides the last one's offer
   // and form without resetting state inside the effect.
   const key = `${spaceId}:${themeId ?? ''}`
@@ -29,11 +27,11 @@ export function OwnThisThemeButton({ spaceId, themeId, themeLabel, host }: { spa
 
   useEffect(() => {
     let on = true
-    if (themeId) ownThisThemeOffer(spaceId, themeId, host).then((yes) => on && setOfferedFor(yes ? `${spaceId}:${themeId}` : null), () => undefined)
+    if (themeId) ownThisThemeOffer(spaceId, themeId).then((yes) => on && setOfferedFor(yes ? `${spaceId}:${themeId}` : null), () => undefined)
     return () => {
       on = false
     }
-  }, [spaceId, themeId, host])
+  }, [spaceId, themeId])
 
   if (!themeId || offeredFor !== key) return null
   const clientSecret = checkout?.key === key ? checkout.clientSecret : null
@@ -47,7 +45,7 @@ export function OwnThisThemeButton({ spaceId, themeId, themeLabel, host }: { spa
     setCheckout(null)
     setError('Opening secure checkout…')
     start(async () => {
-      const r = await startOwnThisTheme(spaceId, themeId, { forceHosted: true, host })
+      const r = await startOwnThisTheme(spaceId, themeId, { forceHosted: true })
       if (!isError(r) && r.data.url) window.location.href = r.data.url
       else setError(isError(r) ? r.error : 'Could not start checkout for this theme. Try again.')
     })
@@ -58,7 +56,7 @@ export function OwnThisThemeButton({ spaceId, themeId, themeLabel, host }: { spa
     setError(null)
     warmStripeBrowser()
     start(async () => {
-      const r = await startOwnThisTheme(spaceId, themeId, { host })
+      const r = await startOwnThisTheme(spaceId, themeId)
       if (isError(r)) {
         setError(r.error)
         return
