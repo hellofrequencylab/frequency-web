@@ -102,7 +102,7 @@ function Card({ c, answers }: { c: TeamCard; answers: TeamProfileAnswers | undef
       <div className="mt-4 text-body-sm">
         <p className="text-meta font-semibold uppercase text-muted">Chart</p>
         {c.humanDesign ? <p className="mt-1 font-semibold text-text">Human Design: {c.humanDesign}</p> : null}
-        {c.astro ? <p className="mt-1 text-text">{c.astro}</p> : <p className="mt-1 text-muted">No birth date shared yet. They add it, and opt in, under Settings, Connections.</p>}
+        {c.astro ? <p className="mt-1 text-text">{c.astro}</p> : <p className="mt-1 text-muted">No birth date yet. Add it on their profile, or they add their own on their team profile.</p>}
         {c.chemistry[0] ? (
           <p className="mt-1 text-meta text-muted">
             Best match: {c.chemistry[0].name}, {c.chemistry[0].band ?? `${matchScore(c.chemistry[0].score)} of 100`}
