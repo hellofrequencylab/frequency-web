@@ -227,6 +227,7 @@ export default async function PublicEventPage({
   const page = (
     <FqPublicEventBody
       structuredData={structuredData}
+      rsvpLabel={listed && !hasEnded ? 'Remind me' : undefined}
       slug={event.slug}
       heroUrl={enrichment?.cover_url ?? null}
       heroFocus={enrichment?.cover_focus ?? null}
