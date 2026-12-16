@@ -1503,6 +1503,6 @@ code (for example the tab was open before this shipped). Reload `/admin`; it sen
 
 **Reading it.** `select theme_id, space_id, status, held_until, sold_at, refunded_at from theme_exclusives order by created_at desc;` Logs carry `[theme-exclusive]`. A payment that lands after another buyer took the theme is refunded in full automatically (`refund_note` says so); a failed refund logs "refund by hand".
 
-**Refund (14 days, no site published with it).** Until the admin action ships (LIVE-4203): refund the payment in Stripe, then `update theme_exclusives set status = 'refunded', refunded_at = now(), refund_note = '<why>' where id = '<row id>';` The theme returns to the library within the hour.
+**Refund (14 days, no site published with it).** /admin/money, section "Own This Theme! sales" (LIVE-4231): each sale shows a Refund button while it is refundable, or the reason it is not (past 14 days, their published site wears it, no Stripe payment on record). Tick "Yes, refund $997" and press Refund: Stripe refunds in full first, then the row becomes `refunded` and the theme is back in the library within the hour. Site Admin and up only; each refund is in the admin audit log (`theme_exclusive.refund`). By hand, if the page cannot: refund the payment in Stripe, then `update theme_exclusives set status = 'refunded', refunded_at = now(), refund_note = '<why>' where id = '<row id>';`
 
 **Turn it off.** Unset the flag. Sold themes stay sold; nothing new sells.

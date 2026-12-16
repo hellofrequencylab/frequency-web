@@ -66,5 +66,10 @@ theme.
    settle turns the hold into the sale (`lib/theme/exclusive-sale.ts`). The buyer already wears or picked the theme, so
    nothing is applied for them; a Travel sale moves the demo to New World. Behind `THEME_EXCLUSIVES_ENABLED`
    (docs/RUNBOOKS.md). Where the button is placed (a pay-first Founder path is being designed) is decided in step 4.
-4. The "Own This Theme!" offer on /themes and each theme's page, the admin refund action, a help article.
-5. Switch on after one live test purchase and refund.
+4. Placement (LIVE-4204, owner card 2026-12-16 "Only after payment"): the button sits ONLY on the pay-first welcome
+   step's look picker (`components/founder/theme-upsell-slot.tsx`, /spaces/<slug>/welcome), under the picked theme. No
+   offer on /themes, the theme pages or the editor. The theme pages' kit cards became plain cards with one Start button
+   (LIVE-4203, buy-path audit).
+5. Refunds (LIVE-4231): /admin/money "Own This Theme! sales" lists every sale with a Refund button while the 14-day rule
+   allows it (`lib/theme/exclusive-refund.ts`). Stripe refunds first, then the row becomes `refunded`.
+6. Switch on after one live test purchase and refund, with the owner's go.
