@@ -169,6 +169,9 @@ interface Deal {
   rows: [string, string][]
   /** The one line under the price on the ladder step. */
   step: string
+  /** A prepaid year as a month (owner card 2026-12-16, "Plans first, offer band, no switch"): with no Monthly switch
+   *  while the Year sells, the step says what the Year comes to a month, and when it starts. */
+  perMonth?: string
 }
 
 /** What one plan card shows. Every plan card on the page renders through it. */
@@ -352,6 +355,7 @@ function cardView(o: Offering, hue: string, founding: FoundingSectionView | null
       regularYear > foundingCents
         ? `Save ${dollarsFromCents(regularYear - foundingCents)}${boc.length ? ', course included' : ' a year'}`
         : 'Founding Year',
+    perMonth: `That is ${dollarsFromCents(Math.round(foundingCents / 12))} a month, from ${FOUNDING_YEAR.yearStartsLabel.replace(/, \d{4}$/, '')}`,
   }
   const view: PlanCardView = {
     ...base,
@@ -433,6 +437,7 @@ function StepPeriod({ view, show }: { view: PlanCardView; show?: 'month' | 'year
       </span>
       <StepFig label={deal ? deal.price : label} />
       <span className="pl-beta">{deal ? deal.step : (view.note ?? '')}</span>
+      {deal?.perMonth && <span className="pl-month">{deal.perMonth}</span>}
     </span>
   )
 }
@@ -688,7 +693,28 @@ export function FrequencyPricing({
           Join The Crew
         </span>
       ) : undefined
-    return { id, name: o.label, tag, ...LADDER_COPY[id], price, hue: LADDER_HUE[id], featured: o.featured }
+    // Each step's own button (owner card 2026-12-16, "Plans first, offer band, no switch"), the card's own CTA. The Non
+    // Profit and Crew switches flip it with the step: verified pricing goes to the Non Profit door, and Crew pays on its card.
+    const go = (v: PlanCardView, cls: string) => v.cta && <Link className={cls} href={v.cta.href}>{v.cta.label}</Link>
+    const btn = o.featured ? 'btn fq-iri-btn' : 'btn btn-ghost fq-iri-rim'
+    const goNode =
+      id === 'business' && nonprofit ? (
+        <>
+          <span className="pb-np" data-np-show="off">
+            {go(view, btn)}
+          </span>
+          <span className="pb-np" data-np-show="on">
+            {go(cardView(nonprofit, LADDER_HUE.business, null), btn)}
+          </span>
+        </>
+      ) : id === 'member' && crew ? (
+        <span className="pb-np" data-crew-show="off">
+          {go(view, btn)}
+        </span>
+      ) : (
+        go(view, btn)
+      )
+    return { id, name: o.label, tag, ...LADDER_COPY[id], price, hue: LADDER_HUE[id], featured: o.featured, go: goNode }
   })
   const opensOn: LadderStepId = (front.find((o) => o.featured)?.id as LadderStepId | undefined) ?? 'business'
   // The matrix compares the three front plans. Each header carries its price, read off the card it matches.
@@ -697,9 +723,46 @@ export function FrequencyPricing({
   // The yearly deal in a few words for the switch ("two months free"), read off the same note.
   const yearlyBadge = /^Yearly is (.+)\.$/.exec(yearlyNote)?.[1] ?? null
   const businessMonthly = business?.monthly ?? null
+  // THE FOUNDING YEAR BAND (owner card 2026-12-16, "Plans first, offer band, no switch"): the offer's three facts, right
+  // under the plans and before the open card, so the price on the Business step has its reason beside it.
+  const offerBand =
+    founding && business ? (
+      <section className="pb-offer-band" aria-labelledby="founding-band-h">
+        <h3 id="founding-band-h">The Founding Year, plainly</h3>
+        <ul className="pb-hero-facts" id="founding" aria-label="The Founding Year">
+          <li>
+            <span className="pb-hf-plan">Founding Year</span>
+            <b>
+              {dollarsFromCents(FOUNDING_PRICE.business)} <small>a year</small>
+            </b>
+            <span>
+              <s>{`${dollarsFromCents(yearlyFromMonthly(business.monthlyCents))}/yr`}</s>
+              {` Your year runs ${FOUNDING_YEAR.yearStartsLabel} to ${FOUNDING_YEAR.yearEndsLabel}.`}
+            </span>
+          </li>
+          <li>
+            <span className="pb-hf-plan">Included</span>
+            <b>
+              Setup <small>{bocBonusLive() ? 'and a workshop' : 'call'}</small>
+            </b>
+            <span>{`${FOUNDING_YEAR_SETUP_LINE}.${bocLine() ? ` ${bocLine()}` : ''}`}</span>
+          </li>
+          <li>
+            <span className="pb-hf-plan">No risk</span>
+            <b>
+              Full refund <small>before your year</small>
+            </b>
+            <span>{`${FOUNDING_YEAR_REFUND_LINE}. Claim by ${FOUNDING_CLOSES_LABEL}.`}</span>
+          </li>
+        </ul>
+      </section>
+    ) : null
   return (
     <>
-      <section className="phero pb-hero" data-energy="charge" data-screen-label="01 Hero">
+      {/* PLANS FIRST (owner card 2026-12-16, "Plans first, offer band, no switch"): while the Founding Year sells the hero is
+          a slim header (the countdown, one line, no buttons) so the three plans and their buttons are the first screen. The
+          Founding Year's three facts stand in a band right under the plans. */}
+      <section className={founding ? 'phero pb-hero is-slim' : 'phero pb-hero'} data-energy="charge" data-screen-label="01 Hero">
         <PhotoBgPreload src={HERO_PHOTO} />
         <div className="bg" style={photoBg(HERO_PHOTO)} />
         <div className="fq-aura" style={vars({ '--fq-aura-opacity': 0.3 })} />
@@ -722,7 +785,7 @@ export function FrequencyPricing({
           )}
           {founding ? (
             <h1 className="h-xl">
-              Your Founding Year, <em className="fq-iri-text">{`${dollarsFromCents(FOUNDING_PRICE.business)}.`}</em>
+              Free to join. <em className="fq-iri-text">{dollarsFromCents(FOUNDING_PRICE.business)}</em> for your Founding Year.
             </h1>
           ) : (
             <h1 className="h-xl">
@@ -731,62 +794,18 @@ export function FrequencyPricing({
           )}
           <p>
             {founding
-              ? `Every tool for a year, and we build your Space with you on a call. Your year starts ${FOUNDING_YEAR.yearStartsLabel.replace(/, \d{4}$/, '')}, so December and January cost nothing.`
+              ? `Members are always free. Business and Collective carry every tool, Vera included. Your Founding Year starts ${FOUNDING_YEAR.yearStartsLabel.replace(/, \d{4}$/, '')}, so December and January cost nothing.`
               : `Members are always free. Sell with Business. Grow with Collective. Your own people are always ${OWN_AUDIENCE_RATE} ${PLAN_STORY.plusProcessing}.`}
           </p>
-          <div className="ctas">
-            {/* LIVE-4220 (owner card 2026-12-16, "Pay first, hide the free card"): while the Founding Year is on sale
-                the seat button leads and the free walkthrough is the second button. This reverses LIVE-3218's order
-                on this page only; with no Founding Year the walkthrough leads as before. */}
-            {founding ? (
-              <>
-                <Link className="btn fq-iri-btn" href={CLAIM_HREF.business}>
-                  Claim a Founding Year seat
-                </Link>
-                <a className="btn btn-ghost fq-iri-rim" href={CREATOR_CALL_URL}>
-                  {CREATOR_CALL_LABEL}
-                </a>
-              </>
-            ) : (
-              <>
-                <a className="btn fq-iri-btn" href={CREATOR_CALL_URL}>
-                  {CREATOR_CALL_LABEL}
-                </a>
-                <a className="btn btn-ghost fq-iri-rim" href="#plans">
-                  See the plans
-                </a>
-              </>
-            )}
-          </div>
-          {founding && business && (
-            // ONE OFFER ABOVE THE FOLD (owner card 2026-12-11, "Founding Year only, rest below"): the Founding Year
-            // against the regular year, what it includes, and the refund. Every other plan sits one click down.
-            <ul className="pb-hero-facts" id="founding" aria-label="The Founding Year">
-              <li>
-                <span className="pb-hf-plan">Founding Year</span>
-                <b>
-                  {dollarsFromCents(FOUNDING_PRICE.business)} <small>a year</small>
-                </b>
-                <span>
-                  <s>{`${dollarsFromCents(yearlyFromMonthly(business.monthlyCents))}/yr`}</s>
-                  {` Your year runs ${FOUNDING_YEAR.yearStartsLabel} to ${FOUNDING_YEAR.yearEndsLabel}.`}
-                </span>
-              </li>
-              <li>
-                <span className="pb-hf-plan">Included</span>
-                <b>
-                  Setup <small>{bocBonusLive() ? 'and a workshop' : 'call'}</small>
-                </b>
-                <span>{`${FOUNDING_YEAR_SETUP_LINE}.${bocLine() ? ` ${bocLine()}` : ''}`}</span>
-              </li>
-              <li>
-                <span className="pb-hf-plan">No risk</span>
-                <b>
-                  Full refund <small>before your year</small>
-                </b>
-                <span>{`${FOUNDING_YEAR_REFUND_LINE}. Claim by ${FOUNDING_CLOSES_LABEL}.`}</span>
-              </li>
-            </ul>
+          {!founding && (
+            <div className="ctas">
+              <a className="btn fq-iri-btn" href={CREATOR_CALL_URL}>
+                {CREATOR_CALL_LABEL}
+              </a>
+              <a className="btn btn-ghost fq-iri-rim" href="#plans">
+                See the plans
+              </a>
+            </div>
           )}
         </div>
       </section>
@@ -798,21 +817,26 @@ export function FrequencyPricing({
             <div className="pb-scrim" aria-hidden="true" />
             <div className="fq-grain" aria-hidden="true" />
             <div className="wrap">
-              <div className="sh pb-sh-c">
-                {/* SCAN-1625: the label said "Every paid plan has every tool" over a heading that starts with Member,
-                    the free door, so the page read as if Member were a paid plan. */}
-                <div className="label">
-                  <b>Three doors</b>members always free
+              {!founding && (
+                <div className="sh pb-sh-c">
+                  {/* SCAN-1625: the label said "Every paid plan has every tool" over a heading that starts with Member,
+                      the free door, so the page read as if Member were a paid plan. */}
+                  <div className="label">
+                    <b>Three doors</b>members always free
+                  </div>
+                  <h2 className="h-l">Member, Business or Collective.</h2>
+                  <p className="pb-note">{DOORS_LINE}</p>
                 </div>
-                <h2 className="h-l">Member, Business or Collective.</h2>
-                <p className="pb-note">{DOORS_LINE}</p>
-              </div>
+              )}
               <div className="pl-ctl">
-                <PlanPeriodSwitch note={yearlyNote} badge={yearlyBadge} />
+                {/* No Monthly / Yearly switch while the Founding Year sells (owner card 2026-12-16): Business and Collective
+                    sell only the Year in both periods, so the switch flipped nothing it could stand behind. It comes back by
+                    itself when the offer closes (founding is null from February 1). */}
+                {!founding && <PlanPeriodSwitch note={yearlyNote} badge={yearlyBadge} />}
                 {nonprofit && <NonprofitSwitch />}
               </div>
               <CrewScope>
-                <PlanLadder steps={ladder} initial={opensOn}>
+                <PlanLadder steps={ladder} initial={opensOn} between={offerBand}>
                 {ladderPlans.map((o) => {
                   const card = <PlanCard view={cardView(o, LADDER_HUE[o.id as LadderStepId], founding)} />
                   return (
