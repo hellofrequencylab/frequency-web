@@ -40,8 +40,9 @@ function pickLabel(then: string): string {
     const addOn = ADD_ON_LABEL[params.get('addon') ?? '']
     if (addOn) return addOn
     const plan = params.get('plan')
-    const name = plan === 'business' ? 'Business' : plan === 'collective' ? 'Collective' : plan === 'nonprofit' ? 'Non Profit' : null
+    const name = plan === 'business' ? 'Business' : plan === 'collective' ? 'Collective' : plan === 'nonprofit' ? 'Non Profit' : plan === 'network' ? 'Network' : null
     if (!name) return 'this plan'
+    if (plan === 'network') return 'your Network'
     return params.get('period') === 'year' && plan !== 'nonprofit' ? `your ${name} Founding Year` : name
   }
   if (path === '/manage/layout') return 'your custom domain'
