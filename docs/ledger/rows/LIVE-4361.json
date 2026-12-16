@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-4361",
+  "title": "Own This Theme! shows inside the website editor (it never did)",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/theme/exclusive-sale-actions.ts",
+    "ref": "Live check 2026-12-16 23:00Z (owner: \"Make sure it works, I don't want to buy\"): Longtable Trips editor Theme tab on Travel showed no button; Identity and branding showed it and opened the $997 card form. docs/THEME-EXCLUSIVES.md step 4."
+  },
+  "detail": "BEFORE: the website editor runs on the Space's own site host (longtabletrips.frequencylocal.com/admin/editor) and signs people in with the site-admin pass cookie, not the Frequency session. ownThisThemeOffer and startOwnThisTheme gated on getCallerProfile() only, which reads no session there, so the offer check always said no and the editor (Theme tab and Pick your look) never showed the button. FIX: OwnThisThemeButton takes an optional `host`; the editor shell passes its host; authorizeBuyer(spaceId, host) gates on authorizeWebsiteEditor(host) (request host must match, pass must open that Space) and requires the editor's Space to be the one asked about. Frequency pages (Identity and branding) keep the session gate.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/live-4361.mjs",
+    "evidence": "Fails on main (all six checks). Passes on this branch.",
+    "checked": "2026-12-16"
+  },
+  "closed": "2026-12-16",
+  "wave": "W7"
+}

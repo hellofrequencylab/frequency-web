@@ -9,13 +9,20 @@ import { getCallerProfile } from '@/lib/auth'
 import { getSpaceById } from '@/lib/spaces/store'
 import { getSpaceCapabilities } from '@/lib/spaces/entitlements'
 import { sandboxRefusal } from '@/lib/spaces/sandbox-guard'
+import { authorizeWebsiteEditor } from '@/lib/sites/editor/authorization'
 import { type ActionResult, ok, fail } from '@/lib/action-result'
 import { rateLimitOk } from '@/lib/rate-limit'
 import { onPageCheckoutAvailable } from '@/lib/billing/stripe-browser'
 import { createThemeExclusiveCheckout, recordThemeExclusiveFromSessionId, themeOffer } from '@/lib/theme/exclusive-sale'
 
-/** The caller as an editor of `spaceId`, or null on any miss. */
-async function authorizeBuyer(spaceId: string): Promise<string | null> {
+/** The caller as an editor of `spaceId`, or null on any miss. On a Space's own site host (the website editor, which runs
+ *  on `host` and signs people in with the site-admin pass rather than the Frequency session), the pass is the gate
+ *  (LIVE-4361): before, the editor's offer check read no session there and the button never showed. */
+async function authorizeBuyer(spaceId: string, host?: string | null): Promise<string | null> {
+  if (host) {
+    const editor = await authorizeWebsiteEditor(host)
+    return editor && editor.space.id === spaceId ? spaceId : null
+  }
   const caller = await getCallerProfile()
   if (!caller?.id || !spaceId) return null
   const space = await getSpaceById(spaceId)
@@ -25,8 +32,8 @@ async function authorizeBuyer(spaceId: string): Promise<string | null> {
 }
 
 /** Is the button shown? Only for a theme this Space may own right now; every miss reads as "no button". */
-export async function ownThisThemeOffer(spaceId: string, themeId: string): Promise<boolean> {
-  const id = await authorizeBuyer(spaceId)
+export async function ownThisThemeOffer(spaceId: string, themeId: string, host?: string | null): Promise<boolean> {
+  const id = await authorizeBuyer(spaceId, host)
   if (!id || (await sandboxRefusal(id))) return false
   return (await themeOffer(id, themeId)).sellable
 }
@@ -36,9 +43,9 @@ export async function ownThisThemeOffer(spaceId: string, themeId: string): Promi
 export async function startOwnThisTheme(
   spaceId: string,
   themeId: string,
-  opts?: { forceHosted?: boolean },
+  opts?: { forceHosted?: boolean; host?: string | null },
 ): Promise<ActionResult<{ url?: string; clientSecret?: string; sessionId?: string }>> {
-  const id = await authorizeBuyer(spaceId)
+  const id = await authorizeBuyer(spaceId, opts?.host)
   if (!id) return fail('Only the people who run this Space can own a theme for it.')
   const sandbox = await sandboxRefusal(id) // a practice sandbox never pays
   if (sandbox) return fail(sandbox)
