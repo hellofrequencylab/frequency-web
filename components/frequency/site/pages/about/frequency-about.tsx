@@ -137,7 +137,7 @@ export function FrequencyAbout() {
           <h1>
             Circles, not walls. <span className="fq-iri-text">Bridges, not towers.</span>
           </h1>
-          <div className="ab-hero-row">
+          <div className="ab-hero-tx">
             <p>This is a call to community. Come sit down, bring who you are, and help us bring people back together.</p>
             <a className="btn fq-iri-btn" href="#crew">
               Be part of the Crew
