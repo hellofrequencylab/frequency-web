@@ -16,6 +16,7 @@ import { NEW_WORLD_ACCENTS } from '@/lib/theme/new-world'
 import { CYBERWITCH_ACCENTS } from '@/lib/theme/cyberwitch'
 import { MINDLESS_ACCENTS } from '@/lib/theme/mindless'
 import { AIDEN_TYACK_ACCENTS } from '@/lib/theme/aiden-tyack'
+import { CRAFTSMAN_ACCENTS } from '@/lib/theme/craftsman'
 import { JUV_ACCENTS } from '@/lib/theme/jack-up-the-vibe'
 import { WILDHEART_PALETTE, WILDHEART_SEASONS } from '@/lib/theme/wildheart'
 import { MENSWORK_PALETTE, MENSWORK_SEASONS, MENSWORK_SEASON_INFO } from '@/lib/theme/menswork'
@@ -87,6 +88,7 @@ const NEW_WORLD_PHOTO = (name: string) => `/sites/new-world/photos/${name}.webp`
 const CYBERWITCH_PHOTO = (name: string) => `/sites/cyberwitch/photos/${name}.jpg`
 const MINDLESS_PHOTO = (name: string) => `/sites/mindless/photos/${name}.jpg`
 const AIDEN_TYACK_PHOTO = (name: string) => `/sites/aiden-tyack/photos/${name}.webp`
+const CRAFTSMAN_PHOTO = (name: string) => `/sites/craftsman/photos/${name}.webp`
 const JUV_PHOTO = (name: string) => `/sites/jack-up-the-vibe/photos/${name}.webp`
 const TRAVEL_PHOTO = (name: string) => `/sites/travel/photos/${name}.webp`
 const FREE_HUMAN_PHOTO = (name: string) => freeHumanPhotoSrc(name)
@@ -145,6 +147,13 @@ const KIT_IMAGERY: Record<MegaThemeId, KitImagery> = {
     strip: [AIDEN_TYACK_PHOTO('belt-tan-brass-buckle'), AIDEN_TYACK_PHOTO('cuff-tan-brass-stud'), AIDEN_TYACK_PHOTO('bracelet-double-wrap-tan')], nav1: 'Shop', cta2: 'See the work',
     covers: [AIDEN_TYACK_PHOTO('belt-tan-coiled-studs'), AIDEN_TYACK_PHOTO('motorcycles-at-sunset'), AIDEN_TYACK_PHOTO('friends-at-sunset'), AIDEN_TYACK_PHOTO('rider-on-beach')],
     portraits: [AIDEN_TYACK_PHOTO('rider-portrait'), AIDEN_TYACK_PHOTO('rider-on-beach')],
+  },
+  // Craftsman's generic workshop pictures (public/sites/craftsman, generated for the theme): no client's photos or products.
+  craftsman: {
+    hero: CRAFTSMAN_PHOTO('workshop-bench'), heroPos: 'center', portrait: CRAFTSMAN_PHOTO('maker-in-the-forest'), portraitPos: 'center 30%',
+    strip: [CRAFTSMAN_PHOTO('belt-tan-brass-buckle'), CRAFTSMAN_PHOTO('cuffs-tan-and-brown'), CRAFTSMAN_PHOTO('wallet-chestnut-bifold')], nav1: 'Shop', cta2: 'See the work',
+    covers: [CRAFTSMAN_PHOTO('hands-stitching-a-strap'), CRAFTSMAN_PHOTO('tote-waxed-canvas'), CRAFTSMAN_PHOTO('journal-and-walnut-bowl'), CRAFTSMAN_PHOTO('walk-through-the-redwoods')],
+    portraits: [CRAFTSMAN_PHOTO('maker-in-the-forest'), CRAFTSMAN_PHOTO('walk-through-the-redwoods')],
   },
   // Travel's starter pictures (the design export's assets/photos, the owner's own generated set): a cove, the long table, the fire,
   // a room and the host.
@@ -374,6 +383,8 @@ const KIT_ACCENTS: Record<MegaThemeId, readonly PreviewAccent[]> = {
   mindless: (Object.keys(MINDLESS_ACCENTS) as (keyof typeof MINDLESS_ACCENTS)[]).map((id) => ({ name: MINDLESS_ACCENTS[id].label, fill: MINDLESS_ACCENTS[id].accent, text: null })),
   // Aiden Tyack's five families (lib/theme/aiden-tyack.ts), Walnut first, on the Day register.
   'aiden-tyack': (Object.keys(AIDEN_TYACK_ACCENTS) as (keyof typeof AIDEN_TYACK_ACCENTS)[]).map((id) => ({ name: AIDEN_TYACK_ACCENTS[id].label, fill: AIDEN_TYACK_ACCENTS[id].day.accent, text: AIDEN_TYACK_ACCENTS[id].day.text === AIDEN_TYACK_ACCENTS[id].day.accent ? null : AIDEN_TYACK_ACCENTS[id].day.text })),
+  // Craftsman's five families (lib/theme/craftsman.ts, Aiden Tyack's own), Walnut first, on the Day register.
+  craftsman: (Object.keys(CRAFTSMAN_ACCENTS) as (keyof typeof CRAFTSMAN_ACCENTS)[]).map((id) => ({ name: CRAFTSMAN_ACCENTS[id].label, fill: CRAFTSMAN_ACCENTS[id].day.accent, text: CRAFTSMAN_ACCENTS[id].day.text === CRAFTSMAN_ACCENTS[id].day.accent ? null : CRAFTSMAN_ACCENTS[id].day.text })),
   // Jack Up the Vibe's five families (lib/theme/jack-up-the-vibe.ts), the fork yellow first, on the Day register.
   'jack-up-the-vibe': (Object.keys(JUV_ACCENTS) as (keyof typeof JUV_ACCENTS)[]).map((id) => ({ name: JUV_ACCENTS[id].label, fill: JUV_ACCENTS[id].day.accent, text: JUV_ACCENTS[id].day.text === JUV_ACCENTS[id].day.accent ? null : JUV_ACCENTS[id].day.text })),
   // Bold's own inks (lib/theme/menswork.ts): the cyan it wears with no pick, then the four seasons (LIVE-3571).
@@ -480,6 +491,8 @@ const KIT_SAMPLE: Partial<Record<MegaThemeId, KitSample>> = {
   mindless: { links: ['Circles','Ways in','About','Contact'], eyebrow: 'What you run · Where you meet', headline: 'Say what you', em: 'help people do.', lead: 'Say who this is for and what changes for them. Two plain sentences. Then one easy way to start.', cta: 'Find a circle', cta2: 'See the ways in' },
   // Travel (LIVE-3245): the same fill-me-in voice as every public kit, in the shape of the kit's own hero.
   celestial: { links: ['Gatherings','The evening','Join','Questions'], nav: 'Save a seat', eyebrow: 'Seasonal gatherings · your town', headline: 'Say what you gather people for', em: 'and when the next one is.', lead: 'Name the night, how often you meet and who it is for. Two plain sentences, then one easy way to save a seat.', cta: 'Save a seat', cta2: 'How an evening goes' },
+  // Craftsman: the shop, the work and the custom order, in the kit's own hero shape. Title Case display (the blackletter is never caps).
+  craftsman: { links: ['Shop','Custom','The Maker','Care'], eyebrow: 'Made by hand · your town', headline: 'Say What You Make,', em: 'Built to Last', lead: 'Name what you make, what it is made from and who makes it. Two plain sentences, then one easy way to order.', cta: 'Shop the work', cta2: 'Order custom' },
   travel: { links: ['Trips','About','Journal','Ask'], nav: 'Book', eyebrow: 'Small groups · your coast', headline: 'Say where you take people', em: 'and what a day there looks like.', lead: 'Name the place, the size of the group and who you are. Two plain sentences, then one easy way to start.', cta: 'See the trips', cta2: 'Talk first' },
 }
 

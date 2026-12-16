@@ -8,17 +8,19 @@
 import type { DoorStyle } from '@/lib/spotlight/door-style'
 import type { SpotlightPages } from '@/lib/spotlight/space-kit-page'
 
-export type HouseKitTheme = 'bold' | 'wildheart' | 'midnight' | 'aiden-tyack' | 'jack-up-the-vibe'
+export type HouseKitTheme = 'bold' | 'wildheart' | 'midnight' | 'aiden-tyack' | 'craftsman' | 'jack-up-the-vibe'
 export type HouseKitLayoutKey = 'stack' | 'card-wall' | 'story' | 'calendar-first' | 'shop-front' | 'profile'
 export const HOUSE_KIT_LAYOUT_KEYS: readonly HouseKitLayoutKey[] = ['stack', 'card-wall', 'story', 'calendar-first', 'shop-front', 'profile']
 
 /** The stored id prefix of each theme's layouts (`bold-kit:stack`). Nocturne is the Midnight theme's name (code id midnight). */
-export const HOUSE_KIT_PREFIX: Record<HouseKitTheme, 'bold-kit' | 'wildheart-kit' | 'nocturne-kit' | 'aiden-tyack-kit' | 'jack-up-the-vibe-kit'> = {
+export const HOUSE_KIT_PREFIX: Record<HouseKitTheme, 'bold-kit' | 'wildheart-kit' | 'nocturne-kit' | 'aiden-tyack-kit' | 'craftsman-kit' | 'jack-up-the-vibe-kit'> = {
   bold: 'bold-kit',
   wildheart: 'wildheart-kit',
   midnight: 'nocturne-kit',
   // PRIVATE (LIVE-2515): the Aiden Tyack theme is worn by the aidentyack Space alone, so its layouts reach no other Spotlight.
   'aiden-tyack': 'aiden-tyack-kit',
+  // PUBLIC: Craftsman, Aiden Tyack's generic twin, offered to every Spotlight.
+  craftsman: 'craftsman-kit',
   // PRIVATE (LIVE-3165): the Jack Up the Vibe theme is worn by the jack-up-the-vibe Space alone.
   'jack-up-the-vibe': 'jack-up-the-vibe-kit',
 }
@@ -111,6 +113,17 @@ const WORDS: Record<HouseKitTheme, Words> = {
     sessions: ['Your next open day', 'Your next market', 'Your next workshop'],
     photo: '/sites/aiden-tyack/photos/riders-on-coast-road.webp', portrait: '/sites/aiden-tyack/photos/rider-portrait.webp',
   },
+  // Craftsman (public twin of Aiden Tyack): the same workshop coaching, with the generic Craftsman photos (public/sites/craftsman).
+  craftsman: {
+    ...COMMON, descriptor: 'What you make, in three words',
+    offers: [['Your first piece', 'Your price', 'How long it takes'], ['Your main piece', 'Your price', 'How long it takes'], ['A custom order', 'Your price', 'How long it takes']],
+    pain: 'Say what your customer needs to last, in one line. Then say what you make for it.',
+    story: 'Who makes the work, what goes into each piece, and how someone orders one. Plain words, nothing made up.',
+    hero: { eyebrow: 'The workshop · Your city', title: 'Made by Hand,', em: 'Built to Last' },
+    cta: 'Ask for a custom piece',
+    sessions: ['Your next open day', 'Your next market', 'Your next workshop'],
+    photo: '/sites/craftsman/photos/workshop-bench.webp', portrait: '/sites/craftsman/photos/maker-in-the-forest.webp',
+  },
   // Jack Up the Vibe (the handoff's ui_kits/spotlight): a quiet one-to-one practice. The reader first, no claims, consent named.
   'jack-up-the-vibe': {
     ...COMMON, descriptor: 'What you offer, in a few plain words',
@@ -129,7 +142,7 @@ const HEX6 = /^#[0-9a-f]{6}$/i
 
 /** True for a theme that wears the house kit. */
 export function isHouseKitTheme(v: unknown): v is HouseKitTheme {
-  return v === 'bold' || v === 'wildheart' || v === 'midnight' || v === 'aiden-tyack' || v === 'jack-up-the-vibe'
+  return v === 'bold' || v === 'wildheart' || v === 'midnight' || v === 'aiden-tyack' || v === 'craftsman' || v === 'jack-up-the-vibe'
 }
 
 /** Everything a house kit layout shows. `sample` fills the prices, open times, quote and the theme's sample photos; a live

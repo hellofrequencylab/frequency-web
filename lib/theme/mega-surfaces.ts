@@ -24,6 +24,7 @@ import { NEW_WORLD_SURFACE } from '@/lib/theme/new-world'
 import { CYBERWITCH_SURFACE } from '@/lib/theme/cyberwitch'
 import { MINDLESS_SURFACE } from '@/lib/theme/mindless'
 import { AIDEN_TYACK_SURFACE } from '@/lib/theme/aiden-tyack'
+import { CRAFTSMAN_SURFACE } from '@/lib/theme/craftsman'
 import { DANIEL_TYACK_SURFACE } from '@/lib/theme/daniel-tyack'
 import { COPPER_ARMORY_SURFACE } from '@/lib/theme/copper-armory'
 import { JUV_SURFACE } from '@/lib/theme/jack-up-the-vibe'
@@ -95,6 +96,7 @@ export const MEGA_SURFACES: Partial<Record<MegaThemeId, ThemeSurface>> = {
   cyberwitch: CYBERWITCH_SURFACE,
   mindless: MINDLESS_SURFACE,
   'aiden-tyack': AIDEN_TYACK_SURFACE,
+  craftsman: CRAFTSMAN_SURFACE,
   'daniel-tyack': DANIEL_TYACK_SURFACE,
   'copper-armory': COPPER_ARMORY_SURFACE,
   'jack-up-the-vibe': JUV_SURFACE,
