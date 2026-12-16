@@ -134,6 +134,30 @@
 [data-design="frequency"] [data-kit="site"] .pc .pk-amts li::before{content:none}
 [data-design="frequency"] [data-kit="site"] .pc .pk-amts li{padding:8px 14px;border:1px solid var(--fq-border-hair);border-radius:999px;font:700 var(--fq-text-body-s)/1 var(--fq-font-sans);color:var(--fq-text-strong)}
 [data-design="frequency"] [data-kit="site"] .pc .pk-amts li.is-pick{border-color:var(--fq-pc);background:color-mix(in oklab,var(--fq-pc) 18%,var(--fq-surface-card))}
+/* Crew on is loud (owner 2026-12-16, "should be more pronounced"): the Member step lights up in the Crew hue, says
+   "Join The Crew" under its name and "Choose a price" in place of "Free"; the Crew card sells on the page. */
+[data-design="frequency"] [data-kit="site"] .pl-crew-tag{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:999px;background:var(--fq-iridescent-sweep);background-size:220% 100%;color:var(--fq-ink);font:700 12px/1 var(--fq-font-display);letter-spacing:.06em;text-transform:uppercase}
+[data-design="frequency"] [data-kit="site"] [data-crew="on"] .pl-step[data-step="member"]{border-color:var(--fq-pc);box-shadow:0 0 0 1px var(--fq-pc),0 18px 48px -18px color-mix(in oklab,var(--fq-pc) 70%,transparent);background:linear-gradient(180deg,color-mix(in oklab,var(--fq-pc) 24%,var(--fq-surface-card)),var(--fq-surface-card))}
+[data-design="frequency"] [data-kit="site"] [data-crew="on"] .pl-step[data-step="member"] .pl-fig strong{font-size:clamp(24px,2.3vw,32px);letter-spacing:-.03em}
+[data-design="frequency"] [data-kit="site"] [data-crew="on"] .pk-card{box-shadow:0 0 0 1px var(--fq-pc),0 24px 64px -24px color-mix(in oklab,var(--fq-pc) 60%,transparent)}
+[data-design="frequency"] [data-kit="site"] .pk-crew-buy{display:flex;flex-direction:column;gap:14px;min-width:0}
+[data-design="frequency"] [data-kit="site"] .pk-crew-buy .pk-amts{display:flex;flex-wrap:wrap;gap:8px}
+[data-design="frequency"] [data-kit="site"] .pk-crew-buy .pk-amts button{min-height:40px;padding:0 16px;border:1px solid var(--fq-border-hair);border-radius:999px;background:transparent;font:700 var(--fq-text-body-s)/1 var(--fq-font-sans);color:var(--fq-text-strong);cursor:pointer}
+[data-design="frequency"] [data-kit="site"] .pk-crew-buy .pk-amts button[aria-pressed="true"]{border-color:var(--fq-pc);background:color-mix(in oklab,var(--fq-pc) 22%,var(--fq-surface-card))}
+[data-design="frequency"] [data-kit="site"] .pk-crew-buy .pk-amts button:focus-visible,[data-design="frequency"] [data-kit="site"] .pk-crew-link:focus-visible{outline:2px solid var(--fq-x-aqua-neon);outline-offset:2px}
+[data-design="frequency"] [data-kit="site"] .pk-crew-other{display:flex;align-items:center;gap:6px;max-width:220px;padding:0 14px;border:1px solid var(--fq-pc);border-radius:14px;background:var(--fq-surface-card);color:var(--fq-text-strong);font:700 18px/1 var(--fq-font-sans)}
+[data-design="frequency"] [data-kit="site"] .pk-crew-per-mo{flex:none;font:500 var(--fq-text-body-s)/1 var(--fq-font-sans);color:var(--fq-text-muted)}
+[data-design="frequency"] [data-kit="site"] .pk-crew-other input{width:100%;min-height:44px;border:0;background:transparent;color:inherit;font:inherit;outline:none}
+[data-design="frequency"] [data-kit="site"] .pk-crew-buy .pb-cta .btn{width:100%}
+[data-design="frequency"] [data-kit="site"] .pk-crew-email{display:flex;flex-direction:column;gap:10px;color:var(--fq-text-body);font-size:var(--fq-text-body-s)}
+[data-design="frequency"] [data-kit="site"] .pk-crew-email form{display:flex;flex-direction:column;gap:10px}
+[data-design="frequency"] [data-kit="site"] .pk-crew-email label{display:flex;flex-direction:column;gap:6px}
+[data-design="frequency"] [data-kit="site"] .pk-crew-email input{min-height:46px;padding:0 14px;border:1px solid var(--fq-border-hair);border-radius:14px;background:var(--fq-surface-card);color:var(--fq-text-strong);font:500 16px/1 var(--fq-font-sans)}
+[data-design="frequency"] [data-kit="site"] .pk-crew-email input:focus-visible{outline:2px solid var(--fq-x-aqua-neon);outline-offset:1px}
+[data-design="frequency"] [data-kit="site"] .pk-crew-link{align-self:flex-start;padding:0;border:0;background:none;color:var(--fq-text-muted);font:inherit;text-decoration:underline;text-underline-offset:2px;cursor:pointer}
+[data-design="frequency"] [data-kit="site"] .pk-crew-err{margin:0;color:var(--fq-danger,var(--fq-text-strong));font-size:var(--fq-text-body-s)}
+[data-design="frequency"] [data-kit="site"] .pk-crew-note{margin:0;color:var(--fq-text-muted);font-size:13px}
+[data-design="frequency"] [data-kit="site"] .pk-crew-pay{min-width:0}
 @media (prefers-reduced-motion:reduce){[data-design="frequency"] [data-kit="site"] .pk-crew-knob,[data-design="frequency"] [data-kit="site"] .pk-crew-knob::after{transition:none}}
 /* THE PLAN LADDER (plan-ladder.tsx, owner 2026-12-02): four steps rising left to right, every price on
    screen, the open step's card under them. The hero is short so the ladder is the first thing a visitor

@@ -89,6 +89,7 @@ import { MELD_EMAIL_TYPES, meldKitEmail, type MeldEmailBrand } from '@/lib/theme
 import { COWORK_EMAIL_TYPES, coworkKitEmail, type CoworkEmailBrand } from '@/lib/theme/cowork-kit-email'
 import { HOF_EMAIL_TYPES, hofKitEmail, type HofEmailBrand } from '@/lib/theme/hearts-on-fire-kit-email'
 import { CT_EMAIL_TYPES, celestialTableKitEmail, type CtEmailBrand } from '@/lib/theme/celestial-table-kit-email'
+import { CELESTIAL_EMAIL_TYPES, celestialKitEmail, type CelestialEmailBrand } from '@/lib/theme/celestial-kit-email'
 import { SHEAR_EMAIL_TYPES, shearKitEmail, type ShearEmailBrand, type ShearEmailFacts } from '@/lib/theme/shear-kit-email'
 import QRCode from 'qrcode'
 import { TRAVEL_EMAIL_TYPES, travelKitEmail, type TravelEmailBrand } from '@/lib/theme/travel-kit-email'
@@ -294,7 +295,7 @@ const FREE_HUMAN_BRAND: FreeHumanEmailBrand = {
   unsubscribeUrl: `${SITE}/unsubscribe/s`,
   manageUrl: `${SITE}/manage-emails`,
 }
-/** The Bold, Wildheart and Aiden Tyack kits' four emails. Every default is generic and coaches the owner what to write there. */
+/** The Bold, Wildheart, Aiden Tyack and Craftsman kits' four emails. Every default is generic and coaches the owner what to write there. */
 const houseKitBrand = (theme: HouseKitEmailTheme): HouseKitEmailBrand => ({
   theme,
   spaceName: 'Your Space name',
@@ -309,6 +310,7 @@ const HOUSE_KIT_COVER: Record<HouseKitEmailTheme, string> = {
   bold: `${SITE}/brand/frequency/photos/boc-fire-night.jpg`,
   wildheart: `${SITE}/brand/wildheart/photos/cacao-circle.jpg`,
   'aiden-tyack': `${SITE}/sites/aiden-tyack/photos/riders-on-coast-road.webp`,
+  craftsman: `${SITE}/sites/craftsman/photos/hands-stitching-a-strap.webp`,
   'jack-up-the-vibe': `${SITE}/sites/jack-up-the-vibe/photos/jack-at-his-table-with-forks.webp`,
 }
 const HOUSE_KIT_DATES = [
@@ -351,6 +353,14 @@ const COPPER_ARMORY_BRAND: CopperArmoryEmailBrand = {
 // The private Hearts on Fire theme's eleven letters, for the heart-on-fire Space's own mail.
 const HOF_BRAND: HofEmailBrand = { name: 'Hearts on Fire', postalLine: PLATFORM_POSTAL_LINE, siteUrl: 'https://heart-on-fire.frequencylocal.com', unsubscribeUrl: `${SITE}/unsubscribe/s` }
 // The private Celestial Table theme's eleven letters, for the celestial-table Space's own mail.
+// The public Celestial theme's eleven letters (LIVE-4342), for any Space that wears it: a neutral table, one sample date and receipt.
+const CELESTIAL_BRAND: CelestialEmailBrand = { name: 'The Long Table', postalLine: PLATFORM_POSTAL_LINE, siteUrl: 'https://celestial.example', unsubscribeUrl: `${SITE}/unsubscribe/s` }
+const CELESTIAL_FACTS: Partial<Record<(typeof CELESTIAL_EMAIL_TYPES)[number], Parameters<typeof celestialKitEmail>[2]>> = {
+  'booking-confirmation': { date: '2027-03-20T19:00:00Z', season: 'spring' },
+  event: { date: '2027-03-20T19:00:00Z', season: 'spring' },
+  receipt: { rows: [{ label: 'One seat', value: 'Spring garden lunch' }, { label: 'Paid', value: '$45' }] },
+  inquiry: { quote: 'Can I bring a friend to the next one?' },
+}
 const CT_BRAND: CtEmailBrand = { name: 'The Celestial Table', postalLine: PLATFORM_POSTAL_LINE, siteUrl: 'https://celestialtable.com', unsubscribeUrl: `${SITE}/unsubscribe/s` }
 // The private Shear theme's eleven letters, for the shearkarma Space's own mail. The facts are the design system's own sample record
 // (its Email card), handed in the way a send hands them in: the kit itself types no name, date, price or number.
@@ -523,6 +533,8 @@ export const SAMPLE_SPECS: readonly SampleSpec[] = [
   ...houseKitSamples('wildheart'),
   // The private Aiden Tyack theme's four letters (LIVE-2515), for the aidentyack Space's own mail.
   ...houseKitSamples('aiden-tyack'),
+  // The public Craftsman theme's four letters (Aiden Tyack's generic twin).
+  ...houseKitSamples('craftsman'),
   // The private Jack Up the Vibe theme's four letters (LIVE-3165), for the jack-up-the-vibe Space's own mail.
   ...houseKitSamples('jack-up-the-vibe'),
   ...NEW_WORLD_EMAIL_TYPES.map((type) => ({ id: `new-world-${type}`, group: 'Spaces and campaigns' as const, run: () => { const k = newWorldKitEmailFrom(newWorldKitSpotlightContent('general')); return { to: TO, ...newWorldKitEmail(type, { ...SERVICES_BRAND, ...k.brand, accent: NEW_WORLD_EMAIL_TIDE }, k.facts) } } })),
@@ -533,6 +545,7 @@ export const SAMPLE_SPECS: readonly SampleSpec[] = [
   ...MELD_EMAIL_TYPES.map((type) => ({ id: `meld-${type}`, group: 'Spaces and campaigns' as const, run: () => ({ to: TO, ...meldKitEmail(type, MELD_BRAND) }) })),
   ...COWORK_EMAIL_TYPES.map((type) => ({ id: `cowork-${type}`, group: 'Spaces and campaigns' as const, run: () => ({ to: TO, ...coworkKitEmail(type, COWORK_BRAND) }) })),
   ...HOF_EMAIL_TYPES.map((type) => ({ id: `hearts-on-fire-${type}`, group: 'Spaces and campaigns' as const, run: () => ({ to: TO, ...hofKitEmail(type, HOF_BRAND) }) })),
+  ...CELESTIAL_EMAIL_TYPES.map((type) => ({ id: `celestial-kit-${type}`, group: 'Spaces and campaigns' as const, run: () => ({ to: TO, ...celestialKitEmail(type, CELESTIAL_BRAND, CELESTIAL_FACTS[type]) }) })),
   ...CT_EMAIL_TYPES.map((type) => ({ id: `celestial-table-${type}`, group: 'Spaces and campaigns' as const, run: () => ({ to: TO, ...celestialTableKitEmail(type, CT_BRAND) }) })),
   ...SHEAR_EMAIL_TYPES.map((type) => ({ id: `shear-${type}`, group: 'Spaces and campaigns' as const, run: () => ({ to: TO, ...shearKitEmail(type, SHEAR_BRAND, SHEAR_FACTS[type]) }) })),
   ...TRAVEL_EMAIL_TYPES.flatMap((type) => (['day', 'night'] as const).map((mode) => ({ id: `travel-${type}${mode === 'night' ? '-night' : ''}`, group: 'Spaces and campaigns' as const, run: () => ({ to: TO, ...travelKitEmail(type, mode, TRAVEL_BRAND, TRAVEL_FACTS[type]) }) }))),

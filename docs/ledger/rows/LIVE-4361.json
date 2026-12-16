@@ -1,0 +1,20 @@
+{
+  "id": "LIVE-4361",
+  "title": "The /pricing Crew card is monthly only and says plainly what Crew is",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "components/frequency/site/pages/pricing/crew-checkout.tsx",
+    "ref": "Owner 2026-12-16 22:55Z on the new /pricing Crew card: \"This needs clarification + this is monthly only\". Replaces the 12-14 card ruling \"Their pick, once or monthly\" for /pricing."
+  },
+  "detail": "LIVE-4360 put Crew checkout on /pricing with a Monthly or Once choice. The owner ruled Crew is monthly only and the card needed to be clearer. The Once choice is gone from the card; the amount group is labelled per month and Any amount reads a month after the figure (chips stay $5, $10, $25: the card never names a fee, LIVE-3813); the button says the monthly amount; the price line asks how much you would like to chip in and says every amount gets the same Crew; the note under it says it is billed monthly on the page and stops any time from Billing. The card's line under the name now reads A monthly thank you that backs the work behind Frequency, at any amount you like, and the Member step's line under Choose a price reads A month, your pick. A signed-out sign-in return carries only ?crew=<cents>. The Crew help article drops Once. Not changed: /upgrade still offers a one-time gift (LIVE-3814); that is the owner's call. No migration.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-4361.mjs",
+    "evidence": "Failed on main (the card started once or monthly and offered Once). Passes now. frequency-pricing.test.tsx pins no Once on the Crew side and the monthly button label. LIVE-4360 now verifies through this wrapper, retiring only its monthly-or-once line."
+  },
+  "closed": "2026-12-16",
+  "wave": "W7"
+}

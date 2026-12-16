@@ -23,7 +23,7 @@ function render() {
       faq={pricingFaq(input)}
       yearlyNote="Yearly is two months free."
       addOns={pricingAddOns(input)}
-      crewAmounts={{ cents: PWYW_CONFIG_DEFAULT.presetCents, suggested: PWYW_CONFIG_DEFAULT.suggestedCents }}
+      crewAmounts={{ cents: PWYW_CONFIG_DEFAULT.presetCents, suggested: PWYW_CONFIG_DEFAULT.suggestedCents, minCents: PWYW_CONFIG_DEFAULT.minCents }}
     />,
   )
 }
@@ -104,8 +104,10 @@ describe('the Frequency pricing body', () => {
 
   it('flips the Member card to Crew with a small switch, priced as a question, never a fee (owner 2026-12-14)', () => {
     const html = render()
+    const plans = html.slice(html.indexOf('id="plans"'), html.indexOf('id="features"'))
+    // The Crew scope wraps the whole ladder (owner 2026-12-16), so the Member step flips with the card.
+    expect(plans).toContain('data-crew="off"')
     const panel = html.slice(html.indexOf('id="pl-panel-member"'), html.indexOf('id="pl-panel-business"'))
-    expect(panel).toContain('data-crew="off"')
     expect(panel).toContain('data-crew-show="off"')
     expect(panel).toContain('data-crew-show="on"')
     expect(panel).toContain('Want to join Crew?')
@@ -113,6 +115,21 @@ describe('the Frequency pricing body', () => {
     // The Crew side names no monthly price.
     const crewSide = panel.slice(panel.indexOf('data-crew-show="on"'))
     expect(crewSide).not.toMatch(/\/mo</)
+  })
+
+  it('makes Crew loud on the Member step and sells it monthly on the page, never via /upgrade (owner 2026-12-16)', () => {
+    const html = render()
+    const step = html.slice(html.indexOf('id="pl-tab-member"'), html.indexOf('id="pl-tab-business"'))
+    expect(step).toMatch(/data-crew-show="on"[^>]*>Join The Crew</)
+    expect(step).toContain('<strong>Choose a price</strong>')
+    expect(step).toContain('<strong>Free</strong>')
+    const panel = html.slice(html.indexOf('id="pl-panel-member"'), html.indexOf('id="pl-panel-business"'))
+    const crewSide = panel.slice(panel.indexOf('data-crew-show="on"'))
+    // Crew is monthly only (owner 2026-12-16 22:55Z): no Once choice anywhere on the card.
+    expect(crewSide).toContain('Join the Crew, $10 a month')
+    expect(crewSide).not.toMatch(/>Once</)
+    expect(crewSide).not.toContain('Once or monthly')
+    expect(crewSide).not.toContain('href="/upgrade"')
   })
 
   it('never zeroes a section top (the eyebrow would sit on the fx seam)', () => {

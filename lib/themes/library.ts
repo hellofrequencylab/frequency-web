@@ -25,6 +25,7 @@ import servicesManifest from './manifests/services.manifest.json' with { type: '
 import templeKitManifest from './manifests/temple-kit.manifest.json' with { type: 'json' }
 import travelManifest from './manifests/travel.manifest.json' with { type: 'json' }
 import coworkManifest from './manifests/cowork.manifest.json' with { type: 'json' }
+import celestialManifest from './manifests/celestial.manifest.json' with { type: 'json' }
 import templeManifest from './manifests/temple.manifest.json' with { type: 'json' }
 import wildheartManifest from './manifests/wildheart.manifest.json' with { type: 'json' }
 
@@ -176,6 +177,15 @@ export const THEME_LIBRARY: readonly ThemeLibraryEntry[] = [
     signature: 'Cream paper with a soft grain, arches and hand-drawn tables, clay, sea and sun, with Bricolage Grotesque and Hanken Grotesk. Day first, with a Dusk register.',
     surfaces: surfaces('ready', 'ready'),
   },
+  {
+    // Offered 2026-12-16 (LIVE-4343, owner: "duplicate themes with the full kit, available in the theme store"): the public twin of
+    // The Celestial Table, its sheet re-rooted from the private one, with its own starter site, Spotlight looks and eleven emails.
+    id: 'celestial',
+    tagline: 'Parchment, gilt and candlelight. A table that turns with the seasons.',
+    madeFor: 'supper clubs, seasonal gatherings, hosts of long-table dinners and anyone who brings people to one table',
+    signature: 'Parchment by day and a deep night register, gilt ink with four season accents, arched frames and an engraved serif.',
+    surfaces: surfaces('ready', 'ready'),
+  },
 ]
 
 /** The path segment a theme's page lives at. Three ids are named differently from their address; each keeps its id,
@@ -272,6 +282,7 @@ const THEME_MANIFESTS: Readonly<Record<string, ThemeManifestFacts>> = {
   temple: templeManifest,
   travel: travelManifest,
   cowork: coworkManifest,
+  celestial: celestialManifest,
   wildheart: wildheartManifest,
 }
 

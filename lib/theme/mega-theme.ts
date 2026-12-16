@@ -63,6 +63,8 @@ export const MEGA_THEMES: readonly MegaThemeDef[] = [
   { id: 'mindless', editor: 'Mindless', site: 'mindless' },
   // PRIVATE (PRIVATE_THEME_SITES): drawn for aidentyack.com. One id for its website, email and Space page, never on a public list.
   { id: 'aiden-tyack', editor: 'AidenTyack', site: 'aiden-tyack' },
+  // PUBLIC: Aiden Tyack's generic twin (lib/theme/craftsman.ts), the same design system with neutral sample copy and photos.
+  { id: 'craftsman', editor: 'Craftsman', site: 'craftsman' },
   // PRIVATE preview for the `danieltyack` Space only. Public publishing stays gated until the page kit is complete.
   { id: 'daniel-tyack', editor: 'DanielTyack', site: 'daniel-tyack' },
   // PRIVATE to the `consciouscopperarmory` Space. Its website pages are a self-styled kit (components/sites/copper-armory-site.tsx).
@@ -82,6 +84,8 @@ export const MEGA_THEMES: readonly MegaThemeDef[] = [
   // PRIVATE to the `shearkarma` Space (owner 2026-12-14: "Create the Space and build out a theme called Shear"). Its website wears the
   // native role blocks through the Shear skin (components/sites/shear-css.ts).
   { id: 'shear', editor: 'Shear', site: 'shear' },
+  // PUBLIC twin of Shear (owner 2026-12-16), with its own neutral kit: the Boutique skin (components/sites/boutique-css.ts).
+  { id: 'boutique', editor: 'Boutique', site: 'boutique' },
   // Celestial (owner 2026-12-16): the PUBLIC twin of The Celestial Table, the same design with none of the program's content
   // (lib/theme/celestial.ts). Held back with no sites until its kit is released, the way Travel was.
   { id: 'celestial', editor: 'Celestial', site: 'celestial' },

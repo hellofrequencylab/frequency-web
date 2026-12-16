@@ -109,7 +109,7 @@ it('renders the Co-Work theme page surfaces', async () => {
       children: [
         h('section', { key: 's1', className: 'stack' }, [
           h('h2', { key: 'h', className: 'font-display' }, 'Next table'),
-          h('div', { key: 'p', className: 'panel' }, [h('span', { key: 'b', className: 'ev-badge feat' }, 'Free'), h('p', { key: 't', className: 'body' }, 'Tuesday table at the library, upstairs. Tue Jan 12, 5 PM. 7 going.')]),
+          h('div', { key: 'p', className: 'panel' }, [h('span', { key: 'b', className: 'ev-badge feat' }, 'Free'), h('p', { key: 't', className: 'body' }, 'Tuesday table at the library, upstairs. Tuesdays, 5 PM. 7 going.')]),
         ]),
         h('section', { key: 's2', className: 'stack' }, [h('h2', { key: 'h', className: 'font-display' }, 'About'), h('p', { key: 'p', className: 'body' }, 'Bring your work and one ask. Two hours of quiet focus, then a round where everyone asks for one thing.')]),
       ],

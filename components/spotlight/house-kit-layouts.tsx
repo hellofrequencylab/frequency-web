@@ -4,6 +4,8 @@ import Link from 'next/link'
 import { DoorRuns } from '@/components/spotlight/door-runs'
 import { ArrowRight, CalendarDays, Heart, Mail, MapPin, MessageCircle, Sparkles, Star, Tag, Users, type LucideIcon } from 'lucide-react'
 import { MEGA_SURFACES } from '@/lib/theme/mega-surfaces'
+// Celestial's faces load with its layouts only (the design's own Fraunces, Outfit and Marcellus, public/sites/celestial-table/fonts).
+import { CT_FACES } from '@/components/sites/celestial-table-faces'
 import { contrastRatio } from '@/lib/spaces/accent'
 import { HOUSE_KIT_PREFIX, type HouseKitLayoutKey, type HouseKitSpotlightContent, type HouseKitTheme } from '@/lib/spotlight/house-kit-content'
 import { HOUSE_KIT_LAYOUTS_CSS } from './house-kit-layouts-css'
@@ -203,7 +205,7 @@ export function HouseKitSpotlightLayout({ layout, content, className }: { layout
   if (!layout.startsWith(`${HOUSE_KIT_PREFIX[content.theme]}:`) || !Layout) return null
   return (
     <div data-kit-theme={content.theme} data-layout={layout} className={`hks${className ? ` ${className}` : ''}`} style={houseKitVars(content.theme, content.accentHex)}>
-      <style dangerouslySetInnerHTML={{ __html: HOUSE_KIT_LAYOUTS_CSS }} />
+      <style dangerouslySetInnerHTML={{ __html: content.theme === 'celestial' ? `${CT_FACES}${HOUSE_KIT_LAYOUTS_CSS}` : HOUSE_KIT_LAYOUTS_CSS }} />
       <Layout c={content} />
     </div>
   )

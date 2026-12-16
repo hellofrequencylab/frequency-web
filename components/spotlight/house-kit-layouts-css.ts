@@ -66,6 +66,16 @@ export const HOUSE_KIT_LAYOUTS_CSS = `
 .hks[data-kit-theme="aiden-tyack"] .hks-quote{border-left:0;outline:1.5px dashed var(--hk-stitch);outline-offset:-7px;font-family:var(--font-at-voice,'Cormorant Garamond'),'Cormorant Garamond',Georgia,serif;font-size:22px}
 .hks[data-kit-theme="aiden-tyack"] .hks-label,.hks[data-kit-theme="aiden-tyack"] .hks-badge{letter-spacing:.18em}
 .hks[data-kit-theme="aiden-tyack"] .hks-btn:focus-visible,.hks[data-kit-theme="aiden-tyack"] .hks-card:focus-visible{outline:2px solid var(--hk-accent);outline-offset:3px}
+/* Craftsman (public twin of Aiden Tyack): the same faces, corners and stitch. */
+.hks[data-kit-theme="craftsman"]{--hk-display:var(--font-at-display,'Grenze Gotisch'),'Grenze Gotisch',Georgia,serif;--hk-body:var(--font-at-body,Archivo),Archivo,system-ui,sans-serif;--hk-label:var(--font-at-body,Archivo),Archivo,system-ui,sans-serif;--hk-weight:700;--hk-track:0;--hk-em:normal;--hk-r:3px;--hk-r-btn:3px;--hk-portrait:3px;--hk-frame:none;--hk-stitch:color-mix(in oklab,var(--hk-text) 38%,var(--hk-canvas))}
+.hks[data-kit-theme="craftsman"] .hks-card{outline:1.5px dashed var(--hk-stitch);outline-offset:-7px;box-shadow:0 1px 2px color-mix(in oklab,var(--hk-text) 12%,transparent)}
+.hks[data-kit-theme="craftsman"] .hks-btn{outline:1.5px dashed color-mix(in oklab,var(--hk-on-accent) 55%,var(--hk-accent));outline-offset:-4px}
+.hks[data-kit-theme="craftsman"] .hks-btn--ghost{outline-color:var(--hk-stitch)}
+.hks[data-kit-theme="craftsman"] .hks-photo{outline:1.5px dashed color-mix(in oklab,var(--hk-raised) 70%,transparent);outline-offset:-9px}
+.hks[data-kit-theme="craftsman"] .hks-portrait{outline:1.5px dashed var(--hk-stitch);outline-offset:-5px}
+.hks[data-kit-theme="craftsman"] .hks-quote{border-left:0;outline:1.5px dashed var(--hk-stitch);outline-offset:-7px;font-family:var(--font-at-voice,'Cormorant Garamond'),'Cormorant Garamond',Georgia,serif;font-size:22px}
+.hks[data-kit-theme="craftsman"] .hks-label,.hks[data-kit-theme="craftsman"] .hks-badge{letter-spacing:.18em}
+.hks[data-kit-theme="craftsman"] .hks-btn:focus-visible,.hks[data-kit-theme="craftsman"] .hks-card:focus-visible{outline:2px solid var(--hk-accent);outline-offset:3px}
 /* Jack Up the Vibe (private, LIVE-3165): the handoff's ui_kits/spotlight. The name in Orbitron small caps, headings in Young Serif
    with the italic Source Serif turn, Questrial body, round portrait, 20px paper cards with a soft lift, ink pill buttons. */
 .hks[data-kit-theme="jack-up-the-vibe"]{--hk-display:var(--font-juv-heading,'Young Serif'),'Young Serif',Georgia,serif;--hk-body:var(--font-juv-body,Questrial),Questrial,system-ui,sans-serif;--hk-label:var(--font-juv-display,Orbitron),Orbitron,system-ui,sans-serif;--hk-weight:400;--hk-track:0;--hk-r:20px;--hk-r-btn:999px;--hk-portrait:50%;--hk-frame:inset(0 round 0 0 28px 28px)}
@@ -76,4 +86,10 @@ export const HOUSE_KIT_LAYOUTS_CSS = `
 .hks[data-kit-theme="jack-up-the-vibe"] .hks-btn{font-size:12px;letter-spacing:.1em}
 .hks[data-kit-theme="jack-up-the-vibe"] .hks-label,.hks[data-kit-theme="jack-up-the-vibe"] .hks-badge{font-size:10px;letter-spacing:.14em}
 .hks[data-kit-theme="jack-up-the-vibe"] .hks-pain,.hks[data-kit-theme="jack-up-the-vibe"] .hks-body{font-family:var(--font-juv-serif,'Source Serif 4'),'Source Serif 4',Georgia,serif}
+/* Celestial (LIVE-4342): the public twin of The Celestial Table. Fraunces with the Marcellus voice for the italic turn, Outfit labels,
+   arched portrait and photos like its website's windows, soft 18px cards with a candle-warm lift, gilt pill buttons. */
+.hks[data-kit-theme="celestial"]{--hk-display:'CT Fraunces',Fraunces,Georgia,serif;--hk-body:'CT Fraunces',Fraunces,Georgia,serif;--hk-label:'CT Outfit',Outfit,system-ui,sans-serif;--hk-weight:500;--hk-track:-.01em;--hk-r:18px;--hk-r-btn:999px;--hk-portrait:999px 999px 18px 18px;--hk-frame:inset(0 round 999px 999px 18px 18px)}
+.hks[data-kit-theme="celestial"] .hks-display em,.hks[data-kit-theme="celestial"] .hks-quote{font-family:'CT Marcellus',Marcellus,Georgia,serif;font-style:normal;color:var(--hk-accent-text)}
+.hks[data-kit-theme="celestial"] .hks-card{box-shadow:0 1px 1px color-mix(in oklab,var(--hk-text) 6%,transparent),0 14px 34px -16px color-mix(in oklab,var(--hk-accent) 35%,transparent)}
+.hks[data-kit-theme="celestial"] .hks-btn{letter-spacing:.06em;font-weight:600}
 `

@@ -38,6 +38,7 @@ import { MELD_FONT_CLASS } from '../meld-fonts'
 import { HOF_FONT_CLASS } from '../hearts-on-fire-fonts'
 import { CT_FONT_CLASS } from '../celestial-table-fonts'
 import { SHEAR_FONT_CLASS } from '../shear-fonts'
+import { BOUTIQUE_FONT_CLASS } from '../boutique-fonts'
 
 export async function WebsiteEditorPage({ host, space: cached, token, builder }: { host: string; space: Space; token: string; builder?: 'v3' }) {
   const pass = readSiteAdminPass(token)
@@ -72,6 +73,6 @@ export async function WebsiteEditorPage({ host, space: cached, token, builder }:
     cta: chrome.cta, tagline: chrome.tagline,
     seasonNow: { ...mensworkNowLine((space.preferences as Record<string, unknown> | null)?.pageDocs, new Date()), next: live.events.find((event) => /circle night/i.test(event.title))?.startsAt ?? null },
   }
-  const previewFontClass = `${NETWORK_FONT_CLASS} ${WILDHEART_FONT_CLASS} ${TEMPLE_FONT_CLASS} ${MIDNIGHT_FONT_CLASS} ${DESIGNER_FONT_CLASS} ${NETWORK_KIT_FONT_CLASS}${space.slug === 'danieltyack' ? ` ${DANIEL_TYACK_FONT_CLASS}` : ''}${space.slug === 'consciouscopperarmory' ? ` ${COPPER_ARMORY_FONT_CLASS}` : ''} ${TRAVEL_FONT_CLASS}${PRIVATE_THEME_SITES['jack-up-the-vibe']?.includes(space.slug) ? ` ${JUV_FONT_CLASS}` : ''} ${MELD_FONT_CLASS}${PRIVATE_THEME_SITES['hearts-on-fire']?.includes(space.slug) ? ` ${HOF_FONT_CLASS}` : ''}${PRIVATE_THEME_SITES['celestial-table']?.includes(space.slug) ? ` ${CT_FONT_CLASS}` : ''}${PRIVATE_THEME_SITES.shear?.includes(space.slug) ? ` ${SHEAR_FONT_CLASS}` : ''}`
+  const previewFontClass = `${NETWORK_FONT_CLASS} ${WILDHEART_FONT_CLASS} ${TEMPLE_FONT_CLASS} ${MIDNIGHT_FONT_CLASS} ${DESIGNER_FONT_CLASS} ${NETWORK_KIT_FONT_CLASS}${space.slug === 'danieltyack' ? ` ${DANIEL_TYACK_FONT_CLASS}` : ''}${space.slug === 'consciouscopperarmory' ? ` ${COPPER_ARMORY_FONT_CLASS}` : ''} ${TRAVEL_FONT_CLASS}${PRIVATE_THEME_SITES['jack-up-the-vibe']?.includes(space.slug) ? ` ${JUV_FONT_CLASS}` : ''} ${MELD_FONT_CLASS}${PRIVATE_THEME_SITES['hearts-on-fire']?.includes(space.slug) ? ` ${HOF_FONT_CLASS}` : ''}${PRIVATE_THEME_SITES['celestial-table']?.includes(space.slug) ? ` ${CT_FONT_CLASS}` : ''}${PRIVATE_THEME_SITES.shear?.includes(space.slug) ? ` ${SHEAR_FONT_CLASS}` : ''} ${BOUTIQUE_FONT_CLASS}`
   return <ConnectedWebsiteEditor builder={builder} tokenRequestsOpen={tokenRequestsEnabled()} spaceSlug={space.slug} spaceId={space.id} claimedThemes={claimedElsewhere} host={host} brandName={brandName} logo={space.brandLogoUrl} brandAccent={space.brandAccent} author={person?.name ?? 'You'} initial={initial} firstOpen={initial.revision === 0 && !initial.published} metadata={{ space: content, websiteFeatures, websiteChrome, niche: readMegaTheme(space.preferences).niche }} live={live} links={chrome.siteLinks} origin={chrome.origin} siteStyle={readSiteStyle(space.preferences)} defaultAccent={defaultAccentForType(space.type)} domain={space.domain ?? null} fontClass={previewFontClass} />
 }

@@ -1,0 +1,20 @@
+{
+  "id": "LIVE-4360",
+  "title": "On /pricing the Crew switch flips the Member step to Join The Crew and Choose a price, and Crew is bought on the page",
+  "lane": "live",
+  "priority": "P1",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "components/frequency/site/pages/pricing/crew-checkout.tsx",
+    "ref": "Owner 2026-12-16 with a screenshot of /pricing: \"It should be more pronounced when someone toggles Want to Join Crew? Member - Join The Crew, Free - Choose a Price. From there it should be on page checkout\" and \"Right now it goes to upgrade and is confusing as hell\"."
+  },
+  "detail": "Turning on Want to join Crew? used to change only the card under the ladder: the Member step above still read Member, Free, and the Crew card's Join Crew button left for /upgrade, a second pricing box. Now the Crew scope wraps the whole ladder, so the Member step lights up in the Crew hue, shows a Join The Crew tag under its name and Choose a price (Once or monthly) in place of Free. The Crew card sells right there: a Monthly or Once choice, the catalog amounts as buttons plus Any amount, and one Join the Crew button that opens the card form under it (CheckoutPanel, the same startMembershipCheckout session /upgrade uses: monthly Crew settles on the page through settleMembershipCheckoutAction, Once is the one-time Crew gift; a form that cannot mount falls back to Stripe's page with forceHosted). Signed out, the card asks for an email and sends the sign-in code; the code signs the page in and returns to /pricing?crew=<cents>&crewPer=<month|once>, which reopens the Crew card on the same amount and starts the card form. Also from the same screenshot: the top menu's links ran into page text (the I want to chips) while scrolled, because the kit writes the scrolled bar's frost as an unprefixed and a -webkit- pair, both !important, and the CSS minifier kept only the prefixed one, so Chrome drew the bar with no blur. site-shell.css restates the frost unprefixed alone, which survives the minifier. No migration.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-4361.mjs scripts/probes/LIVE-4360.mjs",
+    "evidence": "Failed on main (no Crew scope around the ladder, no Join The Crew or Choose a price on the step, the Crew card linked to /upgrade, the scrolled menu had no unprefixed frost). Passes now. frequency-pricing.test.tsx pins the step's two faces and the on-page Crew controls with no /upgrade link; onpage-callers.test.ts covers the new caller (reads clientSecret and url, passes forceHosted). SUPERSEDED IN PART 2026-12-16 by LIVE-4361 (owner: \"this is monthly only\"): the Once choice is gone, so the probe runs through the LIVE-4361 wrapper, which retires only the \"monthly or once\" line."
+  },
+  "closed": "2026-12-16",
+  "wave": "W7"
+}

@@ -13,6 +13,20 @@
       "accent": "fixed"
     }
   },
+  "craftsman": {
+    "dials": {
+      "register": { "supported": true, "default": "day" },
+      "corners": "supported",
+      "spacing": "supported",
+      "header": "supported",
+      "footer": "supported",
+      "type": "fixed",
+      "motion": "fixed",
+      "image": "fixed",
+      "hero": "fixed",
+      "accent": "fixed"
+    }
+  },
   "mindless": {
     "dials": {
       "register": { "supported": true, "default": "night" },
@@ -617,6 +631,23 @@
     }
   },
   "shear": {
+    "dials": {
+      "register": {
+        "supported": true,
+        "default": "day"
+      },
+      "corners": "supported",
+      "spacing": "supported",
+      "header": "supported",
+      "footer": "supported",
+      "type": "fixed",
+      "motion": "fixed",
+      "image": "fixed",
+      "hero": "fixed",
+      "accent": "supported"
+    }
+  },
+  "boutique": {
     "dials": {
       "register": {
         "supported": true,
