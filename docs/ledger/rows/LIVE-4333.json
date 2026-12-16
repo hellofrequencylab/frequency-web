@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-4333",
+  "title": "The Craftsman theme page shows real pictures of its website, Spotlight, Space and email",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/themes/theme-feature-data.ts",
+    "ref": "Owner 2026-12-16: \"full generic design systems for the theme that anyone can use in the theme store\"; previews rendered from the real theme code (12-11 /themes work)."
+  },
+  "detail": "BEFORE: /themes/craftsman drew the generic kit page with 'picture on the way' slots. FIX: a theme-feature-data entry (tagline, lead, the six Workshop pages, FAQ) so it uses the full theme page layout, and four Day pictures under public/brand/theme-pages/craftsman rendered from real code by scripts/render/craftsman-theme-page.render.tsx + craftsman-theme-page-shots.mjs: the craftsman-general Home inside the real SiteChrome (skin sheet handed in as the server does), the craftsman-kit story Spotlight, the house kit note mail and a Space page in the real member shell (walnut accent, Frequency frame kept). Sample brand made up, theme photos only. No Night switch: the inherited Night hero band reads pale lead text on bone, so Night pictures wait for that fix.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/live-4333.mjs",
+    "evidence": "Fails on main (no feature entry, no pictures). Passes on this branch.",
+    "checked": "2026-12-16"
+  },
+  "closed": "2026-12-16",
+  "wave": "W7"
+}
