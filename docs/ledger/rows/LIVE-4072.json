@@ -1,0 +1,20 @@
+{
+  "id": "LIVE-4072",
+  "title": "The Space calendar month stays readable when many deals share a day, and Day is a view of its own",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "components/calendar-suite/suite-month.tsx",
+    "ref": "Owner 2026-12-16 02:26Z, screenshot of /spaces/frequency/settings/calendar Month: \"There are so many things wrong with this. Identify all of them and repair.\" 02:27Z: \"Calendar is loading slow as well. We also need a detailed day view\"."
+  },
+  "detail": "In production the Frequency Space had 30 claim-drive deals with a due day of Sat Dec 19 and 5 more on Tue Dec 22. calendarProjectSpans kept every dated project, deals included, so each deal drew a full project bar: 30 lanes over the week of Dec 13 pushed the month grid off screen, and five long program projects drew five full-width lines over every week to Jan 31. The bars also sat above the day numbers, so they read as the end of the week before. Fixed: a deal never draws a bar (its follow-ups already sit on the calendar); a month row shows two lanes of project bars and folds the rest behind a \"+N projects\" press that opens that row; the bars lie under the dates of their own week; and two or more deal to-dos on one day draw as one line (\"30 deal follow-ups\") on the Month and in the Week and Day all-day rows, which opens that day's list in Agenda. Day was only reachable by tapping a date in Week; it is now a header tab (key D), and a date number on the Month opens it. Loader speed is the Projects thread's (LIVE-4056).",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-4072.mjs",
+    "evidence": "Failed on main (deals still drew bars, no fold, no grouping, no Day tab). Passes now; unit tests cover the deal exclusion, the two-lane fold and the deal grouping."
+  },
+  "closed": "2026-12-16",
+  "wave": "W7"
+}

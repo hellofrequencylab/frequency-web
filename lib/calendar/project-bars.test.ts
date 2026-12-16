@@ -4,6 +4,7 @@ import {
   calendarProjectSpans,
   derivedProjectRun,
   derivedSpan,
+  foldProjectLanes,
   laneCount,
   projectBarLabel,
   projectBarsIn,
@@ -156,5 +157,19 @@ describe('derived project runs', () => {
       ['a', true],
       ['b', false],
     ])
+  })
+})
+
+describe('the month stays readable with many deals and projects (owner 2026-12-15)', () => {
+  it('never draws a deal as a bar, even with its own due day', () => {
+    const plans = [p('deal', null, '2026-12-19', { targetKind: 'client' }), p('work', null, '2026-12-19')]
+    expect(calendarProjectSpans(plans, TODAY).map((s) => s.id)).toEqual(['work'])
+  })
+
+  it('folds a month row after two lanes and opens it on request', () => {
+    const bars = [0, 1, 2, 3, 4].map((lane) => ({ id: `p${lane}`, lane }))
+    expect(foldProjectLanes(bars, false)).toEqual({ shown: bars.slice(0, 2), hidden: 3, lanes: 2 })
+    expect(foldProjectLanes(bars, true)).toEqual({ shown: bars, hidden: 0, lanes: 5 })
+    expect(foldProjectLanes(bars.slice(0, 2), false)).toEqual({ shown: bars.slice(0, 2), hidden: 0, lanes: 2 })
   })
 })

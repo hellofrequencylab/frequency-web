@@ -10,7 +10,7 @@ import { SuiteFullscreenToggle } from './suite-fullscreen'
 import type { CalendarHome } from '@/lib/calendar/audience'
 import { addDays, weekStartOnOrBefore, monthDayLabel, weekdayName } from '@/lib/calendar/planner/days'
 import { monthName } from '@/lib/calendar/planner/month'
-import { SUITE_TAB_LABEL, SUITE_VIEWS, tabOf, type SuiteView } from '@/lib/calendar/planner/suite-model'
+import { SUITE_TAB_LABEL, SUITE_TABS, tabOf, type SuiteView } from '@/lib/calendar/planner/suite-model'
 
 // THE HEADER (README 1.2, layout 1a): the controls on one row, and the title that heads the sidebar.
 
@@ -236,7 +236,7 @@ export function SuiteHeader({
           value={tabOf(view)}
           onChange={onView}
           size="sm"
-          segments={SUITE_VIEWS.map((v) => ({ value: v, label: SUITE_TAB_LABEL[v] }))}
+          segments={SUITE_TABS.map((v) => ({ value: v, label: SUITE_TAB_LABEL[v] }))}
         />
       </div>
       <div className="cal-acts">
