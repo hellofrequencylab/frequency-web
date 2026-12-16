@@ -242,7 +242,8 @@ export type TeamCard = {
   position: string
   crmHref: string
   todos: { open: number; overdue: number; next: TeamTodo[] }
-  projects: { open: number; overdue: number; list: TeamProject[] }
+  /** `ids` holds every active project, so a filtered view can count projects without double counting shared ones. */
+  projects: { open: number; overdue: number; list: TeamProject[]; ids?: string[] }
   /** Sales Deals they own and the to-dos on them, kept out of the counts above. */
   deals: { open: number; todos: number }
   spaces: { name: string; slug: string; role: string }[]
@@ -335,7 +336,7 @@ export function buildTeamBoard(input: {
       position,
       crmHref: contactId ? `/admin/crm/contacts/${contactId}` : `/admin/crm?member=${person.id}`,
       todos: { open: todos.length, overdue: todos.filter((t) => t.overdue).length, next: todos.slice(0, SHOW_TODOS) },
-      projects: { open: projects.length, overdue: projects.filter((p) => p.overdue).length, list: projects.slice(0, SHOW_PROJECTS) },
+      projects: { open: projects.length, overdue: projects.filter((p) => p.overdue).length, list: projects.slice(0, SHOW_PROJECTS), ids: projects.map((p) => p.id) },
       deals: {
         open: liveDeals.filter((p) => p.ownerId === person.id).length,
         todos: input.tasks.filter((t) => t.assigneeId === person.id && t.onDeal).length,

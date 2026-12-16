@@ -13,6 +13,8 @@ status: published
 
 Everyone on the Frequency Team has a team profile. Your whole team can see it, and it shows on the Team board beside your to-dos and projects.
 
+The Team board opens on **Operations**, the core team. Use the chips at the top to add **Crew** and **Collaborators** in; the connections, balance and work match redraw for whoever is shown.
+
 ## Where it lives
 
 Open **/team**. At the top you'll see your profile the way your teammates see it. The six questions are underneath.

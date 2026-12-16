@@ -8,24 +8,82 @@
 import { humanDesignFromSky } from '@/lib/astrology/human-design'
 import { signFromLongitude } from '@/lib/astrology/chart-data'
 import { SIGN_INFO } from '@/lib/astrology/signs'
-import type { TeamAstro, TeamBoard, TeamCard } from './team-core'
+import { TEAM_GROUPS, type TeamAstro, type TeamBoard, type TeamCard, type TeamGroup } from './team-core'
 import { daysToBirthday } from './support'
 
 type Element = 'fire' | 'earth' | 'air' | 'water'
 const r1 = (n: number) => Math.round(n * 10) / 10
 
+// ── Which groups the dashboard reads (owner 2026-12-16: "when you go to the team page, it's just operations
+// first. Then we can expand from there") ──
+
+const DEFAULT_SHOWN: readonly TeamGroup[] = ['operations']
+const LEGACY: Record<string, TeamGroup> = { staff: 'operations', volunteer: 'crew' }
+
+/** The groups in `?show=` (comma list), else an old `?group=` link, else Operations. Always in board order. */
+export function readShown(show: string | undefined, group?: string): TeamGroup[] {
+  const raw = (show ?? group ?? '').split(',').map((g) => LEGACY[g.trim()] ?? g.trim())
+  const picked = TEAM_GROUPS.map((g) => g.key).filter((k) => raw.includes(k))
+  return picked.length ? picked : [...DEFAULT_SHOWN]
+}
+
+/** The `?show=` value after adding or taking out one group; never empty (taking out the last one keeps it). */
+export function toggleShown(shown: readonly TeamGroup[], group: TeamGroup): string {
+  const next = shown.includes(group) ? shown.filter((g) => g !== group) : [...shown, group]
+  const ordered = TEAM_GROUPS.map((g) => g.key).filter((k) => (next.length ? next : shown).includes(k))
+  return ordered.join(',')
+}
+
+/** The board narrowed to the shown groups: cards, the pairs between them, and totals recounted over them. */
+export function teamView(board: TeamBoard, shown: readonly TeamGroup[]): TeamBoard {
+  const cards = board.cards.filter((c) => shown.includes(c.group))
+  const ids = new Set(cards.map((c) => c.id))
+  const projects = new Set(cards.flatMap((c) => c.projects.ids ?? c.projects.list.map((p) => p.id)))
+  return {
+    ...board,
+    cards,
+    pairs: board.pairs.filter((p) => ids.has(p.a) && ids.has(p.b)),
+    totals: {
+      people: cards.length,
+      openTodos: cards.reduce((n, c) => n + c.todos.open, 0),
+      overdueTodos: cards.reduce((n, c) => n + c.todos.overdue, 0),
+      openProjects: projects.size,
+      byGroup: board.totals.byGroup,
+    },
+  }
+}
+
+// ── The balance: who carries what (owner 2026-12-16: "show the balance for the team") ──
+
+type BalanceRow = { id: string; name: string; todos: number; projects: number; share: number }
+
+/** Each person's share of the open to-dos and active projects on the view, side by side. */
+export function teamBalance(cards: readonly TeamCard[]): BalanceRow[] {
+  const load = (c: TeamCard) => c.todos.open + c.projects.open
+  const total = cards.reduce((n, c) => n + load(c), 0)
+  return cards.map((c) => ({ id: c.id, name: c.name.split(' ')[0], todos: c.todos.open, projects: c.projects.open, share: total ? r1(load(c) / total) : 0 }))
+}
+
 // ── The connection map ──
 
 type MapNode = { id: string; name: string; avatarUrl: string | null; x: number; y: number; labelX: number; labelY: number; anchor: 'start' | 'middle' | 'end' }
 type MapEdge = { a: string; b: string; aName: string; bName: string; score: number; band: TeamBoard['pairs'][number]['band']; width: number; x1: number; y1: number; x2: number; y2: number }
-export type ConnectionMap = { size: number; nodes: MapNode[]; edges: MapEdge[]; text: typeof MAP_TEXT }
+export type ConnectionMap = { size: number; height: number; side: boolean; nodes: MapNode[]; edges: MapEdge[]; text: typeof MAP_TEXT }
 const MAP_TEXT = { initials: 14, name: 13 } as const
 
-/** Everyone on a ring, first person at the top, clockwise; one line per charted pair, weakest drawn first. */
+/** Two people sit side by side as equals (owner 2026-12-16: "lateral, not vertical"); three or more sit on a
+ *  ring, first person at the top, clockwise. One line per charted pair, weakest drawn first. */
 export function connectionMap(cards: readonly TeamCard[], pairs: TeamBoard['pairs'], size = 440): ConnectionMap {
   const c = size / 2
+  const side = cards.length === 2
+  const height = side ? 200 : size
   const R = cards.length <= 1 ? 0 : c - 70
   const nodes: MapNode[] = cards.map((card, i) => {
+    const base = { id: card.id, name: card.name.split(' ')[0], avatarUrl: card.avatarUrl }
+    if (side) {
+      const x = i === 0 ? c - 130 : c + 130
+      return { ...base, x, y: 90, labelX: x, labelY: 150, anchor: 'middle' as const }
+    }
     const a = -Math.PI / 2 + (2 * Math.PI * i) / Math.max(cards.length, 1)
     const x = c + R * Math.cos(a)
     const y = c + R * Math.sin(a)
@@ -33,9 +91,7 @@ export function connectionMap(cards: readonly TeamCard[], pairs: TeamBoard['pair
     const ly = c + (R + 40) * Math.sin(a)
     const cos = Math.cos(a)
     return {
-      id: card.id,
-      name: card.name.split(' ')[0],
-      avatarUrl: card.avatarUrl,
+      ...base,
       x: r1(x),
       y: r1(y),
       labelX: r1(Math.abs(cos) < 0.3 ? x : lx),
@@ -52,7 +108,7 @@ export function connectionMap(cards: readonly TeamCard[], pairs: TeamBoard['pair
       return { a: p.a, b: p.b, aName: p.aName, bName: p.bName, score: p.score, band: p.band, width: r1(1.5 + p.score * 5), x1: a.x, y1: a.y, x2: b.x, y2: b.y }
     })
     .sort((x, y) => x.score - y.score)
-  return { size, nodes, edges, text: MAP_TEXT }
+  return { size, height, side, nodes, edges, text: MAP_TEXT }
 }
 
 // ── How the team is wired ──

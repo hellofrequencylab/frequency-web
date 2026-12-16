@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import type { BirthSky } from '@/lib/astrology/sky-data'
 import type { TeamAstro, TeamBoard, TeamCard } from './team-core'
-import { connectionMap, supportThisWeek, teamWiring } from './dashboard'
+import { connectionMap, readShown, supportThisWeek, teamBalance, teamView, teamWiring, toggleShown } from './dashboard'
 
 const SKY = {"v": 2, "precision": "timed", "instantMs": 639791100000, "personality": {"sun": 20.837, "moon": 210.228, "mercury": 39.963, "venus": 334.779, "mars": 322.572, "jupiter": 93.939, "saturn": 294.871, "uranus": 279.584, "neptune": 284.566, "pluto": 227.103, "northNode": 314.089}, "design": {"sun": 292.837, "moon": 139.209, "mercury": 283.298, "venus": 301.954, "mars": 258.344, "jupiter": 93.628, "saturn": 287.055, "uranus": 276.484, "neptune": 282.483, "pluto": 227.383, "northNode": 316.535}, "angles": {"asc": 166.789, "mc": 73.876}} as BirthSky
 const card = (id: string, name: string, over: Partial<TeamCard> = {}): TeamCard => ({
@@ -43,5 +43,48 @@ describe('teamWiring and supportThisWeek', () => {
     expect(items.map((i) => i.kind)).toEqual(['birthday', 'overdue', 'load', 'chart', 'account'])
     expect(items[0].text).toBe("Ann's birthday is in 7 days.")
     expect(items[2].text).toMatch(/trim the list/)
+  })
+})
+
+describe('operations-first view', () => {
+  const board = {
+    cards: [
+      card('d', 'Daniel Tyack', { todos: { open: 6, overdue: 1, next: [] }, projects: { open: 2, overdue: 0, list: [], ids: ['p1', 'p2'] } }),
+      card('e', 'Emily Rajcic', { todos: { open: 2, overdue: 0, next: [] }, projects: { open: 2, overdue: 0, list: [], ids: ['p1', 'p3'] } }),
+      card('t', 'Toni', { group: 'crew', todos: { open: 1, overdue: 0, next: [] } }),
+    ],
+    pairs: [pair('d', 'e', 0.7, 'natural fit'), pair('d', 't', 0.5, 'good balance')],
+    totals: { people: 3, openTodos: 9, overdueTodos: 1, openProjects: 3, byGroup: { operations: 2, crew: 1, collaborator: 0 } },
+  } as unknown as TeamBoard
+
+  it('starts on Operations and reads old links', () => {
+    expect(readShown(undefined)).toEqual(['operations'])
+    expect(readShown('collaborator,crew')).toEqual(['crew', 'collaborator'])
+    expect(readShown(undefined, 'volunteer')).toEqual(['crew'])
+    expect(readShown('nope')).toEqual(['operations'])
+  })
+
+  it('adds and takes out a group, never leaving none', () => {
+    expect(toggleShown(['operations'], 'crew')).toBe('operations,crew')
+    expect(toggleShown(['operations', 'crew'], 'operations')).toBe('crew')
+    expect(toggleShown(['operations'], 'operations')).toBe('operations')
+  })
+
+  it('narrows cards, pairs and totals to the shown groups, counting shared projects once', () => {
+    const v = teamView(board, ['operations'])
+    expect(v.cards.map((c) => c.id)).toEqual(['d', 'e'])
+    expect(v.pairs).toHaveLength(1)
+    expect(v.totals).toMatchObject({ people: 2, openTodos: 8, overdueTodos: 1, openProjects: 3 })
+  })
+
+  it('puts two people side by side as equals', () => {
+    const m = connectionMap(board.cards.slice(0, 2), board.pairs)
+    expect(m.side).toBe(true)
+    expect(m.nodes[0].y).toBe(m.nodes[1].y)
+    expect(m.nodes[0].x + m.nodes[1].x).toBe(m.size)
+  })
+
+  it('shows each person\'s share of the load', () => {
+    expect(teamBalance(board.cards.slice(0, 2)).map((b) => [b.name, b.share])).toEqual([['Daniel', 0.7], ['Emily', 0.3]])
   })
 })

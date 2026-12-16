@@ -14,9 +14,9 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { Field, Input } from '@/components/ui/field'
 import { chipClasses } from '@/components/ui/chip'
 import { formatDateMedium } from '@/lib/format-date'
-import { POSITION_SUGGESTIONS, TEAM_GROUPS, groupLabel, matchScore, teamPairHref, teamPersonHref, type TeamCard, type TeamGroup } from '@/lib/team/team-core'
+import { POSITION_SUGGESTIONS, TEAM_GROUPS, groupLabel, matchScore, teamPairHref, teamPersonHref, type TeamCard } from '@/lib/team/team-core'
 import { loadTeamBoard, loadTeamSuggestions } from '@/lib/team/team'
-import { connectionMap, supportThisWeek, teamWiring } from '@/lib/team/dashboard'
+import { connectionMap, readShown, supportThisWeek, teamBalance, teamView, teamWiring, toggleShown } from '@/lib/team/dashboard'
 import { ConnectionMap } from '@/components/team/connection-map'
 import { dayKeyIn } from '@/lib/calendar/day-grid-nav'
 import { readTeamAnswers } from '@/lib/team/profile'
@@ -139,24 +139,28 @@ function Card({ c, answers }: { c: TeamCard; answers: TeamProfileAnswers | undef
   )
 }
 
-export default async function TeamPage({ searchParams }: { searchParams: Promise<{ group?: string; missing?: string }> }) {
+export default async function TeamPage({ searchParams }: { searchParams: Promise<{ show?: string; group?: string; missing?: string }> }) {
   await requireAdmin('admin')
   const sp = await searchParams
   const now = new Date()
-  const { board, astro } = await loadTeamBoard(now)
+  const { board: full, astro } = await loadTeamBoard(now)
   const [suggestions, answers] = await Promise.all([
-    loadTeamSuggestions(new Set(board.cards.map((c) => c.id))),
-    readTeamAnswers(board.cards.filter((c) => !c.pending).map((c) => c.id)),
+    loadTeamSuggestions(new Set(full.cards.map((c) => c.id))),
+    readTeamAnswers(full.cards.filter((c) => !c.pending).map((c) => c.id)),
   ])
-  // Old links (?group=staff, ?group=volunteer) still land on their renamed group.
-  const wanted = sp.group === 'staff' ? 'operations' : sp.group === 'volunteer' ? 'crew' : sp.group
-  const active = TEAM_GROUPS.find((g) => g.key === wanted)?.key as TeamGroup | undefined
-  const cards = active ? board.cards.filter((c) => c.group === active) : board.cards
+  // OPERATIONS FIRST (owner 2026-12-16: "when you go to the team page, it's just operations first. Then we can
+  // expand from there"). The whole dashboard (tiles, map, wiring, balance, support, work match, bands) reads
+  // only the shown groups; the chips add Crew and Collaborators in. Old ?group= links still land.
+  const shown = readShown(sp.show, sp.group)
+  const board = teamView(full, shown)
+  const cards = board.cards
   const { totals } = board
+  const balance = teamBalance(cards)
   const map = connectionMap(board.cards, board.pairs)
   const wiring = teamWiring(board.cards, astro)
   const needs = supportThisWeek(board.cards, astro, dayKeyIn(null, now))
   const ELEMENT_TOKEN = { fire: '--rank-clay', earth: '--rank-olive', air: '--rank-gold', water: '--rank-indigo' } as const
+  const BALANCE_TOKENS = ['--rank-indigo', '--rank-jade', '--rank-gold', '--rank-clay', '--rank-olive'] as const
 
   return (
     <AdminTemplate
@@ -174,8 +178,29 @@ export default async function TeamPage({ searchParams }: { searchParams: Promise
     >
       <datalist id="team-positions">{POSITION_SUGGESTIONS.map((p) => <option key={p} value={p} />)}</datalist>
 
+      <nav aria-label="Groups on the dashboard" className="mb-6 flex flex-wrap items-center gap-2">
+        <span className="text-body-sm font-semibold text-muted">Showing</span>
+        {TEAM_GROUPS.map((g) => {
+          const on = shown.includes(g.key)
+          return (
+            <Link
+              key={g.key}
+              href={`/admin/team?show=${toggleShown(shown, g.key)}`}
+              aria-current={on ? 'true' : undefined}
+              aria-label={`${on ? 'Hide' : 'Add'} ${g.label} (${totals.byGroup[g.key]})`}
+              className={chipClasses(on)}
+            >
+              {on ? '' : '+ '}{g.label} · {totals.byGroup[g.key]}
+            </Link>
+          )
+        })}
+        {shown.length < TEAM_GROUPS.length && (
+          <Link href={`/admin/team?show=${TEAM_GROUPS.map((g) => g.key).join(',')}`} className="text-body-sm font-semibold text-primary underline-offset-4 hover:underline">Show everyone</Link>
+        )}
+      </nav>
+
       <div className="mb-8 grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <StatCard label="On the team" value={totals.people} detail={TEAM_GROUPS.map((g) => `${totals.byGroup[g.key]} ${g.label.toLowerCase()}`).join(', ')} />
+        <StatCard label={shown.length === 1 ? `In ${TEAM_GROUPS.find((g) => g.key === shown[0])!.label}` : 'On the dashboard'} value={totals.people} detail={`${full.totals.people} on the whole team`} />
         <StatCard label="Open to-dos" value={totals.openTodos} detail={totals.overdueTodos > 0 ? `${totals.overdueTodos} past due` : 'None past due'} />
         <StatCard label="Active projects" value={totals.openProjects} detail="Owned or helping" />
         <StatCard label="Could join" value={suggestions.length} detail="Library roles and Frequency Space editors" />
@@ -217,6 +242,30 @@ export default async function TeamPage({ searchParams }: { searchParams: Promise
               )}
             </div>
             <div className="rounded-card border border-border bg-surface p-5">
+              <h2 className="font-display text-lead text-text">Balance</h2>
+              <p className="text-meta text-muted">Who carries the open to-dos and active projects, side by side.</p>
+              {balance.every((b) => b.share === 0) ? (
+                <p className="mt-2 text-body-sm text-muted">Nothing open right now.</p>
+              ) : (
+                <>
+                  <div className="mt-3 flex h-3 gap-0.5 overflow-hidden rounded-full" aria-hidden>
+                    {balance.filter((b) => b.share > 0).map((b, i) => (
+                      <span key={b.id} style={{ flexGrow: b.share, background: `var(${BALANCE_TOKENS[i % BALANCE_TOKENS.length]})` }} />
+                    ))}
+                  </div>
+                  <ul className="mt-3 grid gap-2 sm:grid-cols-2">
+                    {balance.map((b, i) => (
+                      <li key={b.id} className="flex items-center gap-2 text-body-sm">
+                        <span aria-hidden className="size-2.5 shrink-0 rounded-full" style={{ background: `var(${BALANCE_TOKENS[i % BALANCE_TOKENS.length]})` }} />
+                        <span className="font-semibold text-text">{b.name}</span>
+                        <span className="text-muted">{Math.round(b.share * 100)}% · {b.todos} to-dos, {b.projects} projects</span>
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              )}
+            </div>
+            <div className="rounded-card border border-border bg-surface p-5">
               <h2 className="font-display text-lead text-text">Support this week</h2>
               {needs.length === 0 ? (
                 <p className="mt-2 text-body-sm text-muted">Nothing needs a hand right now.</p>
@@ -235,25 +284,18 @@ export default async function TeamPage({ searchParams }: { searchParams: Promise
         </section>
       ) : null}
 
-      <nav aria-label="Filter by group" className="mb-6 flex flex-wrap gap-2">
-        <Link href="/admin/team" className={chipClasses(!active)}>Everyone · {totals.people}</Link>
-        {TEAM_GROUPS.map((g) => (
-          <Link key={g.key} href={`/admin/team?group=${g.key}`} className={chipClasses(active === g.key)}>{g.label} · {totals.byGroup[g.key]}</Link>
-        ))}
-      </nav>
-
       <section className="mb-10">
         {cards.length === 0 ? (
           <EmptyState
             icon={UsersRound}
-            title={active ? `No ${groupLabel(active, true).toLowerCase()} yet` : 'Nobody is on the Team yet'}
+            title={full.cards.length ? 'Nobody in these groups yet' : 'Nobody is on the Team yet'}
             description="Add someone below: start typing a name, @handle or email and pick them from the list. They stay one person in the CRM; the Team tag just puts them on this board."
           />
         ) : (
-          // The operational map (owner 2026-12-16): one band per group, Operations up front, then Crew, then
-          // Collaborators. An empty group still shows its band so the shape of the team reads at a glance.
+          // The operational map (owner 2026-12-16): one band per shown group, Operations up front, then Crew,
+          // then Collaborators. An empty group still shows its band so the shape of the team reads at a glance.
           <div className="flex flex-col gap-8">
-            {TEAM_GROUPS.filter((g) => !active || g.key === active).map((g) => {
+            {TEAM_GROUPS.filter((g) => shown.includes(g.key)).map((g) => {
               const inGroup = cards.filter((c) => c.group === g.key)
               return (
                 <section key={g.key} aria-labelledby={`team-group-${g.key}`}>
