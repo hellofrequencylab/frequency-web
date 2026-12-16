@@ -9,6 +9,9 @@ import { TODO_STATUS_LABELS, type TodoRow } from '@/lib/work-views/todo-view'
 // to-dos that are late or due in the next seven days, how many and how many hours on top, and a flag in
 // words when the hours pass what a week holds. It reads; ticking and moving stay on the list.
 
+/** A column shows this many to-dos, soonest first, and counts the rest, so one full week is not a wall. */
+const MAX_CARDS = 8
+
 interface Person {
   id: string
   name: string
@@ -24,9 +27,9 @@ export function TeamLoad({ todos, team, today, onOpenPerson }: { todos: readonly
   if (columns.length === 0) return <EmptyState variant="first-use" title="Nobody on the team yet" description="Invite a teammate and their week shows here." />
 
   return (
-    <div className="flex items-start gap-3 overflow-x-auto pb-2" data-team-load>
+    <div className="flex flex-col gap-3 pb-2 md:flex-row md:items-start md:overflow-x-auto" data-team-load>
       {columns.map((c) => (
-        <section key={c.key} aria-label={`${c.name}: ${c.line}`} className="w-72 shrink-0 space-y-3 rounded-card border border-border bg-surface-elevated p-3" data-team-load-column={c.key} data-team-load-over={c.over || undefined}>
+        <section key={c.key} aria-label={`${c.name}: ${c.line}`} className="w-full space-y-3 rounded-card md:w-72 md:shrink-0 border border-border bg-surface-elevated p-3" data-team-load-column={c.key} data-team-load-over={c.over || undefined}>
           <header className="flex items-center gap-3">
             <Avatar src={c.avatarUrl} name={c.name} size="sm" />
             <div className="min-w-0 flex-1">
@@ -52,7 +55,7 @@ export function TeamLoad({ todos, team, today, onOpenPerson }: { todos: readonly
             <p className="text-meta text-muted">Nothing due this week.</p>
           ) : (
             <ul className="space-y-2">
-              {c.rows.map((t) => (
+              {c.rows.slice(0, MAX_CARDS).map((t) => (
                 <li key={t.id} className="rounded-control border border-border bg-surface p-2">
                   <p className="text-body-sm text-text">{t.title}</p>
                   <p className="text-meta text-muted">
@@ -63,7 +66,7 @@ export function TeamLoad({ todos, team, today, onOpenPerson }: { todos: readonly
             </ul>
           )}
           <p className="flex items-center justify-between gap-2 text-meta text-muted">
-            <span>{c.later > 0 ? `${c.later} more later or with no day` : ''}</span>
+            <span>{[c.rows.length > MAX_CARDS ? `${c.rows.length - MAX_CARDS} more this week` : null, c.later > 0 ? `${c.later} more later or with no day` : null].filter(Boolean).join(' · ')}</span>
             {c.key === 'nobody' ? null : (
               <button type="button" className="font-semibold text-primary-strong hover:underline" onClick={() => onOpenPerson(c.key)}>
                 See their list

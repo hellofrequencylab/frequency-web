@@ -1,0 +1,20 @@
+{
+  "id": "LIVE-4032",
+  "title": "On a phone the view bar is one View button that opens a sheet, and Team load stacks",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "components/work-views/view-bar.tsx",
+    "ref": "The \"Projects redesign: build brief\" https://claude.ai/artifact/Bs8HAPcV48mpUTzs8Pppnj, step 8: on a phone the bar folds into one View button and a sheet."
+  },
+  "detail": "On a phone the view bar wrapped into two or three rows of pickers above the list, on Projects and on To-dos. Now below the md width the bar is one View button, which says how many controls are off their defaults (\"View · 2 changed\"). It opens a sheet from the bottom of the screen (the shared Dialog, so Escape, the focus trap and the scroll lock are the kit's) with the same Group, whose, Status and Sort pickers stacked full width, the List's columns as plain checkboxes, Reset, and Done. Changing a control changes the list behind the sheet at once. On a wide page nothing changes. Team load, a row of columns on a wide page, stacks one person under the next on a phone, and a column now shows a person's first eight to-dos of the week and counts the rest (seen live 2026-12-16: one column held 56 cards). Not in this row: panels and menus as sheets, long press in place of drag, Timeline on a short week and Calendar on Agenda; those are the next row. No migration.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-4032.mjs",
+    "evidence": "Failed on main (no View button, no sheet). Passes now. components/work-views/view-bar.render.test.tsx pins the button, its count, the sheet's controls, that they change the view, and Done."
+  },
+  "closed": "2026-12-16",
+  "wave": "W7"
+}

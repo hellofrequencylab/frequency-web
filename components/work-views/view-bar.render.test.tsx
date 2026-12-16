@@ -50,3 +50,37 @@ describe('the view bar Show button', () => {
     expect(box('Owner')).toBeNull()
   })
 })
+
+// ON A PHONE THE BAR IS ONE BUTTON (Projects redesign build brief, step 8).
+describe('the view bar on a phone', () => {
+  const sheet = () => document.querySelector('[data-view-sheet]')
+  it('folds into a View button that opens the same controls in a sheet, and says how many are changed', () => {
+    const onChange = vi.fn()
+    const onHiddenChange = vi.fn()
+    act(() => root.render(<ViewBar view={{ ...DEFAULT_WORK_VIEW, status: 'overdue' }} onChange={onChange} people={[]} viewerId="me" columns={COLUMNS} hidden={[]} onHiddenChange={onHiddenChange} />))
+    const button = host.querySelector('[data-view-button]') as HTMLButtonElement
+    expect(button.textContent).toBe('View · 1 changed')
+    expect(button.parentElement!.className).toContain('md:hidden')
+    expect(sheet()).toBeNull()
+    act(() => button.click())
+    const controls = [...sheet()!.querySelectorAll('select')].map((s) => s.getAttribute('aria-label'))
+    expect(controls).toEqual(['Group by', 'Whose', 'Status', 'Sort by'])
+    const whose = sheet()!.querySelector('select[aria-label="Whose"]') as HTMLSelectElement
+    act(() => {
+      whose.value = 'me'
+      whose.dispatchEvent(new Event('change', { bubbles: true }))
+    })
+    expect(onChange).toHaveBeenLastCalledWith({ ...DEFAULT_WORK_VIEW, status: 'overdue', owner: 'me' })
+    // The columns are plain checkboxes in the sheet, no second popover.
+    const type = [...sheet()!.querySelectorAll('label')].find((l) => l.textContent?.trim() === 'Type')!.querySelector('input')!
+    act(() => type.click())
+    expect(onHiddenChange).toHaveBeenLastCalledWith(['type'])
+    act(() => ([...sheet()!.querySelectorAll('button')].find((b) => b.textContent?.trim() === 'Done') as HTMLButtonElement).click())
+    expect(sheet()).toBeNull()
+  })
+
+  it('reads plain "View" when nothing is changed', () => {
+    act(() => root.render(<ViewBar view={DEFAULT_WORK_VIEW} onChange={() => {}} people={[]} viewerId={null} />))
+    expect(host.querySelector('[data-view-button]')!.textContent).toBe('View')
+  })
+})
