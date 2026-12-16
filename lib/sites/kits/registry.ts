@@ -112,6 +112,9 @@ LOADERS['travel-general'] = () => import('./travel-variants').then((m) => m.trav
 // Co-Work's one kit (`cowork-general`): the six pages of the Meld design in neutral words. Its own Join page carries the
 // sign-up every General kit carries (an email form), so it adds no second one. The General kit id every theme names (lib/spaces/starter-site.ts).
 LOADERS['cowork-general'] = () => import('./cowork-variants').then((m) => m.coworkKit())
+// Celestial's one kit (`celestial-general`, LIVE-4341): five role-block pages for a table that gathers as the seasons turn, plus the
+// sign-up page every General kit carries. It is the General kit id the theme names (lib/spaces/starter-site.ts).
+LOADERS['celestial-general'] = () => import('./celestial-site').then((m) => m.celestialKit()).then((k) => withJoinPage(k, 'general'))
 // Services' sixteen trade kits (`services-<trade>`: General plus fifteen trades). `services-general` is the General kit every Mega Theme names, lib/spaces/starter-site.ts.
 for (const { id } of SERVICES_KIT_INDEX) LOADERS[id] = () => import('./services-variants').then((m) => m.servicesKit(id.slice('services-'.length) as ServicesTradeId)).then((k) => (k.id === 'services-general' ? withJoinPage(k, 'general') : k))
 
@@ -167,6 +170,10 @@ export const KIT_INDEX: readonly KitSummary[] = [
  *  the six-door index above stays the one each theme's own tests pin. */
 export const TRAVEL_KIT_INDEX: readonly KitSummary[] = [
   { id: 'travel-general', niche: 'general', theme: 'Travel', label: 'Trips', description: 'Twelve pages for small group trips: the next dates, the rooms, the hosts and a call before anyone decides.' },
+]
+/** Celestial's starter kit, listed on its own Theme tab (components/sites/editor/kit-library.tsx). */
+export const CELESTIAL_KIT_INDEX: readonly KitSummary[] = [
+  { id: 'celestial-general', niche: 'general', theme: 'Celestial', label: 'Seasonal gatherings', description: 'Five pages for a table that gathers as the seasons turn: the next dates, how an evening goes, joining the year and questions.' },
 ]
 
 /** Co-Work's one kit for the editor's kit library and the theme page: the six pages of its design. Kept apart like Travel's. */
