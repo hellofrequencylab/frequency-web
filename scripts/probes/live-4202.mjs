@@ -15,7 +15,7 @@ const read = (p) => (existsSync(p) ? readFileSync(p, 'utf8') : (fail.push(`missi
 const need = (file, re, why) => { if (!re.test(read(file))) fail.push(`${file}: ${why}`) }
 
 const sale = 'lib/theme/exclusive-sale.ts'
-// Owner 2026-12-16 22:01Z (LIVE-4242): Bold off, Honey (free-human) on.\nneed(sale, /SELLABLE_THEMES: readonly string\[\] = \['cyberwitch', 'free-human', 'network-kit', 'temple-kit', 'travel'\]/, 'the five sellable themes are not pinned')
+// Owner 2026-12-16 22:01-22:06Z (LIVE-4242): Bold and Network off, Honey on; Program looks never sold.\nneed(sale, /SELLABLE_THEMES: readonly string\[\] = \['cyberwitch', 'free-human', 'temple-kit', 'travel'\]/, 'the sellable themes are not pinned')
 need(sale, /envFlag\('THEME_EXCLUSIVES_ENABLED'\)[\s\S]{0,200}billingLive\(\)/, 'the sale is not behind the switch and live billing')
 need(sale, /preferences->siteStyle->>theme[\s\S]{0,400}WEARERS_THAT_DO_NOT_COUNT/, 'a theme another Space wears is not refused')
 need(sale, /THEME_EXCLUSIVE_PRICE_CENTS = 99700/, 'the price is not $997')

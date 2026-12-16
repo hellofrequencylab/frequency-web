@@ -37,17 +37,19 @@ const THEME_EXCLUSIVE_PRICE_CENTS = 99700
 const HOLD_MINUTES = 32
 const SESSION_MINUTES = 31
 
-/** The themes on offer (owner card 2026-12-16, "Kits + Travel demo"; owner 2026-12-16 22:01Z: "Bold: Not for Sale (Hearts on
- *  Fire parent)", "Honey: for sale"). New World, Default, every private theme and the worn themes are never sold; Mindless and
- *  Bold stay off. */
-const SELLABLE_THEMES: readonly string[] = ['cyberwitch', 'free-human', 'network-kit', 'temple-kit', 'travel']
+/** The themes on offer. Owner 2026-12-16: "Bold: Not for Sale (Hearts on Fire parent)"; 22:05Z "None of the program sites can be
+ *  for sale, but people can use a version of them"; 22:06Z "go" on the list Cyber Witch, Temple and Travel; 22:06:37Z "Honey can be for
+ *  sale". Network is off (The Group wears the kit). Every other theme stays free to use. */
+const SELLABLE_THEMES: readonly string[] = ['cyberwitch', 'free-human', 'temple-kit', 'travel']
 
 /** Spaces that wear a sellable theme without counting as its user (owner 2026-12-16 22:01Z: "Royal temple doesn't count as
- *  using it for now"; Longtable Trips is the Travel demo). Free Human Movement still wears Honey and still counts: whether it
- *  should not is an open owner question, so Honey stays unsellable while that house site wears it. */
+ *  using it for now"; Longtable Trips is the Travel demo). */
 const WEARERS_THAT_DO_NOT_COUNT: Readonly<Record<string, readonly string[]>> = {
   travel: ['longtabletrips'],
   'temple-kit': ['royaltemple'],
+  // Free Human Movement (Frequency's own site) keeps Honey after a sale and does not block one: the owner put Honey on sale
+  // (2026-12-16 22:06Z) while it wears it, the same call as Royal Temple.
+  'free-human': ['freehumanmovement'],
 }
 
 /** Travel's only wearer is Frequency's own demo; on a Travel sale it moves to New World (owner card 2026-12-16). */
