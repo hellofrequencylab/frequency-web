@@ -21,7 +21,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const part = page ? firstPart(page.items) : null
   if (!page || !part) return { title: 'Course not found' }
   const title = `Preview ${part.title} · ${page.view.title}`
-  const description = `Preview the first week of ${page.view.title}, ${part.title}, free with no account needed. Part of ${LIBRARY_NAME}, Frequency’s free training library.`
+  const description = `Preview the first week of ${page.view.title}, ${part.title}, free with no account needed. Part of ${LIBRARY_NAME}, Frequency’s training library.`
   const path = `/courses/${slug}/week-1`
   return {
     title,
