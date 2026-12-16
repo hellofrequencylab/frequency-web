@@ -12,6 +12,7 @@ import { getSpaceTeam } from '@/lib/spaces/content-data'
 import { getSpaceCapabilities } from '@/lib/spaces/entitlements'
 import { spaceFunctionAccess } from '@/lib/spaces/functions'
 import { getVisibleSpaceBySlug } from '@/lib/spaces/store'
+import { mayChangeTodo, workSeat, type WorkSeat } from '@/lib/spaces/work-seat'
 import { cleanLabels } from '@/lib/work-views/labels'
 import { readQuickAdd } from '@/lib/work-views/quick-add'
 import { TODO_STATUS_LABELS } from '@/lib/work-views/todo-view'
@@ -37,6 +38,21 @@ async function resolveEditor(slug: string) {
   return { spaceId: space.id, profileId: caller.id, timeZone: space.timeZone }
 }
 
+/** The team, or a Collaborator (build brief step 6): the two doors below a Collaborator may use, adding a
+ *  to-do to a project they are on and moving their own to-do, ask this instead of resolveEditor. A
+ *  Collaborator passes the `events` function at the team's level, since their seat sits under its role. */
+async function resolveWorker(slug: string): Promise<{ spaceId: string; profileId: string; timeZone: string | null; seat: WorkSeat } | null> {
+  if (typeof slug !== 'string') return null
+  const caller = await getCallerProfile()
+  if (!caller?.id) return null
+  const space = await getVisibleSpaceBySlug(slug, caller.id)
+  if (!space) return null
+  const caps = await getSpaceCapabilities(space, caller.id)
+  const seat = workSeat(caps)
+  if (!seat || !spaceFunctionAccess(space, 'events', seat === 'collaborator' ? 'admin' : caps.role)) return null
+  return { spaceId: space.id, profileId: caller.id, timeZone: space.timeZone, seat }
+}
+
 function revalidate(slug: string) {
   revalidatePath(`/spaces/${slug}/settings/todos`)
   revalidatePath(`/spaces/${slug}/settings/plans`)
@@ -49,7 +65,7 @@ function revalidate(slug: string) {
  * shows what it understood, and this is the same reader deciding what is saved.
  */
 export async function quickAddTodo(slug: string, rawText: unknown, rawPlanId?: unknown): Promise<ActionResult<{ id: string }>> {
-  const editor = await resolveEditor(slug)
+  const editor = await resolveWorker(slug)
   if (!editor) return fail('You do not have access to this Space.')
   if (typeof rawText !== 'string' || !rawText.trim()) return fail('Write what needs doing first.')
   let planId: string | null = null
@@ -58,7 +74,11 @@ export async function quickAddTodo(slug: string, rawText: unknown, rawPlanId?: u
     if (!(await getSpacePlan(editor.spaceId, rawPlanId))) return fail('That project no longer exists.')
     planId = rawPlanId
   }
-  const team = await getSpaceTeam(editor.spaceId)
+  // A Collaborator adds to the projects they are on (the session read above is that check), and to
+  // their own name: handing work to someone else puts that person on the project, which is the team's call.
+  const collaborator = editor.seat === 'collaborator'
+  if (collaborator && !planId) return fail('Pick one of your projects for this to-do.')
+  const team = (await getSpaceTeam(editor.spaceId)).filter((m) => !collaborator || m.profileId === editor.profileId)
   const read = readQuickAdd(rawText.slice(0, 300), team.map((m) => ({ id: m.profileId, name: m.name, handle: m.handle })), dayKeyIn(editor.timeZone, new Date()))
   if (!read.title) return fail('Write what needs doing first.')
   const created = await createTask(
@@ -83,13 +103,19 @@ export async function quickAddTodo(slug: string, rawText: unknown, rawPlanId?: u
 
 /** Move a to-do between To do, Doing and Done. Scoped to this Space, or to a project shared with it. */
 export async function setTodoStatus(slug: string, taskId: string, rawStatus: unknown): Promise<ActionResult<void>> {
-  const editor = await resolveEditor(slug)
+  const editor = await resolveWorker(slug)
   if (!editor) return fail('You do not have access to this Space.')
   if (typeof taskId !== 'string' || !UUID_RE.test(taskId)) return fail('That to-do no longer exists.')
   if (rawStatus !== 'open' && rawStatus !== 'doing' && rawStatus !== 'done') return fail('Pick To do, Doing or Done.')
+  if (editor.seat === 'collaborator') {
+    // A Collaborator moves their own to-dos, on a project they can read, and no other.
+    const theirs = await getTaskInScope(taskId, editor.spaceId)
+    if (!theirs || !mayChangeTodo(editor.seat, editor.profileId, theirs.assigneeProfileId)) return fail('That to-do belongs to someone else.')
+    if (!theirs.planId || !(await getSpacePlan(editor.spaceId, theirs.planId))) return fail('That to-do no longer exists.')
+  }
   let moved = await updateTaskStatusInScope(taskId, rawStatus, { spaceId: editor.spaceId })
   let task = moved ? await getTaskInScope(taskId, editor.spaceId) : null
-  if (!moved) {
+  if (!moved && editor.seat === 'team') {
     const shared = await listSharedPlanIds(editor.spaceId)
     moved = shared.length > 0 && (await updateTaskStatusInPlans(taskId, rawStatus, shared))
     if (moved) task = await getTaskInPlans(taskId, shared)

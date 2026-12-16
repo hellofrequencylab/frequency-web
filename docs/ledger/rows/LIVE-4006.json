@@ -1,0 +1,20 @@
+{
+  "id": "LIVE-4006",
+  "title": "A Collaborator opens To-dos and works only their own projects, and a project's owner changes from its page",
+  "lane": "live",
+  "priority": "P1",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "app/(main)/spaces/[slug]/settings/todos/page.tsx",
+    "ref": "The \"Projects redesign: build brief\" https://claude.ai/artifact/Bs8HAPcV48mpUTzs8Pppnj, step 6: a Collaborator adds to-dos on their own projects and ticks only their own; hide what a role cannot use, never grey it."
+  },
+  "detail": "Invites could seat a Collaborator (LIVE-4001) and the database already limits that seat to the projects the person is on (LIVE-3930), but every console page asked for an Editor, so a Collaborator had nowhere to work. Now the To-dos page opens for them. Its projects are read on their own session, where the database returns only the ones they own or are on, and every to-do off those projects is dropped, loose to-dos and shared-in ones included; of the team they are shown only the people on those to-dos. They add a to-do from the same one line, to one of their projects and to their own name (naming a teammate sets nothing, in the box and on the server alike, because handing work over puts that person on the project and that is the team's call). They tick and move their own to-dos; a teammate's shows its status in words with no checkbox or picker, not a greyed one. Saved views, labels, the description editor and the link to the project's page are left out for them. The two server doors they use (quickAddTodo, setTodoStatus) ask a new resolveWorker and re-check all of it: the seat, a project that reads on the session, the to-do's own assignee, and never a project shared in from another Space. Labels and every other door still ask for the team. The console frame draws for a Collaborator with one menu row, To-dos, and the seat named Collaborator. Not checked in a browser as a Collaborator: no Collaborator account exists yet on production, so this rests on the tests. Not in this row: the page of a project they are on, and handing a to-do over. Also here, from the owner on 2026-12-16 (\"I need to be able to change ownership of projects\"): the owner picker that sat inside Project settings is now on the project's page itself, beside the status, offering the Space's team and saving on change. And a teammate is always offered by name: the owner and to-do pickers read names on the caller's session, so an Admin whose profile that session could not read was offered as \"A member of Frequency\"; the name now falls back to the team list of the Space that seats them. No migration.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-4006.mjs",
+    "evidence": "Failed on main (the page and both actions turned a viewer seat away). Passes now. todos/actions.test.ts pins each refusal (loose to-do, unreadable project, someone else's to-do, shared-in project, labels, no seat) and what the team keeps; todos-place.render.test.tsx pins what a Collaborator is and is not shown; lib/spaces/work-seat.test.ts pins the two rules. project-page.render.test.tsx pins the owner picker on the page. lib/calendar/shared-tasks.names.test.ts pins the name fallback."
+  },
+  "closed": "2026-12-16",
+  "wave": "W7"
+}

@@ -21,6 +21,7 @@ import { TODO_STATUS_LABELS } from '@/lib/work-views/todo-view'
 import { LabelsField } from '@/components/work-views/labels-field'
 import { PlanCommentThread } from '../../calendar/plan-comment-thread'
 import { PlanDrawer } from '../../calendar/plan-drawer'
+import { PlanOwnerField } from '../../calendar/plan-owner-field'
 import { ProjectPrivacy } from './project-privacy'
 import { PlanTodoDetails } from '../../calendar/plan-todo-details'
 import { TodoLinkPills } from '../../calendar/plan-todo-links'
@@ -181,10 +182,19 @@ export function ProjectPage({
           onChange={(e) => run(() => setProjectStatus(slug, plan.id, e.target.value))}
           options={PROJECT_STATUSES.map((s) => ({ value: s, label: s === 'active' && overdue ? 'Overdue' : PROJECT_STATUS_LABELS[s] }))}
         />
-        <p className="text-body-sm text-muted">
-          <span className="font-semibold text-text">{nameOf(plan.ownerProfileId) || 'No owner yet'}</span>
-          {plan.dueOn ? ` · Due ${quickAddDayLabel(plan.dueOn)}` : ' · No due date'}
-        </p>
+        {/* THE OWNER CHANGES RIGHT HERE (owner 2026-12-16: "I need to be able to change ownership of projects"). */}
+        <div className="flex items-center gap-2" data-project-owner>
+          <span className="text-meta text-muted">Owner</span>
+          <PlanOwnerField
+            key={`${plan.id}-${plan.ownerProfileId ?? ''}`}
+            slug={slug}
+            planId={plan.id}
+            ownerProfileId={plan.ownerProfileId ?? null}
+            people={team.map((m) => ({ value: m.id, label: m.name }))}
+            onSaved={() => router.refresh()}
+          />
+        </div>
+        <p className="text-body-sm text-muted">{plan.dueOn ? `Due ${quickAddDayLabel(plan.dueOn)}` : 'No due date'}</p>
         <div className="flex min-w-40 flex-1 items-center gap-3">
           <ProgressTrack value={doneCount} max={Math.max(todos.length, 1)} label={`${doneCount} of ${todos.length} to-dos done`} size="sm" className="flex-1" />
           <span className="whitespace-nowrap text-meta text-muted">

@@ -11,6 +11,7 @@ import { setActiveSpace } from '@/lib/spaces/active-space'
 import { resolveSpaceManageAccess, getSpaceCapabilities } from '@/lib/spaces/entitlements'
 import { spaceFunctionAccess } from '@/lib/spaces/functions'
 import { getVisibleSpaceBySlug } from '@/lib/spaces/store'
+import { mayChangeTodo, workSeat } from '@/lib/spaces/work-seat'
 import { TodosPlace, type TodoItem } from './todos-place'
 
 // TO-DOS, ITS OWN SCREEN (Projects redesign build brief, step 2). Every to-do in the Space on one list,
@@ -34,18 +35,24 @@ export default async function SpaceTodosPage({ params }: { params: Promise<{ slu
   if (!space) notFound()
 
   const { canManage, staffViewing } = await resolveSpaceManageAccess(space, viewerProfileId, caller?.webRole)
-  if (!canManage && !staffViewing) notFound()
+  const caps = await getSpaceCapabilities(space, viewerProfileId)
+  // A COLLABORATOR (build brief step 6) opens To-dos too, and sees only the projects they are on: the
+  // projects come back on their own session, where the database lists them nothing else, and every
+  // to-do off those projects is dropped below.
+  const seat = staffViewing ? null : workSeat(caps)
+  const collaborator = seat === 'collaborator'
+  if (!canManage && !staffViewing && !collaborator) notFound()
+  if (collaborator && !spaceFunctionAccess(space, 'events', 'admin')) notFound()
   setActiveSpace(space)
 
   const brandName = space.brandName ?? space.name
-  const caps = await getSpaceCapabilities(space, viewerProfileId)
-  const featureLocked = !staffViewing && !spaceFunctionAccess(space, 'events', caps.role)
-  const canRead = !featureLocked && canManage
+  const featureLocked = !staffViewing && !collaborator && !spaceFunctionAccess(space, 'events', caps.role)
+  const canRead = !featureLocked && (canManage || collaborator)
 
   const [tasks, plans, team] = canRead ? await Promise.all([listTasksWithShared(space.id), listSpacePlans(space.id), getSpaceTeam(space.id)]) : [[], [], []]
   const planTitle = new Map(plans.map((p) => [p.id, p.title] as const))
   const todos: TodoItem[] = tasks
-    .filter((t) => !t.planId || planTitle.has(t.planId) || Boolean(t.sharedFrom))
+    .filter((t) => (collaborator ? Boolean(t.planId) && planTitle.has(t.planId!) && t.spaceId === space.id : !t.planId || planTitle.has(t.planId) || Boolean(t.sharedFrom)))
     .map((t) => ({
       id: t.id,
       title: t.title,
@@ -60,16 +67,20 @@ export default async function SpaceTodosPage({ params }: { params: Promise<{ slu
       estMinutes: t.estMinutes ?? null,
       notes: t.notes,
       own: t.spaceId === space.id,
+      canChange: mayChangeTodo(seat, viewerProfileId, t.assigneeProfileId),
     }))
+  // A Collaborator is shown the people on their own to-dos and nobody else on the team.
+  const onTheirWork = new Set(todos.map((t) => t.assigneeId))
+  const people = team.filter((m) => !collaborator || m.profileId === viewerProfileId || onTheirWork.has(m.profileId))
   // A new to-do goes on the team's own work. A Deal's follow-ups are written from the Deal.
   const projects = plans.filter((p) => p.targetKind !== 'client' && p.status !== 'done').map((p) => ({ id: p.id, title: p.title }))
 
   return (
     <ConsoleFocusTemplate
-      back={{ href: `/spaces/${slug}/settings/plans`, label: 'Projects' }}
+      back={collaborator ? { href: `/spaces/${slug}`, label: brandName } : { href: `/spaces/${slug}/settings/plans`, label: 'Projects' }}
       eyebrow={brandName}
       title="To-dos"
-      description="Everything that needs doing, who has it and when it is due."
+      description={collaborator ? 'The to-dos on the projects you are on.' : 'Everything that needs doing, who has it and when it is due.'}
       width={featureLocked ? undefined : 'wide'}
       consoleMeasure={featureLocked ? 'focus' : 'full'}
     >
@@ -88,7 +99,8 @@ export default async function SpaceTodosPage({ params }: { params: Promise<{ slu
         <TodosPlace
           slug={space.slug}
           todos={todos}
-          team={team.map((m) => ({ id: m.profileId, name: m.name, handle: m.handle }))}
+          team={people.map((m) => ({ id: m.profileId, name: m.name, handle: m.handle }))}
+          collaborator={collaborator}
           viewerId={viewerProfileId}
           today={dayKeyIn(space.timeZone, new Date())}
           projects={projects}

@@ -51,6 +51,8 @@ export interface TodoItem extends TodoRow {
   estMinutes?: number | null
   /** The to-do belongs to this Space (not to a project another Space shared in), so it can be described here. */
   own: boolean
+  /** This person may tick and move it: the team any to-do, a Collaborator only their own. Absent reads as yes. */
+  canChange?: boolean
 }
 
 interface Person {
@@ -74,6 +76,7 @@ export function TodosPlace({
   viewerId,
   today,
   projects,
+  collaborator = false,
 }: {
   slug: string
   todos: readonly TodoItem[]
@@ -82,6 +85,9 @@ export function TodosPlace({
   today: string
   /** The projects a new to-do can go on. */
   projects: readonly { id: string; title: string }[]
+  /** A Collaborator's To-dos: a new to-do needs one of their projects and goes to their own name, saved
+   *  views and the project's page are left out, and only their own to-dos tick. */
+  collaborator?: boolean
 }) {
   const router = useRouter()
   const params = useSearchParams()
@@ -98,13 +104,15 @@ export function TodosPlace({
   const openView = (q: Record<string, string>) => window.history.replaceState(null, '', savedViewHref(base, q))
 
   const [text, setText] = useState('')
-  const [project, setProject] = useState('')
+  const [project, setProject] = useState(collaborator ? (projects[0]?.id ?? '') : '')
   const [error, setError] = useState<string | null>(null)
   const [openId, setOpenId] = useState<string | null>(null)
   const [pending, start] = useTransition()
 
   const nameOf = (id: string | null) => (id ? (team.find((p) => p.id === id)?.name ?? '') : '')
-  const reading = text.trim() ? readQuickAdd(text, team, today) : null
+  // A Collaborator's to-do goes to their own name, so the reader is told of nobody else (the server does the same).
+  const readTeam = collaborator ? team.filter((p) => p.id === viewerId) : team
+  const reading = text.trim() ? readQuickAdd(text, readTeam, today) : null
 
   const add = (e: FormEvent) => {
     e.preventDefault()
@@ -139,6 +147,7 @@ export function TodosPlace({
 
   return (
     <div className="space-y-5" data-todos-place>
+      {collaborator && projects.length === 0 ? null : (
       <form onSubmit={add} className="space-y-2" data-quick-add>
         <div className="flex flex-col gap-2 md:flex-row md:items-center">
           <Input
@@ -146,7 +155,7 @@ export function TodosPlace({
             value={text}
             maxLength={300}
             onChange={(e) => setText(e.target.value)}
-            placeholder="Add a to-do, such as: Call venue @emily fri"
+            placeholder={collaborator ? 'Add a to-do, such as: Call venue fri' : 'Add a to-do, such as: Call venue @emily fri'}
             className="md:flex-1"
           />
           {projects.length > 0 ? (
@@ -154,7 +163,7 @@ export function TodosPlace({
               aria-label="Project for the new to-do"
               wrapperClassName="inline-block w-max max-w-full"
               value={project}
-              emptyLabel="No project"
+              emptyLabel={collaborator ? undefined : 'No project'}
               options={projects.map((p) => ({ value: p.id, label: p.title }))}
               onChange={(e) => setProject(e.target.value)}
             />
@@ -182,8 +191,9 @@ export function TodosPlace({
           </p>
         ) : null}
       </form>
+      )}
 
-      <SavedViews slug={slug} screen="todos" query={viewQueryFromParams((k) => params.get(k))} starters={TODOS_STARTER_VIEWS} allLabel="Mine" onOpen={openView} />
+      {collaborator ? null : <SavedViews slug={slug} screen="todos" query={viewQueryFromParams((k) => params.get(k))} starters={TODOS_STARTER_VIEWS} allLabel="Mine" onOpen={openView} />}
 
       <ViewBar
         view={view}
@@ -223,6 +233,7 @@ export function TodosPlace({
                   const late = todoOverdue(t, today)
                   const isOpen = openId === t.id
                   const who = nameOf(t.assigneeId)
+                  const mayChange = t.canChange !== false
                   const hints = [
                     t.planTitle,
                     t.priority && shows('priority') ? `${TASK_PRIORITY_LABELS[t.priority]} priority` : null,
@@ -231,13 +242,17 @@ export function TodosPlace({
                   return (
                     <li key={t.id} className="plan-todo" data-done={done || undefined} data-overdue={late || undefined} data-open={isOpen || undefined}>
                       <div className="plan-todo-line">
-                        <Checkbox
-                          checked={done}
-                          disabled={pending}
-                          aria-label={`Done: ${t.title}`}
-                          wrapperClassName="plan-todo-check"
-                          onChange={(e) => move(t.id, e.target.checked ? 'done' : 'open')}
-                        />
+                        {mayChange ? (
+                          <Checkbox
+                            checked={done}
+                            disabled={pending}
+                            aria-label={`Done: ${t.title}`}
+                            wrapperClassName="plan-todo-check"
+                            onChange={(e) => move(t.id, e.target.checked ? 'done' : 'open')}
+                          />
+                        ) : (
+                          <span className="plan-todo-check inline-block w-5" aria-hidden />
+                        )}
                         <button type="button" className="plan-todo-open" aria-expanded={isOpen} onClick={() => setOpenId((cur) => (cur === t.id ? null : t.id))}>
                           <span className="plan-todo-title" title={t.title}>
                             {t.title}
@@ -260,7 +275,8 @@ export function TodosPlace({
                             <span className="plan-todo-due">{quickAddDayLabel(t.dueDay)}</span>
                           ) : null}
                           {who && shows('owner') ? <span className="plan-todo-whoname">{who.split(/\s+/)[0]}</span> : null}
-                          {shows('status') ? (
+                          {shows('status') && !mayChange ? <span className="plan-todo-due">{TODO_STATUS_LABELS[t.status === 'snoozed' ? 'open' : t.status]}</span> : null}
+                          {shows('status') && mayChange ? (
                           <Select
                             aria-label={`Status of "${t.title}"`}
                             wrapperClassName="inline-block w-max max-w-full"
@@ -275,8 +291,8 @@ export function TodosPlace({
                       {isOpen ? null : <TodoLinkPills notes={t.notes} collapsed />}
                       {isOpen ? (
                         <div className="plan-todo-fold">
-                          <PlanTodoDetails key={`${t.id}-${t.notes ?? ''}`} slug={slug} taskId={t.id} title={t.title} notes={t.notes} readOnly={!t.own} onSaved={() => router.refresh()} />
-                          <LabelsField key={`labels-${t.id}-${(t.labels ?? []).join('|')}`} labels={t.labels ?? []} what={`"${t.title}"`} readOnly={!t.own} onSave={(next) => setTodoLabels(slug, t.id, next)} />
+                          <PlanTodoDetails key={`${t.id}-${t.notes ?? ''}`} slug={slug} taskId={t.id} title={t.title} notes={t.notes} readOnly={!t.own || collaborator} onSaved={() => router.refresh()} />
+                          <LabelsField key={`labels-${t.id}-${(t.labels ?? []).join('|')}`} labels={t.labels ?? []} what={`"${t.title}"`} readOnly={!t.own || collaborator} onSave={(next) => setTodoLabels(slug, t.id, next)} />
                           <dl className="plan-todo-facts">
                             <div>
                               <dt>Due</dt>
@@ -294,9 +310,13 @@ export function TodosPlace({
                               <div>
                                 <dt>Project</dt>
                                 <dd>
-                                  <Link href={t.own ? `/spaces/${slug}/settings/plans/${t.planId}?todo=${t.id}&from=todos` : `/spaces/${slug}/settings/plans?plan=${t.planId}`} className="font-semibold text-primary-strong hover:underline">
-                                    {t.planTitle ?? 'Open the project'}
-                                  </Link>
+                                  {collaborator ? (
+                                    <span className="font-semibold text-text">{t.planTitle ?? 'A project you are on'}</span>
+                                  ) : (
+                                    <Link href={t.own ? `/spaces/${slug}/settings/plans/${t.planId}?todo=${t.id}&from=todos` : `/spaces/${slug}/settings/plans?plan=${t.planId}`} className="font-semibold text-primary-strong hover:underline">
+                                      {t.planTitle ?? 'Open the project'}
+                                    </Link>
+                                  )}
                                 </dd>
                               </div>
                             ) : null}
