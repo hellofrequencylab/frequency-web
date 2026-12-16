@@ -447,6 +447,15 @@ export function CalendarSuite(props: CalendarSuiteProps) {
     [chooseView],
   )
 
+  // A date pressed on the Month or the Week opens it in Day view.
+  const openDay = useCallback(
+    (day: string) => {
+      setCursor(day)
+      chooseView('day')
+    },
+    [chooseView],
+  )
+
   // One title, drawn at the head of the sidebar on a wide calendar and in the header row when the
   // sidebar folds away; CSS shows exactly one.
   const titleNode = (
@@ -524,6 +533,7 @@ export function CalendarSuite(props: CalendarSuiteProps) {
               onActiveMonth={onActiveMonth}
               onSelect={(ref) => select(ref)}
               onMore={showMore}
+              onOpenDay={openDay}
               onQuick={askQuick}
             />
           ) : view === 'agenda' ? (
@@ -541,14 +551,8 @@ export function CalendarSuite(props: CalendarSuiteProps) {
               zoneShort={props.zoneShort ?? ''}
               onQuick={askQuick}
               onSelect={(ref) => select(ref)}
-              onOpenDay={
-                view === 'week'
-                  ? (day) => {
-                      setCursor(day)
-                      chooseView('day')
-                    }
-                  : undefined
-              }
+              onOpenDay={view === 'week' ? openDay : undefined}
+              onMore={showMore}
             />
           )}
         </div>

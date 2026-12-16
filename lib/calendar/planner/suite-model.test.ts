@@ -40,11 +40,11 @@ const data: PlannerData = {
 }
 
 describe('tabs', () => {
-  it('offers three: Month, Week and Agenda (Plans are a place of their own, SCAN-1397)', () => {
-    expect(SUITE_VIEWS).toEqual(['month', 'week', 'agenda'])
+  it('offers four: Month, Week, Day and Agenda (Plans are a place of their own, SCAN-1397)', () => {
+    expect(SUITE_VIEWS).toEqual(['month', 'week', 'day', 'agenda'])
   })
-  it('puts a day under its week', () => {
-    expect(tabOf('day')).toBe('week')
+  it('gives Day a tab of its own', () => {
+    expect(tabOf('day')).toBe('day')
     expect(tabOf('month')).toBe('month')
     expect(tabOf('agenda')).toBe('agenda')
   })

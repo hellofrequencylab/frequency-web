@@ -12,6 +12,7 @@ import type { PlannerItem, PlannerKind, PlannerPlan } from './types'
 export const TAB_KEY: Record<SuiteTab, string> = {
   month: 'M',
   week: 'W',
+  day: 'D',
   agenda: 'A',
 }
 

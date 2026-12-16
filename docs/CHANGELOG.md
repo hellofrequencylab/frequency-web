@@ -12,6 +12,7 @@ Versioning follows the release tags (`vMAJOR.MINOR.PATCH`). Add changes under
 
 ### Added
 
+- **A Day view on the Space calendar, and a month that stays readable.** Day sits beside Month, Week and Agenda, and tapping a date on the Month opens it. Deals no longer draw bars across the month, two or more deal follow-ups on one day show as one line, and project bars sit under the dates and fold after two lines behind **+N projects**.
 - **Four short builders, each on its own page.** [Free Spotlight](/free-spotlight) (about three minutes), [Create a Space](/create-a-space) (five), [Launch Your Website](/launch-your-website) (five) and [Email Marketing](/email-marketing) (four) each ask a few things beside a live preview, with a clock that is a challenge, not a deadline. Sign in at the end, or finish straight away if you already are. Each ends with a card offering the next one and an "I'm done for now" beside it. The first email is saved as a draft and never sent on its own.
 - **The 12-minute business builder is Launch Your Business**, at [/launch-your-business](/launch-your-business). It builds a Space, Spotlight, website and bookings in one sitting.
 

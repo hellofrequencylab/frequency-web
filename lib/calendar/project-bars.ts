@@ -121,7 +121,9 @@ export interface ProjectBar extends ProjectSpan {
 }
 
 /** The calendar's projects: live, with a due day. Called-off Plans and Plans of other Spaces never
- *  carry the days, so they fall out here. Order is kept. */
+ *  carry the days, so they fall out here. Order is kept. A deal never draws a bar, dated or not
+ *  (owner 2026-12-15): its follow-ups already sit on the calendar, and a claim drive that dated thirty
+ *  deals for one Saturday stacked thirty bars over that week and pushed the month off the screen. */
 export function calendarProjectSpans(
   plans: readonly (DatedProject & { stage?: string | null; targetKind?: string | null })[],
   today: string,
@@ -130,7 +132,7 @@ export function calendarProjectSpans(
 ): ProjectSpan[] {
   const out: ProjectSpan[] = []
   for (const p of plans) {
-    if (p.stage === 'cancelled') continue
+    if (p.stage === 'cancelled' || p.targetKind === 'client') continue
     const span = projectSpan(p, today, { needDue: true }) ?? (days ? derivedSpan(p, today, days) : null)
     if (span) out.push(span)
   }
@@ -195,6 +197,24 @@ export function projectBarsInWeekRow(spans: readonly ProjectSpan[], week: readon
   let last = first
   while (last + 1 < week.length && week[last + 1].slice(0, 7) === ym) last += 1
   return projectBarsIn(spans, week[first], last - first + 1).map((b) => ({ ...b, startCol: b.startCol + first, endCol: b.endCol + first }))
+}
+
+/** Lanes a month row draws before the rest fold behind a "+N projects" press (owner 2026-12-15): every
+ *  lane is a full-width line on every week the projects run through, so five long projects took five lines
+ *  off each week of the month. */
+export const MONTH_PROJECT_LANES = 2
+
+/** The bars a month row shows, and how many projects wait behind the fold. With the row open, all. */
+export function foldProjectLanes<T extends Pick<ProjectBar, 'id' | 'lane'>>(
+  bars: readonly T[],
+  open: boolean,
+  max = MONTH_PROJECT_LANES,
+): { shown: T[]; hidden: number; lanes: number } {
+  const lanes = laneCount(bars)
+  if (open || lanes <= max) return { shown: [...bars], hidden: 0, lanes }
+  const shown = bars.filter((b) => b.lane < max)
+  const hidden = new Set(bars.filter((b) => b.lane >= max).map((b) => b.id)).size
+  return { shown, hidden, lanes: max }
 }
 
 /** How many lanes a set of bars needs. */

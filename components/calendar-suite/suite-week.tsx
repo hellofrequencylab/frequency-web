@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { FqIcon, type FqIconName } from '@/components/frequency/icon'
 import type { AstroMarker } from '@/lib/calendar/astro-markers'
-import { dayItems, isInvitePending, isItemVisible, itemPartnerId } from '@/lib/calendar/planner/day-items'
+import { dayItems, dealGroupLabel, isInvitePending, isItemVisible, itemPartnerId, splitDealTodos } from '@/lib/calendar/planner/day-items'
 import { addDays, clockLabel, dayLabel, weekStartOnOrBefore, weekdayName } from '@/lib/calendar/planner/days'
 import { DEFAULT_BLOCK_MINUTES } from '@/lib/calendar/planner/inbox-drop'
 import { KINDS, calendarLook } from '@/lib/calendar/planner/kinds'
@@ -73,6 +73,7 @@ export function SuiteWeek({
   zoneShort,
   onSelect,
   onOpenDay,
+  onMore,
   onQuick,
 }: {
   data: PlannerData
@@ -90,6 +91,8 @@ export function SuiteWeek({
   onSelect: (ref: { kind: 'item' | 'todo' | 'plan'; id: string }) => void
   /** A column head's date tile opens that day. Absent on the Day view. */
   onOpenDay?: (day: string) => void
+  /** Opens a day's full list (the Agenda on that day): the grouped deal follow-ups press it. */
+  onMore?: (day: string) => void
   /** A click on empty time, or on a day's all-day cell, asks for a quick add there. */
   onQuick?: (anchor: QuickAnchor) => void
 }) {
@@ -158,11 +161,16 @@ export function SuiteWeek({
 
   // The all-day row: runs of days and all-day dates as bands, then the to-dos due without a block.
   const bands = useMemo(() => bandSegments(live, start, days), [live, start, days])
-  const dueRows = useMemo(
+  // A day's deal follow-ups fold into one line once two fall on it (owner 2026-12-15): a claim drive put
+  // thirty on one Saturday and the all-day row grew thirty lines tall over the hours.
+  const dueSplit = useMemo(
     () =>
-      dayKeys.map((day) => (data.hidden?.todos ? [] : data.tasks.filter((t) => t.due === day && t.startMin == null))),
-    [dayKeys, data],
+      dayKeys.map((day) =>
+        splitDealTodos(data.hidden?.todos ? [] : data.tasks.filter((t) => t.due === day && t.startMin == null), ctx.planById),
+      ),
+    [dayKeys, data, ctx.planById],
   )
+  const dueRows = useMemo(() => dueSplit.map((d) => d.todos), [dueSplit])
   const bandRows = bands.reduce((n, b) => Math.max(n, b.row + 1), 0)
   // PROJECTS (SCAN-1414): each live project with a due day, as a bar from its start to its due day, in
   // lanes under the dated bands and over the to-dos. Works off in Show hides them with the rest.
@@ -171,7 +179,7 @@ export function SuiteWeek({
     [data, ctx.today, start, days],
   )
   const projectRows = laneCount(projectBars)
-  const dueDepth = dueRows.reduce((n, r) => Math.max(n, r.length), 0)
+  const dueDepth = dueSplit.reduce((n, r) => Math.max(n, r.todos.length + (r.deals.length ? 1 : 0)), 0)
   const allDayRows = Math.max(1, bandRows + projectRows + dueDepth)
   const liveById = useMemo(() => new Map(live.map((i) => [i.id, i])), [live])
 
@@ -329,6 +337,23 @@ export function SuiteWeek({
                     </span>
                   </button>
                 )),
+              )}
+              {dueSplit.map(({ todos, deals }, col) =>
+                deals.length ? (
+                  <button
+                    type="button"
+                    key={`deals:${dayKeys[col]}`}
+                    className="cal-chip cal-tg-band cal-deal-group"
+                    data-kind="todo"
+                    title="Open this day's deal follow-ups"
+                    style={{ gridColumn: col + 2, gridRow: bandRows + projectRows + todos.length + 1, background: KINDS.todo.bg, border: KINDS.todo.bd, color: KINDS.todo.fg }}
+                    onClick={() => onMore?.(dayKeys[col])}
+                  >
+                    <span className="cal-chip-text">
+                      <span className="cal-chip-t">{dealGroupLabel(deals)}</span>
+                    </span>
+                  </button>
+                ) : null,
               )}
             </div>
           </div>
