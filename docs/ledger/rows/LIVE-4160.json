@@ -1,5 +1,5 @@
 {
-  "id": "LIVE-4150",
+  "id": "LIVE-4160",
   "title": "Help articles for To-dos, a project's page, Triage, Team load and My work",
   "lane": "live",
   "priority": "P2",
@@ -12,7 +12,7 @@
   "detail": "Five new host articles under Running a Space > Run it day to day: Your to-dos (quick add words, statuses, view bar, saved views), A project's page (header numbers, colon lists, settings panel, Private project, who sees what by role), Feature requests and Triage, Team load, My work across Spaces. Every claim read from the shipped components (todos-place, project-page, project-privacy, triage-desk, team-load, my-work, quick-add, todo-view). invite-your-team.md now lists Collaborator, Editor and Admin (Moderator kept for holders); today.md and plan-your-calendar.md say project, not Plan, and link the new articles. Expected lift: hosts and Emily can learn the new Projects screens from search and Vera's help answers instead of asking Daniel.",
   "verify": {
     "kind": "cmd",
-    "cmd": "node scripts/probes/LIVE-4150.mjs",
+    "cmd": "node scripts/probes/LIVE-4160.mjs",
     "evidence": "Failed on main (no articles; Member role listed). Passes now; check:help 98 articles, check:canon clean."
   },
   "closed": "2026-12-16",

@@ -1,9 +1,9 @@
-// LIVE-4150 probe: the Projects overhaul (LIVE-3952..4032) shipped To-dos, a project's own page, the Triage
+// LIVE-4160 probe: the Projects overhaul (LIVE-3952..4032) shipped To-dos, a project's own page, the Triage
 // desk, Team load and My work across Spaces with no help article for any of them. Each needs a published
 // article in the help center, and the invite roles article must name the Collaborator role it now offers.
 import { existsSync, readFileSync } from 'node:fs'
 
-const fail = (m) => { console.error(`LIVE-4150: ${m}`); process.exit(1) }
+const fail = (m) => { console.error(`LIVE-4160: ${m}`); process.exit(1) }
 const need = {
   'your-to-dos': ['quick add', 'Team load', 'My work'],
   'project-page': ['Private project', 'Collaborator'],
@@ -22,4 +22,4 @@ for (const [slug, words] of Object.entries(need)) {
 const invite = readFileSync('content/help/spaces/invite-your-team.md', 'utf8')
 if (!/\*\*Collaborator\*\*/.test(invite)) fail('invite-your-team.md still lists the retired Member role instead of Collaborator')
 if (/\*\*Member\*\* is on the team/.test(invite)) fail('invite-your-team.md still offers the retired Member role')
-console.log('LIVE-4150: To-dos, project page, Triage, Team load and My work each have a published help article')
+console.log('LIVE-4160: To-dos, project page, Triage, Team load and My work each have a published help article')
