@@ -31,9 +31,10 @@ export function ThemeFeatureMail({ src, alt, sizes }: { src: string; alt: string
 
 export function ThemeFeatureStage({ theme, name, priority = false }: { theme: ThemeFeatureId; name: string; priority?: boolean }) {
   const [surface, setSurface] = useState<ThemeFeatureSurface>('site')
-  // Day and Night, for a theme with both registers (Travel): the pictures swap to the Night renders.
+  // Day and Night, for a theme with both registers (Travel, Celestial): the pictures swap to the Night renders.
   const [night, setNight] = useState(false)
   const registers = THEME_FEATURES[theme].night === true
+  const notes = THEME_FEATURES[theme].registerNotes
   const def = THEME_FEATURE_SURFACES.find((s) => s.id === surface)!
   const src = themeFeatureShot(theme, def.shot, night)
   const alt = `${name}: ${def.label.toLowerCase()}${night ? ', night' : ''}`
@@ -51,11 +52,11 @@ export function ThemeFeatureStage({ theme, name, priority = false }: { theme: Th
         <div className="nwf-chips" role="group" aria-label="Day or Night">
           <button type="button" aria-pressed={!night} onClick={() => setNight(false)}>
             Day
-            <small className="nwf-q">Paper and sea</small>
+            {notes ? <small className="nwf-q">{notes[0]}</small> : null}
           </button>
           <button type="button" aria-pressed={night} onClick={() => setNight(true)}>
             Night
-            <small className="nwf-q">Dusk at the water</small>
+            {notes ? <small className="nwf-q">{notes[1]}</small> : null}
           </button>
         </div>
       ) : null}
