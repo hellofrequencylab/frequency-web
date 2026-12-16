@@ -42,6 +42,7 @@
 // Member, Crew, Space, Business, Collective, Non Profit.
 
 import { BETA_CTA_HREF, BETA_CTA_LABEL, operatorStartHref } from '@/lib/site'
+import { addOnHref } from '@/lib/pricing/addon-links'
 import {
   networkTakeRateBpsForPlan,
   networkTakeRateFromStored,
@@ -391,7 +392,8 @@ export function spaceOfferings(input: PricingGridInput): Offering[] {
         featured: plan === 'business',
         cta: {
           label: plan === 'nonprofit' ? 'Get verified' : plan === 'collective' ? 'Start a Collective' : 'Start with Business',
-          href: operatorStartHref(plan),
+          // Non Profit goes through the add-on route, so an owner lands on verification, not the builder (SCAN-1640).
+          href: plan === 'nonprofit' ? (addOnHref('nonprofit') ?? operatorStartHref(plan)) : operatorStartHref(plan),
         },
       }
     }),
@@ -429,7 +431,8 @@ function networkOffering(takeRate: string, networkRateBps: number, findersFee: s
     sells: true,
     featured: false,
     cta: networkCheckoutOpen()
-      ? { label: 'Start a Network', href: operatorStartHref('network') }
+      ? // Through the add-on route, so an owner reaches the Network checkout and a visitor the setup call (SCAN-1641).
+        { label: 'Start a Network', href: addOnHref('network') ?? operatorStartHref('network') }
       : { label: NETWORK_PLAN.quoteLabel, href: '/for/networks' },
   }
 }
