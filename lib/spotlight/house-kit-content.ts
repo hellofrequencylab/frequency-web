@@ -8,12 +8,12 @@
 import type { DoorStyle } from '@/lib/spotlight/door-style'
 import type { SpotlightPages } from '@/lib/spotlight/space-kit-page'
 
-export type HouseKitTheme = 'bold' | 'wildheart' | 'midnight' | 'aiden-tyack' | 'craftsman' | 'jack-up-the-vibe'
+export type HouseKitTheme = 'bold' | 'wildheart' | 'midnight' | 'aiden-tyack' | 'craftsman' | 'jack-up-the-vibe' | 'celestial'
 export type HouseKitLayoutKey = 'stack' | 'card-wall' | 'story' | 'calendar-first' | 'shop-front' | 'profile'
 export const HOUSE_KIT_LAYOUT_KEYS: readonly HouseKitLayoutKey[] = ['stack', 'card-wall', 'story', 'calendar-first', 'shop-front', 'profile']
 
 /** The stored id prefix of each theme's layouts (`bold-kit:stack`). Nocturne is the Midnight theme's name (code id midnight). */
-export const HOUSE_KIT_PREFIX: Record<HouseKitTheme, 'bold-kit' | 'wildheart-kit' | 'nocturne-kit' | 'aiden-tyack-kit' | 'craftsman-kit' | 'jack-up-the-vibe-kit'> = {
+export const HOUSE_KIT_PREFIX: Record<HouseKitTheme, 'bold-kit' | 'wildheart-kit' | 'nocturne-kit' | 'aiden-tyack-kit' | 'craftsman-kit' | 'jack-up-the-vibe-kit' | 'celestial-kit'> = {
   bold: 'bold-kit',
   wildheart: 'wildheart-kit',
   midnight: 'nocturne-kit',
@@ -23,6 +23,9 @@ export const HOUSE_KIT_PREFIX: Record<HouseKitTheme, 'bold-kit' | 'wildheart-kit
   craftsman: 'craftsman-kit',
   // PRIVATE (LIVE-3165): the Jack Up the Vibe theme is worn by the jack-up-the-vibe Space alone.
   'jack-up-the-vibe': 'jack-up-the-vibe-kit',
+  // Celestial (LIVE-4342): the public twin of The Celestial Table wears the house layouts in its parchment, gilt and serif. Its
+  // layouts are drawn for a Space that wears the theme, never stored on a member Spotlight (like Travel's).
+  celestial: 'celestial-kit',
 }
 
 type IconName = 'calendar' | 'star' | 'users' | 'mail' | 'pin' | 'message' | 'heart' | 'tag' | 'sparkle'
@@ -135,6 +138,17 @@ const WORDS: Record<HouseKitTheme, Words> = {
     sessions: ['Your next open time', 'Your next session day', 'Your next remote time'],
     photo: '/sites/jack-up-the-vibe/photos/jack-at-his-table-with-forks.webp', portrait: '/sites/jack-up-the-vibe/photos/jack-portrait-round.webp',
   },
+  // Celestial: a table that gathers as the seasons turn. The guest first: coming alone, what the evening is like, the next date.
+  celestial: {
+    ...COMMON, descriptor: 'Your table, in four words',
+    offers: [['One evening', 'Your seat price', 'About three hours'], ['Your seat, all year', 'Your price', 'Every season'], ['A private table', 'Your price', 'One evening']],
+    pain: 'Name the loneliness your guests feel in a crowded week. Then say what one evening at your table gives back.',
+    story: 'Who hosts, how an evening goes from the first plate to the last candle, and what a first-timer should know. Plain and warm.',
+    hero: { eyebrow: 'Seasonal gatherings · Your town', title: 'Come for dinner.', em: 'Stay for the people.' },
+    cta: 'Save a seat',
+    sessions: ['Your next gathering', 'Your season\'s table', 'Your open evening'],
+    photo: '/sites/celestial-table/photos/solstice-table.jpg', portrait: '/sites/celestial-table/photos/candles-table.jpg',
+  },
 }
 
 const SAMPLE_OPENINGS = [{ mon: 'Nov', day: '06', time: '7:00 PM', left: 4 }, { mon: 'Nov', day: '13', time: '7:00 PM', left: 0 }, { mon: 'Nov', day: '20', time: '6:30 PM', left: 2 }]
@@ -142,7 +156,7 @@ const HEX6 = /^#[0-9a-f]{6}$/i
 
 /** True for a theme that wears the house kit. */
 export function isHouseKitTheme(v: unknown): v is HouseKitTheme {
-  return v === 'bold' || v === 'wildheart' || v === 'midnight' || v === 'aiden-tyack' || v === 'craftsman' || v === 'jack-up-the-vibe'
+  return v === 'bold' || v === 'wildheart' || v === 'midnight' || v === 'aiden-tyack' || v === 'craftsman' || v === 'jack-up-the-vibe' || v === 'celestial'
 }
 
 /** Everything a house kit layout shows. `sample` fills the prices, open times, quote and the theme's sample photos; a live
