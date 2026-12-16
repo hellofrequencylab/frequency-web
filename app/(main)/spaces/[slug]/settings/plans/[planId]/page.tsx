@@ -37,20 +37,22 @@ export default async function SpaceProjectPage({
   params: Promise<{ slug: string; planId: string }>
   searchParams: Promise<{ todo?: string | string[]; from?: string | string[] }>
 }) {
-  const { slug, planId } = await params
+  // NO NEEDLESS WAITS (PERF-052): the address, the caller, then the access and the capabilities each
+  // leave together; none of them needs another's answer.
+  const [{ slug, planId }, query, caller] = await Promise.all([params, searchParams, getCallerProfile()])
   // A TO-DO OPENS OVER ITS PROJECT (build brief 2026-12-15): To-dos sends ?todo=<id>&from=todos, the page
   // opens that to-do in place and Back returns to To-dos.
-  const query = await searchParams
   const openTodo = typeof query.todo === 'string' && UUID_RE.test(query.todo) ? query.todo : null
   const fromTodos = query.from === 'todos'
   if (!UUID_RE.test(planId)) notFound()
-  const caller = await getCallerProfile()
   const viewerProfileId = caller?.id ?? null
 
   const space = await getVisibleSpaceBySlug(slug, viewerProfileId)
   if (!space) notFound()
-  const { canManage, staffViewing } = await resolveSpaceManageAccess(space, viewerProfileId, caller?.webRole)
-  const caps = await getSpaceCapabilities(space, viewerProfileId)
+  const [{ canManage, staffViewing }, caps] = await Promise.all([
+    resolveSpaceManageAccess(space, viewerProfileId, caller?.webRole),
+    getSpaceCapabilities(space, viewerProfileId),
+  ])
   // A COLLABORATOR opens the page of a project they are on (build brief step 6). Which projects those are
   // is the database's answer: the project is read below on their own session and any other is not found.
   const collaborator = !canManage && !staffViewing && workSeat(caps) === 'collaborator'
@@ -75,10 +77,10 @@ export default async function SpaceProjectPage({
   if (!plan || plan.archivedAt) notFound()
 
   const membersRead = plan.visibility === 'private' ? listPlanMemberIds(plan.id) : Promise.resolve<string[]>([])
-  const [todos, comments, team, memberIds] = await Promise.all([listPlanTodos(space.slug, plan.id), listPlanComments(space.slug, plan.id), getSpaceTeam(space.id), membersRead])
-  // The team's readers above answer an Editor. A Collaborator's to-dos are read here, after the project
-  // itself came back on their session; the talk stays with the team.
-  const shownTodos = collaborator ? await listTasks({ spaceId: space.id, planId: plan.id, limit: 200 }) : todos
+  // The team's reader answers an Editor. A Collaborator's to-dos are read straight off the project, which
+  // already came back on their own session above; the talk stays with the team. One round either way.
+  const [todos, comments, team, memberIds, collaboratorTodos] = await Promise.all([listPlanTodos(space.slug, plan.id), listPlanComments(space.slug, plan.id), getSpaceTeam(space.id), membersRead, collaborator ? listTasks({ spaceId: space.id, planId: plan.id, limit: 200 }) : null])
+  const shownTodos = collaboratorTodos ?? todos
   const onProject = new Set([plan.ownerProfileId, viewerProfileId, ...shownTodos.map((t) => t.assigneeProfileId)])
   const people = collaborator ? team.filter((m) => onProject.has(m.profileId)) : team
   const isAdmin = caps.isAdmin || staffViewing

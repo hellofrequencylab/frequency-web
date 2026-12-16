@@ -1,0 +1,20 @@
+{
+  "id": "PERF-052",
+  "title": "To-dos and a project's page read their data in parallel rounds, not one after another",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "app/(main)/spaces/[slug]/settings/todos/page.tsx",
+    "ref": "Final sweep 2026-12-16 (Daniel: \"make sure it's all ninja fast\"). Projects already reads in one round (LIVE-4042), but To-dos and the project page still awaited the caller after the address, the capabilities after the access, My work after the Space's rows, and a Collaborator's to-dos after the rest. Live walk 12-16 measured To-dos at 2 to 2.5 s server time."
+  },
+  "detail": "Both pages now read the address and the caller together, then the access and the capabilities together (as settings/plans/page.tsx already does). To-dos reads My work in the same round as the Space's to-dos, projects and team. The project page reads a Collaborator's to-dos in the same round as the comments and team. Up to four sequential database round trips removed per load; no change to who sees what (every read is the same call with the same arguments). No migration.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/PERF-052.mjs",
+    "evidence": "Failed on main (capabilities read after access). Passes now; LIVE-3952/3962/4001/4006/4010/4015/4022/4026/4099 probes still pass."
+  },
+  "closed": "2026-12-16",
+  "wave": "W7"
+}

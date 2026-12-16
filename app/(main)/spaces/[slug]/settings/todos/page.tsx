@@ -29,15 +29,18 @@ import { TodosPlace, type TodoItem } from './todos-place'
 export const metadata = { title: 'To-dos' }
 
 export default async function SpaceTodosPage({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> }) {
-  const [{ slug }, query] = await Promise.all([params, searchParams])
-  const caller = await getCallerProfile()
+  // NO NEEDLESS WAITS (PERF-052): the address and the caller, then the access and the capabilities, each
+  // leave together; none of them needs another's answer.
+  const [{ slug }, query, caller] = await Promise.all([params, searchParams, getCallerProfile()])
   const viewerProfileId = caller?.id ?? null
 
   const space = await getVisibleSpaceBySlug(slug, viewerProfileId)
   if (!space) notFound()
 
-  const { canManage, staffViewing } = await resolveSpaceManageAccess(space, viewerProfileId, caller?.webRole)
-  const caps = await getSpaceCapabilities(space, viewerProfileId)
+  const [{ canManage, staffViewing }, caps] = await Promise.all([
+    resolveSpaceManageAccess(space, viewerProfileId, caller?.webRole),
+    getSpaceCapabilities(space, viewerProfileId),
+  ])
   // A COLLABORATOR (build brief step 6) opens To-dos too, and sees only the projects they are on: the
   // projects come back on their own session, where the database lists them nothing else, and every
   // to-do off those projects is dropped below.
@@ -51,7 +54,16 @@ export default async function SpaceTodosPage({ params, searchParams }: { params:
   const featureLocked = !staffViewing && !collaborator && !spaceFunctionAccess(space, 'events', caps.role)
   const canRead = !featureLocked && (canManage || collaborator)
 
-  const [tasks, plans, team] = canRead ? await Promise.all([listTasksWithShared(space.id), listSpacePlans(space.id), getSpaceTeam(space.id)]) : [[], [], []]
+  // MY WORK ACROSS SPACES (build brief step 7): read only when the address asks, and only the caller's own.
+  // It leaves with the Space's own reads rather than after them.
+  const [tasks, plans, team, myWork] = canRead
+    ? await Promise.all([
+        listTasksWithShared(space.id),
+        listSpacePlans(space.id),
+        getSpaceTeam(space.id),
+        (async () => (query.view === MY_WORK_VIEW ? await loadMyWork(viewerProfileId) : null))(),
+      ])
+    : [[], [], [], null]
   const planTitle = new Map(plans.map((p) => [p.id, p.title] as const))
   const todos: TodoItem[] = tasks
     .filter((t) => (collaborator ? Boolean(t.planId) && planTitle.has(t.planId!) && t.spaceId === space.id : !t.planId || planTitle.has(t.planId) || Boolean(t.sharedFrom)))
@@ -71,8 +83,6 @@ export default async function SpaceTodosPage({ params, searchParams }: { params:
       own: t.spaceId === space.id,
       canChange: mayChangeTodo(seat, viewerProfileId, t.assigneeProfileId),
     }))
-  // MY WORK ACROSS SPACES (build brief step 7): read only when the address asks, and only the caller's own.
-  const myWork = canRead && query.view === MY_WORK_VIEW ? await loadMyWork(viewerProfileId) : null
   // A Collaborator is shown the people on their own to-dos and nobody else on the team.
   const onTheirWork = new Set(todos.map((t) => t.assigneeId))
   const people = team.filter((m) => !collaborator || m.profileId === viewerProfileId || onTheirWork.has(m.profileId))
