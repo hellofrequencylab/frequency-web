@@ -24,6 +24,7 @@ import newWorldManifest from './manifests/new-world.manifest.json' with { type: 
 import servicesManifest from './manifests/services.manifest.json' with { type: 'json' }
 import templeKitManifest from './manifests/temple-kit.manifest.json' with { type: 'json' }
 import travelManifest from './manifests/travel.manifest.json' with { type: 'json' }
+import coworkManifest from './manifests/cowork.manifest.json' with { type: 'json' }
 import templeManifest from './manifests/temple.manifest.json' with { type: 'json' }
 import wildheartManifest from './manifests/wildheart.manifest.json' with { type: 'json' }
 
@@ -168,6 +169,13 @@ export const THEME_LIBRARY: readonly ThemeLibraryEntry[] = [
     signature: 'Warm paper, ink and a lagoon accent, one coral button and gold stamps, with Funnel Display and Funnel Sans. Day and Night in one look.',
     surfaces: surfaces('ready', 'ready'),
   },
+  {
+    id: 'cowork',
+    tagline: 'Cream paper, clay and sea. Work side by side, on purpose.',
+    madeFor: 'coworking tables, study groups, maker meetups and anyone who brings people together to get work done',
+    signature: 'Cream paper with a soft grain, arches and hand-drawn tables, clay, sea and sun, with Bricolage Grotesque and Hanken Grotesk. Day first, with a Dusk register.',
+    surfaces: surfaces('ready', 'ready'),
+  },
 ]
 
 /** The path segment a theme's page lives at. Three ids are named differently from their address; each keeps its id,
@@ -263,6 +271,7 @@ const THEME_MANIFESTS: Readonly<Record<string, ThemeManifestFacts>> = {
   'temple-kit': templeKitManifest,
   temple: templeManifest,
   travel: travelManifest,
+  cowork: coworkManifest,
   wildheart: wildheartManifest,
 }
 

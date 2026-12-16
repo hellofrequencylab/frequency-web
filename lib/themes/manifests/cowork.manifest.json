@@ -5,13 +5,44 @@
     "editor": "CoWork",
     "site": "cowork"
   },
-  "offered": false,
+  "offered": true,
   "site": {
     "label": "Co-Work",
     "description": "Cream paper, clay and sea: arches, paper grain and big friendly type, for coworking, study and maker groups. Day first, with a Dusk register.",
     "defaultFonts": "modern"
   },
-  "library": null,
+  "library": {
+    "tagline": "Cream paper, clay and sea. Work side by side, on purpose.",
+    "madeFor": "coworking tables, study groups, maker meetups and anyone who brings people together to get work done",
+    "signature": "Cream paper with a soft grain, arches and hand-drawn tables, clay, sea and sun, with Bricolage Grotesque and Hanken Grotesk. Day first, with a Dusk register.",
+    "surfaces": [
+      {
+        "id": "spotlight",
+        "name": "Spotlight",
+        "status": "ready",
+        "carries": "Your link-in-bio page in the full look: ground, type, cards and one main button."
+      },
+      {
+        "id": "website",
+        "name": "Website",
+        "status": "ready",
+        "carries": "Every page, header, footer and block in the full look, on your own domain."
+      },
+      {
+        "id": "email",
+        "name": "Email",
+        "status": "ready",
+        "carries": "Receipts, reminders and newsletters in the same ground, type and button."
+      },
+      {
+        "id": "space",
+        "name": "Space page",
+        "status": "ready",
+        "carries": "Your fonts, your accent and your offers. It stays the Frequency page people already know."
+      }
+    ],
+    "page": "/themes/cowork"
+  },
   "editor": {
     "tokens": {
       "source": "lib/sites/editor/theme-contract.json",
