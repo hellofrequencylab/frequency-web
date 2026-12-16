@@ -84,7 +84,7 @@ export default async function TicketPage({ params }: { params: Promise<{ slug: s
         {live && !pass.event.isCancelled ? (
           // KEEP bg-white: a QR reader needs a true-white quiet zone behind the modules, so this fill is a scanner requirement rather than a themed surface.
           <div
-            className="mx-auto aspect-square w-full max-w-[280px] rounded-control bg-white p-3 [&>svg]:h-full [&>svg]:w-full"
+            className="mx-auto aspect-square w-full max-w-70 rounded-control bg-white p-3 [&>svg]:h-full [&>svg]:w-full"
             dangerouslySetInnerHTML={{ __html: svg }}
           />
         ) : null}
