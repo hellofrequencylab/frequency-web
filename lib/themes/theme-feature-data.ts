@@ -1,10 +1,10 @@
-// Data for the Nocturne-layout theme pages of Bold, Wildheart, Services, CyberWitch, Mindless, Honey and Travel (/themes/bold, /themes/wildheart, /themes/services, /themes/cyberwitch, /themes/mindless, /themes/free-human, /themes/travel). Default is not a theme people
+// Data for the Nocturne-layout theme pages of Bold, Wildheart, Services, CyberWitch, Mindless, Honey, Travel and Craftsman (/themes/bold, /themes/wildheart, /themes/services, /themes/cyberwitch, /themes/mindless, /themes/free-human, /themes/travel, /themes/craftsman). Default is not a theme people
 // pick (New World is the default, owner ruling 2026-11-03), so it has no page here.
 // The pictures are renders of each theme's own surfaces, stored under public/brand/theme-pages/<id>: the Website through the real
 // site chrome and blocks, the Spotlight through the real shell on the theme's preset, the Space inside the real member shell and the
 // Email through the real campaign mail (scripts/render/theme-pages-shots.render.tsx). Copy follows docs/marketing/voice-and-language-guide.md.
 
-export type ThemeFeatureId = 'bold' | 'wildheart' | 'services' | 'cyberwitch' | 'mindless' | 'free-human' | 'travel'
+export type ThemeFeatureId = 'bold' | 'wildheart' | 'services' | 'cyberwitch' | 'mindless' | 'free-human' | 'travel' | 'craftsman'
 export type ThemeFeatureSurface = 'site' | 'spotlight' | 'space' | 'email'
 
 export const THEME_FEATURE_SURFACES: readonly { id: ThemeFeatureSurface; label: string; qual?: string; shot: 'site' | 'spot' | 'spacedesk' | 'email'; width: number; height: number }[] = [
@@ -187,6 +187,34 @@ export const THEME_FEATURES: Record<ThemeFeatureId, ThemeFeatureCopy> = {
       ['What does it cost?', 'Free to start. Business when you charge.'],
     ],
   },
+  // Craftsman (LIVE-4333): the pictures are the Workshop kit's own Home, the story Spotlight, the house kit note and a Space page, in Day
+  // (scripts/render/craftsman-theme-page.render.tsx). The sample brand is made up; every photo is the theme's own.
+  craftsman: {
+    id: 'craftsman',
+    name: 'Craftsman',
+    accentVar: 'var(--fq-x-sun-neon)',
+    tagline: ['Workshop leather under redwood shade,', 'stitched by hand.'],
+    lead:
+      'Handmade work sells on the hands that made it: the bench, the leather, the stitch. Craftsman is bone and pine, a walnut accent and a stitched edge, ' +
+      'for makers who sell what they make. Your website, Spotlight, Space and emails wear it together, read from one profile.',
+    signature: 'Day first with a Night register, a stitched tag mark, a redwood band and one accent from five.',
+    madeFor: 'leatherworkers, woodworkers, makers, small workshops and anyone who sells what they make by hand',
+    pages: [
+      ['Home', 'The work, who makes it and a way to order. The first thing people see.'],
+      ['Shop', 'Every piece with its photo, what it is made from and your price.'],
+      ['Custom', 'How a custom order works, from the first message to the finished piece.'],
+      ['The Maker', 'Who is behind the bench and how the work is made.'],
+      ['Care', 'How to look after a piece so it lasts, and how repairs work.'],
+      ['Contact', 'Where to find you and how to reach a person.'],
+    ],
+    faq: [
+      ['Is Craftsman only for leather?', 'No. It suits anyone who makes things by hand: wood, clay, metal, cloth. The words and photos you add decide what it is about.'],
+      ['Where do the prices come from?', 'From your own shop. Every price on the page is a product you set, so the page and the checkout always agree.'],
+      ['Can I change it later?', 'Press Change theme in your editor. Your words, offers and photos stay saved. Craftsman is only the dress they wear.'],
+      ['Will my Space look exactly like my website?', 'Your Space keeps Frequency’s page frame, so people on the network always know where they are. It wears your name, accent and offers.'],
+      ['What does it cost?', 'Free to start. Business when you charge.'],
+    ],
+  },
 }
 
-export const isThemeFeatureId = (id: string | null | undefined): id is ThemeFeatureId => id === 'bold' || id === 'wildheart' || id === 'services' || id === 'cyberwitch' || id === 'mindless' || id === 'free-human' || id === 'travel'
+export const isThemeFeatureId = (id: string | null | undefined): id is ThemeFeatureId => id === 'bold' || id === 'wildheart' || id === 'services' || id === 'cyberwitch' || id === 'mindless' || id === 'free-human' || id === 'travel' || id === 'craftsman'
