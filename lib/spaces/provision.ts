@@ -34,7 +34,7 @@ import { isProvisionableType, DEFAULT_SPACE_SKIN } from '@/lib/spaces/profile-co
 import { addSpaceMember } from '@/lib/spaces/membership'
 import { spaceBirthConfig, finishSpaceBirth } from '@/lib/spaces/provision-core'
 import { isSafeSlug } from '@/lib/theme/validate'
-import { type ActionResult, fail } from '@/lib/action-result'
+import { type ActionResult, fail, ok } from '@/lib/action-result'
 import { proposeAndConfirmCreate } from '@/lib/ai/vera/create-entity'
 import { featureGatesLive } from '@/lib/pricing/settings'
 import { isPaidSpacePlan, newSpaceNeedsCrew, spaceCreationBlock, type SpaceCreateRefusal } from '@/lib/pricing/space-limits'
@@ -105,6 +105,9 @@ export interface CreateSpaceInput {
   phone?: string | null
   /** The host's name as they typed it (LIVE-3347). Kept on the Space so its page can introduce them. */
   hostName?: string | null
+  /** Hand the new handle back instead of redirecting to setup (LIVE-4210). The pay-first Founder path makes the Space,
+   *  then opens its Founding Year checkout on the same page, so it needs the handle and must not leave the page. */
+  stayOnPage?: boolean
 }
 
 // `spaces` isn't in the generated DB types yet (ADR-246) — reach it through an untyped `from`
@@ -171,7 +174,7 @@ async function rootEntityId(): Promise<string | null> {
  * it returns nothing on the happy path. Returns an ActionResult error on any guard failure so the
  * wizard can surface it inline.
  */
-export async function createSpace(input: CreateSpaceInput): Promise<ActionResult | SpaceCreateRefusal> {
+export async function createSpace(input: CreateSpaceInput): Promise<ActionResult<{ slug: string } | void> | SpaceCreateRefusal> {
   const profileId = await getMyProfileId()
   if (!profileId) return fail('Sign in to create a space.')
 
@@ -442,6 +445,8 @@ export async function createSpace(input: CreateSpaceInput): Promise<ActionResult
   // a console type (business / nonprofit) walks setup, any other type lands straight on
   // /manage/circles exactly as before. Hosting is free; the money surfaces are one click away.
   // redirect() throws, so it must sit OUTSIDE any try/catch (Next docs: redirecting.md).
+  // The pay-first Founder path (LIVE-4210) asked to stay: it opens the checkout next, then walks setup after paying.
+  if (input.stayOnPage) return ok({ slug })
   redirect(postCreateLanding(type, slug))
 }
 

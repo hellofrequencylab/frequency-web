@@ -1,8 +1,10 @@
 // WHERE A FOUNDING YEAR BUTTON GOES (owner 2026-12-01, beta launch audit card: "Public Founding section on
-// /pricing"). The Founding section on /pricing and the launch emails link to /pricing/founding/<plan>. A
-// visitor or a member with no Space starts a Space with the plan named (the launch ends on its billing page,
-// SCAN-1362); an owner goes straight to their Space's plan page, where Yearly is the Founding Year. Unlike
-// /offer, nothing here needs a session first, and nothing starts a clock. PURE: no React, no IO, no money.
+// /pricing"). The Founding section on /pricing and the launch emails link to /pricing/founding/<plan>.
+// PAY FIRST (owner 2026-12-16, LIVE-4210): anyone with no Space yet goes to /founding/<plan>, which takes the Founding
+// Year payment first and walks the name, handle and theme after. It used to start a Space and leave the payment to the
+// end of the setup walk. /founder is a member page, so a visitor signs in on the way, which a payment needs anyway. An
+// owner goes straight to their Space's plan page, where Yearly is the Founding Year. Nothing here starts a clock.
+// PURE: no React, no IO, no money.
 import type { FoundingYearPlan } from '@/lib/billing/founding-year'
 
 /** The button's own href: always the redirect route, so the ISR page never needs to know who is looking. */
@@ -18,11 +20,16 @@ export function resolveFoundingStart(
   period: 'year' | 'month' = 'year',
 ): string {
   const slugs = viewer.signedIn ? viewer.spaceSlugs : []
-  // The period rides along, so a visitor who claimed the monthly Founding Business ends on Monthly, not Yearly.
-  if (slugs.length === 0) return `/spaces/new?plan=${plan}&period=${period}`
+  // The period rides along, so a visitor who claimed the monthly Founding Business pays Monthly, not Yearly.
+  if (slugs.length === 0) return founderPayFirstHref(plan, period)
   if (slugs.length > 1) return '/spaces/operating'
   // The plan page opens on the plan named, on Yearly, where the Founding price is (LIVE-2754).
   return period === 'month'
     ? `/spaces/${slugs[0]}/settings/billing?plan=${plan}&period=month`
     : `/spaces/${slugs[0]}/settings/billing?plan=${plan}&period=year`
+}
+
+/** The pay-first Founder page (LIVE-4210): pay the Founding Year, then name the Space and pick its theme. */
+export function founderPayFirstHref(plan: FoundingYearPlan, period: 'year' | 'month' = 'year'): string {
+  return period === 'month' ? `/founding/${plan}?period=month` : `/founding/${plan}`
 }
