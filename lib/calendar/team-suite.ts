@@ -10,6 +10,7 @@ import { readSkyMarkersEnabled } from '@/lib/spaces/sky-markers'
 import { getSpaceTeam } from '@/lib/spaces/content-data'
 import { readSpaceTeamRoomHref } from '@/lib/spaces/team-room-link'
 import type { getVisibleSpaceBySlug } from '@/lib/spaces/store'
+import { slowReadWatch } from '@/lib/perf/slow-read'
 import { loadAdminCalendar } from './admin-calendar'
 import { astroMarkersInRange, widenDayRange } from './astro-markers'
 import { dayKeyIn } from './day-grid-nav'
@@ -60,16 +61,18 @@ export async function loadTeamCalendarSuite(
   // each Plan opens its Production from (PROG-CAL3); the share rows are SHARED WITH YOU (PROG-CAL7, LIVE-541),
   // read on the session so RLS decides which shares it may see; the to-dos are Plan to-dos and CRM follow-ups
   // alike (PROG-CAL4, ADR-1386 owner ruling 3).
+  // WHICH READ WAS SLOW (LIVE-4064): each read is timed by name, and a slow load writes one line saying so.
+  const watch = slowReadWatch(`calendar-suite ${slug}`)
   const [{ events, ownedRows, dayNotes }, plans, cancelledPlans, playbooks, pencilRead, shareRows, todos, team, teamRoomHref] = await Promise.all([
-    loadAdminCalendar(space.id, { canManage, year: initialYear, month1: initialMonth1, now, entryWindow: horizon }),
-    canManage ? listSpacePlans(space.id) : [],
-    canManage ? listRecentlyCancelledPlans(space.id, now) : [],
-    canManage ? listPlaybooks(space.id) : [],
-    canManage ? listPlanPencilEntryIds(space.id) : {},
-    canManage ? listIncomingPlanShareRows(space.id) : [],
-    canManage ? listTasksWithShared(space.id) : [],
-    getSpaceTeam(space.id),
-    readSpaceTeamRoomHref(space.id),
+    watch.time('calendar', loadAdminCalendar(space.id, { canManage, year: initialYear, month1: initialMonth1, now, entryWindow: horizon, watch })),
+    watch.time('plans', canManage ? listSpacePlans(space.id) : []),
+    watch.time('cancelled', canManage ? listRecentlyCancelledPlans(space.id, now) : []),
+    watch.time('playbooks', canManage ? listPlaybooks(space.id) : []),
+    watch.time('pencils', canManage ? listPlanPencilEntryIds(space.id) : {}),
+    watch.time('shareRows', canManage ? listIncomingPlanShareRows(space.id) : []),
+    watch.time('todos', canManage ? listTasksWithShared(space.id) : []),
+    watch.time('team', getSpaceTeam(space.id)),
+    watch.time('teamRoom', readSpaceTeamRoomHref(space.id)),
   ])
   const pencilByPlan = plans.length === 0 ? {} : pencilRead
 
@@ -82,11 +85,14 @@ export async function loadTeamCalendarSuite(
   // THE SECOND ROUND: what needs the plans or the share rows. SHARED WITH SPACES (P7) is the collaborators'
   // and the Network's public dates for the sixth Show tile.
   const [subjects, sharedPlanRows, sharedLayer] = await Promise.all([
-    shareRows.length ? resolveShareSubjects(shareRows.map((r) => r.plan_id)) : new Map<string, ShareSubject>(),
-    shareRows.some((r) => r.status === 'accepted') ? listPlansSharedWith(space.id) : [],
-    canManage
-      ? loadSharedLayer(space, { planIds: plans.map((p) => p.id), year: initialYear, month1: initialMonth1, fromDay: horizon.fromDay, toDay: horizon.toDay })
-      : null,
+    watch.time('subjects', shareRows.length ? resolveShareSubjects(shareRows.map((r) => r.plan_id)) : new Map<string, ShareSubject>()),
+    watch.time('sharedPlans', shareRows.some((r) => r.status === 'accepted') ? listPlansSharedWith(space.id) : []),
+    watch.time(
+      'sharedLayer',
+      canManage
+        ? loadSharedLayer(space, { planIds: plans.map((p) => p.id), year: initialYear, month1: initialMonth1, fromDay: horizon.fromDay, toDay: horizon.toDay })
+        : null,
+    ),
   ])
   const incomingShares = shareRows.filter((r) => r.status === 'pending').map((r) => incomingFromRow(r, subjects.get(r.plan_id)))
   const sharedPlans: SharedPlanView[] = sharedPlanRows.map((plan) => ({ plan, hostName: subjects.get(plan.id)?.hostName ?? null }))
@@ -132,6 +138,8 @@ export async function loadTeamCalendarSuite(
     hostShares: sharedLayer?.hostShares,
     sharedSources: sharedLayer?.sources,
   })
+
+  watch.done()
 
   const suite: CalendarSuiteProps = {
     slug,
