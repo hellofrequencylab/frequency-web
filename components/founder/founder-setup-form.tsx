@@ -57,7 +57,7 @@ export function FounderSetupForm({
 
       <div className="grid gap-3">
         <div>
-          <h3 className="text-h4 font-bold text-text">Your look (optional)</h3>
+          <h3 className="text-card-title text-text">Your look (optional)</h3>
           <p className="text-body-sm text-muted">You start in the first one. Change it any time, or leave it for the call.</p>
         </div>
         <div className="grid gap-3 @xl:grid-cols-2" role="group" aria-label="Your look">
