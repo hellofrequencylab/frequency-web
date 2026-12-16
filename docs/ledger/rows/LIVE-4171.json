@@ -1,0 +1,20 @@
+{
+  "id": "LIVE-4171",
+  "title": "A guest who registered but has not paid can pay by card on their own phone at the door",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "app/(main)/scan/door/[slug]/actions.ts",
+    "ref": "Owner 2026-12-16 14:07Z: \"If somebody has only registered and hasn't paid, it gives them the opportunity to pay at the door.\" Card 2026-12-16 (recommended, worked while open): Stripe pay QR the guest pays on their own phone, plus a cash button."
+  },
+  "detail": "Before (LIVE-4170): the door scanner said Owes $22 and the host could only tap Collected, check in, so no card money could be taken at the door. Now the Owes screen has Pay by card: it opens the event's own hosted ticket checkout in the holder's name (member, or the guest's address) for the general tier and the seat's head count, so the money reaches the host's Stripe as a destination charge with the same fees and receipt as an online sale, and shows it as a QR the guest scans and pays on their own phone (Apple Pay or Google Pay where they have them). They paid, check in reads the pass again; the store now treats an RSVP whose holder holds a live ticket as paid (a ticket does not take over an RSVP the person made, migration 20270345005100), and the in/total counter counts that person once. Cash is Paid cash, check in (the attendance mark only; no cash amount is recorded yet). No migration.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-4171.mjs",
+    "evidence": "Failed on main and on the LIVE-4170 branch (no startDoorPayment). Passes now; the checkout creator guards (onpage-callers, checkout-kind-contract, receipt-address) pass with the new caller."
+  },
+  "closed": "2026-12-16",
+  "wave": "W7"
+}

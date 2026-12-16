@@ -10,7 +10,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { documentRefusesCamera, shouldReloadForCamera, type PolicyDocument } from '@/lib/scan/camera-policy'
-import { admitAtDoor, scanTicketAtDoor, type ScanResult } from '@/app/(main)/scan/door/[slug]/actions'
+import { admitAtDoor, scanTicketAtDoor, startDoorPayment, type ScanResult } from '@/app/(main)/scan/door/[slug]/actions'
 
 type CameraState = 'starting' | 'scanning' | 'denied' | 'unsupported'
 
@@ -68,14 +68,20 @@ export function DoorScanner({ eventId, slug, title, initialCounts }: Props) {
   const [result, setResult] = useState<ScanResult | null>(null)
   const [counts, setCounts] = useState(initialCounts)
   const [working, setWorking] = useState(false)
+  // PAY AT THE DOOR BY CARD (LIVE-4171): the checkout QR the guest scans and pays on their own phone.
+  const [payment, setPayment] = useState<{ token: string; qrSvg: string; cents: number } | null>(null)
+  const [payError, setPayError] = useState<string | null>(null)
 
   const next = useCallback(() => {
     setResult(null)
+    setPayment(null)
+    setPayError(null)
     busy.current = false
   }, [])
 
   const show = useCallback((r: ScanResult) => {
     setResult(r)
+    if (!(r.ok && r.verdict.kind === 'owes')) setPayment(null)
     if (r.ok) setCounts(r.counts)
     try {
       navigator.vibrate?.(r.ok && r.verdict.kind === 'checked_in' ? 30 : [60, 60, 60])
@@ -191,6 +197,32 @@ export function DoorScanner({ eventId, slug, title, initialCounts }: Props) {
     }
   }
 
+  async function payByCard(token: string) {
+    setWorking(true)
+    setPayError(null)
+    try {
+      const r = await startDoorPayment(eventId, token)
+      if (r.ok) setPayment({ token, qrSvg: r.qrSvg, cents: r.cents })
+      else setPayError(r.error)
+    } catch {
+      setPayError('Could not open a card payment. Take cash instead.')
+    } finally {
+      setWorking(false)
+    }
+  }
+
+  /** After the guest pays: read the same pass again. A settled payment now checks them in. */
+  async function checkPaid(token: string) {
+    setWorking(true)
+    try {
+      const r = await scanTicketAtDoor(eventId, slug, token)
+      if (r.ok && r.verdict.kind === 'owes') setPayError('No payment yet. Give it a few seconds after they finish, then check again.')
+      else show(r)
+    } finally {
+      setWorking(false)
+    }
+  }
+
   const card = result ? describe(result) : null
 
   return (
@@ -232,10 +264,31 @@ export function DoorScanner({ eventId, slug, title, initialCounts }: Props) {
                 <p className="text-card-title font-black">{card.title}</p>
                 <p className="text-body-sm">{card.line}</p>
               </div>
+              {payment && (
+                <div className="space-y-2">
+                  <p className="text-body-sm font-bold">Have them scan this with their phone camera and pay.</p>
+                  {/* KEEP bg-white: a QR reader needs a true-white quiet zone behind the modules, so this fill is a scanner requirement rather than a themed surface. */}
+                  <div
+                    className="mx-auto aspect-square w-full max-w-60 rounded-control bg-white p-2 [&>svg]:h-full [&>svg]:w-full"
+                    dangerouslySetInnerHTML={{ __html: payment.qrSvg }}
+                  />
+                </div>
+              )}
+              {payError && <p className="text-body-sm font-bold">{payError}</p>}
               <div className="flex flex-wrap gap-2">
+                {result.ok && result.verdict.kind === 'owes' && !payment && (
+                  <Button size="sm" disabled={working} onClick={() => payByCard(result.token)}>
+                    Pay by card
+                  </Button>
+                )}
+                {result.ok && result.verdict.kind === 'owes' && payment && (
+                  <Button size="sm" disabled={working} onClick={() => checkPaid(payment.token)}>
+                    They paid, check in
+                  </Button>
+                )}
                 {result.ok && result.verdict.kind === 'owes' && (
-                  <Button size="sm" disabled={working} onClick={() => collected(result.token)}>
-                    Collected, check in
+                  <Button size="sm" variant="secondary" disabled={working} onClick={() => collected(result.token)}>
+                    Paid cash, check in
                   </Button>
                 )}
                 <Button size="sm" variant="secondary" onClick={next}>

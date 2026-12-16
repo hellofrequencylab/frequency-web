@@ -5,6 +5,8 @@ import { getMyProfileId } from '@/lib/auth'
 import { getEventCapabilities } from '@/lib/core/load-capabilities'
 import { doorVerdict, tokenFromScan, type DoorVerdict } from '@/lib/events/ticket-pass'
 import { doorCounts, loadTicketPass, markSeatAtDoor } from '@/lib/events/ticket-pass-store'
+import { createTicketCheckout } from '@/lib/billing/tickets'
+import { renderQrSvg } from '@/lib/qr/render'
 
 // THE DOOR SCANNER'S ACTIONS (LIVE-4170). A host, cohost or staff member scans a guest's ticket QR on
 // the event's Scan tickets screen. Same gate as the Manage page (the event.editSettings capability),
@@ -80,4 +82,37 @@ export async function admitAtDoor(eventId: string, slug: string, token: string):
     admits: pass.seat.admits,
     counts: await doorCounts(eventId),
   }
+}
+
+export type DoorPaymentResult =
+  | { ok: true; url: string; qrSvg: string; cents: number }
+  | { ok: false; error: string }
+
+/**
+ * PAY AT THE DOOR BY CARD (LIVE-4171). For a seat that owes: open a Stripe checkout for the door price,
+ * in the holder's name (the member, or the guest's address), on the event's own ticket checkout, so the
+ * money goes to the host exactly as an online ticket sale does (destination charge, same fee rules,
+ * same receipt). The scanner shows the checkout as a QR the guest scans and pays on their own phone,
+ * with Apple Pay or Google Pay where they have it. When it settles, the guest holds a live ticket and
+ * the next scan of the same pass checks them in (ticket-pass-store: holdsLiveTicket).
+ */
+export async function startDoorPayment(eventId: string, token: string): Promise<DoorPaymentResult> {
+  const by = await authorize(eventId)
+  if (!by) return { ok: false, error: 'Only the host and cohosts can take payments here.' }
+  const pass = await loadTicketPass(token)
+  if (!pass || pass.event.id !== eventId) return { ok: false, error: 'That ticket is not for this event.' }
+  const verdict = doorVerdict(pass.seat, pass.event.doorPriceCents)
+  if (verdict.kind !== 'owes') return { ok: false, error: 'Nothing is owed on this ticket.' }
+  const { profileId, guestEmail } = pass.holder
+  if (!profileId && !guestEmail) return { ok: false, error: 'This guest left no email, so a card payment cannot be opened. Take cash instead.' }
+
+  const res = await createTicketCheckout({
+    ...(profileId ? { buyerProfileId: profileId } : { guestEmail }),
+    eventId,
+    qty: pass.seat.admits,
+    ticketTypeId: pass.event.generalTierId,
+    ui: 'hosted',
+  })
+  if (res.error || !res.url) return { ok: false, error: res.error ?? 'Could not open a card payment. Take cash instead.' }
+  return { ok: true, url: res.url, qrSvg: await renderQrSvg(res.url, 320), cents: verdict.cents }
 }

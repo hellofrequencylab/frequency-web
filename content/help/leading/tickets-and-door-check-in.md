@@ -7,7 +7,7 @@ published: 2026-12-16
 updated: 2026-12-16
 audience: member
 featureKeys: []
-keywords: [ticket, tickets, qr, scan, scanner, door, check in, check-in, attendance, pay at the door, owes, guest list]
+keywords: [card at the door, apple pay, cash, ticket, tickets, qr, scan, scanner, door, check in, check-in, attendance, pay at the door, owes, guest list]
 status: published
 ---
 
@@ -32,13 +32,22 @@ The screen tells you what to do:
 |---|---|
 | **Checked in** (green) | They are in. The scanner is ready for the next person in a moment. |
 | **Already in** | This ticket was scanned before, and it shows the time. |
-| **Owes** and the amount | They registered but have not paid. Collect the money, then tap **Collected, check in**. |
+| **Owes** and the amount | They registered but have not paid. See **Taking payment at the door** below. |
 | **Waiting for approval** | You approve each guest for this event, and you have not approved them yet. |
 | **On the waitlist** | They do not have a spot yet. |
 | **Not valid** | The ticket was cancelled or refunded. |
 | **Wrong event** | The ticket is for a different event. |
 
 The count at the top shows how many people are in out of everyone registered. Cohosts can scan too.
+
+## Taking payment at the door
+
+When the scanner says **Owes**, you have two ways to take the money:
+
+- **Pay by card.** Tap **Pay by card**. A payment code appears on your screen. The guest scans it with their own phone camera and pays there, with Apple Pay, Google Pay or a card. When they are done, tap **They paid, check in**. The money goes to your Stripe account, the same as an online ticket sale, and they get a receipt by email.
+- **Cash.** Take the cash, then tap **Paid cash, check in**.
+
+Card payment needs your payouts set up, the same as selling tickets online. If they are not, use cash.
 
 ## Good to know
 
