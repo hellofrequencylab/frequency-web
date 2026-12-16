@@ -248,7 +248,7 @@ export default async function TeamPage({ searchParams }: { searchParams: Promise
                 <p className="mt-2 text-body-sm text-muted">Nothing open right now.</p>
               ) : (
                 <>
-                  <div className="mt-3 flex h-3 gap-0.5 overflow-hidden rounded-full" aria-hidden>
+                  <div className="mt-3 flex h-3 gap-0.5 overflow-hidden rounded-pill" aria-hidden>
                     {balance.filter((b) => b.share > 0).map((b, i) => (
                       <span key={b.id} style={{ flexGrow: b.share, background: `var(${BALANCE_TOKENS[i % BALANCE_TOKENS.length]})` }} />
                     ))}
@@ -256,7 +256,7 @@ export default async function TeamPage({ searchParams }: { searchParams: Promise
                   <ul className="mt-3 grid gap-2 sm:grid-cols-2">
                     {balance.map((b, i) => (
                       <li key={b.id} className="flex items-center gap-2 text-body-sm">
-                        <span aria-hidden className="size-2.5 shrink-0 rounded-full" style={{ background: `var(${BALANCE_TOKENS[i % BALANCE_TOKENS.length]})` }} />
+                        <span aria-hidden className="size-2.5 shrink-0 rounded-pill" style={{ background: `var(${BALANCE_TOKENS[i % BALANCE_TOKENS.length]})` }} />
                         <span className="font-semibold text-text">{b.name}</span>
                         <span className="text-muted">{Math.round(b.share * 100)}% · {b.todos} to-dos, {b.projects} projects</span>
                       </li>
