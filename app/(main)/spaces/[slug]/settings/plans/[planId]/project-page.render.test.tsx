@@ -189,4 +189,38 @@ describe("a project's own page", () => {
     })
     expect(projectActions.setProjectOwner).toHaveBeenCalledWith('meld', 'p1', 'u2')
   })
+
+  // A CLEANER HEADER, WITH THE PROJECT IN NUMBERS (owner 2026-12-16).
+  it('heads the page with the owner and their face, the people on it, and the project in numbers', () => {
+    const team = [
+      { id: 'u1', name: 'Daniel Tyack', handle: 'daniel', avatarUrl: 'https://example.test/d.jpg' },
+      { id: 'u2', name: 'Emily Rajcic', handle: 'emily' },
+    ]
+    const todos = [...TODOS, todo({ id: 'f', title: 'Book the bus', assigneeProfileId: 'u2', dueAt: '2026-12-17T12:00:00.000Z' })]
+    act(() => root.render(<ProjectPage slug="meld" plan={plan} todos={todos} comments={[]} team={team} today="2026-12-15" />))
+    const head = host.querySelector('[data-project-header]')!
+    expect(head.querySelector('[data-project-owner] img')!.getAttribute('src')).toContain('d.jpg')
+    expect(head.querySelector('[data-project-owner] select[aria-label="Owner"]')).not.toBeNull()
+    expect(head.querySelectorAll('[data-project-people] li').length).toBe(2)
+    const tiles = [...head.querySelectorAll('[data-project-stats] > *')].map((t) => t.textContent)
+    expect(tiles.length).toBe(4)
+    expect(tiles[0]).toContain('Open')
+    expect(tiles[0]).toContain('4')
+    expect(tiles[1]).toContain('Overdue')
+    expect(tiles[1]).toContain('1')
+    expect(tiles[2]).toContain('Due this week')
+    expect(tiles[3]).toContain('14 days late')
+    expect(head.textContent).toContain('1 of 5 done')
+  })
+
+  it('shows a closed to-do only its first links and counts the rest', () => {
+    const notes = ['One: https://example.test/1', 'Two: https://example.test/2', 'Three: https://example.test/3', 'Four: https://example.test/4', 'Five: https://example.test/5'].join('\n')
+    act(() => root.render(<ProjectPage slug="meld" plan={plan} todos={[todo({ id: 'e', title: 'Sign in', notes })]} comments={[]} team={[]} today="2026-12-15" />))
+    const below = host.querySelector('[data-plan-todo-pills="row"]')!
+    expect(below.querySelectorAll('a').length).toBe(3)
+    expect(below.querySelector('[data-plan-todo-pills-more]')!.textContent).toBe('+2 more')
+    const inline = host.querySelector('.plan-todo-line [data-plan-todo-pills="inline"]')!
+    expect(inline.querySelectorAll('a').length).toBe(2)
+    expect(inline.querySelector('[data-plan-todo-pills-more]')!.textContent).toBe('+3 more')
+  })
 })
