@@ -455,16 +455,21 @@ export function FrequencyNewWorld() {
           </div>
           <div className="nwf-kgrid">
             {NEW_WORLD_KITS.map((k) => (
-              <a className="nwf-kit" key={k.id} href={`${START_HREF}${START_HREF.includes('?') ? '&' : '?'}niche=${k.id}`} style={vars({ '--c': k.hex })}>
+              <div className="nwf-kit" key={k.id} style={vars({ '--c': k.hex })}>
                 <Image src={newWorldShot(k.id, 'site')} alt={`New World, ${k.name}: website`} width={1280} height={800} sizes="(max-width: 900px) 46vw, 280px" />
                 <span>
                   <i />
                   <b>{k.name}</b>
                   <small>{k.who}</small>
                 </span>
-              </a>
+              </div>
             ))}
           </div>
+          <p className="nwf-kit-cta">
+            <a className="btn fq-iri-btn" href={START_HREF}>
+              Start with New World
+            </a>
+          </p>
           <p className="nwf-sh-p">Every picture is the real kit. The seven share one New World look and each is written for a different kind of place. Switch kits any time; your words, offers and dates stay.</p>
         </div>
       </section>
