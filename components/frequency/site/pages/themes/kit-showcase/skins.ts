@@ -93,7 +93,14 @@ export const SKIN: Record<string,(A:string,T:string,a:Any)=>Record<string,Any>>=
   emF:"'Funnel Display',sans-serif",emStyle:'normal',emW:'600',eyeF:"600 11px/1 'Funnel Sans',sans-serif",eyeTrack:'.16em',eyeColor:T,markText:'·····',markW:'auto',markH:'auto',
   labelF:"600 10.5px/1.2 'Funnel Sans',sans-serif",labelTrack:'.14em',btnBg:'#C8402A',btnColor:'#FFFFFF',btnR:'999px',btnClip:'none',btnF:"600 14px/1 'Funnel Sans',sans-serif",btnTrack:'.01em',btnCase:'none',btnShadow:'0 14px 28px -16px rgba(200,64,42,.65)',
   linkF:"600 13px/1 'Funnel Sans',sans-serif",linkTrack:'.12em',linkCase:'uppercase',swR:'999px',chipR:'999px',grain:.1,blend:'multiply',dev:'rgba(67,55,47,.45)',
-  bdL:'9%',bdT:'4%',bdW:'82%',bdH:'92%',bdBg:'#F4ECE0',bdR:'28px',bdShadow:'inset 0 0 0 1px #E4D7C4'})
+  bdL:'9%',bdT:'4%',bdW:'82%',bdH:'92%',bdBg:'#F4ECE0',bdR:'28px',bdShadow:'inset 0 0 0 1px #E4D7C4'}),
+ // Craftsman (LIVE-4334): bone canvas, forest-black type, the Grenze Gotisch blackletter over Archivo, square stitched corners and one leather accent.
+ craftsman:(A:string,T:string)=>({bg:`radial-gradient(50% 60% at 82% 20%,rgba(251,249,244,.85),transparent 70%),radial-gradient(40% 50% at 8% 92%,${A}14,transparent 70%),linear-gradient(180deg,#ECE8DA,#E4DFCD)`,text:'#1B1F15',body:'#333D29',muted:'#414833',hair:'#D0C9B1',panel:'#F7F4EC',panelR:'2px',panelClip:'none',panelShadow:'0 18px 40px -30px rgba(27,31,21,.45)',
+  fd:"'Grenze Gotisch',serif",fdw:'700',fcase:'none',ftrack:'0',tsize:'clamp(48px,5.2vw,76px)',tlh:'.95',fv:"'Cormorant Garamond',serif",fvStyle:'italic',fvw:'500',tagSize:'24px',fb:"'Archivo',sans-serif",numSize:'32px',
+  emF:"'Grenze Gotisch',serif",emStyle:'normal',emW:'700',eyeF:"600 11px/1 'Archivo',sans-serif",eyeTrack:'.2em',eyeColor:T,markText:'· · ·',markW:'auto',markH:'auto',
+  labelF:"600 10.5px/1.2 'Archivo',sans-serif",labelTrack:'.14em',btnBg:A,btnColor:'#F7F4EC',btnR:'2px',btnClip:'none',btnF:"600 13px/1 'Archivo',sans-serif",btnTrack:'.12em',btnCase:'uppercase',btnShadow:`0 12px 24px -16px ${A}AA`,
+  linkF:"600 12.5px/1 'Archivo',sans-serif",linkTrack:'.14em',linkCase:'uppercase',swR:'2px',chipR:'2px',grain:.14,blend:'multiply',dev:'rgba(27,31,21,.45)',
+  bdL:'9%',bdT:'4%',bdW:'82%',bdH:'92%',bdBg:'#E4DFCD',bdR:'4px',bdShadow:`inset 0 0 0 1px #D0C9B1,inset 0 0 0 7px #E4DFCD,inset 0 0 0 8px ${A}40`})
 };
 
 export const DOTS=(c:string,pts:number[][])=>pts.map(([x,y,r])=>`radial-gradient(circle at ${x}% ${y}%,${c} 0 ${r}px,transparent ${r+.6}px)`).join(',');
@@ -149,6 +156,10 @@ export const DECO: Record<string,(A:string,a:Any)=>Any>={
  travel:(A:string)=>({num:{c:'rgba(11,90,98,.06)',st:'0'},layers:[
   {s:'text',x:'68%',y:'50%',w:'min(760px,56vw)',ar:'1',rad:'999px',bd:'1px dashed rgba(11,90,98,.16)',cen:1},
   {s:'cloud',x:'5%',y:'8%',w:'84px',ar:'1',rad:'999px',bd:'1.5px solid rgba(200,64,42,.35)',sh:'inset 0 0 0 6px transparent,inset 0 0 0 7px rgba(200,64,42,.18)',tf:'rotate(-12deg)'},
+  {s:'full',x:'0',y:'calc(100% - 1px)',w:'100%',h:'1px',bg:`linear-gradient(90deg,transparent,${A},transparent)`,op:'.4'}]}),
+ craftsman:(A:string)=>({num:{c:'rgba(88,47,14,.06)',st:'0'},layers:[
+  {s:'full',x:'2%',y:'4%',w:'96%',h:'92%',bd:'1px dashed rgba(88,47,14,.22)',rad:'4px'},
+  {s:'cloud',x:'5%',y:'8%',w:'84px',ar:'1',rad:'999px',bd:`1.5px solid ${A}59`,sh:`inset 0 0 0 6px transparent,inset 0 0 0 7px ${A}2E`,tf:'rotate(-8deg)'},
   {s:'full',x:'0',y:'calc(100% - 1px)',w:'100%',h:'1px',bg:`linear-gradient(90deg,transparent,${A},transparent)`,op:'.4'}]})
 };
 export const resolveDeco=(id:string,A:string,a:Any,flip:boolean)=>{const D=DECO[id](A,a);const lay=D.layers.map((L: Any)=>{const fromLeft=L.s==='full'||(L.s==='text'&&!flip)||(L.s==='cloud'&&flip);const tf0=L.cen?(fromLeft?'translate(-50%,-50%)':'translate(50%,-50%)'):'';

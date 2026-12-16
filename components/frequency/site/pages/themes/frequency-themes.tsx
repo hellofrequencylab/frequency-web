@@ -19,7 +19,7 @@ import { LastKitLink } from './last-kit-link'
 import { KitShowcase } from './kit-showcase/kit-showcase'
 import type { ShowcaseLinks } from './kit-showcase/use-kit-showcase'
 
-/** The design's nine kits plus Honey and Mindless, each against the theme id the product knows it by. Every kit has its own page now. */
+/** The design's nine kits plus Honey, Mindless, Travel and Craftsman, each against the theme id the product knows it by. Every kit has its own page now. */
 const KIT_THEMES: Record<string, { theme: string | null; slug: string }> = {
   'new-world': { theme: 'new-world', slug: 'new-world' },
   network: { theme: 'network-kit', slug: 'network' },
@@ -33,6 +33,7 @@ const KIT_THEMES: Record<string, { theme: string | null; slug: string }> = {
   honey: { theme: 'free-human', slug: 'free-human' },
   mindless: { theme: 'mindless', slug: 'mindless' },
   travel: { theme: 'travel', slug: 'travel' },
+  craftsman: { theme: 'craftsman', slug: 'craftsman' },
 }
 
 export function themeShowcaseLinks(claimedThemes: ReadonlySet<string> = new Set()): ShowcaseLinks {

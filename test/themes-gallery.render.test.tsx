@@ -10,16 +10,16 @@ describe('the Theme Kits page', () => {
   beforeEach(() => { claimed.ids = new Set() })
 
   // Owner 2026-11-19: "Make Sure Mindless and Honey have their full theme kit with all designs. List Honey in the themes, so we have 10."
-  // The design's nine, plus Honey and Mindless, and Travel (owner 2026-12-10 "every theme kit has all of it's parts", LIVE-3441).
-  it('has one section per kit, twelve in all', () => {
+  // The design's nine, plus Honey and Mindless, Travel (owner 2026-12-10 "every theme kit has all of it's parts", LIVE-3441), and Craftsman (LIVE-4334).
+  it('has one section per kit, thirteen in all', () => {
     expect(THEMES.map((t: { id: string }) => t.id)).toEqual([
-      'new-world', 'network', 'services', 'designer', 'bold', 'temple', 'cyberwitch', 'wildheart', 'nocturne', 'honey', 'mindless', 'travel',
+      'new-world', 'network', 'services', 'designer', 'bold', 'temple', 'cyberwitch', 'wildheart', 'nocturne', 'honey', 'mindless', 'travel', 'craftsman',
     ])
   })
 
   it('sends every main button to the launch or the builder, and See the full kit to the theme page', () => {
     const links = themeShowcaseLinks()
-    expect(Object.keys(links.kits)).toHaveLength(12)
+    expect(Object.keys(links.kits)).toHaveLength(13)
     // Every kit is offered in the builder now, so every Use link carries its kit (a kit the builder drops gets use: null).
     for (const k of Object.values(links.kits) as { use: string | null; kit: string | null; page: string | null }[]) {
       expect(k.kit).toBeTruthy()
@@ -32,13 +32,14 @@ describe('the Theme Kits page', () => {
     expect(links.kits.honey.page).toBe('/themes/free-human')
     expect(links.kits.mindless.page).toBe('/themes/mindless')
     expect(links.kits.travel.page).toBe('/themes/travel')
+    expect(links.kits.craftsman.page).toBe('/themes/craftsman')
     expect(links.plans).toBe('/pricing')
   })
 
-  it('draws every kit, twelve See the full kit links, and no em dashes', async () => {
+  it('draws every kit, thirteen See the full kit links, and no em dashes', async () => {
     const html = renderToStaticMarkup(await FrequencyThemes())
-    expect((html.match(/class="ks-kit"/g) ?? []).length).toBe(12)
-    expect((html.match(/See the full kit/g) ?? []).length).toBe(12)
+    expect((html.match(/class="ks-kit"/g) ?? []).length).toBe(13)
+    expect((html.match(/See the full kit/g) ?? []).length).toBe(13)
     expect(html).not.toMatch(/—/)
   })
 
@@ -47,8 +48,8 @@ describe('the Theme Kits page', () => {
     claimed.ids = new Set(['bold', 'cyberwitch'])
     expect(themeShowcaseLinks(claimed.ids).claimed).toEqual(['bold', 'cyberwitch'])
     const html = renderToStaticMarkup(await FrequencyThemes())
-    expect((html.match(/class="ks-kit"/g) ?? []).length).toBe(10)
-    expect((html.match(/See the full kit/g) ?? []).length).toBe(10)
+    expect((html.match(/class="ks-kit"/g) ?? []).length).toBe(11)
+    expect((html.match(/See the full kit/g) ?? []).length).toBe(11)
     expect(html).not.toContain('Dark, graphic and direct')
   })
 })
