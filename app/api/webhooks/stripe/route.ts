@@ -64,7 +64,7 @@ import { notifyTrialEnding } from '@/lib/billing/trial-ending-notify'
 import { reconcileBundleSubscription } from '@/lib/billing/bundle-seats'
 import { grantBetaFounding } from '@/lib/billing/beta-founding'
 import { foundingPaymentSignal } from '@/lib/billing/founding-payment'
-import { recordCollectiveCourseSeatFromSession, recordFoundingYearFromSession } from '@/lib/billing/founding-year-record'
+import { recordCollectiveCourseSeatFromInvoice, recordCollectiveCourseSeatFromSession, recordFoundingYearFromSession } from '@/lib/billing/founding-year-record'
 import { activateFoundingMonthFromInvoice, recordFoundingMonthFromSession, releaseFoundingMonthOnCancel } from '@/lib/billing/founding-month-record'
 import { dealWonOnPayment } from '@/lib/crm/deal-won'
 import { lapseFoundingStatus } from '@/lib/founding/status'
@@ -475,6 +475,9 @@ export async function POST(req: Request) {
         // LIVE-2952: the first paid month of a monthly Founding Business makes the Founder real (badge, fee
         // perk, the seat kept for good). A no-op for every other invoice, and it never throws.
         await activateFoundingMonthFromInvoice(event.data.object as Stripe.Invoice)
+        // LIVE-4142: a Collective trial's first paid invoice (or any paid Collective invoice while the course bonus is
+        // open) seats the Space owner in The Business of Community. Idempotent, and it never throws.
+        await recordCollectiveCourseSeatFromInvoice(event.data.object as Stripe.Invoice)
         // ADR-1978: a Space membership's finder's fee is charged on its first payment only. Last, and
         // it may throw, so a failed update is redelivered rather than left to charge every renewal.
         await endMembershipFindersFee(event.data.object as Stripe.Invoice)

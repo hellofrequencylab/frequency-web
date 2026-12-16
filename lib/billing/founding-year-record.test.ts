@@ -43,7 +43,7 @@ vi.mock('@/lib/supabase/admin', () => ({
   }),
 }))
 
-import { recordCollectiveCourseSeatFromSession, recordFoundingYearFromSession } from './founding-year-record'
+import { recordCollectiveCourseSeatFromInvoice, recordCollectiveCourseSeatFromSession, recordFoundingYearFromSession } from './founding-year-record'
 import type Stripe from 'stripe'
 
 const session = (over: Partial<Stripe.Checkout.Session> = {}) =>
@@ -156,5 +156,44 @@ describe('recordCollectiveCourseSeatFromSession (owner card 2026-12-16)', () => 
     } finally {
       vi.useRealTimers()
     }
+  })
+})
+
+describe('recordCollectiveCourseSeatFromInvoice (owner 2026-12-16, LIVE-4142)', () => {
+  const invoice = (over: { paidAt?: string; amount?: number; meta?: Record<string, string> } = {}) =>
+    ({
+      id: 'in_col',
+      amount_paid: over.amount ?? 9900,
+      created: Date.parse('2026-12-01T18:00:00Z') / 1000,
+      status_transitions: { paid_at: Date.parse(over.paidAt ?? '2026-12-28T18:00:00Z') / 1000 },
+      parent: {
+        subscription_details: {
+          metadata: over.meta ?? { kind: 'space_plan', space_id: 'space-1', plan: 'collective', billing_interval: 'month' },
+        },
+      },
+    }) as unknown as Stripe.Invoice
+
+  it('seats the owner when a Collective trial is first paid while the course bonus is open', async () => {
+    await recordCollectiveCourseSeatFromInvoice(invoice())
+    expect(h.enrolls).toEqual([{ plan_id: 'boc-plan', profile_id: 'owner-1' }])
+  })
+
+  it('seats a Non Profit Collective paid in January (recordings and the next live run)', async () => {
+    await recordCollectiveCourseSeatFromInvoice(
+      invoice({ paidAt: '2027-01-20T18:00:00Z', meta: { kind: 'space_plan', space_id: 'space-1', plan: 'nonprofit_collective' } }),
+    )
+    expect(h.enrolls).toHaveLength(1)
+  })
+
+  it('gives no seat for a $0 invoice, Business, a Founding Year, a payment after January 31, or someone already seated', async () => {
+    await recordCollectiveCourseSeatFromInvoice(invoice({ amount: 0 }))
+    await recordCollectiveCourseSeatFromInvoice(invoice({ meta: { kind: 'space_plan', space_id: 'space-1', plan: 'business' } }))
+    await recordCollectiveCourseSeatFromInvoice(
+      invoice({ meta: { kind: 'space_plan', space_id: 'space-1', plan: 'collective', founding_year: 'prepay' } }),
+    )
+    await recordCollectiveCourseSeatFromInvoice(invoice({ paidAt: '2027-02-02T18:00:00Z' }))
+    h.seated = { id: 'already' }
+    await recordCollectiveCourseSeatFromInvoice(invoice())
+    expect(h.enrolls).toEqual([])
   })
 })
