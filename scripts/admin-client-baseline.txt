@@ -1470,6 +1470,7 @@ lib/team/onboarding/project-todos.ts
 lib/team/onboarding/proofs.ts
 lib/team/profile.ts
 lib/team/team.ts
+lib/theme/exclusive-refund.ts
 lib/theme/exclusive-sale.ts
 lib/theme/server/admin-themes.ts
 lib/this-week-reads.ts

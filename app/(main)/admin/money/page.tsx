@@ -12,6 +12,7 @@ import { FOUNDING_YEAR } from '@/lib/billing/founding-year'
 import { FOUNDING_MONTH } from '@/lib/billing/founding-month'
 import { loadMoney } from '@/lib/ops/money'
 import { StartupSplitSection } from './startup-split-section'
+import { ThemeSalesSection } from './theme-sales-section'
 import { MIN_CHURN_BASE, MONEY_KINDS, MONEY_KIND_LABEL, dollars, monthLabel, tileDollars, targetPercent, type ChurnEvent, type PayerBasis, type PayerLine } from '@/lib/ops/money-core'
 
 // /admin/money (LIVE-3740): what Frequency itself earns, in one page. Monthly recurring revenue and what
@@ -102,8 +103,9 @@ function StoppedList({ events }: { events: ChurnEvent[] }) {
   )
 }
 
-export default async function AdminMoneyPage() {
+export default async function AdminMoneyPage({ searchParams }: { searchParams: Promise<{ theme_refund?: string }> }) {
   await requireAdmin('admin', { staff: 'finance', staffLevel: 'read' })
+  const { theme_refund: themeRefund } = await searchParams
   const view = await loadMoney()
   const { summary, mrr, months, totals, churn } = view
 
@@ -181,6 +183,8 @@ export default async function AdminMoneyPage() {
         </section>
 
         <StartupSplitSection />
+
+        <ThemeSalesSection notice={themeRefund} />
 
         <section aria-labelledby="mrr">
           <SectionHeader id="mrr" title="What monthly recurring revenue is made of" />
