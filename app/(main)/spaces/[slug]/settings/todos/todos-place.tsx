@@ -16,6 +16,7 @@ import { isError } from '@/lib/action-result'
 import { TASK_PRIORITY_LABELS, type TaskStatus } from '@/lib/crm/tasks-core'
 import { quickAddDayLabel, readQuickAdd } from '@/lib/work-views/quick-add'
 import { savedViewHref, viewQueryFromParams } from '@/lib/work-views/saved-views'
+import { TEAM_LOAD_VIEW } from '@/lib/work-views/team-load'
 import {
   TODO_DEFAULT_GROUP,
   TODO_GROUPS,
@@ -40,6 +41,7 @@ import { hiddenColumnsWord, OWNER_ME, parseHiddenColumns, parseWorkView, type Wo
 import { PlanTodoDetails } from '../calendar/plan-todo-details'
 import { TodoLinkPills } from '../calendar/plan-todo-links'
 import { quickAddTodo, setTodoLabels, setTodoStatus } from './actions'
+import { TeamLoad } from './team-load'
 
 // THE TO-DOS SCREEN (Projects redesign build brief, step 2). Every to-do in the Space on one list: it
 // opens on the viewer's own, grouped by due week, with one line on top that adds a to-do from plain
@@ -59,6 +61,7 @@ interface Person {
   id: string
   name: string
   handle?: string | null
+  avatarUrl?: string | null
 }
 
 const TODO_COLUMN_OPTIONS = TODO_COLUMNS.map((key) => ({ key, label: TODO_COLUMN_LABELS[key] }))
@@ -93,6 +96,8 @@ export function TodosPlace({
   const params = useSearchParams()
   const base = `/spaces/${slug}/settings/todos`
   const loose = params.get('kind') === 'loose'
+  // TEAM LOAD (build brief step 7): the board by owner. The team's to read; a Collaborator has no team view.
+  const load = !collaborator && params.get('view') === TEAM_LOAD_VIEW
   const view: WorkView = { ...parseWorkView((k) => params.get(k), TODO_DEFAULT_GROUP), owner: parseTodoOwner(params.get('owner')) }
   const hidden = parseHiddenColumns(params.get('hide'), TODO_COLUMNS, TODO_HIDDEN)
   const shows = (c: (typeof TODO_COLUMNS)[number]) => !hidden.includes(c)
@@ -195,6 +200,10 @@ export function TodosPlace({
 
       {collaborator ? null : <SavedViews slug={slug} screen="todos" query={viewQueryFromParams((k) => params.get(k))} starters={TODOS_STARTER_VIEWS} allLabel="Mine" onOpen={openView} />}
 
+      {load ? (
+        <TeamLoad todos={todos} team={team} today={today} onOpenPerson={(id) => openView({ owner: id })} />
+      ) : (
+        <>
       <ViewBar
         view={view}
         onChange={setView}
@@ -331,6 +340,8 @@ export function TodosPlace({
             </section>
           ))}
         </div>
+      )}
+        </>
       )}
     </div>
   )
