@@ -1,0 +1,20 @@
+{
+  "id": "LIVE-4078",
+  "title": "Month days under a strip of project bars keep their own columns, so the bars span the week",
+  "lane": "live",
+  "priority": "P1",
+  "size": "XS",
+  "status": "done",
+  "source": {
+    "file": "components/calendar-suite/suite-month.tsx",
+    "ref": "Live check of LIVE-4072 on 2026-12-16 at 1440: the project bars drew zero wide in the Sunday cell and \"+3 projects\" wrapped there."
+  },
+  "detail": "LIVE-4072 laid the project strip and the seven days on the week's one grid line, with the strip spanning all seven columns. A grid item with a fixed row and no column is auto-placed only where it does not overlap, so every day was pushed into seven new implicit columns after the strip: the week grew to fourteen columns, the seven real ones collapsed to zero width and the bars with them. Each day (and each out-of-month filler) now names its column when the row has bars. The fold press no longer wraps.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-4078.mjs",
+    "evidence": "Failed on main (days left to auto-placement). Passes now; confirmed live by setting the same columns in the page at 1440."
+  },
+  "closed": "2026-12-16",
+  "wave": "W7"
+}

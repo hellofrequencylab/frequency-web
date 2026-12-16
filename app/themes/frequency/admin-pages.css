@@ -579,7 +579,7 @@ button.cal-tg-head:hover { background: var(--fq-track); }
 .cal-pbars { grid-column: 1 / -1; grid-row: 1; align-self: start; position: relative; z-index: 1; margin-top: var(--cal-day-head); display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px 0; padding: 0; background: transparent; pointer-events: none; }
 .cal-pbars > * { pointer-events: auto; }
 .cal-pgap { flex: none; display: block; height: calc(var(--cal-plane, 0) * (var(--cal-pbar-h) + 2px)); }
-.cal-pbar-fold { grid-column: 1 / -1; justify-self: start; margin: 0 3px; padding: 0 8px; min-height: var(--cal-pbar-h); border-radius: 8px; background: none; color: var(--fq-text-muted); font: 600 var(--fq-text-meta)/1 var(--fq-font-sans); cursor: pointer; }
+.cal-pbar-fold { grid-column: 1 / -1; justify-self: start; white-space: nowrap; margin: 0 3px; padding: 0 8px; min-height: var(--cal-pbar-h); border-radius: 8px; background: none; color: var(--fq-text-muted); font: 600 var(--fq-text-meta)/1 var(--fq-font-sans); cursor: pointer; }
 .cal-pbar-fold:hover { background: var(--fq-track); color: var(--fq-text-strong); }
 .cal-pbar-fold:focus-visible { outline: 2px solid var(--cal-select); outline-offset: 1px; }
 button.cal-num { padding: 0; border: 0; background: none; cursor: pointer; }
