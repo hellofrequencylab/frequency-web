@@ -82,7 +82,7 @@ export function FrequencyThemeFeature({ theme }: { theme: ThemeFeatureId }) {
   const name = copy.name
   const START_HREF = createSpaceHref(theme)
   const editor = MEGA_THEMES.find((m) => m.id === theme)?.editor
-  const kits = [...KIT_INDEX, ...PROFILE_KIT_INDEX, ...SERVICES_KIT_INDEX, ...CYBERWITCH_KIT_INDEX, ...MINDLESS_KIT_INDEX, ...FREE_HUMAN_PROFILE_KIT_INDEX, ...CELESTIAL_KIT_INDEX, ...TRAVEL_KIT_INDEX, ...COWORK_KIT_INDEX].filter((k) => k.theme === editor)
+  const kits = [...KIT_INDEX, ...PROFILE_KIT_INDEX, ...SERVICES_KIT_INDEX, ...CYBERWITCH_KIT_INDEX, ...MINDLESS_KIT_INDEX, ...FREE_HUMAN_PROFILE_KIT_INDEX, ...CELESTIAL_KIT_INDEX, ...COWORK_KIT_INDEX, ...TRAVEL_KIT_INDEX].filter((k) => k.theme === editor)
   const places: { n: string; name: string; qual?: string; surface: ThemeFeatureSurface; body: string; lives: string; wears: string; changes: string }[] = [
     {
       n: '01 · Day one',
