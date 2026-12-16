@@ -199,7 +199,7 @@ export function FrequencyAbout() {
             {TEAM.map((m) => (
               <article className="ab-person" key={m.name}>
                 <div className="ab-pair">
-                  <Round src={m.portrait.src} alt={m.portrait.alt} sizes="(max-width: 760px) 70vw, 380px" className="ab-portrait" />
+                  <Round src={m.portrait.src} alt={m.portrait.alt} sizes="(max-width: 760px) 75vw, 380px" className="ab-portrait" />
                   <Round src={m.second.src} alt={m.second.alt} sizes="(max-width: 760px) 41vw, 220px" className="ab-second" />
                 </div>
                 <h3>{m.name}</h3>
@@ -213,7 +213,7 @@ export function FrequencyAbout() {
           <div className="ab-two">
             {ADVISORS.map((a) => (
               <article className="ab-advisor" key={a.name}>
-                <Round src={a.photo.src} alt={a.photo.alt} sizes="(max-width: 760px) 92vw, 168px" />
+                <Round src={a.photo.src} alt={a.photo.alt} sizes="(max-width: 760px) 75vw, 168px" />
                 <div>
                   <h3>{a.name}</h3>
                   <p className="ab-role">{a.role}</p>
