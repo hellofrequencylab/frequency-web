@@ -25,6 +25,7 @@ import { MELD_ACCENTS } from '@/lib/theme/meld'
 import { COWORK_ACCENT_LIST } from '@/lib/theme/cowork'
 import { HOF_ACCENTS } from '@/lib/theme/hearts-on-fire'
 import { CT_ACCENTS } from '@/lib/theme/celestial-table'
+import { CELESTIAL_ACCENTS } from '@/lib/theme/celestial'
 import { SHEAR_ACCENTS } from '@/lib/theme/shear'
 import { TRAVEL_ACCENTS } from '@/lib/theme/travel'
 import { PREVIEW_KIT_ORDER } from '@/lib/theme/preview-tokens'
@@ -227,6 +228,13 @@ const KIT_IMAGERY: Record<MegaThemeId, KitImagery> = {
     strip: ['/sites/celestial-table/photos/bread-pass.jpg', '/sites/celestial-table/photos/candles-table.jpg', '/sites/celestial-table/photos/conversation-table.jpg'], nav1: 'The feasts', cta2: 'Save a seat',
     covers: ['/sites/celestial-table/photos/solstice-table.jpg', '/sites/celestial-table/photos/bread-pass.jpg'], portraits: ['/sites/celestial-table/photos/conversation-table.jpg'],
   },
+  // Celestial (public twin of The Celestial Table): the same ten generated table photographs (owner 2026-12-16 card: reuse them),
+  // with neutral labels.
+  celestial: {
+    hero: '/sites/celestial-table/photos/solstice-table.jpg', heroPos: 'center', portrait: '/sites/celestial-table/photos/conversation-table.jpg', portraitPos: 'center 35%',
+    strip: ['/sites/celestial-table/photos/bread-pass.jpg', '/sites/celestial-table/photos/candles-table.jpg', '/sites/celestial-table/photos/conversation-table.jpg'], nav1: 'Gatherings', cta2: 'Save a seat',
+    covers: ['/sites/celestial-table/photos/spring-garden.jpg', '/sites/celestial-table/photos/summer-sunset.jpg'], portraits: ['/sites/celestial-table/photos/conversation-table.jpg'],
+  },
   // Private: the Shear Karma design system's own photographs (public/sites/shear/photos), never on the public builder.
   shear: {
     hero: '/sites/shear/photos/hero-knit-portrait.webp', heroPos: '30% 30%', portrait: '/sites/shear/photos/golden-hour-profile.webp', portraitPos: 'center 30%',
@@ -325,6 +333,7 @@ const KIT_ACCENTS: Record<MegaThemeId, readonly PreviewAccent[]> = {
   cowork: COWORK_ACCENT_LIST.map((a) => ({ name: a.label, fill: a.accent, text: a.on === '#FFFFFF' ? null : '#2A1F1A' })),
   'hearts-on-fire': HOF_ACCENTS.map((a) => ({ name: a.label, fill: a.accent, text: a.text })),
   'celestial-table': CT_ACCENTS.map((a) => ({ name: a.label, fill: a.accent, text: a.text })),
+  celestial: CELESTIAL_ACCENTS.map((a) => ({ name: a.label, fill: a.accent, text: a.text })),
   // Shear's three families (lib/theme/shear.ts), Sage first, on the Linen register.
   shear: (Object.keys(SHEAR_ACCENTS) as (keyof typeof SHEAR_ACCENTS)[]).map((id) => ({ name: SHEAR_ACCENTS[id].label, fill: SHEAR_ACCENTS[id].day.accent, text: SHEAR_ACCENTS[id].day.text === SHEAR_ACCENTS[id].day.accent ? null : SHEAR_ACCENTS[id].day.text })),
   'copper-armory': COPPER_ARMORY_ACCENTS.map((a) => ({ name: a.label, fill: a.accent, text: a.text })),
@@ -470,6 +479,7 @@ const KIT_SAMPLE: Partial<Record<MegaThemeId, KitSample>> = {
   'free-human': { links: ['Program','Calendar','About','Contact'], eyebrow: 'Name what is opening next', headline: 'Say what you help people', em: 'feel or do.', lead: 'Name who this is for and the thing they are missing, then what changes when they join you. Two sentences is plenty.', cta: 'Name the first step', cta2: 'See what is on' },
   mindless: { links: ['Circles','Ways in','About','Contact'], eyebrow: 'What you run · Where you meet', headline: 'Say what you', em: 'help people do.', lead: 'Say who this is for and what changes for them. Two plain sentences. Then one easy way to start.', cta: 'Find a circle', cta2: 'See the ways in' },
   // Travel (LIVE-3245): the same fill-me-in voice as every public kit, in the shape of the kit's own hero.
+  celestial: { links: ['Gatherings','The evening','Join','Questions'], nav: 'Save a seat', eyebrow: 'Seasonal gatherings · your town', headline: 'Say what you gather people for', em: 'and when the next one is.', lead: 'Name the night, how often you meet and who it is for. Two plain sentences, then one easy way to save a seat.', cta: 'Save a seat', cta2: 'How an evening goes' },
   travel: { links: ['Trips','About','Journal','Ask'], nav: 'Book', eyebrow: 'Small groups · your coast', headline: 'Say where you take people', em: 'and what a day there looks like.', lead: 'Name the place, the size of the group and who you are. Two plain sentences, then one easy way to start.', cta: 'See the trips', cta2: 'Talk first' },
 }
 
