@@ -1,0 +1,20 @@
+{
+  "id": "LIVE-4362",
+  "title": "No page sells a one-time Crew gift: Crew is monthly only on /upgrade too",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "components/pricing/member-pricing-box.tsx",
+    "ref": "Owner 2026-12-16 22:55Z on Crew: \"this is monthly only\", read for Crew as a whole (not just the /pricing card). Replaces the 12-14 card ruling \"Their pick, once or monthly\" (LIVE-3814)."
+  },
+  "detail": "BEFORE: after LIVE-4361 the /pricing Crew card was monthly only, but the /upgrade Crew checkout still asked How often: Monthly or Once, and Once sold a one-time gift.\n\nFIX. The How often choice is gone from the /upgrade Crew checkout; it starts a recurring Crew join (monthly, or yearly when the plans' Billing period switch says Yearly, unchanged), the amount chips read /mo, the large-amount confirm and the other-amount field speak per month. Kept on purpose so nothing already paid is lost: createCrewGiftCheckout, recordCrewGiftFromSession on the webhook, the 'once' period on the server action and the /upgrade?gift=thanks line. CHECKOUT.md says the gift is no longer offered. No migration.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-4362.mjs",
+    "evidence": "Fails on main (the /upgrade Crew checkout offers Once). Passes now. member-pricing-box.test.tsx still passes (Crew yearly math unchanged). LIVE-3814 now verifies through this wrapper, retiring only its Once or Monthly choice line."
+  },
+  "closed": "2026-12-16",
+  "wave": "W7"
+}
