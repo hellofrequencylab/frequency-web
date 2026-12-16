@@ -5,7 +5,7 @@ category: spaces
 order: 23
 group: Grow it
 published: 2026-11-30
-updated: 2026-11-30
+updated: 2026-12-16
 audience: host
 featureKeys: [space-email]
 keywords: [email, newsletter, campaign, broadcast, announcement, mailing list, schedule email, send to members, segment, template]
@@ -41,6 +41,10 @@ Email has three tabs: **Campaigns** to write and send, **Design** to build a bra
 ### How many emails can I send?
 
 Every plan includes a monthly send allowance, and paid plans lift it. You'll see a note on the Email page as you get close. See [Plans and pricing](/help/spaces/plans-and-pricing).
+
+### How do I add a photo to an email?
+
+Select a photo spot in the email to open **Choose a photo**. Pick one from your library, select **Upload**, or drag photos from your computer straight onto the window. You can drop several at once; they upload one after another and the window shows how far along it is. Then crop it if you like, add a short description, and select **Use this photo**.
 
 ### Why are some people left out of the count?
 

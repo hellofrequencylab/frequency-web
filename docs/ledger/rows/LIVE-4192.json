@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-4192",
+  "title": "Email photo picker takes photos by drag and drop, several at once, with progress",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "components/admin/email-studio/loom/loom-image-popup.tsx",
+    "ref": "Owner 2026-12-16 16:29Z (screenshot of Choose a photo from the CRM email composer): \"We need a drag and drop image uploaded for the email images\""
+  },
+  "detail": "BEFORE: the email Choose a photo popup (Email Studio canvas, used by every email composer including the CRM member drawer) only took photos through its Upload button; dropping a file did nothing or opened it in the tab. The Space page popup and the Loom picker already had a drop box. FIX: the whole dialog card is a drop target for real file drags only (dataTransfer.types has Files), with a dashed Drop photos to upload overlay (drag depth counted so child elements do not flicker it). A drop runs the same onFiles path as the Upload button (prepareImageForUpload HEIC + downscale, 9 MB gate, uploadEmailLoomImage server gate), one file after another, with an Uploading N of M bar in a polite live region. A batch keeps every failure (N of M uploaded, then each reason) instead of the last one wiping the rest. Drops are ignored while cropping or uploading and stopPropagation keeps the canvas block reorder from seeing them. The Upload button is unchanged for keyboard users. jsdom test covers overlay, ordered multi-file drop and a non-file drag. Help: email-campaigns How do I add a photo. No migration.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/live-4192.mjs",
+    "evidence": "Fails on main (no drop target, no overlay, no progress). Passes on this branch.",
+    "checked": "2026-12-16"
+  },
+  "wave": "W7",
+  "closed": "2026-12-16"
+}

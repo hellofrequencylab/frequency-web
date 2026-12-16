@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useRef, useState, useTransition } from 'react'
+import { useCallback, useEffect, useRef, useState, useTransition, type DragEvent } from 'react'
 import { Check, Crop, ImagePlus, Loader2, Search, Trash2, Upload } from 'lucide-react'
 import { Dialog } from '@/components/ui/dialog'
 import { ImageCropper } from '@/components/ui/image-cropper'
@@ -9,7 +9,7 @@ import {
   uploadEmailLoomImage,
   type LoomImagePick,
 } from '@/lib/email-studio/loom-actions'
-import { prepareImageForUpload } from '@/lib/library/image-shrink'
+import { isHeicFile, prepareImageForUpload } from '@/lib/library/image-shrink'
 import { Input, Textarea } from '@/components/ui/field'
 import { buttonClasses } from '@/components/ui/button'
 
@@ -20,6 +20,19 @@ import { buttonClasses } from '@/components/ui/button'
 // asset and an uploaded/cropped asset are interchangeable — the block just stores that URL plus a sibling
 // alt string. Writes are gated + scoped server-side (lib/email-studio/loom-actions: writerGate + the root
 // Loom). App-chrome tokens only (this is admin UI, not the email body), no hex; voice canon (no em dashes).
+
+// DRAG AND DROP (LIVE-4192): the whole dialog card is a drop target. Dragging files over it shows a dashed
+// "Drop photos to upload" overlay; dropping runs the SAME path as the Upload button (onFiles -> uploadFile ->
+// prepareImageForUpload -> uploadEmailLoomImage), so HEIC conversion, the size gate and the server gate hold.
+// Several files upload one after another with a live "Uploading 2 of 5" bar. Only real file drags react
+// (dataTransfer.types has 'Files'), so dragging a grid photo or text does nothing. Drops never navigate the
+// tab away, and stopPropagation keeps the email canvas's block reorder from seeing them. The Upload button is
+// unchanged for keyboard and screen reader users; progress is announced in a polite live region.
+
+/** True when a drag carries files from the desktop (not a dragged image, link or text selection). */
+function isFileDrag(e: DragEvent): boolean {
+  return Array.from(e.dataTransfer?.types ?? []).includes('Files')
+}
 
 // A per-file ceiling kept safely UNDER the server-action body limit (next.config bodySizeLimit, 10mb), so a
 // single upload request never overflows the framework boundary (which crashes the request instead of returning
@@ -49,6 +62,11 @@ export function LoomImagePopup({
   const [alt, setAlt] = useState(currentAlt)
   const [error, setError] = useState<string | null>(null)
   const [uploading, setUploading] = useState(false)
+  // Batch progress for a multi-file upload: done of total (null when idle).
+  const [progress, setProgress] = useState<{ done: number; total: number } | null>(null)
+  // A file drag is over the dialog. Counted, not boolean: dragenter/dragleave fire for every child element.
+  const [dragDepth, setDragDepth] = useState(0)
+  const dragging = dragDepth > 0
   const [cropSrc, setCropSrc] = useState<string | null>(null)
   const [prevOpen, setPrevOpen] = useState(open)
   const [, startTransition] = useTransition()
@@ -63,6 +81,7 @@ export function LoomImagePopup({
       setAlt(currentAlt)
       setError(null)
       setCropSrc(null)
+      setDragDepth(0)
     }
   }
 
@@ -98,70 +117,102 @@ export function LoomImagePopup({
   // overflowed and threw, hanging the upload with no feedback. So we reject oversize files up front and
   // catch any thrown error, always returning cleanly.
   const uploadFile = useCallback(
-    async (raw: File): Promise<boolean> => {
-      if (!raw.type.startsWith('image/')) {
-        setError('Choose an image file.')
-        return false
+    async (raw: File): Promise<string | null> => {
+      // Some systems hand a dropped HEIC over with an empty type; let the name stand in for it.
+      if (!raw.type.startsWith('image/') && !isHeicFile(raw)) {
+        return `${raw.name} is not an image.`
       }
       // Prep in the browser first (the shared seam): an iPhone HEIC is converted to JPEG (a raw HEIC
       // stores fine but renders broken in every browser but Safari — and email clients cannot show it
       // at all), then big photos are downscaled. The size gate applies to the CONVERTED file; an
       // unconvertible HEIC gets an inline message instead of a broken upload.
       const prepared = await prepareImageForUpload(raw)
-      if ('error' in prepared) {
-        setError(prepared.error)
-        return false
-      }
+      if ('error' in prepared) return prepared.error
       const file = prepared.file
       if (file.size > MAX_UPLOAD_BYTES) {
-        setError(`That image is ${(file.size / 1024 / 1024).toFixed(1)} MB. Use one under 9 MB.`)
-        return false
+        return `${raw.name} is ${(file.size / 1024 / 1024).toFixed(1)} MB. Use one under 9 MB.`
       }
       try {
         const fd = new FormData()
         fd.append('file', file)
         const res = await uploadEmailLoomImage(fd)
-        if ('error' in res) {
-          setError(res.error)
-          return false
-        }
-        setError(null)
+        if ('error' in res) return res.error
         setSelectedUrl(res.url)
         setImages((prev) => [{ id: res.id, title: file.name, url: res.url, alt: null }, ...prev])
-        return true
+        return null
       } catch {
-        setError('That upload did not go through. Try again.')
-        return false
+        return `${raw.name} did not upload. Try again.`
       }
     },
     [],
   )
 
+  // Shared by the Upload button AND a drop: one path, one set of guards.
   const onFiles = useCallback(
-    async (files: FileList | null) => {
+    async (files: FileList | File[] | null) => {
       if (!files || files.length === 0) return
       // Snapshot the FileList before the input is reset by the caller (a live FileList would empty out).
       const list = Array.from(files)
       setUploading(true)
       setError(null)
+      setProgress({ done: 0, total: list.length })
+      const failures: string[] = []
       try {
-        // Sequential so the grid grows in a stable order and errors surface one at a time.
-        for (const file of list) {
-          await uploadFile(file)
+        // Sequential so the grid grows in a stable order and the progress count is honest.
+        for (const [i, file] of list.entries()) {
+          const err = await uploadFile(file)
+          if (err) failures.push(err)
+          setProgress({ done: i + 1, total: list.length })
         }
       } finally {
         setUploading(false)
+        setProgress(null)
+      }
+      if (failures.length === 1) setError(failures[0])
+      else if (failures.length > 1) {
+        const ok = list.length - failures.length
+        setError(`${ok} of ${list.length} uploaded. ${failures.length} did not: ${failures.join(' ')}`)
       }
     },
     [uploadFile],
   )
+
+  // Drag handlers for the whole card. Every one stops propagation (the dialog is portaled, but React events
+  // still bubble up the component tree into the email canvas's drag-to-reorder rows).
+  const onDragEnter = (e: DragEvent) => {
+    if (!isFileDrag(e)) return
+    e.preventDefault()
+    e.stopPropagation()
+    if (cropSrc || uploading) return
+    setDragDepth((d) => d + 1)
+  }
+  const onDragOver = (e: DragEvent) => {
+    if (!isFileDrag(e)) return
+    // preventDefault is what makes this a drop target (and stops the browser opening the file in the tab).
+    e.preventDefault()
+    e.stopPropagation()
+    e.dataTransfer.dropEffect = cropSrc || uploading ? 'none' : 'copy'
+  }
+  const onDragLeave = (e: DragEvent) => {
+    if (!isFileDrag(e)) return
+    e.stopPropagation()
+    setDragDepth((d) => Math.max(0, d - 1))
+  }
+  const onDrop = (e: DragEvent) => {
+    if (!isFileDrag(e)) return
+    e.preventDefault()
+    e.stopPropagation()
+    setDragDepth(0)
+    if (cropSrc || uploading) return
+    void onFiles(Array.from(e.dataTransfer.files))
+  }
 
   const onCropped = useCallback(
     (file: File) => {
       setCropSrc(null)
       setUploading(true)
       startTransition(async () => {
-        await uploadFile(file)
+        setError(await uploadFile(file))
         setUploading(false)
         void refresh()
       })
@@ -180,11 +231,30 @@ export function LoomImagePopup({
 
   return (
     <Dialog open={open} onClose={onClose} ariaLabel="Choose a photo" className="max-w-3xl">
-      <div className="overflow-hidden rounded-3xl border border-border bg-surface lift-3">
+      <div
+        className="relative overflow-hidden rounded-3xl border border-border bg-surface lift-3"
+        onDragEnter={onDragEnter}
+        onDragOver={onDragOver}
+        onDragLeave={onDragLeave}
+        onDrop={onDrop}
+      >
+        {dragging && (
+          // The drop overlay. pointer-events-none so the drag events keep landing on the card underneath.
+          <div
+            className="pointer-events-none absolute inset-2 z-10 flex flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-primary bg-primary-bg/85 text-center"
+            aria-hidden
+          >
+            <Upload className="h-7 w-7 text-primary-strong" />
+            <p className="text-body font-bold text-text">Drop photos to upload</p>
+            <p className="text-meta text-muted">They go into your Loom library. Drop several at once if you like.</p>
+          </div>
+        )}
         <header className="flex items-center justify-between gap-3 border-b border-border px-5 py-4">
           <div>
             <h2 className="text-body font-bold text-text">Choose a photo</h2>
-            <p className="text-meta text-muted">Pick from your Loom library, upload new photos, or crop one to fit.</p>
+            <p className="text-meta text-muted">
+              Pick from your Loom library, upload or drag in new photos, or crop one to fit.
+            </p>
           </div>
           <button
             type="button"
@@ -223,7 +293,7 @@ export function LoomImagePopup({
                 </div>
                 <label className="flex shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border border-border bg-surface px-3 py-2 text-body-sm font-semibold text-muted transition-colors hover:border-primary hover:text-text">
                   {uploading ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <Upload className="h-4 w-4" aria-hidden />}
-                  Upload
+                  {uploading ? 'Uploading' : 'Upload'}
                   <input
                     type="file"
                     accept="image/*"
@@ -236,6 +306,30 @@ export function LoomImagePopup({
                     }}
                   />
                 </label>
+              </div>
+
+              {/* Batch progress. Polite live region so a screen reader hears "Uploading 2 of 5". */}
+              <div aria-live="polite" className={progress ? 'space-y-1' : 'sr-only'}>
+                {progress && (
+                  <>
+                    <p className="text-meta font-medium text-muted">
+                      Uploading {Math.min(progress.done + 1, progress.total)} of {progress.total}
+                    </p>
+                    <div
+                      className="h-1.5 overflow-hidden rounded-pill bg-surface-elevated"
+                      role="progressbar"
+                      aria-label="Upload progress"
+                      aria-valuemin={0}
+                      aria-valuemax={progress.total}
+                      aria-valuenow={progress.done}
+                    >
+                      <div
+                        className="h-full rounded-pill bg-primary transition-[width] duration-300"
+                        style={{ width: `${Math.round((progress.done / progress.total) * 100)}%` }}
+                      />
+                    </div>
+                  </>
+                )}
               </div>
 
               {error && (
@@ -252,9 +346,10 @@ export function LoomImagePopup({
                 ) : images.length === 0 ? (
                   <div className="flex min-h-[220px] flex-col items-center justify-center gap-2 rounded-card border border-dashed border-border text-center">
                     <ImagePlus className="h-6 w-6 text-subtle" aria-hidden />
-                    <p className="text-body-sm text-muted">No photos yet. Upload one to get started.</p>
+                    <p className="text-body-sm text-muted">No photos yet. Drag photos here, or use Upload.</p>
                   </div>
                 ) : (
+                  <>
                   <ul className="grid max-h-[46vh] grid-cols-2 gap-2 overflow-y-auto sm:grid-cols-3">
                     {images.map((img) => {
                       const on = img.url === selectedUrl
@@ -283,6 +378,10 @@ export function LoomImagePopup({
                       )
                     })}
                   </ul>
+                  <p className="pt-2 text-center text-meta text-subtle">
+                    Tip: drag photos from your computer anywhere onto this window to upload them.
+                  </p>
+                  </>
                 )}
               </div>
             </div>
