@@ -26,6 +26,7 @@ import { spaceConversationHrefForViewer } from '@/lib/comms/conversations'
 import { planHrefForViewer } from '@/lib/calendar/plan-notify'
 import { spaceTypeLabel } from '@/components/spaces/space-type'
 import { newSpacePlanLine } from '@/lib/core/launch-dates'
+import { readPickSpace, type PickSpace } from '@/lib/spaces/pick-space'
 
 // "Spaces you run" — the operator's FRONT DOOR to the Spaces they own or admin (the hub the
 // operator-context switcher links to as "Manage your spaces"). Distinct from /spaces/directory
@@ -87,14 +88,14 @@ function SpaceAnchor({ logoUrl }: { logoUrl: string | null }) {
 
 /** One "space you run" card — a thin composition of the shared EntityCard, linking to that Space's
  *  /manage console. The type badge + an owner/admin marker + a member count read in the meta row. */
-function OperatedSpaceCard({ space }: { space: OperatedSpace }) {
+function OperatedSpaceCard({ space, then }: { space: OperatedSpace; then: string | null }) {
   const memberLabel =
     space.memberCount != null
       ? `${space.memberCount} ${space.memberCount === 1 ? 'member' : 'members'}`
       : null
   return (
     <EntityCard
-      href={space.manageHref}
+      href={then ? `/spaces/${space.slug}${then}` : space.manageHref}
       anchor={<SpaceAnchor logoUrl={space.logoUrl} />}
       title={space.name}
       badge={
@@ -180,7 +181,7 @@ function NoSpacesSplash() {
   )
 }
 
-async function OperatedGrid({ profileId }: { profileId: string | null }) {
+async function OperatedGrid({ profileId, pick }: { profileId: string | null; pick: PickSpace | null }) {
   const spaces = await listOperatedSpaces(profileId)
 
   if (spaces.length === 0) {
@@ -197,7 +198,7 @@ async function OperatedGrid({ profileId }: { profileId: string | null }) {
     <div className="@container">
       <div className="grid grid-cols-1 gap-6 @lg:grid-cols-2 @2xl:grid-cols-3">
         {spaces.map((space) => (
-          <OperatedSpaceCard key={space.id} space={space} />
+          <OperatedSpaceCard key={space.id} space={space} then={pick?.then ?? null} />
         ))}
       </div>
     </div>
@@ -207,7 +208,7 @@ async function OperatedGrid({ profileId }: { profileId: string | null }) {
 export default async function SpacesOperatingPage({
   searchParams,
 }: {
-  searchParams?: Promise<{ search?: string | string[]; conversation?: string | string[]; plan?: string | string[] }>
+  searchParams?: Promise<{ search?: string | string[]; conversation?: string | string[]; plan?: string | string[]; then?: string | string[] }>
 }) {
   const sp = await searchParams
   const outcome = sp?.search
@@ -230,13 +231,21 @@ export default async function SpacesOperatingPage({
     if (href) redirect(href)
   }
 
+  // SCAN-1638: a /pricing button (a Founding Year, an add-on) sent someone who runs several Spaces here to pick one.
+  // Say what they are picking for, and send each card straight to that page inside the Space.
+  const pick = readPickSpace(sp?.then)
+
   // A list of the Spaces you run needs no photo band (owner, 2026-10-14, SCAN-878): the plain title, the
   // one-line meta and Create a space.
 
   return (
     <IndexTemplate
-      title="Spaces you run"
-      description="Open the management console for any Space you own or help run. This is your front door to the spaces you operate, separate from the directory you browse."
+      title={pick ? `Pick the Space for ${pick.label}` : 'Spaces you run'}
+      description={
+        pick
+          ? 'You run more than one Space. Choose the one this is for and we will open the right page inside it.'
+          : 'Open the management console for any Space you own or help run. This is your front door to the spaces you operate, separate from the directory you browse.'
+      }
       action={
         <Link href="/spaces/new" className={buttonClasses('primary', 'md')}>
           <Building2 className="h-4 w-4" aria-hidden />
@@ -246,7 +255,7 @@ export default async function SpacesOperatingPage({
     >
       <SearchConnectionNotice outcome={outcome} />
       <Suspense fallback={<GridSkeleton />}>
-        <OperatedGrid profileId={profileId} />
+        <OperatedGrid profileId={profileId} pick={pick} />
       </Suspense>
     </IndexTemplate>
   )

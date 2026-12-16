@@ -2,6 +2,7 @@
 // /pricing gets one button. This module decides the destination; the route /pricing/add/[key] looks up who is
 // asking and calls it. PURE: no React, no IO, no money.
 import { CONTACT_EMAIL } from '@/lib/site'
+import { pickSpaceHref } from '@/lib/spaces/pick-space'
 
 interface AddOnLinkViewer {
   signedIn: boolean
@@ -50,6 +51,9 @@ export function resolveAddOn(key: string, viewer: AddOnLinkViewer): string | nul
   if (t.noSpace) return t.noSpace
   const slugs = viewer.spaceSlugs
   if (slugs.length === 0) return '/spaces/new'
-  if (slugs.length > 1) return '/spaces/operating'
-  return `/spaces/${slugs[0]}${t.inSpace ?? ''}`
+  const inSpace = t.inSpace ?? ''
+  // Several Spaces: ask which one, then open the same page inside it (SCAN-1638). The plan page does not say which
+  // add-on was clicked, so the question carries it.
+  if (slugs.length > 1) return pickSpaceHref(inSpace === '/settings/billing' ? `${inSpace}?addon=${key}` : inSpace || '/settings/billing')
+  return `/spaces/${slugs[0]}${inSpace}`
 }

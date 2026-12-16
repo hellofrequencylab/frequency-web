@@ -6,6 +6,7 @@
 // owner goes straight to their Space's plan page, where Yearly is the Founding Year. Nothing here starts a clock.
 // PURE: no React, no IO, no money.
 import type { FoundingYearPlan } from '@/lib/billing/founding-year'
+import { pickSpaceHref } from '@/lib/spaces/pick-space'
 
 /** The button's own href: always the redirect route, so the ISR page never needs to know who is looking. */
 export function foundingStartHref(plan: FoundingYearPlan, period: 'year' | 'month' = 'year'): string {
@@ -22,11 +23,11 @@ export function resolveFoundingStart(
   const slugs = viewer.signedIn ? viewer.spaceSlugs : []
   // The period rides along, so a visitor who claimed the monthly Founding Business pays Monthly, not Yearly.
   if (slugs.length === 0) return founderPayFirstHref(plan, period)
-  if (slugs.length > 1) return '/spaces/operating'
   // The plan page opens on the plan named, on Yearly, where the Founding price is (LIVE-2754).
-  return period === 'month'
-    ? `/spaces/${slugs[0]}/settings/billing?plan=${plan}&period=month`
-    : `/spaces/${slugs[0]}/settings/billing?plan=${plan}&period=year`
+  const planPage = period === 'month' ? `/settings/billing?plan=${plan}&period=month` : `/settings/billing?plan=${plan}&period=year`
+  // Several Spaces: ask which one the Year is for, then open its plan page (SCAN-1638). The bare list lost the claim.
+  if (slugs.length > 1) return pickSpaceHref(planPage)
+  return `/spaces/${slugs[0]}${planPage}`
 }
 
 /** The pay-first Founder page (LIVE-4210): pay the Founding Year, then name the Space and pick its theme. */
