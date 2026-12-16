@@ -1,0 +1,20 @@
+{
+  "id": "SCAN-1637",
+  "title": "Creator Lab says free courses and one paid live workshop, not \"free training\"",
+  "lane": "live",
+  "priority": "P2",
+  "size": "XS",
+  "status": "done",
+  "source": {
+    "file": "app/(marketing)/courses/page.tsx",
+    "ref": "Final sweep 2026-12-16: prod /courses title read \"Creator Lab: free training for people who gather others\" and llms.txt listed it as \"Free courses\", while the library lists The Business of Community 101 at $398 (isAccessibleForFree false). Card answered \"Say free and paid\" 2026-12-16."
+  },
+  "detail": "/courses title and description, the llms.txt /courses line, the week-1 preview description, the course page's library note and the Guides nav label no longer call the whole library free. They say free courses on launching and hosting, and one paid live workshop. URL, canonical and H1 untouched. Expected lift: search snippets and AI answers stop describing the $398 workshop as free. No migration.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/SCAN-1637.mjs",
+    "evidence": "Failed on main (\"free training\" in the /courses title). Passes now."
+  },
+  "closed": "2026-12-16",
+  "wave": "W7"
+}

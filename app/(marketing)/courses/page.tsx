@@ -16,9 +16,9 @@ import { FrequencyCourses } from '@/components/frequency/site/pages/courses/cour
 export const revalidate = 3600
 
 const PATH = '/courses'
-const TITLE = `${LIBRARY_NAME}: free training for people who gather others`
+const TITLE = `${LIBRARY_NAME}: training for people who gather others`
 const DESCRIPTION =
-  'Creator Lab is Frequency’s free training library for community hosts: live workshops and short self-paced courses on the business of community and the craft of hosting.'
+  'Creator Lab is Frequency’s training library for community hosts: free courses on launching and hosting, and one paid live workshop on the business of community.'
 
 export const metadata: Metadata = {
   title: TITLE,

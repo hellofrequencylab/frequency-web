@@ -170,7 +170,7 @@ const GUIDES: { path: string; label: string; desc: string }[] = [
   // carries the four jobs a community builder's tools do.
   { path: '/how-to-build-community', label: 'How to build community', desc: 'How to build community that lasts, step by step: host a recurring gathering, run a community space without burning out, and the four tools a builder actually needs.' },
   // The course library (LIVE-2354): the free courses Frequency teaches, and the paid live workshop's sales page.
-  { path: '/courses', label: 'Free courses', desc: 'Free courses from Frequency for people who gather others, grouped by track: business and leadership (a live workshop), and hosting (self-paced).' },
+  { path: '/courses', label: 'Creator Lab courses', desc: 'Training from Frequency for people who gather others: free courses on launching and hosting, and one paid live workshop, The Business of Community 101.' },
   { path: '/courses/business-of-community', label: 'The Business of Community 101', desc: `Frequency’s four-week live workshop for anyone who gathers people, ${BOC_PRICE}. Four simple meetings on the PULSE rhythm, live on Zoom and run several times a year.` },
   { path: '/how-to-start-a-circle', label: 'How to start a Circle', desc: 'What a Circle is (a small group, usually three to twelve people, meeting on a rhythm around one shared thing), why circles matter, and how to start one: one thing, a standing time, a few people, the same simple format each time you meet.' },
 ]

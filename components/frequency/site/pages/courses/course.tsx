@@ -222,7 +222,7 @@ export function FrequencyCourse({ v }: { v: CourseView }) {
             <section>
               <h2>Part of {LIBRARY_NAME}</h2>
               <p className="dd-prose">
-                {LIBRARY_NAME} is Frequency’s free training library for people who gather others. Start with the
+                {LIBRARY_NAME} is Frequency’s training library for people who gather others: free courses and one paid live workshop. Start with the
                 guide, then take the course that fits your season.
               </p>
               <ul className="dd-list">
