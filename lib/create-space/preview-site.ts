@@ -239,6 +239,7 @@ const KIT_IMAGERY: Record<MegaThemeId, KitImagery> = {
     hero: '/sites/boutique/photos/hero-knit-portrait.webp', heroPos: '30% 30%', portrait: '/sites/boutique/photos/golden-hour-profile.webp', portraitPos: 'center 30%',
     strip: ['/sites/boutique/photos/golden-hour-profile.webp', '/sites/boutique/photos/leaf-blades.webp', '/sites/boutique/photos/hero-knit-portrait.webp'], nav1: 'Services', cta2: 'Our story',
     covers: ['/sites/boutique/photos/hero-knit-portrait.webp', '/sites/boutique/photos/leaf-blades.webp'], portraits: ['/sites/boutique/photos/golden-hour-profile.webp'],
+  },
   // Co-Work (public): the five drawings it shares with Meld (public/sites/cowork/illustrations, from the Meld export), and no
   // logo or photograph of any real group: a Space's own pictures replace them.
   cowork: {
