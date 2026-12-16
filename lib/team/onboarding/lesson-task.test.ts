@@ -14,6 +14,9 @@ describe('readTaskSettings', () => {
     expect(readTaskSettings({ onboarding: { key: 'A1', check: 'buddy' } })).toBeNull()
     expect(readTaskSettings({ onboarding: { check: 'self' } })).toBeNull()
   })
+  it('reads a lesson still marked quiz as a tick: onboarding never quizzes', () => {
+    expect(readTaskSettings({ onboarding: { key: 'A3', check: 'quiz' } })?.check).toBe('self')
+  })
   it('never turns an outside address into a link', () => {
     const t = readTaskSettings({ onboarding: { key: 'A1', check: 'self', tourHref: 'https://example.test/x', sandboxHref: '//example.test' } })
     expect(t?.tourHref).toBe('')

@@ -13,7 +13,6 @@ import { SandboxPanel } from '@/components/team/onboarding/sandbox-panel'
 // Each line finishes "Done when …".
 const DONE_WHEN: Record<TaskSettings['check'], string> = {
   auto: 'the work is there. Frequency checks it when you mark this complete, and says what is missing.',
-  quiz: 'you pass the short quiz on this step.',
   self: 'you have done it. You tick this one off yourself.',
 }
 

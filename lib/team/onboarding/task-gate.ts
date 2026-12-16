@@ -6,7 +6,7 @@ import { loadTaskPerson } from './task-context'
 
 // TEAM ONBOARDING, the check-off gate. The Journey engine's own complete action asks this before it records a
 // lesson, so there is one way to tick a task and no way around its proof: an Auto task with a proof passes
-// only when the proof does. A Self task, a Quiz, an Auto task with no proof yet, and every lesson that is not
+// only when the proof does. A Self task, an Auto task with no proof yet, and every lesson that is not
 // an onboarding task pass straight through.
 
 /** Null when the lesson may be checked off; otherwise the plain sentence that says what is not there yet. */

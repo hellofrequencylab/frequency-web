@@ -19,7 +19,7 @@ describe('taskCheckBlock', () => {
     expect(await taskCheckBlock({ category: 'Creator Lab' }, lesson({ key: 'C5', check: 'auto', proof: 'C5' }), emily)).toBeNull()
     expect(runProof).not.toHaveBeenCalled()
   })
-  it('lets a plain lesson, a tick and a quiz straight through', async () => {
+  it('lets a plain lesson, a tick and an old quiz-marked lesson straight through', async () => {
     expect(await taskCheckBlock(track, { settings: null }, emily)).toBeNull()
     expect(await taskCheckBlock(track, undefined, emily)).toBeNull()
     expect(await taskCheckBlock(track, lesson({ key: 'A2', check: 'self' }), emily)).toBeNull()
