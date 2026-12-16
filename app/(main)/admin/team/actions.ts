@@ -8,9 +8,10 @@ import { redirect } from 'next/navigation'
 import { requireAdmin } from '@/lib/admin/guard'
 import { parseInput, z } from '@/lib/validation'
 import { PENDING_PREFIX, TEAM_GROUPS } from '@/lib/team/team-core'
+import type { TeamWhoOption } from '@/lib/team/who-search'
 import { isJanitor } from '@/lib/core/roles'
 import { addTeamNote, deleteTeamNote, noteRank } from '@/lib/team/notes'
-import { findPerson, removeTeamMember, saveTeamPhoto, saveTeamResume, setPendingTeammate, setTeamMember, updatePendingTeammate } from '@/lib/team/team'
+import { findPerson, removeTeamMember, searchTeamPeople, saveTeamPhoto, saveTeamResume, setPendingTeammate, setTeamMember, updatePendingTeammate } from '@/lib/team/team'
 
 const PATH = '/admin/team'
 const group = z.enum(TEAM_GROUPS.map((g) => g.key) as ['staff', 'volunteer', 'collaborator'])
@@ -18,6 +19,13 @@ const position = z.string().trim().max(60)
 // A card id: a member's profile id, or a teammate with no account yet (their CRM contact id behind the prefix).
 const cardId = z.string().regex(/^(contact:)?[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i)
 const pendingId = (id: string) => (id.startsWith(PENDING_PREFIX) ? id.slice(PENDING_PREFIX.length) : null)
+
+/** The Who box's type-ahead: people matching a name, @handle or email. Admin only; reads, never writes. */
+export async function searchTeamPeopleAction(query: string): Promise<TeamWhoOption[]> {
+  await requireAdmin('admin')
+  const input = parseInput(z.object({ q: z.string().max(200) }), { q: query })
+  return searchTeamPeople(input.q)
+}
 
 export async function addTeamMemberAction(formData: FormData): Promise<void> {
   const admin = await requireAdmin('admin')

@@ -1,0 +1,20 @@
+{
+  "id": "LIVE-4076",
+  "title": "Add someone on the Team page searches people as you type, by name, @handle or email",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "app/(main)/admin/team/page.tsx",
+    "ref": "Owner 2026-12-16 \"Why isn't this auto searching users?\" (screenshot: /admin/team Add someone, Who box holding @toni with no suggestions)."
+  },
+  "detail": "The Who box under Add someone was a plain text field: it only worked with an exact @handle or an email, and suggested nothing while typing. It is now a combobox (components/team/team-who-picker.tsx). From two characters it looks people up through an admin-only action (searchTeamPeopleAction, requireAdmin('admin') + parseInput) that reads profiles by handle or display name and CRM contacts by email (searchTeamPeople in lib/team/team.ts, service role, suspended accounts left out). Results rank exact handle, then handle or name starting with the text, then email; each row shows the photo, name, @handle and email, and marks people already On the Team. Root-Space contacts with no account appear by email as No account yet, since the add action already takes them as a pending teammate. Picking fills the box with the @handle (or email), so the add action is unchanged. Keyboard: arrows move, Enter picks without submitting, Escape closes; the highlighted row is announced through aria-activedescendant and the result count through a polite live region. The typed text is stripped of PostgREST filter grammar before it reaches .or() (lib/team/who-search.ts, unit tested). No migration.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-4076.mjs",
+    "evidence": "Failed on main (plain Who input, no type-ahead). Passes now. lib/team/who-search.test.ts pins the term cleaning, the ranking and the no-account rows."
+  },
+  "closed": "2026-12-16",
+  "wave": "W7"
+}
