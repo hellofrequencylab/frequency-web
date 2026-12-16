@@ -105,7 +105,7 @@ export const EMPTY_THEME: SpotlightTheme = {
 }
 
 /** A Spotlight preset read from a Mega Theme's flat token set. */
-function surfacePreset(id: 'bold' | 'wildheart' | 'network' | 'network-kit' | 'temple-kit' | 'free-human' | 'services' | 'new-world' | 'cyberwitch' | 'mindless' | 'travel' | 'cowork', font: SpotlightTheme['font'], card: SpotlightCard): SpotlightTheme {
+function surfacePreset(id: 'bold' | 'wildheart' | 'network' | 'network-kit' | 'temple-kit' | 'free-human' | 'services' | 'new-world' | 'cyberwitch' | 'mindless' | 'travel' | 'cowork' | 'craftsman', font: SpotlightTheme['font'], card: SpotlightCard): SpotlightTheme {
   const s = MEGA_SURFACES[id]!
   return {
     accent: s.accent.accent.toLowerCase(), surface: s.raised.toLowerCase(), text: s.text.toLowerCase(), font, card,
@@ -173,6 +173,9 @@ export const THEME_PRESETS: { id: string; label: string; theme: SpotlightTheme }
   // Travel (lib/theme/travel.ts, LIVE-3440): Paper and sea, one sea accent, soft cards. Funnel Display and Funnel Sans load on websites only,
   // so the nearest allowlisted faces stand in. No layout: the six Travel layouts draw a Space's trips (LIVE-3233) and stay Space-only.
   { id: 'travel', label: 'Travel', theme: surfacePreset('travel', { heading: 'grotesk', body: 'sans' }, { radius: 'lg', shadow: 'soft', style: 'solid' }) },
+  // Craftsman (lib/theme/craftsman.ts): bone ground, ink type, the walnut accent, nearly square cards. Like Bold and Wildheart its house
+  // kit layouts (craftsman-kit:*) are picked in the layout step; Grenze Gotisch and Archivo load only there, so allowlisted faces stand in.
+  { id: 'craftsman', label: 'Craftsman', theme: surfacePreset('craftsman', { heading: 'serif', body: 'sans' }, { radius: 'sm', shadow: 'soft', style: 'solid' }) },
   // Co-Work (lib/theme/cowork.ts): cream paper, the clay action and 32px cards. Bricolage Grotesque and Hanken Grotesk load on websites
   // only, so the nearest allowlisted faces stand in.
   { id: 'cowork', label: 'Co-Work', theme: surfacePreset('cowork', { heading: 'grotesk', body: 'sans' }, { radius: 'lg', shadow: 'soft', style: 'solid' }) },

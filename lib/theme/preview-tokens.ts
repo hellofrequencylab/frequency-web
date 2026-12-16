@@ -92,6 +92,13 @@ const SHAPE: Record<MegaThemeId, Shape> = {
     btn: '2px', card: '2px', inner: '2px', photo: '2px', mat: '0', shadow: hairline, rule: '0', ring: '0',
     emFont: "'Cormorant Garamond', Garamond, serif",
   },
+  // Craftsman (lib/theme/craftsman.ts): Aiden Tyack's public twin, the same faces and corners.
+  craftsman: {
+    display: "'Grenze Gotisch', 'UnifrakturCook', serif", body: "'Archivo', 'Helvetica Neue', sans-serif",
+    weight: '700', textCase: 'none', track: '0', label: '.12em',
+    btn: '2px', card: '2px', inner: '2px', photo: '2px', mat: '0', shadow: hairline, rule: '0', ring: '0',
+    emFont: "'Cormorant Garamond', Garamond, serif",
+  },
   // Daniel Tyack: Anton over Hanken Grotesk, Cormorant lede, printed rectangles, hibiscus primary ink.
   'daniel-tyack': {
     display: "'Anton', Impact, sans-serif", body: "'Hanken Grotesk', system-ui, sans-serif",

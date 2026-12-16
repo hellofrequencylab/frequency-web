@@ -53,6 +53,8 @@ import { MINDLESS_FONT_CLASS } from '@/components/sites/mindless-fonts'
 import { AIDEN_TYACK_CSS } from '@/components/sites/aiden-tyack-css'
 import { AIDEN_TYACK_FONT_CLASS } from '@/components/sites/aiden-tyack-fonts'
 import { aidenTyackScheme } from '@/lib/theme/aiden-tyack'
+import { CRAFTSMAN_CSS } from '@/components/sites/craftsman-css'
+import { craftsmanScheme } from '@/lib/theme/craftsman'
 import { JUV_CSS } from '@/components/sites/jack-up-the-vibe-css'
 import { JUV_FONT_CLASS } from '@/components/sites/jack-up-the-vibe-fonts'
 import { juvScheme } from '@/lib/theme/jack-up-the-vibe'
@@ -375,6 +377,8 @@ export async function SitePage({
   // Aiden Tyack (lib/theme/aiden-tyack.ts): PRIVATE to aidentyack.com. Bone, pine and walnut, the hand stitch, Day first with a Night
   // register. Its faces ride the website root, and the root names the accent family so each register wears that family's own values.
   const aidenTyackSite = siteStyle.theme === 'aiden-tyack'
+  // Craftsman (lib/theme/craftsman.ts): Aiden Tyack's public twin. The same sheet on its own root, the same faces and accent families.
+  const craftsmanSite = siteStyle.theme === 'craftsman'
   // Jack Up the Vibe (lib/theme/jack-up-the-vibe.ts): PRIVATE to its Space. Warm paper, the fork emblem, measured lines, Day first with a
   // Night register; the root names the accent family the same way.
   const juvSite = siteStyle.theme === 'jack-up-the-vibe'
@@ -423,6 +427,8 @@ export async function SitePage({
                     ? { theme: 'mindless' as const, season: mensworkSeason(new Date()), register: siteDials(siteStyle, themeEditor('mindless').own).register === 'day' ? ('day' as const) : ('night' as const), dials: siteRootDials(siteDials(siteStyle, themeEditor('mindless').own)) }
                   : aidenTyackSite
                     ? { theme: 'aiden-tyack' as const, season: mensworkSeason(new Date()), register: siteDials(siteStyle, themeEditor('aiden-tyack').own).register === 'night' ? ('night' as const) : ('day' as const), family: aidenTyackScheme(websiteBrand.accent), dials: siteRootDials(siteDials(siteStyle, themeEditor('aiden-tyack').own)) }
+                  : craftsmanSite
+                    ? { theme: 'craftsman' as const, season: mensworkSeason(new Date()), register: siteDials(siteStyle, themeEditor('craftsman').own).register === 'night' ? ('night' as const) : ('day' as const), family: craftsmanScheme(websiteBrand.accent), dials: siteRootDials(siteDials(siteStyle, themeEditor('craftsman').own)) }
                   : juvSite
                     ? { theme: 'jack-up-the-vibe' as const, season: mensworkSeason(new Date()), register: siteDials(siteStyle, themeEditor('jack-up-the-vibe').own).register === 'night' ? ('night' as const) : ('day' as const), family: juvScheme(websiteBrand.accent), dials: siteRootDials(siteDials(siteStyle, themeEditor('jack-up-the-vibe').own)) }
                   : shearSite
@@ -438,7 +444,7 @@ export async function SitePage({
                   : servicesSite
                     ? { theme: 'services' as const, season: mensworkSeason(new Date()), register: siteDials(siteStyle).register === 'day' ? ('day' as const) : ('night' as const), dials: servicesDials(siteDials(siteStyle, themeEditor('services').own)) }
                     : null
-  const siteFontClass = wildSite ? WILDHEART_FONT_CLASS : netSite ? NETWORK_FONT_CLASS : networkKitSite ? NETWORK_KIT_FONT_CLASS : templeSite || templeKitSite ? TEMPLE_FONT_CLASS : midnightSite ? MIDNIGHT_FONT_CLASS : designerSite ? DESIGNER_FONT_CLASS : freeHumanSite ? FREE_HUMAN_FONT_CLASS : newWorldSite ? NEW_WORLD_FONT_CLASS : servicesSite ? SERVICES_FONT_CLASS : cyberwitchSite ? CYBERWITCH_FONT_CLASS : mindlessSite ? MINDLESS_FONT_CLASS : aidenTyackSite ? AIDEN_TYACK_FONT_CLASS : juvSite ? JUV_FONT_CLASS : shearSite ? SHEAR_FONT_CLASS : boutiqueSite ? BOUTIQUE_FONT_CLASS : coworkSite ? MELD_FONT_CLASS : travelSite ? TRAVEL_FONT_CLASS : undefined
+  const siteFontClass = wildSite ? WILDHEART_FONT_CLASS : netSite ? NETWORK_FONT_CLASS : networkKitSite ? NETWORK_KIT_FONT_CLASS : templeSite || templeKitSite ? TEMPLE_FONT_CLASS : midnightSite ? MIDNIGHT_FONT_CLASS : designerSite ? DESIGNER_FONT_CLASS : freeHumanSite ? FREE_HUMAN_FONT_CLASS : newWorldSite ? NEW_WORLD_FONT_CLASS : servicesSite ? SERVICES_FONT_CLASS : cyberwitchSite ? CYBERWITCH_FONT_CLASS : mindlessSite ? MINDLESS_FONT_CLASS : aidenTyackSite || craftsmanSite ? AIDEN_TYACK_FONT_CLASS : juvSite ? JUV_FONT_CLASS : shearSite ? SHEAR_FONT_CLASS : boutiqueSite ? BOUTIQUE_FONT_CLASS : coworkSite ? MELD_FONT_CLASS : travelSite ? TRAVEL_FONT_CLASS : undefined
   // The owner's global styles over the theme the site actually wears (ADR-1728).
   const lookOverrides = siteLookOverrides(render.lookStyle)
   const fullFooter = siteLook(render.lookStyle).footer === 'full'
@@ -455,8 +461,8 @@ export async function SitePage({
     return (
       <AccentScope vars={accentVars} theme={theme}>
         {skin ? (
-          <div data-house-theme={skin.theme} data-th={skin.theme === 'new-world' || skin.theme === 'services' || skin.theme === 'mindless' ? skin.register ?? 'night' : skin.theme === 'aiden-tyack' || skin.theme === 'jack-up-the-vibe' || skin.theme === 'shear' || skin.theme === 'cowork' || skin.theme === 'boutique' ? skin.register ?? 'day' : undefined} data-type={skin.dials?.type} data-motion={skin.dials?.motion} data-image={skin.dials?.image} data-season={skin.theme === 'celestial' ? skin.celestial?.season ?? undefined : skin.season} data-theme={skin.theme === 'celestial' ? (skin.celestial?.register === 'night' ? 'night' : 'parchment') : undefined} data-time={skin.theme === 'travel' ? skin.register : undefined} data-scheme={skin.theme === 'aiden-tyack' || skin.theme === 'jack-up-the-vibe' || skin.theme === 'shear' || skin.theme === 'cowork' || skin.theme === 'boutique' ? skin.family : skin.scheme} className={siteFontClass}>
-            <style>{wildSite ? WILDHEART_CSS : netSite ? NETWORK_CSS : networkKitSite ? NETWORK_KIT_CSS : templeSite ? TEMPLE_CSS : templeKitSite ? TEMPLE_KIT_CSS : midnightSite ? MIDNIGHT_CSS : designerSite ? DESIGNER_CSS : freeHumanSite ? FREE_HUMAN_CSS : newWorldSite ? NEW_WORLD_CSS + NEW_WORLD_DIALS_CSS : cyberwitchSite ? CYBERWITCH_CSS : mindlessSite ? MINDLESS_CSS : aidenTyackSite ? AIDEN_TYACK_CSS : juvSite ? JUV_CSS : shearSite ? SHEAR_CSS : boutiqueSite ? BOUTIQUE_CSS : coworkSite ? COWORK_CSS : celestialSite ? CELESTIAL_CSS : travelSite ? TRAVEL_CSS : servicesSite ? SERVICES_SITE_CSS : MENSWORK_CSS}</style>
+          <div data-house-theme={skin.theme} data-th={skin.theme === 'new-world' || skin.theme === 'services' || skin.theme === 'mindless' ? skin.register ?? 'night' : skin.theme === 'aiden-tyack' || skin.theme === 'craftsman' || skin.theme === 'jack-up-the-vibe' || skin.theme === 'shear' || skin.theme === 'cowork' || skin.theme === 'boutique' ? skin.register ?? 'day' : undefined} data-type={skin.dials?.type} data-motion={skin.dials?.motion} data-image={skin.dials?.image} data-season={skin.theme === 'celestial' ? skin.celestial?.season ?? undefined : skin.season} data-theme={skin.theme === 'celestial' ? (skin.celestial?.register === 'night' ? 'night' : 'parchment') : undefined} data-time={skin.theme === 'travel' ? skin.register : undefined} data-scheme={skin.theme === 'aiden-tyack' || skin.theme === 'craftsman' || skin.theme === 'jack-up-the-vibe' || skin.theme === 'shear' || skin.theme === 'cowork' || skin.theme === 'boutique' ? skin.family : skin.scheme} className={siteFontClass}>
+            <style>{wildSite ? WILDHEART_CSS : netSite ? NETWORK_CSS : networkKitSite ? NETWORK_KIT_CSS : templeSite ? TEMPLE_CSS : templeKitSite ? TEMPLE_KIT_CSS : midnightSite ? MIDNIGHT_CSS : designerSite ? DESIGNER_CSS : freeHumanSite ? FREE_HUMAN_CSS : newWorldSite ? NEW_WORLD_CSS + NEW_WORLD_DIALS_CSS : cyberwitchSite ? CYBERWITCH_CSS : mindlessSite ? MINDLESS_CSS : aidenTyackSite ? AIDEN_TYACK_CSS : craftsmanSite ? CRAFTSMAN_CSS : juvSite ? JUV_CSS : shearSite ? SHEAR_CSS : boutiqueSite ? BOUTIQUE_CSS : coworkSite ? COWORK_CSS : celestialSite ? CELESTIAL_CSS : travelSite ? TRAVEL_CSS : servicesSite ? SERVICES_SITE_CSS : MENSWORK_CSS}</style>
             <SiteComingSoon brandName={brandName} profileHref={profileHref} />
           </div>
         ) : (
