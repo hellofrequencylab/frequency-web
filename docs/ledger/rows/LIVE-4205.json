@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-4205",
+  "title": "Unclaimed listings say Remind me at the top of the event page, not RSVP",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "components/frequency/members/event/public-event-body.tsx",
+    "ref": "Re-audit 2026-12-16 (thread Find where visitors drop off, Daniel \"Re audit the system\"): 0 going RSVPs and 0 reminders since Dec 11 while the signed-out page of every unclaimed listing still led with an RSVP button."
+  },
+  "detail": "Re-audit 2026-12-16: on a signed-out unclaimed listing the hero action row still showed a primary RSVP button that jumped to a box saying RSVPs happen on the organizer's page (LIVE-3252), and the Remind me step (LIVE-3546) sat below the outbound link. 0 reminders and 0 going RSVPs in 5 days. FIX: FqPublicEventBody takes rsvpLabel (default RSVP); the share page passes Remind me for a listing that has not ended, so the first button names the step the box actually offers. Claimed events are unchanged.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/live-4205-listing-top-button.mjs",
+    "evidence": "Fails on main (fixed RSVP label). Passes on this branch.",
+    "checked": "2026-12-16"
+  },
+  "wave": "W7",
+  "closed": "2026-12-16"
+}

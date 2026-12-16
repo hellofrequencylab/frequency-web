@@ -76,6 +76,7 @@ export function FqPublicEventBody({
   venuePoint,
   calendar,
   upcomingDates,
+  rsvpLabel = 'RSVP',
 }: {
   structuredData: ReactNode
   slug: string
@@ -117,6 +118,8 @@ export function FqPublicEventBody({
   /** The Event Details card's add-to-calendar links, or null for a cancelled or finished event. */
   calendar: { icsHref: string; googleUrl: string } | null
   upcomingDates: { href: string; label: string }[]
+  /** LIVE-4205: the top button's words. An unclaimed listing takes no RSVP (LIVE-3252), so it says Remind me. */
+  rsvpLabel?: string
 }) {
   // THE COVER, RIGHT-SIZED AND ASKED FOR FIRST (PERF-011): a 1080 px optimizer rendition, preloaded from the HTML
   // itself (React hoists the link into <head>). Measured on production 2026-11-19: one cover alone was 1.24 MB.
@@ -169,7 +172,7 @@ export function FqPublicEventBody({
               {!ended && !cancelled && (
                 <a className="btn pa" href="#rsvp">
                   <FqIcon name="event" />
-                  RSVP
+                  {rsvpLabel}
                 </a>
               )}
               <EventShareButton slug={slug} title={title} sharerProfileId={null} className="btn" />
