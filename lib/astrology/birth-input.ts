@@ -11,9 +11,9 @@ import { localBirthToUtc } from '@/lib/astrology/sky-data'
 import { tzFromLatLng } from '@/lib/time/zone'
 import type { BirthData } from '@/lib/match/prefs'
 
-export type BirthPlaceInput = { label: string; lat: number; lng: number }
+type BirthPlaceInput = { label: string; lat: number; lng: number }
 
-export interface BirthInput {
+interface BirthInput {
   /** 'YYYY-MM-DD'. */
   date: string
   /** Local 'HH:MM'; empty or absent means unknown. */
@@ -23,7 +23,7 @@ export interface BirthInput {
 }
 
 /** The three stored fields, written together so the chart always matches the details. */
-export interface BirthRecord {
+interface BirthRecord {
   birth_data: BirthData
   natal_chart: unknown
   birth_sky: unknown

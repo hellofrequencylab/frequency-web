@@ -469,7 +469,7 @@ export async function findPerson(query: string): Promise<string | null> {
 // keeps them on their CRM contact as meta.team.birth, which moves onto their account when they sign up.
 // authz-delegated: every caller is app/(main)/team/birth-actions.ts or a page that checked the viewer first.
 
-export type TeamBirthDetails = {
+type TeamBirthDetails = {
   optIn: boolean
   date: string
   time: string
