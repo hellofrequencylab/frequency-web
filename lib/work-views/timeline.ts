@@ -6,14 +6,16 @@
 import { addDays, diffDays, monthDayLabel, weekStartOnOrBefore } from '@/lib/calendar/planner/days'
 
 /** How much time the Timeline shows at once. */
-export const TIMELINE_ZOOMS = ['weeks', 'month', 'quarter'] as const
-export type TimelineZoom = (typeof TIMELINE_ZOOMS)[number]
-export const TIMELINE_ZOOM_LABELS: Record<TimelineZoom, string> = { weeks: '2 weeks', month: '6 weeks', quarter: 'Quarter' }
+const TIMELINE_ZOOMS = ['weeks', 'month', 'quarter'] as const
+/** The picker's choices: one week first (what a phone opens on), then the three wider zooms. */
+export const TIMELINE_ZOOM_CHOICES = ['week', ...TIMELINE_ZOOMS] as const
+export type TimelineZoom = (typeof TIMELINE_ZOOM_CHOICES)[number]
+export const TIMELINE_ZOOM_LABELS: Record<TimelineZoom, string> = { week: '1 week', weeks: '2 weeks', month: '6 weeks', quarter: 'Quarter' }
 
 /** Days on screen, and days one Earlier or Later step moves. Whole weeks, so the ticks never slide. */
-const ZOOM_DAYS: Record<TimelineZoom, number> = { weeks: 14, month: 42, quarter: 91 }
-const ZOOM_STEP: Record<TimelineZoom, number> = { weeks: 7, month: 21, quarter: 42 }
-const ZOOM_TICK: Record<TimelineZoom, number> = { weeks: 7, month: 7, quarter: 14 }
+const ZOOM_DAYS: Record<TimelineZoom, number> = { week: 7, weeks: 14, month: 42, quarter: 91 }
+const ZOOM_STEP: Record<TimelineZoom, number> = { week: 7, weeks: 7, month: 21, quarter: 42 }
+const ZOOM_TICK: Record<TimelineZoom, number> = { week: 1, weeks: 7, month: 7, quarter: 14 }
 
 export interface TimelineWindow {
   /** First day shown. Always the first day of a week. */
@@ -23,10 +25,17 @@ export interface TimelineWindow {
   days: number
 }
 
-/** The window around a day: it opens on the week before that day, so what just passed stays in view. */
+/** The zoom a screen opens on: one week on a phone (Projects redesign build brief, step 8: "Timeline opens
+ *  on a short week"), six weeks anywhere wider. */
+export function defaultTimelineZoom(narrow: boolean): TimelineZoom {
+  return narrow ? 'week' : 'month'
+}
+
+/** The window around a day: it opens on the week before that day, so what just passed stays in view. The
+ *  one-week zoom is that day's own week, since a week of last week would show nothing of this one. */
 export function timelineWindow(zoom: TimelineZoom, anchor: string): TimelineWindow {
   const days = ZOOM_DAYS[zoom]
-  const start = weekStartOnOrBefore(addDays(anchor, -7))
+  const start = weekStartOnOrBefore(zoom === 'week' ? anchor : addDays(anchor, -7))
   return { start, end: addDays(start, days - 1), days }
 }
 

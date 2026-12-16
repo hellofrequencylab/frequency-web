@@ -6,12 +6,13 @@
 // lib/work-views/timeline.ts; this file only draws it. It knows nothing about projects, so the To-dos
 // screen draws on it too.
 
-import { useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
+import { useRef, useState, useSyncExternalStore, type PointerEvent as ReactPointerEvent } from 'react'
 import { Button } from '@/components/ui/button'
 import { SegmentedControl } from '@/components/ui/segmented-control'
 import { dayLabel, monthDayLabel } from '@/lib/calendar/planner/days'
 import {
-  TIMELINE_ZOOMS,
+  TIMELINE_ZOOM_CHOICES,
+  defaultTimelineZoom,
   TIMELINE_ZOOM_LABELS,
   dragDays,
   shiftTimeline,
@@ -42,7 +43,17 @@ export interface TimelineGroup {
   rows: TimelineRow[]
 }
 
-const ZOOM_SEGMENTS = TIMELINE_ZOOMS.map((z) => ({ value: z, label: TIMELINE_ZOOM_LABELS[z] }))
+// A PHONE (below the md width). False on the server and on the first paint, so the markup always matches.
+const NARROW = '(max-width: 767px)'
+function subscribeNarrow(onChange: () => void) {
+  if (typeof window === 'undefined' || !window.matchMedia) return () => {}
+  const mq = window.matchMedia(NARROW)
+  mq.addEventListener('change', onChange)
+  return () => mq.removeEventListener('change', onChange)
+}
+const isNarrow = () => typeof window !== 'undefined' && Boolean(window.matchMedia) && window.matchMedia(NARROW).matches
+
+const ZOOM_SEGMENTS = TIMELINE_ZOOM_CHOICES.map((z) => ({ value: z, label: TIMELINE_ZOOM_LABELS[z] }))
 
 const TONE: Record<TimelineRow['tone'], string> = {
   active: 'border-primary bg-primary-bg text-text',
@@ -79,7 +90,10 @@ export function Timeline({
   onMove?: (id: string, deltaDays: number) => void
   busy?: boolean
 }) {
-  const [zoom, setZoom] = useState<TimelineZoom>('month')
+  // It opens on one week on a phone and six weeks anywhere wider; a zoom the person picks then stays.
+  const narrow = useSyncExternalStore(subscribeNarrow, isNarrow, () => false)
+  const [picked, setZoom] = useState<TimelineZoom | null>(null)
+  const zoom = picked ?? defaultTimelineZoom(narrow)
   const [anchor, setAnchor] = useState(today)
   const [showUndated, setShowUndated] = useState(false)
   const win = timelineWindow(zoom, anchor)
