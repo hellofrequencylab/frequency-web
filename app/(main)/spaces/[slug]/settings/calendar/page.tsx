@@ -64,40 +64,48 @@ export default async function SpaceCalendarConsolePage({
   const space = await getVisibleSpaceBySlug(slug, viewerProfileId)
   if (!space) notFound()
 
-  const { canManage, staffViewing } = await resolveSpaceManageAccess(space, viewerProfileId, caller?.webRole)
+  // Read together (LIVE-4056): the access check, the capabilities and the cookie jar do not wait on each other.
+  const [{ canManage, staffViewing }, caps, jar] = await Promise.all([
+    resolveSpaceManageAccess(space, viewerProfileId, caller?.webRole),
+    getSpaceCapabilities(space, viewerProfileId),
+    cookies(),
+  ])
   if (!canManage && !staffViewing) notFound()
   setActiveSpace(space)
 
   const brandName = space.brandName ?? space.name
-  const caps = await getSpaceCapabilities(space, viewerProfileId)
   const featureLocked = !staffViewing && !spaceFunctionAccess(space, 'events', caps.role)
 
   const now = new Date()
   const { year: initialYear, month1: initialMonth1 } = openingMonth(now, space.timeZone, query)
   const nowIso = now.toISOString()
-  const jar = await cookies()
   const asked = firstOf(query.view)
   const initialView = asked ?? jar.get(calendarViewCookieName(slug))?.value ?? null
 
   // THE CALENDAR (components/calendar-suite/), read through the one loader the Space tab's Admin view
   // shares (lib/calendar/team-suite.ts), so the two always draw the same team calendar.
-  const loaded = featureLocked
-    ? null
-    : await loadTeamCalendarSuite(space, {
-        canManage,
-        initialYear,
-        initialMonth1,
-        initialView,
-        initialPlanId: firstOf(query.plan),
-        // A create started from this calendar comes back to it once the event is published (LIVE-2319).
-        returnPath: `/spaces/${slug}/settings/calendar`,
-        now,
-      })
+  // ONE ROUND (LIVE-4056): the team calendar, the public view's rows and the co-host requests leave together.
+  const [loaded, publicRead, coHostRequests] = await Promise.all([
+    featureLocked
+      ? null
+      : loadTeamCalendarSuite(space, {
+          canManage,
+          initialYear,
+          initialMonth1,
+          initialView,
+          initialPlanId: firstOf(query.plan),
+          // A create started from this calendar comes back to it once the event is published (LIVE-2319).
+          returnPath: `/spaces/${slug}/settings/calendar`,
+          now,
+        }),
+    featureLocked ? null : loadPublicCalendar(space, query, now),
+    featureLocked ? [] : listIncomingShareRequestsForSpace(space.id),
+  ])
   // Public view, read through the same loader the Space's Calendar tab uses (public-calendar.tsx).
   // Its sky is the team calendar's own (lib/calendar/team-suite.ts computes it on the server over the
   // months the console can reach), so astronomy-engine stays inside the files the ephemeris test names.
-  const publicCalendar = featureLocked || !loaded ? null : (
-    <CalendarWorkspace {...(await loadPublicCalendar(space, query, now)).workspace} skyMarkers={loaded.suite.sky} showTeamLink={false} />
+  const publicCalendar = !loaded || !publicRead ? null : (
+    <CalendarWorkspace {...publicRead.workspace} skyMarkers={loaded.suite.sky} showTeamLink={false} />
   )
   // The line above the calendar is Today's own count (one rule, not two), streamed in beside the calendar.
   const needs =
@@ -106,7 +114,6 @@ export default async function SpaceCalendarConsolePage({
         <CalendarTodayLine space={{ id: space.id, slug: space.slug, name: brandName, timeZone: space.timeZone }} viewerId={viewerProfileId} />
       </Suspense>
     ) : null
-  const coHostRequests = featureLocked ? [] : await listIncomingShareRequestsForSpace(space.id)
 
   // The deep-management table below the calendar: duplicate / cancel / delete per event.
   const managedEvents: ManagedEvent[] = (loaded?.ownedRows ?? []).map((ev) => ({

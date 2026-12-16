@@ -16,8 +16,12 @@ import { assigneeChoices, mergeSharedTasks, type AssigneeChoice } from './shared
 
 /** This Space's own to-dos, then the to-dos of every Plan shared with it, marked with the host. */
 export async function listTasksWithShared(spaceId: string): Promise<CrmTask[]> {
-  const own = await listTasks({ spaceId, limit: 500 })
+  // Started together (LIVE-4056): the Space's own to-dos are on their way while the session proves the
+  // shared plan ids, and most Spaces stop right after.
+  const ownRead = listTasks({ spaceId, limit: 500 })
+  ownRead.catch(() => undefined)
   const sharedIds = await listSharedPlanIds(spaceId)
+  const own = await ownRead
   if (sharedIds.length === 0) return own
   const [shared, plans] = await Promise.all([listTasksInPlans(sharedIds, 500), listPlansSharedWith(spaceId)])
   const hostIds = [...new Set(plans.map((p) => p.spaceId))]
