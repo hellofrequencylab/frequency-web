@@ -12,7 +12,7 @@
 /** The theme root every Alloy surface draws under. */
 export const ALLOY_ROOT = '[data-house-theme="alloy"]'
 
-export type AlloyMetalId = 'copper' | 'brass' | 'steel'
+type AlloyMetalId = 'copper' | 'brass' | 'steel'
 
 interface MetalRamp {
   /** The seven steps of the plate ramp, 200 (lightest on Night) to 800 (the deepest tint). */
@@ -76,18 +76,6 @@ export const ALLOY_METALS = [
   { id: 'brass', label: 'Brass', accent: '#c4a253', text: '#7d5c0f', on: '#1b1512' },
   { id: 'steel', label: 'Steel', accent: '#94a0ad', text: '#364657', on: '#1b1512' },
 ] as const satisfies readonly { id: AlloyMetalId; label: string; accent: string; text: string; on: string }[]
-
-/** The metal an owner's accent pick names: a metal id, its label, or its swatch hex. Anything else is Copper. */
-export function alloyMetal(accent: string | null | undefined): AlloyMetalId {
-  const want = (accent ?? '').trim().toLowerCase()
-  return ALLOY_METALS.find((m) => m.id === want || m.label.toLowerCase() === want || m.accent === want)?.id ?? 'copper'
-}
-
-/** The flat palette per metal that mail reads (a mail client cannot resolve a CSS variable). */
-export function alloyMetalInks(id: AlloyMetalId): { night: string; day: string; plate: string; edge: string } {
-  const m = METALS[id]
-  return { night: m.ramp[2], day: m.dayRamp[2], plate: ALLOY_METALS.find((x) => x.id === id)?.accent ?? '#c98663', edge: m.ramp[0] }
-}
 
 /** The flat palette theme-aware Spotlight and mail read: Night, with the Copper plate. */
 export const ALLOY_SURFACE = {
