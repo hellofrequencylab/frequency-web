@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-4204",
+  "title": "The pay-first welcome step offers \"Own This Theme!\" under a picked theme that is for sale",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "components/founder/theme-upsell-slot.tsx",
+    "ref": "Owner 2026-12-16: \"The theme buyout upgrade should be a one button upsell.\" Buy-path ruling \"Pay first, hide the free card\" (audit doc https://claude.ai/artifact/WzJeaTgrWXx3Z9fThHGcTM): theme step after payment, New World plus 3 suggestions, the buyout as one button there. Slot left empty by LIVE-4210 for this change."
+  },
+  "detail": "Step 4 of 5. BEFORE: ThemeUpsellSlot on /spaces/<slug>/welcome returned null. FIX: it renders OwnThisThemeButton (LIVE-4202) under the theme the new owner picked, for the five sellable themes only (Bold, Cyber Witch, Network kit, Temple kit, Travel; the founder suggestions include Bold, Cyber Witch, Network kit and Temple kit). The button still asks the server whether that theme is on offer to this Space, so it shows nothing while THEME_EXCLUSIVES_ENABLED is off, when another Space wears the theme, or when someone holds it; it opens its own $997 checkout on the page and never routes into the builder. Turning the switch on is step 5 (a live test purchase and refund first).",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/live-4204.mjs",
+    "evidence": "Fails on main (the slot returns null). Passes on this branch; the probe also checks the slot names exactly the SELLABLE_THEMES of lib/theme/exclusive-sale.ts and never links the builder.",
+    "checked": "2026-12-16"
+  },
+  "closed": "2026-12-16",
+  "wave": "W7"
+}
