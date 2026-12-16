@@ -25,6 +25,7 @@ import {
   sendEventCancelledEmail,
   sendEventClaimInviteEmail,
   sendEventClaimedReceiptEmail,
+  sendFounderWelcomeEmail,
   sendEventReminderEmail,
   sendEventRsvpConfirmationEmail,
   sendEventUpdateEmail,
@@ -426,6 +427,7 @@ export const SAMPLE_SPECS: readonly SampleSpec[] = [
   { id: 'promoted-seat', group: 'Events', run: () => { const p = { recipientName: 'Maya', eventTitle: 'Sunrise sound bath', whenAbsolute: WHEN, location: 'Moonlight Beach, Encinitas', hostName: 'Jordan', circleName: 'Dawn swimmers', eventUrl: EVENT_URL, icsUrl: `${EVENT_URL}.ics`, googleCalUrl: 'https://calendar.google.com/calendar/r/eventedit?text=Sunrise+sound+bath', unsubscribeUrl: UNSUB }; return { to: TO, subject: `${PROMOTED_SEAT_LINE} Sunrise sound bath`, html: promotedSeatHtml(p), text: promotedSeatText(p) } } },
   { id: 'event-claim-invite', group: 'Events', run: () => sendEventClaimInviteEmail({ to: TO, organizerName: 'Jordan', posterName: 'Jordan', eventTitle: 'Sunrise sound bath', whenLine: WHEN, location: 'Moonlight Beach, Encinitas', claimUrl: `${SITE}/claim/abc123`, eventUrl: EVENT_URL }) },
   { id: 'event-claimed-receipt', group: 'Events', run: () => sendEventClaimedReceiptEmail({ to: TO, eventTitle: 'Sunrise sound bath', eventUrl: EVENT_URL }) },
+  { id: 'founder-welcome', group: 'Money', run: () => sendFounderWelcomeEmail({ to: TO, welcomeUrl: `${SITE}/spaces/north-light/welcome` }) },
 
   // ── Tickets and bookings ─────────────────────────────────────────────────────────────────────────────
   { id: 'member-ticket', group: 'Tickets and bookings', run: () => sendMemberTicketEmail({ to: TO, recipientName: 'Maya', eventTitle: 'Sunrise sound bath', whenAbsolute: WHEN, location: 'Moonlight Beach, Encinitas', addressHidden: false, hostName: 'Jordan', circleName: 'Dawn swimmers', eventUrl: EVENT_URL, qty: 2, tierName: 'General', amountLabel: '$30', icsUrl: `${EVENT_URL}.ics`, googleCalUrl: null }) },

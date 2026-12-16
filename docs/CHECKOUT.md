@@ -349,8 +349,10 @@ module; a creator asks it and never restates the number.
   subscription.
 - **A Founding Year is paid before any setup (LIVE-4210, owner card 2026-12-16 "Pay first, hide the free
   card").** Someone with no Space who presses a Founding Year button lands on the public `/founding/<plan>`
-  page (`lib/pricing/founding-links.ts`). A visitor gives an email and types the code it sends (the `/join`
-  send and code, so the account is proven before money moves); the page comes back with the card form open.
+  page (`lib/pricing/founding-links.ts`). A visitor gives an email and goes straight to the card
+  (`startFounderGuestCheckout`, LIVE-4230); once paid, `finishFounderGuest` signs them in from the paid
+  session, once (`guestSignInAllowed`). Only an address that already has an account types the `/join` code
+  first, so a payment never opens someone else's account.
   `startFounderCheckout` (`lib/founder/pay-first-actions.ts`) makes a private placeholder Space marked
   `preferences.founderPayFirst` and opens its checkout through `startSpaceLoadoutCheckout`, the same seam
   every Space plan uses. After paying, `/spaces/<slug>/welcome` books the 15-minute setup call first; the

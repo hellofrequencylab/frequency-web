@@ -16,7 +16,15 @@
 // changeSpaceHandle, applyMegaTheme behind the same edit check), so nothing here can do what the owner could not
 // already do in their settings.
 
+import { headers } from 'next/headers'
+import { SITE_URL } from '@/lib/site'
 import { getMyProfileId } from '@/lib/auth'
+import { createClient } from '@/lib/supabase/server'
+import { rateLimitOk } from '@/lib/rate-limit'
+import { botCheckMissing } from '@/lib/auth/bot-check'
+import { finishSignIn } from '@/lib/auth/finish-sign-in'
+import { stripe } from '@/lib/billing/stripe'
+import { recordSpacePlanFromSessionId } from '@/lib/billing/space-plan-checkout'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { createSpace } from '@/lib/spaces/provision'
 import { getSpaceById, getSpaceBySlug, patchSpacePreferences } from '@/lib/spaces/store'
@@ -29,13 +37,20 @@ import { isMegaThemeId } from '@/lib/theme/mega-theme'
 import { slugify } from '@/lib/utils'
 import { startSpaceLoadoutCheckout } from '@/app/(main)/spaces/[slug]/settings/billing/actions'
 import { type ActionResult, fail, isError, ok } from '@/lib/action-result'
-import { FOUNDER_PAY_FIRST_KEY, readFounderPayFirst, placeholderSpaceName, placeholderHandle } from './pay-first'
+import {
+  FOUNDER_PAY_FIRST_KEY,
+  guestSignInAllowed,
+  looksLikeEmail,
+  readFounderPayFirst,
+  placeholderSpaceName,
+  placeholderHandle,
+} from './pay-first'
 
 type Period = 'year' | 'month'
 
 /** The Space this person's pay-first checkout runs on: the placeholder they already have, the one Space they own,
  *  or a new placeholder. Someone who runs several Spaces picks one on the plan page instead. */
-async function founderSpace(profileId: string, plan: string, period: Period): Promise<ActionResult<{ slug: string }>> {
+async function founderSpace(profileId: string, plan: string, period: Period, guest = false): Promise<ActionResult<{ slug: string }>> {
   const operated = await listOperatedSpaces(profileId)
   if (operated.length > 1) return fail('You run more than one Space. Pick the one this is for on its Billing page.')
   if (operated.length === 1) return ok({ slug: operated[0].slug })
@@ -49,7 +64,7 @@ async function founderSpace(profileId: string, plan: string, period: Period): Pr
     const made = await createSpace({ type: 'business', name, slug, visibility: 'private', plan, planPeriod: period, stayOnPage: true })
     if (made && 'data' in made && made.data) {
       const space = await getSpaceBySlug(made.data.slug)
-      if (space) await patchSpacePreferences(space.id, { [FOUNDER_PAY_FIRST_KEY]: { plan, period, setupDone: false } })
+      if (space) await patchSpacePreferences(space.id, { [FOUNDER_PAY_FIRST_KEY]: { plan, period, setupDone: false, guest } })
       return ok({ slug: made.data.slug })
     }
     if (made && isError(made) && !/taken/i.test(made.error)) return fail(made.error)
@@ -66,12 +81,20 @@ export async function startFounderCheckout(input: {
 }): Promise<ActionResult<{ slug: string; clientSecret?: string; url?: string; sessionId?: string }>> {
   const profileId = await getMyProfileId()
   if (!profileId) return fail('Sign in to claim your Founding Year.')
+  return founderCheckoutFor(profileId, input, false)
+}
+
+async function founderCheckoutFor(
+  profileId: string,
+  input: { plan: string; period?: string; forceHosted?: boolean },
+  guest: boolean,
+): Promise<ActionResult<{ slug: string; clientSecret?: string; url?: string; sessionId?: string }>> {
   const plan = asFoundingYearPlan(input.plan)
   if (!plan) return fail('Pick Business or Collective.')
   if (!foundingYearOpen()) return fail('The Founding Year has closed. The regular plans are on the pricing page.')
   const period: Period = input.period === 'month' ? 'month' : 'year'
 
-  const space = await founderSpace(profileId, plan, period)
+  const space = await founderSpace(profileId, plan, period, guest)
   if (isError(space)) return space
   const checkout = await startSpaceLoadoutCheckout(space.data.slug, { plan, interval: period, forceHosted: input.forceHosted === true })
   if (isError(checkout)) return checkout
@@ -82,6 +105,118 @@ export async function startFounderCheckout(input: {
     .catch(() => null)
   // Both session shapes pass through: the on-page form's secret, or the hosted URL when the form cannot be offered.
   return ok({ slug: space.data.slug, clientSecret: checkout.data.clientSecret, url: checkout.data.url, sessionId: checkout.data.sessionId })
+}
+
+// ── EMAIL, THEN CARD (owner card 2026-12-16 "Move the code after payment") ──────────────────────────────────────────
+//
+// A visitor gives an email and goes straight to the card. The account is made for that address, signed in only for
+// the length of this one call so the existing, caller-bound steps (createSpace, the Space plan checkout) run as it,
+// and signed out again before the answer goes back: the browser holds no session until the card is paid. Once paid,
+// finishFounderGuest signs the buyer in from the paid session (guestSignInAllowed: a guest placeholder not yet used,
+// a complete and recent session, the address Stripe charged equal to the account's). The sign-in code still comes
+// first for an address that already has an account, so a payment can never open someone else's.
+//
+// authz-ok: the public front door, throttled per IP and per address; the bot check token is required while it is on.
+export async function startFounderGuestCheckout(input: {
+  plan: string
+  period?: string
+  email: string
+  captchaToken?: string
+  forceHosted?: boolean
+}): Promise<ActionResult<{ slug?: string; clientSecret?: string; url?: string; sessionId?: string; needsCode?: boolean }>> {
+  if (await getMyProfileId()) return startFounderCheckout(input)
+  const email = (input.email ?? '').trim().toLowerCase()
+  if (!looksLikeEmail(email)) return fail('Enter the email you want your receipt and your Space on.')
+  if (!asFoundingYearPlan(input.plan)) return fail('Pick Business or Collective.')
+  if (!foundingYearOpen()) return fail('The Founding Year has closed. The regular plans are on the pricing page.')
+  if (botCheckMissing(input.captchaToken?.trim() || undefined)) return fail('One moment, we are checking this is a person. Try again.')
+  const h = await headers()
+  const ip = h.get('x-forwarded-for')?.split(',')[0]?.trim() || h.get('x-real-ip') || 'unknown'
+  if (!(await rateLimitOk('founder:guest-ip', ip, 6, '10 m', { whenUnconfigured: 'allow' }))) return fail('Too many tries. Please wait a few minutes.')
+  if (!(await rateLimitOk('founder:guest-email', email, 4, '10 m', { whenUnconfigured: 'allow' }))) return fail('Too many tries. Please wait a few minutes.')
+
+  const admin = createAdminClient()
+  const mint = () => admin.auth.admin.generateLink({ type: 'magiclink', email })
+  let { data: link } = await mint()
+  const existing = link?.user as { user_metadata?: Record<string, unknown> } | undefined
+  // An account that is not one of our own unpaid guest starts signs in with the code first, as before.
+  if (existing && existing.user_metadata?.founder_guest !== true) return ok({ needsCode: true })
+  if (!link?.properties?.hashed_token) {
+    const made = await admin.auth.admin.createUser({ email, email_confirm: true, user_metadata: { founder_guest: true } })
+    if (made.error) return ok({ needsCode: true })
+    ;({ data: link } = await mint())
+  }
+  const tokenHash = link?.properties?.hashed_token
+  if (!tokenHash) return ok({ needsCode: true })
+
+  const supabase = await createClient()
+  const { error: verifyErr } = await supabase.auth.verifyOtp({ token_hash: tokenHash, type: 'email' })
+  if (verifyErr) return ok({ needsCode: true })
+  try {
+    const profileId = await getMyProfileId()
+    if (!profileId) return ok({ needsCode: true })
+    return await founderCheckoutFor(profileId, input, true)
+  } finally {
+    // Signed out before the answer leaves: the browser holds no session until the card is paid.
+    await supabase.auth.signOut({ scope: 'local' }).catch(() => null)
+  }
+}
+
+/** After the card is paid: settle the plan, then sign the buyer in from the paid session (once) and hand back where
+ *  to go next. A signed-in buyer only settles. */
+// authz-ok: the paid Checkout Session id is the bearer, and guestSignInAllowed checks it against the Space's own guest
+// marker and owner before anyone is signed in; the marker is cleared on first use. Throttled per IP.
+export async function finishFounderGuest(sessionId: string): Promise<ActionResult<{ next: string }>> {
+  if (!sessionId || !sessionId.startsWith('cs_') || !stripe) return fail('Not a checkout session.')
+  const h = await headers()
+  const ip = h.get('x-forwarded-for')?.split(',')[0]?.trim() || h.get('x-real-ip') || 'unknown'
+  if (!(await rateLimitOk('founder:guest-finish', ip, 20, '10 m', { whenUnconfigured: 'allow' }))) return fail('Too many tries. Please wait a few minutes.')
+
+  await recordSpacePlanFromSessionId(sessionId).catch(() => false)
+  const session = (await stripe.checkout.sessions.retrieve(sessionId).catch(() => null)) as {
+    status?: string | null
+    created?: number
+    metadata?: Record<string, string> | null
+    customer_email?: string | null
+    customer_details?: { email?: string | null } | null
+  } | null
+  const spaceId = session?.metadata?.space_id
+  if (!session || !spaceId) return fail('We could not find that payment.')
+  const space = await getSpaceById(spaceId)
+  if (!space) return fail('We could not find that Space.')
+  const welcome = `/spaces/${space.slug}/welcome`
+  if (await getMyProfileId()) return ok({ next: welcome })
+
+  const marker = readFounderPayFirst(space.preferences)
+  const admin = createAdminClient()
+  const { data: owner } = await admin.from('profiles').select('auth_user_id').eq('id', space.ownerProfileId ?? '').maybeSingle()
+  const authUserId = (owner as { auth_user_id?: string | null } | null)?.auth_user_id ?? null
+  const { data: user } = authUserId ? await admin.auth.admin.getUserById(authUserId) : { data: null }
+  const ownerEmail = user?.user?.email ?? null
+  const allowed = guestSignInAllowed({
+    marker,
+    sessionStatus: session.status,
+    sessionCreatedUnix: session.created,
+    nowUnix: Math.floor(Date.now() / 1000),
+    paidEmail: session.customer_details?.email ?? session.customer_email,
+    ownerEmail,
+  })
+  // Not allowed (already used, too old, a different address): the welcome page asks them to sign in, which sends the code.
+  if (!allowed || !ownerEmail || !marker) return ok({ next: welcome })
+
+  // One use: clear the marker first, so a replayed session id can never sign anyone in again.
+  await patchSpacePreferences(space.id, { [FOUNDER_PAY_FIRST_KEY]: { ...marker, guest: false } })
+  const { data: link } = await admin.auth.admin.generateLink({ type: 'magiclink', email: ownerEmail })
+  const tokenHash = link?.properties?.hashed_token
+  if (!tokenHash) return ok({ next: welcome })
+  const supabase = await createClient()
+  const { error } = await supabase.auth.verifyOtp({ token_hash: tokenHash, type: 'email' })
+  if (error) return ok({ next: welcome })
+  await admin.auth.admin.updateUserById(authUserId as string, { user_metadata: { founder_guest: false } }).catch(() => null)
+  const { destination } = await finishSignIn(supabase, welcome).catch(() => ({ destination: welcome }))
+  const { sendFounderWelcomeEmail } = await import('@/lib/email')
+  await sendFounderWelcomeEmail({ to: ownerEmail, welcomeUrl: `${SITE_URL}${welcome}` }).catch(() => null)
+  return ok({ next: destination })
 }
 
 /** The optional step after paying: a business name, the one line on what they offer, and a look. Every field may be

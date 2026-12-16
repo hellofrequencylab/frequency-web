@@ -2918,6 +2918,34 @@ ${postalAddress()}
 }
 const CLAIM_REPLY_TO = 'hello@frequencylocal.com'
 
+/** FOUNDER WELCOME (LIVE-4230, owner card 2026-12-16 "Move the code after payment"). A buyer who paid a Founding Year
+ *  with only an email is signed in on the device that paid; this is their way back from any other one. The button opens
+ *  their Space's welcome step, which asks a signed-out visitor to sign in and sends the code. No price, no figures. */
+export async function sendFounderWelcomeEmail(params: { to: string; welcomeUrl: string }) {
+  const { to, welcomeUrl } = params
+  const html = emailShell(`
+    <h1 data-fq="fq-h1" style="${h1Style}">Welcome, Founder</h1>
+    <p data-fq="fq-p" style="${pStyle}">Your Founding Year is in, and your Space is waiting. Book your 15-minute setup call and we will set it up with you.</p>
+    ${emailButton('Book my setup call', welcomeUrl)}
+    <p data-fq="fq-p" style="${pStyle}">On another device, sign in with this email address and we will send you a code.</p>
+    <hr data-fq="fq-rule" style="${dividerStyle}">
+    <p data-fq="fq-muted" style="font-size:13px;color:${palette.textMuted};">Wasn't you? Reply to this email and we'll sort it out right away.</p>
+  `, `You're getting this because you claimed a Founding Year on Frequency.<br>${orgContactLine()}`)
+  const text = `Welcome, Founder
+
+Your Founding Year is in, and your Space is waiting. Book your 15-minute setup call and we will set it up with you.
+
+Book my setup call: ${welcomeUrl}
+
+On another device, sign in with this email address and we will send you a code.
+
+Wasn't you? Reply to this email and we'll sort it out right away.
+
+${postalAddress()}
+`
+  await enqueueEmail({ to, subject: 'Welcome, Founder: book your setup call', html, text, replyTo: CLAIM_REPLY_TO })
+}
+
 // Weekly community digest ──────────────────────────────────────────────────────
 
 function formatDigestDate(iso: string): string {
