@@ -14,7 +14,7 @@
 import { contrastRatio } from '@/lib/spaces/accent'
 import { MEGA_SURFACES } from '@/lib/theme/mega-surfaces'
 
-export type HouseKitEmailTheme = 'bold' | 'wildheart' | 'aiden-tyack' | 'jack-up-the-vibe'
+export type HouseKitEmailTheme = 'bold' | 'wildheart' | 'aiden-tyack' | 'craftsman' | 'jack-up-the-vibe'
 
 /** Each theme's presentation: the faces it loads, the case its headline wears and its corners. */
 const LOOK: Record<HouseKitEmailTheme, { sheet: string; display: string; body: string; label: string; /** The quote's face, when not the display. */ voice?: string; upper: boolean; weight: number; italicEm: boolean; btnR: number; cardR: number }> = {
@@ -34,6 +34,15 @@ const LOOK: Record<HouseKitEmailTheme, { sheet: string; display: string; body: s
   },
   // PRIVATE (LIVE-2515): the Aiden Tyack theme's letters, for the aidentyack Space's own mail. Grenze Gotisch is never set in caps.
   'aiden-tyack': {
+    sheet: 'https://fonts.googleapis.com/css2?family=Grenze+Gotisch:wght@700&family=Archivo:wght@400;600&family=Cormorant+Garamond:ital,wght@1,500&display=swap',
+    display: "'Grenze Gotisch', Georgia, 'Times New Roman', serif",
+    body: "Archivo, 'Helvetica Neue', Arial, sans-serif",
+    label: "Archivo, 'Helvetica Neue', Arial, sans-serif",
+    voice: "'Cormorant Garamond', Georgia, 'Times New Roman', serif",
+    upper: false, weight: 700, italicEm: false, btnR: 3, cardR: 3,
+  },
+  // PUBLIC: Craftsman, Aiden Tyack's generic twin, writes the same letters in the same faces.
+  craftsman: {
     sheet: 'https://fonts.googleapis.com/css2?family=Grenze+Gotisch:wght@700&family=Archivo:wght@400;600&family=Cormorant+Garamond:ital,wght@1,500&display=swap',
     display: "'Grenze Gotisch', Georgia, 'Times New Roman', serif",
     body: "Archivo, 'Helvetica Neue', Arial, sans-serif",

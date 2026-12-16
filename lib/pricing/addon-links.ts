@@ -19,6 +19,8 @@ interface AddOnTarget {
   noSpace?: string
   /** A mailto subject, for the one add-on that is set up on a call. */
   contact?: string
+  /** Where someone with no Space starts, signed in or not (the builder signs a visitor in on the way). */
+  start?: string
 }
 
 const TARGETS: Record<string, AddOnTarget> = {
@@ -29,6 +31,9 @@ const TARGETS: Record<string, AddOnTarget> = {
   network_sites: { label: 'Add a site', inSpace: '/settings/websites' },
   independent_network: { label: 'Talk to us', contact: 'Independent Network' },
   crew: { label: 'Join Crew', noSpace: '/upgrade' },
+  // The Non Profit card's "Get verified" (SCAN-1640). It opened the free builder even for someone who already runs a
+  // Space, where verifying is one form on Plan and billing. A Space is needed first, so with none it is still the builder.
+  nonprofit: { label: 'Get verified', inSpace: '/settings/billing/verify', start: '/spaces/new?plan=nonprofit' },
 }
 
 export function addOnLabel(key: string): string | null {
@@ -47,9 +52,10 @@ export function resolveAddOn(key: string, viewer: AddOnLinkViewer): string | nul
   const t = TARGETS[key]
   if (!t || t.contact) return null
   const back = `/pricing/add/${key}`
+  const slugs = viewer.signedIn ? viewer.spaceSlugs : []
+  if (t.start && slugs.length === 0) return t.start
   if (!viewer.signedIn) return `/sign-in?next=${encodeURIComponent(back)}`
   if (t.noSpace) return t.noSpace
-  const slugs = viewer.spaceSlugs
   if (slugs.length === 0) return '/spaces/new'
   const inSpace = t.inSpace ?? ''
   // Several Spaces: ask which one, then open the same page inside it (SCAN-1638). The plan page does not say which

@@ -1,0 +1,20 @@
+{
+  "id": "SCAN-1640",
+  "title": "Non Profit \"Get verified\" on /pricing opens verification inside the owner's Space, not the free builder",
+  "lane": "live",
+  "priority": "P2",
+  "size": "XS",
+  "status": "done",
+  "source": {
+    "file": "lib/pricing/addon-links.ts",
+    "ref": "Pricing paths audit 2026-12-16 (Daniel: \"make sure they don't have dead ends\"): the Non Profit card's button pointed at /spaces/new?plan=nonprofit for everyone."
+  },
+  "detail": "BEFORE: \"Get verified\" on the Non Profit card linked to /spaces/new?plan=nonprofit, the Launch Your Business builder headed \"Always free\", for signed-in owners too, who verify on /spaces/<slug>/settings/billing/verify. FIX: the button goes through the add-on route (/pricing/add/nonprofit). An owner of one Space lands on its verify form; an owner of several gets the Space list; anyone with no Space (signed in or out) still starts in the builder with plan=nonprofit, since a Space comes first. No migration. Expected lift: an existing owner reaches the verification form in one click.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/SCAN-1640.mjs",
+    "evidence": "Fails on main (no nonprofit add-on route). Passes on this branch."
+  },
+  "closed": "2026-12-16",
+  "wave": "W7"
+}

@@ -22,6 +22,8 @@ import { NEW_WORLD_CSS } from './new-world-css'
 import { CYBERWITCH_CSS } from './cyberwitch-css'
 import { MINDLESS_CSS } from './mindless-css'
 import { AIDEN_TYACK_CSS } from './aiden-tyack-css'
+import { CRAFTSMAN_CSS } from './craftsman-css'
+import { CRAFTSMAN_TAGLINE } from '@/lib/theme/craftsman'
 import { JUV_CSS } from './jack-up-the-vibe-css'
 import { SHEAR_CSS } from './shear-css'
 import { COWORK_CSS } from './cowork-css'
@@ -113,7 +115,7 @@ export type SiteLink = HouseHeaderLink
  *  re-pointed), then draws its own date line under the header (components/sites/wildheart-now-line.tsx).
  *  Network layers the same way and carries its color scheme (lib/theme/network.ts) on the site root. */
 interface SiteSkin {
-  theme: 'menswork' | 'wildheart' | 'network' | 'network-kit' | 'temple' | 'temple-kit' | 'midnight' | 'designer' | 'free-human' | 'new-world' | 'services' | 'cyberwitch' | 'mindless' | 'aiden-tyack' | 'jack-up-the-vibe' | 'travel' | 'shear' | 'cowork' | 'celestial'
+  theme: 'menswork' | 'wildheart' | 'network' | 'network-kit' | 'temple' | 'temple-kit' | 'midnight' | 'designer' | 'free-human' | 'new-world' | 'services' | 'cyberwitch' | 'mindless' | 'aiden-tyack' | 'craftsman' | 'jack-up-the-vibe' | 'travel' | 'shear' | 'cowork' | 'celestial'
   season: MensworkSeason
   /** Network and Network Theme Kit: the scheme the owner's accent picked. */
   scheme?: NetworkSchemeId
@@ -146,6 +148,7 @@ export function skinCss(skin: SiteSkin | null, look = ''): string {
   if (skin.theme === 'cyberwitch') return HOUSE_CSS + FREQUENCY_PAGE_CSS + CYBERWITCH_CSS
   if (skin.theme === 'mindless') return HOUSE_CSS + FREQUENCY_PAGE_CSS + MINDLESS_CSS
   if (skin.theme === 'aiden-tyack') return HOUSE_CSS + FREQUENCY_PAGE_CSS + AIDEN_TYACK_CSS
+  if (skin.theme === 'craftsman') return HOUSE_CSS + FREQUENCY_PAGE_CSS + CRAFTSMAN_CSS
   if (skin.theme === 'jack-up-the-vibe') return HOUSE_CSS + FREQUENCY_PAGE_CSS + JUV_CSS
   if (skin.theme === 'shear') return HOUSE_CSS + FREQUENCY_PAGE_CSS + SHEAR_CSS
   if (skin.theme === 'cowork') return HOUSE_CSS + FREQUENCY_PAGE_CSS + COWORK_CSS
@@ -269,7 +272,10 @@ export function SiteChrome({
   const sv = skin?.theme === 'services'
   // Aiden Tyack draws the hammers lockup (mark, name, the tracked line under it), the announce band over the header, and the same
   // lockup in the pine footer (components/sites/aiden-tyack-chrome.tsx).
-  const at = skin?.theme === 'aiden-tyack'
+  // Craftsman, its public twin, draws the same chrome with the generic stitched-tag mark (the skin points .at-mark at it) and its own
+  // line under the name until the Space writes a tagline.
+  const at = skin?.theme === 'aiden-tyack' || skin?.theme === 'craftsman'
+  const atTagline = skin?.theme === 'craftsman' ? tagline || CRAFTSMAN_TAGLINE : tagline
   // Jack Up the Vibe draws the emblem lockup (the fork emblem and the name in Orbitron small caps) on a paper bar with the yellow Book
   // button, and closes on the earth footer that leads with the scope line (components/sites/jack-up-the-vibe-chrome.tsx).
   const juv = skin?.theme === 'jack-up-the-vibe'
@@ -313,7 +319,7 @@ export function SiteChrome({
       megaChevron={fh ? <FreeHumanGlyph name="chevron-down" size={14} /> : null}
       defaultMega={fh || shk ? previewMega : null}
       menuFoot={designer ? phoneMenuFoot(footer?.utility ?? null) : null}
-      brandMark={sv ? <span className="sv-wordmark" style={{ ['--sv-wm-len' as string]: brandName.length }}>{brandName}</span> : wild ? <WhLogoMark name={brandName} lockup="horizontal" size={46} className="wh-logo-header" /> : midnight ? <MidnightLogo name={brandName} tagline={tagline} /> : nk ? <NetworkKitLogo name={brandName} tagline={tagline} logoUrl={logoUrl} /> : tk ? <TempleKitLogo name={brandName} tagline={tagline ?? TEMPLE_KIT_CHROME_COPY.tagline} logoUrl={logoUrl} /> : fh ? <FreeHumanLogo name={brandName} tagline={tagline ?? (isFreeHumanMovement(spaceSlug, brandName) ? FREE_HUMAN_MOVEMENT_CHROME.tagline : null)} logoUrl={logoUrl} /> : at ? <AidenTyackLogo name={brandName} tagline={tagline} logoUrl={logoUrl} /> : juv ? <JackUpTheVibeLogo name={brandName} logoUrl={logoUrl} /> : shk ? <ShearLogo name={brandName} logoUrl={logoUrl} /> : null}
+      brandMark={sv ? <span className="sv-wordmark" style={{ ['--sv-wm-len' as string]: brandName.length }}>{brandName}</span> : wild ? <WhLogoMark name={brandName} lockup="horizontal" size={46} className="wh-logo-header" /> : midnight ? <MidnightLogo name={brandName} tagline={tagline} /> : nk ? <NetworkKitLogo name={brandName} tagline={tagline} logoUrl={logoUrl} /> : tk ? <TempleKitLogo name={brandName} tagline={tagline ?? TEMPLE_KIT_CHROME_COPY.tagline} logoUrl={logoUrl} /> : fh ? <FreeHumanLogo name={brandName} tagline={tagline ?? (isFreeHumanMovement(spaceSlug, brandName) ? FREE_HUMAN_MOVEMENT_CHROME.tagline : null)} logoUrl={logoUrl} /> : at ? <AidenTyackLogo name={brandName} tagline={atTagline} logoUrl={logoUrl} /> : juv ? <JackUpTheVibeLogo name={brandName} logoUrl={logoUrl} /> : shk ? <ShearLogo name={brandName} logoUrl={logoUrl} /> : null}
     />
   )
   const year = new Date().getFullYear()
@@ -349,13 +355,13 @@ export function SiteChrome({
       data-house-site=""
       data-house-fonts={themeFonts ? 'theme' : 'house'}
       data-house-theme={skin?.theme}
-      data-th={skin?.theme === 'new-world' || skin?.theme === 'services' || skin?.theme === 'mindless' ? skin.register ?? 'night' : skin?.theme === 'aiden-tyack' || juv || shk || skin?.theme === 'cowork' ? skin.register ?? 'day' : undefined}
+      data-th={skin?.theme === 'new-world' || skin?.theme === 'services' || skin?.theme === 'mindless' ? skin.register ?? 'night' : at || juv || shk || skin?.theme === 'cowork' ? skin.register ?? 'day' : undefined}
       data-type={skin?.dials?.type}
       data-motion={skin?.dials?.motion}
       data-image={skin?.dials?.image}
       data-season={net || nk ? undefined : skin?.theme === 'celestial' ? skin.celestial?.season ?? undefined : skin?.season}
       data-theme={skin?.theme === 'celestial' ? (skin.celestial?.register === 'night' ? 'night' : 'parchment') : undefined}
-      data-scheme={net || nk ? skin?.scheme : skin?.theme === 'aiden-tyack' || juv || shk || skin?.theme === 'cowork' ? skin.family : undefined}
+      data-scheme={net || nk ? skin?.scheme : at || juv || shk || skin?.theme === 'cowork' ? skin.family : undefined}
       data-sign={skin?.theme === 'wildheart' ? sky(new Date()).sign : undefined}
       data-site-corners={look.corners}
       data-site-spacing={look.spacing}
@@ -427,7 +433,7 @@ export function SiteChrome({
               ) : tk ? (
                 <TempleKitLogo name={brandName} tagline={tagline ?? TEMPLE_KIT_CHROME_COPY.tagline} logoUrl={logoUrl} />
               ) : at ? (
-                <AidenTyackLogo name={brandName} tagline={tagline} logoUrl={logoUrl} />
+                <AidenTyackLogo name={brandName} tagline={atTagline} logoUrl={logoUrl} />
               ) : juv ? (
                 <JackUpTheVibeLogo name={brandName} logoUrl={logoUrl} />
               ) : shk ? (
