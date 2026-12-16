@@ -140,6 +140,15 @@ const SHAPE: Record<MegaThemeId, Shape> = {
     rule: '0', ring: '0',
     button: { bg: '#896119', ink: '#F5F0E5' },
   },
+  // Celestial (lib/theme/celestial.ts): the public twin of The Celestial Table, the same type, shapes and gilt action.
+  celestial: {
+    display: "'Fraunces', Georgia, 'Times New Roman', serif", body: "'Fraunces', Georgia, serif",
+    weight: '560', textCase: 'none', track: '-.02em', label: '.16em',
+    btn: '999px', card: '18px', inner: '12px', photo: '999px 999px 6px 6px', mat: '0',
+    shadow: () => '0 1px 1px rgba(74,52,18,.05),0 14px 34px -16px rgba(122,74,24,.30)',
+    rule: '0', ring: '0',
+    button: { bg: '#896119', ink: '#F5F0E5' },
+  },
   // Shear (lib/theme/shear.ts, private): Playfair set wide and light over Mona Sans, expanded caps at .28em, pill buttons, 24px cards and
   // arched portraits, the layered green-black shadow, and the sage action with sand text.
   shear: {
@@ -154,6 +163,15 @@ const SHAPE: Record<MegaThemeId, Shape> = {
   // Meld (lib/theme/meld.ts, private): Bricolage Grotesque 800 with tight tracking over Hanken Grotesk, pill buttons, 32px cards
   // and arched photos, the soft warm shadow, and the clay action with white text on every filled button.
   meld: {
+    display: "'Bricolage Grotesque', 'Hanken Grotesk', system-ui, sans-serif", body: "'Hanken Grotesk', system-ui, sans-serif",
+    weight: '800', textCase: 'none', track: '-.025em', label: '.02em',
+    btn: '999px', card: '32px', inner: '20px', photo: '32px', mat: '0',
+    shadow: () => '0 1px 2px rgba(42,31,26,.04),0 8px 22px -10px rgba(90,52,28,.12)',
+    rule: '0', ring: '0',
+    button: { bg: '#B4471F', ink: '#FFFFFF' },
+  },
+  // Co-Work (lib/theme/cowork.ts): Meld's exact faces, shapes and clay action.
+  cowork: {
     display: "'Bricolage Grotesque', 'Hanken Grotesk', system-ui, sans-serif", body: "'Hanken Grotesk', system-ui, sans-serif",
     weight: '800', textCase: 'none', track: '-.025em', label: '.02em',
     btn: '999px', card: '32px', inner: '20px', photo: '32px', mat: '0',

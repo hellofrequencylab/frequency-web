@@ -2,6 +2,7 @@ import type { EmailPayload } from '@/lib/email'
 import { PLATFORM_POSTAL_LINE } from '@/lib/email-studio/postal'
 import { copperArmoryKitEmail } from '@/lib/theme/copper-armory-kit-email'
 import { meldKitEmail } from '@/lib/theme/meld-kit-email'
+import { coworkKitEmail } from '@/lib/theme/cowork-kit-email'
 import { hofKitEmail } from '@/lib/theme/hearts-on-fire-kit-email'
 import { celestialTableKitEmail } from '@/lib/theme/celestial-table-kit-email'
 import { shearKitEmail } from '@/lib/theme/shear-kit-email'
@@ -64,6 +65,15 @@ export function themedContactAck(input: ThemedAckInput): EmailPayload | null {
     const mail = input.signup
       ? meldKitEmail('welcome', brand, { lead: `${hi}You just joined a free, local movement of business owners who meet on purpose. Here’s the one thing to do first: find your Circle.`, ctaUrl: input.siteUrl.includes('/spaces/') ? input.siteUrl : `${input.siteUrl.replace(/\/$/, '')}/find` })
       : meldKitEmail('inquiry', brand, { lead: `${hi}A person reads every note and writes back by email.`, quote })
+    return { to: input.to, subject: input.signup ? `Welcome to ${input.spaceName}` : `Thanks for writing to ${input.spaceName}`, html: mail.html, text: mail.text }
+  }
+
+  // Co-Work (LIVE-4285): Meld's Welcome and Inquiry with the Space's name as the masthead.
+  if (style.theme === 'cowork' && mayWearTheme('cowork', input.slug)) {
+    const brand = { name: input.spaceName, postalLine: PLATFORM_POSTAL_LINE, siteUrl: input.siteUrl, unsubscribeUrl: input.unsubscribeUrl }
+    const mail = input.signup
+      ? coworkKitEmail('welcome', brand, { lead: `${hi}You just joined people who make things and meet on purpose to work side by side. Here’s the one thing to do first: find your table.`, ctaUrl: input.siteUrl.includes('/spaces/') ? input.siteUrl : `${input.siteUrl.replace(/\/$/, '')}/find` })
+      : coworkKitEmail('inquiry', brand, { lead: `${hi}A person reads every note and writes back by email.`, quote })
     return { to: input.to, subject: input.signup ? `Welcome to ${input.spaceName}` : `Thanks for writing to ${input.spaceName}`, html: mail.html, text: mail.text }
   }
 

@@ -12,7 +12,7 @@
 // panels, each in a server-rendered `role="tabpanel"` wrapper; the island writes `data-pick` and CSS
 // shows the matching one (app/themes/frequency/site-pages-b.css, THE PLAN LADDER).
 
-import { useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { ladderPanelId, ladderTabId, type LadderStepId } from './ladder-ids'
 
 export interface LadderStep {
@@ -23,6 +23,8 @@ export interface LadderStep {
   job: string
   /** The chip that routes a person who is not sure ("I want to ..."). */
   want: string
+  /** A second line under the name (the Member step's "Join The Crew" while the Crew switch is on). */
+  tag?: ReactNode
   /** The step's price, server-rendered with its period and Non Profit variants. */
   price: ReactNode
   /** The tier hue, a token. */
@@ -34,6 +36,12 @@ export function PlanLadder({ steps, initial, children }: { steps: LadderStep[]; 
   const [pick, setPick] = useState<LadderStepId>(initial)
   const tabs = useRef<Partial<Record<LadderStepId, HTMLButtonElement | null>>>({})
   const detail = useRef<HTMLDivElement>(null)
+
+  // Back from the Crew sign-in code (`?crew=`, crew-checkout.tsx): the Member step is where the Crew card lives.
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- one read of the URL (outside React) on arrival
+    if (new URLSearchParams(window.location.search).has('crew') && steps.some((s) => s.id === 'member')) setPick('member')
+  }, [steps])
 
   // A chip answers a question, so it brings the answer into view (on a phone it sits under the ladder).
   const choose = (id: LadderStepId) => {
@@ -96,6 +104,7 @@ export function PlanLadder({ steps, initial, children }: { steps: LadderStep[]; 
               {`Step ${i + 1}`}
             </span>
             <b className="pl-name">{s.name}</b>
+            {s.tag}
             <span className="pl-job">{s.job}</span>
             <span className="pl-price">{s.price}</span>
           </button>

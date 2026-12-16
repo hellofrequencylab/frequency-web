@@ -21,6 +21,7 @@ import { DANIEL_TYACK_TOKEN_NAMES } from '@/lib/theme/daniel-tyack'
 import { COPPER_ARMORY_CSS } from '@/components/sites/copper-armory-css'
 import { ALLOY_CSS } from '@/components/sites/alloy-css'
 import { MELD_CSS } from '@/components/sites/meld-css'
+import { COWORK_CSS } from '@/components/sites/cowork-css'
 import { MELD_TOKEN_NAMES } from '@/lib/theme/meld'
 import { HOF_CSS } from '@/components/sites/hearts-on-fire-css'
 import { HOF_TOKEN_NAMES } from '@/lib/theme/hearts-on-fire'
@@ -28,6 +29,7 @@ import { CT_CSS } from '@/components/sites/celestial-table-css'
 import { CT_TOKEN_NAMES } from '@/lib/theme/celestial-table'
 import { SHEAR_CSS } from '@/components/sites/shear-css'
 import { SHEAR_TOKEN_NAMES } from '@/lib/theme/shear'
+import { CELESTIAL_CSS } from '@/components/sites/celestial-css'
 import { COPPER_ARMORY_TOKEN_NAMES } from '@/lib/theme/copper-armory'
 import { JUV_TOKENS_CSS } from '@/lib/theme/jack-up-the-vibe'
 import { TRAVEL_CSS } from '@/components/sites/travel-css'
@@ -69,16 +71,18 @@ const SHEETS: Record<Exclude<ContractThemeId, 'frequency'>, { css: string; selec
   'jack-up-the-vibe': { css: JUV_TOKENS_CSS, selector: '[data-house-theme="jack-up-the-vibe"]' },
   travel: { css: TRAVEL_CSS, selector: '[data-house-theme="travel"]' },
   meld: { css: MELD_CSS, selector: '[data-house-theme="meld"]' },
+  cowork: { css: COWORK_CSS, selector: '[data-house-theme="cowork"]' },
   'hearts-on-fire': { css: HOF_CSS, selector: '[data-house-theme="hearts-on-fire"]' },
   'celestial-table': { css: CT_CSS, selector: '[data-house-theme="celestial-table"]' },
   shear: { css: SHEAR_CSS, selector: '[data-house-theme="shear"]' },
+  celestial: { css: CELESTIAL_CSS, selector: '[data-house-theme="celestial"]' },
   alloy: { css: ALLOY_CSS, selector: '[data-house-theme="alloy"]' },
 }
 
 /** The seed's key for each theme (lib/sites/editor/theme-contract.json). */
 const SEED_KEY: Record<ContractThemeId, string> = {
   frequency: 'DAWN', bold: 'Menswork', wildheart: 'Wildheart', network: 'Network', 'network-kit': 'NetworkKit',
-  temple: 'Temple', 'temple-kit': 'TempleKit', midnight: 'Midnight', designer: 'Designer', 'free-human': 'FreeHuman', services: 'Services', 'new-world': 'NewWorld', cyberwitch: 'CyberWitch', mindless: 'Mindless', 'aiden-tyack': 'AidenTyack', 'daniel-tyack': 'DanielTyack', 'copper-armory': 'CopperArmory', 'jack-up-the-vibe': 'JackUpTheVibe', travel: 'Travel', meld: 'Meld', 'hearts-on-fire': 'HeartsOnFire', 'celestial-table': 'CelestialTable', shear: 'Shear', alloy: 'Alloy',
+  temple: 'Temple', 'temple-kit': 'TempleKit', midnight: 'Midnight', designer: 'Designer', 'free-human': 'FreeHuman', services: 'Services', 'new-world': 'NewWorld', cyberwitch: 'CyberWitch', mindless: 'Mindless', 'aiden-tyack': 'AidenTyack', 'daniel-tyack': 'DanielTyack', 'copper-armory': 'CopperArmory', 'jack-up-the-vibe': 'JackUpTheVibe', travel: 'Travel', meld: 'Meld', cowork: 'CoWork', 'hearts-on-fire': 'HeartsOnFire', 'celestial-table': 'CelestialTable', shear: 'Shear', celestial: 'Celestial', alloy: 'Alloy',
 }
 
 type Decls = Map<string, string>

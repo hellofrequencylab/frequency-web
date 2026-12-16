@@ -16,6 +16,7 @@ import { MINDLESS_CSS } from './mindless-css'
 import { AIDEN_TYACK_CSS } from './aiden-tyack-css'
 import { JUV_CSS } from './jack-up-the-vibe-css'
 import { SHEAR_CSS } from './shear-css'
+import { COWORK_CSS } from './cowork-css'
 import { danielTyackEditorPreviewCss } from './daniel-tyack-css'
 import { copperArmoryEditorCss } from './copper-armory-css'
 import { alloyEditorCss } from './alloy-css'
@@ -23,6 +24,7 @@ import { TRAVEL_SITE_SKIN_CSS, travelEditorCss } from './travel-css'
 import { meldEditorCss } from './meld-css'
 import { heartsOnFireEditorCss } from './hearts-on-fire-css'
 import { celestialTableEditorCss } from './celestial-table-css'
+import { CELESTIAL_CSS, celestialEditorCss } from './celestial-css'
 import { NEW_WORLD_DIALS_CSS } from './new-world-dials-css'
 import { SERVICES_SITE_CSS } from './services-css'
 import { SITE_LOOK_CSS } from './site-look-css'
@@ -44,8 +46,10 @@ const SKINS = {
   'aiden-tyack': FREQUENCY_PAGE_CSS + AIDEN_TYACK_CSS,
   'jack-up-the-vibe': FREQUENCY_PAGE_CSS + JUV_CSS,
   shear: FREQUENCY_PAGE_CSS + SHEAR_CSS,
+  cowork: FREQUENCY_PAGE_CSS + COWORK_CSS,
   services: FREQUENCY_PAGE_CSS + SERVICES_SITE_CSS,
   travel: FREQUENCY_PAGE_CSS + TRAVEL_SITE_SKIN_CSS,
+  celestial: FREQUENCY_PAGE_CSS + CELESTIAL_CSS,
 }
 
 export type SiteSkinName = keyof typeof SKINS
@@ -66,5 +70,6 @@ export function privateEditorSkinCss(theme: string): string | null {
   if (theme === 'hearts-on-fire') return HOUSE_CSS + heartsOnFireEditorCss()
   if (theme === 'celestial-table') return HOUSE_CSS + celestialTableEditorCss()
   if (theme === 'travel') return HOUSE_CSS + FREQUENCY_PAGE_CSS + travelEditorCss()
+  if (theme === 'celestial') return HOUSE_CSS + FREQUENCY_PAGE_CSS + celestialEditorCss()
   return theme === 'daniel-tyack' ? HOUSE_CSS + danielTyackEditorPreviewCss() : null
 }

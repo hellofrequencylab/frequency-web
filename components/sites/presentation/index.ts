@@ -19,9 +19,11 @@ import copperArmory from './copper-armory'
 import jackUpTheVibe from './jack-up-the-vibe'
 import travel from './travel'
 import meld from './meld'
+import cowork from './cowork'
 import heartsOnFire from './hearts-on-fire'
 import celestialTable from './celestial-table'
 import shear from './shear'
+import celestial from './celestial'
 
 // THE PRESENTATION LAYER (docs/THEME-COHESION.md section 2, ADR-1923, LIVE-1861). A theme never names a role block;
 // it supplies the layout each role takes by default, so the same Hero block is full-bleed on Nocturne and split on
@@ -41,9 +43,11 @@ const BY_THEME: Record<WebsiteTheme, PresentationDefaults> = {
   JackUpTheVibe: jackUpTheVibe,
   Travel: travel,
   Meld: meld,
+  CoWork: cowork,
   HeartsOnFire: heartsOnFire,
   CelestialTable: celestialTable,
   Shear: shear,
+  Celestial: celestial,
   // Alloy is the forge's public twin, so it opens on the forge's own role defaults.
   Alloy: copperArmory,
 }

@@ -24,6 +24,13 @@ Owner 2026-12-16 (card): for sale are Bold, Cyber Witch, Network kit, Temple kit
 (`longtabletrips`, owned by @frequency) does not block a sale; on a Travel sale it moves to New World. Mindless and Honey
 (`free-human`) stay off sale because house sites wear them.
 
+CHANGED (owner 2026-12-16 22:01-22:06Z, LIVE-4242): "Bold: Not for Sale (Hearts on Fire parent)"; "None of the program sites
+can be for sale, but people can use a version of them"; "Alloy is not for sale"; then "go" on the list Cyber Witch, Temple and
+Travel, and "Honey can be for sale". For sale now: Cyber Witch, Honey, Temple kit and Travel. Network
+is off (The Group wears the kit after the merge), and Bold, Mindless, Wildheart, Meld, Celestial Table and Alloy are Program or
+house looks: free to use, never sold. Wearers that do not count (`WEARERS_THAT_DO_NOT_COUNT` in `lib/theme/exclusive-sale.ts`):
+the Travel demo (moves to New World on a sale), Royal Temple on the Temple kit, and Free Human Movement on Honey (keeps it).
+
 Refund (owner 2026-12-16, card): a full refund within 14 days of the sale if the buyer has not published a site with the
 theme; the theme then returns to the library. After that the sale is final.
 

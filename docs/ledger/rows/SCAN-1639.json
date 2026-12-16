@@ -1,0 +1,20 @@
+{
+  "id": "SCAN-1639",
+  "title": "The Collective card on /pricing sells the Founding Year on Monthly too, instead of opening the free builder",
+  "lane": "live",
+  "priority": "P1",
+  "size": "XS",
+  "status": "done",
+  "source": {
+    "file": "components/frequency/site/pages/pricing/frequency-pricing.tsx",
+    "ref": "Pricing paths audit 2026-12-16 (Daniel: \"make sure they don't have dead ends\"). Owner card 2026-12-16 22:19Z: \"Sell the Founding Year, like Business\"."
+  },
+  "detail": "BEFORE: /pricing opens on Monthly. There the Collective card showed $99/mo against $149 and a \"Start a Collective\" button to /spaces/new?plan=collective, which is the Launch Your Business builder headed \"Always free\", with no Collective payment in it. Only Yearly showed \"Claim a Founding Year seat\". FIX: cardView applies the Business one-offer rule (LIVE-4220) to Collective, so both periods show the Founding Year deal and one \"Claim a Founding Year seat\" button to /pricing/founding/collective, the on-page checkout. A card whose two buttons are the same no longer offers \"Or pay monthly\", which only switched to the same Year. No price change, no Stripe change, no migration. Expected lift: every paid plan button on /pricing ends in an on-page checkout.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/SCAN-1639.mjs",
+    "evidence": "Fails on main (Collective keeps its own Monthly button). Passes on this branch."
+  },
+  "closed": "2026-12-16",
+  "wave": "W7"
+}

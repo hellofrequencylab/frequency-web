@@ -30,8 +30,10 @@ import { ALLOY_SURFACE } from '@/lib/theme/alloy'
 import { JUV_SURFACE } from '@/lib/theme/jack-up-the-vibe'
 import { TRAVEL_SURFACE } from '@/lib/theme/travel'
 import { MELD_SURFACE } from '@/lib/theme/meld'
+import { COWORK_SURFACE } from '@/lib/theme/cowork'
 import { HOF_SURFACE } from '@/lib/theme/hearts-on-fire'
 import { CT_SURFACE } from '@/lib/theme/celestial-table'
+import { CELESTIAL_SURFACE } from '@/lib/theme/celestial'
 import { SHEAR_SURFACE } from '@/lib/theme/shear'
 import { WILDHEART_PALETTE as W } from '@/lib/theme/wildheart'
 import type { MegaThemeId } from '@/lib/theme/mega-theme'
@@ -100,7 +102,9 @@ export const MEGA_SURFACES: Partial<Record<MegaThemeId, ThemeSurface>> = {
   'jack-up-the-vibe': JUV_SURFACE,
   travel: TRAVEL_SURFACE,
   meld: MELD_SURFACE,
+  cowork: COWORK_SURFACE,
   'hearts-on-fire': HOF_SURFACE,
   'celestial-table': CT_SURFACE,
   shear: SHEAR_SURFACE,
+  celestial: CELESTIAL_SURFACE,
 }

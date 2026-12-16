@@ -12,6 +12,7 @@ import { mensworkSeason } from '@/lib/theme/menswork'
 import { seasonOf } from '@/lib/theme/astrology-wheel'
 import { networkScheme } from '@/lib/theme/network'
 import { shearScheme } from '@/lib/theme/shear'
+import { coworkScheme } from '@/lib/theme/cowork'
 import { networkKitScheme } from '@/lib/theme/network-kit'
 import { websiteThemeVars, WEBSITE_TOKEN_CSS } from '@/lib/sites/editor/theme'
 import { fieldTextTargets, type FieldFocus } from '@/lib/sites/editor/field-sync'
@@ -356,7 +357,7 @@ export function WebsiteCanvas({ doc, theme, device, config, metadata, live, link
   // The theme skin sheet (LIVE-3070). SiteSkinStyle reuses a sheet the server wrote into the page, but this
   // frame is drawn in the browser only, so there is none: the editor loads the sheet itself, in a lazy chunk
   // so no public page carries it, and hands it to SiteChrome.
-  const skin: ComponentProps<typeof SiteChrome>['skin'] = theme === 'Menswork' ? { theme: 'menswork', season: mensworkSeason(new Date()) } : theme === 'Wildheart' ? { theme: 'wildheart', season: seasonOf(new Date()) } : theme === 'Network' ? { theme: 'network', season: mensworkSeason(new Date()), scheme: networkScheme(brandAccent) } : theme === 'Temple' ? { theme: 'temple', season: mensworkSeason(new Date()) } : theme === 'Midnight' ? { theme: 'midnight', season: mensworkSeason(new Date()) } : theme === 'Designer' ? { theme: 'designer', season: mensworkSeason(new Date()) } : theme === 'FreeHuman' ? { theme: 'free-human', season: mensworkSeason(new Date()) } : theme === 'NewWorld' ? { theme: 'new-world', season: mensworkSeason(new Date()), register, dials } : theme === 'Services' ? { theme: 'services', season: mensworkSeason(new Date()), register, dials } : theme === 'TempleKit' ? { theme: 'temple-kit', season: mensworkSeason(new Date()) } : theme === 'NetworkKit' ? { theme: 'network-kit', season: mensworkSeason(new Date()), scheme: networkKitScheme(brandAccent) } : theme === 'Travel' ? { theme: 'travel', season: mensworkSeason(new Date()), register, travel: travelChromeOf(doc) } : theme === 'Shear' ? { theme: 'shear', season: mensworkSeason(new Date()), register, family: shearScheme(brandAccent) } : null
+  const skin: ComponentProps<typeof SiteChrome>['skin'] = theme === 'Menswork' ? { theme: 'menswork', season: mensworkSeason(new Date()) } : theme === 'Wildheart' ? { theme: 'wildheart', season: seasonOf(new Date()) } : theme === 'Network' ? { theme: 'network', season: mensworkSeason(new Date()), scheme: networkScheme(brandAccent) } : theme === 'Temple' ? { theme: 'temple', season: mensworkSeason(new Date()) } : theme === 'Midnight' ? { theme: 'midnight', season: mensworkSeason(new Date()) } : theme === 'Designer' ? { theme: 'designer', season: mensworkSeason(new Date()) } : theme === 'FreeHuman' ? { theme: 'free-human', season: mensworkSeason(new Date()) } : theme === 'NewWorld' ? { theme: 'new-world', season: mensworkSeason(new Date()), register, dials } : theme === 'Services' ? { theme: 'services', season: mensworkSeason(new Date()), register, dials } : theme === 'TempleKit' ? { theme: 'temple-kit', season: mensworkSeason(new Date()) } : theme === 'NetworkKit' ? { theme: 'network-kit', season: mensworkSeason(new Date()), scheme: networkKitScheme(brandAccent) } : theme === 'Travel' ? { theme: 'travel', season: mensworkSeason(new Date()), register, travel: travelChromeOf(doc) } : theme === 'Shear' ? { theme: 'shear', season: mensworkSeason(new Date()), register, family: shearScheme(brandAccent) } : theme === 'CoWork' ? { theme: 'cowork', season: mensworkSeason(new Date()), register, family: coworkScheme(brandAccent) } : null
   const [skinSheet, setSkinSheet] = useState('')
   const skinName = skin?.theme
   useEffect(() => {
@@ -372,6 +373,9 @@ export function WebsiteCanvas({ doc, theme, device, config, metadata, live, link
     } else if (theme === 'CelestialTable') {
       // The private Celestial Table skin: native blocks in parchment, gilt and the season's accent, scoped to this canvas root.
       void import('../site-skin-css').then(({ privateEditorSkinCss }) => { if (current) setSkinSheet(privateEditorSkinCss('celestial-table') ?? '') })
+    } else if (theme === 'Celestial') {
+      // Celestial, the public twin of The Celestial Table: the same native blocks in parchment and gilt, scoped to this canvas root.
+      void import('../site-skin-css').then(({ privateEditorSkinCss }) => { if (current) setSkinSheet(privateEditorSkinCss('celestial') ?? '') })
     } else if (theme === 'CopperArmory') {
       // The private Conscious Copper Armory skin (LIVE-3170): native blocks in the forge, scoped to this canvas root.
       void import('../site-skin-css').then(({ privateEditorSkinCss }) => { if (current) setSkinSheet(privateEditorSkinCss('copper-armory') ?? '') })
