@@ -93,8 +93,9 @@ export async function SpaceSpotlight({
     // Travel draws the Space's own trips, team and doors (LIVE-3233), so it alone reads the Space's live rows here: the same
     // request-cached read the Space page makes.
     const travelLive = readSiteStyle(space.preferences).theme === 'travel' ? travelSpaceLive(await getSpaceContentData(space.id, { name: space.name, type: space.type, slug: space.slug }), appOrigin ?? '', new Date()) : null
-    // Meld's Calendar first draws the Space's real upcoming gatherings (LIVE-3384); a failed read draws the empty calendar.
-    const meldEvents: MeldSpotlightEvent[] | undefined = readSiteStyle(space.preferences).theme === 'meld'
+    // Meld's Calendar first draws the Space's real upcoming gatherings (LIVE-3384), and Co-Work's the same (LIVE-4284); a failed
+    // read draws the empty calendar.
+    const meldEvents: MeldSpotlightEvent[] | undefined = ['meld', 'cowork'].includes(readSiteStyle(space.preferences).theme)
       ? (await loadMensworkLive(space.id, { events: true, circles: false, journeys: false }).catch(() => null))?.events.map((e) => ({ title: e.title, href: `${appOrigin ?? ''}/events/${e.slug}`, startsAt: e.startsAt, town: null })) ?? []
       : undefined
     // Hearts on Fire's Calendar first does the same (LIVE-3403).
