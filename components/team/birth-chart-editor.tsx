@@ -89,7 +89,7 @@ export function BirthChartEditor({
 
       <div className="mt-4 grid gap-4 sm:grid-cols-[auto_auto_1fr]">
         <div>
-          <label htmlFor={`birth-date-${targetId}`} className="text-meta font-medium text-text">Birth date</label>
+          <label htmlFor={`birth-date-${targetId}`} className="block text-meta font-medium text-text">Birth date</label>
           <div className="mt-1.5 flex items-center gap-2">
             <Input
               id={`birth-date-${targetId}`}
@@ -104,7 +104,7 @@ export function BirthChartEditor({
           {sign ? <p className="mt-1 text-meta text-muted">{SIGN_INFO[sign].symbol} {SIGN_INFO[sign].label} Sun</p> : null}
         </div>
         <div>
-          <label htmlFor={`birth-time-${targetId}`} className="text-meta font-medium text-text">Birth time</label>
+          <label htmlFor={`birth-time-${targetId}`} className="block text-meta font-medium text-text">Birth time</label>
           <Input
             id={`birth-time-${targetId}`}
             type="time"

@@ -221,6 +221,12 @@
   background: var(--color-surface-elevated);
   box-shadow: none;
 }
+/* A floating panel (a menu or popover laid over the page, such as the view bar's Show and filter panels) is never
+ *  see-through glass: the rows under it showed through its words. It paints the kit's solid card, like .cal-jump. */
+[data-design="frequency"] [data-kit="admin"] .ad-main :is(.absolute, .fixed).border.bg-surface:not(:is([data-space-theme], [data-space-page]) *) {
+  background: var(--fq-surface-card);
+  backdrop-filter: none;
+}
 /* The accent wash (a callout, a selected row, a recommended band) is the kit's `.soft`, not a violet tint. */
 [data-design="frequency"] [data-kit="admin"] .ad-main :is(.bg-primary-bg, .bg-primary\/5, .bg-primary\/10, .bg-primary\/15, .bg-primary\/20):not(:is([data-space-theme], [data-space-page]) *) {
   background: var(--fq-pa-soft);
