@@ -761,9 +761,14 @@ export async function SitePage({
           />
           </div>
         ) : bookPage && booking ? (
-          <div className={`${SITE_CONTAINER} pb-16 pt-28 sm:pb-24`}>
-            <h1 className="hs-h2">Book a time with {brandName}</h1>
-            <div className="mt-10">
+          <div className={`${SITE_CONTAINER} pb-16 pt-28 sm:pb-24`} data-site-book>
+            {/* LIVE-3917: the Book page opens like the site's other pages: an eyebrow, the title with its accent, a lead. */}
+            <header className="max-w-2xl" data-site-book-head>
+              <p className="hs-eyebrow">Book a visit</p>
+              <h1 className="hs-h2">Book a time <em>with {brandName}.</em></h1>
+              <p className="hs-lead mt-4">Pick a service to see its open times. Times show in your own time zone.</p>
+            </header>
+            <div className="mt-12">
               <SiteBooking
                 spaceId={space.id}
                 slug={space.slug}

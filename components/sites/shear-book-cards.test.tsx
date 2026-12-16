@@ -12,6 +12,7 @@ describe('the Book page wears the Shear theme (LIVE-3910)', () => {
   it('sets the names in the display serif and the prices in clay', () => {
     expect(SHEAR_CSS).toMatch(/\[data-service-name\]\{font-family:var\(--shk-font-display\)/)
     expect(SHEAR_CSS).toMatch(/\[data-service-card\] \[data-service-price\]\{font-family:var\(--shk-font-display\)[^}]*color:var\(--shk-clay\)/)
-    expect(SHEAR_CSS).toMatch(/\[data-service-card\]\{background-color:var\(--shk-surface\)/)
+    // LIVE-3917: the boxed card is the flat list only; menu rows and the lead card dress themselves.
+    expect(SHEAR_CSS).toMatch(/\[data-service-card\]:not\(\[data-service-row\]\):not\(\[data-book-lead-card\]\)\{background-color:var\(--shk-surface\)/)
   })
 })

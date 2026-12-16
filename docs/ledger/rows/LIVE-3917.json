@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-3917",
+  "title": "The grouped Book page reads as a service menu",
+  "lane": "live",
+  "priority": "P2",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "components/spaces/booking-service-menu.tsx",
+    "ref": "Owner 2026-12-15, on a full capture of shearkarma.frequencylocal.com/book: make this not suck, maximum design overhaul."
+  },
+  "detail": "Premise re-tested (ADR-1082): true. With groups set (LIVE-3912) the Book page still drew every service as a tall box, two by two, 32 boxes for Shear Karma, under a chip row that scrolled away; the free consultation sat last under More services; the page opened on a bare title. Now (components/spaces/booking-service-menu.tsx): each group is a numbered section with a count; each service one row (name, then length, where and note; a dotted leader; the price; an arrow that slides in), click picks it as before; a rail of the groups follows the reader (IntersectionObserver, aria-current) beside the menu on wide screens and as a sticky chip row on a phone; free ungrouped services lead as Not sure where to start? with Pick a time (splitLead). A service picked far down scrolls its times into view. The site Book page opens with an eyebrow, the title with its accent and a lead line. Shear dresses all of it: display-serif rows and group names, italic clay numbers, dotted leaders, a deep-green lead card, and the time step (serif summary and month, pill days and times). One group or none keeps the flat cards. No data change.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-3917.mjs",
+    "checked": "2026-12-15",
+    "evidence": "Fails on main (all five parts). Passes on this branch. vitest components/spaces, components/sites and lib/theme pass (176 files); the LIVE-3910 card test follows the boxed card to the flat list; the LIVE-3912 probe reads the menu file too and still passes."
+  },
+  "closed": "2026-12-15",
+  "wave": "W7"
+}

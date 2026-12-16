@@ -310,15 +310,43 @@ ${A} .hs-event-stone{border-radius:var(--shk-radius-pill) var(--shk-radius-pill)
 ${A} .hs-event-stone-day{font-family:var(--shk-font-display);font-weight:300;color:var(--shk-ink)}
 /* THE BOOK PAGE'S SERVICES (LIVE-3910): the shared booking picker draws each service as a kit card in the app's sans; on
    Shear it wears the site's card, the display serif for the name, and the clay price every menu and package card uses. */
-${A} [data-service-card]{background-color:var(--shk-surface);background-image:var(--shk-grain);border-color:var(--shk-line);border-radius:var(--shk-radius-lg);box-shadow:var(--shk-shadow-edge);padding:1.35rem 1.5rem;gap:.35rem;transition:box-shadow var(--shk-dur-calm) var(--shk-ease-breath),border-color var(--shk-dur-calm) var(--shk-ease-breath)}
-${A} [data-service-card]:hover{box-shadow:var(--shk-shadow-lift);border-color:var(--shk-accent-soft);background-color:var(--shk-surface)}
+${A} [data-service-card]:not([data-service-row]):not([data-book-lead-card]){background-color:var(--shk-surface);background-image:var(--shk-grain);border-color:var(--shk-line);border-radius:var(--shk-radius-lg);box-shadow:var(--shk-shadow-edge);padding:1.35rem 1.5rem;gap:.35rem;transition:box-shadow var(--shk-dur-calm) var(--shk-ease-breath),border-color var(--shk-dur-calm) var(--shk-ease-breath)}
+${A} [data-service-card]:not([data-service-row]):not([data-book-lead-card]):hover{box-shadow:var(--shk-shadow-lift);border-color:var(--shk-accent-soft);background-color:var(--shk-surface)}
 ${A} [data-service-name]{font-family:var(--shk-font-display);font-weight:400;font-variation-settings:var(--shk-title-axes);font-size:1.25rem;line-height:1.25;letter-spacing:0;color:var(--shk-ink)}
 ${A} [data-service-card] [data-service-price]{font-family:var(--shk-font-display);font-weight:400;font-variant-numeric:lining-nums proportional-nums;font-size:1.125rem;color:var(--shk-clay)}
-${A} [data-service-length]{font-family:var(--shk-font-label);font-size:.6875rem;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--shk-ink-muted)}
+${A} [data-service-length]{font-family:var(--shk-font-sans);font-size:.6875rem;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--shk-ink-muted)}
 ${A} [data-service-note]{color:var(--shk-ink-muted)}
-${A} [data-service-group-name]{font-family:var(--shk-font-display);font-weight:400;font-variation-settings:var(--shk-title-axes);font-size:clamp(1.625rem,3vw,2.125rem);line-height:1.15;letter-spacing:0;color:var(--shk-ink);padding-block-end:.5rem;border-block-end:1px solid var(--shk-line)}
-${A} [data-service-groups-nav] a{font-family:var(--shk-font-label);font-size:.8125rem;font-weight:500;letter-spacing:.02em;border-color:var(--shk-line);background:var(--shk-surface);color:var(--shk-ink);border-radius:var(--shk-radius-pill)}
-${A} [data-service-groups-nav] a:hover{border-color:var(--shk-primary);color:var(--shk-primary)}
+${A} [data-site-book-head] .hs-eyebrow{margin-block-end:.75rem}
+${A} [data-site-book-head] .hs-h2 em{font-style:italic;font-variation-settings:var(--shk-italic-axes);color:var(--shk-primary)}
+${A} [data-service-row]{border-radius:var(--shk-radius-md);padding-block:1.25rem;transition:background-color var(--shk-dur-calm) var(--shk-ease-breath)}
+${A} [data-service-row]:hover{background-color:var(--shk-surface)}
+${A} [data-service-row] [data-service-name]{font-size:clamp(1.125rem,1rem + .5vw,1.375rem)}
+${A} [data-service-row] [data-service-price]{font-size:clamp(1.125rem,1rem + .4vw,1.3125rem)}
+${A} [data-service-leader]{border-color:var(--shk-line-strong);border-bottom-style:dotted;border-bottom-width:2px;opacity:.7}
+${A} [data-service-go]{color:var(--shk-clay)}
+${A} [data-service-group-head]{border-color:var(--shk-ink);padding-block-end:1rem;margin-block-end:.25rem}
+${A} [data-service-group-name]{font-family:var(--shk-font-display);font-weight:400;font-variation-settings:var(--shk-title-axes);font-size:clamp(1.75rem,1.3rem + 1.6vw,2.5rem);line-height:1.1;letter-spacing:0;color:var(--shk-ink)}
+${A} [data-service-group-num]{font-family:var(--shk-font-display);font-style:italic;font-variation-settings:var(--shk-italic-axes);font-size:1.125rem;font-weight:400;letter-spacing:0;color:var(--shk-clay)}
+${A} [data-service-group-count]{font-family:var(--shk-font-sans);font-size:.6875rem;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--shk-ink-muted)}
+${A} [data-service-groups-nav]{background:var(--shk-bg)}
+${A} [data-service-groups-nav] a{font-family:var(--shk-font-sans);font-size:.8125rem;font-weight:500;letter-spacing:.02em;border-color:var(--shk-line);background:var(--shk-surface);color:var(--shk-ink);border-radius:var(--shk-radius-pill)}
+${A} [data-service-groups-nav] a[aria-current]{background:var(--shk-primary);border-color:var(--shk-primary);color:var(--shk-on-primary)}
+@media (min-width:64rem){${A} [data-service-groups-nav]{background:transparent}${A} [data-service-groups-nav] a,${A} [data-service-groups-nav] a[aria-current]{background:transparent;border-radius:0;border-color:var(--shk-line);color:var(--shk-ink-muted);font-size:.9375rem}${A} [data-service-groups-nav] a[aria-current]{border-color:var(--shk-primary);color:var(--shk-ink);font-weight:600}${A} [data-service-groups-nav] a span{font-family:var(--shk-font-display);font-style:italic;font-size:.875rem;color:var(--shk-clay)}}
+${A} [data-book-lead-card]{position:relative;overflow:hidden;background-color:var(--shk-deep);background-image:var(--shk-grain-light);border-color:transparent;border-radius:var(--shk-radius-lg);box-shadow:var(--shk-shadow-deep);color:var(--shk-on-deep)}
+${A} [data-book-lead-card] [data-book-lead-kicker]{font-family:var(--shk-font-sans);font-size:.6875rem;letter-spacing:.2em;color:var(--shk-clay-300)}
+${A} [data-book-lead-card] [data-service-name]{font-size:clamp(1.75rem,1.3rem + 1.6vw,2.5rem);color:var(--shk-on-deep)}
+${A} [data-book-lead-card] [data-service-length],${A} [data-book-lead-card] [data-service-note]{color:var(--shk-on-deep-muted)}
+${A} [data-book-lead-go]{background:var(--shk-on-deep);color:var(--shk-deep);font-family:var(--shk-font-sans);font-size:.75rem;letter-spacing:.16em;text-transform:uppercase}
+${A} [data-book-lead-card]:hover [data-book-lead-go]{background:var(--shk-sand-50)}
+${A} [data-booking-picker] [data-booking-summary] h3,${A} [data-booking-summary] h3{font-family:var(--shk-font-display);font-weight:400;font-variation-settings:var(--shk-title-axes);font-size:clamp(1.5rem,1.2rem + 1vw,2rem);line-height:1.15;letter-spacing:0;color:var(--shk-ink)}
+${A} [data-booking-summary] [data-service-price]{font-family:var(--shk-font-display);font-size:1.125rem;color:var(--shk-clay)}
+${A} [data-booking-picker] h3{font-family:var(--shk-font-display);font-weight:400;font-size:1.375rem;letter-spacing:0;color:var(--shk-ink)}
+${A} [data-booking-picker] button[data-open]{background:var(--shk-surface);box-shadow:inset 0 0 0 1px var(--shk-line);border-radius:var(--shk-radius-pill);font-family:var(--shk-font-sans);color:var(--shk-ink)}
+${A} [data-booking-picker] button[data-open]:hover{box-shadow:inset 0 0 0 1px var(--shk-primary)}
+${A} [data-booking-picker] button[data-open][aria-pressed="true"]{background:var(--shk-primary);box-shadow:var(--shk-shadow-button);color:var(--shk-on-primary)}
+${A} [data-booking-slot]{border-color:var(--shk-line-strong);border-radius:var(--shk-radius-pill);font-family:var(--shk-font-sans);letter-spacing:.02em;color:var(--shk-ink)}
+${A} [data-booking-slot]:hover{border-color:var(--shk-primary);background:var(--shk-primary);color:var(--shk-on-primary)}
+${A} [data-book-step="times"] > button:first-child{font-family:var(--shk-font-sans);font-size:.75rem;letter-spacing:.16em;text-transform:uppercase;color:var(--shk-primary)}
 ${A} .hs-event-join{background:var(--shk-surface);border-color:var(--shk-line);border-radius:var(--shk-radius-lg);transition:box-shadow var(--shk-dur-calm) var(--shk-ease-breath)}
 ${A} .hs-event-join:hover{box-shadow:var(--shk-shadow-lift)}
 /* A PRODUCT'S PAGE (LIVE-3882): the design system's ProductCard at page size. A paper card with a hairline edge; with no photo
