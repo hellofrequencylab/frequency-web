@@ -22,7 +22,7 @@ const PAGE_CSS = `${ROOT}.m-page-sp{min-height:100vh;min-height:100dvh}` +
   `${ROOT} .sp .sp__body{overflow:visible}` +
   `${ROOT} .sp .sp__nav{position:sticky;bottom:0}` +
   `${ROOT} .sp__av img{width:100%;height:100%;object-fit:cover;border-radius:inherit;display:block}` +
-  `${ROOT} .sp__av .cw-initial{display:grid;place-items:center;width:100%;height:100%;font-family:var(--ml-font-display,inherit);font-weight:800;font-size:22px;color:var(--ml-ink)}`
+  `${ROOT} .sp__av .cw-initial{display:grid;place-items:center;width:100%;height:100%;border-radius:inherit;background:var(--ml-clay);font-family:var(--ml-font-display,inherit);font-weight:800;font-size:24px;color:var(--ml-on-clay)}`
 const CSS = `${COWORK_TOKENS_CSS}${COWORK_ACCENT_CSS}${toCowork(MELD_KIT_CSS)}${PAGE_CSS}`
 
 const HOME_ICON = '<span data-icon="home"><svg class="m-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 11.5 12 5l8 6.5"></path><path d="M6 10v9.5h12V10"></path><path d="M10 19.5v-5h4v5"></path></svg></span>'
