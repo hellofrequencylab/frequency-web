@@ -65,7 +65,7 @@ as $$
   select e.theme_id, e.space_id from public.theme_exclusives e where e.status = 'sold';
 $$;
 
-revoke all on function public.sold_site_themes() from public;
+revoke all on function public.sold_site_themes() from public, anon, authenticated;
 grant execute on function public.sold_site_themes() to anon, authenticated, service_role;
 
 commit;
