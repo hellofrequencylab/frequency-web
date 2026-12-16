@@ -36,6 +36,7 @@ import { CrewScope, CrewSwitch, NonprofitScope, NonprofitSwitch, PeriodNudge, Pl
 import { MotionLinks, OwnersMotion } from './plan-motion'
 import { ladderPanelId, ladderTabId, type LadderStepId } from './ladder-ids'
 import { PlanLadder, type LadderStep } from './plan-ladder'
+import { CrewCheckout } from './crew-checkout'
 import { PricingAddOns } from './pricing-addons'
 import { photoBg, photoImg } from '../shared/parts'
 import { PhotoBgPreload } from '../shared/photo-bg-preload'
@@ -199,7 +200,7 @@ interface PlanCardView {
   featured?: boolean
   hue: string
   /** The amounts a Crew card offers to back the work, in place of a price. Read from catalog.pwyw, never typed. */
-  amounts?: { cents: number[]; suggested: number }
+  amounts?: { cents: number[]; suggested: number; minCents: number }
   /** A small control at the foot of the card's left side (the Crew switch on the Member card). */
   extra?: ReactNode
 }
@@ -496,27 +497,6 @@ function Offer({ box, show }: { box: OfferBox; show?: 'month' | 'year' }) {
   )
 }
 
-/** The Crew card's price: no price at all, just the question and the amounts people pick, the usual one marked. */
-function CrewAmounts({ amounts }: { amounts: { cents: number[]; suggested: number } }) {
-  return (
-    <div className="pb-price is-text">
-      <span className="pb-fig">
-        <span className="pb-amt">You pick</span>
-      </span>
-      <p className="pb-per">How much would you like to chip in? Once or monthly, your pick.</p>
-      <ul className="pk-amts" aria-label="Amounts people pick">
-        {amounts.cents.map((c) => (
-          <li key={c} className={c === amounts.suggested ? 'is-pick' : undefined}>
-            {dollarsFromCents(c)}
-            {c === amounts.suggested && <span className="sr-only"> (most pick this)</span>}
-          </li>
-        ))}
-        <li>Any amount</li>
-      </ul>
-    </div>
-  )
-}
-
 /** One plan card: a left side that says what you get (name, bullets, fine print) and a right side that sells it
  *  (price, the beta box, the button, the yearly prompt). On a narrow card the two stack. The featured plan, read off
  *  `Offering.featured`, wears the kit's iridescent rim and the "Recommended" flag. */
@@ -556,7 +536,8 @@ function PlanCard({ view }: { view: PlanCardView }) {
         </div>
         <div className="pk-buy">
           {view.amounts ? (
-            <CrewAmounts amounts={view.amounts} />
+            // The Crew card sells right here (owner 2026-12-16): Monthly or Once, an amount, and the card form.
+            <CrewCheckout amounts={view.amounts} />
           ) : pair ? (
             <>
               <CardPrice view={view} show="month" />
@@ -571,8 +552,8 @@ function PlanCard({ view }: { view: PlanCardView }) {
               {view.offer?.year ? <Offer box={view.offer.year} show="year" /> : <span className="pk-offer is-none" data-period-show="year" />}
             </>
           )}
-          <div className="pb-cta">
-            {view.cta && view.ctaYear ? (
+          <div className="pb-cta" hidden={view.amounts ? true : undefined}>
+            {view.amounts ? null : view.cta && view.ctaYear ? (
               <>
                 <Link className={btn} href={view.cta.href} data-period-show="month">
                   {view.cta.label}
@@ -658,7 +639,7 @@ export function FrequencyPricing({
   /** The Creator Beta clock, or null once it is over. */
   beta?: CreatorBetaView | null
   /** The Crew amounts (catalog.pwyw presets and the pre-picked one), read by the route. */
-  crewAmounts?: { cents: number[]; suggested: number } | null
+  crewAmounts?: { cents: number[]; suggested: number; minCents: number } | null
 }) {
   const byId = new Map([...members, ...spaces].map((o) => [o.id, o]))
   const ladderPlans = LADDER_PLANS.map((id) => byId.get(id)).filter((o): o is Offering => Boolean(o))
@@ -682,10 +663,32 @@ export function FrequencyPricing({
             <StepPrice view={cardView(nonprofit, LADDER_HUE.business, null)} />
           </span>
         </>
+      ) : id === 'member' && crew ? (
+        // The Crew switch flips the step with the card (owner 2026-12-16): "Choose a price" in place of "Free".
+        <>
+          <span className="pb-np" data-crew-show="off">
+            <StepPrice view={view} />
+          </span>
+          <span className="pb-np" data-crew-show="on">
+            <span className="pl-pp">
+              <span className="pl-reg" />
+              <span className="pl-fig">
+                <strong>Choose a price</strong>
+              </span>
+              <span className="pl-beta">Once or monthly</span>
+            </span>
+          </span>
+        </>
       ) : (
         <StepPrice view={view} />
       )
-    return { id, name: o.label, ...LADDER_COPY[id], price, hue: LADDER_HUE[id], featured: o.featured }
+    const tag =
+      id === 'member' && crew ? (
+        <span className="pl-crew-tag" data-crew-show="on">
+          Join The Crew
+        </span>
+      ) : undefined
+    return { id, name: o.label, tag, ...LADDER_COPY[id], price, hue: LADDER_HUE[id], featured: o.featured }
   })
   const opensOn: LadderStepId = (front.find((o) => o.featured)?.id as LadderStepId | undefined) ?? 'business'
   // The matrix compares the three front plans. Each header carries its price, read off the card it matches.
@@ -808,7 +811,8 @@ export function FrequencyPricing({
                 <PlanPeriodSwitch note={yearlyNote} badge={yearlyBadge} />
                 {nonprofit && <NonprofitSwitch />}
               </div>
-              <PlanLadder steps={ladder} initial={opensOn}>
+              <CrewScope>
+                <PlanLadder steps={ladder} initial={opensOn}>
                 {ladderPlans.map((o) => {
                   const card = <PlanCard view={cardView(o, LADDER_HUE[o.id as LadderStepId], founding)} />
                   return (
@@ -823,7 +827,7 @@ export function FrequencyPricing({
                       {o.id === 'member' && crew ? (
                         // Crew opens from the Member card (owner 2026-12-14): a small switch flips the card to Crew, a
                         // fun way to back the work at any amount, and the same switch flips it back.
-                        <CrewScope>
+                        <>
                           <div className="pb-np" data-crew-show="off">
                             <PlanCard
                               view={{
@@ -847,7 +851,7 @@ export function FrequencyPricing({
                               }}
                             />
                           </div>
-                        </CrewScope>
+                        </>
                       ) : o.id === 'business' && nonprofit ? (
                         // Non Profit is the Business toolkit at a verified price (a discount, not a plan), so the
                         // switch swaps it in where Business stands.
@@ -865,7 +869,8 @@ export function FrequencyPricing({
                     </div>
                   )
                 })}
-              </PlanLadder>
+                </PlanLadder>
+              </CrewScope>
               {/* THE FIVE JOBS (owner ruling 2026-12-12, LIVE-3672): every paid plan has every tool, so the page names
                   what the tools are for once, here, instead of a feature list per plan. Same five as /features. */}
               <ul className="pa-grid pb-jobs" aria-label="What every paid plan does">
