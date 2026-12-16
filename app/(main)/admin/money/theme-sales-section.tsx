@@ -69,7 +69,7 @@ export async function ThemeSalesSection({ notice }: { notice?: string }) {
                         </label>
                         <Input id={`note-${s.id}`} name="note" maxLength={500} placeholder="Why (optional)" className="w-48" />
                         <Checkbox name="confirm" value="yes" label="Yes, refund $997" />
-                        <Button type="submit" size="sm" variant="outline">
+                        <Button type="submit" size="sm" variant="dangerOutline">
                           Refund
                         </Button>
                       </form>
