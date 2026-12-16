@@ -23,6 +23,7 @@ import cowork from './cowork'
 import heartsOnFire from './hearts-on-fire'
 import celestialTable from './celestial-table'
 import shear from './shear'
+import boutique from './boutique'
 import celestial from './celestial'
 
 // THE PRESENTATION LAYER (docs/THEME-COHESION.md section 2, ADR-1923, LIVE-1861). A theme never names a role block;
@@ -49,6 +50,7 @@ const BY_THEME: Record<WebsiteTheme, PresentationDefaults> = {
   HeartsOnFire: heartsOnFire,
   CelestialTable: celestialTable,
   Shear: shear,
+  Boutique: boutique,
   Celestial: celestial,
 }
 
