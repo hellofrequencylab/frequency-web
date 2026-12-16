@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useId, useRef, useState } from 'react'
+import { Dialog } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Select } from '@/components/ui/select'
@@ -129,6 +130,7 @@ export function ViewBar({
   onHiddenChange?: (hidden: string[]) => void
 }) {
   const id = useId()
+  const [sheet, setSheet] = useState(false)
   const custom = view.group !== defaultGroup || view.sort !== 'default' || view.owner !== defaultOwner || view.status !== 'any'
   const ownerOptions = [
     { value: OWNER_ANYONE, label: 'Anyone' },
@@ -138,13 +140,14 @@ export function ViewBar({
   // A link can name someone who has since left the team: keep the option so the select shows the truth.
   if (!ownerOptions.some((o) => o.value === view.owner)) ownerOptions.push({ value: view.owner, label: 'Someone not on the team' })
 
-  return (
-    <div role="group" aria-label="View" data-view-bar className="flex flex-wrap items-center gap-2">
+  // The same controls draw twice: in a row on a wide page, and stacked in the phone's sheet while it is open.
+  const controls = (prefix: string, stacked: boolean) => (
+    <>
       {showGroup ? (
         <Select
-          id={`${id}-group`}
+          id={`${prefix}-group`}
           aria-label="Group by"
-          wrapperClassName="inline-block w-max max-w-full"
+          wrapperClassName={stacked ? 'block w-full' : 'inline-block w-max max-w-full'}
           tone={view.group !== defaultGroup ? 'active' : 'default'}
           value={view.group}
           onChange={(e) => onChange({ ...view, group: e.target.value as WorkGroup })}
@@ -152,18 +155,18 @@ export function ViewBar({
         />
       ) : null}
       <Select
-        id={`${id}-owner`}
+        id={`${prefix}-owner`}
         aria-label="Whose"
-        wrapperClassName="inline-block w-max max-w-full"
+        wrapperClassName={stacked ? 'block w-full' : 'inline-block w-max max-w-full'}
         tone={view.owner !== defaultOwner ? 'active' : 'default'}
         value={view.owner}
         onChange={(e) => onChange({ ...view, owner: e.target.value })}
         options={ownerOptions}
       />
       <Select
-        id={`${id}-status`}
+        id={`${prefix}-status`}
         aria-label="Status"
-        wrapperClassName="inline-block w-max max-w-full"
+        wrapperClassName={stacked ? 'block w-full' : 'inline-block w-max max-w-full'}
         tone={view.status !== 'any' ? 'active' : 'default'}
         value={view.status}
         onChange={(e) => onChange({ ...view, status: e.target.value as WorkStatusFilter })}
@@ -171,21 +174,57 @@ export function ViewBar({
       />
       {showSort ? (
         <Select
-          id={`${id}-sort`}
+          id={`${prefix}-sort`}
           aria-label="Sort by"
-          wrapperClassName="inline-block w-max max-w-full"
+          wrapperClassName={stacked ? 'block w-full' : 'inline-block w-max max-w-full'}
           tone={view.sort !== 'default' ? 'active' : 'default'}
           value={view.sort}
           onChange={(e) => onChange({ ...view, sort: e.target.value as WorkSort })}
           options={sorts.map((s) => ({ value: s, label: s === 'default' ? defaultSortLabel : `Sort: ${WORK_SORT_LABELS[s].toLowerCase()}` }))}
         />
       ) : null}
-      {columns?.length && onHiddenChange ? <ShowColumns columns={columns} hidden={hidden} onChange={onHiddenChange} /> : null}
+      {columns?.length && onHiddenChange ? (
+        stacked ? (
+          <fieldset className="flex flex-col gap-1" data-view-show>
+            <legend className="mb-1 text-meta text-muted">Show</legend>
+            {columns.map((c) => (
+              <div key={c.key} className="block" data-view-show-option>
+                <Checkbox label={c.label} checked={!hidden.includes(c.key)} onChange={(e) => onHiddenChange(e.target.checked ? hidden.filter((h) => h !== c.key) : [...hidden, c.key])} />
+              </div>
+            ))}
+          </fieldset>
+        ) : (
+          <ShowColumns columns={columns} hidden={hidden} onChange={onHiddenChange} />
+        )
+      ) : null}
       {custom ? (
         <Button type="button" variant="ghost" size="sm" onClick={() => onChange({ group: defaultGroup, sort: 'default', owner: defaultOwner, status: 'any' })}>
           Reset
         </Button>
       ) : null}
+    </>
+  )
+  const changes = [view.group !== defaultGroup, view.sort !== 'default', view.owner !== defaultOwner, view.status !== 'any'].filter(Boolean).length
+
+  // ON A PHONE THE BAR FOLDS INTO ONE BUTTON (Projects redesign build brief, step 8): "View" opens a sheet
+  // from the bottom with the same controls stacked, so a narrow screen is not three rows of pickers.
+  return (
+    <div role="group" aria-label="View" data-view-bar>
+      <div className="hidden flex-wrap items-center gap-2 md:flex">{controls(id, false)}</div>
+      <div className="md:hidden">
+        <Button type="button" variant="secondary" size="sm" aria-haspopup="dialog" onClick={() => setSheet(true)} data-view-button>
+          {changes > 0 ? `View · ${changes} changed` : 'View'}
+        </Button>
+      </div>
+      <Dialog open={sheet} onClose={() => setSheet(false)} ariaLabel="View" align="bottom" className="max-w-md">
+        <div className="flex max-h-[90vh] w-full flex-col gap-3 overflow-y-auto rounded-t-card bg-surface p-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:rounded-card" data-view-sheet>
+          <h2 className="text-body font-semibold text-text">View</h2>
+          {controls(`${id}-sheet`, true)}
+          <Button type="button" onClick={() => setSheet(false)}>
+            Done
+          </Button>
+        </div>
+      </Dialog>
     </div>
   )
 }

@@ -66,4 +66,14 @@ describe('Team load on To-dos', () => {
     expect(host.querySelector('[data-team-load]')).toBeNull()
     expect(host.querySelector('[data-todo-group]')).not.toBeNull()
   })
+
+  it('shows a full week its first eight to-dos and counts the rest', () => {
+    params.value = 'view=load'
+    const many = Array.from({ length: 11 }, (_, n) => item({ id: `m${n}`, title: `Task ${n}`, dueDay: '2026-12-17' }))
+    act(() => root.render(<TodosPlace slug="meld" todos={many} team={TEAM} viewerId="me" today="2026-12-15" projects={[]} />))
+    const col = host.querySelector('[data-team-load-column="me"]')!
+    expect(col.querySelectorAll('li').length).toBe(8)
+    expect(col.textContent).toContain('11 due in 7 days')
+    expect(col.textContent).toContain('3 more this week')
+  })
 })
