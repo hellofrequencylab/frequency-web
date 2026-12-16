@@ -45,6 +45,7 @@ export const WEBSITE_THEME_FONT_VARS: Record<WebsiteTheme, [display: string, bod
   JackUpTheVibe: ['juv-heading', 'juv-body', 'juv-display'],
   Travel: ['tv-display', 'tv-body', 'tv-body'],
   Meld: ['meld-display', 'meld-sans', 'meld-sans'],
+  CoWork: ['meld-display', 'meld-sans', 'meld-sans'],
   HeartsOnFire: ['hof-display', 'hof-body', 'hof-mono'],
   CelestialTable: ['ct-display', 'ct-display', 'ct-sans'],
   Shear: ['shk-display', 'shk-sans', 'shk-sans'],
