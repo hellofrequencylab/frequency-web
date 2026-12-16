@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-4203",
+  "title": "A theme page's starter kits are plain cards with one start button under them, not a grid of links that all do the same thing",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "components/frequency/site/pages/themes/frequency-theme-feature.tsx",
+    "ref": "Owner 2026-12-16 buy-path audit (\"People vapor lock at the choice of a theme\"), ruling \"Pay first, hide the free card\"; audit doc https://claude.ai/artifact/WzJeaTgrWXx3Z9fThHGcTM. /themes/bold rendered 17 links into one builder URL."
+  },
+  "detail": "BEFORE: on every theme page the Starter kits section (id=\"kits\") drew each kit card as a link, and every card went to the same builder URL, so a visitor faced a dozen choices that were one choice. FIX: in frequency-theme-feature (Bold, Wildheart, Services, Cyber Witch and the other feature pages), frequency-theme-kit, frequency-designer, frequency-network, frequency-new-world and frequency-temple the kit cards are plain cards (id=\"kits\", names, pictures and words kept) and ONE \"Start with <theme>\" button sits under the grid, going where the page's main Use button goes. The hover ring on the picture cards is gone because they no longer click. Nocturne already had one Adopt button beside its kit gallery and is unchanged. New World's per-kit links carried ?niche= into the builder; with them gone, SCAN-1274's probe checks the niche link shape only where a niche link remains (its other checks are unchanged). The e2e journey and the theme kit render test now assert one start button, never a link per card.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/live-4203.mjs",
+    "evidence": "Fails on main (kit cards are links, per-card Start with this kit). Passes on this branch; test/theme-kit-page.render.test.tsx counts the kit cards and exactly one link in the kits section.",
+    "checked": "2026-12-16"
+  },
+  "closed": "2026-12-16",
+  "wave": "W7"
+}

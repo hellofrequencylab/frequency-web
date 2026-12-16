@@ -409,16 +409,21 @@ export function FrequencyNetwork() {
           </div>
           <div className="nf-kgrid">
             {NETWORK_KITS.map((k) => (
-              <a className="nf-kit" key={k.id} href={START_HREF} style={vars({ '--c': k.hex })}>
+              <div className="nf-kit" key={k.id} style={vars({ '--c': k.hex })}>
                 <Image src={networkShot(k.id, 'site')} alt={`Network, ${k.name}: website`} width={1280} height={800} sizes="(max-width: 900px) 46vw, 280px" />
                 <span>
                   <i />
                   <b>{k.name}</b>
                   <small>{k.who}</small>
                 </span>
-              </a>
+              </div>
             ))}
           </div>
+          <p className="nf-kit-cta">
+            <a className="btn fq-iri-btn" href={START_HREF}>
+              Start with Network
+            </a>
+          </p>
           <p className="nf-sh-p">Every picture is the real kit. Switch kits any time; your words, offers and dates stay.</p>
         </div>
       </section>

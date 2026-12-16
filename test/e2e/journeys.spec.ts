@@ -114,16 +114,16 @@ test.describe('signed-in journeys @journey @shell', () => {
     await expect(page.getByRole('button', { name: 'Create my Space' })).toBeEnabled()
   })
 
-  test('Start with this kit on /themes arrives in the Wizard with that theme already picked', async ({ page, serverErrors }) => {
+  test('The Start button under a theme page\'s starter kits arrives in the builder', async ({ page, serverErrors }) => {
     // /themes is the gallery and each card links to its kit page. The index must list kit pages, and a generic
-    // kit page (Temple) carries the "Start with this kit" links into the Wizard.
+    // theme page shows its starter kits as plain cards with ONE start button under them (LIVE-4203).
     await go(page, '/themes')
     await settle(page)
     const pages = [...new Set(await page.locator('a[href^="/themes/"]').evaluateAll((as) => as.map((a) => a.getAttribute('href') ?? '')))]
     expect(pages.length, '/themes lists no theme pages').toBeGreaterThan(0)
     // Kits move between themes as they are rebuilt (Temple has none while its new kit is registered), so walk the
     // listed pages and use the first one that offers a starter kit.
-    const start = page.getByRole('link', { name: /Start with this kit/ }).first()
+    const start = page.locator('#kits').getByRole('link', { name: /^Start with / }).first()
     let found = false
     for (const path of pages) {
       await go(page, path)
@@ -133,11 +133,13 @@ test.describe('signed-in journeys @journey @shell', () => {
         break
       }
     }
-    expect(found, `none of ${pages.join(', ')} offers a "Start with this kit" link`).toBe(true)
+    expect(found, `none of ${pages.join(', ')} offers a kit Start button`).toBe(true)
+    // The old per-card "Start with this kit" links are gone: the kit cards themselves no longer navigate.
+    await expect(page.getByRole('link', { name: /Start with this kit/ })).toHaveCount(0)
     const href = await start.getAttribute('href')
-    expect(href).toMatch(/^\/spaces\/new\?theme=[a-z0-9-]+&niche=/)
+    expect(href).toMatch(/^\/(spaces\/new|launch-your-business)/)
     await start.click()
-    await page.waitForURL(/\/spaces\/new/)
+    await page.waitForURL(/\/(spaces\/new|launch-your-business)/)
     assertNoServerErrors(serverErrors, 'themes kit → wizard')
     await expect(page.locator('body')).not.toContainText('Something went wrong')
   })
@@ -247,7 +249,7 @@ test.describe('signed-in journeys that write @journey-write @shell', () => {
     // The Nocturne page's kit buttons are the "adopt" links into the Wizard; follow the first by its address.
     const start = page.locator('a[href^="/spaces/new?niche="]').first()
     await start.click()
-    await page.waitForURL(/\/spaces\/new/)
+    await page.waitForURL(/\/(spaces\/new|launch-your-business)/)
 
     await page.getByRole('button', { name: 'Decide later' }).click()
     const next = page.getByRole('button', { name: 'Continue' })

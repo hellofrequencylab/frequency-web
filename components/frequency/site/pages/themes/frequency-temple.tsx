@@ -408,16 +408,21 @@ export function FrequencyTemple() {
           </div>
           <div className="tf-kgrid">
             {TEMPLE_KITS.map((k) => (
-              <a className="tf-kit" key={k.id} href={`/spaces/new?niche=${k.id}&theme=temple-kit`} style={vars({ '--c': k.hex })}>
+              <div className="tf-kit" key={k.id} style={vars({ '--c': k.hex })}>
                 <Image src={templeShot(k.id, 'site')} alt={`Temple, ${k.name}: website`} width={1280} height={800} sizes="(max-width: 900px) 46vw, 280px" />
                 <span>
                   <i />
                   <b>{k.name}</b>
                   <small>{k.who}</small>
                 </span>
-              </a>
+              </div>
             ))}
           </div>
+          <p className="tf-kit-cta">
+            <Link className="btn fq-iri-btn" href={START_HREF}>
+              Start with Temple
+            </Link>
+          </p>
           <p className="tf-sh-p">Every picture is the real kit. The thirteen share one Temple look and differ by accent, and each is written for a different kind of group. Switch kits any time; your words, offers and dates stay.</p>
         </div>
       </section>

@@ -179,12 +179,16 @@ export function FrequencyThemeKit({ theme }: { theme: string }) {
               <div className="tg-card" key={k.id}>
                 <h3>{k.label}</h3>
                 <p>{k.description}</p>
-                <p>
-                  <Link href={startHref}>Start with this kit →</Link>
-                </p>
               </div>
             ))}
           </div>
+          {kits.length > 0 && (
+            <p className="tg-kit-cta">
+              <a className="btn fq-iri-btn" href={startHref}>
+                Start with {name}
+              </a>
+            </p>
+          )}
         </div>
       </section>
 

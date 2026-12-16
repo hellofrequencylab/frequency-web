@@ -355,12 +355,17 @@ export function FrequencyThemeFeature({ theme }: { theme: ThemeFeatureId }) {
           </div>
           <div className="nwf-cards">
             {kits.map((k) => (
-              <a className="nwf-card" key={k.id} href={START_HREF}>
+              <div className="nwf-card" key={k.id}>
                 <h3>{k.label}</h3>
                 <p>{k.description}</p>
-              </a>
+              </div>
             ))}
           </div>
+          <p className="nwf-kit-cta">
+            <a className="btn fq-iri-btn" href={START_HREF}>
+              Start with {name}
+            </a>
+          </p>
           <p className="nwf-sh-p">Every kit wears the same {name} look and is written for a different kind of place. Switch kits any time; your words, offers and dates stay.</p>
         </div>
       </section>

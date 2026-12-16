@@ -16,12 +16,16 @@ describe('the theme kit page', () => {
     // this generic page lists none, and each kit has a hand-built page of its own.
     // Travel (LIVE-3245) has one kit, its twelve pages.
     const kits = id === 'network-kit' || id === 'temple-kit' ? 0 : id === 'travel' ? 1 : 13
-    expect(html.match(/Start with this kit/g)?.length ?? 0).toBe(kits)
+    // Kit cards are plain cards (LIVE-4203): one start button under the grid, never one link per card.
+    const kitSection = html.slice(html.indexOf('id="kits"'), html.indexOf('</section>', html.indexOf('id="kits"')))
+    expect(kitSection.match(/class="tg-card"/g)?.length ?? 0).toBe(kits)
+    expect(kitSection.match(/<a /g)?.length ?? 0).toBe(kits > 0 ? 1 : 0)
+    expect(html).not.toContain('Start with this kit')
     // Every way in opens /create-a-space, on this kit when the builder can preview it (?kit=).
     const start = createSpaceHref(id)
     expect(html).toContain(start)
     expect(html).not.toContain('/spaces/new')
-    expect(html.split(`href="${start}"`).length - 1).toBeGreaterThanOrEqual(kits)
+    expect(html.split(`href="${start}"`).length - 1).toBeGreaterThanOrEqual(1)
     expect(html).not.toMatch(/—/)
     expect(html).not.toMatch(/#[0-9a-fA-F]{6}/)
   })

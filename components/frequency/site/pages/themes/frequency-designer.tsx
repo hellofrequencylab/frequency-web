@@ -411,16 +411,21 @@ export function FrequencyDesigner() {
           </div>
           <div className="df-kgrid">
             {DESIGNER_KITS.map((k) => (
-              <a className="df-kit" key={k.id} href={START_HREF} style={vars({ '--c': k.hex })}>
+              <div className="df-kit" key={k.id} style={vars({ '--c': k.hex })}>
                 <Image src={designerShot(k.id, 'site')} alt={`Designer, ${k.name}: website`} width={1280} height={800} sizes="(max-width: 900px) 46vw, 280px" />
                 <span>
                   <i />
                   <b>{k.name}</b>
                   <small>{k.who}</small>
                 </span>
-              </a>
+              </div>
             ))}
           </div>
+          <p className="df-kit-cta">
+            <a className="btn fq-iri-btn" href={START_HREF}>
+              Start with Designer
+            </a>
+          </p>
           <p className="df-sh-p">Every picture is the real kit. Switch kits any time; your words, offers and dates stay.</p>
         </div>
       </section>
