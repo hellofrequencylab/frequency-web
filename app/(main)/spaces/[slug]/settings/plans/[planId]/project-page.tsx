@@ -63,6 +63,7 @@ export function ProjectPage({
   openTodoId = null,
   canSetPrivacy = false,
   seesAsAdmin = false,
+  collaboratorId = null,
 }: {
   slug: string
   plan: SpacePlan
@@ -76,6 +77,10 @@ export function ProjectPage({
   canSetPrivacy?: boolean
   /** The viewer reads this Private project only through their Admin seat, so the page says so. */
   seesAsAdmin?: boolean
+  /** Set when the viewer is a Collaborator on this project (their own id). The page is then theirs to
+   *  work, not to run: they add to-dos in their own name and move only their own. Status, owner, labels,
+   *  settings and the talk are the team's and are left out, never greyed. */
+  collaboratorId?: string | null
 }) {
   const router = useRouter()
   const [pending, start] = useTransition()
@@ -99,7 +104,8 @@ export function ProjectPage({
   const status = plan.status ?? 'active'
   const nameOf = (id: string | null) => (id ? (team.find((p) => p.id === id)?.name ?? '') : '')
   const mentionPeople = team.map((p) => ({ value: p.id, label: p.name }))
-  const reading = text.trim() ? readQuickAdd(text, team, today) : null
+  const collaborator = collaboratorId !== null
+  const reading = text.trim() ? readQuickAdd(text, collaborator ? team.filter((p) => p.id === collaboratorId) : team, today) : null
 
   const run = (work: () => Promise<ActionResult<unknown>>, after?: () => void) => {
     setError(null)
@@ -128,16 +134,21 @@ export function ProjectPage({
     const late = !done && dueDay !== null && dueDay < today
     const isOpen = openId === t.id
     const who = nameOf(t.assigneeProfileId)
+    const mine = !collaborator || t.assigneeProfileId === collaboratorId
     return (
       <li key={t.id} className="plan-todo" data-done={done || undefined} data-overdue={late || undefined} data-open={isOpen || undefined}>
         <div className="plan-todo-line">
-          <Checkbox
-            checked={done}
-            disabled={pending}
-            aria-label={`Done: ${t.title}`}
-            wrapperClassName="plan-todo-check"
-            onChange={(e) => run(() => setTodoStatus(slug, t.id, e.target.checked ? 'done' : 'open'))}
-          />
+          {mine ? (
+            <Checkbox
+              checked={done}
+              disabled={pending}
+              aria-label={`Done: ${t.title}`}
+              wrapperClassName="plan-todo-check"
+              onChange={(e) => run(() => setTodoStatus(slug, t.id, e.target.checked ? 'done' : 'open'))}
+            />
+          ) : (
+            <span className="plan-todo-check inline-block w-5" aria-hidden />
+          )}
           <button type="button" className="plan-todo-open" aria-expanded={isOpen} onClick={() => setOpenId((cur) => (cur === t.id ? null : t.id))}>
             <span className="plan-todo-title" title={t.title}>
               {title}
@@ -154,14 +165,18 @@ export function ProjectPage({
               <span className="plan-todo-due">{quickAddDayLabel(dueDay)}</span>
             ) : null}
             {who ? <span className="plan-todo-whoname">{who.split(/\s+/)[0]}</span> : null}
-            <Select
-              aria-label={`Status of "${t.title}"`}
-              wrapperClassName="inline-block w-max max-w-full"
-              value={t.status === 'snoozed' ? 'open' : t.status}
-              options={STATUS_OPTIONS}
-              disabled={pending}
-              onChange={(e) => run(() => setTodoStatus(slug, t.id, e.target.value))}
-            />
+            {mine ? (
+              <Select
+                aria-label={`Status of "${t.title}"`}
+                wrapperClassName="inline-block w-max max-w-full"
+                value={t.status === 'snoozed' ? 'open' : t.status}
+                options={STATUS_OPTIONS}
+                disabled={pending}
+                onChange={(e) => run(() => setTodoStatus(slug, t.id, e.target.value))}
+              />
+            ) : (
+              <span className="plan-todo-due">{TODO_STATUS_LABELS[t.status === 'snoozed' ? 'open' : t.status]}</span>
+            )}
           </span>
         </div>
         {isOpen ? null : (
@@ -171,17 +186,19 @@ export function ProjectPage({
         )}
         {isOpen ? (
           <div className="plan-todo-fold">
-            <PlanTodoDetails key={`${t.id}-${t.notes ?? ''}`} slug={slug} taskId={t.id} title={t.title} notes={t.notes} onSaved={() => router.refresh()} />
-            <LabelsField labels={t.labels ?? []} what={`"${t.title}"`} onSave={(next) => setTodoLabels(slug, t.id, next)} />
-            <PlanCommentThread
-              slug={slug}
-              planId={plan.id}
-              taskId={t.id}
-              comments={comments}
-              onChanged={() => router.refresh()}
-              placeholder="Add a note on this to-do"
-              people={mentionPeople}
-            />
+            <PlanTodoDetails key={`${t.id}-${t.notes ?? ''}`} slug={slug} taskId={t.id} title={t.title} notes={t.notes} readOnly={collaborator} onSaved={() => router.refresh()} />
+            <LabelsField labels={t.labels ?? []} what={`"${t.title}"`} readOnly={collaborator} onSave={(next) => setTodoLabels(slug, t.id, next)} />
+            {collaborator ? null : (
+              <PlanCommentThread
+                slug={slug}
+                planId={plan.id}
+                taskId={t.id}
+                comments={comments}
+                onChanged={() => router.refresh()}
+                placeholder="Add a note on this to-do"
+                people={mentionPeople}
+              />
+            )}
           </div>
         ) : null}
       </li>
@@ -199,27 +216,37 @@ export function ProjectPage({
             <Avatar src={owner?.avatarUrl ?? null} name={owner?.name ?? 'No owner'} size="lg" />
             <div className="min-w-0">
               <p className="text-meta text-muted">Owner</p>
-              <PlanOwnerField
-                key={`${plan.id}-${plan.ownerProfileId ?? ''}`}
-                slug={slug}
-                planId={plan.id}
-                ownerProfileId={plan.ownerProfileId ?? null}
-                people={team.map((m) => ({ value: m.id, label: m.name }))}
-                onSaved={() => router.refresh()}
-              />
+              {collaborator ? (
+                <p className="text-body-sm font-semibold text-text">{nameOf(plan.ownerProfileId) || 'Not set'}</p>
+              ) : (
+                <PlanOwnerField
+                  key={`${plan.id}-${plan.ownerProfileId ?? ''}`}
+                  slug={slug}
+                  planId={plan.id}
+                  ownerProfileId={plan.ownerProfileId ?? null}
+                  people={team.map((m) => ({ value: m.id, label: m.name }))}
+                  onSaved={() => router.refresh()}
+                />
+              )}
             </div>
           </div>
           <div>
             <p className="text-meta text-muted">Status</p>
-            <Select
-              aria-label="Project status"
-              wrapperClassName="inline-block w-max max-w-full"
-              value={status}
-              tone={overdue ? 'active' : 'default'}
-              disabled={pending}
-              onChange={(e) => run(() => setProjectStatus(slug, plan.id, e.target.value))}
-              options={PROJECT_STATUSES.map((s) => ({ value: s, label: s === 'active' && overdue ? 'Overdue' : PROJECT_STATUS_LABELS[s] }))}
-            />
+            {collaborator ? (
+              <p className="text-body-sm font-semibold text-text" data-project-facts>
+                {overdue ? 'Overdue' : PROJECT_STATUS_LABELS[status]}
+              </p>
+            ) : (
+              <Select
+                aria-label="Project status"
+                wrapperClassName="inline-block w-max max-w-full"
+                value={status}
+                tone={overdue ? 'active' : 'default'}
+                disabled={pending}
+                onChange={(e) => run(() => setProjectStatus(slug, plan.id, e.target.value))}
+                options={PROJECT_STATUSES.map((s) => ({ value: s, label: s === 'active' && overdue ? 'Overdue' : PROJECT_STATUS_LABELS[s] }))}
+              />
+            )}
           </div>
           <div className="ml-auto flex flex-wrap items-center gap-4">
             {holders.length > 0 ? (
@@ -235,9 +262,11 @@ export function ProjectPage({
                 </ul>
               </div>
             ) : null}
-            <Button type="button" variant="secondary" size="sm" onClick={() => setSettingsOpen(true)} data-project-settings>
-              Project settings
-            </Button>
+            {collaborator ? null : (
+              <Button type="button" variant="secondary" size="sm" onClick={() => setSettingsOpen(true)} data-project-settings>
+                Project settings
+              </Button>
+            )}
           </div>
         </div>
         <div className="flex items-center gap-3">
@@ -250,7 +279,7 @@ export function ProjectPage({
           <StatCard size="xs" label="Open" value={stats.open} detail={stats.undated ? `${stats.undated} with no day` : 'All dated'} />
           <StatCard size="xs" label="Overdue" value={stats.overdue} detail={stats.overdue ? 'Past their day' : 'Nothing late'} />
           <StatCard size="xs" label="Due this week" value={stats.thisWeek} detail="Today and the next six days" />
-          <StatCard size="xs" label="Due" value={plan.dueOn ? quickAddDayLabel(plan.dueOn) : 'No due date'} detail={dueDistance(plan.dueOn, today) ?? 'Set one in Project settings'} />
+          <StatCard size="xs" label="Due" value={plan.dueOn ? quickAddDayLabel(plan.dueOn) : 'No due date'} detail={dueDistance(plan.dueOn, today) ?? (collaborator ? 'None set' : 'Set one in Project settings')} />
         </div>
       </header>
       {plan.visibility === 'private' && (
@@ -262,12 +291,12 @@ export function ProjectPage({
         </p>
       )}
       <div data-project-labels>
-        <LabelsField labels={plan.labels ?? []} what="this project" onSave={(next) => setProjectLabels(slug, plan.id, next)} />
+        <LabelsField labels={plan.labels ?? []} what="this project" readOnly={collaborator} onSave={(next) => setProjectLabels(slug, plan.id, next)} />
       </div>
 
       <form onSubmit={add} className="space-y-1" data-project-add>
         <div className="flex flex-col gap-2 sm:flex-row">
-          <Input aria-label="Add a to-do" placeholder="Add a to-do, such as: Call venue @emily fri" value={text} onChange={(e) => setText(e.target.value)} maxLength={300} className="flex-1" />
+          <Input aria-label="Add a to-do" placeholder={collaborator ? 'Add a to-do, such as: Call venue fri' : 'Add a to-do, such as: Call venue @emily fri'} value={text} onChange={(e) => setText(e.target.value)} maxLength={300} className="flex-1" />
           {listNames.length ? (
             <Select
               aria-label="List"
@@ -321,29 +350,33 @@ export function ProjectPage({
         </div>
       )}
 
-      <section aria-label="Comments" className="space-y-2" data-project-comments>
-        <h2 className="text-body font-semibold text-text">Comments</h2>
-        <PlanCommentThread
-          slug={slug}
-          planId={plan.id}
-          taskId={null}
-          comments={comments}
-          onChanged={() => router.refresh()}
-          placeholder="Write a comment for the team"
-          people={mentionPeople}
-        />
-      </section>
+      {collaborator ? null : (
+        <section aria-label="Comments" className="space-y-2" data-project-comments>
+          <h2 className="text-body font-semibold text-text">Comments</h2>
+          <PlanCommentThread
+            slug={slug}
+            planId={plan.id}
+            taskId={null}
+            comments={comments}
+            onChanged={() => router.refresh()}
+            placeholder="Write a comment for the team"
+            people={mentionPeople}
+          />
+        </section>
+      )}
 
-      <PlanDrawer
-        slug={slug}
-        plan={plan}
-        open={settingsOpen}
-        settingsOnly
-        settingsExtra={canSetPrivacy ? <ProjectPrivacy slug={slug} planId={plan.id} visibility={plan.visibility ?? 'team'} /> : null}
-        onClose={() => setSettingsOpen(false)}
-        onSaved={() => router.refresh()}
-        onArchived={() => router.push(`/spaces/${slug}/settings/plans`)}
-      />
+      {collaborator ? null : (
+        <PlanDrawer
+          slug={slug}
+          plan={plan}
+          open={settingsOpen}
+          settingsOnly
+          settingsExtra={canSetPrivacy ? <ProjectPrivacy slug={slug} planId={plan.id} visibility={plan.visibility ?? 'team'} /> : null}
+          onClose={() => setSettingsOpen(false)}
+          onSaved={() => router.refresh()}
+          onArchived={() => router.push(`/spaces/${slug}/settings/plans`)}
+        />
+      )}
     </div>
   )
 }

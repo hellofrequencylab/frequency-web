@@ -12,6 +12,8 @@ import { setActiveSpace } from '@/lib/spaces/active-space'
 import { resolveSpaceManageAccess, getSpaceCapabilities } from '@/lib/spaces/entitlements'
 import { spaceFunctionAccess } from '@/lib/spaces/functions'
 import { getVisibleSpaceBySlug } from '@/lib/spaces/store'
+import { workSeat } from '@/lib/spaces/work-seat'
+import { listTasks } from '@/lib/crm/tasks'
 import { listPlanComments, listPlanTodos } from '../../calendar/plan-actions'
 import { ProjectPage } from './project-page'
 
@@ -48,15 +50,18 @@ export default async function SpaceProjectPage({
   const space = await getVisibleSpaceBySlug(slug, viewerProfileId)
   if (!space) notFound()
   const { canManage, staffViewing } = await resolveSpaceManageAccess(space, viewerProfileId, caller?.webRole)
-  if (!canManage) notFound()
-  setActiveSpace(space)
   const caps = await getSpaceCapabilities(space, viewerProfileId)
-  if (!staffViewing && !spaceFunctionAccess(space, 'events', caps.role)) notFound()
+  // A COLLABORATOR opens the page of a project they are on (build brief step 6). Which projects those are
+  // is the database's answer: the project is read below on their own session and any other is not found.
+  const collaborator = !canManage && !staffViewing && workSeat(caps) === 'collaborator'
+  if (!canManage && !collaborator) notFound()
+  setActiveSpace(space)
+  if (!staffViewing && !spaceFunctionAccess(space, 'events', collaborator ? 'admin' : caps.role)) notFound()
 
   const plan = await getSpacePlan(space.id, planId)
   // A LINK TO A PRIVATE PROJECT (build brief step 6): someone on the team who is not on it is told it is
   // private and who to ask, never shown a bare "not found". Its title and everything in it stay unread.
-  const hidden = plan ? null : await privatePlanOwner(space.id, planId)
+  const hidden = plan || collaborator ? null : await privatePlanOwner(space.id, planId)
   if (hidden) {
     const owner = hidden.ownerProfileId ? (await getSpaceTeam(space.id)).find((m) => m.profileId === hidden.ownerProfileId) : null
     return (
@@ -71,11 +76,16 @@ export default async function SpaceProjectPage({
 
   const membersRead = plan.visibility === 'private' ? listPlanMemberIds(plan.id) : Promise.resolve<string[]>([])
   const [todos, comments, team, memberIds] = await Promise.all([listPlanTodos(space.slug, plan.id), listPlanComments(space.slug, plan.id), getSpaceTeam(space.id), membersRead])
+  // The team's readers above answer an Editor. A Collaborator's to-dos are read here, after the project
+  // itself came back on their session; the talk stays with the team.
+  const shownTodos = collaborator ? await listTasks({ spaceId: space.id, planId: plan.id, limit: 200 }) : todos
+  const onProject = new Set([plan.ownerProfileId, viewerProfileId, ...shownTodos.map((t) => t.assigneeProfileId)])
+  const people = collaborator ? team.filter((m) => onProject.has(m.profileId)) : team
   const isAdmin = caps.isAdmin || staffViewing
 
   return (
     <ConsoleFocusTemplate
-      back={fromTodos ? { href: `/spaces/${space.slug}/settings/todos`, label: 'To-dos' } : { href: `/spaces/${space.slug}/settings/plans`, label: 'Projects' }}
+      back={fromTodos || collaborator ? { href: `/spaces/${space.slug}/settings/todos`, label: 'To-dos' } : { href: `/spaces/${space.slug}/settings/plans`, label: 'Projects' }}
       eyebrow={planKindLabel(plan.targetKind)}
       title={plan.title}
       width="wide"
@@ -84,11 +94,12 @@ export default async function SpaceProjectPage({
       <ProjectPage
         slug={space.slug}
         plan={plan}
-        todos={todos}
+        todos={shownTodos}
         comments={'data' in comments ? comments.data : []}
-        team={team.map((m) => ({ id: m.profileId, name: m.name, handle: m.handle, avatarUrl: m.avatarUrl }))}
+        team={people.map((m) => ({ id: m.profileId, name: m.name, handle: m.handle, avatarUrl: m.avatarUrl }))}
+        collaboratorId={collaborator ? viewerProfileId : null}
         today={dayKeyIn(space.timeZone, new Date())}
-        openTodoId={openTodo && todos.some((t) => t.id === openTodo) ? openTodo : null}
+        openTodoId={openTodo && shownTodos.some((t) => t.id === openTodo) ? openTodo : null}
         canSetPrivacy={maySetProjectVisibility({ isAdmin: caps.isAdmin, viewerId: viewerProfileId, ownerId: plan.ownerProfileId })}
         seesAsAdmin={seesPrivateAsAdmin({ visibility: plan.visibility ?? 'team', isAdmin, viewerId: viewerProfileId, ownerId: plan.ownerProfileId, memberIds })}
       />

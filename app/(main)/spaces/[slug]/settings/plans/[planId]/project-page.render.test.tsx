@@ -223,4 +223,40 @@ describe("a project's own page", () => {
     expect(inline.querySelectorAll('a').length).toBe(2)
     expect(inline.querySelector('[data-plan-todo-pills-more]')!.textContent).toBe('+3 more')
   })
+
+  // A COLLABORATOR ON THE PROJECT (LIVE-4010): the page is theirs to work, not to run.
+  it('shows a Collaborator the work and leaves out what runs the project', async () => {
+    const todos = [todo({ id: 'm', title: 'Print signs', assigneeProfileId: 'c1' }), todo({ id: 'n', title: 'Book the caterer', assigneeProfileId: 'u1' })]
+    const team = [
+      { id: 'u1', name: 'Emily Ross', handle: 'emily' },
+      { id: 'c1', name: 'Sam Lee', handle: 'sam' },
+    ]
+    act(() => root.render(<ProjectPage slug="meld" plan={{ ...plan, labels: ['Launch'] } as SpacePlan} todos={todos} comments={[]} team={team} today="2026-11-20" collaboratorId="c1" />))
+    // Gone, not greyed: status, owner, settings, the talk, label editing.
+    expect(host.querySelector('select[aria-label="Project status"]')).toBeNull()
+    expect(host.querySelector('[data-project-owner] select')).toBeNull()
+    expect(host.querySelector('[data-project-settings]')).toBeNull()
+    expect(host.querySelector('[data-project-comments]')).toBeNull()
+    expect(host.querySelector('[data-project-labels] input')).toBeNull()
+    expect(host.querySelector('[data-project-labels]')!.textContent).toContain('Launch')
+    expect(host.querySelector('[data-project-facts]')!.textContent).toBe('Active')
+    expect(host.querySelector('[data-project-owner]')!.textContent).toContain('Emily Ross')
+    // Their own to-do ticks and moves; a teammate's reads in words.
+    expect(host.querySelector('input[aria-label="Done: Print signs"]')).not.toBeNull()
+    expect(host.querySelector('input[aria-label="Done: Book the caterer"]')).toBeNull()
+    expect(host.querySelector('select[aria-label=\'Status of "Book the caterer"\']')).toBeNull()
+    await act(async () => (host.querySelector('input[aria-label="Done: Print signs"]') as HTMLInputElement).click())
+    expect(todoActions.setTodoStatus).toHaveBeenCalledWith('meld', 'm', 'done')
+    // A new to-do is their own, whoever the line names.
+    const box = host.querySelector('input[aria-label="Add a to-do"]') as HTMLInputElement
+    const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!
+    await act(async () => {
+      setter.call(box, 'Order chairs @emily')
+      box.dispatchEvent(new Event('input', { bubbles: true }))
+    })
+    expect(host.querySelector('[data-project-add]')!.textContent).not.toContain('for Emily')
+    // Opening a to-do shows no thread to post in.
+    await act(async () => (host.querySelector('.plan-todo-open') as HTMLButtonElement).click())
+    expect(host.querySelector('[data-testid="thread"]')).toBeNull()
+  })
 })
