@@ -105,7 +105,7 @@ export const EMPTY_THEME: SpotlightTheme = {
 }
 
 /** A Spotlight preset read from a Mega Theme's flat token set. */
-function surfacePreset(id: 'bold' | 'wildheart' | 'network' | 'network-kit' | 'temple-kit' | 'free-human' | 'services' | 'new-world' | 'cyberwitch' | 'mindless' | 'travel' | 'cowork' | 'craftsman', font: SpotlightTheme['font'], card: SpotlightCard): SpotlightTheme {
+function surfacePreset(id: 'bold' | 'wildheart' | 'network' | 'network-kit' | 'temple-kit' | 'free-human' | 'services' | 'new-world' | 'cyberwitch' | 'mindless' | 'travel' | 'cowork' | 'celestial' | 'craftsman', font: SpotlightTheme['font'], card: SpotlightCard): SpotlightTheme {
   const s = MEGA_SURFACES[id]!
   return {
     accent: s.accent.accent.toLowerCase(), surface: s.raised.toLowerCase(), text: s.text.toLowerCase(), font, card,
@@ -179,6 +179,9 @@ export const THEME_PRESETS: { id: string; label: string; theme: SpotlightTheme }
   // Co-Work (lib/theme/cowork.ts): cream paper, the clay action and 32px cards. Bricolage Grotesque and Hanken Grotesk load on websites
   // only, so the nearest allowlisted faces stand in.
   { id: 'cowork', label: 'Co-Work', theme: surfacePreset('cowork', { heading: 'grotesk', body: 'sans' }, { radius: 'lg', shadow: 'soft', style: 'solid' }) },
+  // Celestial (lib/theme/celestial.ts, LIVE-4342): parchment, ink and one gilt, soft cards. Fraunces and Outfit load on websites
+  // and the Space's own Spotlight; a member Spotlight takes the nearest allowlisted serif.
+  { id: 'celestial', label: 'Celestial', theme: surfacePreset('celestial', { heading: 'serif', body: 'serif' }, { radius: 'xl', shadow: 'soft', style: 'solid' }) },
   {
     id: 'mono', label: 'Mono',
     theme: { accent: '#111111', surface: '#ffffff', text: '#111111', font: { heading: 'sans', body: 'sans' }, card: { radius: 'sm', shadow: 'none', style: 'solid' }, header: { show: true, height: 160, focusY: 50 },
