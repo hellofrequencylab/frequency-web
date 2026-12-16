@@ -40,6 +40,17 @@ describe('private themes', () => {
     }
   })
 
+  it('bars a public theme sold as an exclusive to every Space but its owner (LIVE-4200)', () => {
+    const themes = new Map<string, string | null>([['bold', 'owner-id'], ['cyberwitch', null]])
+    expect(mayWearTheme('bold', 'anyone', 'new-world', { themes, spaceId: 'owner-id' })).toBe(true)
+    expect(mayWearTheme('bold', 'anyone', 'new-world', { themes, spaceId: 'other-id' })).toBe(false)
+    // A theme whose owning Space is gone stays retired: nobody may take it up again.
+    expect(mayWearTheme('cyberwitch', 'anyone', 'new-world', { themes, spaceId: 'other-id' })).toBe(false)
+    // The Space that already wears it keeps it, and an unsold public theme stays open to all.
+    expect(mayWearTheme('bold', 'anyone', 'bold', { themes, spaceId: 'other-id' })).toBe(true)
+    expect(mayWearTheme('designer', 'anyone', 'new-world', { themes, spaceId: 'other-id' })).toBe(true)
+  })
+
   it('may be worn only by an assigned Space, or one that already wears it', () => {
     expect(mayWearTheme('network', 'the-group', 'network')).toBe(true)
     expect(mayWearTheme('network', 'the-group-oceanside', 'new-world')).toBe(true)

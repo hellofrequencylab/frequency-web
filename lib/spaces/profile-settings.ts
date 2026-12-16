@@ -185,7 +185,12 @@ export async function updateSpaceProfile(
       if (input.theme !== undefined) patchStyle.fonts = fontsOf(input.theme)
       if (input.siteTheme !== undefined) {
         // PRIVATE THEMES: a private theme is worn only by the Spaces it is assigned to, or one that already wears it.
-        if (isSiteThemeId(input.siteTheme) && !mayWearTheme(input.siteTheme, space.slug, siteTheme(prefs))) return fail('Choose one of the themes.')
+        if (isSiteThemeId(input.siteTheme) && input.siteTheme !== siteTheme(prefs)) {
+          // A theme sold to another Space (LIVE-4200) is barred like a private one; an unread sold list refuses.
+          const sold = await (await import('@/lib/theme/exclusives')).soldThemesFor(space.id)
+          if (!sold) return fail('Could not check that theme. Try again.')
+          if (!mayWearTheme(input.siteTheme, space.slug, siteTheme(prefs), sold)) return fail('Choose one of the themes.')
+        }
         patchStyle.theme = isSiteThemeId(input.siteTheme) ? input.siteTheme : 'frequency'
       }
       if (input.styleSynced !== undefined) patchStyle.synced = input.styleSynced !== false

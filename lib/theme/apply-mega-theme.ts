@@ -81,7 +81,10 @@ export async function applyMegaTheme(
 
   const surfaces = megaThemeSurfaces(theme)
   // PRIVATE THEMES: a private theme dresses only the Spaces it is assigned to (PRIVATE_THEME_SITES), or one that already wears it.
-  if (!mayWearTheme(surfaces.website, space.slug, siteTheme(space.preferences))) return { ok: false, error: 'Choose one of the themes.' }
+  // A theme sold to another Space (LIVE-4200) is barred the same way; an unread sold list refuses rather than guess.
+  const sold = await (await import('@/lib/theme/exclusives')).soldThemesFor(spaceId)
+  if (!sold) return { ok: false, error: 'Could not check that theme. Try again.' }
+  if (!mayWearTheme(surfaces.website, space.slug, siteTheme(space.preferences), sold)) return { ok: false, error: 'Choose one of the themes.' }
   const next = planMegaTheme(space.preferences, theme)
   // KEY-SCOPED (SCAN-833): only the three keys this owns, so an editor autosave is never reverted.
   const landed = await patchSpacePreferences(spaceId, { megaTheme: next.megaTheme ?? null, theme: next.theme ?? null, siteStyle: next.siteStyle ?? null })

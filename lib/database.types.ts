@@ -23109,6 +23109,75 @@ export type Database = {
           },
         ]
       }
+      theme_exclusives: {
+        Row: {
+          amount_cents: number
+          buyer_profile_id: string | null
+          created_at: string
+          currency: string
+          held_until: string | null
+          id: string
+          refund_note: string | null
+          refunded_at: string | null
+          sold_at: string | null
+          space_id: string | null
+          status: string
+          stripe_checkout_session_id: string | null
+          stripe_payment_intent_id: string | null
+          theme_id: string
+          updated_at: string
+        }
+        Insert: {
+          amount_cents: number
+          buyer_profile_id?: string | null
+          created_at?: string
+          currency?: string
+          held_until?: string | null
+          id?: string
+          refund_note?: string | null
+          refunded_at?: string | null
+          sold_at?: string | null
+          space_id?: string | null
+          status?: string
+          stripe_checkout_session_id?: string | null
+          stripe_payment_intent_id?: string | null
+          theme_id: string
+          updated_at?: string
+        }
+        Update: {
+          amount_cents?: number
+          buyer_profile_id?: string | null
+          created_at?: string
+          currency?: string
+          held_until?: string | null
+          id?: string
+          refund_note?: string | null
+          refunded_at?: string | null
+          sold_at?: string | null
+          space_id?: string | null
+          status?: string
+          stripe_checkout_session_id?: string | null
+          stripe_payment_intent_id?: string | null
+          theme_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "theme_exclusives_buyer_profile_id_fkey"
+            columns: ["buyer_profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "theme_exclusives_space_id_fkey"
+            columns: ["space_id"]
+            isOneToOne: false
+            referencedRelation: "spaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       themes: {
         Row: {
           created_at: string
@@ -26083,6 +26152,13 @@ export type Database = {
       }
       show_limit: { Args: never; Returns: number }
       show_trgm: { Args: { "": string }; Returns: string[] }
+      sold_site_themes: {
+        Args: never
+        Returns: {
+          space_id: string | null
+          theme_id: string
+        }[]
+      }
       similar_library_assets: {
         Args: { match_count?: number; p_asset_id: string }
         Returns: {

@@ -10,6 +10,7 @@ vi.mock('@/lib/sites/hosted', () => ({ resolveHostedSpace: async () => ({ id: 's
 vi.mock('@/lib/sites/site-admin-pass', () => ({ SITE_ADMIN_COOKIE: 'admin', readSiteAdminPass: () => ({ staff: false, profileId: 'owner' }), passOpensSite: () => true }))
 vi.mock('@/lib/sites/site-admin', () => ({ siteAdminAllowed: async () => mocks.allowed, readSiteAdminAuthor: async () => ({ name: 'Owner' }) }))
 vi.mock('@/lib/sites/site-cache', () => ({ refreshSite: mocks.refresh }))
+vi.mock('@/lib/theme/exclusives', () => ({ soldThemesFor: async (spaceId: string) => ({ themes: new Map(), spaceId }) }))
 vi.mock('@/lib/supabase/admin', () => ({
   createAdminClient: () => ({
     from: () => ({

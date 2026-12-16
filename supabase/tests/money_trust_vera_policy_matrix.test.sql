@@ -70,6 +70,7 @@ insert into _deny_matrix (tbl, denied) values
   ('store_redemptions',           'insert,update,delete'),
   ('stripe_webhook_events',       'select,insert,update,delete'),
   ('supporter_contributions',     'insert,update,delete'),
+  ('theme_exclusives',            'select,insert,update,delete'),
   ('tips',                        'insert,update,delete'),
   ('zap_config',                  'insert,update,delete'),
   ('zap_transactions',            'insert,update,delete'),
@@ -94,8 +95,8 @@ insert into _deny_matrix (tbl, denied) values
 
 -- ── 0. Non-vacuity. A matrix that failed to load asserts nothing, loudly and greenly. ──────────
 select is(
-  (select count(*) from _deny_matrix), 59::bigint,
-  'the deny matrix loaded all 59 money / trust / Vera tables'
+  (select count(*) from _deny_matrix), 60::bigint,
+  'the deny matrix loaded all 60 money / trust / Vera tables'
 );
 
 -- ── 1. Every table in the matrix is a real, live table. ────────────────────────────────────────

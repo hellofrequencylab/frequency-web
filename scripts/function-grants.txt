@@ -417,3 +417,5 @@ rename_space_slug  internal
 
 # LIVE-3880: claim a proven address's guest memberships at sign-in (lib/spaces/claim-guest-memberships-on-sign-in.ts); auth.uid() keyed, anon revoked.
 claim_guest_memberships  authenticated
+# LIVE-4200: sold exclusive themes are read by the signed-out /themes gallery and every theme save (deliberate front door, returns theme id + Space id only).
+sold_site_themes             public

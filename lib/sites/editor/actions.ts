@@ -228,8 +228,13 @@ export async function saveWebsiteStyle(host: string, patch: { theme?: string; lo
   if (!auth) return { ok: false, error: 'Your editing session ended. Reopen the builder to sign in.' }
   const prefs = auth.preferences && typeof auth.preferences === 'object' && !Array.isArray(auth.preferences) ? (auth.preferences as Record<string, unknown>) : {}
   const current = readSiteStyle(prefs)
-  // PRIVATE THEMES: a page may wear a private theme only on a Space it is assigned to, or one the page already wears.
-  if (pageThemes.some(([slug, value]) => value !== null && !mayWearTheme(value, auth.space.slug, current.pages?.[slug] ?? current.theme))) return { ok: false, error: 'Choose one of the themes for the page.' }
+  // PRIVATE THEMES: a page may wear a private theme only on a Space it is assigned to, or one the page already wears. A theme
+  // sold to another Space (LIVE-4200) is barred the same way; the sold list is read only when a page theme is being set.
+  if (pageThemes.some(([, value]) => value !== null)) {
+    const sold = await (await import('@/lib/theme/exclusives')).soldThemesFor(auth.space.id)
+    if (!sold) return { ok: false, error: 'Could not check that theme. Try again.' }
+    if (pageThemes.some(([slug, value]) => value !== null && !mayWearTheme(value, auth.space.slug, current.pages?.[slug] ?? current.theme, sold))) return { ok: false, error: 'Choose one of the themes for the page.' }
+  }
   const theme = patch.theme !== undefined && isSiteThemeId(patch.theme) ? patch.theme : current.theme
   const look = { ...current.look, ...(patch.look as Partial<typeof current.look>) }
   let base: unknown = prefs
