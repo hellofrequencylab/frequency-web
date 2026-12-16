@@ -136,9 +136,9 @@ export function FounderPayFirst({
 
   return (
     <div className="rounded-card border border-border bg-surface p-6 lift-1">
-      <p className="text-meta font-bold uppercase tracking-wide text-primary-strong">{planLabel}</p>
+      <p className="eyebrow text-primary-strong">{planLabel}</p>
       <p className="mt-2 flex flex-wrap items-baseline gap-x-3 gap-y-1">
-        <span className="text-h2 font-black text-text">{priceLabel}</span>
+        <span className="text-display-h2 font-black text-text">{priceLabel}</span>
         {regularLabel && period === 'year' ? <s className="text-body text-muted">{regularLabel}</s> : null}
         {regularLabel && period === 'month' ? <span className="text-body text-muted">{regularLabel}</span> : null}
       </p>

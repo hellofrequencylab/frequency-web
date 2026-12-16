@@ -46,7 +46,7 @@ export default async function FounderWelcomePage({ params }: { params: Promise<{
   return (
     <FocusTemplate eyebrow="Founding Year" title="Welcome, Founder." description="Book your 15-minute setup call. We build your Space with you on it." width="xl">
       <section aria-labelledby="setup-call" className="grid gap-3">
-        <h2 id="setup-call" className="text-h3 font-bold text-text">
+        <h2 id="setup-call" className="text-display-h3 text-text">
           1. Book your setup call
         </h2>
         <Suspense fallback={<p className="text-body-sm text-muted">Loading open times…</p>}>
@@ -54,7 +54,7 @@ export default async function FounderWelcomePage({ params }: { params: Promise<{
         </Suspense>
       </section>
       <section aria-labelledby="before-call" className="mt-10 grid gap-3">
-        <h2 id="before-call" className="text-h3 font-bold text-text">
+        <h2 id="before-call" className="text-display-h3 text-text">
           2. Before the call, if you like
         </h2>
         <p className="text-body-sm text-muted">All optional. We can do every bit of this together on the call.</p>
