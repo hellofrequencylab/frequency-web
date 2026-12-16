@@ -54,24 +54,30 @@ describe('Own This Theme! offer', () => {
 
   it('is closed while the switch is off', async () => {
     m.open = false
-    expect(await themeOffer('s1', 'bold')).toEqual({ sellable: false, reason: 'closed' })
+    expect(await themeOffer('s1', 'cyberwitch')).toEqual({ sellable: false, reason: 'closed' })
   })
 
   it('offers only the five themes the owner chose', async () => {
-    for (const id of ['bold', 'cyberwitch', 'network-kit', 'temple-kit', 'travel']) expect(await themeOffer('s1', id), id).toEqual({ sellable: true })
-    for (const id of ['new-world', 'frequency', 'mindless', 'free-human', 'midnight', 'wildheart', 'temple', 'network']) expect((await themeOffer('s1', id)).sellable, id).toBe(false)
+    for (const id of ['cyberwitch', 'free-human', 'network-kit', 'temple-kit', 'travel']) expect(await themeOffer('s1', id), id).toEqual({ sellable: true })
+    for (const id of ['bold', 'new-world', 'frequency', 'mindless', 'midnight', 'wildheart', 'temple', 'network']) expect((await themeOffer('s1', id)).sellable, id).toBe(false)
   })
 
-  it('refuses a theme another Space wears, except Travel on its own demo', async () => {
+  it('refuses a theme another Space wears, except the house wearers that do not count', async () => {
     m.wearers = [{ id: 's2', slug: 'someone' }]
-    expect(await themeOffer('s1', 'bold')).toEqual({ sellable: false, reason: 'worn' })
+    expect(await themeOffer('s1', 'cyberwitch')).toEqual({ sellable: false, reason: 'worn' })
     m.wearers = [{ id: 'demo', slug: 'longtabletrips' }]
     expect(await themeOffer('s1', 'travel')).toEqual({ sellable: true })
+    m.wearers = [{ id: 'rt', slug: 'royaltemple' }]
+    expect(await themeOffer('s1', 'temple-kit')).toEqual({ sellable: true })
+    m.wearers = [{ id: 'fh', slug: 'freehumanmovement' }]
+    expect(await themeOffer('s1', 'free-human')).toEqual({ sellable: true })
+    m.wearers = [{ id: 'rt', slug: 'royaltemple' }]
+    expect(await themeOffer('s1', 'travel')).toEqual({ sellable: false, reason: 'worn' })
   })
 
   it('refuses a theme someone holds or owns', async () => {
     m.live = [{ space_id: 's2', status: 'held' }]
-    expect(await themeOffer('s1', 'bold')).toEqual({ sellable: false, reason: 'claimed' })
+    expect(await themeOffer('s1', 'cyberwitch')).toEqual({ sellable: false, reason: 'claimed' })
   })
 })
 

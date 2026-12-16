@@ -37,9 +37,18 @@ const THEME_EXCLUSIVE_PRICE_CENTS = 99700
 const HOLD_MINUTES = 32
 const SESSION_MINUTES = 31
 
-/** The themes on offer (owner card 2026-12-16, "Kits + Travel demo"). New World, Default, every private theme and the
- *  worn themes are never sold; Mindless and Honey stay off. */
-const SELLABLE_THEMES: readonly string[] = ['bold', 'cyberwitch', 'network-kit', 'temple-kit', 'travel']
+/** The themes on offer (owner card 2026-12-16, "Kits + Travel demo"; owner 2026-12-16 22:01Z: "Bold: Not for Sale (Hearts on
+ *  Fire parent)", "Honey: for sale"). New World, Default, every private theme and the worn themes are never sold; Mindless and
+ *  Bold stay off. */
+const SELLABLE_THEMES: readonly string[] = ['cyberwitch', 'free-human', 'network-kit', 'temple-kit', 'travel']
+
+/** Spaces that wear a sellable theme without counting as its user (owner 2026-12-16 22:01Z: "Royal temple doesn't count as
+ *  using it for now"; Free Human Movement is Frequency's own house site in Honey; Longtable Trips is the Travel demo). */
+const WEARERS_THAT_DO_NOT_COUNT: Readonly<Record<string, readonly string[]>> = {
+  travel: ['longtabletrips'],
+  'temple-kit': ['royaltemple'],
+  'free-human': ['freehumanmovement'],
+}
 
 /** Travel's only wearer is Frequency's own demo; on a Travel sale it moves to New World (owner card 2026-12-16). */
 const TRAVEL_DEMO_SLUG = 'longtabletrips'
@@ -67,7 +76,7 @@ export async function themeOffer(spaceId: string, themeId: string): Promise<Offe
   ])
   if (liveErr || wornErr) return { sellable: false, reason: 'unreadable' }
   if ((live ?? []).length) return { sellable: false, reason: 'claimed' }
-  const others = (wearers ?? []).filter((s) => !(themeId === 'travel' && s.slug === TRAVEL_DEMO_SLUG))
+  const others = (wearers ?? []).filter((s) => !(WEARERS_THAT_DO_NOT_COUNT[themeId] ?? []).includes(s.slug))
   if (others.length) return { sellable: false, reason: 'worn' }
   return { sellable: true }
 }
