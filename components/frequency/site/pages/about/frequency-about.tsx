@@ -48,7 +48,7 @@ interface TeamMember {
   name: string
   role: string
   lead: string
-  bio: string
+  bio: string[]
   portrait: { src: string; alt: string }
   second: { src: string; alt: string }
 }
@@ -57,16 +57,22 @@ const TEAM: TeamMember[] = [
   {
     name: 'Daniel Tyack',
     role: 'Founder',
-    lead: 'He calls himself the Janitor. Daniel looks after the place so everyone else can do their best work in it.',
-    bio: 'He has guided more than 1,000 group meditations, built guitar pedalboards at his own company, Salvage Custom, and spent 14 years running kids camps. He still skates.',
+    lead: 'Daniel calls himself the Janitor. He has the keys, he knows where the mop is, and he’d rather you had the microphone.',
+    bio: [
+      'He learned the job by showing up. For well over 500 days he sat down at Moonlight Beach at 6:30 in the morning, so anyone who came had someone to sit with.',
+      'Before that came 14 years of running kids camps, here and in Russia, Ukraine and Poland, years of leading music in churches, and Salvage Custom, his own company building guitar pedalboards. He has guided more than 1,000 group meditations, and he still skates.',
+    ],
     portrait: { src: photo('daniel-tyack.jpg'), alt: 'Daniel Tyack, smiling, in a palm-print shirt' },
     second: { src: at('daniel-skate'), alt: 'Daniel in midair over a skateboard at the skatepark' },
   },
   {
     name: 'Emily Rajcic',
     role: 'Chief Operating Officer',
-    lead: 'Emily turns big ideas into something that runs on a Monday morning.',
-    bio: 'She was the first employee at the veterans nonprofit VETS, led company-wide goal setting at Dr. Bronner’s, and was chief of staff to the CEO at The Good Face Project. She has taught movement for more than ten years.',
+    lead: 'Emily takes a big idea and turns it into something that runs on a Monday morning. Then she checks on the people running it.',
+    bio: [
+      'She was the first employee at VETS, a nonprofit for veterans, set up company-wide goals at Dr. Bronner’s, and was chief of staff to the CEO at The Good Face Project. Most recently she helped build a nonprofit for regenerative beekeeping from the ground up.',
+      'There’s plenty off the clipboard too: more than ten years of teaching yoga, retreats she co-led for women, a swimwear brand she started herself, and a philosophy degree from UCLA.',
+    ],
     portrait: { src: photo('boc-guide-emily.jpg'), alt: 'Emily Rajcic, laughing, holding the collar of a dark brown jacket' },
     // A class, not a person: there is no photo of Emily teaching yet, and no one else may stand in for her.
     second: { src: at('beach-yoga'), alt: 'A yoga class stretching on the beach behind a seagull' },
@@ -205,7 +211,9 @@ export function FrequencyAbout() {
                 <h3>{m.name}</h3>
                 <p className="ab-role">{m.role}</p>
                 <p className="ab-lead">{m.lead}</p>
-                <p>{m.bio}</p>
+                {m.bio.map((p) => (
+                  <p key={p}>{p}</p>
+                ))}
               </article>
             ))}
           </div>
