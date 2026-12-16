@@ -1484,3 +1484,5 @@ test/authz/check-authz-lib.test.ts
 app/(main)/admin/dashboards/page.tsx
 lib/dashboards/store.ts
 lib/events/event-zoom.ts
+# LIVE-4170: lib/events/ticket-pass-store.ts reads one seat (event_rsvps / event_tickets) and its event for the ticket page, only after the URL token's HMAC verifies (a guest seat has no session), and returns the holder's name, admits and state with no venue, host or other guest. Its one write, markSeatAtDoor, is the host's attendance mark (lib/events/attendance.ts), called only by the door scanner action after the event.editSettings gate.
+lib/events/ticket-pass-store.ts

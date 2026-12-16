@@ -1,7 +1,7 @@
 import { Suspense } from 'react'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import { Pencil } from 'lucide-react'
+import { Pencil, ScanLine } from 'lucide-react'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { getEventCapabilities } from '@/lib/core/load-capabilities'
 import { DashboardTemplate } from '@/components/templates'
@@ -139,11 +139,20 @@ export default async function ManageEventPage({
       back={{ href: `/events/${event.slug}`, label: 'Back to event' }}
       width="default"
       actions={
-        <Button asChild variant="secondary" size="sm">
-          <Link href={`/events/${event.slug}/manage?section=settings`}>
-            <Pencil className="h-3.5 w-3.5" aria-hidden /> Edit details
-          </Link>
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          {/* The door scanner (LIVE-4170). A plain <a>, not a Link: the scanner needs its own document to
+              get the camera=(self) policy (next.config.ts CAMERA_ROUTES). */}
+          <Button asChild size="sm">
+            <a href={`/scan/door/${event.slug}`}>
+              <ScanLine className="h-3.5 w-3.5" aria-hidden /> Scan tickets
+            </a>
+          </Button>
+          <Button asChild variant="secondary" size="sm">
+            <Link href={`/events/${event.slug}/manage?section=settings`}>
+              <Pencil className="h-3.5 w-3.5" aria-hidden /> Edit details
+            </Link>
+          </Button>
+        </div>
       }
     >
       <div className="space-y-5">

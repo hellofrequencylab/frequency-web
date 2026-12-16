@@ -411,3 +411,22 @@ upcoming events their tier's ticket gate includes (`lib/events/membership-includ
 (tier-accurate) instead of the lock; and the join pointer carries `?return_to=/events/<slug>` —
 validated same-origin-path-only in the join card — so a free/billing-off join loops the member
 straight back to the ticket they came for.
+
+### 2026-12-16: Ticket passes and the door scanner (LIVE-4170)
+
+Every seat (an `event_rsvps` row or a succeeded `event_tickets` row) now has a ticket pass: a QR the
+host scans at the door. Plan and later phases: [`docs/TICKETS-AND-WALLET.md`](TICKETS-AND-WALLET.md).
+
+- **The token** (`lib/events/ticket-pass.ts`): `r|t` + the seat id + an HMAC over both
+  (`TICKET_PASS_SECRET`, else `UNSUBSCRIBE_SECRET`, through `lib/signing-secret.ts`). No table, no
+  migration; the same seat always shows the same QR. It is a read capability only. An RSVP minted
+  from a ticket (`from_ticket_id`) resolves to that ticket, so a person is counted once.
+- **The ticket page** `/events/<slug>/ticket/<token>`: event, time, holder name, how many it admits, the
+  QR (it encodes the page's own URL). No venue, host or other guest. `/events/<slug>/ticket` sends a
+  signed-in member to their own pass; the event page's RSVP box and a guest's spot page link to it.
+- **The door scanner** `/scan/door/<slug>` (host, cohost or Circle runner: `event.editSettings`): a
+  camera that reads the pass and asks `scanTicketAtDoor`. The rule is pure (`doorVerdict`): not live →
+  refused; already marked → "Already in at 7:02"; no online payment on a priced event → "Owes $X"
+  and waits for "Collected, check in"; else checked in. The only write is the host's attendance
+  mark (`lib/events/attendance.ts`, two columns, no Zaps). It joins `/scan` in `CAMERA_ROUTES`
+  (`next.config.ts`) so it gets `camera=(self)`; Manage links to it with a plain `<a>`.

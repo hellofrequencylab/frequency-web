@@ -74,6 +74,7 @@ app/(main)/journeys/[slug]/guide/page.tsx
 app/(main)/journeys/new/page.tsx
 app/(main)/practices/[id]/edit/page.tsx
 app/(main)/practices/new/page.tsx
+app/(main)/scan/door/[slug]/page.tsx
 app/(main)/scan/page.tsx
 app/(main)/spaces/[slug]/edit-page/page.tsx
 app/(main)/spaces/[slug]/settings/services/new/page.tsx
