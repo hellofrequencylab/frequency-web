@@ -22,6 +22,7 @@ import {
 } from './team-core'
 import { ONBOARDING_KEY, carriedOnboarding } from './onboarding/assign'
 import { OPEN_TASK_STATUSES } from '@/lib/crm/tasks-core'
+import { mergeWhoHits, whoTerm, type TeamWhoOption, type WhoProfileRow } from './who-search'
 
 // THE TEAM BOARD, the read and write half (owner 2026-12-13). The pure model is ./team-core.
 //
@@ -460,4 +461,49 @@ export async function findPerson(query: string): Promise<string | null> {
   }
   const data = await rows('find_handle', () => db().from('profiles').select('id').eq('handle', q).limit(1))
   return str(data[0]?.id)
+}
+
+/** People to offer in the "Add someone" Who box as the admin types: by name, @handle or email (owner 2026-12-16).
+ *  Account holders first; root-Space contacts with no account come after, since they can join as a CRM contact. */
+export async function searchTeamPeople(raw: string): Promise<TeamWhoOption[]> {
+  const term = whoTerm(raw)
+  if (!term) return []
+  const like = `%${term}%`
+  const [byName, byEmail, root] = await Promise.all([
+    rows('who_profiles', () =>
+      db().from('profiles').select('id, handle, display_name, avatar_url').or(`handle.ilike."${like}",display_name.ilike."${like}"`).is('suspended_at', null).limit(20),
+    ),
+    rows('who_contacts', () => db().from('contacts').select('email, display_name, profile_id, space_id').ilike('email', like).limit(30)),
+    rows('root_space', () => db().from('spaces').select('id').eq('type', 'root').limit(1)),
+  ])
+  const rootId = str(root[0]?.id)
+  const viaEmail = [...new Set(byEmail.map((c) => str(c.profile_id)).filter((v): v is string => !!v))].filter((id) => !byName.some((p) => p.id === id))
+  const extra = viaEmail.length
+    ? await rows('who_profiles_by_email', () => db().from('profiles').select('id, handle, display_name, avatar_url').in('id', viaEmail).is('suspended_at', null))
+    : []
+  const profileRows = [...byName, ...extra]
+  const ids = profileRows.map((p) => String(p.id))
+  const [emails, tags] = ids.length
+    ? await Promise.all([
+        rows('who_emails', () => db().from('contacts').select('profile_id, email').in('profile_id', ids).not('email', 'is', null).limit(100)),
+        rows('who_team', () => db().from('member_tags').select('profile_id').eq('tag_key', TEAM_TAG).is('expires_at', null).in('profile_id', ids)),
+      ])
+    : [[], []]
+  const emailOf = new Map<string, string>()
+  for (const e of emails) {
+    const id = str(e.profile_id)
+    const mail = str(e.email)
+    if (id && mail && !emailOf.has(id)) emailOf.set(id, mail)
+  }
+  const profiles: WhoProfileRow[] = profileRows.map((p) => ({
+    id: String(p.id),
+    handle: str(p.handle),
+    name: str(p.display_name),
+    avatarUrl: str(p.avatar_url),
+    email: emailOf.get(String(p.id)) ?? null,
+  }))
+  const pending = byEmail
+    .filter((c) => !str(c.profile_id) && rootId && str(c.space_id) === rootId && str(c.email))
+    .map((c) => ({ email: String(c.email), name: str(c.display_name) }))
+  return mergeWhoHits({ term, profiles, pending, teamIds: new Set(tags.map((t) => String(t.profile_id))) })
 }
