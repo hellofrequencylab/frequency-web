@@ -97,6 +97,7 @@
 [data-design="frequency"] [data-kit="site"] .pa-about .ab-role{margin:8px 0 16px;font-weight:600;line-height:1.4;color:var(--fq-x-aqua-neon)}
 [data-design="frequency"] [data-kit="site"] .pa-about .ab-person .ab-lead{max-width:46ch;margin-bottom:16px;font-size:19px;line-height:1.5;color:var(--fq-text-strong)}
 [data-design="frequency"] [data-kit="site"] .pa-about .ab-person>p{max-width:52ch}
+[data-design="frequency"] [data-kit="site"] .pa-about .ab-person>p+p:not(.ab-lead){margin-top:16px}
 [data-design="frequency"] [data-kit="site"] .pa-about .ab-person:nth-child(2){margin-top:120px}
 [data-design="frequency"] [data-kit="site"] .pa-about .ab-advisor{display:flex;flex-wrap:wrap;align-items:flex-start;gap:24px 32px}
 [data-design="frequency"] [data-kit="site"] .pa-about .ab-advisor .ab-round{width:168px;flex:none;box-shadow:0 0 0 1px var(--fq-border-strong)}
