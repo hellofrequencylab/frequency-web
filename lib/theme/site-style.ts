@@ -317,8 +317,10 @@ const RETIRED_FROM_PICKERS: ReadonlySet<SiteThemeId> = new Set(['frequency', 'ne
 /** The Spaces (by slug) each private theme is offered to. Every private id has an entry, even an empty one. */
 export const PRIVATE_THEME_SITES: Readonly<Partial<Record<SiteThemeId, readonly string[]>>> = {
   frequency: [],
-  network: ['the-group', 'the-group-encinitas', 'the-group-la-jolla', 'the-group-north-county', 'the-group-north-park', 'the-group-oceanside', 'the-group-veterans'],
-  temple: ['royaltemple'],
+  // Merged into their kits (owner card 2026-12-16 22:03Z, LIVE-4252): The Group's Spaces wear `network-kit` and Royal Temple
+  // wears `temple-kit`. The old two are offered to no Space, and their stored ids were moved to the kits in production (backup ops_backup.theme_merge_20261216).
+  network: [],
+  temple: [],
   'aiden-tyack': ['aidentyack'],
   'daniel-tyack': ['danieltyack'],
   'copper-armory': ['consciouscopperarmory'],

@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-4252",
+  "title": "The old Network and Temple themes are merged into their newer kits",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/theme/site-style.ts",
+    "ref": "Owner 2026-12-16 22:01Z: \"you have a lot of duplicate themes. Please reconsile everythign to the most recent versions\"; card 22:03Z \"Merge both, Group takes Network (rec.)\"."
+  },
+  "detail": "BEFORE: two Networks and two Temples. The Group's 8 Spaces wore the old `network` (the-group's published site on editor theme Network) and Royal Temple wore the old `temple`, while the newer kits (`network-kit`, `temple-kit`) were what every picker offered. FIX: production data moved on 2026-12-16 ~22:15Z (backup ops_backup.theme_merge_20261216): spaces.preferences.siteStyle.theme network -> network-kit on the 8 the-group* Spaces and temple -> temple-kit on royaltemple; space_private_state.website_editor draft and published theme Network -> NetworkKit and Temple -> TempleKit on the-group and royaltemple (the kits render the same block families). Code: PRIVATE_THEME_SITES offers the old two to no Space, so neither can be picked again; their render code stays for any saved page variant. Network kit now counts as worn by The Group (off sale); Royal Temple does not count on the Temple kit (LIVE-4242).",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/live-4252.mjs",
+    "evidence": "Fails on main (old two still assigned). Passes on this branch; prod verified by select on siteStyle.theme and editor themes.",
+    "checked": "2026-12-16"
+  },
+  "closed": "2026-12-16",
+  "wave": "W7"
+}
