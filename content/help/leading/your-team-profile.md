@@ -7,7 +7,7 @@ published: 2026-12-13
 updated: 2026-12-16
 audience: member
 featureKeys: []
-keywords: [team, team profile, birth chart, birth time, birth city, staff profile, astrology, human design, chinese zodiac, how to work with me, volunteer, staff, collaborator]
+keywords: [team, team profile, birth chart, birth time, birth city, staff profile, astrology, human design, chinese zodiac, how to work with me, volunteer, staff, collaborator, operations, crew]
 status: published
 ---
 
@@ -60,7 +60,7 @@ When you save, your teammates see a short line on how to ask you, like "Ana like
 
 ## Not on the Team yet?
 
-If you help run Frequency as staff, a volunteer or a collaborator, ask Daniel to add you.
+If you help run Frequency in Operations, on the Crew or as a collaborator, ask Daniel to add you.
 
 ## Adding someone who has no account yet
 

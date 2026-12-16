@@ -84,11 +84,11 @@ export const TRAIT_REGISTRY: readonly TraitDef[] = [
   },
 
   {
-    // TEAM (owner 2026-12-13): staff, volunteers and collaborators shown on the console's Team board
+    // TEAM (owner 2026-12-13, groups renamed 2026-12-16): Operations, Crew and Collaborators shown on the console's Team board
     // (/admin/team, lib/team/team-core.ts). Context holds { group, position }; hand-applied on that page.
     key: 'team',
     label: 'Team',
-    description: 'On the Frequency team: staff, a volunteer, or a collaborator. The tag context holds their group and position, and puts them on the Team board.',
+    description: 'On the Frequency team: Operations, Crew, or a collaborator. The tag context holds their group and position, and puts them on the Team board.',
     kind: 'tag', category: 'involvement', type: 'boolean',
     pii: 'none', freshness: 'static', retentionDays: null, owner: 'community',
     systemManaged: false,

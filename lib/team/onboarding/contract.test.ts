@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { BUDDY_NUDGE_DAYS, CORE_TRACKS, ONBOARDING_HOME, readPicks, SANDBOX_ARCHIVE_DAYS, STUCK_DAYS, TEAM_ONBOARDING_CATEGORY, TEAM_ONBOARDING_SPACE_SLUG, trackOpen, tracksForPerson, TRACKS, type TaskDef, type TrackSlug } from './contract'
 
-const base = { group: 'staff' as const, staffRole: null, buildRoles: [], communityRole: null }
+const base = { group: 'operations' as const, staffRole: null, buildRoles: [], communityRole: null }
 
 describe('team onboarding contract', () => {
   it('has 12 tracks, three of them core', () => {
@@ -15,8 +15,8 @@ describe('team onboarding contract', () => {
     const layers: TrackSlug[] = ['team-l3-sales', 'team-l4-email', 'team-l5-growth']
     expect(tracksForPerson({ ...base, staffRole: 'marketer' })).toEqual([...CORE_TRACKS, ...layers])
   })
-  it('gives volunteers the hosting layer and owners every layer', () => {
-    expect(tracksForPerson({ ...base, group: 'volunteer' })).toContain('team-l1-hosting')
+  it('gives the Crew the hosting layer and owners every layer', () => {
+    expect(tracksForPerson({ ...base, group: 'crew' })).toContain('team-l1-hosting')
     expect(tracksForPerson({ ...base, staffRole: 'owner' })).toHaveLength(12)
   })
   it('applies picks but never removes core', () => {

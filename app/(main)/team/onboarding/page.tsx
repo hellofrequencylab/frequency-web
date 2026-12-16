@@ -97,7 +97,7 @@ export default async function YourOnboardingPage() {
     return (
       <FocusTemplate eyebrow="Team" title="Your onboarding" description="This page is for people on the Frequency Team." width="wide">
         <p className="text-body text-muted">
-          If you help run Frequency as staff, a volunteer or a collaborator, ask Daniel to add you to the Team. Then your onboarding lives here.
+          If you help run Frequency in Operations, on the Crew or as a collaborator, ask Daniel to add you to the Team. Then your onboarding lives here.
         </p>
         {janitor ? <div className="mt-8">{janitor}</div> : null}
       </FocusTemplate>

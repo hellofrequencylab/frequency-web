@@ -14,7 +14,7 @@ import { addTeamNote, deleteTeamNote, noteRank } from '@/lib/team/notes'
 import { findPerson, removeTeamMember, searchTeamPeople, saveTeamPhoto, saveTeamResume, setPendingTeammate, setTeamMember, updatePendingTeammate } from '@/lib/team/team'
 
 const PATH = '/admin/team'
-const group = z.enum(TEAM_GROUPS.map((g) => g.key) as ['staff', 'volunteer', 'collaborator'])
+const group = z.enum(TEAM_GROUPS.map((g) => g.key) as ['operations', 'crew', 'collaborator'])
 const position = z.string().trim().max(60)
 // A card id: a member's profile id, or a teammate with no account yet (their CRM contact id behind the prefix).
 const cardId = z.string().regex(/^(contact:)?[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i)

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { readPicks, tracksForPerson, type OnboardingPerson } from './contract'
 import { ONBOARDING_KEY, carriedOnboarding, cleanBuddy, isAssigned, layerRows, picksFromChoice, seatLine, seatPlan, withPicks } from './assign'
 
-const staff: OnboardingPerson = { group: 'staff', staffRole: null, buildRoles: [], communityRole: null }
+const staff: OnboardingPerson = { group: 'operations', staffRole: null, buildRoles: [], communityRole: null }
 const marketer: OnboardingPerson = { ...staff, staffRole: 'marketer' }
 const on = (p: OnboardingPerson, picks = readPicks(null)) => layerRows(p, picks).filter((l) => l.on).map((l) => l.code)
 

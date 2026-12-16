@@ -12,7 +12,12 @@ function chart(sun: number, moon: number, mercury: number, venus = 0, mars = 0):
 
 describe('readTeamContext', () => {
   it('reads a group and a trimmed position, and falls back to collaborator', () => {
-    expect(readTeamContext({ group: 'staff', position: '  COO ' })).toEqual({ group: 'staff', position: 'COO' })
+    expect(readTeamContext({ group: 'operations', position: '  COO ' })).toEqual({ group: 'operations', position: 'COO' })
+    expect(readTeamContext({ group: 'crew', position: 'Host' })).toEqual({ group: 'crew', position: 'Host' })
+  })
+  it('reads the old keys as their renamed groups', () => {
+    expect(readTeamContext({ group: 'staff' }).group).toBe('operations')
+    expect(readTeamContext({ group: 'volunteer' }).group).toBe('crew')
     expect(readTeamContext({ group: 'boss' })).toEqual({ group: 'collaborator', position: '' })
     expect(readTeamContext(null)).toEqual({ group: 'collaborator', position: '' })
   })
@@ -39,7 +44,7 @@ describe('buildTeamBoard', () => {
     today: '2026-12-13',
   })
 
-  it('lists only tagged people with a profile, staff first', () => {
+  it('lists only tagged people with a profile, Operations first', () => {
     expect(board.cards.map((c) => c.id)).toEqual(['a', 'b'])
     expect(board.cards[0].position).toBe('Janitor')
   })
