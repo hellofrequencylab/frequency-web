@@ -1,0 +1,20 @@
+{
+  "id": "LIVE-4140",
+  "title": "The Show and filter menus on Projects and To-dos are solid, so the rows under them no longer show through",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "app/themes/frequency/admin-pages.css",
+    "ref": "Live walk 2026-12-16 (Daniel: \"Double check everything\"): on /spaces/frequency/settings/plans at 1440 the Show menu's background computed to transparent and the Status dropdowns under it showed through Owner, Dates and Type."
+  },
+  "detail": "The admin console paints every rounded, bordered bg-surface card as the kit's glass panel. The view bar's Show and filter panels (components/work-views/view-bar.tsx) are absolute, bordered bg-surface fieldsets, so they turned see-through too and the list rows read through the menu's words. A rule after the glass rule now paints any absolute or fixed bordered bg-surface panel inside .ad-main with the kit's solid card (--fq-surface-card, as .cal-jump already does) and no backdrop filter. Checked live by injecting the rule: the panel computes to a solid background and the rows no longer show through. CSS only, no migration.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-4140.mjs",
+    "evidence": "Failed on main (no solid rule for floating panels). Passes with the rule placed after the glass rule."
+  },
+  "closed": "2026-12-16",
+  "wave": "W7"
+}
