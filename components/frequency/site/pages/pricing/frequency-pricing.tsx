@@ -361,7 +361,10 @@ function cardView(o: Offering, hue: string, founding: FoundingSectionView | null
     offer: { month: null, year: { tag: 'Founding Year', lines: [closes] } },
     deal: { month: base.deal?.month ?? null, year: yearDeal },
   }
-  if (plan === 'business') {
+  // Collective follows Business (owner card 2026-12-16, pricing paths audit, SCAN-1639): its Monthly button opened the
+  // free builder ("Always free"), which has no Collective payment in it. Both periods now sell the Founding Year and
+  // open the on-page checkout at /founding/collective.
+  if (plan === 'business' || plan === 'collective') {
     // ONE OFFER ON THE BUSINESS CARD (owner card 2026-12-16, "Pay first, hide the free card", LIVE-4220): until the
     // Founding Year closes, both periods of this card sell the Year. The "$0, free until February 1" monthly deal and
     // its free-start button sat beside the $441 offer and read as "wait until February". The free door is
@@ -589,7 +592,12 @@ function PlanCard({ view }: { view: PlanCardView }) {
           {pair && (
             <>
               {view.save ? <PeriodNudge to="year" label={view.save} show="month" /> : <span className="pk-nudge is-none" data-period-show="month" />}
-              <PeriodNudge to="month" label="Or pay monthly" show="year" />
+              {/* One offer in both periods (Business, Collective): switching to Monthly would show the same Year. */}
+              {view.cta?.href === view.ctaYear?.href ? (
+                <span className="pk-nudge is-none" data-period-show="year" />
+              ) : (
+                <PeriodNudge to="month" label="Or pay monthly" show="year" />
+              )}
             </>
           )}
         </div>
