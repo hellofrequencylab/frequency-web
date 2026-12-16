@@ -34,6 +34,8 @@ interface ThemeFeatureCopy {
   faq: [string, string][]
   /** True when the theme has Night pictures beside its Day ones: the preview then offers a Day and Night switch. */
   night?: true
+  /** The short notes under the Day and Night chips, in this theme's own words. */
+  registerNotes?: [string, string]
   /** The pages this theme's kit really ships, when they differ from the common six. */
   pages?: [string, string][]
 }
@@ -167,6 +169,7 @@ export const THEME_FEATURES: Record<ThemeFeatureId, ThemeFeatureCopy> = {
     signature: 'Warm paper, ink and a lagoon accent, one coral button and gold stamps, with Funnel Display and Funnel Sans. Day and Night in one look.',
     madeFor: 'trip leaders, retreat hosts, small travel agencies and anyone who takes a group somewhere',
     night: true,
+    registerNotes: ['Paper and sea', 'Dusk at the water'],
     pages: [
       ['Home', 'The next trip, who hosts it and a way to talk first. The first thing people see.'],
       ['Trips', 'Every date with the place, the group size and how many places are left.'],
@@ -198,6 +201,7 @@ export const THEME_FEATURES: Record<ThemeFeatureId, ThemeFeatureCopy> = {
     signature: 'Parchment by day and a deep night register, gilt ink with four season accents, arched frames and an engraved serif.',
     madeFor: 'supper clubs, seasonal gatherings, hosts of long-table dinners and anyone who brings people to one table',
     night: true,
+    registerNotes: ['Parchment and gilt', 'Candlelight'],
     pages: [
       ['Home', 'The next gathering, who hosts it and one easy way to save a seat. The first thing people see.'],
       ['Gatherings', 'Every date on your calendar, with how many seats are left.'],
