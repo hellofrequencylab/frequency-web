@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-4241",
+  "title": "Own This Theme! shows as an upsell on the final theme-choosing screens",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "components/sites/editor/theme-first-pick.tsx",
+    "ref": "Owner 2026-12-16 21:32Z: \"Own this theme should come up at the final screen for choosing a theme. Make it an upsell.\" Supersedes the 20:26Z placement card \"Only after payment\" (the welcome step is becoming booking only). docs/THEME-EXCLUSIVES.md step 4."
+  },
+  "detail": "BEFORE: the $997 buyout button sat only on the pay-first welcome step's look picker, which is being cut to booking only. FIX: OwnThisThemeButton renders for the picked theme wherever an owner settles their look: the website editor's Pick your look sheet (new optional `upsell` slot, drawn above Open my site), the editor's Theme tab under both theme lists, and Identity and branding under the Theme cards. The editor loads the button with next/dynamic (ssr:false) so the checkout code stays out of its first bundle, and gets the Space id from editor-page.tsx. The button still renders nothing unless the server says the theme is on offer to that Space (switch on, billing live, one of the five, not worn or claimed elsewhere, not a sandbox). No offer on /themes or the theme pages.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/live-4241.mjs",
+    "evidence": "Fails on main (all seven checks). Passes on this branch.",
+    "checked": "2026-12-16"
+  },
+  "closed": "2026-12-16",
+  "wave": "W7"
+}

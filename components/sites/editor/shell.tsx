@@ -49,6 +49,7 @@ import dynamic from 'next/dynamic'
 // The canvas loads on the client; until it does the stage says so instead of standing empty.
 const noSubscribe = () => () => {}
 const WebsiteCanvas = dynamic(() => import('./canvas').then((module) => module.WebsiteCanvas), { ssr: false, loading: () => <div className="we-canvas-loading" role="status">Loading your page…</div> })
+const OwnThisThemeButton = dynamic(() => import('@/components/themes/own-this-theme-button').then((module) => module.OwnThisThemeButton), { ssr: false })
 import type { FieldFocus } from '@/lib/sites/editor/field-sync'
 import { WebsiteInspector, WebsiteChromeInspector } from './inspector'
 import { SiteMenuEditor } from '@/components/spaces/site-menu-editor'
@@ -100,6 +101,8 @@ export interface WebsiteEditorShellProps {
   spaceSlug?: string | null
   /** Public themes another Space bought outright (LIVE-4201); left out of this editor's theme pickers. */
   claimedThemes?: readonly string[]
+  /** The Space's id: Own This Theme! (LIVE-4241) offers the picked theme's buyout to it. Absent, no offer is drawn. */
+  spaceId?: string | null
   /** The website has never been saved or published: open on Pick your look (LIVE-2043). */
   firstOpen?: boolean
   /** The token-request path (PROG-E10, D-1): present only while it is open; the panel is not drawn without it. */
@@ -175,7 +178,7 @@ function Icon({ label, hint, children, className = '', ...props }: { label: stri
   return <button type="button" className={k(`we-icon ${className}`)} aria-label={label} title={hint ?? label} {...props}>{children}</button>
 }
 
-export function WebsiteEditorShell({ host, brandName, logo, brandAccent, author, initial, config, metadata, live, links, origin, onSave, onPropose, onLayout, onPresence, siteStyle, defaultAccent, onStyle, fontClass, domain, firstOpen = false, onTokenRequest, spaceSlug, claimedThemes }: WebsiteEditorShellProps) {
+export function WebsiteEditorShell({ host, brandName, logo, brandAccent, author, initial, config, metadata, live, links, origin, onSave, onPropose, onLayout, onPresence, siteStyle, defaultAccent, onStyle, fontClass, domain, firstOpen = false, onTokenRequest, spaceSlug, claimedThemes, spaceId }: WebsiteEditorShellProps) {
   // PRIVATE THEMES: the shared catalog's public themes, plus this Space's own private ones (lib/theme/site-style.ts). Named as
   // the catalog list it stands in for, so every picker below still reads the one shared list.
   const SITE_THEMES = themesForSpace(spaceSlug, claimedThemes)
@@ -847,6 +850,10 @@ export function WebsiteEditorShell({ host, brandName, logo, brandAccent, author,
     onRename={(id, label) => changeDrafts(renameThemeDraft(draft, id, label), 'Theme draft name', 'Draft renamed')}
     onRemove={(id) => changeDrafts(removeThemeDraft(draft, id, liveDraftId), 'Removed theme draft', 'Draft removed')} />
   const legacyLookKeys = (Object.keys(SITE_LOOK_OPTIONS) as SiteLookKey[]).filter((key) => !(hasNewDials(themeUi.dials) && themeUi.dials.some((d) => d.id === key)))
+  // OWN THIS THEME! (LIVE-4241, owner 2026-12-16: "should come up at the final screen for choosing a theme. Make it an
+  // upsell."): the buyout for the theme on the draft, under every theme list and on Pick your look. Loaded lazily, so the
+  // checkout code stays out of the editor's first bundle; it renders nothing unless the theme is on offer to this Space.
+  const themeUpsell = spaceId ? <OwnThisThemeButton spaceId={spaceId} themeId={siteThemeOf(draft.theme)} themeLabel={WEBSITE_THEME_LABEL[draft.theme]} /> : null
   const fqThemeTab = <>
     {draftsPanel}
     <div className="cap">Theme</div>
@@ -854,6 +861,7 @@ export function WebsiteEditorShell({ host, brandName, logo, brandAccent, author,
     <button type="button" className="row" onClick={() => setFirstPick(true)}><span className="ic"><FqIcon name="settings" /></span><span className="t">Pick your look<small>Theme, colour, Night or Day and look on one sheet</small></span></button>
     {SITE_THEMES.map((t) => { const theme = EDITOR_THEME[t.id]; return <button type="button" key={t.id} className={`theme${on(draft.theme === theme)}`} aria-pressed={draft.theme === theme} onClick={() => pickTheme(t)}>
       <span className="sw" style={websiteThemeVars(theme)} aria-hidden><i data-swatch="bg" /><i data-swatch="accent" /></span><span><b>{WEBSITE_THEME_LABEL[theme]}</b><small>{t.description}</small></span></button> })}
+    {themeUpsell}
     <KitLibrary onApply={applyKitChoice} onPreview={previewKitChoice} suggestedNiche={metadata?.niche as KitNiche | null | undefined} />
     <div className="cap">Accent</div>
     <div className="swatches" role="group" aria-label="Accent">
@@ -882,6 +890,7 @@ export function WebsiteEditorShell({ host, brandName, logo, brandAccent, author,
     : themeAccents(draft.theme).map((a) => ({ id: a.id, label: a.label, swatch: a.swatch, value: accentInLooks ? a.id : a.swatch, on: selectedPickerAccent?.toLowerCase() === a.swatch.toLowerCase() }))
   const twoRegisters = lookStyle.theme === 'new-world' || lookStyle.theme === 'services'
   const firstPickSheet = <ThemeFirstPick
+    upsell={themeUpsell}
     themes={SITE_THEMES.map((t) => { const theme = EDITOR_THEME[t.id]; return { id: t.id, label: WEBSITE_THEME_LABEL[theme], description: t.description, swatch: websiteThemeVars(theme), on: draft.theme === theme } })}
     onTheme={(id) => { const t = SITE_THEMES.find((x) => x.id === id); if (t) pickTheme(t) }}
     accents={pickAccents}
@@ -920,6 +929,7 @@ export function WebsiteEditorShell({ host, brandName, logo, brandAccent, author,
   const themeTab = FQ_EDITOR ? fqThemeTab : <>{draftsPanel}<div className="we-caption">Theme</div>{changeThemeButton}{SITE_THEMES.map((t) => { const theme = EDITOR_THEME[t.id]; return <button type="button" key={t.id} className="we-theme-card" aria-pressed={draft.theme === theme} onClick={() => pickTheme(t)}>
       <span className="we-theme-swatch" style={websiteThemeVars(theme)}><i style={{ background: 'var(--ed-chrome)' }} /><i style={{ background: 'var(--th-bg)' }}><b /></i></span><span><strong>{WEBSITE_THEME_LABEL[theme]}</strong><small>{t.description}</small></span>
       </button> })}
+      {themeUpsell}
       <KitLibrary onApply={applyKitChoice} onPreview={previewKitChoice} suggestedNiche={metadata?.niche as KitNiche | null | undefined} />
       {/* GLOBAL STYLES (ADR-1728): the same setting Identity and branding edits, live at once. */}
       <div className="we-caption">Global styles</div>{(Object.keys(SITE_LOOK_OPTIONS) as SiteLookKey[]).map((key) => <div key={key} className="we-field">{LOOK_LABEL[key]}<div className="we-choice-row" role="group" aria-label={LOOK_LABEL[key]}>{SITE_LOOK_OPTIONS[key].map((o) => <button type="button" key={o.id} className="we-action secondary" aria-pressed={siteLook(lookStyle)[key] === o.id} onClick={() => { const stored = o.id === THEME_LOOK[lookStyle.theme][key] ? null : o.id; setLook(key, stored) }}>{o.label}</button>)}</div></div>)}

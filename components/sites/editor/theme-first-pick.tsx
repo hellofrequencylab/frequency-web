@@ -16,7 +16,7 @@ export interface FirstPickAccent { id: string; label: string; swatch: string; va
 export interface FirstPickLook { key: string; label: string; options: { id: string; label: string; on: boolean }[] }
 export interface FirstPickKit { id: string; label: string; description: string }
 
-export function ThemeFirstPick({ themes, onTheme, accents, onAccent, register, onRegister, looks, onLook, kits, preview, onOpen, onSkip }: {
+export function ThemeFirstPick({ themes, onTheme, accents, onAccent, register, onRegister, looks, onLook, kits, preview, onOpen, onSkip, upsell }: {
   themes: FirstPickTheme[]
   onTheme: (id: string) => void
   /** The theme's accents. Fewer than two: the row is not drawn. */
@@ -33,6 +33,9 @@ export function ThemeFirstPick({ themes, onTheme, accents, onAccent, register, o
   /** Close the sheet, applying the chosen kit first when there is one. Resolves to an error to show, or ''. */
   onOpen: (kitId: string | null) => Promise<string>
   onSkip: () => void
+  /** Own This Theme! (LIVE-4241): the one-button buyout for the picked theme, drawn above Open my site. Renders
+   *  nothing unless that theme is on offer to this Space. */
+  upsell?: ReactNode
 }) {
   const [kit, setKit] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
@@ -65,6 +68,7 @@ export function ThemeFirstPick({ themes, onTheme, accents, onAccent, register, o
           <p className="note">A kit gives you pages with sample words to rewrite. Nothing goes live until you publish, and undo takes it back.</p>
           {kits.map((x) => <button type="button" key={x.id} className={`row${on(kitShown === x.id)}`} aria-pressed={kitShown === x.id} onClick={() => setKit(kitShown === x.id ? null : x.id)}><span className="t">{x.label}<small>{x.description}</small></span></button>)}
         </>}
+        {upsell}
         {error && <p role="alert" className="note err">{error}</p>}
         <div className="acts">
           <button type="button" className="btn sm pa" disabled={busy} onClick={() => void open()}>Open my site</button>
