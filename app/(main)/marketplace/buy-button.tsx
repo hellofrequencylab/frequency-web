@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useTransition } from 'react'
+import { useState, useTransition, type ReactNode } from 'react'
 import { useRouter } from 'next/navigation'
 import { ShoppingBag } from 'lucide-react'
 import { buttonClasses } from '@/components/ui/button'
@@ -26,6 +26,7 @@ export function BuyButton({
   doneTitle = 'Order placed.',
   doneBody = 'A receipt is on its way to your email. You can follow the order from Orders.',
   doneHref,
+  doneExtra,
   triggerClassName,
   layer = false,
 }: {
@@ -48,6 +49,8 @@ export function BuyButton({
    *  showing what was just bought; a Journey passes `/journeys/<slug>/learn` so the buyer lands in
    *  the thing they paid for rather than back on the sales page. */
   doneHref?: string
+  /** Drawn under the confirmation, after what was delivered: the course page's next step (lib/courses/boc-ladder.ts). */
+  doneExtra?: ReactNode
   /** The Marketplace listing panel draws the kit's full-width pill (design_handoff_marketplace_redesign §4). */
   triggerClassName?: string
   /** Open the card form as the Marketplace's checkout layer; the trigger goes quiet ("Paying below")
@@ -194,7 +197,7 @@ export function BuyButton({
               const r = await settleCommerceOrderAction(sessionId)
               if (r.deliveries?.length) setDeliveries(r.deliveries)
             } : undefined}
-            doneExtra={deliveries.length ? <OrderHandover deliveries={deliveries} /> : undefined}
+            doneExtra={deliveries.length || doneExtra ? <>{deliveries.length ? <OrderHandover deliveries={deliveries} /> : null}{doneExtra}</> : undefined}
             // Closing after a completed payment either lands the buyer in what they bought, or
             // reloads so this page re-renders showing it.
             onClose={() => {

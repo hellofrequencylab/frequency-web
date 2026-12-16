@@ -1,0 +1,20 @@
+{
+  "id": "LIVE-4070",
+  "title": "The Business of Community page leads with the Founding Year, then the course alone, and the course thank-you offers the Year for the difference",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "components/frequency/site/pages/courses/business-of-community.tsx",
+    "ref": "Owner 2026-12-16 \"How can we clearly present this as a modern upsell funnel?\" then \"what are you waiting on?\" (go). Plan https://claude.ai/artifact/SKWMApgxWzLFCkxYUfYYzH; ruling LIVE-4030 (course included with any Founding Year or Collective)."
+  },
+  "detail": "The course page sold the course alone ($398) as its only button although a Founding Year includes it, so the better deal sat a page away. While a Founding Year includes the course (through January 31), the hero and the closer now lead with \"Get it with a Founding Year, $441\" (to the Founding Business door), with \"Course only, $398\" as the second button. Under them sits the anchor the pricing rule asks for: a year of Business at its regular yearly price plus the course, struck ($888), against $441, with the saving spelled out ($447). After a course-only purchase the thank-you adds one line: the $398 already counts toward a Founding Year, add a year of Business for $43 (the existing course credit, sign in with the same email). The Week 1 preview and the calendar file became text links so each row carries one choice. Every number is read from FOUNDING_YEAR and the course credit (lib/courses/boc-ladder.ts); after January 31 the page falls back to the single Join button. The buy button gained an optional doneExtra line. No migration, no Stripe change.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-4070.mjs",
+    "evidence": "Failed on main (no Year button, no anchor, no thank-you offer). Passes now. lib/courses/boc-ladder.test.ts pins $888 / $441 / $447 / $43 in December, the January stage, and nothing after January 31."
+  },
+  "closed": "2026-12-16",
+  "wave": "W7"
+}

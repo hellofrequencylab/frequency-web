@@ -28,6 +28,8 @@ import { CREATOR_CALL_URL } from '@/lib/events/creator-call'
 import { aura, photo, photoImg } from '../shared/parts'
 import { BuyButton } from '@/app/(main)/marketplace/buy-button'
 import type { RunCopy } from '@/lib/courses/run-copy'
+import { bocLadder } from '@/lib/courses/boc-ladder'
+import { foundingStartHref } from '@/lib/pricing/founding-links'
 
 const BUSINESS_HOURS = '/circles/business-hours'
 const JOURNEY_SLUG = 'the-business-of-community-101'
@@ -229,25 +231,64 @@ function Head({ label, title, children }: { label: string; title: ReactNode; chi
   )
 }
 
+/** The course on its own. While a Founding Year includes the course it is the second button ("Course only"), and
+ *  its thank-you offers the Year for the difference (lib/courses/boc-ladder.ts); after that it is the only button. */
 function SaveSeat() {
+  const ladder = bocLadder()
+  const label = ladder ? `Course only, ${BOC_PRICE}` : `Join for ${BOC_PRICE}`
+  const cls = ladder ? 'btn btn-ghost fq-iri-rim' : 'btn fq-iri-btn'
   if (BOC_PRODUCT_ID) {
     return (
       <BuyButton
         productId={BOC_PRODUCT_ID}
-        label={`Join for ${BOC_PRICE}`}
+        label={label}
         priceLabel={BOC_PRICE}
-        triggerClassName="btn fq-iri-btn"
+        triggerClassName={cls}
         doneTitle="You are in."
         doneBody="You are enrolled in The Business of Community 101. Your receipt is on its way, and Daniel and Emily email your Zoom link before the first session."
         doneHref={`/journeys/${BOC_JOURNEY_SLUG}/learn`}
+        doneExtra={
+          ladder?.addYear ? (
+            <p className="boc-m">
+              Your {BOC_PRICE} already counts toward a Founding Year.{' '}
+              <a href={foundingStartHref('business')}>Add a year of Business for {ladder.addYear}</a> (sign in with the
+              same email).
+            </p>
+          ) : undefined
+        }
       />
     )
   }
   return (
-    <a className="btn fq-iri-btn" href={BOC_PAYMENT_LINK}>
-      Join for {BOC_PRICE}
+    <a className={cls} href={BOC_PAYMENT_LINK}>
+      {label}
       <Arrow />
     </a>
+  )
+}
+
+/** The first button while a Founding Year includes the course: the Year, with the course in it. */
+function YearFirst() {
+  const ladder = bocLadder()
+  if (!ladder) return null
+  return (
+    <Link className="btn fq-iri-btn" href={foundingStartHref('business')}>
+      Get it with a Founding Year, {ladder.yearPrice}
+      <Arrow />
+    </Link>
+  )
+}
+
+/** The honest anchor under the buttons: a year of Business at its regular yearly price plus the course, struck,
+ *  against the Founding Year, with the saving spelled out (owner rule: always show the regular price struck). */
+function YearAnchor() {
+  const ladder = bocLadder()
+  if (!ladder) return null
+  return (
+    <p className="boc-m">
+      A year of Business plus the course: <s>{ladder.anchor}</s> <b>{ladder.yearPrice}</b> with a Founding Year. You save{' '}
+      {ladder.saving}.
+    </p>
   )
 }
 
@@ -289,11 +330,13 @@ export function FrequencyBusinessOfCommunity({ run }: { run: RunCopy }) {
               people coming back, keep the work off one person, and make the numbers add up.
             </p>
             <div className="ctas">
+              <YearFirst />
               <SaveSeat />
-              <Link className="btn btn-ghost fq-iri-rim" href={WEEK_ONE}>
-                Preview the first week
-              </Link>
             </div>
+            <YearAnchor />
+            <Link className="boc-m" href={WEEK_ONE}>
+              Preview the first week
+            </Link>
             <div className="boc-leads">
               <span className="boc-faces">
                 {/* eslint-disable-next-line @next/next/no-img-element -- a 44px face, sized by .boc-faces */}
@@ -720,12 +763,14 @@ export function FrequencyBusinessOfCommunity({ run }: { run: RunCopy }) {
             Build a community people come <em className="boc-s">back</em> to.
           </h2>
           <div className="ctas">
+            <YearFirst />
             <SaveSeat />
-            <a className="btn btn-ghost fq-iri-rim" href={RUN_ICS}>
-              Add all four to your calendar
-            </a>
           </div>
+          <YearAnchor />
           <p className="boc-m">{BOC_REFUND_LINE}</p>
+          <a className="boc-m" href={RUN_ICS}>
+            Add all four to your calendar
+          </a>
           <CallFirst />
           <div className="boc-close-lead">
             <p className="boc-m">Not ready to sign up? Get Week 1 and the dates in your inbox.</p>
