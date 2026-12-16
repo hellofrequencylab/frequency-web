@@ -134,6 +134,8 @@ test.describe('signed-in journeys @journey @shell', () => {
       }
     }
     expect(found, `none of ${pages.join(', ')} offers a kit Start button`).toBe(true)
+    // The old per-card "Start with this kit" links are gone: the kit cards themselves no longer navigate.
+    await expect(page.getByRole('link', { name: /Start with this kit/ })).toHaveCount(0)
     const href = await start.getAttribute('href')
     expect(href).toMatch(/^\/(spaces\/new|launch-your-business)/)
     await start.click()
