@@ -19,7 +19,8 @@ export interface TaskSettings {
   version: number
 }
 
-const CHECKS: readonly string[] = ['auto', 'quiz', 'self']
+// Onboarding never quizzes (owner 2026-12-16). A lesson still marked 'quiz' from before reads as a tick.
+const CHECKS: readonly string[] = ['auto', 'self', 'quiz']
 
 /** An in-app path, or '' when the value is anything else (an outside URL never becomes a button). */
 function inAppPath(v: unknown): string {
@@ -39,7 +40,7 @@ export function readTaskSettings(settings: unknown): TaskSettings | null {
     tourHref: inAppPath(r.tourHref),
     ...(sandboxHref ? { sandboxHref } : {}),
     ...(typeof r.play === 'string' && r.play.trim() ? { play: r.play.trim() } : {}),
-    check: r.check as TaskDef['check'],
+    check: (r.check === 'quiz' ? 'self' : r.check) as TaskDef['check'],
     ...(typeof r.proof === 'string' && r.proof ? { proof: r.proof } : {}),
     version: typeof r.version === 'number' ? r.version : 1,
   }

@@ -60,10 +60,10 @@ describe('team onboarding sync', () => {
     for (const s of creates) expect(s).toContain("'private', 'approved',")
   })
 
-  it('a quiz task is a check block, every other task a lesson', () => {
-    const quiz = TASKS.filter((t) => t.check === 'quiz').length
-    expect(statements.filter((s) => s.startsWith('insert into journey_plan_items ') && s.includes(", 'check', null,"))).toHaveLength(quiz)
-    expect(statements.filter((s) => s.startsWith('insert into journey_plan_items ') && s.includes(", 'lesson', null,"))).toHaveLength(TASKS.length - quiz)
+  it('every task is a plain lesson: onboarding never quizzes', () => {
+    const inserts = statements.filter((s) => s.startsWith('insert into journey_plan_items '))
+    expect(inserts).toHaveLength(TASKS.length)
+    for (const s of inserts) expect(s).toContain(", 'lesson', null,")
   })
 
   it('the dry run prints no SQL', () => {

@@ -14,7 +14,7 @@
 // TEAM_ONBOARDING_CATEGORY, slug = its TrackSlug). Each task is one lesson block (journey_plan_items) whose `settings.onboarding` holds
 // a TaskSettings. Progress is the engine's own: journey_lesson_progress per task, journey_enrollments per track.
 // Owner rulings 2026-12-14: sign-in lands on onboarding while core is open; one private sandbox Space each; role
-// rules plus Janitor picks; check-off is auto proof, quiz or tick; nothing in onboarding ever sends email.
+// rules plus Janitor picks; check-off is an auto proof or a tick, never a quiz (owner 2026-12-16); nothing in onboarding ever sends email.
 // SANDBOX: each teammate practices in one private Space of their own, spaces.is_sandbox = true, owned by them,
 // slug `sandbox-<their handle>`. Never public, never counted, never emails anyone but its owner, never takes money.
 
@@ -75,7 +75,7 @@ export const CORE_TRACKS: readonly TrackSlug[] = TRACKS.filter((t) => t.level ==
 /** Admin and owner reach every domain, so every layer opens for them (they can be skipped by a Janitor pick). */
 const EVERY_LAYER: readonly StaffRole[] = ['owner', 'admin']
 
-type CheckKind = 'auto' | 'quiz' | 'self'
+type CheckKind = 'auto' | 'self'
 
 /** One task, as the repo task list holds it (lib/team/onboarding/tasks.ts). Words are edited in the Journey. */
 export interface TaskDef {

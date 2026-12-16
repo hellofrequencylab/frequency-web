@@ -15,7 +15,6 @@ import { SandboxPanel } from './sandbox-panel'
 
 const CHECK_LINE: Record<TaskSettings['check'], string> = {
   auto: 'Frequency checks this one itself. Tap "Mark complete" when it is done and it will say what is missing.',
-  quiz: 'Pass the short quiz on this step to check it off.',
   self: 'Tick it off when you have done it.',
 }
 

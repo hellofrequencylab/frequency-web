@@ -81,7 +81,7 @@ function trackSql(slug: string, tasks: Task[]): string[] {
     )
     out.push(
       `insert into journey_plan_items (id, plan_id, block_type, parent_id, title, body, sort_order, required, est_minutes, settings)\n` +
-        `select gen_random_uuid(), p.id, ${q(task.check === 'quiz' ? 'check' : 'lesson')}, null, ${q(title)}, ${q(body)}, ${i}, true, ${STARTER_MINUTES}, jsonb_build_object('onboarding', ${facts})\n` +
+        `select gen_random_uuid(), p.id, 'lesson', null, ${q(title)}, ${q(body)}, ${i}, true, ${STARTER_MINUTES}, jsonb_build_object('onboarding', ${facts})\n` +
         `from journey_plans p where p.id = ${planOf(slug)}\n` +
         `and not exists (select 1 from journey_plan_items where ${here});`,
     )
@@ -118,7 +118,7 @@ export function describeSync(): string {
   const lines = [`Team onboarding sync, dry run. Nothing is written.`, `Space: ${SPACE_SLUG} · category: ${CATEGORY} · author: @${AUTHOR_HANDLE}`, ``]
   for (const [slug, tasks] of tasksByTrack()) {
     const n = (k: string) => tasks.filter((t) => t.check === k).length
-    lines.push(`${slug}  "${TRACK_TITLES[slug]}"  ${tasks.length} tasks (auto ${n('auto')}, quiz ${n('quiz')}, self ${n('self')})  ${tasks[0]?.key} to ${tasks.at(-1)?.key}`)
+    lines.push(`${slug}  "${TRACK_TITLES[slug]}"  ${tasks.length} tasks (auto ${n('auto')}, self ${n('self')})  ${tasks[0]?.key} to ${tasks.at(-1)?.key}`)
   }
   lines.push(``, `${TASKS.length} tasks across ${tasksByTrack().size} tracks.`)
   lines.push(`Per track: create the Journey if its slug is free. Per task: create the lesson if no lesson carries its key, else write settings.onboarding only.`)
