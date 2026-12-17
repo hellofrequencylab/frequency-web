@@ -5,6 +5,7 @@ import { Badge } from '@/components/ui/badge'
 import { BirthWheel } from '@/components/team/birth-wheel'
 import { Bodygraph } from '@/components/team/bodygraph'
 import { MemberChartEditor } from '@/components/profile/member-chart-editor'
+import { SeasonNotes } from '@/components/team/season-notes'
 import { requireProfileId } from '@/lib/auth'
 import { getMyMatchPrefs } from '@/lib/match/prefs'
 import { chartChip, chipLine } from '@/lib/astrology/chart-chip'
@@ -45,6 +46,8 @@ export default async function YourChartPage() {
       ) : (
         <p className="mb-6 text-body-sm text-muted">Add your birth date below to see your chart.</p>
       )}
+
+      {prefs.astrologyOptIn ? <SeasonNotes sky={sky} birthDate={birth?.date ?? null} today={new Date().toISOString().slice(0, 10)} /> : null}
 
       {wheel || body ? (
         <section aria-label="Charts" className="mb-6 grid gap-6 lg:grid-cols-2">

@@ -13,6 +13,7 @@ import { BirthChartEditor } from '@/components/team/birth-chart-editor'
 import { Avatar } from '@/components/ui/avatar'
 import Link from 'next/link'
 import { RoleFit } from '@/components/team/role-fit'
+import { SeasonNotes } from '@/components/team/season-notes'
 import { WeeklyCheckIn } from '@/components/team/weekly-check-in'
 import { readMyCheckIn } from '@/lib/team/checkins'
 import { saveTeamProfileAction } from './actions'
@@ -103,6 +104,8 @@ export default async function TeamProfilePage({ searchParams }: { searchParams: 
       <div className="mb-10">
         <BirthChartEditor targetId={profileId} subject={null} initial={birth} />
       </div>
+
+      {prefs.astrologyOptIn ? <SeasonNotes sky={prefs.birthSky} birthDate={birthDate} today={new Date().toISOString().slice(0, 10)} /> : null}
 
       {prefs.astrologyOptIn ? <RoleFit sky={prefs.birthSky} name={null} /> : null}
 
