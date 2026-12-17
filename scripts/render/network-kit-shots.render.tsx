@@ -9,6 +9,7 @@ import { createElement as h, type ComponentProps } from 'react'
 import { prerenderToNodeStream } from 'react-dom/static'
 import { writeFileSync } from 'node:fs'
 import { it, vi } from 'vitest'
+import { sampleDates } from '@/lib/spotlight/sample-dates'
 
 vi.mock('next/image', () => ({ default: (p: Record<string, unknown>) => h('img', { src: p.src as string, alt: p.alt as string }) }))
 vi.mock('next/link', () => ({ default: (p: Record<string, unknown>) => h('a', { href: p.href as string, className: p.className as string }, p.children as never) }))
@@ -27,10 +28,11 @@ async function html(el: unknown): Promise<string> {
 const shellDoc = (body: string) =>
   `<!doctype html><html data-design="frequency" data-theme="light"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="app.css"><link rel="stylesheet" href="fonts.css"><style>:root{--font-lexend:Lexend,system-ui,sans-serif}html{scrollbar-width:none}</style></head><body>${body}</body></html>`
 
+const ON = sampleDates([0, 6, 14])
 const DATES = [
-  { lead: 'Nov 6', title: 'Friday coffee', sub: '9:00 AM · The courtyard, Main Street' },
-  { lead: 'Nov 12', title: 'Newcomer table', sub: '6:00 PM · Downtown library' },
-  { lead: 'Nov 20', title: 'Show and tell', sub: '9:00 AM · The courtyard, Main Street' },
+  { lead: `${ON[0]!.mon} ${ON[0]!.day}`, title: 'Friday coffee', sub: '9:00 AM · The courtyard, Main Street' },
+  { lead: `${ON[1]!.mon} ${ON[1]!.day}`, title: 'Newcomer table', sub: '6:00 PM · Downtown library' },
+  { lead: `${ON[2]!.mon} ${ON[2]!.day}`, title: 'Show and tell', sub: '9:00 AM · The courtyard, Main Street' },
 ]
 
 it('renders the Space page and the note email for each profile', async () => {

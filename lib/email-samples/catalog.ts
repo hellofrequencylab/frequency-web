@@ -100,6 +100,7 @@ import { newWorldKitSpotlightContent } from '@/lib/spotlight/new-world-kit-conte
 import { houseKitDatesEmail, houseKitNoteEmail, houseKitReceiptEmail, houseKitWelcomeEmail, type HouseKitEmailBrand, type HouseKitEmailTheme } from '@/lib/theme/house-kit-email'
 import { freeHumanDatesEmail, freeHumanNoteEmail, freeHumanReceiptEmail, freeHumanWelcomeEmail, type FreeHumanEmailBrand } from '@/lib/theme/free-human-email'
 import type { EntityLayout } from '@/lib/entity-blocks/layout'
+import { sampleDates } from '@/lib/spotlight/sample-dates'
 
 /** Who the email comes from in production, so a sample lands with the real From header:
  *  - `system`: the platform sender, EMAIL_FROM (`Frequency <noreply@send.frequencylocal.com>`).
@@ -226,10 +227,11 @@ const NETWORK_BRAND: NetworkKitEmailBrand = {
   unsubscribeUrl: `${SITE}/unsubscribe/s`,
   manageUrl: `${SITE}/manage-emails`,
 }
+const NETWORK_DATES_ON = sampleDates([0, 6, 14])
 const NETWORK_DATES = [
-  { lead: 'Nov 6', title: 'Friday coffee', sub: '9:00 AM · The courtyard, Main Street' },
-  { lead: 'Nov 12', title: 'Newcomer table', sub: '6:00 PM · Downtown library' },
-  { lead: 'Nov 20', title: 'Show and tell', sub: '9:00 AM · The courtyard, Main Street' },
+  { lead: `${NETWORK_DATES_ON[0]!.mon} ${NETWORK_DATES_ON[0]!.day}`, title: 'Friday coffee', sub: '9:00 AM · The courtyard, Main Street' },
+  { lead: `${NETWORK_DATES_ON[1]!.mon} ${NETWORK_DATES_ON[1]!.day}`, title: 'Newcomer table', sub: '6:00 PM · Downtown library' },
+  { lead: `${NETWORK_DATES_ON[2]!.mon} ${NETWORK_DATES_ON[2]!.day}`, title: 'Show and tell', sub: '9:00 AM · The courtyard, Main Street' },
 ]
 
 /** The Designer Theme Kit's four emails (EMAIL-026 follows the theme): one fixture Space in the default Ochre accent. */
@@ -243,10 +245,11 @@ const DESIGNER_BRAND: DesignerKitEmailBrand = {
   unsubscribeUrl: `${SITE}/unsubscribe/s`,
   manageUrl: `${SITE}/manage-emails`,
 }
+const DESIGNER_DATES_ON = sampleDates([0, 8, 15])
 const DESIGNER_DATES = [
-  { lead: 'Nov 6', title: 'Open studio', sub: '10:00 AM · The workshop, Mill Street' },
-  { lead: 'Nov 14', title: 'Planning a home, an evening talk', sub: '6:30 PM · The gallery room' },
-  { lead: 'Nov 21', title: 'Material library morning', sub: '9:30 AM · The workshop, Mill Street' },
+  { lead: `${DESIGNER_DATES_ON[0]!.mon} ${DESIGNER_DATES_ON[0]!.day}`, title: 'Open studio', sub: '10:00 AM · The workshop, Mill Street' },
+  { lead: `${DESIGNER_DATES_ON[1]!.mon} ${DESIGNER_DATES_ON[1]!.day}`, title: 'Planning a home, an evening talk', sub: '6:30 PM · The gallery room' },
+  { lead: `${DESIGNER_DATES_ON[2]!.mon} ${DESIGNER_DATES_ON[2]!.day}`, title: 'Material library morning', sub: '9:30 AM · The workshop, Mill Street' },
 ]
 
 /** The Temple Theme Kit's four emails (EMAIL-026 follows the theme): one fixture house in the default clay profile. */
@@ -426,10 +429,11 @@ const TRAVEL_FACTS: Record<(typeof TRAVEL_EMAIL_TYPES)[number], Parameters<typeo
   inquiry: { host: 'Dev', replyTime: 'one working day', callMinutes: 15, message: 'Hi, I would be coming alone and I am not a strong swimmer. Is the coast week still a good fit?', ctaUrl: 'https://travel.example/book-a-call' },
 }
 const FREE_HUMAN_COVER = `${SITE}/brand/frequency/photos/boc-beach-sound-bath.jpg`
+const FREE_HUMAN_DATES_ON = sampleDates([0, 9, 16])
 const FREE_HUMAN_DATES = [
-  { lead: '20', title: 'New moon circle', sub: '7:00 PM · The long room' },
-  { lead: '29', title: 'Honey and bread supper', sub: '6:00 PM · The garden table' },
-  { lead: 'Dec 6', title: 'Winter solstice wheel', sub: '4:30 PM · By the sea' },
+  { lead: `${FREE_HUMAN_DATES_ON[0]!.mon} ${FREE_HUMAN_DATES_ON[0]!.day}`, title: 'New moon circle', sub: '7:00 PM · The long room' },
+  { lead: `${FREE_HUMAN_DATES_ON[1]!.mon} ${FREE_HUMAN_DATES_ON[1]!.day}`, title: 'Honey and bread supper', sub: '6:00 PM · The garden table' },
+  { lead: `${FREE_HUMAN_DATES_ON[2]!.mon} ${FREE_HUMAN_DATES_ON[2]!.day}`, title: 'Turning of the season', sub: '4:30 PM · By the sea' },
 ]
 
 export const SAMPLE_SPECS: readonly SampleSpec[] = [
