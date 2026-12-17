@@ -102,6 +102,7 @@
     "backlog": "node scripts/check-backlog.mjs --report",
     "packets": "node scripts/agent-packets.mjs",
     "fold": "node scripts/maintenance/fold-ledger-docs.mjs",
+    "merge:main": "node scripts/merge-main.mjs",
     "design:install": "node scripts/install-frequency-design.mjs",
     "design:use": "node scripts/use-design.mjs",
     "ledger:view": "node scripts/ledger.mjs view",
