@@ -100,6 +100,7 @@ import { newWorldKitSpotlightContent } from '@/lib/spotlight/new-world-kit-conte
 import { houseKitDatesEmail, houseKitNoteEmail, houseKitReceiptEmail, houseKitWelcomeEmail, type HouseKitEmailBrand, type HouseKitEmailTheme } from '@/lib/theme/house-kit-email'
 import { freeHumanDatesEmail, freeHumanNoteEmail, freeHumanReceiptEmail, freeHumanWelcomeEmail, type FreeHumanEmailBrand } from '@/lib/theme/free-human-email'
 import type { EntityLayout } from '@/lib/entity-blocks/layout'
+import { sampleDates } from '@/lib/spotlight/sample-dates'
 
 /** Who the email comes from in production, so a sample lands with the real From header:
  *  - `system`: the platform sender, EMAIL_FROM (`Frequency <noreply@send.frequencylocal.com>`).
@@ -226,10 +227,11 @@ const NETWORK_BRAND: NetworkKitEmailBrand = {
   unsubscribeUrl: `${SITE}/unsubscribe/s`,
   manageUrl: `${SITE}/manage-emails`,
 }
+const NETWORK_DATES_ON = sampleDates([0, 6, 14])
 const NETWORK_DATES = [
-  { lead: 'Nov 6', title: 'Friday coffee', sub: '9:00 AM · The courtyard, Main Street' },
-  { lead: 'Nov 12', title: 'Newcomer table', sub: '6:00 PM · Downtown library' },
-  { lead: 'Nov 20', title: 'Show and tell', sub: '9:00 AM · The courtyard, Main Street' },
+  { lead: `${NETWORK_DATES_ON[0]!.mon} ${NETWORK_DATES_ON[0]!.day}`, title: 'Friday coffee', sub: '9:00 AM · The courtyard, Main Street' },
+  { lead: `${NETWORK_DATES_ON[1]!.mon} ${NETWORK_DATES_ON[1]!.day}`, title: 'Newcomer table', sub: '6:00 PM · Downtown library' },
+  { lead: `${NETWORK_DATES_ON[2]!.mon} ${NETWORK_DATES_ON[2]!.day}`, title: 'Show and tell', sub: '9:00 AM · The courtyard, Main Street' },
 ]
 
 /** The Designer Theme Kit's four emails (EMAIL-026 follows the theme): one fixture Space in the default Ochre accent. */
@@ -243,10 +245,11 @@ const DESIGNER_BRAND: DesignerKitEmailBrand = {
   unsubscribeUrl: `${SITE}/unsubscribe/s`,
   manageUrl: `${SITE}/manage-emails`,
 }
+const DESIGNER_DATES_ON = sampleDates([0, 8, 15])
 const DESIGNER_DATES = [
-  { lead: 'Nov 6', title: 'Open studio', sub: '10:00 AM · The workshop, Mill Street' },
-  { lead: 'Nov 14', title: 'Planning a home, an evening talk', sub: '6:30 PM · The gallery room' },
-  { lead: 'Nov 21', title: 'Material library morning', sub: '9:30 AM · The workshop, Mill Street' },
+  { lead: `${DESIGNER_DATES_ON[0]!.mon} ${DESIGNER_DATES_ON[0]!.day}`, title: 'Open studio', sub: '10:00 AM · The workshop, Mill Street' },
+  { lead: `${DESIGNER_DATES_ON[1]!.mon} ${DESIGNER_DATES_ON[1]!.day}`, title: 'Planning a home, an evening talk', sub: '6:30 PM · The gallery room' },
+  { lead: `${DESIGNER_DATES_ON[2]!.mon} ${DESIGNER_DATES_ON[2]!.day}`, title: 'Material library morning', sub: '9:30 AM · The workshop, Mill Street' },
 ]
 
 /** The Temple Theme Kit's four emails (EMAIL-026 follows the theme): one fixture house in the default clay profile. */
@@ -351,7 +354,7 @@ const MINDLESS_BRAND: MindlessKitEmailBrand = {
 const COPPER_ARMORY_BRAND: CopperArmoryEmailBrand = {
   name: 'Conscious Copper Armory', postalLine: PLATFORM_POSTAL_LINE, siteUrl: 'https://consciouscopperarmory.frequencylocal.com', unsubscribeUrl: `${SITE}/unsubscribe/s`,
 }
-// Alloy's eleven letters in Night and Day (LIVE-4290), in Copper, with placeholder words any Space replaces.
+// Alloy's eleven letters in Night and Day (LIVE-4290), in Gold, with placeholder words any Space replaces.
 const ALLOY_BRAND: AlloyEmailBrand = { name: 'Your Space name', postalLine: PLATFORM_POSTAL_LINE, siteUrl: 'https://yourspace.example', unsubscribeUrl: `${SITE}/unsubscribe/s` }
 // The private Meld theme's eleven letters (LIVE-3385), for the meld Space's own mail.
 // The private Hearts on Fire theme's eleven letters, for the heart-on-fire Space's own mail.
@@ -390,10 +393,10 @@ const BOUTIQUE_PHOTO = 'https://frequencylocal.com/sites/boutique/photos'
 const BOUTIQUE_FACTS: Partial<Record<(typeof BOUTIQUE_EMAIL_TYPES)[number], BoutiqueEmailFacts>> = {
   'booking-confirmation': { date: '2027-01-21T10:00:00Z', rows: [{ label: 'Service', value: 'Signature facial', sub: '60 minutes' }, { label: 'With', value: 'Ava Reyes' }, { label: 'Price', value: '$120' }] },
   reminder: { date: '2027-01-21T14:00:00Z', rows: [{ label: 'Service', value: 'Cut and color', sub: '2 hours' }, { label: 'With', value: 'Noor Haddad' }] },
-  welcome: { image: `${BOUTIQUE_PHOTO}/hero-knit-portrait.webp`, rows: [{ label: 'Hours', value: 'Tue to Sat, 10 to 6' }, { label: 'Parking', value: 'Free, behind the building' }] },
+  welcome: { image: `${BOUTIQUE_PHOTO}/linen-arch-light.webp`, rows: [{ label: 'Hours', value: 'Tue to Sat, 10 to 6' }, { label: 'Parking', value: 'Free, behind the building' }] },
   'review-request': { quote: 'How did you feel when you walked out?' },
   receipt: { rows: [{ label: 'Signature facial', value: '$120.00' }, { label: 'Tip', value: '$20.00' }], total: ['Paid', '$140.00'] },
-  post: { image: `${BOUTIQUE_PHOTO}/golden-hour-profile.webp`, kicker: 'From the journal · 3 min read', title: 'A slower kind of care.', lead: 'Why we leave room in every appointment, and what it changes for you.' },
+  post: { image: `${BOUTIQUE_PHOTO}/sage-sprig.webp`, kicker: 'From the journal · 3 min read', title: 'A slower kind of care.', lead: 'Why we leave room in every appointment, and what it changes for you.' },
   event: { image: `${BOUTIQUE_PHOTO}/leaf-blades.webp`, title: 'An evening of rest.', date: '2027-01-18T19:00:00Z', rows: [{ label: 'Where', value: 'The studio' }, { label: 'Price', value: '$35' }] },
   order: { items: [{ title: 'Hair oil', meta: 'Rosemary · 30 ml', price: '$32.00' }, { title: 'Linen hair wrap', meta: 'Natural flax', price: '$24.00' }], itemsTotal: ['Total', '$56.00'] },
   member: { rows: [{ label: 'Plan', value: 'Monthly care' }, { label: 'Each month', value: '$95' }, { label: 'This month', value: '1 session ready to book' }], secondary: 'Change or pause your membership any time.' },
@@ -426,10 +429,11 @@ const TRAVEL_FACTS: Record<(typeof TRAVEL_EMAIL_TYPES)[number], Parameters<typeo
   inquiry: { host: 'Dev', replyTime: 'one working day', callMinutes: 15, message: 'Hi, I would be coming alone and I am not a strong swimmer. Is the coast week still a good fit?', ctaUrl: 'https://travel.example/book-a-call' },
 }
 const FREE_HUMAN_COVER = `${SITE}/brand/frequency/photos/boc-beach-sound-bath.jpg`
+const FREE_HUMAN_DATES_ON = sampleDates([0, 9, 16])
 const FREE_HUMAN_DATES = [
-  { lead: '20', title: 'New moon circle', sub: '7:00 PM · The long room' },
-  { lead: '29', title: 'Honey and bread supper', sub: '6:00 PM · The garden table' },
-  { lead: 'Dec 6', title: 'Winter solstice wheel', sub: '4:30 PM · By the sea' },
+  { lead: `${FREE_HUMAN_DATES_ON[0]!.mon} ${FREE_HUMAN_DATES_ON[0]!.day}`, title: 'New moon circle', sub: '7:00 PM · The long room' },
+  { lead: `${FREE_HUMAN_DATES_ON[1]!.mon} ${FREE_HUMAN_DATES_ON[1]!.day}`, title: 'Honey and bread supper', sub: '6:00 PM · The garden table' },
+  { lead: `${FREE_HUMAN_DATES_ON[2]!.mon} ${FREE_HUMAN_DATES_ON[2]!.day}`, title: 'Turning of the season', sub: '4:30 PM · By the sea' },
 ]
 
 export const SAMPLE_SPECS: readonly SampleSpec[] = [
@@ -563,7 +567,7 @@ export const SAMPLE_SPECS: readonly SampleSpec[] = [
   ...MINDLESS_EMAIL_TYPES.map((type) => ({ id: `mindless-${type}`, group: 'Spaces and campaigns' as const, run: () => ({ to: TO, ...mindlessKitEmail(type, MINDLESS_BRAND) }) })),
   ...SERVICES_EMAIL_TYPES.map((type) => ({ id: `services-${type}`, group: 'Spaces and campaigns' as const, run: () => ({ to: TO, ...servicesKitEmail(type, SERVICES_BRAND) }) })),
   ...COPPER_ARMORY_EMAIL_TYPES.flatMap((type) => (['night', 'day'] as const).map((mode) => ({ id: `copper-armory-${type}${mode === 'day' ? '-day' : ''}`, group: 'Spaces and campaigns' as const, run: () => ({ to: TO, ...copperArmoryKitEmail(type, mode, COPPER_ARMORY_BRAND) }) }))),
-  ...ALLOY_EMAIL_TYPES.flatMap((type) => (['night', 'day'] as const).map((mode) => ({ id: `alloy-${type}${mode === 'day' ? '-day' : ''}`, group: 'Spaces and campaigns' as const, run: () => ({ to: TO, ...alloyKitEmail(type, mode, 'copper', ALLOY_BRAND) }) }))),
+  ...ALLOY_EMAIL_TYPES.flatMap((type) => (['night', 'day'] as const).map((mode) => ({ id: `alloy-${type}${mode === 'day' ? '-day' : ''}`, group: 'Spaces and campaigns' as const, run: () => ({ to: TO, ...alloyKitEmail(type, mode, 'gold', ALLOY_BRAND) }) }))),
   ...MELD_EMAIL_TYPES.map((type) => ({ id: `meld-${type}`, group: 'Spaces and campaigns' as const, run: () => ({ to: TO, ...meldKitEmail(type, MELD_BRAND) }) })),
   ...COWORK_EMAIL_TYPES.map((type) => ({ id: `cowork-${type}`, group: 'Spaces and campaigns' as const, run: () => ({ to: TO, ...coworkKitEmail(type, COWORK_BRAND) }) })),
   ...HOF_EMAIL_TYPES.map((type) => ({ id: `hearts-on-fire-${type}`, group: 'Spaces and campaigns' as const, run: () => ({ to: TO, ...hofKitEmail(type, HOF_BRAND) }) })),

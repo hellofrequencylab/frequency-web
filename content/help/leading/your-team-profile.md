@@ -61,6 +61,28 @@ When you type a to-do with a name, like "Call venue @emily fri", the line under 
 
 It's a suggestion, never an assignment. Only Frequency staff see it.
 
+## Your weekly check-in
+
+Once a week, open **/team** and find **This week's check-in**. It takes two minutes:
+
+1. Pick how your **energy** is this week, from "Running on empty" to "Full of it".
+2. Answer the two short questions. They follow how you decide: if your Human Design authority is Emotional, nothing needs deciding today; if it's Sacral, go with your gut.
+3. Press **Check in**. Saving again the same week replaces your answer.
+
+Only Team admins read check-ins. On the Team page, **Support this week** lists anyone running low and anything someone asked for, and a teammate's profile shows their last few weeks.
+
+## Seats you are wired for
+
+Your profile and each teammate's page show the two Frequency seats the chart fits best: **Steward** (holds the vision and sees the whole), **Anchor** (keeps a Circle or a rhythm running), **Connector** (brings people together) or **Keeper** (cares for the people and the space). Each one says what in the chart points there: the Human Design type, the Midheaven and the Moon. It's a starting point for a conversation about where to help, never a decision.
+
+## Onboarding buddy (admins)
+
+On **Team onboarding**, anyone without a buddy gets a suggested one: the teammate with the best chart fit who has an account and room this week. The suggestion fills the default, and you can pick anyone.
+
+## Pairs to sync (admins)
+
+**Support this week** on the Team page flags a pair whose charts pull different ways when they share a project with late work. It says the pair's first thing to watch and suggests a 15-minute sync. Open it to see the whole work match.
+
 ## The six questions
 
 1. **Stages.** Work moves through Spark, Shape, Rally, Build and Finish. Pick the stages that light you up and the one that drains you.
@@ -99,3 +121,7 @@ Open "Take off the Team" under their card, tick the box to confirm, then press t
 ## What counts as Team work
 
 The to-dos and projects on a Team card are the team's own work. Sales Deals and the to-dos on them are left out, so a long pipeline never buries real work. The card notes how many Deals and Deal to-dos it left out; they live in Projects.
+
+## Your season
+
+With astrology on, /team shows **Your season**: which part of your chart the Sun is lighting this month and what that time is good for, and, from a week before your birthday to three days after, a note on your solar return. With your birth time and city the houses count from your Rising sign; with a date only they count from your Sun sign. Only you see it.

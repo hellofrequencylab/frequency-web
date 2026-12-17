@@ -49,13 +49,19 @@ export interface ResonanceAffinity {
   /** Cosine similarity of the two resonance embeddings (0..1), or null when embeddings are absent
    *  (the fail-safe default until the pgvector migration applies). Null contributes nothing. */
   embeddingSimilarity?: number | null
+  /** Birth Chart Resonance (LIVE-4404): how well the two charts fit (0..1), set ONLY when both people turned
+   *  it on, members' chart features are on, and they share a Circle or a metro. Null or absent contributes
+   *  nothing, so everyone else scores exactly as before. */
+  chartFit?: number | null
+  /** The chart why-line, naming only placements the other person made public. Null shows no chart reason. */
+  chartWhy?: string | null
 }
 
 /** One plain-language reason an intro is suggested. The card shows these as the WHY (privacy moat:
  *  never a stalking-adjacent signal, only a shared belonging). No em or en dashes. */
 export interface ResonanceReason {
   /** A stable kind for testing + analytics. */
-  kind: 'circle' | 'journey' | 'practice' | 'pillar' | 'affinity'
+  kind: 'circle' | 'journey' | 'practice' | 'pillar' | 'affinity' | 'chart'
   /** The plain, in-voice phrase naming the shared thing. */
   label: string
 }
@@ -73,6 +79,8 @@ const W_PILLAR = 0.2
 // The embedding (content) signal's share once it exists. Best-effort: null contributes nothing, so
 // the graph-traversal baseline stands on its own (the reliable layer).
 const W_EMBEDDING = 0.4
+// The chart's share when both people use Birth Chart Resonance (owner 2026-12-17: "one signal, up to 30%").
+const W_CHART = 0.3
 
 /** Diminishing returns on a count: 1 -> ~0.63, 2 -> ~0.86, 3 -> ~0.95. Saturates near 1, so more
  *  shared ties always help but never explode. PURE. */
@@ -101,7 +109,11 @@ export function affinity(a: ResonanceAffinity): number {
   // Blend: when an embedding exists, it carries W_EMBEDDING of the affinity; otherwise the structural
   // baseline stands alone (the fail-safe path). Either way the result is clamped to [0, 1].
   const blended = sim === null ? structural : (1 - W_EMBEDDING) * structural + W_EMBEDDING * sim
-  return Math.max(0, Math.min(1, blended))
+  // The chart, when both people opted in, carries at most W_CHART of the affinity (never more).
+  const chart =
+    typeof a.chartFit === 'number' && Number.isFinite(a.chartFit) ? Math.max(0, Math.min(1, a.chartFit)) : null
+  const withChart = chart === null ? blended : (1 - W_CHART) * blended + W_CHART * chart
+  return Math.max(0, Math.min(1, withChart))
 }
 
 // ── Receptiveness (how good a TARGET this person is, 0..1) ───────────────────────
@@ -169,6 +181,7 @@ export function resonanceReasons(aff: ResonanceAffinity, cap = 2): ResonanceReas
       label: aff.sharedCircles === 1 ? 'you are in the same Circle' : `you share ${aff.sharedCircles} Circles`,
     })
   }
+  if (aff.chartWhy) reasons.push({ kind: 'chart', label: aff.chartWhy })
   if (aff.sharedPillars > 0) {
     reasons.push({
       kind: 'pillar',

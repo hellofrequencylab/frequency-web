@@ -252,11 +252,11 @@ const KIT_IMAGERY: Record<MegaThemeId, KitImagery> = {
     strip: ['/sites/shear/photos/golden-hour-profile.webp', '/sites/shear/photos/leaf-blades.webp', '/sites/shear/photos/hero-knit-portrait.webp'], nav1: 'Services', cta2: 'Our story',
     covers: ['/sites/shear/photos/hero-knit-portrait.webp', '/sites/shear/photos/leaf-blades.webp'], portraits: ['/sites/shear/photos/golden-hour-profile.webp'],
   },
-  // Boutique (public): the design's own photographs, copied to public/sites/boutique/photos so Shear's folder stays its own.
+  // Boutique (public): its own drawn pictures (linen wall with arched window light, olive shadow on sage plaster, leaf blades), never Shear Karma's photographs (owner 2026-12-17).
   boutique: {
-    hero: '/sites/boutique/photos/hero-knit-portrait.webp', heroPos: '30% 30%', portrait: '/sites/boutique/photos/golden-hour-profile.webp', portraitPos: 'center 30%',
-    strip: ['/sites/boutique/photos/golden-hour-profile.webp', '/sites/boutique/photos/leaf-blades.webp', '/sites/boutique/photos/hero-knit-portrait.webp'], nav1: 'Services', cta2: 'Our story',
-    covers: ['/sites/boutique/photos/hero-knit-portrait.webp', '/sites/boutique/photos/leaf-blades.webp'], portraits: ['/sites/boutique/photos/golden-hour-profile.webp'],
+    hero: '/sites/boutique/photos/linen-arch-light.webp', heroPos: '62% 40%', portrait: '/sites/boutique/photos/sage-sprig.webp', portraitPos: 'center 40%',
+    strip: ['/sites/boutique/photos/sage-sprig.webp', '/sites/boutique/photos/leaf-blades.webp', '/sites/boutique/photos/linen-arch-light.webp'], nav1: 'Services', cta2: 'Our story',
+    covers: ['/sites/boutique/photos/linen-arch-light.webp', '/sites/boutique/photos/leaf-blades.webp'], portraits: ['/sites/boutique/photos/sage-sprig.webp'],
   },
   // Co-Work (public): the five drawings it shares with Meld (public/sites/cowork/illustrations, from the Meld export), and no
   // logo or photograph of any real group: a Space's own pictures replace them.
@@ -271,11 +271,12 @@ const KIT_IMAGERY: Record<MegaThemeId, KitImagery> = {
     strip: ['/sites/meld/illustrations/focus.svg', '/sites/meld/illustrations/lesson.svg', '/sites/meld/illustrations/ask-round.svg'], nav1: 'Ways to meet', cta2: 'Find a Circle',
     covers: ['/sites/meld/illustrations/circle-table.svg', '/sites/meld/illustrations/venue.svg'], portraits: ['/sites/meld/logos/meld-avatar-sand.svg'],
   },
-  // Alloy's own sample art (public/sites/alloy/samples): plain metal pieces on a forge ground, never a real maker's photographs.
+  // Alloy's own sample art (public/sites/alloy/samples): line drawings of vessels and glyphs on the study's ground, never a real
+  // maker's photographs.
   alloy: {
-    hero: '/sites/alloy/samples/workbench.svg', heroPos: 'center', portrait: '/sites/alloy/samples/maker.svg', portraitPos: 'center 30%',
-    strip: ['/sites/alloy/samples/piece-ring.svg', '/sites/alloy/samples/piece-bowl.svg', '/sites/alloy/samples/piece-pendant.svg'], nav1: 'Shop', cta2: 'See the pieces',
-    covers: ['/sites/alloy/samples/workbench.svg', '/sites/alloy/samples/piece-ring.svg', '/sites/alloy/samples/piece-bowl.svg', '/sites/alloy/samples/piece-pendant.svg'], portraits: ['/sites/alloy/samples/maker.svg'],
+    hero: '/sites/alloy/samples/athanor.svg', heroPos: 'center', portrait: '/sites/alloy/samples/adept.svg', portraitPos: 'center 30%',
+    strip: ['/sites/alloy/samples/sol-candle.svg', '/sites/alloy/samples/luna-bowl.svg', '/sites/alloy/samples/seal-ring.svg'], nav1: 'Shop', cta2: 'See the pieces',
+    covers: ['/sites/alloy/samples/athanor.svg', '/sites/alloy/samples/sol-candle.svg', '/sites/alloy/samples/luna-bowl.svg', '/sites/alloy/samples/seal-ring.svg'], portraits: ['/sites/alloy/samples/adept.svg'],
   },
   // Private: the Armory's own photographs of its work (public/sites/copper-armory/products), from the design export.
   'copper-armory': {
@@ -362,7 +363,7 @@ const KIT_ACCENTS: Record<MegaThemeId, readonly PreviewAccent[]> = {
   boutique: (Object.keys(BOUTIQUE_ACCENTS) as (keyof typeof BOUTIQUE_ACCENTS)[]).map((id) => ({ name: BOUTIQUE_ACCENTS[id].label, fill: BOUTIQUE_ACCENTS[id].day.accent, text: BOUTIQUE_ACCENTS[id].day.text === BOUTIQUE_ACCENTS[id].day.accent ? null : BOUTIQUE_ACCENTS[id].day.text })),
   'copper-armory': COPPER_ARMORY_ACCENTS.map((a) => ({ name: a.label, fill: a.accent, text: a.text })),
   travel: TRAVEL_ACCENTS.map((a) => ({ name: a.label, fill: a.accent, text: a.text })),
-  // Alloy's three metals (lib/theme/alloy.ts), Copper first.
+  // Alloy's three metals (lib/theme/alloy.ts), Gold first.
   alloy: ALLOY_METALS.map((m) => ({ name: m.label, fill: m.accent, text: m.text })),
   'daniel-tyack': [
     { name: DANIEL_TYACK_INKS.hibiscus.label, fill: DANIEL_TYACK_INKS.hibiscus.accent, text: null },
@@ -512,8 +513,9 @@ const KIT_SAMPLE: Partial<Record<MegaThemeId, KitSample>> = {
   boutique: { links: ['Salon','Spa','Wellness','Visit'], nav: 'Book', eyebrow: 'Salon · Spa · Wellness', headline: 'Say what you offer', em: 'and how it feels.', lead: 'Name the care you give, who gives it and where you are. Two plain sentences, then one easy way to book.', cta: 'Book a visit', cta2: 'See the services' },
   // Craftsman: the shop, the work and the custom order, in the kit's own hero shape. Title Case display (the blackletter is never caps).
   craftsman: { links: ['Shop','Custom','The Maker','Care'], eyebrow: 'Made by hand · your town', headline: 'Say What You Make,', em: 'Built to Last', lead: 'Name what you make, what it is made from and who makes it. Two plain sentences, then one easy way to order.', cta: 'Shop the work', cta2: 'Order custom' },
-  // Alloy (LIVE-4293): the shop and the bench, in the kit's own hero shape; the forge sets every display line in caps.
-  alloy: { links: ['Shop','About','Questions'], nav: 'Shop', eyebrow: 'Made by hand · your town', headline: 'Say what you make', em: 'and what it is made from.', lead: 'Name the pieces, the metal and who makes them. Two plain sentences, then one easy way into the shop.', cta: 'Explore the shop', cta2: 'Meet the maker' },
+  // Alloy (LIVE-4293, the alchemist's study since LIVE-4436): the shop and the study, in the kit's own hero shape; Cinzel sets
+  // every display line in capitals.
+  alloy: { links: ['Shop','About','Questions'], nav: 'Shop', eyebrow: 'Your practice · your town', headline: 'Say what your work is', em: 'and what it changes.', lead: 'Name the pieces, the circles and who does the work. Two plain sentences, then one easy way into the shop.', cta: 'Explore the shop', cta2: 'Meet the study' },
   travel: { links: ['Trips','About','Journal','Ask'], nav: 'Book', eyebrow: 'Small groups · your coast', headline: 'Say where you take people', em: 'and what a day there looks like.', lead: 'Name the place, the size of the group and who you are. Two plain sentences, then one easy way to start.', cta: 'See the trips', cta2: 'Talk first' },
   // Co-Work (LIVE-4286): the same fill-me-in voice, in the shape of the kit's own home hero.
   cowork: { links: ['Ways to meet','Find a table','About','Host'], nav: 'Join free', eyebrow: 'Free to join · your town', headline: 'Say where your people', em: 'work side by side.', lead: 'Name the place, the day you meet and who it is for. Two plain sentences, then one easy way to start.', cta: 'Find a table', cta2: 'Ways to meet' },

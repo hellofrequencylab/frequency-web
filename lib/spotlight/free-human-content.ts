@@ -8,6 +8,7 @@
 import type { DoorStyle } from '@/lib/spotlight/door-style'
 import { FREE_HUMAN_PROFILES } from '@/lib/theme/free-human'
 import { freeHumanPhotoSrc } from '@/lib/sites/free-human-photos'
+import { sampleDates } from '@/lib/spotlight/sample-dates'
 
 type ProfileId = keyof typeof FREE_HUMAN_PROFILES
 type DoorKey = 'book' | 'learn' | 'gather' | 'belong' | 'sell' | 'publish'
@@ -46,6 +47,7 @@ const DOORS: Door[] = [
   { key: 'publish', title: 'The library', meta: 'Words for the wild work', href: '/library' },
 ]
 
+const SAMPLE_DATES = sampleDates([0, 9, 16])
 const SESSIONS: Offering[] = [
   { name: 'Name the workshop', minutes: 90, price: null, photo: 'light-honey-spoon' },
   { name: 'Name the next one', minutes: 60, price: null, photo: 'fq-boc-beach-yoga' },
@@ -53,9 +55,9 @@ const SESSIONS: Offering[] = [
 ]
 
 const DATES: DateRow[] = [
-  { mon: 'Nov', day: 20, title: 'New moon circle', time: '7:00 PM', where: 'The long room' },
-  { mon: 'Nov', day: 29, title: 'Honey and bread supper', time: '6:00 PM', where: 'The garden table', seatsLeft: 3 },
-  { mon: 'Dec', day: 6, title: 'Winter solstice wheel', time: '4:30 PM', where: 'By the sea' },
+  { mon: SAMPLE_DATES[0]!.mon, day: SAMPLE_DATES[0]!.day, title: 'New moon circle', time: '7:00 PM', where: 'The long room' },
+  { mon: SAMPLE_DATES[1]!.mon, day: SAMPLE_DATES[1]!.day, title: 'Honey and bread supper', time: '6:00 PM', where: 'The garden table', seatsLeft: 3 },
+  { mon: SAMPLE_DATES[2]!.mon, day: SAMPLE_DATES[2]!.day, title: 'Turning of the season', time: '4:30 PM', where: 'By the sea' },
 ]
 
 function isFreeHumanProfile(id: unknown): id is ProfileId {

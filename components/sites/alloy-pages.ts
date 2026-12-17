@@ -75,7 +75,7 @@ export function alloyHref(siteBase: string, page: AlloyPage, anchor?: string): s
   return anchor ? `${path}#${anchor}` : path
 }
 
-/** The kit's art: the forge textures and the tool icons (no business's photographs or marks). */
+/** The kit's art: the study's ground, the motes and the three glyphs (no business's photographs or marks). */
 export const ALLOY_ASSETS = '/sites/alloy/'
 
 /** How buying works on an Alloy site. True of every Space: the cart is a claim list, a piece pays on its own Frequency page
@@ -93,5 +93,6 @@ export const ALLOY_BOOK_FACTS = [
   { title: 'Bring someone', body: 'A friend is welcome to come along.' },
 ]
 
-/** The tool icons the kit draws beside the owner's own facts (raster for Night, line art for Day). */
-export const ALLOY_ICONS = ['icons/hammer', 'icons/cloth', 'icons/wrenches'] as const
+/** The glyphs the kit draws beside the owner's own facts: Sol, Luna and Mercury, in vellum ink for Night and iron-gall ink
+ *  for Day (`-day`). */
+export const ALLOY_ICONS = ['icons/sol', 'icons/luna', 'icons/mercury'] as const

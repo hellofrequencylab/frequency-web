@@ -14,6 +14,7 @@ import type { DoorStyle } from '@/lib/spotlight/door-style'
 import kitData from '@/lib/themes/designer-kits.json' with { type: 'json' }
 import type { DesignerKitLayoutId } from '@/lib/spotlight/layouts'
 import type { SpotlightPages } from '@/lib/spotlight/space-kit-page'
+import { sampleDates } from '@/lib/spotlight/sample-dates'
 
 /** The design system's profile ids, in its order (the engine's stable keys). */
 export const DESIGNER_KIT_SPOTLIGHT_PROFILES = ['general', 'coaches', 'studios', 'hosts', 'venues', 'nonprofits', 'networks', 'creators', 'schools', 'clubs', 'faith', 'wellness', 'markets'] as const
@@ -73,10 +74,11 @@ const STOCK_OFFERS: { name: string; minutes: number; price: number }[] = [
   { name: 'Ready to build meeting', minutes: 90, price: 0 },
 ]
 const OFFER_PHOTOS = ['placeholder-03', 'placeholder-05', 'placeholder-06']
+const SAMPLE_DATES = sampleDates([0, 9, 21])
 const STOCK_EVENTS: { title: string; mon: string; day: number; time: string; where: string; seats: number }[] = [
-  { title: 'Open studio evening', mon: 'Nov', day: 18, time: '5:30pm to 7:30pm', where: 'The studio', seats: 6 },
-  { title: 'Planning a kitchen remodel', mon: 'Nov', day: 27, time: '6pm to 8pm', where: 'The studio', seats: 2 },
-  { title: 'Colour, light and finish', mon: 'Dec', day: 9, time: '10am to 12pm', where: 'Online', seats: 12 },
+  { title: 'Open studio evening', mon: SAMPLE_DATES[0]!.mon, day: SAMPLE_DATES[0]!.day, time: '5:30pm to 7:30pm', where: 'The studio', seats: 6 },
+  { title: 'Planning a kitchen remodel', mon: SAMPLE_DATES[1]!.mon, day: SAMPLE_DATES[1]!.day, time: '6pm to 8pm', where: 'The studio', seats: 2 },
+  { title: 'Colour, light and finish', mon: SAMPLE_DATES[2]!.mon, day: SAMPLE_DATES[2]!.day, time: '10am to 12pm', where: 'Online', seats: 12 },
 ]
 
 /** Lines the voice guide does not allow, and what each says here. Keyed by the design's exact words. */

@@ -15,9 +15,12 @@ import { bodygraphArt, wheelArt } from '@/lib/team/chart-art'
 import { humanDesignFromSky } from '@/lib/astrology/human-design'
 import { loadTeamDetails, loadTeamPerson, readTeamBirth } from '@/lib/team/team'
 import { BirthChartEditor } from '@/components/team/birth-chart-editor'
+import { RoleFit } from '@/components/team/role-fit'
+import { readPersonCheckIns } from '@/lib/team/checkins'
+import { ENERGY_LEVELS } from '@/lib/team/team-rhythm'
 import { readProfileAnswers } from '@/lib/team/profile'
 import { deepReading } from '@/lib/team/team-depth'
-import { groupLabel, matchScore, teamPairHref } from '@/lib/team/team-core'
+import { PENDING_PREFIX, groupLabel, matchScore, teamPairHref } from '@/lib/team/team-core'
 import { skyChartReading } from '@/lib/team/profile-core'
 import { birthdayLine, daysToBirthday, localTime, supportGuide } from '@/lib/team/support'
 import { Button } from '@/components/ui/button'
@@ -54,7 +57,13 @@ export default async function TeamPersonPage({ params, searchParams }: { params:
   const { file: fileState } = await searchParams
   const id = decodeURIComponent(raw)
   const now = new Date()
-  const [person, details, notes, birth] = await Promise.all([loadTeamPerson(id, now), loadTeamDetails(id, now), readTeamNotes(id, viewer, noteRank(webRole)), readTeamBirth(id)])
+  const [person, details, notes, birth, checkIns] = await Promise.all([
+    loadTeamPerson(id, now),
+    loadTeamDetails(id, now),
+    readTeamNotes(id, viewer, noteRank(webRole)),
+    readTeamBirth(id),
+    id.startsWith(PENDING_PREFIX) ? Promise.resolve([]) : readPersonCheckIns(id),
+  ])
   if (!person) notFound()
   const { card, astro, pairs } = person
   const self = viewer === card.id
@@ -155,6 +164,27 @@ export default async function TeamPersonPage({ params, searchParams }: { params:
                   {s.lines.map((l) => <li key={l}>{say(l)}</li>)}
                 </ul>
                 <p className="mt-auto pt-3 text-meta text-muted">{s.from.join(' · ')}</p>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+
+      <RoleFit sky={astro?.sky ?? null} name={self ? null : first} />
+
+      {checkIns.length > 0 ? (
+        <section aria-label="Check-ins" className="mb-10" data-team-person-checkins>
+          <h2 className="mb-1 font-display text-lead text-text">Weekly check-ins</h2>
+          <p className="mb-4 text-body-sm text-muted">{self ? 'Your' : `${first}'s`} last few weeks, newest first. Only Team admins see these.</p>
+          <ul className="divide-y divide-border rounded-card border border-border bg-surface px-4">
+            {checkIns.map((c) => (
+              <li key={c.weekStart} className="py-3 text-body-sm">
+                <p className="font-semibold text-text">
+                  Week of {new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' }).format(new Date(`${c.weekStart}T00:00:00Z`))}
+                  <span className="font-normal text-muted"> · {ENERGY_LEVELS[c.energy - 1]?.label ?? ''}</span>
+                </p>
+                {c.heavy ? <p className="mt-1 text-text"><span className="text-muted">Heavy: </span>{c.heavy}</p> : null}
+                {c.need ? <p className="mt-1 text-text"><span className="text-muted">Would help: </span>{c.need}</p> : null}
               </li>
             ))}
           </ul>

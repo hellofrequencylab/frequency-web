@@ -20,6 +20,7 @@ import { isStaff } from '@/lib/core/roles'
 import { requireStaffAal2 } from '@/lib/auth/mfa'
 import { loadProjectChemistry } from '@/lib/team/team'
 import { ProjectTeamChemistry } from '@/components/team/project-team-chemistry'
+import { loadSpaceProjectChemistry } from '@/lib/team/space-chemistry'
 
 // A PROJECT'S OWN PAGE (owner 2026-12-15: "when somebody clicks on the project, it has its own project page
 // with easily managed to-do lists"; Projects redesign build brief, step 4). The page is the work: the
@@ -96,6 +97,11 @@ export default async function SpaceProjectPage({
         .then(() => loadProjectChemistry([plan.ownerProfileId, ...shownTodos.filter((t) => t.status !== 'done').map((t) => t.assigneeProfileId)]))
         .catch(() => null)
     : null
+  // CHEMISTRY FOR SPACE ADMINS (Birth Chart Resonance S1, LIVE-4406): the same panel over the Space's own team,
+  // only people who shared their chart chip and turned Birth Chart Resonance on. Behind the members' switch.
+  const spaceChemistry = !chemistry && caps.isAdmin && !collaborator
+    ? await loadSpaceProjectChemistry(team, [plan.ownerProfileId, ...shownTodos.filter((t) => t.status !== 'done').map((t) => t.assigneeProfileId)]).catch(() => null)
+    : null
 
   return (
     <ConsoleFocusTemplate
@@ -115,8 +121,8 @@ export default async function SpaceProjectPage({
         today={dayKeyIn(space.timeZone, new Date())}
         openTodoId={openTodo && shownTodos.some((t) => t.id === openTodo) ? openTodo : null}
         canSetPrivacy={maySetProjectVisibility({ isAdmin: caps.isAdmin, viewerId: viewerProfileId, ownerId: plan.ownerProfileId })}
-        askHints={chemistry?.asks ?? null}
-        teamPanel={chemistry ? <ProjectTeamChemistry chemistry={chemistry} /> : null}
+        askHints={(chemistry ?? spaceChemistry)?.asks ?? null}
+        teamPanel={chemistry ? <ProjectTeamChemistry chemistry={chemistry} /> : spaceChemistry ? <ProjectTeamChemistry chemistry={spaceChemistry} scope="space" /> : null}
         seesAsAdmin={seesPrivateAsAdmin({ visibility: plan.visibility ?? 'team', isAdmin, viewerId: viewerProfileId, ownerId: plan.ownerProfileId, memberIds })}
       />
     </ConsoleFocusTemplate>

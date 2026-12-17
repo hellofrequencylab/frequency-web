@@ -18,7 +18,7 @@ export type CyberWitchKitLayoutId = `cyberwitch-kit:${LayoutName}`
 export type MindlessKitLayoutId = `mindless-kit:${LayoutName}`
 /** The private Conscious Copper Armory theme's own six (LIVE-3172, components/spotlight/copper-armory-kit-layouts.tsx). */
 export type CopperArmoryKitLayoutId = `copper-armory-kit:${LayoutName}`
-/** Alloy's six (LIVE-4290, components/spotlight/alloy-kit-layouts.tsx): the generic twin of the forge theme, in copper, brass or steel. */
+/** Alloy's six (LIVE-4290, components/spotlight/alloy-kit-layouts.tsx): the alchemist's study, in gold, silver or black gold. */
 export type AlloyKitLayoutId = `alloy-kit:${LayoutName}`
 /** The Travel theme's own six (LIVE-3233, components/spotlight/travel-kit-layouts.tsx), from the design export's ui_kits/spotlight. */
 export type TravelKitLayoutId = `travel-kit:${LayoutName}`

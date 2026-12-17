@@ -333,6 +333,7 @@ suggestion_hidden                    authenticated
 support_ticket_messages              authenticated
 support_tickets                      authenticated
 supporter_contributions              authenticated
+team_checkins                        internal
 team_members                         internal
 team_notes                           internal
 team_profiles                        internal

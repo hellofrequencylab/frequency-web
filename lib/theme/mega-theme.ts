@@ -69,7 +69,7 @@ export const MEGA_THEMES: readonly MegaThemeDef[] = [
   { id: 'daniel-tyack', editor: 'DanielTyack', site: 'daniel-tyack' },
   // PRIVATE to the `consciouscopperarmory` Space. Its website pages are a self-styled kit (components/sites/copper-armory-site.tsx).
   { id: 'copper-armory', editor: 'CopperArmory', site: 'copper-armory' },
-  // Alloy: the public twin of the forge (lib/theme/alloy.ts). Its website pages are the same kit under its own root (components/sites/alloy-site.tsx).
+  // Alloy: the alchemist's study (lib/theme/alloy.ts). Its website pages are the shared kit under its own root (components/sites/alloy-site.tsx).
   { id: 'alloy', editor: 'Alloy', site: 'alloy' },
   // PRIVATE (PRIVATE_THEME_SITES): drawn for Jack Up the Vibe. Editor preview only until the owner publishes it.
   { id: 'jack-up-the-vibe', editor: 'JackUpTheVibe', site: 'jack-up-the-vibe' },

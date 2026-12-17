@@ -10,6 +10,7 @@ import type { DoorStyle } from '@/lib/spotlight/door-style'
 import { MINDLESS_ACCENTS, type MindlessAccentId } from '@/lib/theme/mindless'
 import { MINDLESS_KIT_SPECS } from '@/lib/sites/kits/mindless-variants'
 import type { SpotlightPages } from '@/lib/spotlight/space-kit-page'
+import { sampleDates } from '@/lib/spotlight/sample-dates'
 
 type Tool = 'publish' | 'gather' | 'belong' | 'book' | 'learn' | 'sell'
 type Has = 'events' | 'products' | 'plans' | 'posts' | 'team' | 'groups'
@@ -119,7 +120,8 @@ const ALWAYS = ['reviews', 'team', 'locations', 'forms', 'letter', 'gallery', 'p
 /** A function that needs the kit to carry its rows (record.js drops it when the kit has none). */
 const NEEDS: Record<string, Has> = { posts: 'posts', team: 'team', events: 'events', shop: 'products', plans: 'plans', circles: 'groups', firstnight: 'groups' }
 
-const SAMPLE_OPENINGS = [{ mon: 'Nov', day: '06', time: '7:00p', left: 4 }, { mon: 'Nov', day: '08', time: '8:00a', left: 0 }, { mon: 'Nov', day: '11', time: '6:30p', left: 2 }]
+const SAMPLE_DATES = sampleDates([0, 2, 5])
+const SAMPLE_OPENINGS = [{ mon: SAMPLE_DATES[0]!.mon, day: SAMPLE_DATES[0]!.dd, time: '7:00p', left: 4 }, { mon: SAMPLE_DATES[1]!.mon, day: SAMPLE_DATES[1]!.dd, time: '8:00a', left: 0 }, { mon: SAMPLE_DATES[2]!.mon, day: SAMPLE_DATES[2]!.dd, time: '6:30p', left: 2 }]
 
 /** The first word of the owner's name, with a title ("Dr.") kept to the name after it. */
 function firstName(owner: string): string {

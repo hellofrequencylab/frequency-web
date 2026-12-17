@@ -9,6 +9,7 @@
 import type { DoorStyle } from '@/lib/spotlight/door-style'
 import { SERVICES_ACCENTS, type ServicesAccentId } from '@/lib/theme/services'
 import type { SpotlightPages } from '@/lib/spotlight/space-kit-page'
+import { sampleDates } from '@/lib/spotlight/sample-dates'
 
 type Tool = 'publish' | 'gather' | 'belong' | 'book' | 'learn' | 'sell'
 type Has = 'events' | 'products' | 'plans' | 'posts' | 'team'
@@ -217,6 +218,7 @@ export const SERVICES_SPOTLIGHT_KIT_IDS = Object.keys(KITS)
 /** Everything a Services layout shows for a kit. `sample` fills the prices, open times, reviews, the review score and the quote (the
  *  design's sample page); a live page passes false and gets none of them. `accent` and `photo` are the owner's. */
 export function servicesKitSpotlightContent(kit: string, opts: { name?: string; sample?: boolean; accent?: string; photo?: string } = {}): ServicesSpotlightContent {
+  const SAMPLE_DATES = sampleDates([0, 1, 3])
   const id = KITS[kit] ? kit : 'general'
   const k = KITS[id]!
   const sample = opts.sample !== false
@@ -239,9 +241,9 @@ export function servicesKitSpotlightContent(kit: string, opts: { name?: string; 
   const o = k.offers
   const openings: ServicesOpening[] = sample && o.length > 1
     ? [
-        { mon: 'Nov', day: '06', title: o[1]![0], time: '9:00a', where: o[1]![2], left: 2 },
-        { mon: 'Nov', day: '07', title: o[0]![0], time: '1:30p', where: o[0]![2], left: 0 },
-        { mon: 'Nov', day: '09', title: o[1]![0], time: '10:00a', where: o[1]![2], left: 1 },
+        { mon: SAMPLE_DATES[0]!.mon, day: SAMPLE_DATES[0]!.dd, title: o[1]![0], time: '9:00a', where: o[1]![2], left: 2 },
+        { mon: SAMPLE_DATES[1]!.mon, day: SAMPLE_DATES[1]!.dd, title: o[0]![0], time: '1:30p', where: o[0]![2], left: 0 },
+        { mon: SAMPLE_DATES[2]!.mon, day: SAMPLE_DATES[2]!.dd, title: o[1]![0], time: '10:00a', where: o[1]![2], left: 1 },
       ]
     : []
   const first = openings[0]

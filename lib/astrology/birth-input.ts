@@ -10,6 +10,7 @@ import { computeBirthSky, computeNatalChart } from '@/lib/astrology/chart'
 import { localBirthToUtc } from '@/lib/astrology/sky-data'
 import { tzFromLatLng } from '@/lib/time/zone'
 import type { BirthData } from '@/lib/match/prefs'
+import { stableAcross, TIME_WINDOW_MINUTES, type TimeConfidence } from '@/lib/astrology/chart-chip'
 
 type BirthPlaceInput = { label: string; lat: number; lng: number }
 
@@ -20,6 +21,8 @@ interface BirthInput {
   time?: string | null
   /** The birth city; null means unknown. */
   place?: BirthPlaceInput | null
+  /** How sure the time is (LIVE-4403). 'about' = within an hour and a half; absent = treated as exact. */
+  timeConfidence?: TimeConfidence | null
 }
 
 /** The three stored fields, written together so the chart always matches the details. */
@@ -55,11 +58,19 @@ export function buildBirthRecord(input: BirthInput): { record: BirthRecord } | {
   // A birth time only counts with a place: without the zone we would guess the instant, and Human Design would
   // invent a chart. Time + place gives a timed sky; anything less, a date-only one.
   const instantMs = t && tz ? localBirthToUtc(d, t, tz) : null
+  const at = (ms: number) => computeBirthSky({ instantMs: ms, lat: place?.lat ?? undefined, lng: place?.lng ?? undefined })
+  const sky = instantMs !== null ? at(instantMs) : computeBirthSky({ date: d })
+  // An "about right" time (LIVE-4403): read the sky at both ends of the window and keep only what holds across it.
+  if (t && input.timeConfidence) birth.timeConfidence = input.timeConfidence
+  if (sky && instantMs !== null && input.timeConfidence === 'about') {
+    const w = TIME_WINDOW_MINUTES * 60_000
+    birth.stable = stableAcross(sky, [at(instantMs - w), at(instantMs + w)])
+  }
   return {
     record: {
       birth_data: birth,
       natal_chart: computeNatalChart(birth),
-      birth_sky: computeBirthSky(instantMs !== null ? { instantMs, lat: place?.lat ?? undefined, lng: place?.lng ?? undefined } : { date: d }),
+      birth_sky: sky,
     },
   }
 }

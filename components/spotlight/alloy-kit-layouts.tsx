@@ -2,12 +2,12 @@
 import type { CSSProperties, ReactNode } from 'react'
 import { SpotlightDoor } from '@/components/sites/copper-armory-kit'
 import { ALLOY_KIT_CSS } from '@/components/sites/alloy-css'
-import { COPPER_ARMORY_FONT_CLASS } from '@/components/sites/copper-armory-fonts'
+import { ALLOY_FONT_CLASS } from '@/components/sites/alloy-fonts'
 import type { AlloyKitLayoutId } from '@/lib/spotlight/layouts'
 import type { AlloySpotlightContent, AlloySpotlightDoor } from '@/lib/spotlight/alloy-space-page'
 
 // THE ALLOY SPOTLIGHT (LIVE-4291): six link-in-bio looks (Stack, Card wall, Story, Calendar first, Shop front, Profile) in
-// Night or Day, in the metal the owner picked (copper, brass or steel), with the three door styles (button, card, text).
+// Night or Day, in the metal the owner picked (gold, silver or black gold), with the three door styles (button, card, text).
 // Every word and picture is the Space's own (lib/spotlight/alloy-space-page.ts); Calendar first and Shop front lead with
 // the owner's doors until the Spotlight carries live dates and pieces.
 
@@ -98,9 +98,9 @@ function body(look: string, c: AlloySpotlightContent): ReactNode {
 
 export function AlloyKitSpotlightLayout({ layout, content }: { layout: AlloyKitLayoutId; content: AlloySpotlightContent }) {
   const look = layout.split(':')[1] ?? 'stack'
-  return <div className={COPPER_ARMORY_FONT_CLASS}>
+  return <div className={ALLOY_FONT_CLASS}>
     <style>{ALLOY_KIT_CSS}</style>
-    <div data-house-theme="alloy" data-ca-mode={content.mode} data-ca-metal={content.metal === 'copper' ? undefined : content.metal} data-ca-corners="forged" data-ca-spacing="standard" style={{ minHeight: '100vh' }}>
+    <div data-house-theme="alloy" data-ca-mode={content.mode} data-ca-metal={content.metal === 'gold' ? undefined : content.metal} data-ca-corners="forged" data-ca-spacing="standard" style={{ minHeight: '100vh' }}>
       <div style={{ width: '100%', maxWidth: 480, margin: '0 auto' }}>{body(look, content)}</div>
     </div>
   </div>

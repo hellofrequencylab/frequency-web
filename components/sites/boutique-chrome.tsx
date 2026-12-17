@@ -94,7 +94,7 @@ export function boutiqueNavLinks(links: readonly { href: string; label: string; 
       mega: {
         lyric: 'Every way in, under one roof.',
         links: services.map(door),
-        feature: bookHref ? { title: 'Book a visit', desc: 'Every first visit begins with a conversation.', href: bookHref, img: '/sites/boutique/photos/golden-hour-profile.webp', pos: 'center 30%' } : null,
+        feature: bookHref ? { title: 'Book a visit', desc: 'Every first visit begins with a conversation.', href: bookHref, img: '/sites/boutique/photos/sage-sprig.webp', pos: 'center 30%' } : null,
       },
     })
   }

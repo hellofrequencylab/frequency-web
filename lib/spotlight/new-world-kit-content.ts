@@ -11,6 +11,7 @@ import { NEW_WORLD_ACCENTS, type NewWorldAccentId } from '@/lib/theme/new-world'
 import { linkDoorStyle, type DoorStyle } from '@/lib/spotlight/door-style'
 import { newWorldFunctionsFor, type NewWorldHas, type NewWorldTool } from '@/lib/sites/new-world-functions'
 import type { SpotlightPages } from '@/lib/spotlight/space-kit-page'
+import { sampleDates } from '@/lib/spotlight/sample-dates'
 
 type Tool = NewWorldTool
 type Has = NewWorldHas
@@ -145,7 +146,8 @@ const KITS: Record<string, KitSource> = {
   },
 }
 
-const SAMPLE_OPENINGS = [{ mon: 'Nov', day: '06', time: '7:00p', left: 4 }, { mon: 'Nov', day: '08', time: '8:00a', left: 0 }, { mon: 'Nov', day: '11', time: '6:30p', left: 2 }]
+const SAMPLE_DATES = sampleDates([0, 2, 5])
+const SAMPLE_OPENINGS = [{ mon: SAMPLE_DATES[0]!.mon, day: SAMPLE_DATES[0]!.dd, time: '7:00p', left: 4 }, { mon: SAMPLE_DATES[1]!.mon, day: SAMPLE_DATES[1]!.dd, time: '8:00a', left: 0 }, { mon: SAMPLE_DATES[2]!.mon, day: SAMPLE_DATES[2]!.dd, time: '6:30p', left: 2 }]
 
 /** The first word of the owner's name, with a title ("Dr.") kept to the name after it. */
 function firstName(owner: string): string {

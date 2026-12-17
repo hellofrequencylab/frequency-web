@@ -4,7 +4,7 @@ description: The optional signals that shape who we suggest, and how being open 
 category: connecting
 order: 10
 published: 2026-06-26
-updated: 2026-12-13
+updated: 2026-12-17
 audience: member
 featureKeys: [connections, resonance]
 keywords: [dating, zodiac, birth chart, star sign, human design, rising sign, chinese zodiac, birth time, suggestions, open to romance, resonance, opt in]
@@ -51,3 +51,17 @@ However you connect, the safe way to meet is at a Circle or a public event, arou
 - [Friends](/help/connecting/friends)
 - [Meeting people safely](/help/safety/meeting-people-safely)
 - [What people see about you](/help/connecting/what-people-see-about-you)
+
+## Your chart page (opening soon)
+
+Your chart is getting its own page at **Your chart** (`/profile/chart`). It is not open for members yet. When it opens, it will show your reading, your birth chart wheel and your Human Design bodygraph, and three switches, all off until you turn them on:
+
+- **Use my chart.** Your reading shows on the page. The other two need it.
+- **Birth Chart Resonance.** Your chart counts as one signal when Resonance suggests people near you, and only with people who turned it on too.
+- **Show a chart chip on my profile.** A small line with your Sun, Moon and Rising signs and your Human Design type. Never your birth date, time, place or year.
+
+You can also say how sure your birth time is. If it is "about right", the chip and your matches only use the placements that stay the same an hour and a half either side. **Remove my birth details** clears your details, your chart and every switch at once.
+
+When **Birth Chart Resonance** opens, your chart becomes one signal in Resonance, never more than about a third of it, and only between two people who both turned it on and share a Circle or live in the same area. A suggestion may then say "your charts click". It only names a sign if the other person shows their chart chip, and then only their Sun sign.
+
+If you also show your chip and turn on Birth Chart Resonance, the admins of a Space you work in can see a **Chemistry** panel on that Space's projects: how best to ask you for something, the project's mix, and who might be good to bring in. Nobody who kept their chart private is in it.

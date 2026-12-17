@@ -12,6 +12,10 @@ import { loadTeamBoard, readTeamBirth } from '@/lib/team/team'
 import { BirthChartEditor } from '@/components/team/birth-chart-editor'
 import { Avatar } from '@/components/ui/avatar'
 import Link from 'next/link'
+import { RoleFit } from '@/components/team/role-fit'
+import { SeasonNotes } from '@/components/team/season-notes'
+import { WeeklyCheckIn } from '@/components/team/weekly-check-in'
+import { readMyCheckIn } from '@/lib/team/checkins'
 import { saveTeamProfileAction } from './actions'
 
 // /team: YOUR TEAM PROFILE (owner 2026-12-13). Anyone with a live `team` tag sees their profile as teammates
@@ -39,7 +43,7 @@ function Question({ n, id, title, hint, children }: { n: number; id: string; tit
   )
 }
 
-export default async function TeamProfilePage({ searchParams }: { searchParams: Promise<{ saved?: string; error?: string }> }) {
+export default async function TeamProfilePage({ searchParams }: { searchParams: Promise<{ saved?: string; error?: string; checkin?: string }> }) {
   const profileId = await requireProfileId()
   if (!(await isOnTeam(profileId))) {
     return (
@@ -53,12 +57,13 @@ export default async function TeamProfilePage({ searchParams }: { searchParams: 
   }
 
   const sp = await searchParams
-  const [{ answers, updatedAt }, me, prefs, { board }, birth] = await Promise.all([
+  const [{ answers, updatedAt }, me, prefs, { board }, birth, checkIn] = await Promise.all([
     readProfileAnswers(profileId),
     getCachedViewerProfile(),
     getMyMatchPrefs(profileId),
     loadTeamBoard(),
     readTeamBirth(profileId),
+    readMyCheckIn(profileId),
   ])
   const teammates = board.cards.filter((c) => c.id !== profileId)
   const name = me?.display_name?.trim() || 'You'
@@ -94,9 +99,15 @@ export default async function TeamProfilePage({ searchParams }: { searchParams: 
         </p>
       </section>
 
+      <WeeklyCheckIn sky={prefs.astrologyOptIn ? prefs.birthSky : null} current={checkIn} flash={sp.checkin === 'saved' ? 'saved' : sp.checkin === 'error' ? 'error' : null} />
+
       <div className="mb-10">
         <BirthChartEditor targetId={profileId} subject={null} initial={birth} />
       </div>
+
+      {prefs.astrologyOptIn ? <SeasonNotes sky={prefs.birthSky} birthDate={birthDate} today={new Date().toISOString().slice(0, 10)} /> : null}
+
+      {prefs.astrologyOptIn ? <RoleFit sky={prefs.birthSky} name={null} /> : null}
 
       {teammates.length > 0 && (
         <section aria-labelledby="teammates-h" className="mb-10">
