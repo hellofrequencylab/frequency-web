@@ -191,12 +191,12 @@
    a button under every step, the Year as a month on the step, and the Founding Year band between the steps and the
    open card. On a phone the recommended Business step comes first. Tokens only. */
 [data-design="frequency"] [data-kit="site"] .phero.pb-hero.is-slim{min-height:0}
-[data-design="frequency"] [data-kit="site"] .phero.pb-hero.is-slim .wrap{padding-top:clamp(104px,12vw,132px);padding-bottom:clamp(18px,3vw,32px)}
-[data-design="frequency"] [data-kit="site"] .phero.pb-hero.is-slim .h-xl{font-size:clamp(34px,4.6vw,64px)!important;max-width:20ch!important}
+[data-design="frequency"] [data-kit="site"] .phero.pb-hero.is-slim .wrap{padding-top:clamp(96px,10vw,112px);padding-bottom:clamp(14px,2vw,20px)}
+[data-design="frequency"] [data-kit="site"] .phero.pb-hero.is-slim .h-xl{font-size:clamp(34px,4.2vw,58px)!important;max-width:24ch!important}
 [data-design="frequency"] [data-kit="site"] .phero.pb-hero.is-slim p{margin:14px 0 0;font-size:clamp(16px,1.4vw,18px)}
 [data-design="frequency"] [data-kit="site"] .phero.pb-hero.is-slim .crumbs{margin-bottom:16px}
 [data-design="frequency"] [data-kit="site"] .phero.pb-hero.is-slim .pb-beta-pill{margin-bottom:14px}
-[data-design="frequency"] [data-kit="site"] .pb-sec.is-plans-first{padding-top:clamp(28px,4vw,44px)}
+[data-design="frequency"] [data-kit="site"] .pb-sec.is-plans-first{padding-top:clamp(20px,3vw,32px)}
 [data-design="frequency"] [data-kit="site"] .is-plans-first .pl{display:flex;flex-direction:column}
 [data-design="frequency"] [data-kit="site"] .is-plans-first .pl-steps{order:1}
 [data-design="frequency"] [data-kit="site"] .is-plans-first .pb-assure{order:2}
