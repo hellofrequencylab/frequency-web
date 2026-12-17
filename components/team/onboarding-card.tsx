@@ -18,7 +18,7 @@ function words(p: PersonProgress): { title: string; line: string } {
   if (p.stage === 'none') return { title: 'Your onboarding has not started', line: 'Your Janitor has not assigned your tracks yet. They will show here when they do.' }
   if (p.current) {
     const t = p.current.track
-    return { title: `${t.code}. ${t.title}`, line: `Task ${Math.min(t.done + 1, t.total)} of ${t.total}` }
+    return { title: `${t.code}. ${t.title}`, line: `Study block ${Math.min(t.done + 1, t.total)} of ${t.total}` }
   }
   if (p.stage === 'layers') return { title: 'Core done', line: 'Your next layer is not open for you yet. Nothing for you to do here today.' }
   return { title: 'Your core tracks', line: 'Your next track is not open for you yet. Nothing for you to do here today.' }
@@ -28,7 +28,7 @@ export function OnboardingCard({ progress, showHomeLink = false }: { progress: P
   const { title, line } = words(progress)
   const task = progress.current?.task ?? null
   const ring = (
-    <ProgressRing value={progress.percent} size={56} stroke={6} label={`${progress.done} of ${progress.total} onboarding tasks done`}>
+    <ProgressRing value={progress.percent} size={56} stroke={6} label={`${progress.done} of ${progress.total} onboarding study blocks done`}>
       <span className="text-meta font-semibold text-text">{progress.percent}%</span>
     </ProgressRing>
   )
@@ -39,7 +39,7 @@ export function OnboardingCard({ progress, showHomeLink = false }: { progress: P
         title={title}
         context={line}
         href={task?.href}
-        meta={task ? `Next task: ${task.title}` : undefined}
+        meta={task ? `Next block: ${task.title}` : undefined}
         actions={
           task ? (
             <Link href={task.href} className={buttonClasses('primary', 'md')}>

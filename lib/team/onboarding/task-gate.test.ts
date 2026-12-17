@@ -14,27 +14,31 @@ const lesson = (onboarding: Record<string, unknown>) => ({ settings: { onboardin
 
 beforeEach(() => runProof.mockReset())
 
+const sec = (key: string, proof?: string) => ({ key, title: `Section ${key}`, tourHref: '', ...(proof ? { proof } : {}) })
+
 describe('taskCheckBlock', () => {
   it('never touches a lesson outside the onboarding tracks', async () => {
-    expect(await taskCheckBlock({ category: 'Creator Lab' }, lesson({ key: 'C5', check: 'auto', proof: 'C5' }), emily)).toBeNull()
+    expect(await taskCheckBlock({ category: 'Creator Lab' }, lesson({ key: '2.2', check: 'auto', sections: [sec('C5', 'C5')] }), emily)).toBeNull()
     expect(runProof).not.toHaveBeenCalled()
   })
   it('lets a plain lesson, a tick and an old quiz-marked lesson straight through', async () => {
     expect(await taskCheckBlock(track, { settings: null }, emily)).toBeNull()
     expect(await taskCheckBlock(track, undefined, emily)).toBeNull()
-    expect(await taskCheckBlock(track, lesson({ key: 'A2', check: 'self' }), emily)).toBeNull()
-    expect(await taskCheckBlock(track, lesson({ key: 'A3', check: 'quiz' }), emily)).toBeNull()
+    expect(await taskCheckBlock(track, lesson({ key: '1.2', check: 'self', sections: [sec('A3')] }), emily)).toBeNull()
+    expect(await taskCheckBlock(track, lesson({ key: '1.2', check: 'quiz', sections: [sec('A3')] }), emily)).toBeNull()
     expect(runProof).not.toHaveBeenCalled()
   })
-  it('an Auto task with no proof yet is a tick', async () => {
-    expect(await taskCheckBlock(track, lesson({ key: 'C16', check: 'auto', proof: 'C16' }), emily)).toBeNull()
+  it('an Auto block whose sections have no proof yet is a tick', async () => {
+    expect(await taskCheckBlock(track, lesson({ key: '2.4', check: 'auto', sections: [sec('C16', 'C16')] }), emily)).toBeNull()
     expect(runProof).not.toHaveBeenCalled()
   })
-  it('an Auto task passes only when its proof does, for that person and their sandbox', async () => {
+  it('an Auto block passes only when every proven section does, and names the section that is missing', async () => {
+    const block = lesson({ key: '2.2', check: 'auto', sections: [sec('C16', 'C16'), sec('C5', 'C5'), sec('C6')] })
     runProof.mockResolvedValueOnce({ ok: false, missing: 'No weekly series in your sandbox yet.' })
-    expect(await taskCheckBlock(track, lesson({ key: 'C5', check: 'auto', proof: 'C5' }), emily)).toBe('No weekly series in your sandbox yet.')
+    expect(await taskCheckBlock(track, block, emily)).toBe('Section C5: No weekly series in your sandbox yet.')
     expect(runProof).toHaveBeenCalledWith('C5', 'p1', 's1')
     runProof.mockResolvedValueOnce({ ok: true })
-    expect(await taskCheckBlock(track, lesson({ key: 'C5', check: 'auto', proof: 'C5' }), emily)).toBeNull()
+    expect(await taskCheckBlock(track, block, emily)).toBeNull()
+    expect(runProof).toHaveBeenCalledTimes(2)
   })
 })

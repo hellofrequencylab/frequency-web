@@ -30,36 +30,36 @@ function track(slug: TrackSlug, n: number, done: number, opts: { enrolled?: bool
 }
 
 const CORE: TrackSlug[] = [...CORE_TRACKS]
-const WITH_LAYERS: TrackSlug[] = [...CORE, 'team-l1-hosting', 'team-l8-platform']
+const WITH_LAYERS: TrackSlug[] = [...CORE, 'team-community', 'team-platform']
 
 describe('personProgress', () => {
   it('core open: the current task is the first unticked task of the first open track, with its lesson URL', () => {
-    const p = personProgress(CORE, [track('team-a-welcome', 3, 3), track('team-b-member', 4, 1), track('team-c-space', 2, 0)], NOW)
+    const p = personProgress(CORE, [track('team-start', 3, 3), track('team-space', 4, 1)], NOW)
     expect(p.stage).toBe('core')
     expect(p.coreDone).toBe(false)
-    expect(p.tracks.map((t) => t.state)).toEqual(['done', 'open', 'open'])
-    expect(p.current?.track.slug).toBe('team-b-member')
-    expect(p.current?.task).toEqual({ id: 'team-b-member-2', title: 'team-b-member task 2', href: '/journeys/team-b-member/play?lesson=team-b-member-2' })
-    expect([p.done, p.total, p.percent]).toEqual([4, 9, 44])
+    expect(p.tracks.map((t) => t.state)).toEqual(['done', 'open'])
+    expect(p.current?.track.slug).toBe('team-space')
+    expect(p.current?.task).toEqual({ id: 'team-space-2', title: 'team-space task 2', href: '/journeys/team-space/play?lesson=team-space-2' })
+    expect([p.done, p.total, p.percent]).toEqual([4, 7, 57])
   })
 
   it('layers stay locked, with the reason, until the core is done', () => {
-    const p = personProgress(WITH_LAYERS, [track('team-a-welcome', 2, 2), track('team-b-member', 2, 0), track('team-c-space', 2, 0), track('team-l1-hosting', 2, 0), track('team-l8-platform', 2, 0)], NOW)
-    const l1 = p.tracks.find((t) => t.slug === 'team-l1-hosting')!
-    const l8 = p.tracks.find((t) => t.slug === 'team-l8-platform')!
+    const p = personProgress(WITH_LAYERS, [track('team-start', 2, 2), track('team-space', 2, 0), track('team-community', 2, 0), track('team-platform', 2, 0)], NOW)
+    const l1 = p.tracks.find((t) => t.slug === 'team-community')!
+    const l8 = p.tracks.find((t) => t.slug === 'team-platform')!
     expect(l1.state).toBe('locked')
-    expect(l1.reason).toBe('Opens when you finish the core: A, B and C.')
+    expect(l1.reason).toBe('Opens when you finish the core: 1 and 2.')
     expect(l1.current).toBeNull()
     expect(l8.reason).toBe('Opens after the core and one role layer.')
   })
 
   it('core done with layers open: level 2 opens, level 3 waits on one level-2 layer', () => {
-    const p = personProgress(WITH_LAYERS, [track('team-a-welcome', 2, 2), track('team-b-member', 2, 2), track('team-c-space', 2, 2), track('team-l1-hosting', 2, 1), track('team-l8-platform', 2, 0)], NOW)
+    const p = personProgress(WITH_LAYERS, [track('team-start', 2, 2), track('team-space', 2, 2), track('team-community', 2, 1), track('team-platform', 2, 0)], NOW)
     expect(p.stage).toBe('layers')
     expect(p.coreDone).toBe(true)
     expect(p.allDone).toBe(false)
-    expect(p.current?.track.slug).toBe('team-l1-hosting')
-    expect(p.tracks.find((t) => t.slug === 'team-l8-platform')!.state).toBe('locked')
+    expect(p.current?.track.slug).toBe('team-community')
+    expect(p.tracks.find((t) => t.slug === 'team-platform')!.state).toBe('locked')
   })
 
   it('all done: no current task and nothing to be stuck on', () => {
@@ -72,7 +72,7 @@ describe('personProgress', () => {
   })
 
   it('an enrollment the engine stamped complete counts as done even when a task was added later', () => {
-    const p = personProgress(CORE, [track('team-a-welcome', 3, 2, { completedAt: '2026-12-15T00:00:00Z' }), track('team-b-member', 2, 0), track('team-c-space', 2, 0)], NOW)
+    const p = personProgress(CORE, [track('team-start', 3, 2, { completedAt: '2026-12-15T00:00:00Z' }), track('team-space', 2, 0)], NOW)
     expect(p.tracks[0]).toMatchObject({ state: 'done', percent: 100, done: 3, total: 3 })
   })
 
@@ -100,7 +100,7 @@ describe('personProgress', () => {
     const fresh = personProgress(CORE, CORE.map((s) => track(s, 2, 0)), NOW)
     expect(fresh.lastCheckOffAt).toBeNull()
     expect(fresh.daysStuck).toBe(6)
-    const ticked = personProgress(CORE, [track('team-a-welcome', 2, 1), track('team-b-member', 2, 0), track('team-c-space', 2, 0)], NOW)
+    const ticked = personProgress(CORE, [track('team-start', 2, 1), track('team-space', 2, 0)], NOW)
     expect(ticked.lastCheckOffAt).toBe('2026-12-14T13:00:00.000Z')
     expect(ticked.daysStuck).toBe(5)
     const today = personProgress(CORE, CORE.map((s) => track(s, 2, 0)), new Date('2026-12-15T11:59:00Z'))
@@ -108,8 +108,8 @@ describe('personProgress', () => {
   })
 
   it('ignores facts for a track the person is not assigned, and keeps TRACKS order', () => {
-    const p = personProgress(CORE, [track('team-l1-hosting', 2, 2), track('team-c-space', 2, 0), track('team-a-welcome', 2, 0), track('team-b-member', 2, 0)], NOW)
-    expect(p.tracks.map((t) => t.code)).toEqual(['A', 'B', 'C'])
+    const p = personProgress(CORE, [track('team-community', 2, 2), track('team-start', 2, 0), track('team-space', 2, 0)], NOW)
+    expect(p.tracks.map((t) => t.code)).toEqual(['1', '2'])
   })
 })
 
@@ -117,7 +117,7 @@ const row = (name: string, tracks: TrackFacts[], now = NOW): TeamOnboardingRow =
 
 describe('the Janitor read', () => {
   const stuck6 = row('Zed', CORE.map((s) => track(s, 2, 0)))
-  const stuck5 = row('Amy', [track('team-a-welcome', 2, 1), track('team-b-member', 2, 0), track('team-c-space', 2, 0)])
+  const stuck5 = row('Amy', [track('team-start', 2, 1), track('team-space', 2, 0)])
   const fresh = row('Bo', CORE.map((s) => track(s, 2, 0)), new Date('2026-12-15T12:00:00Z'))
   const done = row('Cy', CORE.map((s) => track(s, 2, 2)))
 

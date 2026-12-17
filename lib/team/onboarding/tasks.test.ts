@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { studioLeaf } from '@/lib/nav/studio'
 import { ONBOARDING_HOME, TRACKS } from './contract'
 import { readTaskSettings } from './lesson-task'
-import { TASKS, taskSettings } from './tasks'
+import { BLOCKS, blockTasks, CUT_TASKS, TASKS, taskSettings } from './tasks'
 
 const APP = path.join(process.cwd(), 'app')
 
@@ -31,19 +31,37 @@ function resolves(href: string): boolean {
 }
 
 describe('team onboarding tasks', () => {
-  it('has all 165 tasks, in the plan\'s per-track counts', () => {
-    expect(TASKS).toHaveLength(165)
-    const counts = TRACKS.map((t) => TASKS.filter((x) => x.track === t.slug).length)
-    expect(counts).toEqual([10, 22, 22, 12, 12, 14, 12, 13, 14, 11, 15, 8])
+  it('keeps 145 of the old 165 tasks as sections, the other 20 cut on purpose', () => {
+    expect(TASKS).toHaveLength(145)
+    expect(CUT_TASKS).toHaveLength(20)
+    expect(TASKS.filter((t) => CUT_TASKS.includes(t.key))).toEqual([])
+    expect(new Set(TASKS.map((t) => t.key)).size).toBe(TASKS.length)
   })
 
-  it('keys are unique and numbered in order within their track', () => {
-    expect(new Set(TASKS.map((t) => t.key)).size).toBe(TASKS.length)
+  it('every task sits in exactly one study block, and every block names only real tasks', () => {
+    const placed = BLOCKS.flatMap((b) => b.sections)
+    expect([...placed].sort()).toEqual(TASKS.map((t) => t.key).sort())
+    for (const b of BLOCKS) expect(blockTasks(b).map((t) => t.key)).toEqual(b.sections)
+  })
+
+  it('6 categories of 32 study blocks, numbered in order, each 3 to 7 sections long', () => {
+    expect(BLOCKS).toHaveLength(32)
+    expect(TRACKS.map((t) => BLOCKS.filter((b) => b.track === t.slug).length)).toEqual([7, 5, 6, 7, 3, 4])
     for (const track of TRACKS) {
-      const keys = TASKS.filter((t) => t.track === track.slug).map((t) => t.key)
-      const sep = track.code.length > 1 ? '.' : ''
-      expect(keys).toEqual(keys.map((_, i) => `${track.code}${sep}${i + 1}`))
+      const keys = BLOCKS.filter((b) => b.track === track.slug).map((b) => b.key)
+      expect(keys).toEqual(keys.map((_, i) => `${track.code}.${i + 1}`))
     }
+    for (const b of BLOCKS) {
+      expect(b.sections.length, b.key).toBeGreaterThanOrEqual(3)
+      expect(b.sections.length, b.key).toBeLessThanOrEqual(7)
+      expect(b.title).not.toMatch(/—/)
+    }
+  })
+
+  it('the old Track A fills whole blocks, so a finished Track A finishes them (ticks carry over)', () => {
+    const a = BLOCKS.filter((b) => b.sections.some((k) => /^A\d/.test(k)))
+    for (const b of a) expect(b.sections.every((k) => /^A\d/.test(k)), b.key).toBe(true)
+    expect(a.flatMap((b) => b.sections)).toHaveLength(10)
   })
 
   it('an auto task names its own key as its proof, and nothing else carries one', () => {
@@ -88,12 +106,12 @@ describe('team onboarding tasks', () => {
     expect(TASKS.find((t) => t.key === 'A7')?.tourHref).toBe(ONBOARDING_HOME)
   })
 
-  it('what the sync writes reads back as the same task', () => {
-    for (const t of TASKS) {
-      const written = taskSettings(t)
+  it('what the sync writes reads back as the same block; a block is Auto when any section is', () => {
+    for (const b of BLOCKS) {
+      const written = taskSettings(b)
       expect(readTaskSettings({ onboarding: written })).toEqual(written)
-      expect(written).not.toHaveProperty('title')
-      expect(written).not.toHaveProperty('build')
+      expect(written.check).toBe(blockTasks(b).some((t) => t.check === 'auto') ? 'auto' : 'self')
+      for (const s of written.sections) expect(s.proof).toBe(TASKS.find((t) => t.key === s.key)?.proof)
     }
   })
 })

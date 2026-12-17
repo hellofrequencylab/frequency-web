@@ -46,7 +46,8 @@ for (const f of ['public/team-onboarding/sample-contacts-clean.csv', 'public/tea
 }
 
 // 4. The button on task A7.
-has('components/team/onboarding/task-panel.tsx', /task\.key === 'A7' && <SandboxPanel/, 'task A7 does not show the sandbox panel')
+// Since 2026-12-17 (LIVE-4373, ADR-2028) A7 is a section of study block 1.3, so the panel keys on the section.
+has('components/team/onboarding/task-panel.tsx', /section\.key === 'A7' && <SandboxPanel/, 'task A7 does not show the sandbox panel')
 has('components/team/onboarding/sandbox-panel.tsx', /makeMySandbox\(\)[\s\S]*resetMySandbox\(\)|resetMySandbox\(\)[\s\S]*makeMySandbox\(\)/, 'the panel does not call both actions')
 
 // 5. The 90-day archive on a daily cron.

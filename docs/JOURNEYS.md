@@ -322,19 +322,23 @@ derivation in `lib/journey-plans.ts`.
 Lifecycle: build → private → (unlisted/public, member→`pending`→Guide+ approves) → optionally
 official. A Run: created → kickoff → weekly phase drip → completed.
 
-### Team onboarding tracks (LIVE-3784)
+### Team onboarding tracks (LIVE-3784, study blocks LIVE-4373)
 
-The twelve team onboarding tracks are ordinary Journeys on the hq Space: private, sequential, category
-`Team Onboarding`, slug = the track slug in `lib/team/onboarding/contract.ts`. Each task is one lesson
-whose `settings.onboarding` holds the task's facts (key, feature, tour link, sandbox link, play prompt,
-check kind, proof, version).
+The six team onboarding tracks are ordinary Journeys on the hq Space: private, sequential, category
+`Team Onboarding`, slug = the track slug in `lib/team/onboarding/contract.ts`. Since 2026-12-17 (owner: "cut
+the complexity in half ... a few larger categories with longer, sectional study blocks") each lesson is a
+**study block**: a few sections, each section one task. `settings.onboarding` holds the block's facts
+(key, check, version, and per section: key, title, feature, tour link, sandbox link, build line, play prompt,
+proof). Two tracks are core (1 Start here, 2 Running a Space); four are role layers (3 Community, programs and
+care; 4 Growth; 5 Money; 6 Platform and governance, level 3).
 
 | Part | Where | Rule |
 |---|---|---|
-| The 165 tasks | `lib/team/onboarding/tasks.ts` | Facts only. A tour link is a real page under `app/`, or `''` for a primer. The test walks the app tree. |
-| The sync | `pnpm onboarding:sync --dry-run` or `--sql` | Refuses with neither flag. Prints one transaction and never touches a database. Creates a missing Journey or lesson; on an existing lesson it writes `settings.onboarding` only, so words edited in the Journey editor are never overwritten. Lessons match by task key. |
-| The task card | `components/team/onboarding/task-panel.tsx`, rendered by the focus player page | Server Component. Tour, Open my sandbox (hidden with no sandbox), the Play prompt, how it is checked. |
-| Check-off (LIVE-3785) | `lib/team/onboarding/proofs.ts`, `task-gate.ts`, asked by `completeJourneyLessonAction` | An Auto task passes only when its proof can see the work; a miss comes back as a plain sentence the player shows. An Auto task with no proof yet (listed in `proofs.ts`) is a tick. Proofs only read. 74 of the 87 Auto tasks have a proof (LIVE-3797). |
+| The 32 blocks and 145 tasks | `lib/team/onboarding/tasks.ts` (`BLOCKS`, `TASKS`, `CUT_TASKS`) | Facts only. Every task sits in exactly one block; 20 old tasks were cut as repeats or dead ends. A tour link is a real page under `app/`, or `''` for a primer. The test walks the app tree. Old task keys (A1, L3.12) are the section keys, so proofs and old progress map across. |
+| The sync | `pnpm onboarding:sync --dry-run` or `--sql` | Refuses with neither flag. Prints one transaction and never touches a database. Creates a missing Journey or lesson; on an existing lesson it writes `settings.onboarding` only, so words edited in the Journey editor are never overwritten. Lessons match by block key. |
+| The block card | `components/team/onboarding/task-panel.tsx` and, in the rebuilt view, `components/journey/v3/focus/task-beats.tsx` | Server Components. Per section: what to build, Tour, Open my sandbox (hidden with no sandbox), the Play prompt. One check line for the block. |
+| Check-off (LIVE-3785) | `lib/team/onboarding/proofs.ts`, `task-gate.ts`, asked by `completeJourneyLessonAction` | An Auto block passes only when every section with a proof can see the work; a miss comes back as "Section title: what is missing". A block none of whose sections has a proof is a tick. Proofs only read. |
+| The 2026-12-17 move | production data, backup `ops_backup.*_team_blocks_20261217` | The 12 old Journeys were set to draft and moved to category `Team Onboarding (retired 2026-12-17)`; their rows and progress are kept. A new block is ticked for anyone who had ticked every task in it. |
 | "Was this clear?" | `components/team/onboarding/task-clarity.tsx`, `reportUnclearTaskAction` | A no with a note is written to `ai_help_queries` as a deflected question, so it shows on the admin Help gaps tab. |
 | The private door | `privateTrackOpenTo` in `lib/team/onboarding/lesson-task.ts`, used by `lib/journeys/learn-route.ts` | A private Journey stays its author's alone, except a `Team Onboarding` track, which also opens to the teammate enrolled in it and to the people who run its Space. |
 

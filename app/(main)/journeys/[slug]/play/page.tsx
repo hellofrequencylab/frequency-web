@@ -103,8 +103,8 @@ export default async function JourneyPlayPage({
         for (const l of m.lessons) {
           const task = tasks[l.id]
           if (!task) continue
-          // An Auto task whose result cannot be seen yet is checked off with a tick, and says so.
-          const shown = task.check === 'auto' && !hasProof(task.proof) ? { ...task, check: 'self' as const } : task
+          // An Auto block none of whose sections can be seen yet is checked off with a tick, and says so.
+          const shown = task.check === 'auto' && !task.sections.some((x) => hasProof(x.proof)) ? { ...task, check: 'self' as const } : task
           // The rebuilt view draws the task as the step's own beats, and asks "Was this clear?" in its StepBar.
           detailById[l.id] = v3 ? (
             <TaskBeats task={shown} handle={person.handle} sandboxSlug={person.sandboxSlug} />

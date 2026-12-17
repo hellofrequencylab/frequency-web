@@ -3,24 +3,28 @@ import { TEAM_ONBOARDING_CATEGORY } from './contract'
 import { privateTrackOpenTo, readTaskSettings, taskLinks } from './lesson-task'
 
 describe('readTaskSettings', () => {
-  it('reads a task and drops what it does not know', () => {
-    expect(readTaskSettings({ onboarding: { key: 'C5', feature: 'route:/events/new', tourHref: '/events/new', check: 'auto', proof: 'C5', version: 2, extra: 1 } })).toEqual({
-      key: 'C5', feature: 'route:/events/new', tourHref: '/events/new', check: 'auto', proof: 'C5', version: 2,
+  const section = { key: 'C5', title: 'Events and series', feature: 'route:/events/new', tourHref: '/events/new', build: 'Make one event.', proof: 'C5' }
+  it('reads a study block and drops what it does not know', () => {
+    expect(readTaskSettings({ onboarding: { key: '2.2', check: 'auto', version: 2, extra: 1, sections: [{ ...section, extra: 1 }] } })).toEqual({
+      key: '2.2', check: 'auto', version: 2, sections: [section],
     })
   })
-  it('is null for a plain lesson or a malformed task', () => {
+  it('is null for a plain lesson, a malformed block, or a retired one-task lesson', () => {
     expect(readTaskSettings(null)).toBeNull()
     expect(readTaskSettings({ check: { question: 'q' } })).toBeNull()
-    expect(readTaskSettings({ onboarding: { key: 'A1', check: 'buddy' } })).toBeNull()
-    expect(readTaskSettings({ onboarding: { check: 'self' } })).toBeNull()
+    expect(readTaskSettings({ onboarding: { key: '1.1', check: 'buddy', sections: [section] } })).toBeNull()
+    expect(readTaskSettings({ onboarding: { check: 'self', sections: [section] } })).toBeNull()
+    expect(readTaskSettings({ onboarding: { key: '1.1', check: 'self', sections: [] } })).toBeNull()
+    expect(readTaskSettings({ onboarding: { key: 'C5', feature: 'route:/events/new', tourHref: '/events/new', check: 'auto', proof: 'C5', version: 1 } })).toBeNull()
   })
   it('reads a lesson still marked quiz as a tick: onboarding never quizzes', () => {
-    expect(readTaskSettings({ onboarding: { key: 'A3', check: 'quiz' } })?.check).toBe('self')
+    expect(readTaskSettings({ onboarding: { key: '1.2', check: 'quiz', sections: [section] } })?.check).toBe('self')
   })
   it('never turns an outside address into a link', () => {
-    const t = readTaskSettings({ onboarding: { key: 'A1', check: 'self', tourHref: 'https://example.test/x', sandboxHref: '//example.test' } })
-    expect(t?.tourHref).toBe('')
-    expect(t).not.toHaveProperty('sandboxHref')
+    const t = readTaskSettings({ onboarding: { key: '1.1', check: 'self', sections: [{ key: 'A1', tourHref: 'https://example.test/x', sandboxHref: '//example.test' }] } })
+    expect(t?.sections[0].tourHref).toBe('')
+    expect(t?.sections[0]).not.toHaveProperty('sandboxHref')
+    expect(t?.sections[0].title).toBe('A1')
   })
 })
 

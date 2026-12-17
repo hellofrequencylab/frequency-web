@@ -81,11 +81,11 @@ beforeEach(() => {
   for (const k of Object.keys(tables)) delete tables[k]
   tables.spaces = [{ id: 'space-hq', slug: 'hq' }]
   tables.journey_plans = [
-    { id: 'plan-a', slug: 'team-a-welcome', space_id: 'space-hq', category: 'Team Onboarding', status: 'approved' },
-    { id: 'plan-b', slug: 'team-b-member', space_id: 'space-hq', category: 'Team Onboarding', status: 'approved' },
+    { id: 'plan-a', slug: 'team-start', space_id: 'space-hq', category: 'Team Onboarding', status: 'approved' },
+    { id: 'plan-b', slug: 'team-space', space_id: 'space-hq', category: 'Team Onboarding', status: 'approved' },
     // A draft track, a lookalike on another Space and an unrelated Journey never get a seat.
-    { id: 'plan-c-draft', slug: 'team-c-space', space_id: 'space-hq', category: 'Team Onboarding', status: 'draft' },
-    { id: 'plan-fake', slug: 'team-l4-email', space_id: 'space-other', category: 'Team Onboarding', status: 'approved' },
+    { id: 'plan-c-draft', slug: 'team-community', space_id: 'space-hq', category: 'Team Onboarding', status: 'draft' },
+    { id: 'plan-fake', slug: 'team-growth', space_id: 'space-other', category: 'Team Onboarding', status: 'approved' },
   ]
   tables.contacts = [{ id: EMILY_CONTACT, space_id: 'space-root', profile_id: null, email: 'pending@example.test', meta: { note: 'kept', team: { group: 'staff', position: '', birth: { birth_data: { date: '1990-01-01' } } } } }]
   tables.member_tags = [{ profile_id: JANITOR, tag_key: 'team', expires_at: null, context: { group: 'staff', position: 'Janitor' } }]
@@ -116,11 +116,11 @@ describe('a pending teammate arrives through their link', () => {
   })
 
   it('carries the picks the Janitor saved before she had an account', async () => {
-    expect(await saveOnboardingPicks(PENDING, ['team-l2-programs'], JANITOR, JANITOR)).toBe('saved')
+    expect(await saveOnboardingPicks(PENDING, ['team-money'], JANITOR, JANITOR)).toBe('saved')
     expect(seatsOf(EMILY)).toEqual([])
     await mintOnboardingLink(PENDING, JANITOR)
     expect(await redeemOnboardingLink((await tokenOf(PENDING))!, EMILY)).toBe('ok')
-    expect((tagOf(EMILY)?.context as Row).onboarding).toMatchObject({ add: ['team-l2-programs'], buddy: JANITOR })
+    expect((tagOf(EMILY)?.context as Row).onboarding).toMatchObject({ add: ['team-money'], buddy: JANITOR })
   })
 
   it('does not relink a contact when the account already has one in that Space', async () => {
@@ -181,8 +181,8 @@ describe('a teammate with an account', () => {
   })
 
   it('Save enrolls, unticking a layer later drops only its unfinished seat, and catch-up skips the unassigned', async () => {
-    tables.journey_plans.push({ id: 'plan-l2', slug: 'team-l2-programs', space_id: 'space-hq', category: 'Team Onboarding', status: 'approved' })
-    expect(await saveOnboardingPicks(EMILY, ['team-l2-programs'], null, JANITOR)).toBe('saved')
+    tables.journey_plans.push({ id: 'plan-l2', slug: 'team-money', space_id: 'space-hq', category: 'Team Onboarding', status: 'approved' })
+    expect(await saveOnboardingPicks(EMILY, ['team-money'], null, JANITOR)).toBe('saved')
     expect(seatsOf(EMILY)).toEqual(['plan-a', 'plan-b', 'plan-l2'])
     expect(await saveOnboardingPicks(EMILY, [], null, JANITOR)).toBe('saved')
     expect(seatsOf(EMILY)).toEqual(['plan-a', 'plan-b'])
