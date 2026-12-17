@@ -77,7 +77,7 @@ import { CopperArmoryPublicPage, copperArmoryPageOf } from '@/components/sites/c
 import { copperArmoryMeta } from '@/components/sites/copper-armory-pages'
 import { AlloyPublicPage, alloyPageOf } from '@/components/sites/alloy-public'
 import { alloyMetal } from '@/lib/theme/alloy'
-import { COPPER_ARMORY_FONT_CLASS } from '@/components/sites/copper-armory-fonts'
+import { ALLOY_FONT_CLASS } from '@/components/sites/alloy-fonts'
 import { alloyMeta } from '@/components/sites/alloy-pages'
 import { MeldPublicPage, meldMeta, meldPageOf } from '@/components/sites/meld-public'
 import { HofContactPage, HofPublicPage, hofMeta, hofPageOf } from '@/components/sites/hearts-on-fire-public'
@@ -459,7 +459,7 @@ export async function SitePage({
                   : servicesSite
                     ? { theme: 'services' as const, season: mensworkSeason(new Date()), register: siteDials(siteStyle).register === 'day' ? ('day' as const) : ('night' as const), dials: servicesDials(siteDials(siteStyle, themeEditor('services').own)) }
                     : null
-  const siteFontClass = wildSite ? WILDHEART_FONT_CLASS : netSite ? NETWORK_FONT_CLASS : networkKitSite ? NETWORK_KIT_FONT_CLASS : templeSite || templeKitSite ? TEMPLE_FONT_CLASS : midnightSite ? MIDNIGHT_FONT_CLASS : designerSite ? DESIGNER_FONT_CLASS : freeHumanSite ? FREE_HUMAN_FONT_CLASS : newWorldSite ? NEW_WORLD_FONT_CLASS : servicesSite ? SERVICES_FONT_CLASS : cyberwitchSite ? CYBERWITCH_FONT_CLASS : mindlessSite ? MINDLESS_FONT_CLASS : aidenTyackSite || craftsmanSite ? AIDEN_TYACK_FONT_CLASS : juvSite ? JUV_FONT_CLASS : shearSite ? SHEAR_FONT_CLASS : boutiqueSite ? BOUTIQUE_FONT_CLASS : coworkSite ? MELD_FONT_CLASS : travelSite ? TRAVEL_FONT_CLASS : alloySite ? COPPER_ARMORY_FONT_CLASS : undefined
+  const siteFontClass = wildSite ? WILDHEART_FONT_CLASS : netSite ? NETWORK_FONT_CLASS : networkKitSite ? NETWORK_KIT_FONT_CLASS : templeSite || templeKitSite ? TEMPLE_FONT_CLASS : midnightSite ? MIDNIGHT_FONT_CLASS : designerSite ? DESIGNER_FONT_CLASS : freeHumanSite ? FREE_HUMAN_FONT_CLASS : newWorldSite ? NEW_WORLD_FONT_CLASS : servicesSite ? SERVICES_FONT_CLASS : cyberwitchSite ? CYBERWITCH_FONT_CLASS : mindlessSite ? MINDLESS_FONT_CLASS : aidenTyackSite || craftsmanSite ? AIDEN_TYACK_FONT_CLASS : juvSite ? JUV_FONT_CLASS : shearSite ? SHEAR_FONT_CLASS : boutiqueSite ? BOUTIQUE_FONT_CLASS : coworkSite ? MELD_FONT_CLASS : travelSite ? TRAVEL_FONT_CLASS : alloySite ? ALLOY_FONT_CLASS : undefined
   // The owner's global styles over the theme the site actually wears (ADR-1728).
   const lookOverrides = siteLookOverrides(render.lookStyle)
   const fullFooter = siteLook(render.lookStyle).footer === 'full'

@@ -311,12 +311,12 @@ export const SITE_THEME_DEFS: readonly SiteThemeDef[] = [
     defaultFonts: 'classic',
   },
   {
-    // THE ALLOY THEME (id `alloy`, lib/theme/alloy.ts): the public, generic twin of the private Copper Armory forge, for any
-    // maker, workshop or small-batch shop. The same charred grounds, cream inks, Oswald caps over Roboto Condensed and brushed
-    // plate, with a choice of metal (Copper, Brass or Steel) and none of the original's names, product, words or photographs.
+    // THE ALLOY THEME (id `alloy`, lib/theme/alloy.ts): the alchemist's study, a public theme for any practice whose work is a
+    // slow transformation. A violet-black study (parchment by day), Cinzel capitals over EB Garamond and fine rules in one metal
+    // per site: Gold, Silver or Black gold (owner 2026-12-17, LIVE-4436). Drawn with the shared `--ca-*` component kit.
     id: 'alloy',
     label: 'Alloy',
-    description: 'Forged and brushed: charred grounds, cream inks and a metal plate in copper, brass or steel. Night first, with a Day register.',
+    description: 'The alchemist\'s study: a midnight ground, parchment by day, carved capitals and one metal in gold, silver or black gold. Night first, with a Day register.',
     defaultFonts: 'modern',
   },
 ]
@@ -345,7 +345,7 @@ export const SITE_THEME_DEFS: readonly SiteThemeDef[] = [
  *   · `shear`, drawn for the Space `shearkarma` (Shear Karma, Carlsbad; owner 2026-12-14: "Create the Space and build out a theme called Shear").
  *  Craftsman (the public twin of Aiden Tyack) was held back here while its kit pages were built and joined the pickers with them (LIVE-4332).
  *  Travel was held back here while its website kit was built and joined the public pickers with it (LIVE-3245); Celestial, the
- *  public twin of The Celestial Table, the same way (LIVE-4343); Co-Work, Meld's public duplicate, too (LIVE-4286); Alloy, the public twin of the Copper Armory forge (LIVE-4293); and Boutique, the public twin of Shear (LIVE-4282).
+ *  public twin of The Celestial Table, the same way (LIVE-4343); Co-Work, Meld's public duplicate, too (LIVE-4286); Alloy, the alchemist's study (LIVE-4293, redrawn LIVE-4436); and Boutique, the public twin of Shear (LIVE-4282).
  *  Free Human and Mindless joined the public pickers on the owner's word (2026-11-18, 2026-11-19). A new private theme adds its
  *  id to the set and its sites to the map, in the same change. */
 const RETIRED_FROM_PICKERS: ReadonlySet<SiteThemeId> = new Set(['frequency', 'network', 'temple', 'aiden-tyack', 'daniel-tyack', 'copper-armory', 'celestial-table', 'shear', 'hearts-on-fire', 'jack-up-the-vibe', 'meld'])

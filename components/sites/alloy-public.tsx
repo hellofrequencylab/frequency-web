@@ -11,7 +11,7 @@ import { appOrigin } from '@/lib/sites/host'
 import { spacePaymentsVerdict } from '@/lib/pricing/payments-gate'
 import { readStorefrontConfig } from '@/lib/spaces/storefront'
 import type { Space } from '@/lib/spaces/types'
-import { COPPER_ARMORY_FONT_CLASS } from './copper-armory-fonts'
+import { ALLOY_FONT_CLASS } from './alloy-fonts'
 import { ALLOY_KIT_CSS } from './alloy-css'
 import { AlloySite, type AlloyEvent, type AlloyGroup, type AlloyLibraryItem, type AlloyLink, type AlloyPlan, type AlloyProduct, type AlloyService } from './alloy-site'
 import { ALLOY_FEATURE_PAGES, ALLOY_PAGES, alloyHref, type AlloyPage } from './alloy-pages'
@@ -99,7 +99,7 @@ export async function AlloyPublicPage({ space, page, siteBase, siteStyle, cta }:
   const look = siteStyle.look
   const register = siteStyle.dials?.register === 'day' ? 'day' : 'night'
   const name = space.brandName?.trim() || space.name
-  return <div className={COPPER_ARMORY_FONT_CLASS}>
+  return <div className={ALLOY_FONT_CLASS}>
     <style>{ALLOY_KIT_CSS}</style>
     <AlloySite
       page={page}

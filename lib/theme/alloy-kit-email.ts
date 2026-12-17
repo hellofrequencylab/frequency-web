@@ -1,14 +1,15 @@
 import { alloyMetalInks, type AlloyMetalId } from '@/lib/theme/alloy'
 
 // ALLOY'S ELEVEN EMAILS (code id `alloy`, LIVE-4291): booking confirmation, reminder, welcome, review request, receipt,
-// post, event, order, member, newsletter and inquiry, each in Night and Day and in the Space's metal (copper, brass or
-// steel). The forge letter: a masthead with a metal rule, the Oswald caps heading with one metal phrase, the inset facts
-// box, the hairline list, the brushed-plate button with its light edge and dark ink, the quote bar and the postal footer.
+// post, event, order, member, newsletter and inquiry, each in Night and Day and in the Space's metal (gold, silver or
+// black gold). The study's letter: a masthead with a fine metal rule, the Cinzel capitals heading with one metal phrase, the
+// inset facts box, the hairline list, the gilt plate button with its light edge and its own ink, the quote bar and the
+// postal footer.
 // PURE: no React, no Supabase, no Next, so the catalog, a test and a render script read it the same way.
 //
 // EMAIL-SAFE BY CONSTRUCTION: nested tables, inline styles and bgcolor attributes; every colour is a literal (a mail client
-// cannot resolve a CSS variable). Day keeps the layout on warm paper with the metal's deep ink. Oswald and Roboto Condensed
-// are named first and every stack ends in Arial.
+// cannot resolve a CSS variable). Day keeps the layout on parchment with the metal's deep ink. Cinzel and EB Garamond are
+// named first and every stack ends in a system serif.
 //
 // GENERIC: the defaults are placeholder labels any Space replaces with its own facts; nothing here names a person, a
 // product or a promise.
@@ -18,13 +19,12 @@ type AlloyEmailType = (typeof ALLOY_EMAIL_TYPES)[number]
 type AlloyEmailMode = 'night' | 'day'
 
 const GROUND = {
-  night: { page: '#14110e', card: '#1e1b17', inset: '#14110e', hair: '#3a332c', heading: '#f3e8d4', body: '#e6d8bf', muted: '#9d917f', scheme: 'dark' },
-  day: { page: '#f4f1ec', card: '#ffffff', inset: '#f4f1ec', hair: '#ddd6cc', heading: '#1b1512', body: '#2e2620', muted: '#6b6157', scheme: 'light' },
+  night: { page: '#0e0d12', card: '#18161e', inset: '#0e0d12', hair: '#353140', heading: '#f3eddf', body: '#ded7c6', muted: '#948c7e', scheme: 'dark' },
+  day: { page: '#f4eee0', card: '#fffcf5', inset: '#f4eee0', hair: '#dcd0b6', heading: '#1a1520', body: '#2c2531', muted: '#655c67', scheme: 'light' },
 } as const
-const PLATE_INK = '#1b1512'
 
-const DISPLAY = "'Oswald','Arial Narrow',Arial,sans-serif"
-const BODY = "'Roboto Condensed','Arial Narrow',Arial,sans-serif"
+const DISPLAY = "'Cinzel','Trajan Pro',Georgia,'Times New Roman',serif"
+const BODY = "'EB Garamond',Garamond,Georgia,'Times New Roman',serif"
 
 /** Who the email is from. */
 export interface AlloyEmailBrand {
@@ -84,17 +84,17 @@ export function alloyKitEmail(type: AlloyEmailType, mode: AlloyEmailMode, metal:
   }).join('')
   const factsHtml = !sp.rows.length ? ''
     : sp.box
-      ? `<tr><td style="padding:16px 32px 0">${T(`<tr><td style="padding:4px 18px">${T(rowsHtml)}</td></tr>`, `background:${G.inset};border:1px solid ${G.hair};border-radius:7px`)}</td></tr>`
+      ? `<tr><td style="padding:16px 32px 0">${T(`<tr><td style="padding:4px 18px">${T(rowsHtml)}</td></tr>`, `background:${G.inset};border:1px solid ${G.hair};border-radius:3px`)}</td></tr>`
       : `<tr><td style="padding:12px 32px 0">${T(rowsHtml, `border-top:1px solid ${G.hair}`)}</td></tr>`
   const quote = sp.quote ? `<tr><td style="padding:20px 32px 0">${T(`<tr><td style="padding:4px 0 4px 16px;border-left:3px solid ${accent};font-family:${BODY};font-size:19px;line-height:1.4;font-weight:300;color:${G.heading}">${esc(sp.quote)}</td></tr>`)}</td></tr>` : ''
   const label = facts.ctaLabel ?? sp.cta
-  const button = label ? `<tr><td style="padding:28px 32px 0">${T(`<tr><td bgcolor="${ink.plate}" style="background:${ink.plate};border:1px solid ${ink.edge};border-radius:5px"><a href="${href(facts.ctaUrl ?? brand.siteUrl)}" style="display:inline-block;padding:14px 28px;font-family:${DISPLAY};font-size:20px;letter-spacing:.03em;text-transform:uppercase;text-decoration:none;color:${PLATE_INK}">${esc(label)}</a></td></tr>`, '', '')}</td></tr>` : ''
+  const button = label ? `<tr><td style="padding:28px 32px 0">${T(`<tr><td bgcolor="${ink.plate}" style="background:${ink.plate};background-image:${ink.plateGradient};border:1px solid ${ink.edge};border-radius:2px"><a href="${href(facts.ctaUrl ?? brand.siteUrl)}" style="display:inline-block;padding:14px 28px;font-family:${DISPLAY};font-size:17px;letter-spacing:.14em;text-transform:uppercase;text-decoration:none;color:${ink.on}">${esc(label)}</a></td></tr>`, '', '')}</td></tr>` : ''
   const html = `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="${G.scheme}"><title>${esc(sp.label)}</title></head><body style="margin:0;padding:0;background:${G.page}">${T(`<tr><td align="center" style="padding:24px 12px">${T(
-    `<tr><td style="padding:20px 32px;border-bottom:2px solid ${accent}">${T(`<tr><td style="font-family:${DISPLAY};font-size:18px;font-weight:bold;letter-spacing:.03em;text-transform:uppercase;color:${G.heading}">${esc(brand.name)}</td><td align="right" style="font-family:${DISPLAY};font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:${G.muted}">${esc(sp.kicker)}</td></tr>`)}</td></tr>` +
-    `<tr><td style="padding:36px 32px 8px"><h1 style="margin:0;font-family:${DISPLAY};font-size:40px;line-height:1.08;font-weight:bold;letter-spacing:.01em;text-transform:uppercase;color:${G.heading}">${esc(sp.plain)} <span style="color:${accent}">${esc(sp.metal)}</span></h1><p style="margin:16px 0 0;font-family:${BODY};font-size:18px;line-height:1.45;color:${G.body}">${esc(sp.lead)}</p></td></tr>` +
+    `<tr><td style="padding:20px 32px;border-bottom:1px solid ${accent}">${T(`<tr><td style="font-family:${DISPLAY};font-size:16px;font-weight:bold;letter-spacing:.12em;text-transform:uppercase;color:${G.heading}">${esc(brand.name)}</td><td align="right" style="font-family:${DISPLAY};font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:${G.muted}">${esc(sp.kicker)}</td></tr>`)}</td></tr>` +
+    `<tr><td style="padding:36px 32px 8px"><h1 style="margin:0;font-family:${DISPLAY};font-size:36px;line-height:1.14;font-weight:bold;letter-spacing:.04em;text-transform:uppercase;color:${G.heading}">${esc(sp.plain)} <span style="color:${accent}">${esc(sp.metal)}</span></h1><p style="margin:16px 0 0;font-family:${BODY};font-size:18px;line-height:1.45;color:${G.body}">${esc(sp.lead)}</p></td></tr>` +
     factsHtml + quote + button +
     `<tr><td style="padding:36px 32px 28px">${T(`<tr><td style="padding-top:18px;font-family:${BODY};font-size:13px;line-height:1.5;color:${G.muted}">${esc(brand.name)} · ${esc(brand.postalLine)}<br><a href="${href(brand.siteUrl)}" style="color:${accent}">Visit the site</a> &nbsp;·&nbsp; <a href="${href(brand.unsubscribeUrl)}" style="color:${accent}">Unsubscribe</a></td></tr>`, `border-top:1px solid ${G.hair}`)}</td></tr>`,
-    `width:100%;max-width:600px;background:${G.card};border:1px solid ${G.hair};border-radius:10px`, ' width="600"')}</td></tr>`, `background:${G.page}`)}</body></html>`
+    `width:100%;max-width:600px;background:${G.card};border:1px solid ${G.hair};border-radius:4px`, ' width="600"')}</td></tr>`, `background:${G.page}`)}</body></html>`
   const text = [
     `${sp.plain} ${sp.metal}`,
     sp.lead,

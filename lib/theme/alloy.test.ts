@@ -11,8 +11,9 @@ import { THEME_LIBRARY } from '@/lib/themes/library'
 import { loadKit } from '@/lib/sites/kits/registry'
 import { skinCss } from '@/components/sites/site-chrome'
 
-// ALLOY (LIVE-4291): the generic twin of the private forge theme. It wears the forge's tokens under its own root with a metal
-// dial, carries none of the original's names, words or photographs. Released to every Space with its library entry (LIVE-4293).
+// ALLOY (LIVE-4291): a public theme on the shared `--ca-*` kit, under its own root with a metal dial, carrying none of the
+// private theme's names, words or photographs. Released to every Space with its library entry (LIVE-4293); redrawn as the
+// alchemist's study with Gold, Silver and Black gold, one per site (LIVE-4436).
 
 const read = (f: string) => readFileSync(f, 'utf8')
 const KIT_FILES = ['lib/theme/alloy.ts', 'lib/theme/alloy-kit-email.ts', 'components/sites/alloy-css.ts', 'components/sites/alloy-pages.ts', 'components/sites/alloy-site.tsx', 'components/sites/alloy-public.tsx', 'lib/spotlight/alloy-space-page.ts', 'components/spotlight/alloy-kit-layouts.tsx', 'components/sites/editor/alloy-site-preview.tsx', 'lib/sites/kits/alloy-site.ts']
@@ -27,22 +28,30 @@ describe('Alloy', () => {
     expect(read('lib/theme/exclusive-sale.ts')).not.toContain("'alloy'")
   })
 
-  it('is the forge under its own root: Copper Alloy is token for token the original, the other metals only remap the plate', () => {
+  it('is the alchemist\'s study under its own root: the kit\'s sheet re-rooted, then its own grounds, faces and metals, never copper', () => {
     expect(ALLOY_KIT_CSS.startsWith(COPPER_ARMORY_KIT_CSS.replaceAll('[data-house-theme="copper-armory"]', '[data-house-theme="alloy"]'))).toBe(true)
     expect(ALLOY_KIT_CSS).not.toContain('data-house-theme="copper-armory"')
-    for (const metal of ['brass', 'steel']) expect(ALLOY_KIT_CSS).toContain(`[data-house-theme="alloy"][data-ca-metal="${metal}"]`)
-    expect(ALLOY_KIT_CSS).not.toContain('data-ca-metal="copper"')
+    for (const metal of ['silver', 'black-gold']) expect(ALLOY_KIT_CSS).toContain(`[data-house-theme="alloy"][data-ca-metal="${metal}"]`)
+    expect(ALLOY_KIT_CSS).not.toContain('data-ca-metal="gold"')
+    // The study restates every ground, face and the plate after the kit's copper defaults, so no copper token is left standing.
+    const study = ALLOY_KIT_CSS.slice(COPPER_ARMORY_KIT_CSS.length)
+    for (const token of ['--ca-forge-900', '--ca-cream-100', '--ca-copper-400', '--ca-grad-copper', '--ca-text-on-copper', '--ca-font-display', '--ca-font-body', '--ca-grad-ember-glow']) expect(study).toContain(token + ':')
+    expect(study).toContain("'Cinzel'")
+    expect(study).not.toMatch(/#c98663|#bd7654|Oswald/i)
   })
 
-  it('reads the metal from the accent dial by id, label or hex, and falls back to Copper', () => {
-    expect(ALLOY_METALS.map((m) => m.id)).toEqual(['copper', 'brass', 'steel'])
+  it('reads the metal from the accent dial by id, label or hex, maps the retired metals onto the new ones, and falls back to Gold', () => {
+    expect(ALLOY_METALS.map((m) => m.id)).toEqual(['gold', 'silver', 'black-gold'])
     for (const m of ALLOY_METALS) {
       expect(alloyMetal(m.id)).toBe(m.id)
       expect(alloyMetal(m.label)).toBe(m.id)
       expect(alloyMetal(m.accent.toUpperCase())).toBe(m.id)
     }
-    expect(alloyMetal(null)).toBe('copper')
-    expect(alloyMetal('#123456')).toBe('copper')
+    expect(alloyMetal('Copper')).toBe('gold')
+    expect(alloyMetal('brass')).toBe('silver')
+    expect(alloyMetal('#94A0AD')).toBe('black-gold')
+    expect(alloyMetal(null)).toBe('gold')
+    expect(alloyMetal('#123456')).toBe('gold')
   })
 
   it('carries none of the private original\'s names, products, words or pictures', () => {
@@ -80,7 +89,7 @@ describe('Alloy', () => {
     expect(json).not.toMatch(/\$\d|\b20\d\d\b/)
   })
 
-  it('dresses any page past the kit in the forge sheet, its register and its metal', () => {
-    expect(skinCss({ theme: 'alloy', season: 'summer' as never, alloy: { mode: 'night', metal: 'brass' } })).toContain('[data-house-theme="alloy"][data-ca-metal="brass"]')
+  it('dresses any page past the kit in the study\'s sheet, its register and its metal', () => {
+    expect(skinCss({ theme: 'alloy', season: 'summer' as never, alloy: { mode: 'night', metal: 'silver' } })).toContain('[data-house-theme="alloy"][data-ca-metal="silver"]')
   })
 })

@@ -17,7 +17,7 @@ import { seedWebsiteHome, withWebsiteIds, initialWebsiteTheme } from '@/lib/site
 import type { Space } from '@/lib/spaces/types'
 import { siteChromeBasics } from '../site-page'
 import { mensworkNowLine } from '../menswork-page'
-import { mayWearTheme, readSiteStyle, PRIVATE_THEME_SITES } from '@/lib/theme/site-style'
+import { readSiteStyle, PRIVATE_THEME_SITES } from '@/lib/theme/site-style'
 import { readMegaTheme } from '@/lib/theme/mega-theme'
 import { defaultAccentForType } from '@/lib/spaces/profile-config'
 import { ConnectedWebsiteEditor } from './website-editor'
@@ -32,6 +32,7 @@ import { NETWORK_KIT_FONT_CLASS } from '../network-kit-fonts'
 import { WILDHEART_FONT_CLASS } from '../wildheart-fonts'
 import { DANIEL_TYACK_FONT_CLASS } from '../daniel-tyack-fonts'
 import { COPPER_ARMORY_FONT_CLASS } from '../copper-armory-fonts'
+import { ALLOY_FONT_CLASS } from '../alloy-fonts'
 import { TRAVEL_FONT_CLASS } from '../travel-fonts'
 import { JUV_FONT_CLASS } from '../jack-up-the-vibe-fonts'
 import { MELD_FONT_CLASS } from '../meld-fonts'
@@ -73,6 +74,6 @@ export async function WebsiteEditorPage({ host, space: cached, token, builder }:
     cta: chrome.cta, tagline: chrome.tagline,
     seasonNow: { ...mensworkNowLine((space.preferences as Record<string, unknown> | null)?.pageDocs, new Date()), next: live.events.find((event) => /circle night/i.test(event.title))?.startsAt ?? null },
   }
-  const previewFontClass = `${NETWORK_FONT_CLASS} ${WILDHEART_FONT_CLASS} ${TEMPLE_FONT_CLASS} ${MIDNIGHT_FONT_CLASS} ${DESIGNER_FONT_CLASS} ${NETWORK_KIT_FONT_CLASS}${space.slug === 'danieltyack' ? ` ${DANIEL_TYACK_FONT_CLASS}` : ''}${space.slug === 'consciouscopperarmory' || mayWearTheme('alloy', space.slug) ? ` ${COPPER_ARMORY_FONT_CLASS}` : ''} ${TRAVEL_FONT_CLASS}${PRIVATE_THEME_SITES['jack-up-the-vibe']?.includes(space.slug) ? ` ${JUV_FONT_CLASS}` : ''} ${MELD_FONT_CLASS}${PRIVATE_THEME_SITES['hearts-on-fire']?.includes(space.slug) ? ` ${HOF_FONT_CLASS}` : ''}${PRIVATE_THEME_SITES['celestial-table']?.includes(space.slug) ? ` ${CT_FONT_CLASS}` : ''}${PRIVATE_THEME_SITES.shear?.includes(space.slug) ? ` ${SHEAR_FONT_CLASS}` : ''} ${BOUTIQUE_FONT_CLASS}`
+  const previewFontClass = `${NETWORK_FONT_CLASS} ${WILDHEART_FONT_CLASS} ${TEMPLE_FONT_CLASS} ${MIDNIGHT_FONT_CLASS} ${DESIGNER_FONT_CLASS} ${NETWORK_KIT_FONT_CLASS}${space.slug === 'danieltyack' ? ` ${DANIEL_TYACK_FONT_CLASS}` : ''}${space.slug === 'consciouscopperarmory' ? ` ${COPPER_ARMORY_FONT_CLASS}` : ''} ${ALLOY_FONT_CLASS} ${TRAVEL_FONT_CLASS}${PRIVATE_THEME_SITES['jack-up-the-vibe']?.includes(space.slug) ? ` ${JUV_FONT_CLASS}` : ''} ${MELD_FONT_CLASS}${PRIVATE_THEME_SITES['hearts-on-fire']?.includes(space.slug) ? ` ${HOF_FONT_CLASS}` : ''}${PRIVATE_THEME_SITES['celestial-table']?.includes(space.slug) ? ` ${CT_FONT_CLASS}` : ''}${PRIVATE_THEME_SITES.shear?.includes(space.slug) ? ` ${SHEAR_FONT_CLASS}` : ''} ${BOUTIQUE_FONT_CLASS}`
   return <ConnectedWebsiteEditor builder={builder} tokenRequestsOpen={tokenRequestsEnabled()} spaceSlug={space.slug} spaceId={space.id} claimedThemes={claimedElsewhere} host={host} brandName={brandName} logo={space.brandLogoUrl} brandAccent={space.brandAccent} author={person?.name ?? 'You'} initial={initial} firstOpen={initial.revision === 0 && !initial.published} metadata={{ space: content, websiteFeatures, websiteChrome, niche: readMegaTheme(space.preferences).niche }} live={live} links={chrome.siteLinks} origin={chrome.origin} siteStyle={readSiteStyle(space.preferences)} defaultAccent={defaultAccentForType(space.type)} domain={space.domain ?? null} fontClass={previewFontClass} />
 }

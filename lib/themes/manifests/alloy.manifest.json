@@ -8,7 +8,7 @@
   "offered": true,
   "site": {
     "label": "Alloy",
-    "description": "Forged and brushed: charred grounds, cream inks and a metal plate in copper, brass or steel. Night first, with a Day register.",
+    "description": "The alchemist's study: a midnight ground, parchment by day, carved capitals and one metal in gold, silver or black gold. Night first, with a Day register.",
     "defaultFonts": "modern"
   },
   "library": {
@@ -68,8 +68,8 @@
     },
     "looks": [
       {
-        "id": "forge",
-        "label": "Forge",
+        "id": "study",
+        "label": "Study",
         "dials": {
           "register": "night",
           "corners": "subtle",
@@ -79,8 +79,8 @@
         }
       },
       {
-        "id": "foundry",
-        "label": "Foundry",
+        "id": "vault",
+        "label": "Vault",
         "dials": {
           "register": "night",
           "corners": "square",
@@ -90,8 +90,8 @@
         }
       },
       {
-        "id": "showroom",
-        "label": "Showroom",
+        "id": "parchment",
+        "label": "Parchment",
         "dials": {
           "register": "day",
           "corners": "soft",

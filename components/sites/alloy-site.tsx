@@ -1,7 +1,7 @@
 'use client'
 /* eslint-disable @next/next/no-img-element -- kit art and the owner's stored product photos are plain files on public/ and Supabase storage, never routed through /_next/image (PERF-012) */
-// THE PUBLIC ALLOY SITE, CLIENT HALF. Alloy is the public twin of the private Copper Armory forge: the same component kit
-// (components/sites/copper-armory-kit.tsx, which reads only `--ca-*` tokens) drawn under Alloy's own root, with the kit's
+// THE PUBLIC ALLOY SITE, CLIENT HALF. Alloy is the alchemist's study: the shared component kit
+// (components/sites/copper-armory-kit.tsx, which reads only `--ca-*` tokens) drawn under Alloy's own root and art, with the kit's
 // pages as real addresses: Shop (home), About, Product, Checkout, Contact, What's happening, Join the list, and Book,
 // Membership, Groups and Library while the Space has them. Every page is its own address, so links work without script and
 // every page is indexable.
@@ -74,7 +74,8 @@ const lede: React.CSSProperties = { margin: 0, fontWeight: 300, fontSize: 'clamp
 const slim: React.CSSProperties = { paddingTop: 'clamp(48px,7vw,80px)', paddingBottom: 'clamp(40px,6vw,64px)' }
 const stepBtn: React.CSSProperties = { width: 48, height: 50, padding: 0, fontFamily: 'var(--ca-font-display)', fontSize: 'var(--ca-fs-tab)', color: 'var(--ca-text-heading)', background: 'none', border: 0, cursor: 'pointer' }
 const money = (cents: number) => (cents ? '$' + (cents / 100).toFixed(2) : 'Free')
-const anvil = <img src={A + 'icons/anvil.webp'} alt="" style={{ height: 40 }} />
+/** The alembic: the closer's mark, drawn in the plate's own ink so it reads on Gold, Silver and Black gold alike. */
+const alembic = <svg viewBox="0 0 40 40" width="40" height="40" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M13 36h12M15 36c-5-2-7-6-7-10 0-5 4-8 6-10V9h6v7c2 2 6 5 6 10 0 4-2 8-7 10" /><path d="M14 9h8M20 12l13-6M33 6v5" /><circle cx="18" cy="26" r="2.4" /></svg>
 const SHIP_LINE = 'Shipped to you, or picked up in person, as you arrange with us.'
 const LIST_BLURB = 'A short note when something new is ready. Nothing else.'
 
@@ -187,7 +188,7 @@ export function AlloySite(props: AlloySiteProps) {
 
   let ti = 0
   const tones = () => (ti++ % 2 ? 'sunken' as const : undefined)
-  const head = (t: React.ReactNode, l: React.ReactNode) => <Hero style={slim} texture={A + 'textures/wood-dark.webp'} title={t} lede={l} />
+  const head = (t: React.ReactNode, l: React.ReactNode) => <Hero style={slim} texture={A + 'textures/study.svg'} title={t} lede={l} />
   const letterBlock = () => <Section tone={tones()} label="Newsletter"><NewsletterSignup title="Stay in the Loop" blurb={LIST_BLURB} success="You are on the list." onSubmit={letter} style={{ maxWidth: 560 }} /></Section>
   const card = (p: AlloyProduct) => {
     const s = stockOf(p)
@@ -197,7 +198,7 @@ export function AlloySite(props: AlloySiteProps) {
   const eventList = (list: AlloyEvent[]) => <div style={{ ...cardBox, overflow: 'hidden' }}>{list.map((e, i) => <EventRow key={e.id} day={e.day} date={e.date} time={e.time} title={e.title} place={e.place} style={i ? undefined : { borderTop: 0 }} onCta={() => { window.location.href = e.href }} />)}</div>
   const eventsBlock = events.length ? <Section tone={tones()} label="What is on" title="Coming Up">{eventList(events)}</Section> : null
   const bookFacts = <div style={{ ...grid(240), marginTop: 'var(--ca-space-6)' }}>{ALLOY_BOOK_FACTS.map((f) => <div key={f.title}><h3 style={{ ...caps, margin: '0 0 6px', fontSize: 'var(--ca-fs-card-title)', color: 'var(--ca-text-accent)' }}>{f.title}</h3><p style={{ margin: 0 }}>{f.body}</p></div>)}</div>
-  const ic = (i: string) => A + i + (props.mode === 'day' ? '.svg' : '.webp')
+  const ic = (i: string) => A + i + (props.mode === 'day' ? '-day.svg' : '.svg')
   const reviewsBlock = reviews.length ? <Section tone={tones()} label="Reviews" title="What People Say"><div style={grid(300)}>{reviews.slice(0, 3).map((r) => <ReviewCard key={r.id} quote={r.quote} name={r.name} rating={r.rating || undefined} />)}</div></Section> : null
   const faqBlock = questions.length ? <Section tone={tones()} label="Questions" title="Good to Know"><Accordion items={questions} style={{ maxWidth: 860 }} /></Section> : null
   const plansBlock = (label: string) => <Section tone={tones()} label={label} title="Ways to Belong"><div style={grid(260)}>{plans.map((p, i) => <PlanCard key={p.id} name={p.name} price={p.price} per={p.per} blurb={p.blurb} features={p.features} featured={plans.length > 1 && i === 1} cta="Join" onCta={() => { window.location.href = p.href }} />)}</div></Section>
@@ -205,7 +206,7 @@ export function AlloySite(props: AlloySiteProps) {
   let screen: React.ReactNode
   if (page === 'home') {
     screen = <div>
-      <Hero mediaWidth={600} texture={A + 'textures/wood-dark.webp'} title={brand.tagline || brand.name}
+      <Hero mediaWidth={600} texture={A + 'textures/study.svg'} title={brand.tagline || brand.name}
         media={features.length ? <div style={{ display: 'grid', gridTemplateColumns: features.length > 1 ? '1.4fr 1fr' : '1fr', gridTemplateRows: features.length > 2 ? '1fr 1fr' : '1fr', aspectRatio: features.length > 1 ? '1.25 / 1' : '1 / 1.05', gap: 'var(--ca-space-3)' }}>{features.map((f, k) => {
           const s = stockOf(f)
           return <a key={f.id} href={productHref(f)} style={{ position: 'relative', display: 'block', gridRow: k === 0 && features.length > 2 ? 'span 2' : undefined, minWidth: 0, minHeight: 0, borderRadius: 'var(--ca-radius-lg)', overflow: 'hidden', background: 'var(--ca-forge-950)', border: '1px solid var(--ca-copper-600)', boxShadow: 'var(--ca-shadow-lift)', textDecoration: 'none' }}>
@@ -233,7 +234,7 @@ export function AlloySite(props: AlloySiteProps) {
       {reviewsBlock}
       {plans.length ? plansBlock('Memberships') : null}
       {faqBlock}
-      <Closer icon={anvil} line="Find your piece." primary="Explore the Shop" primaryHref="#shop" secondary="Ask a question" secondaryHref={href('contact', 'contact')} />
+      <Closer icon={alembic} line="Find your piece." primary="Explore the Shop" primaryHref="#shop" secondary="Ask a question" secondaryHref={href('contact', 'contact')} />
     </div>
   } else if (page === 'product') {
     screen = <div>
@@ -276,7 +277,7 @@ export function AlloySite(props: AlloySiteProps) {
   } else if (page === 'membership') {
     screen = <div>{head('Membership', 'Ways to belong, side by side with their prices.')}
       {plansBlock('Plans')}
-      <Closer icon={anvil} line="Pick the plan that fits." primary="Ask a Question" primaryHref={href('contact', 'contact')} />
+      <Closer icon={alembic} line="Pick the plan that fits." primary="Ask a Question" primaryHref={href('contact', 'contact')} />
     </div>
   } else if (page === 'groups') {
     screen = <div>{head('Groups', 'Every group we run, and where each one meets.')}
@@ -289,7 +290,7 @@ export function AlloySite(props: AlloySiteProps) {
       {letterBlock()}
     </div>
   } else if (page === 'join') {
-    screen = <div><Hero texture={A + 'textures/wood-dark.webp'} title="Get on the list." lede={LIST_BLURB} />{letterBlock()}</div>
+    screen = <div><Hero texture={A + 'textures/study.svg'} title="Get on the list." lede={LIST_BLURB} />{letterBlock()}</div>
   } else if (page === 'about') {
     const stats = [
       products.length ? { value: String(products.length), label: products.length === 1 ? 'Piece in the shop now' : 'Pieces in the shop now' } : null,
@@ -297,24 +298,24 @@ export function AlloySite(props: AlloySiteProps) {
       reviews.length ? { value: String(reviews.length), label: reviews.length === 1 ? 'Review' : 'Reviews' } : null,
     ].filter((s): s is { value: string; label: string } => !!s)
     screen = <div>
-      <Hero embers texture={A + 'textures/wood-dark.webp'} sparks={A + 'textures/sparks.webp'} title={<span>About<br />{brand.name}</span>} lede={brand.tagline ?? contact.place ?? undefined} />
+      <Hero embers texture={A + 'textures/study.svg'} sparks={A + 'textures/motes.svg'} title={<span>About<br />{brand.name}</span>} lede={brand.tagline ?? contact.place ?? undefined} />
       {story.length ? <Section tone={tones()} label="The story"><StorySplit paragraphs={story} image={photos[0]?.image} alt={photos[0]?.alt} /></Section> : null}
       {stats.length >= 2 ? <Section tone={tones()} label="At a glance"><StatRow items={stats} /></Section> : null}
       {hasPlace ? <Section tone={tones()} label="Where to find us" title="Find Us"><div style={grid(280)}>{facts.filter((f) => f.value).map((f, i) => <FeatureCard key={f.label} icon={ic(ALLOY_ICONS[i % ALLOY_ICONS.length])} title={f.label}>{f.value}</FeatureCard>)}{contact.place ? <FeatureCard icon={ic(ALLOY_ICONS[2])} title="Where">{contact.place}</FeatureCard> : null}</div></Section> : null}
       {reviewsBlock}
       {photos.length >= 3 ? <Section tone={tones()} label="Gallery" title="A Look at the Work"><PhotoGrid variant="mosaic" items={photos} /></Section> : null}
-      <Closer icon={anvil} line="Come and see." primary="Explore the Shop" primaryHref={href('home', 'shop')} secondary="Ask a question" secondaryHref={href('contact', 'contact')} />
+      <Closer icon={alembic} line="Come and see." primary="Explore the Shop" primaryHref={href('home', 'shop')} secondary="Ask a question" secondaryHref={href('contact', 'contact')} />
     </div>
   } else if (page === 'book') {
     screen = <div>
-      <Hero style={slim} texture={A + 'textures/wood-dark.webp'} title="Book a Time" lede="Pick a way in, pick a time. A name and an email is all we need." />
+      <Hero style={slim} texture={A + 'textures/study.svg'} title="Book a Time" lede="Pick a way in, pick a time. A name and an email is all we need." />
       <Section tone={tones()} label="Ways in" title="Every Way In">{services.length ? <div style={grid(280)}>{services.map((s) => <OfferCard key={s.id} name={s.name} line={s.line} price={s.price} length={s.length} cta="Book This" onCta={() => { if (bookHref) window.location.href = bookHref }} />)}</div> : <EmptyState action={<TextLink href={href('contact', 'contact')}>Send a message</TextLink>}>Booking opens soon. Message us and we set a time.</EmptyState>}{bookFacts}</Section>
       {eventsBlock}
-      <Closer icon={anvil} line="Need another time?" primary="Send a Message" primaryHref={href('contact', 'contact')} secondary="Explore the Shop" secondaryHref={href('home', 'shop')} />
+      <Closer icon={alembic} line="Need another time?" primary="Send a Message" primaryHref={href('contact', 'contact')} secondary="Explore the Shop" secondaryHref={href('home', 'shop')} />
     </div>
   } else {
     screen = <div>
-      <Hero style={slim} texture={A + 'textures/wood-dark.webp'} title="Contact" lede="Ask a question, describe what you have in mind, or ask where we are next." />
+      <Hero style={slim} texture={A + 'textures/study.svg'} title="Contact" lede="Ask a question, describe what you have in mind, or ask where we are next." />
       <Section id="contact" tone={tones()} label="Contact" title="Send a Message"><div style={split}><ContactForm optIn="Email me when new pieces are ready" success="Message received. We will write back." onSubmit={message} /><NewsletterSignup title="Stay in the Loop" blurb={LIST_BLURB} success="You are on the list." onSubmit={letter} /></div></Section>
       {services.length ? null : eventsBlock}
       {hasPlace ? <Section tone={tones()} label="Where to find us" title="Find Us"><LocationPanel address={contact.place ?? ''} items={facts} /></Section> : null}
@@ -324,7 +325,7 @@ export function AlloySite(props: AlloySiteProps) {
 
   const logo = brand.logo ?? undefined
   const tagline = brand.tagline ?? statement ?? undefined
-  return <div data-house-theme="alloy" data-ca-metal={props.metal === 'copper' ? undefined : props.metal} data-ca-mode={props.mode} data-ca-corners={props.corners} data-ca-spacing={props.spacing} data-screen-label={ALLOY_LABEL[page]}>
+  return <div data-house-theme="alloy" data-ca-metal={props.metal === 'gold' ? undefined : props.metal} data-ca-mode={props.mode} data-ca-corners={props.corners} data-ca-spacing={props.spacing} data-screen-label={ALLOY_LABEL[page]}>
     <SiteHeader collapseAt={920} brand={brand.name} logo={logo} links={LINKS.map((p) => ALLOY_LABEL[p])} active={active} hrefFor={hrefFor} homeHref={href('home')} cta={cta?.label} ctaHref={cta?.href} variant={props.header} cartCount={cart.reduce((s, i) => s + i.qty, 0)} onCart={() => setOpen(true)} />
     <main style={{ flex: 1 }}>{screen}</main>
     <SiteFooter brand={brand.name} logo={logo} variant={props.footer} tagline={tagline} columns={[{ title: 'Pages', links: PAGES.map((p) => ALLOY_LABEL[p]).concat([ALLOY_LABEL.join]) }]} hrefFor={hrefFor} note={contact.place ? `${brand.name} · ${contact.place}` : brand.name}>
@@ -348,7 +349,7 @@ function ProductPanel({ p, add, contactHref, letter, brand }: { p: AlloyProduct;
       <Button block onClick={() => add(p, qty)}>Claim Yours</Button>
     </React.Fragment>
   return <div style={{ ...cardBox, padding: 'var(--ca-card-pad-lg)' }}><div style={split}>
-    {p.images.length ? <ProductGallery alt={p.name} dimmed={sold} images={p.images}>{s.badge ? <StockBadge tone={s.status} sublabel={s.sub}>{s.badge}</StockBadge> : null}</ProductGallery> : <div style={{ aspectRatio: '1 / 1.05', display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: 'var(--ca-radius-md)', background: 'var(--ca-forge-950) url(' + A + 'textures/wood-dark.webp) center / cover', border: '1px solid var(--ca-border-subtle)' }}>{anvil}</div>}
+    {p.images.length ? <ProductGallery alt={p.name} dimmed={sold} images={p.images}>{s.badge ? <StockBadge tone={s.status} sublabel={s.sub}>{s.badge}</StockBadge> : null}</ProductGallery> : <div style={{ aspectRatio: '1 / 1.05', display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: 'var(--ca-radius-md)', background: 'var(--ca-forge-950) url(' + A + 'textures/study.svg) center / cover', border: '1px solid var(--ca-border-subtle)' }}><span style={{ color: 'var(--ca-copper-400)' }}>{alembic}</span></div>}
     <div style={{ display: 'flex', flexDirection: 'column', gap: 20, minWidth: 0 }}>
       <div>
         <div style={{ ...caps, fontSize: 'var(--ca-fs-label)', letterSpacing: '.14em', color: 'var(--ca-text-accent)', marginBottom: 8 }}>{p.category}</div>
