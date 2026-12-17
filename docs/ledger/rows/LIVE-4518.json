@@ -1,0 +1,19 @@
+{
+  "id": "LIVE-4518",
+  "title": "A founder cold note no longer calls Daniel \"a local\" in its P.S., since it now goes to hosts across Southern California",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/spaces/drip-personal.ts",
+    "ref": "Owner 2026-12-16: \"Be sure you aren't saying I'm a neighbor for people hunreds of miles aways. MAby a So Cal native or something relevant.\" Found again in the 2026-12-17 audit of sent notes, after the hunts widened to LA, the Inland Empire and Ventura."
+  },
+  "detail": "Premise re-tested (ADR-1082) on 2026-12-17: true. Every personal email ends with personalOptOutLine, which said \"P.S. I'm a local reaching out by hand, not a mailing list.\" The SoCal sequences already say \"a SoCal native ... based in North County\" in the body, but the P.S. still called Daniel a local to people in Long Beach or Riverside. BUILT: the line now reads \"P.S. I'm reaching out by hand, not a mailing list.\" The no thanks reply, the unsubscribe link and the List-Unsubscribe headers are unchanged. The send-check test fixture footer follows the new wording.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-4518.mjs"
+  },
+  "closed": "2026-12-17",
+  "wave": "W7"
+}

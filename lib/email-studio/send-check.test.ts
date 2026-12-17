@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { checkOutgoingEmail, usableFirstName, type EmailCheckInput } from './send-check'
 import { PLATFORM_POSTAL_LINE } from './postal'
 
-const FOOT = `\n\nP.S. I'm a local reaching out by hand, not a mailing list. Reply "no thanks" or unsubscribe here: https://frequencylocal.com/unsubscribe?s=x&e=y&t=z\n\n--\n${PLATFORM_POSTAL_LINE}`
+const FOOT = `\n\nP.S. I'm reaching out by hand, not a mailing list. Reply "no thanks" or unsubscribe here: https://frequencylocal.com/unsubscribe?s=x&e=y&t=z\n\n--\n${PLATFORM_POSTAL_LINE}`
 const SIGN = '\n\nDaniel Tyack\nFounder, Frequency\nfrequencylocal.com'
 
 function outreach(body: string, over: Partial<EmailCheckInput> = {}): EmailCheckInput {
