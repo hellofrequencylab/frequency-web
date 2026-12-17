@@ -102,7 +102,7 @@ export function FoundingClaim({ label, className, href, claim }: { label: string
     setError(null)
     warmStripeBrowser()
     start(async () => {
-      const r = await startFounderGuestCheckout({ plan: claim.plan, period: claim.period, email: address, captchaToken: await takeBotToken(), forceHosted })
+      const r = await startFounderGuestCheckout({ plan: claim.plan, period: claim.period, email: address, captchaToken: await takeBotToken(), forceHosted: forceHosted })
       if (isError(r)) setError(r.error)
       else if (r.data.needsCode) await sendCode(address)
       else if (r.data.clientSecret && r.data.slug)
@@ -127,7 +127,7 @@ export function FoundingClaim({ label, className, href, claim }: { label: string
     setError(null)
     warmStripeBrowser()
     start(async () => {
-      const r = await startFounderCheckout({ plan: claim.plan, period: claim.period, forceHosted })
+      const r = await startFounderCheckout({ plan: claim.plan, period: claim.period, forceHosted: forceHosted })
       if (isError(r)) setError(r.error)
       else if (r.data.clientSecret && !forceHosted)
         setSession({ clientSecret: r.data.clientSecret, sessionId: r.data.sessionId ?? null, slug: r.data.slug, guest: false })
