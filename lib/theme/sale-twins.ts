@@ -4,7 +4,7 @@
 // never for sale). Only Shear -> Boutique for now; the twin must also be on the sale list in ./exclusive-sale.ts, which the
 // server re-checks. PURE, client-safe.
 
-export interface SaleTwin {
+interface SaleTwin {
   id: string
   label: string
 }
