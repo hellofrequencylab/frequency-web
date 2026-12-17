@@ -4,7 +4,7 @@
 // site chrome and blocks, the Spotlight through the real shell on the theme's preset, the Space inside the real member shell and the
 // Email through the real campaign mail (scripts/render/theme-pages-shots.render.tsx). Copy follows docs/marketing/voice-and-language-guide.md.
 
-export type ThemeFeatureId = 'bold' | 'wildheart' | 'services' | 'cyberwitch' | 'mindless' | 'free-human' | 'travel'
+export type ThemeFeatureId = 'bold' | 'wildheart' | 'services' | 'cyberwitch' | 'mindless' | 'free-human' | 'travel' | 'celestial'
 export type ThemeFeatureSurface = 'site' | 'spotlight' | 'space' | 'email'
 
 export const THEME_FEATURE_SURFACES: readonly { id: ThemeFeatureSurface; label: string; qual?: string; shot: 'site' | 'spot' | 'spacedesk' | 'email'; width: number; height: number }[] = [
@@ -34,6 +34,8 @@ interface ThemeFeatureCopy {
   faq: [string, string][]
   /** True when the theme has Night pictures beside its Day ones: the preview then offers a Day and Night switch. */
   night?: true
+  /** The short notes under the Day and Night chips, in this theme's own words. */
+  registerNotes?: [string, string]
   /** The pages this theme's kit really ships, when they differ from the common six. */
   pages?: [string, string][]
 }
@@ -167,6 +169,7 @@ export const THEME_FEATURES: Record<ThemeFeatureId, ThemeFeatureCopy> = {
     signature: 'Warm paper, ink and a lagoon accent, one coral button and gold stamps, with Funnel Display and Funnel Sans. Day and Night in one look.',
     madeFor: 'trip leaders, retreat hosts, small travel agencies and anyone who takes a group somewhere',
     night: true,
+    registerNotes: ['Paper and sea', 'Dusk at the water'],
     pages: [
       ['Home', 'The next trip, who hosts it and a way to talk first. The first thing people see.'],
       ['Trips', 'Every date with the place, the group size and how many places are left.'],
@@ -187,6 +190,35 @@ export const THEME_FEATURES: Record<ThemeFeatureId, ThemeFeatureCopy> = {
       ['What does it cost?', 'Free to start. Business when you charge.'],
     ],
   },
+  celestial: {
+    id: 'celestial',
+    name: 'Celestial',
+    accentVar: 'var(--fq-x-sun-neon)',
+    tagline: ['Parchment, gilt and candlelight.', 'A table that turns with the seasons.'],
+    lead:
+      'A seat at a table sells on warmth: who hosts, what the evening is like and when the next one is. Celestial is candlelit parchment and gilt, ' +
+      'arched frames and a soft serif, with one accent that follows the season. Your website, Spotlight, Space and emails wear it together, read from one profile.',
+    signature: 'Parchment by day and a deep night register, gilt ink with four season accents, arched frames and an engraved serif.',
+    madeFor: 'supper clubs, seasonal gatherings, hosts of long-table dinners and anyone who brings people to one table',
+    night: true,
+    registerNotes: ['Parchment and gilt', 'Candlelight'],
+    pages: [
+      ['Home', 'The next gathering, who hosts it and one easy way to save a seat. The first thing people see.'],
+      ['Gatherings', 'Every date on your calendar, with how many seats are left.'],
+      ['The evening', 'How a night goes, from the first plate to the last candle.'],
+      ['Membership', 'A seat all year for the people who keep coming back.'],
+      ['Questions', 'The answers a first-timer needs, and a note to the host.'],
+      ['Join the list', 'An email sign-up for the next date.'],
+    ],
+    faq: [
+      ['Is Celestial only for supper clubs?', 'No. It suits anyone who gathers people around one table: dinners, potlucks, tea, seasonal circles. The words you write decide who it is for.'],
+      ['What does the season do?', 'Pick Gilt and the accent stays gold all year. Pick a season and the accent follows it: green in spring, gold in summer, rust in autumn and ink blue in winter.'],
+      ['Does it have a dark version?', 'Yes. Day is candlelit parchment. Night is a deep blue room with gilt type. Switch any time from your editor.'],
+      ['Can I change it later?', 'Press Change theme in your editor. Your words, offers and photos stay saved. Celestial is only the dress they wear.'],
+      ['Will my Space look exactly like my website?', 'Your Space keeps Frequency’s page frame, so people on the network always know where they are. It wears your name, accent and offers.'],
+      ['What does it cost?', 'Free to start. Business when you charge.'],
+    ],
+  },
 }
 
-export const isThemeFeatureId = (id: string | null | undefined): id is ThemeFeatureId => id === 'bold' || id === 'wildheart' || id === 'services' || id === 'cyberwitch' || id === 'mindless' || id === 'free-human' || id === 'travel'
+export const isThemeFeatureId = (id: string | null | undefined): id is ThemeFeatureId => id === 'bold' || id === 'wildheart' || id === 'services' || id === 'cyberwitch' || id === 'mindless' || id === 'free-human' || id === 'travel' || id === 'celestial'

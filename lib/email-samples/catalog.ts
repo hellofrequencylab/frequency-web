@@ -85,6 +85,7 @@ import { CYBERWITCH_EMAIL_TYPES, cyberwitchKitEmail, type CyberWitchKitEmailBran
 import { MINDLESS_SURFACE } from '@/lib/theme/mindless'
 import { MINDLESS_EMAIL_TYPES, mindlessKitEmail, type MindlessKitEmailBrand } from '@/lib/theme/mindless-kit-email'
 import { COPPER_ARMORY_EMAIL_TYPES, copperArmoryKitEmail, type CopperArmoryEmailBrand } from '@/lib/theme/copper-armory-kit-email'
+import { ALLOY_EMAIL_TYPES, alloyKitEmail, type AlloyEmailBrand } from '@/lib/theme/alloy-kit-email'
 import { MELD_EMAIL_TYPES, meldKitEmail, type MeldEmailBrand } from '@/lib/theme/meld-kit-email'
 import { COWORK_EMAIL_TYPES, coworkKitEmail, type CoworkEmailBrand } from '@/lib/theme/cowork-kit-email'
 import { HOF_EMAIL_TYPES, hofKitEmail, type HofEmailBrand } from '@/lib/theme/hearts-on-fire-kit-email'
@@ -350,6 +351,8 @@ const MINDLESS_BRAND: MindlessKitEmailBrand = {
 const COPPER_ARMORY_BRAND: CopperArmoryEmailBrand = {
   name: 'Conscious Copper Armory', postalLine: PLATFORM_POSTAL_LINE, siteUrl: 'https://consciouscopperarmory.frequencylocal.com', unsubscribeUrl: `${SITE}/unsubscribe/s`,
 }
+// Alloy's eleven letters in Night and Day (LIVE-4290), in Copper, with placeholder words any Space replaces.
+const ALLOY_BRAND: AlloyEmailBrand = { name: 'Your Space name', postalLine: PLATFORM_POSTAL_LINE, siteUrl: 'https://yourspace.example', unsubscribeUrl: `${SITE}/unsubscribe/s` }
 // The private Meld theme's eleven letters (LIVE-3385), for the meld Space's own mail.
 // The private Hearts on Fire theme's eleven letters, for the heart-on-fire Space's own mail.
 const HOF_BRAND: HofEmailBrand = { name: 'Hearts on Fire', postalLine: PLATFORM_POSTAL_LINE, siteUrl: 'https://heart-on-fire.frequencylocal.com', unsubscribeUrl: `${SITE}/unsubscribe/s` }
@@ -560,6 +563,7 @@ export const SAMPLE_SPECS: readonly SampleSpec[] = [
   ...MINDLESS_EMAIL_TYPES.map((type) => ({ id: `mindless-${type}`, group: 'Spaces and campaigns' as const, run: () => ({ to: TO, ...mindlessKitEmail(type, MINDLESS_BRAND) }) })),
   ...SERVICES_EMAIL_TYPES.map((type) => ({ id: `services-${type}`, group: 'Spaces and campaigns' as const, run: () => ({ to: TO, ...servicesKitEmail(type, SERVICES_BRAND) }) })),
   ...COPPER_ARMORY_EMAIL_TYPES.flatMap((type) => (['night', 'day'] as const).map((mode) => ({ id: `copper-armory-${type}${mode === 'day' ? '-day' : ''}`, group: 'Spaces and campaigns' as const, run: () => ({ to: TO, ...copperArmoryKitEmail(type, mode, COPPER_ARMORY_BRAND) }) }))),
+  ...ALLOY_EMAIL_TYPES.flatMap((type) => (['night', 'day'] as const).map((mode) => ({ id: `alloy-${type}${mode === 'day' ? '-day' : ''}`, group: 'Spaces and campaigns' as const, run: () => ({ to: TO, ...alloyKitEmail(type, mode, 'copper', ALLOY_BRAND) }) }))),
   ...MELD_EMAIL_TYPES.map((type) => ({ id: `meld-${type}`, group: 'Spaces and campaigns' as const, run: () => ({ to: TO, ...meldKitEmail(type, MELD_BRAND) }) })),
   ...COWORK_EMAIL_TYPES.map((type) => ({ id: `cowork-${type}`, group: 'Spaces and campaigns' as const, run: () => ({ to: TO, ...coworkKitEmail(type, COWORK_BRAND) }) })),
   ...HOF_EMAIL_TYPES.map((type) => ({ id: `hearts-on-fire-${type}`, group: 'Spaces and campaigns' as const, run: () => ({ to: TO, ...hofKitEmail(type, HOF_BRAND) }) })),

@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-4291",
+  "title": "Alloy's kit, held back: eleven website pages on live data, Spotlight looks and eleven emails",
+  "lane": "live",
+  "priority": "P2",
+  "size": "L",
+  "status": "done",
+  "source": {
+    "file": "components/sites/alloy-site.tsx",
+    "ref": "Owner 2026-12-16: \"I want all of these to be duplicate themes with the full kit, available in the theme store.\" (Copper Armory -> Alloy)"
+  },
+  "detail": "BEFORE (after LIVE-4290): Alloy was registered with its tokens, metals and editor Looks, but had no pages, Spotlight or mail of its own. BUILT (step 2 of 3): eleven website kit pages (home, about, product, checkout, contact, what's happening, join, book, membership, groups, library) routed by SitePage through alloyPageOf, reusing the forge kit components and fed only by the Space's own live data (products, events, reviews, FAQs, plans): no sample products, names, prices or photographs. The editor canvas frames the real kit page once the published site wears Alloy. Spotlight: alloy-kit layouts (kept off member Spotlights in MORE_PRIVATE_LAYOUT_PREFIXES) with the Space page builder lib/spotlight/alloy-space-page.ts. Emails: lib/theme/alloy-kit-email.ts, eleven types in Night and Day, tinted by the chosen metal, listed in the sample catalog. Kit textures and tool icons under public/sites/alloy. lib/theme/alloy.test.ts pins the held-back state, CSS parity with the original, metal parsing, the emails and that no client content came across. STILL HELD BACK: RETIRED_FROM_PICKERS + PRIVATE_THEME_SITES alloy: []. Next: LIVE-4292 (release with real rendered previews on /themes). Not for sale.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/live-4291.mjs",
+    "evidence": "Fails on main (no Alloy kit pages, Spotlight or emails). Passes on this branch.",
+    "checked": "2026-12-16"
+  },
+  "closed": "2026-12-16",
+  "wave": "W7"
+}

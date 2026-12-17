@@ -1,0 +1,20 @@
+{
+  "id": "LIVE-4363",
+  "title": "Crew on /upgrade is monthly only: the Yearly switch prices the plans, never Crew",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "components/pricing/member-pricing-box.tsx",
+    "ref": "Owner 2026-12-16 22:55Z \"this is monthly only\"; coordinator relay 23:23Z: take Yearly Crew off /upgrade too, leave existing subscriptions alone."
+  },
+  "detail": "BEFORE: after LIVE-4362 the /upgrade Crew checkout had no Once, but picking Yearly on the plans' Billing period switch sold Crew yearly (10x the monthly amount, /yr).\n\nFIX. The /upgrade Crew checkout always starts a monthly join (and its hosted fallback the same), the price and button read /mo, the order title says monthly, and the Crew rung's Yearly note reads Pick what you pay, billed monthly. member-pricing-box.test.tsx now pins that Yearly leaves Crew monthly (it pinned the retired yearly Crew price). Kept: the server action's 'annual' period, so yearly Crew already running renews and is served as before. No migration.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-4363.mjs",
+    "evidence": "Fails on main (the Crew checkout starts 'annual' on Yearly). Passes now. LIVE-4362 now verifies through this wrapper, retiring only its two recurring-join lines."
+  },
+  "closed": "2026-12-16",
+  "wave": "W7"
+}

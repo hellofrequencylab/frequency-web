@@ -20,6 +20,7 @@ import { CRAFTSMAN_TOKENS_CSS } from '@/lib/theme/craftsman'
 import { DANIEL_TYACK_CSS } from '@/components/sites/daniel-tyack-css'
 import { DANIEL_TYACK_TOKEN_NAMES } from '@/lib/theme/daniel-tyack'
 import { COPPER_ARMORY_CSS } from '@/components/sites/copper-armory-css'
+import { ALLOY_CSS } from '@/components/sites/alloy-css'
 import { MELD_CSS } from '@/components/sites/meld-css'
 import { COWORK_CSS } from '@/components/sites/cowork-css'
 import { MELD_TOKEN_NAMES } from '@/lib/theme/meld'
@@ -80,12 +81,13 @@ const SHEETS: Record<Exclude<ContractThemeId, 'frequency'>, { css: string; selec
   shear: { css: SHEAR_CSS, selector: '[data-house-theme="shear"]' },
   boutique: { css: BOUTIQUE_CSS, selector: '[data-house-theme="boutique"]' },
   celestial: { css: CELESTIAL_CSS, selector: '[data-house-theme="celestial"]' },
+  alloy: { css: ALLOY_CSS, selector: '[data-house-theme="alloy"]' },
 }
 
 /** The seed's key for each theme (lib/sites/editor/theme-contract.json). */
 const SEED_KEY: Record<ContractThemeId, string> = {
   frequency: 'DAWN', bold: 'Menswork', wildheart: 'Wildheart', network: 'Network', 'network-kit': 'NetworkKit',
-  temple: 'Temple', 'temple-kit': 'TempleKit', midnight: 'Midnight', designer: 'Designer', 'free-human': 'FreeHuman', services: 'Services', 'new-world': 'NewWorld', cyberwitch: 'CyberWitch', mindless: 'Mindless', 'aiden-tyack': 'AidenTyack', craftsman: 'Craftsman', 'daniel-tyack': 'DanielTyack', 'copper-armory': 'CopperArmory', 'jack-up-the-vibe': 'JackUpTheVibe', travel: 'Travel', meld: 'Meld', cowork: 'CoWork', 'hearts-on-fire': 'HeartsOnFire', 'celestial-table': 'CelestialTable', shear: 'Shear', boutique: 'Boutique', celestial: 'Celestial',
+  temple: 'Temple', 'temple-kit': 'TempleKit', midnight: 'Midnight', designer: 'Designer', 'free-human': 'FreeHuman', services: 'Services', 'new-world': 'NewWorld', cyberwitch: 'CyberWitch', mindless: 'Mindless', 'aiden-tyack': 'AidenTyack', craftsman: 'Craftsman', 'daniel-tyack': 'DanielTyack', 'copper-armory': 'CopperArmory', 'jack-up-the-vibe': 'JackUpTheVibe', travel: 'Travel', meld: 'Meld', cowork: 'CoWork', 'hearts-on-fire': 'HeartsOnFire', 'celestial-table': 'CelestialTable', shear: 'Shear', boutique: 'Boutique', celestial: 'Celestial', alloy: 'Alloy',
 }
 
 type Decls = Map<string, string>
