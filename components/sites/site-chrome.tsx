@@ -29,6 +29,8 @@ import { SHEAR_CSS } from './shear-css'
 import { BOUTIQUE_CSS } from './boutique-css'
 import { COWORK_CSS } from './cowork-css'
 import { CELESTIAL_CSS } from './celestial-css'
+import { ALLOY_CSS } from './alloy-css'
+import type { AlloyMetalId } from '@/lib/theme/alloy'
 import type { CelestialSeason } from '@/lib/theme/celestial'
 import { TRAVEL_SITE_SKIN_CSS } from './travel-css'
 import { TravelSiteChrome } from './travel-chrome'
@@ -117,7 +119,7 @@ export type SiteLink = HouseHeaderLink
  *  re-pointed), then draws its own date line under the header (components/sites/wildheart-now-line.tsx).
  *  Network layers the same way and carries its color scheme (lib/theme/network.ts) on the site root. */
 interface SiteSkin {
-  theme: 'menswork' | 'wildheart' | 'network' | 'network-kit' | 'temple' | 'temple-kit' | 'midnight' | 'designer' | 'free-human' | 'new-world' | 'services' | 'cyberwitch' | 'mindless' | 'aiden-tyack' | 'craftsman' | 'jack-up-the-vibe' | 'travel' | 'shear' | 'boutique' | 'cowork' | 'celestial'
+  theme: 'menswork' | 'wildheart' | 'network' | 'network-kit' | 'temple' | 'temple-kit' | 'midnight' | 'designer' | 'free-human' | 'new-world' | 'services' | 'cyberwitch' | 'mindless' | 'aiden-tyack' | 'craftsman' | 'jack-up-the-vibe' | 'travel' | 'shear' | 'boutique' | 'cowork' | 'celestial' | 'alloy'
   season: MensworkSeason
   /** Network and Network Theme Kit: the scheme the owner's accent picked. */
   scheme?: NetworkSchemeId
@@ -129,6 +131,8 @@ interface SiteSkin {
   travel?: TravelChromeState
   /** Celestial: the season whose accent the site wears (null keeps the gilt), and its Parchment or Night register. */
   celestial?: { season: CelestialSeason | null; register: 'day' | 'night' }
+  /** Alloy: its Night or Day register and the metal the owner's accent names (data-ca-mode, data-ca-metal; Copper writes none). */
+  alloy?: { mode: 'night' | 'day'; metal: AlloyMetalId }
   /** New World and Services: the Type voice, Motion and Images dials (LIVE-1997 schema 2), written as data-type, data-motion and data-image. */
   dials?: { type: string; motion: string; image: string }
 }
@@ -156,6 +160,7 @@ export function skinCss(skin: SiteSkin | null, look = ''): string {
   if (skin.theme === 'boutique') return HOUSE_CSS + FREQUENCY_PAGE_CSS + BOUTIQUE_CSS
   if (skin.theme === 'cowork') return HOUSE_CSS + FREQUENCY_PAGE_CSS + COWORK_CSS
   if (skin.theme === 'celestial') return HOUSE_CSS + FREQUENCY_PAGE_CSS + CELESTIAL_CSS
+  if (skin.theme === 'alloy') return HOUSE_CSS + FREQUENCY_PAGE_CSS + ALLOY_CSS
   if (skin.theme === 'services') return HOUSE_CSS + FREQUENCY_PAGE_CSS + SERVICES_SITE_CSS
   if (skin.theme === 'travel') return HOUSE_CSS + FREQUENCY_PAGE_CSS + TRAVEL_SITE_SKIN_CSS
   return HOUSE_CSS + MENSWORK_CSS + MENSWORK_PAGE_CSS
@@ -369,6 +374,8 @@ export function SiteChrome({
       data-image={skin?.dials?.image}
       data-season={net || nk ? undefined : skin?.theme === 'celestial' ? skin.celestial?.season ?? undefined : skin?.season}
       data-theme={skin?.theme === 'celestial' ? (skin.celestial?.register === 'night' ? 'night' : 'parchment') : undefined}
+      data-ca-mode={skin?.alloy?.mode}
+      data-ca-metal={skin?.alloy && skin.alloy.metal !== 'copper' ? skin.alloy.metal : undefined}
       data-scheme={net || nk ? skin?.scheme : at || juv || shk || btq || skin?.theme === 'cowork' ? skin.family : undefined}
       data-sign={skin?.theme === 'wildheart' ? sky(new Date()).sign : undefined}
       data-site-corners={look.corners}
