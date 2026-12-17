@@ -90,7 +90,7 @@ const PLANS = [
 function pages(): KitPage[] {
   // HOME
   const hero = role('RoleHero', {
-    variant: 'full', eyebrow: 'Seasonal gatherings · your town', title: 'Come for dinner. *Stay for the people.*',
+    variant: 'center', eyebrow: 'Seasonal gatherings · your town', title: 'Come for dinner. *Stay for the people.*',
     lead: 'A small table that gathers as the seasons turn. Strangers at the first evening. Before long, the people who ask how you really are.',
     image: P.table, alt: 'Friends laughing along a long candlelit table', focus: '30% 50%',
     primaryLabel: 'Save a seat', primaryHref: SEAT, secondaryLabel: 'How an evening goes', secondaryHref: '~/evening',
