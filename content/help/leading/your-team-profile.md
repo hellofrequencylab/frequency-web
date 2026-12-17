@@ -61,6 +61,16 @@ When you type a to-do with a name, like "Call venue @emily fri", the line under 
 
 It's a suggestion, never an assignment. Only Frequency staff see it.
 
+## Your weekly check-in
+
+Once a week, open **/team** and find **This week's check-in**. It takes two minutes:
+
+1. Pick how your **energy** is this week, from "Running on empty" to "Full of it".
+2. Answer the two short questions. They follow how you decide: if your Human Design authority is Emotional, nothing needs deciding today; if it's Sacral, go with your gut.
+3. Press **Check in**. Saving again the same week replaces your answer.
+
+Only Team admins read check-ins. On the Team page, **Support this week** lists anyone running low and anything someone asked for, and a teammate's profile shows their last few weeks.
+
 ## Seats you are wired for
 
 Your profile and each teammate's page show the two Frequency seats the chart fits best: **Steward** (holds the vision and sees the whole), **Anchor** (keeps a Circle or a rhythm running), **Connector** (brings people together) or **Keeper** (cares for the people and the space). Each one says what in the chart points there: the Human Design type, the Midheaven and the Moon. It's a starting point for a conversation about where to help, never a decision.

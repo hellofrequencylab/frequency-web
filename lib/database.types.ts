@@ -12758,6 +12758,8 @@ export type Database = {
           astrology_opt_in: boolean
           birth_data: Json | null
           birth_sky: Json | null
+          chart_public: boolean
+          chart_resonance_opt_in: boolean
           connect_intent: string[]
           natal_chart: Json | null
           profile_id: string
@@ -12768,6 +12770,8 @@ export type Database = {
           astrology_opt_in?: boolean
           birth_data?: Json | null
           birth_sky?: Json | null
+          chart_public?: boolean
+          chart_resonance_opt_in?: boolean
           connect_intent?: string[]
           natal_chart?: Json | null
           profile_id: string
@@ -12778,6 +12782,8 @@ export type Database = {
           astrology_opt_in?: boolean
           birth_data?: Json | null
           birth_sky?: Json | null
+          chart_public?: boolean
+          chart_resonance_opt_in?: boolean
           connect_intent?: string[]
           natal_chart?: Json | null
           profile_id?: string
@@ -23012,6 +23018,41 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "supporter_contributions_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      team_checkins: {
+        Row: {
+          energy: number
+          heavy: string
+          need: string
+          profile_id: string
+          updated_at: string
+          week_start: string
+        }
+        Insert: {
+          energy: number
+          heavy?: string
+          need?: string
+          profile_id: string
+          updated_at?: string
+          week_start: string
+        }
+        Update: {
+          energy?: number
+          heavy?: string
+          need?: string
+          profile_id?: string
+          updated_at?: string
+          week_start?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "team_checkins_profile_id_fkey"
             columns: ["profile_id"]
             isOneToOne: false
             referencedRelation: "profiles"

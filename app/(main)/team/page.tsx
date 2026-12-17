@@ -1,4 +1,3 @@
-import { RoleFit } from '@/components/team/role-fit'
 import { FocusTemplate } from '@/components/templates'
 import { Button } from '@/components/ui/button'
 import { Field, Input } from '@/components/ui/field'
@@ -13,6 +12,9 @@ import { loadTeamBoard, readTeamBirth } from '@/lib/team/team'
 import { BirthChartEditor } from '@/components/team/birth-chart-editor'
 import { Avatar } from '@/components/ui/avatar'
 import Link from 'next/link'
+import { RoleFit } from '@/components/team/role-fit'
+import { WeeklyCheckIn } from '@/components/team/weekly-check-in'
+import { readMyCheckIn } from '@/lib/team/checkins'
 import { saveTeamProfileAction } from './actions'
 
 // /team: YOUR TEAM PROFILE (owner 2026-12-13). Anyone with a live `team` tag sees their profile as teammates
@@ -40,7 +42,7 @@ function Question({ n, id, title, hint, children }: { n: number; id: string; tit
   )
 }
 
-export default async function TeamProfilePage({ searchParams }: { searchParams: Promise<{ saved?: string; error?: string }> }) {
+export default async function TeamProfilePage({ searchParams }: { searchParams: Promise<{ saved?: string; error?: string; checkin?: string }> }) {
   const profileId = await requireProfileId()
   if (!(await isOnTeam(profileId))) {
     return (
@@ -54,12 +56,13 @@ export default async function TeamProfilePage({ searchParams }: { searchParams: 
   }
 
   const sp = await searchParams
-  const [{ answers, updatedAt }, me, prefs, { board }, birth] = await Promise.all([
+  const [{ answers, updatedAt }, me, prefs, { board }, birth, checkIn] = await Promise.all([
     readProfileAnswers(profileId),
     getCachedViewerProfile(),
     getMyMatchPrefs(profileId),
     loadTeamBoard(),
     readTeamBirth(profileId),
+    readMyCheckIn(profileId),
   ])
   const teammates = board.cards.filter((c) => c.id !== profileId)
   const name = me?.display_name?.trim() || 'You'
@@ -94,6 +97,8 @@ export default async function TeamProfilePage({ searchParams }: { searchParams: 
           {reading.lines.length > 0 && !reading.hasHouses ? ' Add your birth time and city in Your birth chart below for Human Design, your houses and your Midheaven.' : ''}
         </p>
       </section>
+
+      <WeeklyCheckIn sky={prefs.astrologyOptIn ? prefs.birthSky : null} current={checkIn} flash={sp.checkin === 'saved' ? 'saved' : sp.checkin === 'error' ? 'error' : null} />
 
       <div className="mb-10">
         <BirthChartEditor targetId={profileId} subject={null} initial={birth} />
