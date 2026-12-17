@@ -1,11 +1,11 @@
-// THE PRIVATE PREVIEW CARD TEST, the PURE half (EMAIL-125, owner 2026-12-16/17).
+// THE PRIVATE PREVIEW CARD, the PURE half (EMAIL-125, owner 2026-12-16/17).
 //
 // A founder "private preview" note (lib/crm/founder-outreach-copy.ts) goes to an organizer we made a PRIVATE
-// claim draft for. The owner chose a 50/50 test on a decision card: half the first notes show the draft as a
-// picture inline (the "card" arm), half stay plain text (the "text" arm). The words are identical in both arms;
-// the card arm only adds the picture after the opening paragraph, linked to the same tracked claim link. The
-// arm is fixed per Deal at enroll (lib/crm/deal-enroll-core.ts previewVariant) and lives on the enrollment's
-// context as `preview_variant`, so results split by it.
+// claim draft for. Every first note shows the draft as a picture inline (owner 2026-12-17, which replaced the
+// 50/50 card test chosen earlier that day); an enrollment without preview_variant 'card' stays plain text. The
+// picture goes after the opening paragraph, linked to the same tracked claim link. The
+// arm is set at enroll (lib/crm/deal-enroll-core.ts enrollContext) and lives on the enrollment's
+// context as `preview_variant`, so results can be read by it.
 //
 // The picture is /events/claim/<token>/card (app/events/claim/[token]/card/route.ts): it draws only a LIVE
 // private draft, and a neutral "This preview is gone" card once it is published or deleted.

@@ -13,7 +13,6 @@ import {
   holdReason,
   isLeadStage,
   openerFromNotes,
-  previewVariant,
   screenDeal,
   veraLinePrompt,
   VERA_LINE_SYSTEM,
@@ -309,15 +308,9 @@ describe('private preview notes', () => {
     expect(holdReason('private_preview', 'Runs a sound bath.', ctx, { startsAt: '2026-12-20T09:00:00Z', removedAt: null }, now)).toBeNull()
   })
 
-  it('stamps the card test arm on the enrollment, stable per Deal and about half and half', () => {
-    const ctx = enrollContext(draft(), 'https://frequencylocal.com')
-    expect(['card', 'text']).toContain(ctx.preview_variant)
-    expect(enrollContext(draft(), 'https://frequencylocal.com').preview_variant).toBe(ctx.preview_variant)
+  it('gives every private preview first note the card, and nothing else a card', () => {
+    expect(enrollContext(draft(), 'https://frequencylocal.com').preview_variant).toBe('card')
     expect(enrollContext(deal(), 'https://frequencylocal.com').preview_variant).toBeUndefined()
-    const arms = Array.from({ length: 1000 }, (_, i) => previewVariant(`deal-${i}-${i * 7919}`))
-    const cards = arms.filter((a) => a === 'card').length
-    expect(cards).toBeGreaterThan(430)
-    expect(cards).toBeLessThan(570)
   })
 
   it('fills the private preview first note with their name, event and claim link', () => {

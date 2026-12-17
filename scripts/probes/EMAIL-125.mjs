@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // EMAIL-125 (owner 2026-12-16, "do something like this for businesses and events", and the decision card on
-// 2026-12-17: test card vs text, 50/50). An organizer we made a PRIVATE claim draft for gets a founder note that
-// says it is private, theirs to publish and goes away by itself; half the first notes show a picture of the draft
+// 2026-12-17; the 50/50 test became card for everyone with an event the same night). An organizer we made a PRIVATE claim draft for gets a founder note that
+// says it is private, theirs to publish and goes away by itself; every first note shows a picture of the draft
 // (/events/claim/<token>/card) inline, linked to the same claim link. Two touches only.
 // Fails on the tree before: no private preview sequence, no card route, and outreach Gmail was text only.
 import { readFileSync, existsSync } from 'node:fs'
@@ -19,7 +19,7 @@ need(/Only you can see it/.test(seq) && /unless you press Publish/.test(seq) && 
 need(!/\bput your\b|\blisted\b/i.test(seq), 'the note says we put or listed their event')
 
 const core = read('lib/crm/deal-enroll-core.ts')
-need(/export function previewVariant/.test(core) && /ctx\.preview_variant = previewVariant/.test(core), 'no stable 50/50 card arm on the enrollment')
+need(/if \(f\.event\.privateDraft\) ctx\.preview_variant = 'card'/.test(core), 'a private preview first note does not carry the card')
 
 const route = read('app/events/claim/[token]/card/route.ts')
 need(/isLivePrivateDraft/.test(route), 'the card route draws something other than a live private draft')

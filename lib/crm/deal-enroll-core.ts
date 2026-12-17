@@ -360,22 +360,11 @@ export function enrollContext(
     const eventName = (edits.eventName ?? '').replace(/\s+/g, ' ').trim() || f.event.title.trim()
     if (eventName) ctx.event_name = eventName.slice(0, 200)
     ctx.claim_link = claimLinkFor(appUrl, f.event.claimToken)
-    // EMAIL-125: the card test. Half of private preview notes show the draft as a picture; the half is fixed per
-    // Deal so a re-enroll lands in the same arm.
-    if (f.event.privateDraft) ctx.preview_variant = previewVariant(f.dealId)
+    // EMAIL-125: every private preview first note shows the draft as a picture (owner 2026-12-17, "the event
+    // preview in an iphone ... for anybody with events", which replaced the 50/50 card test).
+    if (f.event.privateDraft) ctx.preview_variant = 'card'
   }
   return ctx
-}
-
-/** The card test's arm for one Deal (EMAIL-125, owner pick 2026-12-17: half card, half text). A stable hash of
- *  the id, so the split is even across Deals and the same Deal always lands in the same arm. Pure. */
-export function previewVariant(dealId: string): 'card' | 'text' {
-  let h = 2166136261
-  for (let i = 0; i < dealId.length; i++) {
-    h ^= dealId.charCodeAt(i)
-    h = Math.imul(h, 16777619)
-  }
-  return (h >>> 0) % 2 === 0 ? 'card' : 'text'
 }
 
 /** Which founder sequence a Space sequence is, by its name (the loader names them from FOUNDER_SEQUENCES). */
