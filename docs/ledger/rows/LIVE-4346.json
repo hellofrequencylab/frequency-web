@@ -1,0 +1,20 @@
+{
+  "id": "LIVE-4346",
+  "title": "The Day and Night chips on the Celestial theme page use Celestial's words, not Travel's",
+  "lane": "live",
+  "priority": "P1",
+  "size": "XS",
+  "status": "done",
+  "source": {
+    "file": "components/frequency/site/pages/themes/theme-feature-preview.tsx",
+    "ref": "Live check of /themes/celestial after LIVE-4345, 2026-12-16 23:50Z."
+  },
+  "detail": "The theme-page preview wrote Travel's register notes ('Paper and sea', 'Dusk at the water') under the Day and Night chips for every theme with a Night register, so Celestial showed them too. Each feature theme now carries registerNotes of its own (Travel keeps its words; Celestial reads 'Parchment and gilt' and 'Candlelight'). Expected lift: the page describes the theme it is selling.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-4346.mjs",
+    "evidence": "Fails on main (Travel's words written into the preview). Passes on this branch."
+  },
+  "closed": "2026-12-16",
+  "wave": "W7"
+}

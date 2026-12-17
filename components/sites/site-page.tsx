@@ -74,6 +74,8 @@ import { TRAVEL_FONT_CLASS } from '@/components/sites/travel-fonts'
 import { DanielTyackPublicPage, danielTyackMeta, danielTyackPageOf } from '@/components/sites/daniel-tyack-public'
 import { CopperArmoryPublicPage, copperArmoryPageOf } from '@/components/sites/copper-armory-public'
 import { copperArmoryMeta } from '@/components/sites/copper-armory-pages'
+import { AlloyPublicPage, alloyPageOf } from '@/components/sites/alloy-public'
+import { alloyMeta } from '@/components/sites/alloy-pages'
 import { MeldPublicPage, meldMeta, meldPageOf } from '@/components/sites/meld-public'
 import { HofContactPage, HofPublicPage, hofMeta, hofPageOf } from '@/components/sites/hearts-on-fire-public'
 import { CelestialTablePublicPage, ctMeta, ctPageOf } from '@/components/sites/celestial-table-public'
@@ -260,13 +262,15 @@ export async function siteMetadata(slug: string, pageSlug: string = HOME_SLUG): 
   const kitPage = danielTyackPageOf(kitTheme, space.slug, pageSlug)
   // The private Conscious Copper Armory kit names its own pages too (LIVE-3171).
   const copperPage = copperArmoryPageOf(kitTheme, space.slug, pageSlug)
+  // The public Alloy kit (the forge's twin) names the same pages under the Space's own name.
+  const alloyPage = alloyPageOf(kitTheme, space.slug, pageSlug)
   // The private Meld kit names its own six pages (LIVE-3383).
   const meldPage = meldPageOf(kitTheme, space.slug, pageSlug)
   // The private Hearts on Fire kit names its own six pages (owner 2026-12-10).
   const hofPage = hofPageOf(kitTheme, space.slug, pageSlug)
   // The private Celestial Table kit names its own two pages: home and the next feast (owner 2026-12-10).
   const ctPage = ctPageOf(kitTheme, space.slug, pageSlug)
-  const kitMeta = kitPage ? danielTyackMeta(kitPage) : copperPage ? copperArmoryMeta(copperPage) : meldPage ? meldMeta(meldPage) : hofPage ? hofMeta(hofPage) : ctPage ? ctMeta(ctPage) : null
+  const kitMeta = kitPage ? danielTyackMeta(kitPage) : copperPage ? copperArmoryMeta(copperPage) : alloyPage ? alloyMeta(alloyPage, brandName, space.tagline) : meldPage ? meldMeta(meldPage) : hofPage ? hofMeta(hofPage) : ctPage ? ctMeta(ctPage) : null
   const page = (kitMeta ? { slug: pageSlug, label: kitMeta.title } : null) ??
     websitePage ??
     readProfilePages(space.preferences).find((p) => p.slug === pageSlug) ??
@@ -513,6 +517,15 @@ export async function SitePage({
     const copperCta = (await siteChromeBasics(space, siteBase)).cta
     const copper = await CopperArmoryPublicPage({ space, page: copperPage, siteBase, siteStyle, cta: copperCta })
     if (copper) return copper
+  }
+
+  // The public Alloy kit: the forge's pages under the Space's own name, from its live shop, events, FAQ and reviews. A
+  // feature page whose feature is off answers null, and the normal render below takes the address.
+  const alloyPage = alloyPageOf(siteStyle.theme, space.slug, pageSlug)
+  if (alloyPage) {
+    const alloyCta = (await siteChromeBasics(space, siteBase)).cta
+    const alloy = await AlloyPublicPage({ space, page: alloyPage, siteBase, siteStyle, cta: alloyCta })
+    if (alloy) return alloy
   }
 
   const { origin, hasContact, contactInMenu, booking, pages, homeHref, siteLinks, cta, pageLinks, tagline } = await siteChromeBasics(space, siteBase)

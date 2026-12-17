@@ -52,6 +52,8 @@ const BY_THEME: Record<WebsiteTheme, PresentationDefaults> = {
   Shear: shear,
   Boutique: boutique,
   Celestial: celestial,
+  // Alloy is the forge's public twin, so it opens on the forge's own role defaults.
+  Alloy: copperArmory,
 }
 
 /** The layout this theme draws a role in when the owner has not picked one, or undefined for the role's own default. */
