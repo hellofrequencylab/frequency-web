@@ -1,0 +1,20 @@
+{
+  "id": "LIVE-4400",
+  "title": "A project shows Team chemistry to staff: how to ask each teammate, the mix, and the best partner to bring in",
+  "lane": "live",
+  "priority": "P1",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "lib/team/project-chemistry.ts",
+    "ref": "Owner 2026-12-17, Birth Chart Resonance plan card \"Team first\" (step T1) and \"Implement every suggested improvement and recommendation\"."
+  },
+  "detail": "The Team page read charts well but nothing in the daily work used them. A project page now draws a Team chemistry box under its header for platform staff (isStaff, plus the staff two-step check in throw mode, so a session without its code just draws nothing) when anyone on the project, its owner or a holder of an open to-do, is on the Team. Three columns: how to ask each teammate on it (the first line of supportGuide's ask section: Human Design type and authority, else Mercury), the project's mix (teamWiring over just these people: Human Design types, element plenty and light, missing types; only from two charted people), its strongest pair and a pair to watch when one is a growth pair, and up to two best partners to bring in (teammates off the project ranked by average teamChemistry with the people on it, never Venus or Mars, anyone at 15 or more open to-dos and projects sorted behind teammates with room). When a quick-add to-do names someone, the line under the box adds how to ask them. Suggestions only: nothing assigns, removes or ranks anyone for a seat. Pure planner lib/team/project-chemistry.ts (tests beside it), loader loadProjectChemistry in lib/team/team.ts, panel components/team/project-team-chemistry.tsx, help in content/help/leading/your-team-profile.md. No migration.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-4400.mjs",
+    "evidence": "Failed on main (no planner, no panel, no gate, no ask hint, no help). Passes now."
+  },
+  "closed": "2026-12-17",
+  "wave": "W7"
+}

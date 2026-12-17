@@ -23,6 +23,7 @@ import {
 import { ONBOARDING_KEY, carriedOnboarding } from './onboarding/assign'
 import { OPEN_TASK_STATUSES } from '@/lib/crm/tasks-core'
 import { mergeWhoHits, whoTerm, type TeamWhoOption, type WhoProfileRow } from './who-search'
+import { projectChemistry, type ProjectChemistry } from './project-chemistry'
 
 // THE TEAM BOARD, the read and write half (owner 2026-12-13). The pure model is ./team-core.
 //
@@ -204,6 +205,15 @@ export async function updatePendingTeammate(contactId: string, change: { group: 
 /** The board plus each charted teammate's sky, for the dashboard's wiring and support reads. */
 export async function loadTeamBoard(now: Date = new Date()): Promise<{ board: TeamBoard; astro: ReadonlyMap<string, TeamAstro> }> {
   return loadBoard(now)
+}
+
+/** The Team chemistry panel for one project (Birth Chart Resonance T1): the teammates on it, its wiring, its
+ *  pairs and the best partners to bring in. `onProject` is the owner and every to-do holder. Null when no one on
+ *  the project is on the Team. The caller gates it to platform staff, the same people who read /admin/team. */
+export async function loadProjectChemistry(onProject: readonly (string | null)[], now: Date = new Date()): Promise<ProjectChemistry | null> {
+  if (!onProject.some(Boolean)) return null
+  const { board, astro } = await loadBoard(now)
+  return projectChemistry(board, astro, onProject)
 }
 
 /** One pair for the Work match page: both cards (to-dos, position, chart line) and both charts. Null when

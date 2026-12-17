@@ -16,6 +16,10 @@ import { workSeat } from '@/lib/spaces/work-seat'
 import { listTasks } from '@/lib/crm/tasks'
 import { listPlanComments, listPlanTodos } from '../../calendar/plan-actions'
 import { ProjectPage } from './project-page'
+import { isStaff } from '@/lib/core/roles'
+import { requireStaffAal2 } from '@/lib/auth/mfa'
+import { loadProjectChemistry } from '@/lib/team/team'
+import { ProjectTeamChemistry } from '@/components/team/project-team-chemistry'
 
 // A PROJECT'S OWN PAGE (owner 2026-12-15: "when somebody clicks on the project, it has its own project page
 // with easily managed to-do lists"; Projects redesign build brief, step 4). The page is the work: the
@@ -84,6 +88,14 @@ export default async function SpaceProjectPage({
   const onProject = new Set([plan.ownerProfileId, viewerProfileId, ...shownTodos.map((t) => t.assigneeProfileId)])
   const people = collaborator ? team.filter((m) => onProject.has(m.profileId)) : team
   const isAdmin = caps.isAdmin || staffViewing
+  // TEAM CHEMISTRY (Birth Chart Resonance T1): platform staff, the people who read /admin/team, see how to ask
+  // each teammate on this project, its mix, and the best partner to bring in. Anyone else gets nothing, and a
+  // read that fails, or a staff session without its two-step code, draws nothing rather than breaking the page.
+  const chemistry = isStaff(caller?.webRole) && !collaborator
+    ? await requireStaffAal2({ mode: 'throw' })
+        .then(() => loadProjectChemistry([plan.ownerProfileId, ...shownTodos.filter((t) => t.status !== 'done').map((t) => t.assigneeProfileId)]))
+        .catch(() => null)
+    : null
 
   return (
     <ConsoleFocusTemplate
@@ -103,6 +115,8 @@ export default async function SpaceProjectPage({
         today={dayKeyIn(space.timeZone, new Date())}
         openTodoId={openTodo && shownTodos.some((t) => t.id === openTodo) ? openTodo : null}
         canSetPrivacy={maySetProjectVisibility({ isAdmin: caps.isAdmin, viewerId: viewerProfileId, ownerId: plan.ownerProfileId })}
+        askHints={chemistry?.asks ?? null}
+        teamPanel={chemistry ? <ProjectTeamChemistry chemistry={chemistry} /> : null}
         seesAsAdmin={seesPrivateAsAdmin({ visibility: plan.visibility ?? 'team', isAdmin, viewerId: viewerProfileId, ownerId: plan.ownerProfileId, memberIds })}
       />
     </ConsoleFocusTemplate>
