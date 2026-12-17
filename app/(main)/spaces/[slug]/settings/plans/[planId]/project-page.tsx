@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useTransition, type FormEvent } from 'react'
+import { useState, useTransition, type FormEvent, type ReactNode } from 'react'
 import { useRouter } from 'next/navigation'
 import { Avatar } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
@@ -64,6 +64,8 @@ export function ProjectPage({
   canSetPrivacy = false,
   seesAsAdmin = false,
   collaboratorId = null,
+  teamPanel = null,
+  askHints = null,
 }: {
   slug: string
   plan: SpacePlan
@@ -81,6 +83,10 @@ export function ProjectPage({
    *  work, not to run: they add to-dos in their own name and move only their own. Status, owner, labels,
    *  settings and the talk are the team's and are left out, never greyed. */
   collaboratorId?: string | null
+  /** Team chemistry for platform staff (Birth Chart Resonance T1), drawn under the header. Server-built. */
+  teamPanel?: ReactNode
+  /** How to ask each charted teammate, by id (staff only). Shown under the to-do box once a name is typed. */
+  askHints?: Record<string, string> | null
 }) {
   const router = useRouter()
   const [pending, start] = useTransition()
@@ -282,6 +288,7 @@ export function ProjectPage({
           <StatCard size="xs" label="Due" value={plan.dueOn ? quickAddDayLabel(plan.dueOn) : 'No due date'} detail={dueDistance(plan.dueOn, today) ?? (collaborator ? 'None set' : 'Set one in Project settings')} />
         </div>
       </header>
+      {teamPanel}
       {plan.visibility === 'private' && (
         <p className="flex flex-wrap items-center gap-2 text-meta text-muted" data-project-private>
           <Badge tone="neutral" size="sm">
@@ -316,6 +323,11 @@ export function ProjectPage({
             {reading.assignee ? ` for ${reading.assignee.name}` : ''}
             {reading.dueDay ? `, due ${quickAddDayLabel(reading.dueDay)}` : ''}
             {reading.priority ? `, ${TASK_PRIORITY_LABELS[reading.priority].toLowerCase()} priority` : ''}.
+            {reading.assignee && askHints?.[reading.assignee.id] ? (
+              <span className="block" data-project-ask-hint>
+                How to ask {reading.assignee.name.split(/\s+/)[0]}: {askHints[reading.assignee.id]}
+              </span>
+            ) : null}
           </p>
         ) : (
           <p className="text-meta text-muted">Start two to-dos with the same word and a colon, such as “Venue: call them”, and they become a list.</p>

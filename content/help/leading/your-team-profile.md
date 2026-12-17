@@ -4,7 +4,7 @@ description: For the Frequency Team. Your chart writes most of your profile; six
 category: leading
 order: 20
 published: 2026-12-13
-updated: 2026-12-16
+updated: 2026-12-17
 audience: member
 featureKeys: []
 keywords: [team, team profile, birth chart, birth time, birth city, staff profile, astrology, human design, chinese zodiac, how to work with me, volunteer, staff, collaborator, operations, crew]
@@ -48,6 +48,18 @@ Open the teammate from the Team page. Their profile has a **birth chart** box wi
 ## Work match
 
 The Team page pairs everyone who has turned on astrology. Each pair gets a score out of 100 and one of three labels: a natural fit, a good balance or a growth pair. You also see what clicks between you and one thing to watch. Matching reads astrology, North Node contacts, Human Design and the Chinese year. Venus and Mars are never used to pair people on the Team.
+
+## Team chemistry on a project (admins)
+
+Open any project. When people from the Team are on it, a **Team chemistry** box sits under the project header:
+
+- **How to ask them.** Each teammate on the project, with the one line their chart says works best, like "Invite them in and ask for their read."
+- **The mix.** Which Human Design types are on the project, what it has plenty of and what it's light on, its strongest pair and, when there is one, a pair to watch.
+- **Best partner to bring in.** Up to two teammates who aren't on it yet, the best chart fit for the people who are, with a note when someone is carrying a lot.
+
+When you type a to-do with a name, like "Call venue @emily fri", the line under the box adds how to ask that person.
+
+It's a suggestion, never an assignment. Only Frequency staff see it.
 
 ## The six questions
 
