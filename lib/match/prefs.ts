@@ -8,6 +8,7 @@ import { createAdminClient } from '@/lib/supabase/admin'
 // lib/astrology/chart.ts, which only the save action imports (ADR-1138).
 import { parseStoredChart, type NatalChart } from '@/lib/astrology/chart-data'
 import { parseBirthSky, type BirthSky } from '@/lib/astrology/sky-data'
+import { chartChip, chipLine, type StableUnderWindow, type TimeConfidence } from '@/lib/astrology/chart-chip'
 
 export interface BirthData {
   /** 'YYYY-MM-DD'. The only field the sun-sign engine needs. */
@@ -18,6 +19,10 @@ export interface BirthData {
   place?: { label: string; lat?: number | null; lng?: number | null } | null
   /** The IANA zone the time was read in, derived from the place at save. */
   tz?: string | null
+  /** How sure the birth time is (LIVE-4403): 'about' = within an hour and a half. Absent = exact. */
+  timeConfidence?: TimeConfidence | null
+  /** For an 'about' time: which placements hold across the window (lib/astrology/chart-chip.ts). */
+  stable?: StableUnderWindow | null
 }
 
 interface MatchPrefs {
@@ -35,6 +40,10 @@ interface MatchPrefs {
   /** The stored full birth sky (ADR-2020): every planet, and with a birth time the Human
    *  Design Design side and the angles. null until saved, or when the shape check fails. */
   birthSky: BirthSky | null
+  /** Birth Chart Resonance (LIVE-4402 column, LIVE-4403): the chart counts in member matching. Off by default. */
+  chartResonanceOptIn: boolean
+  /** The profile chart chip (Sun, Moon, Rising, Human Design type only). Off by default. */
+  chartPublic: boolean
 }
 
 const DEFAULT_MATCH_PREFS: MatchPrefs = {
@@ -44,6 +53,8 @@ const DEFAULT_MATCH_PREFS: MatchPrefs = {
   birthData: null,
   natalChart: null,
   birthSky: null,
+  chartResonanceOptIn: false,
+  chartPublic: false,
 }
 
 interface RawPrefRow {
@@ -54,6 +65,8 @@ interface RawPrefRow {
   birth_data: BirthData | null
   natal_chart?: unknown
   birth_sky?: unknown
+  chart_resonance_opt_in?: boolean | null
+  chart_public?: boolean | null
 }
 
 function toPrefs(r: RawPrefRow | null): MatchPrefs {
@@ -65,6 +78,8 @@ function toPrefs(r: RawPrefRow | null): MatchPrefs {
     birthData: r.birth_data ?? null,
     natalChart: parseStoredChart(r.natal_chart),
     birthSky: parseBirthSky(r.birth_sky),
+    chartResonanceOptIn: r.chart_resonance_opt_in === true,
+    chartPublic: r.chart_public === true,
   }
 }
 
@@ -101,4 +116,12 @@ export async function getMatchPrefsFor(profileIds: string[]): Promise<Map<string
     // fail-safe: empty map -> callers treat everyone as default (no romance, no astro)
   }
   return out
+}
+
+/** A member's profile chart chip line (LIVE-4403), or null unless they use their chart AND turned the chip on.
+ *  Sun, Moon, Rising and Human Design type only (lib/astrology/chart-chip.ts). Fail-safe. */
+export async function profileChartChip(profileId: string): Promise<string | null> {
+  const p = await getMyMatchPrefs(profileId)
+  if (!p.astrologyOptIn || !p.chartPublic) return null
+  return chipLine(chartChip(p.birthSky, p.birthData))
 }

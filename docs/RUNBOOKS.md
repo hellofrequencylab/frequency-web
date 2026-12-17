@@ -1506,3 +1506,13 @@ code (for example the tab was open before this shipped). Reload `/admin`; it sen
 **Refund (14 days, no site published with it).** /admin/money, section "Own This Theme! sales" (LIVE-4231): each sale shows a Refund button while it is refundable, or the reason it is not (past 14 days, their published site wears it, no Stripe payment on record). Tick "Yes, refund $997" and press Refund: Stripe refunds in full first, then the row becomes `refunded` and the theme is back in the library within the hour. Site Admin and up only; each refund is in the admin audit log (`theme_exclusive.refund`). By hand, if the page cannot: refund the payment in Stripe, then `update theme_exclusives set status = 'refunded', refunded_at = now(), refund_note = '<why>' where id = '<row id>';`
 
 **Turn it off.** Unset the flag. Sold themes stay sold; nothing new sells.
+
+## Birth Chart Resonance for members (LIVE-4403)
+
+`CHART_RESONANCE_MEMBERS_ENABLED` defaults off. Same `envFlag` contract. The owner ruled on 2026-12-17: chart features on for the Team, off for members for now. While it is off, `/profile/chart` is a 404, no profile shows a chart chip, the settings link to Your chart is hidden, Resonance matching ignores charts, and `saveMyChartAction` / `removeMyBirthDetailsAction` refuse. The Team's chart features (`/team`, `/admin/team`, project Team chemistry) never read it.
+
+**What it turns on.** `/profile/chart` (the member's reading, wheel, bodygraph, birth details with time confidence, and three switches: Use my chart = `astrology_opt_in`, Birth Chart Resonance = `chart_resonance_opt_in`, profile chip = `chart_public`), the chip on `/people/<handle>` (Sun, Moon, Rising, Human Design type only, never the Chinese animal or a slow planet), and the chart term in Resonance matching (up to 30 percent of affinity, both people opted in, sharing a Space, Circle or metro).
+
+**Gate before turning it on.** Migration `20270350200000_birth_chart_resonance` applied (the two switch columns), the owner's go, and a pool worth matching (about 30 opted-in charts in one area). Then set `CHART_RESONANCE_MEMBERS_ENABLED` to `1` in Vercel (Production) and redeploy.
+
+**Reading it.** `select count(*) filter (where astrology_opt_in) as charts, count(*) filter (where chart_resonance_opt_in) as resonance, count(*) filter (where chart_public) as chips from member_match_prefs;`

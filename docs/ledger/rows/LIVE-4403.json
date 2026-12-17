@@ -1,0 +1,20 @@
+{
+  "id": "LIVE-4403",
+  "title": "Members get a Your chart page, a profile chart chip and \"Remove my birth details\", all behind a switch left off",
+  "lane": "live",
+  "priority": "P2",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "app/(main)/profile/chart/page.tsx",
+    "ref": "Owner 2026-12-17, Birth Chart Resonance: \"Implement every suggested improvement and recommendation\", \"Keep it on for teams but off for members for now\"."
+  },
+  "detail": "M1 of Birth Chart Resonance. /profile/chart shows the member's own reading, birth chart wheel and Human Design bodygraph, and an editor (components/profile/member-chart-editor.tsx) with birth date, time and how sure it is (exact, about right, unknown), city, and three switches: Use my chart (astrology_opt_in), Birth Chart Resonance (chart_resonance_opt_in) and the profile chip (chart_public); the last two need the first. Saves and Remove my birth details (app/(main)/profile/chart/actions.ts) write only the caller's member_match_prefs row through the session client. An about-right time is checked 90 minutes either side at save (lib/astrology/chart-chip.ts stableAcross, stored in birth_data.stable) and the chip names only what holds. The chip on /people/<handle> is Sun, Moon, Rising and Human Design type only, never the Chinese year or a slow planet. Everything sits behind CHART_RESONANCE_MEMBERS_ENABLED (lib/resonance/chart-flag.ts, .env.example blank, RUNBOOKS gate), off: the page is a 404, no chip, no settings link, the actions refuse. Needs migration 20270350200000 (LIVE-4402) before the switch goes on.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-4403.mjs",
+    "evidence": "Failed on main (no probe target: no page, no chip, no switch). Passes now."
+  },
+  "closed": "2026-12-17",
+  "wave": "W7"
+}
