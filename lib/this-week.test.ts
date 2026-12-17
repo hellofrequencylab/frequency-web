@@ -136,6 +136,22 @@ describe('grouping by region', () => {
     expect(small.events.map((e) => e.id)).toEqual(['e00', 'e01'])
   })
 
+  it('fills its seats with hosted gatherings first, then found listings, then low-listed Spaces, listed soonest first (LIVE-4486)', () => {
+    const rows = [
+      ...Array.from({ length: 6 }, (_, i) => row({ id: `found${i}`, seat_rank: 1, starts_at: `2026-10-16T0${i}:30:00` })),
+      ...Array.from({ length: 3 }, (_, i) => row({ id: `low${i}`, seat_rank: 2, starts_at: `2026-10-16T0${i}:15:00` })),
+      row({ id: 'hosted-late', seat_rank: 0, starts_at: '2026-10-20T19:00:00' }),
+      row({ id: 'hosted-sat', starts_at: '2026-10-17T10:00:00' }),
+    ]
+    const ids = northCountyIds(rows)
+    expect(ids).toHaveLength(MAX_PER_REGION)
+    expect(ids).toContain('hosted-late')
+    expect(ids).toContain('hosted-sat')
+    expect(ids.filter((id) => id.startsWith('low'))).toEqual([])
+    expect(ids.filter((id) => id.startsWith('found'))).toHaveLength(6)
+    expect(ids.at(-1)).toBe('hosted-late')
+  })
+
   it('builds the where line from venue, else location, else city, else nothing', () => {
     const rows = [
       row({ id: 'v', venue_name: 'Pine Hall', location: 'x', city: 'y' }),
