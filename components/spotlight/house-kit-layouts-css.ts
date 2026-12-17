@@ -36,6 +36,8 @@ export const HOUSE_KIT_LAYOUTS_CSS = `
 .hks-photo{position:relative;aspect-ratio:4/5;margin:-40px -20px 0;overflow:hidden;background:var(--hk-elev);clip-path:var(--hk-frame)}
 .hks-display{margin:0;font:var(--hk-weight) clamp(36px,10vw,52px)/1 var(--hk-display);text-transform:var(--hk-case);letter-spacing:var(--hk-track)}
 .hks-display em{font-style:var(--hk-em,italic);color:var(--hk-accent-text)}
+/* The app's [data-design] h1 rule (0,1,1) outranks a lone class, so the two headings restate the kit's ink at (0,2,0) (LIVE-4395). */
+.hks :is(.hks-name,.hks-display){color:var(--hk-text)}
 .hks-body{margin:0;font-size:16px;line-height:1.6;color:var(--hk-muted)}
 .hks-profile{display:flex;align-items:center;gap:16px;padding-top:12px}
 .hks-profile .hks-name{margin:0;font-size:28px}
