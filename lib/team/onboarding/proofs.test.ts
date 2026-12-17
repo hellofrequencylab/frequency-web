@@ -15,7 +15,7 @@ function query(table: string) {
 vi.mock('@/lib/supabase/admin', () => ({ createAdminClient: () => ({ from: (t: string) => query(t) }) }))
 vi.mock('server-only', () => ({}))
 
-import { TASKS } from './tasks'
+import { CUT_TASKS, TASKS } from './tasks'
 import { hasProof, runProof } from './proofs'
 
 // The Auto tasks whose result no table read can see. L2.9 is a reading task that makes nothing, so it stays a tick.
@@ -37,6 +37,10 @@ describe('onboarding proofs', () => {
     expect(core.filter((t) => !hasProof(t.key)).map((t) => t.key)).toEqual([])
   })
 
+  it('no proof is left over for a task that was cut (2026-12-17)', () => {
+    for (const k of CUT_TASKS) expect(hasProof(k), k).toBe(false)
+  })
+
   it('only an Auto task has a proof', () => {
     for (const t of TASKS.filter((x) => x.check !== 'auto')) expect(hasProof(t.key)).toBe(false)
     expect(hasProof(undefined)).toBe(false)
@@ -54,7 +58,7 @@ describe('onboarding proofs', () => {
 
   it('a sandbox task asks for the sandbox before it reads anything', async () => {
     tables.contacts = { count: 99 }
-    expect(await runProof('C14', 'p1', null)).toEqual({ ok: false, missing: 'Make your sandbox first. That is task A7.' })
+    expect(await runProof('C14', 'p1', null)).toEqual({ ok: false, missing: 'Make your sandbox first. It is in Start here, block 1.3.' })
   })
 
   it('says how far along a counted task is', async () => {

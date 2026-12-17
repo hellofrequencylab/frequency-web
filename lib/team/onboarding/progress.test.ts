@@ -32,9 +32,9 @@ function seed() {
   tables = {
     member_tags: [{ profile_id: 'emily', context: { group: 'staff', position: '', onboarding: { add: [], remove: [], buddy: 'dan' } } }],
     journey_plans: [
-      { id: 'pa', slug: 'team-a-welcome' },
-      { id: 'pb', slug: 'team-b-member' },
-      { id: 'pc', slug: 'team-c-space' },
+      { id: 'pa', slug: 'team-start' },
+      { id: 'pb', slug: 'team-space' },
+      { id: 'pc', slug: 'team-community' },
     ],
     journey_plan_items: [lesson('pa', 'a1', 0), lesson('pa', 'a2', 1), lesson('pb', 'b1', 0), lesson('pc', 'c1', 0)],
     team_members: [],
@@ -59,8 +59,8 @@ describe('getMyOnboarding', () => {
     const mine = await getMyOnboarding('emily', NOW)
     if (!mine.onTeam) throw new Error('expected a teammate')
     expect(mine.progress.stage).toBe('core')
-    expect(mine.progress.tracks.map((t) => [t.code, t.done, t.total])).toEqual([['A', 1, 2], ['B', 0, 1], ['C', 0, 1]])
-    expect(mine.progress.current?.task.href).toBe('/journeys/team-a-welcome/play?lesson=a2')
+    expect(mine.progress.tracks.map((t) => [t.code, t.done, t.total])).toEqual([['1', 1, 2], ['2', 0, 1]])
+    expect(mine.progress.current?.task.href).toBe('/journeys/team-start/play?lesson=a2')
     expect(mine.progress.daysStuck).toBe(5)
     expect(mine.buddy?.name).toBe('Daniel')
   })

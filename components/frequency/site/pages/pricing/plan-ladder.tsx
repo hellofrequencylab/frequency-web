@@ -30,9 +30,23 @@ export interface LadderStep {
   /** The tier hue, a token. */
   hue: string
   featured: boolean
+  /** The step's own button under it (owner card 2026-12-16, "Plans first, offer band, no switch"): every plan can be
+   *  acted on from the first screen. Server-rendered, so it carries its Non Profit and Crew variants. */
+  go?: ReactNode
 }
 
-export function PlanLadder({ steps, initial, children }: { steps: LadderStep[]; initial: LadderStepId; children: ReactNode }) {
+export function PlanLadder({
+  steps,
+  initial,
+  between,
+  children,
+}: {
+  steps: LadderStep[]
+  initial: LadderStepId
+  /** What stands between the steps and the open card (the Founding Year band while it sells). */
+  between?: ReactNode
+  children: ReactNode
+}) {
   const [pick, setPick] = useState<LadderStepId>(initial)
   const tabs = useRef<Partial<Record<LadderStepId, HTMLButtonElement | null>>>({})
   const detail = useRef<HTMLDivElement>(null)
@@ -82,34 +96,37 @@ export function PlanLadder({ steps, initial, children }: { steps: LadderStep[]; 
       </div>
       <div className="pl-steps" role="tablist" aria-label="Plans" onKeyDown={onKey}>
         {steps.map((s, i) => (
-          <button
-            key={s.id}
-            ref={(el) => {
-              tabs.current[s.id] = el
-            }}
-            type="button"
-            role="tab"
-            id={ladderTabId(s.id)}
-            aria-controls={ladderPanelId(s.id)}
-            aria-selected={pick === s.id}
-            tabIndex={pick === s.id ? 0 : -1}
-            className={s.featured ? 'pl-step is-feat' : 'pl-step'}
-            data-step={s.id}
-            style={{ '--fq-pc': s.hue } as React.CSSProperties}
-            onClick={() => setPick(s.id)}
-          >
-            {s.featured && <span className="pl-flag">Recommended</span>}
-            <span className="pl-rung">
-              <span className="pl-dot" aria-hidden="true" />
-              {`Step ${i + 1}`}
-            </span>
-            <b className="pl-name">{s.name}</b>
-            {s.tag}
-            <span className="pl-job">{s.job}</span>
-            <span className="pl-price">{s.price}</span>
-          </button>
+          <div key={s.id} className="pl-cell" data-step={s.id} role="presentation">
+            <button
+              ref={(el) => {
+                tabs.current[s.id] = el
+              }}
+              type="button"
+              role="tab"
+              id={ladderTabId(s.id)}
+              aria-controls={ladderPanelId(s.id)}
+              aria-selected={pick === s.id}
+              tabIndex={pick === s.id ? 0 : -1}
+              className={s.featured ? 'pl-step is-feat' : 'pl-step'}
+              data-step={s.id}
+              style={{ '--fq-pc': s.hue } as React.CSSProperties}
+              onClick={() => setPick(s.id)}
+            >
+              {s.featured && <span className="pl-flag">Recommended</span>}
+              <span className="pl-rung">
+                <span className="pl-dot" aria-hidden="true" />
+                {`Step ${i + 1}`}
+              </span>
+              <b className="pl-name">{s.name}</b>
+              {s.tag}
+              <span className="pl-job">{s.job}</span>
+              <span className="pl-price">{s.price}</span>
+            </button>
+            {s.go && <div className="pl-go">{s.go}</div>}
+          </div>
         ))}
       </div>
+      {between}
       <div className="pl-detail" ref={detail}>
         {children}
       </div>

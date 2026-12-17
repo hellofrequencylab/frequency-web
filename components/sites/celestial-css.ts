@@ -78,10 +78,31 @@ const SIGNATURE = [
   `@media (max-width:720px){${R} section[data-role="gallery"][data-variant="mosaic"][data-variant] ul[data-part="list"]{grid-template-columns:repeat(2,minmax(0,1fr)) !important}}`,
 ].join('')
 
+/** THE MASTHEAD AND FOOTER (LIVE-4349). The block pages share the site frame, so they wear the design's own masthead and footer
+ *  (the home and next-feast pages draw the design's markup itself, LIVE-4348): a flat parchment bar under a gilt double rule, the
+ *  name centred in the display face between the links, links in small spaced capitals, the call as an underlined accent link; and a
+ *  centred footer with the name and its line in the accent face. */
+const FRAME_DESIGN = [
+  `${R} .hs-header{padding:0 !important}`,
+  `${R} .hs-header .hs-pill{max-width:none !important;border-radius:0 !important;background:var(--cel-surface-100) !important;box-shadow:none !important;-webkit-backdrop-filter:none !important;backdrop-filter:none !important;animation:none !important;border-bottom:3px double color-mix(in srgb,var(--cel-gilt) 45%,transparent);padding:10px clamp(16px,4vw,48px) !important}`,
+  `${R} .hs-header .hs-brand{font-family:var(--cel-font-display);font-weight:600;font-size:22px;letter-spacing:-.01em;color:var(--cel-ink)}`,
+  `${R} .hs-nav a,${R} .hs-nav-mega{font-family:var(--cel-font-sans);text-transform:uppercase;letter-spacing:.14em;font-size:12px !important;font-weight:600;color:var(--cel-ink) !important;background:none !important;padding:8px 11px !important}`,
+  `${R} .hs-nav a:hover,${R} .hs-nav a[aria-current="page"]{color:var(--c-accent,var(--cel-gilt-text)) !important;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:7px}`,
+  `${R} .hs-header .hs-header-actions .hs-btn{background:none !important;color:var(--c-accent,var(--cel-gilt-text)) !important;box-shadow:none !important;border-radius:0 !important;padding:4px 0 !important;border-bottom:1px solid currentColor;font-family:var(--cel-font-sans);text-transform:uppercase;letter-spacing:.14em;font-size:12px;font-weight:600}`,
+  `@media (min-width:940px){${R} .hs-header .hs-pill{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) !important;grid-template-areas:"nav logo cta" !important}${R} .hs-header .hs-brand{justify-self:center;padding:0 18px}${R} .hs-header .hs-nav-track{margin:0 !important;padding-left:0 !important}${R} .hs-header .hs-header-actions{justify-self:end}}`,
+  `${R} .hs-footer-top{grid-template-columns:1fr !important;justify-items:center;text-align:center;border-top:1px solid color-mix(in srgb,var(--cel-gilt) 35%,transparent) !important}`,
+  `${R} .hs-footer-brand{align-items:center !important}`,
+  `${R} .hs-footer-brand .hs-brand{font-family:var(--cel-font-display);font-weight:600;font-size:26px;color:var(--cel-ink)}`,
+  `${R} .hs-footer-brand p{font-family:var(--cel-font-accent);font-size:18px;color:var(--c-accent,var(--cel-gilt-text)) !important}`,
+  `${R} .hs-footer-links{justify-content:center}`,
+  `${R} .hs-footer-links a{font-family:var(--cel-font-sans);font-size:14px}`,
+  `${R} .hs-footer{justify-content:center !important;flex-direction:column;gap:12px !important;text-align:center}`,
+].join('')
+
 /** The theme sheet: faces, the design's --cel-* tokens (parchment and night; the private pages load them beside their own template,
  *  so CT_CSS alone leaves every contract name unresolved, LIVE-4341), role blocks, elements and the design's components, under the
  *  public root. */
-export const CELESTIAL_CSS = `${CT_FACES}${CT_TOKENS_CSS.replaceAll(PRIVATE_ROOT, CELESTIAL_ROOT)}${CT_CSS.replaceAll(PRIVATE_ROOT, CELESTIAL_ROOT)}${CONTRACT}${FRAME}${SIGNATURE}`
+export const CELESTIAL_CSS = `${CT_FACES}${CT_TOKENS_CSS.replaceAll(PRIVATE_ROOT, CELESTIAL_ROOT)}${CT_CSS.replaceAll(PRIVATE_ROOT, CELESTIAL_ROOT)}${CONTRACT}${FRAME}${SIGNATURE}${FRAME_DESIGN}`
 
 /** The editor canvas wears the theme under its own marker, like every editor-only skin. */
 export function celestialEditorCss(): string {

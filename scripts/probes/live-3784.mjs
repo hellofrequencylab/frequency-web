@@ -10,7 +10,8 @@ const bad = []
 
 const tasks = read('lib/team/onboarding/tasks.ts')
 const count = (tasks.match(/^  t\('/gm) ?? []).length
-if (count !== 165) bad.push(`lib/team/onboarding/tasks.ts lists ${count} tasks, not 165`)
+// 165 until the owner's 2026-12-17 regroup cut 20 repeats (LIVE-4373, ADR-2028); the rest are block sections.
+if (count !== 145) bad.push(`lib/team/onboarding/tasks.ts lists ${count} tasks, not 145`)
 
 const SCRIPT = 'scripts/sync-team-onboarding.mts'
 if (!existsSync(SCRIPT)) bad.push(`${SCRIPT} is missing`)
@@ -19,9 +20,10 @@ else {
   const bare = run()
   if (bare.status === 0 || bare.stdout.trim()) bad.push('the sync script runs without --dry-run or --sql')
   const dry = run('--dry-run')
-  if (dry.status !== 0 || !dry.stdout.includes('165 tasks across 12 tracks') || /insert into|update /.test(dry.stdout)) bad.push('the sync dry run does not describe 165 tasks, or prints SQL')
+  // One lesson per study block since the owner's 2026-12-17 regroup (LIVE-4373, ADR-2028): 32 blocks, 6 tracks.
+  if (dry.status !== 0 || !dry.stdout.includes('32 study blocks across 6 tracks') || /insert into|update /.test(dry.stdout)) bad.push('the sync dry run does not describe 32 study blocks, or prints SQL')
   const sql = run('--sql')
-  if (sql.status !== 0 || (sql.stdout.match(/^insert into journey_plan_items /gm) ?? []).length !== 165) bad.push('the sync SQL does not create one lesson per task')
+  if (sql.status !== 0 || (sql.stdout.match(/^insert into journey_plan_items /gm) ?? []).length !== 32) bad.push('the sync SQL does not create one lesson per study block')
   if (/update journey_plans|on conflict|delete from/i.test(sql.stdout)) bad.push('the sync SQL edits an existing Journey or deletes something')
   if (/set (title|body)\b|, (title|body) =/.test(sql.stdout)) bad.push('the sync SQL overwrites lesson words')
 }
@@ -38,4 +40,4 @@ if (bad.length) {
   console.error('LIVE-3784 FAIL:\n- ' + bad.join('\n- '))
   process.exit(1)
 }
-console.log('LIVE-3784 ok: 165 tasks, a sync that only prints SQL when told to, and the task card in the lesson view')
+console.log('LIVE-3784 ok: 145 tasks in 32 study blocks, a sync that only prints SQL when told to, and the task card in the lesson view')

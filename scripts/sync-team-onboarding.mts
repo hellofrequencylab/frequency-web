@@ -1,5 +1,5 @@
-// Sync the TEAM ONBOARDING tracks: the 12 private Journeys on the hq Space and one lesson per task, from the
-// task list in lib/team/onboarding/tasks.ts (plan: "Task facts live in code, words live in the Journey").
+// Sync the TEAM ONBOARDING tracks: the 6 private Journeys on the hq Space and one lesson per study block, from
+// the block list in lib/team/onboarding/tasks.ts (2026-12-17: 32 blocks, each a few sections, one task a section) (plan: "Task facts live in code, words live in the Journey").
 //
 //   pnpm onboarding:sync --dry-run                           what it would write, no SQL
 //   pnpm onboarding:sync --sql > /tmp/team-onboarding.sql     the one transaction to apply
@@ -10,19 +10,19 @@
 // WHAT THE TRANSACTION DOES, and nothing else:
 //   - Creates a track's Journey when no Journey has its slug. An existing one is never edited, so its
 //     title, summary and settings stay whatever the Journey editor last saved.
-//   - Creates a task's lesson when the track has no lesson carrying that task key, with a starter title and
-//     body. Daniel rewrites both in the Journey editor.
+//   - Creates a block's lesson when the track has no lesson carrying that block key, with a starter title and
+//     body (a heading and the build line per section). Daniel rewrites both in the Journey editor.
 //   - For a lesson that already carries the key, writes settings.onboarding and NOTHING else: not the
 //     title, not the body, not the order, not any other settings key. An edited lesson is never overwritten.
 // Lessons are matched by settings.onboarding.key, never by id, so a lesson rebuilt by hand keeps syncing.
 // Every statement is guarded by the track's slug, category and Space together, so a Journey that merely
 // shares a slug is never written to. Running the transaction twice changes nothing the second time.
 //
-// A task removed from the list is NOT deleted here: its lesson holds people's progress, so retiring one is
+// A block removed from the list is NOT deleted here: its lesson holds people's progress, so retiring one is
 // a decision made in the Journey editor.
 
 import { pathToFileURL } from 'node:url'
-import { TASKS, taskSettings } from '../lib/team/onboarding/tasks.ts'
+import { BLOCKS, blockTasks, taskSettings } from '../lib/team/onboarding/tasks.ts'
 
 // Mirrors lib/team/onboarding/contract.ts (TEAM_ONBOARDING_CATEGORY, TEAM_ONBOARDING_SPACE_SLUG, TRACKS).
 // Restated because this script runs under node's type stripping, where contract.ts's "@/" imports do not
@@ -32,22 +32,16 @@ export const SPACE_SLUG = 'hq'
 /** The house account, the same author every hq Journey is seeded under (scripts/seed-frequency-hosts.mts). */
 const AUTHOR_HANDLE = 'frequency'
 export const TRACK_TITLES: Record<string, string> = {
-  'team-a-welcome': 'Welcome and how we work',
-  'team-b-member': 'Frequency as a member',
-  'team-c-space': 'Running a Space',
-  'team-l1-hosting': 'Hosting and community',
-  'team-l2-programs': 'Programs and teaching',
-  'team-l3-sales': 'Sales and CRM',
-  'team-l4-email': 'Email and automation',
-  'team-l5-growth': 'Growth, codes and numbers',
-  'team-l6-money': 'Money and commerce',
-  'team-l7-support': 'Support and trust',
-  'team-l8-platform': 'Platform admin',
-  'team-l9-janitor': 'Janitor and governance',
+  'team-start': 'Start here',
+  'team-space': 'Running a Space',
+  'team-community': 'Community, programs and care',
+  'team-growth': 'Growth: sales, email and numbers',
+  'team-money': 'Money and commerce',
+  'team-platform': 'Platform and governance',
 }
 
-/** Minutes a starter lesson is given; the track totals in the plan work out to about ten a task. */
-const STARTER_MINUTES = 10
+/** Minutes a starter lesson is given per section; the plan's totals work out to about ten a task. */
+const MINUTES_PER_SECTION = 10
 
 const q = (s: string) => `'${s.replace(/'/g, "''")}'`
 const SPACE = `(select id from spaces where slug = ${q(SPACE_SLUG)})`
@@ -55,33 +49,36 @@ const SPACE = `(select id from spaces where slug = ${q(SPACE_SLUG)})`
 const planOf = (slug: string) =>
   `(select id from journey_plans where slug = ${q(slug)} and category = ${q(CATEGORY)} and space_id = ${SPACE})`
 
-type Task = (typeof TASKS)[number]
+type Block = (typeof BLOCKS)[number]
 
-/** The words a lesson is created with. Only ever written on first create. */
-function starter(task: Task): { title: string; body: string } {
-  return { title: `${task.key} · ${task.title}`, body: task.build }
+/** The words a lesson is created with: a heading and the build line per section. Only ever written on first create. */
+function starter(block: Block): { title: string; body: string } {
+  const body = blockTasks(block)
+    .map((t) => `## ${t.title}\n\n${t.build}`)
+    .join('\n\n')
+  return { title: `${block.key} · ${block.title}`, body }
 }
 
-function trackSql(slug: string, tasks: Task[]): string[] {
+function trackSql(slug: string, blocks: Block[]): string[] {
   const out: string[] = []
-  out.push(`-- ${slug}: ${tasks.length} tasks`)
+  out.push(`-- ${slug}: ${blocks.length} study blocks`)
   out.push(
     `insert into journey_plans (id, slug, title, summary, author_id, space_id, visibility, status, category, sequential)\n` +
       `select gen_random_uuid(), ${q(slug)}, ${q(TRACK_TITLES[slug])}, ${q(`Team onboarding: ${TRACK_TITLES[slug].toLowerCase()}.`)}, ` +
       `(select id from profiles where handle = ${q(AUTHOR_HANDLE)}), ${SPACE}, 'private', 'approved', ${q(CATEGORY)}, true\n` +
       `where not exists (select 1 from journey_plans where slug = ${q(slug)});`,
   )
-  tasks.forEach((task, i) => {
-    const facts = `${q(JSON.stringify(taskSettings(task)))}::jsonb`
-    const here = `plan_id = ${planOf(slug)} and settings->'onboarding'->>'key' = ${q(task.key)}`
-    const { title, body } = starter(task)
+  blocks.forEach((block, i) => {
+    const facts = `${q(JSON.stringify(taskSettings(block)))}::jsonb`
+    const here = `plan_id = ${planOf(slug)} and settings->'onboarding'->>'key' = ${q(block.key)}`
+    const { title, body } = starter(block)
     out.push(
       `update journey_plan_items set settings = jsonb_set(coalesce(settings, '{}'::jsonb), '{onboarding}', ${facts})\n` +
         `where ${here} and settings->'onboarding' is distinct from ${facts};`,
     )
     out.push(
       `insert into journey_plan_items (id, plan_id, block_type, parent_id, title, body, sort_order, required, est_minutes, settings)\n` +
-        `select gen_random_uuid(), p.id, 'lesson', null, ${q(title)}, ${q(body)}, ${i}, true, ${STARTER_MINUTES}, jsonb_build_object('onboarding', ${facts})\n` +
+        `select gen_random_uuid(), p.id, 'lesson', null, ${q(title)}, ${q(body)}, ${i}, true, ${block.sections.length * MINUTES_PER_SECTION}, jsonb_build_object('onboarding', ${facts})\n` +
         `from journey_plans p where p.id = ${planOf(slug)}\n` +
         `and not exists (select 1 from journey_plan_items where ${here});`,
     )
@@ -89,11 +86,11 @@ function trackSql(slug: string, tasks: Task[]): string[] {
   return out
 }
 
-/** Tasks grouped by track, in list order. */
-export function tasksByTrack(): Map<string, Task[]> {
-  const by = new Map<string, Task[]>()
+/** Study blocks grouped by track, in list order. */
+export function blocksByTrack(): Map<string, Block[]> {
+  const by = new Map<string, Block[]>()
   for (const slug of Object.keys(TRACK_TITLES)) by.set(slug, [])
-  for (const task of TASKS) by.get(task.track)?.push(task)
+  for (const block of BLOCKS) by.get(block.track)?.push(block)
   return by
 }
 
@@ -108,7 +105,7 @@ export function buildSyncSql(): string {
     `  if (select id from profiles where handle = ${q(AUTHOR_HANDLE)}) is null then raise exception 'team onboarding sync: no profile with handle ${AUTHOR_HANDLE}'; end if;`,
     `end $$;`,
   ]
-  for (const [slug, tasks] of tasksByTrack()) lines.push(...trackSql(slug, tasks))
+  for (const [slug, blocks] of blocksByTrack()) lines.push(...trackSql(slug, blocks))
   lines.push(`commit;`)
   return lines.join('\n') + '\n'
 }
@@ -116,12 +113,13 @@ export function buildSyncSql(): string {
 /** What a run would write, in words. No SQL, no database. */
 export function describeSync(): string {
   const lines = [`Team onboarding sync, dry run. Nothing is written.`, `Space: ${SPACE_SLUG} · category: ${CATEGORY} · author: @${AUTHOR_HANDLE}`, ``]
-  for (const [slug, tasks] of tasksByTrack()) {
-    const n = (k: string) => tasks.filter((t) => t.check === k).length
-    lines.push(`${slug}  "${TRACK_TITLES[slug]}"  ${tasks.length} tasks (auto ${n('auto')}, self ${n('self')})  ${tasks[0]?.key} to ${tasks.at(-1)?.key}`)
+  for (const [slug, blocks] of blocksByTrack()) {
+    const sections = blocks.reduce((n, x) => n + x.sections.length, 0)
+    const auto = blocks.filter((x) => taskSettings(x).check === 'auto').length
+    lines.push(`${slug}  "${TRACK_TITLES[slug]}"  ${blocks.length} blocks, ${sections} sections (auto ${auto}, self ${blocks.length - auto})  ${blocks[0]?.key} to ${blocks.at(-1)?.key}`)
   }
-  lines.push(``, `${TASKS.length} tasks across ${tasksByTrack().size} tracks.`)
-  lines.push(`Per track: create the Journey if its slug is free. Per task: create the lesson if no lesson carries its key, else write settings.onboarding only.`)
+  lines.push(``, `${BLOCKS.length} study blocks across ${blocksByTrack().size} tracks.`)
+  lines.push(`Per track: create the Journey if its slug is free. Per block: create the lesson if no lesson carries its key, else write settings.onboarding only.`)
   lines.push(`To get the SQL: pnpm onboarding:sync --sql`)
   return lines.join('\n') + '\n'
 }

@@ -1,0 +1,20 @@
+{
+  "id": "LIVE-4373",
+  "title": "Team onboarding is 6 categories of 32 sectioned study blocks instead of 12 tracks of 165 one-screen tasks",
+  "lane": "live",
+  "priority": "P1",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "lib/team/onboarding/tasks.ts",
+    "ref": "Owner 2026-12-17 00:33Z: \"Do a deep audit of all the onboarding tasks, and cut the complexity in half. Make it a few larger categories with longer, sectional study blocks.\""
+  },
+  "detail": "Audit of all 165 team onboarding tasks in code and production: 12 tracks, 165 one-screen lessons, 2 teammates enrolled in all 12, and one person with progress (Daniel, all 10 of Track A). Now 6 tracks (Start here, Running a Space, Community programs and care, Growth, Money, Platform and governance) of 32 study blocks, each 3 to 7 sections; a section is one kept task with its tour, sandbox and proof. 20 tasks were cut as repeats or dead ends (CUT_TASKS with reasons). An Auto block passes only when every proven section passes, and the miss names the section. The block card (task-panel.tsx) and the rebuilt Focus view (task-beats.tsx) draw the sections. ADR-2028.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-4373.mjs",
+    "evidence": "Failed on main (12 onboarding tracks). Passes on the branch: 6 tracks, 32 study blocks, 145 sections. Production 2026-12-17 ~01:20Z (Supabase connector): backups ops_backup.{journey_plans,journey_plan_items,journey_enrollments,journey_lesson_progress,crm_tasks,member_tags}_team_blocks_20261217; 6 new Journeys on hq with 32 block lessons (145 sections, bodies = the old lessons' words under one heading each); Daniel and Emily enrolled in all 6; Daniel's 10 Track A ticks carried to blocks 1.1, 1.2 and 1.3; Projects track to-dos now one per new track (6 repurposed each, 11 surplus open zero-progress to-dos removed, Daniel's done Track A to-do kept). The 12 old Journeys are retired after merge (draft + retired category), nothing else deleted."
+  },
+  "closed": "2026-12-17",
+  "wave": "W7"
+}
