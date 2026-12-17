@@ -7,6 +7,7 @@ import { WEBSITE_THEMES_LIVE } from '@/lib/sites/editor/state'
 import { BOUTIQUE_CHROME_COPY, boutiqueFooterColumns, boutiqueNavLinks } from '@/components/sites/boutique-chrome'
 import { boutiqueSiteKit } from '@/lib/sites/kits/boutique-site'
 import { presentationDefault } from '@/components/sites/presentation'
+import { isThemeFeatureId, THEME_FEATURES } from '@/lib/themes/theme-feature-data'
 
 // THE BOUTIQUE THEME (owner 2026-12-16): the public twin of the private Shear theme. Same measured families and grounds on its own
 // root and --btq-* tokens, the same skin signature, a wordmark lockup instead of a studio's mark, and a neutral ten-page kit with no
@@ -16,6 +17,12 @@ describe('Boutique theme', () => {
   it('has a live render and keeps Shear’s palette line for line', () => {
     expect(WEBSITE_THEMES_LIVE.has('Boutique')).toBe(true)
     expect(BOUTIQUE_PALETTE).toEqual(SHEAR_PALETTE)
+  })
+
+  it('draws the full theme page Craftsman and Alloy have, with a Linen and Evening switch (LIVE-4488)', () => {
+    expect(isThemeFeatureId('boutique')).toBe(true)
+    expect(THEME_FEATURES.boutique.night).toBe(true)
+    expect(THEME_FEATURES.boutique.registerNotes).toEqual(['Linen', 'Evening'])
   })
 
   it('keeps every family readable: the label on the fill and the accent text on its ground pass AA in both registers', () => {
