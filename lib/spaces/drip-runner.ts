@@ -73,6 +73,7 @@ import { dripMergeValues, fillDripMergeFields } from '@/lib/spaces/drip-merge'
 import { checkDripDraft, dripStepDraft, dripStepTemplate } from '@/lib/spaces/drip-check'
 import { checkOutgoingEmail } from '@/lib/email-studio/send-check'
 import { checkFounderRecipient } from '@/lib/crm/recipient-check'
+import { claimEventVerdict, claimTokenFromLink, type ClaimEventFacts } from '@/lib/crm/claim-event-check'
 import { envFlag, envStringOrNull } from '@/lib/env/string'
 import { normalizeDelayHours } from '@/lib/spaces/automation'
 import { isError } from '@/lib/action-result'
@@ -725,14 +726,30 @@ async function sendPersonalStep(
   if (await isContactTopicMuted({ email, spaceId, topic: 'marketing' })) return { kind: 'stop', reason: 'muted' }
   // Owner 2026-12-09 (lib/crm/outreach-fit.ts): founder outreach never reaches anything that sells alcohol or a
   // church, synagogue or mosque (Abrahamic traditions; spiritual centers are welcome), however the person got into the sequence.
+  // EMAIL-126: the contact is read first so the screen also sees the name on their card ("Kim (Soundcraft
+  // Wellness)"); a hand-enrolled lead often has no context.name, and then only the address was screened.
+  const contact = await readContact(db, spaceId, row.contact_id)
   if (founderLane) {
     const { isAlcoholVenue, isReligiousInstitution } = await import('@/lib/crm/outreach-fit')
     const c = row.context ?? {}
     const name = typeof c.name === 'string' ? c.name : null
-    if (isAlcoholVenue([email, name, typeof c.event_name === 'string' ? c.event_name : null])) {
+    if (isAlcoholVenue([email, name, contact.displayName, typeof c.event_name === 'string' ? c.event_name : null])) {
       return { kind: 'stop', reason: 'alcohol_venue' }
     }
-    if (isReligiousInstitution([email, name])) return { kind: 'stop', reason: 'religious_institution' }
+    if (isReligiousInstitution([email, name, contact.displayName])) return { kind: 'stop', reason: 'religious_institution' }
+    // EMAIL-126: a note about their event is re-checked against the event itself before every step. Taken down,
+    // deleted or already published stops it; a date that has gone by holds it until the draft moves to their next date.
+    const token = claimTokenFromLink(c.claim_link)
+    if (token) {
+      const facts = await readClaimEvent(db, token)
+      if (facts === 'fault') return { kind: 'wait', at: new Date(now.getTime() + SPACE_HOLD_RECHECK_MS) }
+      const verdict = claimEventVerdict(facts, now)
+      if (verdict === 'removed') return { kind: 'stop', reason: 'event_removed' }
+      if (verdict === 'claimed') return { kind: 'stop', reason: 'claimed' }
+      if (verdict === 'passed') {
+        return holdForCheck(db, row, step.step_order, ['their event has passed: move the private draft to their next date, or stop this note'])
+      }
+    }
   }
   // EMAIL-109: before a person's FIRST note from an outreach inbox, check their domain takes mail at all. A
   // dead domain is a certain bounce counted against the inbox; skipping it costs one DNS read. 'unknown'
@@ -744,7 +761,6 @@ async function sendPersonalStep(
     ])
     if ((await mailDomainVerdict(emailDomain(email))) === 'no') return { kind: 'stop', reason: 'no_mail_domain' }
   }
-  const contact = await readContact(db, spaceId, row.contact_id)
   const profileId = contact.profileId
   if (profileId) {
     const gate = await resolveSendGate(profileId, 'email', 'lifecycle', {
@@ -1020,6 +1036,37 @@ function mergeValuesFor(row: DueEnrollmentRow, contactName: string | null) {
 
 /** A Space contact's member profile (null for a lead with no account) and display name (for
  *  {{first_name}}). FAIL-SAFE to nulls. */
+/** EMAIL-126: the event behind a claim token, null when no row has it any more, 'fault' when the read failed. */
+async function readClaimEvent(
+  db: { from: (t: string) => Record<string, (...a: unknown[]) => unknown> },
+  token: string,
+): Promise<ClaimEventFacts | null | 'fault'> {
+  try {
+    const q = db.from('events') as unknown as {
+      select: (c: string) => {
+        eq: (c: string, v: string) => {
+          maybeSingle: () => Promise<{
+            data: { starts_at?: string | null; time_zone?: string | null; removed_at?: string | null; claimed_at?: string | null; host_id?: string | null } | null
+            error: unknown
+          }>
+        }
+      }
+    }
+    const { data, error } = await q.select('starts_at, time_zone, removed_at, claimed_at, host_id').eq('claim_token', token).maybeSingle()
+    if (error) return 'fault'
+    if (!data) return null
+    return {
+      startsAt: data.starts_at ?? null,
+      timeZone: data.time_zone ?? null,
+      removedAt: data.removed_at ?? null,
+      claimedAt: data.claimed_at ?? null,
+      hostId: data.host_id ?? null,
+    }
+  } catch {
+    return 'fault'
+  }
+}
+
 async function readContact(
   db: { from: (t: string) => Record<string, (...a: unknown[]) => unknown> },
   spaceId: string,
