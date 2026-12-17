@@ -406,8 +406,8 @@ export async function SitePage({
   // Celestial (lib/theme/celestial.ts): the public twin of The Celestial Table. Parchment and gilt with the season's accent (the
   // owner's season or Gilt pick wins), Parchment first with a Night register; its faces ride its own sheet.
   const celestialSite = siteStyle.theme === 'celestial'
-  // Alloy (lib/theme/alloy.ts): the public twin of the Copper Armory forge. Its kit pages are drawn above (alloyPageOf); any other
-  // page the owner builds wears the forge sheet in the register and metal the owner picked, with the forge's faces.
+  // Alloy (lib/theme/alloy.ts): the forge at night, dark only. Its kit pages are drawn above (alloyPageOf); any other page the
+  // owner builds wears the same forge in the metal the owner picked.
   const alloySite = siteStyle.theme === 'alloy'
   // The site THEME picks the skin (Bold is the Menswork skin), the website FONT SET the faces (ADR-1726).
   const theme = render.fonts
@@ -453,7 +453,7 @@ export async function SitePage({
                   : celestialSite
                     ? { theme: 'celestial' as const, season: mensworkSeason(new Date()), celestial: { season: celestialSiteSeason(websiteBrand.accent, new Date()), register: siteDials(siteStyle, themeEditor('celestial').own).register === 'night' ? ('night' as const) : ('day' as const) } }
                   : alloySite
-                    ? { theme: 'alloy' as const, season: mensworkSeason(new Date()), alloy: { mode: siteDials(siteStyle, themeEditor('alloy').own).register === 'day' ? ('day' as const) : ('night' as const), metal: alloyMetal(siteStyle.dials?.accent) } }
+                    ? { theme: 'alloy' as const, season: mensworkSeason(new Date()), alloy: { metal: alloyMetal(siteStyle.dials?.accent) } }
                   : travelSite
                     ? { theme: 'travel' as const, season: mensworkSeason(new Date()), register: siteDials(siteStyle, themeEditor('travel').own).register === 'night' ? ('night' as const) : ('day' as const), travel: travelChromeOf(websitePage?.doc) }
                   : servicesSite
@@ -476,7 +476,7 @@ export async function SitePage({
     return (
       <AccentScope vars={accentVars} theme={theme}>
         {skin ? (
-          <div data-house-theme={skin.theme} data-th={skin.theme === 'new-world' || skin.theme === 'services' || skin.theme === 'mindless' ? skin.register ?? 'night' : skin.theme === 'aiden-tyack' || skin.theme === 'craftsman' || skin.theme === 'jack-up-the-vibe' || skin.theme === 'shear' || skin.theme === 'cowork' || skin.theme === 'boutique' ? skin.register ?? 'day' : undefined} data-type={skin.dials?.type} data-motion={skin.dials?.motion} data-image={skin.dials?.image} data-season={skin.theme === 'celestial' ? skin.celestial?.season ?? undefined : skin.season} data-theme={skin.theme === 'celestial' ? (skin.celestial?.register === 'night' ? 'night' : 'parchment') : undefined} data-ca-mode={skin.alloy?.mode} data-ca-metal={skin.alloy && skin.alloy.metal !== 'gold' ? skin.alloy.metal : undefined} data-time={skin.theme === 'travel' ? skin.register : undefined} data-scheme={skin.theme === 'aiden-tyack' || skin.theme === 'craftsman' || skin.theme === 'jack-up-the-vibe' || skin.theme === 'shear' || skin.theme === 'cowork' || skin.theme === 'boutique' ? skin.family : skin.scheme} className={siteFontClass}>
+          <div data-house-theme={skin.theme} data-th={skin.theme === 'new-world' || skin.theme === 'services' || skin.theme === 'mindless' ? skin.register ?? 'night' : skin.theme === 'aiden-tyack' || skin.theme === 'craftsman' || skin.theme === 'jack-up-the-vibe' || skin.theme === 'shear' || skin.theme === 'cowork' || skin.theme === 'boutique' ? skin.register ?? 'day' : undefined} data-type={skin.dials?.type} data-motion={skin.dials?.motion} data-image={skin.dials?.image} data-season={skin.theme === 'celestial' ? skin.celestial?.season ?? undefined : skin.season} data-theme={skin.theme === 'celestial' ? (skin.celestial?.register === 'night' ? 'night' : 'parchment') : undefined} data-ca-metal={skin.alloy && skin.alloy.metal !== 'gold' ? skin.alloy.metal : undefined} data-time={skin.theme === 'travel' ? skin.register : undefined} data-scheme={skin.theme === 'aiden-tyack' || skin.theme === 'craftsman' || skin.theme === 'jack-up-the-vibe' || skin.theme === 'shear' || skin.theme === 'cowork' || skin.theme === 'boutique' ? skin.family : skin.scheme} className={siteFontClass}>
             <style>{wildSite ? WILDHEART_CSS : netSite ? NETWORK_CSS : networkKitSite ? NETWORK_KIT_CSS : templeSite ? TEMPLE_CSS : templeKitSite ? TEMPLE_KIT_CSS : midnightSite ? MIDNIGHT_CSS : designerSite ? DESIGNER_CSS : freeHumanSite ? FREE_HUMAN_CSS : newWorldSite ? NEW_WORLD_CSS + NEW_WORLD_DIALS_CSS : cyberwitchSite ? CYBERWITCH_CSS : mindlessSite ? MINDLESS_CSS : aidenTyackSite ? AIDEN_TYACK_CSS : craftsmanSite ? CRAFTSMAN_CSS : juvSite ? JUV_CSS : shearSite ? SHEAR_CSS : boutiqueSite ? BOUTIQUE_CSS : coworkSite ? COWORK_CSS : celestialSite ? CELESTIAL_CSS : alloySite ? ALLOY_CSS : travelSite ? TRAVEL_CSS : servicesSite ? SERVICES_SITE_CSS : MENSWORK_CSS}</style>
             <SiteComingSoon brandName={brandName} profileHref={profileHref} />
           </div>

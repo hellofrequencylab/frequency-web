@@ -4,7 +4,7 @@ import { mayWearTheme, readSiteStyle } from '@/lib/theme/site-style'
 import { alloyMetal, type AlloyMetalId } from '@/lib/theme/alloy'
 import type { SpaceSpotlightFacts } from '@/lib/spotlight/space-kit-page'
 
-// THE ALLOY SPOTLIGHT CONTENT (LIVE-4291). Alloy is the alchemist's study, a public theme on the shared kit: six
+// THE ALLOY SPOTLIGHT CONTENT (LIVE-4291). Alloy is the forge at night, a public theme with its own kit: six
 // link-in-bio looks, drawn only from the Space's own parts. The owner's Links are the doors (each in its own style, else
 // a card), the Button (or the link marked main) is the main call, and with no links the doors open the Space's website
 // and contact page. No logo means a lettered plate, never a borrowed mark; no sample dates, prices or products are drawn.
@@ -20,7 +20,6 @@ export interface AlloySpotlightContent {
   cover: string | null
   main: { label: string; href: string }
   doors: AlloySpotlightDoor[]
-  mode: 'night' | 'day'
   metal: AlloyMetalId
 }
 
@@ -50,7 +49,6 @@ export function alloySpacePage(
     cover: space.coverImageUrl ?? null,
     main: facts.button ?? (main ? { label: main.label, href: main.url } : { label: 'Visit the shop', href: siteUrl }),
     doors,
-    mode: style.dials?.register === 'day' ? 'day' : 'night',
     metal: alloyMetal(style.dials?.accent),
   }
 }

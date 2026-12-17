@@ -8,13 +8,13 @@
   "offered": true,
   "site": {
     "label": "Alloy",
-    "description": "The alchemist's study: a midnight ground, parchment by day, carved capitals and one metal in gold, silver or black gold. Night first, with a Day register.",
+    "description": "The forge at night: black iron, candlelight and one metal in gold, silver, black gold or rose gold. Dark only, for people who make things by hand.",
     "defaultFonts": "modern"
   },
   "library": {
-    "tagline": "A midnight study and one precious metal. The slow work, made visible.",
-    "madeFor": "alchemists, ritual and candle makers, apothecaries, small studies and anyone whose work is a slow transformation",
-    "signature": "Night first with a parchment Day, Cinzel capitals over EB Garamond, fine gilt rules and one metal from three: gold, silver or black gold.",
+    "tagline": "Black iron, one fire and one precious metal. Slow craft, old magic.",
+    "madeFor": "candle makers, knife makers, potters, bookbinders, jewelers and anyone who makes things by hand",
+    "signature": "Dark only, with Cinzel Decorative titles, struck plates, tooled frames and one metal from four: gold, silver, black gold or rose gold.",
     "surfaces": [
       {
         "id": "spotlight",
@@ -52,10 +52,7 @@
       ]
     },
     "dials": {
-      "register": {
-        "supported": true,
-        "default": "night"
-      },
+      "register": "fixed",
       "corners": "supported",
       "spacing": "supported",
       "header": "supported",
@@ -68,10 +65,10 @@
     },
     "looks": [
       {
-        "id": "study",
-        "label": "Study",
+        "id": "forge",
+        "label": "Forge",
         "dials": {
-          "register": "night",
+          "accent": "gold",
           "corners": "subtle",
           "spacing": "balanced",
           "header": "bar",
@@ -79,10 +76,21 @@
         }
       },
       {
-        "id": "vault",
-        "label": "Vault",
+        "id": "moonlit",
+        "label": "Moonlit",
         "dials": {
-          "register": "night",
+          "accent": "silver",
+          "corners": "subtle",
+          "spacing": "airy",
+          "header": "bar",
+          "footer": "full"
+        }
+      },
+      {
+        "id": "nightfall",
+        "label": "Nightfall",
+        "dials": {
+          "accent": "black-gold",
           "corners": "square",
           "spacing": "compact",
           "header": "bar",
@@ -90,10 +98,10 @@
         }
       },
       {
-        "id": "parchment",
-        "label": "Parchment",
+        "id": "rosefire",
+        "label": "Rosefire",
         "dials": {
-          "register": "day",
+          "accent": "rose-gold",
           "corners": "soft",
           "spacing": "airy",
           "header": "pill",

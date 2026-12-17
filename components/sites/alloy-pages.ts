@@ -6,6 +6,8 @@
 // guarantee, no policy, no claim about a material. Everything a visitor reads about the business is the Space's own (its
 // name, tagline, about, FAQ, reviews, shop, events, plans, groups, library and booking), read live on the server.
 
+import type { AlloyIconName } from './alloy-kit'
+
 /** Every page address the kit draws. Book, Membership, Groups and Library draw only while the Space has them. */
 export const ALLOY_PAGES = ['home', 'about', 'product', 'checkout', 'contact', 'whats-on', 'join', 'book', 'membership', 'groups', 'library'] as const
 export type AlloyPage = (typeof ALLOY_PAGES)[number]
@@ -75,24 +77,21 @@ export function alloyHref(siteBase: string, page: AlloyPage, anchor?: string): s
   return anchor ? `${path}#${anchor}` : path
 }
 
-/** The kit's art: the study's ground, the motes and the three glyphs (no business's photographs or marks). */
+/** The kit's art: the workshop at night, the hammered iron, the engraved circle and the forged objects in each metal (no business's
+ *  photographs or marks). */
 export const ALLOY_ASSETS = '/sites/alloy/'
 
 /** How buying works on an Alloy site. True of every Space: the cart is a claim list, a piece pays on its own Frequency page
  *  or is claimed by message, and the owner replies. */
 export const ALLOY_STEPS = [
-  { title: 'Pick a Piece', body: 'Browse the shop and add what you want to your list.' },
-  { title: 'Claim It', body: 'Pay by card where a piece offers it, or send your claim with any notes.' },
-  { title: 'Hear Back', body: 'We confirm by email with delivery or pickup.' },
-  { title: 'Get It in Hand', body: 'Shipped to you, or picked up in person.' },
-]
+  { title: 'Pick a Piece', body: 'Browse the shop and claim what calls to you.', icon: 'ring' },
+  { title: 'Claim It', body: 'Pay by card where a piece offers it, or send your claim with any notes.', icon: 'flame' },
+  { title: 'Hear Back', body: 'We confirm by email with delivery or pickup.', icon: 'grimoire' },
+  { title: 'Hold It', body: 'Shipped to you, or picked up in person.', icon: 'key' },
+] satisfies { title: string; body: string; icon: AlloyIconName }[]
 
 export const ALLOY_BOOK_FACTS = [
-  { title: 'A reminder the day before', body: 'We email you the time and the place.' },
-  { title: 'Change it any time', body: 'Move or cancel from the link in your booking email.' },
-  { title: 'Bring someone', body: 'A friend is welcome to come along.' },
-]
-
-/** The glyphs the kit draws beside the owner's own facts: Sol, Luna and Mercury, in vellum ink for Night and iron-gall ink
- *  for Day (`-day`). */
-export const ALLOY_ICONS = ['icons/sol', 'icons/luna', 'icons/mercury'] as const
+  { title: 'A reminder the day before', body: 'We email you the time and the place.', icon: 'candle' },
+  { title: 'Change it any time', body: 'Move or cancel from the link in your booking email.', icon: 'ouroboros' },
+  { title: 'Bring someone', body: 'A friend is welcome to come along.', icon: 'cauldron' },
+] satisfies { title: string; body: string; icon: AlloyIconName }[]
