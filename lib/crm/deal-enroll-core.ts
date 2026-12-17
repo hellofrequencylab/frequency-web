@@ -42,6 +42,8 @@ export interface DealEnrollFacts {
     /** LIVE-3252: when it starts and whether it was taken down, so a note never names a past or removed event. */
     startsAt?: string | null
     removedAt?: string | null
+    /** EMAIL-125: the event is a LIVE private claim draft (lib/events/private-draft.ts), only its claim link opens it. */
+    privateDraft?: boolean
   } | null
 }
 
@@ -212,6 +214,18 @@ export function dealFirstName(
   return people[0]?.first ?? ''
 }
 
+/** EMAIL-125: the Deal's found event is a live, unclaimed private draft, so it gets the private preview note. Pure. */
+export function dealHasLivePrivateDraft(f: Pick<DealEnrollFacts, 'event'>): boolean {
+  return !!f.event?.privateDraft && !f.event.claimedAt && !f.event.removedAt
+}
+
+/** Which founder sequence a Deal belongs in: the private preview note for a live private draft, else the pick
+ *  from how we found them (its source, title and notes, so a venue gets the venue note). Pure. */
+export function dealFounderKey(f: Pick<DealEnrollFacts, 'source' | 'title' | 'notes' | 'event'>): FounderKey {
+  if (dealHasLivePrivateDraft(f)) return 'private_preview'
+  return founderSequenceForSource(f.source, { title: f.title, notes: f.notes })
+}
+
 /**
  * Screen one Deal for a sequence. `key` is the founder sequence the target sequence is (null when it is not
  * one of the three, then any source passes); `source` narrows to one Deal source when set. `enrolledEmails`
@@ -233,7 +247,7 @@ export function screenDeal(
   if (!isLeadStage(opts.stages, f.stageId)) return { skip: 'not_lead' }
   const wantSource = (opts.source ?? '').trim().toLowerCase()
   if (wantSource && (f.source ?? '').trim().toLowerCase() !== wantSource) return { skip: 'other_sequence' }
-  if (opts.key && founderSequenceForSource(f.source, { title: f.title, notes: f.notes }) !== opts.key) return { skip: 'other_sequence' }
+  if (opts.key && dealFounderKey(f) !== opts.key) return { skip: 'other_sequence' }
   if (f.event?.claimedAt) return { skip: 'claimed' }
   const email = dealEmail(f)
   if (!email) return { skip: 'no_email' }
@@ -241,7 +255,7 @@ export function screenDeal(
   const known = [f.title, f.contactName, f.dealContactName, f.notes, f.event?.title, email]
   if (isAlcoholVenue(known)) return { skip: 'alcohol' }
   if (isReligiousInstitution([f.title, f.contactName, f.dealContactName, email])) return { skip: 'religious' }
-  const key = opts.key ?? founderSequenceForSource(f.source, { title: f.title, notes: f.notes })
+  const key = opts.key ?? dealFounderKey(f)
   if (key !== 'met' && !fitsNervousSystemFocus(known)) return { skip: 'off_focus' }
   if (f.contactConsent === 'unsubscribed' || opts.suppressed.has(email)) return { skip: 'unsubscribed' }
   if (opts.enrolledEmails.has(email) || (f.contactId && opts.enrolledContactIds.has(f.contactId))) return { skip: 'enrolled' }
@@ -316,10 +330,11 @@ export function holdReason(
   const clean = cleanPersonalLine(line)
   if (!clean) return 'no_line'
   if (hasMoneyWords(clean)) return 'money_words'
-  if (key === 'listed_event' && (!context.event_name || !context.claim_link)) return 'no_event'
+  const aboutTheirEvent = key === 'listed_event' || key === 'private_preview'
+  if (aboutTheirEvent && (!context.event_name || !context.claim_link)) return 'no_event'
   // LIVE-3252: a note about their event only while it is still up and still ahead of us. A taken-down
   // listing is the organizer's no; a past one is a note about something that already happened.
-  if (key === 'listed_event' && event) {
+  if (aboutTheirEvent && event) {
     if (event.removedAt) return 'event_removed'
     if (event.startsAt !== undefined && eventHasPassed(event.startsAt, now)) return 'event_passed'
   }
@@ -345,8 +360,22 @@ export function enrollContext(
     const eventName = (edits.eventName ?? '').replace(/\s+/g, ' ').trim() || f.event.title.trim()
     if (eventName) ctx.event_name = eventName.slice(0, 200)
     ctx.claim_link = claimLinkFor(appUrl, f.event.claimToken)
+    // EMAIL-125: the card test. Half of private preview notes show the draft as a picture; the half is fixed per
+    // Deal so a re-enroll lands in the same arm.
+    if (f.event.privateDraft) ctx.preview_variant = previewVariant(f.dealId)
   }
   return ctx
+}
+
+/** The card test's arm for one Deal (EMAIL-125, owner pick 2026-12-17: half card, half text). A stable hash of
+ *  the id, so the split is even across Deals and the same Deal always lands in the same arm. Pure. */
+export function previewVariant(dealId: string): 'card' | 'text' {
+  let h = 2166136261
+  for (let i = 0; i < dealId.length; i++) {
+    h ^= dealId.charCodeAt(i)
+    h = Math.imul(h, 16777619)
+  }
+  return (h >>> 0) % 2 === 0 ? 'card' : 'text'
 }
 
 /** Which founder sequence a Space sequence is, by its name (the loader names them from FOUNDER_SEQUENCES). */

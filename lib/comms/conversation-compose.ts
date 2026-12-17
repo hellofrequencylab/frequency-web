@@ -121,6 +121,9 @@ interface ConversationDelivery {
   from: string
   subject: string
   text: string
+  /** EMAIL-125: an HTML twin of `text`, only when the caller composed one (the private preview card test). The
+   *  transport sends both as multipart/alternative; without it the email stays plain text. */
+  html?: string
   headers: Record<string, string>
   messageId: string
 }
@@ -215,7 +218,8 @@ export async function startConversationMessage(
   const threadHeaders: Record<string, string> = input.thread?.inReplyTo ? { 'In-Reply-To': input.thread.inReplyTo, References: input.thread.inReplyTo } : {}
   let delivery: Record<string, unknown> | undefined
   if (input.deliver) {
-    // EMAIL-107: a custom transport (the Gmail outreach inbox). Plain text only, no queue, no Reply-To.
+    // EMAIL-107: a custom transport (the Gmail outreach inbox). Plain text, no queue, no Reply-To. EMAIL-125: a
+    // caller-composed HTML twin rides along when there is one (the preview card test), never the wrapper chrome.
     let sent: Awaited<ReturnType<NonNullable<StartConversationMessageInput['deliver']>>> = null
     try {
       sent = await input.deliver({
@@ -223,6 +227,7 @@ export async function startConversationMessage(
         from: input.from,
         subject,
         text: rendered.text,
+        ...(input.bodyHtml ? { html: input.bodyHtml } : {}),
         headers: { ...(input.extraHeaders ?? {}), ...threadHeaders, 'Message-ID': messageId },
         messageId,
       })

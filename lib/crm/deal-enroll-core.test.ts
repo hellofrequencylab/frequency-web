@@ -13,6 +13,7 @@ import {
   holdReason,
   isLeadStage,
   openerFromNotes,
+  previewVariant,
   screenDeal,
   veraLinePrompt,
   VERA_LINE_SYSTEM,
@@ -285,5 +286,48 @@ describe('who founder outreach is for (owner 2026-12-09)', () => {
     const realtor = deal({ source: 'flowweb', title: 'Coastal Homes Team', dealContactName: 'Pat Lee', notes: 'Realtor in Carlsbad.', event: null, contactEmail: 'pat@coastalhomes.test' })
     expect(screenDeal(realtor, opts({ key: null }))).toEqual({ skip: 'off_focus' })
     expect(screenDeal({ ...realtor, source: 'business_card' }, opts({ key: null }))).toEqual({ email: 'pat@coastalhomes.test' })
+  })
+})
+
+// EMAIL-125: an organizer whose found event is a live private draft gets the private preview note, half with the card.
+describe('private preview notes', () => {
+  const draft = (over: Partial<NonNullable<DealEnrollFacts['event']>> = {}) =>
+    deal({ source: 'flowweb', event: { title: 'Sunday Sound Bath', claimToken: TOKEN, claimedAt: null, organizerContact: null, privateDraft: true, ...over } })
+
+  it('routes a live private draft to the private preview sequence, and nothing else to it', () => {
+    expect(screenDeal(draft(), opts({ key: 'private_preview' }))).toEqual({ email: 'maya@example.com' })
+    expect(screenDeal(draft(), opts({ key: 'come_host' }))).toEqual({ skip: 'other_sequence' })
+    expect(screenDeal(deal({ source: 'flowweb' }), opts({ key: 'private_preview' }))).toEqual({ skip: 'other_sequence' })
+    expect(screenDeal(draft({ removedAt: '2026-12-10T00:00:00Z' }), opts({ key: 'private_preview' }))).toEqual({ skip: 'other_sequence' })
+  })
+
+  it('holds a private preview with no event or a draft that is gone, like a listed event', () => {
+    expect(holdReason('private_preview', 'Runs a sound bath.', {})).toBe('no_event')
+    const ctx = { event_name: 'Sunday Sound Bath', claim_link: 'https://x' }
+    const now = Date.parse('2026-12-08T00:00:00Z')
+    expect(holdReason('private_preview', 'Runs a sound bath.', ctx, { startsAt: '2026-11-15T09:00:00Z', removedAt: null }, now)).toBe('event_passed')
+    expect(holdReason('private_preview', 'Runs a sound bath.', ctx, { startsAt: '2026-12-20T09:00:00Z', removedAt: null }, now)).toBeNull()
+  })
+
+  it('stamps the card test arm on the enrollment, stable per Deal and about half and half', () => {
+    const ctx = enrollContext(draft(), 'https://frequencylocal.com')
+    expect(['card', 'text']).toContain(ctx.preview_variant)
+    expect(enrollContext(draft(), 'https://frequencylocal.com').preview_variant).toBe(ctx.preview_variant)
+    expect(enrollContext(deal(), 'https://frequencylocal.com').preview_variant).toBeUndefined()
+    const arms = Array.from({ length: 1000 }, (_, i) => previewVariant(`deal-${i}-${i * 7919}`))
+    const cards = arms.filter((a) => a === 'card').length
+    expect(cards).toBeGreaterThan(430)
+    expect(cards).toBeLessThan(570)
+  })
+
+  it('fills the private preview first note with their name, event and claim link', () => {
+    const ctx = enrollContext(draft(), 'https://frequencylocal.com')
+    const values = dripMergeValues({ personalLine: 'Your Sunday sound baths in Leucadia caught my eye.', context: ctx, callLink: 'https://frequencylocal.com/book' })
+    const step = FOUNDER_SEQUENCES.private_preview.steps[0]
+    const body = fillDripMergeFields(step.body, values)
+    expect(body).toContain('Hey Maya, Your Sunday sound baths')
+    expect(body).toContain('your Sunday Sound Bath could look')
+    expect(body).toContain(`/events/claim/${TOKEN}`)
+    expect(fillDripMergeFields(step.subject, values, { inline: true })).toBe('a private preview of your Sunday Sound Bath')
   })
 })
