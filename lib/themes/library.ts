@@ -176,11 +176,11 @@ export const THEME_LIBRARY: readonly ThemeLibraryEntry[] = [
   {
     // Offered 2026-12-16 (LIVE-4293, owner: "duplicate themes with the full kit, available in the theme store"; "Alloy is not for
     // sale"), with eleven website pages on the Space's own data, six Spotlight looks and eleven emails. Free for any Space; never
-    // on the Own This Theme list. Redrawn 2026-12-17 as the alchemist's study with gold, silver and black gold (LIVE-4436).
+    // on the Own This Theme list. Redrawn 2026-12-16 as the forge at night, from the owner's own Alloy design system (LIVE-4490).
     id: 'alloy',
-    tagline: 'A midnight study and one precious metal. The slow work, made visible.',
-    madeFor: 'alchemists, ritual and candle makers, apothecaries, small studies and anyone whose work is a slow transformation',
-    signature: 'Night first with a parchment Day, Cinzel capitals over EB Garamond, fine gilt rules and one metal from three: gold, silver or black gold.',
+    tagline: 'Black iron, one fire and one precious metal. Slow craft, old magic.',
+    madeFor: 'candle makers, knife makers, potters, bookbinders, jewelers and anyone who makes things by hand',
+    signature: 'Dark only, with Cinzel Decorative titles, struck plates, tooled frames and one metal from four: gold, silver, black gold or rose gold.',
     surfaces: surfaces('ready', 'ready'),
   },
   {

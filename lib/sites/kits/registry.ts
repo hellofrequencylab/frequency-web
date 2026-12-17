@@ -123,7 +123,7 @@ LOADERS['cowork-general'] = () => import('./cowork-variants').then((m) => m.cowo
 // Celestial's one kit (`celestial-general`, LIVE-4341): five role-block pages for a table that gathers as the seasons turn, plus the
 // sign-up page every General kit carries. It is the General kit id the theme names (lib/spaces/starter-site.ts).
 LOADERS['celestial-general'] = () => import('./celestial-site').then((m) => m.celestialKit()).then((k) => withJoinPage(k, 'general'))
-// Alloy's one kit (`alloy-general`, LIVE-4292): four role-block pages for a maker who sells what they make, plus the sign-up page
+// Alloy's one kit (`alloy-general`, LIVE-4292): ten role-block pages for a maker who sells what they make, plus the sign-up page
 // every General kit carries. It is the General kit id the theme names (lib/spaces/starter-site.ts).
 LOADERS['alloy-general'] = () => import('./alloy-site').then((m) => m.alloyKit()).then((k) => withJoinPage(k, 'general'))
 // Services' sixteen trade kits (`services-<trade>`: General plus fifteen trades). `services-general` is the General kit every Mega Theme names, lib/spaces/starter-site.ts.
@@ -188,7 +188,7 @@ export const CELESTIAL_KIT_INDEX: readonly KitSummary[] = [
 ]
 /** Alloy's starter kit, listed on its own Theme tab (components/sites/editor/kit-library.tsx). */
 export const ALLOY_KIT_INDEX: readonly KitSummary[] = [
-  { id: 'alloy-general', niche: 'general', theme: 'Alloy', label: 'Maker shop', description: 'Four pages for a maker who sells what they make: the shop, how an order works, the maker and questions.' },
+  { id: 'alloy-general', niche: 'general', theme: 'Alloy', label: 'Maker shop', description: 'Ten pages for a maker who sells what they make: the shop, a launch, gift cards, services, a program, membership, giving, the workshop and questions.' },
 ]
 
 /** Boutique's starter kit (LIVE-4282), listed on its own Theme tab and its theme page. */

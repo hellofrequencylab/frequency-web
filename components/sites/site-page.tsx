@@ -406,8 +406,8 @@ export async function SitePage({
   // Celestial (lib/theme/celestial.ts): the public twin of The Celestial Table. Parchment and gilt with the season's accent (the
   // owner's season or Gilt pick wins), Parchment first with a Night register; its faces ride its own sheet.
   const celestialSite = siteStyle.theme === 'celestial'
-  // Alloy (lib/theme/alloy.ts): the public twin of the Copper Armory forge. Its kit pages are drawn above (alloyPageOf); any other
-  // page the owner builds wears the forge sheet in the register and metal the owner picked, with the forge's faces.
+  // Alloy (lib/theme/alloy.ts): the forge at night, dark only. Its kit pages are drawn above (alloyPageOf); any other page the
+  // owner builds wears the same forge in the metal the owner picked.
   const alloySite = siteStyle.theme === 'alloy'
   // The site THEME picks the skin (Bold is the Menswork skin), the website FONT SET the faces (ADR-1726).
   const theme = render.fonts
@@ -453,7 +453,7 @@ export async function SitePage({
                   : celestialSite
                     ? { theme: 'celestial' as const, season: mensworkSeason(new Date()), celestial: { season: celestialSiteSeason(websiteBrand.accent, new Date()), register: siteDials(siteStyle, themeEditor('celestial').own).register === 'night' ? ('night' as const) : ('day' as const) } }
                   : alloySite
-                    ? { theme: 'alloy' as const, season: mensworkSeason(new Date()), alloy: { mode: siteDials(siteStyle, themeEditor('alloy').own).register === 'day' ? ('day' as const) : ('night' as const), metal: alloyMetal(siteStyle.dials?.accent) } }
+                    ? { theme: 'alloy' as const, season: mensworkSeason(new Date()), alloy: { metal: alloyMetal(siteStyle.dials?.accent) } }
                   : travelSite
                     ? { theme: 'travel' as const, season: mensworkSeason(new Date()), register: siteDials(siteStyle, themeEditor('travel').own).register === 'night' ? ('night' as const) : ('day' as const), travel: travelChromeOf(websitePage?.doc) }
                   : servicesSite
