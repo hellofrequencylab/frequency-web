@@ -1,0 +1,20 @@
+{
+  "id": "LIVE-4432",
+  "title": "Team onboarding's Website and themes section tours the Space console, not a page that 404s on a sandbox",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/team/onboarding/tasks.ts",
+    "ref": "Found 2026-12-17 while taking the study block pictures (LIVE-4420): the C19 tour link /spaces/<sandbox>/settings/websites shows \"That space isn't here\""
+  },
+  "detail": "C19 (block 2.5, Get paid and get seen) toured set('websites'). That page is the Network-only client websites screen (isNetworkPlan, else notFound), so on every sandbox the tour landed on a not-found page. The Website builder button sits on the Space console (components/spaces/manage-quick-links.tsx, the site admin handoff with to=editor), so the tour now opens /spaces/<sandbox>/manage and the build line says to open the Website builder from the console. The feature key and the proof (pages rows on the sandbox) are unchanged. Production settings.onboarding for C19 re-synced the same day.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-4432.mjs",
+    "evidence": "Fails on main (C19 still tours settings/websites, which 404s on a sandbox). Passes on the branch."
+  },
+  "closed": "2026-12-17",
+  "wave": "W7"
+}

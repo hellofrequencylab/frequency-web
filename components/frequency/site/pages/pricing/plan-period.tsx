@@ -137,7 +137,7 @@ export function CrewSwitch({ label }: { label: string }) {
   )
 }
 
-/** The Crew upgrade path on the Member step (owner 2026-12-17, "the Member needs a Crew upgrade path", LIVE-4422): a
+/** The Crew upgrade path on the Member step (owner 2026-12-17, "the Member needs a Crew upgrade path", LIVE-4480): a
  *  line under the Member button that turns Crew on, opens the Member step's card (where the Crew checkout lives) and
  *  brings it into view. With Crew already on, the same control just opens the card to pick an amount. */
 export function CrewNudge({ label }: { label: string }) {

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// LIVE-4422 (owner 2026-12-17 01:06Z, "you're supposed to start showing monthly prices to keep from sticker shock"; card
+// LIVE-4480 (owner 2026-12-17 01:06Z, "you're supposed to start showing monthly prices to keep from sticker shock"; card
 // 01:10Z "Build the mock as shown"; 01:11Z "the Member needs a Crew upgrade path"): /pricing is monthly first. Every big
 // figure is a monthly figure. The Monthly / Founding Year switch is back and the page lands on Monthly, where Business is
 // $49 a month (first charge February 1, the on-page monthly checkout) with "Or $36.75 a month with the Founding Year"
@@ -33,7 +33,7 @@ if (/:where\(\.pl-go>\.pb-np\)/.test(css) === false) bad.push('the step buttons 
 if (/Beta pric(e|ing)/.test(page)) bad.push('the page says "Beta price"')
 
 if (bad.length) {
-  console.error('LIVE-4422 open:\n - ' + bad.join('\n - '))
+  console.error('LIVE-4480 open:\n - ' + bad.join('\n - '))
   process.exit(1)
 }
 
@@ -57,7 +57,7 @@ const args = process.argv.slice(2)
 if (args.length) {
   for (const a of args) {
     if (!/^scripts\/probes\/[\w.-]+\.mjs$/.test(a) || !existsSync(a)) {
-      console.error(`LIVE-4422: no such probe ${a}`)
+      console.error(`LIVE-4480: no such probe ${a}`)
       process.exit(1)
     }
   }
@@ -67,11 +67,11 @@ if (args.length) {
     const findings = lines.filter((l) => l && !FRAME.test(l) && !/^[A-Z]+-[\w]+ (ok|holds)\b/.test(l))
     const real = findings.filter((l) => !SUPERSEDED.some((re) => re.test(l)))
     if (real.length || !findings.length) {
-      console.error(`LIVE-4422: ${args.join(' ')} fails on lines this ruling did not retire:\n - ${(real.length ? real : ['(no finding printed)']).join('\n - ')}`)
+      console.error(`LIVE-4480: ${args.join(' ')} fails on lines this ruling did not retire:\n - ${(real.length ? real : ['(no finding printed)']).join('\n - ')}`)
       process.exit(1)
     }
   }
-  console.log(run.status === 0 ? `LIVE-4422 holds, and ${args.join(' ')} passes.` : `LIVE-4422 holds, and ${args.join(' ')} fails only on lines the monthly-first ruling retired.`)
+  console.log(run.status === 0 ? `LIVE-4480 holds, and ${args.join(' ')} passes.` : `LIVE-4480 holds, and ${args.join(' ')} fails only on lines the monthly-first ruling retired.`)
 } else {
-  console.log('LIVE-4422 holds: /pricing lands on Monthly, every big figure is a monthly figure, the Year is offered as a saving and the Member step offers the Crew.')
+  console.log('LIVE-4480 holds: /pricing lands on Monthly, every big figure is a monthly figure, the Year is offered as a saving and the Member step offers the Crew.')
 }

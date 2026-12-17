@@ -231,7 +231,7 @@ describe('the Founding Year on the cards (owner 2026-12-02)', () => {
     // "Starts on monthly with prompts to save by paying yearly. I don't want to hit them with yearly sticker shock first."
     expect(html).toContain('data-period="month"')
     expect(html).not.toContain('data-period="year"')
-    // Owner card 2026-12-17 ("Build the mock as shown", LIVE-4422, supersedes LIVE-4220 here): monthly first. Monthly
+    // Owner card 2026-12-17 ("Build the mock as shown", LIVE-4480, supersedes LIVE-4220 here): monthly first. Monthly
     // Business is a real choice again ($49 a month, first charge February 1), and the Founding Year reads as a price a
     // month, its total billed once.
     expect(html).toContain('href="/pricing/founding/business?period=month"')
@@ -253,7 +253,7 @@ describe('the Founding Year on the cards (owner 2026-12-02)', () => {
     // The Founder price is a deal against the regular price, in plain sight (owner 2026-12-03, LIVE-3049).
     // Owner card 2026-12-16 (SCAN-1639): Collective sells the Founding Year in both periods like Business, so its
     // Monthly "$99 against $149/mo" deal and its "Start a Collective" free-builder button are gone.
-    // Owner card 2026-12-17 (LIVE-4422): Collective's Year reads as $82.50 a month against its regular $149 a month.
+    // Owner card 2026-12-17 (LIVE-4480): Collective's Year reads as $82.50 a month against its regular $149 a month.
     expect(html).toContain('<s>$149/mo</s>')
     expect(html).not.toContain('Start a Collective')
     expect(html).toContain('$82.50')

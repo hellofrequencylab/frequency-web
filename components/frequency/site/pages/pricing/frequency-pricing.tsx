@@ -331,7 +331,7 @@ function cardView(o: Offering, hue: string, founding: FoundingSectionView | null
 
   const foundingCents = FOUNDING_PRICE[plan]
   const renewCents = FOUNDING_YEAR.renewalCents[plan]
-  // MONTHLY FIRST (owner card 2026-12-17, "Build the mock as shown", LIVE-4422): every big figure is a monthly figure. The
+  // MONTHLY FIRST (owner card 2026-12-17, "Build the mock as shown", LIVE-4480): every big figure is a monthly figure. The
   // Founding Year reads as its price a month against the regular monthly price struck, and its total ($441, $990) shows
   // once, small, as what is billed. A yearly total up front read as sticker shock.
   const regularMonth = centsOf(o.listAnchor) ?? o.monthlyCents
@@ -714,7 +714,7 @@ export function FrequencyPricing({
         )
       )
     const btn = o.featured ? 'btn fq-iri-btn' : 'btn btn-ghost fq-iri-rim'
-    // MONTHLY FIRST (owner card 2026-12-17, LIVE-4422): each step offers its next rung as a saving or a way in, right
+    // MONTHLY FIRST (owner card 2026-12-17, LIVE-4480): each step offers its next rung as a saving or a way in, right
     // under its own button. Business on Monthly: the Founding Year a month at a time. Member: the Crew (owner 2026-12-17,
     // "the Member needs a Crew upgrade path"), which turns the Member step into Crew and opens its card to pick an amount.
     const crewFrom = crewMinCents !== null ? `Or join the Crew, from ${dollarsFromCents(crewMinCents)} a month` : null
@@ -764,10 +764,10 @@ export function FrequencyPricing({
   // The yearly deal in a few words for the switch ("two months free"), read off the same note.
   const yearlyBadge = /^Yearly is (.+)\.$/.exec(yearlyNote)?.[1] ?? null
   const businessMonthly = business?.monthly ?? null
-  // The Founding Year a month at a time, for the hero and the switch (owner card 2026-12-17, LIVE-4422).
+  // The Founding Year a month at a time, for the hero and the switch (owner card 2026-12-17, LIVE-4480).
   const yearMonthCents = Math.round(FOUNDING_PRICE.business / 12)
   const yearSavePct = business && business.monthlyCents > 0 ? Math.round((1 - yearMonthCents / business.monthlyCents) * 100) : 0
-  // WHAT TAKES THE RISK AWAY (owner card 2026-12-17, LIVE-4422): one quiet line under the plans, no dollar figures. The
+  // WHAT TAKES THE RISK AWAY (owner card 2026-12-17, LIVE-4480): one quiet line under the plans, no dollar figures. The
   // Founding Year's facts with prices in them sit on the cards and in the FAQ; a second band of prices was noise.
   const offerBand =
     founding && business ? (
@@ -854,7 +854,7 @@ export function FrequencyPricing({
                   <p className="pb-note">{DOORS_LINE}</p>
                 </div>
               )}
-              {/* MONTHLY FIRST (owner card 2026-12-17, LIVE-4422): the switch is back and the page lands on Monthly. While the
+              {/* MONTHLY FIRST (owner card 2026-12-17, LIVE-4480): the switch is back and the page lands on Monthly. While the
                   Founding Year sells, its other side is the Founding Year itself, a month at a time. */}
               <div className="pl-ctl">
                 {founding ? (
