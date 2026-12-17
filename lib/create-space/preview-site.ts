@@ -252,9 +252,9 @@ const KIT_IMAGERY: Record<MegaThemeId, KitImagery> = {
     strip: ['/sites/shear/photos/golden-hour-profile.webp', '/sites/shear/photos/leaf-blades.webp', '/sites/shear/photos/hero-knit-portrait.webp'], nav1: 'Services', cta2: 'Our story',
     covers: ['/sites/shear/photos/hero-knit-portrait.webp', '/sites/shear/photos/leaf-blades.webp'], portraits: ['/sites/shear/photos/golden-hour-profile.webp'],
   },
-  // Boutique (public): its own drawn pictures (linen wall with arched window light, olive shadow on sage plaster, leaf blades), never Shear Karma's photographs (owner 2026-12-17).
+  // Boutique (public): its own free-licence photographs (a quiet spa bath, massage hands, fern leaves; see lib/sites/kits/boutique-site.ts), never Shear Karma's photographs (owner 2026-12-17).
   boutique: {
-    hero: '/sites/boutique/photos/linen-arch-light.webp', heroPos: '62% 40%', portrait: '/sites/boutique/photos/sage-sprig.webp', portraitPos: 'center 40%',
+    hero: '/sites/boutique/photos/linen-arch-light.webp', heroPos: '50% 45%', portrait: '/sites/boutique/photos/sage-sprig.webp', portraitPos: 'center 40%',
     strip: ['/sites/boutique/photos/sage-sprig.webp', '/sites/boutique/photos/leaf-blades.webp', '/sites/boutique/photos/linen-arch-light.webp'], nav1: 'Services', cta2: 'Our story',
     covers: ['/sites/boutique/photos/linen-arch-light.webp', '/sites/boutique/photos/leaf-blades.webp'], portraits: ['/sites/boutique/photos/sage-sprig.webp'],
   },
