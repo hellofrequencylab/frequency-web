@@ -32,7 +32,7 @@ import { foundingStartHref } from '@/lib/pricing/founding-links'
 import { bocBonusLabel, bocBonusLive, bocBonusStage, BOC_PRICE } from '@/lib/courses/boc-offer'
 import { CREATOR_CALL_LABEL, CREATOR_CALL_URL } from '@/lib/events/creator-call'
 import { splitPrice } from './split-price'
-import { CrewScope, CrewSwitch, NonprofitScope, NonprofitSwitch, PeriodNudge, PlanPeriodScope, PlanPeriodSwitch } from './plan-period'
+import { CrewNudge, CrewScope, CrewSwitch, NonprofitScope, NonprofitSwitch, PeriodNudge, PlanPeriodScope, PlanPeriodSwitch } from './plan-period'
 import { MotionLinks, OwnersMotion } from './plan-motion'
 import { ladderPanelId, ladderTabId, type LadderStepId } from './ladder-ids'
 import { PlanLadder, type LadderStep } from './plan-ladder'
@@ -330,57 +330,57 @@ function cardView(o: Offering, hue: string, founding: FoundingSectionView | null
   if (!claim || !plan || !founding) return base
 
   const foundingCents = FOUNDING_PRICE[plan]
-  const foundingYear = `${dollarsFromCents(foundingCents)}/yr`
   const renewCents = FOUNDING_YEAR.renewalCents[plan]
-  // The regular yearly price: the list price's year where there is one (Collective), else the plan's own year.
-  const regularYear = yearlyFromMonthly(centsOf(o.listAnchor) ?? o.monthlyCents)
+  // MONTHLY FIRST (owner card 2026-12-17, "Build the mock as shown", LIVE-4422): every big figure is a monthly figure. The
+  // Founding Year reads as its price a month against the regular monthly price struck, and its total ($441, $990) shows
+  // once, small, as what is billed. A yearly total up front read as sticker shock.
+  const regularMonth = centsOf(o.listAnchor) ?? o.monthlyCents
+  const yearMonth = Math.round(foundingCents / 12)
+  const saved = regularMonth * 12 - foundingCents
+  const billed = `Billed ${dollarsFromCents(foundingCents)} once`
   const closes = `Claim by ${FOUNDING_CLOSES_LABEL}.`
   const bonus = plan === 'business' ? bocBonusLabel() : null
   const boc = bonus ? [['Included', bonus] as [string, string]] : []
   const yearDeal: Deal = {
     name: 'Founding Year',
-    regular: `${dollarsFromCents(regularYear)}/yr`,
-    price: foundingYear,
+    regular: `${dollarsFromCents(regularMonth)}/mo`,
+    price: `${dollarsFromCents(yearMonth)}/mo`,
     rows: [
-      ...(regularYear > foundingCents ? [['You save', `${dollarsFromCents(regularYear - foundingCents)} on the year`] as [string, string]] : []),
+      ['Billed', `${dollarsFromCents(foundingCents)} once, for ${FOUNDING_YEAR.yearStartsLabel} to ${FOUNDING_YEAR.yearEndsLabel}`],
+      ...(saved > 0 ? [['You save', `${dollarsFromCents(saved)} on the year`] as [string, string]] : []),
       ...boc,
-      ['Your year', `${FOUNDING_YEAR.yearStartsLabel} to ${FOUNDING_YEAR.yearEndsLabel}`],
       // Paying the Founding Year is what locks the price (owner 2026-12-03).
       ['Then', `${dollarsFromCents(renewCents)} a year, locked while you keep the plan`],
       ['Finder’s fee', `None through ${FOUNDING_YEAR.yearEndsLabel}`],
       ['Setup', FOUNDING_YEAR_SETUP_LINE],
       ['Refund', FOUNDING_YEAR_REFUND_LINE],
     ],
-    step:
-      regularYear > foundingCents
-        ? `Save ${dollarsFromCents(regularYear - foundingCents)}${boc.length ? ', course included' : ' a year'}`
-        : 'Founding Year',
-    perMonth: `That is ${dollarsFromCents(Math.round(foundingCents / 12))} a month, from ${FOUNDING_YEAR.yearStartsLabel.replace(/, \d{4}$/, '')}`,
+    step: saved > 0 ? `${billed}. Save ${dollarsFromCents(saved)}.` : `${billed}.`,
   }
+  const claimSeat = { label: 'Claim a Founding Year seat', href: CLAIM_HREF[plan] }
   const view: PlanCardView = {
     ...base,
-    yearly: foundingYear,
+    yearly: yearDeal.price,
     was: { month: null, year: null },
-    ctaYear: { label: 'Claim a Founding Year seat', href: CLAIM_HREF[plan] },
-    save: saveLine(o.monthlyCents, foundingYear, 'Pay yearly for your Founding Year'),
+    ctaYear: claimSeat,
     offer: { month: null, year: { tag: 'Founding Year', lines: [closes] } },
-    deal: { month: base.deal?.month ?? null, year: yearDeal },
+    deal: { month: null, year: yearDeal },
   }
-  // Collective follows Business (owner card 2026-12-16, pricing paths audit, SCAN-1639): its Monthly button opened the
-  // free builder ("Always free"), which has no Collective payment in it. Both periods now sell the Founding Year and
-  // open the on-page checkout at /founding/collective.
-  if (plan === 'business' || plan === 'collective') {
-    // ONE OFFER ON THE BUSINESS CARD (owner card 2026-12-16, "Pay first, hide the free card", LIVE-4220): until the
-    // Founding Year closes, both periods of this card sell the Year. The "$0, free until February 1" monthly deal and
-    // its free-start button sat beside the $441 offer and read as "wait until February". The free door is
-    // still open from the header and the /for doors; it is just not a choice on the page that sells the Year.
-    view.deal!.month = yearDeal
-    view.offer!.month = view.offer!.year
-    view.cta = view.ctaYear
+  // The ordinary fine print (a 14-day trial, a finder's fee) would contradict the offer beside it (funnel scan
+  // 2026-12-03). Only the own-people line still holds.
+  view.fine = [`Your own people: ${OWN_AUDIENCE_RATE} ${PLAN_STORY.plusProcessing}.`]
+  if (plan === 'business') {
+    // Monthly Business is a real choice again (owner card 2026-12-17): the regular monthly price, the first charge on
+    // February 1, the on-page monthly checkout. The Founding Year is offered inside the card as the saving it is.
+    view.note = `First charge ${FOUNDING_YEAR.yearStartsLabel.replace(/, \d{4}$/, '')}. Cancel anytime.`
+    view.cta = { label: 'Start Business', href: foundingStartHref('business', 'month') }
+    view.save = `Or ${dollarsFromCents(yearMonth)} a month with the Founding Year`
+  } else {
+    // Collective has no monthly plan while the Year sells (SCAN-1639): both periods show the Year, a month at a time.
+    view.deal = { month: yearDeal, year: yearDeal }
+    view.offer = { month: view.offer!.year, year: view.offer!.year }
+    view.cta = claimSeat
     view.save = null
-    // The ordinary fine print (a 14-day trial, a finder's fee) would contradict the offer box beside it (funnel scan
-    // 2026-12-03). Only the own-people line still holds.
-    view.fine = [`Your own people: ${OWN_AUDIENCE_RATE} ${PLAN_STORY.plusProcessing}.`]
   }
   return view
 }
@@ -654,6 +654,7 @@ export function FrequencyPricing({
   const network = byId.get('network') ?? null
   const business = byId.get('business') ?? null
   const featId = front.find((o) => o.featured)?.id
+  const crewMinCents = crewAmounts && crewAmounts.cents.length ? Math.min(...crewAmounts.cents) : null
   // The ladder's steps: each step's price is the card's own price (the beta price behind it while it sells).
   const ladder: LadderStep[] = ladderPlans.map((o) => {
     const id = o.id as LadderStepId
@@ -695,8 +696,28 @@ export function FrequencyPricing({
       ) : undefined
     // Each step's own button (owner card 2026-12-16, "Plans first, offer band, no switch"), the card's own CTA. The Non
     // Profit and Crew switches flip it with the step: verified pricing goes to the Non Profit door, and Crew pays on its card.
-    const go = (v: PlanCardView, cls: string) => v.cta && <Link className={cls} href={v.cta.href}>{v.cta.label}</Link>
+    const go = (v: PlanCardView, cls: string) =>
+      v.cta && v.ctaYear && v.ctaYear.href !== v.cta.href ? (
+        <>
+          <Link className={cls} href={v.cta.href} data-period-show="month">
+            {v.cta.label}
+          </Link>
+          <Link className={cls} href={v.ctaYear.href} data-period-show="year">
+            {v.ctaYear.label}
+          </Link>
+        </>
+      ) : (
+        v.cta && (
+          <Link className={cls} href={v.cta.href}>
+            {v.cta.label}
+          </Link>
+        )
+      )
     const btn = o.featured ? 'btn fq-iri-btn' : 'btn btn-ghost fq-iri-rim'
+    // MONTHLY FIRST (owner card 2026-12-17, LIVE-4422): each step offers its next rung as a saving or a way in, right
+    // under its own button. Business on Monthly: the Founding Year a month at a time. Member: the Crew (owner 2026-12-17,
+    // "the Member needs a Crew upgrade path"), which turns the Member step into Crew and opens its card to pick an amount.
+    const crewFrom = crewMinCents !== null ? `Or join the Crew, from ${dollarsFromCents(crewMinCents)} a month` : null
     const goNode =
       id === 'business' && nonprofit ? (
         <>
@@ -706,13 +727,33 @@ export function FrequencyPricing({
           <span className="pb-np" data-np-show="on">
             {go(cardView(nonprofit, LADDER_HUE.business, null), btn)}
           </span>
+          {view.save && view.ctaYear && (
+            <span className="pb-np" data-np-show="off">
+              <PeriodNudge to="year" label={view.save} show="month" />
+              <span className="pk-nudge is-none" data-period-show="year" />
+            </span>
+          )}
         </>
       ) : id === 'member' && crew ? (
-        <span className="pb-np" data-crew-show="off">
-          {go(view, btn)}
-        </span>
+        <>
+          <span className="pb-np" data-crew-show="off">
+            {go(view, btn)}
+            {crewFrom && <CrewNudge label={crewFrom} />}
+          </span>
+          <span className="pb-np" data-crew-show="on">
+            <CrewNudge label="Pick your Crew amount" />
+          </span>
+        </>
       ) : (
-        go(view, btn)
+        <>
+          {go(view, btn)}
+          {view.save && view.ctaYear && view.cta?.href !== view.ctaYear.href && (
+            <>
+              <PeriodNudge to="year" label={view.save} show="month" />
+              <span className="pk-nudge is-none" data-period-show="year" />
+            </>
+          )}
+        </>
       )
     return { id, name: o.label, tag, ...LADDER_COPY[id], price, hue: LADDER_HUE[id], featured: o.featured, go: goNode }
   })
@@ -723,40 +764,24 @@ export function FrequencyPricing({
   // The yearly deal in a few words for the switch ("two months free"), read off the same note.
   const yearlyBadge = /^Yearly is (.+)\.$/.exec(yearlyNote)?.[1] ?? null
   const businessMonthly = business?.monthly ?? null
-  // THE FOUNDING YEAR BAND (owner card 2026-12-16, "Plans first, offer band, no switch"): the offer's three facts, right
-  // under the plans and before the open card, so the price on the Business step has its reason beside it.
+  // The Founding Year a month at a time, for the hero and the switch (owner card 2026-12-17, LIVE-4422).
+  const yearMonthCents = Math.round(FOUNDING_PRICE.business / 12)
+  const yearSavePct = business && business.monthlyCents > 0 ? Math.round((1 - yearMonthCents / business.monthlyCents) * 100) : 0
+  // WHAT TAKES THE RISK AWAY (owner card 2026-12-17, LIVE-4422): one quiet line under the plans, no dollar figures. The
+  // Founding Year's facts with prices in them sit on the cards and in the FAQ; a second band of prices was noise.
   const offerBand =
     founding && business ? (
-      <section className="pb-offer-band" aria-labelledby="founding-band-h">
-        <h3 id="founding-band-h">The Founding Year, plainly</h3>
-        {/* Inline: the hero sheet caps these facts at 820px, and the band runs the full width of the plans. */}
-        <ul className="pb-hero-facts" id="founding" aria-label="The Founding Year" style={{ maxWidth: 'none' }}>
-          <li>
-            <span className="pb-hf-plan">Founding Year</span>
-            <b>
-              {dollarsFromCents(FOUNDING_PRICE.business)} <small>a year</small>
-            </b>
-            <span>
-              <s>{`${dollarsFromCents(yearlyFromMonthly(business.monthlyCents))}/yr`}</s>
-              {` Your year runs ${FOUNDING_YEAR.yearStartsLabel} to ${FOUNDING_YEAR.yearEndsLabel}.`}
-            </span>
-          </li>
-          <li>
-            <span className="pb-hf-plan">Included</span>
-            <b>
-              Setup <small>{bocBonusLive() ? 'and a workshop' : 'call'}</small>
-            </b>
-            <span>{`${FOUNDING_YEAR_SETUP_LINE}.${bocLine() ? ` ${bocLine()}` : ''}`}</span>
-          </li>
-          <li>
-            <span className="pb-hf-plan">No risk</span>
-            <b>
-              Full refund <small>before your year</small>
-            </b>
-            <span>{`${FOUNDING_YEAR_REFUND_LINE}. Claim by ${FOUNDING_CLOSES_LABEL}.`}</span>
-          </li>
-        </ul>
-      </section>
+      <ul className="pb-assure" id="founding" aria-label="The Founding Year">
+        <li>
+          <b>Cancel anytime</b> on Monthly
+        </li>
+        <li>
+          <b>Full refund</b> on the Founding Year before {FOUNDING_YEAR.yearStartsLabel.replace(/, \d{4}$/, '')}
+        </li>
+        <li>
+          <b>{bocBonusLive() ? 'Setup call and course' : 'Setup call'}</b> included with the Year
+        </li>
+      </ul>
     ) : null
   return (
     <>
@@ -786,7 +811,7 @@ export function FrequencyPricing({
           )}
           {founding ? (
             <h1 className="h-xl">
-              Free to join. <em className="fq-iri-text">{dollarsFromCents(FOUNDING_PRICE.business)}</em> for your Founding Year.
+              Free to join. Business from <em className="fq-iri-text">{dollarsFromCents(yearMonthCents)}</em> a month.
             </h1>
           ) : (
             <h1 className="h-xl">
@@ -795,7 +820,7 @@ export function FrequencyPricing({
           )}
           <p>
             {founding
-              ? `Members are always free. Business and Collective carry every tool, Vera included. Your Founding Year starts ${FOUNDING_YEAR.yearStartsLabel.replace(/, \d{4}$/, '')}, so December and January cost nothing.`
+              ? 'Members are always free. Business and Collective carry every tool, Vera included.'
               : `Members are always free. Sell with Business. Grow with Collective. Your own people are always ${OWN_AUDIENCE_RATE} ${PLAN_STORY.plusProcessing}.`}
           </p>
           {!founding && (
@@ -829,15 +854,20 @@ export function FrequencyPricing({
                   <p className="pb-note">{DOORS_LINE}</p>
                 </div>
               )}
-              {/* No Monthly / Yearly switch while the Founding Year sells (owner card 2026-12-16): Business and Collective
-                  sell only the Year in both periods, so the switch flipped nothing it could stand behind. It comes back by
-                  itself when the offer closes (founding is null from February 1). */}
-              {!founding && (
-                <div className="pl-ctl">
+              {/* MONTHLY FIRST (owner card 2026-12-17, LIVE-4422): the switch is back and the page lands on Monthly. While the
+                  Founding Year sells, its other side is the Founding Year itself, a month at a time. */}
+              <div className="pl-ctl">
+                {founding ? (
+                  <PlanPeriodSwitch
+                    note={`The Founding Year is ${dollarsFromCents(yearMonthCents)} a month, billed ${dollarsFromCents(FOUNDING_PRICE.business)} once.`}
+                    badge={yearSavePct > 0 ? `save ${yearSavePct}%` : null}
+                    yearLabel="Founding Year"
+                  />
+                ) : (
                   <PlanPeriodSwitch note={yearlyNote} badge={yearlyBadge} />
-                  {nonprofit && <NonprofitSwitch />}
-                </div>
-              )}
+                )}
+                {!founding && nonprofit && <NonprofitSwitch />}
+              </div>
               <CrewScope>
                 <PlanLadder steps={ladder} initial={opensOn} between={offerBand}>
                 {ladderPlans.map((o) => {
@@ -1039,7 +1069,7 @@ export function FrequencyPricing({
         <KeepGoing
           kicker={beta ? `Founding Year · ${beta.daysLeft === 1 ? 'last day' : `${beta.daysLeft} days left`}` : 'Founding Year'}
           title="Claim your Founding Year."
-          body={`${dollarsFromCents(FOUNDING_PRICE.business)} for a year that starts ${FOUNDING_YEAR.yearStartsLabel}, price locked while you keep the plan. ${FOUNDING_YEAR_SETUP_LINE}.${bocLine() ? ` ${bocLine()}` : ''} ${FOUNDING_YEAR_REFUND_LINE}. Seats close ${FOUNDING_CLOSES_LABEL}.`}
+          body={`Business for ${dollarsFromCents(Math.round(FOUNDING_PRICE.business / 12))} a month, for a year that starts ${FOUNDING_YEAR.yearStartsLabel}, price locked while you keep the plan. ${FOUNDING_YEAR_SETUP_LINE}.${bocLine() ? ` ${bocLine()}` : ''} ${FOUNDING_YEAR_REFUND_LINE}. Seats close ${FOUNDING_CLOSES_LABEL}.`}
           primary={{ href: CLAIM_HREF.business, label: 'Claim a Founding Year seat' }}
           secondary={{ href: CREATOR_CALL_URL, label: CREATOR_CALL_LABEL }}
           quiet={{ href: '#plans', label: 'Or compare every plan' }}

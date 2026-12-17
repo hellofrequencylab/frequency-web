@@ -231,11 +231,14 @@ describe('the Founding Year on the cards (owner 2026-12-02)', () => {
     // "Starts on monthly with prompts to save by paying yearly. I don't want to hit them with yearly sticker shock first."
     expect(html).toContain('data-period="month"')
     expect(html).not.toContain('data-period="year"')
-    // Owner card 2026-12-16 ("Pay first, hide the free card", LIVE-4220): the Business card sells only the Founding
-    // Year while it is on sale. No "$0, free until February 1" deal, no "Start Business free" button.
-    expect(html).not.toContain('href="/pricing/founding/business?period=month"')
+    // Owner card 2026-12-17 ("Build the mock as shown", LIVE-4422, supersedes LIVE-4220 here): monthly first. Monthly
+    // Business is a real choice again ($49 a month, first charge February 1), and the Founding Year reads as a price a
+    // month, its total billed once.
+    expect(html).toContain('href="/pricing/founding/business?period=month"')
+    expect(html).toContain('Start Business')
     expect(html).not.toContain('Start Business free')
-    expect(html).not.toContain('Business, free until February 1')
+    expect(html).toContain('$36.75')
+    expect(html).toContain('Or $36.75 a month with the Founding Year')
     expect(html).toContain('href="/pricing/founding/business"')
     expect(html).toContain('href="/pricing/founding/collective"')
     expect(html).toContain('$441')
@@ -250,10 +253,11 @@ describe('the Founding Year on the cards (owner 2026-12-02)', () => {
     // The Founder price is a deal against the regular price, in plain sight (owner 2026-12-03, LIVE-3049).
     // Owner card 2026-12-16 (SCAN-1639): Collective sells the Founding Year in both periods like Business, so its
     // Monthly "$99 against $149/mo" deal and its "Start a Collective" free-builder button are gone.
-    expect(html).not.toContain('<s>$149/mo</s>')
+    // Owner card 2026-12-17 (LIVE-4422): Collective's Year reads as $82.50 a month against its regular $149 a month.
+    expect(html).toContain('<s>$149/mo</s>')
     expect(html).not.toContain('Start a Collective')
-    expect(html).toContain('<s>$1,490/yr</s>')
-    expect(html).toContain('$500 on the year')
+    expect(html).toContain('$82.50')
+    expect(html).toContain('$798 on the year')
     expect(html).toContain('<dt>You save</dt>')
     // No separate Founding section of cards above the plans any more.
     expect(html).not.toContain('Business Founding Year</h3>')
