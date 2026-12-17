@@ -23,7 +23,7 @@ export interface ClaimEventFacts {
   hostId: string | null
 }
 
-export type ClaimEventVerdict = 'ok' | 'removed' | 'claimed' | 'passed'
+type ClaimEventVerdict = 'ok' | 'removed' | 'claimed' | 'passed'
 
 /** Whether a note about this event may still go. A row that is gone (the 30-day delete) counts as removed. */
 export function claimEventVerdict(ev: ClaimEventFacts | null, now: Date = new Date()): ClaimEventVerdict {
