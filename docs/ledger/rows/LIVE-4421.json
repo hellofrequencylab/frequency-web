@@ -1,0 +1,20 @@
+{
+  "id": "LIVE-4421",
+  "title": "Celestial's sample Spotlight shows a guest in its avatar, not a grey close-up of candles",
+  "lane": "live",
+  "priority": "P2",
+  "size": "XS",
+  "status": "done",
+  "source": {
+    "file": "lib/spotlight/house-kit-content.ts",
+    "ref": "Owner 2026-12-17 00:05-00:06Z: 'The theme needs to look like the design system', 'do a LOT more passes'."
+  },
+  "detail": "Pass 5 (Spotlight against the design). The design's own Spotlight looks put people at the table in every frame; the public sample's avatar (Stack, Card wall, Calendar first, Shop front, Profile) cropped candles-table.jpg to a small circle, which reads as a grey smudge. It now shows spring-garden.jpg, a guest at the spring table (the brightest of the ten table photos, warm and clearly a person). Only Celestial's own entry changes; the shared layouts are untouched, and the Story layout the /themes shots use has no avatar, so no picture is re-rendered. Expected lift: the sample reads as a host's page at a glance.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-4421.mjs",
+    "evidence": "Fails on main (candles-table avatar). Passes on this branch."
+  },
+  "closed": "2026-12-17",
+  "wave": "W7"
+}
