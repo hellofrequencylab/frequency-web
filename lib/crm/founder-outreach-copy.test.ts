@@ -59,8 +59,9 @@ describe('founder outreach copy', () => {
   })
 
   it('runs four touches over 14 days, follow-ups in the same thread', () => {
-    for (const seq of Object.values(FOUNDER_SEQUENCES)) {
-      expect(seq.steps.map((s) => s.day)).toEqual([0, 3, 7, 14])
+    for (const [key, seq] of Object.entries(FOUNDER_SEQUENCES)) {
+      // EMAIL-125: the private preview note was written for the two-touch cap (owner 2026-12-10): a note and one nudge.
+      expect(seq.steps.map((s) => s.day)).toEqual(key === 'private_preview' ? [0, 3] : [0, 3, 7, 14])
       expect(seq.steps.slice(1).every((s) => s.replyInThread)).toBe(true)
     }
   })
@@ -81,6 +82,23 @@ describe('founder outreach copy', () => {
     expect(founderSequenceForSource('flowweb', { title: 'Sunday Breathwork Circle' })).toBe('come_host')
     expect(founderSequenceForSource('found_event', { title: 'Vinyl night at Baba Coffee' })).toBe('listed_event')
     expect(FOUNDER_SEQUENCES.venue.steps[0].body.toLowerCase()).not.toContain('creator')
+  })
+
+  it('tells an organizer their private draft is private, theirs to publish, and goes away by itself (EMAIL-125)', () => {
+    expect(founderSequenceForSource('flowweb', { privateDraft: true })).toBe('private_preview')
+    expect(founderSequenceForSource('found_event', { privateDraft: true })).toBe('private_preview')
+    expect(founderSequenceForSource('flowweb', { title: 'Baba Coffee', privateDraft: false })).toBe('venue')
+    const [first, nudge] = FOUNDER_SEQUENCES.private_preview.steps
+    expect(first.body).toContain('private draft')
+    expect(first.body).toContain('Only you can see it')
+    expect(first.body).toContain('Nothing goes up unless you press Publish')
+    expect(first.body).toContain('deletes itself')
+    expect(first.body).toContain('{{claim_link}}')
+    expect(nudge.body).toContain('{{claim_link}}')
+    // LIVE-3252: never "I put your X on it" or "we listed it": nothing is up.
+    for (const step of FOUNDER_SEQUENCES.private_preview.steps) {
+      expect(step.body).not.toMatch(/\bput your\b|\blisted\b|is (now )?(up|live)\b/i)
+    }
   })
 
   it('says the beta is open now, never that it is coming (owner 2026-12-04: "we are in open Beta now")', () => {
@@ -107,9 +125,14 @@ describe('founder outreach copy', () => {
 describe('founder sequence seeds', () => {
   it('turns days after the first email into hours after the step before', () => {
     const seeds = founderSequenceSeeds()
-    expect(seeds.map((s) => s.key).sort()).toEqual(['come_host', 'listed_event', 'met', 'venue'])
+    expect(seeds.map((s) => s.key).sort()).toEqual(['come_host', 'listed_event', 'met', 'private_preview', 'venue'])
     for (const seed of seeds) {
       expect(seed.name).toBe(FOUNDER_SEQUENCES[seed.key].name)
+      if (seed.key === 'private_preview') {
+        expect(seed.steps.map((s) => s.delayHours)).toEqual([0, 72])
+        expect(seed.steps.map((s) => s.replyInThread)).toEqual([false, true])
+        continue
+      }
       expect(seed.steps.map((s) => s.delayHours)).toEqual([0, 72, 96, 168])
       expect(seed.steps.map((s) => s.stepOrder)).toEqual([1, 2, 3, 4])
       expect(seed.steps.map((s) => s.replyInThread)).toEqual([false, true, true, true])

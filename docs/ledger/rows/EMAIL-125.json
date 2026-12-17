@@ -1,0 +1,19 @@
+{
+  "id": "EMAIL-125",
+  "title": "An organizer we made a private draft for gets a founder note that says so, and every one of those notes shows the draft as a picture (the 50/50 test chosen first was replaced by card for everyone the same night)",
+  "lane": "live",
+  "priority": "P1",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "lib/crm/founder-outreach-copy.ts",
+    "ref": "Owner 2026-12-16 on a spam email that built him a mock profile card: \"We need to figure out how to do something like this for businesses and events.\" Decision card 2026-12-17: test card vs text, 50/50. Then: \"make it look a little more like a Frequency event\", \"little better spacing\", \"Just find every local event and keep blasting them like this.\""
+  },
+  "detail": "Premise re-tested (ADR-1082) on 2026-12-17: true. Build hunts make a PRIVATE claim draft (LIVE-3263), but no founder note spoke to it: a FlowWeb Deal with a private draft got the come_host or venue note, the listed_event note would have said we listed it, and the Gmail outreach lane was plain text only, so no note could show the draft.\n\nBUILT. A fifth founder sequence, \"Founder outreach: a private preview\" (two touches, owner cap 2026-12-10): it says we made a private draft, only they can see it, nothing goes up unless they press Publish, and it deletes itself; never that we listed or put anything up. founderSequenceForSource routes a Deal whose found event is a live, unclaimed private draft to it (deal-enroll reads events.details + visibility). enrollContext stamps preview_variant card|text from a stable hash of the Deal id. The drip runner gives the card arm's first note an HTML twin: the same words, with /events/claim/<token>/card (lib/og/preview-card.tsx, the members kit event header look: sand page, private draft banner, cover, kicker, title, date and place, host, Publish and Delete) after the opener, linked to the tracked claim link. buildRawEmail sends text plus HTML as multipart/alternative only when an HTML twin is given. The card route draws only a live private draft (else a neutral \"This preview is gone\" card), caches 5 minutes, and is noindex. The sent message's metadata records previewVariant.\n\nTO TURN ON: press Load founder sequences in the Frequency Space automation console (adds the new sequence OFF), read it, turn it on, and turn on a FlowWeb build hunt. Sends stay inside the Gmail warm-up caps and the 72-hour spacing.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/EMAIL-125.mjs"
+  },
+  "closed": "2026-12-17",
+  "wave": "W7"
+}

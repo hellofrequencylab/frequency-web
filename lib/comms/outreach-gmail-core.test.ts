@@ -186,3 +186,38 @@ describe('emailDomain (EMAIL-109)', () => {
     expect(emailDomain('nobody')).toBe('')
   })
 })
+
+// EMAIL-125: the private preview card test's first note carries an HTML twin.
+describe('the raw message with an HTML twin', () => {
+  const raw = buildRawEmail({
+    fromName: 'Daniel Tyack',
+    fromAddress: 'daniel@findafreq.com',
+    to: 'maker@example.com',
+    subject: 'a private preview of your sound bath',
+    text: 'Hey Maya,\n\nOnly you can see it.',
+    html: '<p>Hey Maya,</p><p><img src="https://x.test/events/claim/tok12345/card"></p>',
+    headers: { 'Message-ID': '<conv.1.abc@findafreq.com>', 'Content-Type': 'text/plain' },
+    date: new Date('2026-12-08T16:00:00Z'),
+  })
+  const head = raw.slice(0, raw.indexOf('\r\n\r\n'))
+  const boundary = /boundary="([^"]+)"/.exec(head)?.[1] ?? ''
+  const parts = raw.split(`--${boundary}`).slice(1, -1)
+  const decode = (part: string) => Buffer.from(part.split('\r\n\r\n')[1].replace(/\r\n/g, ''), 'base64').toString('utf8')
+
+  it('is multipart/alternative, plain text first, then the HTML', () => {
+    expect(head).toContain('Content-Type: multipart/alternative; boundary="')
+    expect(head.match(/Content-Type:/g)).toHaveLength(1)
+    expect(parts).toHaveLength(2)
+    expect(parts[0]).toContain('Content-Type: text/plain; charset="UTF-8"')
+    expect(parts[1]).toContain('Content-Type: text/html; charset="UTF-8"')
+    expect(decode(parts[0])).toBe('Hey Maya,\r\n\r\nOnly you can see it.')
+    expect(decode(parts[1])).toContain('/events/claim/tok12345/card')
+    expect(raw.endsWith(`--${boundary}--\r\n`)).toBe(true)
+  })
+
+  it('stays plain text when the HTML is blank', () => {
+    const plain = buildRawEmail({ fromName: null, fromAddress: 'a@x.test', to: 'b@x.test', subject: 's', text: 't', html: '  ' })
+    expect(plain).toContain('Content-Type: text/plain; charset="UTF-8"')
+    expect(plain).not.toContain('multipart')
+  })
+})
