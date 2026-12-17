@@ -1,6 +1,6 @@
 // FIXTURE RENDER: Alloy's Space page picture (LIVE-4293, public/brand/theme-pages/alloy/spacedesk.jpg). The Space sits inside the real member shell
 // (Frequency's header and rails) and the page itself stays in the core Frequency theme: Alloy reaches it only through the Space's
-// accent, the Copper plate, through the same resolvers the route calls (themes style websites only; the core theme is never changed).
+// accent, the Gold plate, through the same resolvers the route calls (themes style websites only; the core theme is never changed).
 // The business is the made-up fixture of scripts/render/alloy-showcase.render.tsx; no real maker, product or date is drawn.
 // Run: node scripts/render/build-css.mjs $RENDER_OUT/app.css, then
 // RENDER_OUT=<dir> pnpm exec vitest run -c scripts/render/vitest.render.config.ts scripts/render/alloy-space.render.tsx
@@ -12,7 +12,7 @@ import { it, vi } from 'vitest'
 
 vi.mock('next/image', () => ({ default: (p: Record<string, unknown>) => h('img', { src: p.src as string, alt: p.alt as string }) }))
 vi.mock('next/link', () => ({ default: (p: Record<string, unknown>) => h('a', { href: p.href as string, className: p.className as string }, p.children as never) }))
-vi.mock('next/navigation', () => ({ useRouter: () => ({ push() {}, replace() {}, refresh() {} }), usePathname: () => '/spaces/anvil-and-ash', useSearchParams: () => new URLSearchParams() }))
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push() {}, replace() {}, refresh() {} }), usePathname: () => '/spaces/the-quiet-athanor', useSearchParams: () => new URLSearchParams() }))
 vi.mock('@/lib/theme/design', async (orig) => ({ ...(await orig<object>()), SITE_DESIGN: 'frequency' }))
 
 const out = process.env.RENDER_OUT
@@ -46,17 +46,17 @@ it('renders the Alloy Space page', async () => {
       { vars: null, fqAccent: frequencyAccentVars(ALLOY_METALS[0].accent), siteFaces: spacePageSiteFaces(prefs), theme: parseSpaceTheme('frequency') } as ComponentProps<typeof AccentScope>,
       h(FqSpaceChrome, {
         back: { href: '/spaces', label: 'Spaces' },
-        coverImage: '/sites/alloy/samples/workbench.svg',
-        name: 'Anvil & Ash',
-        tagline: h('p', { className: 'fqs-tagline' }, 'Small-batch metalwork, made by hand'),
-        actions: [h('button', { key: 'a', className: 'btn pa' }, 'Visit the shop'), h('button', { key: 'b', className: 'btn' }, 'Follow')],
+        coverImage: '/sites/alloy/samples/athanor.svg',
+        name: 'The Quiet Athanor',
+        tagline: h('p', { className: 'fqs-tagline' }, 'Inner alchemy, made by hand'),
+        actions: [h('button', { key: 'a', className: 'btn pa' }, 'Visit the study'), h('button', { key: 'b', className: 'btn' }, 'Follow')],
         nav,
         children: [
           h('section', { key: 's1', className: 'stack' }, [
             h('h2', { key: 'h', className: 'font-display' }, 'Coming up'),
-            h('div', { key: 'p', className: 'panel' }, [h('span', { key: 'b', className: 'ev-badge feat' }, 'Featured'), h('p', { key: 't', className: 'body' }, 'Open workshop, Saturday at 10:00am.')]),
+            h('div', { key: 'p', className: 'panel' }, [h('span', { key: 'b', className: 'ev-badge feat' }, 'Featured'), h('p', { key: 't', className: 'body' }, 'New moon circle, in the evening.')]),
           ]),
-          h('section', { key: 's2', className: 'stack' }, [h('h2', { key: 'h', className: 'font-display' }, 'About'), h('p', { key: 'p', className: 'body' }, 'A two-person shop working copper, brass and steel into rings, bowls and pieces that last a lifetime.')]),
+          h('section', { key: 's2', className: 'stack' }, [h('h2', { key: 'h', className: 'font-display' }, 'About'), h('p', { key: 'p', className: 'body' }, 'A small study for the slow work: candles, vessels and seals made by hand, and quiet circles on the new moon.')]),
         ],
       } as never),
     )
