@@ -18,8 +18,8 @@ const DAY = new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', day: 'numeric' }
 const WHEN = new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', weekday: 'short', hour: 'numeric', minute: '2-digit' })
 
 const PHOTO = (n: string) => `/sites/boutique/photos/${n}.webp`
-const HERO = PHOTO('hero-knit-portrait')
-const PROFILE = PHOTO('golden-hour-profile')
+const HERO = PHOTO('linen-arch-light')
+const PROFILE = PHOTO('sage-sprig')
 const LEAF = PHOTO('leaf-blades')
 
 type Look = 'stack' | 'card-wall' | 'story' | 'calendar-first' | 'shop-front' | 'profile'

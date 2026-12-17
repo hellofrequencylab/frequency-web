@@ -252,11 +252,11 @@ const KIT_IMAGERY: Record<MegaThemeId, KitImagery> = {
     strip: ['/sites/shear/photos/golden-hour-profile.webp', '/sites/shear/photos/leaf-blades.webp', '/sites/shear/photos/hero-knit-portrait.webp'], nav1: 'Services', cta2: 'Our story',
     covers: ['/sites/shear/photos/hero-knit-portrait.webp', '/sites/shear/photos/leaf-blades.webp'], portraits: ['/sites/shear/photos/golden-hour-profile.webp'],
   },
-  // Boutique (public): the design's own photographs, copied to public/sites/boutique/photos so Shear's folder stays its own.
+  // Boutique (public): its own drawn pictures (linen wall with arched window light, olive shadow on sage plaster, leaf blades), never Shear Karma's photographs (owner 2026-12-17).
   boutique: {
-    hero: '/sites/boutique/photos/hero-knit-portrait.webp', heroPos: '30% 30%', portrait: '/sites/boutique/photos/golden-hour-profile.webp', portraitPos: 'center 30%',
-    strip: ['/sites/boutique/photos/golden-hour-profile.webp', '/sites/boutique/photos/leaf-blades.webp', '/sites/boutique/photos/hero-knit-portrait.webp'], nav1: 'Services', cta2: 'Our story',
-    covers: ['/sites/boutique/photos/hero-knit-portrait.webp', '/sites/boutique/photos/leaf-blades.webp'], portraits: ['/sites/boutique/photos/golden-hour-profile.webp'],
+    hero: '/sites/boutique/photos/linen-arch-light.webp', heroPos: '62% 40%', portrait: '/sites/boutique/photos/sage-sprig.webp', portraitPos: 'center 40%',
+    strip: ['/sites/boutique/photos/sage-sprig.webp', '/sites/boutique/photos/leaf-blades.webp', '/sites/boutique/photos/linen-arch-light.webp'], nav1: 'Services', cta2: 'Our story',
+    covers: ['/sites/boutique/photos/linen-arch-light.webp', '/sites/boutique/photos/leaf-blades.webp'], portraits: ['/sites/boutique/photos/sage-sprig.webp'],
   },
   // Co-Work (public): the five drawings it shares with Meld (public/sites/cowork/illustrations, from the Meld export), and no
   // logo or photograph of any real group: a Space's own pictures replace them.
