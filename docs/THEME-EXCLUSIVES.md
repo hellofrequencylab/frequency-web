@@ -85,6 +85,10 @@ theme.
    sheet (above Open my site), the editor's Theme tab under the theme list, and Identity and branding under the Theme
    cards. It shows for the picked theme only, and only when that theme is on offer to the Space. Still no offer on
    /themes or the theme pages.
+   FIXED (LIVE-4363): the website editor runs on the Space's own site host, where people are signed in by the site-admin
+   pass, not the Frequency session. The offer check read only the session, so the editor never showed the button (found
+   in the 2026-12-16 live check; Identity and branding worked). The server actions now also accept the site-admin pass
+   via `authorizeWebsiteEditor(<request host>)`, read from the request, never from the client.
 5. Refunds (LIVE-4231): /admin/money "Own This Theme! sales" lists every sale with a Refund button while the 14-day rule
    allows it (`lib/theme/exclusive-refund.ts`). Stripe refunds first, then the row becomes `refunded`.
 6. Switch on after one live test purchase and refund, with the owner's go.

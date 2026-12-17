@@ -1,19 +1,20 @@
 {
   "id": "LIVE-4363",
-  "title": "Crew on /upgrade is monthly only: the Yearly switch prices the plans, never Crew",
+  "title": "Own This Theme! shows inside the website editor (it never did)",
   "lane": "live",
   "priority": "P1",
   "size": "S",
   "status": "done",
   "source": {
-    "file": "components/pricing/member-pricing-box.tsx",
-    "ref": "Owner 2026-12-16 22:55Z \"this is monthly only\"; coordinator relay 23:23Z: take Yearly Crew off /upgrade too, leave existing subscriptions alone."
+    "file": "lib/theme/exclusive-sale-actions.ts",
+    "ref": "Live check 2026-12-16 23:00Z (owner: \"Make sure it works, I don't want to buy\"): Longtable Trips editor Theme tab on Travel showed no button; Identity and branding showed it and opened the $997 card form. docs/THEME-EXCLUSIVES.md step 4."
   },
-  "detail": "BEFORE: after LIVE-4362 the /upgrade Crew checkout had no Once, but picking Yearly on the plans' Billing period switch sold Crew yearly (10x the monthly amount, /yr).\n\nFIX. The /upgrade Crew checkout always starts a monthly join (and its hosted fallback the same), the price and button read /mo, the order title says monthly, and the Crew rung's Yearly note reads Pick what you pay, billed monthly. member-pricing-box.test.tsx now pins that Yearly leaves Crew monthly (it pinned the retired yearly Crew price). Kept: the server action's 'annual' period, so yearly Crew already running renews and is served as before. No migration.",
+  "detail": "BEFORE: the website editor runs on the Space's own site host (longtabletrips.frequencylocal.com/admin/editor) and signs people in with the site-admin pass cookie, not the Frequency session. ownThisThemeOffer and startOwnThisTheme gated on getCallerProfile() only, which reads no session there, so the offer check always said no and the editor (Theme tab and Pick your look) never showed the button. FIX: authorizeBuyer(spaceId) tries the Frequency session first, then authorizeWebsiteEditor on the request's own Host header (the signed pass must open that host and Space) and requires that Space to be the one asked about. No client-supplied host is trusted (a first cut passed host from the client; CodeQL flagged it as a user-controlled check and it was removed). No UI change.",
   "verify": {
     "kind": "cmd",
-    "cmd": "node scripts/probes/LIVE-4363.mjs",
-    "evidence": "Fails on main (the Crew checkout starts 'annual' on Yearly). Passes now. LIVE-4362 now verifies through this wrapper, retiring only its two recurring-join lines."
+    "cmd": "node scripts/probes/live-4363.mjs",
+    "evidence": "Fails on main (all six checks). Passes on this branch.",
+    "checked": "2026-12-16"
   },
   "closed": "2026-12-16",
   "wave": "W7"
