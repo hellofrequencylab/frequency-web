@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-4294",
+  "title": "Alloy gets its card on the /themes showcase, with real pictures for copper, brass and steel",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "components/frequency/site/pages/themes/kit-showcase/data.ts",
+    "ref": "Owner 2026-12-16: \"I want all of these to be duplicate themes with the full kit, available in the theme store.\" (Copper Armory -> Alloy); launch gate checklist line 7 (gallery card, real shots for every accent)."
+  },
+  "detail": "BEFORE (after LIVE-4293): Alloy was public with its theme page, but the /themes showcase had no Alloy card. BUILT (step 5 of 5): a showcase card (data.ts entry, Night register, Day and Night modes, Oswald over Roboto Condensed, the three metals as accents, its own sample card on the Space page mock), a forge skin and deco (skins.ts), the link to /themes/alloy and the builder (frequency-themes.tsx), and eighteen pictures under public/themes-index/s/themes/alloy/shots (<metal>-{site,spot,email}.webp + .sm.webp), rendered from the real components by scripts/render/alloy-showcase.render.tsx and alloy-showcase-shots.mjs. The theme launch gate lists Alloy (scripts/theme-launch-check.mjs, HYG-272). Not for sale.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/live-4294.mjs",
+    "evidence": "Fails on main (no Alloy card, no shots, not in the launch gate). Passes on this branch.",
+    "checked": "2026-12-17"
+  },
+  "closed": "2026-12-17",
+  "wave": "W7"
+}
