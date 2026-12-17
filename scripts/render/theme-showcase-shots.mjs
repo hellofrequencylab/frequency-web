@@ -4,7 +4,7 @@
 // (site 1280x800, spot 741x1649, email 900x2250). Usage: node scripts/render/theme-showcase-shots.mjs <dir> <theme> <showcase dir> <accent>
 // Serves <dir> with /brand, /sites, /themes from public/ and /fonts from app/fonts, like theme-pages-shots.mjs.
 import { chromium } from '@playwright/test'
-import { mkdirSync, readFileSync } from 'node:fs'
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { extname, join, normalize } from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -44,9 +44,18 @@ const shots = {
 for (const [key, s] of Object.entries(shots).filter(([k]) => !only || only.includes(k))) {
   const page = await browser.newPage({ viewport: { width: s.width, height: s.height }, deviceScaleFactor: s.scale })
   // The website and email pages name their pictures as file:// paths (theme-pages-shots.render.tsx), so they open from disk; the Spotlight reads the served app.css.
-  await page.goto(key === 'spot' ? `${base}/${theme}-${s.file}.html` : pathToFileURL(`${dir}/${theme}-${s.file}.html`).href, { waitUntil: 'load' })
+  // A page served over http cannot load a file:// picture (Chromium blocks it and draws a broken-image icon: New World's Spotlight
+  // shots shipped that way, LIVE-4397), so the served Spotlight names the repo's public/ pictures and app/fonts faces by their served paths instead (the faces fell back to Arial the same way).
+  if (key === 'spot') {
+    const html = readFileSync(`${dir}/${theme}-${s.file}.html`, 'utf8').replaceAll(pathToFileURL(join(process.cwd(), 'public')).href + '/', '/').replaceAll(pathToFileURL(join(process.cwd(), 'app/fonts')).href + '/', '/fonts/')
+    writeFileSync(`${dir}/${theme}-${s.file}.served.html`, html)
+  }
+  await page.goto(key === 'spot' ? `${base}/${theme}-${s.file}.served.html` : pathToFileURL(`${dir}/${theme}-${s.file}.html`).href, { waitUntil: 'load' })
   await page.waitForTimeout(600)
   await page.evaluate(() => document.fonts.ready)
+  // Never write a shot with a broken picture in it (docs/THEME-LAUNCH-GATE.md, line 7).
+  const broken = await page.evaluate(() => [...document.images].filter((i) => i.complete && i.naturalWidth === 0).map((i) => i.currentSrc || i.src))
+  if (broken.length) throw new Error(`${theme} ${key}: broken pictures ${broken.join(', ')}`)
   const png = await page.screenshot({ clip: { x: 0, y: 0, width: s.width, height: s.height } })
   await sharp(png).resize(s.out[0], s.out[1], { fit: 'cover', position: 'top' }).webp({ quality: 78 }).toFile(`${out}/${accent}-${key}.webp`)
   // The phone copy kit-showcase/st.ts serves under 900px.
