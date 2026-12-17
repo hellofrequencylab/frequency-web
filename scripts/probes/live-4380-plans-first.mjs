@@ -25,7 +25,7 @@ if (!/<PlanLadder steps=\{ladder\} initial=\{opensOn\} between=\{offerBand\}>/.t
 if (!/\{between\}\s*<div className="pl-detail"/.test(ladder)) bad.push('the ladder does not render the band before the open card')
 if (!/\{s\.go && <div className="pl-go">\{s\.go\}<\/div>\}/.test(ladder) || !/go: goNode/.test(page)) bad.push('the plan steps have no button of their own')
 if (!/data-np-show="on">\s*\{go\(cardView\(nonprofit/.test(page)) bad.push('the Business step button does not follow the Non Profit switch')
-if (!/\{!founding && <PlanPeriodSwitch note=\{yearlyNote\} badge=\{yearlyBadge\} \/>\}/.test(page)) bad.push('the Monthly / Yearly switch shows while the Founding Year sells')
+if (!/\{!founding && \(\s*<div className=\"pl-ctl\">\s*<PlanPeriodSwitch note=\{yearlyNote\} badge=\{yearlyBadge\} \/>/.test(page)) bad.push('the Monthly / Yearly switch shows while the Founding Year sells')
 if (!/perMonth: `That is \$\{dollarsFromCents\(Math\.round\(foundingCents \/ 12\)\)\} a month/.test(page) || !/className="pl-month"/.test(page)) bad.push('the Year does not say what it comes to a month')
 if (!/view\.cta = view\.ctaYear/.test(page)) bad.push('the Business step button does not claim the Founding Year')
 if (!/primary=\{\{ href: CLAIM_HREF\.business, label: 'Claim a Founding Year seat' \}\}/.test(page)) bad.push('the closer no longer claims a Founding Year seat')

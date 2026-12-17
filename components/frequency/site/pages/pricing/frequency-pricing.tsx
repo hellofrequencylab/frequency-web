@@ -829,14 +829,14 @@ export function FrequencyPricing({
                   <p className="pb-note">{DOORS_LINE}</p>
                 </div>
               )}
+              {/* No Monthly / Yearly switch while the Founding Year sells (owner card 2026-12-16): Business and Collective
+                  sell only the Year in both periods, so the switch flipped nothing it could stand behind. It comes back by
+                  itself when the offer closes (founding is null from February 1). */}
               {!founding && (
-              <div className="pl-ctl">
-                {/* No Monthly / Yearly switch while the Founding Year sells (owner card 2026-12-16): Business and Collective
-                    sell only the Year in both periods, so the switch flipped nothing it could stand behind. It comes back by
-                    itself when the offer closes (founding is null from February 1). */}
-                {!founding && <PlanPeriodSwitch note={yearlyNote} badge={yearlyBadge} />}
-                {nonprofit && <NonprofitSwitch />}
-              </div>
+                <div className="pl-ctl">
+                  <PlanPeriodSwitch note={yearlyNote} badge={yearlyBadge} />
+                  {nonprofit && <NonprofitSwitch />}
+                </div>
               )}
               <CrewScope>
                 <PlanLadder steps={ladder} initial={opensOn} between={offerBand}>
