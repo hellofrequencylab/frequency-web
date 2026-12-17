@@ -1,0 +1,21 @@
+{
+  "id": "HYG-273",
+  "title": "Bringing main into a branch settles the one-line theme list clashes by itself",
+  "lane": "hygiene",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "scripts/merge-main.mjs",
+    "ref": "Daniel 2026-12-17 00:00Z: \"Every PR has conflicts and we are in hell\". Seven theme threads (Craftsman, Boutique, Alloy, Co-Work, Celestial, pricing, theme launch gate) each added their id to the same one-line registries."
+  },
+  "detail": "BEFORE: the theme registries (RETIRED_FROM_PICKERS, WEBSITE_THEMES_LIVE, the ThemeFeatureId union and isThemeFeatureId chain, MORE_PRIVATE_LAYOUT_PREFIXES, SPACE_THEME_LAYOUT_KEY, KIT_INDEX imports, gallery test arrays) are one-line lists, and dozens of probes read them with `[^\\n]*`, so they cannot be split one entry per line or moved to per-theme files without editing those probes. Every theme release conflicted with every other on the same lines. Hand merges on 2026-12-17 dropped a record entry's closing lines (#6493 broke the Vercel build) and reused a ledger id. FIX: `pnpm merge:main` fetches main, merges with diff3 hunks, and settles each hunk a person would settle by keeping both sides: lists merged token by token against the merge base (an id one side removed stays removed, ids either side added are kept, both inserts at one spot kept, ours first), and two record entries added at one spot stacked whole (it borrows the closing lines git cut out of the hunk). A resolved file must still parse (TypeScript parser, node --check) or it is put back. Anything else, including two sides changing the same words, is left marked and the merge stays open. Replayed on the three real 2026-12-17 merges (#6493 twice, #6503): two came out identical to the CI-green hand merges, the third matched them up to list order and its five affected test files pass; it left only one prose comment line for a person. EXPECTED LIFT: theme threads merge main in one command instead of a hand merge per landing, and no more dropped entries; the merge captain role is not needed for list clashes.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/hyg-273-merge-main.mjs",
+    "evidence": "Fails on main (no merge-main script). Passes on this branch.",
+    "checked": "2026-12-17"
+  },
+  "closed": "2026-12-17",
+  "wave": "W7"
+}

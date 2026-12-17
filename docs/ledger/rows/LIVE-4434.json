@@ -1,0 +1,20 @@
+{
+  "id": "LIVE-4434",
+  "title": "Temple Kit websites wear the owner's accent colour",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/theme/temple-kit.ts",
+    "ref": "Daniel 2026-12-16 16:05 PT: 'Do a design improvement pass to catch any undeveloped areas or templates.' Found in the theme launch gate design pass (HYG-272)."
+  },
+  "detail": "A Temple Kit owner who picked an accent saw clay anyway. templeKitAccentVars set only --color-primary*, but the Temple sheets read --kit-accent (eyebrows, links, rules) and --mn-solid (the solid button), both pinned to the clay. data-kit, which switches the profile accent, is only set in the editor. FIX. For an accent other than the clay, templeKitAccentVars also sets --tk-owner, --tk-owner-hover, --tk-owner-bg and --tk-owner-on, and a last token rule points the kit accent family and the solid button at them, falling back to the design's values. A site with no accent, or the clay, is unchanged.\n\nEXPECTED LIFT. Every Temple site, and the thirteen profile pictures on /themes/temple, now look like the owner's choice instead of one clay site.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-4434.mjs",
+    "evidence": "Fails on main (no --tk-owner). Passes on this branch; lib/theme/temple-kit, components/sites/temple and site-render-style tests 54/54."
+  },
+  "closed": "2026-12-17",
+  "wave": "W7"
+}
