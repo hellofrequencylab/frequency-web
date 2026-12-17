@@ -51,6 +51,7 @@ describe('the site style', () => {
       ['services', 'Services', 'modern'],
       ['cyberwitch', 'CyberWitch', 'classic'],
       ['mindless', 'Mindless', 'modern'],
+      ['craftsman', 'Craftsman', 'classic'],
       ['travel', 'Travel', 'modern'],
       ['cowork', 'Co-Work', 'modern'],
       ['celestial', 'Celestial', 'classic'],

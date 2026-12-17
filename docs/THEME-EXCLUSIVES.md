@@ -31,6 +31,9 @@ is off (The Group wears the kit after the merge), and Bold, Mindless, Wildheart,
 house looks: free to use, never sold. Wearers that do not count (`WEARERS_THAT_DO_NOT_COUNT` in `lib/theme/exclusive-sale.ts`):
 the Travel demo (moves to New World on a sale), Royal Temple on the Temple kit, and Free Human Movement on Honey (keeps it).
 
+ADDED (owner 2026-12-16, LIVE-4332): "For Sale: Craftsman". Craftsman, the public twin of a private client theme, joined the
+list when it was offered.
+
 Refund (owner 2026-12-16, card): a full refund within 14 days of the sale if the buyer has not published a site with the
 theme; the theme then returns to the library. After that the sale is final.
 
