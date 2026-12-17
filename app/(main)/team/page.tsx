@@ -1,3 +1,4 @@
+import { RoleFit } from '@/components/team/role-fit'
 import { FocusTemplate } from '@/components/templates'
 import { Button } from '@/components/ui/button'
 import { Field, Input } from '@/components/ui/field'
@@ -97,6 +98,8 @@ export default async function TeamProfilePage({ searchParams }: { searchParams: 
       <div className="mb-10">
         <BirthChartEditor targetId={profileId} subject={null} initial={birth} />
       </div>
+
+      {prefs.astrologyOptIn ? <RoleFit sky={prefs.birthSky} name={null} /> : null}
 
       {teammates.length > 0 && (
         <section aria-labelledby="teammates-h" className="mb-10">

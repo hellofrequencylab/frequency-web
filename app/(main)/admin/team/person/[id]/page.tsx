@@ -15,6 +15,7 @@ import { bodygraphArt, wheelArt } from '@/lib/team/chart-art'
 import { humanDesignFromSky } from '@/lib/astrology/human-design'
 import { loadTeamDetails, loadTeamPerson, readTeamBirth } from '@/lib/team/team'
 import { BirthChartEditor } from '@/components/team/birth-chart-editor'
+import { RoleFit } from '@/components/team/role-fit'
 import { readProfileAnswers } from '@/lib/team/profile'
 import { deepReading } from '@/lib/team/team-depth'
 import { groupLabel, matchScore, teamPairHref } from '@/lib/team/team-core'
@@ -160,6 +161,8 @@ export default async function TeamPersonPage({ params, searchParams }: { params:
           </ul>
         </section>
       ) : null}
+
+      <RoleFit sky={astro?.sky ?? null} name={self ? null : first} />
 
       <section aria-label="With the team" className="mb-10">
         <h2 className="mb-1 font-display text-lead text-text">Compatibility with the team</h2>
