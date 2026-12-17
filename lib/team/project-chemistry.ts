@@ -49,7 +49,24 @@ function askOf(astro: TeamAstro | undefined): { ask: string | null; askFrom: str
  * to-do). Null when nobody on the project is on the Team, so the page draws nothing for a project the team is
  * not on.
  */
-export function projectChemistry(board: Pick<TeamBoard, 'cards'>, astro: ReadonlyMap<string, TeamAstro>, onProject: readonly (string | null)[]): ProjectChemistry | null {
+type ChemistryOptions = {
+  /** Where a person's name links (default: their Team profile). */
+  personHref?: (id: string) => string
+  /** Where a pair links (default: the Team Work match page). */
+  pairHref?: (a: string, b: string) => string
+  /** Say who has room or a full plate (default true). Off where loads are not known (a Space's people, S1). */
+  showLoad?: boolean
+}
+
+export function projectChemistry(
+  board: Pick<TeamBoard, 'cards'>,
+  astro: ReadonlyMap<string, TeamAstro>,
+  onProject: readonly (string | null)[],
+  opts: ChemistryOptions = {},
+): ProjectChemistry | null {
+  const personHref = opts.personHref ?? teamPersonHref
+  const pairHref = opts.pairHref ?? teamPairHref
+  const showLoad = opts.showLoad ?? true
   const ids = new Set(onProject.filter((id): id is string => !!id))
   const here = board.cards.filter((c) => ids.has(c.id))
   if (here.length === 0) return null
@@ -58,7 +75,7 @@ export function projectChemistry(board: Pick<TeamBoard, 'cards'>, astro: Readonl
     id: c.id,
     name: c.name,
     avatarUrl: c.avatarUrl,
-    href: teamPersonHref(c.id),
+    href: personHref(c.id),
     ...askOf(astro.get(c.id)),
     reading: [c.humanDesign, c.astro].filter(Boolean).join(' · ') || null,
   }))
@@ -73,7 +90,7 @@ export function projectChemistry(board: Pick<TeamBoard, 'cards'>, astro: Readonl
       if (!m) continue
       // A stretching pair reads its first thing to watch; any other pair reads what clicks.
       const line = m.score < STRETCH && m.watch[0] ? m.watch[0] : m.reason
-      pairs.push({ aName: first(here[i].name), bName: first(here[j].name), score: m.score, line, href: teamPairHref(here[i].id, here[j].id) })
+      pairs.push({ aName: first(here[i].name), bName: first(here[j].name), score: m.score, line, href: pairHref(here[i].id, here[j].id) })
     }
   }
   pairs.sort((x, y) => y.score - x.score)
@@ -91,8 +108,8 @@ export function projectChemistry(board: Pick<TeamBoard, 'cards'>, astro: Readonl
       const score = fits.reduce((n, f) => n + f.score, 0) / fits.length
       const top = [...fits].sort((x, y) => y.score - x.score)[0]
       const busy = load(c)
-      const room = busy >= FULL_LOAD ? ` ${first(c.name)} is carrying a lot right now (${busy} open).` : busy === 0 ? ` ${first(c.name)} has room.` : ''
-      return [{ id: c.id, name: c.name, avatarUrl: c.avatarUrl, href: teamPersonHref(c.id), score, line: `With ${top.with}: ${top.reason.charAt(0).toLowerCase()}${top.reason.slice(1)}.${room}`, load: busy }]
+      const room = !showLoad ? '' : busy >= FULL_LOAD ? ` ${first(c.name)} is carrying a lot right now (${busy} open).` : busy === 0 ? ` ${first(c.name)} has room.` : ''
+      return [{ id: c.id, name: c.name, avatarUrl: c.avatarUrl, href: personHref(c.id), score, line: `With ${top.with}: ${top.reason.charAt(0).toLowerCase()}${top.reason.slice(1)}.${room}`, load: busy }]
     })
     // Chemistry first, then the lighter load; a full plate drops a teammate behind anyone with room.
     .sort((x, y) => Number(x.load >= FULL_LOAD) - Number(y.load >= FULL_LOAD) || y.score - x.score || x.load - y.load)

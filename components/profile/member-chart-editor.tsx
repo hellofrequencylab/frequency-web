@@ -80,7 +80,7 @@ export function MemberChartEditor({
   const toggles: { key: string; title: string; note: string; on: boolean; set: (v: boolean) => void; needsChart: boolean }[] = [
     { key: 'use', title: 'Use my chart', note: 'Your reading shows here and on your team profile if you are on the Team.', on: useChart, set: setUseChart, needsChart: false },
     { key: 'resonance', title: 'Birth Chart Resonance', note: 'Your chart counts as one signal when Resonance suggests people near you. Only with others who turned it on too.', on: resonance, set: setResonance, needsChart: true },
-    { key: 'chip', title: 'Show a chart chip on my profile', note: 'Sun, Moon, Rising and Human Design type. Never your birth date, time, place or year.', on: chartPublic, set: setChartPublic, needsChart: true },
+    { key: 'chip', title: 'Show a chart chip on my profile', note: 'Sun, Moon, Rising and Human Design type. Never your birth date, time, place or year. With Birth Chart Resonance on too, the admins of a Space you work in can see how best to ask you on a shared project.', on: chartPublic, set: setChartPublic, needsChart: true },
   ]
 
   return (

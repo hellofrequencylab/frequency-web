@@ -1513,6 +1513,8 @@ code (for example the tab was open before this shipped). Reload `/admin`; it sen
 
 **What it turns on.** `/profile/chart` (the member's reading, wheel, bodygraph, birth details with time confidence, and three switches: Use my chart = `astrology_opt_in`, Birth Chart Resonance = `chart_resonance_opt_in`, profile chip = `chart_public`), the chip on `/people/<handle>` (Sun, Moon, Rising, Human Design type only, never the Chinese animal or a slow planet), and the chart term in Resonance matching (up to 30 percent of affinity, both people opted in, sharing a Space, Circle or metro).
 
-**Gate before turning it on.** Migration `20270350200000_birth_chart_resonance` applied (the two switch columns), the owner's go, and a pool worth matching (about 30 opted-in charts in one area). Then set `CHART_RESONANCE_MEMBERS_ENABLED` to `1` in Vercel (Production) and redeploy.
+It also turns on the Chemistry panel for Space admins on their own projects (`lib/team/space-chemistry.ts`, LIVE-4406), over people who turned on all three switches.
+
+**Gate before turning it on.** Migration `20270350200000_birth_chart_resonance` applied (the two switch columns), the owner's go, a pool worth matching (about 30 opted-in charts in one area), and, because Space admins see Human Design wording, a check of the Human Design trademark terms (Jovian Archive) for that wording. Then set `CHART_RESONANCE_MEMBERS_ENABLED` to `1` in Vercel (Production) and redeploy.
 
 **Reading it.** `select count(*) filter (where astrology_opt_in) as charts, count(*) filter (where chart_resonance_opt_in) as resonance, count(*) filter (where chart_public) as chips from member_match_prefs;`
