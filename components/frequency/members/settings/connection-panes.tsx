@@ -9,6 +9,7 @@ import { LiveLocationToggle } from '@/components/settings/live-location-toggle'
 import { FeedRadiusSlider } from '@/components/settings/feed-radius-slider'
 import { ResonanceMatchingToggle } from '@/components/settings/resonance-matching-toggle'
 import { MatchPrefsForm } from '@/components/settings/match-prefs-form'
+import { chartResonanceMembersOn } from '@/lib/resonance/chart-flag'
 import { BoardVisibilitySwitch } from '@/components/frequency/members/shared/board-visibility'
 import { isOptedOut } from '@/app/(main)/crew/leaderboard/opt-out'
 import { FeedWhySwitch } from './feed-why-switch'
@@ -119,6 +120,11 @@ export async function PrivacyPane() {
               : null,
         }}
       />
+      {chartResonanceMembersOn() ? (
+        <p className="t2" data-settings-your-chart-link>
+          <Link href="/profile/chart">Your chart</Link>: your reading, Birth Chart Resonance and the profile chip.
+        </p>
+      ) : null}
     </div>
   )
 }

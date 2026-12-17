@@ -34,6 +34,8 @@ import { recordTipFromSessionId } from '@/lib/billing/tips'
 import { profileCanTakeTips } from '@/lib/pricing/paying-accounts'
 import { EditableIdentity } from './editable-identity'
 import { SupporterBadge } from '@/components/supporter-badge'
+import { chartResonanceMembersOn } from '@/lib/resonance/chart-flag'
+import { profileChartChip } from '@/lib/match/prefs'
 import { VeraProfile } from '@/components/people/vera-profile'
 import { getMemberSignature } from '@/lib/frequency-signature-data'
 import { journeysFinishedThisSeason } from '@/lib/quest/completion-read'
@@ -425,7 +427,7 @@ export default async function ProfilePage({
   // The header photo (SCAN-882): the member's own photo and focal point, then the operator's /people
   // image. With neither, the cover is the Frequency wordmark banner (ProfileBody, cover.image null),
   // not a stock photo.
-  const [fqHero, inPerson, tenure, myJourneys, practiceCounts] = await Promise.all([
+  const [fqHero, inPerson, tenure, myJourneys, practiceCounts, chartTag] = await Promise.all([
     resolveIdentityHero(`/people/${profile.handle as string}`, {
       entityImage: headerImageUrl,
       entityFocus: headerFocus,
@@ -434,6 +436,8 @@ export default async function ProfilePage({
     fqTab === 'circles' ? getCircleTenure(profileId, circles.map((c) => c.id)) : Promise.resolve(new Map()),
     fqTab === 'practice' && isOwner ? getMemberJourneyProgress(profileId) : Promise.resolve([]),
     fqTab === 'practice' && isOwner ? getPracticeCounts(profileId) : Promise.resolve([]),
+    // The member's chart chip (LIVE-4403): only when members' chart features are on AND they turned it on.
+    chartResonanceMembersOn() ? profileChartChip(profileId) : Promise.resolve(null),
   ])
   // The status cluster without the DAWN rank pill: the season rank wears the kit's glass tag instead.
   const fqBadges = (
@@ -501,6 +505,7 @@ export default async function ProfilePage({
       {role !== 'member' && roleBadge}
       {rankEndorsed && <span className="tag glass">{rankDef.label}</span>}
       {isCrew && <TierChip tier="crew" />}
+      {chartTag && <span className="tag glass" data-profile-chart-chip>{chartTag}</span>}
       {/* The rest of the status cluster the DAWN band wears: the bought flair and title, Founder,
           Supporter, demo. */}
       {fqBadges}
