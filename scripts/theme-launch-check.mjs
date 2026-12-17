@@ -156,7 +156,8 @@ async function liveRows(t, shots) {
     if (!r || r.status !== 200) bad.push(`${r?.status ?? 'ERR'} ${s.slice(0, 80)}`)
   }
   row(name, '8 Theme page live', res.status === 200 && !otw && !bad.length && srcs.length >= 3 ? 'PASS' : 'FAIL', `${res.status}, ${otw} "picture on the way", ${srcs.length} pictures, ${bad.length} broken${bad.length ? `: ${bad.slice(0, 3).join('; ')}` : ''}${og ? '' : ', no og:image'}`)
-  const text = html.replace(/<script[\s\S]*?<\/script>/g, '').replace(/<[^>]+>/g, ' ').toLowerCase()
+  // The whole document, scripts and data included: a real name in the page's payload ships as surely as one in its text.
+  const text = html.toLowerCase()
   const names = REAL_NAMES.filter((n) => text.includes(n))
   row(name, '10 Generic content (live page)', names.length ? 'FAIL' : 'PASS', names.length ? names.join(', ') : 'no real names on the page')
   if (shots) {
