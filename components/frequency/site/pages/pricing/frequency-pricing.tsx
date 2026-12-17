@@ -729,7 +729,8 @@ export function FrequencyPricing({
     founding && business ? (
       <section className="pb-offer-band" aria-labelledby="founding-band-h">
         <h3 id="founding-band-h">The Founding Year, plainly</h3>
-        <ul className="pb-hero-facts" id="founding" aria-label="The Founding Year">
+        {/* Inline: the hero sheet caps these facts at 820px, and the band runs the full width of the plans. */}
+        <ul className="pb-hero-facts" id="founding" aria-label="The Founding Year" style={{ maxWidth: 'none' }}>
           <li>
             <span className="pb-hf-plan">Founding Year</span>
             <b>
