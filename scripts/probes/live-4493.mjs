@@ -14,7 +14,10 @@ need(!/centered|brand color|font sets/.test(alloy), 'the page offers a header, c
 need(/spaceTakes: \{/.test(alloy), 'the page says the Space page wears the fonts')
 const page = read('components/frequency/site/pages/themes/frequency-theme-feature.tsx')
 need(/oneKit/.test(page), 'a theme with one starter kit still says to switch kits')
-for (const f of ['frequency-theme-feature.tsx', 'theme-feature-preview.tsx']) need(!/[^a-z]frequency\.com\/spaces/.test(read(`components/frequency/site/pages/themes/${f}`)), `${f} shows an address Frequency does not own`)
+for (const f of ['frequency-theme-feature.tsx', 'theme-feature-preview.tsx']) {
+  const hosts = [...read(`components/frequency/site/pages/themes/${f}`).matchAll(/([\w.-]+)\/spaces\/yourplace/g)].map((m) => m[1])
+  need(hosts.length > 0 && hosts.every((h) => h === 'frequencylocal.com'), `${f} shows an address Frequency does not own`)
+}
 
 if (fails.length) {
   console.error('LIVE-4493 not done:\n  ' + fails.join('\n  '))
