@@ -113,7 +113,7 @@ async function handleFree(handle: string): Promise<boolean> {
 
 /** A free handle for this name: the plain one, else up to three tries with four digits on the end. If
  *  every check fails the last candidate is kept; the finalizer reports a clash rather than guessing. */
-async function pickHandle(name: string): Promise<string> {
+export async function pickHandle(name: string): Promise<string> {
   const base = baseHandle(name)
   if (HANDLE_RE.test(base) && (await handleFree(base))) return base
   let candidate = base

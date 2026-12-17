@@ -32,11 +32,12 @@ import { foundingStartHref } from '@/lib/pricing/founding-links'
 import { bocBonusLabel, bocBonusLive, bocBonusStage, BOC_PRICE } from '@/lib/courses/boc-offer'
 import { CREATOR_CALL_LABEL, CREATOR_CALL_URL } from '@/lib/events/creator-call'
 import { splitPrice } from './split-price'
-import { CrewNudge, CrewScope, CrewSwitch, CrewToggle, NonprofitScope, NonprofitSwitch, PeriodNudge, PlanPeriodScope, PlanPeriodSwitch } from './plan-period'
+import { CrewNudge, CrewScope, CrewSwitch, NonprofitScope, NonprofitSwitch, PeriodNudge, PlanPeriodScope, PlanPeriodSwitch } from './plan-period'
 import { MotionLinks, OwnersMotion } from './plan-motion'
 import { ladderPanelId, ladderTabId, type LadderStepId } from './ladder-ids'
 import { PlanLadder, type LadderStep } from './plan-ladder'
 import { CrewCheckout } from './crew-checkout'
+import { MemberDoors } from './member-join'
 import { FoundingClaim, type ClaimInfo } from './founding-claim'
 import { PricingAddOns } from './pricing-addons'
 import { photoBg, photoImg } from '../shared/parts'
@@ -651,36 +652,31 @@ function FoundingCards({
     <CrewScope>
       <div className="fc-plans" id="plans">
         {member && (
-          <section className="fc-member" aria-label="Member">
-            <div className="fc-mrow">
-              <div className="fc-mtext">
-                <h2 className="fc-name">
-                  Member <span className="fc-free">Free</span>
-                </h2>
-                <p className="fc-who">Join Circles and Events near you. Always free, no card.</p>
-              </div>
-              <div className="fc-mgo">
-                <Link className="btn btn-ghost fq-iri-rim" href="/join">
-                  Join free
-                </Link>
-                {crewOpen && <CrewToggle label="Join the Crew" controls="fc-crew" />}
-              </div>
+          <section className="fc-member" aria-labelledby="fc-member-title">
+            <div className="fc-mhead">
+              <p className="fc-kicker">Start here</p>
+              <h2 className="fc-mtitle" id="fc-member-title">
+                Become a Member. <span className="fq-iri-text">Free.</span>
+              </h2>
+              <p className="fc-mlede">Find Circles and Events near you, RSVP and show up, follow people and message them. Always free, no card.</p>
             </div>
-            {crewOpen && crewAmounts && (
-              <span className="pb-np" data-crew-show="on">
-                <div className="fc-crew" id="fc-crew">
-                  <div className="fc-crew-why">
-                    <h3>Be part of the cause.</h3>
-                    <p>
-                      Frequency is free for everyone who wants to show up. The Crew chips in each month to keep it that way, and to back
-                      the people who build it.
-                    </p>
-                    <CardFeatures id="crew" />
-                  </div>
-                  <CrewCheckout amounts={crewAmounts} />
-                </div>
-              </span>
-            )}
+            <MemberDoors
+              crew={
+                crewOpen && crewAmounts ? (
+                  <>
+                    <div className="fc-drop-why">
+                      <h3>Be part of the cause.</h3>
+                      <p>
+                        Frequency is free for everyone who wants to show up. The Crew chips in each month to keep it that way, and to
+                        back the people who build it.
+                      </p>
+                      <CardFeatures id="crew" />
+                    </div>
+                    <CrewCheckout amounts={crewAmounts} />
+                  </>
+                ) : null
+              }
+            />
           </section>
         )}
         <div className="fc-row" role="list" aria-label="Paid plans">
