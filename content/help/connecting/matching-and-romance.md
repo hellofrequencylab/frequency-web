@@ -60,6 +60,8 @@ Your chart is getting its own page at **Your chart** (`/profile/chart`). It is n
 - **Birth Chart Resonance.** Your chart counts as one signal when Resonance suggests people near you, and only with people who turned it on too.
 - **Show a chart chip on my profile.** A small line with your Sun, Moon and Rising signs and your Human Design type. Never your birth date, time, place or year.
 
+Frequency works out Human Design from your birth details with its own charts. It is not affiliated with Jovian Archive.
+
 You can also say how sure your birth time is. If it is "about right", the chip and your matches only use the placements that stay the same an hour and a half either side. **Remove my birth details** clears your details, your chart and every switch at once.
 
 When **Birth Chart Resonance** opens, your chart becomes one signal in Resonance, never more than about a third of it, and only between two people who both turned it on and share a Circle or live in the same area. A suggestion may then say "your charts click". It only names a sign if the other person shows their chart chip, and then only their Sun sign.
