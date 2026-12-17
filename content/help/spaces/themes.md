@@ -5,7 +5,7 @@ category: spaces
 order: 3
 group: Get set up
 published: 2026-11-18
-updated: 2026-12-16
+updated: 2026-12-17
 audience: member
 featureKeys: [themes]
 keywords: [change the look, fonts, colors, website design, theme kits, branding, try it on, space style]
@@ -29,6 +29,7 @@ These are the themes in the picker, in the order it shows them:
 - **Services**: night-first and glossy, for people who book, sell and show up for clients.
 - **CyberWitch**: concrete and chain-link under blackletter type, with one neon accent. Dark only.
 - **Craftsman**: workshop leather under redwood shade, stitched by hand, for makers who sell what they make. Day and Night.
+- **Alloy**: charred steel, cream ink and a plate of bright metal in copper, brass or steel, for metalworkers and makers. Night and Day.
 
 You can browse them with pictures on the [public theme gallery](/themes).
 

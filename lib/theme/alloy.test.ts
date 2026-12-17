@@ -5,24 +5,26 @@ import { ALLOY_EMAIL_TYPES, alloyKitEmail } from '@/lib/theme/alloy-kit-email'
 import { ALLOY_KIT_CSS } from '@/components/sites/alloy-css'
 import { COPPER_ARMORY_KIT_CSS } from '@/components/sites/copper-armory-css'
 import { SITE_THEMES, isPrivateTheme, mayWearTheme } from '@/lib/theme/site-style'
+import { isThemeFeatureId } from '@/lib/themes/theme-feature-data'
 import { asSpotlightLayoutId, spaceLayoutId, spaceLooksFor } from '@/lib/spotlight/layouts'
 import { THEME_LIBRARY } from '@/lib/themes/library'
 import { loadKit } from '@/lib/sites/kits/registry'
 import { skinCss } from '@/components/sites/site-chrome'
 
 // ALLOY (LIVE-4291): the generic twin of the private forge theme. It wears the forge's tokens under its own root with a metal
-// dial, carries none of the original's names, words or photographs, and stays held back until its release PR.
+// dial, carries none of the original's names, words or photographs. Released to every Space with its library entry (LIVE-4293).
 
 const read = (f: string) => readFileSync(f, 'utf8')
 const KIT_FILES = ['lib/theme/alloy.ts', 'lib/theme/alloy-kit-email.ts', 'components/sites/alloy-css.ts', 'components/sites/alloy-pages.ts', 'components/sites/alloy-site.tsx', 'components/sites/alloy-public.tsx', 'lib/spotlight/alloy-space-page.ts', 'components/spotlight/alloy-kit-layouts.tsx', 'components/sites/editor/alloy-site-preview.tsx', 'lib/sites/kits/alloy-site.ts']
 
 describe('Alloy', () => {
-  it('is held back: registered, private, worn by no Space and off every public list', () => {
-    expect(isPrivateTheme('alloy')).toBe(true)
-    expect(mayWearTheme('alloy', 'someone-else', 'new-world')).toBe(false)
-    expect(mayWearTheme('alloy', 'consciouscopperarmory', 'copper-armory')).toBe(false)
-    expect(SITE_THEMES.some((t) => t.id === 'alloy')).toBe(false)
-    expect(THEME_LIBRARY.some((t) => t.id === 'alloy')).toBe(false)
+  it('is released: public, any Space may wear it, in the pickers and the library, and never on the Own This Theme list', () => {
+    expect(isPrivateTheme('alloy')).toBe(false)
+    expect(mayWearTheme('alloy', 'someone-else', 'new-world')).toBe(true)
+    expect(SITE_THEMES.some((t) => t.id === 'alloy')).toBe(true)
+    expect(THEME_LIBRARY.some((t) => t.id === 'alloy')).toBe(true)
+    expect(isThemeFeatureId('alloy')).toBe(true)
+    expect(read('lib/theme/exclusive-sale.ts')).not.toContain("'alloy'")
   })
 
   it('is the forge under its own root: Copper Alloy is token for token the original, the other metals only remap the plate', () => {

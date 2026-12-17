@@ -4,7 +4,7 @@
 // site chrome and blocks, the Spotlight through the real shell on the theme's preset, the Space inside the real member shell and the
 // Email through the real campaign mail (scripts/render/theme-pages-shots.render.tsx). Copy follows docs/marketing/voice-and-language-guide.md.
 
-export type ThemeFeatureId = 'bold' | 'wildheart' | 'services' | 'cyberwitch' | 'mindless' | 'free-human' | 'travel' | 'celestial' | 'craftsman' | 'cowork'
+export type ThemeFeatureId = 'bold' | 'wildheart' | 'services' | 'cyberwitch' | 'mindless' | 'free-human' | 'travel' | 'celestial' | 'craftsman' | 'cowork' | 'alloy'
 export type ThemeFeatureSurface = 'site' | 'spotlight' | 'space' | 'email'
 
 export const THEME_FEATURE_SURFACES: readonly { id: ThemeFeatureSurface; label: string; qual?: string; shot: 'site' | 'spot' | 'spacedesk' | 'email'; width: number; height: number }[] = [
@@ -278,6 +278,38 @@ export const THEME_FEATURES: Record<ThemeFeatureId, ThemeFeatureCopy> = {
       ['What does it cost?', 'Free to start. Business when you charge.'],
     ],
   },
+  // Alloy (LIVE-4293): the pictures are the Alloy kit's own Home, the Story Spotlight, the booking confirmation and a Space page, in Day
+  // and Night (scripts/render/alloy-showcase.render.tsx). The sample brand is made up; every picture is the theme's own art.
+  alloy: {
+    id: 'alloy',
+    name: 'Alloy',
+    accentVar: 'var(--fq-x-sun-neon)',
+    tagline: ['Charred steel, cream ink and a plate of bright metal.', 'Made by hand.'],
+    lead:
+      'Metalwork sells on weight and finish: the hammer marks, the patina, the hand that made it. Alloy is charred steel and cream ink, condensed ' +
+      'uppercase type and one plate of bright metal you pick: copper, brass or steel. Your website, Spotlight, Space and emails wear it together, read from one profile.',
+    signature: 'Night first with a Day register, condensed uppercase type, forged corners and one metal from three.',
+    madeFor: 'metalworkers, jewellers, smiths, small workshops and anyone who sells what they make by hand',
+    night: true,
+    registerNotes: ['Bright workshop', 'The forge'],
+    pages: [
+      ['Home', 'The work, who makes it and the shop, with every piece and your price. The first thing people see.'],
+      ['A piece', 'One piece up close: photos, what it is made from and a way to buy or claim it.'],
+      ['About', 'Who is at the bench and how the work is made.'],
+      ['Book', 'Fittings, consults and workshop time people can book.'],
+      ['Membership', 'Plans for the people who keep coming back.'],
+      ['Contact', 'Where to find you and how to reach a person.'],
+      ['Groups and library', 'Workshops, maker groups and your guides, when your Space runs them.'],
+    ],
+    faq: [
+      ['Is Alloy only for metalwork?', 'No. It suits anyone who makes things by hand and wants a page with weight. The words and photos you add decide what it is about.'],
+      ['What does the metal do?', 'Pick copper, brass or steel. The plate on every button, rule and bright phrase follows it, on your website, Spotlight and emails at once.'],
+      ['Does it have a light version?', 'Yes. Night is charred steel with cream type. Day is a bright workshop with dark ink. Switch any time from your editor.'],
+      ['Where do the prices come from?', 'From your own shop. Every price on the page is a product you set, so the page and the checkout always agree.'],
+      ['Can I change it later?', 'Press Change theme in your editor. Your words, offers and photos stay saved. Alloy is only the dress they wear.'],
+      ['What does it cost?', 'Free to start. Business when you charge.'],
+    ],
+  },
 }
 
-export const isThemeFeatureId = (id: string | null | undefined): id is ThemeFeatureId => id === 'bold' || id === 'wildheart' || id === 'services' || id === 'cyberwitch' || id === 'mindless' || id === 'free-human' || id === 'travel' || id === 'celestial' || id === 'craftsman' || id === 'cowork'
+export const isThemeFeatureId = (id: string | null | undefined): id is ThemeFeatureId => id === 'bold' || id === 'wildheart' || id === 'services' || id === 'cyberwitch' || id === 'mindless' || id === 'free-human' || id === 'travel' || id === 'celestial' || id === 'craftsman' || id === 'cowork' || id === 'alloy'
