@@ -11461,6 +11461,133 @@
         "Real local service, anon and authenticated calendar suite API acceptance",
         "Always destroy dispatched staging containers and volumes"
       ]
+    },
+    {
+      "pullRequest": 6540,
+      "expiresAt": "2026-12-24T00:00:00Z",
+      "migrations": [
+        {
+          "file": "supabase/migrations/20270350200000_birth_chart_resonance.sql",
+          "sha256": "09c4388ada7f39f94d081b514c1a955362342753804add0c10b6214b38d79bec"
+        }
+      ],
+      "reviewedChanges": [
+        {
+          "file": "app/(main)/admin/team/page.tsx",
+          "status": "modified",
+          "sha256": "8df23ede9c20e062027e01c72e2febdb984789610d93a628d15997a572a3003a",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "app/(main)/admin/team/person/[id]/page.tsx",
+          "status": "modified",
+          "sha256": "7b8e681d6002e43004158c031681f72c38f1e14fdd2a05a2776c84f3e6cf045c",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "app/(main)/team/checkin-actions.ts",
+          "status": "added",
+          "sha256": "6f140cfad899bbc0d86793a3851146b3b0e50a5471f7b4b7a91defd67e21a7a2",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "app/(main)/team/page.tsx",
+          "status": "modified",
+          "sha256": "f5068ad6cd54c7256b5ede1a6f8785e21bb94ee7097fe797496ca0b24668721e",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "components/team/weekly-check-in.tsx",
+          "status": "added",
+          "sha256": "10c473e33de29dc9e50018e7aa88f7e944c449d3a39280f251e388dd3d15b831",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "content/help/leading/your-team-profile.md",
+          "status": "modified",
+          "sha256": "ad30bff110ea9e0684615a93efea9266ee9f8b3bcf405104d0e39de72904aa7f",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "docs/ledger/rows/LIVE-4402.json",
+          "status": "added",
+          "sha256": "4e383e71a63eaf68fa2db8e6960c845be7481af664577ba0c2fb017c6884970b",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/database.types.ts",
+          "status": "modified",
+          "sha256": "9756ff2af027c01744e8a3b1e1c58781d7b2b218d17aa2613a2d047f94b1ae3e",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/team/checkins.ts",
+          "status": "added",
+          "sha256": "4331d0272184d3350162e3d8bce98075a97606383566204e6c4adf28c46233b5",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/team/team-rhythm.ts",
+          "status": "modified",
+          "sha256": "6c2f8d9f8598224d4c9d176788f24783679d285505a77b80ad40de7b8835ac31",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "scripts/admin-client-baseline.txt",
+          "status": "modified",
+          "sha256": "4c7edae4496b3786f70ba9d39f62c5c264d1122ba1e6bb734cb74c33818c6243",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "scripts/probes/LIVE-4402.mjs",
+          "status": "added",
+          "sha256": "35c623cc7ed407751342e5abe3e7b0341c61cfb3f18dc8e61bc1ebc4590389a7",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "scripts/rls-deny-all.txt",
+          "status": "modified",
+          "sha256": "4c791f664234eac2ffd727d188be5b65c1f07c785988d499499145167339da01",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "scripts/table-grants.txt",
+          "status": "modified",
+          "sha256": "2a38005d5f6800cb0893b39580af3af2eb153bdcf36f5a172410ddb278f0673a",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "supabase/migrations/20270350200000_birth_chart_resonance.sql",
+          "status": "added",
+          "sha256": "09c4388ada7f39f94d081b514c1a955362342753804add0c10b6214b38d79bec",
+          "baseMode": "000000",
+          "headMode": "100644"
+        }
+      ],
+      "workflowPath": ".github/workflows/db-tests.yml",
+      "workflowSha256": "c75247647a7fe4d4e032bc7afd7d5f2711747394d21d2390da5a8feb853c4fb7",
+      "apiAcceptanceStep": "Real local service, anon and authenticated calendar suite API acceptance",
+      "requiredSteps": [
+        "Start local Supabase (applies all migrations)",
+        "Run pgTAP RLS/RPC tests",
+        "Refuse an unstated permanent skip in the TAP output",
+        "Real local service, anon and authenticated calendar suite API acceptance",
+        "Always destroy dispatched staging containers and volumes"
+      ]
     }
   ]
 }
