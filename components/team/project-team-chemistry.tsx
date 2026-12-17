@@ -25,7 +25,7 @@ export function ProjectTeamChemistry({ chemistry }: { chemistry: ProjectChemistr
 
       <div className="mt-3 grid gap-5 md:grid-cols-3">
         <div data-chemistry-people>
-          <h3 className="text-meta font-semibold uppercase tracking-wide text-muted">How to ask them</h3>
+          <h3 className="eyebrow text-muted">How to ask them</h3>
           <ul className="mt-2 space-y-3">
             {people.map((p) => (
               <li key={p.id} className="flex gap-2.5">
@@ -43,7 +43,7 @@ export function ProjectTeamChemistry({ chemistry }: { chemistry: ProjectChemistr
         </div>
 
         <div data-chemistry-mix>
-          <h3 className="text-meta font-semibold uppercase tracking-wide text-muted">The mix</h3>
+          <h3 className="eyebrow text-muted">The mix</h3>
           {types.length ? (
             <ul className="mt-2 flex flex-wrap gap-1.5">
               {types.map((t) => (
@@ -85,7 +85,7 @@ export function ProjectTeamChemistry({ chemistry }: { chemistry: ProjectChemistr
         </div>
 
         <div data-chemistry-partners>
-          <h3 className="text-meta font-semibold uppercase tracking-wide text-muted">Best partner to bring in</h3>
+          <h3 className="eyebrow text-muted">Best partner to bring in</h3>
           {partners.length ? (
             <ul className="mt-2 space-y-3">
               {partners.map((p) => (
