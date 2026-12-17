@@ -131,7 +131,7 @@ interface SiteSkin {
   travel?: TravelChromeState
   /** Celestial: the season whose accent the site wears (null keeps the gilt), and its Parchment or Night register. */
   celestial?: { season: CelestialSeason | null; register: 'day' | 'night' }
-  /** Alloy: its Night or Day register and the metal the owner's accent names (data-ca-mode, data-ca-metal; Copper writes none). */
+  /** Alloy: its Night or Day register and the metal the owner's accent names (data-ca-mode, data-ca-metal; Gold writes none). */
   alloy?: { mode: 'night' | 'day'; metal: AlloyMetalId }
   /** New World and Services: the Type voice, Motion and Images dials (LIVE-1997 schema 2), written as data-type, data-motion and data-image. */
   dials?: { type: string; motion: string; image: string }
@@ -375,7 +375,7 @@ export function SiteChrome({
       data-season={net || nk ? undefined : skin?.theme === 'celestial' ? skin.celestial?.season ?? undefined : skin?.season}
       data-theme={skin?.theme === 'celestial' ? (skin.celestial?.register === 'night' ? 'night' : 'parchment') : undefined}
       data-ca-mode={skin?.alloy?.mode}
-      data-ca-metal={skin?.alloy && skin.alloy.metal !== 'copper' ? skin.alloy.metal : undefined}
+      data-ca-metal={skin?.alloy && skin.alloy.metal !== 'gold' ? skin.alloy.metal : undefined}
       data-scheme={net || nk ? skin?.scheme : at || juv || shk || btq || skin?.theme === 'cowork' ? skin.family : undefined}
       data-sign={skin?.theme === 'wildheart' ? sky(new Date()).sign : undefined}
       data-site-corners={look.corners}

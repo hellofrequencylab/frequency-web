@@ -678,9 +678,9 @@
       "accent": "supported"
     },
     "looks": [
-      { "id": "forge", "label": "Forge", "dials": { "register": "night", "corners": "subtle", "spacing": "balanced", "header": "bar", "footer": "full" } },
-      { "id": "foundry", "label": "Foundry", "dials": { "register": "night", "corners": "square", "spacing": "compact", "header": "bar", "footer": "full" } },
-      { "id": "showroom", "label": "Showroom", "dials": { "register": "day", "corners": "soft", "spacing": "airy", "header": "pill", "footer": "minimal" } }
+      { "id": "study", "label": "Study", "dials": { "register": "night", "corners": "subtle", "spacing": "balanced", "header": "bar", "footer": "full" } },
+      { "id": "vault", "label": "Vault", "dials": { "register": "night", "corners": "square", "spacing": "compact", "header": "bar", "footer": "full" } },
+      { "id": "parchment", "label": "Parchment", "dials": { "register": "day", "corners": "soft", "spacing": "airy", "header": "pill", "footer": "minimal" } }
     ]
   }
 }

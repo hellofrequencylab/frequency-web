@@ -47,6 +47,7 @@ import { CountedLinkScope } from '@/components/spotlight/counted-link-scope'
 import { siteSubdomainHost } from '@/lib/sites/host'
 import { CopperArmoryKitSpotlightLayout } from '@/components/spotlight/copper-armory-kit-layouts'
 import { COPPER_ARMORY_FONT_CLASS } from '@/components/sites/copper-armory-fonts'
+import { ALLOY_FONT_CLASS } from '@/components/sites/alloy-fonts'
 import { copperArmorySpacePage } from '@/lib/spotlight/copper-armory-space-page'
 import { AlloyKitSpotlightLayout } from '@/components/spotlight/alloy-kit-layouts'
 import { alloySpacePage } from '@/lib/spotlight/alloy-space-page'
@@ -143,7 +144,7 @@ export function ThemedSpaceSpotlight({ space, tagline, saved, appOrigin, travelL
     const c = alloySpacePage(space, facts, siteHost ? `https://${siteHost}` : `${appOrigin ?? ''}/spaces/${space.slug}`)
     if (!c) return null
     if (facts.button) drop = new Set(['links', 'button'])
-    body = wrap(COPPER_ARMORY_FONT_CLASS, <AlloyKitSpotlightLayout layout={layout as AlloyKitLayoutId} content={c} />, false)
+    body = wrap(ALLOY_FONT_CLASS, <AlloyKitSpotlightLayout layout={layout as AlloyKitLayoutId} content={c} />, false)
   } else if (theme === 'meld') {
     // The private Meld theme (LIVE-3384): the export's own six looks. The doors are Meld's (Find a Circle, Start one, Ask
     // the room), so the owner's Links and Button keep their own blocks below; the website is the doors' home when it is live.
