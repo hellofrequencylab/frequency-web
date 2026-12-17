@@ -1,6 +1,5 @@
 /* eslint-disable @next/next/no-img-element -- Satori/ImageResponse renders raw elements; next/image cannot run inside an OG ImageResponse */
-import { readFile } from 'node:fs/promises'
-import { join } from 'node:path'
+import { siteMarkDataUrl } from '@/lib/og/site-mark'
 import { fetchRemoteImage } from '@/lib/og/remote-image'
 import { loadStageFonts, STAGE_DISPLAY, STAGE_SANS } from '@/lib/og/load-stage-fonts'
 import { cardResponse } from '@/lib/og/deliver'
@@ -100,11 +99,12 @@ function previewTitleSize(title: string): number {
   return 38
 }
 
-// Literal path, so @vercel/nft traces exactly this one file (see lib/og/site-mark.ts).
-async function darkMarkDataUrl(): Promise<string | null> {
+// The app bar's mark is the SANCTIONED white mark (lib/og/site-mark.ts) set on an ink disc, never a second
+// logo file read from public/: check:build-fanout fails the deploy on any public/ file a function carries
+// that its sanctioned list does not name, and the dark round icon is not on it (the 12-17 main outage).
+async function markDataUrl(): Promise<string | null> {
   try {
-    const data = await readFile(join(process.cwd(), 'public/images', 'Frequency-Logo-Round-Icon.png'))
-    return `data:image/png;base64,${data.toString('base64')}`
+    return await siteMarkDataUrl()
   } catch {
     return null
   }
@@ -170,7 +170,11 @@ function previewCardElement(input: Omit<PreviewCardInput, 'coverUrl'> & { cover:
             <div style={{ flex: 1, display: 'flex', flexDirection: 'column', padding: '6px 30px 0' }}>
               {/* The app bar: the Frequency mark and name. */}
               <div style={{ display: 'flex', alignItems: 'center', gap: 14, padding: '8px 10px 22px' }}>
-                {mark ? <img src={mark} width={42} height={42} alt="" style={{ borderRadius: 9999 }} /> : null}
+                {mark ? (
+                  <div style={{ display: 'flex', width: 42, height: 42, borderRadius: 9999, backgroundColor: C.strong }}>
+                    <img src={mark} width={42} height={42} alt="" />
+                  </div>
+                ) : null}
                 <div style={{ display: 'flex', fontFamily: STAGE_DISPLAY, fontWeight: 700, fontSize: 26, letterSpacing: -0.5, color: C.strong }}>Frequency</div>
               </div>
               {/* The soft banner the claim page leads with. */}
@@ -240,7 +244,7 @@ function previewCardElement(input: Omit<PreviewCardInput, 'coverUrl'> & { cover:
 export async function previewCardResponse(input: PreviewCardInput): Promise<Response> {
   const [cover, mark, fonts] = await Promise.all([
     input.live && input.coverUrl ? fetchRemoteImage(input.coverUrl).catch(() => null) : Promise.resolve(null),
-    darkMarkDataUrl(),
+    markDataUrl(),
     loadStageFonts(),
   ])
   const { coverUrl: _c, ...rest } = input
