@@ -4,6 +4,7 @@
 // the production build already runs near its memory ceiling. Re-run after a theme's name, tagline or
 // cover photo changes:
 //   pnpm exec vitest run -c scripts/render/vitest.render.config.ts scripts/render/theme-share-cards.render.tsx
+// ONLY=<id>[,<id>] redraws just those cards, so one theme's release leaves every other committed card byte for byte.
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import sharp from 'sharp'
@@ -19,7 +20,8 @@ async function coverDataUrl(publicPath: string): Promise<string> {
 }
 
 it('draws one share card per theme page', async () => {
-  for (const card of THEME_SHARE_CARDS) {
+  const only = process.env.ONLY?.split(',').filter(Boolean)
+  for (const card of THEME_SHARE_CARDS.filter((c) => !only || only.includes(c.id))) {
     const res = await stageCardResponse({
       kicker: 'A Frequency Theme',
       title: card.name,

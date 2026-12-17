@@ -5,13 +5,44 @@
     "editor": "Alloy",
     "site": "alloy"
   },
-  "offered": false,
+  "offered": true,
   "site": {
     "label": "Alloy",
     "description": "Forged and brushed: charred grounds, cream inks and a metal plate in copper, brass or steel. Night first, with a Day register.",
     "defaultFonts": "modern"
   },
-  "library": null,
+  "library": {
+    "tagline": "Charred steel, cream ink and a plate of bright metal. Made by hand.",
+    "madeFor": "makers, metalworkers, jewelers, woodworkers, small workshops and anyone who sells what they make",
+    "signature": "Night first with a Day register, tall condensed caps, a brushed metal button and one metal from three: copper, brass or steel.",
+    "surfaces": [
+      {
+        "id": "spotlight",
+        "name": "Spotlight",
+        "status": "ready",
+        "carries": "Your link-in-bio page in the full look: ground, type, cards and one main button."
+      },
+      {
+        "id": "website",
+        "name": "Website",
+        "status": "ready",
+        "carries": "Every page, header, footer and block in the full look, on your own domain."
+      },
+      {
+        "id": "email",
+        "name": "Email",
+        "status": "ready",
+        "carries": "Receipts, reminders and newsletters in the same ground, type and button."
+      },
+      {
+        "id": "space",
+        "name": "Space page",
+        "status": "ready",
+        "carries": "Your fonts, your accent and your offers. It stays the Frequency page people already know."
+      }
+    ],
+    "page": "/themes/alloy"
+  },
   "editor": {
     "tokens": {
       "source": "lib/sites/editor/theme-contract.json",

@@ -27,6 +27,7 @@ import templeKitManifest from './manifests/temple-kit.manifest.json' with { type
 import travelManifest from './manifests/travel.manifest.json' with { type: 'json' }
 import coworkManifest from './manifests/cowork.manifest.json' with { type: 'json' }
 import celestialManifest from './manifests/celestial.manifest.json' with { type: 'json' }
+import alloyManifest from './manifests/alloy.manifest.json' with { type: 'json' }
 import templeManifest from './manifests/temple.manifest.json' with { type: 'json' }
 import wildheartManifest from './manifests/wildheart.manifest.json' with { type: 'json' }
 
@@ -172,6 +173,16 @@ export const THEME_LIBRARY: readonly ThemeLibraryEntry[] = [
     surfaces: surfaces('ready', 'ready'),
   },
   {
+    // Offered 2026-12-16 (LIVE-4293, owner: "duplicate themes with the full kit, available in the theme store"; "Alloy is not for
+    // sale"): the public twin of the Copper Armory forge, its sheets re-rooted from the private ones, with eleven website pages on
+    // the Space's own data, six Spotlight looks and eleven emails. Free for any Space; never on the Own This Theme list.
+    id: 'alloy',
+    tagline: 'Charred steel, cream ink and a plate of bright metal. Made by hand.',
+    madeFor: 'makers, metalworkers, jewelers, woodworkers, small workshops and anyone who sells what they make',
+    signature: 'Night first with a Day register, tall condensed caps, a brushed metal button and one metal from three: copper, brass or steel.',
+    surfaces: surfaces('ready', 'ready'),
+  },
+  {
     // Offered 2026-12-08 (LIVE-3245), from the owner's Claude Design export "Travel Design System": the website kit, six Spotlight
     // layouts and eleven emails all shipped the same day, held by the four-part guard.
     id: 'travel',
@@ -294,6 +305,7 @@ const THEME_MANIFESTS: Readonly<Record<string, ThemeManifestFacts>> = {
   travel: travelManifest,
   cowork: coworkManifest,
   celestial: celestialManifest,
+  alloy: alloyManifest,
   wildheart: wildheartManifest,
 }
 
