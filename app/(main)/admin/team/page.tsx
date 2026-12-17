@@ -18,7 +18,8 @@ import { POSITION_SUGGESTIONS, TEAM_GROUPS, groupLabel, matchScore, teamPairHref
 import { loadTeamBoard, loadTeamSuggestions } from '@/lib/team/team'
 import { connectionMap, readShown, supportThisWeek, teamBalance, teamView, teamWiring, toggleShown } from '@/lib/team/dashboard'
 import { ConnectionMap } from '@/components/team/connection-map'
-import { frictionWatch } from '@/lib/team/team-rhythm'
+import { checkInNeeds, frictionWatch } from '@/lib/team/team-rhythm'
+import { readWeekCheckIns } from '@/lib/team/checkins'
 import { dayKeyIn } from '@/lib/calendar/day-grid-nav'
 import { readTeamAnswers } from '@/lib/team/profile'
 import type { TeamProfileAnswers } from '@/lib/team/profile-core'
@@ -145,9 +146,10 @@ export default async function TeamPage({ searchParams }: { searchParams: Promise
   const sp = await searchParams
   const now = new Date()
   const { board: full, astro } = await loadTeamBoard(now)
-  const [suggestions, answers] = await Promise.all([
+  const [suggestions, answers, checkIns] = await Promise.all([
     loadTeamSuggestions(new Set(full.cards.map((c) => c.id))),
     readTeamAnswers(full.cards.filter((c) => !c.pending).map((c) => c.id)),
+    readWeekCheckIns(now),
   ])
   // OPERATIONS FIRST (owner 2026-12-16: "when you go to the team page, it's just operations first. Then we can
   // expand from there"). The whole dashboard (tiles, map, wiring, balance, support, work match, bands) reads
@@ -163,6 +165,9 @@ export default async function TeamPage({ searchParams }: { searchParams: Promise
   // FRICTION, EARLY (Birth Chart Resonance T2): a growth pair who share a project with late work, with the pair's
   // first thing to watch and a 15-minute sync. Read before anything slips further.
   const friction = frictionWatch(board.cards, board.pairs)
+  // THE WEEKLY CHECK-IN (LIVE-4402): low energy first, then anyone who asked for a hand, ahead of the rest.
+  const checkedIn = checkInNeeds(board.cards, checkIns)
+  const checkedInCount = checkIns.filter((c) => board.cards.some((x) => x.id === c.profileId)).length
   const ELEMENT_TOKEN = { fire: '--rank-clay', earth: '--rank-olive', air: '--rank-gold', water: '--rank-indigo' } as const
   const BALANCE_TOKENS = ['--rank-indigo', '--rank-jade', '--rank-gold', '--rank-clay', '--rank-olive'] as const
 
@@ -271,6 +276,17 @@ export default async function TeamPage({ searchParams }: { searchParams: Promise
             </div>
             <div className="rounded-card border border-border bg-surface p-5">
               <h2 className="font-display text-lead text-text">Support this week</h2>
+              <p className="text-meta text-muted" data-team-checkins>{checkedInCount} of {board.cards.filter((c) => !c.pending).length} checked in this week.</p>
+              {checkedIn.length > 0 ? (
+                <ul className="mt-2 divide-y divide-border" aria-label="From this week's check-ins">
+                  {checkedIn.map((n) => (
+                    <li key={`checkin:${n.id}`} className="flex items-center justify-between gap-3 py-2 text-body-sm">
+                      <span className="text-text">{n.text}</span>
+                      <Link href={teamPersonHref(n.id)} className="shrink-0 font-semibold text-primary hover:underline" aria-label={`Open ${n.name}'s profile`}>Open</Link>
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
               {friction.length > 0 ? (
                 <ul className="mt-2 divide-y divide-border" aria-label="Pairs to sync" data-team-friction>
                   {friction.map((f) => (
@@ -282,7 +298,7 @@ export default async function TeamPage({ searchParams }: { searchParams: Promise
                 </ul>
               ) : null}
               {needs.length === 0 ? (
-                friction.length === 0 ? <p className="mt-2 text-body-sm text-muted">Nothing needs a hand right now.</p> : null
+                friction.length === 0 && checkedIn.length === 0 ? <p className="mt-2 text-body-sm text-muted">Nothing needs a hand right now.</p> : null
               ) : (
                 <ul className="mt-2 divide-y divide-border">
                   {needs.map((n) => (
