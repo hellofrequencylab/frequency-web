@@ -25,7 +25,7 @@ export interface BirthData {
   stable?: StableUnderWindow | null
 }
 
-interface MatchPrefs {
+export interface MatchPrefs {
   /** What kinds of connection the member is open to. 'community' is the default. */
   connectIntent: string[]
   /** Opted into romance matching (off by default). Only ever paired with other opt-ins. */
