@@ -1,0 +1,19 @@
+{
+  "id": "EMAIL-124",
+  "title": "A founder cold note is held, not sent, unless it has a real name, a specific personal line and something to invite them about",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/spaces/drip-runner.ts",
+    "ref": "Owner 2026-12-16: \"Put another layer in of double checking the person's info we are sending a message to. Making sure we have a legit name, authentic personal message and something to draw them in and engage.\""
+  },
+  "detail": "Premise re-tested (ADR-1082) on 2026-12-16: true. The runner's precheck covered consent, suppression and the window, but a first note went out with whatever the merge fields held: a \"team\" name fell back to \"there\", a stock personal line passed, and an empty event_name dropped the invite line.\n\nBUILT. lib/crm/recipient-check.ts (tested): checkFounderRecipient returns reasons when the first name is empty or \"there\", the personal line is empty, the personal line has fewer than 6 words once stock openers and closers (\"I came across\", \"I love what you're up to\", \"while looking at who hosts things nearby\") are stripped, or the step uses {{event_name}} and it is empty. In the founder lane, a first note (not a reply-in-thread nudge) that fails is held through holdForCheck with those reasons, so it shows in the console for the owner instead of sending.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/EMAIL-124.mjs"
+  },
+  "closed": "2026-12-17",
+  "wave": "W7"
+}
