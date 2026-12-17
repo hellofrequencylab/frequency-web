@@ -511,6 +511,8 @@ const KIT_SAMPLE: Partial<Record<MegaThemeId, KitSample>> = {
   // Craftsman: the shop, the work and the custom order, in the kit's own hero shape. Title Case display (the blackletter is never caps).
   craftsman: { links: ['Shop','Custom','The Maker','Care'], eyebrow: 'Made by hand · your town', headline: 'Say What You Make,', em: 'Built to Last', lead: 'Name what you make, what it is made from and who makes it. Two plain sentences, then one easy way to order.', cta: 'Shop the work', cta2: 'Order custom' },
   travel: { links: ['Trips','About','Journal','Ask'], nav: 'Book', eyebrow: 'Small groups · your coast', headline: 'Say where you take people', em: 'and what a day there looks like.', lead: 'Name the place, the size of the group and who you are. Two plain sentences, then one easy way to start.', cta: 'See the trips', cta2: 'Talk first' },
+  // Co-Work (LIVE-4286): the same fill-me-in voice, in the shape of the kit's own home hero.
+  cowork: { links: ['Ways to meet','Find a table','About','Host'], nav: 'Join free', eyebrow: 'Free to join · your town', headline: 'Say where your people', em: 'work side by side.', lead: 'Name the place, the day you meet and who it is for. Two plain sentences, then one easy way to start.', cta: 'Find a table', cta2: 'Ways to meet' },
 }
 
 /** The public kits that show their business name, not a theme sample, as the ghost headline, by design (CyberWitch: its
