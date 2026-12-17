@@ -30,6 +30,9 @@ const WORKFLOW_DIR = path.join(ROOT, '.github', 'workflows')
  *  CI. It was deleted rather than wired (ADR-1011). Prefer that outcome to a long-lived entry
  *  here: a guard nobody runs is a claim nobody checks. */
 const UNWIRED: Record<string, string> = {
+  // HYG-272. A release-time gate a theme thread runs by hand before it makes a theme public: its live and screenshot
+  // passes reach production and a browser, and its static pass fails while a theme is still being built, so CI is the wrong home.
+  'check:theme-launch': 'release-time theme gate, run by hand before a theme goes public (docs/THEME-LAUNCH-GATE.md)',
   // LIVE-035. Both are ARTIFACT gates: they read `.next` from a real build, so the CI array is the
   // wrong home (CI never builds — DEPLOY-SAFETY.md, ADR-1003) and `postbuild` is the right one.
   // Neither is there, and on 2026-08-18 `check:cache-budget` was wired in and then TAKEN BACK OUT

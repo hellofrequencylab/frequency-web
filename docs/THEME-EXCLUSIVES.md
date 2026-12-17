@@ -31,6 +31,9 @@ is off (The Group wears the kit after the merge), and Bold, Mindless, Wildheart,
 house looks: free to use, never sold. Wearers that do not count (`WEARERS_THAT_DO_NOT_COUNT` in `lib/theme/exclusive-sale.ts`):
 the Travel demo (moves to New World on a sale), Royal Temple on the Temple kit, and Free Human Movement on Honey (keeps it).
 
+ADDED (owner 2026-12-16, LIVE-4332): "For Sale: Craftsman". Craftsman, the public twin of a private client theme, joined the
+list when it was offered.
+
 Refund (owner 2026-12-16, card): a full refund within 14 days of the sale if the buyer has not published a site with the
 theme; the theme then returns to the library. After that the sale is final.
 
@@ -82,6 +85,10 @@ theme.
    sheet (above Open my site), the editor's Theme tab under the theme list, and Identity and branding under the Theme
    cards. It shows for the picked theme only, and only when that theme is on offer to the Space. Still no offer on
    /themes or the theme pages.
+   FIXED (LIVE-4363): the website editor runs on the Space's own site host, where people are signed in by the site-admin
+   pass, not the Frequency session. The offer check read only the session, so the editor never showed the button (found
+   in the 2026-12-16 live check; Identity and branding worked). The server actions now also accept the site-admin pass
+   via `authorizeWebsiteEditor(<request host>)`, read from the request, never from the client.
 5. Refunds (LIVE-4231): /admin/money "Own This Theme! sales" lists every sale with a Refund button while the 14-day rule
    allows it (`lib/theme/exclusive-refund.ts`). Stripe refunds first, then the row becomes `refunded`.
 6. Switch on after one live test purchase and refund, with the owner's go.

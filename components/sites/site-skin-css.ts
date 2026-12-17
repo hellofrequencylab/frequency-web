@@ -21,7 +21,7 @@ import { BOUTIQUE_CSS } from './boutique-css'
 import { COWORK_CSS } from './cowork-css'
 import { danielTyackEditorPreviewCss } from './daniel-tyack-css'
 import { copperArmoryEditorCss } from './copper-armory-css'
-import { alloyEditorCss } from './alloy-css'
+import { ALLOY_CSS, alloyEditorCss } from './alloy-css'
 import { TRAVEL_SITE_SKIN_CSS, travelEditorCss } from './travel-css'
 import { meldEditorCss } from './meld-css'
 import { heartsOnFireEditorCss } from './hearts-on-fire-css'
@@ -54,6 +54,7 @@ const SKINS = {
   services: FREQUENCY_PAGE_CSS + SERVICES_SITE_CSS,
   travel: FREQUENCY_PAGE_CSS + TRAVEL_SITE_SKIN_CSS,
   celestial: FREQUENCY_PAGE_CSS + CELESTIAL_CSS,
+  alloy: FREQUENCY_PAGE_CSS + ALLOY_CSS,
 }
 
 export type SiteSkinName = keyof typeof SKINS

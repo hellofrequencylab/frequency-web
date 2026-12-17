@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-4292",
+  "title": "Alloy gets its own editable starter site, and any page past the kit wears the forge sheet",
+  "lane": "live",
+  "priority": "P2",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "lib/sites/kits/alloy-site.ts",
+    "ref": "Owner 2026-12-16: \"I want all of these to be duplicate themes with the full kit, available in the theme store.\" (Copper Armory -> Alloy)"
+  },
+  "detail": "BEFORE (after LIVE-4291): Alloy had its coded forge pages, Spotlight and emails, but no starter site in its editor theme, so the four-parts guard (every offered theme has a Space surface, Spotlight looks, a website starter kit and a kit email set) would refuse it, and a page an owner added beyond the eleven forge pages fell back to the house look. BUILT (step 3 of 5): `alloy-general` (lib/sites/kits/alloy-site.ts), four role-block pages (Shop, Every piece, About, Questions) plus the sign-up page every General kit carries, neutral words the owner rewrites, Alloy's own sample art, no prices, places or dates; listed on the editor's Theme tab. The site chrome and SitePage dress any non-kit page in ALLOY_CSS with the owner's register and metal (data-ca-mode, data-ca-metal) and the forge's faces. The four-parts guard names Alloy's eleven catalog emails. The kit Home no longer draws two identical Explore the Shop buttons when the site's call is the shop. STILL HELD BACK; next LIVE-4293 (release with real theme page pictures), LIVE-4294 (gallery card). Not for sale.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/live-4292.mjs",
+    "evidence": "Fails on main (no alloy-general kit, no Alloy skin past the kit). Passes on this branch.",
+    "checked": "2026-12-16"
+  },
+  "closed": "2026-12-16",
+  "wave": "W7"
+}

@@ -37,7 +37,7 @@ it('renders the Celestial kit pages', async () => {
   const links = { origin: ORIGIN, slug: SLUG, siteBase: '', pages: pages.map((p) => p.slug), contactHref: null, bookHref: null, email: null, formHref: '/questions' }
   const nav = (current: string) => pages.filter((p) => p.slug !== 'join').map((p) => ({ label: p.label, href: p.slug === 'home' ? '/' : `/${p.slug}`, current: p.slug === current }))
   const event = (id: string, title: string, startsAt: string, location: string) => ({ id, slug: id, title, startsAt, endsAt: null, timeZone: 'UTC', description: 'A seasonal meal at one long table.', location, addressHidden: true, capacity: 12, going: 7, coverUrl: null, coverFocus: null, priceLabel: '', ticketsMode: false, ticketsOnSale: false, isCancelled: false, hostingSpaceId: 'fixture' })
-  const events = [event('e1', 'Winter table', '2027-01-16T02:00:00Z', 'Your town'), event('e2', 'First light supper', '2027-02-06T02:00:00Z', 'Your town'), event('e3', 'Spring garden lunch', '2027-03-20T19:00:00Z', 'Your town')]
+  const events = [event('e1', 'Winter table', '2027-01-16T19:00:00Z', 'Your town'), event('e2', 'First light supper', '2027-02-06T19:00:00Z', 'Your town'), event('e3', 'Spring garden lunch', '2027-03-20T19:00:00Z', 'Your town')]
   const space = { spaceId: 'fixture', slug: SLUG, identity: { name: NAME }, events, profile: { email: 'hello@longtable.example', phone: null, address: null } }
   const live = { events, circles: [], offerings: [], memberships: [], chapters: [] }
   const skin = { theme: 'celestial', season: 'winter', celestial: { season: SEASON, register: REGISTER } }

@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-4332",
+  "title": "Craftsman theme offered: a six-page Workshop kit, the pickers, the /themes library, a share card and the Own This Theme! list",
+  "lane": "live",
+  "priority": "P2",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "lib/sites/kits/craftsman-site.ts",
+    "ref": "Owner 2026-12-16: \"duplicate themes with the full kit, available in the theme store\"; \"For Sale: Craftsman\"."
+  },
+  "detail": "BEFORE: Craftsman (LIVE-4331) was registered but held in RETIRED_FROM_PICKERS with no kit, so nobody could pick it. FIX: craftsman-general, a six-page Workshop kit (Home, Shop, Custom, The Maker, Care, Contact) built from role blocks with neutral sample copy, 'Your price' on every piece and only the theme's own generic photos; registered with the join page and offered in the editor kit library and the theme page kit list. Released: off RETIRED_FROM_PICKERS and PRIVATE_THEME_SITES, in WEBSITE_THEMES_LIVE (FreeHuman kept last), a /themes library entry (before Travel, MEGA_THEMES order), manifest regenerated (offered), share card public/brand/theme-share/craftsman.jpg, help Pick a theme line, and SELLABLE_THEMES plus the welcome-step slot names so Own This Theme! may sell it (owner 21:47Z \"For Sale: Craftsman\", relayed for when it is live; the LIVE-4242 probe's exact-list pin now includes craftsman). Theme page pictures and gallery shots follow in their own row.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/live-4332.mjs",
+    "evidence": "Fails on main (Craftsman held back, no kit). Passes on this branch.",
+    "checked": "2026-12-16"
+  },
+  "closed": "2026-12-16",
+  "wave": "W7"
+}

@@ -102,6 +102,9 @@ for (const { kit } of MINDLESS_KIT_INDEX) LOADERS[`mindless-${kit}`] = () => imp
 LOADERS['aiden-tyack-general'] = () => import('./aiden-tyack-variants').then((m) => m.aidenTyackKit()).then((k) => withJoinPage(k, 'general'))
 // The site designed for aidentyack.com (`aiden-tyack-site`, LIVE-2519): the finished pages, no join page. Private the same way.
 LOADERS['aiden-tyack-site'] = () => import('./aiden-tyack-site').then((m) => m.aidenTyackSiteKit())
+// Craftsman's General kit (`craftsman-general`, LIVE-4332): the public twin's six neutral pages plus the sign-up page every General kit
+// carries. It is the General kit id every theme names (lib/spaces/starter-site.ts).
+LOADERS['craftsman-general'] = () => import('./craftsman-site').then((m) => m.craftsmanKit()).then((k) => withJoinPage(k, 'general'))
 // The site designed for Jack Up the Vibe (`jack-up-the-vibe-site`, LIVE-3164): its four pages. Private the same way: reached only by id.
 LOADERS['jack-up-the-vibe-site'] = () => import('./jack-up-the-vibe-site').then((m) => m.jackUpTheVibeSiteKit())
 // The site designed for Shear Karma (`shear-site`): its nine pages. Private the same way: reached only by id.
@@ -118,6 +121,9 @@ LOADERS['cowork-general'] = () => import('./cowork-variants').then((m) => m.cowo
 // Celestial's one kit (`celestial-general`, LIVE-4341): five role-block pages for a table that gathers as the seasons turn, plus the
 // sign-up page every General kit carries. It is the General kit id the theme names (lib/spaces/starter-site.ts).
 LOADERS['celestial-general'] = () => import('./celestial-site').then((m) => m.celestialKit()).then((k) => withJoinPage(k, 'general'))
+// Alloy's one kit (`alloy-general`, LIVE-4292): four role-block pages for a maker who sells what they make, plus the sign-up page
+// every General kit carries. It is the General kit id the theme names (lib/spaces/starter-site.ts).
+LOADERS['alloy-general'] = () => import('./alloy-site').then((m) => m.alloyKit()).then((k) => withJoinPage(k, 'general'))
 // Services' sixteen trade kits (`services-<trade>`: General plus fifteen trades). `services-general` is the General kit every Mega Theme names, lib/spaces/starter-site.ts.
 for (const { id } of SERVICES_KIT_INDEX) LOADERS[id] = () => import('./services-variants').then((m) => m.servicesKit(id.slice('services-'.length) as ServicesTradeId)).then((k) => (k.id === 'services-general' ? withJoinPage(k, 'general') : k))
 
@@ -178,10 +184,19 @@ export const TRAVEL_KIT_INDEX: readonly KitSummary[] = [
 export const CELESTIAL_KIT_INDEX: readonly KitSummary[] = [
   { id: 'celestial-general', niche: 'general', theme: 'Celestial', label: 'Seasonal gatherings', description: 'Five pages for a table that gathers as the seasons turn: the next dates, how an evening goes, joining the year and questions.' },
 ]
+/** Alloy's starter kit, listed on its own Theme tab (components/sites/editor/kit-library.tsx). */
+export const ALLOY_KIT_INDEX: readonly KitSummary[] = [
+  { id: 'alloy-general', niche: 'general', theme: 'Alloy', label: 'Maker shop', description: 'Four pages for a maker who sells what they make: the shop, how an order works, the maker and questions.' },
+]
 
 /** Co-Work's one kit for the editor's kit library and the theme page: the six pages of its design. Kept apart like Travel's. */
 export const COWORK_KIT_INDEX: readonly KitSummary[] = [
   { id: 'cowork-general', niche: 'general', theme: 'CoWork', label: 'Coworking tables', description: 'Six pages for a group that works side by side: how it works, ways to meet, find a table, join free and host one.' },
+]
+
+/** Craftsman's one kit for the editor's kit library and the theme page (LIVE-4332): its six pages. Kept apart from KIT_INDEX the same way. */
+export const CRAFTSMAN_KIT_INDEX: readonly KitSummary[] = [
+  { id: 'craftsman-general', niche: 'general', theme: 'Craftsman', label: 'Workshop', description: 'Six pages for a maker who sells by hand: the shop, how it is made, custom work, care and contact.' },
 ]
 
 /** The same index for the profile niches (general, creators, ...), every theme. Kept apart so the six-door index above stays the one each theme's own tests pin. */
