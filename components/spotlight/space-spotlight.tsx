@@ -19,10 +19,18 @@ import type { MeldSpotlightEvent } from '@/lib/spotlight/meld-space-page'
 import type { HofSpotlightEvent } from '@/lib/spotlight/hof-space-page'
 import { getSpaceContentData, getSpaceSectionPresence } from '@/lib/spaces/content-data'
 import { spaceHasActiveMembershipTiers } from '@/lib/spaces/memberships'
-import { readSiteStyle } from '@/lib/theme/site-style'
+import { mayWearTheme, readSiteStyle } from '@/lib/theme/site-style'
 import { SpaceProfileModules } from '@/components/widgets/space-profile/space-profile-modules'
 import { liveSiteLinkMap } from '@/lib/sites/site-link-map'
 import { SiteLinkScope } from '@/components/spotlight/site-link-scope'
+import { spaceFactsFromGrid } from '@/lib/spotlight/space-kit-page'
+import { DANIEL_TYACK_FONT_CLASS } from '@/components/sites/daniel-tyack-fonts'
+import { danielTyackEditorPreviewCss } from '@/components/sites/daniel-tyack-css'
+import { DanielTyackSpotlight } from '@/components/spotlight/daniel-tyack-spotlight'
+import { inSpotlightRender, spotlightSiteLinks } from '@/lib/spaces/spotlight-site'
+import { SPOTLIGHT_CLICK_PATH } from '@/lib/sites/host'
+import { spotlightLinkTarget } from '@/lib/spaces/spotlight-link-target'
+import { CountedLinkScope } from '@/components/spotlight/counted-link-scope'
 
 // THE SPACE SPOTLIGHT PAGE: a Space's one-column link page (lib/spaces/spotlight.ts). The identity header
 // mirrors the member Spotlight's (logo, name, tagline, centered), wearing the Space's own accent and page
@@ -86,6 +94,27 @@ export async function SpaceSpotlight({
   const siteMap = await liveSiteLinkMap(space).catch(() => null)
   const toSite = (body: ReactNode) => (siteMap ? <SiteLinkScope map={siteMap}>{body}</SiteLinkScope> : body)
   const grid = appOrigin ? spotlightSiteGrid(saved) : saved
+
+  // The private Daniel Tyack theme (LIVE-4517) draws its own Spotlight in the danieltyack.com kit: links in the owner's
+  // order (the "main" one as the big button), the About, and the kit's contact form. Only the Space it was drawn for.
+  const siteTheme = readSiteStyle(space.preferences).theme
+  if (siteTheme === 'daniel-tyack' && mayWearTheme('daniel-tyack', space.slug)) {
+    const name = space.brandName?.trim() || space.name
+    const facts = spaceFactsFromGrid({ slug: space.slug, name, tagline, appOrigin, place: space.city ?? null }, saved.content)
+    const links = facts.links.map((l) => ({ label: l.label, url: l.url, main: l.style === 'main' }))
+    let body: ReactNode = <DanielTyackSpotlight slug={space.slug} name={name} tagline={tagline} about={space.about?.trim() || null} links={links} homeHref={appOrigin ? `${appOrigin}/` : '/'} />
+    // On a published Spotlight the owner's links count their presses (LIVE-2327), as on every other theme.
+    if (inSpotlightRender() && links.length) {
+      const targets = Object.fromEntries(links.map((l) => [l.url, spotlightLinkTarget(l.url)]))
+      body = <CountedLinkScope beacon={{ url: spotlightSiteLinks() ? SPOTLIGHT_CLICK_PATH : '/api/spotlight/click', space: space.id }} targets={targets}>{body}</CountedLinkScope>
+    }
+    return (
+      <div className={DANIEL_TYACK_FONT_CLASS}>
+        <style>{danielTyackEditorPreviewCss()}</style>
+        {toSite(body)}
+      </div>
+    )
+  }
 
   // A Space on a theme with whole-page layouts wears its owner's pick (default: the theme's Stack). The console preview draws
   // the very same component, so the editor and this page cannot disagree.

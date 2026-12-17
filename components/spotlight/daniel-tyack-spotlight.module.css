@@ -1,0 +1,32 @@
+/* The Daniel Tyack Spotlight (LIVE-4517): one column in the danieltyack.com kit. Tokens only (lib/theme/daniel-tyack.ts). */
+.root{min-height:100vh}
+.stripe{height:6px;background:linear-gradient(90deg,var(--dt-hibiscus-500) 0 25%,var(--dt-lagoon-500) 25% 50%,var(--dt-plumeria-500) 50% 75%,var(--dt-bone-200) 75%)}
+.page{width:100%;max-width:600px;margin:0 auto;padding:clamp(28px,6vw,56px) 20px 40px;display:grid;gap:clamp(28px,5vw,40px)}
+.hero{display:grid;justify-items:center;text-align:center}
+.portrait{position:relative;width:min(62vw,240px);margin-bottom:28px}
+.portrait>span:first-child{transform:rotate(2deg)}
+.portraitPatch{position:absolute;left:-18px;bottom:-14px}
+.eyebrow{margin:0 0 10px}
+.name{margin:0;font:400 clamp(56px,16vw,96px)/.88 var(--dt-font-display);letter-spacing:var(--dt-ls-display);text-transform:uppercase;text-wrap:balance;color:var(--dt-bone-50)}
+.lede{margin:14px 0 0;color:var(--dt-bone-300);font:var(--dt-type-lede);font-size:clamp(24px,6vw,32px)}
+.lede em{color:var(--dt-hibiscus-400)}
+.links{display:grid;gap:12px}
+.mainLink{width:100%;min-height:60px;font-size:var(--dt-fs-md)!important}
+.link{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:14px;min-height:60px;padding:12px 18px;border-radius:var(--dt-radius-control);background:var(--dt-leather-panel);box-shadow:var(--dt-shadow-sheen);color:var(--dt-bone-200);text-decoration:none;transition:background var(--dt-dur-fast),color var(--dt-dur-fast),transform var(--dt-dur-base)}
+.link:hover{background:var(--dt-hibiscus-500);color:var(--dt-leather-950);transform:translateY(-2px)}
+.link:focus-visible{outline:3px solid var(--dt-focus-ring);outline-offset:3px}
+.link svg{width:20px;height:20px}
+.linkNumber{font:var(--dt-type-label);color:var(--dt-bone-500)}
+.link:hover .linkNumber{color:var(--dt-leather-800)}
+.linkLabel{font:400 clamp(22px,5.4vw,28px)/1 var(--dt-font-display);letter-spacing:.02em;text-transform:uppercase;overflow-wrap:anywhere}
+.about{position:relative;overflow:hidden;padding:28px 24px;border-radius:var(--dt-radius-md);background:var(--dt-leather-panel);box-shadow:var(--dt-shadow-sheen)}
+.about p{position:relative;margin:0;color:var(--dt-bone-300);font-size:var(--dt-fs-md);line-height:var(--dt-lh-body)}
+.aboutSigil{position:absolute;right:-28px;top:-20px;width:150px;color:var(--dt-hibiscus-500);opacity:.18}
+.aboutTitle,.contactTitle{position:relative;margin:0 0 14px;font:400 clamp(40px,10vw,56px)/.92 var(--dt-font-display);letter-spacing:var(--dt-ls-display);text-transform:uppercase;color:var(--dt-bone-50)}
+.contactTitle em{color:var(--dt-hibiscus-400);font-family:var(--dt-font-serif);font-size:.8em;font-weight:500;text-transform:none}
+.contact{display:grid;justify-items:start;gap:16px}
+.contact>form{width:100%}
+.footer{display:grid;justify-items:center;gap:14px;padding-top:12px;text-align:center}
+.wordmark{width:min(70%,320px);height:auto;opacity:.9}
+.made{color:var(--dt-bone-400);font:var(--dt-type-label);letter-spacing:var(--dt-ls-label);text-transform:uppercase;text-decoration:none}
+.made:hover{color:var(--dt-bone-100)}

@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-4517",
+  "title": "Daniel Tyack Space Spotlight wears its own private theme instead of the plain fallback",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "components/spotlight/daniel-tyack-spotlight.tsx",
+    "ref": "Owner 2026-12-17 16:16Z: \"my Daniel Tyack space Spotlight is broken. It's not the new theme.\""
+  },
+  "detail": "BEFORE: the danieltyack Space wears the private daniel-tyack theme (website kit, LIVE-3162), but that theme has no Spotlight look (spaceLooksFor returns none), so /spaces/danieltyack/spotlight fell back to the plain frame: a muddy brown main button, a Send message button with white text on a pale gradient, and no visible newsletter checkbox. BUILT: SpaceSpotlight routes the daniel-tyack theme (only where mayWearTheme allows, i.e. the danieltyack Space) to DanielTyackSpotlight, drawn in the danieltyack.com kit (tokens, Anton/Hanken/Cormorant, patches, sigils, the site's contact form classes): headshot, name, the owner's links in saved order with the main one as the big hibiscus button, the About, and a contact form posting through submitContactForm with the letter opt-in. Link presses are still counted (CountedLinkScope) and a live website still remaps doors (SiteLinkScope). No other theme or Space changes; the core Frequency frame is untouched. Production data: link order set the same day to Frequency Beta (main), Book a walkthrough, danieltyack.com, then the rest (owner's order).",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/live-4517.mjs",
+    "evidence": "Fails on main (no Daniel Tyack Spotlight component; SpaceSpotlight has no daniel-tyack route). Passes on this branch.",
+    "checked": "2026-12-17"
+  },
+  "closed": "2026-12-17",
+  "wave": "W7"
+}
