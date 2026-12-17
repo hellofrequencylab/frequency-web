@@ -812,7 +812,7 @@ export function FrequencyPricing({
 
       <PlanPeriodScope initial="month">
         <NonprofitScope>
-          <section className="sec pb-sec pb-photo" id="plans" data-screen-label="02 Plans">
+          <section className={founding ? 'sec pb-sec pb-photo is-plans-first' : 'sec pb-sec pb-photo'} id="plans" data-screen-label="02 Plans">
             <div className="pb-bgph" style={photoBg(PHOTOS.spaces)} aria-hidden="true" />
             <div className="pb-scrim" aria-hidden="true" />
             <div className="fq-grain" aria-hidden="true" />
@@ -828,6 +828,7 @@ export function FrequencyPricing({
                   <p className="pb-note">{DOORS_LINE}</p>
                 </div>
               )}
+              {!founding && (
               <div className="pl-ctl">
                 {/* No Monthly / Yearly switch while the Founding Year sells (owner card 2026-12-16): Business and Collective
                     sell only the Year in both periods, so the switch flipped nothing it could stand behind. It comes back by
@@ -835,6 +836,7 @@ export function FrequencyPricing({
                 {!founding && <PlanPeriodSwitch note={yearlyNote} badge={yearlyBadge} />}
                 {nonprofit && <NonprofitSwitch />}
               </div>
+              )}
               <CrewScope>
                 <PlanLadder steps={ladder} initial={opensOn} between={offerBand}>
                 {ladderPlans.map((o) => {
@@ -895,6 +897,12 @@ export function FrequencyPricing({
                 })}
                 </PlanLadder>
               </CrewScope>
+              {/* While the Year sells the plans come first, so the Non Profit switch follows them. */}
+              {founding && nonprofit && (
+                <div className="pl-ctl is-after">
+                  <NonprofitSwitch />
+                </div>
+              )}
               {/* THE FIVE JOBS (owner ruling 2026-12-12, LIVE-3672): every paid plan has every tool, so the page names
                   what the tools are for once, here, instead of a feature list per plan. Same five as /features. */}
               <ul className="pa-grid pb-jobs" aria-label="What every paid plan does">
