@@ -9,6 +9,7 @@
 // initiate, not a link the member followed (the follower-reminder rule, lib/events/follower-reminders.ts).
 
 import { createAdminClient } from '@/lib/supabase/admin'
+import { lowListedSpaceIds } from '@/lib/spaces/listed-low'
 import { thisWeekQueryBand, type ThisWeekEventRow, type ThisWeekRegion } from '@/lib/this-week'
 
 /** Every seeded region, name and slug. The seed (20240107000000) is the dropdown at onboarding
@@ -28,7 +29,7 @@ export async function listUpcomingPublicEventsByRegion(now: Date): Promise<ThisW
   const { fromIso, toIso } = thisWeekQueryBand(now)
   const { data, error } = await createAdminClient()
     .from('events')
-    .select('id, slug, title, starts_at, time_zone, location, venue_name, city, hide_address, scope_region_id')
+    .select('id, slug, title, starts_at, time_zone, location, venue_name, city, hide_address, scope_region_id, host_id, host_space_id, claimed_at')
     .eq('scope_type', 'public')
     .not('scope_region_id', 'is', null)
     .eq('status', 'published')
@@ -40,7 +41,25 @@ export async function listUpcomingPublicEventsByRegion(now: Date): Promise<ThisW
     .order('starts_at', { ascending: true })
     .limit(2000)
   if (error) throw new Error(`events read failed: ${error.message}`)
-  return (data ?? []) as ThisWeekEventRow[]
+  // The seat rank the email fills by (LIVE-4486, lib/this-week.ts groupEventsByRegion). A failed
+  // low-listed read is an empty set, so it only ever moves fewer rows.
+  const low = await lowListedSpaceIds()
+  type Raw = ThisWeekEventRow & { host_id: string | null; host_space_id: string | null; claimed_at: string | null }
+  return ((data ?? []) as Raw[]).map(({ host_id, host_space_id, claimed_at, ...row }) => ({
+    ...row,
+    seat_rank: thisWeekSeatRank({ host_id, host_space_id, claimed_at }, low),
+  }))
+}
+
+/** 0 hosted (a person or a Space says yes), 1 an unclaimed found listing (no host, no hosting Space,
+ *  never claimed: the event page offers Remind me, not RSVP), 2 a Space set to list low. PURE. */
+export function thisWeekSeatRank(
+  e: { host_id: string | null; host_space_id: string | null; claimed_at: string | null },
+  lowSpaceIds: ReadonlySet<string>,
+): number {
+  if (e.host_space_id && lowSpaceIds.has(e.host_space_id)) return 2
+  if (!e.host_id && !e.host_space_id && !e.claimed_at) return 1
+  return 0
 }
 
 interface ThisWeekRecipient {

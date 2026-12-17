@@ -54,6 +54,10 @@ export interface ThisWeekEventRow {
   /** The host's "hide the exact address" switch. True means the email carries the city only. */
   hide_address: boolean | null
   scope_region_id: string | null
+  /** Who can say yes to it (LIVE-4486), filled by the read: 0 a person or a Space hosts it and takes
+   *  RSVPs, 1 a listing we found that its organizer has not claimed (Remind me only), 2 a Space set
+   *  to list low (LIVE-3964). Absent reads as 0. The email picks its seats lowest first. */
+  seat_rank?: number | null
 }
 
 /** One Event as the email renders it. */
@@ -149,12 +153,29 @@ export function groupEventsByRegion(
 ): ThisWeekRegionBundle[] {
   const max = opts.maxPerRegion ?? THIS_WEEK_MAX_EVENTS_PER_REGION
   const byId = new Map(regions.map((r) => [r.id, r]))
-  const buckets = new Map<string, ThisWeekEvent[]>()
-  for (const row of selectUpcomingEvents(rows, opts.now)) {
+  // WHO GETS A SEAT (LIVE-4486). The window holds ~30 dates a week and the email lists 8. Taking the
+  // earliest 8 filled the seats with found listings nobody can RSVP to and The Group's mornings, and
+  // left out the gatherings our own members host. So a region fills its seats by seat_rank first
+  // (hosted, then unclaimed listings, then low-listed Spaces), soonest within each rank, and the
+  // chosen 8 are then listed soonest first as always.
+  const upcoming = selectUpcomingEvents(rows, opts.now)
+  const order = new Map(upcoming.map((row, i) => [row.id, i]))
+  const rank = (row: ThisWeekEventRow) => row.seat_rank ?? 0
+  const seated = new Set<string>()
+  const taken = new Map<string, number>()
+  for (const row of [...upcoming].sort((a, b) => rank(a) - rank(b) || (order.get(a.id) ?? 0) - (order.get(b.id) ?? 0))) {
     const regionId = row.scope_region_id as string
     if (!byId.has(regionId)) continue
+    const n = taken.get(regionId) ?? 0
+    if (n >= max) continue
+    taken.set(regionId, n + 1)
+    seated.add(row.id)
+  }
+  const buckets = new Map<string, ThisWeekEvent[]>()
+  for (const row of upcoming) {
+    if (!seated.has(row.id)) continue
+    const regionId = row.scope_region_id as string
     const list = buckets.get(regionId) ?? []
-    if (list.length >= max) continue
     list.push({
       id: row.id,
       title: row.title,

@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-4486",
+  "title": "The Thursday This week email gives its 8 seats to gatherings people can RSVP to before found listings and low-listed Spaces",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/this-week.ts",
+    "ref": "Traffic waves assessment 2026-12-17 (thread Assess traffic waves and engagement, Daniel \"implement any shifts that will improve engagement\"): 0 going RSVPs since Dec 3 while new member hosts have events live."
+  },
+  "detail": "The Thursday email (73 members last week) lists 8 of the ~29 public dates in a region's next 7 days and took the earliest 8. For Dec 17 that meant 4 unclaimed found listings (Remind me only, no RSVP), 2 The Group mornings (a Space set to list low, LIVE-3964) and none of the new member hosts' gatherings (Winter Solstice Dec 19, Kundalini Dec 22, Conscious Copper Armory Dec 20). FIX: the read ranks each row (0 hosted by a person or a Space, 1 unclaimed found listing, 2 low-listed Space, thisWeekSeatRank in lib/this-week-reads.ts); groupEventsByRegion fills a region's seats lowest rank first, soonest within a rank, then lists the chosen ones soonest first as before. No migration, no new send.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/live-4486-this-week-seats.mjs",
+    "evidence": "Fails on main (no seat rank: the earliest 8 dates win). Passes on this branch; lib/this-week.test.ts covers hosted first, found listings next, low-listed last.",
+    "checked": "2026-12-17"
+  },
+  "wave": "W7",
+  "closed": "2026-12-17"
+}
