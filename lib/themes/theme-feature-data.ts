@@ -1,10 +1,10 @@
-// Data for the Nocturne-layout theme pages of Bold, Wildheart, Services, CyberWitch, Mindless, Honey, Travel, Craftsman and Co-Work (/themes/bold, /themes/wildheart, /themes/services, /themes/cyberwitch, /themes/mindless, /themes/free-human, /themes/travel, /themes/craftsman, /themes/cowork). Default is not a theme people
+// Data for the Nocturne-layout theme pages of Bold, Wildheart, Services, CyberWitch, Mindless, Honey, Travel, Craftsman, Co-Work, Alloy and Boutique (/themes/bold, /themes/wildheart, /themes/services, /themes/cyberwitch, /themes/mindless, /themes/free-human, /themes/travel, /themes/craftsman, /themes/cowork, /themes/alloy, /themes/boutique). Default is not a theme people
 // pick (New World is the default, owner ruling 2026-11-03), so it has no page here.
 // The pictures are renders of each theme's own surfaces, stored under public/brand/theme-pages/<id>: the Website through the real
 // site chrome and blocks, the Spotlight through the real shell on the theme's preset, the Space inside the real member shell and the
 // Email through the real campaign mail (scripts/render/theme-pages-shots.render.tsx). Copy follows docs/marketing/voice-and-language-guide.md.
 
-export type ThemeFeatureId = 'bold' | 'wildheart' | 'services' | 'cyberwitch' | 'mindless' | 'free-human' | 'travel' | 'celestial' | 'craftsman' | 'cowork' | 'alloy'
+export type ThemeFeatureId = 'bold' | 'wildheart' | 'services' | 'cyberwitch' | 'mindless' | 'free-human' | 'travel' | 'celestial' | 'craftsman' | 'cowork' | 'alloy' | 'boutique'
 export type ThemeFeatureSurface = 'site' | 'spotlight' | 'space' | 'email'
 
 export const THEME_FEATURE_SURFACES: readonly { id: ThemeFeatureSurface; label: string; qual?: string; shot: 'site' | 'spot' | 'spacedesk' | 'email'; width: number; height: number }[] = [
@@ -313,6 +313,39 @@ export const THEME_FEATURES: Record<ThemeFeatureId, ThemeFeatureCopy> = {
       ['What does it cost?', 'Free to start. Business when you charge.'],
     ],
   },
+  // Boutique (LIVE-4488): the pictures are the boutique-site kit's own Home (Linen, and Evening under night/), the stack Spotlight, the
+  // welcome mail and a Space page in the sage accent (scripts/render/boutique-site.render.tsx, boutique-showcase.render.tsx and
+  // boutique-theme-page-shots.mjs). The sample studio "Linden House" is made up; every picture is the theme's own drawn art.
+  boutique: {
+    id: 'boutique',
+    name: 'Boutique',
+    accentVar: 'var(--fq-x-sun-neon)',
+    tagline: ['Linen, sage and a quiet room.', 'Slow down, you are here.'],
+    lead:
+      'Care work sells on how the room feels before anyone walks in. Boutique is linen and sage with a deep forest band, arched portraits, ' +
+      'film grain and a wide hairline serif, for salons, spas and wellness studios. Your website, Spotlight, Space and emails wear it together, read from one profile.',
+    signature: 'Linen first with an Evening register, arched portraits, film grain, a wide hairline serif over expanded caps and one accent from three: sage, clay or forest.',
+    madeFor: 'salons, spas, wellness studios, stylists, therapists and anyone whose work is unhurried care',
+    night: true,
+    registerNotes: ['Linen', 'Evening'],
+    pages: [
+      ['Home', 'What you do, how it feels and a way to book. The first thing people see.'],
+      ['Salon, Spa and Wellness', 'One page for each kind of care, with every service and your price.'],
+      ['Team', 'The people behind the chairs and the tables.'],
+      ['Events', 'Workshops, open evenings and quiet sessions people can join.'],
+      ['Memberships', 'Plans and gifts for the people who keep coming back.'],
+      ['Story and Journal', 'Why the room exists, and notes you write as you go.'],
+      ['Visit', 'Where to find you, the hours and how to reach a person.'],
+    ],
+    faq: [
+      ['Is Boutique only for salons?', 'No. It suits spas, wellness studios, therapists, stylists and any care that takes its time. The words and photos you add decide what it is about.'],
+      ['Does it have a dark version?', 'Yes. Linen is the light register. Evening turns the bands deep forest. Switch any time from your editor.'],
+      ['Where do the prices come from?', 'From your own services. Every price on the page is one you set, so the page and the booking always agree.'],
+      ['Can I change it later?', 'Press Change theme in your editor. Your words, offers and photos stay saved. Boutique is only the dress they wear.'],
+      ['Will my Space look exactly like my website?', 'Your Space keeps Frequency’s page frame, so people on the network always know where they are. It wears your name, fonts, accent and offers.'],
+      ['What does it cost?', 'Free to start. Business when you charge.'],
+    ],
+  },
 }
 
-export const isThemeFeatureId = (id: string | null | undefined): id is ThemeFeatureId => id === 'bold' || id === 'wildheart' || id === 'services' || id === 'cyberwitch' || id === 'mindless' || id === 'free-human' || id === 'travel' || id === 'celestial' || id === 'craftsman' || id === 'cowork' || id === 'alloy'
+export const isThemeFeatureId = (id: string | null | undefined): id is ThemeFeatureId => id === 'bold' || id === 'wildheart' || id === 'services' || id === 'cyberwitch' || id === 'mindless' || id === 'free-human' || id === 'travel' || id === 'celestial' || id === 'craftsman' || id === 'cowork' || id === 'alloy' || id === 'boutique'

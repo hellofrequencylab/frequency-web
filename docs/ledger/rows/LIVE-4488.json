@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-4488",
+  "title": "The Boutique theme page is the full theme page Craftsman and Alloy have, with real pictures of its website, Spotlight, Space and email in Linen and Evening",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/themes/theme-feature-data.ts",
+    "ref": "Owner 2026-12-17 04:17Z: \"https://frequencylocal.com/themes/boutique has a LOT of issues and missing preview images.\""
+  },
+  "detail": "BEFORE: /themes/boutique drew the generic kit page (FrequencyThemeKit): a cropped kit collage, a Spotlight slot three screens tall, text-only tool and option cards with no previews, and the 'Make it yours' heading pressed into the last card. Craftsman, Alloy, Co-Work, Celestial and Travel use the full theme page (FrequencyThemeFeature). FIX: a theme-feature-data entry for Boutique (tagline, lead, the kit's pages, FAQ, Linen and Evening switch) and the four pictures under public/brand/theme-pages/boutique (Evening website under night/), rendered from real code: boutique-site.render.tsx (REGISTER=night for Evening) and boutique-showcase.render.tsx, screenshotted by the new scripts/render/boutique-theme-page-shots.mjs. Sample studio Linden House, the theme's own drawn pictures only.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/live-4488.mjs",
+    "evidence": "Fails on main (no feature entry: /themes/boutique draws the generic kit page). Passes on this branch.",
+    "checked": "2026-12-17"
+  },
+  "closed": "2026-12-17",
+  "wave": "W7"
+}
