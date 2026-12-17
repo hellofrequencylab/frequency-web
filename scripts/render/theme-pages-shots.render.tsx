@@ -261,6 +261,23 @@ it('renders the Bold, Wildheart and Services surfaces', async () => {
       writeFileSync(`${out}/${t.id}-email.html`, sv.html)
       continue
     }
+    // Bold and Wildheart write their own house-kit letters (LIVE-4422): the welcome, with the theme's cover, faces and the chosen accent.
+    if (t.mega === 'bold' || t.mega === 'wildheart') {
+      const { houseKitWelcomeEmail } = await import('@/lib/theme/house-kit-email')
+      const accent = t.mega === 'bold' ? BOLD_ACCENT : WH_ACCENT
+      const cover = t.mega === 'bold' ? 'brand/frequency/photos/boc-fire-night.jpg' : 'brand/wildheart/photos/cacao-circle.jpg'
+      const hk = houseKitWelcomeEmail(
+        { theme: t.mega, spaceName: 'Table Nine', mastheadNote: 'Where you meet · Your city', ...(accent ? { accent } : {}), postalLine: '802 Caminito Azul, Carlsbad, CA 92011', siteUrl: 'https://yourspace.example', siteLabel: 'yourspace.example', unsubscribeUrl: 'https://yourspace.example/unsubscribe', manageUrl: 'https://yourspace.example/manage' },
+        { coverUrl: `https://frequencylocal.com/${cover}`, coverAlt: 'People gathered together', ctaLabel: 'See what is on', ctaUrl: 'https://yourspace.example/calendar', steps: [{ title: 'Come to a first date', sub: 'Pick one from the calendar. No sign-up needed.' }, { title: 'Bring a friend', sub: 'Everyone is new once. It helps to have company.' }, { title: 'Say hello', sub: 'Reply to this email. It goes to a person.' }] },
+      )
+      // The letter asks Google Fonts for its faces; the render is offline, so the same faces come from the repo's own files.
+      const f = (fam: string, file: string, extra = '') => `@font-face{font-family:'${fam}';src:url(file://${ROOT}/${file});${extra}}`
+      const faces = t.mega === 'bold'
+        ? f('Sofia Sans Extra Condensed', 'app/fonts/sofia-sans-extra-condensed/sofia-sans-extra-condensed.woff2', 'font-weight:1 1000') + f('Barlow', 'app/fonts/barlow/barlow-400.woff2', 'font-weight:400') + f('Barlow', 'app/fonts/barlow/barlow-600.woff2', 'font-weight:600') + f('IBM Plex Mono', 'app/fonts/ibm-plex-mono/ibm-plex-mono-500.woff2', 'font-weight:500')
+        : f('IM Fell English', 'public/fonts/wildheart/IMFellEnglish-Regular.ttf') + f('IM Fell English', 'public/fonts/wildheart/IMFellEnglish-Italic.ttf', 'font-style:italic') + f('EB Garamond', 'app/fonts/eb-garamond/eb-garamond.woff2', 'font-weight:400 800') + f('Hanken Grotesk', 'app/fonts/hanken-grotesk/hanken-grotesk.woff2', 'font-weight:100 900')
+      writeFileSync(`${out}/${t.id}-email.html`, hk.html.replace(/<link[^>]*fonts\.googleapis\.com[^>]*>/, `<style>${faces}</style>`).replace(/https:\/\/frequencylocal\.com\/(brand|sites)\//g, `file://${ROOT}/public/$1/`))
+      continue
+    }
     const brand = spaceEmailBrand({ name: 'Table Nine', brandName: 'Table Nine', brandAccent: t.mega === 'bold' && BOLD_ACCENT ? BOLD_ACCENT : t.mega === 'wildheart' && WH_ACCENT ? WH_ACCENT : t.accent, preferences: prefs } as never)
     const mail = renderCampaignHtml('Hi there,\n\nThe Thursday circle is back this week at 6:30 pm. Bring a friend and a layer, we will bring the tea.\n\nNew this month: a Saturday morning walk for anyone who wants an easy start to the weekend. No sign-up needed, just show up.\n\nSee you there,\nMaya', { brand, sentWithFrequency: true })
     writeFileSync(`${out}/${t.id}-email.html`, mail.replace(/https:\/\/frequencylocal\.com\/(brand|sites)\//g, `file://${ROOT}/public/$1/`))
