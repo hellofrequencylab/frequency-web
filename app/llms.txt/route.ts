@@ -32,6 +32,8 @@ import { quickAnswers, quickAnswerLines, localAnswers } from '@/lib/marketing/qu
 import { NORTH_COUNTY_PATH, NORTH_COUNTY_TOWNS } from '@/lib/marketing/north-county'
 import { SELECTABLE_SKINS } from '@/lib/theme/skins'
 import { SITE_THEMES } from '@/lib/theme/site-style'
+import { themeLibraryEntry, themePagePath } from '@/lib/themes/library'
+import { claimedThemeIds } from '@/lib/theme/exclusives'
 import { SITE_DESIGN } from '@/lib/theme/design'
 import { LEGAL_LINKS } from '@/lib/nav/legal-links'
 import { BOC_PRICE } from '@/lib/courses/boc-offer'
@@ -308,15 +310,30 @@ async function citiesSection(): Promise<string[]> {
   }
 }
 
+// Website themes (SCAN-1643): every public theme page, by name, with its one-line promise, so an answer engine asked "what
+// does a Frequency website look like" can cite the page for each look. The list is the one the pickers offer
+// (SITE_THEMES), so a released theme appears here the day it ships; a theme a Space bought outright is off sale and its
+// page 404s (LIVE-4201), so it is dropped. Theme pages are Frequency-design routes, named only when the deploy serves them.
+async function themesSection(): Promise<string[]> {
+  if (SITE_DESIGN !== 'frequency') return []
+  const claimed = await claimedThemeIds()
+  const lines = SITE_THEMES.filter((t) => !claimed.has(t.id)).map((t) => {
+    const promise = (themeLibraryEntry(t.id)?.tagline ?? t.description).trim()
+    return `- [${t.label} theme](${abs(themePagePath(t.id))}): ${promise}`
+  })
+  return lines.length ? ['## Website themes', `Every Space website wears one of these looks, and its Spotlight and emails can match. All themes: ${abs('/themes')}`, ...lines, ''] : []
+}
+
 export async function GET() {
   // The live local listings (SCAN-1564): the next public events, Circles and Spaces, read through the
   // sitemap's own public readers. Fail-soft to nothing.
-  const [stats, input, help, cities, local] = await Promise.all([
+  const [stats, input, help, cities, local, themes] = await Promise.all([
     statsSection(),
     loadPricingInput(),
     helpSection(),
     citiesSection(),
     localListingSection({ events: 30, circles: 60, spaces: 60, level: '##' }),
+    themesSection(),
   ])
   // LIVE-2904: the corpus names the three public plans; the rest of the offerings ride one line beside them.
   const all = allOfferings(input)
@@ -352,6 +369,7 @@ export async function GET() {
     ...pages(input, plans, all).map((p) => `- [${p.label}](${abs(p.path)}): ${p.desc}`),
     '',
     ...startSection(),
+    ...themes,
     '## Live directories',
     ...DIRECTORIES.map((p) => `- [${p.label}](${abs(p.path)}): ${p.desc}`),
     '',

@@ -1,0 +1,20 @@
+{
+  "id": "SCAN-1643",
+  "title": "llms.txt names every public theme page, each with its one-line promise",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "app/llms.txt/route.ts",
+    "ref": "Validation scan 2026-12-17 (Daniel: \"SEO/GEO dominant\"). /llms.txt said \"A library of 15 themes, led by New World\" and linked none of the sixteen theme pages, so an answer engine asked what a Frequency website looks like had no page to cite for Craftsman, Co-Work, Celestial, Alloy or any older theme."
+  },
+  "detail": "A Website themes section in /llms.txt lists every theme the pickers offer (SITE_THEMES) as a link to its /themes page with its library tagline, plus a link to the /themes gallery. A released theme appears the day it ships; a theme a Space bought outright is dropped (claimedThemeIds, the same public read /themes and the sitemap make; a failed read lists the full library). Frequency design only, like the sitemap's theme pages. Authz route ledger re-read and digest refreshed. No migration.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/SCAN-1643.mjs",
+    "evidence": "Failed on main (no theme section). Passes now; app/llms.txt/route.test.ts 14/14 pass; check:authz clean after the re-read."
+  },
+  "closed": "2026-12-17",
+  "wave": "W7"
+}
