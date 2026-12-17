@@ -48,7 +48,7 @@ interface CoworkEmailFacts {
   /** The heading (the design's sample names are not defaults). */
   title?: string
   lead?: string
-  /** Labelled rows (receipt, order, inquiry). */
+  /** Labelled rows (receipt, order, inquiry, and a new gathering's when, where and what to bring). */
   rows?: Row[]
   /** A quoted line (the post's excerpt, the inquiry's message, a new member's first ask). */
   quote?: string
@@ -69,7 +69,7 @@ function spec(type: CoworkEmailType, f: CoworkEmailFacts, name: string): Spec {
     case 'review-request': return { kind: 'Quick question', label: 'Review', tint: 'plain', title: f.title ?? 'How was your table?', lead: f.lead ?? 'One tap. It helps your host make the next one better.', rows: [], cta: 'Tell us' }
     case 'receipt': return { kind: 'Record', label: 'Receipt', tint: 'plain', title: f.title ?? 'Your spot, on record', lead: f.lead ?? '', rows: rows([{ label: 'Gathering', value: 'Gathering name' }, { label: 'Place', value: 'Town, address from your host' }]) }
     case 'post': return { kind: 'New post', label: 'Post', tint: 'plain', eyebrow: `New from ${name}`, title: f.title ?? 'New notes from the table', lead: f.lead ?? '', rows: [], quote: f.quote, cta: 'Read it' }
-    case 'event': return { kind: 'New near you', label: 'Event', tint: 'sun', eyebrow: 'New near you', title: f.title ?? 'A gathering is coming to your town.', lead: f.lead ?? 'Everyone is welcome. Bring what you’re working on. Your host shares the time.', rows: [], cta: 'Save a spot' }
+    case 'event': return { kind: 'New near you', label: 'Event', tint: 'sun', eyebrow: 'New near you', title: f.title ?? 'A gathering is coming to your town.', lead: f.lead ?? 'Everyone is welcome. Bring what you’re working on. Your host shares the time.', rows: rows([]), quote: f.quote, cta: 'Save a spot' }
     case 'order': return { kind: 'Host kit', label: 'Order', tint: 'plain', title: f.title ?? 'Your host kit is on its way', lead: f.lead ?? '', rows: rows([{ label: 'Kit', value: 'Host kit' }, { label: 'Inside', value: 'Table tents, stickers, the ask cards' }]), note: 'Everything you need to run your first table.' }
     case 'member': return { kind: 'Your table', label: 'Member', tint: 'sea', title: f.title ?? 'Someone joined your table', lead: f.lead ?? 'Say hi before you meet.', rows: [], quote: f.quote, cta: 'Say hi' }
     case 'newsletter': return { kind: 'Season note', label: 'Letter', tint: 'clay', eyebrow: 'Season note', title: f.title ?? 'Here’s what’s next this season.', lead: f.lead ?? 'What’s coming up at the table, and how to start one in your town.', rows: [], quote: f.quote, cta: 'Read the note' }

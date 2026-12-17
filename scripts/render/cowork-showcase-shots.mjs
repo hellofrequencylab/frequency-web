@@ -36,7 +36,9 @@ const base = `http://127.0.0.1:${server.address().port}`
 const out = 'public/themes-index/s/themes/cowork/shots'
 mkdirSync(out, { recursive: true })
 const SHOTS = {
-  site: { file: 'cowork-home', width: 1280, height: 800, scale: 1, zoom: 1.25, out: [1280, 800] },
+  // The website at 1x (not the 1.25x other kits take): Co-Work's hero is a fixed-height band of paper with the headline and the
+  // table drawing, so at 1x it fills the laptop frame and reads at gallery size instead of floating in empty paper.
+  site: { file: 'cowork-home', width: 1280, height: 800, scale: 1, zoom: 1, out: [1280, 800] },
   spot: { file: 'cowork-spot', width: 390, height: 868, scale: 1.9, zoom: 1, out: [741, 1649] },
   email: { file: 'cowork-email', width: 900, height: 2250, scale: 1, zoom: 1, out: [900, 2250] },
 }
