@@ -87,9 +87,11 @@ export async function BillingBody({ slug, initialPlan, initialPeriod }: { slug: 
   // The plan lives on spaces.plan (untyped, ADR-246) — read it fail-safe.
   const { data: planRow } = (await createAdminClient()
     .from('spaces')
-    .select('plan, stripe_subscription_id, stripe_customer_id')
+    .select('plan, stripe_subscription_id, stripe_customer_id, claimed_at')
     .eq('id', space.id)
-    .maybeSingle()) as { data: { plan?: string | null; stripe_subscription_id?: string | null; stripe_customer_id?: string | null } | null }
+    .maybeSingle()) as { data: { plan?: string | null; stripe_subscription_id?: string | null; stripe_customer_id?: string | null; claimed_at?: string | null } | null }
+  // A Founder (cash or card) has paid for its plan even with no subscription behind it: never offer it that plan again.
+  const { data: foundingRow } = await createAdminClient().from('founding_members').select('space_id').eq('space_id', space.id).limit(1).maybeSingle()
   const currentPlan = asSpacePlan(planRow?.plan)
   const effectivePlan = asSpacePlan(space.plan)
   const hasInheritedBusiness = currentPlan === 'free' && effectivePlan === 'business'
@@ -197,6 +199,7 @@ export async function BillingBody({ slug, initialPlan, initialPeriod }: { slug: 
             verified: verification?.status === 'verified',
             inherited: hasInheritedBusiness,
             managed: !!manualAgreement,
+            unpaidClaim: Boolean(planRow?.claimed_at) && !billsThroughStripe && !manualAgreement && !foundingRow,
             sellable,
           }}
         />

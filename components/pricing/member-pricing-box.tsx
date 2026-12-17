@@ -282,13 +282,16 @@ export function MemberPricingBox({
       if (!space) return { kind: 'link', label: `Open a Space for ${t.name}`, href: '/spaces/new' }
       // A paying Space on this plan can still move between monthly and yearly, on its own subscription (LIVE-3251).
       const samePlanOtherInterval = spaceTier === t.key && space.paid && !!space.interval && space.interval !== period && t.key !== 'network' && space.canBuy && !space.managed
-      if (spaceTier === t.key && !samePlanOtherInterval) return { kind: 'current', label: 'Your current plan' }
+      // A claimed seed whose plan was never paid can still buy it (unpaidClaim), and only from a link that named that plan
+      // (the claim link's ?then=, lib/spaces/claim-then.ts); everyone else sees it as current.
+      const buysOwnPlan = spaceTier === t.key && named === t.key && !!space.unpaidClaim && !space.paid && !space.managed && !space.inherited && space.canBuy && t.key !== 'network'
+      if (spaceTier === t.key && !samePlanOtherInterval && !buysOwnPlan) return { kind: 'current', label: 'Your current plan' }
       if (space.inherited) return { kind: 'disabled', label: 'Included through your Network' }
       if (space.managed) return { kind: 'disabled', label: 'Managed by the crew. Reach out to change it' }
       if (!space.canBuy) return { kind: 'disabled', label: 'Only the Space owner can change the plan' }
       // A free Space sits under every plan that sells, so each one is an upgrade.
       const spaceIdx = spaceTier ? PRICING_TIER_KEYS.indexOf(spaceTier) : 0
-      const verb = idx > spaceIdx ? 'Upgrade to' : 'Switch to'
+      const verb = buysOwnPlan ? 'Pay for' : idx > spaceIdx ? 'Upgrade to' : 'Switch to'
       if (nonprofit && t.nonprofitMonthlyCents !== null && !space.verified) {
         return { kind: 'link', label: 'Get verified for Non Profit pricing', href: `/spaces/${space.slug}/settings/billing/verify` }
       }
@@ -312,7 +315,7 @@ export function MemberPricingBox({
       }
       return { kind: 'space', label: `${verb} ${t.name}`, plan }
     },
-    [personal, space, spaceTier, nonprofit, period],
+    [personal, space, spaceTier, nonprofit, period, named],
   )
 
   const action = actionFor(tier)

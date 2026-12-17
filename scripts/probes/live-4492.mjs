@@ -15,6 +15,7 @@ need(/shear: \{ id: 'boutique'/.test(read('lib/theme/sale-twins.ts')), 'Shear ha
 need(/'boutique'/.test(read('lib/theme/exclusive-sale.ts').match(/SELLABLE_THEMES[^\n]*/)?.[0] ?? ''), 'Boutique is not on the sale list')
 need(read('components/themes/own-this-theme-button.tsx').includes('saleTwinOf(wornThemeId)'), 'the Own This Theme button does not offer the twin')
 need(/saleTwinOf\(wornTheme\)[\s\S]{0,120}<OwnThisThemeButton/.test(read('app/(main)/spaces/[slug]/settings/billing/billing-body.tsx')), 'the plan page has no Own This Theme button for the twin')
+need(/buysOwnPlan = spaceTier === t\.key && named === t\.key && !!space\.unpaidClaim/.test(read('components/pricing/member-pricing-box.tsx')), 'a claimed Space on an unpaid plan cannot buy that plan from the claim link')
 
 if (fails.length) {
   console.error('LIVE-4492 not done:\n  ' + fails.join('\n  '))
