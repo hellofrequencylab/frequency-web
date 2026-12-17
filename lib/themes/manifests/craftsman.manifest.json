@@ -5,13 +5,44 @@
     "editor": "Craftsman",
     "site": "craftsman"
   },
-  "offered": false,
+  "offered": true,
   "site": {
     "label": "Craftsman",
     "description": "Workshop leather under redwood shade, stitched by hand. Day first with a Night register, five accents.",
     "defaultFonts": "classic"
   },
-  "library": null,
+  "library": {
+    "tagline": "Workshop leather under redwood shade, stitched by hand.",
+    "madeFor": "leatherworkers, woodworkers, makers, small workshops and anyone who sells what they make by hand",
+    "signature": "Day first with a Night register, a stitched tag mark, a redwood band and one accent from five.",
+    "surfaces": [
+      {
+        "id": "spotlight",
+        "name": "Spotlight",
+        "status": "ready",
+        "carries": "Your link-in-bio page in the full look: ground, type, cards and one main button."
+      },
+      {
+        "id": "website",
+        "name": "Website",
+        "status": "ready",
+        "carries": "Every page, header, footer and block in the full look, on your own domain."
+      },
+      {
+        "id": "email",
+        "name": "Email",
+        "status": "ready",
+        "carries": "Receipts, reminders and newsletters in the same ground, type and button."
+      },
+      {
+        "id": "space",
+        "name": "Space page",
+        "status": "ready",
+        "carries": "Your fonts, your accent and your offers. It stays the Frequency page people already know."
+      }
+    ],
+    "page": "/themes/craftsman"
+  },
   "editor": {
     "tokens": {
       "source": "lib/sites/editor/theme-contract.json",

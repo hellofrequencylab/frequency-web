@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-4333",
+  "title": "The Craftsman theme page shows real pictures of its website, Spotlight, Space and email, in Day and Night",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/themes/theme-feature-data.ts",
+    "ref": "Owner 2026-12-16: \"full generic design systems for the theme that anyone can use in the theme store\"; previews rendered from the real theme code (12-11 /themes work)."
+  },
+  "detail": "BEFORE: /themes/craftsman drew the generic kit page with 'picture on the way' slots. FIX: a theme-feature-data entry (tagline, lead, the six Workshop pages, FAQ) so it uses the full theme page layout, and four Day pictures under public/brand/theme-pages/craftsman rendered from real code by scripts/render/craftsman-theme-page.render.tsx + craftsman-theme-page-shots.mjs: the craftsman-general Home inside the real SiteChrome (skin sheet handed in as the server does), the craftsman-kit story Spotlight, the house kit note mail and a Space page in the real member shell (walnut accent, Frequency frame kept). Sample brand made up, theme photos only. Night: the shared (Aiden) sheet colours band eyebrows, leads, the secondary button and the top bar line with light-on-pine tokens, which read pale on Night's bone band; Craftsman's own sheet (components/sites/craftsman-css.ts) points them at the band ink on Night, the private sheet untouched. Night pictures under night/ (Website in Night; Spotlight and mail have one register) and the page offers the Day and Night switch.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/live-4333.mjs",
+    "evidence": "Fails on main (no feature entry, no pictures, no Night fix). Passes on this branch.",
+    "checked": "2026-12-16"
+  },
+  "closed": "2026-12-16",
+  "wave": "W7"
+}
