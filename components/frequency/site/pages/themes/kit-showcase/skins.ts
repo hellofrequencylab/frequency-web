@@ -93,7 +93,14 @@ export const SKIN: Record<string,(A:string,T:string,a:Any)=>Record<string,Any>>=
   emF:"'Funnel Display',sans-serif",emStyle:'normal',emW:'600',eyeF:"600 11px/1 'Funnel Sans',sans-serif",eyeTrack:'.16em',eyeColor:T,markText:'·····',markW:'auto',markH:'auto',
   labelF:"600 10.5px/1.2 'Funnel Sans',sans-serif",labelTrack:'.14em',btnBg:'#C8402A',btnColor:'#FFFFFF',btnR:'999px',btnClip:'none',btnF:"600 14px/1 'Funnel Sans',sans-serif",btnTrack:'.01em',btnCase:'none',btnShadow:'0 14px 28px -16px rgba(200,64,42,.65)',
   linkF:"600 13px/1 'Funnel Sans',sans-serif",linkTrack:'.12em',linkCase:'uppercase',swR:'999px',chipR:'999px',grain:.1,blend:'multiply',dev:'rgba(67,55,47,.45)',
-  bdL:'9%',bdT:'4%',bdW:'82%',bdH:'92%',bdBg:'#F4ECE0',bdR:'28px',bdShadow:'inset 0 0 0 1px #E4D7C4'})
+  bdL:'9%',bdT:'4%',bdW:'82%',bdH:'92%',bdBg:'#F4ECE0',bdR:'28px',bdShadow:'inset 0 0 0 1px #E4D7C4'}),
+ // Celestial (LIVE-4343): parchment ground, warm ink, gilt (or the season's) accent, an arched frame, Fraunces over Outfit with Marcellus labels.
+ celestial:(A:string,T:string)=>({bg:`radial-gradient(45% 55% at 78% 26%,rgba(251,242,225,.95),transparent 70%),radial-gradient(40% 50% at 8% 92%,${A}16,transparent 70%),linear-gradient(180deg,#F5EAD4,#F1E5CD)`,text:'#2E2213',body:'#4A3B26',muted:'#64533B',hair:'#C6A878',panel:'#FBF2E1',panelR:'18px',panelClip:'none',panelShadow:'0 14px 34px -16px rgba(122,74,24,.30)',
+  fd:"'Fraunces',Georgia,serif",fdw:'500',fcase:'none',ftrack:'-0.02em',tsize:'clamp(48px,5.2vw,76px)',tlh:'1',fv:"'Fraunces',Georgia,serif",fvStyle:'italic',fvw:'400',tagSize:'23px',fb:"'Outfit',sans-serif",numSize:'30px',
+  emF:"'Fraunces',Georgia,serif",emStyle:'italic',emW:'400',eyeF:"400 11px/1 'Marcellus',serif",eyeTrack:'.2em',eyeColor:T,markText:'✦',markW:'auto',markH:'auto',
+  labelF:"400 10.5px/1.2 'Marcellus',serif",labelTrack:'.16em',btnBg:A,btnColor:'#F5F0E5',btnR:'999px',btnClip:'none',btnF:"500 14px/1 'Outfit',sans-serif",btnTrack:'.01em',btnCase:'none',btnShadow:`0 14px 28px -16px ${A}A6`,
+  linkF:"500 13px/1 'Outfit',sans-serif",linkTrack:'.12em',linkCase:'uppercase',swR:'999px',chipR:'999px',grain:.1,blend:'multiply',dev:'rgba(74,52,18,.4)',
+  bdL:'9%',bdT:'4%',bdW:'82%',bdH:'92%',bdBg:'#F5EAD4',bdR:'999px 999px 28px 28px / 320px 320px 28px 28px',bdShadow:'inset 0 0 0 1px #C6A878'})
 };
 
 export const DOTS=(c:string,pts:number[][])=>pts.map(([x,y,r])=>`radial-gradient(circle at ${x}% ${y}%,${c} 0 ${r}px,transparent ${r+.6}px)`).join(',');
@@ -149,6 +156,10 @@ export const DECO: Record<string,(A:string,a:Any)=>Any>={
  travel:(A:string)=>({num:{c:'rgba(11,90,98,.06)',st:'0'},layers:[
   {s:'text',x:'68%',y:'50%',w:'min(760px,56vw)',ar:'1',rad:'999px',bd:'1px dashed rgba(11,90,98,.16)',cen:1},
   {s:'cloud',x:'5%',y:'8%',w:'84px',ar:'1',rad:'999px',bd:'1.5px solid rgba(200,64,42,.35)',sh:'inset 0 0 0 6px transparent,inset 0 0 0 7px rgba(200,64,42,.18)',tf:'rotate(-12deg)'},
+  {s:'full',x:'0',y:'calc(100% - 1px)',w:'100%',h:'1px',bg:`linear-gradient(90deg,transparent,${A},transparent)`,op:'.4'}]}),
+ celestial:(A:string)=>({num:{c:'rgba(137,97,25,.07)',st:'0'},layers:[
+  {s:'text',x:'68%',y:'50%',w:'min(720px,54vw)',ar:'1',rad:'999px',bd:'1px solid rgba(137,97,25,.18)',sh:'inset 0 0 0 10px transparent,inset 0 0 0 11px rgba(137,97,25,.10)',cen:1},
+  {s:'cloud',x:'5%',y:'9%',w:'64px',ar:'1',rad:'999px',bg:`radial-gradient(circle at 35% 30%,#FBF2E1,${A})`,sh:`0 0 40px -6px ${A}66`,op:'.8'},
   {s:'full',x:'0',y:'calc(100% - 1px)',w:'100%',h:'1px',bg:`linear-gradient(90deg,transparent,${A},transparent)`,op:'.4'}]})
 };
 export const resolveDeco=(id:string,A:string,a:Any,flip:boolean)=>{const D=DECO[id](A,a);const lay=D.layers.map((L: Any)=>{const fromLeft=L.s==='full'||(L.s==='text'&&!flip)||(L.s==='cloud'&&flip);const tf0=L.cen?(fromLeft?'translate(-50%,-50%)':'translate(50%,-50%)'):'';

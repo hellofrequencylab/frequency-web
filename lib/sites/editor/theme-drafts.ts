@@ -18,7 +18,7 @@ import { MAX_THEME_DRAFTS, type WebsiteLook, type WebsiteSnapshot, type WebsiteT
 
 /** What an owner calls each theme. Nocturne is the Midnight theme under its new name; the stored id stays. */
 export const THEME_DRAFT_NAME: Record<WebsiteTheme, string> = {
-  DAWN: 'Default', Menswork: 'Bold', Wildheart: 'Wildheart', Network: 'Network', NetworkKit: 'Network', Temple: 'Temple', TempleKit: 'Temple', Midnight: 'Nocturne', Designer: 'Designer', FreeHuman: 'Honey', Services: 'Services', NewWorld: 'New World', CyberWitch: 'CyberWitch', Mindless: 'Mindless', AidenTyack: 'Aiden Tyack', DanielTyack: 'Daniel Tyack', CopperArmory: 'Conscious Copper Armory', JackUpTheVibe: 'Jack Up the Vibe', Travel: 'Travel', Meld: 'Meld', CoWork: 'Co-Work', HeartsOnFire: 'Hearts on Fire', CelestialTable: 'The Celestial Table', Shear: 'Shear', Celestial: 'Celestial', Craftsman: 'Craftsman',
+  DAWN: 'Default', Menswork: 'Bold', Wildheart: 'Wildheart', Network: 'Network', NetworkKit: 'Network', Temple: 'Temple', TempleKit: 'Temple', Midnight: 'Nocturne', Designer: 'Designer', FreeHuman: 'Honey', Services: 'Services', NewWorld: 'New World', CyberWitch: 'CyberWitch', Mindless: 'Mindless', AidenTyack: 'Aiden Tyack', DanielTyack: 'Daniel Tyack', CopperArmory: 'Conscious Copper Armory', JackUpTheVibe: 'Jack Up the Vibe', Travel: 'Travel', Meld: 'Meld', CoWork: 'Co-Work', HeartsOnFire: 'Hearts on Fire', CelestialTable: 'The Celestial Table', Shear: 'Shear', Boutique: 'Boutique', Celestial: 'Celestial', Craftsman: 'Craftsman', Alloy: 'Alloy',
 }
 
 const MAIN = 'main'

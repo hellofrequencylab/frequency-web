@@ -1,0 +1,20 @@
+{
+  "id": "LIVE-4345",
+  "title": "The Celestial theme page shows real pictures of the theme, on the same feature layout as Travel",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/themes/theme-feature-data.ts",
+    "ref": "Owner 2026-12-16 23:32Z, on a screenshot of /themes/celestial showing 'picture on the way' in every slot."
+  },
+  "detail": "After the release (LIVE-4343), /themes/celestial fell to the generic kit page, whose picture slots read 'picture on the way' because no asset was ever drawn for them. Celestial now takes the feature layout Travel, Bold, Wildheart and the rest use: its own copy (tagline, lead, pages its kit ships, FAQ) and seven pictures under public/brand/theme-pages/celestial, rendered from the real theme code: the kit Home through the real site chrome by day and by night (celestial-site.render.tsx), the house kit Story Spotlight, a Space page inside the real member shell in gilt, and the next-gathering mail by day and the seasonal letter by night (scripts/render/celestial-theme-page.render.tsx + celestial-theme-page-shots.mjs). Expected lift: the theme page sells the theme instead of showing empty boxes.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-4345.mjs",
+    "evidence": "Fails on main (no feature copy, no pictures). Passes on this branch."
+  },
+  "closed": "2026-12-16",
+  "wave": "W7"
+}

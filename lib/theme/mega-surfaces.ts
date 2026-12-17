@@ -27,6 +27,7 @@ import { AIDEN_TYACK_SURFACE } from '@/lib/theme/aiden-tyack'
 import { CRAFTSMAN_SURFACE } from '@/lib/theme/craftsman'
 import { DANIEL_TYACK_SURFACE } from '@/lib/theme/daniel-tyack'
 import { COPPER_ARMORY_SURFACE } from '@/lib/theme/copper-armory'
+import { ALLOY_SURFACE } from '@/lib/theme/alloy'
 import { JUV_SURFACE } from '@/lib/theme/jack-up-the-vibe'
 import { TRAVEL_SURFACE } from '@/lib/theme/travel'
 import { MELD_SURFACE } from '@/lib/theme/meld'
@@ -35,6 +36,7 @@ import { HOF_SURFACE } from '@/lib/theme/hearts-on-fire'
 import { CT_SURFACE } from '@/lib/theme/celestial-table'
 import { CELESTIAL_SURFACE } from '@/lib/theme/celestial'
 import { SHEAR_SURFACE } from '@/lib/theme/shear'
+import { BOUTIQUE_SURFACE } from '@/lib/theme/boutique'
 import { WILDHEART_PALETTE as W } from '@/lib/theme/wildheart'
 import type { MegaThemeId } from '@/lib/theme/mega-theme'
 import { palette } from '@/lib/theme/palette'
@@ -99,6 +101,7 @@ export const MEGA_SURFACES: Partial<Record<MegaThemeId, ThemeSurface>> = {
   craftsman: CRAFTSMAN_SURFACE,
   'daniel-tyack': DANIEL_TYACK_SURFACE,
   'copper-armory': COPPER_ARMORY_SURFACE,
+  alloy: ALLOY_SURFACE,
   'jack-up-the-vibe': JUV_SURFACE,
   travel: TRAVEL_SURFACE,
   meld: MELD_SURFACE,
@@ -106,5 +109,6 @@ export const MEGA_SURFACES: Partial<Record<MegaThemeId, ThemeSurface>> = {
   'hearts-on-fire': HOF_SURFACE,
   'celestial-table': CT_SURFACE,
   shear: SHEAR_SURFACE,
+  boutique: BOUTIQUE_SURFACE,
   celestial: CELESTIAL_SURFACE,
 }

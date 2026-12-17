@@ -82,7 +82,7 @@ theme.
    sheet (above Open my site), the editor's Theme tab under the theme list, and Identity and branding under the Theme
    cards. It shows for the picked theme only, and only when that theme is on offer to the Space. Still no offer on
    /themes or the theme pages.
-   FIXED (LIVE-4361): the website editor runs on the Space's own site host, where people are signed in by the site-admin
+   FIXED (LIVE-4363): the website editor runs on the Space's own site host, where people are signed in by the site-admin
    pass, not the Frequency session. The offer check read only the session, so the editor never showed the button (found
    in the 2026-12-16 live check; Identity and branding worked). The server actions now also accept the site-admin pass
    via `authorizeWebsiteEditor(<request host>)`, read from the request, never from the client.

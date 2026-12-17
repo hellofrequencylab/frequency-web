@@ -17,9 +17,11 @@ import { AIDEN_TYACK_CSS } from './aiden-tyack-css'
 import { CRAFTSMAN_CSS } from './craftsman-css'
 import { JUV_CSS } from './jack-up-the-vibe-css'
 import { SHEAR_CSS } from './shear-css'
+import { BOUTIQUE_CSS } from './boutique-css'
 import { COWORK_CSS } from './cowork-css'
 import { danielTyackEditorPreviewCss } from './daniel-tyack-css'
 import { copperArmoryEditorCss } from './copper-armory-css'
+import { alloyEditorCss } from './alloy-css'
 import { TRAVEL_SITE_SKIN_CSS, travelEditorCss } from './travel-css'
 import { meldEditorCss } from './meld-css'
 import { heartsOnFireEditorCss } from './hearts-on-fire-css'
@@ -47,6 +49,7 @@ const SKINS = {
   craftsman: FREQUENCY_PAGE_CSS + CRAFTSMAN_CSS,
   'jack-up-the-vibe': FREQUENCY_PAGE_CSS + JUV_CSS,
   shear: FREQUENCY_PAGE_CSS + SHEAR_CSS,
+  boutique: FREQUENCY_PAGE_CSS + BOUTIQUE_CSS,
   cowork: FREQUENCY_PAGE_CSS + COWORK_CSS,
   services: FREQUENCY_PAGE_CSS + SERVICES_SITE_CSS,
   travel: FREQUENCY_PAGE_CSS + TRAVEL_SITE_SKIN_CSS,
@@ -66,6 +69,7 @@ export function siteSkinCss(theme: SiteSkinName | undefined, look: Partial<SiteL
 /** A private editor-only stylesheet. It is intentionally absent from SKINS/SITE_SKIN_NAMES and public rendering. */
 export function privateEditorSkinCss(theme: string): string | null {
   if (theme === 'copper-armory') return HOUSE_CSS + copperArmoryEditorCss()
+  if (theme === 'alloy') return HOUSE_CSS + alloyEditorCss()
   if (theme === 'meld') return HOUSE_CSS + meldEditorCss()
   if (theme === 'hearts-on-fire') return HOUSE_CSS + heartsOnFireEditorCss()
   if (theme === 'celestial-table') return HOUSE_CSS + celestialTableEditorCss()

@@ -18,7 +18,7 @@ import { createThemeExclusiveCheckout, recordThemeExclusiveFromSessionId, themeO
 
 /** The caller as an editor of `spaceId`, or null on any miss. Two sign-ins count, both read from the request itself:
  *  the Frequency session (Identity and branding), and the site-admin pass on a Space's own site host, which is how the
- *  website editor signs people in (LIVE-4361: before, the editor's offer check read no session there and the button never
+ *  website editor signs people in (LIVE-4363: before, the editor's offer check read no session there and the button never
  *  showed). The pass is signed and bound to that host and Space, so it opens only the Space it was issued for. */
 async function authorizeBuyer(spaceId: string): Promise<string | null> {
   if (!spaceId) return null

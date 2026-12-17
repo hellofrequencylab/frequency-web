@@ -119,6 +119,12 @@ describe('private themes', () => {
     expect(mayWearTheme('travel', 'someone-else', 'new-world')).toBe(true)
     expect(WEBSITE_THEMES_LIVE.has('Travel')).toBe(true)
     expect(AUDIT_THEMES.find((t) => t.id === 'travel')).toMatchObject({ skin: 'travel', offered: true })
+    // Celestial, the public twin of The Celestial Table, was held back the same way and is offered to every Space since LIVE-4343;
+    // the private Celestial Table stays with its own Space.
+    expect(themesForSpace('someone-else').some((t) => t.id === 'celestial')).toBe(true)
+    expect(mayWearTheme('celestial', 'someone-else', 'new-world')).toBe(true)
+    expect(WEBSITE_THEMES_LIVE.has('Celestial')).toBe(true)
+    expect(themesForSpace('someone-else').some((t) => t.id === 'celestial-table')).toBe(false)
     for (const slug of ['someone-else', 'the-group', 'royaltemple']) expect(themesForSpace(slug).some((t) => t.id === 'frequency'), slug).toBe(false)
   })
 

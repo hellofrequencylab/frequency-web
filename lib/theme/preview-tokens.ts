@@ -167,6 +167,16 @@ const SHAPE: Record<MegaThemeId, Shape> = {
     emFont: "'Playfair', 'Playfair Display', Georgia, serif",
     button: { bg: '#556650', ink: '#FBF8F2' },
   },
+  // Boutique (lib/theme/boutique.ts): Shear's public twin, the same faces, shapes and sage action.
+  boutique: {
+    display: "'Playfair', 'Playfair Display', Georgia, serif", body: "'Mona Sans', 'Helvetica Neue', Arial, sans-serif",
+    weight: '300', textCase: 'none', track: '-.01em', label: '.28em',
+    btn: '999px', card: '24px', inner: '12px', photo: '999px 999px 12px 12px', mat: '0',
+    shadow: () => '0 0 0 1px rgba(31,38,28,.03),0 1px 2px rgba(31,38,28,.05),0 8px 20px -10px rgba(31,38,28,.1),0 24px 48px -28px rgba(31,38,28,.16)',
+    rule: '0', ring: '0',
+    emFont: "'Playfair', 'Playfair Display', Georgia, serif",
+    button: { bg: '#556650', ink: '#FBF8F2' },
+  },
   // Meld (lib/theme/meld.ts, private): Bricolage Grotesque 800 with tight tracking over Hanken Grotesk, pill buttons, 32px cards
   // and arched photos, the soft warm shadow, and the clay action with white text on every filled button.
   meld: {
@@ -189,6 +199,15 @@ const SHAPE: Record<MegaThemeId, Shape> = {
   // Conscious Copper Armory (lib/theme/copper-armory.ts, private): Oswald caps over Roboto Condensed, forged 5px controls and 10px
   // cards, a deep card shadow on charred grounds, and the copper plate with dark ink on every filled button.
   'copper-armory': {
+    display: "'Oswald', 'Arial Narrow', sans-serif", body: "'Roboto Condensed', 'Arial Narrow', sans-serif",
+    weight: '700', textCase: 'uppercase', track: '.01em', label: '.14em',
+    btn: '5px', card: '10px', inner: '7px', photo: '7px', mat: '0',
+    shadow: (line) => `0 10px 28px rgba(0,0,0,.45),inset 0 0 0 1px ${line}`,
+    rule: '0', ring: '0',
+    button: { bg: '#c98663', ink: '#1b1512' },
+  },
+  // Alloy (lib/theme/alloy.ts): the forge's public twin, so the same faces, controls, cards and copper plate.
+  alloy: {
     display: "'Oswald', 'Arial Narrow', sans-serif", body: "'Roboto Condensed', 'Arial Narrow', sans-serif",
     weight: '700', textCase: 'uppercase', track: '.01em', label: '.14em',
     btn: '5px', card: '10px', inner: '7px', photo: '7px', mat: '0',
