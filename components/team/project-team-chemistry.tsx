@@ -7,20 +7,27 @@ import { chemistryOutOf, type ProjectChemistry } from '@/lib/team/project-chemis
 // the page passes it in when the viewer reads /admin/team too. Three plain columns: who is on it and how to ask
 // each of them, the project's mix and pairs, and who to bring in. Suggestions only, every name links to the
 // teammate's Team profile, and nothing here assigns anyone.
-export function ProjectTeamChemistry({ chemistry }: { chemistry: ProjectChemistry }) {
+export function ProjectTeamChemistry({ chemistry, scope = 'team' }: { chemistry: ProjectChemistry; scope?: 'team' | 'space' }) {
   const { people, wiring, types, best, stretch, partners } = chemistry
+  const space = scope === 'space'
   return (
     <section aria-labelledby="project-team-chemistry" className="rounded-card border border-border bg-surface p-4" data-project-team-chemistry>
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h2 id="project-team-chemistry" className="text-body font-semibold text-text">
-          Team chemistry
+          {space ? 'Chemistry' : 'Team chemistry'}
         </h2>
-        <p className="text-meta text-muted">
-          From birth charts teammates shared. Only staff see this.{' '}
-          <Link href="/admin/team" className="font-semibold text-primary-strong hover:underline">
-            Open Team
-          </Link>
-        </p>
+        {space ? (
+          <p className="text-meta text-muted" data-chemistry-space-note>
+            From charts people chose to share. Only this Space&apos;s admins see this.
+          </p>
+        ) : (
+          <p className="text-meta text-muted">
+            From birth charts teammates shared. Only staff see this.{' '}
+            <Link href="/admin/team" className="font-semibold text-primary-strong hover:underline">
+              Open Team
+            </Link>
+          </p>
+        )}
       </div>
 
       <div className="mt-3 grid gap-5 md:grid-cols-3">
@@ -85,7 +92,7 @@ export function ProjectTeamChemistry({ chemistry }: { chemistry: ProjectChemistr
         </div>
 
         <div data-chemistry-partners>
-          <h3 className="eyebrow text-muted">Best partner to bring in</h3>
+          <h3 className="eyebrow text-muted">{space ? 'Best person to bring in' : 'Best partner to bring in'}</h3>
           {partners.length ? (
             <ul className="mt-2 space-y-3">
               {partners.map((p) => (
@@ -104,7 +111,7 @@ export function ProjectTeamChemistry({ chemistry }: { chemistry: ProjectChemistr
               ))}
             </ul>
           ) : (
-            <p className="mt-2 text-body-sm text-muted">No other teammate with a chart yet.</p>
+            <p className="mt-2 text-body-sm text-muted">{space ? 'Nobody else on this Space has shared a chart yet.' : 'No other teammate with a chart yet.'}</p>
           )}
         </div>
       </div>

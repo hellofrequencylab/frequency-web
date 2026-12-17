@@ -57,4 +57,11 @@ describe('projectChemistry', () => {
     expect(p.partners.map((x) => x.id)).not.toContain('c')
     expect(p.partners[0].line).toMatch(/^With Ann: /)
   })
+
+  it('for a Space (S1) links to member profiles and never talks about load', () => {
+    const p = projectChemistry(board, astro, ['a', 'b'], { personHref: (id) => `/people/${id}`, pairHref: (a) => `/people/${a}`, showLoad: false })!
+    expect(p.people.every((x) => x.href.startsWith('/people/'))).toBe(true)
+    expect(p.best?.href.startsWith('/people/')).toBe(true)
+    expect(p.partners.every((x) => !/has room|carrying a lot/.test(x.line))).toBe(true)
+  })
 })

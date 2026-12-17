@@ -63,3 +63,5 @@ Your chart is getting its own page at **Your chart** (`/profile/chart`). It is n
 You can also say how sure your birth time is. If it is "about right", the chip and your matches only use the placements that stay the same an hour and a half either side. **Remove my birth details** clears your details, your chart and every switch at once.
 
 When **Birth Chart Resonance** opens, your chart becomes one signal in Resonance, never more than about a third of it, and only between two people who both turned it on and share a Circle or live in the same area. A suggestion may then say "your charts click". It only names a sign if the other person shows their chart chip, and then only their Sun sign.
+
+If you also show your chip and turn on Birth Chart Resonance, the admins of a Space you work in can see a **Chemistry** panel on that Space's projects: how best to ask you for something, the project's mix, and who might be good to bring in. Nobody who kept their chart private is in it.
