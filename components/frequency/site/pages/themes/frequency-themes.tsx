@@ -37,6 +37,7 @@ const KIT_THEMES: Record<string, { theme: string | null; slug: string }> = {
   craftsman: { theme: 'craftsman', slug: 'craftsman' },
   cowork: { theme: 'cowork', slug: 'cowork' },
   boutique: { theme: 'boutique', slug: 'boutique' },
+  alloy: { theme: 'alloy', slug: 'alloy' },
 }
 
 export function themeShowcaseLinks(claimedThemes: ReadonlySet<string> = new Set()): ShowcaseLinks {

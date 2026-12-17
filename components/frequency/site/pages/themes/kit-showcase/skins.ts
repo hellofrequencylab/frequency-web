@@ -122,6 +122,13 @@ export const SKIN: Record<string,(A:string,T:string,a:Any)=>Record<string,Any>>=
   labelF:"600 10.5px/1.2 'Mona Sans',sans-serif",labelTrack:'.22em',btnBg:A,btnColor:'#FBF8F2',btnR:'999px',btnClip:'none',btnF:"600 14px/1 'Mona Sans',sans-serif",btnTrack:'.02em',btnCase:'none',btnShadow:`0 14px 28px -16px ${A}A6`,
   linkF:"600 13px/1 'Mona Sans',sans-serif",linkTrack:'.18em',linkCase:'uppercase',swR:'999px',chipR:'999px',grain:.1,blend:'multiply',dev:'rgba(21,33,26,.4)',
   bdL:'9%',bdT:'4%',bdW:'82%',bdH:'92%',bdBg:'#F6F3EC',bdR:'999px 999px 28px 28px / 320px 320px 28px 28px',bdShadow:'inset 0 0 0 1px #DEDFD4'}),
+ // Alloy (LIVE-4294): charred steel ground, cream ink, the metal's own plate on the button, Oswald caps over Roboto Condensed.
+ alloy:(A:string,T:string)=>({bg:`radial-gradient(45% 55% at 78% 24%,${A}26,transparent 70%),radial-gradient(40% 50% at 8% 92%,${A}14,transparent 70%),repeating-linear-gradient(0deg,rgba(243,232,212,.025) 0 1px,transparent 1px 3px),linear-gradient(180deg,#1E1B17,#14110E)`,text:'#F3E8D4',body:'#E6D8BF',muted:'#9D917F',hair:'#3A332C',panel:'#1E1B17',panelR:'7px',panelClip:'none',panelShadow:'0 18px 40px -24px rgba(0,0,0,.7)',
+  fd:"'Oswald','Arial Narrow',sans-serif",fdw:'700',fcase:'uppercase',ftrack:'.01em',tsize:'clamp(48px,5.2vw,76px)',tlh:'1',fv:"'Roboto Condensed',sans-serif",fvStyle:'normal',fvw:'300',tagSize:'23px',fb:"'Roboto Condensed',sans-serif",numSize:'32px',
+  emF:"'Oswald','Arial Narrow',sans-serif",emStyle:'normal',emW:'700',eyeF:"500 11px/1 'Oswald',sans-serif",eyeTrack:'.18em',eyeColor:T,markText:'◆',markW:'auto',markH:'auto',
+  labelF:"500 10.5px/1.2 'Oswald',sans-serif",labelTrack:'.14em',btnBg:`linear-gradient(100deg,color-mix(in oklab,${A} 80%,#000) 0%,color-mix(in oklab,${A} 70%,#fff) 50%,${A} 74%,color-mix(in oklab,${A} 80%,#000) 100%)`,btnColor:'#1B1512',btnR:'5px',btnClip:'none',btnF:"500 15px/1 'Oswald',sans-serif",btnTrack:'.04em',btnCase:'uppercase',btnShadow:`0 12px 26px -16px ${A}AA`,
+  linkF:"500 12.5px/1 'Oswald',sans-serif",linkTrack:'.14em',linkCase:'uppercase',swR:'5px',chipR:'5px',grain:.16,dev:'#000',
+  bdL:'9%',bdT:'4%',bdW:'82%',bdH:'92%',bdBg:'#1E1B17',bdR:'10px',bdShadow:`inset 0 0 0 1px #3A332C,inset 0 2px 0 ${A}55`})
 };
 
 export const DOTS=(c:string,pts:number[][])=>pts.map(([x,y,r])=>`radial-gradient(circle at ${x}% ${y}%,${c} 0 ${r}px,transparent ${r+.6}px)`).join(',');
@@ -195,6 +202,10 @@ export const DECO: Record<string,(A:string,a:Any)=>Any>={
   {s:'text',x:'68%',y:'50%',w:'min(720px,54vw)',ar:'1',rad:'999px',bd:'1px solid rgba(85,102,80,.16)',cen:1},
   {s:'cloud',x:'5%',y:'9%',w:'64px',ar:'1',rad:'999px',bg:`radial-gradient(circle at 35% 30%,#FCFAF5,${A})`,op:'.7'},
   {s:'full',x:'0',y:'calc(100% - 1px)',w:'100%',h:'1px',bg:`linear-gradient(90deg,transparent,${A},transparent)`,op:'.4'}]}),
+ alloy:(A:string)=>({num:{c:'transparent',st:'1px rgba(243,232,212,.07)'},layers:[
+  {s:'full',x:'2%',y:'4%',w:'96%',h:'92%',bd:'1px solid #2E2924',rad:'10px'},
+  {s:'cloud',x:'5%',y:'8%',w:'72px',ar:'1',rad:'6px',bd:`1.5px solid ${A}66`,sh:`inset 0 0 0 6px transparent,inset 0 0 0 7px ${A}30`,tf:'rotate(45deg)'},
+  {s:'full',x:'0',y:'calc(100% - 2px)',w:'100%',h:'2px',bg:`linear-gradient(90deg,transparent,${A},transparent)`,op:'.55'}]})
 };
 export const resolveDeco=(id:string,A:string,a:Any,flip:boolean)=>{const D=DECO[id](A,a);const lay=D.layers.map((L: Any)=>{const fromLeft=L.s==='full'||(L.s==='text'&&!flip)||(L.s==='cloud'&&flip);const tf0=L.cen?(fromLeft?'translate(-50%,-50%)':'translate(50%,-50%)'):'';
   return {l:fromLeft?L.x:'auto',r:fromLeft?'auto':L.x,t:L.y,w:L.w,h:L.h||'auto',ar:L.ar||'auto',bg:L.bg||'none',bd:L.bd||'0 solid transparent',rad:L.rad||'0',sh:L.sh||'none',op:L.op||'1',tf:(tf0+' '+(L.tf||'')).trim()||'none',mask:L.mask||'none'}});
