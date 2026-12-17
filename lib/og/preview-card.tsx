@@ -185,7 +185,7 @@ function previewCardElement(input: Omit<PreviewCardInput, 'coverUrl'> & { cover:
               {/* The cover, rounded like the event header's. */}
               <div style={{ display: 'flex', height: 330, borderRadius: 44, overflow: 'hidden', backgroundImage: C.soft }}>
                 {input.live && input.cover ? (
-                  <img src={input.cover} width={618} height={330} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                  <img src={input.cover} width={618} height={330} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'center 25%' }} />
                 ) : null}
               </div>
               <div style={{ display: 'flex', flexDirection: 'column', padding: '32px 12px 0' }}>
