@@ -234,13 +234,15 @@ describe('the Founding Year on the cards (owner 2026-12-02)', () => {
     // Owner card 2026-12-17 ("Build the mock as shown", LIVE-4480, supersedes LIVE-4220 here): monthly first. Monthly
     // Business is a real choice again ($49 a month, first charge February 1), and the Founding Year reads as a price a
     // month, its total billed once.
-    expect(html).toContain('href="/pricing/founding/business?period=month"')
-    expect(html).toContain('Start Business')
+    // Owner 2026-12-17 01:39Z ("single page checkout"): the Founding buttons open their checkout box on this page.
+    expect(html).toMatch(/<button type="button" class="btn fq-iri-btn" aria-expanded="false" aria-controls="[^"]+">Start Business<\/button>/)
+    expect(html).toMatch(/aria-expanded="false" aria-controls="[^"]+">Claim a Founding Year seat<\/button>/)
+    expect(html).not.toContain('href="/pricing/founding/business?period=month"')
     expect(html).not.toContain('Start Business free')
     expect(html).toContain('$36.75')
     expect(html).toContain('Or $36.75 a month with the Founding Year')
     expect(html).toContain('href="/pricing/founding/business"')
-    expect(html).toContain('href="/pricing/founding/collective"')
+    expect(html).not.toContain('href="/pricing/founding/collective"')
     expect(html).toContain('$441')
     // One paid name (owner card 2026-12-11, "One name: Founding Year").
     expect(html).not.toContain('Creator Beta offer')

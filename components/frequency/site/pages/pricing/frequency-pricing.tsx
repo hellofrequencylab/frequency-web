@@ -37,6 +37,7 @@ import { MotionLinks, OwnersMotion } from './plan-motion'
 import { ladderPanelId, ladderTabId, type LadderStepId } from './ladder-ids'
 import { PlanLadder, type LadderStep } from './plan-ladder'
 import { CrewCheckout } from './crew-checkout'
+import { FoundingClaim, type ClaimInfo } from './founding-claim'
 import { PricingAddOns } from './pricing-addons'
 import { photoBg, photoImg } from '../shared/parts'
 import { PhotoBgPreload } from '../shared/photo-bg-preload'
@@ -198,6 +199,8 @@ interface PlanCardView {
   cta?: { label: string; href: string }
   /** The button while the switch is on Yearly, when it differs (a Founding Year claims a seat). */
   ctaYear?: { label: string; href: string }
+  /** The on-page checkout behind a Founding button, per period (owner 2026-12-17, single page checkout on /pricing). */
+  claim?: { month?: ClaimInfo | null; year?: ClaimInfo | null }
   /** The yearly prompt under a monthly price ("Pay yearly and save $147"). */
   save?: string | null
   featured?: boolean
@@ -358,6 +361,16 @@ function cardView(o: Offering, hue: string, founding: FoundingSectionView | null
     step: saved > 0 ? `${billed}. Save ${dollarsFromCents(saved)}.` : `${billed}.`,
   }
   const claimSeat = { label: 'Claim a Founding Year seat', href: CLAIM_HREF[plan] }
+  // SINGLE PAGE CHECKOUT (owner 2026-12-17 01:39Z): the button opens a box on this page that says what is charged and
+  // when, then takes the email and the card. Its facts are the deal's own rows, so the box and the card never differ.
+  const yearClaim: ClaimInfo = {
+    plan,
+    period: 'year',
+    today: `${dollarsFromCents(foundingCents)} today, once, for the whole year. That is ${dollarsFromCents(yearMonth)} a month.`,
+    rows: yearDeal.rows,
+    priceLabel: `${dollarsFromCents(foundingCents)} for the year`,
+    payLabel: `Pay ${dollarsFromCents(foundingCents)} and claim my seat`,
+  }
   const view: PlanCardView = {
     ...base,
     yearly: yearDeal.price,
@@ -365,6 +378,7 @@ function cardView(o: Offering, hue: string, founding: FoundingSectionView | null
     ctaYear: claimSeat,
     offer: { month: null, year: { tag: 'Founding Year', lines: [closes] } },
     deal: { month: null, year: yearDeal },
+    claim: { month: null, year: yearClaim },
   }
   // The ordinary fine print (a 14-day trial, a finder's fee) would contradict the offer beside it (funnel scan
   // 2026-12-03). Only the own-people line still holds.
@@ -375,11 +389,29 @@ function cardView(o: Offering, hue: string, founding: FoundingSectionView | null
     view.note = `First charge ${FOUNDING_YEAR.yearStartsLabel.replace(/, \d{4}$/, '')}. Cancel anytime.`
     view.cta = { label: 'Start Business', href: foundingStartHref('business', 'month') }
     view.save = `Or ${dollarsFromCents(yearMonth)} a month with the Founding Year`
+    const firstCharge = FOUNDING_YEAR.yearStartsLabel.replace(/, \d{4}$/, '')
+    view.claim = {
+      ...view.claim,
+      month: {
+        plan,
+        period: 'month',
+        today: `${dollarsFromCents(0)} today. ${dollarsFromCents(o.monthlyCents)} a month from ${firstCharge}.`,
+        rows: [
+          ['Today', `Nothing. Business is free for everyone until ${FOUNDING_YEAR.yearStartsLabel}`],
+          ['Then', `${dollarsFromCents(o.monthlyCents)} a month, starting ${FOUNDING_YEAR.yearStartsLabel}`],
+          ['Cancel', `Anytime. Cancel before ${firstCharge} and nothing is charged`],
+          ['Setup', FOUNDING_YEAR_SETUP_LINE],
+        ],
+        priceLabel: `${dollarsFromCents(0)} today, then ${dollarsFromCents(o.monthlyCents)} a month`,
+        payLabel: 'Save my card and start Business',
+      },
+    }
   } else {
     // Collective has no monthly plan while the Year sells (SCAN-1639): both periods show the Year, a month at a time.
     view.deal = { month: yearDeal, year: yearDeal }
     view.offer = { month: view.offer!.year, year: view.offer!.year }
     view.cta = claimSeat
+    view.claim = { month: yearClaim, year: yearClaim }
     view.save = null
   }
   return view
@@ -502,6 +534,17 @@ function Offer({ box, show }: { box: OfferBox; show?: 'month' | 'year' }) {
   )
 }
 
+/** A plan's button: a Founding plan opens its checkout box on this page (owner 2026-12-17, single page checkout);
+ *  every other plan keeps its link. */
+function PlanCta({ cta, claim, className }: { cta: { label: string; href: string }; claim?: ClaimInfo | null; className: string }) {
+  if (claim) return <FoundingClaim label={cta.label} className={className} href={cta.href} claim={claim} />
+  return (
+    <Link className={className} href={cta.href}>
+      {cta.label}
+    </Link>
+  )
+}
+
 /** One plan card: a left side that says what you get (name, bullets, fine print) and a right side that sells it
  *  (price, the beta box, the button, the yearly prompt). On a narrow card the two stack. The featured plan, read off
  *  `Offering.featured`, wears the kit's iridescent rim and the "Recommended" flag. */
@@ -560,19 +603,15 @@ function PlanCard({ view }: { view: PlanCardView }) {
           <div className="pb-cta" hidden={view.amounts ? true : undefined}>
             {view.amounts ? null : view.cta && view.ctaYear ? (
               <>
-                <Link className={btn} href={view.cta.href} data-period-show="month">
-                  {view.cta.label}
-                </Link>
-                <Link className={btn} href={view.ctaYear.href} data-period-show="year">
-                  {view.ctaYear.label}
-                </Link>
+                <span className="pl-go-one" data-period-show="month">
+                  <PlanCta cta={view.cta} claim={view.claim?.month} className={btn} />
+                </span>
+                <span className="pl-go-one" data-period-show="year">
+                  <PlanCta cta={view.ctaYear} claim={view.claim?.year} className={btn} />
+                </span>
               </>
             ) : (
-              view.cta && (
-                <Link className={btn} href={view.cta.href}>
-                  {view.cta.label}
-                </Link>
-              )
+              view.cta && <PlanCta cta={view.cta} claim={view.claim?.month ?? view.claim?.year} className={btn} />
             )}
           </div>
           {pair && (
@@ -699,19 +738,15 @@ export function FrequencyPricing({
     const go = (v: PlanCardView, cls: string) =>
       v.cta && v.ctaYear && v.ctaYear.href !== v.cta.href ? (
         <>
-          <Link className={cls} href={v.cta.href} data-period-show="month">
-            {v.cta.label}
-          </Link>
-          <Link className={cls} href={v.ctaYear.href} data-period-show="year">
-            {v.ctaYear.label}
-          </Link>
+          <span className="pl-go-one" data-period-show="month">
+            <PlanCta cta={v.cta} claim={v.claim?.month} className={cls} />
+          </span>
+          <span className="pl-go-one" data-period-show="year">
+            <PlanCta cta={v.ctaYear} claim={v.claim?.year} className={cls} />
+          </span>
         </>
       ) : (
-        v.cta && (
-          <Link className={cls} href={v.cta.href}>
-            {v.cta.label}
-          </Link>
-        )
+        v.cta && <PlanCta cta={v.cta} claim={v.claim?.month ?? v.claim?.year} className={cls} />
       )
     const btn = o.featured ? 'btn fq-iri-btn' : 'btn btn-ghost fq-iri-rim'
     // MONTHLY FIRST (owner card 2026-12-17, LIVE-4480): each step offers its next rung as a saving or a way in, right
