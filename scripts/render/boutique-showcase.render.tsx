@@ -46,7 +46,7 @@ it('renders the Boutique showcase surfaces', async () => {
 
   // Email: the welcome mail, its photograph served from public/ like the live CDN path.
   const mail = boutiqueKitEmail('welcome', { name: 'Linden House', postalLine: 'Linden House, your town', address: '128 Linden Lane', hours: 'Tue to Sat, 10 to 6', siteUrl: 'https://example.com', unsubscribeUrl: 'https://example.com/unsubscribe' }, {
-    image: '/sites/boutique/photos/hero-knit-portrait.webp',
+    image: '/sites/boutique/photos/linen-arch-light.webp',
     rows: [{ label: 'Hours', value: 'Tue to Sat, 10 to 6' }, { label: 'Parking', value: 'Free, behind the building' }],
   })
   writeFileSync(`${out}/boutique-email.html`, mail.html.replace('</head>', `${FONTS}<style>html{scrollbar-width:none}</style></head>`))

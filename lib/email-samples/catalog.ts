@@ -390,10 +390,10 @@ const BOUTIQUE_PHOTO = 'https://frequencylocal.com/sites/boutique/photos'
 const BOUTIQUE_FACTS: Partial<Record<(typeof BOUTIQUE_EMAIL_TYPES)[number], BoutiqueEmailFacts>> = {
   'booking-confirmation': { date: '2027-01-21T10:00:00Z', rows: [{ label: 'Service', value: 'Signature facial', sub: '60 minutes' }, { label: 'With', value: 'Ava Reyes' }, { label: 'Price', value: '$120' }] },
   reminder: { date: '2027-01-21T14:00:00Z', rows: [{ label: 'Service', value: 'Cut and color', sub: '2 hours' }, { label: 'With', value: 'Noor Haddad' }] },
-  welcome: { image: `${BOUTIQUE_PHOTO}/hero-knit-portrait.webp`, rows: [{ label: 'Hours', value: 'Tue to Sat, 10 to 6' }, { label: 'Parking', value: 'Free, behind the building' }] },
+  welcome: { image: `${BOUTIQUE_PHOTO}/linen-arch-light.webp`, rows: [{ label: 'Hours', value: 'Tue to Sat, 10 to 6' }, { label: 'Parking', value: 'Free, behind the building' }] },
   'review-request': { quote: 'How did you feel when you walked out?' },
   receipt: { rows: [{ label: 'Signature facial', value: '$120.00' }, { label: 'Tip', value: '$20.00' }], total: ['Paid', '$140.00'] },
-  post: { image: `${BOUTIQUE_PHOTO}/golden-hour-profile.webp`, kicker: 'From the journal · 3 min read', title: 'A slower kind of care.', lead: 'Why we leave room in every appointment, and what it changes for you.' },
+  post: { image: `${BOUTIQUE_PHOTO}/sage-sprig.webp`, kicker: 'From the journal · 3 min read', title: 'A slower kind of care.', lead: 'Why we leave room in every appointment, and what it changes for you.' },
   event: { image: `${BOUTIQUE_PHOTO}/leaf-blades.webp`, title: 'An evening of rest.', date: '2027-01-18T19:00:00Z', rows: [{ label: 'Where', value: 'The studio' }, { label: 'Price', value: '$35' }] },
   order: { items: [{ title: 'Hair oil', meta: 'Rosemary · 30 ml', price: '$32.00' }, { title: 'Linen hair wrap', meta: 'Natural flax', price: '$24.00' }], itemsTotal: ['Total', '$56.00'] },
   member: { rows: [{ label: 'Plan', value: 'Monthly care' }, { label: 'Each month', value: '$95' }, { label: 'This month', value: '1 session ready to book' }], secondary: 'Change or pause your membership any time.' },

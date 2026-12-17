@@ -4,5 +4,5 @@
 // time is not used because a serverless render cannot see public/.
 export const THEME_ASSETS_READY: ReadonlySet<string> = new Set<string>([
   // Boutique (LIVE-4282): rendered from the theme's own code by scripts/render/boutique-showcase-shots.mjs.
-  'boutique/kit', 'boutique/website', 'boutique/spotlight', 'boutique/email', 'boutique/space',
+  'boutique/kit', 'boutique/website', 'boutique/spotlight', 'boutique/email', 'boutique/space', 'boutique/share',
 ])
