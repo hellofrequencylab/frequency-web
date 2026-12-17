@@ -57,8 +57,8 @@ describe('Own This Theme! offer', () => {
     expect(await themeOffer('s1', 'cyberwitch')).toEqual({ sellable: false, reason: 'closed' })
   })
 
-  it('offers only the four themes the owner chose', async () => {
-    for (const id of ['cyberwitch', 'free-human', 'temple-kit', 'travel']) expect(await themeOffer('s1', id), id).toEqual({ sellable: true })
+  it('offers only the themes the owner chose', async () => {
+    for (const id of ['boutique', 'craftsman', 'cyberwitch', 'free-human', 'temple-kit', 'travel']) expect(await themeOffer('s1', id), id).toEqual({ sellable: true })
     for (const id of ['bold', 'network-kit', 'new-world', 'frequency', 'mindless', 'midnight', 'wildheart', 'temple', 'network']) expect((await themeOffer('s1', id)).sellable, id).toBe(false)
   })
 
