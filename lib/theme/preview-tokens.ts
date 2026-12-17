@@ -44,7 +44,7 @@ export const PREVIEW_KIT_ORDER: readonly MegaThemeId[] = SITE_THEMES.map((t) => 
  *  allows it), the way the Space page does for a themed Space (lib/theme/site-faces.ts), so they register on no
  *  other route. Unbounded, Hanken Grotesk and Instrument Serif are the site's own. */
 export const PREVIEW_FONT_SHEET =
-  'https://fonts.googleapis.com/css2?family=Barlow:wght@400;600&family=Bodoni+Moda:wght@400;600&family=Bricolage+Grotesque:opsz,wght@12..96,700&family=Cormorant:ital,wght@0,400;1,400&family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400;1,600&family=EB+Garamond:ital,wght@0,400;1,400&family=Geist:wght@300..600&family=IM+Fell+English:ital@0;1&family=Instrument+Serif:ital@1&family=Jost:wght@300..500&family=Lora:ital@1&family=Marcellus&family=Outfit:wght@300..500&family=Permanent+Marker&family=Rubik+Wet+Paint&family=Archivo:wght@400;500;800&family=Sofia+Sans+Extra+Condensed:wght@800&family=Spectral:ital,wght@0,400;0,600;1,400&family=UnifrakturCook:wght@700&display=swap'
+  'https://fonts.googleapis.com/css2?family=Barlow:wght@400;600&family=Bodoni+Moda:wght@400;600&family=Bricolage+Grotesque:opsz,wght@12..96,700&family=Cinzel:wght@500;700&family=Cormorant:ital,wght@0,400;1,400&family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400;1,600&family=EB+Garamond:ital,wght@0,400;1,400&family=Geist:wght@300..600&family=IM+Fell+English:ital@0;1&family=Instrument+Serif:ital@1&family=Jost:wght@300..500&family=Lora:ital@1&family=Marcellus&family=Outfit:wght@300..500&family=Permanent+Marker&family=Rubik+Wet+Paint&family=Archivo:wght@400;500;800&family=Sofia+Sans+Extra+Condensed:wght@800&family=Spectral:ital,wght@0,400;0,600;1,400&family=UnifrakturCook:wght@700&display=swap'
 
 interface Shape {
   display: string; body: string; weight: string; textCase: string; track: string; label: string
@@ -206,14 +206,14 @@ const SHAPE: Record<MegaThemeId, Shape> = {
     rule: '0', ring: '0',
     button: { bg: '#c98663', ink: '#1b1512' },
   },
-  // Alloy (lib/theme/alloy.ts): the forge's public twin, so the same faces, controls, cards and copper plate.
+  // Alloy (lib/theme/alloy.ts): the alchemist's study, Cinzel capitals over EB Garamond, fine corners and the gold plate.
   alloy: {
-    display: "'Oswald', 'Arial Narrow', sans-serif", body: "'Roboto Condensed', 'Arial Narrow', sans-serif",
-    weight: '700', textCase: 'uppercase', track: '.01em', label: '.14em',
-    btn: '5px', card: '10px', inner: '7px', photo: '7px', mat: '0',
-    shadow: (line) => `0 10px 28px rgba(0,0,0,.45),inset 0 0 0 1px ${line}`,
+    display: "'Cinzel', 'Trajan Pro', Georgia, serif", body: "'EB Garamond', Garamond, Georgia, serif",
+    weight: '700', textCase: 'uppercase', track: '.05em', label: '.16em',
+    btn: '2px', card: '4px', inner: '3px', photo: '3px', mat: '0',
+    shadow: (line) => `0 14px 34px rgba(0,0,0,.5),inset 0 0 0 1px ${line}`,
     rule: '0', ring: '0',
-    button: { bg: '#c98663', ink: '#1b1512' },
+    button: { bg: '#d4b154', ink: '#17131b' },
   },
   services: {
     display: "'Bricolage Grotesque', system-ui, sans-serif", body: "'Bricolage Grotesque', system-ui, sans-serif",
