@@ -35,9 +35,21 @@ describe('the Gmail outreach window (EMAIL-107)', () => {
     expect(inGmailOutreachWindow(at('2026-11-30T15:59:00Z'))).toBe(false) // Mon 7:59
   })
 
-  it('holds Friday afternoon until Saturday 8:00, Saturday afternoon until Monday 8:00, and covers every hour of the personal window', () => {
+  it('opens one evening only, 2026-12-16 from 18:00 up to 21:00 Pacific', () => {
+    expect(inGmailOutreachWindow(at('2026-12-17T02:00:00Z'))).toBe(true) // Wed 12-16 18:00
+    expect(inGmailOutreachWindow(at('2026-12-17T04:59:00Z'))).toBe(true) // Wed 12-16 20:59
+    expect(inGmailOutreachWindow(at('2026-12-17T05:00:00Z'))).toBe(false) // Wed 12-16 21:00
+    expect(inGmailOutreachWindow(at('2026-12-17T01:59:00Z'))).toBe(false) // Wed 12-16 17:59
+    expect(inGmailOutreachWindow(at('2026-12-18T02:00:00Z'))).toBe(false) // Thu 12-17 18:00
+    expect(inGmailOutreachWindow(at('2026-12-05T02:00:00Z'))).toBe(false) // Fri 12-04 18:00
+  })
+
+  it('holds Friday afternoon until Saturday 8:00, Saturday afternoon until Monday 8:00, the one-off evening on its day, and covers every hour of the personal window', () => {
     expect(nextGmailOutreachSendAt(at('2026-12-04T21:00:00Z')).toISOString()).toBe('2026-12-05T16:00:00.000Z')
     expect(nextGmailOutreachSendAt(at('2026-12-05T21:00:00Z')).toISOString()).toBe('2026-12-07T16:00:00.000Z')
+    expect(nextGmailOutreachSendAt(at('2026-12-16T21:00:00Z')).toISOString()).toBe('2026-12-17T02:00:00.000Z') // Wed 12-16 13:00 -> 18:00
+    expect(nextGmailOutreachSendAt(at('2026-12-17T21:00:00Z')).toISOString()).toBe('2026-12-18T16:00:00.000Z') // Thu 12-17 13:00 -> Fri 8:00
+    expect(nextGmailOutreachSendAt(at('2026-12-04T17:00:00Z'), { skipToday: true }).toISOString()).toBe('2026-12-05T16:00:00.000Z') // cap spent
     for (const iso of ['2026-12-01T16:00:00Z', '2026-12-02T17:30:00Z', '2026-12-03T17:59:00Z']) {
       expect(inPersonalSendWindow(at(iso))).toBe(true)
       expect(inGmailOutreachWindow(at(iso))).toBe(true)
