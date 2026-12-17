@@ -1,4 +1,4 @@
-// LIVE-4492: one link takes a seeded Space's owner from claim to the Founding Year checkout, and a Space on a private theme
+// LIVE-4497: one link takes a seeded Space's owner from claim to the Founding Year checkout, and a Space on a private theme
 // can buy its public twin (Shear -> Boutique) on the plan page, so a Founding Year and the theme rights are one sitting.
 import { readFileSync } from 'node:fs'
 
@@ -18,7 +18,7 @@ need(/saleTwinOf\(wornTheme\)[\s\S]{0,120}<OwnThisThemeButton/.test(read('app/(m
 need(/buysOwnPlan = spaceTier === t\.key && named === t\.key && !!space\.unpaidClaim/.test(read('components/pricing/member-pricing-box.tsx')), 'a claimed Space on an unpaid plan cannot buy that plan from the claim link')
 
 if (fails.length) {
-  console.error('LIVE-4492 not done:\n  ' + fails.join('\n  '))
+  console.error('LIVE-4497 not done:\n  ' + fails.join('\n  '))
   process.exit(1)
 }
-console.log('LIVE-4492: claim -> Founding Year in one link; Shear Space can own Boutique on the plan page')
+console.log('LIVE-4497: claim -> Founding Year in one link; Shear Space can own Boutique on the plan page')
