@@ -40,6 +40,7 @@ const THEMES = [
   { gallery: 'mindless', site: 'mindless', slug: 'mindless', spot: 'mindless', email: 'lib/theme/mindless-kit-email.ts', source: 'docs/design-systems/mindless' },
   { gallery: 'travel', site: 'travel', slug: 'travel', spot: 'travel', email: 'lib/theme/travel-kit-email.ts', source: 'project-files: travel-theme-2026-12-08' },
   { gallery: 'celestial', site: 'celestial', slug: 'celestial', spot: 'celestial', email: 'lib/theme/celestial-kit-email.ts', source: 'project-files: Celestial Table export (private twin)' },
+  { gallery: 'craftsman', site: 'craftsman', slug: 'craftsman', spot: 'craftsman', email: 'lib/theme/house-kit-email.ts', source: 'project-files: Aiden Tyack export (private twin)' },
 ]
 
 // Real people and businesses that must never appear in a public kit (client Spaces and private themes). Lower case.
