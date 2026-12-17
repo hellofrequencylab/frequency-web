@@ -32,7 +32,7 @@ import { foundingStartHref } from '@/lib/pricing/founding-links'
 import { bocBonusLabel, bocBonusLive, bocBonusStage, BOC_PRICE } from '@/lib/courses/boc-offer'
 import { CREATOR_CALL_LABEL, CREATOR_CALL_URL } from '@/lib/events/creator-call'
 import { splitPrice } from './split-price'
-import { CrewNudge, CrewScope, CrewSwitch, NonprofitScope, NonprofitSwitch, PeriodNudge, PlanPeriodScope, PlanPeriodSwitch } from './plan-period'
+import { CrewNudge, CrewScope, CrewSwitch, CrewToggle, NonprofitScope, NonprofitSwitch, PeriodNudge, PlanPeriodScope, PlanPeriodSwitch } from './plan-period'
 import { MotionLinks, OwnersMotion } from './plan-motion'
 import { ladderPanelId, ladderTabId, type LadderStepId } from './ladder-ids'
 import { PlanLadder, type LadderStep } from './plan-ladder'
@@ -544,16 +544,14 @@ function cardFeatures(id: 'member' | 'crew' | 'business' | 'collective'): { lead
         items: ['Find Circles and Events near you', 'RSVP and show up, always free', 'Your profile, follows and messages', 'Host a Circle, or open a free Space'],
       }
     case 'crew':
-      return { lead: 'Everything in Member, plus', items: ['A Crew mark on your profile', 'Back the people and the work behind Frequency', 'Every amount gets the same Crew', 'Stop any time from Billing'] }
+      return { lead: null, items: ['A Crew mark on your profile', 'Every amount gets the same Crew', 'Stop any time from Billing'] }
     case 'business':
       return {
         lead: 'Everything in Member, plus',
         items: [
           'Your Space page and a multi-page website',
-          'Paid tickets, memberships and bookings',
-          'A shop with checkout',
-          'Email campaigns, CRM and automations',
-          'Vera, your AI helper, in every tool',
+          'Tickets, memberships, bookings and a shop',
+          'Email, CRM and Vera, your AI helper',
           `${OWN_AUDIENCE_RATE} on your own people, ${PLAN_STORY.plusProcessing}`,
           'A 15-minute setup call: we build it with you',
         ],
@@ -564,8 +562,7 @@ function cardFeatures(id: 'member' | 'crew' | 'business' | 'collective'): { lead
         items: [
           `Link up to ${COLLECTIVE_PARTNER_CAP} partner Spaces`,
           'A shared calendar and cross-listed Circles',
-          'A custom domain included',
-          'More seats, contacts and email sends',
+          'A custom domain and more seats included',
         ],
       }
   }
@@ -622,13 +619,13 @@ function CardFeatures({ id }: { id: 'member' | 'crew' | 'business' | 'collective
   )
 }
 
-/** THE THREE CARDS IN THE HERO (owner 2026-12-17 01:56Z, "The pricing boxes need to be in the hero", and 01:57Z "Do a full
- *  overhaul and make it best practice", LIVE-4483). The layout every good SaaS pricing page shares: one row of cards,
- *  each with the same four rows (name and who it is for, one price with one line under it, one button, what you get), so
- *  the prices and the buttons line up across the row (CSS subgrid). One price per card per period: Monthly is the
- *  monthly price, Founding Year is the Year a month at a time with the regular price struck. Collective sells only the
- *  Year while it is open, and says so on the card. The Member card carries a Join Crew switch that turns the card into
- *  Crew pricing and its checkout (owner 01:56Z). */
+/** THE PLANS, SIMPLIFIED (owner 2026-12-17 02:21Z on the LIVE-4483 preview, "it still feels really clunky"; 02:22Z "a
+ *  Member Free box above the two business options ... a two wide Member sign up box with a Join Crew Button"; 02:23Z
+ *  "Make the Become a Member Free box slim with a Join Crew toggle / dropdown", LIVE-4484). Member is a slim bar across
+ *  the top: what it is, Free, a Join free button and a Join the Crew button that opens the Crew panel (why it matters,
+ *  what you get, pick an amount, pay here). Under it the two paid plans side by side, each with the same four rows
+ *  (name, one price with one line, one button, what you get) on a CSS subgrid, so prices and buttons line up. One price
+ *  per card per period; Collective sells only the Year while it is open, and says so. */
 function FoundingCards({
   member,
   crew,
@@ -646,101 +643,94 @@ function FoundingCards({
   crewAmounts: { cents: number[]; suggested: number; minCents: number } | null
   founding: FoundingSectionView
 }) {
-  const crewFrom = crewAmounts && crewAmounts.cents.length ? Math.min(...crewAmounts.cents) : null
   const bv = business ? cardView(business, LADDER_HUE.business, founding) : null
   const cv = collective ? cardView(collective, LADDER_HUE.collective, founding) : null
   const npv = nonprofit ? { ...cardView(nonprofit, LADDER_HUE.business, null), featured: true } : null
+  const crewOpen = Boolean(crew && crewAmounts)
   return (
     <CrewScope>
-      <div className="fc-row" id="plans" role="list" aria-label="Plans">
+      <div className="fc-plans" id="plans">
         {member && (
-          <article className="fc-card" role="listitem" style={vars({ '--fq-pc': LADDER_HUE.member })}>
-            <header className="fc-head">
-              <h2 className="fc-name">
-                <span className="pb-np" data-crew-show="off">Member</span>
-                <span className="pb-np" data-crew-show="on">Crew</span>
-              </h2>
-              <p className="fc-who">
-                <span className="pb-np" data-crew-show="off">Join Circles and Events near you.</span>
-                <span className="pb-np" data-crew-show="on">Back the work behind Frequency, at any amount.</span>
-              </p>
-              {crew && crewAmounts && <CrewSwitch label="Join Crew" />}
-            </header>
-            <div className="fc-pricebox">
-              <span className="pb-np" data-crew-show="off">
-                <CardFigure price="Free" line="Always free. No card." />
-              </span>
-              <span className="pb-np" data-crew-show="on">
-                <CardFigure price={crewFrom ? `from ${dollarsFromCents(crewFrom)}/mo` : 'Your pick'} line="A monthly amount you pick. Monthly only." />
-              </span>
-            </div>
-            <div className="fc-go">
-              <span className="pb-np" data-crew-show="off">
+          <section className="fc-member" aria-label="Member">
+            <div className="fc-mrow">
+              <div className="fc-mtext">
+                <h2 className="fc-name">
+                  Member <span className="fc-free">Free</span>
+                </h2>
+                <p className="fc-who">Join Circles and Events near you. Always free, no card.</p>
+              </div>
+              <div className="fc-mgo">
                 <Link className="btn btn-ghost fq-iri-rim" href={member.cta?.href ?? '/join'}>
                   {member.cta?.label ?? 'Join free'}
                 </Link>
-              </span>
-              {crewAmounts && (
-                <span className="pb-np" data-crew-show="on">
+                {crewOpen && <CrewToggle label="Join the Crew" controls="fc-crew" />}
+              </div>
+            </div>
+            {crewOpen && crewAmounts && (
+              <span className="pb-np" data-crew-show="on">
+                <div className="fc-crew" id="fc-crew">
+                  <div className="fc-crew-why">
+                    <h3>Be part of the cause.</h3>
+                    <p>
+                      Frequency is free for everyone who wants to show up. The Crew chips in each month to keep it that way, and to back
+                      the people who build it.
+                    </p>
+                    <CardFeatures id="crew" />
+                  </div>
                   <CrewCheckout amounts={crewAmounts} />
-                </span>
-              )}
-            </div>
-            <span className="pb-np" data-crew-show="off">
-              <CardFeatures id="member" />
-            </span>
-            <span className="pb-np" data-crew-show="on">
-              <CardFeatures id="crew" />
-            </span>
-          </article>
-        )}
-        {bv && business && (
-          <article className="fc-card is-feat fq-iri-rim" role="listitem" style={vars({ '--fq-pc': LADDER_HUE.business })}>
-            <span className="fc-flag">Most popular</span>
-            <header className="fc-head">
-              <h2 className="fc-name">Business</h2>
-              <p className="fc-who">Sell tickets, memberships, bookings and a shop.</p>
-            </header>
-            <div className="fc-pricebox">
-              <span className="pb-np" data-np-show="off">
-                <CardFigure price={bv.price} line={bv.note ?? ''} show="month" />
-                {bv.deal?.year && <CardFigure regular={bv.deal.year.regular} price={bv.deal.year.price} line={bv.deal.year.step} show="year" />}
+                </div>
               </span>
-              {npv && (
-                <span className="pb-np" data-np-show="on">
-                  <CardFigure price={npv.price} line="Verified non profits." show="month" />
-                  <CardFigure price={npv.yearly ?? npv.price} line="Verified non profits." show="year" />
-                </span>
-              )}
-            </div>
-            <div className="fc-go">
-              <span className="pb-np" data-np-show="off">
-                <CardCta view={bv} />
-              </span>
-              {npv && (
-                <span className="pb-np" data-np-show="on">
-                  <CardCta view={npv} />
-                </span>
-              )}
-            </div>
-            <CardFeatures id="business" />
-          </article>
+            )}
+          </section>
         )}
-        {cv && collective && cv.deal?.year && (
-          <article className="fc-card" role="listitem" style={vars({ '--fq-pc': LADDER_HUE.collective })}>
-            <header className="fc-head">
-              <h2 className="fc-name">Collective</h2>
-              <p className="fc-who">Grow together with partner Spaces.</p>
-            </header>
-            <div className="fc-pricebox">
-              <CardFigure regular={cv.deal.year.regular} price={cv.deal.year.price} line={`Founding Year only. ${cv.deal.year.step}`} />
-            </div>
-            <div className="fc-go">
-              <CardCta view={cv} />
-            </div>
-            <CardFeatures id="collective" />
-          </article>
-        )}
+        <div className="fc-row" role="list" aria-label="Paid plans">
+          {bv && business && (
+            <article className="fc-card is-feat" role="listitem" style={vars({ '--fq-pc': LADDER_HUE.business })}>
+              <header className="fc-head">
+                <h2 className="fc-name">Business</h2>
+                <p className="fc-who">Sell tickets, memberships, bookings and a shop.</p>
+              </header>
+              <div className="fc-pricebox">
+                <span className="pb-np" data-np-show="off">
+                  <CardFigure price={bv.price} line={bv.note ?? ''} show="month" />
+                  {bv.deal?.year && <CardFigure regular={bv.deal.year.regular} price={bv.deal.year.price} line={bv.deal.year.step} show="year" />}
+                </span>
+                {npv && (
+                  <span className="pb-np" data-np-show="on">
+                    <CardFigure price={npv.price} line="Verified non profits." show="month" />
+                    <CardFigure price={npv.yearly ?? npv.price} line="Verified non profits." show="year" />
+                  </span>
+                )}
+              </div>
+              <div className="fc-go">
+                <span className="pb-np" data-np-show="off">
+                  <CardCta view={bv} />
+                </span>
+                {npv && (
+                  <span className="pb-np" data-np-show="on">
+                    <CardCta view={npv} />
+                  </span>
+                )}
+              </div>
+              <CardFeatures id="business" />
+            </article>
+          )}
+          {cv && collective && cv.deal?.year && (
+            <article className="fc-card" role="listitem" style={vars({ '--fq-pc': LADDER_HUE.collective })}>
+              <header className="fc-head">
+                <h2 className="fc-name">Collective</h2>
+                <p className="fc-who">Grow together with partner Spaces.</p>
+              </header>
+              <div className="fc-pricebox">
+                <CardFigure regular={cv.deal.year.regular} price={cv.deal.year.price} line={`Founding Year only. ${cv.deal.year.step}`} />
+              </div>
+              <div className="fc-go">
+                <CardCta view={cv} />
+              </div>
+              <CardFeatures id="collective" />
+            </article>
+          )}
+        </div>
       </div>
     </CrewScope>
   )
@@ -1033,9 +1023,7 @@ export function FrequencyPricing({
               <span aria-current="page">Pricing</span>
             </nav>
             <h1 className="fc-h1">Simple pricing. Free to join.</h1>
-            <p className="fc-sub">
-              Members are always free. Business is {business ? dollarsFromCents(business.monthlyCents) : ''} a month, or {dollarsFromCents(yearMonthCents)} a month with the Founding Year.
-            </p>
+            <p className="fc-sub">Members are always free. Pay only when you are ready to sell.</p>
             <div className="fc-ctl">
               <PlanPeriodSwitch
                 note={`The Founding Year is ${dollarsFromCents(yearMonthCents)} a month, billed ${dollarsFromCents(FOUNDING_PRICE.business)} once.`}
@@ -1045,9 +1033,8 @@ export function FrequencyPricing({
             </div>
             <p className="fc-offer" id="founding" aria-label="The Founding Year">
               <b>Founding Year</b>
-              {beta ? ` closes ${beta.endsLabel}${beta.daysLeft > 0 ? ` (${beta.daysLeft === 1 ? 'last day' : `${beta.daysLeft} days left`})` : ''}. ` : '. '}
-              Pay once for your first year and save {yearSavePct}%. Setup call{bocBonusLive() ? ' and course' : ''} included. Full refund before{' '}
-              {FOUNDING_YEAR.yearStartsLabel.replace(/, \d{4}$/, '')}.
+              {beta ? ` closes ${beta.endsLabel}${beta.daysLeft > 0 ? `, ${beta.daysLeft === 1 ? 'last day' : `${beta.daysLeft} days left`}` : ''}. ` : '. '}
+              Full refund before {FOUNDING_YEAR.yearStartsLabel.replace(/, \d{4}$/, '')}.
             </p>
             <FoundingCards
               member={byId.get('member') ?? null}
@@ -1061,6 +1048,8 @@ export function FrequencyPricing({
             <div className="fc-after">
               {nonprofit && <NonprofitSwitch />}
               <a href="#features">Compare every feature</a>
+              <a href="#addons">Add-ons and fees</a>
+              {network && <Link href="/for/networks">Running chapters?</Link>}
             </div>
           </div>
         </section>
@@ -1102,7 +1091,10 @@ export function FrequencyPricing({
       </section>
       )}
 
-          <section className={founding ? 'sec pb-sec pb-photo is-after-cards' : 'sec pb-sec pb-photo'} id={founding ? 'what-you-get' : 'plans'} data-screen-label="02 Plans">
+          {/* LIVE-4484 (owner 2026-12-17 02:21Z, "still feels really clunky"): while the Founding Year sells, the plans are
+              the hero and everything that only repeated them (the five jobs, the Network section) stays off the page. */}
+          {!founding && (
+          <section className="sec pb-sec pb-photo" id="plans" data-screen-label="02 Plans">
             <div className="pb-bgph" style={photoBg(PHOTOS.spaces)} aria-hidden="true" />
             <div className="pb-scrim" aria-hidden="true" />
             <div className="fq-grain" aria-hidden="true" />
@@ -1212,9 +1204,10 @@ export function FrequencyPricing({
               </p>
             </div>
           </section>
+          )}
         </NonprofitScope>
 
-        <section className="sec pb-sec" id="features" data-screen-label="03 Features by plan">
+        <section className={founding ? 'sec pb-sec is-quiet' : 'sec pb-sec'} id="features" data-screen-label="03 Features by plan">
           <span className="st-sig" aria-hidden="true" />
           <div className="fq-aura" style={vars({ '--fq-aura-opacity': 0.22 })} />
           <div className="wrap">
@@ -1264,7 +1257,7 @@ export function FrequencyPricing({
           </div>
         </section>
 
-        {network && (
+        {network && !founding && (
           <section className="sec pb-sec" id="network" data-screen-label="04 Network">
             <div className="fq-aura" style={vars({ '--fq-aura-opacity': 0.22 })} />
             <div className="wrap">
@@ -1295,7 +1288,7 @@ export function FrequencyPricing({
         )}
       </PlanPeriodScope>
 
-      <PricingAddOns addOns={addOns} spaces={spaces} />
+      <PricingAddOns addOns={addOns} spaces={spaces} quiet={Boolean(founding)} />
 
       <section className="sec pb-sec" id="questions" data-screen-label="05 Questions">
         <div className="fq-aura" style={vars({ '--fq-aura-opacity': 0.22 })} />

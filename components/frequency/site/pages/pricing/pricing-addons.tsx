@@ -49,14 +49,14 @@ function feeText(findersFee: string | null): string {
     : `0% on a customer Frequency introduces, ${PLAN_STORY.plusProcessing}`
 }
 
-export function PricingAddOns({ addOns, spaces }: { addOns: AddOnGroups; spaces: readonly Offering[] }) {
+export function PricingAddOns({ addOns, spaces, quiet = false }: { addOns: AddOnGroups; spaces: readonly Offering[]; quiet?: boolean }) {
   const fees = ['business', 'collective', 'network', 'nonprofit'].flatMap((id) => {
     const o = spaces.find((s) => s.id === id)
     return o && o.sells ? [{ id, label: o.label, fee: o.findersFee }] : []
   })
   return (
     <>
-      <section className="sec pb-sec" id="addons" data-screen-label="04 Add-ons and fees">
+      <section className={quiet ? 'sec pb-sec is-quiet' : 'sec pb-sec'} id="addons" data-screen-label="04 Add-ons and fees">
         <div className="wrap">
           <div className="sh">
             <div className="label">

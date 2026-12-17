@@ -913,7 +913,8 @@
 [data-design="frequency"] [data-kit="site"] .pk-rows div{grid-template-columns:minmax(0,6rem) minmax(0,1fr)}
 [data-design="frequency"] [data-kit="site"] .pb-hero-facts b{font-size:24px}
 }
-/* THE PLANS ARE THE HERO (owner 2026-12-17, LIVE-4483): headline, switch, one offer line, three cards with aligned rows. */
+/* THE PLANS ARE THE HERO (owner 2026-12-17, LIVE-4483), simplified (LIVE-4484): headline, switch, one offer line, a slim
+   Member bar with a Join the Crew panel, and two paid cards with aligned rows. */
 [data-design="frequency"] [data-kit="site"] .phero.pb-hero.is-cards{min-height:0;display:block;background:var(--fq-bg-canvas)}
 [data-design="frequency"] [data-kit="site"] .phero.pb-hero.is-cards .shade{background:radial-gradient(120% 70% at 50% 0%,color-mix(in oklab,var(--fq-pc,var(--fq-x-sun-neon)) 10%,transparent),transparent 70%)}
 [data-design="frequency"] [data-kit="site"] .phero.pb-hero.is-cards .wrap{position:relative;padding-top:clamp(92px,8vw,108px);padding-bottom:clamp(36px,4vw,56px);text-align:center}
@@ -924,32 +925,48 @@
 [data-design="frequency"] [data-kit="site"] .fc-ctl .pb-period-wrap{margin:0}
 [data-design="frequency"] [data-kit="site"] .phero.pb-hero.is-cards .fc-offer{margin:12px auto 0;max-width:72ch;font-size:14.5px;line-height:1.45;color:var(--fq-text-muted)}
 [data-design="frequency"] [data-kit="site"] .fc-offer b{color:var(--fq-text-strong)}
-[data-design="frequency"] [data-kit="site"] .fc-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:auto auto auto 1fr;column-gap:clamp(14px,1.6vw,22px);margin:clamp(22px,2.4vw,30px) auto 0;max-width:1180px;text-align:left}
-[data-design="frequency"] [data-kit="site"] .fc-card{position:relative;display:grid;grid-row:span 4;grid-template-rows:subgrid;row-gap:16px;min-width:0;padding:24px 22px 26px;border:1px solid var(--fq-border-hair);border-radius:22px;background:var(--fq-surface-card);color:var(--fq-text-body)}
+[data-design="frequency"] [data-kit="site"] .fc-plans{display:grid;gap:16px;max-width:900px;margin:clamp(24px,2.6vw,32px) auto 0;text-align:left}
+[data-design="frequency"] [data-kit="site"] .fc-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:auto auto auto 1fr;column-gap:16px}
+[data-design="frequency"] [data-kit="site"] .fc-card{position:relative;display:grid;grid-row:span 4;grid-template-rows:subgrid;row-gap:18px;min-width:0;padding:30px 30px 32px;border:1px solid var(--fq-border-hair);border-radius:22px;background:var(--fq-surface-card);color:var(--fq-text-body)}
 [data-design="frequency"] [data-kit="site"] .fc-card.is-feat{border-color:color-mix(in oklab,var(--fq-pc) 70%,transparent);box-shadow:0 18px 50px -24px color-mix(in oklab,var(--fq-pc) 55%,transparent)}
-[data-design="frequency"] [data-kit="site"] .fc-flag{position:absolute;top:-12px;left:50%;transform:translateX(-50%);font:600 11px/1 var(--fq-font-display);letter-spacing:.12em;text-transform:uppercase;padding:7px 12px;border-radius:999px;background:var(--fq-iridescent-sweep);background-size:220% 100%;color:var(--fq-ink);white-space:nowrap;z-index:3}
 [data-design="frequency"] [data-kit="site"] .fc-head{display:flex;flex-direction:column;align-items:flex-start;gap:6px;min-width:0}
-[data-design="frequency"] [data-kit="site"] .fc-name{margin:0;font:800 clamp(22px,1.9vw,26px)/1.1 var(--fq-font-display);color:var(--fq-text-strong)}
+[data-design="frequency"] [data-kit="site"] .fc-name{margin:0;font:700 clamp(20px,1.7vw,23px)/1.15 var(--fq-font-display);color:var(--fq-text-strong)}
 [data-design="frequency"] [data-kit="site"] .fc-who{margin:0;font-size:15px;line-height:1.4;color:var(--fq-text-muted)}
-[data-design="frequency"] [data-kit="site"] .fc-head .pk-crew{margin-top:6px;padding:7px 12px;border-style:solid;font-size:14px}
 [data-design="frequency"] [data-kit="site"] .fc-pricebox{min-width:0;align-self:end}
 [data-design="frequency"] [data-kit="site"] :where(.fc-price){display:flex;flex-direction:column;gap:4px}
 [data-design="frequency"] [data-kit="site"] .fc-reg{margin:0;min-height:20px;font-size:14px;color:var(--fq-text-muted)}
 [data-design="frequency"] [data-kit="site"] .fc-fig{display:flex;align-items:baseline;gap:6px;margin:0;color:var(--fq-text-strong)}
-[data-design="frequency"] [data-kit="site"] .fc-fig b{font:800 clamp(38px,3.4vw,48px)/1 var(--fq-font-display);letter-spacing:-.02em}
+[data-design="frequency"] [data-kit="site"] .fc-fig b{font:700 clamp(36px,3vw,44px)/1 var(--fq-font-display);letter-spacing:-.02em}
 [data-design="frequency"] [data-kit="site"] .fc-per,[data-design="frequency"] [data-kit="site"] .fc-lead{font-size:15px;color:var(--fq-text-muted)}
-[data-design="frequency"] [data-kit="site"] .fc-line{margin:0;min-height:2.6em;font-size:14px;line-height:1.35;color:var(--fq-text-body)}
+[data-design="frequency"] [data-kit="site"] .fc-line{margin:0;font-size:14px;line-height:1.35;color:var(--fq-text-body)}
 [data-design="frequency"] [data-kit="site"] [data-period="month"] :is(.fc-price,.pl-go-one)[data-period-show="year"],[data-design="frequency"] [data-kit="site"] [data-period="year"] :is(.fc-price,.pl-go-one)[data-period-show="month"]{display:none}
 [data-design="frequency"] [data-kit="site"] .fc-go{display:flex;flex-direction:column;gap:8px;min-width:0}
 [data-design="frequency"] [data-kit="site"] .fc-go .btn{width:100%;justify-content:center}
 [data-design="frequency"] [data-kit="site"] .fc-go .pk-crew-buy,[data-design="frequency"] [data-kit="site"] .fc-go .pk-crew-buy .pb-cta{width:100%}
 [data-design="frequency"] [data-kit="site"] .fc-go .pk-crew-buy>.pb-price,[data-design="frequency"] [data-kit="site"] .fc-go .pk-crew-note{display:none}
-[data-design="frequency"] [data-kit="site"] .fc-feats{padding-top:16px;border-top:1px solid var(--fq-border-hair)}
+[data-design="frequency"] [data-kit="site"] .fc-feats{--fq-pc:var(--fq-x-aqua-neon);padding-top:18px;border-top:1px solid var(--fq-border-hair)}
 [data-design="frequency"] [data-kit="site"] .fc-lead-in{margin:0 0 10px;font-size:13.5px;font-weight:700;color:var(--fq-text-muted)}
 [data-design="frequency"] [data-kit="site"] .fc-feats ul{display:grid;gap:10px;margin:0;padding:0;list-style:none}
-[data-design="frequency"] [data-kit="site"] .fc-feats li{display:flex;align-items:flex-start;gap:10px;font-size:15px;line-height:1.4;color:var(--fq-text-strong)}
+[data-design="frequency"] [data-kit="site"] .fc-feats li{display:flex;align-items:flex-start;gap:10px;font-size:15px;line-height:1.4;color:var(--fq-text-body)}
 [data-design="frequency"] [data-kit="site"] .fc-feats .pk-tick{width:18px;height:18px;margin-top:1px}
 [data-design="frequency"] [data-kit="site"] .fc-after{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:12px 20px;margin:22px auto 0;font-size:14.5px}
 [data-design="frequency"] [data-kit="site"] .fc-after a{color:var(--fq-text-body);text-decoration:underline;text-underline-offset:3px}
 [data-design="frequency"] [data-kit="site"] .fc-after .pb-np-wrap{margin:0}
-@media (max-width:900px){[data-design="frequency"] [data-kit="site"] .fc-row{grid-template-columns:minmax(0,1fr);grid-template-rows:none;row-gap:18px;max-width:520px}[data-design="frequency"] [data-kit="site"] .fc-card{grid-row:auto;grid-template-rows:none}[data-design="frequency"] [data-kit="site"] .fc-row>.fc-card.is-feat{order:-1}[data-design="frequency"] [data-kit="site"] .fc-line{min-height:0}}
+[data-design="frequency"] [data-kit="site"] .fc-member{padding:18px 22px 18px 28px;border:1px solid var(--fq-border-hair);border-radius:22px;background:var(--fq-surface-card)}
+[data-design="frequency"] [data-kit="site"] .fc-mrow{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px 24px}
+[data-design="frequency"] [data-kit="site"] .fc-mtext{display:flex;flex-direction:column;gap:4px;min-width:0}
+[data-design="frequency"] [data-kit="site"] .fc-member .fc-name{display:flex;align-items:center;gap:10px}
+[data-design="frequency"] [data-kit="site"] .fc-free{padding:4px 10px;border-radius:999px;font:600 13px/1 var(--fq-font-sans);color:var(--fq-text-strong);background:color-mix(in oklab,var(--fq-x-aqua-neon) 16%,transparent)}
+[data-design="frequency"] [data-kit="site"] .fc-mgo{display:flex;flex-wrap:wrap;gap:10px}
+[data-design="frequency"] [data-kit="site"] .fc-crew-btn{display:inline-flex;align-items:center;gap:10px}
+[data-design="frequency"] [data-kit="site"] .fc-chev{width:8px;height:8px;margin-top:-3px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg);transition:transform .2s ease}
+[data-design="frequency"] [data-kit="site"] .fc-crew-btn.is-on .fc-chev{margin-top:3px;transform:rotate(-135deg)}
+[data-design="frequency"] [data-kit="site"] .fc-crew{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px 36px;margin-top:18px;padding-top:20px;border-top:1px solid var(--fq-border-hair)}
+[data-design="frequency"] [data-kit="site"] .fc-crew-why h3{margin:0 0 6px;font:700 19px/1.2 var(--fq-font-display);color:var(--fq-text-strong)}
+[data-design="frequency"] [data-kit="site"] .fc-crew-why>p{margin:0 0 14px;font-size:15px;line-height:1.5;color:var(--fq-text-body)}
+[data-design="frequency"] [data-kit="site"] .fc-crew-why .fc-feats{padding-top:0;border-top:0}
+[data-design="frequency"] [data-kit="site"] .fc-crew .pk-crew-buy>.pb-price .pb-amt{font-size:17px}
+[data-design="frequency"] [data-kit="site"] .pb-sec.is-quiet{padding-block:18px}
+[data-design="frequency"] [data-kit="site"] .pb-sec.is-quiet .sh,[data-design="frequency"] [data-kit="site"] .pb-sec.is-quiet .pb-fine-c,[data-design="frequency"] [data-kit="site"] .pb-sec.is-quiet .fq-aura,[data-design="frequency"] [data-kit="site"] .pb-sec.is-quiet .st-sig{display:none}
+[data-design="frequency"] [data-kit="site"] #features.pb-sec.is-quiet{padding-top:clamp(28px,3vw,44px)}
+@media (max-width:900px){[data-design="frequency"] [data-kit="site"] .fc-row{grid-template-columns:minmax(0,1fr);grid-template-rows:none;row-gap:16px}[data-design="frequency"] [data-kit="site"] .fc-card{grid-row:auto;grid-template-rows:none;padding:24px 22px 26px}[data-design="frequency"] [data-kit="site"] .fc-crew{grid-template-columns:minmax(0,1fr)}[data-design="frequency"] [data-kit="site"] .fc-member{padding:18px 20px}[data-design="frequency"] [data-kit="site"] .fc-mgo{width:100%}[data-design="frequency"] [data-kit="site"] .fc-mgo>*{flex:1 1 0;justify-content:center}}

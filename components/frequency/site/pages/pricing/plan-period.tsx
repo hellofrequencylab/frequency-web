@@ -137,6 +137,26 @@ export function CrewSwitch({ label }: { label: string }) {
   )
 }
 
+/** "Join the Crew" on the slim Member bar (owner 2026-12-17 02:23Z, "a Join Crew toggle / dropdown. When someone clicks
+ *  that, it presents the Crew option, and encourages people to be a part of the cause", LIVE-4484): a button that opens
+ *  the Crew panel under the bar and closes it again. */
+export function CrewToggle({ label, controls }: { label: string; controls: string }) {
+  const ctx = useContext(CrewContext)
+  if (!ctx) return null
+  return (
+    <button
+      type="button"
+      className={ctx.on ? 'btn btn-ghost fq-iri-rim fc-crew-btn is-on' : 'btn btn-ghost fq-iri-rim fc-crew-btn'}
+      aria-expanded={ctx.on}
+      aria-controls={controls}
+      onClick={() => ctx.setOn(!ctx.on)}
+    >
+      {label}
+      <span className="fc-chev" aria-hidden="true" />
+    </button>
+  )
+}
+
 /** The Crew upgrade path on the Member step (owner 2026-12-17, "the Member needs a Crew upgrade path", LIVE-4480): a
  *  line under the Member button that turns Crew on, opens the Member step's card (where the Crew checkout lives) and
  *  brings it into view. With Crew already on, the same control just opens the card to pick an amount. */
