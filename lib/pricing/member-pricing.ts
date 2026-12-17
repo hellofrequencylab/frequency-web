@@ -354,6 +354,9 @@ export interface PricingSpaceContext {
   inherited: boolean
   /** An off-Stripe agreement the crew recorded runs the plan, so there is no checkout or portal to offer. */
   managed?: boolean
+  /** The plan came with a Space Frequency seeded and the owner claimed (owner 2026-12-17, Shear Karma): nothing has been
+   *  paid for it, so the owner may still buy that same plan (its Founding Year) instead of seeing it as already current. */
+  unpaidClaim?: boolean
   /** Which plans sell right now (billing live AND the plan's own switch). */
   sellable: { business: boolean; collective: boolean; network: boolean; nonprofit: boolean; nonprofit_collective: boolean }
 }

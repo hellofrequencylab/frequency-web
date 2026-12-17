@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-4497",
+  "title": "One link from claim to Founding Year, and Shear Karma can own its look on the plan page",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/spaces/claim-then.ts",
+    "ref": "Owner 2026-12-17: \"a payment gateway that can take her in directly and also get her to buy the theme upgrade in the process. I want her to check out today for a year of Frequency and her own theme rights.\" Card: Collective year + theme, $1,987."
+  },
+  "detail": "BEFORE: a seeded Space's owner claimed it and landed on the bare Space, then had to find the plan page, and the Own This Theme button only showed for a public theme the Space had picked, so a Space on a private theme (Shear) could never buy its public twin (Boutique). BUILT: claim links take ?then=business|collective (only those two values) and, after sign-in and claim, land on the plan page on Yearly; lib/theme/sale-twins.ts maps Shear to Boutique; the Own This Theme button offers the twin with its own copy, and the plan page shows it under the plans for the owner. A claimed seed whose plan was set by hand and never paid (Shear Karma reads Collective) could not buy that plan: it showed as current. The plan box now offers 'Pay for <plan>' for it, only from a link naming that plan, never to a Founder or a crew agreement. The server still re-checks the sale list, wearers and holds.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/live-4497.mjs",
+    "evidence": "Fails before this change (no lib/spaces/claim-then.ts, no twin). Passes on this branch.",
+    "checked": "2026-12-17"
+  },
+  "closed": "2026-12-17",
+  "wave": "W7"
+}

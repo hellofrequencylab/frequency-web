@@ -5,7 +5,7 @@ import { Loader2, Zap } from 'lucide-react'
 import { claimSpaceAction } from './actions'
 import { buttonClasses } from '@/components/ui/button'
 
-export function ClaimSpaceButton({ token, size = 'md' }: { token: string; size?: 'md' | 'lg' }) {
+export function ClaimSpaceButton({ token, then = null, size = 'md' }: { token: string; then?: string | null; size?: 'md' | 'lg' }) {
   const [pending, startTransition] = useTransition()
   const [error, setError] = useState<string | null>(null)
 
@@ -14,7 +14,7 @@ export function ClaimSpaceButton({ token, size = 'md' }: { token: string; size?:
     setError(null)
     startTransition(async () => {
       // On success the action redirects to the Space; only errors return.
-      const res = await claimSpaceAction(token)
+      const res = await claimSpaceAction(token, then)
       if (res?.error) setError(res.error)
     })
   }
