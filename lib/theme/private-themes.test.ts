@@ -125,6 +125,11 @@ describe('private themes', () => {
     expect(mayWearTheme('celestial', 'someone-else', 'new-world')).toBe(true)
     expect(WEBSITE_THEMES_LIVE.has('Celestial')).toBe(true)
     expect(themesForSpace('someone-else').some((t) => t.id === 'celestial-table')).toBe(false)
+    // Boutique, the public twin of Shear, the same way since LIVE-4282; Shear stays with its own Space.
+    expect(themesForSpace('someone-else').some((t) => t.id === 'boutique')).toBe(true)
+    expect(mayWearTheme('boutique', 'someone-else', 'new-world')).toBe(true)
+    expect(WEBSITE_THEMES_LIVE.has('Boutique')).toBe(true)
+    expect(themesForSpace('someone-else').some((t) => t.id === 'shear')).toBe(false)
     for (const slug of ['someone-else', 'the-group', 'royaltemple']) expect(themesForSpace(slug).some((t) => t.id === 'frequency'), slug).toBe(false)
   })
 

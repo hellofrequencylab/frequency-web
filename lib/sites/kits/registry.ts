@@ -109,9 +109,11 @@ LOADERS['craftsman-general'] = () => import('./craftsman-site').then((m) => m.cr
 LOADERS['jack-up-the-vibe-site'] = () => import('./jack-up-the-vibe-site').then((m) => m.jackUpTheVibeSiteKit())
 // The site designed for Shear Karma (`shear-site`): its nine pages. Private the same way: reached only by id.
 LOADERS['shear-site'] = () => import('./shear-site').then((m) => m.shearSiteKit())
-// Boutique's own site (`boutique-site`), the public twin of Shear's with neutral sample content. Reached by id until the release PR
-// lists it for the Boutique theme.
+// Boutique's own site (`boutique-site`), the public twin of Shear's with neutral sample content. Since its release (LIVE-4282) the
+// same ten pages are also its General kit (`boutique-general`, the id every theme names in lib/spaces/starter-site.ts), with the
+// sign-up page every General kit carries.
 LOADERS['boutique-site'] = () => import('./boutique-site').then((m) => m.boutiqueSiteKit())
+LOADERS['boutique-general'] = () => import('./boutique-site').then((m) => ({ ...m.boutiqueSiteKit(), id: 'boutique-general', label: 'Salon, spa and wellness' })).then((k) => withJoinPage(k, 'general'))
 // Travel's one kit (`travel-general`, LIVE-3234): the design export's twelve pages, plus the sign-up page every General kit
 // carries (LIVE-3245). It is the General kit id every theme names (lib/spaces/starter-site.ts).
 LOADERS['travel-general'] = () => import('./travel-variants').then((m) => m.travelKit()).then((k) => withJoinPage(k, 'general'))
@@ -187,6 +189,11 @@ export const CELESTIAL_KIT_INDEX: readonly KitSummary[] = [
 /** Alloy's starter kit, listed on its own Theme tab (components/sites/editor/kit-library.tsx). */
 export const ALLOY_KIT_INDEX: readonly KitSummary[] = [
   { id: 'alloy-general', niche: 'general', theme: 'Alloy', label: 'Maker shop', description: 'Four pages for a maker who sells what they make: the shop, how an order works, the maker and questions.' },
+]
+
+/** Boutique's starter kit (LIVE-4282), listed on its own Theme tab and its theme page. */
+export const BOUTIQUE_KIT_INDEX: readonly KitSummary[] = [
+  { id: 'boutique-general', niche: 'general', theme: 'Boutique', label: 'Salon, spa and wellness', description: 'Ten calm pages for a salon, spa or wellness boutique: the services, the team, memberships, events and a visit page.' },
 ]
 
 /** Co-Work's one kit for the editor's kit library and the theme page: the six pages of its design. Kept apart like Travel's. */

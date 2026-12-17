@@ -42,6 +42,8 @@ export const THEME_SHARE_CARDS: readonly ThemeShareCard[] = [
   // Celestial wears The Celestial Table's own table photographs (owner card 2026-12-16, LIVE-4343).
   card('celestial', 'Celestial', 'Parchment, gilt and candlelight. A table that turns with the seasons.', '/sites/celestial-table/photos/solstice-table.jpg'),
   card('craftsman', 'Craftsman', 'Workshop leather under redwood shade, stitched by hand.', '/sites/craftsman/photos/workshop-bench.webp'),
+  // Boutique wears its own design stock (LIVE-4282), never Shear Karma's photographs.
+  card('boutique', 'Boutique', 'Slow down, you are here. A calm home for care work.', '/sites/boutique/photos/hero-knit-portrait.webp'),
   // Services and CyberWitch were the two public theme pages with no card of their own (LIVE-3438).
   card('services', 'Services', 'Good work, done right. Booked in a tap.', '/sites/services/hero-squeegee.webp'),
   card('cyberwitch', 'CyberWitch', 'Concrete, chain-link and one neon light.', '/sites/cyberwitch/photos/hero-hex.jpg'),

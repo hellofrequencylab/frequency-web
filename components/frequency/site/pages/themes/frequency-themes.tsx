@@ -35,6 +35,7 @@ const KIT_THEMES: Record<string, { theme: string | null; slug: string }> = {
   travel: { theme: 'travel', slug: 'travel' },
   celestial: { theme: 'celestial', slug: 'celestial' },
   craftsman: { theme: 'craftsman', slug: 'craftsman' },
+  boutique: { theme: 'boutique', slug: 'boutique' },
 }
 
 export function themeShowcaseLinks(claimedThemes: ReadonlySet<string> = new Set()): ShowcaseLinks {
