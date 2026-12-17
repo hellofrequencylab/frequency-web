@@ -100,7 +100,7 @@ export function founderFromLine(raw: string | null | undefined, name: string = F
  *  voice, with a reply and a one-click link, so a person who is not interested leaves instead of reporting.
  *  No caps and no "spam": both read as bulk mail and prime the report button. */
 export function personalOptOutLine(unsubscribeUrl: string): string {
-  return `P.S. I'm a local reaching out by hand, not a mailing list. If this isn't your thing, reply "no thanks" or unsubscribe here and you won't hear from me again: ${unsubscribeUrl}`
+  return `P.S. I'm reaching out by hand, not a mailing list. If this isn't your thing, reply "no thanks" or unsubscribe here and you won't hear from me again: ${unsubscribeUrl}`
 }
 
 /** The step body as it goes out: the words, the friendly way out, then the postal line, small, last. */
