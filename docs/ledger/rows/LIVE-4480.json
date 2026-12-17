@@ -1,0 +1,19 @@
+{
+  "id": "LIVE-4480",
+  "title": "/pricing is monthly first: it lands on Monthly, every big price is a price a month, the Founding Year is offered as a saving, and Member offers the Crew",
+  "lane": "live",
+  "priority": "P1",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "components/frequency/site/pages/pricing/frequency-pricing.tsx",
+    "ref": "Owner 2026-12-17 01:06Z: \"you're supposed to start showing monthly prices to keep from sticker shock ... Start over\"; card 01:10Z \"Build the mock as shown\" (mock https://claude.ai/artifact/TggioCrPRMAt6jo3Z9SpLV); 01:11Z \"the Member needs a Crew upgrade path\"."
+  },
+  "detail": "Before: the plans-first page (LIVE-4380) showed the yearly total $441 five times and $990 twice and never a monthly number, with no Monthly / Yearly switch. Now, while the Founding Year sells: the hero reads \"Free to join. Business from $36.75 a month.\"; the Monthly / Founding Year switch is back (badge \"save 25%\") and the page lands on Monthly; Monthly Business is $49 a month, first charge February 1, \"Start Business\" opens the existing on-page monthly checkout (/pricing/founding/business?period=month), and \"Or $36.75 a month with the Founding Year\" sits under its button and flips the switch; the Founding Year reads $36.75/mo against $49/mo struck, \"Billed $441 once. Save $147.\"; Collective shows $82.50/mo against $149/mo struck in both periods, billed $990 once; the priced Founding Year band is replaced by one quiet risk line (cancel anytime, full refund before February 1, setup call included) keeping #founding; the closer leads with the monthly price; the Member step offers \"Or join the Crew, from $5 a month\", which turns the step into Crew and opens its card to pick an amount. Grounding: temporal reframing (Gourville 1998), anchoring on the first price seen. Wrapper: retires the LIVE-4380, LIVE-4220, LIVE-3219, LIVE-3049 and SCAN-1639 lines this ruling supersedes. No migration. 2026-12-17: the owner's \"full overhaul\" (LIVE-4483) moved the cards into the hero and retired some of this probe's lines; verify runs through the LIVE-4483 wrapper.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/live-4485-member-box-doors.mjs scripts/probes/live-4484-pricing-member-bar.mjs scripts/probes/live-4483-plans-in-hero.mjs scripts/probes/live-4480-monthly-first.mjs"
+  },
+  "closed": "2026-12-17",
+  "wave": "W7"
+}

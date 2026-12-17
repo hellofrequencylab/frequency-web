@@ -28,7 +28,7 @@ export function PlanPeriodScope({ children, initial = 'month' }: { children: Rea
 }
 
 /** The switch. Outside a scope there is nothing to flip, so it renders nothing. */
-export function PlanPeriodSwitch({ note, badge = null }: { note: string; badge?: string | null }) {
+export function PlanPeriodSwitch({ note, badge = null, yearLabel = 'Yearly' }: { note: string; badge?: string | null; yearLabel?: string }) {
   const ctx = useContext(PeriodContext)
   if (!ctx) return null
   const { period, setPeriod } = ctx
@@ -44,7 +44,7 @@ export function PlanPeriodSwitch({ note, badge = null }: { note: string; badge?:
             className={period === p ? 'on' : undefined}
             onClick={() => setPeriod(p)}
           >
-            {p === 'month' ? 'Monthly' : 'Yearly'}
+            {p === 'month' ? 'Monthly' : yearLabel}
             {p === 'year' && badge ? <span className="pb-period-badge">{badge}</span> : null}
           </button>
         ))}
@@ -133,6 +133,27 @@ export function CrewSwitch({ label }: { label: string }) {
     <button type="button" role="switch" aria-checked={ctx.on} className="sw pk-crew" onClick={() => ctx.setOn(!ctx.on)}>
       <span className="pk-crew-knob" aria-hidden="true" />
       {label}
+    </button>
+  )
+}
+
+/** The Crew upgrade path on the Member step (owner 2026-12-17, "the Member needs a Crew upgrade path", LIVE-4480): a
+ *  line under the Member button that turns Crew on, opens the Member step's card (where the Crew checkout lives) and
+ *  brings it into view. With Crew already on, the same control just opens the card to pick an amount. */
+export function CrewNudge({ label }: { label: string }) {
+  const ctx = useContext(CrewContext)
+  if (!ctx) return null
+  const open = () => {
+    ctx.setOn(true)
+    const tab = document.querySelector<HTMLButtonElement>('.pl-step[data-step="member"]')
+    tab?.click()
+    const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    requestAnimationFrame(() => document.querySelector('.pl-detail')?.scrollIntoView({ block: 'start', behavior: still ? 'auto' : 'smooth' }))
+  }
+  return (
+    <button type="button" className="pk-nudge pl-up" onClick={open}>
+      {label}
+      <span aria-hidden="true"> →</span>
     </button>
   )
 }
