@@ -1,0 +1,20 @@
+{
+  "id": "LIVE-4399",
+  "title": "Kit Spotlight samples name upcoming dates, not a fixed November",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/spotlight/sample-dates.ts",
+    "ref": "Daniel 2026-12-16 23:34Z: 'clean and clear, with generic content, ready to launch.' Found by the theme launch gate (HYG-272, line 10); the Craftsman thread reported the same Nov 6/13/20 dates."
+  },
+  "detail": "Nine kit Spotlight sample modules (the house kits Bold, Wildheart, Nocturne, Craftsman and Celestial, plus New World, Network, Services, Designer, Honey, Temple, Cyber Witch and Mindless) hard-coded their sample openings to November days, so every gallery card, editor preview and demo Spotlight looked out of date from December on. FIX. One helper, sampleDates(offsets), gives upcoming dates (first one four days out, each kit keeping its own spacing, in UTC so server and browser agree). Every kit module reads it; no month literal remains in lib/spotlight. One seasonal title that named the winter solstice now reads 'Turning of the season'. Live Spotlights are unchanged: they never show sample openings.\n\nEXPECTED LIFT. Every theme's sample Spotlight looks current whatever the month a buyer opens it.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-4399.mjs",
+    "evidence": "Fails on main (fixed 'Nov' months in nine modules). Passes on this branch."
+  },
+  "closed": "2026-12-17",
+  "wave": "W7"
+}

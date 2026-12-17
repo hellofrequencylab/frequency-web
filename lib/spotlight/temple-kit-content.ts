@@ -8,6 +8,7 @@
 import type { DoorStyle } from '@/lib/spotlight/door-style'
 import { TEMPLE_KIT_PROFILES } from '@/lib/theme/temple-kit'
 import { TEMPLE_KIT_HERO, templeKitPhoto } from '@/lib/sites/temple-kit-home'
+import { sampleDates } from '@/lib/spotlight/sample-dates'
 
 type ProfileId = keyof typeof TEMPLE_KIT_PROFILES
 type DoorKey = 'book' | 'learn' | 'gather' | 'belong' | 'sell' | 'publish'
@@ -47,6 +48,7 @@ const DOORS: Door[] = [
   { key: 'publish', title: 'The library', meta: 'Notes and recordings from the house', href: '/library' },
 ]
 
+const SAMPLE_DATES = sampleDates([0, 9, 17])
 const SESSIONS: Offering[] = [
   { name: 'Ceremony planning', minutes: 60, price: 150, photo: 'photo-01' },
   { name: 'Private healing session', minutes: 90, price: 220, photo: 'photo-06' },
@@ -54,9 +56,9 @@ const SESSIONS: Offering[] = [
 ]
 
 const DATES: DateRow[] = [
-  { mon: 'Nov', day: 20, title: 'New moon sound bath', time: '7:00 PM', where: 'The great room' },
-  { mon: 'Nov', day: 29, title: 'Long table supper', time: '6:00 PM', where: 'The long table, under the olives', seatsLeft: 3 },
-  { mon: 'Dec', day: 7, title: 'Breath at the fire circle', time: '5:00 PM', where: 'The fire circle' },
+  { mon: SAMPLE_DATES[0]!.mon, day: SAMPLE_DATES[0]!.day, title: 'New moon sound bath', time: '7:00 PM', where: 'The great room' },
+  { mon: SAMPLE_DATES[1]!.mon, day: SAMPLE_DATES[1]!.day, title: 'Long table supper', time: '6:00 PM', where: 'The long table, under the olives', seatsLeft: 3 },
+  { mon: SAMPLE_DATES[2]!.mon, day: SAMPLE_DATES[2]!.day, title: 'Breath at the fire circle', time: '5:00 PM', where: 'The fire circle' },
 ]
 
 function isTempleKitProfile(id: unknown): id is ProfileId {

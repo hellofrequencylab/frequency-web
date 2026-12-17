@@ -7,6 +7,7 @@
 
 import type { DoorStyle } from '@/lib/spotlight/door-style'
 import type { SpotlightPages } from '@/lib/spotlight/space-kit-page'
+import { sampleDates } from '@/lib/spotlight/sample-dates'
 
 export type HouseKitTheme = 'bold' | 'wildheart' | 'midnight' | 'aiden-tyack' | 'craftsman' | 'jack-up-the-vibe' | 'celestial'
 export type HouseKitLayoutKey = 'stack' | 'card-wall' | 'story' | 'calendar-first' | 'shop-front' | 'profile'
@@ -151,7 +152,8 @@ const WORDS: Record<HouseKitTheme, Words> = {
   },
 }
 
-const SAMPLE_OPENINGS = [{ mon: 'Nov', day: '06', time: '7:00 PM', left: 4 }, { mon: 'Nov', day: '13', time: '7:00 PM', left: 0 }, { mon: 'Nov', day: '20', time: '6:30 PM', left: 2 }]
+const SAMPLE_DATES = sampleDates([0, 7, 14])
+const SAMPLE_OPENINGS = [{ mon: SAMPLE_DATES[0]!.mon, day: SAMPLE_DATES[0]!.dd, time: '7:00 PM', left: 4 }, { mon: SAMPLE_DATES[1]!.mon, day: SAMPLE_DATES[1]!.dd, time: '7:00 PM', left: 0 }, { mon: SAMPLE_DATES[2]!.mon, day: SAMPLE_DATES[2]!.dd, time: '6:30 PM', left: 2 }]
 const HEX6 = /^#[0-9a-f]{6}$/i
 
 /** True for a theme that wears the house kit. */
