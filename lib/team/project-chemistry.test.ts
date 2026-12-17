@@ -6,7 +6,7 @@ import { projectChemistry, chemistryOutOf } from './project-chemistry'
 const SKY = {"v": 2, "precision": "timed", "instantMs": 639791100000, "personality": {"sun": 20.837, "moon": 210.228, "mercury": 39.963, "venus": 334.779, "mars": 322.572, "jupiter": 93.939, "saturn": 294.871, "uranus": 279.584, "neptune": 284.566, "pluto": 227.103, "northNode": 314.089}, "design": {"sun": 292.837, "moon": 139.209, "mercury": 283.298, "venus": 301.954, "mars": 258.344, "jupiter": 93.628, "saturn": 287.055, "uranus": 276.484, "neptune": 282.483, "pluto": 227.103, "northNode": 316.535}, "angles": {"asc": 166.789, "mc": 73.876}} as BirthSky
 // A second sky, shifted, so pairs have something to compare.
 const shift = (sky: BirthSky, by: number): BirthSky => {
-  const move = (o: Record<string, number>) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, (v + by) % 360]))
+  const move = (o: Record<string, number> | undefined) => Object.fromEntries(Object.entries(o ?? {}).map(([k, v]) => [k, (v + by) % 360]))
   return { ...sky, instantMs: sky.instantMs + by * 86_400_000, personality: move(sky.personality), design: move(sky.design), angles: move(sky.angles) } as BirthSky
 }
 const card = (id: string, name: string, over: Partial<TeamCard> = {}): TeamCard => ({
