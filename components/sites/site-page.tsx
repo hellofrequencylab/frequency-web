@@ -82,6 +82,7 @@ import { alloyMeta } from '@/components/sites/alloy-pages'
 import { MeldPublicPage, meldMeta, meldPageOf } from '@/components/sites/meld-public'
 import { HofContactPage, HofPublicPage, hofMeta, hofPageOf } from '@/components/sites/hearts-on-fire-public'
 import { CelestialTablePublicPage, ctMeta, ctPageOf } from '@/components/sites/celestial-table-public'
+import { CelestialPublicPage, celestialMeta, celestialPageOf } from '@/components/sites/celestial-public'
 import { SERVICES_SITE_CSS } from '@/components/sites/services-css'
 import { SERVICES_FONT_CLASS } from '@/components/sites/services-fonts'
 import { NETWORK_BLOCK_CSS, NETWORK_CSS, docHasNetworkBlocks } from '@/components/sites/network-css'
@@ -273,7 +274,9 @@ export async function siteMetadata(slug: string, pageSlug: string = HOME_SLUG): 
   const hofPage = hofPageOf(kitTheme, space.slug, pageSlug)
   // The private Celestial Table kit names its own two pages: home and the next feast (owner 2026-12-10).
   const ctPage = ctPageOf(kitTheme, space.slug, pageSlug)
-  const kitMeta = kitPage ? danielTyackMeta(kitPage) : copperPage ? copperArmoryMeta(copperPage) : alloyPage ? alloyMeta(alloyPage, brandName, space.tagline) : meldPage ? meldMeta(meldPage) : hofPage ? hofMeta(hofPage) : ctPage ? ctMeta(ctPage) : null
+  // The public Celestial theme draws the design's own home and next-feast pages too, under the Space's name (LIVE-4348).
+  const celPage = celestialPageOf(kitTheme, pageSlug)
+  const kitMeta = kitPage ? danielTyackMeta(kitPage) : copperPage ? copperArmoryMeta(copperPage) : alloyPage ? alloyMeta(alloyPage, brandName, space.tagline) : meldPage ? meldMeta(meldPage) : hofPage ? hofMeta(hofPage) : ctPage ? ctMeta(ctPage) : celPage ? celestialMeta(celPage, brandName) : null
   const page = (kitMeta ? { slug: pageSlug, label: kitMeta.title } : null) ??
     websitePage ??
     readProfilePages(space.preferences).find((p) => p.slug === pageSlug) ??
@@ -518,6 +521,15 @@ export async function SitePage({
   if (ctPage) {
     const contactHref = siteServesContactPage(space.preferences) ? siteHref(siteBase, SITE_CONTACT_SLUG) : `${appOrigin()}/spaces/${space.slug}`
     return <CelestialTablePublicPage space={space} page={ctPage} siteBase={siteBase} contactHref={contactHref} />
+  }
+
+  // The public Celestial theme (LIVE-4348, owner 2026-12-17 "Design pages + matched blocks"): the design's home and next-feast
+  // pages with neutral words and the Space's name; every other page is the editable block kit.
+  const celPage = celestialPageOf(siteStyle.theme, pageSlug)
+  if (celPage) {
+    const contactHref = siteServesContactPage(space.preferences) ? siteHref(siteBase, SITE_CONTACT_SLUG) : `${appOrigin()}/spaces/${space.slug}`
+    const night = siteDials(siteStyle, themeEditor('celestial').own).register === 'night'
+    return <CelestialPublicPage space={space} brand={brandName} page={celPage} siteBase={siteBase} contactHref={contactHref} season={celestialSiteSeason(websiteBrand.accent, new Date())} night={night} />
   }
 
   const copperPage = copperArmoryPageOf(siteStyle.theme, space.slug, pageSlug)
