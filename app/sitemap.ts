@@ -1,5 +1,6 @@
 import { claimedThemeIds } from "@/lib/theme/exclusives";
 import { themePagePath } from "@/lib/themes/library";
+import { themeKitTemplateSlugs } from "@/lib/themes/kit-pages";
 import type { MetadataRoute } from "next";
 import { resolveProfileSiteCanonical } from '@/lib/sites/profile-canonical'
 import { SITE_URL } from "@/lib/site";
@@ -331,7 +332,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
           { url: `${SITE_URL}/themes/network`, changeFrequency: "monthly", priority: 0.5 },
           // /themes/temple (LIVE-1870): the Temple Theme Kit's feature page.
           { url: `${SITE_URL}/themes/temple`, changeFrequency: "monthly", priority: 0.5 },
-          ...['bold', 'wildheart'].map((t) => ({ url: `${SITE_URL}/themes/${t}`, changeFrequency: "monthly" as const, priority: 0.5 })),
+          // Every other page the shared /themes/[theme] template renders (Bold, Wildheart, Craftsman, Co-Work, Celestial, ...),
+          // read from the route's own list so a newly released theme is listed the day its page goes live (SCAN-1642).
+          ...themeKitTemplateSlugs().filter((t) => t !== 'travel').map((t) => ({ url: `${SITE_URL}/themes/${t}`, changeFrequency: "monthly" as const, priority: 0.5 })),
         ] satisfies MetadataRoute.Sitemap)
       : []),
     { url: `${SITE_URL}/the-community`, lastModified: GUIDE_LAST_MODIFIED["the-community"], changeFrequency: "monthly", priority: 0.8 },
