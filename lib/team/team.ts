@@ -1,4 +1,5 @@
 import 'server-only'
+import { cache } from 'react'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { log } from '@/lib/log'
 import { dayKeyIn } from '@/lib/calendar/day-grid-nav'
@@ -203,16 +204,20 @@ export async function updatePendingTeammate(contactId: string, change: { group: 
 /** The whole board: every tagged teammate with their to-dos, projects and connections, then anyone on the
  *  Team who has no account yet. */
 /** The board plus each charted teammate's sky, for the dashboard's wiring and support reads. */
-export async function loadTeamBoard(now: Date = new Date()): Promise<{ board: TeamBoard; astro: ReadonlyMap<string, TeamAstro> }> {
-  return loadBoard(now)
+export async function loadTeamBoard(now?: Date): Promise<{ board: TeamBoard; astro: ReadonlyMap<string, TeamAstro> }> {
+  return now ? loadBoard(now) : boardThisRequest()
 }
+
+/** One board read per request when no clock is passed: the onboarding roster and its buddy suggestions, or a
+ *  project page, share it instead of reading the Team twice. */
+const boardThisRequest = cache(() => loadBoard(new Date()))
 
 /** The Team chemistry panel for one project (Birth Chart Resonance T1): the teammates on it, its wiring, its
  *  pairs and the best partners to bring in. `onProject` is the owner and every to-do holder. Null when no one on
  *  the project is on the Team. The caller gates it to platform staff, the same people who read /admin/team. */
-export async function loadProjectChemistry(onProject: readonly (string | null)[], now: Date = new Date()): Promise<ProjectChemistry | null> {
+export async function loadProjectChemistry(onProject: readonly (string | null)[]): Promise<ProjectChemistry | null> {
   if (!onProject.some(Boolean)) return null
-  const { board, astro } = await loadBoard(now)
+  const { board, astro } = await loadTeamBoard()
   return projectChemistry(board, astro, onProject)
 }
 

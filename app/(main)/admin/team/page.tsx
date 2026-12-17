@@ -18,6 +18,7 @@ import { POSITION_SUGGESTIONS, TEAM_GROUPS, groupLabel, matchScore, teamPairHref
 import { loadTeamBoard, loadTeamSuggestions } from '@/lib/team/team'
 import { connectionMap, readShown, supportThisWeek, teamBalance, teamView, teamWiring, toggleShown } from '@/lib/team/dashboard'
 import { ConnectionMap } from '@/components/team/connection-map'
+import { frictionWatch } from '@/lib/team/team-rhythm'
 import { dayKeyIn } from '@/lib/calendar/day-grid-nav'
 import { readTeamAnswers } from '@/lib/team/profile'
 import type { TeamProfileAnswers } from '@/lib/team/profile-core'
@@ -159,6 +160,9 @@ export default async function TeamPage({ searchParams }: { searchParams: Promise
   const map = connectionMap(board.cards, board.pairs)
   const wiring = teamWiring(board.cards, astro)
   const needs = supportThisWeek(board.cards, astro, dayKeyIn(null, now))
+  // FRICTION, EARLY (Birth Chart Resonance T2): a growth pair who share a project with late work, with the pair's
+  // first thing to watch and a 15-minute sync. Read before anything slips further.
+  const friction = frictionWatch(board.cards, board.pairs)
   const ELEMENT_TOKEN = { fire: '--rank-clay', earth: '--rank-olive', air: '--rank-gold', water: '--rank-indigo' } as const
   const BALANCE_TOKENS = ['--rank-indigo', '--rank-jade', '--rank-gold', '--rank-clay', '--rank-olive'] as const
 
@@ -267,8 +271,18 @@ export default async function TeamPage({ searchParams }: { searchParams: Promise
             </div>
             <div className="rounded-card border border-border bg-surface p-5">
               <h2 className="font-display text-lead text-text">Support this week</h2>
+              {friction.length > 0 ? (
+                <ul className="mt-2 divide-y divide-border" aria-label="Pairs to sync" data-team-friction>
+                  {friction.map((f) => (
+                    <li key={`${f.a}:${f.b}`} className="flex items-center justify-between gap-3 py-2 text-body-sm">
+                      <span className="text-text">{f.text}</span>
+                      <Link href={f.href} className="shrink-0 font-semibold text-primary hover:underline" aria-label={`Open ${f.aName} and ${f.bName}'s work match`}>Open</Link>
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
               {needs.length === 0 ? (
-                <p className="mt-2 text-body-sm text-muted">Nothing needs a hand right now.</p>
+                friction.length === 0 ? <p className="mt-2 text-body-sm text-muted">Nothing needs a hand right now.</p> : null
               ) : (
                 <ul className="mt-2 divide-y divide-border">
                   {needs.map((n) => (

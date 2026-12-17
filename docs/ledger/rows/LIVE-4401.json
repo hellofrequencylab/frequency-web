@@ -1,0 +1,20 @@
+{
+  "id": "LIVE-4401",
+  "title": "The Team uses charts week to week: seats each person is wired for, a suggested onboarding buddy, and pairs to sync",
+  "lane": "live",
+  "priority": "P1",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "lib/team/team-rhythm.ts",
+    "ref": "Owner 2026-12-17, Birth Chart Resonance step T2: \"Implement every suggested improvement and recommendation\", \"Keep it on for teams\"."
+  },
+  "detail": "Three chart reads now act in the Team's weekly work. ROLE FIT: /team (your own, when astrology is on), /team/people/<id> and /admin/team/person/<id> show the two Frequency seats a chart fits best (Steward, Anchor, Connector, Keeper), weighted by Human Design type (3), Midheaven element (2) and Moon element (1; the Sun on a date-only chart), each with what points there, labelled as a starting point for a conversation and never a decision. ONBOARDING BUDDY: /admin/team/onboarding suggests, for anyone without a buddy, the best teamChemistry fit who has an account and fewer than 15 open to-dos and projects; it fills the default of Set up and the buddy picker and says why. PAIRS TO SYNC: Support this week on /admin/team lists a growth pair (score under 0.52, with a watch line) who share a project with late work (an overdue shared project, or both holding overdue to-dos), with their first watch line and a 15-minute sync, linking the work match. The Team board read is now cached per request when no clock is passed, so the onboarding page and a project page read it once. Rules in lib/team/team-rhythm.ts (tests beside it; checkInPrompt and the check-in helpers wait for LIVE-4402's table). Help: content/help/leading/your-team-profile.md. No migration.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-4401.mjs",
+    "evidence": "Failed on main (no rules, no role fit, no buddy suggestion, no pairs to sync). Passes now."
+  },
+  "closed": "2026-12-17",
+  "wave": "W7"
+}

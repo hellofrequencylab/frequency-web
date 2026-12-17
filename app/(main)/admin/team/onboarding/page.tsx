@@ -17,6 +17,8 @@ import { CopyInvite } from '@/components/circles/copy-invite'
 import { SITE_URL } from '@/lib/site'
 import { formatDateMedium } from '@/lib/format-date'
 import { ONBOARDING_LINK_PATH } from '@/lib/team/onboarding/link'
+import { loadTeamBoard } from '@/lib/team/team'
+import { suggestBuddy } from '@/lib/team/team-rhythm'
 import { enrollAssignedAction, mintOnboardingLinkAction, revokeOnboardingLinkAction, saveOnboardingAction } from './actions'
 
 // TEAM ONBOARDING, THE JANITOR'S PAGE (LIVE-3786, owner 2026-12-14: "send a new employee like Emily a link or
@@ -47,7 +49,7 @@ function stateLine(p: RosterPerson): string {
   return seatLine(Object.fromEntries(p.tracks.map((t) => [t.slug, t.seat])))
 }
 
-function PrimaryAction({ p, me }: { p: RosterPerson; me: boolean }) {
+function PrimaryAction({ p, me, suggested }: { p: RosterPerson; me: boolean; suggested: string | null }) {
   // Your own row (owner 2026-12-15: "I'd like to jump back into mine, but there's no link"): a straight way back
   // into your onboarding. It never makes a link; a link is for sending to someone else.
   if (me && p.assigned) {
@@ -57,7 +59,7 @@ function PrimaryAction({ p, me }: { p: RosterPerson; me: boolean }) {
     return (
       <form action={saveOnboardingAction}>
         <input type="hidden" name="id" value={p.id} />
-        <input type="hidden" name="buddy" value={p.buddy ?? ''} />
+        <input type="hidden" name="buddy" value={p.buddy ?? suggested ?? ''} />
         {p.layers.filter((l) => l.on).map((l) => <input key={l.slug} type="hidden" name="layer" value={l.slug} />)}
         <Button type="submit" size="sm">{p.pending ? 'Set up onboarding' : 'Set up and enroll'}</Button>
       </form>
@@ -90,7 +92,9 @@ function PrimaryAction({ p, me }: { p: RosterPerson; me: boolean }) {
   )
 }
 
-function Person({ p, me, buddies, flash }: { p: RosterPerson; me: boolean; buddies: { value: string; label: string }[]; flash: Flash }) {
+type SuggestedBuddy = { id: string; name: string; reason: string } | null
+
+function Person({ p, me, buddies, flash, suggested }: { p: RosterPerson; me: boolean; buddies: { value: string; label: string }[]; flash: Flash; suggested: SuggestedBuddy }) {
   const role = p.staffRole ? STAFF_ROLE_LABEL[p.staffRole] : groupLabel(p.group)
   return (
     <li className="py-5">
@@ -105,8 +109,13 @@ function Person({ p, me, buddies, flash }: { p: RosterPerson; me: boolean; buddi
             <span>{stateLine(p)}</span>
           </p>
         </div>
-        <PrimaryAction p={p} me={me} />
+        <PrimaryAction p={p} me={me} suggested={suggested?.id ?? null} />
       </div>
+      {suggested && !p.buddy ? (
+        <p className="mt-2 text-body-sm text-muted" data-onboarding-buddy-suggestion>
+          Suggested buddy: <span className="font-semibold text-text">{suggested.name}</span>, the best chart fit who has room. {suggested.reason}.
+        </p>
+      ) : null}
 
       {flash && (
         <p role={FLASH[flash].alert ? 'alert' : 'status'} className={`mt-3 rounded-card p-2 text-body-sm text-text ${FLASH[flash].alert ? 'bg-danger-bg' : 'bg-success-bg'}`}>
@@ -127,7 +136,7 @@ function Person({ p, me, buddies, flash }: { p: RosterPerson; me: boolean; buddi
             </div>
           </fieldset>
           <Field label="Buddy">
-            <Select name="buddy" defaultValue={p.buddy ?? ''} emptyLabel="You" options={buddies.filter((b) => b.value !== p.id)} />
+            <Select name="buddy" defaultValue={p.buddy ?? suggested?.id ?? ''} emptyLabel="You" options={buddies.filter((b) => b.value !== p.id)} />
           </Field>
           <Button type="submit" size="sm" variant="secondary">{p.assigned ? 'Save changes' : p.pending ? 'Save and set up' : 'Save and enroll'}</Button>
         </form>
@@ -139,7 +148,13 @@ function Person({ p, me, buddies, flash }: { p: RosterPerson; me: boolean; buddi
 export default async function TeamOnboardingPage({ searchParams }: { searchParams: Promise<{ saved?: string; error?: string; linked?: string; revoked?: string; caught?: string }> }) {
   const admin = await requireAdmin('admin')
   const sp = await searchParams
-  const { people, built } = await loadOnboardingRoster()
+  const [{ people, built }, { board, astro }] = await Promise.all([loadOnboardingRoster(), loadTeamBoard()])
+  // ONBOARDING BUDDY (Birth Chart Resonance T2): for anyone without a buddy yet, the best chart fit on the Team
+  // who has an account and room this week. It only fills the default; the Janitor can pick anyone.
+  const suggestedFor = (id: string): SuggestedBuddy => {
+    const b = suggestBuddy(id, board.cards, astro)
+    return b && people.some((x) => x.id === b.id && !x.pending) ? { id: b.id, name: b.name, reason: b.reason } : null
+  }
   const buddies = people.filter((p) => !p.pending).map((p) => ({ value: p.id, label: p.name }))
   const assigned = people.filter((p) => p.assigned)
   const owed = assigned.filter((p) => !p.pending).reduce((n, p) => n + p.tracks.filter((t) => t.seat === 'ready').length, 0)
@@ -174,7 +189,7 @@ export default async function TeamOnboardingPage({ searchParams }: { searchParam
             {assigned.length} of {people.length} set up{built < TRACKS.length ? ` · ${TRACKS.length - built} tracks not built yet` : ''}
           </p>
           <ul className="mt-2 divide-y divide-border rounded-card border border-border bg-surface px-4">
-            {people.map((p) => <Person key={p.id} p={p} me={p.id === admin.profileId} buddies={buddies} flash={sp.saved === p.id ? 'saved' : sp.linked === p.id ? 'linked' : sp.revoked === p.id ? 'revoked' : sp.error === p.id ? 'error' : null} />)}
+            {people.map((p) => <Person key={p.id} p={p} me={p.id === admin.profileId} buddies={buddies} suggested={p.buddy ? null : suggestedFor(p.id)} flash={sp.saved === p.id ? 'saved' : sp.linked === p.id ? 'linked' : sp.revoked === p.id ? 'revoked' : sp.error === p.id ? 'error' : null} />)}
           </ul>
           {owed > 0 && (
             <form action={enrollAssignedAction} className="mt-6 flex flex-wrap items-center gap-3 rounded-card border border-border bg-surface p-4">

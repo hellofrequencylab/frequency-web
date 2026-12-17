@@ -15,6 +15,7 @@ import { loadTeamDetails, loadTeamPerson } from '@/lib/team/team'
 import { groupLabel, matchScore } from '@/lib/team/team-core'
 import { skyChartReading } from '@/lib/team/profile-core'
 import { birthdayLine, localTime, supportGuide } from '@/lib/team/support'
+import { RoleFit } from '@/components/team/role-fit'
 
 // A TEAMMATE, AS ANOTHER TEAMMATE SEES THEM (owner 2026-12-14: "teammates can also see each other, to
 // support each other"). Anyone on the Team opens any teammate: photo, role, how to reach them, birthday
@@ -136,6 +137,8 @@ export default async function TeammatePage({ params }: { params: Promise<{ id: s
           </ul>
         </section>
       ) : null}
+
+      <RoleFit sky={astro?.sky ?? null} name={viewer === card.id ? null : first} />
 
       {wheel || body ? (
         <section aria-label="Charts" className="mb-8 grid gap-6 lg:grid-cols-2">
