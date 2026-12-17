@@ -121,3 +121,7 @@ Open "Take off the Team" under their card, tick the box to confirm, then press t
 ## What counts as Team work
 
 The to-dos and projects on a Team card are the team's own work. Sales Deals and the to-dos on them are left out, so a long pipeline never buries real work. The card notes how many Deals and Deal to-dos it left out; they live in Projects.
+
+## Your season
+
+With astrology on, /team shows **Your season**: which part of your chart the Sun is lighting this month and what that time is good for, and, from a week before your birthday to three days after, a note on your solar return. With your birth time and city the houses count from your Rising sign; with a date only they count from your Sun sign. Only you see it.

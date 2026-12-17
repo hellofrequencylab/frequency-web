@@ -1,0 +1,20 @@
+{
+  "id": "LIVE-4405",
+  "title": "Your season: the Team (and members, once their switch is on) see their solar return and which house the Sun is lighting this month",
+  "lane": "live",
+  "priority": "P3",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/astrology/seasons.ts",
+    "ref": "Owner 2026-12-17, Birth Chart Resonance: \"Implement every suggested improvement and recommendation\" (M3 seasons)."
+  },
+  "detail": "M3 of Birth Chart Resonance. lib/astrology/seasons.ts (pure, today passed in): solarReturnNote speaks from a week before the birthday to three days after; monthSkyNote names the sign the Sun is in now and the house of the person's chart it lights (whole-sign from Rising with a timed chart, from the Sun sign with a date only, and says so), with a line on what that season is good for. components/team/season-notes.tsx draws it on /team (astrology on, live for the Team) and /profile/chart (behind CHART_RESONANCE_MEMBERS_ENABLED, off). Only ever the person's own; teammate and admin pages do not show it. Help: content/help/leading/your-team-profile.md.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-4405.mjs",
+    "evidence": "Failed on main (no seasons module). Passes now."
+  },
+  "closed": "2026-12-17",
+  "wave": "W7"
+}
