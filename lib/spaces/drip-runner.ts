@@ -72,6 +72,7 @@ import {
 import { dripMergeValues, fillDripMergeFields } from '@/lib/spaces/drip-merge'
 import { checkDripDraft, dripStepDraft, dripStepTemplate } from '@/lib/spaces/drip-check'
 import { checkOutgoingEmail } from '@/lib/email-studio/send-check'
+import { checkFounderRecipient } from '@/lib/crm/recipient-check'
 import { envFlag, envStringOrNull } from '@/lib/env/string'
 import { normalizeDelayHours } from '@/lib/spaces/automation'
 import { isError } from '@/lib/action-result'
@@ -788,6 +789,18 @@ async function sendPersonalStep(
   const who = { to: email, fullName: typeof ctx.name === 'string' ? ctx.name : contact.displayName, orgName: typeof ctx.name === 'string' ? ctx.name : null }
   const precheck = checkDripDraft(dripStepDraft(step, mergeValuesFor(row, contact.displayName)), { ...who, frequencyVoice: founderLane })
   if (precheck.blocks.length > 0) return holdForCheck(db, row, step.step_order, precheck.blocks.map((b) => b.detail))
+  // EMAIL-124 (owner 2026-12-16): a founder first note also needs a real name, a specific personal line and,
+  // when the step names it, the thing we invite them to put on Frequency. A follow-up rides the first note's thread.
+  if (founderLane && !step.reply_in_thread) {
+    const m = mergeValuesFor(row, contact.displayName)
+    const recipient = checkFounderRecipient({
+      firstName: m.first_name,
+      personalLine: m.personal_line,
+      eventName: m.event_name,
+      needsEvent: /\{\{\s*event_name\s*\}\}/.test(step.body),
+    })
+    if (recipient.length > 0) return holdForCheck(db, row, step.step_order, recipient)
+  }
   // LIVE-2936: the merge fields, filled for this contact (an empty field drops its line).
   // LIVE-3040: the step's links go out as tagged /q short links, one per person, step and link.
   const { withTrackedDripLinks } = await import('@/lib/spaces/drip-links')
