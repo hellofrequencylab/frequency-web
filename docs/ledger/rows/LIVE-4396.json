@@ -1,0 +1,20 @@
+{
+  "id": "LIVE-4396",
+  "title": "The /themes gallery's sample Spotlight cards name a weekday and a time, not November dates that have already passed",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "components/frequency/site/pages/themes/kit-showcase/data.ts",
+    "ref": "Daniel 2026-12-16 23:34Z: 'Make sure they are all clean and clear, with generic content, ready to launch.' Found by the theme launch gate's first run (HYG-272, line 10 generic content)."
+  },
+  "detail": "Every kit card on /themes draws a Space page mock with a 'Next gathering' line from SPD. All thirteen carried a calendar date (Sat 8 Nov, Thu 6 Nov, Sun 12 Apr...), so in December the gallery advertised gatherings that had already happened. Each line now names a weekday or a rhythm and a time (Saturdays · 8:00am, This Thursday · 6:30pm, Spring · 7 days), which stays true on any day. Text only: no picture changes.\n\nEXPECTED LIFT. The gallery reads current on every visit and no longer looks abandoned to a December visitor.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-4396.mjs",
+    "evidence": "Fails on main (13 sample lines carry a calendar date). Passes on this branch."
+  },
+  "closed": "2026-12-16",
+  "wave": "W7"
+}
