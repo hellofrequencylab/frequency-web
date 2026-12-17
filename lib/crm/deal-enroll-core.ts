@@ -215,13 +215,13 @@ export function dealFirstName(
 }
 
 /** EMAIL-125: the Deal's found event is a live, unclaimed private draft, so it gets the private preview note. Pure. */
-export function dealHasLivePrivateDraft(f: Pick<DealEnrollFacts, 'event'>): boolean {
+function dealHasLivePrivateDraft(f: Pick<DealEnrollFacts, 'event'>): boolean {
   return !!f.event?.privateDraft && !f.event.claimedAt && !f.event.removedAt
 }
 
 /** Which founder sequence a Deal belongs in: the private preview note for a live private draft, else the pick
  *  from how we found them (its source, title and notes, so a venue gets the venue note). Pure. */
-export function dealFounderKey(f: Pick<DealEnrollFacts, 'source' | 'title' | 'notes' | 'event'>): FounderKey {
+function dealFounderKey(f: Pick<DealEnrollFacts, 'source' | 'title' | 'notes' | 'event'>): FounderKey {
   if (dealHasLivePrivateDraft(f)) return 'private_preview'
   return founderSequenceForSource(f.source, { title: f.title, notes: f.notes })
 }

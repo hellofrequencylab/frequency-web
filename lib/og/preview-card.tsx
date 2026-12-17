@@ -4,6 +4,7 @@ import { join } from 'node:path'
 import { fetchRemoteImage } from '@/lib/og/remote-image'
 import { loadStageFonts, STAGE_DISPLAY, STAGE_SANS } from '@/lib/og/load-stage-fonts'
 import { cardResponse } from '@/lib/og/deliver'
+import { zoneAbbrev } from '@/lib/time/zone'
 
 // ── THE PRIVATE PREVIEW CARD (EMAIL-125, owner 2026-12-16) ──────────────────────────────────────
 //
@@ -22,7 +23,7 @@ import { cardResponse } from '@/lib/og/deliver'
 // The route supplies strings and one image url; this module reads no database. Satori rules as in
 // lib/og/stage-card.tsx: every multi-child div is flex, every image is a data URL.
 
-export const PREVIEW_CARD_SIZE = { width: 760, height: 1360 } as const
+const PREVIEW_CARD_SIZE = { width: 760, height: 1360 } as const
 
 // Today's Frequency light room as literals (Satori has no stylesheet): app/themes/frequency.css, the
 // cooled canvas and the sky-to-aqua action. Owner 2026-12-16: no sand, that is the retired DAWN look.
@@ -62,8 +63,29 @@ export interface PreviewCardInput {
   live: boolean
 }
 
+/** The stored wall-clock start as "Sat, Jan 2" (stored times are the host's wall clock, read as UTC). Pure. */
+function wallDate(iso: string | null): string | null {
+  const d = iso ? new Date(iso) : null
+  if (!d || Number.isNaN(d.getTime())) return null
+  return d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' })
+}
+
+function wallClock(iso: string | null): string | null {
+  const d = iso ? new Date(iso) : null
+  if (!d || Number.isNaN(d.getTime())) return null
+  return d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZone: 'UTC' })
+}
+
+/** The card's date and time lines for an event: "Sat, Jan 2" and "7:00 PM to 8:30 PM PST". Pure. */
+export function previewWhen(startsAt: string | null, endsAt: string | null, timeZone: string | null): { when: string | null; time: string | null } {
+  const start = wallClock(startsAt)
+  if (!start) return { when: wallDate(startsAt), time: null }
+  const end = wallClock(endsAt)
+  return { when: wallDate(startsAt), time: [end ? `${start} to ${end}` : start, zoneAbbrev(startsAt, timeZone)].filter(Boolean).join(' ') }
+}
+
 /** Cut a string on a word boundary near `max`, with an ellipsis. Pure. */
-export function clampLine(text: string, max: number): string {
+function clampLine(text: string, max: number): string {
   const t = (text ?? '').replace(/\s+/g, ' ').trim()
   if (t.length <= max) return t
   const cut = t.slice(0, max - 1)
@@ -72,7 +94,7 @@ export function clampLine(text: string, max: number): string {
 }
 
 /** The title's size: Unbounded is wide, so it steps down with length. Pure. */
-export function previewTitleSize(title: string): number {
+function previewTitleSize(title: string): number {
   if (title.length <= 18) return 54
   if (title.length <= 34) return 46
   return 38
@@ -125,7 +147,7 @@ function StatusBar() {
   )
 }
 
-export function previewCardElement(input: Omit<PreviewCardInput, 'coverUrl'> & { cover: string | null }, mark: string | null) {
+function previewCardElement(input: Omit<PreviewCardInput, 'coverUrl'> & { cover: string | null }, mark: string | null) {
   const title = clampLine(input.live ? input.title || 'Your event' : 'This preview is gone', 60)
   const kicker = clampLine((input.live && input.kicker) || 'Event', 40).toUpperCase()
   const banner = input.live

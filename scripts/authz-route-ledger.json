@@ -423,6 +423,12 @@
       "reason": "SCAN-1619: the gated /build PDFs. The gate is getBuildViewer (lib/build-access/store.ts), the same one every /build page calls through buildGate: the caller's own session decides which items they may open (staff all, anyone else by their build_access_grants). A caller without the file's item gets a redirect to that item's page (its lock panel), never the bytes. Only file names in the fixed GATED_BUILD_FILES table are served; anything else is a 404. No write.",
       "checked": "2026-12-14",
       "digest": "3ee5644823abfae6"
+    },
+    "app/events/claim/[token]/card/route.ts": {
+      "verdict": "token-credential",
+      "reason": "The private preview card (EMAIL-125): the picture a founder outreach email shows an organizer of their own private claim draft. The claim token in the path is the credential, the same one that opens /events/claim/<token>. The handler reads the one event behind that token and draws its title, date, place, host and first preview photo ONLY when it is a live private draft (published status, private visibility, unclaimed, not removed, not past expiry, the same gate the claim page uses). Any other token, including one for a published, deleted or expired draft, gets a neutral card with no identity. Read-only, no writes, noindex, five-minute cache.",
+      "checked": "2026-12-17",
+      "digest": "e4886580bbd24fbf"
     }
   }
 }

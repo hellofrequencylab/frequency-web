@@ -10,6 +10,8 @@
 // The picture is /events/claim/<token>/card (app/events/claim/[token]/card/route.ts): it draws only a LIVE
 // private draft, and a neutral "This preview is gone" card once it is published or deleted.
 
+import { palette } from '@/lib/theme/palette'
+
 const CLAIM_PATH = /\/events\/claim\/([A-Za-z0-9_-]{8,})\/?$/
 
 /** The card picture for a raw claim link (`<site>/events/claim/<token>`), or null for anything else. Pure. */
@@ -35,7 +37,7 @@ function escapeHtml(s: string): string {
 /** One paragraph's text as HTML: escaped, line breaks kept, bare links made clickable. */
 function paragraphHtml(p: string): string {
   return escapeHtml(p)
-    .replace(/(https?:\/\/[^\s<]+[^\s<.,;:!?)])/g, '<a href="$1" style="color:#26636F;">$1</a>')
+    .replace(/(https?:\/\/[^\s<]+[^\s<.,;:!?)])/g, `<a href="$1" style="color:${palette.text};">$1</a>`)
     .replace(/\n/g, '<br>')
 }
 
@@ -52,5 +54,5 @@ export function previewEmailHtml(text: string, card: { src: string; href: string
     `<img src="${escapeHtml(card.src)}" width="300" alt="${escapeHtml(card.alt ?? 'Your private draft on Frequency')}" ` +
     `style="display:block;width:300px;max-width:100%;height:auto;border:0;border-radius:24px;"></a></p>`
   const body = paras.map((t, i) => (i === 0 ? `${p(t)}${img}` : p(t))).join('')
-  return `<div style="font-family:-apple-system,'Segoe UI',Helvetica,Arial,sans-serif;font-size:15px;line-height:1.6;color:#1E1B18;">${body}</div>`
+  return `<div style="font-family:-apple-system,'Segoe UI',Helvetica,Arial,sans-serif;font-size:15px;line-height:1.6;color:${palette.text};">${body}</div>`
 }

@@ -1,8 +1,7 @@
 import { createAdminClient } from '@/lib/supabase/admin'
 import { isLivePrivateDraft, readPrivateDraft } from '@/lib/events/private-draft'
 import { CATEGORY_OPTIONS } from '@/lib/events/options'
-import { zoneAbbrev } from '@/lib/time/zone'
-import { previewCardResponse, type PreviewCardInput } from '@/lib/og/preview-card'
+import { previewCardResponse, previewWhen, type PreviewCardInput } from '@/lib/og/preview-card'
 
 export const runtime = 'nodejs'
 
@@ -35,27 +34,6 @@ type Row = {
 const HEADERS = {
   'Cache-Control': 'public, max-age=300, s-maxage=300',
   'X-Robots-Tag': 'noindex, nofollow, noimageindex',
-}
-
-/** The stored wall-clock date as "Sat, Jan 2" (stored times are the host's wall clock, read as UTC). */
-function dateLine(iso: string | null): string | null {
-  const d = iso ? new Date(iso) : null
-  if (!d || Number.isNaN(d.getTime())) return null
-  return d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' })
-}
-
-function clock(iso: string | null): string | null {
-  const d = iso ? new Date(iso) : null
-  if (!d || Number.isNaN(d.getTime())) return null
-  return d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZone: 'UTC' })
-}
-
-/** "7:00 to 8:30 PM PST", or the start alone. */
-function timeLine(r: Row): string | null {
-  const start = clock(r.starts_at)
-  if (!start) return null
-  const end = clock(r.ends_at)
-  return [end ? `${start} to ${end}` : start, zoneAbbrev(r.starts_at, r.time_zone)].filter(Boolean).join(' ')
 }
 
 /** The host's own site as a bare host name, from where the hunt found the event. */
@@ -99,8 +77,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ token: 
           live: true,
           title: (row.title ?? '').trim(),
           kicker: CATEGORY_OPTIONS.find((o) => o.value === row.category)?.label ?? null,
-          when: dateLine(row.starts_at),
-          time: timeLine(row),
+          ...previewWhen(row.starts_at, row.ends_at, row.time_zone),
           place: row.location,
           host: row.organizer_name,
           sourceHost: sourceHost(row.details),
