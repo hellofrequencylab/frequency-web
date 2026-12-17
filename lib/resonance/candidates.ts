@@ -29,6 +29,9 @@ import {
   type ResonanceReason,
 } from './score'
 import { nearestNeighbors } from './embeddings'
+import { chartFit, type ChartSide } from './chart-fit'
+import { chartResonanceMembersOn } from './chart-flag'
+import { getMatchPrefsFor, type MatchPrefs } from '@/lib/match/prefs'
 import type { ChurnRisk } from '@/lib/traits/compute'
 
 /** One scored, ready-to-surface match for an anchor person. The intro card reads from this. */
@@ -144,7 +147,7 @@ async function pillarsForPractices(
 }
 
 /** Increment a per-candidate counter (the shared-edge tallies). */
-function bump(map: Map<string, ResonanceAffinity>, pid: string, key: keyof Omit<ResonanceAffinity, 'embeddingSimilarity'>) {
+function bump(map: Map<string, ResonanceAffinity>, pid: string, key: 'sharedCircles' | 'sharedJourneys' | 'sharedPractices' | 'sharedPillars') {
   const a = map.get(pid) ?? { sharedCircles: 0, sharedJourneys: 0, sharedPractices: 0, sharedPillars: 0 }
   a[key] += 1
   map.set(pid, a)
@@ -218,6 +221,59 @@ async function traverseEdges(anchorId: string, edges: AnchorEdges): Promise<Map<
     /* partial traversal is fine; return whatever we gathered */
   }
   return affinityByCandidate
+}
+
+// ── Birth Chart Resonance (M2, owner 2026-12-17; LIVE-4404) ──────────────────────────
+// Behind CHART_RESONANCE_MEMBERS_ENABLED (off). When the anchor uses their chart AND turned Birth Chart Resonance
+// on, members in the same metro who did the same join the candidate pool, and the chart term (chartFit, at most
+// 30 percent of affinity) is set for every candidate who opted in too AND shares a Circle or the metro with the
+// anchor (the owner's pool rule). Everyone else is scored exactly as before. Consent to matching itself is still
+// checked afterwards, as for every candidate. FAIL-SAFE: any error leaves the map as the graph built it.
+
+const METRO_POOL_CAP = 1000
+
+const chartSideOf = (p: MatchPrefs): ChartSide => ({
+  sky: p.birthSky,
+  birth: p.birthData,
+  optedIn: p.astrologyOptIn && p.chartResonanceOptIn,
+  chartPublic: p.chartPublic,
+})
+
+async function applyChartTerm(anchorId: string, affinityByCandidate: Map<string, ResonanceAffinity>): Promise<void> {
+  if (!chartResonanceMembersOn()) return
+  try {
+    const anchorPrefs = (await getMatchPrefsFor([anchorId])).get(anchorId)
+    if (!anchorPrefs || !anchorPrefs.astrologyOptIn || !anchorPrefs.chartResonanceOptIn) return
+    const anchor = chartSideOf(anchorPrefs)
+
+    // Metro mates who also turned it on join the pool.
+    const admin = createAdminClient()
+    const { data: me } = await admin.from('profiles').select('nexus_region_id').eq('id', anchorId).maybeSingle()
+    const region = (me as { nexus_region_id: string | null } | null)?.nexus_region_id ?? null
+    const metro = new Set<string>()
+    if (region) {
+      const { data } = await admin.from('profiles').select('id').eq('nexus_region_id', region).neq('id', anchorId).limit(METRO_POOL_CAP)
+      for (const r of (data ?? []) as { id: string }[]) metro.add(r.id)
+    }
+    const prefs = await getMatchPrefsFor([...new Set([...affinityByCandidate.keys(), ...metro])])
+    for (const pid of metro) {
+      const p = prefs.get(pid)
+      if (!p || !p.astrologyOptIn || !p.chartResonanceOptIn || affinityByCandidate.has(pid)) continue
+      affinityByCandidate.set(pid, { sharedCircles: 0, sharedJourneys: 0, sharedPractices: 0, sharedPillars: 0 })
+    }
+
+    for (const [pid, aff] of affinityByCandidate) {
+      if (aff.sharedCircles <= 0 && !metro.has(pid)) continue
+      const p = prefs.get(pid)
+      if (!p) continue
+      const fit = chartFit(anchor, chartSideOf(p))
+      if (!fit) continue
+      aff.chartFit = fit.fit
+      aff.chartWhy = fit.why
+    }
+  } catch {
+    /* fail-safe: no chart term */
+  }
 }
 
 // ── Receptiveness traits (the re-ranker's down/up-weights) ────────────────────────
@@ -294,6 +350,9 @@ export async function generateMatches(anchorId: string, limit = 10): Promise<Res
       a.embeddingSimilarity = n.similarity
       affinityByCandidate.set(n.profileId, a)
     }
+
+    // Stage 2b: Birth Chart Resonance, when it is on and both people chose it (no-op otherwise).
+    await applyChartTerm(anchorId, affinityByCandidate)
 
     const candidateIds = [...affinityByCandidate.keys()]
     if (candidateIds.length === 0) return []

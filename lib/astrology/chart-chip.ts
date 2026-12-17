@@ -88,3 +88,14 @@ export function chipLine(chip: ChartChip | null): string | null {
     chip.hdType,
   ].filter(Boolean).join(' · ')
 }
+
+/** The sky matching may read (LIVE-4404). An "about right" time whose Rising or Human Design type does not hold
+ *  across the window falls back to the date-only planets, so matching never leans on a guessed placement. */
+export function skyForMatching(
+  sky: BirthSky | null,
+  birth: { timeConfidence?: TimeConfidence | null; stable?: StableUnderWindow | null } | null,
+): BirthSky | null {
+  if (!sky || sky.precision !== 'timed' || birth?.timeConfidence !== 'about') return sky
+  if (birth.stable?.rising && birth.stable.hdType) return sky
+  return { v: 2, precision: 'date-only', instantMs: sky.instantMs, personality: sky.personality }
+}
