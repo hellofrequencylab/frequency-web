@@ -967,6 +967,7 @@
 [data-design="frequency"] [data-kit="site"] .fc-crew-why .fc-feats{padding-top:0;border-top:0}
 [data-design="frequency"] [data-kit="site"] .fc-crew .pk-crew-buy{flex-direction:column;justify-content:center;gap:14px}
 [data-design="frequency"] [data-kit="site"] .fc-crew .pk-crew-buy>.pb-price{display:none}
+[data-design="frequency"] [data-kit="site"] .fc-crew .pk-crew-buy .pb-cta{width:100%;align-self:stretch;margin:0}
 [data-design="frequency"] [data-kit="site"] .fc-crew .pb-cta .btn{width:100%;justify-content:center}
 [data-design="frequency"] [data-kit="site"] .fc-crew .pk-crew-note{margin:0;font-size:13px;line-height:1.4}
 [data-design="frequency"] [data-kit="site"] .pb-sec.is-quiet{padding-block:18px}
