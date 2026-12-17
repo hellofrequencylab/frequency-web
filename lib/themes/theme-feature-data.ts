@@ -215,6 +215,10 @@ export const THEME_FEATURES: Record<ThemeFeatureId, ThemeFeatureCopy> = {
       ['What is the ask?', 'Each table ends with a round where everyone asks for one thing. The kit has a page and a block for it, so it is part of the look.'],
       ['Does it have a dark version?', 'Yes. Day is cream paper. Dusk is the same room after sunset, deep and warm. Switch any time from your editor.'],
       ['Can I change it later?', 'Press Change theme in your editor. Your words, offers and photos stay saved. Co-Work is only the dress they wear.'],
+      ['Will my Space look exactly like my website?', 'Your Space keeps Frequency’s page frame, so people on the network always know where they are. It wears your name, accent and offers.'],
+      ['What does it cost?', 'Free to start. Business when you charge.'],
+    ],
+  },
   celestial: {
     id: 'celestial',
     name: 'Celestial',
