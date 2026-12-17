@@ -40,8 +40,8 @@ const SESSION_MINUTES = 31
 /** The themes on offer. Owner 2026-12-16: "Bold: Not for Sale (Hearts on Fire parent)"; 22:05Z "None of the program sites can be
  *  for sale, but people can use a version of them"; 22:06Z "go" on the list Cyber Witch, Temple and Travel; 22:06:37Z "Honey can be for
  *  sale". Network is off (The Group wears the kit). Craftsman joined when it was offered (owner 2026-12-16: "For Sale: Craftsman",
- *  LIVE-4332). Every other theme stays free to use. */
-const SELLABLE_THEMES: readonly string[] = ['craftsman', 'cyberwitch', 'free-human', 'temple-kit', 'travel']
+ *  LIVE-4332). Boutique joined when it was offered (owner 2026-12-16: "For Sale: Craftsman Boutique", LIVE-4374). Every other theme stays free to use. */
+const SELLABLE_THEMES: readonly string[] = ['boutique', 'craftsman', 'cyberwitch', 'free-human', 'temple-kit', 'travel']
 
 /** Spaces that wear a sellable theme without counting as its user (owner 2026-12-16 22:01Z: "Royal temple doesn't count as
  *  using it for now"; Longtable Trips is the Travel demo). */
