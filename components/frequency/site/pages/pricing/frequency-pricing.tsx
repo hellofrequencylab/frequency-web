@@ -1032,7 +1032,7 @@ export function FrequencyPricing({
               <span aria-hidden="true">/</span>
               <span aria-current="page">Pricing</span>
             </nav>
-            <h1 className="h-xl">Simple pricing. Free to join.</h1>
+            <h1 className="fc-h1">Simple pricing. Free to join.</h1>
             <p className="fc-sub">
               Members are always free. Business is {business?.monthly ?? ''}, or {dollarsFromCents(yearMonthCents)} a month with the Founding Year.
             </p>

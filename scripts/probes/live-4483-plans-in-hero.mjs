@@ -20,7 +20,7 @@ const bad = []
 
 const hero = page.slice(page.indexOf('{founding ? (\n        <section className="phero pb-hero is-cards"'))
 if (!/<section className="phero pb-hero is-cards" data-screen-label="01 Hero">/.test(page) || !/<FoundingCards\b/.test(hero.slice(0, 4000))) bad.push('the plan cards are not inside the hero while the Founding Year sells')
-if (!/<h1 className="h-xl">Simple pricing\. Free to join\.<\/h1>/.test(hero)) bad.push('the hero headline is not short and plain')
+if (!/<h1 className="fc-h1">Simple pricing\. Free to join\.<\/h1>/.test(hero)) bad.push('the hero headline is not short and plain')
 if (!/<PlanPeriodSwitch[\s\S]{0,300}yearLabel="Founding Year"/.test(hero.slice(0, 4000))) bad.push('there is no Monthly / Founding Year switch in the hero')
 if (!/<p className="fc-offer" id="founding" aria-label="The Founding Year">/.test(page)) bad.push('the Founding Year offer is not one line with #founding')
 if (!/function FoundingCards\(/.test(page) || !/grid-template-rows:subgrid/.test(css) || !/\.fc-row\{display:grid;grid-template-columns:repeat\(3,/.test(css)) bad.push('the three cards do not share aligned rows')
