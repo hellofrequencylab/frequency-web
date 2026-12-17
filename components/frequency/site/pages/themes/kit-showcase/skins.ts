@@ -114,7 +114,14 @@ export const SKIN: Record<string,(A:string,T:string,a:Any)=>Record<string,Any>>=
   emF:"'Bricolage Grotesque',sans-serif",emStyle:'italic',emW:'600',eyeF:"700 11px/1 'Hanken Grotesk',sans-serif",eyeTrack:'.16em',eyeColor:T,markText:'●●',markW:'auto',markH:'auto',
   labelF:"700 10.5px/1.2 'Hanken Grotesk',sans-serif",labelTrack:'.12em',btnBg:A,btnColor:'#FFFFFF',btnR:'999px',btnClip:'none',btnF:"700 14px/1 'Hanken Grotesk',sans-serif",btnTrack:'.01em',btnCase:'none',btnShadow:`0 10px 22px -12px ${A}`,
   linkF:"700 13px/1 'Hanken Grotesk',sans-serif",linkTrack:'.04em',linkCase:'none',swR:'999px',chipR:'999px',grain:.12,blend:'multiply',dev:'rgba(90,52,28,.35)',
-  bdL:'9%',bdT:'4%',bdW:'82%',bdH:'92%',bdBg:'#F1E6D4',bdR:'32px',bdShadow:'inset 0 0 0 1px #E3D5C2'})
+  bdL:'9%',bdT:'4%',bdW:'82%',bdH:'92%',bdBg:'#F1E6D4',bdR:'32px',bdShadow:'inset 0 0 0 1px #E3D5C2'}),
+ // Boutique (LIVE-4282): linen ground, ink type, the sage (or the family's) action, an arched portrait frame, Playfair over Mona Sans with wide caps.
+ boutique:(A:string,T:string)=>({bg:`radial-gradient(45% 55% at 78% 26%,rgba(252,250,245,.95),transparent 70%),radial-gradient(40% 50% at 8% 92%,${A}14,transparent 70%),linear-gradient(180deg,#F6F3EC,#ECEDE4)`,text:'#1F261C',body:'#3E4C3A',muted:'#545E51',hair:'#DEDFD4',panel:'#FCFAF5',panelR:'24px',panelClip:'none',panelShadow:'0 14px 34px -16px rgba(21,33,26,.28)',
+  fd:"'Playfair',Georgia,serif",fdw:'300',fcase:'none',ftrack:'-0.01em',tsize:'clamp(48px,5.2vw,76px)',tlh:'1',fv:"'Playfair',Georgia,serif",fvStyle:'italic',fvw:'300',tagSize:'23px',fb:"'Mona Sans',sans-serif",numSize:'30px',
+  emF:"'Playfair',Georgia,serif",emStyle:'italic',emW:'300',eyeF:"600 11px/1 'Mona Sans',sans-serif",eyeTrack:'.26em',eyeColor:T,markText:'·',markW:'auto',markH:'auto',
+  labelF:"600 10.5px/1.2 'Mona Sans',sans-serif",labelTrack:'.22em',btnBg:A,btnColor:'#FBF8F2',btnR:'999px',btnClip:'none',btnF:"600 14px/1 'Mona Sans',sans-serif",btnTrack:'.02em',btnCase:'none',btnShadow:`0 14px 28px -16px ${A}A6`,
+  linkF:"600 13px/1 'Mona Sans',sans-serif",linkTrack:'.18em',linkCase:'uppercase',swR:'999px',chipR:'999px',grain:.1,blend:'multiply',dev:'rgba(21,33,26,.4)',
+  bdL:'9%',bdT:'4%',bdW:'82%',bdH:'92%',bdBg:'#F6F3EC',bdR:'999px 999px 28px 28px / 320px 320px 28px 28px',bdShadow:'inset 0 0 0 1px #DEDFD4'}),
 };
 
 export const DOTS=(c:string,pts:number[][])=>pts.map(([x,y,r])=>`radial-gradient(circle at ${x}% ${y}%,${c} 0 ${r}px,transparent ${r+.6}px)`).join(',');
@@ -183,7 +190,11 @@ export const DECO: Record<string,(A:string,a:Any)=>Any>={
   {s:'text',x:'68%',y:'52%',w:'min(720px,54vw)',ar:'1',rad:'999px 999px 24px 24px',bd:'1px dashed rgba(90,52,28,.16)',cen:1},
   {s:'cloud',x:'6%',y:'10%',w:'72px',ar:'1',rad:'999px',bg:`${A}26`,tf:'translate(-18px,0)'},
   {s:'cloud',x:'6%',y:'10%',w:'72px',ar:'1',rad:'999px',bg:'rgba(31,111,107,.16)',tf:'translate(18px,0)'},
-  {s:'full',x:'0',y:'calc(100% - 1px)',w:'100%',h:'1px',bg:`linear-gradient(90deg,transparent,${A},transparent)`,op:'.4'}]})
+  {s:'full',x:'0',y:'calc(100% - 1px)',w:'100%',h:'1px',bg:`linear-gradient(90deg,transparent,${A},transparent)`,op:'.4'}]}),
+ boutique:(A:string)=>({num:{c:'rgba(85,102,80,.07)',st:'0'},layers:[
+  {s:'text',x:'68%',y:'50%',w:'min(720px,54vw)',ar:'1',rad:'999px',bd:'1px solid rgba(85,102,80,.16)',cen:1},
+  {s:'cloud',x:'5%',y:'9%',w:'64px',ar:'1',rad:'999px',bg:`radial-gradient(circle at 35% 30%,#FCFAF5,${A})`,op:'.7'},
+  {s:'full',x:'0',y:'calc(100% - 1px)',w:'100%',h:'1px',bg:`linear-gradient(90deg,transparent,${A},transparent)`,op:'.4'}]}),
 };
 export const resolveDeco=(id:string,A:string,a:Any,flip:boolean)=>{const D=DECO[id](A,a);const lay=D.layers.map((L: Any)=>{const fromLeft=L.s==='full'||(L.s==='text'&&!flip)||(L.s==='cloud'&&flip);const tf0=L.cen?(fromLeft?'translate(-50%,-50%)':'translate(50%,-50%)'):'';
   return {l:fromLeft?L.x:'auto',r:fromLeft?'auto':L.x,t:L.y,w:L.w,h:L.h||'auto',ar:L.ar||'auto',bg:L.bg||'none',bd:L.bd||'0 solid transparent',rad:L.rad||'0',sh:L.sh||'none',op:L.op||'1',tf:(tf0+' '+(L.tf||'')).trim()||'none',mask:L.mask||'none'}});

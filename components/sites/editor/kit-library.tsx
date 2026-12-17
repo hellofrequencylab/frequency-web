@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { ALLOY_KIT_INDEX, CELESTIAL_KIT_INDEX, COWORK_KIT_INDEX, CRAFTSMAN_KIT_INDEX, CYBERWITCH_KIT_INDEX, DESIGNER_PROFILE_KIT_INDEX, KIT_INDEX, MINDLESS_KIT_INDEX, NETWORK_KIT_PROFILE_KIT_INDEX, NEW_WORLD_KIT_INDEX, SERVICES_KIT_INDEX, TEMPLE_KIT_PROFILE_KIT_INDEX, TRAVEL_KIT_INDEX } from '@/lib/sites/kits/registry'
+import { ALLOY_KIT_INDEX, BOUTIQUE_KIT_INDEX, CELESTIAL_KIT_INDEX, COWORK_KIT_INDEX, CRAFTSMAN_KIT_INDEX, CYBERWITCH_KIT_INDEX, DESIGNER_PROFILE_KIT_INDEX, KIT_INDEX, MINDLESS_KIT_INDEX, NETWORK_KIT_PROFILE_KIT_INDEX, NEW_WORLD_KIT_INDEX, SERVICES_KIT_INDEX, TEMPLE_KIT_PROFILE_KIT_INDEX, TRAVEL_KIT_INDEX } from '@/lib/sites/kits/registry'
 import { FREE_HUMAN_PROFILE_KIT_INDEX } from '@/lib/sites/kits/free-human-profile-index'
 import type { KitChanges } from '@/lib/sites/kits/apply'
 import type { KitApplyMode, KitNiche, SiteKit } from '@/lib/sites/kits/types'
@@ -33,6 +33,7 @@ const OWN_INDEX: Partial<Record<string, readonly KitRow[]>> = {
   Celestial: CELESTIAL_KIT_INDEX,
   Craftsman: CRAFTSMAN_KIT_INDEX,
   Alloy: ALLOY_KIT_INDEX,
+  Boutique: BOUTIQUE_KIT_INDEX,
 }
 
 export function starterKits(theme?: SiteKit['theme'], suggestedNiche?: KitNiche | null) {

@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-4282",
+  "title": "Boutique is released to every Space: library entry, starter kit, Spotlight preset, share card, /themes card and real pictures on its theme page",
+  "lane": "live",
+  "priority": "P2",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "lib/theme/site-style.ts",
+    "ref": "Owner 2026-12-16 21:45Z: \"duplicate themes with the full kit, available in the theme store\" (Shear Karma, call it Boutique). Part 3 of 3 after LIVE-4280 and LIVE-4281; pictures LIVE-4372."
+  },
+  "detail": "BEFORE: Boutique was held private with no Spaces (PRIVATE_THEME_SITES.boutique = []), so no picker, library, gallery or theme page offered it. FIX: off RETIRED_FROM_PICKERS and the private map; library entry (tagline, made for, signature) and manifest offered; the ten-page site doubles as its General kit (boutique-general, with the sign-up page) on its Theme tab and theme page; builder preview sample hero; Spotlight preset from its surface; share card; showcase card (data, skin, deco) with the LIVE-4372 shots; /themes/boutique slots kit, website, spotlight, email and space filled with rendered pictures (THEME_ASSETS_READY), so the page shows no \"picture on the way\". Shear stays private to its own Space. The Own This Theme sale list is left to its owner thread (its probe pins the list). Also: the theme launch gate (scripts/theme-launch-check.mjs) lists Boutique, and Craftsman, whose release left it out, so HYG-272 passes.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/live-4282.mjs",
+    "evidence": "Fails on main (Boutique is private and has no library entry or pictures). Passes on this branch.",
+    "checked": "2026-12-17"
+  },
+  "closed": "2026-12-16",
+  "wave": "W7"
+}

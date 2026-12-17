@@ -28,6 +28,7 @@ import travelManifest from './manifests/travel.manifest.json' with { type: 'json
 import coworkManifest from './manifests/cowork.manifest.json' with { type: 'json' }
 import celestialManifest from './manifests/celestial.manifest.json' with { type: 'json' }
 import alloyManifest from './manifests/alloy.manifest.json' with { type: 'json' }
+import boutiqueManifest from './manifests/boutique.manifest.json' with { type: 'json' }
 import templeManifest from './manifests/temple.manifest.json' with { type: 'json' }
 import wildheartManifest from './manifests/wildheart.manifest.json' with { type: 'json' }
 
@@ -199,6 +200,15 @@ export const THEME_LIBRARY: readonly ThemeLibraryEntry[] = [
     surfaces: surfaces('ready', 'ready'),
   },
   {
+    // Offered 2026-12-16 (LIVE-4282, owner: "duplicate themes with the full kit, available in the theme store"): the public twin of
+    // Shear, its own tokens and classes, with a ten-page starter site, Spotlight looks and emails that wear the Space's own logo.
+    id: 'boutique',
+    tagline: 'Slow down, you are here. A calm home for care work.',
+    madeFor: 'salons, spas, wellness studios, stylists, therapists and anyone whose work is unhurried care',
+    signature: 'Linen and sage with a deep forest band, arched portraits, film grain, a wide hairline serif and expanded caps. Linen by day, Evening by night.',
+    surfaces: surfaces('ready', 'ready'),
+  },
+  {
     // Offered 2026-12-16 (LIVE-4343, owner: "duplicate themes with the full kit, available in the theme store"): the public twin of
     // The Celestial Table, its sheet re-rooted from the private one, with its own starter site, Spotlight looks and eleven emails.
     id: 'celestial',
@@ -306,6 +316,7 @@ const THEME_MANIFESTS: Readonly<Record<string, ThemeManifestFacts>> = {
   cowork: coworkManifest,
   celestial: celestialManifest,
   alloy: alloyManifest,
+  boutique: boutiqueManifest,
   wildheart: wildheartManifest,
 }
 

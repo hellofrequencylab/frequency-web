@@ -42,6 +42,7 @@ const THEMES = [
   { gallery: 'celestial', site: 'celestial', slug: 'celestial', spot: 'celestial', email: 'lib/theme/celestial-kit-email.ts', source: 'project-files: Celestial Table export (private twin)' },
   { gallery: 'cowork', site: 'cowork', slug: 'cowork', spot: 'cowork', email: 'lib/theme/cowork-kit-email.ts', source: 'docs/design-systems/meld' },
   { gallery: 'craftsman', site: 'craftsman', slug: 'craftsman', spot: 'craftsman', email: 'lib/theme/house-kit-email.ts', source: 'project-files: Aiden Tyack design system (private twin)' },
+  { gallery: 'boutique', site: 'boutique', slug: 'boutique', spot: 'boutique', email: 'lib/theme/boutique-kit-email.ts', source: 'project-files: Shear export (private twin)' },
 ]
 
 // Real people and businesses that must never appear in a public kit (client Spaces and private themes). Lower case.
