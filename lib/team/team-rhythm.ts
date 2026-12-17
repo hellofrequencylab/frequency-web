@@ -21,7 +21,7 @@ const STRETCH = 0.52
 
 // ── 1. The weekly check-in ──────────────────────────────────────────────────────────────────────
 
-export const ENERGY_LEVELS = [
+const ENERGY_LEVELS = [
   { value: 1, label: 'Running on empty' },
   { value: 2, label: 'Low' },
   { value: 3, label: 'Steady' },
@@ -29,8 +29,8 @@ export const ENERGY_LEVELS = [
   { value: 5, label: 'Full of it' },
 ] as const
 /** At or under this, the Team page asks someone to check in on them. */
-export const LOW_ENERGY = 2
-export const CHECKIN_TEXT_MAX = 500
+const LOW_ENERGY = 2
+const CHECKIN_TEXT_MAX = 500
 
 type CheckInPrompt = { lead: string; heavy: string; need: string; from: string | null }
 
@@ -54,7 +54,7 @@ export function checkInPrompt(sky: BirthSky | null): CheckInPrompt {
   return tuned ? { ...tuned, from: `${hd!.authority.replace(' (outer authority)', '')} authority` } : { ...PLAIN_PROMPT, from: null }
 }
 
-export type TeamCheckIn = { profileId: string; weekStart: string; energy: number; heavy: string; need: string }
+type TeamCheckIn = { profileId: string; weekStart: string; energy: number; heavy: string; need: string }
 
 /** A check-in form read back safe: energy 1 to 5, two short texts. Null when the energy is missing. */
 export function readCheckIn(raw: { energy?: unknown; heavy?: unknown; need?: unknown }): Omit<TeamCheckIn, 'profileId' | 'weekStart'> | null {
