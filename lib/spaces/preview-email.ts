@@ -35,7 +35,7 @@ function escapeHtml(s: string): string {
 /** One paragraph's text as HTML: escaped, line breaks kept, bare links made clickable. */
 function paragraphHtml(p: string): string {
   return escapeHtml(p)
-    .replace(/(https?:\/\/[^\s<]+[^\s<.,;:!?)])/g, '<a href="$1" style="color:#A84A22;">$1</a>')
+    .replace(/(https?:\/\/[^\s<]+[^\s<.,;:!?)])/g, '<a href="$1" style="color:#26636F;">$1</a>')
     .replace(/\n/g, '<br>')
 }
 
