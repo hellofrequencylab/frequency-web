@@ -2,7 +2,7 @@
 // fixture Space, "Paper & Pine", in the Clay accent: the Website is the `cowork-general` kit Home inside the real SiteChrome and skin,
 // the Spotlight is the real Stack look (components/spotlight/cowork-kit-layouts.tsx), the Space is a Space page inside the real member
 // shell (Frequency keeps its frame, ADR-1906) and the Email is the real New near you letter (lib/theme/cowork-kit-email.ts).
-// Writes $RENDER_OUT/cowork-{home,spot,spacedesk,email}.html; the stylesheet is $RENDER_OUT/app.css from scripts/render/build-css.mjs.
+// Writes $RENDER_OUT/cowork-{home,home-night,spot,spacedesk,email}.html; the stylesheet is $RENDER_OUT/app.css from scripts/render/build-css.mjs.
 // Run: RENDER_OUT=<dir> pnpm exec vitest run -c scripts/render/vitest.render.config.ts scripts/render/cowork-theme-page.render.tsx
 // then node scripts/render/cowork-theme-page-shots.mjs <dir>
 import { createElement as h, type ComponentProps } from 'react'
@@ -70,7 +70,9 @@ it('renders the Co-Work theme page surfaces', async () => {
   const nav = pages.filter((p) => p.slug !== 'home').map((p) => ({ label: p.label, href: `/${p.slug}`, current: false }))
   const space = { spaceId: 'fixture', slug: SLUG, identity: { name: NAME }, events: EVENTS, team: [{ id: 'u1', name: 'June', avatarUrl: null }, { id: 'u2', name: 'Ravi', avatarUrl: null }], faqs: [{ question: 'Do I need to bring anything?', answer: 'Your laptop and whatever you are working on.' }, { question: 'Does it cost anything?', answer: 'No. Every table is free to join.' }], reviews: { count: 0, average: 0, latest: [] }, profile: { email: 'hello@paperandpine.example', phone: null, address: null } }
   const live = { events: [], circles: [], offerings: [], memberships: [], chapters: [] }
-  const skin = { theme: 'cowork', season: 'fall', register: 'day', family: 'clay' }
+  // The Website in both registers: Day, and Dusk (the owner's Register dial on Night) for the feature page's Night switch.
+  for (const register of ['day', 'night'] as const) {
+  const skin = { theme: 'cowork', season: 'fall', register, family: 'clay' }
   vi.useFakeTimers({ now: NOW, toFake: ['Date'] })
   const site = renderToStaticMarkup(
     h('div', { 'data-website-theme': 'CoWork', style: websiteThemeVars('CoWork' as never, clay as never) },
@@ -83,7 +85,8 @@ it('renders the Co-Work theme page surfaces', async () => {
     ),
   )
   vi.useRealTimers()
-  writeFileSync(`${out}/cowork-home.html`, doc(site))
+  writeFileSync(`${out}/cowork-home${register === 'night' ? '-night' : ''}.html`, doc(site))
+  }
 
   // ---- Spotlight: the Stack look for the same Space.
   const site0 = `https://${SLUG}.frequencylocal.com`
