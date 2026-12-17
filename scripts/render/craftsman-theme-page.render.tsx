@@ -6,6 +6,8 @@
 // Run: node scripts/render/build-css.mjs <dir>/app.css
 //      RENDER_OUT=<dir> pnpm exec vitest run -c scripts/render/vitest.render.config.ts scripts/render/craftsman-theme-page.render.tsx
 //      node scripts/render/craftsman-theme-page-shots.mjs <dir>
+// The /themes gallery card (LIVE-4334) renders the same pages once per accent: set CR_ACCENT to walnut, saddle, forest, moss or
+// oxblood (default walnut), then run node scripts/render/craftsman-showcase-shots.mjs <dir> <same id>.
 import { createElement as h, type ComponentProps } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { prerenderToNodeStream } from 'react-dom/static'
@@ -59,7 +61,9 @@ it('renders the Craftsman theme page surfaces', async () => {
   const { spacePageSiteFaces } = await import('@/lib/theme/site-style')
   const { frequencyAccentVars } = await import('@/lib/spaces/accent')
   const { parseSpaceTheme } = await import('@/lib/theme/space-themes')
-  const accent = CRAFTSMAN_ACCENTS.walnut.day.accent
+  const family = (process.env.CR_ACCENT || 'walnut') as keyof typeof CRAFTSMAN_ACCENTS
+  if (!CRAFTSMAN_ACCENTS[family]) throw new Error(`unknown CR_ACCENT ${family}`)
+  const accent = CRAFTSMAN_ACCENTS[family].day.accent
   // Under Vitest the skin sheet starts empty (components/sites/site-skin-style.tsx); hand it the real one, as the server would.
   const { setServerSheetForTests } = await import('@/components/sites/site-skin-style')
   const { siteSkinCss } = await import('@/components/sites/site-skin-css')
@@ -79,7 +83,7 @@ it('renders the Craftsman theme page surfaces', async () => {
         h('style', null, WEBSITE_TOKEN_CSS),
         h(SiteChrome as never, {
           brandName: NAME, homeHref: '/', links: pages.map((p) => ({ label: p.label, href: p.slug === 'home' ? '/' : `/${p.slug}`, current: p.slug === 'home' })), cta: null, themeFonts: true,
-          skin: { theme: 'craftsman', season: 'fall', register, family: 'walnut' }, logoUrl: null, logoMode: null,
+          skin: { theme: 'craftsman', season: 'fall', register, family }, logoUrl: null, logoMode: null,
           tagline: null, footer: FOOTER, credit: 'badge', spaceSlug: 'hollowoak',
         } as never,
         h(WebsiteDocument as never, { doc: home.doc, theme: 'Craftsman', config, metadata: { space: { spaceId: 'fixture', slug: 'hollowoak' } }, live, links, origin: 'https://example.com', title: home.label } as never)),
@@ -89,13 +93,13 @@ it('renders the Craftsman theme page surfaces', async () => {
   }
 
   // ---- Spotlight: the story layout with the theme's coaching copy as a live page.
-  const content = houseKitSpotlightContent('craftsman', { name: NAME, sample: true })
+  const content = houseKitSpotlightContent('craftsman', { name: NAME, sample: true, accent })
   const spot = renderToStaticMarkup(h(HouseKitSpotlightLayout as never, { layout: 'craftsman-kit:story', content }))
   writeFileSync(`${out}/craftsman-spot.html`, `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">${FONTS}<style>html{scrollbar-width:none}body{margin:0}</style></head><body><main style="position:relative;margin:0 auto;max-width:36rem">${spot}</main></body></html>`)
 
   // ---- Email: the house kit note, the one a maker sends most.
   const mail = houseKitNoteEmail(
-    { theme: 'craftsman', spaceName: NAME, mastheadNote: 'The workshop · Your town', postalLine: `${NAME}, Your town`, siteUrl: 'https://example.com', siteLabel: 'example.com', unsubscribeUrl: 'https://example.com/unsubscribe', manageUrl: 'https://example.com/manage' } as never,
+    { theme: 'craftsman', spaceName: NAME, mastheadNote: 'The workshop · Your town', postalLine: `${NAME}, Your town`, siteUrl: 'https://example.com', siteLabel: 'example.com', unsubscribeUrl: 'https://example.com/unsubscribe', manageUrl: 'https://example.com/manage', accent } as never,
     {
       subject: 'The new belts are on the bench', title: 'New belts,', em: 'cut this week.', lead: 'A short run of belts in two leathers is on the bench now. Each one is cut, stitched and finished by hand, and numbered when it is done.',
       ctaLabel: 'See the new work', ctaUrl: 'https://example.com/shop', coverUrl: `https://frequencylocal.com${photo('hands-stitching-a-strap')}`, coverAlt: 'Hands stitching a leather strap at a bench',
@@ -105,7 +109,7 @@ it('renders the Craftsman theme page surfaces', async () => {
   )
   writeFileSync(`${out}/craftsman-email.html`, mail.html.replaceAll('https://frequencylocal.com/sites/', '/sites/').replace('</head>', `${FONTS}<style>html{scrollbar-width:none}</style></head>`))
 
-  // ---- Space: a Space page inside the real member shell, in the walnut accent.
+  // ---- Space: a Space page inside the real member shell, in the picked accent.
   const nav = h('nav', { className: 'tabs' }, ['Home', 'Calendar', 'Offerings', 'About', 'Library'].map((n, i) => h('a', { key: n, href: '#', className: i === 0 ? 'on' : undefined }, n)))
   const page = h(
     AccentScope,
