@@ -5,7 +5,8 @@
 //
 //   node scripts/theme-launch-check.mjs                       static rows, every public theme
 //   node scripts/theme-launch-check.mjs --theme=travel        one theme (gallery id, site id or slug)
-//   node scripts/theme-launch-check.mjs --live                also fetch /themes/<slug>, every picture on it and its og:image
+//   node scripts/theme-launch-check.mjs --live                also fetch /themes/<slug>, every picture on it and its og:image,
+//                                                             and read the page at 390 and 1440 for tall, cropped and overlapped pictures (line 12)
 //   node scripts/theme-launch-check.mjs --live --shots        also screenshot each page at 390 and 1440 (Playwright)
 //   node scripts/theme-launch-check.mjs --json                print the rows as JSON
 //
@@ -124,7 +125,9 @@ function staticRows(t) {
   } else {
     const slots = ['kit', 'website', 'spotlight', 'email', 'space', 'share']
     const miss = slots.filter((s) => !assetsReady.includes(`'${t.site}/${s}'`))
-    row(name, '8 Theme page pictures', miss.length ? 'FAIL' : 'PASS', miss.length ? `generic kit page shows "picture on the way" for ${miss.join(', ')} (THEME_ASSETS_READY)` : 'generic kit page, all slots ready')
+    // The generic kit page (FrequencyThemeKit) draws a collage and text-only cards: a public theme never launches on it, even with
+    // every slot ready (Boutique, 2026-12-17). Give it a THEME_FEATURES entry (lib/themes/theme-feature-data.ts) or its own route.
+    row(name, '8 Theme page pictures', 'FAIL', `generic kit page${miss.length ? ` with "picture on the way" for ${miss.join(', ')}` : ''}: a public theme needs a feature page (THEME_FEATURES entry) or its own route`)
   }
   void route
   // 9. Editor pickers + starter kit
@@ -145,7 +148,7 @@ function staticRows(t) {
   else row(name, '10 Generic content', dated ? 'WARN' : 'PASS', dated ? `gallery Spotlight sample carries a calendar date ("${dated[0]}"): use a weekday + time` : `${files.length} files scanned, no real names`)
 }
 
-async function liveRows(t, shots) {
+async function liveRows(t, browser, shots) {
   const name = t.gallery
   const url = `${BASE}/themes/${t.slug}`
   const res = await fetch(url, { redirect: 'manual' })
@@ -164,20 +167,93 @@ async function liveRows(t, shots) {
   const text = html.toLowerCase()
   const names = REAL_NAMES.filter((n) => text.includes(n))
   row(name, '10 Generic content (live page)', names.length ? 'FAIL' : 'PASS', names.length ? names.join(', ') : 'no real names on the page')
-  if (shots) {
+  if (browser) {
     const dir = path.join(root, '.theme-launch')
-    fs.mkdirSync(dir, { recursive: true })
+    if (shots) fs.mkdirSync(dir, { recursive: true })
     for (const w of [390, 1440]) {
-      const page = await shots.newPage({ viewport: { width: w, height: w === 390 ? 844 : 900 } })
+      const page = await browser.newPage({ viewport: { width: w, height: w === 390 ? 844 : 900 } })
       await page.goto(url, { waitUntil: 'load', timeout: 60000 })
       await page.evaluate(async () => { for (let y = 0; y < document.body.scrollHeight; y += 600) { window.scrollTo(0, y); await new Promise((r) => setTimeout(r, 120)) } window.scrollTo(0, 0) })
       await page.waitForTimeout(800)
-      await page.screenshot({ path: path.join(dir, `${name}-${w}.png`), fullPage: true })
+      if (shots) await page.screenshot({ path: path.join(dir, `${name}-${w}.png`), fullPage: true })
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
+      const layout = [...(await page.evaluate(LAYOUT_FAULTS)), ...(await page.evaluate(COVERED_HEADINGS))]
       await page.close()
-      row(name, `11 ${w === 390 ? 'Phone 390' : 'Desktop 1440'}`, overflow > 1 ? 'FAIL' : 'PASS', overflow > 1 ? `page scrolls sideways by ${overflow}px` : `.theme-launch/${name}-${w}.png (look at it)`)
+      const label = w === 390 ? 'Phone 390' : 'Desktop 1440'
+      row(name, `11 ${label}`, overflow > 1 ? 'FAIL' : 'PASS', overflow > 1 ? `page scrolls sideways by ${overflow}px` : shots ? `.theme-launch/${name}-${w}.png (look at it)` : 'no sideways scroll')
+      row(name, `12 Layout ${label}`, layout.length ? 'FAIL' : 'PASS', layout.length ? layout.slice(0, 4).join('; ') : 'no picture taller than 1.5 screens, none cropped past half, no heading overlapped')
     }
   }
+}
+
+// Line 12 (HYG-274): what a person sees at a glance and the counts above cannot. Runs in the page, so it is self-contained.
+// - Tall: any picture drawn taller than 1.5 viewports (a Spotlight shot three screens tall).
+// - Cropped: object-fit cover/none showing under half of the picture, or a clipping box hiding over half of it (a collage cut in its frame).
+// - Overlap: an in-flow picture or card drawn across a heading it is not part of (a heading over the last card).
+function LAYOUT_FAULTS() {
+  const vh = window.innerHeight
+  const out = []
+  const sy = window.scrollY
+  const box = (el) => { const r = el.getBoundingClientRect(); return { x: r.left, y: r.top + sy, w: r.width, h: r.height } }
+  const nameOf = (el) => (el.getAttribute('alt') || el.currentSrc || el.className || el.tagName).toString().split('/').pop().slice(0, 40)
+  const imgs = [...document.querySelectorAll('main img')].filter((i) => i.naturalWidth > 0 && i.getBoundingClientRect().width > 40)
+  const heads = [...document.querySelectorAll('main h1, main h2, main h3')].map(box)
+  // A backdrop (a hero photo with the page's heading drawn on it) is cropped to fill on purpose.
+  const backdrop = (b) => heads.some((h) => h.x + h.w / 2 > b.x && h.x + h.w / 2 < b.x + b.w && h.y + h.h / 2 > b.y && h.y + h.h / 2 < b.y + b.h)
+  for (const img of imgs) {
+    const b = box(img)
+    if (b.h > vh * 1.5) out.push(`picture ${Math.round(b.h)}px tall (${(b.h / vh).toFixed(1)} screens): ${nameOf(img)}`)
+    if (backdrop(b)) continue
+    const fit = getComputedStyle(img).objectFit
+    if (fit === 'cover' || fit === 'none') {
+      const ni = img.naturalWidth / img.naturalHeight, nb = b.w / b.h
+      const shown = fit === 'cover' ? Math.min(ni, nb) / Math.max(ni, nb) : Math.min(1, b.w / img.naturalWidth) * Math.min(1, b.h / img.naturalHeight)
+      if (shown < 0.5) out.push(`picture shows ${Math.round(shown * 100)}% of itself (object-fit ${fit}): ${nameOf(img)}`)
+    }
+    for (let p = img.parentElement; p && p !== document.body; p = p.parentElement) {
+      const cs = getComputedStyle(p)
+      if (cs.overflow === 'visible' && cs.overflowX === 'visible' && cs.overflowY === 'visible') continue
+      if (cs.overflowX === 'auto' || cs.overflowX === 'scroll' || cs.overflowY === 'auto' || cs.overflowY === 'scroll') break
+      const c = box(p)
+      const iw = Math.max(0, Math.min(b.x + b.w, c.x + c.w) - Math.max(b.x, c.x)), ih = Math.max(0, Math.min(b.y + b.h, c.y + c.h) - Math.max(b.y, c.y))
+      const seen = (iw * ih) / (b.w * b.h)
+      if (seen < 0.5) out.push(`picture ${Math.round(seen * 100)}% visible in its frame: ${nameOf(img)}`)
+      break
+    }
+  }
+  const inFlow = (el) => { for (let e = el; e && e !== document.body; e = e.parentElement) { const p = getComputedStyle(e).position; if (p === 'absolute' || p === 'fixed') return false } return true }
+  const things = [...imgs, ...document.querySelectorAll('main article, main [class*="card" i]')].filter(inFlow)
+  for (const h of document.querySelectorAll('main h1, main h2, main h3')) {
+    if (!inFlow(h) || !h.textContent.trim()) continue
+    const hb = box(h)
+    if (!hb.w || !hb.h) continue
+    for (const t of things) {
+      if (t.contains(h) || h.contains(t)) continue
+      const tb = box(t)
+      const iw = Math.min(hb.x + hb.w, tb.x + tb.w) - Math.max(hb.x, tb.x), ih = Math.min(hb.y + hb.h, tb.y + tb.h) - Math.max(hb.y, tb.y)
+      if (iw > 4 && ih > 4 && (iw * ih) / (hb.w * hb.h) > 0.15) { out.push(`heading "${h.textContent.trim().slice(0, 30)}" overlaps ${t.tagName === 'IMG' ? 'picture' : 'card'} ${nameOf(t)}`); break }
+    }
+  }
+  return [...new Set(out)]
+}
+
+// A heading something else is drawn on top of: scroll to each one and ask what the page draws at three points along its first line.
+async function COVERED_HEADINGS() {
+  const out = []
+  for (const h of document.querySelectorAll('main h1, main h2, main h3')) {
+    if (!h.textContent.trim() || getComputedStyle(h).visibility === 'hidden') continue
+    h.scrollIntoView({ block: 'center' })
+    await new Promise((r) => setTimeout(r, 30))
+    const range = document.createRange()
+    range.selectNodeContents(h)
+    const line = range.getClientRects()[0]
+    if (!line || !line.width) continue
+    const ys = line.top + line.height / 2
+    const hits = [0.2, 0.5, 0.8].map((f) => document.elementFromPoint(line.left + line.width * f, ys)).filter((e) => e && !h.contains(e) && !e.contains(h))
+    if (hits.length >= 2) out.push(`heading "${h.textContent.trim().slice(0, 30)}" is drawn under ${(hits[0].className || hits[0].tagName).toString().slice(0, 30)}`)
+  }
+  window.scrollTo(0, 0)
+  return out
 }
 
 const pick = THEMES.filter((t) => !only.length || only.some((o) => [t.gallery, t.site, t.slug].includes(o)))
@@ -187,15 +263,12 @@ if (!pick.length) {
 }
 for (const t of pick) staticRows(t)
 if (flag('live')) {
-  let browser = null
-  if (flag('shots')) {
-    // The repo's @playwright/test, else the machine's global playwright (the cloud box), resolved like require().
-    const req = createRequire(path.join(root, 'package.json'))
-    let pw
-    try { pw = req('@playwright/test') } catch { pw = req('playwright') }
-    browser = await pw.chromium.launch({ executablePath: fs.existsSync('/opt/pw-browsers/chromium') ? '/opt/pw-browsers/chromium' : undefined })
-  }
-  for (const t of pick) await liveRows(t, browser)
+  // Line 11 and 12 read the page in a browser: the repo's @playwright/test, else the machine's global playwright (the cloud box).
+  const req = createRequire(path.join(root, 'package.json'))
+  let pw
+  try { pw = req('@playwright/test') } catch { pw = req('playwright') }
+  const browser = await pw.chromium.launch({ executablePath: fs.existsSync('/opt/pw-browsers/chromium') ? '/opt/pw-browsers/chromium' : undefined })
+  for (const t of pick) await liveRows(t, browser, flag('shots'))
   await browser?.close()
 }
 
