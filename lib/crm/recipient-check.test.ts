@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { checkFounderRecipient, specificPart } from './recipient-check'
+import { checkFounderRecipient } from './recipient-check'
 
 const ok = {
   firstName: 'Rebekah',
@@ -31,6 +31,7 @@ describe('the recipient check (EMAIL-124)', () => {
   })
 
   it('takes the stock words off a line', () => {
-    expect(specificPart('I came across your adult jiu-jitsu and boxing classes, and I love what you are up to.')).toBe('your adult jiu-jitsu and boxing classes')
+    expect(checkFounderRecipient({ ...ok, personalLine: 'I came across your adult jiu-jitsu and boxing classes, and I love what you are up to.' })).toEqual([])
+    expect(checkFounderRecipient({ ...ok, personalLine: 'I came across your studio, and I love what you are up to.' })[0]).toMatch(/generic/)
   })
 })

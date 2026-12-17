@@ -6,7 +6,7 @@
 // when the note invites them to put something on Frequency, the thing it names. A failure HOLDS the step with
 // these reasons (the automation console lists it with an edit box); nothing is dropped. PURE.
 
-export interface RecipientFacts {
+interface RecipientFacts {
   /** The filled {{first_name}} ("there" when no person's name was found). */
   firstName: string
   /** The filled {{personal_line}}. */
@@ -27,7 +27,7 @@ const STOCK = [
 ]
 
 /** The specific part of a personal line: the line without its stock opening and closing. */
-export function specificPart(line: string): string {
+function specificPart(line: string): string {
   let s = (line ?? '').replace(/[’‘]/g, "'").replace(/\s+/g, ' ').trim()
   for (const re of STOCK) s = s.replace(re, '')
   return s.replace(/[,.!\s]+$/, '').trim()
