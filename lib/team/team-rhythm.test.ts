@@ -22,7 +22,7 @@ describe('checkInPrompt', () => {
     expect(p.heavy.length).toBeGreaterThan(0)
   })
   it('falls back to plain questions without a birth time', () => {
-    expect(checkInPrompt({ ...SKY, precision: 'date' } as BirthSky).from).toBeNull()
+    expect(checkInPrompt({ ...SKY, precision: 'date-only' } as BirthSky).from).toBeNull()
     expect(checkInPrompt(null).heavy).toBe('What felt heavy this week?')
   })
 })
@@ -80,7 +80,7 @@ describe('roleFit', () => {
     expect(r[0].why).toContain('a Projector')
   })
   it('reads the Sun for a date-only chart and is null without one', () => {
-    const r = roleFit({ ...SKY, precision: 'date', angles: undefined } as BirthSky)!
+    const r = roleFit({ ...SKY, precision: 'date-only', angles: undefined } as BirthSky)!
     expect(r[0].why[0]).toMatch(/^Sun in /)
     expect(roleFit(null)).toBeNull()
   })
