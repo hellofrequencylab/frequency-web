@@ -199,7 +199,8 @@ function comparison(input: PricingBoxInput): PricingBoxData['comparison'] {
     ['Tips, no platform fee, plus card processing', [YES, YES, YES, YES]],
     ['Donations', [YES, YES, YES, YES]],
     ['Tickets, memberships, shop', [NONE, YES, YES, YES]],
-    ['Vera AI', [NONE, 'Add-on', YES, YES]],
+    // Vera is included on every paid plan (owner 2026-12-12, pricing simplification): never an add-on on Business.
+    ['Vera AI', [NONE, YES, YES, YES]],
     ['Custom domain', [NONE, 'Add-on', YES, YES]],
     ['Partner Spaces', [NONE, NONE, YES, NONE]],
     ['Chapters', [NONE, NONE, NONE, `${NETWORK_PLAN.includedChapters} to ${NETWORK_PLAN.maxChapters}`]],

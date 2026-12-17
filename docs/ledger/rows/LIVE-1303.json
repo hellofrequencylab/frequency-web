@@ -1,0 +1,14 @@
+{
+  "id": "LIVE-1303",
+  "patch": {
+    "verify": {
+      "kind": "cmd",
+      "cmd": "node scripts/probes/live-4481-membership-monthly-first.mjs scripts/probes/member-pricing-box.mjs",
+      "note": "Fails when an old plan ladder or per-allowance box comes back, when /offer or Space billing stop mounting the pricing box, or when a price is typed into it instead of read from the catalog. The /upgrade mount line is retired by LIVE-4481 (owner card 2026-12-17, monthly-first Membership page)."
+    }
+  },
+  "append": {
+    "detail": "2026-12-17: owner card \"Build the mock as shown\" (LIVE-4481) gave /upgrade its own monthly-first Membership page; verify now runs through the LIVE-4481 wrapper."
+  },
+  "wave": "W7"
+}

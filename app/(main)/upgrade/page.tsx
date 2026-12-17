@@ -1,7 +1,7 @@
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import { FocusTemplate } from '@/components/templates'
-import { MemberPricingBox } from '@/components/pricing/member-pricing-box'
+import { MembershipPlans } from '@/components/pricing/membership-plans'
 import { loadOwnedSpaceContext, loadPersonalContext, loadPricingBoxData } from '@/lib/pricing/member-pricing-load'
 
 // MEMBER UPGRADE SURFACE. The member's own place to see where they stand and change it: the pricing box
@@ -39,14 +39,16 @@ export default async function UpgradePage({ searchParams }: { searchParams: Prom
     <FocusTemplate
       width="wide"
       title="Membership"
-      description="Joining is free, and so is opening a Space. Crew is a way to back the work, at any amount you like."
+      description="Members are always free. Business and Collective carry every tool, Vera included."
     >
       {thanked && (
         <p role="status" className="mb-6 rounded-card bg-surface px-4 py-3 text-center text-body-sm text-text">
           Thank you for backing the work. Your receipt is on its way.
         </p>
       )}
-      <MemberPricingBox data={data} focus="personal" personal={personal} space={space} />
+      {/* MONTHLY FIRST (owner card 2026-12-17, "Build the mock as shown", LIVE-4481): the same story as /pricing, three
+          priced cards side by side, the Founding Year as the saving, the Crew from the Member card. */}
+      <MembershipPlans data={data} personal={personal} space={space} />
       {/* What the money does, stated plainly (CONTENT-VOICE: no narrated feelings, skeptic test). */}
       <p className="mt-8 px-4 text-center text-meta leading-relaxed text-subtle">
         A paid membership keeps Frequency independent. It pays the people and the infrastructure that run it, so
