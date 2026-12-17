@@ -113,7 +113,7 @@ export const TASKS: readonly TaskDef[] = [
   t('C17', 'Bookings and services', 'space:offerings', set('offerings'), 'Make a 30-minute service.', 'auto', { play: 'Book it from the guest view.' }),
   t('C18', 'Getting paid, the tour', 'space:payments', set('payments'), 'Draft a ticket tier, a product and a membership tier. Checkout is off in sandboxes.', 'auto'),
   // The tour opens the console, where the Website builder button lives: settings/websites is the Network-only
-  // client websites screen and 404s on a sandbox (LIVE-4422).
+  // client websites screen and 404s on a sandbox (LIVE-4432).
   t('C19', 'Website and themes', 'space:websites', sb('/manage'), 'Open the Website builder from your console and pick a theme.', 'auto', { play: 'Edit the home hero and preview it.' }),
   t('C20', 'Space codes', 'space:qr', set('qr'), 'Make one editable door code.', 'auto', { play: 'Point it at your event.' }),
   t('C21', 'Space team and collaborators', 'space:members', set('members'), 'Give your buddy an editor seat.', 'auto', { play: 'Then remove it.' }),
