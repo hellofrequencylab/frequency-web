@@ -5,7 +5,7 @@ import { previewLinks } from '@/lib/spotlight/preview-target'
 import { readSpaceEmailStyle } from '@/lib/spaces/email-colors'
 import { readDelivery } from '@/lib/commerce/delivery'
 
-// TEAM ONBOARDING, the proofs: how an Auto task is checked off. Each proof is one narrow read of what the
+// TEAM ONBOARDING, the proofs: how an Auto task (since 2026-12-17, a section of a study block) is checked off. Each proof is one narrow read of what the
 // teammate made, mostly inside their own sandbox Space, and answers in a plain sentence when it is not there
 // yet. A proof only ever reads; passing one is recorded by the Journey engine's own lesson progress.
 //
@@ -20,7 +20,7 @@ import { readDelivery } from '@/lib/commerce/delivery'
 interface ProofContext {
   db: ReturnType<typeof createAdminClient>
   profileId: string
-  /** The teammate's sandbox Space id; null before task A7. */
+  /** The teammate's sandbox Space id; null before they make it (block 1.3, section A7). */
   sandbox: string | null
 }
 
@@ -28,7 +28,7 @@ interface ProofContext {
 type Proof = (c: ProofContext) => Promise<string | null>
 
 const HEAD = { count: 'exact', head: true } as const
-const NO_SANDBOX = 'Make your sandbox first. That is task A7.'
+const NO_SANDBOX = 'Make your sandbox first. It is in Start here, block 1.3.'
 
 /** Rows a head-count query matched (0 on an error, so a failed read never passes a proof). */
 async function n(query: PromiseLike<{ count: number | null }>): Promise<number> {
@@ -51,7 +51,7 @@ const sandboxJourneys = (c: ProofContext & { sandbox: string }) => ids(c.db.from
 /** Audit rows the teammate wrote for one action key (lib/admin/audit.ts). */
 const audited = (c: ProofContext, action: string) => n(c.db.from('admin_audit_log').select('id', HEAD).eq('actor_id', c.profileId).eq('action', action))
 
-/** A to-do assigned to the teammate and finished (A9 and L8.12 read the same thing). */
+/** A to-do assigned to the teammate and finished (A9). */
 const finishedTodo: Proof = async (c) =>
   (await n(c.db.from('crm_tasks').select('id', HEAD).eq('assignee_profile_id', c.profileId).not('completed_at', 'is', null))) > 0
     ? null
@@ -342,13 +342,6 @@ const PROOFS: Record<string, Proof> = {
       ? null
       : 'No finished lesson in Launch 101 yet.'
   },
-  'L2.12': inSandbox(async (c) => {
-    const plans = await sandboxJourneys(c)
-    if (!plans.length) return 'Your sandbox has no Journey yet.'
-    return (await n(c.db.from('journey_enrollments').select('id', HEAD).eq('profile_id', c.profileId).in('plan_id', plans).not('completed_at', 'is', null))) > 0
-      ? null
-      : 'Your sandbox Journey is not finished yet.'
-  }),
   'L2.8': async (c) => {
     if (!(await audited(c, 'content.challenge.create'))) return 'You have not added a practice challenge yet.'
     return (await audited(c, 'content.challenge.delete')) > 0 ? null : 'The challenge is there. Now delete it.'
@@ -401,7 +394,6 @@ const PROOFS: Record<string, Proof> = {
       ? null
       : 'No date vote confirmed in your sandbox yet.',
   ),
-  'L3.13': suppressed,
   'L4.1': inSandbox(async (c) =>
     (await n(c.db.from('campaigns').select('id', HEAD).eq('space_id', c.sandbox).eq('created_by', c.profileId).not('block_json', 'is', null))) > 0
       ? null
@@ -455,7 +447,6 @@ const PROOFS: Record<string, Proof> = {
   'L7.5': async (c) => ((await audited(c, 'member.magic_link.sent')) > 0 ? null : 'You have not sent a sign-in link yet.'),
   'L8.3': async (c) => ((await n(c.db.from('pages').select('id', HEAD).eq('updated_by', c.profileId))) > 0 ? null : 'You have not saved a page in the page editor yet.'),
   'L8.11': async (c) => ((await audited(c, 'build_access.revoke')) > 0 ? null : 'You have not revoked a library grant yet.'),
-  'L8.12': finishedTodo,
   'L9.2': async (c) =>
     (await n(c.db.from('admin_audit_log').select('id', HEAD).eq('actor_id', c.profileId).in('action', ['role.assign', 'web_role.assign']))) >= 2
       ? null

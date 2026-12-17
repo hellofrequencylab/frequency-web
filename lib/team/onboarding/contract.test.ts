@@ -4,31 +4,31 @@ import { BUDDY_NUDGE_DAYS, CORE_TRACKS, ONBOARDING_HOME, readPicks, SANDBOX_ARCH
 const base = { group: 'operations' as const, staffRole: null, buildRoles: [], communityRole: null }
 
 describe('team onboarding contract', () => {
-  it('has 12 tracks, three of them core', () => {
-    expect(TRACKS).toHaveLength(12)
-    expect(CORE_TRACKS).toEqual(['team-a-welcome', 'team-b-member', 'team-c-space'])
+  it('has 6 tracks, two of them core', () => {
+    expect(TRACKS).toHaveLength(6)
+    expect(CORE_TRACKS).toEqual(['team-start', 'team-space'])
   })
   it('gives a staffer with no role only the core', () => {
     expect(tracksForPerson(base)).toEqual(CORE_TRACKS)
   })
-  it('opens marketing layers by staff role', () => {
-    const layers: TrackSlug[] = ['team-l3-sales', 'team-l4-email', 'team-l5-growth']
+  it('opens the growth layer by staff role', () => {
+    const layers: TrackSlug[] = ['team-growth']
     expect(tracksForPerson({ ...base, staffRole: 'marketer' })).toEqual([...CORE_TRACKS, ...layers])
   })
-  it('gives the Crew the hosting layer and owners every layer', () => {
-    expect(tracksForPerson({ ...base, group: 'crew' })).toContain('team-l1-hosting')
-    expect(tracksForPerson({ ...base, staffRole: 'owner' })).toHaveLength(12)
+  it('gives the Crew the community layer and owners every layer', () => {
+    expect(tracksForPerson({ ...base, group: 'crew' })).toContain('team-community')
+    expect(tracksForPerson({ ...base, staffRole: 'owner' })).toHaveLength(6)
   })
   it('applies picks but never removes core', () => {
-    const picks = readPicks({ add: ['team-l6-money', 'nope'], remove: ['team-a-welcome'], buddy: 'p1' })
-    expect(picks.add).toEqual(['team-l6-money'])
-    expect(tracksForPerson(base, picks)).toEqual([...CORE_TRACKS, 'team-l6-money'])
+    const picks = readPicks({ add: ['team-money', 'nope'], remove: ['team-start'], buddy: 'p1' })
+    expect(picks.add).toEqual(['team-money'])
+    expect(tracksForPerson(base, picks)).toEqual([...CORE_TRACKS, 'team-money'])
   })
   it('opens level 2 after core and level 3 after one layer', () => {
-    expect(trackOpen('team-l3-sales', ['team-a-welcome'])).toBe(false)
-    expect(trackOpen('team-l3-sales', [...CORE_TRACKS])).toBe(true)
-    expect(trackOpen('team-l8-platform', [...CORE_TRACKS])).toBe(false)
-    expect(trackOpen('team-l8-platform', [...CORE_TRACKS, 'team-l3-sales'])).toBe(true)
+    expect(trackOpen('team-growth', ['team-start'])).toBe(false)
+    expect(trackOpen('team-growth', [...CORE_TRACKS])).toBe(true)
+    expect(trackOpen('team-platform', [...CORE_TRACKS])).toBe(false)
+    expect(trackOpen('team-platform', [...CORE_TRACKS, 'team-growth'])).toBe(true)
   })
   it('pins the places and clocks the plan names', () => {
     expect(TEAM_ONBOARDING_SPACE_SLUG).toBe('hq')
@@ -37,8 +37,8 @@ describe('team onboarding contract', () => {
     expect(STUCK_DAYS).toBeLessThan(BUDDY_NUDGE_DAYS)
     expect(SANDBOX_ARCHIVE_DAYS).toBe(90)
   })
-  it('a task names its track, feature and check', () => {
-    const task: TaskDef = { key: 'C5', track: 'team-c-space', title: 'Events and series', feature: 'route:/events', tourHref: '/events', sandboxHref: '/spaces/{sandbox}/manage', build: 'One event and one weekly series', check: 'auto', proof: 'C5', version: 1, verifiedOn: '2026-12-14' }
-    expect(TRACKS.some((t) => t.slug === task.track)).toBe(true)
+  it('a task names its feature and check', () => {
+    const task: TaskDef = { key: 'C5', title: 'Events and series', feature: 'route:/events', tourHref: '/events', sandboxHref: '/spaces/{sandbox}/manage', build: 'One event and one weekly series', check: 'auto', proof: 'C5', version: 1, verifiedOn: '2026-12-14' }
+    expect(task.proof).toBe(task.key)
   })
 })

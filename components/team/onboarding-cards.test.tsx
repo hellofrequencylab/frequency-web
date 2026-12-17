@@ -22,10 +22,10 @@ const card = (facts: TrackFacts[], home = false) => renderToStaticMarkup(<Onboar
 
 describe('OnboardingCard', () => {
   it('core open: names the track and the next task, with one button into its lesson', () => {
-    const html = card([track('team-a-welcome', 3, 1), track('team-b-member', 2, 0), track('team-c-space', 2, 0)])
-    expect(html).toContain('A. Welcome and how we work')
-    expect(html).toContain('Task 2 of 3')
-    expect(html).toContain('href="/journeys/team-a-welcome/play?lesson=team-a-welcome-2"')
+    const html = card([track('team-start', 3, 1), track('team-space', 2, 0)])
+    expect(html).toContain('1. Start here')
+    expect(html).toContain('Study block 2 of 3')
+    expect(html).toContain('href="/journeys/team-start/play?lesson=team-start-2"')
     expect(html).toContain('Continue')
     expect(html.match(/class="btn/g)?.length).toBe(1)
   })
@@ -59,7 +59,7 @@ describe('OnboardingStuckCard', () => {
     const html = renderToStaticMarkup(<OnboardingStuckCard team={[row('Emily', CORE.map((s) => track(s, 2, 0))), row('Done Dan', CORE.map((s) => track(s, 2, 2)))]} />)
     expect(html).toContain('Emily')
     expect(html).toContain('6 days')
-    expect(html).toContain('A. Task 1')
+    expect(html).toContain('1. Task 1')
     expect(html).not.toContain('Done Dan')
     expect(html.match(/href="\/admin\/team\/onboarding"/g)?.length).toBe(2)
   })

@@ -1,4 +1,11 @@
-// TEAM ONBOARDING, the task list: every task of every track, in order (plan: "The onboarding index").
+// TEAM ONBOARDING, the task list and the study blocks that hold it.
+//
+// STUDY BLOCKS (owner 2026-12-17: "cut the complexity in half. Make it a few larger categories with longer,
+// sectional study blocks"). A teammate works through BLOCKS: one lesson each, a few sections long, about 30 to 60
+// minutes. Each section is one task below, so a section keeps its tour link, sandbox link and proof. A block is
+// checked off once, and an Auto block passes only when every section's proof does. 20 of the 165 old tasks were
+// cut as repeats or dead ends (CUT_TASKS); the rest are sections now. Old task keys stay the section keys, so
+// proofs.ts and the old lessons' progress map straight across.
 //
 // FACTS HERE, WORDS IN THE JOURNEY. This file holds what the code needs to know about a task: its key, the
 // feature it teaches, the real screen it tours and how it is checked off. scripts/sync-team-onboarding.mts
@@ -15,32 +22,12 @@
 // alias does not resolve, so nothing here may import a value.
 
 import type { TaskDef, TrackSlug } from './contract'
-import type { TaskSettings } from './lesson-task'
+import type { SectionSettings, TaskSettings } from './lesson-task'
 
 type Check = TaskDef['check']
 
-const TRACK_BY_CODE: Record<string, TrackSlug> = {
-  A: 'team-a-welcome',
-  B: 'team-b-member',
-  C: 'team-c-space',
-  L1: 'team-l1-hosting',
-  L2: 'team-l2-programs',
-  L3: 'team-l3-sales',
-  L4: 'team-l4-email',
-  L5: 'team-l5-growth',
-  L6: 'team-l6-money',
-  L7: 'team-l7-support',
-  L8: 'team-l8-platform',
-  L9: 'team-l9-janitor',
-}
-
 /** The day the tour links below were last resolved against the app tree. */
 const VERIFIED_ON = '2026-12-14'
-
-/** 'C5' -> 'C', 'L3.12' -> 'L3'. */
-function trackCode(key: string): string {
-  return key.includes('.') ? key.slice(0, key.indexOf('.')) : key.slice(0, 1)
-}
 
 function t(
   key: string,
@@ -53,7 +40,6 @@ function t(
 ): TaskDef {
   return {
     key,
-    track: TRACK_BY_CODE[trackCode(key)],
     title,
     feature,
     tourHref,
@@ -95,7 +81,6 @@ export const TASKS: readonly TaskDef[] = [
   t('B8', 'Journeys as a learner', 'route:/journeys', '/journeys', 'Finish one lesson of the sandbox sample Journey.', 'auto', { sandboxHref: sb('/journeys') }),
   t('B9', 'Practices and the timer', 'route:/practices', '/practices', 'Log one practice with the timer.', 'auto'),
   t('B10', 'The Quest: Gems, Zaps, seasons', 'route:/crew', '/crew', 'Finish one challenge.', 'auto'),
-  t('B11', 'Leaderboard and achievements', 'route:/crew/leaderboard', '/crew/leaderboard', 'Find your rank.', 'self', { play: 'Pick one badge to earn next.' }),
   t('B12', 'Messages and rooms', 'route:/messages', '/messages', 'Post in the sandbox Circle room.', 'auto'),
   t('B13', 'Notifications and inbox', 'route:/inbox', '/inbox', 'Clear your inbox.', 'self', { play: 'Mute one kind of notification.' }),
   t('B14', 'Friends and connections', 'route:/friends', '/friends', 'Add your buddy as a friend.', 'auto'),
@@ -141,7 +126,6 @@ export const TASKS: readonly TaskDef[] = [
   t('L1.6', 'Channels and Hubs', 'admin:channels', '/channels', 'Read how Channels hold Program homes.', 'self', { play: 'Follow one.' }),
   t('L1.7', 'Crew tasks', 'admin:crew-tasks', '/admin/crew-tasks', 'Make and complete one Crew task.', 'auto'),
   t('L1.8', 'Moderation queue', 'admin:moderation', '/admin/moderation', 'Resolve the seeded sandbox report.', 'auto'),
-  t('L1.9', 'Circles admin', 'admin:circles', '/admin/circles', 'Find a Circle by owner.', 'self', { play: 'Read its health.' }),
   t('L1.10', 'Events admin and import', 'admin:import', '/admin/import', 'Run a dry run of the chat import, then read what the Event Seeder would make.', 'auto'),
   t('L1.11', 'Claimed and unclaimed listings', 'route:/events/claim/[token]', '/admin/events', 'Walk a sandbox listing through claim.', 'auto'),
   t('L1.12', 'Safety at gatherings', 'primer:safety-at-gatherings', '/help/safety', 'Four cases: meeting safely, hosting with kids, incident steps.', 'self'),
@@ -156,9 +140,7 @@ export const TASKS: readonly TaskDef[] = [
   t('L2.7', 'Practice library and health', 'admin:content-practices-health', '/admin/content/practices/health', 'Find one practice with low health.', 'self', { play: 'Say why.' }),
   t('L2.8', 'Challenges and seasons', 'admin:content-challenges', '/admin/content/challenges', 'With your buddy, add a practice challenge, pause it, then delete it. A new challenge is live to members at once.', 'auto'),
   t('L2.9', 'Tips', 'admin:content-tips', '/admin/content/tips', 'Read how Vera writes tips and who can change them.', 'auto'),
-  t('L2.10', 'Training curriculum', 'admin:content-training', '/admin/content/training', 'Read how help article tags build role training.', 'self'),
   t('L2.11', 'Launch School and Creator Lab', 'route:/launch-school', '/launch-school', 'Take Launch 101 lesson 1.', 'auto'),
-  t('L2.12', 'Certificates and rewards', 'route:/journeys/mine', '/journeys/mine', 'Finish your sandbox Journey.', 'auto', { play: 'See the certificate.' }),
 
   // ── L3. Sales and CRM ────────────────────────────────────────────────────────────────────────────────────
   t('L3.1', 'Platform CRM', 'admin:crm-contacts', '/admin/crm/contacts', 'Find a contact by email.', 'self', { play: 'Read its timeline.' }),
@@ -168,21 +150,17 @@ export const TASKS: readonly TaskDef[] = [
   t('L3.5', 'Conversations inbox', 'admin:crm-conversations', '/admin/crm/conversations', 'Reply to the seeded sandbox thread.', 'auto'),
   t('L3.6', 'Leads and lead doors', 'route:/spaces/[slug]/crm/doors', sb('/crm/doors'), 'Make an intro door.', 'auto', { play: 'Submit it as a guest.' }),
   t('L3.7', 'Segments', 'admin:segments', '/admin/segments', 'Build a segment of sandbox contacts tagged "yoga".', 'auto'),
-  t('L3.8', 'Resonance and playbooks', 'admin:crm-intelligence', '/admin/crm/intelligence', 'Read the matches for a sandbox contact.', 'self'),
   t('L3.9', 'Import with AI mapping', 'route:/spaces/[slug]/crm', sb('/crm'), 'Import the messy sample file.', 'auto'),
   t('L3.10', 'Card and poster scan', 'route:/connections', '/connections', 'Scan a business card into sandbox contacts.', 'auto'),
   t('L3.11', 'Walkthroughs', 'route:/walkthrough', sb('/book'), 'Book a slot on your sandbox Book page. The real walkthrough page books a real slot and tells the host.', 'auto', { play: 'Cancel it.' }),
   t('L3.12', 'Find a time', 'route:/find-a-time/[token]', set('calendar'), 'Run a date vote with your buddy.', 'auto'),
-  t('L3.13', 'Never contact and consent', 'space:email', set('email'), 'Add a sandbox address to suppression.', 'auto', { play: 'Try to email it.' }),
   t('L3.14', 'Outreach lanes', 'primer:outreach-lanes', '', 'Read who each lane mails and its daily limit.', 'self'),
 
   // ── L4. Email and automation ─────────────────────────────────────────────────────────────────────────────
   t('L4.1', 'Email Studio', 'admin:crm-marketing', '/admin/crm/marketing', 'Build a sandbox email from a saved section.', 'auto'),
-  t('L4.2', 'Sent, Waiting on you, Drafts', 'admin:crm-marketing', '/admin/crm/marketing', 'Find what sent this week.', 'self', { play: 'Find what waits on Daniel.' }),
   t('L4.3', 'Control panel', 'admin:marketing-control-panel', '/admin/marketing/messaging/control-panel', 'Read every line of the ledger and what it guards. Nothing here is a switch.', 'self'),
   t('L4.4', 'Automations', 'admin:marketing-automations', '/admin/marketing/automations', 'Build a 2-step automation on a condition that is never true, then set it to Disabled. Rules here run for the whole platform.', 'auto'),
   t('L4.5', 'Nurture', 'admin:marketing-nurture', '/admin/marketing/nurture', 'Read one nurture path end to end.', 'self'),
-  t('L4.6', 'Onboarding sequences', 'route:/onboarding/sequence-preview', '/onboarding/sequence-preview', 'Preview the new-member sequence.', 'self'),
   t('L4.7', 'The email check gate', 'admin:crm-marketing', '/admin/crm/marketing', 'Write an email that fails the check.', 'auto', { play: 'Then fix it.' }),
   t('L4.8', 'Send windows and spacing', 'primer:send-windows-and-spacing', '', 'Five scheduling cases.', 'self'),
   t('L4.9', 'Deliverability', 'admin:marketing-deliverability', '/admin/marketing/deliverability', 'Read the outbox queue here, then the bounce and complaint rates on Marketing.', 'self'),
@@ -192,17 +170,14 @@ export const TASKS: readonly TaskDef[] = [
 
   // ── L5. Growth, codes and numbers ────────────────────────────────────────────────────────────────────────
   t('L5.1', 'QR Studio and scans', 'admin:qr', '/admin/qr', 'Make a sandbox code.', 'auto', { play: 'Read its scans.' }),
-  t('L5.2', 'Entry points', 'admin:entry-points', '/admin/entry-points', 'Read where each entry point sends people.', 'self'),
   t('L5.3', 'Short links on frequ.co', 'admin:growth-links', '/admin/growth/links', 'Mint a sandbox short link with UTM tags.', 'auto'),
   t('L5.4', 'Referrals', 'admin:referrals', '/admin/referrals', 'Read how a referral is credited.', 'self'),
   t('L5.5', 'Insights', 'admin:insights', '/admin/insights', 'Answer three set questions from the screens.', 'self'),
-  t('L5.6', 'Density', 'admin:keystone-density', '/admin/keystone/density', 'Find the strongest and weakest town.', 'self'),
   t('L5.7', 'Site Watch', 'route:/admin/site-watch', '/admin/site-watch', "Read today's report.", 'self', { play: 'Name the top issue.' }),
   t('L5.8', 'Activity feed', 'admin:activity', '/admin/activity', 'Find the last sale and the last new Space.', 'self'),
   t('L5.9', 'Google Analytics, Ads, Search Console', 'primer:google-read-only-seats', '', 'Read sign-ups by source for last week.', 'self'),
   t('L5.10', 'Clean numbers', 'primer:clean-numbers', '', 'Four cases: staff and sandbox traffic, bot traffic, never script real links.', 'self'),
   t('L5.11', 'Seeders', 'admin:listing-seeder', '/admin/listing-seeder', 'Paste one practice listing and take it as far as In review. Do not publish it. Delete it once the task is checked off.', 'auto'),
-  t('L5.12', 'Hubs and Nexuses', 'admin:hubs', '/admin/hubs', 'Read how a Hub groups Circles in a town.', 'self'),
   t('L5.13', 'The growth funnels map', 'route:/admin/growth', '/admin/growth', 'Trace one visitor from ad to RSVP.', 'self'),
 
   // ── L6. Money and commerce ───────────────────────────────────────────────────────────────────────────────
@@ -217,7 +192,6 @@ export const TASKS: readonly TaskDef[] = [
   t('L6.9', 'Deposits on bookings', 'space:offerings', set('offerings'), 'Add a deposit to your C17 service.', 'auto'),
   t('L6.10', "Finder's fee", 'primer:finders-fee', '', 'Three fee cases.', 'self'),
   t('L6.11', 'Market back office', 'admin:marketplace', '/admin/marketplace', 'Find the 5 live items.', 'self', { play: 'Find the last order.' }),
-  t('L6.12', 'Store, Vault and Gem store', 'admin:store', '/admin/store', 'Read how a Gem reward is stocked.', 'self'),
   t('L6.13', 'Non Profit verification', 'admin:nonprofit-verifications', '/admin/nonprofit-verifications', 'Read the pending queue and what a decision needs.', 'self'),
   t('L6.14', 'Platform payments view', 'admin:payments', '/admin/payments', "Read last month's money in and out.", 'self'),
 
@@ -230,7 +204,6 @@ export const TASKS: readonly TaskDef[] = [
   t('L7.6', 'View as', 'primer:view-as', '', 'View the site as a member and as a Host.', 'self'),
   t('L7.7', 'Acting as a member', 'primer:acting-as-a-member', '', 'Four cases on when it is allowed, and the audit trail it leaves.', 'self'),
   t('L7.8', 'Audit log', 'admin:audit', '/admin/audit', 'Find your own last three actions.', 'self'),
-  t('L7.9', 'Reports and safety calls', 'admin:moderation', '/admin/moderation', 'Two cases: remove, warn or escalate.', 'self'),
   t('L7.10', 'Partner verification', 'admin:personas', '/admin/personas', 'Read one approval and one rejection.', 'self'),
   t('L7.11', 'Never-contact requests', 'space:email', set('email'), 'Handle a sandbox never-contact request end to end.', 'auto'),
 
@@ -240,38 +213,137 @@ export const TASKS: readonly TaskDef[] = [
   t('L8.3', 'Pages and page layout', 'admin:pages', '/pages', 'Draft a sandbox page in the page editor.', 'auto'),
   t('L8.4', 'Appearance and elements', 'admin:appearance', '/admin/appearance', 'Read the rule: themes style websites only, the core look never changes.', 'self'),
   t('L8.5', 'Themes and theme kits', 'route:/themes', '/themes', 'Preview three themes on your sandbox site.', 'self'),
-  t('L8.6', 'Onboarding controls', 'admin:onboarding-controls', '/admin/onboarding-controls', 'Read each switch and who it affects.', 'self'),
   t('L8.7', 'Vera and AI controls', 'admin:vera-ai-controls', '/admin/vera-ai?tab=ai', "Read today's AI spend and the caps.", 'self'),
   t('L8.8', 'Connections', 'primer:outside-services', '', 'Name what breaks if Google, Zoom, Stripe or Resend disconnects.', 'self'),
   t('L8.9', 'Spaces admin', 'admin:spaces', '/admin/spaces', 'Find a Space by owner, plan and status.', 'self'),
-  t('L8.10', 'Parked areas and flags', 'admin:marketplace', '/admin/marketplace', 'List what is parked and how it is hidden.', 'self'),
   t('L8.11', 'Library access', 'admin:build-access', '/admin/build-access', 'Give a practice person access, then replace their link.', 'auto', { play: 'Revoke it.' }),
-  t('L8.12', 'Platform Today, Activity, Calendar, Plans', 'admin:today', '/admin/today', 'Assign yourself a platform to-do and finish it.', 'auto'),
-  t('L8.13', 'The Team page', 'admin:team', '/admin/team', 'Read your own profile and one pair page.', 'self'),
-  t('L8.14', 'Library and gamification', 'admin:gamification', '/admin/gamification', 'Read how levels and badges are set.', 'self'),
   t('L8.15', 'How code ships', 'primer:how-code-ships', '', 'Five cases on what may go live and who approves.', 'self'),
 
   // ── L9. Janitor and governance ───────────────────────────────────────────────────────────────────────────
   t('L9.1', 'Governance and the COO role', 'route:/build/governance', '/build/governance', 'Read decision levels 1 to 3.', 'self'),
   t('L9.2', 'Granting roles', 'admin:roles', '/admin/roles', 'Grant a sandbox role.', 'auto', { play: 'Remove it.' }),
   t('L9.3', 'Assigning onboarding', 'admin:team', '/admin/team', 'Assign a layer to a sandbox teammate.', 'auto', { play: 'Copy the link.' }),
-  t('L9.4', 'Reading progress', 'admin:team', '/admin/team', 'Find who is stuck and why.', 'self'),
   t('L9.5', 'Team and HR view', 'admin:team', '/admin/team', 'Write one note on how to support a teammate.', 'auto'),
-  t('L9.6', 'Dashboards on Today', 'admin:today', '/admin/today', 'Read each dashboard you can see.', 'self'),
   t('L9.7', 'Money ownership', 'primer:money-ownership', '', 'Read who can move money and how.', 'self'),
   t('L9.8', 'Owner-only actions', 'primer:owner-only-actions', '', 'Six cases: who must say yes for production data, migrations, deletes and outside email.', 'self'),
 ]
 
-/** What the sync script writes onto a task's lesson (settings.onboarding). Words stay in the lesson itself. */
-export function taskSettings(task: TaskDef): TaskSettings {
+/** Tasks cut on 2026-12-17: a repeat of another section, or a screen that no longer teaches anything. */
+export const CUT_TASKS: readonly string[] = [
+  'B11', // leaderboard: read in the Quest section (B10)
+  'L1.9', // Circles admin lookup: read-only, the Circle sections cover it
+  'L2.10', // training curriculum: the older role-training engine, not this one
+  'L2.12', // certificates: finishing the sandbox Journey is already L2.4
+  'L3.8', // Resonance and playbooks: limits unenforced, nobody uses it yet
+  'L3.13', // never-contact: the same suppression as L7.11
+  'L4.2', // Sent, Waiting, Drafts: the same screen as L4.1
+  'L4.6', // member onboarding sequence preview: member side, not team work
+  'L5.2', // entry points: read-only list
+  'L5.6', // density: read-only map
+  'L5.12', // Hubs and Nexuses: covered by Channels and Hubs (L1.6)
+  'L6.12', // Store, Vault and Gem store: parked
+  'L7.9', // safety calls: the same queue as L1.8
+  'L8.6', // onboarding controls: both switches retired
+  'L8.10', // parked areas: pointed at the Market, not a list of parked areas
+  'L8.12', // platform to-do: the same proof as A9
+  'L8.13', // Team page read: covered by L9.3 and L9.5
+  'L8.14', // gamification settings: read-only
+  'L9.4', // reading progress: the same screen as L9.3
+  'L9.6', // dashboards on Today: covered by A9
+]
+
+const TRACK_BY_CODE: Record<string, TrackSlug> = {
+  '1': 'team-start',
+  '2': 'team-space',
+  '3': 'team-community',
+  '4': 'team-growth',
+  '5': 'team-money',
+  '6': 'team-platform',
+}
+
+/** One study block: a lesson made of sections, each section one task above, in order. */
+interface BlockDef {
+  key: string
+  track: TrackSlug
+  title: string
+  sections: readonly string[]
+}
+
+const b = (key: string, title: string, sections: string): BlockDef => ({ key, track: TRACK_BY_CODE[key.slice(0, key.indexOf('.'))], title, sections: sections.split(' ') })
+
+export const BLOCKS: readonly BlockDef[] = [
+  // ── 1. Start here (core) ─────────────────────────────────────────────────────────────────────────────────
+  b('1.1', 'Welcome to the team', 'A1 A2 A8 A9'),
+  b('1.2', 'How we work', 'A3 A4 A10'),
+  b('1.3', 'Your account, help and sandbox', 'A5 A6 A7'),
+  b('1.4', 'Finding your way as a member', 'B1 B2 B18 B19 B17'),
+  b('1.5', 'Showing up: events, Circles and people', 'B5 B6 B7 B12 B14'),
+  b('1.6', 'Your profile, Spotlight and codes', 'B3 B4 B13 B15 B16 B22'),
+  b('1.7', 'Growing, membership and safety', 'B8 B9 B10 B20 B21'),
+
+  // ── 2. Running a Space (core, all in the sandbox) ────────────────────────────────────────────────────────
+  b('2.1', 'Set up a Space', 'C1 C2 C3 C4 C21'),
+  b('2.2', 'Gatherings', 'C5 C6 C7 C20'),
+  b('2.3', 'Circles, Journeys and practices', 'C8 C9 C10 C11'),
+  b('2.4', 'Plan the work and reach your people', 'C12 C13 C14 C15 C16'),
+  b('2.5', 'Get paid and get seen', 'C17 C18 C19 C22'),
+
+  // ── 3. Community, programs and care ──────────────────────────────────────────────────────────────────────
+  b('3.1', 'Hosting gatherings', 'L1.1 L1.4 L1.10 L1.11 L1.12'),
+  b('3.2', 'Leading Circles', 'L1.2 L1.3 L1.5 L1.6 L1.7'),
+  b('3.3', 'Programs and runs', 'L2.1 L2.2 L2.3 L2.4'),
+  b('3.4', 'The content library', 'L2.5 L2.6 L2.7 L2.8 L2.9 L2.11'),
+  b('3.5', 'The support desk', 'L7.1 L7.2 L7.3 L7.4 L7.5'),
+  b('3.6', 'Trust and safety', 'L1.8 L7.6 L7.7 L7.8 L7.10 L7.11'),
+
+  // ── 4. Growth: sales, email and numbers ──────────────────────────────────────────────────────────────────
+  b('4.1', 'Contacts and the CRM', 'L3.1 L3.7 L3.9 L3.10 L3.14'),
+  b('4.2', 'Deals and conversations', 'L3.2 L3.3 L3.4 L3.5'),
+  b('4.3', 'Leads and bookings', 'L3.6 L3.11 L3.12'),
+  b('4.4', 'Writing and sending email', 'L4.1 L4.3 L4.7 L4.8 L4.9 L4.10 L4.12'),
+  b('4.5', 'Automations and funnels', 'L4.4 L4.5 L4.11'),
+  b('4.6', 'Codes, links and referrals', 'L5.1 L5.3 L5.4 L5.11'),
+  b('4.7', 'Reading the numbers', 'L5.5 L5.7 L5.8 L5.9 L5.10 L5.13'),
+
+  // ── 5. Money and commerce ────────────────────────────────────────────────────────────────────────────────
+  b('5.1', 'Plans and prices', 'L6.1 L6.2 L6.3 L6.10 L6.13'),
+  b('5.2', 'Getting paid', 'L6.4 L6.5 L6.6 L6.8 L6.9'),
+  b('5.3', 'The shop and the books', 'L6.7 L6.11 L6.14'),
+
+  // ── 6. Platform and governance ───────────────────────────────────────────────────────────────────────────
+  b('6.1', 'Roles, menus and access', 'L8.1 L8.2 L8.11 L9.2'),
+  b('6.2', 'Pages, themes and AI', 'L8.3 L8.4 L8.5 L8.7'),
+  b('6.3', 'Outside services and shipping code', 'L8.8 L8.9 L8.15'),
+  b('6.4', 'Governance and the team', 'L9.1 L9.3 L9.5 L9.7 L9.8'),
+]
+
+const TASK_BY_KEY = new Map(TASKS.map((x) => [x.key, x]))
+
+/** A block's sections, as tasks, in order. */
+export function blockTasks(block: Pick<BlockDef, 'sections'>): TaskDef[] {
+  return block.sections.map((k) => TASK_BY_KEY.get(k)).filter((x): x is TaskDef => !!x)
+}
+
+function sectionSettings(task: TaskDef): SectionSettings {
   return {
     key: task.key,
+    title: task.title,
     feature: task.feature,
     tourHref: task.tourHref,
     ...(task.sandboxHref ? { sandboxHref: task.sandboxHref } : {}),
+    build: task.build,
     ...(task.play ? { play: task.play } : {}),
-    check: task.check,
     ...(task.proof ? { proof: task.proof } : {}),
-    version: task.version,
+  }
+}
+
+/** What the sync script writes onto a block's lesson (settings.onboarding). The block's words stay in the lesson. */
+export function taskSettings(block: BlockDef): TaskSettings {
+  const tasks = blockTasks(block)
+  return {
+    key: block.key,
+    check: tasks.some((x) => x.check === 'auto') ? 'auto' : 'self',
+    version: Math.max(1, ...tasks.map((x) => x.version)),
+    sections: tasks.map(sectionSettings),
   }
 }

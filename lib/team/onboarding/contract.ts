@@ -28,10 +28,11 @@ export const TEAM_ONBOARDING_SPACE_SLUG = 'hq'
 /** The page a teammate lands on after sign-in while a core track is open. */
 export const ONBOARDING_HOME = '/team/onboarding'
 
-export type TrackSlug =
-  | 'team-a-welcome' | 'team-b-member' | 'team-c-space'
-  | 'team-l1-hosting' | 'team-l2-programs' | 'team-l3-sales' | 'team-l4-email' | 'team-l5-growth'
-  | 'team-l6-money' | 'team-l7-support' | 'team-l8-platform' | 'team-l9-janitor'
+// 2026-12-17 (owner: "cut the complexity in half. Make it a few larger categories with longer, sectional study
+// blocks"): 12 tracks became 6 and 165 one-screen tasks became 32 study blocks. A block is one lesson with a few
+// sections; each section is one of the old tasks (lib/team/onboarding/tasks.ts), so its tour, sandbox and proof
+// facts survived. The 12 old Journeys were retired in production with every tick carried over.
+export type TrackSlug = 'team-start' | 'team-space' | 'team-community' | 'team-growth' | 'team-money' | 'team-platform'
 
 /** Level 1 = core for everyone; 2 = role layers, open once the core is done; 3 = after one level-2 layer. */
 type TrackLevel = 1 | 2 | 3
@@ -56,18 +57,12 @@ interface TrackDef {
 }
 
 export const TRACKS: readonly TrackDef[] = [
-  { slug: 'team-a-welcome', code: 'A', title: 'Welcome and how we work', level: 1, audience: { all: true } },
-  { slug: 'team-b-member', code: 'B', title: 'Frequency as a member', level: 1, audience: { all: true } },
-  { slug: 'team-c-space', code: 'C', title: 'Running a Space', level: 1, audience: { all: true } },
-  { slug: 'team-l1-hosting', code: 'L1', title: 'Hosting and community', level: 2, audience: { groups: ['crew'], staffRoles: ['operations', 'support'], communityAtLeast: 'host' } },
-  { slug: 'team-l2-programs', code: 'L2', title: 'Programs and teaching', level: 2, audience: { staffRoles: ['operations'] } },
-  { slug: 'team-l3-sales', code: 'L3', title: 'Sales and CRM', level: 2, audience: { staffRoles: ['marketer', 'operations'] } },
-  { slug: 'team-l4-email', code: 'L4', title: 'Email and automation', level: 2, audience: { staffRoles: ['marketer'] } },
-  { slug: 'team-l5-growth', code: 'L5', title: 'Growth, codes and numbers', level: 2, audience: { staffRoles: ['marketer', 'analyst'] } },
-  { slug: 'team-l6-money', code: 'L6', title: 'Money and commerce', level: 2, audience: { staffRoles: ['accounting'] } },
-  { slug: 'team-l7-support', code: 'L7', title: 'Support and trust', level: 2, audience: { staffRoles: ['support', 'operations'] } },
-  { slug: 'team-l8-platform', code: 'L8', title: 'Platform admin', level: 3, audience: { staffRoles: ['admin'] } },
-  { slug: 'team-l9-janitor', code: 'L9', title: 'Janitor and governance', level: 3, audience: { staffRoles: ['owner'], buildRoles: ['founder'] } },
+  { slug: 'team-start', code: '1', title: 'Start here', level: 1, audience: { all: true } },
+  { slug: 'team-space', code: '2', title: 'Running a Space', level: 1, audience: { all: true } },
+  { slug: 'team-community', code: '3', title: 'Community, programs and care', level: 2, audience: { groups: ['crew'], staffRoles: ['operations', 'support'], communityAtLeast: 'host' } },
+  { slug: 'team-growth', code: '4', title: 'Growth: sales, email and numbers', level: 2, audience: { staffRoles: ['marketer', 'operations', 'analyst'] } },
+  { slug: 'team-money', code: '5', title: 'Money and commerce', level: 2, audience: { staffRoles: ['accounting'] } },
+  { slug: 'team-platform', code: '6', title: 'Platform and governance', level: 3, audience: { staffRoles: ['admin', 'owner'], buildRoles: ['founder'] } },
 ] as const
 
 export const CORE_TRACKS: readonly TrackSlug[] = TRACKS.filter((t) => t.level === 1).map((t) => t.slug)
@@ -77,11 +72,11 @@ const EVERY_LAYER: readonly StaffRole[] = ['owner', 'admin']
 
 type CheckKind = 'auto' | 'self'
 
-/** One task, as the repo task list holds it (lib/team/onboarding/tasks.ts). Words are edited in the Journey. */
+/** One task, as the repo task list holds it (lib/team/onboarding/tasks.ts): since 2026-12-17 a SECTION of a study
+ *  block, never a lesson of its own. Words are edited in the Journey. */
 export interface TaskDef {
   /** Stable key, e.g. 'C5'. Never reused; the sync script matches lessons by it. */
   key: string
-  track: TrackSlug
   title: string
   /** The feature it teaches: an admin nav leaf ('admin:<leaf>'), a member route ('route:/events'), a Space
    *  settings screen ('space:<folder>'), or 'primer:<topic>' for a rule with no screen. Coverage check reads it. */
@@ -101,8 +96,8 @@ export interface TaskDef {
   verifiedOn: string
 }
 
-// A task's lesson carries its facts on journey_plan_items.settings.onboarding: { key, feature, tourHref,
-// sandboxHref?, play?, check, proof?, version }. The sync script that writes it owns that type.
+// A study block's lesson carries its facts on journey_plan_items.settings.onboarding: { key, check, version,
+// sections: [{ key, title, feature, tourHref, sandboxHref?, build, play?, proof? }] }. lesson-task.ts owns that type.
 
 /** The Janitor's per-person picks, kept on the team tag context (or a pending contact's meta.team) as `onboarding`. */
 export interface OnboardingPicks {
