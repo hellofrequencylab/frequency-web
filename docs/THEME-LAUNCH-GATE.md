@@ -28,10 +28,11 @@ A new public theme adds one line to `THEMES` in the script in its release PR. Ex
 | 5 | Emails | Every catalog email renders in the theme (`lib/email-samples/catalog.ts`) | static |
 | 6 | Share card | `public/brand/theme-share/<site id>.jpg`, 1200 x 630; the live og:image answers 200 | static + live |
 | 7 | `/themes` gallery card | Real rendered site, Spotlight and email shots for every accent, with `.sm` copies; the accent visibly changes each shot | static + eye pass |
-| 8 | `/themes/<slug>` page | 200, zero "picture on the way", every picture 200, both registers shown where the theme has both | static + live |
+| 8 | `/themes/<slug>` page | A feature page (a `THEME_FEATURES` entry in `lib/themes/theme-feature-data.ts`) or its own route, never the generic kit page; 200, zero "picture on the way", every picture 200, both registers shown where the theme has both | static + live |
 | 9 | Editor | In `WEBSITE_THEMES_LIVE`, off `RETIRED_FROM_PICKERS`, the starter kit loads, the Spotlight looks are in the picker | static |
 | 10 | Generic content | No client or real names, no calendar dates (a weekday and a time are fine), no real prices, on every surface and in every shot | static (code + gallery sample) + live page text + eye pass |
 | 11 | Phone and desktop | Someone looked at every surface at 390 and 1440, twice | `--shots` + eye pass |
+| 12 | Layout | At 390 and 1440: no picture taller than 1.5 screens, no picture cropped past half (by object-fit or its frame; a hero backdrop behind a heading is exempt), no heading overlapped by a card or picture or drawn under one | live |
 
 ## The passes
 

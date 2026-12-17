@@ -1,0 +1,20 @@
+{
+  "id": "HYG-274",
+  "title": "The theme launch gate fails a theme page on the generic kit layout and catches tall, cropped and overlapped pictures",
+  "lane": "hygiene",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "scripts/theme-launch-check.mjs",
+    "ref": "2026-12-17: the gate passed /themes/boutique and Daniel found it broken live: the generic kit page (FrequencyThemeKit) with a cropped kit collage, a Spotlight picture three screens tall, text-only cards and a heading over the last card. Boutique's own fix is LIVE-4488 (#6556)."
+  },
+  "detail": "WHAT. Line 8 of scripts/theme-launch-check.mjs now FAILS any public theme drawn by the generic kit page, even with every THEME_ASSETS_READY slot set: a public theme needs a THEME_FEATURES entry (lib/themes/theme-feature-data.ts) or its own route. New line 12 (live, 390 and 1440) reads each /themes page in Chromium after scrolling it: any picture drawn taller than 1.5 viewports; any picture showing under half of itself by object-fit cover/none or by a clipping frame (a hero backdrop with the page heading drawn on it is exempt, since it is cropped to fill on purpose); any in-flow card or picture whose box covers over 15% of a heading; and any heading the page draws something on top of (elementFromPoint at three points on its first line). --live now always opens the browser; --shots only adds the saved screenshots. docs/THEME-LAUNCH-GATE.md gains line 12 and the new line 8 rule.\n\nCHECKED. Synthetic page: all four faults reported. Live run 2026-12-17 on all 17 public themes: 265 pass, 5 warn, 2 fail, both Boutique (line 8 generic kit page; line 12 at 1440: Spotlight picture 2298px = 2.6 screens, Email picture 1593px = 1.8 screens), the faults #6556 fixes. Cyber Witch's phone hero photo (17% shown) is a backdrop behind the h1 and is exempt by rule, not by name.\n\nEXPECTED LIFT. The Boutique miss cannot repeat: a theme on the generic layout or with a runaway picture fails the gate before release.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/HYG-274.mjs",
+    "evidence": "Fails on main (no line 12, line 8 passes Boutique's generic kit page). Passes on this branch."
+  },
+  "closed": "2026-12-17",
+  "wave": "W7"
+}
