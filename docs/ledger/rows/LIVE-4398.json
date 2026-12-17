@@ -1,0 +1,20 @@
+{
+  "id": "LIVE-4398",
+  "title": "Bold and Wildheart Spotlight pictures show the theme's own story layout in every accent, not a plain list of links",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "scripts/render/theme-pages-shots.render.tsx",
+    "ref": "Daniel 2026-12-16 23:34Z: 'The last version of the spotlight needs to look just as good as the demo theme.' Found by the theme launch gate's eye pass (HYG-272, lines 4 and 7)."
+  },
+  "detail": "The /themes gallery card and the /themes/bold and /themes/wildheart pages showed the Spotlight as a hand-built list of link cards with a small avatar, not the theme's own house-kit layout. Wildheart's five accent shots were one identical file, so picking an accent changed nothing. FIX. The render gives both themes their house-kit story layout (full-bleed photo, the theme's display face, accent headline and button) and paints it in the chosen accent. All ten gallery Spotlight shots (and phone copies) and both theme-page Spotlight pictures are re-rendered. Website and email pictures are unchanged.\n\nEXPECTED LIFT. The Spotlight preview a buyer sees on /themes matches what their own Spotlight will look like, and every accent swatch shows a different picture.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-4398.mjs",
+    "evidence": "Fails on main (plain-list render, old shots by hash, Wildheart's five identical). Passes on this branch."
+  },
+  "closed": "2026-12-16",
+  "wave": "W7"
+}

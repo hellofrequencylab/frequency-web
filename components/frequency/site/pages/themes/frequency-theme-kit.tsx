@@ -10,9 +10,9 @@ import Link from 'next/link'
 import { createSpaceHref } from '@/lib/create-space/href'
 import { KeepGoing } from '@/components/frequency/site/shell/keep-going'
 import '@/app/themes/active/site-pages-b'
-import { KIT_INDEX, PROFILE_KIT_INDEX, TRAVEL_KIT_INDEX, CELESTIAL_KIT_INDEX, CRAFTSMAN_KIT_INDEX, COWORK_KIT_INDEX, ALLOY_KIT_INDEX } from '@/lib/sites/kits/registry'
+import { KIT_INDEX, PROFILE_KIT_INDEX, TRAVEL_KIT_INDEX, CELESTIAL_KIT_INDEX, CRAFTSMAN_KIT_INDEX, COWORK_KIT_INDEX, ALLOY_KIT_INDEX, BOUTIQUE_KIT_INDEX } from '@/lib/sites/kits/registry'
 import { MEGA_THEMES } from '@/lib/theme/mega-theme'
-import { SITE_THEMES, SITE_THEME_DEFS } from '@/lib/theme/site-style'
+import { SITE_THEMES } from '@/lib/theme/site-style'
 import { THEME_LOOK_CONTROLS, THEME_TOOLS, themeLibraryEntry } from '@/lib/themes/library'
 import { ThemePicture } from './theme-picture'
 
@@ -23,7 +23,8 @@ function vars(v: Record<string, string | number>): React.CSSProperties {
 /** The themes that get this template. Nocturne keeps its own richer page at /themes/nocturne. */
 // Midnight (Nocturne), New World, Services, CyberWitch and Mindless keep their own static pages (/themes/nocturne, /themes/new-world, /themes/services, /themes/cyberwitch, /themes/mindless), which the generic kit page never draws. Honey (free-human) gets its own page with its new pictures (LIVE-2358).
 // The theme pages keep the library's definition order; only the pickers lead with New World and Designer.
-export const THEME_KIT_PAGE_IDS = SITE_THEME_DEFS.filter((d) => SITE_THEMES.some((t) => t.id === d.id)).map((t) => t.id).filter((id) => id !== 'midnight' && id !== 'new-world' && id !== 'services' && id !== 'cyberwitch' && id !== 'mindless' && id !== 'free-human')
+// The list lives in lib/themes/kit-pages.ts (SCAN-1642) so the sitemap reads the same one.
+export { THEME_KIT_PAGE_IDS } from '@/lib/themes/kit-pages'
 
 export const THEME_KIT_FAQ: { q: string; a: (name: string) => string }[] = [
   {
@@ -49,7 +50,7 @@ export function FrequencyThemeKit({ theme }: { theme: string }) {
   const entry = themeLibraryEntry(theme)
   if (!site || !entry) return null
   const editor = MEGA_THEMES.find((m) => m.id === theme)?.editor
-  const kits = [...KIT_INDEX, ...PROFILE_KIT_INDEX, ...CELESTIAL_KIT_INDEX, ...CRAFTSMAN_KIT_INDEX, ...COWORK_KIT_INDEX, ...ALLOY_KIT_INDEX, ...TRAVEL_KIT_INDEX].filter((k) => k.theme === editor)
+  const kits = [...KIT_INDEX, ...PROFILE_KIT_INDEX, ...CELESTIAL_KIT_INDEX, ...CRAFTSMAN_KIT_INDEX, ...COWORK_KIT_INDEX, ...BOUTIQUE_KIT_INDEX, ...ALLOY_KIT_INDEX, ...TRAVEL_KIT_INDEX].filter((k) => k.theme === editor)
   const name = site.label
   // Start a Space already wearing this theme: the builder reads ?kit= (a kit it does not offer opens cold).
   const startHref = createSpaceHref(theme)

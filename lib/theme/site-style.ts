@@ -345,10 +345,10 @@ export const SITE_THEME_DEFS: readonly SiteThemeDef[] = [
  *   · `shear`, drawn for the Space `shearkarma` (Shear Karma, Carlsbad; owner 2026-12-14: "Create the Space and build out a theme called Shear").
  *  Craftsman (the public twin of Aiden Tyack) was held back here while its kit pages were built and joined the pickers with them (LIVE-4332).
  *  Travel was held back here while its website kit was built and joined the public pickers with it (LIVE-3245); Celestial, the
- *  public twin of The Celestial Table, the same way (LIVE-4343); Co-Work, Meld's public duplicate, too (LIVE-4286); and Alloy, the public twin of the Copper Armory forge (LIVE-4293).
+ *  public twin of The Celestial Table, the same way (LIVE-4343); Co-Work, Meld's public duplicate, too (LIVE-4286); Alloy, the public twin of the Copper Armory forge (LIVE-4293); and Boutique, the public twin of Shear (LIVE-4282).
  *  Free Human and Mindless joined the public pickers on the owner's word (2026-11-18, 2026-11-19). A new private theme adds its
  *  id to the set and its sites to the map, in the same change. */
-const RETIRED_FROM_PICKERS: ReadonlySet<SiteThemeId> = new Set(['frequency', 'network', 'temple', 'aiden-tyack', 'daniel-tyack', 'copper-armory', 'celestial-table', 'shear', 'boutique', 'hearts-on-fire', 'jack-up-the-vibe', 'meld'])
+const RETIRED_FROM_PICKERS: ReadonlySet<SiteThemeId> = new Set(['frequency', 'network', 'temple', 'aiden-tyack', 'daniel-tyack', 'copper-armory', 'celestial-table', 'shear', 'hearts-on-fire', 'jack-up-the-vibe', 'meld'])
 
 /** The Spaces (by slug) each private theme is offered to. Every private id has an entry, even an empty one. */
 export const PRIVATE_THEME_SITES: Readonly<Partial<Record<SiteThemeId, readonly string[]>>> = {
@@ -365,8 +365,6 @@ export const PRIVATE_THEME_SITES: Readonly<Partial<Record<SiteThemeId, readonly 
   'hearts-on-fire': ['heart-on-fire'],
   'celestial-table': ['celestial-table'],
   shear: ['shearkarma'],
-  // Held back while its kit is built (like Travel, LIVE-3245); the release PR moves it to the public pickers.
-  boutique: [],
 }
 
 /** Whether a theme is private: offered only to its own sites, never shown publicly. */
