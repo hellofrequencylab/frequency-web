@@ -1095,7 +1095,6 @@ export function FrequencyPricing({
             <div className="pb-scrim" aria-hidden="true" />
             <div className="fq-grain" aria-hidden="true" />
             <div className="wrap">
-              {!founding && (
                 <div className="sh pb-sh-c">
                   {/* SCAN-1625: the label said "Every paid plan has every tool" over a heading that starts with Member,
                       the free door, so the page read as if Member were a paid plan. */}
@@ -1105,24 +1104,12 @@ export function FrequencyPricing({
                   <h2 className="h-l">Member, Business or Collective.</h2>
                   <p className="pb-note">{DOORS_LINE}</p>
                 </div>
-              )}
               {/* MONTHLY FIRST (owner card 2026-12-17, LIVE-4480): the switch is back and the page lands on Monthly. While the
-                  Founding Year sells, its other side is the Founding Year itself, a month at a time. */}
-              {!founding && (
+                  Founding Year sells, the switch lives in the hero (LIVE-4483) and this whole section stays off the page. */}
               <div className="pl-ctl">
-                {founding ? (
-                  <PlanPeriodSwitch
-                    note={`The Founding Year is ${dollarsFromCents(yearMonthCents)} a month, billed ${dollarsFromCents(FOUNDING_PRICE.business)} once.`}
-                    badge={yearSavePct > 0 ? `save ${yearSavePct}%` : null}
-                    yearLabel="Founding Year"
-                  />
-                ) : (
-                  <PlanPeriodSwitch note={yearlyNote} badge={yearlyBadge} />
-                )}
-                {!founding && nonprofit && <NonprofitSwitch />}
+                <PlanPeriodSwitch note={yearlyNote} badge={yearlyBadge} />
+                {nonprofit && <NonprofitSwitch />}
               </div>
-              )}
-              {!founding && (
               <CrewScope>
                 <PlanLadder steps={ladder} initial={opensOn}>
                 {ladderPlans.map((o) => {
@@ -1183,7 +1170,6 @@ export function FrequencyPricing({
                 })}
                 </PlanLadder>
               </CrewScope>
-              )}
               {/* THE FIVE JOBS (owner ruling 2026-12-12, LIVE-3672): every paid plan has every tool, so the page names
                   what the tools are for once, here, instead of a feature list per plan. Same five as /features. */}
               <ul className="pa-grid pb-jobs" aria-label="What every paid plan does">
