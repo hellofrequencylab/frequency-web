@@ -12,7 +12,7 @@ export const RIV=(c:string)=>`radial-gradient(circle,${c} 1.6px,transparent 2.2p
 export const BASE: Record<string, Any>={fstretch:'100%',grain:.1,blend:'overlay',rivets:'none',eyeBg:'transparent',eyePad:'0',eyeRot:'0deg',eyeClip:'none',markText:'',markW:'0',markH:'0',markBg:'transparent',markR:'0',markClip:'none',markGlow:'none',titleShadow:'none',numShadow:'none',tlh:'1',fvw:'400',tagSize:'21px',bodySize:'15px',numSize:'28px',emW:'400',emCase:'none',emGlow:'none',btnRot:'0deg',btnFilter:'none',btnShadow:'none',btnPadR:'30px',swR:'999px',chipR:'999px',panelShadow:'0 0 0 0 transparent',bdL:'0',bdT:'0',bdW:'0',bdH:'0',bdBg:'none',bdR:'0',bdClip:'none',bdShadow:'none',bdOp:'1',bdFilter:'none',b2L:'0',b2T:'0',b2W:'0',b2H:'0',b2Bg:'none',b2R:'0',b2Shadow:'none',photoFilter:'none',linkTrack:'0',linkCase:'none',labelCase:'uppercase'};
 /** Alloy's Black gold swatch is a dark plate: its card draws the plate dark with gilt ink, and its glows and rules in the gilt. */
 const alloyDark=(A:string)=>parseInt(A.slice(1,3),16)<0x70;
-const alloyLit=(A:string)=>alloyDark(A)?'#C4A86C':A;
+const alloyLit=(A:string)=>alloyDark(A)?'#B8984F':A;
 export const SKIN: Record<string,(A:string,T:string,a:Any)=>Record<string,Any>>={
  'new-world':(A:string,T:string)=>({bg:`radial-gradient(55% 65% at 72% 42%,${A}30,transparent 70%),radial-gradient(35% 45% at 6% 96%,rgba(139,92,255,.16),transparent 70%),linear-gradient(180deg,#0A0E16,#0B1322)`,text:'#F2F5FA',body:'#C9D2E0',muted:'#98A6BC',hair:'#262F44',panel:'rgba(17,24,38,.86)',panelR:'20px',panelClip:'none',
   fd:"'Unbounded',sans-serif",fdw:'600',fcase:'none',ftrack:'-0.045em',tsize:'clamp(40px,4.2vw,58px)',fv:"'Instrument Serif',serif",fvStyle:'italic',tagSize:'24px',fb:"'Hanken Grotesk',sans-serif",numSize:'26px',
@@ -125,14 +125,14 @@ export const SKIN: Record<string,(A:string,T:string,a:Any)=>Record<string,Any>>=
   labelF:"600 10.5px/1.2 'Mona Sans',sans-serif",labelTrack:'.22em',btnBg:A,btnColor:'#FBF8F2',btnR:'999px',btnClip:'none',btnF:"600 14px/1 'Mona Sans',sans-serif",btnTrack:'.02em',btnCase:'none',btnShadow:`0 14px 28px -16px ${A}A6`,
   linkF:"600 13px/1 'Mona Sans',sans-serif",linkTrack:'.18em',linkCase:'uppercase',swR:'999px',chipR:'999px',grain:.1,blend:'multiply',dev:'rgba(21,33,26,.4)',
   bdL:'9%',bdT:'4%',bdW:'82%',bdH:'92%',bdBg:'#F6F3EC',bdR:'999px 999px 28px 28px / 320px 320px 28px 28px',bdShadow:'inset 0 0 0 1px #DEDFD4'}),
- // Alloy (LIVE-4294; the alchemist's study, LIVE-4436): a violet-black study with a faint squared circle, vellum ink, Cinzel
- // capitals over EB Garamond and one metal's plate on the button. Black gold is a dark plate with gilt ink (alloyLit).
- alloy:(A:string,T:string)=>({bg:`radial-gradient(42% 52% at 80% 26%,${alloyLit(A)}22,transparent 70%),radial-gradient(38% 48% at 6% 94%,${alloyLit(A)}12,transparent 70%),radial-gradient(circle at 80% 26%,transparent 0 118px,rgba(243,237,223,.07) 119px 120px,transparent 121px 152px,rgba(243,237,223,.05) 153px 154px,transparent 155px),linear-gradient(180deg,#18161E,#0E0D12)`,text:'#F3EDDF',body:'#DED7C6',muted:'#948C7E',hair:'#353140',panel:'#18161E',panelR:'4px',panelClip:'none',panelShadow:'0 18px 40px -24px rgba(0,0,0,.75)',
-  fd:"'Cinzel','Trajan Pro',Georgia,serif",fdw:'700',fcase:'uppercase',ftrack:'.05em',tsize:'clamp(40px,4.4vw,64px)',tlh:'1.1',fv:"'EB Garamond',Georgia,serif",fvStyle:'italic',fvw:'400',tagSize:'24px',fb:"'EB Garamond',Georgia,serif",numSize:'30px',
-  emF:"'Cinzel',Georgia,serif",emStyle:'normal',emW:'700',eyeF:"500 11px/1 'Cinzel',Georgia,serif",eyeTrack:'.22em',eyeColor:T,markText:'☉',markW:'auto',markH:'auto',
-  labelF:"500 10.5px/1.2 'Cinzel',Georgia,serif",labelTrack:'.18em',btnBg:alloyDark(A)?'linear-gradient(100deg,#141217 0%,#2D2A2C 30%,#5E5236 50%,#2A2729 70%,#111014 100%)':`linear-gradient(100deg,color-mix(in oklab,${A} 72%,#000) 0%,color-mix(in oklab,${A} 55%,#fff) 48%,${A} 70%,color-mix(in oklab,${A} 72%,#000) 100%)`,btnColor:alloyDark(A)?'#EFDCA6':'#17131B',btnR:'2px',btnClip:'none',btnF:"500 13px/1 'Cinzel',Georgia,serif",btnTrack:'.16em',btnCase:'uppercase',btnShadow:`0 12px 26px -16px ${alloyLit(A)}AA,inset 0 0 0 1px ${alloyLit(A)}66`,
-  linkF:"500 12px/1 'Cinzel',Georgia,serif",linkTrack:'.16em',linkCase:'uppercase',swR:'999px',chipR:'2px',grain:.1,dev:'#000',
-  bdL:'9%',bdT:'4%',bdW:'82%',bdH:'92%',bdBg:'#18161E',bdR:'4px',bdShadow:`inset 0 0 0 1px #353140,inset 0 0 0 5px #18161E,inset 0 0 0 6px ${alloyLit(A)}44`})
+ // Alloy (LIVE-4294; the forge at night, LIVE-4490): black iron over a low fire with one engraved ring, Cinzel Decorative titles as
+ // written over Spectral, and one metal's plate on the button. Black gold is a dark plate with gilt ink (alloyLit).
+ alloy:(A:string,T:string)=>({bg:`radial-gradient(60% 46% at 50% 112%,${alloyLit(A)}4D,transparent 74%),radial-gradient(circle at 82% 28%,transparent 0 118px,${alloyLit(A)}33 119px 120px,transparent 121px 148px,${alloyLit(A)}22 149px 150px,transparent 151px),linear-gradient(180deg,#1C1916,#0F0D0C 60%)`,text:'#F4ECDD',body:'#DCD3C3',muted:'#9F9687',hair:'#39332D',panel:'#1C1916',panelR:'4px',panelClip:'none',panelShadow:'0 18px 40px -24px rgba(0,0,0,.75)',
+  fd:"'Cinzel Decorative','Cinzel',Georgia,serif",fdw:'400',fcase:'none',ftrack:'-.012em',tsize:'clamp(42px,4.6vw,68px)',tlh:'1.12',fv:"'Spectral',Georgia,serif",fvStyle:'italic',fvw:'400',tagSize:'23px',fb:"'Spectral',Georgia,serif",numSize:'30px',
+  emF:"'Cinzel Decorative',Georgia,serif",emStyle:'normal',emW:'400',eyeF:"500 12px/1 'Cinzel',Georgia,serif",eyeTrack:'.08em',eyeColor:T,markText:'◆',markW:'auto',markH:'auto',
+  labelF:"500 11.5px/1.2 'Cinzel',Georgia,serif",labelTrack:'.06em',btnBg:alloyDark(A)?'linear-gradient(180deg,#34302A 0%,#1C1A18 48%,#0A0A0B 100%)':`linear-gradient(180deg,color-mix(in oklab,${A} 62%,#fff) 0%,${A} 48%,color-mix(in oklab,${A} 78%,#000) 100%)`,btnColor:alloyDark(A)?'#ECD08C':'#171106',btnR:'3px',btnClip:'none',btnF:"500 14px/1 'Cinzel',Georgia,serif",btnTrack:'.045em',btnCase:'none',btnShadow:`0 12px 26px -16px ${alloyLit(A)}AA,inset 0 0 0 1px ${alloyLit(A)}66`,
+  linkF:"500 13px/1 'Cinzel',Georgia,serif",linkTrack:'.04em',linkCase:'none',swR:'999px',chipR:'3px',grain:.1,dev:'#000',
+  bdL:'9%',bdT:'4%',bdW:'82%',bdH:'92%',bdBg:'#1C1916',bdR:'4px',bdShadow:`inset 0 0 0 1px #39332D,inset 0 0 0 5px #1C1916,inset 0 0 0 6px ${alloyLit(A)}44`})
 };
 
 export const DOTS=(c:string,pts:number[][])=>pts.map(([x,y,r])=>`radial-gradient(circle at ${x}% ${y}%,${c} 0 ${r}px,transparent ${r+.6}px)`).join(',');
@@ -207,7 +207,7 @@ export const DECO: Record<string,(A:string,a:Any)=>Any>={
   {s:'cloud',x:'5%',y:'9%',w:'64px',ar:'1',rad:'999px',bg:`radial-gradient(circle at 35% 30%,#FCFAF5,${A})`,op:'.7'},
   {s:'full',x:'0',y:'calc(100% - 1px)',w:'100%',h:'1px',bg:`linear-gradient(90deg,transparent,${A},transparent)`,op:'.4'}]}),
  alloy:(A:string)=>({num:{c:'transparent',st:`1px ${alloyLit(A)}22`},layers:[
-  {s:'full',x:'2%',y:'4%',w:'96%',h:'92%',bd:'1px solid #2A2632',rad:'4px'},
+  {s:'full',x:'2%',y:'4%',w:'96%',h:'92%',bd:'1px solid #2E2924',rad:'4px'},
   {s:'cloud',x:'5%',y:'8%',w:'78px',ar:'1',rad:'999px',bd:`1px solid ${alloyLit(A)}66`,sh:`inset 0 0 0 9px transparent,inset 0 0 0 10px ${alloyLit(A)}33`},
   {s:'full',x:'0',y:'calc(100% - 1px)',w:'100%',h:'1px',bg:`linear-gradient(90deg,transparent,${alloyLit(A)},transparent)`,op:'.55'}]})
 };

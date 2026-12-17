@@ -44,7 +44,7 @@ export const WEBSITE_THEME_FONT_VARS: Record<WebsiteTheme, [display: string, bod
   Craftsman: ['at-display', 'at-body', 'at-body'],
   DanielTyack: ['dt-display', 'dt-body', 'dt-body'],
   CopperArmory: ['ca-display', 'ca-body', 'ca-body'],
-  Alloy: ['ca-display', 'ca-body', 'ca-body'],
+  Alloy: ['al-title', 'al-body', 'al-display'],
   JackUpTheVibe: ['juv-heading', 'juv-body', 'juv-display'],
   Travel: ['tv-display', 'tv-body', 'tv-body'],
   Meld: ['meld-display', 'meld-sans', 'meld-sans'],

@@ -97,7 +97,6 @@ export async function AlloyPublicPage({ space, page, siteBase, siteStyle, cta }:
 
   const profile = readProfileData(space.preferences)
   const look = siteStyle.look
-  const register = siteStyle.dials?.register === 'day' ? 'day' : 'night'
   const name = space.brandName?.trim() || space.name
   return <div className={ALLOY_FONT_CLASS}>
     <style>{ALLOY_KIT_CSS}</style>
@@ -106,7 +105,6 @@ export async function AlloyPublicPage({ space, page, siteBase, siteStyle, cta }:
       slug={space.slug}
       siteBase={siteBase}
       brand={{ name, logo: space.brandLogoUrl ?? null, tagline: space.tagline?.trim() || null, about: (profile.about ?? space.about ?? '').trim() }}
-      mode={register}
       metal={alloyMetal(siteStyle.dials?.accent)}
       corners={CORNERS[(look.corners ?? 'subtle') as keyof typeof CORNERS] ?? 'forged'}
       spacing={SPACING[(look.spacing ?? 'balanced') as keyof typeof SPACING] ?? 'standard'}

@@ -29,7 +29,7 @@ These are the themes in the picker, in the order it shows them:
 - **Services**: night-first and glossy, for people who book, sell and show up for clients.
 - **CyberWitch**: concrete and chain-link under blackletter type, with one neon accent. Dark only.
 - **Craftsman**: workshop leather under redwood shade, stitched by hand, for makers who sell what they make. Day and Night.
-- **Alloy**: the alchemist's study, a midnight ground with vellum ink, carved capitals and one precious metal (gold, silver or black gold, one per site), for alchemists, ritual makers and small studies. Night and Day.
+- **Alloy**: a workshop at night, with black iron, candlelight and one precious metal (gold, silver, black gold or rose gold, one per site), for people who make things by hand. Dark only.
 
 You can browse them with pictures on the [public theme gallery](/themes).
 
