@@ -147,7 +147,7 @@ const WORDS: Record<HouseKitTheme, Words> = {
     hero: { eyebrow: 'Seasonal gatherings · Your town', title: 'Come for dinner.', em: 'Stay for the people.' },
     cta: 'Save a seat',
     sessions: ['Your next gathering', 'Your season\'s table', 'Your open evening'],
-    photo: '/sites/celestial-table/photos/solstice-table.jpg', portrait: '/sites/celestial-table/photos/candles-table.jpg',
+    photo: '/sites/celestial-table/photos/solstice-table.jpg', portrait: '/sites/celestial-table/photos/spring-garden.jpg',
   },
 }
 
