@@ -75,6 +75,6 @@ it('renders the Co-Work showcase pictures', async () => {
   writeFileSync(`${out}/cowork-spot.html`, doc(spot))
 
   // ---- Email: a new gathering, in the same family.
-  const mail = coworkKitEmail('event', { name: NAME, accent: ACCENT, postalLine: '123 Main Street, Your Town', siteUrl: site0, unsubscribeUrl: `${ORIGIN}/unsubscribe/s` }, { title: 'A new table opens at the library.', date: '2027-01-12T17:00:00Z', lead: 'Upstairs by the big windows, every Tuesday. Bring what you are working on and one ask. Your host shares the time.', ctaUrl: `${site0}/find` })
+  const mail = coworkKitEmail('event', { name: NAME, accent: ACCENT, postalLine: '123 Main Street, Your Town', siteUrl: site0, unsubscribeUrl: `${ORIGIN}/unsubscribe/s` }, { title: 'A new table opens at the library.', date: '2027-01-12T17:00:00Z', lead: 'Upstairs by the big windows, every Tuesday. Bring what you are working on and one ask. Your host shares the time.', rows: [{ label: 'When', value: 'Every Tuesday, from January 12' }, { label: 'Where', value: 'The town library, upstairs room' }, { label: 'Bring', value: 'Your laptop and one ask' }, { label: 'Seats', value: '5 of 8 still open' }], quote: 'Ten quiet minutes to start, two focus blocks, then the ask round. Come as you are.', ctaUrl: `${site0}/find` })
   writeFileSync(`${out}/cowork-email.html`, mail.html.replace('<head>', `<head><style>${FACES}</style>`))
 })
