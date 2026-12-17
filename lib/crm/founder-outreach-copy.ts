@@ -18,7 +18,7 @@
 // field is empty is dropped at send time, never sent with a bare token.
 
 /** How we found the person, which picks the sequence. */
-type FounderSequenceKey = 'listed_event' | 'come_host' | 'met' | 'venue'
+type FounderSequenceKey = 'listed_event' | 'private_preview' | 'come_host' | 'met' | 'venue'
 
 interface FounderStep {
   /** Days after the first email. */
@@ -96,6 +96,42 @@ export const FOUNDER_SEQUENCES: Record<FounderSequenceKey, { name: string; steps
       ...followUps(),
     ],
   },
+  // EMAIL-125 (owner 2026-12-16, after a spam email built him a mock profile card: "do something like this for
+  // businesses and events"). A FlowWeb build hunt made a PRIVATE draft of their event (LIVE-3263): only the claim
+  // link opens it, nothing is public until they press Publish, and it deletes itself after a month. The note says
+  // exactly that. Half of these first notes show a picture of the draft inline (the card test, owner pick on a
+  // decision card 2026-12-17); the words are the same either way. Two touches only (owner 2026-12-10).
+  private_preview: {
+    name: 'Founder outreach: a private preview',
+    steps: [
+      {
+        day: 0,
+        subject: 'a private preview of your {{event_name}}',
+        replyInThread: false,
+        body: [
+          'Hey {{first_name}}, {{personal_line}}',
+          '',
+          "I'm Daniel, a neighbor here in North County. I'm building Frequency so people around here can find things to do close to home, and I made a private draft of how your {{event_name}} could look on it.",
+          '',
+          'Only you can see it. Nothing goes up unless you press Publish, and if you do nothing it deletes itself. Want to take a peek? {{claim_link}}',
+          '',
+          SIGN_OFF,
+        ].join('\n'),
+      },
+      {
+        day: 3,
+        subject: '',
+        replyInThread: true,
+        body: [
+          "Hey {{first_name}}, just floating this back up in case it got buried. Your private draft is still there if you'd like a look: {{claim_link}}",
+          '',
+          "Either way, glad you're doing what you do around here.",
+          '',
+          SIGN_OFF,
+        ].join('\n'),
+      },
+    ],
+  },
   come_host: {
     name: 'Founder outreach: come host here',
     steps: [
@@ -171,13 +207,15 @@ function looksLikeVenue(title: string, notes: string): boolean {
 }
 
 /**
- * Which sequence a Deal gets: a found event we listed, someone met, a place that hosts, or an organizer we
- * found online. Pass the Deal's title and notes when you have them, so a venue gets the venue note.
+ * Which sequence a Deal gets: a private draft we made of their event, a found event we listed, someone met, a
+ * place that hosts, or an organizer we found online. Pass the Deal's title and notes when you have them, so a venue gets the venue note.
  */
 export function founderSequenceForSource(
   source: string | null | undefined,
-  deal: { title?: string | null; notes?: string | null } = {},
+  deal: { title?: string | null; notes?: string | null; privateDraft?: boolean } = {},
 ): FounderSequenceKey {
+  // EMAIL-125: a Deal whose found event is a live private draft gets the private preview note, whatever its source.
+  if (deal.privateDraft) return 'private_preview'
   const s = (source ?? '').toLowerCase()
   if (s.includes('found_event') || s.includes('event_claim') || s === 'claim') return 'listed_event'
   if (s.includes('business_card') || s.includes('referral') || s.includes('owner_added') || s.includes('contact_form')) return 'met'

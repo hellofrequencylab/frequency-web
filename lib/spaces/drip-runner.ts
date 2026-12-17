@@ -80,6 +80,7 @@ import { log, briefError } from '@/lib/log'
 import { SENDING_LEASE_MS } from '@/lib/messaging/status'
 import { spaceEmailBrand } from '@/lib/spaces/email-colors'
 import { renderCampaignHtml, type CampaignHtmlOptions } from '@/lib/spaces/campaign-html'
+import { previewCardUrl, previewEmailHtml, wantsPreviewCard } from '@/lib/spaces/preview-email'
 import { FOUNDER_FROM_NAME } from '@/lib/crm/founder-outreach-copy'
 
 /** How long a held enrollment (its Space is suspended or archived) waits before the runner looks at it
@@ -832,6 +833,10 @@ async function sendPersonalStep(
   // The same check on the exact words that go out (a short link that fell back to a raw link is caught here).
   const final = checkOutgoingEmail({ kind: 'outreach', subject, body: finalBody, ...who, frequencyVoice: founderLane })
   if (final.blocks.length > 0) return holdForCheck(db, row, step.step_order, final.blocks.map((b) => b.detail))
+  // EMAIL-125: the private preview card test. The card arm's first note carries the same words plus a picture of
+  // their private draft, linked to the same tracked claim link; the text arm (and every follow-up) stays plain.
+  const cardSrc = wantsPreviewCard(ctx, step) ? previewCardUrl(typeof ctx.claim_link === 'string' ? ctx.claim_link : null) : null
+  const bodyHtml = cardSrc && merge.claim_link ? previewEmailHtml(finalBody, { src: cardSrc, href: merge.claim_link }) : null
 
   // EMAIL-107: reserve today's send on an outreach inbox, last, so a step that holds never spends a slot. A
   // person keeps the inbox their first step went from; when it is full today the step waits for the next
@@ -877,10 +882,17 @@ async function sendPersonalStep(
     spaceId,
     subject: subject.slice(0, 200),
     body: finalBody,
+    bodyHtml,
     // A cold first touch carries the one-click unsubscribe header too, so the inbox shows its own
     // Unsubscribe button beside the sender: leaving beats reporting (owner ask 2026-12-02).
     extraHeaders: listUnsubscribeHeaders(unsubscribeUrl),
-    metadata: { source: 'space_drip_personal', sequenceId: row.sequence_id, enrollmentId: row.id },
+    metadata: {
+      source: 'space_drip_personal',
+      sequenceId: row.sequence_id,
+      enrollmentId: row.id,
+      // EMAIL-125: which arm of the card test this note actually went out as.
+      ...(typeof ctx.preview_variant === 'string' && !step.reply_in_thread ? { previewVariant: bodyHtml ? 'card' : 'text' } : {}),
+    },
     plain: true,
     thread,
     deliver,

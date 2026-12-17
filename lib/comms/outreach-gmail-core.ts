@@ -197,8 +197,11 @@ interface RawEmailInput {
   fromAddress: string
   to: string
   subject: string
-  /** The plain-text body. Every outreach email is plain text only. */
+  /** The plain-text body. Every outreach email carries it. */
   text: string
+  /** EMAIL-125: an HTML twin of `text` (the private preview card test). When set the message is
+   *  multipart/alternative, plain text first so a client that reads only text still gets every word. */
+  html?: string | null
   /** Extra headers: only Message-ID, In-Reply-To, References, List-Unsubscribe and List-Unsubscribe-Post are
    *  kept. Values are made single-line. */
   headers?: Record<string, string>
@@ -211,7 +214,13 @@ interface RawEmailInput {
  *  caller's map (Gmail sends to every Cc and Bcc it finds). */
 const ALLOWED_EXTRA = new Set(['message-id', 'in-reply-to', 'references', 'list-unsubscribe', 'list-unsubscribe-post'])
 
-/** The RFC 2822 message as text (CRLF line ends): plain text, UTF-8, base64 body. Pure. */
+/** A body as base64 in 76-character lines, CRLF line ends first. */
+function base64Body(text: string): string {
+  return Buffer.from((text ?? '').replace(/\r?\n/g, '\r\n'), 'utf8').toString('base64').replace(/(.{76})/g, '$1\r\n')
+}
+
+/** The RFC 2822 message as text (CRLF line ends): plain text, UTF-8, base64 body; with `html`, a
+ *  multipart/alternative of the text and its HTML twin. Pure. */
 export function buildRawEmail(input: RawEmailInput): string {
   const lines: string[] = [
     `From: ${formatMailbox(input.fromName, input.fromAddress)}`,
@@ -226,9 +235,17 @@ export function buildRawEmail(input: RawEmailInput): string {
     const value = oneLine(v).replace(/[^\x20-\x7e]/g, '')
     if (value) lines.push(`${key}: ${value}`)
   }
-  lines.push('MIME-Version: 1.0', 'Content-Type: text/plain; charset="UTF-8"', 'Content-Transfer-Encoding: base64')
-  const body = Buffer.from((input.text ?? '').replace(/\r?\n/g, '\r\n'), 'utf8').toString('base64').replace(/(.{76})/g, '$1\r\n')
-  return `${lines.join('\r\n')}\r\n\r\n${body}`
+  lines.push('MIME-Version: 1.0')
+  if (input.html && input.html.trim()) {
+    // A boundary that cannot occur in base64 text (it holds '=' and '_' runs base64 never makes in a line).
+    const boundary = `=_fq_${Buffer.from(input.to + (input.subject ?? '')).toString('hex').slice(0, 16)}_alt`
+    lines.push(`Content-Type: multipart/alternative; boundary="${boundary}"`)
+    const part = (type: string, body: string) =>
+      [`--${boundary}`, `Content-Type: ${type}; charset="UTF-8"`, 'Content-Transfer-Encoding: base64', '', base64Body(body)].join('\r\n')
+    return `${lines.join('\r\n')}\r\n\r\n${part('text/plain', input.text)}\r\n${part('text/html', input.html)}\r\n--${boundary}--\r\n`
+  }
+  lines.push('Content-Type: text/plain; charset="UTF-8"', 'Content-Transfer-Encoding: base64')
+  return `${lines.join('\r\n')}\r\n\r\n${base64Body(input.text)}`
 }
 
 // ── Reading an inbound Gmail message ───────────────────────────────────────────────────────────────

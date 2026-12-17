@@ -245,6 +245,8 @@ export function gmailDeliver(
     from: string
     subject: string
     text: string
+    /** EMAIL-125: an HTML twin, only for the private preview card test. */
+    html?: string
     headers: Record<string, string>
     messageId: string
   }): Promise<{ messageId: string; metadata: Record<string, unknown> } | null> => {
@@ -259,6 +261,7 @@ export function gmailDeliver(
       to: email.to,
       subject: email.subject,
       text: email.text,
+      html: email.html,
       headers: { ...email.headers, 'Message-ID': stamped },
     })
     const sent = await sendGmailRaw(mailbox.address, raw, opts.threadId ?? null)

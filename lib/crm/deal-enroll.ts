@@ -7,6 +7,7 @@ import { captureLead } from '@/lib/crm/lead-capture'
 import { spaceContactIdByEmail } from '@/lib/crm/deal-email'
 import { FOUNDER_SEQUENCES } from '@/lib/crm/founder-outreach-copy'
 import { CREATOR_CALL_SPACE_SLUG, CREATOR_CALL_URL } from '@/lib/events/creator-call'
+import { isLivePrivateDraft } from '@/lib/events/private-draft'
 import { dripMergeValues } from '@/lib/spaces/drip-merge'
 import { checkDripDraft, dripEditKeys, dripStepDraft } from '@/lib/spaces/drip-check'
 import { enrollContactsInSequence } from '@/lib/spaces/drip-enroll'
@@ -169,7 +170,7 @@ async function readDealFacts(spaceId: string, dealIds?: string[]): Promise<DealE
   const tokens = [...new Set([...notesByDeal.values()].flatMap((n) => claimTokensInNotes(n)))]
   const events = new Map<string, Row>()
   if (tokens.length) {
-    const { data } = await db().from('events').select('title, claim_token, claimed_at, organizer_contact, starts_at, removed_at').in('claim_token', tokens)
+    const { data } = await db().from('events').select('title, claim_token, claimed_at, organizer_contact, starts_at, removed_at, visibility, details').in('claim_token', tokens)
     for (const e of data ?? []) events.set(String(e.claim_token), e)
   }
 
@@ -197,6 +198,7 @@ async function readDealFacts(spaceId: string, dealIds?: string[]): Promise<DealE
             organizerContact: str(ev.organizer_contact),
             startsAt: str(ev.starts_at),
             removedAt: str(ev.removed_at),
+            privateDraft: isLivePrivateDraft(ev.details, str(ev.visibility)),
           }
         : null,
     }
@@ -381,7 +383,7 @@ async function contactFor(spaceId: string, f: DealEnrollFacts, email: string, ke
           email,
           displayName: dealPersonName(f),
           where: f.event?.title ?? f.title,
-          label: key === 'listed_event' ? 'Organizer of an event we listed' : 'Founder outreach',
+          label: key === 'listed_event' ? 'Organizer of an event we listed' : key === 'private_preview' ? 'Organizer we made a private draft for' : 'Founder outreach',
           channel: 'system',
           metadata: { source: f.source ?? 'deal', dealId: f.dealId },
         })
