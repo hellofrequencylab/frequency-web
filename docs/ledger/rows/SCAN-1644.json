@@ -1,7 +1,7 @@
 {
   "id": "SCAN-1644",
   "title": "Production deploys again: the private preview card stops carrying a logo file the build gate does not allow",
-  "lane": "scan",
+  "lane": "hygiene",
   "priority": "P1",
   "size": "S",
   "status": "done",
