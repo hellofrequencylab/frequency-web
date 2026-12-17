@@ -27,9 +27,16 @@ import type { KitPage, SiteKit } from './types'
 type Block = KitPage['blocks'][number]
 
 const PHOTO = (name: string) => `/sites/boutique/photos/${name}.webp`
+// The pictures are free-licence Unsplash photographs (unsplash.com/license; no attribution needed, credited here anyway), chosen
+// with no faces and no brands, never Shear Karma's or any client's (owner 2026-12-17). The file names are the earlier drawn
+// pictures', kept so every reference stays put: linen-arch-light = a stone bath in a quiet spa room (photo-1507652313519),
+// sage-sprig = hands at work in a massage (photo-1519823551278), leaf-blades = fern leaves (photo-1497250681960),
+// salon-hair = long hair from behind (photo-1522337360788), hot-stones = a hot stone massage (photo-1600334129128).
 const HERO = PHOTO('linen-arch-light')
 const PROFILE = PHOTO('sage-sprig')
 const LEAF = PHOTO('leaf-blades')
+const HAIR_PHOTO = PHOTO('salon-hair')
+const STONES = PHOTO('hot-stones')
 const role = (type: string, props: Record<string, unknown>): Block => ({ type, props: { variant: '', tone: '', ...props } })
 /** A section that sits right under the one before it (a page intro). */
 const flush = { ...layoutDefault, spaceTop: 'none' }
@@ -146,15 +153,15 @@ function pages(): KitPage[] {
   const hero = role('RoleHero', {
     variant: 'full', eyebrow: 'Salon · Spa · Wellness', title: 'Slow down, *you are here.*',
     lead: 'A small salon, spa and wellness studio. Clean products, unhurried hands and a quiet room to land in.',
-    image: HERO, alt: 'Window light and olive leaf shadows on a linen wall', focus: '60% 40%',
+    image: HERO, alt: 'A stone bath and a palm in a quiet spa room', focus: '50% 45%',
     primaryLabel: 'Book a visit', primaryHref: BOOK, secondaryLabel: 'Our story', secondaryHref: '~/story',
   })
   const doors = role('RoleOfferings', {
     variant: 'cards', eyebrow: 'What we do', title: 'Care for the hair, *the body and the mind.*',
     lead: 'Salon work, massage and quiet wellness sessions, under one roof.', actionLabel: '', actionHref: '', live: false,
     items: [
-      { title: 'The salon', body: 'Cuts and color with clean, gentle products.', price: '', href: '~/salon', image: HERO, kicker: 'Hair and color' },
-      { title: 'The spa', body: 'Massage, facials, scalp spa and red light.', price: '', href: '~/spa', image: LEAF, kicker: 'Rest' },
+      { title: 'The salon', body: 'Cuts and color with clean, gentle products.', price: '', href: '~/salon', image: HAIR_PHOTO, kicker: 'Hair and color' },
+      { title: 'The spa', body: 'Massage, facials, scalp spa and red light.', price: '', href: '~/spa', image: STONES, kicker: 'Rest' },
       { title: 'Wellness', body: 'Reiki, breathwork and sound, one to one.', price: '', href: '~/wellness', image: PROFILE, kicker: 'Stillness' },
     ],
   })
@@ -176,7 +183,7 @@ function pages(): KitPage[] {
   const plans = role('RoleMembership', { variant: 'tiers', eyebrow: 'Memberships', title: 'A little care, *every month.*', lead: 'Cancel with a month’s notice. Members save 10% on retail.', items: PLANS })
   const inside = role('RoleGallery', {
     variant: 'mosaic', eyebrow: 'Inside the studio', title: 'A look *inside.*', lead: '', actionLabel: 'Visit us', actionHref: '~/visit',
-    items: [{ image: HERO, alt: 'Window light on a linen wall', caption: 'Morning light' }, { image: LEAF, alt: 'Long green leaf blades', caption: '' }, { image: PROFILE, alt: 'An olive branch shadow on sage plaster', caption: '' }],
+    items: [{ image: HERO, alt: 'A stone bath in a quiet spa room', caption: 'The quiet room' }, { image: LEAF, alt: 'Green fern leaves', caption: '' }, { image: PROFILE, alt: 'Hands at work during a massage', caption: '' }],
   })
   const letter = role('RoleLetter', {
     variant: 'card', eyebrow: 'Letters', title: 'A slower note, *once a month.*', lead: 'Seasonal rituals, studio events and the odd open appointment. Nothing more.',
@@ -187,7 +194,7 @@ function pages(): KitPage[] {
   const salonIntro = role('RoleHero', {
     variant: 'split', eyebrow: 'The salon', title: 'Gentle color, *beautiful hair.*',
     lead: 'Every visit begins with a consultation and ends with a few quiet minutes of care.',
-    image: PROFILE, alt: 'An olive branch shadow on sage plaster', focus: 'center 40%', primaryLabel: 'Book the salon', primaryHref: BOOK, secondaryLabel: '', secondaryHref: '',
+    image: HAIR_PHOTO, alt: 'Long hair, seen from behind', focus: 'center 35%', primaryLabel: 'Book the salon', primaryHref: BOOK, secondaryLabel: '', secondaryHref: '',
   })
   const rituals = role('RoleSteps', {
     variant: 'grid', eyebrow: 'With every visit', title: 'Small *rituals.*', lead: 'Complimentary, chosen for you at the end of every service.',
@@ -199,7 +206,7 @@ function pages(): KitPage[] {
   })
   const products = role('RoleStory', {
     variant: 'split', eyebrow: 'What we use', title: 'Clean products, *and nothing harsh.*', lead: '',
-    quote: '', image: LEAF, alt: 'Green leaf blades',
+    quote: '', image: LEAF, alt: 'Green fern leaves',
     items: [
       { text: 'We choose color and haircare made without the harshest chemicals, rich in plant oils and kind to the scalp.' },
       { text: 'Ask us about anything we put on your hair. We are always happy to show you the label.' },
@@ -217,7 +224,7 @@ function pages(): KitPage[] {
 
   // WELLNESS
   const sanctuary = role('RoleStory', {
-    variant: 'split', eyebrow: 'The quiet room', title: 'A room for *the inner work.*', lead: '', quote: '', image: PROFILE, alt: 'An olive branch shadow on sage plaster',
+    variant: 'split', eyebrow: 'The quiet room', title: 'A room for *the inner work.*', lead: '', quote: '', image: PROFILE, alt: 'Hands at work during a massage',
     items: [
       { text: 'Behind the salon is a quiet room for breathwork, sound and one-to-one sessions. Come for a single session, or add a short close to any salon or spa visit.' },
       { text: 'Every session starts with a few minutes to talk about what you need today.' },
@@ -284,7 +291,7 @@ function pages(): KitPage[] {
 
   // OUR STORY
   const storyIntro = role('RoleStory', {
-    variant: 'split', eyebrow: 'Our story', title: 'A small place, *made with care.*', lead: '', quote: '', image: PROFILE, alt: 'An olive branch shadow on sage plaster',
+    variant: 'split', eyebrow: 'Our story', title: 'A small place, *made with care.*', lead: '', quote: '', image: PROFILE, alt: 'Hands at work during a massage',
     items: [
       { text: `${NAME} began with a simple idea: beauty and rest should never cost your health, or the planet’s.` },
       { text: 'Every visit begins with a conversation and ends with a few quiet minutes. Nothing is rushed here.' },
