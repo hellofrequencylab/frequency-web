@@ -202,6 +202,8 @@ export const THEME_FEATURES: Record<ThemeFeatureId, ThemeFeatureCopy> = {
       'for coworking tables, study groups and maker meetups. Your website, Spotlight, Space and emails wear it together, read from one profile.',
     signature: 'Cream paper with a soft grain, arches and hand-drawn tables, clay, sea and sun, with Bricolage Grotesque and Hanken Grotesk. Day first, with a Dusk register.',
     madeFor: 'coworking tables, study groups, maker meetups and anyone who brings people together to get work done',
+    night: true,
+    registerNotes: ['Cream paper by day', 'Dusk, for evening tables'],
     pages: [
       ['Home', 'The next table, how a session runs and a way to find one near you. The first thing people see.'],
       ['Ways to meet', 'Coworking days, coffee meetups, show and tell and build teams, each with what to bring.'],
