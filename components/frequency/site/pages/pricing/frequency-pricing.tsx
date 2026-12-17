@@ -660,8 +660,8 @@ function FoundingCards({
                 <p className="fc-who">Join Circles and Events near you. Always free, no card.</p>
               </div>
               <div className="fc-mgo">
-                <Link className="btn btn-ghost fq-iri-rim" href={member.cta?.href ?? '/join'}>
-                  {member.cta?.label ?? 'Join free'}
+                <Link className="btn btn-ghost fq-iri-rim" href="/join">
+                  Join free
                 </Link>
                 {crewOpen && <CrewToggle label="Join the Crew" controls="fc-crew" />}
               </div>

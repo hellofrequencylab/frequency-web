@@ -965,8 +965,11 @@
 [data-design="frequency"] [data-kit="site"] .fc-crew-why h3{margin:0 0 6px;font:700 19px/1.2 var(--fq-font-display);color:var(--fq-text-strong)}
 [data-design="frequency"] [data-kit="site"] .fc-crew-why>p{margin:0 0 14px;font-size:15px;line-height:1.5;color:var(--fq-text-body)}
 [data-design="frequency"] [data-kit="site"] .fc-crew-why .fc-feats{padding-top:0;border-top:0}
-[data-design="frequency"] [data-kit="site"] .fc-crew .pk-crew-buy>.pb-price .pb-amt{font-size:17px}
+[data-design="frequency"] [data-kit="site"] .fc-crew .pk-crew-buy{flex-direction:column;justify-content:center;gap:14px}
+[data-design="frequency"] [data-kit="site"] .fc-crew .pk-crew-buy>.pb-price{display:none}
+[data-design="frequency"] [data-kit="site"] .fc-crew .pb-cta .btn{width:100%;justify-content:center}
+[data-design="frequency"] [data-kit="site"] .fc-crew .pk-crew-note{margin:0;font-size:13px;line-height:1.4}
 [data-design="frequency"] [data-kit="site"] .pb-sec.is-quiet{padding-block:18px}
 [data-design="frequency"] [data-kit="site"] .pb-sec.is-quiet .sh,[data-design="frequency"] [data-kit="site"] .pb-sec.is-quiet .pb-fine-c,[data-design="frequency"] [data-kit="site"] .pb-sec.is-quiet .fq-aura,[data-design="frequency"] [data-kit="site"] .pb-sec.is-quiet .st-sig{display:none}
 [data-design="frequency"] [data-kit="site"] #features.pb-sec.is-quiet{padding-top:clamp(28px,3vw,44px)}
-@media (max-width:900px){[data-design="frequency"] [data-kit="site"] .fc-row{grid-template-columns:minmax(0,1fr);grid-template-rows:none;row-gap:16px}[data-design="frequency"] [data-kit="site"] .fc-card{grid-row:auto;grid-template-rows:none;padding:24px 22px 26px}[data-design="frequency"] [data-kit="site"] .fc-crew{grid-template-columns:minmax(0,1fr)}[data-design="frequency"] [data-kit="site"] .fc-member{padding:18px 20px}[data-design="frequency"] [data-kit="site"] .fc-mgo{width:100%}[data-design="frequency"] [data-kit="site"] .fc-mgo>*{flex:1 1 0;justify-content:center}}
+@media (max-width:900px){[data-design="frequency"] [data-kit="site"] .fc-row{grid-template-columns:minmax(0,1fr);grid-template-rows:none;row-gap:16px}[data-design="frequency"] [data-kit="site"] .fc-card{grid-row:auto;grid-template-rows:none;padding:24px 22px 26px}[data-design="frequency"] [data-kit="site"] .fc-crew{grid-template-columns:minmax(0,1fr)}[data-design="frequency"] [data-kit="site"] .fc-member{padding:18px 20px}[data-design="frequency"] [data-kit="site"] .fc-mgo{width:100%}[data-design="frequency"] [data-kit="site"] .fc-mgo>*{flex:1 1 0;justify-content:center;padding-inline:12px;white-space:nowrap}}
