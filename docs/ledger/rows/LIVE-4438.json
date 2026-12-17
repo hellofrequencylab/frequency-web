@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-4438",
+  "title": "Alloy's theme page, library, share card and help read as the alchemist's study",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/themes/theme-feature-data.ts",
+    "ref": "Owner 2026-12-17: \"I want to change the Alloy theme to a metal motif with gold, silver and black gold. Keep it metal alloy themed but keep away from the copper look. Don't make it a metalsmith theme, instead move it more towards an alchimest theme.\" Then: \"those three motifs are the three accent colors and are not in place at the same time.\""
+  },
+  "detail": "BEFORE (after LIVE-4437): the theme page, library entry, manifest, share card, help line and setup preview tokens still described the copper forge. BUILT (step 3 of 3): the /themes/alloy copy (tagline, lead, signature, made for, Day and Night notes Parchment and The midnight study, pages and FAQ), the library entry and regenerated manifest, the share card (athanor art, redrawn), the help line, the setup preview tokens (Cinzel, gold button), the theme page Day and Night pictures and the Space page picture redrawn from the real components, and the eighteen retired Copper, Brass and Steel pictures removed from the showcase.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/live-4438.mjs",
+    "evidence": "Fails on main (the theme page talks metalwork; the library names copper, brass and steel). Passes on this branch.",
+    "checked": "2026-12-17"
+  },
+  "closed": "2026-12-17",
+  "wave": "W7"
+}

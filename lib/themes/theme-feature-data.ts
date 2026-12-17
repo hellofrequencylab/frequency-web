@@ -280,33 +280,34 @@ export const THEME_FEATURES: Record<ThemeFeatureId, ThemeFeatureCopy> = {
       ['What does it cost?', 'Free to start. Business when you charge.'],
     ],
   },
-  // Alloy (LIVE-4293): the pictures are the Alloy kit's own Home, the Story Spotlight, the booking confirmation and a Space page, in Day
-  // and Night (scripts/render/alloy-showcase.render.tsx). The sample brand is made up; every picture is the theme's own art.
+  // Alloy (LIVE-4293, the alchemist's study since LIVE-4436): the pictures are the Alloy kit's own Home, the Story Spotlight, the
+  // booking confirmation and a Space page, in Day and Night (scripts/render/alloy-showcase.render.tsx). The sample brand is made
+  // up; every picture is the theme's own art.
   alloy: {
     id: 'alloy',
     name: 'Alloy',
     accentVar: 'var(--fq-x-sun-neon)',
-    tagline: ['Charred steel, cream ink and a plate of bright metal.', 'Made by hand.'],
+    tagline: ['A midnight study and one precious metal.', 'The slow work, made visible.'],
     lead:
-      'Metalwork sells on weight and finish: the hammer marks, the patina, the hand that made it. Alloy is charred steel and cream ink, condensed ' +
-      'uppercase type and one plate of bright metal you pick: copper, brass or steel. Your website, Spotlight, Space and emails wear it together, read from one profile.',
-    signature: 'Night first with a Day register, condensed uppercase type, forged corners and one metal from three.',
-    madeFor: 'metalworkers, jewellers, smiths, small workshops and anyone who sells what they make by hand',
+      'Some work changes slowly: a practice, a batch, a person. Alloy is the alchemist’s study: a midnight ground with vellum ink, carved capitals ' +
+      'over a book face and fine rules in one precious metal you pick: gold, silver or black gold. Your website, Spotlight, Space and emails wear it together, read from one profile.',
+    signature: 'Night first with a parchment Day, Cinzel capitals over EB Garamond, fine gilt rules and one metal from three: gold, silver or black gold.',
+    madeFor: 'alchemists, ritual and candle makers, apothecaries, small studies and anyone whose work is a slow transformation',
     night: true,
-    registerNotes: ['Bright workshop', 'The forge'],
+    registerNotes: ['Parchment', 'The midnight study'],
     pages: [
-      ['Home', 'The work, who makes it and the shop, with every piece and your price. The first thing people see.'],
-      ['A piece', 'One piece up close: photos, what it is made from and a way to buy or claim it.'],
-      ['About', 'Who is at the bench and how the work is made.'],
-      ['Book', 'Fittings, consults and workshop time people can book.'],
+      ['Home', 'The work, who does it and the shop, with every piece and your price. The first thing people see.'],
+      ['A piece', 'One piece up close: pictures, what it is and a way to buy or claim it.'],
+      ['About', 'Who is in the study and how the work is done.'],
+      ['Book', 'Sessions, readings and circles people can book.'],
       ['Membership', 'Plans for the people who keep coming back.'],
       ['Contact', 'Where to find you and how to reach a person.'],
-      ['Groups and library', 'Workshops, maker groups and your guides, when your Space runs them.'],
+      ['Groups and library', 'Circles, study groups and your guides, when your Space runs them.'],
     ],
     faq: [
-      ['Is Alloy only for metalwork?', 'No. It suits anyone who makes things by hand and wants a page with weight. The words and photos you add decide what it is about.'],
-      ['What does the metal do?', 'Pick copper, brass or steel. The plate on every button, rule and bright phrase follows it, on your website, Spotlight and emails at once.'],
-      ['Does it have a light version?', 'Yes. Night is charred steel with cream type. Day is a bright workshop with dark ink. Switch any time from your editor.'],
+      ['Is Alloy only for alchemists?', 'No. It suits any practice with depth: ritual, herbal, astrological, contemplative or crafted by hand. The words and pictures you add decide what it is about.'],
+      ['What does the metal do?', 'Pick gold, silver or black gold. One metal per site: the plate on every button, the fine rules and the bright phrase follow it, on your website, Spotlight and emails at once.'],
+      ['Does it have a light version?', 'Yes. Night is the midnight study with vellum type. Day is warm parchment with dark ink. Switch any time from your editor.'],
       ['Where do the prices come from?', 'From your own shop. Every price on the page is a product you set, so the page and the checkout always agree.'],
       ['Can I change it later?', 'Press Change theme in your editor. Your words, offers and photos stay saved. Alloy is only the dress they wear.'],
       ['What does it cost?', 'Free to start. Business when you charge.'],
