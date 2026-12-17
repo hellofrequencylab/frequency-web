@@ -919,7 +919,7 @@
 [data-design="frequency"] [data-kit="site"] .phero.pb-hero.is-cards .wrap{position:relative;padding-top:clamp(92px,8vw,108px);padding-bottom:clamp(36px,4vw,56px);text-align:center}
 [data-design="frequency"] [data-kit="site"] .phero.pb-hero.is-cards .crumbs{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 [data-design="frequency"] [data-kit="site"] .fc-h1{margin:0 auto;font:800 clamp(32px,3.6vw,52px)/1.04 var(--fq-font-display);letter-spacing:-.02em;color:var(--fq-text-strong)}
-[data-design="frequency"] [data-kit="site"] .phero.pb-hero.is-cards .fc-sub{margin:10px auto 0;max-width:60ch;font-size:clamp(15px,1.3vw,18px);color:var(--fq-text-body)}
+[data-design="frequency"] [data-kit="site"] .phero.pb-hero.is-cards .fc-sub{margin:10px auto 0;max-width:72ch;font-size:clamp(15px,1.3vw,18px);color:var(--fq-text-body)}
 [data-design="frequency"] [data-kit="site"] .fc-ctl{display:flex;justify-content:center;margin:20px auto 0}
 [data-design="frequency"] [data-kit="site"] .fc-ctl .pb-period-wrap{margin:0}
 [data-design="frequency"] [data-kit="site"] .phero.pb-hero.is-cards .fc-offer{margin:12px auto 0;max-width:72ch;font-size:14.5px;line-height:1.45;color:var(--fq-text-muted)}
@@ -942,6 +942,7 @@
 [data-design="frequency"] [data-kit="site"] [data-period="month"] :is(.fc-price,.pl-go-one)[data-period-show="year"],[data-design="frequency"] [data-kit="site"] [data-period="year"] :is(.fc-price,.pl-go-one)[data-period-show="month"]{display:none}
 [data-design="frequency"] [data-kit="site"] .fc-go{display:flex;flex-direction:column;gap:8px;min-width:0}
 [data-design="frequency"] [data-kit="site"] .fc-go .btn{width:100%;justify-content:center}
+[data-design="frequency"] [data-kit="site"] .fc-go .pk-crew-buy,[data-design="frequency"] [data-kit="site"] .fc-go .pk-crew-buy .pb-cta{width:100%}
 [data-design="frequency"] [data-kit="site"] .fc-go .pk-crew-buy>.pb-price,[data-design="frequency"] [data-kit="site"] .fc-go .pk-crew-note{display:none}
 [data-design="frequency"] [data-kit="site"] .fc-feats{padding-top:16px;border-top:1px solid var(--fq-border-hair)}
 [data-design="frequency"] [data-kit="site"] .fc-lead-in{margin:0 0 10px;font-size:13.5px;font-weight:700;color:var(--fq-text-muted)}

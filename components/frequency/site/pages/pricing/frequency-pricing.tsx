@@ -1034,7 +1034,7 @@ export function FrequencyPricing({
             </nav>
             <h1 className="fc-h1">Simple pricing. Free to join.</h1>
             <p className="fc-sub">
-              Members are always free. Business is {business?.monthly ?? ''}, or {dollarsFromCents(yearMonthCents)} a month with the Founding Year.
+              Members are always free. Business is {business ? dollarsFromCents(business.monthlyCents) : ''} a month, or {dollarsFromCents(yearMonthCents)} a month with the Founding Year.
             </p>
             <div className="fc-ctl">
               <PlanPeriodSwitch
