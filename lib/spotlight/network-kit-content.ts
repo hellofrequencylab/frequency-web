@@ -12,6 +12,7 @@ import type { DoorStyle } from '@/lib/spotlight/door-style'
 import { NETWORK_KIT_PROFILES, networkKitProfileScheme } from '@/lib/theme/network-kit'
 import type { NetworkKitLayoutId } from '@/lib/spotlight/layouts'
 import type { SpotlightPages } from '@/lib/spotlight/space-kit-page'
+import { sampleDates } from '@/lib/spotlight/sample-dates'
 
 type ProfileId = (typeof NETWORK_KIT_PROFILES)[number]
 type Tool = 'publish' | 'gather' | 'belong' | 'book' | 'learn' | 'sell'
@@ -154,15 +155,16 @@ const PROFILES: Record<ProfileId, ProfileSource> = {
   },
 }
 
+const SAMPLE_DATES = sampleDates([0, 6, 7])
 const SESSIONS: Offering[] = [
   { name: 'Welcome call', minutes: 20, price: 0, photo: 'photo-10' },
   { name: 'Mentor session', minutes: 45, price: 60, photo: 'photo-11' },
   { name: 'Business spotlight', minutes: 60, price: 120, photo: 'photo-08' },
 ]
 const DATES: DateRow[] = [
-  { mon: 'Nov', day: 14, title: 'Morning meetup', time: '9:00 AM', where: 'The courtyard', seatsLeft: 3 },
-  { mon: 'Nov', day: 20, title: 'Members evening mixer', time: '6:00 PM', where: 'Harbor' },
-  { mon: 'Nov', day: 21, title: 'New member welcome', time: '12:00 PM', where: 'Online' },
+  { mon: SAMPLE_DATES[0]!.mon, day: SAMPLE_DATES[0]!.day, title: 'Morning meetup', time: '9:00 AM', where: 'The courtyard', seatsLeft: 3 },
+  { mon: SAMPLE_DATES[1]!.mon, day: SAMPLE_DATES[1]!.day, title: 'Members evening mixer', time: '6:00 PM', where: 'Harbor' },
+  { mon: SAMPLE_DATES[2]!.mon, day: SAMPLE_DATES[2]!.day, title: 'New member welcome', time: '12:00 PM', where: 'Online' },
 ]
 
 /** The ways in, one per tool the profile has on, in the design's ladder order. Labels rename; they never reorder. */
