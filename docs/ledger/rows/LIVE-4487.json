@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-4487",
+  "title": "Short event shelves (home This week, /discover, /for, /people) seat gatherings people can RSVP to before found listings",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/spaces/listed-low.ts",
+    "ref": "Traffic waves assessment 2026-12-17 (thread Assess traffic waves and engagement, Daniel \"implement any shifts that will improve engagement\"): 0 going RSVPs since Dec 3; of the next 4 dates on Dec 17, 3 were unclaimed listings that only offer Remind me."
+  },
+  "detail": "The teaser shelves read the soonest public dates and only sank low-listed Spaces (LIVE-3964). 20 of the ~54 dates in the next 14 days are unclaimed found listings, whose page offers Remind me, not RSVP, so the /discover hub's 4 cards and the /for page's 3 often held no gathering a visitor could say yes to, and new member hosts' events (Winter Solstice, Kundalini) sat below them. FIX: sinkLowListedEvents reads host_id and claimed_at beside the Space columns and sorts the rows into three stable bands by shelfBand: hosted first, unclaimed listings second, low-listed Spaces last. Every caller keeps its slice and its date sort, so the shelf still reads soonest first. /events and /discover/events (full lists) are unchanged.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/live-4487-shelf-seats.mjs",
+    "evidence": "Fails on main (no shelf band; only low-listed rows move). Passes on this branch; lib/spaces/listed-low.test.ts covers the three bands.",
+    "checked": "2026-12-17"
+  },
+  "wave": "W7",
+  "closed": "2026-12-17"
+}

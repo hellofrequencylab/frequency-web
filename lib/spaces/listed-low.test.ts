@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { readListedLow, sinkListedLow } from './listed-low'
+import { readListedLow, shelfBand, sinkListedLow } from './listed-low'
 import { buildDirectorySections } from './directory-sections'
 import type { NetworkedSpace } from './discovery'
 
@@ -45,5 +45,16 @@ describe('the directory lead rows skip a low-listed Space', () => {
     const s = buildDirectorySections([picked, a, b], [picked, a, b], {})
     expect(s.featured.map((x) => x.id)).toEqual(['a', 'b'])
     expect(s.founding.map((x) => x.id)).not.toContain('group')
+  })
+})
+
+describe('shelfBand (LIVE-4487)', () => {
+  const low = new Set(['group'])
+  it('puts hosted gatherings first, found listings next, a low-listed Space last', () => {
+    expect(shelfBand({ space_id: 'root', host_space_id: null, host_id: 'p1', claimed_at: null }, low)).toBe(0)
+    expect(shelfBand({ space_id: 'root', host_space_id: 'yoga', host_id: null, claimed_at: null }, low)).toBe(0)
+    expect(shelfBand({ space_id: 'root', host_space_id: null, host_id: null, claimed_at: '2026-12-11' }, low)).toBe(0)
+    expect(shelfBand({ space_id: 'root', host_space_id: null, host_id: null, claimed_at: null }, low)).toBe(1)
+    expect(shelfBand({ space_id: 'group', host_space_id: 'group', host_id: 'p2', claimed_at: null }, low)).toBe(2)
   })
 })
