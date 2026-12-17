@@ -19,7 +19,9 @@ if (!existsSync('lib/themes/manifests/alloy.manifest.json')) fails.push('no Allo
 if (!JSON.parse(read('lib/theme/block-contract-map.json') || '{"themes":{}}').themes.alloy) fails.push('no core token map for Alloy')
 if (!/theme === 'alloy'/.test(read('components/sites/site-skin-css.ts'))) fails.push('the editor canvas has no Alloy skin')
 if (!/alloy: \{\s*\n\s*hero: '\/sites\/alloy\/samples\//.test(read('lib/create-space/preview-site.ts'))) fails.push('setup previews borrow another kit\'s pictures')
-if (!/alloy: \[\]/.test(style)) fails.push('Alloy is not held back')
+// Held back until its release (LIVE-4293), then public: never a half state, offered to no one yet off the private list.
+const released = /'Alloy'/.test(read('lib/sites/editor/state.ts').match(/WEBSITE_THEMES_LIVE[^\n]*/)?.[0] ?? '') && !/RETIRED_FROM_PICKERS[^\n]*'alloy'/.test(style)
+if (!/alloy: \[\]/.test(style) && !released) fails.push('Alloy is neither held back nor released')
 if (fails.length) {
   console.error('LIVE-4290 not done:\n  ' + fails.join('\n  '))
   process.exit(1)

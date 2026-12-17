@@ -342,14 +342,13 @@ export const SITE_THEME_DEFS: readonly SiteThemeDef[] = [
  *   · `hearts-on-fire`, drawn for the Space `heart-on-fire` (owner 2026-12-10: "Get every line of code locked in").
  *   · `celestial-table`, drawn for the Space `celestial-table` and celestialtable.com (owner 2026-12-10: "Build this into the frequency theme kits").
  *   · `jack-up-the-vibe`, drawn for the Space `jack-up-the-vibe` (Jack Glassford's practice), from the owner's Claude Design handoff.
- *   · `alloy`, the public twin of `copper-armory`, held back (no site) until its kit and library entry land together.
  *   · `shear`, drawn for the Space `shearkarma` (Shear Karma, Carlsbad; owner 2026-12-14: "Create the Space and build out a theme called Shear").
  *  Craftsman (the public twin of Aiden Tyack) was held back here while its kit pages were built and joined the pickers with them (LIVE-4332).
  *  Travel was held back here while its website kit was built and joined the public pickers with it (LIVE-3245); Celestial, the
- *  public twin of The Celestial Table, the same way (LIVE-4343); Co-Work, Meld's public duplicate, too (LIVE-4286); and Boutique, the public twin of Shear (LIVE-4282).
+ *  public twin of The Celestial Table, the same way (LIVE-4343); Co-Work, Meld's public duplicate, too (LIVE-4286); Alloy, the public twin of the Copper Armory forge (LIVE-4293); and Boutique, the public twin of Shear (LIVE-4282).
  *  Free Human and Mindless joined the public pickers on the owner's word (2026-11-18, 2026-11-19). A new private theme adds its
  *  id to the set and its sites to the map, in the same change. */
-const RETIRED_FROM_PICKERS: ReadonlySet<SiteThemeId> = new Set(['frequency', 'network', 'temple', 'aiden-tyack', 'daniel-tyack', 'copper-armory', 'alloy', 'celestial-table', 'shear', 'hearts-on-fire', 'jack-up-the-vibe', 'meld'])
+const RETIRED_FROM_PICKERS: ReadonlySet<SiteThemeId> = new Set(['frequency', 'network', 'temple', 'aiden-tyack', 'daniel-tyack', 'copper-armory', 'celestial-table', 'shear', 'hearts-on-fire', 'jack-up-the-vibe', 'meld'])
 
 /** The Spaces (by slug) each private theme is offered to. Every private id has an entry, even an empty one. */
 export const PRIVATE_THEME_SITES: Readonly<Partial<Record<SiteThemeId, readonly string[]>>> = {
@@ -366,8 +365,6 @@ export const PRIVATE_THEME_SITES: Readonly<Partial<Record<SiteThemeId, readonly 
   'hearts-on-fire': ['heart-on-fire'],
   'celestial-table': ['celestial-table'],
   shear: ['shearkarma'],
-  // Held back, worn by no site, while its kit lands; it joins the public pickers with its library entry.
-  alloy: [],
 }
 
 /** Whether a theme is private: offered only to its own sites, never shown publicly. */
