@@ -102,6 +102,9 @@ for (const { kit } of MINDLESS_KIT_INDEX) LOADERS[`mindless-${kit}`] = () => imp
 LOADERS['aiden-tyack-general'] = () => import('./aiden-tyack-variants').then((m) => m.aidenTyackKit()).then((k) => withJoinPage(k, 'general'))
 // The site designed for aidentyack.com (`aiden-tyack-site`, LIVE-2519): the finished pages, no join page. Private the same way.
 LOADERS['aiden-tyack-site'] = () => import('./aiden-tyack-site').then((m) => m.aidenTyackSiteKit())
+// Craftsman's General kit (`craftsman-general`, LIVE-4332): the public twin's six neutral pages plus the sign-up page every General kit
+// carries. It is the General kit id every theme names (lib/spaces/starter-site.ts).
+LOADERS['craftsman-general'] = () => import('./craftsman-site').then((m) => m.craftsmanKit()).then((k) => withJoinPage(k, 'general'))
 // The site designed for Jack Up the Vibe (`jack-up-the-vibe-site`, LIVE-3164): its four pages. Private the same way: reached only by id.
 LOADERS['jack-up-the-vibe-site'] = () => import('./jack-up-the-vibe-site').then((m) => m.jackUpTheVibeSiteKit())
 // The site designed for Shear Karma (`shear-site`): its nine pages. Private the same way: reached only by id.
@@ -189,6 +192,11 @@ export const ALLOY_KIT_INDEX: readonly KitSummary[] = [
 /** Co-Work's one kit for the editor's kit library and the theme page: the six pages of its design. Kept apart like Travel's. */
 export const COWORK_KIT_INDEX: readonly KitSummary[] = [
   { id: 'cowork-general', niche: 'general', theme: 'CoWork', label: 'Coworking tables', description: 'Six pages for a group that works side by side: how it works, ways to meet, find a table, join free and host one.' },
+]
+
+/** Craftsman's one kit for the editor's kit library and the theme page (LIVE-4332): its six pages. Kept apart from KIT_INDEX the same way. */
+export const CRAFTSMAN_KIT_INDEX: readonly KitSummary[] = [
+  { id: 'craftsman-general', niche: 'general', theme: 'Craftsman', label: 'Workshop', description: 'Six pages for a maker who sells by hand: the shop, how it is made, custom work, care and contact.' },
 ]
 
 /** The same index for the profile niches (general, creators, ...), every theme. Kept apart so the six-door index above stays the one each theme's own tests pin. */

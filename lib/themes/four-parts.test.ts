@@ -25,6 +25,7 @@ const EMAIL_PREFIX: Partial<Record<SiteThemeId, string>> = {
   cyberwitch: 'cyberwitch-',
   mindless: 'mindless-',
   travel: 'travel-',
+  craftsman: 'craftsman-kit-',
   celestial: 'celestial-kit-',
   alloy: 'alloy-',
 }
