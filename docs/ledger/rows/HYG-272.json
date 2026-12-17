@@ -1,0 +1,20 @@
+{
+  "id": "HYG-272",
+  "title": "Every public theme has one launch gate and a probe that runs it, so no theme goes public with an empty picture slot again",
+  "lane": "hygiene",
+  "priority": "P1",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "docs/THEME-LAUNCH-GATE.md",
+    "ref": "Daniel 2026-12-16 23:32Z: /themes/celestial went live with every preview slot reading 'picture on the way'. 23:34Z: 'Create a systematic process to check every one. Make sure they are all clean and clear, with generic content, ready to launch with every piece of the kit.'"
+  },
+  "detail": "WHAT. docs/THEME-LAUNCH-GATE.md is the launch checklist for a public theme: eleven lines (design-system source, tokens and registers, website kit pages, Spotlight against the demo, emails, share card, gallery shots for every accent, the /themes/<slug> page with no placeholders, editor pickers and starter kit, generic content, phone and desktop), with where each piece lives and the four passes (static, live, eye, second eye). pnpm check:theme-launch (scripts/theme-launch-check.mjs) measures the lines a script can: it reads the registries as text, so it needs no build; --live fetches each /themes page, every picture on it and its og:image; --shots saves 390 and 1440 screenshots to .theme-launch/ for the eye pass. It reads a theme's registers from its manifest, not the gallery card.\n\nFIRST RUN (2026-12-16, 13 public themes): 114 pass, 15 warn, 1 fail. The fail is Celestial's page (ten 'picture on the way' slots: the generic kit page draws a placeholder for every slot not in THEME_ASSETS_READY), owned by the Celestial thread. Warns: every gallery Spotlight sample line carries a past calendar date (LIVE-4364), Travel and Celestial keep their design sources outside git. The eye pass found what no script measured: New World's Spotlight shots carry a broken-image icon in every accent, and other shot faults recorded on their own rows.\n\nEXPECTED LIFT. A theme cannot reach the gallery without its line in the probe (this row's probe fails), and a placeholder or a broken picture on a theme page fails the live run, so the Celestial miss does not repeat. Five theme threads (Craftsman, Boutique, Alloy, Co-Work, Celestial) were sent the checklist the same day.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/HYG-272.mjs",
+    "evidence": "Fails on main (no gate, no probe). Passes on this branch: every gallery theme is in the probe and the probe prints all ten static lines."
+  },
+  "closed": "2026-12-16",
+  "wave": "W7"
+}
