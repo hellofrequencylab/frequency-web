@@ -14,7 +14,7 @@ const SURFACE_NOTE: Record<ThemeFeatureSurface, string> = {
   space: 'Frequency keeps its frame. The page wears your fonts, your accent and your offers.',
   email: 'Your list hears from you, and it looks like you.',
 }
-const URL_BAR: Record<'site' | 'space', string> = { site: 'yourplace.com', space: 'frequency.com/spaces/yourplace' }
+const URL_BAR: Record<'site' | 'space', string> = { site: 'yourplace.com', space: 'frequencylocal.com/spaces/yourplace' }
 
 function vars(v: Record<string, string | number>): React.CSSProperties {
   return v as React.CSSProperties
@@ -72,7 +72,7 @@ export function ThemeFeatureStage({ theme, name, priority = false }: { theme: Th
         </div>
       </div>
       <p className="nwf-note" aria-live="polite">
-        <b>{def.label}.</b> {SURFACE_NOTE[surface]}
+        <b>{def.label}.</b> {(surface === 'space' && THEME_FEATURES[theme].spaceTakes?.note) || SURFACE_NOTE[surface]}
         {registers && night && surface === 'space' ? ' The Space page keeps Frequency’s own frame, so it reads the same in Day and Night.' : ''}
       </p>
     </div>

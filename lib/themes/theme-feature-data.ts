@@ -38,6 +38,12 @@ interface ThemeFeatureCopy {
   registerNotes?: [string, string]
   /** The pages this theme's kit really ships, when they differ from the common six. */
   pages?: [string, string][]
+  /** The look controls this theme really honours, when its manifest fixes some of the shared ones (THEME_LOOK_CONTROLS). */
+  look?: { heading: string; setup: string; controls: [string, string][] }
+  /** This theme's own words for a surface, where the shared line would promise something it does not do. */
+  places?: Partial<Record<ThemeFeatureSurface, { body?: string; wears?: string; changes?: string }>>
+  /** What the Space page takes from the theme, when it is not the fonts as well as the accent. */
+  spaceTakes?: { line: string; note: string; carry: string }
 }
 
 export const THEME_FEATURES: Record<ThemeFeatureId, ThemeFeatureCopy> = {
@@ -290,13 +296,31 @@ export const THEME_FEATURES: Record<ThemeFeatureId, ThemeFeatureCopy> = {
     tagline: ['Black iron, one fire, one precious metal.', 'Slow craft, old magic.'],
     lead:
       'You made it by hand. Your site should look like it. Alloy is a workshop at night: hammered iron, candlelight, titles with a little ' +
-      'magic in them and one metal you pick: gold, silver, black gold or rose gold. Your website, Spotlight, Space and emails wear it together, read from one profile.',
+      'magic in them and one metal you pick: gold, silver, black gold or rose gold. Your website, Spotlight and emails wear it together, and your Space page takes the metal.',
     signature: 'Dark only, with Cinzel Decorative titles, struck plates, tooled frames and one metal from four: gold, silver, black gold or rose gold.',
     madeFor: 'candle makers, knife makers, potters, bookbinders, jewelers and anyone who makes things by hand',
+    look: {
+      heading: 'Your metal. Your corners. Your spacing.',
+      setup: 'Your metal, your corners and your spacing.',
+      controls: [
+        ['Metal', 'Gold, silver, black gold or rose gold'],
+        ['Corners', 'Soft, subtle or square'],
+        ['Spacing', 'Airy, balanced or compact'],
+        ['Header', 'Full-width bar or floating pill'],
+        ['Footer', 'Full or minimal'],
+        ['Fonts', 'Set by the theme: Cinzel Decorative, Cinzel and Spectral'],
+      ],
+    },
+    places: {
+      spotlight: { body: 'Your link-in-bio page: your name, one main button and every way in, by the same candlelight as your website.', changes: 'Your bio link opens the shop on the first tap.' },
+      space: { body: 'Your page on Frequency, where people looking for their people find you. Frequency keeps its frame; the page wears your metal and your offers.', wears: 'Frequency, with your metal' },
+      site: { body: 'The shop, each piece, events, booking and membership as you need them. Built from the same blocks, so nothing is written twice.' },
+    },
+    spaceTakes: { line: 'wearing your metal', note: 'Frequency keeps its frame. The page wears your metal and your offers.', carry: 'Accent only' },
     pages: [
       ['Home', 'What you make, the shop and how an order works. The first thing people see.'],
       ['A piece', 'One piece up close: pictures, the price and a way to claim it.'],
-      ['Sales pages', 'Starter pages for a new batch, gift cards, services, a program, membership and giving.'],
+      ['Sales pages', 'Starter pages for a new batch, gift cards, services, a program, membership and giving. Gift cards and giving start with a message to you.'],
       ['Book', 'Custom orders, lessons and workshops people can book.'],
       ['What’s happening', 'Open days, markets and classes, with a spot to save.'],
       ['About and contact', 'Who makes it, where to find you and how to reach a person.'],

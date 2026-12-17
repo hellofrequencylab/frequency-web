@@ -83,7 +83,10 @@ export function FrequencyThemeFeature({ theme }: { theme: ThemeFeatureId }) {
   const START_HREF = createSpaceHref(theme)
   const editor = MEGA_THEMES.find((m) => m.id === theme)?.editor
   const kits = [...KIT_INDEX, ...PROFILE_KIT_INDEX, ...SERVICES_KIT_INDEX, ...CYBERWITCH_KIT_INDEX, ...MINDLESS_KIT_INDEX, ...FREE_HUMAN_PROFILE_KIT_INDEX, ...CELESTIAL_KIT_INDEX, ...CRAFTSMAN_KIT_INDEX, ...COWORK_KIT_INDEX, ...BOUTIQUE_KIT_INDEX, ...ALLOY_KIT_INDEX, ...TRAVEL_KIT_INDEX].filter((k) => k.theme === editor)
-  const places: { n: string; name: string; qual?: string; surface: ThemeFeatureSurface; body: string; lives: string; wears: string; changes: string }[] = [
+  const oneKit = kits.length === 1
+  const look = copy.look?.controls ?? THEME_LOOK_CONTROLS.map((c): [string, string] => [c.name, c.options])
+  const carry = CARRY.map((r) => (r.row === 'Fonts and accent' && copy.spaceTakes ? { ...r, cells: r.cells.map((c, i) => (i === 1 ? copy.spaceTakes!.carry : c)) } : r))
+  const shared: { n: string; name: string; qual?: string; surface: ThemeFeatureSurface; body: string; lives: string; wears: string; changes: string }[] = [
     {
       n: '01 · Day one',
       name: 'Spotlight',
@@ -100,7 +103,7 @@ export function FrequencyThemeFeature({ theme }: { theme: ThemeFeatureId }) {
       qual: 'Profile',
       surface: 'space',
       body: 'Your page on Frequency, where people looking for their people find you. Frequency keeps its frame; the page wears your fonts, your accent and your offers.',
-      lives: 'frequency.com/spaces/yourplace',
+      lives: 'frequencylocal.com/spaces/yourplace',
       wears: 'Frequency, with your fonts and accent',
       changes: 'You are found by people already looking.',
     },
@@ -119,10 +122,11 @@ export function FrequencyThemeFeature({ theme }: { theme: ThemeFeatureId }) {
       surface: 'email',
       body: 'Templates that wear your mark, face and accent: a note, a welcome, the next few dates and a receipt. Dates, tiers and names fill in from the same profile.',
       lives: 'Your subscribers’ inbox',
-      wears: 'the theme, in tables that survive email clients',
+      wears: 'The theme, in tables that survive email clients',
       changes: 'Your list hears from you, and it looks like you.',
     },
   ]
+  const places = shared.map((p) => ({ ...p, ...copy.places?.[p.surface] }))
   const statusOf = (s: ThemeFeatureSurface) => themeSurfaceStatus(theme, MANIFEST_SURFACE[s])
   const allReady = places.every((p) => statusOf(p.surface) === 'ready')
   const shotFor = (s: ThemeFeatureSurface) => themeFeatureShot(theme, s === 'spotlight' ? 'spot' : s === 'space' ? 'spacedesk' : s === 'email' ? 'email' : 'site')
@@ -193,7 +197,7 @@ export function FrequencyThemeFeature({ theme }: { theme: ThemeFeatureId }) {
                   ) : p.surface === 'site' ? (
                     <NewWorldBrowser src={shotFor(p.surface)} alt={`${name}: ${p.name.toLowerCase()}`} url="yourplace.com" width={1280} height={800} sizes="(max-width: 900px) 92vw, 640px" />
                   ) : p.surface === 'space' ? (
-                    <NewWorldBrowser src={shotFor(p.surface)} alt={`${name}: space`} url="frequency.com/spaces/yourplace" width={1280} height={770} sizes="(max-width: 900px) 92vw, 640px" />
+                    <NewWorldBrowser src={shotFor(p.surface)} alt={`${name}: space`} url="frequencylocal.com/spaces/yourplace" width={1280} height={770} sizes="(max-width: 900px) 92vw, 640px" />
                   ) : (
                     <ThemeFeatureMail src={shotFor(p.surface)} alt={`${name}: email`} sizes="(max-width: 900px) 70vw, 380px" />
                   )}
@@ -326,17 +330,17 @@ export function FrequencyThemeFeature({ theme }: { theme: ThemeFeatureId }) {
             <div className="label">
               <b>Make it yours</b>Keep the kit, change the look
             </div>
-            <h2 className="h-l">Your accent. Your fonts. Your corners.</h2>
+            <h2 className="h-l">{copy.look?.heading ?? 'Your accent. Your fonts. Your corners.'}</h2>
             <p className="nwf-sh-p">
               {copy.signature} Change the look from your editor and every surface that wears the theme follows. Your Space page stays the
-              Frequency page people know, wearing your fonts and accent.
+              Frequency page people know, {copy.spaceTakes?.line ?? 'wearing your fonts and accent'}.
             </p>
           </div>
           <div className="nwf-cards">
-            {THEME_LOOK_CONTROLS.map((c) => (
-              <div className="nwf-card" key={c.name}>
-                <h3>{c.name}</h3>
-                <p>{c.options}</p>
+            {look.map(([control, options]) => (
+              <div className="nwf-card" key={control}>
+                <h3>{control}</h3>
+                <p>{options}</p>
               </div>
             ))}
           </div>
@@ -347,10 +351,10 @@ export function FrequencyThemeFeature({ theme }: { theme: ThemeFeatureId }) {
         <div className="wrap">
           <div className="sh">
             <div className="label">
-              <b>Starter kits</b>Each tuned to one kind of place
+              {oneKit ? <><b>Starter kit</b>Every page laid out</> : <><b>Starter kits</b>Each tuned to one kind of place</>}
             </div>
             <h2 className="h-l">
-              Start from the one that <em className="fq-iri-text">sounds like you.</em>
+              {oneKit ? 'Start with the pages' : 'Start from the one that'} <em className="fq-iri-text">{oneKit ? 'already laid out.' : 'sounds like you.'}</em>
             </h2>
           </div>
           <div className="nwf-cards">
@@ -366,7 +370,11 @@ export function FrequencyThemeFeature({ theme }: { theme: ThemeFeatureId }) {
               Start with {name}
             </a>
           </p>
-          <p className="nwf-sh-p">Every kit wears the same {name} look and is written for a different kind of place. Switch kits any time; your words, offers and dates stay.</p>
+          <p className="nwf-sh-p">
+            {oneKit
+              ? 'Every line and picture is yours to change. Swap the placeholder words for your own, page by page.'
+              : `Every kit wears the same ${name} look and is written for a different kind of place. Switch kits any time; your words, offers and dates stay.`}
+          </p>
         </div>
       </section>
 
@@ -386,7 +394,7 @@ export function FrequencyThemeFeature({ theme }: { theme: ThemeFeatureId }) {
               <div className="hd" role="columnheader">Website</div>
               <div className="hd" role="columnheader">Email</div>
             </div>
-            {CARRY.map((r) => (
+            {carry.map((r) => (
               <div className="nwf-cmp-row" role="row" key={r.row}>
                 <div className="rw" role="rowheader">{r.row}</div>
                 {r.cells.map((c, i) =>
@@ -459,7 +467,7 @@ export function FrequencyThemeFeature({ theme }: { theme: ThemeFeatureId }) {
             <h2 className="h-l">Live in an afternoon.</h2>
           </div>
           <div className="nwf-setup">
-            {SETUP.map(([n, t, b]) => (
+            {SETUP.map(([n, t, b]) => [n, t, (n === '03' && copy.look?.setup) || b] as const).map(([n, t, b]) => (
               <div key={n}>
                 <span className="n">{n}</span>
                 <b>{t}</b>
