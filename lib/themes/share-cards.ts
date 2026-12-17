@@ -43,7 +43,7 @@ export const THEME_SHARE_CARDS: readonly ThemeShareCard[] = [
   card('celestial', 'Celestial', 'Parchment, gilt and candlelight. A table that turns with the seasons.', '/sites/celestial-table/photos/solstice-table.jpg'),
   card('craftsman', 'Craftsman', 'Workshop leather under redwood shade, stitched by hand.', '/sites/craftsman/photos/workshop-bench.webp'),
   // Alloy wears its own sample art (LIVE-4293): plain metal pieces on a workbench, never a real maker's photographs.
-  card('alloy', 'Alloy', 'A midnight study and one precious metal.', '/sites/alloy/samples/athanor.svg'),
+  card('alloy', 'Alloy', 'Black iron, one fire and one precious metal.', '/sites/alloy/samples/candles.webp'),
   // Boutique wears its own design stock (LIVE-4282), never Shear Karma's photographs.
   card('boutique', 'Boutique', 'Slow down, you are here. A calm home for care work.', '/sites/boutique/photos/linen-arch-light.webp'),
   // Services and CyberWitch were the two public theme pages with no card of their own (LIVE-3438).

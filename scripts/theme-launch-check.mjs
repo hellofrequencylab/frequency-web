@@ -44,7 +44,7 @@ const THEMES = [
   { gallery: 'cowork', site: 'cowork', slug: 'cowork', spot: 'cowork', email: 'lib/theme/cowork-kit-email.ts', source: 'docs/design-systems/meld' },
   { gallery: 'craftsman', site: 'craftsman', slug: 'craftsman', spot: 'craftsman', email: 'lib/theme/house-kit-email.ts', source: 'project-files: Aiden Tyack design system (private twin)' },
   { gallery: 'boutique', site: 'boutique', slug: 'boutique', spot: 'boutique', email: 'lib/theme/boutique-kit-email.ts', source: 'project-files: Shear export (private twin)' },
-  { gallery: 'alloy', site: 'alloy', slug: 'alloy', spot: 'alloy', email: 'lib/theme/alloy-kit-email.ts', source: 'repo: lib/theme/alloy.ts, the alchemist redesign (owner 2026-12-17)' },
+  { gallery: 'alloy', site: 'alloy', slug: 'alloy', spot: 'alloy', email: 'lib/theme/alloy-kit-email.ts', source: 'repo: lib/theme/alloy.ts, the forge at night (owner 2026-12-16)' },
 ]
 
 // Real people and businesses that must never appear in a public kit (client Spaces and private themes). Lower case.

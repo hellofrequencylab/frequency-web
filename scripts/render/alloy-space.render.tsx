@@ -12,7 +12,7 @@ import { it, vi } from 'vitest'
 
 vi.mock('next/image', () => ({ default: (p: Record<string, unknown>) => h('img', { src: p.src as string, alt: p.alt as string }) }))
 vi.mock('next/link', () => ({ default: (p: Record<string, unknown>) => h('a', { href: p.href as string, className: p.className as string }, p.children as never) }))
-vi.mock('next/navigation', () => ({ useRouter: () => ({ push() {}, replace() {}, refresh() {} }), usePathname: () => '/spaces/the-quiet-athanor', useSearchParams: () => new URLSearchParams() }))
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push() {}, replace() {}, refresh() {} }), usePathname: () => '/spaces/ember-and-ash', useSearchParams: () => new URLSearchParams() }))
 vi.mock('@/lib/theme/design', async (orig) => ({ ...(await orig<object>()), SITE_DESIGN: 'frequency' }))
 
 const out = process.env.RENDER_OUT
@@ -46,17 +46,17 @@ it('renders the Alloy Space page', async () => {
       { vars: null, fqAccent: frequencyAccentVars(ALLOY_METALS[0].accent), siteFaces: spacePageSiteFaces(prefs), theme: parseSpaceTheme('frequency') } as ComponentProps<typeof AccentScope>,
       h(FqSpaceChrome, {
         back: { href: '/spaces', label: 'Spaces' },
-        coverImage: '/sites/alloy/samples/athanor.svg',
-        name: 'The Quiet Athanor',
-        tagline: h('p', { className: 'fqs-tagline' }, 'Inner alchemy, made by hand'),
-        actions: [h('button', { key: 'a', className: 'btn pa' }, 'Visit the study'), h('button', { key: 'b', className: 'btn' }, 'Follow')],
+        coverImage: '/sites/alloy/samples/candles.webp',
+        name: 'Ember and Ash',
+        tagline: h('p', { className: 'fqs-tagline' }, 'Slow craft. Old magic.'),
+        actions: [h('button', { key: 'a', className: 'btn pa' }, 'Shop the work'), h('button', { key: 'b', className: 'btn' }, 'Follow')],
         nav,
         children: [
           h('section', { key: 's1', className: 'stack' }, [
             h('h2', { key: 'h', className: 'font-display' }, 'Coming up'),
-            h('div', { key: 'p', className: 'panel' }, [h('span', { key: 'b', className: 'ev-badge feat' }, 'Featured'), h('p', { key: 't', className: 'body' }, 'New moon circle, in the evening.')]),
+            h('div', { key: 'p', className: 'panel' }, [h('span', { key: 'b', className: 'ev-badge feat' }, 'Featured'), h('p', { key: 't', className: 'body' }, 'Candle night, Thursday evening.')]),
           ]),
-          h('section', { key: 's2', className: 'stack' }, [h('h2', { key: 'h', className: 'font-display' }, 'About'), h('p', { key: 'p', className: 'body' }, 'A small study for the slow work: candles, vessels and seals made by hand, and quiet circles on the new moon.')]),
+          h('section', { key: 's2', className: 'stack' }, [h('h2', { key: 'h', className: 'font-display' }, 'About'), h('p', { key: 'p', className: 'body' }, 'Candles, blades, books and bowls, made by hand in a small workshop that smells of beeswax and smoke.')]),
         ],
       } as never),
     )

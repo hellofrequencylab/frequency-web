@@ -3,7 +3,7 @@
 // scripts/render/alloy-space.render.tsx wrote into <dir>, serving <dir> with public/ (and app/fonts) behind it:
 //   · the /themes showcase card, per metal: public/themes-index/s/themes/alloy/shots/<metal>-{site,spot,email}.webp (+ .sm.webp)
 //     at the showcase's sizes (site 1280x800, spot 741x1649, email 900x2250);
-//   · the theme page, in Gold: public/brand/theme-pages/alloy/{site,spot,email,spacedesk}.jpg (Day) and night/ (Night).
+//   · the theme page, in Gold: public/brand/theme-pages/alloy/{site,spot,email,spacedesk}.jpg (Alloy is dark only, so one set).
 // Usage: node scripts/render/alloy-showcase-shots.mjs <dir>
 import { createServer } from 'node:http'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
@@ -53,7 +53,7 @@ const CARD = {
   spot: { file: 'alloy-spot', width: 390, height: 868, scale: 1.9, out: [741, 1649] },
   email: { file: 'alloy-email', width: 900, height: 2250, scale: 1, out: [900, 2250] },
 }
-for (const metal of ['gold', 'silver', 'black-gold']) {
+for (const metal of ['gold', 'silver', 'black-gold', 'rose-gold']) {
   for (const [name, s] of Object.entries(CARD)) {
     const file = `${gallery}/${metal}-${name}.webp`
     await (await shot(`${s.file}-${metal}.html`, s, s.out)).webp({ quality: 78 }).toFile(file)
@@ -62,21 +62,18 @@ for (const metal of ['gold', 'silver', 'black-gold']) {
   }
 }
 
-// The theme page (lib/themes/theme-feature-data.ts): Day at the root, Night in night/, the Space page once (it keeps Frequency's
-// frame in both registers), at THEME_FEATURE_SURFACES' sizes.
+// The theme page (lib/themes/theme-feature-data.ts), at THEME_FEATURE_SURFACES' sizes.
 const page = 'public/brand/theme-pages/alloy'
-mkdirSync(`${page}/night`, { recursive: true })
+mkdirSync(page, { recursive: true })
 const SURFACES = {
   site: { file: 'alloy-home', width: 1280, height: 800, scale: 1, out: [1280, 800] },
   spot: { file: 'alloy-spot', width: 390, height: 844, scale: 2, out: [780, 1688] },
   email: { file: 'alloy-email', width: 900, height: 760, scale: 1, out: [900, 760] },
 }
-for (const [night, tail] of [[false, '-day'], [true, '']]) {
-  for (const [name, s] of Object.entries(SURFACES)) {
-    const file = `${page}/${night ? 'night/' : ''}${name}.jpg`
-    await (await shot(`${s.file}-gold${tail}.html`, s, s.out)).jpeg({ quality: 82 }).toFile(file)
-    console.log(file)
-  }
+for (const [name, s] of Object.entries(SURFACES)) {
+  const file = `${page}/${name}.jpg`
+  await (await shot(`${s.file}-gold.html`, s, s.out)).jpeg({ quality: 82 }).toFile(file)
+  console.log(file)
 }
 await (await shot('alloy-spacedesk.html', { width: 1280, height: 770, scale: 1 }, [1280, 770])).jpeg({ quality: 82 }).toFile(`${page}/spacedesk.jpg`)
 console.log(`${page}/spacedesk.jpg`)
