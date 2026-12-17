@@ -22,6 +22,9 @@ import { loadMemberSpaceManagement } from '@/lib/collective/member-spaces-store'
 import { MemberSpaceEditor } from './member-space-editor'
 import Link from 'next/link'
 import { addOnHref, addOnLabel } from '@/lib/pricing/addon-links'
+import { OwnThisThemeButton } from '@/components/themes/own-this-theme-button'
+import { SITE_THEMES, siteTheme } from '@/lib/theme/site-style'
+import { saleTwinOf } from '@/lib/theme/sale-twins'
 
 /** The add-ons a Space owner adds from inside the Space, in the order the /pricing add-ons section lists them. */
 // Vera AI left sale (LIVE-3670): included on every paid plan, so the custom domain is the one add-on here.
@@ -63,6 +66,7 @@ export async function BillingBody({ slug, initialPlan, initialPeriod }: { slug: 
   if (!canManage && !staffViewing) return null
 
   const brandName = space.brandName ?? space.name
+  const wornTheme = siteTheme(space.preferences)
 
   // PER-SPACE FUNCTION GATE (per-space-roles Phase 2). Plan and billing default to ADMIN (money is an
   // admin tool), reproducing the intended threshold. A staff janitor keeps the read-only preview.
@@ -196,6 +200,13 @@ export async function BillingBody({ slug, initialPlan, initialPeriod }: { slug: 
             sellable,
           }}
         />
+
+        {/* OWN YOUR LOOK (owner 2026-12-17): a Space on a private theme can buy its public twin right after its plan, in the
+            same visit, so the Founding Year and the theme rights are one sitting. The button shows only when the twin is on
+            offer to this Space (it re-checks on the server) and only to the owner. */}
+        {caps.isOwner && !staffViewing && saleTwinOf(wornTheme) ? (
+          <OwnThisThemeButton spaceId={space.id} themeId={wornTheme} themeLabel={SITE_THEMES.find((t) => t.id === wornTheme)?.label} />
+        ) : null}
 
         {/* ADD-ONS, ONE CLICK DOWN (R5, LIVE-2754): never in the plan cards, always a link away. Each link is the
             add-on's own /pricing/add/<key> route, which sends the owner to the right page inside this Space. */}

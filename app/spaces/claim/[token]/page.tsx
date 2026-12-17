@@ -25,6 +25,8 @@ import { ProfileBodySkeleton } from '@/components/spaces/profile-body-skeleton'
 import { DetailTemplate, PageHero } from '@/components/templates'
 import { heroOverlayForScrim } from '@/lib/layout/cover-scrim'
 import { ClaimSpaceButton } from './claim-button'
+import { claimPagePath, claimThenPlan } from '@/lib/spaces/claim-then'
+import type { FoundingYearPlan } from '@/lib/billing/founding-year'
 
 export const dynamic = 'force-dynamic'
 
@@ -140,7 +142,7 @@ export async function generateMetadata({
 // `invisible` is visibility:hidden (it still occupies space, unlike `hidden`), and `inert` +
 // `aria-hidden` keep the duplicate button out of the tab order, off the accessibility tree, and
 // unclickable — without it there would be two controls named "Claim this business".
-function ClaimBarContent({ token, signedIn }: { token: string; signedIn: boolean }) {
+function ClaimBarContent({ token, signedIn, then }: { token: string; signedIn: boolean; then: FoundingYearPlan | null }) {
   return (
     <div className={cn(CLAIM_COLUMN, 'flex flex-col gap-3 py-3 sm:flex-row sm:items-center sm:justify-between')}>
       {/* The sell names what actually ships TODAY, and nothing else. Deliberately absent:
@@ -158,11 +160,11 @@ function ClaimBarContent({ token, signedIn }: { token: string; signedIn: boolean
       </p>
       <div className="shrink-0 sm:w-64">
         {signedIn ? (
-          <ClaimSpaceButton token={token} size="lg" />
+          <ClaimSpaceButton token={token} then={then} size="lg" />
         ) : (
           <div className="space-y-1.5">
             <Link
-              href={`/sign-in?next=/spaces/claim/${token}`}
+              href={`/sign-in?next=${encodeURIComponent(claimPagePath(token, then))}`}
               className="inline-flex w-full items-center justify-center gap-2 rounded-control bg-primary px-8 py-4 text-body font-semibold text-on-primary lift-1 transition-colors hover:bg-primary-hover"
             >
               <Zap className="h-5 w-5" aria-hidden /> Claim this business
@@ -182,8 +184,16 @@ function ClaimBarContent({ token, signedIn }: { token: string; signedIn: boolean
 // Space by its one-time token; 404 when the token is unknown, already used, or the Space was removed, so
 // a guessed token learns nothing. Signed-out -> a sign-in CTA that returns here; signed-in -> one-tap claim.
 
-export default async function ClaimSpacePage({ params }: { params: Promise<{ token: string }> }) {
+export default async function ClaimSpacePage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ token: string }>
+  /** `?then=business|collective`: after the claim, open that Founding Year on the plan page (lib/spaces/claim-then.ts). */
+  searchParams: Promise<{ then?: string | string[] }>
+}) {
   const { token } = await params
+  const then = claimThenPlan((await searchParams).then)
   const [claim, myProfileId] = await Promise.all([resolveSpaceClaimAny(token), getMyProfileId()])
   if (!claim) notFound()
 
@@ -370,7 +380,7 @@ export default async function ClaimSpacePage({ params }: { params: Promise<{ tok
             adds a pixel to the real bar's box. */}
         <div aria-hidden inert className="invisible border-t border-border pb-[env(safe-area-inset-bottom)]">
           <div className={CLAIM_ROW}>
-            <ClaimBarContent token={token} signedIn={!!myProfileId} />
+            <ClaimBarContent token={token} signedIn={!!myProfileId} then={then} />
           </div>
         </div>
       </div>
@@ -382,7 +392,7 @@ export default async function ClaimSpacePage({ params }: { params: Promise<{ tok
         aria-label="Claim this business"
         className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-surface/95 pb-[env(safe-area-inset-bottom)] shadow-pop backdrop-blur">
         <div className={CLAIM_ROW}>
-          <ClaimBarContent token={token} signedIn={!!myProfileId} />
+          <ClaimBarContent token={token} signedIn={!!myProfileId} then={then} />
         </div>
       </section>
     </AccentScope>

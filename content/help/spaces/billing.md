@@ -5,7 +5,7 @@ category: spaces
 order: 17
 group: Money and plans
 published: 2026-07-27
-updated: 2026-12-14
+updated: 2026-12-17
 audience: member
 featureKeys: [billing]
 keywords: [change plan, cancel, upgrade, downgrade, invoice, receipt, update card, subscription]
@@ -40,6 +40,10 @@ Pick the plan you want on the billing page. The card fields open under the butto
 - Your plan is not the only switch. You can also turn a tool off for your own Space in **Manage**, then **Profile & Settings**, then **Page Tools**, and it stays off whether or not your plan includes it. So if billing says a tool is included and you still cannot find it, look there before you look at your plan.
 
 See [Plans and pricing](/help/spaces/plans-and-pricing) for what each plan includes, and the [pricing page](/pricing) for what each one costs.
+
+## Own your theme
+
+If your website wears a theme drawn just for your business, that look is already yours alone. Some of those themes have a public twin in the theme library that anyone can pick. When yours does, the billing page shows **Own This Theme!** under the plans: pay once and the twin leaves the library, so no other Space can wear your look. It is a one-time payment, apart from your plan, and your website keeps its own theme.
 
 ## Pay by card
 
