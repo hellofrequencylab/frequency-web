@@ -58,7 +58,8 @@ need(/### Gmail outreach inboxes \(EMAIL-107/.test(read('docs/RUNBOOKS.md')), 'n
   const personal = readFileSync('lib/spaces/drip-personal.ts', 'utf8')
   const runnerSrc = readFileSync('lib/spaces/drip-runner.ts', 'utf8')
   // Owner 2026-12-12: Saturday mornings added ("Let's add saturday mornings and track it"). Sunday stays off.
-  if (!/GMAIL_OUTREACH_WINDOW: SendWindow = \{ days: new Set\(\[1, 2, 3, 4, 5, 6\]\), start: 8, end: 12 \}/.test(personal)) bad.push('the Gmail inboxes have no Mon to Sat, 8 to 12 window')
+  // Owner 2026-12-16 approved one evening round ("Approve this one time"): the 18 to 21 window opens on that date only.
+  if (!/GMAIL_OUTREACH_DAYS = new Set\(\[1, 2, 3, 4, 5, 6\]\)/.test(personal) || !/\{ days: GMAIL_OUTREACH_DAYS, start: 8, end: 12 \}/.test(personal)) bad.push('the Gmail inboxes have no Mon to Sat, 8 to 12 window')
   if (!/if \(gmailOn && !gmailLane && !inPersonalSendWindow\(now\)\)/.test(runnerSrc)) bad.push('a Resend lane does not keep its Tue to Thu window when the Gmail switch is on')
 }
 if (bad.length) {
