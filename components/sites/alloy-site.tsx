@@ -219,7 +219,7 @@ export function AlloySite(props: AlloySiteProps) {
         })}</div> : undefined}
         lede={<span>{contact.place ? <span style={{ display: 'block', ...caps, fontSize: 'var(--ca-fs-small)', letterSpacing: '.14em', color: 'var(--ca-text-accent)', marginBottom: 8 }}>{contact.place}</span> : null}{statement}</span>}>
         <Button href="#shop">Explore the Shop</Button>
-        {cta ? <Button variant="quiet" href={cta.href} external={cta.external}>{cta.label}</Button> : null}
+        {cta && !/shop/i.test(cta.label) ? <Button variant="quiet" href={cta.href} external={cta.external}>{cta.label}</Button> : null}
         <span style={{ display: 'flex', alignItems: 'center', gap: 24 }}><TextLink href="#how-it-works">How it works</TextLink><TextLink href={join.href}>{join.label}</TextLink></span>
       </Hero>
       <Section id="shop" tone={tones()} label="Shop" title="The Shop">{products.length ? <React.Fragment>

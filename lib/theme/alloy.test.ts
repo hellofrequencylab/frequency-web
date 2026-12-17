@@ -7,12 +7,14 @@ import { COPPER_ARMORY_KIT_CSS } from '@/components/sites/copper-armory-css'
 import { SITE_THEMES, isPrivateTheme, mayWearTheme } from '@/lib/theme/site-style'
 import { asSpotlightLayoutId, spaceLayoutId, spaceLooksFor } from '@/lib/spotlight/layouts'
 import { THEME_LIBRARY } from '@/lib/themes/library'
+import { loadKit } from '@/lib/sites/kits/registry'
+import { skinCss } from '@/components/sites/site-chrome'
 
 // ALLOY (LIVE-4291): the generic twin of the private forge theme. It wears the forge's tokens under its own root with a metal
 // dial, carries none of the original's names, words or photographs, and stays held back until its release PR.
 
 const read = (f: string) => readFileSync(f, 'utf8')
-const KIT_FILES = ['lib/theme/alloy.ts', 'lib/theme/alloy-kit-email.ts', 'components/sites/alloy-css.ts', 'components/sites/alloy-pages.ts', 'components/sites/alloy-site.tsx', 'components/sites/alloy-public.tsx', 'lib/spotlight/alloy-space-page.ts', 'components/spotlight/alloy-kit-layouts.tsx', 'components/sites/editor/alloy-site-preview.tsx']
+const KIT_FILES = ['lib/theme/alloy.ts', 'lib/theme/alloy-kit-email.ts', 'components/sites/alloy-css.ts', 'components/sites/alloy-pages.ts', 'components/sites/alloy-site.tsx', 'components/sites/alloy-public.tsx', 'lib/spotlight/alloy-space-page.ts', 'components/spotlight/alloy-kit-layouts.tsx', 'components/sites/editor/alloy-site-preview.tsx', 'lib/sites/kits/alloy-site.ts']
 
 describe('Alloy', () => {
   it('is held back: registered, private, worn by no Space and off every public list', () => {
@@ -65,5 +67,18 @@ describe('Alloy', () => {
     expect(spaceLooksFor('alloy').map((l) => l.look)).toEqual(['stack', 'card-wall', 'story', 'calendar-first', 'shop-front', 'profile'])
     expect(spaceLayoutId('alloy', 'story')).toBe('alloy-kit:story')
     expect(asSpotlightLayoutId('alloy-kit:stack')).toBeNull()
+  })
+
+  it('has its own editable starter site in the Alloy editor theme, on its own sample art and with no fixed prices or dates', async () => {
+    const kit = await loadKit('alloy-general')
+    expect(kit?.theme).toBe('Alloy')
+    expect(kit!.pages.map((p) => p.slug)).toEqual(expect.arrayContaining(['home', 'shop', 'about', 'questions', 'join']))
+    const json = JSON.stringify(kit)
+    for (const img of json.match(/"image":"[^"]+"/g) ?? []) expect(img).toMatch(/\/sites\/alloy\/samples\//)
+    expect(json).not.toMatch(/\$\d|\b20\d\d\b/)
+  })
+
+  it('dresses any page past the kit in the forge sheet, its register and its metal', () => {
+    expect(skinCss({ theme: 'alloy', season: 'summer' as never, alloy: { mode: 'night', metal: 'brass' } })).toContain('[data-house-theme="alloy"][data-ca-metal="brass"]')
   })
 })
