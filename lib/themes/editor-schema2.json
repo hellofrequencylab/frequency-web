@@ -666,7 +666,7 @@
   },
   "alloy": {
     "dials": {
-      "register": { "supported": true, "default": "night" },
+      "register": "fixed",
       "corners": "supported",
       "spacing": "supported",
       "header": "supported",
@@ -678,9 +678,10 @@
       "accent": "supported"
     },
     "looks": [
-      { "id": "study", "label": "Study", "dials": { "register": "night", "corners": "subtle", "spacing": "balanced", "header": "bar", "footer": "full" } },
-      { "id": "vault", "label": "Vault", "dials": { "register": "night", "corners": "square", "spacing": "compact", "header": "bar", "footer": "full" } },
-      { "id": "parchment", "label": "Parchment", "dials": { "register": "day", "corners": "soft", "spacing": "airy", "header": "pill", "footer": "minimal" } }
+      { "id": "forge", "label": "Forge", "dials": { "accent": "gold", "corners": "subtle", "spacing": "balanced", "header": "bar", "footer": "full" } },
+      { "id": "moonlit", "label": "Moonlit", "dials": { "accent": "silver", "corners": "subtle", "spacing": "airy", "header": "bar", "footer": "full" } },
+      { "id": "nightfall", "label": "Nightfall", "dials": { "accent": "black-gold", "corners": "square", "spacing": "compact", "header": "bar", "footer": "full" } },
+      { "id": "rosefire", "label": "Rosefire", "dials": { "accent": "rose-gold", "corners": "soft", "spacing": "airy", "header": "pill", "footer": "minimal" } }
     ]
   }
 }

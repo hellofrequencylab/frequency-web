@@ -1,10 +1,8 @@
 'use client'
-/* eslint-disable @next/next/no-img-element -- kit art and the owner's stored product photos are plain files on public/ and Supabase storage, never routed through /_next/image (PERF-012) */
-// THE PUBLIC ALLOY SITE, CLIENT HALF. Alloy is the alchemist's study: the shared component kit
-// (components/sites/copper-armory-kit.tsx, which reads only `--ca-*` tokens) drawn under Alloy's own root and art, with the kit's
-// pages as real addresses: Shop (home), About, Product, Checkout, Contact, What's happening, Join the list, and Book,
-// Membership, Groups and Library while the Space has them. Every page is its own address, so links work without script and
-// every page is indexable.
+// THE PUBLIC ALLOY SITE, CLIENT HALF. Alloy is the forge at night: its own component kit (components/sites/alloy-kit.tsx) under
+// its own root and art, with the kit's pages as real addresses: Shop (home), About, Product, Checkout, Contact, What's
+// happening, Join the list, and Book, Membership, Groups and Library while the Space has them. Every page is its own address,
+// so links work without script and every page is indexable.
 //
 // REAL PARTS ONLY. The business's name, line, story, questions, reviews, shop, events, plans, groups, library and services
 // are the Space's own, read on the server (alloy-public.tsx). A part the Space has not filled is simply not drawn; the kit
@@ -14,11 +12,11 @@
 import * as React from 'react'
 import { submitContactForm } from '@/app/(main)/spaces/[slug]/contact-form-actions'
 import {
-  Accordion, Button, CartDrawer, CartLineItem, ChapterCard, Closer, ContactForm, EmptyState, EventRow, FeatureCard, Hero, LibraryCard,
-  LocationPanel, NewsletterSignup, OfferCard, PhotoGrid, PlanCard, ProductCard, ProductGallery, ReviewCard, Section, Select, StatRow,
-  SiteFooter, SiteHeader, StepList, StockBadge, StorySplit, TextLink, type SubmitResult,
-} from './copper-armory-kit'
-import { ALLOY_ASSETS, ALLOY_BOOK_FACTS, ALLOY_ICONS, ALLOY_LABEL, ALLOY_STEPS, alloyHref, type AlloyPage } from './alloy-pages'
+  Accordion, AlloyMetal, Button, CartDrawer, CartLineItem, Chip, Closer, ContactForm, EmptyState, EventRow, FeatureCard, Hero, LibraryCard, LocationPanel, MetalIcon, NewsletterSignup,
+  OfferRow, PageHead, PhotoGrid, PlaceCard, PlanCard, ProductCard, ProductGallery, Quantity, ReviewCard, Section, Select, SiteFooter, SiteHeader, StatRow, StepList, StockBadge,
+  StorySplit, TextLink, cost, label, name, small, text, type AlloyIconName, type ContactValues, type SubmitResult, type Tone,
+} from './alloy-kit'
+import { ALLOY_ASSETS, ALLOY_BOOK_FACTS, ALLOY_LABEL, ALLOY_STEPS, alloyHref, type AlloyPage } from './alloy-pages'
 import type { AlloyMetalId } from '@/lib/theme/alloy'
 
 export interface AlloyProduct { id: string; name: string; description: string; category: string; priceCents: number; images: string[]; stock: number | null; href: string
@@ -40,7 +38,6 @@ export interface AlloySiteProps {
   siteBase: string
   /** The business as the Space names it. */
   brand: { name: string; logo: string | null; tagline: string | null; about: string }
-  mode: 'night' | 'day'
   metal: AlloyMetalId
   corners: 'sharp' | 'forged' | 'soft'
   spacing: 'tight' | 'standard' | 'roomy'
@@ -66,16 +63,10 @@ export interface AlloySiteProps {
 }
 
 const A = ALLOY_ASSETS
-const caps: React.CSSProperties = { fontFamily: 'var(--ca-font-display)', fontWeight: 500, letterSpacing: 'var(--ca-ls-label)', textTransform: 'uppercase' }
-const cardBox: React.CSSProperties = { background: 'var(--ca-surface-card)', border: '1px solid var(--ca-border-subtle)', borderRadius: 'var(--ca-radius-lg)', boxShadow: 'var(--ca-shadow-card)' }
-const grid = (min: number): React.CSSProperties => ({ display: 'grid', gridTemplateColumns: `repeat(auto-fill,minmax(min(100%,${min}px),1fr))`, gap: 'var(--ca-grid-gap)' })
-const split: React.CSSProperties = { display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(min(100%,340px),1fr))', gap: '32px 56px', alignItems: 'start' }
-const lede: React.CSSProperties = { margin: 0, fontWeight: 300, fontSize: 'clamp(20px,2.4vw,var(--ca-fs-lede))', lineHeight: 1.34, textWrap: 'pretty' }
-const slim: React.CSSProperties = { paddingTop: 'clamp(48px,7vw,80px)', paddingBottom: 'clamp(40px,6vw,64px)' }
-const stepBtn: React.CSSProperties = { width: 48, height: 50, padding: 0, fontFamily: 'var(--ca-font-display)', fontSize: 'var(--ca-fs-tab)', color: 'var(--ca-text-heading)', background: 'none', border: 0, cursor: 'pointer' }
+const grid = (min: number, gap = 'var(--ca-grid-gap)'): React.CSSProperties => ({ display: 'grid', gridTemplateColumns: `repeat(auto-fill,minmax(min(100%,${min}px),1fr))`, gap })
+const fit = (min: number, gap = 'var(--ca-grid-gap)'): React.CSSProperties => ({ display: 'grid', gridTemplateColumns: `repeat(auto-fit,minmax(min(100%,${min}px),1fr))`, gap })
+const split: React.CSSProperties = { ...fit(340, '40px 72px'), alignItems: 'start' }
 const money = (cents: number) => (cents ? '$' + (cents / 100).toFixed(2) : 'Free')
-/** The alembic: the closer's mark, drawn in the plate's own ink so it reads on Gold, Silver and Black gold alike. */
-const alembic = <svg viewBox="0 0 40 40" width="40" height="40" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M13 36h12M15 36c-5-2-7-6-7-10 0-5 4-8 6-10V9h6v7c2 2 6 5 6 10 0 4-2 8-7 10" /><path d="M14 9h8M20 12l13-6M33 6v5" /><circle cx="18" cy="26" r="2.4" /></svg>
 const SHIP_LINE = 'Shipped to you, or picked up in person, as you arrange with us.'
 const LIST_BLURB = 'A short note when something new is ready. Nothing else.'
 
@@ -89,7 +80,7 @@ function firstSentence(text: string, max = 200): string | null {
 }
 
 /** The badge a product earns from its real stock: never a made-up count. */
-function stockOf(p: AlloyProduct): { status: 'limited' | 'inStock' | 'soldOut'; badge: string | null; sub?: string } {
+function stockOf(p: AlloyProduct): { status: 'limited' | 'inStock' | 'soldOut'; badge: string | null } {
   if (p.stock === 0) return { status: 'soldOut', badge: 'Sold Out' }
   if (p.stock != null && p.stock <= 5) return { status: 'limited', badge: `${p.stock} Left` }
   return { status: 'inStock', badge: null }
@@ -121,18 +112,14 @@ function useCart(slug: string) {
   return { cart, setCart }
 }
 
-function Row({ label, value, strong }: { label: string; value: string; strong?: boolean }) {
-  return <div style={{ display: 'flex', justifyContent: 'space-between', gap: 16, padding: '6px 0', fontSize: strong ? 'var(--ca-fs-price)' : 'var(--ca-fs-body)', fontWeight: strong ? 700 : 400, color: strong ? 'var(--ca-text-heading)' : 'var(--ca-text-body)' }}><span>{label}</span><span>{value}</span></div>
-}
-
 export function AlloySite(props: AlloySiteProps) {
   const { page, slug, siteBase, brand, products, events, plans, groups, library, services, questions, reviews, bookHref, cta, join, contact } = props
   const href = (p: AlloyPage, anchor?: string) => alloyHref(siteBase, p, anchor)
   const { cart, setCart } = useCart(slug)
   const [open, setOpen] = React.useState(false)
+  const [claimed, setClaimed] = React.useState(false)
   const [cat, setCat] = React.useState('All')
   const [sort, setSort] = React.useState('Featured')
-  const [hover, setHover] = React.useState<string | null>(null)
   // The product page reads its piece from ?id= (the site is cached per address, so the query is read in the browser).
   const pid = React.useSyncExternalStore(noSubscribe, () => (page === 'product' ? new URLSearchParams(window.location.search).get('id') : null), () => null)
 
@@ -141,17 +128,18 @@ export function AlloySite(props: AlloySiteProps) {
     const r = await submitContactForm({ slug, name: '', email, phone: '', message: '', optIn: true, company })
     return r.ok ? true : r.error
   }
-  const message = async (v: { name: string; email: string; message: string; optIn: boolean; company: string }): Promise<SubmitResult> => {
+  const message = async (v: ContactValues): Promise<SubmitResult> => {
     const r = await submitContactForm({ slug, name: v.name, email: v.email, phone: '', message: v.message, optIn: v.optIn, company: v.company })
     return r.ok ? true : r.error
   }
 
   // A claim the site cannot take by card goes to the owner through the same door: a Deal and an email to the owner, with
   // every claimed piece, its quantity and price, and the buyer's note in the message.
-  const claim = async (v: { name: string; email: string; message: string; optIn: boolean; company: string }, pieces: CartItem[]): Promise<SubmitResult> => {
+  const claim = async (v: ContactValues, pieces: CartItem[]): Promise<SubmitResult> => {
     const list = pieces.map((i) => `${i.qty} x ${i.name} (${money(i.priceCents * i.qty)})`).join('\n')
     const r = await submitContactForm({ slug, name: v.name, email: v.email, phone: '', message: `Claim from the website:\n${list}\n\n${v.message}`, optIn: v.optIn, company: v.company })
     if (!r.ok) return r.error
+    setClaimed(true)
     setCart((cc) => cc.filter((i) => !pieces.some((p) => p.id === i.id)))
     return true
   }
@@ -178,7 +166,6 @@ export function AlloySite(props: AlloySiteProps) {
   let items = products.filter((p) => cat === 'All' || p.category === cat)
   if (sort !== 'Featured') items = items.slice().sort((a, b) => (sort === 'Price, low to high' ? a.priceCents - b.priceCents : b.priceCents - a.priceCents))
   const product = products.find((p) => p.id === pid) ?? products[0] ?? null
-  const features = products.filter((p) => p.images[0] && stockOf(p).status !== 'soldOut').slice(0, 3)
   const productHref = (p: AlloyProduct) => `${href('product')}?id=${encodeURIComponent(p.id)}`
   const story = brand.about.split(/\n\s*\n/).map((s) => s.trim()).filter(Boolean)
   const statement = firstSentence(brand.about)
@@ -186,183 +173,170 @@ export function AlloySite(props: AlloySiteProps) {
   const facts = [{ label: 'Hours', value: contact.hours ?? undefined }, { label: 'Phone', value: contact.phone ?? undefined }, { label: 'Email', value: contact.email ?? undefined }]
   const hasPlace = !!(contact.place || contact.hours || contact.phone || contact.email)
 
+  // Sections take turns on the bare ground, a raised band and worked iron, so a long page reads as a walk through the workshop.
   let ti = 0
-  const tones = () => (ti++ % 2 ? 'sunken' as const : undefined)
-  const head = (t: React.ReactNode, l: React.ReactNode) => <Hero style={slim} texture={A + 'textures/study.svg'} title={t} lede={l} />
-  const letterBlock = () => <Section tone={tones()} label="Newsletter"><NewsletterSignup title="Stay in the Loop" blurb={LIST_BLURB} success="You are on the list." onSubmit={letter} style={{ maxWidth: 560 }} /></Section>
-  const card = (p: AlloyProduct) => {
+  const TONES: Tone[] = ['plain', 'raised', 'plain', 'iron']
+  const tone = () => TONES[ti++ % TONES.length]
+  const joinList = <TextLink href={href('join')}>Join the list</TextLink>
+  const letterBlock = () => <Section tone={tone()}><NewsletterSignup center title="Letters From the Workshop" blurb={LIST_BLURB} onSubmit={letter} style={{ maxWidth: 560, margin: '0 auto' }} /></Section>
+  const card = (p: AlloyProduct, withCategory = false) => {
     const s = stockOf(p)
-    const go = () => { window.location.href = productHref(p) }
-    return <ProductCard key={p.id} category={p.category} image={p.images[0]} name={p.name} description={p.description} price={money(p.priceCents)} status={s.status} badge={s.badge ?? undefined} badgeSub={s.sub} cta={s.status === 'soldOut' ? 'Get Notified' : 'Claim Yours'} onCta={go} onQuickView={go} onOpen={go} />
+    return <ProductCard key={p.id} category={withCategory ? p.category : undefined} image={p.images[0]} title={p.name} description={p.description} price={money(p.priceCents)} status={s.status} badge={s.badge} cta={s.status === 'soldOut' ? 'Get Notified' : 'Claim It'} href={productHref(p)} />
   }
-  const eventList = (list: AlloyEvent[]) => <div style={{ ...cardBox, overflow: 'hidden' }}>{list.map((e, i) => <EventRow key={e.id} day={e.day} date={e.date} time={e.time} title={e.title} place={e.place} style={i ? undefined : { borderTop: 0 }} onCta={() => { window.location.href = e.href }} />)}</div>
-  const eventsBlock = events.length ? <Section tone={tones()} label="What is on" title="Coming Up">{eventList(events)}</Section> : null
-  const bookFacts = <div style={{ ...grid(240), marginTop: 'var(--ca-space-6)' }}>{ALLOY_BOOK_FACTS.map((f) => <div key={f.title}><h3 style={{ ...caps, margin: '0 0 6px', fontSize: 'var(--ca-fs-card-title)', color: 'var(--ca-text-accent)' }}>{f.title}</h3><p style={{ margin: 0 }}>{f.body}</p></div>)}</div>
-  const ic = (i: string) => A + i + (props.mode === 'day' ? '-day.svg' : '.svg')
-  const reviewsBlock = reviews.length ? <Section tone={tones()} label="Reviews" title="What People Say"><div style={grid(300)}>{reviews.slice(0, 3).map((r) => <ReviewCard key={r.id} quote={r.quote} name={r.name} rating={r.rating || undefined} />)}</div></Section> : null
-  const faqBlock = questions.length ? <Section tone={tones()} label="Questions" title="Good to Know"><Accordion items={questions} style={{ maxWidth: 860 }} /></Section> : null
-  const plansBlock = (label: string) => <Section tone={tones()} label={label} title="Ways to Belong"><div style={grid(260)}>{plans.map((p, i) => <PlanCard key={p.id} name={p.name} price={p.price} per={p.per} blurb={p.blurb} features={p.features} featured={plans.length > 1 && i === 1} cta="Join" onCta={() => { window.location.href = p.href }} />)}</div></Section>
+  const eventList = <div style={{ borderBottom: '1px solid var(--ca-border-subtle)' }}>{events.map((e) => <EventRow key={e.id} day={e.day} date={e.date} time={e.time} title={e.title} place={e.place} href={e.href} />)}</div>
+  const eventsBlock = () => (events.length ? <Section tone={tone()} title="Coming Up">{eventList}</Section> : null)
+  const reviewsBlock = () => (reviews.length ? <Section center tone={tone()} title="What People Say"><div style={{ ...fit(280), maxWidth: reviews.length === 1 ? 560 : undefined, margin: '0 auto' }}>{reviews.slice(0, 3).map((r) => <ReviewCard key={r.id} quote={r.quote} by={r.name} rating={r.rating || undefined} />)}</div></Section> : null)
+  const faqBlock = () => (questions.length ? <Section tone={tone()} center title="Good to Know"><Accordion items={questions} style={{ maxWidth: 820, margin: '0 auto' }} /></Section> : null)
+  const plansBlock = () => <Section center tone={tone()} title="Ways to Belong"><div style={{ ...fit(250), maxWidth: plans.length === 1 ? 420 : undefined, margin: '0 auto' }}>{plans.map((p, i) => <PlanCard key={p.id} title={p.name} price={p.price} per={p.per} blurb={p.blurb} features={p.features} featured={plans.length > 1 && i === 1} href={p.href} />)}</div></Section>
 
   let screen: React.ReactNode
   if (page === 'home') {
-    screen = <div>
-      <Hero mediaWidth={600} texture={A + 'textures/study.svg'} title={brand.tagline || brand.name}
-        media={features.length ? <div style={{ display: 'grid', gridTemplateColumns: features.length > 1 ? '1.4fr 1fr' : '1fr', gridTemplateRows: features.length > 2 ? '1fr 1fr' : '1fr', aspectRatio: features.length > 1 ? '1.25 / 1' : '1 / 1.05', gap: 'var(--ca-space-3)' }}>{features.map((f, k) => {
-          const s = stockOf(f)
-          return <a key={f.id} href={productHref(f)} style={{ position: 'relative', display: 'block', gridRow: k === 0 && features.length > 2 ? 'span 2' : undefined, minWidth: 0, minHeight: 0, borderRadius: 'var(--ca-radius-lg)', overflow: 'hidden', background: 'var(--ca-forge-950)', border: '1px solid var(--ca-copper-600)', boxShadow: 'var(--ca-shadow-lift)', textDecoration: 'none' }}>
-            <img src={f.images[0]} alt={f.name} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} />
-            {s.badge && k === 0 ? <StockBadge tone={s.status} sublabel={s.sub} style={{ position: 'absolute', top: 10, right: 10 }}>{s.badge}</StockBadge> : null}
-            <span style={{ position: 'absolute', left: 0, right: 0, bottom: 0, display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', justifyContent: 'space-between', gap: '0 12px', padding: k === 0 ? '40px 14px 12px' : '26px 10px 8px', background: 'linear-gradient(180deg,transparent,color-mix(in srgb,var(--ca-forge-950) 92%,transparent) 62%)' }}>
-              <span style={{ fontWeight: 700, fontSize: k === 0 ? 'clamp(18px,4.6vw,var(--ca-fs-card-title))' : 'clamp(14px,3.6vw,20px)', lineHeight: 1.15, color: 'var(--ca-cream-100)', display: '-webkit-box', WebkitBoxOrient: 'vertical', WebkitLineClamp: 2, overflow: 'hidden' }}>{f.name}</span>
-              <span style={{ fontWeight: 700, fontSize: k === 0 ? 'clamp(18px,4.6vw,var(--ca-fs-price))' : 'clamp(14px,3.6vw,20px)', color: 'var(--ca-copper-300)' }}>{money(f.priceCents)}</span>
-            </span>
-          </a>
-        })}</div> : undefined}
-        lede={<span>{contact.place ? <span style={{ display: 'block', ...caps, fontSize: 'var(--ca-fs-small)', letterSpacing: '.14em', color: 'var(--ca-text-accent)', marginBottom: 8 }}>{contact.place}</span> : null}{statement}</span>}>
-        <Button href="#shop">Explore the Shop</Button>
-        {cta && !/shop/i.test(cta.label) ? <Button variant="quiet" href={cta.href} external={cta.external}>{cta.label}</Button> : null}
-        <span style={{ display: 'flex', alignItems: 'center', gap: 24 }}><TextLink href="#how-it-works">How it works</TextLink><TextLink href={join.href}>{join.label}</TextLink></span>
+    const browse = cats.length > 2 || products.length > 6
+    screen = <>
+      <Hero image={A + 'textures/workshop.webp'} title={brand.tagline || brand.name} lede={statement ?? contact.place}>
+        <Button size="lg" href="#shop">Explore the Shop</Button>
+        {cta && !/shop/i.test(cta.label) ? <Button size="lg" variant="quiet" href={cta.href} external={cta.external}>{cta.label}</Button> : null}
+        <TextLink href={join.href}>{join.label}</TextLink>
       </Hero>
-      <Section id="shop" tone={tones()} label="Shop" title="The Shop">{products.length ? <React.Fragment>
-        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-end', justifyContent: 'space-between', gap: '16px 32px', marginBottom: 'var(--ca-space-6)', paddingBottom: 16, borderBottom: '1px solid var(--ca-border-subtle)' }}>
-          <div role="tablist" aria-label="Categories" style={{ display: 'flex', flexWrap: 'wrap', gap: '4px 28px' }}>{cats.map((x) => { const on = x === cat; return <button key={x} role="tab" aria-selected={on} type="button" onClick={() => setCat(x)} onMouseEnter={() => setHover(x)} onMouseLeave={() => setHover(null)} style={{ ...caps, minHeight: 44, padding: 0, fontSize: 'var(--ca-fs-tab)', background: 'none', border: 0, borderBottom: '2px solid ' + (on ? 'var(--ca-copper-400)' : 'transparent'), color: on || hover === x ? 'var(--ca-text-accent)' : 'var(--ca-text-body)', cursor: 'pointer' }}>{x}</button> })}</div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}><span style={{ fontSize: 'var(--ca-fs-small)', color: 'var(--ca-text-muted)', whiteSpace: 'nowrap' }}>{items.length} shown</span><Select options={['Featured', 'Price, low to high', 'Price, high to low']} value={sort} onChange={setSort} style={{ minWidth: 210 }} /></div>
-        </div>
-        <div style={grid(270)}>{items.map(card)}</div>
-      </React.Fragment> : <EmptyState action={<TextLink href={href('join')}>Join the list</TextLink>}>New pieces are on the way. Join the list and you hear first.</EmptyState>}</Section>
-      <Section id="how-it-works" tone={tones()} label="How it works" title="From Shop to Hand"><StepList items={ALLOY_STEPS} /></Section>
-      {reviewsBlock}
-      {plans.length ? plansBlock('Memberships') : null}
-      {faqBlock}
-      <Closer icon={alembic} line="Find your piece." primary="Explore the Shop" primaryHref="#shop" secondary="Ask a question" secondaryHref={href('contact', 'contact')} />
-    </div>
+      <Section id="shop" tone={tone()} title="The Shop" center={!products.length}>{products.length ? <>
+        {browse ? <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '16px 32px', marginBottom: 36 }}>
+          <div role="group" aria-label="Categories" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>{cats.map((x) => <Chip key={x} on={x === cat} onClick={() => setCat(x)}>{x}</Chip>)}<span role="status" style={{ ...small, marginLeft: 10 }}>{items.length} {items.length === 1 ? 'piece' : 'pieces'}</span></div>
+          <Select label="Sort" options={['Featured', 'Price, low to high', 'Price, high to low']} value={sort} onChange={setSort} style={{ flex: '0 1 230px' }} />
+        </div> : null}
+        <div style={grid(270, '52px 28px')}>{items.map((p) => card(p, cat === 'All' && cats.length > 2))}</div>
+      </> : <EmptyState action={joinList}>The next batch is on the bench. Join the list and you hear first.</EmptyState>}</Section>
+      <Section id="how-it-works" center tone={tone()} title="From the Bench to Your Hands"><StepList items={ALLOY_STEPS} /></Section>
+      {eventsBlock()}
+      {reviewsBlock()}
+      {plans.length ? plansBlock() : null}
+      {faqBlock()}
+      <Closer line="Find the piece that calls you." primary="Explore the Shop" primaryHref="#shop" secondary="Ask a question" secondaryHref={href('contact', 'contact')} />
+    </>
   } else if (page === 'product') {
-    screen = <div>
-      <section style={{ padding: '32px var(--ca-page-inset) var(--ca-sp-section)' }}>
-        <div style={{ marginBottom: 24 }}><TextLink href={href('home', 'shop')}>Back to the shop</TextLink></div>
-        {product ? <ProductPanel key={product.id} p={product} add={add} contactHref={href('contact', 'contact')} letter={letter} brand={brand} /> : <EmptyState action={<TextLink href={href('join')}>Join the list</TextLink>}>Nothing in the shop right now. New pieces are on the way.</EmptyState>}
+    screen = <>
+      <section style={{ padding: '28px var(--ca-page-inset) var(--ca-sp-section)' }}>
+        <div style={{ marginBottom: 26 }}><TextLink href={href('home', 'shop')}>Back to the shop</TextLink></div>
+        {product ? <ProductPanel key={product.id} p={product} add={add} contactHref={href('contact', 'contact')} letter={letter} brand={brand} /> : <EmptyState action={joinList}>Nothing in the shop right now. The next batch is on the bench.</EmptyState>}
       </section>
-      {product && products.length > 1 ? <Section tone="sunken" label="More from the shop" aside={<TextLink href={href('home', 'shop')}>See the shop</TextLink>}><div style={grid(270)}>{products.filter((x) => x.id !== product.id).slice(0, 3).map(card)}</div></Section> : null}
-    </div>
+      {product && products.length > 1 ? <Section tone="raised" title="More From the Bench" aside={<TextLink href={href('home', 'shop')}>See the shop</TextLink>}><div style={fit(240, '40px 24px')}>{products.filter((x) => x.id !== product.id).slice(0, 3).map((p) => card(p, true))}</div></Section> : null}
+    </>
   } else if (page === 'checkout') {
     // A piece that pays by card hands off to its Frequency page; any other is claimed by message (AlloyProduct.payable).
     const unpaid = cart.filter((i) => !(i.payable && products.find((p) => p.id === i.id)?.payable))
-    screen = cart.length ? <Section id="checkout" tone="sunken" label="Checkout" title="Claim Your Pieces"><div style={{ ...split, gap: '40px 56px' }}>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 20, minWidth: 0, maxWidth: '56ch' }}>
-        <h3 style={{ ...caps, margin: 0, fontSize: 'var(--ca-fs-card-title)', color: 'var(--ca-text-heading)' }}>How you pay</h3>
-        {unpaid.length
-          ? <React.Fragment>
-            <p style={lede}>Send your claim. We write back with delivery or pickup, and how to pay.</p>
-            <ContactForm cta="Send My Claim" success="Claim received. We will write back." optIn="Email me when new pieces are ready" messageHint="Sizes, colours, or anything we should know." onSubmit={(v) => claim(v, unpaid)} />
-          </React.Fragment>
-          : <React.Fragment>
-            <p style={lede}>Each piece checks out on Frequency, where you choose delivery or pickup and pay by card. Your card never touches this page.</p>
-            <p style={{ margin: 0, color: 'var(--ca-text-muted)' }}>Anything we should know? Add a note when you check out, or <TextLink href={href('contact', 'contact')} style={{ fontSize: 'inherit' }}>send us a message</TextLink>.</p>
-          </React.Fragment>}
+    screen = cart.length ? <Section id="checkout" title="Claim Your Pieces"><div style={split}>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 20, minWidth: 0 }}>
+        <h2 style={{ ...name, fontSize: 'var(--ca-fs-h3)' }}>How you pay</h2>
+        {unpaid.length ? <>
+          <p style={text}>Send your claim. We write back with delivery or pickup, and how to pay.</p>
+          <ContactForm cta="Send My Claim" success="Claim received. We will write back." optIn="Email me when new pieces are ready" messageHint="Sizes, scents, names, or anything we should know." onSubmit={(v) => claim(v, unpaid)} />
+        </> : <>
+          <p style={text}>Each piece checks out on Frequency, where you choose delivery or pickup and pay by card. Your card never touches this page.</p>
+          <p style={text}>Anything we should know? Add a note when you check out, or <TextLink href={href('contact', 'contact')}>send us a message</TextLink>.</p>
+        </>}
       </div>
-      <aside style={{ ...cardBox, padding: 'var(--ca-card-pad-lg)', minWidth: 0 }}>
-        <h3 style={{ ...caps, margin: 0, fontSize: 'var(--ca-fs-card-title)', color: 'var(--ca-text-heading)' }}>Your List</h3>
-        {cart.map((it, i) => <div key={it.id}>
-          <CartLineItem image={it.image} name={it.name} meta={it.category} price={money(it.priceCents * it.qty)} qty={it.qty} onQty={(q) => setQty(i, q)} onRemove={() => remove(i)} />
-          {unpaid.includes(it) ? null : <Button block size="sm" href={it.href} style={{ margin: '4px 0 12px' }}>Pay for this piece</Button>}
-        </div>)}
-        <div style={{ padding: '16px 0 0', borderTop: '1px solid var(--ca-border-subtle)' }}><Row strong label="Subtotal" value={money(subtotal)} /><div style={{ fontSize: 'var(--ca-fs-small)', color: 'var(--ca-text-muted)' }}>{unpaid.length ? 'Shipping, if any, comes with the reply.' : 'Shipping, if any, is shown at checkout before you pay.'}</div></div>
+      <aside style={{ minWidth: 0, padding: 'clamp(22px,3vw,34px)', background: 'var(--al-card)', borderRadius: 'var(--ca-radius-lg)', boxShadow: 'var(--ca-shadow-card)' }}>
+        <h2 style={{ ...name, fontSize: 'var(--ca-fs-h3)' }}>Your Pieces</h2>
+        {cart.map((it, i) => <div key={it.id}><CartLineItem line={line(it)} onQty={(q) => setQty(i, q)} onRemove={() => remove(i)} />{unpaid.includes(it) ? null : <Button block size="sm" href={it.href} style={{ margin: '14px 0' }}>Pay for this piece</Button>}</div>)}
+        <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 16, paddingTop: 18 }}><span style={{ ...label, color: 'var(--ca-text-body)' }}>Subtotal</span><span style={{ ...cost, fontSize: 'var(--ca-fs-h3)' }}>{money(subtotal)}</span></div>
+        <p style={{ ...small, marginTop: 6 }}>{unpaid.length ? 'Shipping, if any, comes with the reply.' : 'Shipping, if any, is shown at checkout before you pay.'}</p>
       </aside>
-    </div></Section> : <Section label="Checkout" title="Nothing Claimed Yet"><Button href={href('home', 'shop')}>Explore the Shop</Button></Section>
+    </div></Section> : claimed ? <Section center title="Claim Received"><div role="status"><EmptyState action={<Button variant="quiet" href={href('home', 'shop')}>Back to the Shop</Button>}>We have your pieces and your note. We will write back with delivery or pickup, and how to pay.</EmptyState></div></Section>
+      : <Section center title="Nothing Claimed Yet"><EmptyState action={<Button href={href('home', 'shop')}>Explore the Shop</Button>}>Pieces you claim wait here.</EmptyState></Section>
   } else if (page === 'whats-on') {
-    screen = <div>{head("What's Happening", 'Dates on the calendar. Save a spot with a name and an email.')}
-      <Section tone={tones()} label="Agenda" title="Coming Up">{events.length ? eventList(events) : <EmptyState action={<TextLink href={href('join')}>Join the list</TextLink>}>No dates on the calendar yet. Join the list and you hear first.</EmptyState>}</Section>
+    screen = <>
+      <PageHead title="What's Happening" lede="Dates on the calendar. Save a spot with a name and an email." />
+      <Section tone={tone()} title={events.length ? 'Coming Up' : undefined}>{events.length ? eventList : <EmptyState action={joinList}>No dates on the calendar yet. Join the list and you hear first.</EmptyState>}</Section>
       {letterBlock()}
-    </div>
+    </>
   } else if (page === 'membership') {
-    screen = <div>{head('Membership', 'Ways to belong, side by side with their prices.')}
-      {plansBlock('Plans')}
-      <Closer icon={alembic} line="Pick the plan that fits." primary="Ask a Question" primaryHref={href('contact', 'contact')} />
-    </div>
+    screen = <>
+      <PageHead title="Membership" lede="Ways to belong, side by side with their prices." />
+      {plansBlock()}
+      {faqBlock()}
+      <Closer line="Pull up a chair." primary="Ask a Question" primaryHref={href('contact', 'contact')} />
+    </>
   } else if (page === 'groups') {
-    screen = <div>{head('Groups', 'Every group we run, and where each one meets.')}
-      <Section tone={tones()} label="Find your people" title="A Group Near You"><div style={grid(260)}>{groups.map((g) => <ChapterCard key={g.id} name={g.name} place={g.place} body={g.body} image={g.image ?? undefined} cta="See the group" onOpen={() => { window.location.href = g.href }} />)}</div></Section>
+    screen = <>
+      <PageHead title="Groups" lede="Every group we run, and where each one meets." />
+      <Section tone={tone()}><div style={grid(260, '44px 28px')}>{groups.map((g) => <PlaceCard key={g.id} title={g.name} place={g.place} body={g.body} image={g.image} href={g.href} />)}</div></Section>
       {letterBlock()}
-    </div>
+    </>
   } else if (page === 'library') {
-    screen = <div>{head('Library', 'Guides, posts and recordings.')}
-      <Section tone={tones()} label="Read" title="Guides & Practices"><div style={grid(320)}>{library.map((l) => <LibraryCard key={l.id} title={l.title} kind={l.kind} meta={l.meta} image={l.image ?? undefined} onOpen={() => { window.location.href = l.href }} />)}</div></Section>
+    screen = <>
+      <PageHead title="Library" lede="Guides, posts and recordings." />
+      <Section tone={tone()}><div style={grid(320, '32px 40px')}>{library.map((l) => <LibraryCard key={l.id} title={l.title} kind={l.kind} meta={l.meta} image={l.image} href={l.href} />)}</div></Section>
       {letterBlock()}
-    </div>
+    </>
   } else if (page === 'join') {
-    screen = <div><Hero texture={A + 'textures/study.svg'} title="Get on the list." lede={LIST_BLURB} />{letterBlock()}</div>
+    screen = <><PageHead title="Join the List" lede={LIST_BLURB} />{letterBlock()}<Closer line="Come and see what is on the bench." primary="Explore the Shop" primaryHref={href('home', 'shop')} /></>
   } else if (page === 'about') {
     const stats = [
       products.length ? { value: String(products.length), label: products.length === 1 ? 'Piece in the shop now' : 'Pieces in the shop now' } : null,
       events.length ? { value: String(events.length), label: events.length === 1 ? 'Date coming up' : 'Dates coming up' } : null,
       reviews.length ? { value: String(reviews.length), label: reviews.length === 1 ? 'Review' : 'Reviews' } : null,
     ].filter((s): s is { value: string; label: string } => !!s)
-    screen = <div>
-      <Hero embers texture={A + 'textures/study.svg'} sparks={A + 'textures/motes.svg'} title={<span>About<br />{brand.name}</span>} lede={brand.tagline ?? contact.place ?? undefined} />
-      {story.length ? <Section tone={tones()} label="The story"><StorySplit paragraphs={story} image={photos[0]?.image} alt={photos[0]?.alt} /></Section> : null}
-      {stats.length >= 2 ? <Section tone={tones()} label="At a glance"><StatRow items={stats} /></Section> : null}
-      {hasPlace ? <Section tone={tones()} label="Where to find us" title="Find Us"><div style={grid(280)}>{facts.filter((f) => f.value).map((f, i) => <FeatureCard key={f.label} icon={ic(ALLOY_ICONS[i % ALLOY_ICONS.length])} title={f.label}>{f.value}</FeatureCard>)}{contact.place ? <FeatureCard icon={ic(ALLOY_ICONS[2])} title="Where">{contact.place}</FeatureCard> : null}</div></Section> : null}
-      {reviewsBlock}
-      {photos.length >= 3 ? <Section tone={tones()} label="Gallery" title="A Look at the Work"><PhotoGrid variant="mosaic" items={photos} /></Section> : null}
-      <Closer icon={alembic} line="Come and see." primary="Explore the Shop" primaryHref={href('home', 'shop')} secondary="Ask a question" secondaryHref={href('contact', 'contact')} />
-    </div>
+    const where = [{ label: 'Where', value: contact.place ?? undefined }, ...facts].filter((f): f is { label: string; value: string } => !!f.value)
+    screen = <>
+      <PageHead title={`About ${brand.name}`} lede={brand.tagline ?? contact.place} />
+      {story.length ? <Section tone={tone()}><StorySplit paragraphs={story} image={photos[0]?.image} alt={photos[0]?.alt} /></Section> : null}
+      {stats.length >= 2 ? <Section tone={tone()}><StatRow items={stats} /></Section> : null}
+      {photos.length >= 3 ? <Section tone={tone()} title="From the Workshop"><PhotoGrid items={photos} /></Section> : null}
+      {reviewsBlock()}
+      {where.length ? <Section center tone={tone()} title="Find Us"><div style={fit(220, '48px 24px')}>{where.map((f) => <FeatureCard key={f.label} icon={FACT_ICON[f.label] ?? 'key'} title={f.label}>{f.value}</FeatureCard>)}</div></Section> : null}
+      <Closer line="Made by hand, one at a time." primary="Explore the Shop" primaryHref={href('home', 'shop')} secondary="Ask a question" secondaryHref={href('contact', 'contact')} />
+    </>
   } else if (page === 'book') {
-    screen = <div>
-      <Hero style={slim} texture={A + 'textures/study.svg'} title="Book a Time" lede="Pick a way in, pick a time. A name and an email is all we need." />
-      <Section tone={tones()} label="Ways in" title="Every Way In">{services.length ? <div style={grid(280)}>{services.map((s) => <OfferCard key={s.id} name={s.name} line={s.line} price={s.price} length={s.length} cta="Book This" onCta={() => { if (bookHref) window.location.href = bookHref }} />)}</div> : <EmptyState action={<TextLink href={href('contact', 'contact')}>Send a message</TextLink>}>Booking opens soon. Message us and we set a time.</EmptyState>}{bookFacts}</Section>
-      {eventsBlock}
-      <Closer icon={alembic} line="Need another time?" primary="Send a Message" primaryHref={href('contact', 'contact')} secondary="Explore the Shop" secondaryHref={href('home', 'shop')} />
-    </div>
+    screen = <>
+      <PageHead title="Book a Time" lede="Pick a way in, pick a time. A name and an email is all we need." />
+      <Section tone={tone()} title={services.length ? 'Ways In' : undefined}>{services.length ? <div style={{ borderBottom: '1px solid var(--ca-border-subtle)' }}>{services.map((s, i) => <OfferRow key={s.id} icon={OFFER_ICONS[i % OFFER_ICONS.length]} title={s.name} line={s.line} meta={[s.price, s.length].filter(Boolean).join(' · ')} href={bookHref ?? href('contact', 'contact')} />)}</div> : <EmptyState action={<TextLink href={href('contact', 'contact')}>Send a message</TextLink>}>Booking opens soon. Message us and we set a time.</EmptyState>}</Section>
+      {services.length ? <Section center tone={tone()} title="Before You Come"><div style={fit(230, '48px 24px')}>{ALLOY_BOOK_FACTS.map((f) => <FeatureCard key={f.title} icon={f.icon} title={f.title}>{f.body}</FeatureCard>)}</div></Section> : null}
+      {eventsBlock()}
+      <Closer line="Need another time?" primary="Send a Message" primaryHref={href('contact', 'contact')} secondary="Explore the shop" secondaryHref={href('home', 'shop')} />
+    </>
   } else {
-    screen = <div>
-      <Hero style={slim} texture={A + 'textures/study.svg'} title="Contact" lede="Ask a question, describe what you have in mind, or ask where we are next." />
-      <Section id="contact" tone={tones()} label="Contact" title="Send a Message"><div style={split}><ContactForm optIn="Email me when new pieces are ready" success="Message received. We will write back." onSubmit={message} /><NewsletterSignup title="Stay in the Loop" blurb={LIST_BLURB} success="You are on the list." onSubmit={letter} /></div></Section>
-      {services.length ? null : eventsBlock}
-      {hasPlace ? <Section tone={tones()} label="Where to find us" title="Find Us"><LocationPanel address={contact.place ?? ''} items={facts} /></Section> : null}
-      {faqBlock}
-    </div>
+    screen = <>
+      <PageHead title="Contact" lede="Ask a question, describe what you have in mind, or ask where we are next." />
+      <Section id="contact" tone={tone()}><div style={split}><ContactForm optIn="Email me when new pieces are ready" success="Message received. We will write back." onSubmit={message} />
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 40 }}>{hasPlace ? <LocationPanel address={contact.place ?? ''} items={facts} /> : null}<NewsletterSignup title="Letters From the Workshop" blurb={LIST_BLURB} onSubmit={letter} /></div></div></Section>
+      {services.length ? null : eventsBlock()}
+      {faqBlock()}
+    </>
   }
 
-  const logo = brand.logo ?? undefined
+  const close = React.useCallback(() => setOpen(false), [])
   const tagline = brand.tagline ?? statement ?? undefined
-  return <div data-house-theme="alloy" data-ca-metal={props.metal === 'gold' ? undefined : props.metal} data-ca-mode={props.mode} data-ca-corners={props.corners} data-ca-spacing={props.spacing} data-screen-label={ALLOY_LABEL[page]}>
-    <SiteHeader collapseAt={920} brand={brand.name} logo={logo} links={LINKS.map((p) => ALLOY_LABEL[p])} active={active} hrefFor={hrefFor} homeHref={href('home')} cta={cta?.label} ctaHref={cta?.href} variant={props.header} cartCount={cart.reduce((s, i) => s + i.qty, 0)} onCart={() => setOpen(true)} />
+  return <AlloyMetal value={props.metal}><div data-house-theme="alloy" data-ca-metal={props.metal === 'gold' ? undefined : props.metal} data-ca-corners={props.corners} data-ca-spacing={props.spacing} data-screen-label={ALLOY_LABEL[page]}>
+    <SiteHeader brand={brand.name} logo={brand.logo} links={LINKS.map((p) => ALLOY_LABEL[p])} active={active} hrefFor={hrefFor} homeHref={href('home')} cta={cta} variant={props.header} cartCount={cart.reduce((s, i) => s + i.qty, 0)} onCart={() => setOpen(true)} />
     <main style={{ flex: 1 }}>{screen}</main>
-    <SiteFooter brand={brand.name} logo={logo} variant={props.footer} tagline={tagline} columns={[{ title: 'Pages', links: PAGES.map((p) => ALLOY_LABEL[p]).concat([ALLOY_LABEL.join]) }]} hrefFor={hrefFor} note={contact.place ? `${brand.name} · ${contact.place}` : brand.name}>
-      <NewsletterSignup title="Stay in the Loop" blurb={LIST_BLURB} success="You are on the list." onSubmit={letter} />
+    <SiteFooter brand={brand.name} logo={brand.logo} variant={props.footer} tagline={tagline} links={PAGES.map((p) => ALLOY_LABEL[p]).concat([ALLOY_LABEL.join])} hrefFor={hrefFor} note={contact.place ? `${brand.name} · ${contact.place}` : brand.name}>
+      {page === 'join' || page === 'contact' ? null : <NewsletterSignup title="Letters From the Workshop" blurb={LIST_BLURB} onSubmit={letter} />}
     </SiteFooter>
-    <CartDrawer open={open} title="Your List" note="" emptyText="Nothing here yet. The shop is open." onClose={() => setOpen(false)} items={cart.map((i) => ({ image: i.image, name: i.name, meta: i.category, price: money(i.priceCents * i.qty), qty: i.qty }))} subtotal={money(subtotal)} onQty={setQty} onRemove={remove} onCheckout={() => { window.location.href = href('checkout') }} />
-  </div>
+    <CartDrawer open={open} title="Your Pieces" emptyText="Nothing claimed yet. The shop is open." onClose={close} items={cart.map(line)} subtotal={money(subtotal)} onQty={setQty} onRemove={remove} onCheckout={() => { window.location.href = href('checkout') }} />
+  </div></AlloyMetal>
 }
 
+const FACT_ICON: Record<string, AlloyIconName> = { Where: 'key', Hours: 'candle', Phone: 'flame', Email: 'grimoire' }
+const OFFER_ICONS: AlloyIconName[] = ['cauldron', 'candle', 'ring', 'alembic', 'grimoire']
+const line = (i: CartItem) => ({ image: i.image, name: i.name, meta: i.category, price: money(i.priceCents * i.qty), qty: i.qty })
+
+/** One piece, up close: the pictures, the words, the price and the way to claim it. */
 function ProductPanel({ p, add, contactHref, letter, brand }: { p: AlloyProduct; add: (p: AlloyProduct, qty: number) => void; contactHref: string; letter: (email: string, company: string) => Promise<SubmitResult>; brand: AlloySiteProps['brand'] }) {
   const s = stockOf(p)
   const sold = s.status === 'soldOut'
   const [qty, setQty] = React.useState(1)
-  const max = p.stock ?? Infinity
-  const line: React.CSSProperties = { display: 'flex', gap: 12, padding: '14px 0', borderTop: '1px solid var(--ca-border-subtle)', fontSize: 'var(--ca-fs-small)', lineHeight: 'var(--ca-lh-body)' }
-  const key: React.CSSProperties = { ...caps, flex: '0 0 96px', fontSize: 'var(--ca-fs-micro)', paddingTop: 2, color: 'var(--ca-text-accent)' }
-  const panel = sold
-    ? <React.Fragment><div style={{ color: 'var(--ca-text-muted)' }}>This one is sold out.</div><NewsletterSignup title="Back Soon" blurb="Leave your email and we tell you the moment it is back." cta="Get Notified" success="Done. You hear first." onSubmit={letter} /></React.Fragment>
-    : <React.Fragment>
-      <div><div style={{ ...caps, fontSize: 'var(--ca-fs-label)', color: 'var(--ca-cream-300)', marginBottom: 6 }}>Quantity</div><div style={{ display: 'inline-flex', alignItems: 'center', background: 'var(--ca-surface-inset)', border: '1px solid var(--ca-border-input)', borderRadius: 'var(--ca-radius-sm)', boxShadow: 'var(--ca-shadow-inset)' }}><button type="button" aria-label="One fewer" onClick={() => setQty(Math.max(1, qty - 1))} style={stepBtn}>−</button><span aria-live="polite" style={{ minWidth: 28, textAlign: 'center', fontWeight: 700, color: 'var(--ca-text-heading)' }}>{qty}</span><button type="button" aria-label="One more" disabled={qty >= max} onClick={() => setQty(Math.min(max, qty + 1))} style={stepBtn}>+</button></div></div>
-      <Button block onClick={() => add(p, qty)}>Claim Yours</Button>
-    </React.Fragment>
-  return <div style={{ ...cardBox, padding: 'var(--ca-card-pad-lg)' }}><div style={split}>
-    {p.images.length ? <ProductGallery alt={p.name} dimmed={sold} images={p.images}>{s.badge ? <StockBadge tone={s.status} sublabel={s.sub}>{s.badge}</StockBadge> : null}</ProductGallery> : <div style={{ aspectRatio: '1 / 1.05', display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: 'var(--ca-radius-md)', background: 'var(--ca-forge-950) url(' + A + 'textures/study.svg) center / cover', border: '1px solid var(--ca-border-subtle)' }}><span style={{ color: 'var(--ca-copper-400)' }}>{alembic}</span></div>}
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 20, minWidth: 0 }}>
-      <div>
-        <div style={{ ...caps, fontSize: 'var(--ca-fs-label)', letterSpacing: '.14em', color: 'var(--ca-text-accent)', marginBottom: 8 }}>{p.category}</div>
-        <h1 style={{ margin: 0, fontFamily: 'var(--ca-font-body)', fontWeight: 700, fontSize: 'clamp(30px,4vw,var(--ca-fs-h2))', lineHeight: 'var(--ca-lh-tight)', color: 'var(--ca-text-heading)', textWrap: 'balance' }}>{p.name}</h1>
-        <div style={{ marginTop: 10, fontWeight: 700, fontSize: 'var(--ca-fs-h3)', color: 'var(--ca-text-heading)' }}>{money(p.priceCents)}</div>
-      </div>
-      {p.description ? <p style={{ margin: 0, textWrap: 'pretty' }}>{p.description}</p> : null}
-      {panel}
-      <div>
-        <div style={line}><span style={key}>Delivery</span><span>{SHIP_LINE}</span></div>
-        {sold ? null : <div style={line}><span style={key}>You pay</span><span>{money(p.priceCents * qty)} plus shipping, {p.payable ? 'shown at checkout before you pay' : 'sent with the reply to your claim'}.</span></div>}
-        <div style={{ ...line, alignItems: 'center', borderBottom: '1px solid var(--ca-border-subtle)' }}><span style={{ ...key, paddingTop: 0 }}>Sold by</span><span>{brand.name}. <TextLink href={contactHref} style={{ fontSize: 'inherit' }}>Ask a question</TextLink></span></div>
-      </div>
+  const facts: { title: string; body: React.ReactNode; icon: AlloyIconName }[] = [
+    { title: 'Delivery', body: SHIP_LINE, icon: 'key' },
+    ...(sold ? [] : [{ title: 'You pay', body: `${money(p.priceCents * qty)} plus shipping, ${p.payable ? 'shown at checkout before you pay' : 'sent with the reply to your claim'}.`, icon: 'ring' as const }]),
+    { title: 'Made by', body: <>{brand.name}. <TextLink href={contactHref}>Ask about this one</TextLink></>, icon: 'candle' },
+  ]
+  return <div style={{ ...fit(340, '32px 64px'), alignItems: 'start' }}>
+    <ProductGallery alt={p.name} dimmed={sold} images={p.images}>{s.badge ? <StockBadge tone={s.status}>{s.badge}</StockBadge> : null}</ProductGallery>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 24, minWidth: 0 }}>
+      <div><div style={label}>{p.category}</div><h1 className="al-title" style={{ margin: '6px 0 12px', fontSize: 'clamp(34px,4.2vw,50px)', color: 'var(--ca-text-heading)', overflowWrap: 'break-word' }}>{p.name}</h1><div style={{ ...cost, fontSize: 'calc(var(--ca-fs-h3) * 1.12)' }}>{money(p.priceCents)}</div></div>
+      {p.description ? <p style={{ ...text, maxWidth: '52ch', whiteSpace: 'pre-line' }}>{p.description}</p> : null}
+      {sold ? <NewsletterSignup title="Gone for Now" blurb="Leave your email and we write when it is back." cta="Tell Me" onSubmit={letter} />
+        : <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'stretch', gap: 14 }}><Quantity value={qty} max={p.stock ?? 99} onChange={setQty} /><Button onClick={() => add(p, qty)} style={{ flex: '1 1 220px' }}>Claim It</Button></div>}
+      <dl style={{ margin: 0, borderTop: '1px solid var(--ca-border-subtle)' }}>{facts.map((f) => <div key={f.title} style={{ display: 'flex', alignItems: 'center', gap: 18, padding: '14px 0', borderBottom: '1px solid var(--ca-border-subtle)' }}><MetalIcon icon={f.icon} size={38} /><div><dt style={label}>{f.title}</dt><dd style={text}>{f.body}</dd></div></div>)}</dl>
     </div>
-  </div></div>
+  </div>
 }

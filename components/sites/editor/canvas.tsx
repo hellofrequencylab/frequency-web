@@ -37,6 +37,7 @@ import { NETWORK_BLOCK_CSS, docHasNetworkBlocks } from '../network-css'
 import { SectionIcon } from './section-icon'
 import { DanielTyackSitePreview } from './daniel-tyack-site-preview'
 import { CopperArmorySitePreview } from './copper-armory-site-preview'
+import { alloyMetal } from '@/lib/theme/alloy'
 import { AlloySitePreview } from './alloy-site-preview'
 
 const CANVAS_CSS = `
@@ -631,7 +632,7 @@ export function WebsiteCanvas({ doc, theme, device, config, metadata, live, link
     </div>
   }
   return <iframe ref={frame} className={k('we-frame')} title={`${title}, ${device} website canvas`} srcDoc="<!doctype html><html><head><meta name='viewport' content='width=device-width,initial-scale=1'></head><body></body></html>" sandbox="allow-same-origin" onLoad={attach}>
-    {mount && createPortal(<div data-website-theme={theme} data-space-theme={spaceTheme} style={themeVars ?? websiteThemeVars(theme, brandAccent)} className="we-canvas-root" data-parts={parts && !preview ? true : undefined} onDragStartCapture={(e) => { if (!preview && !(e.target as HTMLElement).closest?.('.we-section-label,[contenteditable=true]')) e.preventDefault() }} onClickCapture={(e) => { const anchor = (e.target as HTMLElement).closest('a'); if (!preview && onChromeSelect && (e.target as HTMLElement).closest('.hs-header,.hs-footer,.hs-footer-top')) { onChromeSelect((e.target as HTMLElement).closest('.hs-header') ? 'header' : 'footer'); onTextSelect?.(null) } if (!anchor) return; e.preventDefault(); if (preview) { const href = safeUrl(anchor.getAttribute('href')); if (href) window.open(new URL(href, origin).href, '_blank', 'noopener,noreferrer') } }}>
+    {mount && createPortal(<div data-website-theme={theme} data-space-theme={spaceTheme} style={themeVars ?? websiteThemeVars(theme, brandAccent)} className="we-canvas-root" data-ca-metal={theme === 'Alloy' && alloyMetal(brandAccent) !== 'gold' ? alloyMetal(brandAccent) : undefined} data-parts={parts && !preview ? true : undefined} onDragStartCapture={(e) => { if (!preview && !(e.target as HTMLElement).closest?.('.we-section-label,[contenteditable=true]')) e.preventDefault() }} onClickCapture={(e) => { const anchor = (e.target as HTMLElement).closest('a'); if (!preview && onChromeSelect && (e.target as HTMLElement).closest('.hs-header,.hs-footer,.hs-footer-top')) { onChromeSelect((e.target as HTMLElement).closest('.hs-header') ? 'header' : 'footer'); onTextSelect?.(null) } if (!anchor) return; e.preventDefault(); if (preview) { const href = safeUrl(anchor.getAttribute('href')); if (href) window.open(new URL(href, origin).href, '_blank', 'noopener,noreferrer') } }}>
       <style>{WEBSITE_TOKEN_CSS + CANVAS_CSS + (theme === 'Menswork' || theme === 'Wildheart' || theme === 'Network' || theme === 'Temple' ? '' : FREQUENCY_PAGE_CSS) + (theme !== 'Network' && docHasNetworkBlocks(doc) ? NETWORK_BLOCK_CSS : '') + (FQ_EDITOR ? FQ_CANVAS_CSS : '') + (parts ? PARTS_CSS : '') + (tags ? TAG_CSS : '')}</style>
       {copperArmoryPreview && theme === 'CopperArmory' ? <CopperArmorySitePreview siteBase={links.siteBase} pageSlug={pageSlug} /> : alloyPreview && theme === 'Alloy' ? <AlloySitePreview siteBase={links.siteBase} pageSlug={pageSlug} /> : danielTyackPreview && theme === 'DanielTyack' ? <>
         <style>{skinSheet}</style>
