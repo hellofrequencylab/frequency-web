@@ -1,9 +1,8 @@
 /* eslint-disable @next/next/no-img-element -- Satori/ImageResponse renders raw elements; next/image cannot run inside an OG ImageResponse */
-import { readFile } from 'node:fs/promises'
-import { join } from 'node:path'
 import { fetchRemoteImage } from '@/lib/og/remote-image'
 import { loadStageFonts, STAGE_DISPLAY, STAGE_SANS } from '@/lib/og/load-stage-fonts'
 import { cardResponse } from '@/lib/og/deliver'
+import { siteMarkDataUrl } from '@/lib/og/site-mark'
 import { zoneAbbrev } from '@/lib/time/zone'
 
 // ── THE PRIVATE PREVIEW CARD (EMAIL-125, owner 2026-12-16) ──────────────────────────────────────
@@ -100,16 +99,6 @@ function previewTitleSize(title: string): number {
   return 38
 }
 
-// Literal path, so @vercel/nft traces exactly this one file (see lib/og/site-mark.ts).
-async function darkMarkDataUrl(): Promise<string | null> {
-  try {
-    const data = await readFile(join(process.cwd(), 'public/images', 'Frequency-Logo-Round-Icon.png'))
-    return `data:image/png;base64,${data.toString('base64')}`
-  } catch {
-    return null
-  }
-}
-
 function Icon({ kind, color }: { kind: 'when' | 'where'; color: string }) {
   return kind === 'when' ? (
     <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
@@ -170,7 +159,12 @@ function previewCardElement(input: Omit<PreviewCardInput, 'coverUrl'> & { cover:
             <div style={{ flex: 1, display: 'flex', flexDirection: 'column', padding: '6px 30px 0' }}>
               {/* The app bar: the Frequency mark and name. */}
               <div style={{ display: 'flex', alignItems: 'center', gap: 14, padding: '8px 10px 22px' }}>
-                {mark ? <img src={mark} width={42} height={42} alt="" style={{ borderRadius: 9999 }} /> : null}
+                {/* The white round mark (the one file public/ may ship to a card, lib/og/site-mark.ts) on an ink disc. */}
+                {mark ? (
+                  <div style={{ display: 'flex', width: 42, height: 42, borderRadius: 9999, backgroundColor: C.strong, alignItems: 'center', justifyContent: 'center' }}>
+                    <img src={mark} width={42} height={42} alt="" style={{ borderRadius: 9999 }} />
+                  </div>
+                ) : null}
                 <div style={{ display: 'flex', fontFamily: STAGE_DISPLAY, fontWeight: 700, fontSize: 26, letterSpacing: -0.5, color: C.strong }}>Frequency</div>
               </div>
               {/* The soft banner the claim page leads with. */}
@@ -240,7 +234,7 @@ function previewCardElement(input: Omit<PreviewCardInput, 'coverUrl'> & { cover:
 export async function previewCardResponse(input: PreviewCardInput): Promise<Response> {
   const [cover, mark, fonts] = await Promise.all([
     input.live && input.coverUrl ? fetchRemoteImage(input.coverUrl).catch(() => null) : Promise.resolve(null),
-    darkMarkDataUrl(),
+    siteMarkDataUrl().catch(() => null),
     loadStageFonts(),
   ])
   const { coverUrl: _c, ...rest } = input
