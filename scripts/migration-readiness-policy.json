@@ -11719,6 +11719,13 @@
           "headMode": "100644"
         },
         {
+          "file": "scripts/cron-freshness.test.ts",
+          "status": "modified",
+          "sha256": "fbd11e0628a5d56177d9b979ee6397db887a4352de3bde64ea98726cc25aea7c",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
           "file": "scripts/probes/live-4540.mjs",
           "status": "added",
           "sha256": "a9b3c12d90be620874e7152f0b3ba318bb353b4b593dc1b9700134ef392d412a",
