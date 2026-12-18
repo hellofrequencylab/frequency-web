@@ -28,8 +28,8 @@ import { ExperienceTab } from './experience-tab'
 // only consumer of the two RPCs behind it.
 export const dynamic = 'force-dynamic'
 
-// Search (LIVE-4540): our Google rankings against competitors, after Traffic.
-const TAB_KEYS = ['overview', 'traffic', 'search', 'members'] as const
+// Search (LIVE-4540): our Google rankings against competitors. The tab strip shows it after Traffic (lib/nav/studio.ts).
+const TAB_KEYS = ['overview', 'traffic', 'members', 'search'] as const
 
 // Old tabs that merged into Traffic and Members (LIVE-4521), Host health and Money (LIVE-4522). Their URLs
 // redirect so bookmarks keep working.
