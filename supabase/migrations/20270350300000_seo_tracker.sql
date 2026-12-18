@@ -20,7 +20,7 @@ begin;
 
 create table if not exists public.seo_competitors (
   id          uuid primary key default gen_random_uuid(),
-  domain      text not null unique check (domain ~ '^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$' and char_length(domain) <= 120),
+  domain      text not null unique check (domain ~ '^[a-z0-9]([a-z0-9-]*[a-z0-9])?([.][a-z0-9]([a-z0-9-]*[a-z0-9])?)+$' and char_length(domain) <= 120),
   label       text not null check (char_length(label) between 1 and 80),
   created_at  timestamptz not null default now()
 );
