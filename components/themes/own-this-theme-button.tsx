@@ -8,7 +8,6 @@ import PaymentMarks from '@/components/billing/payment-marks'
 import { warmStripeBrowser } from '@/lib/billing/stripe-browser'
 import { isError } from '@/lib/action-result'
 import { ownThisThemeOffer, settleOwnThisTheme, startOwnThisTheme } from '@/lib/theme/exclusive-sale-actions'
-import { saleTwinOf } from '@/lib/theme/sale-twins'
 
 // OWN THIS THEME! (LIVE-4202, owner 2026-12-16: "The theme buyout upgrade should be a one button upsell"). One button
 // beside a theme the person has picked: it shows only when that theme is on offer to their Space, names its price, and
@@ -17,11 +16,7 @@ import { saleTwinOf } from '@/lib/theme/sale-twins'
 
 const PRICE_LABEL = '$997'
 
-export function OwnThisThemeButton({ spaceId, themeId: wornThemeId, themeLabel }: { spaceId: string; themeId: string | null; themeLabel?: string }) {
-  // A Space on a private theme is offered that theme's public twin (lib/theme/sale-twins.ts): the look is already theirs,
-  // the twin is the copy anyone else could still wear.
-  const twin = saleTwinOf(wornThemeId)
-  const themeId = twin?.id ?? wornThemeId
+export function OwnThisThemeButton({ spaceId, themeId, themeLabel }: { spaceId: string; themeId: string | null; themeLabel?: string }) {
   // Every answer is keyed to the Space and theme it was asked for, so picking another theme hides the last one's offer
   // and form without resetting state inside the effect.
   const key = `${spaceId}:${themeId ?? ''}`
@@ -43,7 +38,7 @@ export function OwnThisThemeButton({ spaceId, themeId: wornThemeId, themeLabel }
   const sessionId = checkout?.key === key ? checkout.sessionId : null
   const error = failure?.key === key ? failure.message : null
   const setError = (message: string | null) => setFailure(message ? { key, message } : null)
-  const name = twin?.label ?? themeLabel ?? 'this theme'
+  const name = themeLabel ?? 'this theme'
 
   function fallBackToHosted() {
     if (!themeId) return
@@ -76,9 +71,7 @@ export function OwnThisThemeButton({ spaceId, themeId: wornThemeId, themeLabel }
     <div className="mt-3 space-y-2 rounded-card border border-border bg-surface p-4">
       <p className="text-body-sm font-semibold text-text">Own This Theme!</p>
       <p className="text-body-sm text-muted">
-        {twin
-          ? `${themeLabel ?? 'Your theme'} is already yours alone. ${name} is its public twin in the theme library. Own it and no other Space can wear your look, for good.`
-          : `Be the first and only Space with ${name}. It leaves the library for everyone else, for good.`}
+        Be the first and only Space with {name}. It leaves the library for everyone else, for good.
       </p>
       <Button type="button" variant="primary" size="sm" onClick={buy} disabled={pending || clientSecret !== null} onPointerEnter={warmStripeBrowser} onFocus={warmStripeBrowser} onTouchStart={warmStripeBrowser}>
         {pending ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : null}
