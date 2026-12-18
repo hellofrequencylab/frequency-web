@@ -21,8 +21,8 @@ const traffic = read('components/admin/insights/traffic-tab.tsx')
 need(/readGaPlaces/.test(traffic) && /readSearchConsole/.test(traffic) && /qr_stats_summary/.test(traffic) && /ReferralsSection/.test(traffic), 'Traffic is missing GA4, Search Console, scans or referrals')
 need(/isDatacenterTown/.test(read('lib/metrics/ga.ts')), 'datacenter towns are counted as people')
 
-const refs = read('app/(main)/admin/referrals/page.tsx')
-need(/redirect\('\/admin\/insights\?tab=traffic'\)/.test(refs), '/admin/referrals does not redirect to Traffic')
+// The old URL is a next.config redirect, not a route file (HYG-043 keeps static redirect pages out of app/).
+need(/source: '\/admin\/referrals', destination: '\/admin\/insights\?tab=traffic'/.test(read('next.config.ts')), '/admin/referrals does not redirect to Traffic')
 
 if (fails.length) {
   console.error('LIVE-4521 not done:\n  ' + fails.join('\n  '))
