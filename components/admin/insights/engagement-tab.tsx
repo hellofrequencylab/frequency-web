@@ -43,7 +43,7 @@ async function EngagementContent() {
     <>
       <AdminSection>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-          <StatCard label="Weekly active" value={d.practice.wam} icon={Users} href="/admin/insights?tab=intel" />
+          <StatCard label="Weekly active" value={d.practice.wam} icon={Users} href="/admin/insights?tab=members" />
           <StatCard label="Verified · 7d" value={d.practice.verifiedThisWeek} icon={Flame} />
           <StatCard label="New · 30d" value={d.practice.newMembers} icon={TrendingUp} />
           <StatCard label="Activation" value={pct(d.practice.activationRate)} icon={TrendingUp} />

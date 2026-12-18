@@ -81,9 +81,7 @@ import { OperationsAi } from '@/components/widgets/operations/ai-area'
 import { OperationsPlatform } from '@/components/widgets/operations/platform-area'
 import { OperationsManage } from '@/components/widgets/operations/manage'
 import { OperationsRelated } from '@/components/widgets/operations/related'
-import { GrowthFunnel } from '@/components/widgets/growth/funnel-area'
 import { GrowthPipeline } from '@/components/widgets/growth/pipeline-area'
-import { GrowthExpansion } from '@/components/widgets/growth/expansion-area'
 import { GrowthManage } from '@/components/widgets/growth/manage'
 import { GrowthRelated } from '@/components/widgets/growth/related'
 import { CrmMembers } from '@/components/widgets/crm/cockpit-members'
@@ -258,9 +256,7 @@ const COMPONENTS: Record<string, ModuleComponent> = {
   'operations-manage': OperationsManage,
   'operations-related': OperationsRelated,
   // Growth dashboard (/admin/growth) — the growth engine as one operator home.
-  'growth-funnel': GrowthFunnel,
   'growth-pipeline': GrowthPipeline,
-  'growth-expansion': GrowthExpansion,
   'growth-manage': GrowthManage,
   'growth-related': GrowthRelated,
   // Resonance CRM (/admin/crm) — the Platform Resonance CRM cockpit (ADR-459).

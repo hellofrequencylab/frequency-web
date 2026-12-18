@@ -1,4 +1,4 @@
-import { NextResponse } from 'next/server'
+import { NextResponse, after } from 'next/server'
 import { getMyProfileId } from '@/lib/auth'
 import { isOwnSiteLink, tapTarget } from '@/lib/member-cards/face'
 import { logCardTap, memberCardsEnabled, resolveTappedCard } from '@/lib/member-cards/store'
@@ -37,32 +37,39 @@ export const dynamic = 'force-dynamic'
 const REF_COOKIE = 'fq_ref'
 const REF_MAX_AGE = 60 * 60 * 24 * 30
 
+//
+// SPEED (PERF-053, owner report 2026-12-18 "the in-between took a while"): a tap is a redirect, so nothing the
+// phone does not need waits in front of it. Who is tapping and which card was tapped are read at the same time,
+// and every count, contact and Zap is written in after(), once the redirect has gone back to the phone.
 export async function GET(request: Request, { params }: { params: Promise<{ token: string }> }) {
   const origin = new URL(request.url).origin
   const to = (path: string) => NextResponse.redirect(new URL(path, origin))
-  const tapper = await getMyProfileId()
-
-  if (!memberCardsEnabled()) return to(tapper ? '/rewards' : `/sign-in?next=${encodeURIComponent('/rewards')}`)
-
   const { token } = await params
-  const card = await resolveTappedCard(token)
+  const enabled = memberCardsEnabled()
+  const [tapper, card] = await Promise.all([getMyProfileId(), enabled ? resolveTappedCard(token) : Promise.resolve(null)])
+
+  if (!enabled) return to(tapper ? '/rewards' : `/sign-in?next=${encodeURIComponent('/rewards')}`)
   if (!card) return to('/code-unavailable')
 
   const target = tapTarget(card.owner, card.face, tapper)
   if (target.to === 'owner_settings') {
-    await logCardTap(card, 'open', tapper)
+    after(() => logCardTap(card, 'open', tapper))
     return to('/crew/card')
   }
 
   const memberOwner = card.owner.kind === 'member' ? card.owner.profileId : null
-  const sideEffects: Promise<unknown>[] = [logCardTap(card, 'open', tapper)]
   // Meeting someone counts only when the card shows something: a paused card is a lost card.
-  if (target.to !== 'paused' && tapper && memberOwner && tapper !== memberOwner) {
-    sideEffects.push(captureQrContact(tapper, memberOwner, { via: 'nfc_card' }), payCardConnect(tapper, memberOwner))
-  }
+  const meets = target.to !== 'paused' && !!tapper && !!memberOwner && tapper !== memberOwner
+  // Every leg is fail-safe on its own, and runs after the redirect is sent: a slow or broken one never blocks the tap.
+  after(() =>
+    Promise.allSettled([
+      logCardTap(card, 'open', tapper),
+      ...(meets && tapper && memberOwner
+        ? [captureQrContact(tapper, memberOwner, { via: 'nfc_card' }), payCardConnect(tapper, memberOwner)]
+        : []),
+    ]),
+  )
   const creditOwner = target.to !== 'paused' && !tapper && !!memberOwner && (await referralsEnabled())
-  // Every leg is fail-safe on its own; a slow or broken one never blocks the tap.
-  await Promise.allSettled(sideEffects)
 
   let res: NextResponse
   if (target.to === 'page') res = to(target.path)

@@ -16,6 +16,8 @@ const logTap = vi.fn(async () => {})
 const capture = vi.fn(async () => 'contact-1')
 const payConnect = vi.fn(async () => null)
 
+// after() needs a live request outside a test: run its work straight away so the counts can be asserted.
+vi.mock('next/server', async (orig) => ({ ...(await orig<typeof import('next/server')>()), after: (fn: () => unknown) => { void fn() } }))
 vi.mock('@/lib/auth', () => ({ getMyProfileId: async () => profileId }))
 vi.mock('@/lib/member-cards/store', () => ({
   memberCardsEnabled: () => enabled,

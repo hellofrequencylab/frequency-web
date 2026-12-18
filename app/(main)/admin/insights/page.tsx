@@ -27,7 +27,7 @@ import { ExperienceTab } from './experience-tab'
 // only consumer of the two RPCs behind it.
 export const dynamic = 'force-dynamic'
 
-const TAB_KEYS = ['overview', 'traffic', 'members', 'intel'] as const
+const TAB_KEYS = ['overview', 'traffic', 'members'] as const
 
 // Old tabs that merged into Traffic and Members (LIVE-4521), Host health and Money (LIVE-4522). Their URLs
 // redirect so bookmarks keep working.
@@ -42,6 +42,7 @@ const MERGED: Record<string, TabKey> = {
   engagement: 'members',
   experience: 'members',
   outcomes: 'members',
+  intel: 'members',
 }
 type TabKey = (typeof TAB_KEYS)[number]
 
@@ -78,14 +79,14 @@ export default async function InsightsPage({
         {tab === 'overview' && <OverviewTab />}
         {tab === 'traffic' && <TrafficTab />}
         {tab === 'members' && <MembersTab />}
-        {tab === 'intel' && <IntelTab />}
       </div>
     </AdminTemplate>
   )
 }
 
 // INSIGHTS > MEMBERS (LIVE-4521): who joined, who came back, who is stuck. The old Read, Growth,
-// Engagement, Experience and Outcomes tabs, regrouped on one page in that order.
+// Engagement, Experience and Outcomes tabs, regrouped on one page in that order, then Marketing intel
+// without its forecast (LIVE-4523).
 function MembersTab() {
   return (
     <div className="space-y-10">
@@ -94,6 +95,7 @@ function MembersTab() {
       <EngagementTab />
       <ExperienceTab />
       <Suspense fallback={<p className="text-body-sm text-muted">Loading outcomes...</p>}><OutcomesTab /></Suspense>
+      <IntelTab />
     </div>
   )
 }

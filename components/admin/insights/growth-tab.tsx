@@ -18,13 +18,11 @@ import { AttendanceComparison, CampaignOutcomeCharts, MemberOutcomeGraphic, Clas
 import { StatusChip } from '@/components/admin/status'
 import { UserFlowPanel } from './user-flow-panel'
 import { CampaignLinkBuilder } from './campaign-link-builder'
-import { ExperimentPanel } from './experiment-panel'
 
 export function GrowthTab() {
   return <>
     <Suspense fallback={<TableSkeleton rows={6} cols={4} />}><GrowthContent /></Suspense>
     <AdminSection title="Campaign links" description="Create consistent links for email, partners, printed material and social campaigns."><CampaignLinkBuilder /></AdminSection>
-    <Suspense fallback={<TableSkeleton rows={3} cols={3} />}><ExperimentPanel /></Suspense>
   </>
 }
 

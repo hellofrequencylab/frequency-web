@@ -806,7 +806,6 @@ components/widgets/gamification/gamification-challenges.tsx
 components/widgets/gamification/gamification-metrics.tsx
 components/widgets/gamification/gamification-rewards.tsx
 components/widgets/gamification/gamification-stats.tsx
-components/widgets/growth/funnel-area.tsx
 components/widgets/growth/manage.tsx
 components/widgets/journal/journal-entries.tsx
 components/widgets/lead/lead-attention.tsx

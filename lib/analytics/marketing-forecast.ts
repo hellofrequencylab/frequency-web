@@ -56,8 +56,8 @@ interface StaleLeader {
   lastActiveMs: number
 }
 
-export type StrategyStatus = 'now' | 'watch' | 'hold'
-export interface StrategyItem {
+type StrategyStatus = 'now' | 'watch' | 'hold'
+interface StrategyItem {
   status: StrategyStatus
   title: string
   detail: string

@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-4524",
+  "title": "The \"Arrived from outside\" count records people, not page renderers",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "components/analytics/funnel-landing.tsx",
+    "ref": "Owner 2026-12-18: analytics audit (https://claude.ai/artifact/8f92NvkkdJhZcubSxSZ7he), picked \"Build all 6 PRs\". PR 6 of 6, tracking cleanup. ADR-2029."
+  },
+  "detail": "BEFORE: funnel.landing wrote 29,488 rows since Nov 29 (1,179 on Dec 17 against GA4's 102 sessions). The server drops known bot user agents (SCAN-1573) and the client drops navigator.webdriver (LIVE-3547), but crawlers that run JavaScript with an ordinary user agent posted a landing on every load. BUILT: FunnelLanding posts only after onFirstHumanSign: the first tap, click, key, scroll or wheel, or ten seconds with the page in view (the clock pauses while hidden). A load alone never counts. Both earlier filters stay. Counts from 2026-12-18 on are not comparable with earlier ones (docs/ANALYTICS.md). NOT CHANGED: the plan's \"stop writing funnel.landing\" was replaced by this gate, because the landing is the first step of the EMAIL-089 acquisition funnel and SCAN-1573 and LIVE-3547 pin its writer; interaction_events already expire at 90 days (INTERACTION_RETENTION_DAYS). The /join lead bot flag (needs a column) is left for its own row. Re-measure: funnel.landing per day against GA4 sessions after Dec 21.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/live-4524.mjs",
+    "evidence": "Fails on main (funnel.landing posts on load). Passes on this branch.",
+    "checked": "2026-12-18"
+  },
+  "closed": "2026-12-18",
+  "wave": "W7"
+}

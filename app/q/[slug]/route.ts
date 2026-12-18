@@ -1,5 +1,5 @@
 import { requestAppOrigin } from '@/lib/sites/host'
-import { NextResponse } from 'next/server'
+import { NextResponse, after } from 'next/server'
 import { revalidatePath } from 'next/cache'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { getMyProfileId } from '@/lib/auth'
@@ -38,6 +38,7 @@ import { isDatacenterTown } from '@/lib/site-watch/rules'
 import { readGaIdentity } from '@/lib/analytics/ga-client-id'
 import { isAutomatedRequest } from '@/lib/http/bot-ua'
 import { isDripLinkSourceTag, isLikelyMailScannerClick } from '@/lib/spaces/drip-click'
+import { GET as openMemberCard } from '@/app/c/[token]/route'
 
 export const dynamic = 'force-dynamic'
 
@@ -51,6 +52,8 @@ export const dynamic = 'force-dynamic'
 export async function GET(request: Request, { params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params
   const admin = createAdminClient()
+  // SPEED (PERF-053): who is scanning is read while the code row loads, not after it.
+  const profileIdRead = getMyProfileId()
   const origin = requestAppOrigin(request.url)
   const to = (path: string) => NextResponse.redirect(new URL(path, origin))
   // LIVE-3982: a code whose target had no utm marks (every NFC tag, share and outreach links)
@@ -105,7 +108,10 @@ export async function GET(request: Request, { params }: { params: Promise<{ slug
     .eq('slug', slug)
     .maybeSingle()
 
-  if (!code || !isCodeLive(code)) return unavailable
+  if (!code || !isCodeLive(code)) {
+    void profileIdRead.catch(() => null)
+    return unavailable
+  }
 
   // A/B (ADR-135): an entry point (url code) can split traffic across destination
   // variants. Pick one by weight; it overrides the target, is logged on the scan, and
@@ -113,17 +119,18 @@ export async function GET(request: Request, { params }: { params: Promise<{ slug
   // its conversion to this variant. No active variants ⇒ the default destination.
   let abVariantKey: string | null = null
   let abTarget: string | null = null
-  if (code.destination_type === 'url') {
-    const chosen = pickVariant(await listActiveVariants(code.id))
-    if (chosen) {
-      abVariantKey = chosen.key
-      abTarget = chosen.targetUrl
-    }
+  const [chosen, profileId] = await Promise.all([
+    code.destination_type === 'url' ? listActiveVariants(code.id).then(pickVariant) : Promise.resolve(null),
+    profileIdRead,
+  ])
+  if (chosen) {
+    abVariantKey = chosen.key
+    abTarget = chosen.targetUrl
   }
 
   // Best-effort scan log (with coarse IP-geo for the locator map) — never blocks the
-  // redirect. The edge sets these; they're absent locally, so geo is just null then.
-  const profileId = await getMyProfileId()
+  // redirect: it is written in after(), once the redirect has gone back to the phone (PERF-053).
+  // The edge sets these; they're absent locally, so geo is just null then.
   const h = request.headers
   const city = h.get('x-vercel-ip-city')
   // Guard before coercion: Number(null) === 0, so an absent geo header would log a
@@ -153,28 +160,31 @@ export async function GET(request: Request, { params }: { params: Promise<{ slug
   const clickMedium = outreach ? 'email' : medium
   const automated = isAutomatedRequest(request) || isDatacenterTown(city ? decodeURIComponent(city) : null) || mailScanner
   if (!automated) {
-    await admin
-      .rpc('record_qr_scan', {
-        p_code_id: code.id,
-        p_profile: profileId ?? undefined,
-        p_country: h.get('x-vercel-ip-country') ?? undefined,
-        p_city: city ? decodeURIComponent(city) : undefined,
-        p_lat: Number.isFinite(lat) ? lat : undefined,
-        p_lng: Number.isFinite(lng) ? lng : undefined,
-        p_medium: medium,
-        p_variant: abVariantKey ?? (outreach ? 'email' : undefined),
-      })
-      .then(() => {}, () => {})
-    // First-party + GA4 funnel event (covers dynamic links, member + marketing codes).
-    // Google gets a copy only when this browser (and, signed in, this account) allows analytics
-    // (SEC-042). The first-party scan count lands either way.
-    // HYG-261: the scanner's own `_ga` identity, when the browser has one, so the scan joins that visitor
-    // instead of minting a sourceless GA4 user. A first scan with no cookie stays first-party only.
-    void readGaIdentity()
-      .catch(() => null)
-      .then((gaIdentity) => requestGoogleAllowed()
-        .catch(() => false)
-        .then((mirrorGa) => track('qr.scanned', { purpose: code.purpose ?? 'none', destination: code.destination_type, medium: clickMedium }, profileId, { mirrorGa, gaIdentity: mirrorGa ? gaIdentity : null })))
+    after(async () => {
+      await admin
+        .rpc('record_qr_scan', {
+          p_code_id: code.id,
+          p_profile: profileId ?? undefined,
+          p_country: h.get('x-vercel-ip-country') ?? undefined,
+          p_city: city ? decodeURIComponent(city) : undefined,
+          p_lat: Number.isFinite(lat) ? lat : undefined,
+          p_lng: Number.isFinite(lng) ? lng : undefined,
+          p_medium: medium,
+          p_variant: abVariantKey ?? (outreach ? 'email' : undefined),
+        })
+        .then(() => {}, () => {})
+      // First-party + GA4 funnel event (covers dynamic links, member + marketing codes).
+      // Google gets a copy only when this browser (and, signed in, this account) allows analytics
+      // (SEC-042). The first-party scan count lands either way.
+      // HYG-261: the scanner's own `_ga` identity, when the browser has one, so the scan joins that visitor
+      // instead of minting a sourceless GA4 user. A first scan with no cookie stays first-party only.
+      await readGaIdentity()
+        .catch(() => null)
+        .then((gaIdentity) => requestGoogleAllowed()
+          .catch(() => false)
+          .then((mirrorGa) => track('qr.scanned', { purpose: code.purpose ?? 'none', destination: code.destination_type, medium: clickMedium }, profileId, { mirrorGa, gaIdentity: mirrorGa ? gaIdentity : null })))
+        .catch(() => {})
+    })
   }
 
   // Drive QR campaign challenges (scavenger hunts). Idempotent per (code, member),
@@ -375,6 +385,11 @@ export async function GET(request: Request, { params }: { params: Promise<{ slug
     const switched =
       code.switch_at && code.alt_target_url && new Date(code.switch_at).getTime() <= Date.now()
     const target = abTarget ?? (switched ? code.alt_target_url! : code.target_url!)
+    // A tag or code that points at a member card (/c/<token>, how an NFC sticker reaches a card) opens the card
+    // right here instead of sending the phone a second hop to /c (PERF-053: the tap went phone -> /q -> phone
+    // -> /c -> phone -> page, and the middle round trip is what the owner saw as a slow frequencylocal.com).
+    const card = memberCardPath(new URL(target, origin), origin)
+    if (card) return withReferral(await openMemberCard(new Request(card, { headers: request.headers }), { params: Promise.resolve({ token: card.pathname.slice(3) }) }))
     return withReferral(NextResponse.redirect(tagged(target, code.source_tag, code.id)))
   }
   if (code.destination_type === 'node' && code.node_id) {
@@ -541,6 +556,13 @@ async function eventTitle(
 ): Promise<string | null> {
   const { data } = await admin.from('events').select('title').eq('id', eventId).maybeSingle()
   return data?.title ?? null
+}
+
+/** The member-card tap URL (/c/<token>) a code's target names on this site, or null. */
+function memberCardPath(target: URL, origin: string): URL | null {
+  const bare = (host: string) => host.replace(/^www\./, '')
+  if (bare(target.host) !== bare(new URL(origin).host)) return null
+  return /^\/c\/[A-Za-z0-9_-]{8,64}$/.test(target.pathname) ? new URL(target.pathname, origin) : null
 }
 
 /** LIVE-3982: the allowlisted utm pair a code's source_tag lands as. Every pair here must be in

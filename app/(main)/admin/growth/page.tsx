@@ -7,9 +7,10 @@ import { GrowthPrivatePages } from '@/components/widgets/growth/private-pages'
 
 // GROWTH, the growth engine's operator home as a single DASHBOARD (ADR-233 IA). Module-driven
 // (ADR-270/294): the page composes the AdminTemplate header, then renders <PageModules>, which lays out
-// the funnel & activation KPIs, the deal pipeline, expansion readiness, the Manage grid (one card per
+// the deal pipeline, the Manage grid (one card per
 // working sub-page across Acquisition, CRM, and Marketing), and the Related areas strip in the
-// operator-chosen order. Each block is a self-fetching, fail-safe RSC in components/widgets/growth/*
+// operator-chosen order. The funnel KPIs and expansion readiness came off (LIVE-4523): those numbers live
+// once, on Insights. Each block is a self-fetching, fail-safe RSC in components/widgets/growth/*
 // isolated in its own <Suspense>, so a slow read never blocks the shell (PAGE-FRAMEWORK §5).
 //
 // STAFF-GATED: requireAdmin('admin', { staff: 'marketing', staffLevel: 'read' }) — a staff web_role OR
@@ -32,7 +33,7 @@ export default async function GrowthDashboard() {
       eyebrow="Domain"
       icon={TrendingUp}
       width="wide"
-      description="The growth engine in one place: the funnel and activation, the deal pipeline, and expansion at a glance, then every working surface, each a click from editing."
+      description="Every growth tool, a click from editing, with the deal pipeline on top. The numbers live on Insights."
     >
       <PageModules route="/admin/growth" />
       <Suspense fallback={null}>

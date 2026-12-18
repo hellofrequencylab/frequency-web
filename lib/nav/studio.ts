@@ -468,7 +468,6 @@ export const STUDIO_LEAVES: readonly StudioLeaf[] = [
   // Insights sub pages (LIVE-4522): tabs of the Insights family, the same page and gate as the Overview.
   { id: 'insights-traffic', href: '/admin/insights?tab=traffic', label: 'Traffic', desc: 'Where visits come from: GA4 channels, landing pages and towns, Google search, QR and NFC scans, referrals.', icon: 'TrendingUp', min: 'janitor', staffDomain: 'insights', staffLevel: 'read' },
   { id: 'insights-members', href: '/admin/insights?tab=members', label: 'Members', desc: 'Who joined, who came back, who is stuck.', icon: 'Users', min: 'janitor', staffDomain: 'insights', staffLevel: 'read' },
-  { id: 'insights-intel', href: '/admin/insights?tab=intel', label: 'Marketing intel', desc: 'Acquisition sources and demand against supply.', icon: 'Telescope', min: 'janitor', staffDomain: 'insights', staffLevel: 'read' },
   { id: 'site-watch', href: '/admin/site-watch', label: 'Site health', desc: 'Is anything broken or slow: the daily Site Watch read of GA4, Search Console, speed, email, payments and crons.', icon: 'LifeBuoy', min: 'admin' },
   // Business Seeder (docs/BUSINESS-IMPORTER.md §8, P3). The operator console that pastes a
   // business's URLs and returns a reviewed, seeded Space. A janitor operator tool that WRITES
@@ -638,15 +637,15 @@ export const ADMIN_NAV_SPECS: readonly AdminNavSectionSpec[] = [
       // ("People & Messages" -> /admin/crm) IS the roster tab; listing the leaf too painted two tabs on one URL.
       // Order (owner directive): the landing | Marketing | Conversations | Tasks | Contacts | Intelligence |
       // Pipeline, then the two audience tools.
-      { heading: 'Engine', leaves: [{ leaf: 'crm-marketing', family: 'Marketing', tab: 'Campaigns' }, { leaf: 'marketing-control-panel', tabOf: 'crm-marketing', tab: 'Control panel' }, { leaf: 'marketing-automations', tabOf: 'crm-marketing', tab: 'Automations' }, { leaf: 'marketing-nurture', tabOf: 'crm-marketing', tab: 'Nurture' }, { leaf: 'crm-conversations', family: 'Conversations', tab: 'Inbox' }, { leaf: 'support', tabOf: 'crm-conversations', tab: 'Support tickets' }, { leaf: 'crm-contacts', family: 'People', tab: 'Contacts' }, { leaf: 'members', tabOf: 'crm-contacts', tab: 'Members' }, { leaf: 'crm-intelligence' }, { leaf: 'crm-pipeline' }] },
+      { heading: 'Engine', leaves: [{ leaf: 'crm-marketing', family: 'Marketing', tab: 'Campaigns' }, { leaf: 'marketing-control-panel', tabOf: 'crm-marketing', tab: 'Control panel' }, { leaf: 'marketing-automations', tabOf: 'crm-marketing', tab: 'Automations' }, { leaf: 'marketing-nurture', tabOf: 'crm-marketing', tab: 'Nurture' }, { leaf: 'marketing-analytics', tabOf: 'crm-marketing', tab: 'Email stats' }, { leaf: 'crm-conversations', family: 'Conversations', tab: 'Inbox' }, { leaf: 'support', tabOf: 'crm-conversations', tab: 'Support tickets' }, { leaf: 'crm-contacts', family: 'People', tab: 'Contacts' }, { leaf: 'members', tabOf: 'crm-contacts', tab: 'Members' }, { leaf: 'crm-intelligence' }, { leaf: 'crm-pipeline' }] },
       { heading: 'Audiences', leaves: [{ leaf: 'segments' }, { leaf: 'crm-leads' }] },
     ],
   },
   {
     href: '/admin/vera-ai', label: 'Vera AI', min: 'janitor', staffDomain: 'insights',
     groups: [
-      { heading: 'Assistant', leaves: [{ leaf: 'vera-ai', family: 'Vera', tab: 'Config' }, { leaf: 'vera-help-gaps', tabOf: 'vera-ai', tab: 'Help gaps' }, { leaf: 'vera-studio', tabOf: 'vera-ai', tab: 'AI Studio' }] },
-      { heading: 'Intelligence', leaves: [{ leaf: 'insights', family: 'Insights', tab: 'Overview' }, { leaf: 'insights-traffic', tabOf: 'insights', tab: 'Traffic' }, { leaf: 'insights-members', tabOf: 'insights', tab: 'Members' }, { leaf: 'site-watch', tabOf: 'insights', tab: 'Site health' }, { leaf: 'marketing-deliverability', tabOf: 'insights', tab: 'Email delivery' }, { leaf: 'insights-intel', tabOf: 'insights', tab: 'Marketing intel' }, { leaf: 'marketing-market-read', tabOf: 'insights', tab: 'Market read' }, { leaf: 'marketing-analytics', tabOf: 'insights', tab: 'Email' }, { leaf: 'marketing-agent' }] },
+      { heading: 'Assistant', leaves: [{ leaf: 'vera-ai', family: 'Vera', tab: 'Config' }, { leaf: 'vera-help-gaps', tabOf: 'vera-ai', tab: 'Help gaps' }, { leaf: 'vera-studio', tabOf: 'vera-ai', tab: 'AI Studio' }, { leaf: 'marketing-market-read' }] },
+      { heading: 'Intelligence', leaves: [{ leaf: 'insights', family: 'Insights', tab: 'Overview' }, { leaf: 'insights-traffic', tabOf: 'insights', tab: 'Traffic' }, { leaf: 'insights-members', tabOf: 'insights', tab: 'Members' }, { leaf: 'site-watch', tabOf: 'insights', tab: 'Site health' }, { leaf: 'marketing-deliverability', tabOf: 'insights', tab: 'Email delivery' }, { leaf: 'marketing-agent' }] },
     ],
   },
   {

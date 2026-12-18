@@ -492,15 +492,15 @@ async function GrowthArea() {
         </Tile>
         <Tile label="Expansion">
           <MiniGrid>
-            <MiniStat value={density.totals.cities.toLocaleString()} label="Cities" href="/admin/insights?tab=expansion" />
+            <MiniStat value={density.totals.cities.toLocaleString()} label="Cities" href="/admin/hosts" />
             <MiniStat
               value={density.ready.length.toLocaleString()}
               label="Labs ready"
               tone={density.ready.length > 0 ? 'good' : 'neutral'}
             />
             <MiniStat value={(outpostsC.count ?? 0).toLocaleString()} label="Outposts" />
-            <MiniStat value={density.totals.listings.toLocaleString()} label="Listings" href="/admin/insights?tab=expansion" />
-            <MiniStat value={density.totals.residents.toLocaleString()} label="Residents" href="/admin/insights?tab=expansion" />
+            <MiniStat value={density.totals.listings.toLocaleString()} label="Listings" href="/admin/hosts" />
+            <MiniStat value={density.totals.residents.toLocaleString()} label="Residents" href="/admin/hosts" />
           </MiniGrid>
         </Tile>
         <Tile label="Top pages" caption="last 7 days">
