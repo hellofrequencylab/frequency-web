@@ -2,18 +2,14 @@ import { Suspense } from 'react'
 import { redirect } from 'next/navigation'
 import { LineChart } from 'lucide-react'
 import { requireAdmin } from '@/lib/admin/guard'
-import { isJanitor } from '@/lib/core/roles'
 import { AdminFamilyTabs } from '@/components/frequency/admin/admin-family-tabs'
-import { AdminTemplate, AdminSection } from '@/components/templates'
-import { UnderlineTabs } from '@/components/ui/underline-tabs'
+import { AdminTemplate } from '@/components/templates'
 import { GrowthTab } from '@/components/admin/insights/growth-tab'
 import { ReadTab } from '@/components/admin/insights/read-tab'
 import { OverviewTab } from '@/components/admin/insights/overview-tab'
 import { EngagementTab } from '@/components/admin/insights/engagement-tab'
 import { OutcomesTab } from '@/components/admin/insights/outcomes-tab'
 import { IntelTab } from '@/components/admin/insights/intel-tab'
-import { ExpansionTab } from '@/components/admin/insights/expansion-tab'
-import { FinancialsTab } from '@/components/admin/insights/financials-tab'
 import { TrafficTab } from '@/components/admin/insights/traffic-tab'
 import { ExperienceTab } from './experience-tab'
 
@@ -31,9 +27,14 @@ import { ExperienceTab } from './experience-tab'
 // only consumer of the two RPCs behind it.
 export const dynamic = 'force-dynamic'
 
-const TAB_KEYS = ['overview', 'traffic', 'members', 'intel', 'expansion', 'financials'] as const
+const TAB_KEYS = ['overview', 'traffic', 'members', 'intel'] as const
 
-// Old tabs that merged into Traffic and Members (LIVE-4521). Their URLs redirect so bookmarks keep working.
+// Old tabs that merged into Traffic and Members (LIVE-4521), Host health and Money (LIVE-4522). Their URLs
+// redirect so bookmarks keep working.
+const MOVED: Record<string, string> = {
+  expansion: '/admin/hosts',
+  financials: '/admin/money',
+}
 const MERGED: Record<string, TabKey> = {
   google: 'traffic',
   read: 'members',
@@ -44,33 +45,22 @@ const MERGED: Record<string, TabKey> = {
 }
 type TabKey = (typeof TAB_KEYS)[number]
 
-const TAB_LABEL: Record<TabKey, string> = {
-  overview: 'Overview',
-  traffic: 'Traffic',
-  members: 'Members',
-  intel: 'Marketing intel',
-  expansion: 'Expansion',
-  financials: 'Finances',
-}
-
 export default async function InsightsPage({
   searchParams,
 }: {
   searchParams: Promise<{ tab?: string }>
 }) {
-  const { webRole } = await requireAdmin('janitor', { staff: 'insights', staffLevel: 'read' })
-  const janitor = isJanitor(webRole)
+  await requireAdmin('janitor', { staff: 'insights', staffLevel: 'read' })
 
   const { tab: raw } = await searchParams
   if (raw && Object.hasOwn(MERGED, raw)) redirect(`/admin/insights?tab=${MERGED[raw]}`)
-  // Finances is janitor-only; coerce a non-janitor (insights staff) away from it. Anything
-  // unknown falls back to the Overview dashboard (LIVE-4520).
-  const valid = (TAB_KEYS as readonly string[]).includes(raw ?? '') && (raw !== 'financials' || janitor)
+  if (raw && Object.hasOwn(MOVED, raw)) redirect(MOVED[raw])
+  // Anything unknown falls back to the Overview dashboard (LIVE-4520).
+  const valid = (TAB_KEYS as readonly string[]).includes(raw ?? '')
   const tab: TabKey = valid ? (raw as TabKey) : 'overview'
 
   // The Overview dashboard lives at the bare route (LIVE-4520); the rest carry ?tab=.
   const href = (t: TabKey) => (t === 'overview' ? '/admin/insights' : `/admin/insights?tab=${t}`)
-  const visible: TabKey[] = TAB_KEYS.filter((t) => t !== 'financials' || janitor)
 
   return (
     <AdminTemplate
@@ -80,22 +70,15 @@ export default async function InsightsPage({
       description="How this week went, in one screen: visitors, new members, RSVPs, hosts and money, the funnel, where people came from and what needs attention. Real people only."
       width="wide"
     >
-      <AdminFamilyTabs page="/admin/insights" />
-
-      <AdminSection>
-        <UnderlineTabs
-          activeHref={href(tab)}
-          tabs={visible.map((t) => ({ href: href(t), label: TAB_LABEL[t] }))}
-        />
-      </AdminSection>
+      {/* One tab strip (LIVE-4522): the Insights family, Overview, Traffic and Members here plus Site health and
+          the other family pages, each its own catalog leaf. */}
+      <AdminFamilyTabs page="/admin/insights" active={href(tab)} />
 
       <div className="mt-2">
         {tab === 'overview' && <OverviewTab />}
         {tab === 'traffic' && <TrafficTab />}
         {tab === 'members' && <MembersTab />}
         {tab === 'intel' && <IntelTab />}
-        {tab === 'expansion' && <ExpansionTab />}
-        {tab === 'financials' && <FinancialsTab />}
       </div>
     </AdminTemplate>
   )

@@ -736,6 +736,8 @@ const nextConfig: NextConfig = {
       { source: '/admin/marketing/messaging', destination: '/admin/crm/marketing', permanent: false },
       // Referrals became a section of Insights > Traffic (LIVE-4521): old links and bookmarks land there.
       { source: '/admin/referrals', destination: '/admin/insights?tab=traffic', permanent: false },
+      // Density by city became the city table on Host health (LIVE-4522).
+      { source: '/admin/keystone/density', destination: '/admin/hosts', permanent: false },
 
       // Member surfaces folded into the one-page settings suite and the network/commerce moves.
       { source: '/connections/import', destination: '/network/contacts', permanent: false },

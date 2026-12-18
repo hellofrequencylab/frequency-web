@@ -27,6 +27,13 @@ its own query for a scoreboard number.
   here.
 - **Members** (`?tab=members`): the Read, Growth, Engagement, Experience and Outcomes panels on one page.
   Their old `?tab=` URLs redirect here.
+- **Site health** (`/admin/site-watch`): Site Watch findings plus page speed against budget.
+- **Email delivery** (`/admin/marketing/deliverability`): the outbox backlog and dead letters.
+
+One tab strip covers them all (the Insights family in `lib/nav/studio.ts`, ADR-2029). Host health
+(`/admin/hosts`) carries the city table (the old Expansion tab and Density by city) and Money
+(`/admin/money`) carries the old Finances table; both stay under Platform, Business, and the dashboard
+tiles open them.
 6. **Fail safe.** A source that does not answer is "not available", never a zero.
 
 | Number | Definition | Source |

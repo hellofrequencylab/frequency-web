@@ -10,7 +10,9 @@ import { adminTabFamily } from '@/lib/nav/studio'
 // the viewer can open (each tab's own page gate, the same check the sidebar uses), and draws nothing when
 // fewer than two are left. Each page still gates itself (requireAdmin).
 
-export async function AdminFamilyTabs({ page }: { page: string }) {
+// `active` lights a tab when tabs share one address and differ by query (Insights ?tab=, LIVE-4522); without
+// it the strip lights the tab matching the path.
+export async function AdminFamilyTabs({ page, active }: { page: string; active?: string }) {
   const family = adminTabFamily(page)
   if (!family) return null
   const [profile, staff] = await Promise.all([getCallerProfile().catch(() => null), getStaffMember().catch(() => null)])
@@ -19,5 +21,5 @@ export async function AdminFamilyTabs({ page }: { page: string }) {
     canSeeAdminSection({ href: leaf.href, label: leaf.label, min: leaf.min, staffDomain: leaf.staffDomain }, profile.community_role, profile.webRole, staff?.role ?? null),
   )
   if (tabs.length < 2) return null
-  return <UnderlineTabs label={family.label} tabs={tabs.map((t) => ({ href: t.leaf.href, label: t.label }))} />
+  return <UnderlineTabs label={family.label} activeHref={active} tabs={tabs.map((t) => ({ href: t.leaf.href, label: t.label }))} />
 }
