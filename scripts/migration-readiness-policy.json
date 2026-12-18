@@ -11616,14 +11616,14 @@
         {
           "file": "app/api/cron/seo-rank/route.ts",
           "status": "added",
-          "sha256": "747e872e6db29c4e042c729ecf1838ba291e8970b4182feb97032668f57046e3",
+          "sha256": "121d595fe5c64300a32485c502eff3793475e4e03ff8c6bbffc9064fffb71fbb",
           "baseMode": "000000",
           "headMode": "100644"
         },
         {
           "file": "components/admin/insights/search-tab.tsx",
           "status": "added",
-          "sha256": "480645ebc167d1413ebdf1180c944dd3ffa9f5483ca0f24167844faefb26f2a4",
+          "sha256": "7e8fe77408271e54adfab0791f86128fef99466592cca13ea550ef28fbf272b3",
           "baseMode": "000000",
           "headMode": "100644"
         },
@@ -11693,7 +11693,7 @@
         {
           "file": "lib/seo-tracker/run.ts",
           "status": "added",
-          "sha256": "7277ffbf08b9cce6859e3153872bececcb04dbf01d41a2b0e423d74421078776",
+          "sha256": "f720a327e5ebc29890b5dee9b20a23168b71a8ef93a8033dceac7b433acf858f",
           "baseMode": "000000",
           "headMode": "100644"
         },
