@@ -1378,6 +1378,8 @@ lib/rewards/creation.ts
 lib/rewards/gifts.ts
 lib/rewards/spark.ts
 lib/seasons.ts
+lib/seo-tracker/run.ts
+lib/seo-tracker/store.ts
 lib/share/short-link-store.ts
 lib/site-watch/collect.ts
 lib/site-watch/run.ts

@@ -351,7 +351,8 @@ describe('the floor', () => {
     // 45 since 2026-12-02: calendar-sync (SCAN-1473).
     // 46 since 2026-12-08: outreach-replies (EMAIL-108).
     // 47 since 2026-12-09: site-watch (HYG-260).
-    expect(jobs.length).toBe(47)
+    // 48 since 2026-12-18: seo-rank (LIVE-4540).
+    expect(jobs.length).toBe(48)
     expect(jobs.length).toBeGreaterThan(MIN_JOBS)
   })
 })

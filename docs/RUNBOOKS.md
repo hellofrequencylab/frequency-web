@@ -1073,6 +1073,18 @@ Three COO tools from LIVE-3746. Decisions and Vendors and access are Site Admin 
 
 **Turn it off.** Unset the flag. The cron returns `skipped`.
 
+
+## SEO rank check
+
+`SEO_RANK_CHECK_ENABLED` defaults off. Same `envFlag` contract. The `seo-rank` cron (`/api/cron/seo-rank`, daily 14:20 UTC) feeds the competitor half of the Insights Search tab (`/admin/insights?tab=search`, LIVE-4540). Each run collects checks still queued at DataForSEO; once per week (Monday-start, UTC) it adds our 30 best Search Console queries to the watch list, then posts one Google organic check per active keyword (100 results deep, local keywords searched from San Diego, the rest from the United States). Watch list and competitors live in `seo_keywords` and `seo_competitors` and are edited on the tab; results in `seo_rank_checks`. The Search Console half of the tab needs no switch: it reads with the Site Watch sign-in.
+
+**Cost.** DataForSEO Standard queue, about $0.006 per keyword at 100 deep. The weekly post is capped at 200 keywords (`MAX_ACTIVE_KEYWORDS`), so at most about $1.20 a week. Funds are a prepaid balance (minimum $50).
+
+**Gate before turning it on.** Migration `seo_tracker` applied; a DataForSEO account with a funded balance; `DATAFORSEO_LOGIN` and `DATAFORSEO_PASSWORD` (Dashboard, API access) set in Vercel Production. Then set `SEO_RANK_CHECK_ENABLED` to `1` and redeploy. The first run posts the week; the next day's run collects it.
+
+**Reading it.** The cron logs `cron.seo_rank` with `collected`, `stillPending`, `failed`, `posted`, `seeded`, or `skipped` with the reason. A check pending for three days is marked failed.
+
+**Turn it off.** Unset the flag. The cron returns `skipped`; the tab keeps the history it has.
 ## GA4 report reader
 
 Read GA4 (property 539919559) from a terminal, not a browser (HYG-270). `POST /api/analytics/report` runs Data API reports as the same keyless reporting account Site Watch uses, so nothing new is granted in Google and no key exists anywhere.
