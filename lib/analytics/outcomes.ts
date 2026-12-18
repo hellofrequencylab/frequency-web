@@ -52,17 +52,17 @@ export function completionRate(started: number, completed: number): number | nul
 }
 
 /** One member holding a take of a Journey (`journey_enrollments`, solo or in a Run). */
-export interface JourneyTakeRow {
+interface JourneyTakeRow {
   plan_id: string
   profile_id: string
 }
 /** One canonical finish (`journey_completions`, one per member, Journey and season). */
-export interface JourneyFinishRow {
+interface JourneyFinishRow {
   journey_id: string
   profile_id: string
 }
 /** One checked-off lesson (`journey_lesson_progress`, unique per member and lesson). */
-export interface JourneyLessonCheckRow {
+interface JourneyLessonCheckRow {
   plan_id: string
   profile_id: string
 }

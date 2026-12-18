@@ -2,6 +2,32 @@
 
 Delivery and activation evidence live in [BUILD-BACKLOG.json](BUILD-BACKLOG.json) through ledger fragments.
 
+## Metric rules (one definition per number)
+
+Every headline admin number has one written definition in `lib/metrics/core.ts`, and every page and Today
+card that shows it imports the reading from `lib/metrics/scoreboard.ts` (LIVE-4519). A page never writes
+its own query for a scoreboard number.
+
+1. **Real people by default.** `classifyPerson` leaves out system accounts, staff (web role admin or
+   janitor, team owner or admin), our own test addresses (`lib/comms/internal-addresses.ts` plus made-up
+   domains) and sign-ups that never confirmed their email. The raw count rides along for "show all".
+2. **Business numbers from their own tables, visitors from GA4.** Accounts, RSVPs, tickets, orders and
+   plans come from their tables. Visits come from GA4 engaged sessions on the production host.
+3. **Reuse the page that owns the number.** Active hosts is Host health's count; MRR is Money's. The
+   scoreboard calls those loaders, so it cannot disagree with the page.
+4. **Always a comparison.** Headlines compare the last 7 whole Pacific days with the 7 before; a number
+   whose source keeps no history compares with its target instead. Lines bucket by Monday-start weeks.
+5. **Small numbers stay honest.** Under 10 on either side, show the counts, never a percentage.
+6. **Fail safe.** A source that does not answer is "not available", never a zero.
+
+| Number | Definition | Source |
+| --- | --- | --- |
+| Real visitors | Engaged visits (10 seconds, two pages or a key action) | GA4 daily engaged sessions |
+| New members | Accounts made by real people | `profiles` + sign-in records + team list |
+| RSVPs | Going RSVPs by real people and outside guests | `event_rsvps` |
+| Active hosts | Outside hosts with an RSVP in 3 of the last 4 weeks | Host health |
+| Monthly recurring revenue | Paying Spaces and members per month, Founding Years spread over 12 | Money |
+
 ## Private Growth reporting
 
 The Growth tab at `/admin/insights?tab=growth` combines the existing chart, infographic and table

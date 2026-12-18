@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-4519",
+  "title": "One definition per headline number, real people by default: the shared metric file behind Insights and the Today cards",
+  "lane": "live",
+  "priority": "P2",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "lib/metrics/core.ts",
+    "ref": "Owner 2026-12-18: \"Do a full audit of our analytics and tracking mechanisms in admin. I want to condense and minimize the pages into best practice.\" Picked \"Build all 6 PRs\" on the redesign card (audit doc https://claude.ai/artifact/8f92NvkkdJhZcubSxSZ7he). This is PR 1 of 6."
+  },
+  "detail": "BEFORE: about 24 admin pages and 13 tabs showed numbers, and the same number was computed in 3 to 5 places with its own filters (density 4 times from 2 models, money 4 times, the member funnel 5 times, GA4 read 3 ways). Raw counts mixed people with the sign-up bot (13 unconfirmed accounts Dec 14-15), staff and our own test addresses: the Today New people card was a bare profiles count. BUILT: lib/metrics/core.ts (pure, tested) holds the five scoreboard definitions (Real visitors, New members, RSVPs, Active hosts, Monthly recurring revenue), each with a sentence, a source, what it leaves out and a door; classifyPerson (system, staff, test address, never confirmed, real); Pacific windows (last 7 whole days against the 7 before, 12 Monday-start weeks); and the honesty rule (no percentage when either side is under 10). lib/metrics/people.ts classifies every profile once per request from profiles, the team list and the sign-in records. lib/metrics/scoreboard.ts reads each number one way: new members and RSVPs from their own tables filtered to real people (raw count kept for show-all), visitors from GA4 daily engaged sessions, and Active hosts and MRR from Host health's and Money's own loaders so the scoreboard and those pages cannot disagree. Every reading is fail-safe (unavailable, never a zero). The Today card is now New members and reads the shared reading, with a line saying how many accounts were left out. Rules written in docs/ANALYTICS.md. Next: LIVE-4520 (the Insights dashboard), then the five tabs, retirements and tracking cleanup.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/live-4519.mjs",
+    "evidence": "Fails on main (no lib/metrics; the Today card counts every profile). Passes on this branch.",
+    "checked": "2026-12-18"
+  },
+  "closed": "2026-12-18",
+  "wave": "W7"
+}

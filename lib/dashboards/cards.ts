@@ -34,7 +34,7 @@ export const CARD_SHELVES: ReadonlyArray<{ key: CardShelf; label: string }> = [
 export const DASHBOARD_CARDS: readonly DashboardCardDef[] = [
   // Everyday
   { key: 'week-events', label: 'This week', desc: 'Events in the next seven days and their RSVPs.', shelf: 'everyone', span: 2 },
-  { key: 'signups', label: 'New people', desc: 'Accounts made in the last seven days against the week before.', shelf: 'everyone' },
+  { key: 'signups', label: 'New members', desc: 'Accounts made by real people in the last seven days against the week before. Staff, tests and unconfirmed sign-ups are left out.', shelf: 'everyone' },
   { key: 'activity', label: 'Latest activity', desc: 'Sales, new content and new people from the last day.', shelf: 'everyone', span: 2 },
   { key: 'messages', label: 'Unread', desc: 'Your unread notifications and mentions.', shelf: 'everyone' },
   { key: 'my-onboarding', label: 'Your onboarding', desc: 'Your next onboarding task. Shows only while you are in your core tracks or layers.', shelf: 'everyone', span: 2 },
