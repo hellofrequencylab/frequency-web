@@ -17,6 +17,15 @@ import { listCompetitors, loadKeywordHistory } from '@/lib/seo-tracker/store'
 //      (lib/seo-tracker/run.ts), plus the sites that keep ranking above us that nobody has listed yet.
 // The watch list and the competitor list are edited here. Each block streams in its own Suspense.
 
+/** The path of a Search Console page URL, for display (a non-URL is shown as it came). */
+function pagePath(page: string): string {
+  try {
+    const u = new URL(page)
+    return `${u.pathname}${u.search}` || '/'
+  } catch {
+    return page
+  }
+}
 const pos = (n: number | null | undefined) => (n === null || n === undefined ? 'Not in top 100' : `#${Math.round(n)}`)
 
 function Change({ delta }: { delta: number | null }) {
@@ -72,7 +81,7 @@ async function OurSearches() {
           <ul className="space-y-1.5 text-body-sm">
             {pages.map((p) => (
               <li key={p.query} className="flex justify-between gap-3">
-                <span className="truncate text-text">{p.query.replace(/^https:\/\/(www\.)?frequencylocal\.com/, '') || '/'}</span>
+                <span className="truncate text-text">{pagePath(p.query)}</span>
                 <span className="whitespace-nowrap tabular-nums text-muted">{p.clicks} clicks, {p.impressions} shown, {pos(p.position)}</span>
               </li>
             ))}
