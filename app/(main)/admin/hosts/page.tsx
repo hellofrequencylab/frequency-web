@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { CalendarX, CalendarClock, CalendarCheck, Sprout, Target, Users } from 'lucide-react'
 import { requireAdmin } from '@/lib/admin/guard'
+import { ExpansionTab } from '@/components/admin/insights/expansion-tab'
 import { AdminTemplate } from '@/components/templates'
 import { StatCard } from '@/components/ui/stat-card'
 import { SectionHeader } from '@/components/ui/section-header'
@@ -238,6 +239,8 @@ export default async function AdminHostsPage({ searchParams }: { searchParams: P
             </li>
           </ul>
         </section>
+        {/* Cities (LIVE-4522): the old Insights Expansion tab and Density by city, one city table beside the hosts. */}
+        <ExpansionTab />
       </div>
     </AdminTemplate>
   )

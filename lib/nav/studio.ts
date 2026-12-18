@@ -463,9 +463,14 @@ export const STUDIO_LEAVES: readonly StudioLeaf[] = [
   { id: 'vera-help-gaps', href: '/admin/vera-ai?tab=help-gaps', label: 'Help gaps', desc: 'Questions Vera deflected. The to-write list.', icon: 'HelpCircle', min: 'janitor' },
   { id: 'vera-ai-controls', href: '/admin/vera-ai?tab=ai', label: 'AI controls', desc: 'Turn AI on or off platform-wide; usage and audit.', icon: 'Power', min: 'janitor', staffDomain: 'platform' },
   { id: 'vera-studio', href: '/admin/vera-ai?tab=studio', label: 'AI Studio', desc: 'Ranked AI recommendations and one-click, reversible changes.', icon: 'Lightbulb', min: 'admin', staffDomain: 'insights' },
-  { id: 'insights', href: '/admin/insights', label: 'Insights', desc: 'All analytics in one place: the read, engagement, outcomes, marketing intel, expansion, and finances.', icon: 'Sparkles', min: 'janitor', staffDomain: 'insights', staffLevel: 'read',
+  { id: 'insights', href: '/admin/insights', label: 'Insights', desc: 'How this week went on one screen: visitors, new members, RSVPs, hosts and money, the path from visit to paid, and what needs attention.', icon: 'Sparkles', min: 'janitor', staffDomain: 'insights', staffLevel: 'read',
     world: 'platform', worldLabel: 'Insights', worldOrder: 9,
     adminNav: { section: 'vera-ai' } },
+  // Insights sub pages (LIVE-4522): tabs of the Insights family, the same page and gate as the Overview.
+  { id: 'insights-traffic', href: '/admin/insights?tab=traffic', label: 'Traffic', desc: 'Where visits come from: GA4 channels, landing pages and towns, Google search, QR and NFC scans, referrals.', icon: 'TrendingUp', min: 'janitor', staffDomain: 'insights', staffLevel: 'read' },
+  { id: 'insights-members', href: '/admin/insights?tab=members', label: 'Members', desc: 'Who joined, who came back, who is stuck.', icon: 'Users', min: 'janitor', staffDomain: 'insights', staffLevel: 'read' },
+  { id: 'insights-intel', href: '/admin/insights?tab=intel', label: 'Marketing intel', desc: 'Acquisition sources and demand against supply.', icon: 'Telescope', min: 'janitor', staffDomain: 'insights', staffLevel: 'read' },
+  { id: 'site-watch', href: '/admin/site-watch', label: 'Site health', desc: 'Is anything broken or slow: the daily Site Watch read of GA4, Search Console, speed, email, payments and crons.', icon: 'LifeBuoy', min: 'admin' },
   // Business Seeder (docs/BUSINESS-IMPORTER.md §8, P3). The operator console that pastes a
   // business's URLs and returns a reviewed, seeded Space. A janitor operator tool that WRITES
   // Spaces, so it sits in the platform/System world. Its page gates
@@ -642,7 +647,7 @@ export const ADMIN_NAV_SPECS: readonly AdminNavSectionSpec[] = [
     href: '/admin/vera-ai', label: 'Vera AI', min: 'janitor', staffDomain: 'insights',
     groups: [
       { heading: 'Assistant', leaves: [{ leaf: 'vera-ai', family: 'Vera', tab: 'Config' }, { leaf: 'vera-help-gaps', tabOf: 'vera-ai', tab: 'Help gaps' }, { leaf: 'vera-studio', tabOf: 'vera-ai', tab: 'AI Studio' }] },
-      { heading: 'Intelligence', leaves: [{ leaf: 'insights', family: 'Insights', tab: 'Overview' }, { leaf: 'marketing-market-read', tabOf: 'insights', tab: 'Market read' }, { leaf: 'marketing-analytics', tabOf: 'insights', tab: 'Email' }, { leaf: 'marketing-deliverability', tabOf: 'insights', tab: 'Deliverability' }, { leaf: 'keystone-density', tabOf: 'insights', tab: 'Density' }, { leaf: 'marketing-agent' }] },
+      { heading: 'Intelligence', leaves: [{ leaf: 'insights', family: 'Insights', tab: 'Overview' }, { leaf: 'insights-traffic', tabOf: 'insights', tab: 'Traffic' }, { leaf: 'insights-members', tabOf: 'insights', tab: 'Members' }, { leaf: 'site-watch', tabOf: 'insights', tab: 'Site health' }, { leaf: 'marketing-deliverability', tabOf: 'insights', tab: 'Email delivery' }, { leaf: 'insights-intel', tabOf: 'insights', tab: 'Marketing intel' }, { leaf: 'marketing-market-read', tabOf: 'insights', tab: 'Market read' }, { leaf: 'marketing-analytics', tabOf: 'insights', tab: 'Email' }, { leaf: 'marketing-agent' }] },
     ],
   },
   {

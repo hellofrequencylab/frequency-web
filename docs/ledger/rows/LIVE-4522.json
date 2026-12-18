@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-4522",
+  "title": "Insights is one link with one tab strip: Overview, Traffic, Members, Site health, Email delivery; Host health and Money absorb cities and Finances",
+  "lane": "live",
+  "priority": "P2",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "lib/nav/studio.ts",
+    "ref": "Owner 2026-12-18: \"Audit and offer a redesign of all our tracking into a clean, focused dashboard and sub pages where applicable\"; picked \"Build all 6 PRs\" (audit doc https://claude.ai/artifact/8f92NvkkdJhZcubSxSZ7he). PR 4 of 6. ADR-2029."
+  },
+  "detail": "BEFORE: Insights drew two tab strips (the family strip and its own row of seven query tabs); Site Watch had no menu link; page speed sat in an Experience tab; city readiness was drawn twice from two models (Insights Expansion and /admin/keystone/density); Finances duplicated Money. BUILT: one strip, the Insights family: Overview, Traffic, Members (query tabs, now catalog leaves insights-traffic and insights-members), Site health (/admin/site-watch, new leaf, now with page speed), Email delivery (the deliverability page), and until LIVE-4523 Marketing intel, Market read and Email. The family strip lights a ?tab= tab through a new `active` prop. Host health shows the Expansion city table under the hosts; /admin/keystone/density and ?tab=expansion redirect there. Money shows the Finances table to janitors; ?tab=financials redirects there. Host health and Money stay under Platform, Business (LIVE-3740 and LIVE-3742 pin them). Supersedes SCAN-1459's tab list (ADR-2029).",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/live-4522.mjs",
+    "evidence": "Fails on main (no Traffic, Members or Site health tab; Density still a menu link). Passes on this branch.",
+    "checked": "2026-12-18"
+  },
+  "closed": "2026-12-18",
+  "wave": "W7"
+}

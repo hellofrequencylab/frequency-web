@@ -2,6 +2,8 @@ import { HOME_TZ } from '@/lib/time/home-zone'
 import { AlertOctagon, AlertTriangle, Info, Radar } from 'lucide-react'
 import { requireAdmin } from '@/lib/admin/guard'
 import { AdminTemplate } from '@/components/templates'
+import { AdminFamilyTabs } from '@/components/frequency/admin/admin-family-tabs'
+import { ExperienceSpeed } from '../insights/experience-tab'
 import { StatCard } from '@/components/ui/stat-card'
 import { SectionHeader } from '@/components/ui/section-header'
 import { EmptyState } from '@/components/ui/empty-state'
@@ -10,7 +12,7 @@ import { readSiteWatch, type SiteWatchFindingView } from '@/lib/site-watch/run'
 import { Button } from '@/components/ui/button'
 import { markGuidanceReviewedAction } from './actions'
 
-// Site Watch (OPS-SW-1): the daily read of GA4, Search Console, real-visitor speed, email delivery,
+// Site Watch (OPS-SW-1), shown as Insights > Site health (LIVE-4522): the daily read of GA4, Search Console, real-visitor speed, email delivery,
 // payments, crons and a live self-check, as one list of what drifted. Read-only. The nightly job
 // (app/api/cron/site-watch) writes the rows and applies the safe fixes; Vera reads the same rows.
 export const dynamic = 'force-dynamic'
@@ -54,11 +56,13 @@ export default async function SiteWatchPage() {
 
   return (
     <AdminTemplate
-      eyebrow="Platform"
-      title="Site Watch"
-      description="Every morning Site Watch reads GA4, Search Console, real-visitor speed, email delivery, payments, crons and the live site, flags what drifted from normal and fixes what is safe to fix on its own."
+      eyebrow="Vera AI"
+      title="Insights"
+      description="Site health. Every morning Site Watch reads GA4, Search Console, real-visitor speed, email delivery, payments, crons and the live site, flags what drifted from normal and fixes what is safe to fix on its own."
       width="wide"
     >
+      <AdminFamilyTabs page="/admin/site-watch" />
+
       <div className="space-y-8">
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           <StatCard label="Fix today" value={count('critical')} icon={AlertOctagon} />
@@ -80,6 +84,8 @@ export default async function SiteWatchPage() {
             )
           })
         )}
+        {/* Page speed against budget, moved from the old Insights Experience tab (LIVE-4522). */}
+        <ExperienceSpeed />
       </div>
     </AdminTemplate>
   )

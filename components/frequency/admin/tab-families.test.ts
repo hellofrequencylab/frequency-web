@@ -53,14 +53,17 @@ describe('admin tab families (SCAN-1446)', () => {
     ])
   })
 
-  it('declares Insights: Overview, Market read, Email, Deliverability, Density (SCAN-1459)', () => {
+  it('declares Insights: Overview, Traffic, Members, Site health, Email delivery, then the tabs LIVE-4523 retires (LIVE-4522, supersedes SCAN-1459)', () => {
     const family = ADMIN_TAB_FAMILIES.find((f) => f.label === 'Insights')!
     expect(family.tabs.map((t) => [t.label, t.leaf.href])).toEqual([
       ['Overview', '/admin/insights'],
+      ['Traffic', '/admin/insights?tab=traffic'],
+      ['Members', '/admin/insights?tab=members'],
+      ['Site health', '/admin/site-watch'],
+      ['Email delivery', '/admin/marketing/deliverability'],
+      ['Marketing intel', '/admin/insights?tab=intel'],
       ['Market read', '/admin/marketing/market-read'],
       ['Email', '/admin/marketing/analytics'],
-      ['Deliverability', '/admin/marketing/deliverability'],
-      ['Density', '/admin/keystone/density'],
     ])
   })
 

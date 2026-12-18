@@ -1,6 +1,8 @@
 import Link from 'next/link'
 import { CircleDollarSign, HandCoins, TrendingUp, UserMinus, Users } from 'lucide-react'
 import { requireAdmin } from '@/lib/admin/guard'
+import { isJanitor } from '@/lib/core/roles'
+import { FinancialsTab } from '@/components/admin/insights/financials-tab'
 import { AdminTemplate } from '@/components/templates'
 import { StatCard } from '@/components/ui/stat-card'
 import { SectionHeader } from '@/components/ui/section-header'
@@ -104,7 +106,7 @@ function StoppedList({ events }: { events: ChurnEvent[] }) {
 }
 
 export default async function AdminMoneyPage({ searchParams }: { searchParams: Promise<{ theme_refund?: string }> }) {
-  await requireAdmin('admin', { staff: 'finance', staffLevel: 'read' })
+  const { webRole } = await requireAdmin('admin', { staff: 'finance', staffLevel: 'read' })
   const { theme_refund: themeRefund } = await searchParams
   const view = await loadMoney()
   const { summary, mrr, months, totals, churn } = view
@@ -495,6 +497,8 @@ export default async function AdminMoneyPage({ searchParams }: { searchParams: P
             <li>Read {new Date(view.generatedAt).toLocaleString('en-US', { timeZone: HOME_TZ, dateStyle: 'medium', timeStyle: 'short' })} Pacific.</li>
           </ul>
         </section>
+        {/* The old Insights Finances tab (LIVE-4522): recorded transactions by revenue type, janitor only. */}
+        {isJanitor(webRole) && <FinancialsTab />}
       </div>
     </AdminTemplate>
   )
