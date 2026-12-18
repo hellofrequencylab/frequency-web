@@ -2,6 +2,7 @@ import { Suspense } from 'react'
 import { Crosshair, Search, Trophy, Users } from 'lucide-react'
 import { DashArea, TileGrid, Tile } from '@/components/admin/dash'
 import { Button } from '@/components/ui/button'
+import { chipClasses } from '@/components/ui/chip'
 import { Input, Textarea } from '@/components/ui/field'
 import { Select } from '@/components/ui/select'
 import { addSeoCompetitorAction, addSeoKeywordAction, removeSeoCompetitorAction, removeSeoKeywordAction } from '@/app/(main)/admin/insights/seo-actions'
@@ -181,7 +182,7 @@ async function Competitors() {
       <Tile span={3} caption="A subdomain counts as its site, so events.meetup.com is Meetup.">
         <ul className="flex flex-wrap gap-2">
           {competitors.map((c) => (
-            <li key={c.id} className="flex items-center gap-1 rounded-full border border-border px-3 py-1 text-body-sm text-text">
+            <li key={c.id} className={chipClasses(false, 'flex items-center gap-1')}>
               {c.label}<span className="text-meta text-subtle">{c.domain}</span>
               <form action={removeSeoCompetitorAction.bind(null, c.id)}><Button type="submit" variant="ghost" size="sm" aria-label={`Remove ${c.label}`}>Remove</Button></form>
             </li>

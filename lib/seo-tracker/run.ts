@@ -27,15 +27,17 @@ interface RankRunResult {
 }
 
 const PENDING_MAX_AGE_MS = 3 * 86_400_000
+/** The most pending checks one run collects: a full week of keywords plus a margin. Matches the route's cronBudget. */
+const PENDING_BATCH = MAX_ACTIVE_KEYWORDS + 50
 
-async function collect(deadline: number): Promise<Pick<RankRunResult, 'collected' | 'stillPending' | 'failed'>> {
+async function collect(exhausted: () => boolean): Promise<Pick<RankRunResult, 'collected' | 'stillPending' | 'failed'>> {
   const db = createAdminClient()
-  const { data } = await db.from('seo_rank_checks').select('id, task_id, created_at').eq('status', 'pending').order('created_at').limit(MAX_ACTIVE_KEYWORDS + 50)
+  const { data } = await db.from('seo_rank_checks').select('id, task_id, created_at').eq('status', 'pending').order('created_at').limit(PENDING_BATCH)
   let collected = 0, stillPending = 0, failed = 0
   const queue = [...(data ?? [])]
   const worker = async () => {
     for (let row = queue.shift(); row; row = queue.shift()) {
-      if (Date.now() > deadline) { stillPending++; continue }
+      if (exhausted()) { stillPending++; continue }
       const old = Date.now() - Date.parse(row.created_at) > PENDING_MAX_AGE_MS
       let outcome: Awaited<ReturnType<typeof readRankTask>>
       try {
@@ -105,12 +107,12 @@ async function postWeek(now: Date): Promise<Pick<RankRunResult, 'posted' | 'seed
   return { posted: ids.size, seeded }
 }
 
-export async function runRankCheck(now: Date = new Date(), budgetMs = 80_000): Promise<RankRunResult> {
+/** exhausted: the cron's clock budget (lib/cron/budget.ts); collection stops and the weekly post is skipped once it is spent. */
+export async function runRankCheck(exhausted: () => boolean, now: Date = new Date()): Promise<RankRunResult> {
   const empty = { collected: 0, stillPending: 0, failed: 0, posted: 0, seeded: 0 }
   if (!envFlag('SEO_RANK_CHECK_ENABLED')) return { ...empty, skipped: 'SEO_RANK_CHECK_ENABLED is off' }
   if (!dataForSeoConfigured()) return { ...empty, skipped: 'DATAFORSEO_LOGIN / DATAFORSEO_PASSWORD not set' }
-  const deadline = Date.now() + budgetMs
-  const got = await collect(deadline)
-  const week = Date.now() < deadline ? await postWeek(now) : null
+  const got = await collect(exhausted)
+  const week = exhausted() ? null : await postWeek(now)
   return { ...empty, ...got, ...(week ?? {}) }
 }
