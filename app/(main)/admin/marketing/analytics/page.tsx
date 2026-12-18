@@ -16,8 +16,8 @@ export const dynamic = 'force-dynamic'
 export default async function AnalyticsPage() {
   return (
     <AdminTemplate
-      eyebrow="Vera AI"
-      title="Insights"
+      eyebrow="People & Messages"
+      title="Marketing"
       description="Read-models off the one event backbone + the email log."
       width="wide"
     >

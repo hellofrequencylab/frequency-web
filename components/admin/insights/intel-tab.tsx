@@ -2,7 +2,7 @@ import { Suspense } from 'react'
 import { Users, CircleDot, CalendarDays, Sparkles, Compass } from 'lucide-react'
 import { AdminSection } from '@/components/templates'
 import { StatCard } from '@/components/ui/stat-card'
-import { StatusChip, type StatusTone } from '@/components/admin/status'
+import { StatusChip } from '@/components/admin/status'
 import { DataTable, type ColumnDef } from '@/components/admin/data-table'
 import { TableSkeleton } from '@/components/admin/table-skeleton'
 import { FreshnessNote } from '@/components/admin/freshness-note'
@@ -13,32 +13,14 @@ import { getAcquisitionRollup } from '@/lib/attribution/rollup'
 import type { ChannelRollupRow } from '@/lib/attribution/rollup'
 import { runAcquisitionBackfill } from '@/app/(main)/admin/insights/actions'
 import { Button } from '@/components/ui/button'
-import {
-  projectGrowth,
-  demandGaps,
-  buildStrategy,
-  type Momentum,
-  type StrategyStatus,
-  type StrategyItem,
-} from '@/lib/analytics/marketing-forecast'
 
 // The "Marketing intel" tab of the consolidated Insights suite (ADR-263) — formerly /admin/intel.
 // Vera Marketing Intelligence: real-time, first-party growth / demand / geo / content / leader signal
-// from the deterministic mkt_* aggregates, plus grounded forecasts + strategy. Deterministic, no model
-// call. The one-click acquisition Backfill action is preserved (runAcquisitionBackfill). Heavy
+// from the deterministic mkt_* aggregates. Deterministic, no model call. The 4-week forecast and its
+// strategy list came off (LIVE-4523): they projected from single-digit weekly counts. The tab now sits on
+// Insights > Members. The one-click acquisition Backfill action is preserved (runAcquisitionBackfill). Heavy
 // aggregates sit behind one Suspense boundary so the shell never blocks.
 
-// Momentum + strategy-status map onto the shared StatusChip tones.
-const MOMENTUM: Record<Momentum, { tone: StatusTone; label: string }> = {
-  accelerating: { tone: 'success', label: 'Accelerating' },
-  steady: { tone: 'neutral', label: 'Steady' },
-  slowing: { tone: 'warning', label: 'Slowing' },
-}
-const STATUS: Record<StrategyStatus, { tone: StatusTone; label: string }> = {
-  now: { tone: 'success', label: 'Now' },
-  watch: { tone: 'warning', label: 'Watch' },
-  hold: { tone: 'neutral', label: 'Hold' },
-}
 
 function fmtDate(iso: string | null): string {
   if (!iso) return 'never'
@@ -65,10 +47,6 @@ async function IntelContent() {
     { members: 0, circles: 0, events: 0 },
   )
 
-  // Phase 2: grounded forecasts + strategy. Deterministic, no model call.
-  const forecast = projectGrowth(intel.growth, 4)
-  const gaps = demandGaps(intel.demand)
-  const strategy = buildStrategy(intel, forecast, gaps)
 
   const acqColumns: ColumnDef<ChannelRollupRow>[] = [
     { key: 'label', header: 'Channel', render: (r) => <span className="font-medium text-text">{r.label}</span> },
@@ -115,37 +93,6 @@ async function IntelContent() {
 
   return (
     <>
-      <AdminSection
-        title="Forecast & strategy"
-        description={
-          forecast.grounded
-            ? 'Projected next 4 weeks from the weekly trend, then what to do about it. Deterministic, grounded only in the signal below.'
-            : 'Not enough weekly history yet to project a trend. The strategy below still reflects current demand, geo, and leader signal.'
-        }
-      >
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-          <StatCard label="Projected new members · 4w" value={forecast.new_members.projectedTotal} icon={Users} detail={MOMENTUM[forecast.new_members.momentum].label} />
-          <StatCard label="Projected new circles · 4w" value={forecast.new_circles.projectedTotal} icon={CircleDot} detail={MOMENTUM[forecast.new_circles.momentum].label} />
-          <StatCard label="Projected new events · 4w" value={forecast.new_events.projectedTotal} icon={CalendarDays} detail={MOMENTUM[forecast.new_events.momentum].label} />
-        </div>
-
-        {strategy.length === 0 ? (
-          <EmptyState variant="first-use" icon={Compass} title="No clear move yet" description="A prioritized strategy appears here as the signal builds." />
-        ) : (
-          <ol className="space-y-2">
-            {strategy.map((s: StrategyItem, i) => (
-              <li key={i} className="flex items-start gap-3 rounded-card border border-border bg-surface p-4">
-                <StatusChip tone={STATUS[s.status].tone} size="sm">{STATUS[s.status].label}</StatusChip>
-                <div className="min-w-0">
-                  <p className="text-body-sm font-semibold text-text">{s.title}</p>
-                  <p className="mt-0.5 text-body-sm text-muted">{s.detail}</p>
-                </div>
-              </li>
-            ))}
-          </ol>
-        )}
-      </AdminSection>
-
       <AdminSection>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           <StatCard label={`New members · ${intel.windowDays}d`} value={totals.members} icon={Users} />

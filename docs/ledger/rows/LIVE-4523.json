@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-4523",
+  "title": "Retire the admin reports that measured nothing; Market read and email stats move beside their tools",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "components/admin/insights/intel-tab.tsx",
+    "ref": "Owner 2026-12-18: \"condense and minimize the pages into best practice\"; picked \"Build all 6 PRs\" (audit doc https://claude.ai/artifact/8f92NvkkdJhZcubSxSZ7he). PR 5 of 6. ADR-2029."
+  },
+  "detail": "BEFORE: Marketing intel opened on a 4-week forecast and strategy projected from single-digit weekly counts; the Growth tab carried an experiments panel with 0 experiments ever; /admin/growth drew its own funnel and expansion KPIs (a fifth member funnel, a third density read); Market read (AI drafting) and email stats sat in Insights, away from the tools that act on them. BUILT: forecast and strategy removed (lib/analytics/marketing-forecast stays: marketing-intel and density use it); Marketing intel sits at the foot of Insights > Members and ?tab=intel redirects there; the experiments panel is no longer rendered (code kept); the growth-funnel and growth-expansion blocks are gone from /admin/growth (pipeline, Manage, Related stay); Market read is a Vera AI link titled Market read; email stats are the Email stats tab of Marketing under People & Messages. The funnel builder was already off every menu (ADR-623).",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/live-4523.mjs",
+    "evidence": "Fails on main (forecast on Marketing intel, Market read and Email under Insights). Passes on this branch.",
+    "checked": "2026-12-18"
+  },
+  "closed": "2026-12-18",
+  "wave": "W7"
+}
