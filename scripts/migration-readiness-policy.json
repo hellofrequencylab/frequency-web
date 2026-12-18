@@ -11623,7 +11623,7 @@
         {
           "file": "components/admin/insights/search-tab.tsx",
           "status": "added",
-          "sha256": "7e8fe77408271e54adfab0791f86128fef99466592cca13ea550ef28fbf272b3",
+          "sha256": "238b96a6a029de39860fbca7dd38ad51488d88474ab0ba95889e3bae1541c87c",
           "baseMode": "000000",
           "headMode": "100644"
         },
@@ -11707,7 +11707,7 @@
         {
           "file": "scripts/admin-client-baseline.txt",
           "status": "modified",
-          "sha256": "930e6aaeca158c12124af8ee0ad85e08e768c05ecfa50ebbfffad735763dce9e",
+          "sha256": "b631f4dcc48363f2e653d82d1d1ead0fd3cc1a34834ed3e2b3c622d05a65a81c",
           "baseMode": "100644",
           "headMode": "100644"
         },
