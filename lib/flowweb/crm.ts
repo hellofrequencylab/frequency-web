@@ -181,3 +181,41 @@ export function nextStatus(current: string, target: LeadStatus): LeadStatus | nu
   if (target === 'closed' && current !== 'closed') return 'closed'
   return (RANK[target] ?? 0) > (RANK[current] ?? 0) ? target : null
 }
+
+// ── SIGNED UP UNDER ANOTHER ADDRESS (EMAIL-127) ─────────────────────────────────────────────────────────
+// We write to hello@shop.com and the owner joins as mandy@shop.com. On a domain the business owns, a member at the
+// same domain is the lead signing up. On a free mailbox domain it is a stranger, so those never match.
+
+/** Free mailbox providers. A first label here (yahoo.co.uk, hotmail.fr) is free in every country. */
+const FREE_MAIL_LABELS = new Set([
+  'gmail', 'googlemail', 'yahoo', 'ymail', 'rocketmail', 'hotmail', 'outlook', 'live', 'msn', 'aol', 'icloud',
+  'gmx', 'yandex', 'proton', 'protonmail', 'zoho', 'mail', 'email', 'inbox', 'fastmail', 'hey', 'tutanota', 'qq', '163', 'web',
+])
+const FREE_MAIL_DOMAINS = new Set([
+  'me.com', 'mac.com', 'pm.me', 'comcast.net', 'verizon.net', 'att.net', 'sbcglobal.net', 'cox.net', 'charter.net',
+  'earthlink.net', 'frontier.com', 'bellsouth.net', 'optonline.net', 'juno.com', 'shaw.ca', 'rogers.com', 'btinternet.com',
+])
+
+/** The address's domain when it is one a business owns, lowercased; null for a free mailbox or no domain. */
+export function customEmailDomain(email: string | null | undefined): string | null {
+  const at = (email ?? '').lastIndexOf('@')
+  if (at < 1) return null
+  const domain = (email ?? '').slice(at + 1).trim().toLowerCase().replace(/\.$/, '')
+  if (!/^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(domain)) return null
+  if (FREE_MAIL_DOMAINS.has(domain) || FREE_MAIL_LABELS.has(domain.split('.')[0])) return null
+  return domain
+}
+
+/** Did the lead at `leadEmail` sign up as one of `memberEmails`: the same address, or another at its custom domain? */
+export function signupMatch(leadEmail: string, memberEmails: readonly string[]): 'email' | 'domain' | null {
+  const lead = leadEmail.trim().toLowerCase()
+  const domain = customEmailDomain(lead)
+  let byDomain = false
+  for (const raw of memberEmails) {
+    const m = (raw ?? '').trim().toLowerCase()
+    if (!m) continue
+    if (m === lead) return 'email'
+    if (domain && customEmailDomain(m) === domain) byDomain = true
+  }
+  return byDomain ? 'domain' : null
+}

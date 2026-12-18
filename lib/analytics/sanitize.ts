@@ -148,6 +148,7 @@ const FIRST_PARTY_ONLY_EVENTS: ReadonlySet<string> = new Set([
   'funnel.cookie_choice',
   'funnel.first_action',
   'funnel.return',
+  'funnel.outreach_step',
 ])
 
 /** May this event be mirrored to a third-party pixel? False for the first-party-only set. */

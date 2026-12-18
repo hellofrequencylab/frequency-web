@@ -4,7 +4,11 @@
 // them on the lead (contacts.meta.funnel) and the induction copies them onto the member (profiles.meta.funnel).
 //
 // Counts only. No name, email or profile id leaves Frequency through this module: a row is a tag pair and
-// four numbers. PURE (no Supabase / Next imports); the route reads the rows.
+// four numbers. The cold-outreach rows (EMAIL-127, below) add Frequency's own enrollment and contact ids so FlowWeb
+// can tie a click to a lead. PURE (no Supabase / Next imports); the route reads the rows.
+
+import { isDripLinkSourceTag, isLikelyMailScannerClick, parseDripLinkTitle } from '@/lib/spaces/drip-click'
+import { claimTokenFromLink } from '@/lib/crm/claim-event-check'
 
 const MAX_WINDOW_DAYS = 365
 const DEFAULT_WINDOW_DAYS = 90
@@ -81,6 +85,99 @@ export function computeOutcomes(input: {
   return [...rows.values()].sort(
     (a, b) => (a.campaign ?? '').localeCompare(b.campaign ?? '') || (a.content ?? '').localeCompare(b.content ?? ''),
   )
+}
+
+// ── COLD OUTREACH (EMAIL-127) ────────────────────────────────────────────────────────────────────────
+// The personal drip's links carry utm_source=outreach, not flowweb, so the counts above never saw a cold send. These
+// rows do, one per lead (drip enrollment) that a link went to: clicks by people, clicks by mail scanners (inside two
+// minutes of the send, lib/spaces/drip-click.ts), which steps were clicked, whether the event was claimed and whether
+// they signed up. Ids only (the enrollment and its contact, both Frequency's own ids, which FlowWeb can ask the CRM
+// about): no name or address leaves.
+
+interface OutreachCode {
+  id: string
+  slug: string | null
+  title: string | null
+  source_tag: string | null
+  created_at: string | null
+}
+interface OutreachEnrollment {
+  id: string
+  contact_id: string | null
+  context: unknown
+}
+interface OutreachRow {
+  src: 'outreach'
+  campaign: string
+  enrollment: string
+  contact: string | null
+  /** Clicks by a person (outside the scanner window). */
+  clicks: number
+  /** Clicks inside two minutes of the send: a mail scanner, not a person. */
+  scanner_clicks: number
+  /** utm_content of each step link a person clicked, e.g. step1-claim. */
+  clicked: string[]
+  /** The event the claim link named was claimed in the window. */
+  claimed: boolean
+  /** 'link' when a new member first arrived through one of these links, else null. Matching by address or custom
+   *  domain happens in the CRM sync (lib/flowweb/crm.ts), never here: this route reads nothing that names a person
+   *  (LIVE-2255). */
+  signed_up: 'link' | null
+}
+
+/** The claim token a drip enrollment's claim link names (/events/claim/<token>), or null. */
+export function claimTokenOf(context: unknown): string | null {
+  return claimTokenFromLink(context && typeof context === 'object' ? (context as Record<string, unknown>).claim_link : null)
+}
+
+export function computeOutreachOutcomes(input: {
+  codes: readonly OutreachCode[]
+  scans: readonly { qr_code_id: string; scanned_at: string }[]
+  enrollments: readonly OutreachEnrollment[]
+  /** Claim tokens of events claimed in the window. */
+  claimedTokens: ReadonlySet<string>
+  /** Short-link slugs new members first arrived through (profiles.meta.acquisition.first_touch.code). */
+  signupSlugs: ReadonlySet<string>
+}): OutreachRow[] {
+  const enrollments = new Map(input.enrollments.map((e) => [e.id, e]))
+  const codes = new Map<string, { code: OutreachCode; enrollment: string; content: string }>()
+  const rows = new Map<string, OutreachRow>()
+  for (const c of input.codes) {
+    const t = parseDripLinkTitle(c.title)
+    if (!t || !isDripLinkSourceTag(c.source_tag)) continue
+    codes.set(c.id, { code: c, enrollment: t.enrollmentId, content: `step${t.stepOrder}-${t.link}` })
+    let row = rows.get(t.enrollmentId)
+    if (!row) {
+      const e = enrollments.get(t.enrollmentId)
+      const token = e ? claimTokenOf(e.context) : null
+      row = {
+        src: 'outreach',
+        campaign: c.source_tag as string,
+        enrollment: t.enrollmentId,
+        contact: e?.contact_id ?? null,
+        clicks: 0,
+        scanner_clicks: 0,
+        clicked: [],
+        claimed: !!token && input.claimedTokens.has(token),
+        signed_up: null,
+      }
+      rows.set(t.enrollmentId, row)
+    }
+    if (c.slug && input.signupSlugs.has(c.slug)) row.signed_up = 'link'
+  }
+  for (const s of input.scans) {
+    const hit = codes.get(s.qr_code_id)
+    if (!hit) continue
+    const row = rows.get(hit.enrollment) as OutreachRow
+    if (isLikelyMailScannerClick(hit.code.created_at, s.scanned_at)) {
+      row.scanner_clicks++
+      continue
+    }
+    row.clicks++
+    if (!row.clicked.includes(hit.content)) row.clicked.push(hit.content)
+  }
+  for (const row of rows.values()) row.clicked.sort()
+  return [...rows.values()].sort((a, b) => a.campaign.localeCompare(b.campaign) || a.enrollment.localeCompare(b.enrollment))
 }
 
 /** FlowWeb's request: `{ "since": ISO date }`, optional, at most a year back. Defaults to 90 days. */

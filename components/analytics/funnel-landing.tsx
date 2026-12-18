@@ -17,7 +17,7 @@ function keyForThisLoad(): string {
 }
 
 /** Post one anonymous funnel step. Never throws: a dropped signal costs a count, never a page. */
-export function funnelSignal(event: 'funnel.landing' | 'funnel.cookie_choice', props: Record<string, string> = {}): void {
+export function funnelSignal(event: 'funnel.landing' | 'funnel.cookie_choice' | 'funnel.outreach_step', props: Record<string, string | undefined> = {}): void {
   if (isAutomatedBrowser()) return // LIVE-3547: our own Playwright walks are not visitors
   try {
     void fetch(FUNNEL_SIGNAL_URL, {

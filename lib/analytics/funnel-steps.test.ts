@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   FUNNEL_STEPS, FIRST_ACTION_EVENTS, acquisitionFunnel, funnelSignalKey, isFirstActionEvent, isOutsideArrival,
-  isReturnVisit, parseFunnelSignalBody,
+  isReturnVisit, outreachStepProps, parseFunnelSignalBody,
 } from './funnel-steps'
 import { isClientEvent, isTrackedEvent } from './events'
 import { pixelAllowsEvent } from './sanitize'
@@ -68,5 +68,25 @@ describe('the acquisition funnel steps (EMAIL-089)', () => {
     ])
     expect(rows.map((r) => r.actors)).toEqual([40, 0, 7, 0, 0])
     expect(rows.every((r) => r.dropPct === null)).toBe(true)
+  })
+})
+
+describe('the cold outreach pages (EMAIL-127)', () => {
+  it('keeps the outreach tags only when the visit came from an outreach link', () => {
+    expect(outreachStepProps('niche', 'view', '?utm_source=outreach&utm_medium=email&utm_campaign=outreach-abcd1234&utm_content=step2-claim'))
+      .toEqual({ page: 'niche', step: 'view', campaign: 'outreach-abcd1234', content: 'step2-claim' })
+    expect(outreachStepProps('walkthrough', 'view', '?utm_source=google&utm_campaign=outreach-abcd1234')).toEqual({ page: 'walkthrough', step: 'view' })
+    expect(outreachStepProps('claim', 'click', '?utm_source=outreach&utm_campaign=someone@shop.com')).toEqual({ page: 'claim', step: 'click' })
+  })
+
+  it('admits the closed body only, first-party and off the member endpoint, once per page load and step', () => {
+    expect(isTrackedEvent('funnel.outreach_step')).toBe(true)
+    expect(pixelAllowsEvent('funnel.outreach_step')).toBe(false)
+    expect(isClientEvent('funnel.outreach_step')).toBe(false)
+    const ok = parseFunnelSignalBody({ v: V, event: 'funnel.outreach_step', props: { page: 'claim', step: 'click', campaign: 'outreach-abcd1234', email: 'x@y.z' } })
+    expect(ok).toEqual({ v: V, event: 'funnel.outreach_step', props: { page: 'claim', step: 'click', campaign: 'outreach-abcd1234' } })
+    expect(parseFunnelSignalBody({ v: V, event: 'funnel.outreach_step', props: { page: '/secret', step: 'view' } })).toBeNull()
+    expect(parseFunnelSignalBody({ v: V, event: 'funnel.outreach_step', props: { page: 'niche', step: 'scroll' } })).toBeNull()
+    expect(funnelSignalKey(ok!)).toBe(`funnel:${V}:funnel.outreach_step:claim:click`)
   })
 })

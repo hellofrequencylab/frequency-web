@@ -101,6 +101,9 @@ export const ANALYTICS_EVENTS: readonly AnalyticsEventDef[] = [
   { name: 'funnel.cookie_choice', category: 'lifecycle', description: 'A visitor answered the cookie question (props.choice: granted or denied).', clientEmittable: false },
   { name: 'funnel.first_action', category: 'lifecycle', description: 'A member did a first useful thing (props.kind, the event name).', clientEmittable: false },
   { name: 'funnel.return', category: 'lifecycle', description: 'A member came back on a later day inside 30 days of sign-up.', clientEmittable: false },
+  // EMAIL-127: the pages a cold email leads to, from the same sink and first-party only. Its props are closed: the page,
+  // view or click, and the outreach link's sequence and step tags (outreach-<seq>, stepN-claim|call). No person.
+  { name: 'funnel.outreach_step', category: 'lifecycle', description: 'A visitor viewed or clicked on a cold-outreach page (props.page: niche, walkthrough or claim; props.step: view or click; props.campaign and props.content when the visit came from an outreach link).', clientEmittable: false },
   // ── Space activation past launch (LIVE-2335, lib/spaces/space-events.ts). Server-only and first-party only (all
   // three sit in FIRST_PARTY_ONLY_EVENTS, ./sanitize.ts). Ids and a count only: never a subject, a body or an audience.
   { name: 'space.spotlight_published', category: 'lifecycle', description: 'A Space published its Spotlight from the console (props.spaceId).', clientEmittable: false },
