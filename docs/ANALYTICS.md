@@ -28,6 +28,15 @@ its own query for a scoreboard number.
 | Active hosts | Outside hosts with an RSVP in 3 of the last 4 weeks | Host health |
 | Monthly recurring revenue | Paying Spaces and members per month, Founding Years spread over 12 | Money |
 
+### The Insights dashboard
+
+`/admin/insights` opens on one screen (`components/admin/insights/overview-tab.tsx`): the five numbers
+above with 12-week bars, the 30-day path (visited, joined, took a first step, came back, paid; from
+`lib/metrics/funnel.ts`), where visits and joins came from, at most three open Site Watch findings, and
+the five latest things that happened. GA4 is read keylessly through the Site Watch path
+(`lib/metrics/ga.ts`), the same reader as `scripts/ga-report.mjs`. A step under 10 people shows counts,
+never a percentage.
+
 ## Private Growth reporting
 
 The Growth tab at `/admin/insights?tab=growth` combines the existing chart, infographic and table

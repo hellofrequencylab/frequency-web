@@ -7,6 +7,7 @@ import { AdminTemplate, AdminSection } from '@/components/templates'
 import { UnderlineTabs } from '@/components/ui/underline-tabs'
 import { GrowthTab } from '@/components/admin/insights/growth-tab'
 import { ReadTab } from '@/components/admin/insights/read-tab'
+import { OverviewTab } from '@/components/admin/insights/overview-tab'
 import { EngagementTab } from '@/components/admin/insights/engagement-tab'
 import { OutcomesTab } from '@/components/admin/insights/outcomes-tab'
 import { IntelTab } from '@/components/admin/insights/intel-tab'
@@ -28,10 +29,11 @@ import { ExperienceTab } from './experience-tab'
 // only consumer of the two RPCs behind it.
 export const dynamic = 'force-dynamic'
 
-const TAB_KEYS = ['read', 'growth', 'engagement', 'experience', 'outcomes', 'intel', 'expansion', 'google', 'financials'] as const
+const TAB_KEYS = ['overview', 'read', 'growth', 'engagement', 'experience', 'outcomes', 'intel', 'expansion', 'google', 'financials'] as const
 type TabKey = (typeof TAB_KEYS)[number]
 
 const TAB_LABEL: Record<TabKey, string> = {
+  overview: 'Overview',
   read: 'Read',
   growth: 'Growth',
   engagement: 'Engagement',
@@ -53,12 +55,12 @@ export default async function InsightsPage({
 
   const { tab: raw } = await searchParams
   // Finances is janitor-only; coerce a non-janitor (insights staff) away from it. Anything
-  // unknown falls back to the Read.
+  // unknown falls back to the Overview dashboard (LIVE-4520).
   const valid = (TAB_KEYS as readonly string[]).includes(raw ?? '') && (raw !== 'financials' || janitor)
-  const tab: TabKey = valid ? (raw as TabKey) : 'read'
+  const tab: TabKey = valid ? (raw as TabKey) : 'overview'
 
-  // Read lives at the bare route so /admin/insights keeps working; the rest carry ?tab=.
-  const href = (t: TabKey) => (t === 'read' ? '/admin/insights' : `/admin/insights?tab=${t}`)
+  // The Overview dashboard lives at the bare route (LIVE-4520); the rest carry ?tab=.
+  const href = (t: TabKey) => (t === 'overview' ? '/admin/insights' : `/admin/insights?tab=${t}`)
   const visible: TabKey[] = TAB_KEYS.filter((t) => t !== 'financials' || janitor)
 
   return (
@@ -66,7 +68,7 @@ export default async function InsightsPage({
       title="Insights"
       eyebrow="Vera AI"
       icon={LineChart}
-      description="Live growth, campaign outcomes, participation, measured funnels, page speed, marketing intel and finances in one place."
+      description="How this week went, in one screen: visitors, new members, RSVPs, hosts and money, the funnel, where people came from and what needs attention. Real people only."
       width="wide"
     >
       <AdminFamilyTabs page="/admin/insights" />
@@ -79,6 +81,7 @@ export default async function InsightsPage({
       </AdminSection>
 
       <div className="mt-2">
+        {tab === 'overview' && <OverviewTab />}
         {tab === 'read' && <ReadTab />}
         {tab === 'growth' && <GrowthTab />}
         {tab === 'engagement' && <EngagementTab />}

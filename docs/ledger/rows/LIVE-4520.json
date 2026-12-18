@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-4520",
+  "title": "Insights opens on one dashboard: this week's five numbers, one funnel, sources, what needs attention, latest",
+  "lane": "live",
+  "priority": "P2",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "components/admin/insights/overview-tab.tsx",
+    "ref": "Owner 2026-12-18: \"Audit and offer a redesign of all our tracking into a clean, focused dashboard and sub pages where applicable\"; picked \"Build all 6 PRs\" (audit doc https://claude.ai/artifact/8f92NvkkdJhZcubSxSZ7he). PR 2 of 6."
+  },
+  "detail": "BEFORE: /admin/insights opened on the Read, a list of rule-based observations, and no admin page answered \"how was this week\" on one screen (the daily rundown was pulled by hand from GA4 and SQL). The Insights Google tab reads GA4 with a key production does not hold. BUILT: the bare /admin/insights is now the Overview dashboard (the Read and the other tabs stay at ?tab= until LIVE-4521 regroups them). Five blocks, each in its own Suspense: This week (Real visitors, New members, RSVPs, Active hosts, MRR from lib/metrics/scoreboard, each with its change on the 7 days before or its target, a 12-week line, the raw count when something was left out, and a link to its page); the funnel for the last 30 days (Visited, Joined, RSVPed or made a Space, Came back a day later, Paid; lib/metrics/funnel.ts, real people only, percentages only from 10 up); where people came from (GA4 engaged visits by channel, and joins by first-source tag); needs attention (the worst three open Site Watch findings); latest (5 activity rows). GA4 for the dashboard is read in lib/metrics/ga.ts through Site Watch's sign-in (key or keyless OIDC), the path that works in production, with the validated presets from lib/analytics/ga-report.ts. Next: LIVE-4521 (Traffic and Members tabs).",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/live-4520.mjs",
+    "evidence": "Fails on main (Insights opens on the Read; no overview tab). Passes on this branch.",
+    "checked": "2026-12-18"
+  },
+  "closed": "2026-12-18",
+  "wave": "W7"
+}
