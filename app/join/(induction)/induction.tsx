@@ -417,6 +417,7 @@ function DawnInduction({ userId = '', userEmail = '', initialHandle = '', previe
           email: email.trim(),
           step: 4,
           source: 'beta_induction',
+          botToken,
           firstName: firstName.trim(),
           lastName: lastName.trim(),
           displayName: displayName.trim(),
@@ -607,7 +608,7 @@ function DawnInduction({ userId = '', userEmail = '', initialHandle = '', previe
     if (value && !preview) {
       setCapturing(true)
       try {
-        await captureLead({ email: value, step: 1, source: 'beta_induction', payload: leadPayload() })
+        await captureLead({ email: value, step: 1, source: 'beta_induction', botToken, payload: leadPayload() })
       } catch {
         /* capture is best-effort; it must never hold up the funnel */
       }

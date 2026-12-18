@@ -245,3 +245,45 @@ describe('verified lead conversion tracking', () => {
     expect(recordVerifiedLeadCapture).not.toHaveBeenCalled()
   })
 })
+
+// LIVE-4546: a browser-driving bot filled the /join email box about once an hour and stopped at the
+// guarded send. The public sign-up door's lead now needs the bot check's token to be present.
+describe('captureLead behind the bot check (LIVE-4546)', () => {
+  const KEY = 'NEXT_PUBLIC_TURNSTILE_SITE_KEY'
+  const prev = process.env[KEY]
+  const withKey = async (fn: () => Promise<void>) => {
+    process.env[KEY] = 'site-key'
+    try {
+      await fn()
+    } finally {
+      if (prev === undefined) delete process.env[KEY]
+      else process.env[KEY] = prev
+    }
+  }
+
+  it('🔴 with the check on, a sign-up lead with no token writes nothing and sets no cookie', () =>
+    withKey(async () => {
+      const res = await captureLead({ email: 'bot@example.com', step: 1, source: 'beta_induction' })
+      expect(res).toEqual({ ok: false })
+      expect(rpc).not.toHaveBeenCalled()
+      expect(setCookie).not.toHaveBeenCalled()
+    }))
+
+  it('with the check on, a lead carrying a token is captured as before', () =>
+    withKey(async () => {
+      const res = await captureLead({ email: 'jo@example.com', step: 1, source: 'beta_induction', botToken: 'tok' })
+      expect(res).toEqual({ ok: true })
+      expect(rpc).toHaveBeenCalledWith('capture_signup_lead', expect.objectContaining({ p_email: 'jo@example.com' }))
+    }))
+
+  it('the feature funnel is not gated (its door has no widget)', () =>
+    withKey(async () => {
+      const res = await captureLead({ email: 'jo@example.com', step: 1, source: 'feature_funnel' })
+      expect(res).toEqual({ ok: true })
+    }))
+
+  it('with the check off, nothing changes', async () => {
+    const res = await captureLead({ email: 'jo@example.com', step: 1, source: 'beta_induction' })
+    expect(res).toEqual({ ok: true })
+  })
+})
