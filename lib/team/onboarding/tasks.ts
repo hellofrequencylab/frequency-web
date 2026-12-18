@@ -173,7 +173,7 @@ export const TASKS: readonly TaskDef[] = [
   // ── L5. Growth, codes and numbers ────────────────────────────────────────────────────────────────────────
   t('L5.1', 'QR Studio and scans', 'admin:qr', '/admin/qr', 'Make a sandbox code.', 'auto', { play: 'Read its scans.' }),
   t('L5.3', 'Short links on frequ.co', 'admin:growth-links', '/admin/growth/links', 'Mint a sandbox short link with UTM tags.', 'auto'),
-  t('L5.4', 'Referrals', 'admin:referrals', '/admin/insights?tab=traffic', 'Read how a referral is credited.', 'self'),
+  t('L5.4', 'Referrals', 'admin:referrals', '/admin/insights?tab=traffic#referrals', 'Read how a referral is credited.', 'self'),
   t('L5.5', 'Insights', 'admin:insights', '/admin/insights', 'Answer three set questions from the screens.', 'self'),
   t('L5.7', 'Site Watch', 'route:/admin/site-watch', '/admin/site-watch', "Read today's report.", 'self', { play: 'Name the top issue.' }),
   t('L5.8', 'Activity feed', 'admin:activity', '/admin/activity', 'Find the last sale and the last new Space.', 'self'),
