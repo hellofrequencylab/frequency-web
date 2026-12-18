@@ -11595,7 +11595,7 @@
       "migrations": [
         {
           "file": "supabase/migrations/20270350300000_seo_tracker.sql",
-          "sha256": "022571ba2a0ab8e2c126cdeeae5e2df5c893b8e7e718054602824305d8999e6a"
+          "sha256": "184feab07abf54beb2cdb514bb993dfd6385f750d6c262f2d937de6519ae4faf"
         }
       ],
       "reviewedChanges": [
@@ -11735,7 +11735,7 @@
         {
           "file": "supabase/migrations/20270350300000_seo_tracker.sql",
           "status": "added",
-          "sha256": "022571ba2a0ab8e2c126cdeeae5e2df5c893b8e7e718054602824305d8999e6a",
+          "sha256": "184feab07abf54beb2cdb514bb993dfd6385f750d6c262f2d937de6519ae4faf",
           "baseMode": "000000",
           "headMode": "100644"
         },
