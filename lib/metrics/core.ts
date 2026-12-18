@@ -227,3 +227,34 @@ export function changeLine(c: Comparison): string | null {
   const diff = c.current - c.previous
   return `${diff > 0 ? '+' : ''}${diff} on the 7 days before`
 }
+
+// ── The funnel ──────────────────────────────────────────────────────────────────────────────────
+
+interface FunnelStepIn {
+  key: string
+  label: string
+  /** Null when the step's source did not answer. */
+  count: number | null
+}
+
+export interface FunnelStep extends FunnelStepIn {
+  /** Of the step before, the share that reached this one, whole percent. Null when either side is under
+   *  HONEST_MIN (rule 5) or unknown, and for the first step. */
+  keptPercent: number | null
+  /** Width against the first answered step, 0 to 1, for the bar. */
+  width: number
+}
+
+/** The step-to-step read of a funnel. Counts are shown as they are; the percentage only when honest. */
+export function funnelSteps(steps: readonly FunnelStepIn[]): FunnelStep[] {
+  const top = steps.find((s) => s.count !== null && s.count > 0)?.count ?? 0
+  return steps.map((s, i) => {
+    const before = i > 0 ? steps[i - 1].count : null
+    const honest = s.count !== null && before !== null && before >= HONEST_MIN && s.count >= 0 && i > 0
+    return {
+      ...s,
+      keptPercent: honest ? Math.round(((s.count as number) / (before as number)) * 100) : null,
+      width: top > 0 && s.count !== null ? Math.min(1, s.count / top) : 0,
+    }
+  })
+}

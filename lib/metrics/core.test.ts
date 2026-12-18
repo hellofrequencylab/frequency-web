@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { addDays, changeLine, classifyPerson, compare, countInWindows, isTestDomain, METRICS, rollingWeeks, sumDays, weekBuckets } from './core'
+import { addDays, changeLine, classifyPerson, compare, countInWindows, funnelSteps, isTestDomain, METRICS, rollingWeeks, sumDays, weekBuckets } from './core'
 
 const person = (over: Partial<Parameters<typeof classifyPerson>[0]> = {}) => classifyPerson({
   isSystem: false, webRole: 'member', superStaff: false, testAddress: false, emailConfirmed: true, ...over,
@@ -103,5 +103,25 @@ describe('compare', () => {
     expect(c.direction).toBeNull()
     expect(c.target).toBe(20)
     expect(changeLine(c)).toBeNull()
+  })
+})
+
+describe('funnelSteps', () => {
+  it('keeps a percentage only when the step before has 10 or more', () => {
+    const steps = funnelSteps([
+      { key: 'visited', label: 'Visited', count: 400 },
+      { key: 'joined', label: 'Joined', count: 20 },
+      { key: 'first', label: 'First step', count: 4 },
+      { key: 'back', label: 'Came back', count: 2 },
+    ])
+    expect(steps.map((s) => s.keptPercent)).toEqual([null, 5, 20, null])
+    expect(steps[0].width).toBe(1)
+    expect(steps[1].width).toBeCloseTo(0.05)
+  })
+  it('leaves a step that did not answer unknown, never zero', () => {
+    const steps = funnelSteps([{ key: 'visited', label: 'Visited', count: null }, { key: 'joined', label: 'Joined', count: 12 }])
+    expect(steps[0].keptPercent).toBeNull()
+    expect(steps[1].keptPercent).toBeNull()
+    expect(steps[1].width).toBe(1)
   })
 })

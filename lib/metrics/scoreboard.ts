@@ -7,15 +7,13 @@ import 'server-only'
 //
 // Every reading is fail-safe: a source that does not answer gives `available: false`, never a zero.
 //
-// authz-delegated: server-only, service-role; callers are staff-gated admin pages and Today cards. The GA4
-// reading re-checks the Insights gate itself (lib/analytics/google-data-read.ts).
+// authz-delegated: server-only, service-role; callers are staff-gated admin pages and Today cards.
 
 import { createAdminClient } from '@/lib/supabase/admin'
 import { requestNow } from '@/lib/ops/request-now'
 import { loadMoneySummary } from '@/lib/ops/money'
 import { loadHostHealthSummary } from '@/lib/ops/host-health'
-import { googleReportingDate } from '@/lib/analytics/google-data'
-import { getGoogleAnalyticsReading } from '@/lib/analytics/google-data-read'
+import { readGaTraffic } from './ga'
 import { compare, countInWindows, metricDef, rollingWeeks, sumDays, weekBuckets, type Comparison, type MetricDef, type MetricKey, type Window } from './core'
 import { isOwnOrTestAddress, loadPeopleClasses } from './people'
 
@@ -27,7 +25,7 @@ interface SeriesPoint {
   value: number
 }
 
-interface MetricReading {
+export interface MetricReading {
   def: MetricDef
   available: boolean
   /** Why it is not available, or a caveat on a number that is. */
@@ -122,36 +120,21 @@ async function readRsvps(now: Date = requestNow()): Promise<MetricReading> {
   }
 }
 
-/** Real visitors: GA4 engaged sessions on the production host. GA keeps 30 days in this reader, so the
- *  line covers the weeks it can fill and no more. */
+/** Real visitors: GA4 engaged sessions on the production host, 12 weeks (lib/metrics/ga.ts). */
 async function readVisitors(now: Date = requestNow()): Promise<MetricReading> {
-  try {
-    const reading = await getGoogleAnalyticsReading()
-    if (reading.state !== 'available') return unavailable('visitors', reading.message)
-    const daily = reading.reports.find((r) => r.id === 'daily_activity')
-    if (!daily) return unavailable('visitors', 'GA4 did not return the daily report.')
-    const engaged = new Map<string, number>()
-    const sessions = new Map<string, number>()
-    for (const row of daily.rows) {
-      const day = googleReportingDate(row.dimensions.date ?? '')
-      if (!day) continue
-      engaged.set(day, row.metrics.engagedSessions ?? 0)
-      sessions.set(day, row.metrics.sessions ?? 0)
-    }
-    const { current, previous } = rollingWeeks(now)
-    // Only the weeks GA's 30 days reach: a week that starts before the first reported day would read short.
-    const first = [...engaged.keys()].sort()[0] ?? current.startDay
-    const buckets = weekBuckets(now).filter((b) => b.startDay >= first)
-    return {
-      def: metricDef('visitors'),
-      available: true,
-      note: daily.warnings.length ? daily.warnings.join(' ') : null,
-      comparison: compare(sumDays(engaged, current), sumDays(engaged, previous)),
-      rawCurrent: sumDays(sessions, current),
-      series: buckets.map((b) => ({ label: b.label, value: sumDays(engaged, b) })),
-    }
-  } catch {
-    return unavailable('visitors', 'GA4 could not be read just now.')
+  const ga = await readGaTraffic()
+  if (!ga) return unavailable('visitors', 'GA4 could not be read just now.')
+  const { current, previous } = rollingWeeks(now)
+  // Only the weeks GA's 90 days reach: a week that starts before the first reported day would read short.
+  const first = [...ga.engagedByDay.keys()].sort()[0] ?? current.startDay
+  const buckets = weekBuckets(now).filter((b) => b.startDay >= first)
+  return {
+    def: metricDef('visitors'),
+    available: true,
+    note: ga.notes.length ? ga.notes.join(' ') : null,
+    comparison: compare(sumDays(ga.engagedByDay, current), sumDays(ga.engagedByDay, previous)),
+    rawCurrent: sumDays(ga.sessionsByDay, current),
+    series: buckets.map((b) => ({ label: b.label, value: sumDays(ga.engagedByDay, b) })),
   }
 }
 

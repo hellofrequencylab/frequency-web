@@ -1266,6 +1266,7 @@ lib/messaging/broadcast-scope.ts
 lib/messaging/control-panel.ts
 lib/messaging/dispatch-log.ts
 lib/messaging/place-tree.ts
+lib/metrics/funnel.ts
 lib/metrics/people.ts
 lib/metrics/scoreboard.ts
 lib/nearby/map-pins.ts
