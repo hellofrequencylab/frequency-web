@@ -31,7 +31,7 @@ for (const [href, page] of [['/admin/insights', 'app/(main)/admin/insights/page.
 const insights = read('app/(main)/admin/insights/page.tsx')
 need(!/<UnderlineTabs/.test(insights), 'Insights still draws a second tab strip')
 need(/expansion: '\/admin\/hosts'/.test(insights) && /financials: '\/admin\/money'/.test(insights), 'the Expansion or Finances tab does not redirect')
-need(/redirect\('\/admin\/hosts'\)/.test(read('app/(main)/admin/keystone/density/page.tsx')), '/admin/keystone/density does not redirect to Host health')
+need(/source: '\/admin\/keystone\/density', destination: '\/admin\/hosts'/.test(read('next.config.ts')), '/admin/keystone/density does not redirect to Host health')
 need(/<ExpansionTab \/>/.test(read('app/(main)/admin/hosts/page.tsx')), 'Host health does not show the city table')
 need(/isJanitor\(webRole\) && <FinancialsTab \/>/.test(read('app/(main)/admin/money/page.tsx')), 'Money does not show the Finances table to janitors')
 need(/<ExperienceSpeed \/>/.test(read('app/(main)/admin/site-watch/page.tsx')), 'Site health does not show page speed')

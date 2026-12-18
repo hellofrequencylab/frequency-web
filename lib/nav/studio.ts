@@ -340,7 +340,6 @@ export const STUDIO_LEAVES: readonly StudioLeaf[] = [
   { id: 'onboarding-sequences', href: '/pages/sequences', label: 'Funnels', desc: 'Sign-up Funnels: the Default Funnel every new member walks, plus splash pages, audiences, and share links.', icon: 'Layers', min: 'janitor' },
   { id: 'walkthroughs', href: '/admin/walkthroughs', label: 'Walkthroughs', desc: 'Instructional walkthroughs by role + trigger', icon: 'GraduationCap', min: 'host', staffDomain: 'marketing',
     adminNav: { section: 'operations', heading: 'Configuration' } },
-  { id: 'keystone-density', href: '/admin/keystone/density', label: 'Density by city', desc: 'The cold-start read: where the community has a real pulse, and where a corner is still cold enough to want a founder seeded.', icon: 'Telescope', min: 'admin', staffDomain: 'insights', staffLevel: 'read' },
   // ── Campaigns / Marketing ──
   // RETIRED from the menus (2026-07): the legacy email/campaign composing surface — Messaging,
   // Campaigns, Funnels (growth-funnels), Campaign builder (marketing-funnels), Automations, and
