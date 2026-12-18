@@ -2,18 +2,18 @@
   "id": "LIVE-4497",
   "title": "One link from claim to Founding Year, and Shear Karma can own its look on the plan page",
   "lane": "live",
-  "priority": "P1",
+  "priority": "P3",
   "size": "S",
-  "status": "parked",
+  "status": "open",
   "source": {
     "file": "app/spaces/claim/[token]/actions.ts",
     "ref": "Owner 2026-12-17: \"a payment gateway that can take her in directly and also get her to buy the theme upgrade in the process. I want her to check out today for a year of Frequency and her own theme rights.\" Card: Collective year + theme, $1,987."
   },
-  "detail": "BEFORE: a seeded Space's owner claimed it and landed on the bare Space, then had to find the plan page, and the Own This Theme button only showed for a public theme the Space had picked, so a Space on a private theme (Shear) could never buy its public twin (Boutique). BUILT: claim links take ?then=business|collective (only those two values) and, after sign-in and claim, land on the plan page on Yearly; lib/theme/sale-twins.ts maps Shear to Boutique; the Own This Theme button offers the twin with its own copy, and the plan page shows it under the plans for the owner. A claimed seed whose plan was set by hand and never paid (Shear Karma reads Collective) could not buy that plan: it showed as current. The plan box now offers 'Pay for <plan>' for it, only from a link naming that plan, never to a Founder or a crew agreement. The server still re-checks the sale list, wearers and holds.\n\n2026-12-18 (Daniel, after the Shear Karma meeting): \"No payment yet. I'm going to re design and re present. Remove the payment thing we set up for her.\" REVERTED: claim ?then=, the Shear -> Boutique twin offer, the plan-page Own This Theme button and the unpaidClaim 'Pay for' path are gone. Parked until Daniel re-presents; the probe stays so a rebuild can reuse it.",
+  "detail": "BEFORE: a seeded Space's owner claimed it and landed on the bare Space, then had to find the plan page, and the Own This Theme button only showed for a public theme the Space had picked, so a Space on a private theme (Shear) could never buy its public twin (Boutique). BUILT: claim links take ?then=business|collective (only those two values) and, after sign-in and claim, land on the plan page on Yearly; lib/theme/sale-twins.ts maps Shear to Boutique; the Own This Theme button offers the twin with its own copy, and the plan page shows it under the plans for the owner. A claimed seed whose plan was set by hand and never paid (Shear Karma reads Collective) could not buy that plan: it showed as current. The plan box now offers 'Pay for <plan>' for it, only from a link naming that plan, never to a Founder or a crew agreement. The server still re-checks the sale list, wearers and holds.\n\n2026-12-18 (Daniel, after the Shear Karma meeting): \"No payment yet. I'm going to re design and re present. Remove the payment thing we set up for her.\" REVERTED: claim ?then=, the Shear -> Boutique twin offer, the plan-page Own This Theme button and the unpaidClaim 'Pay for' path are gone. Reopened at P3 (only the iOS app build may be parked, HYG-161) until Daniel re-presents; the probe stays so a rebuild can reuse it.",
   "verify": {
     "kind": "cmd",
     "cmd": "node scripts/probes/live-4497.mjs",
-    "evidence": "Passed when built (#6570); fails after the 2026-12-18 revert by design. Row parked.",
+    "evidence": "Passed when built (#6570); fails after the 2026-12-18 revert by design. Open at P3 until Daniel re-presents.",
     "checked": "2026-12-17"
   },
   "wave": "W7"
