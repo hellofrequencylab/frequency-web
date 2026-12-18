@@ -176,6 +176,21 @@ export async function readSearchConsole(now: Date = new Date()): Promise<Signals
   }
 }
 
+interface SearchAnalyticsRow { keys: string[]; clicks: number; impressions: number; position: number }
+
+/**
+ * One Search Console searchAnalytics read for our own domain property (LIVE-4540, the Insights Search tab). The
+ * caller fixes the dimensions and dates; only those, a row limit and a type of "web" are sent.
+ */
+export async function querySearchAnalytics(ask: { startDate: string; endDate: string; dimensions: Array<'query' | 'page' | 'date'>; rowLimit: number }): Promise<SearchAnalyticsRow[]> {
+  const token = await googleToken(GSC_SCOPE)
+  const json = await googleJson(`https://www.googleapis.com/webmasters/v3/sites/${encodeURIComponent(SEARCH_CONSOLE_SITE)}/searchAnalytics/query`, token, {
+    method: 'POST',
+    body: JSON.stringify({ startDate: ask.startDate, endDate: ask.endDate, dimensions: ask.dimensions, rowLimit: Math.min(Math.max(1, ask.rowLimit), 5000), type: 'web' }),
+  }) as { rows?: Array<{ keys?: string[]; clicks?: number; impressions?: number; position?: number }> }
+  return (json.rows ?? []).map((r) => ({ keys: r.keys ?? [], clicks: r.clicks ?? 0, impressions: r.impressions ?? 0, position: r.position ?? 0 }))
+}
+
 /** Resubmit a sitemap (Search Console's own "ping"). Only our own sitemap URL is ever sent. */
 export async function resubmitSitemap(path: string = SITEMAP_URL): Promise<boolean> {
   if (!/^https:\/\/frequencylocal\.com\/[a-z0-9/_.-]*sitemap[a-z0-9/_.-]*\.xml$/i.test(path)) return false

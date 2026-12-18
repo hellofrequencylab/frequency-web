@@ -262,6 +262,9 @@ season_challenges                    public
 season_trophies                      public
 seasons                              public
 segments                             internal
+seo_competitors                      internal
+seo_keywords                         internal
+seo_rank_checks                      internal
 sequence_overrides                   authenticated
 signup_leads                         internal
 sms_consent                          authenticated

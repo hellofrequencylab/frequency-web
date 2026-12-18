@@ -215,6 +215,7 @@ export const CRON_FRESHNESS: readonly CronFreshnessWindow[] = [
       'onboarding-throughput',
       'indexnow',
       'site-watch',
+      'seo-rank',
       'storage-backup',
       'connect-resync',
     ],
@@ -438,6 +439,7 @@ export const CRON_UNMONITORED: readonly UnmonitoredCron[] = [
   { job: 'create-space-draft-reminders', reason: 'the three notes to a person who saved a Create a Space draft and stopped (LIVE-1968); dark until CREATE_SPACE_DRAFT_REMINDERS_ENABLED, a missed run is caught by the next quarter hour from the create_space_draft_email_log claim, and no Healthchecks check is free on the 20-check plan' },
   { job: 'quiet-reengage', reason: 'the quiet-member re-engagement emails (LIVE-2265); dark until QUIET_REENGAGE_ENABLED and sends only owner-approved campaigns, a missed day is caught by the next from the seven-day catch-up window and the campaign send ledger, and no Healthchecks check is free on the 20-check plan' },
   { job: 'site-watch', reason: 'the daily Site Watch read (OPS-SW-1), off until SITE_WATCH_ENABLED; a missed morning delays the report a day and the next run reads the same rolling windows, so nothing is lost, and no Healthchecks check is free on the 20-check plan' },
+  { job: 'seo-rank', reason: 'the competitor rank check behind the Insights Search tab (LIVE-4540), off until SEO_RANK_CHECK_ENABLED; pending checks wait at the provider and the weekly post retries the next day, so a missed run loses nothing, and no Healthchecks check is free on the 20-check plan' },
   { job: 'indexnow', reason: 'a daily search-engine ping (LIVE-1137), off until INDEXNOW_ENABLED; a miss delays Bing seeing new pages by a day and the next run covers a 26-hour window, so nothing is lost' },
   // HYG-144: unmonitored only because the Healthchecks free tier's 20 checks are all taken. It is
   // the one opt-out whose silence is costly (a dead copy means new files have no second home), so

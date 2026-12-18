@@ -18250,6 +18250,110 @@ export type Database = {
           },
         ]
       }
+      seo_competitors: {
+        Row: {
+          created_at: string
+          domain: string
+          id: string
+          label: string
+        }
+        Insert: {
+          created_at?: string
+          domain: string
+          id?: string
+          label: string
+        }
+        Update: {
+          created_at?: string
+          domain?: string
+          id?: string
+          label?: string
+        }
+        Relationships: []
+      }
+      seo_keywords: {
+        Row: {
+          active: boolean
+          created_at: string
+          id: string
+          intent: string
+          keyword: string
+          location: string
+          source: string
+        }
+        Insert: {
+          active?: boolean
+          created_at?: string
+          id?: string
+          intent?: string
+          keyword: string
+          location?: string
+          source?: string
+        }
+        Update: {
+          active?: boolean
+          created_at?: string
+          id?: string
+          intent?: string
+          keyword?: string
+          location?: string
+          source?: string
+        }
+        Relationships: []
+      }
+      seo_rank_checks: {
+        Row: {
+          checked_on: string
+          completed_at: string | null
+          created_at: string
+          error: string | null
+          id: string
+          keyword_id: string
+          our_position: number | null
+          our_url: string | null
+          provider: string
+          results: Json
+          status: string
+          task_id: string | null
+        }
+        Insert: {
+          checked_on: string
+          completed_at?: string | null
+          created_at?: string
+          error?: string | null
+          id?: string
+          keyword_id: string
+          our_position?: number | null
+          our_url?: string | null
+          provider: string
+          results?: Json
+          status?: string
+          task_id?: string | null
+        }
+        Update: {
+          checked_on?: string
+          completed_at?: string | null
+          created_at?: string
+          error?: string | null
+          id?: string
+          keyword_id?: string
+          our_position?: number | null
+          our_url?: string | null
+          provider?: string
+          results?: Json
+          status?: string
+          task_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "seo_rank_checks_keyword_id_fkey"
+            columns: ["keyword_id"]
+            isOneToOne: false
+            referencedRelation: "seo_keywords"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       sequence_overrides: {
         Row: {
           audience: string | null

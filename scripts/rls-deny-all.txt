@@ -297,3 +297,6 @@ team_profiles
 team_notes
 # LIVE-3880 guest memberships bought on a Space website; service role only (the webhook and claim_guest_memberships).
 space_guest_memberships
+seo_competitors
+seo_keywords
+seo_rank_checks
