@@ -54,9 +54,11 @@ export function MemberJoin() {
       try {
         const handle = await pickHandle(displayName)
         await stashPendingInduction({ displayName, handle, bio: '', location: '', lat: null, lng: null, intent: '', interests: '', heardAbout: '', beat: 1 })
+        // The lead step carries the bot check's token too (LIVE-4546).
+        const botToken = await tokenNow()
         try {
           await Promise.race([
-            captureLead({ email: address, step: 1, source: 'beta_induction', displayName, handle, payload: { entry: 'pricing' } }),
+            captureLead({ email: address, step: 1, source: 'beta_induction', displayName, handle, botToken, payload: { entry: 'pricing' } }),
             new Promise((r) => setTimeout(r, 2000)),
           ])
         } catch {

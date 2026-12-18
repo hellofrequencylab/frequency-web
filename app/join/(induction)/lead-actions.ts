@@ -25,6 +25,7 @@ import { rateLimitOk } from '@/lib/rate-limit'
 import { resolveAcquisition } from '@/lib/attribution/server'
 import { recordVerifiedLeadCapture } from '@/lib/analytics/leads'
 import type { Json } from '@/lib/database.types'
+import { botCheckMissing } from '@/lib/auth/bot-check'
 
 /** The id of the lead row this browser is building, so later beats update it instead of
  *  re-capturing. httpOnly: the id is the capability that authorises an update. */
@@ -139,10 +140,20 @@ function splitName(displayName: string | undefined): { firstName?: string; lastN
 // browser's httpOnly cookie. The admin client is reachable here solely through resolveAcquisition's
 // attribution read; no write in this file touches it.
 export async function captureLead(
-  input: { email: string; step?: number; source?: LeadSource } & LeadFields,
+  input: { email: string; step?: number; source?: LeadSource; botToken?: string } & LeadFields,
 ): Promise<LeadResult> {
   const email = (input.email || '').trim().toLowerCase()
   if (!EMAIL_RE.test(email)) return { ok: false }
+
+  // LIVE-4546: a browser-driving bot filled the /join email box about once an hour (71 fake rows in the
+  // week of Dec 14), stopping at the sign-up step the bot check guards. The public sign-up door's lead
+  // now needs the same invisible check's token to be present. A bot that fails the check never gets
+  // one; a person's arrives a second after the page loads. The token is not spent here (Supabase
+  // spends it at the send), and with the check switched off nothing changes. Refused looks exactly
+  // like any other not-ok, so the answer still says nothing about the address.
+  if ((input.source ?? 'beta_induction') === 'beta_induction' && botCheckMissing(input.botToken?.trim() || undefined)) {
+    return { ok: false }
+  }
 
   if (!(await captureRateLimitOk())) return { ok: false }
 

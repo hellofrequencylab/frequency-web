@@ -320,8 +320,10 @@ export function FrequencyJoin({
         // Saved first: the answers outlive a failed send, a closed tab, or a link opened tomorrow.
         await park({ displayName, handle: h, place, beat: 1 })
         setParkedName(displayName)
+        // The lead step carries the bot check's token too (LIVE-4546); a fast blur waits for it.
+        const botToken = await tokenNow()
         await bounded(
-          captureLead({ email: address, step: 1, source: 'beta_induction', displayName, handle: h, payload: { entry: 'beta', ...(sequence ? { sequence } : {}), ...(persona ? { persona } : {}) } }),
+          captureLead({ email: address, step: 1, source: 'beta_induction', displayName, handle: h, botToken, payload: { entry: 'beta', ...(sequence ? { sequence } : {}), ...(persona ? { persona } : {}) } }),
         )
         // No mail here (SCAN-906): the draft is saved, the activation link waits for the confirm.
         const { exists } = await joinEmailHasAccount(address).catch(() => ({ exists: false }))
