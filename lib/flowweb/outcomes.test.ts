@@ -48,8 +48,8 @@ describe('computeOutreachOutcomes (EMAIL-127)', () => {
     { id: 'c4', slug: 's4', title: 'Deal email: d1 call', source_tag: 'creator-beta-dec', created_at: sent },
   ]
   const enrollments = [
-    { id: E1, contact_id: 'k1', email: 'hello@shop.com', context: { claim_link: 'https://frequencylocal.com/events/claim/tok_abcdefgh' } },
-    { id: E2, contact_id: 'k2', email: 'someone@gmail.com', context: {} },
+    { id: E1, contact_id: 'k1', context: { claim_link: 'https://frequencylocal.com/events/claim/tok_abcdefgh' } },
+    { id: E2, contact_id: 'k2', context: {} },
   ]
 
   it('splits people from mail scanners and ties claims and sign-ups to the lead', () => {
@@ -65,17 +65,15 @@ describe('computeOutreachOutcomes (EMAIL-127)', () => {
       ],
       claimedTokens: new Set(['tok_abcdefgh']),
       signupSlugs: new Set(),
-      // We wrote hello@shop.com, Mandy joined at the same custom domain. A gmail stranger never matches the gmail lead.
-      memberEmails: ['mandy@shop.com', 'other@gmail.com'],
     })
     expect(rows).toEqual([
-      { src: 'outreach', campaign: 'outreach-abcd1234', enrollment: E1, contact: 'k1', clicks: 1, scanner_clicks: 2, clicked: ['step1-claim'], claimed: true, signed_up: 'domain' },
+      { src: 'outreach', campaign: 'outreach-abcd1234', enrollment: E1, contact: 'k1', clicks: 1, scanner_clicks: 2, clicked: ['step1-claim'], claimed: true, signed_up: null },
       { src: 'outreach', campaign: 'outreach-abcd1234', enrollment: E2, contact: 'k2', clicks: 0, scanner_clicks: 1, clicked: [], claimed: false, signed_up: null },
     ])
   })
 
   it('a member who arrived through the link itself is signed up by link', () => {
-    const rows = computeOutreachOutcomes({ codes, enrollments, scans: [], claimedTokens: new Set(), signupSlugs: new Set(['s3']), memberEmails: [] })
+    const rows = computeOutreachOutcomes({ codes, enrollments, scans: [], claimedTokens: new Set(), signupSlugs: new Set(['s3']) })
     expect(rows.find((r) => r.enrollment === E2)?.signed_up).toBe('link')
     expect(rows.find((r) => r.enrollment === E1)?.signed_up).toBeNull()
   })

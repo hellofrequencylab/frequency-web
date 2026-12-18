@@ -42,7 +42,7 @@ interface FunnelSignalBody {
 // walkthrough booking page, the event claim banner. One count per page load and step, the same cookie-free way as
 // funnel.landing, so it needs no consent. Closed props only: which page, view or click, and the outreach link's own
 // sequence and step tags when the visit came from one (utm_source=outreach). Never a path, an address or a person.
-export const OUTREACH_PAGES = ['niche', 'walkthrough', 'claim'] as const
+const OUTREACH_PAGES = ['niche', 'walkthrough', 'claim'] as const
 export type OutreachPage = (typeof OUTREACH_PAGES)[number]
 type OutreachStepProps = {
   page: OutreachPage

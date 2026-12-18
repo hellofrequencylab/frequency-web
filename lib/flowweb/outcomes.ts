@@ -7,7 +7,6 @@
 // four numbers. The cold-outreach rows (EMAIL-127, below) add Frequency's own enrollment and contact ids so FlowWeb
 // can tie a click to a lead. PURE (no Supabase / Next imports); the route reads the rows.
 
-import { signupMatch } from './crm'
 import { isDripLinkSourceTag, isLikelyMailScannerClick, parseDripLinkTitle } from '@/lib/spaces/drip-click'
 import { claimTokenFromLink } from '@/lib/crm/claim-event-check'
 
@@ -105,7 +104,6 @@ interface OutreachCode {
 interface OutreachEnrollment {
   id: string
   contact_id: string | null
-  email: string | null
   context: unknown
 }
 interface OutreachRow {
@@ -121,9 +119,10 @@ interface OutreachRow {
   clicked: string[]
   /** The event the claim link named was claimed in the window. */
   claimed: boolean
-  /** How we know they joined: the member arrived through one of these links, the same address, or the same custom
-   *  domain. Null when they have not. */
-  signed_up: 'link' | 'email' | 'domain' | null
+  /** 'link' when a new member first arrived through one of these links, else null. Matching by address or custom
+   *  domain happens in the CRM sync (lib/flowweb/crm.ts), never here: this route reads nothing that names a person
+   *  (LIVE-2255). */
+  signed_up: 'link' | null
 }
 
 /** The claim token a drip enrollment's claim link names (/events/claim/<token>), or null. */
@@ -139,8 +138,6 @@ export function computeOutreachOutcomes(input: {
   claimedTokens: ReadonlySet<string>
   /** Short-link slugs new members first arrived through (profiles.meta.acquisition.first_touch.code). */
   signupSlugs: ReadonlySet<string>
-  /** Addresses of members who joined in the window (their root-Space contacts). */
-  memberEmails: readonly string[]
 }): OutreachRow[] {
   const enrollments = new Map(input.enrollments.map((e) => [e.id, e]))
   const codes = new Map<string, { code: OutreachCode; enrollment: string; content: string }>()
@@ -162,7 +159,7 @@ export function computeOutreachOutcomes(input: {
         scanner_clicks: 0,
         clicked: [],
         claimed: !!token && input.claimedTokens.has(token),
-        signed_up: e?.email ? signupMatch(e.email, input.memberEmails) : null,
+        signed_up: null,
       }
       rows.set(t.enrollmentId, row)
     }

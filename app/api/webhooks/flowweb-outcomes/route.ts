@@ -106,7 +106,7 @@ async function inSlices<T>(ids: readonly string[], read: (slice: string[]) => Pr
 
 /** EMAIL-127: the cold-outreach reads behind computeOutreachOutcomes. Drip links sent in the window, their clicks,
  *  the enrollments they went to, the claims their claim links made, and the members who joined in the window
- *  (by the link they arrived through and by address). FAIL-LOUD like the rest: an error, never zeros. */
+ *  (by the link they arrived through; address and domain matching stay in the CRM sync, LIVE-2255). FAIL-LOUD like the rest: an error, never zeros. */
 async function loadOutreach(
   admin: ReturnType<typeof createAdminClient>,
   rootId: string,
@@ -127,30 +127,21 @@ async function loadOutreach(
   if ('error' in scans) return scans
   const enrollmentIds = [...new Set(codes.map((c) => /^Outreach ([0-9a-f-]{36}) /i.exec(c.title ?? '')?.[1]?.toLowerCase()).filter((x): x is string => !!x))]
   // space_drip_enrollments is not in the generated types yet (ADR-246): one untyped read.
-  const untyped = admin as unknown as { from: (t: string) => { select: (c: string) => { in: (col: string, v: string[]) => PromiseLike<{ data: { id: string; contact_id: string | null; email: string | null; context: unknown }[] | null; error: { message: string } | null }> } } }
-  const enrollments = await inSlices(enrollmentIds, (ids) => untyped.from('space_drip_enrollments').select('id, contact_id, email, context').in('id', ids))
+  const untyped = admin as unknown as { from: (t: string) => { select: (c: string) => { in: (col: string, v: string[]) => PromiseLike<{ data: { id: string; contact_id: string | null; context: unknown }[] | null; error: { message: string } | null }> } } }
+  const enrollments = await inSlices(enrollmentIds, (ids) => untyped.from('space_drip_enrollments').select('id, contact_id, context').in('id', ids))
   if ('error' in enrollments) return enrollments
   const tokens = [...new Set(enrollments.map((e) => claimTokenOf(e.context)).filter((x): x is string => !!x))]
   const claimed = await inSlices(tokens, (ids) =>
     admin.from('events').select('claim_token').in('claim_token', ids).gte('claimed_at', since).limit(ROW_CAP),
   )
   if ('error' in claimed) return claimed
-  const [joinRes, contactRes] = await Promise.all([
-    admin
-      .from('profiles')
-      .select('meta')
-      .like('meta->acquisition->first_touch->utm->>campaign', 'outreach-%')
-      .gte('created_at', since)
-      .limit(ROW_CAP),
-    admin
-      .from('contacts')
-      .select('email')
-      .eq('space_id', rootId)
-      .not('profile_id', 'is', null)
-      .gte('updated_at', since)
-      .limit(ROW_CAP),
-  ])
-  if (joinRes.error || contactRes.error) return { error: joinRes.error?.message ?? contactRes.error?.message ?? 'read failed' }
+  const joinRes = await admin
+    .from('profiles')
+    .select('meta')
+    .like('meta->acquisition->first_touch->utm->>campaign', 'outreach-%')
+    .gte('created_at', since)
+    .limit(ROW_CAP)
+  if (joinRes.error) return { error: joinRes.error.message }
   const signupSlugs = new Set(
     (joinRes.data ?? [])
       .map((p) => ((p.meta as { acquisition?: { first_touch?: { code?: unknown } } } | null)?.acquisition?.first_touch?.code))
@@ -162,7 +153,6 @@ async function loadOutreach(
     enrollments,
     claimedTokens: new Set(claimed.map((e) => e.claim_token).filter((x): x is string => !!x)),
     signupSlugs,
-    memberEmails: (contactRes.data ?? []).map((c) => c.email),
   })
   return { rows }
 }
