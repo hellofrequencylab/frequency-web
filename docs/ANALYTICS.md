@@ -18,6 +18,15 @@ its own query for a scoreboard number.
 4. **Always a comparison.** Headlines compare the last 7 whole Pacific days with the 7 before; a number
    whose source keeps no history compares with its target instead. Lines bucket by Monday-start weeks.
 5. **Small numbers stay honest.** Under 10 on either side, show the counts, never a percentage.
+
+### Insights tabs
+
+- **Traffic** (`?tab=traffic`): GA4 channels, landing pages and towns for 30 days (datacenter towns left
+  out, counted in one line), Search Console clicks and impressions, QR and NFC scan totals (full scan
+  detail stays in QR Studio), and referrals. The old Google Analytics tab and `/admin/referrals` redirect
+  here.
+- **Members** (`?tab=members`): the Read, Growth, Engagement, Experience and Outcomes panels on one page.
+  Their old `?tab=` URLs redirect here.
 6. **Fail safe.** A source that does not answer is "not available", never a zero.
 
 | Number | Definition | Source |

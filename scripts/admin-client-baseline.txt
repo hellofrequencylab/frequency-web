@@ -760,6 +760,7 @@ components/admin/crm/member-composer-actions.ts
 components/admin/crm/welcome-actions.ts
 components/admin/email-studio/data-picker-actions.ts
 components/admin/email-studio/product-picker-actions.ts
+components/admin/insights/traffic-tab.tsx
 components/admin/modules/circle-journey-run-actions.ts
 components/admin/vera-ai/help-gaps-tab.tsx
 components/admin/vera-ai/studio-tab.tsx
