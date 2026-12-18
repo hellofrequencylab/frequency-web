@@ -42,16 +42,21 @@ import {
 // NAMING: these funnels are an internal analytics concept. "Journey" is a locked product
 // noun (a Quest's Mind/Body/Spirit unit) and must not be reused here.
 
+// The funnels sit in Insights > Members; page speed sits on Site health (/admin/site-watch) beside the
+// other "is anything broken or slow" checks (LIVE-4522).
 export function ExperienceTab() {
   return (
-    <>
-      <Suspense fallback={<PanelSkeleton label="The five funnels" />}>
-        <FunnelsPanel />
-      </Suspense>
-      <Suspense fallback={<PanelSkeleton label="Page speed" />}>
-        <VitalsPanel />
-      </Suspense>
-    </>
+    <Suspense fallback={<PanelSkeleton label="The five funnels" />}>
+      <FunnelsPanel />
+    </Suspense>
+  )
+}
+
+export function ExperienceSpeed() {
+  return (
+    <Suspense fallback={<PanelSkeleton label="Page speed" />}>
+      <VitalsPanel />
+    </Suspense>
   )
 }
 

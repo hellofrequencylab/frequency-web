@@ -137,7 +137,10 @@ export function TrafficTab() {
       <DashArea label="QR codes and NFC tags" blurb="Printed codes and tapped tags that brought someone to the site.">
         <Suspense fallback={<Loading label="scans" />}><Scans /></Suspense>
       </DashArea>
-      <Suspense fallback={<Loading label="referrals" />}><ReferralsSection /></Suspense>
+      {/* The Referrals menu link lands here (/admin/insights?tab=traffic#referrals). */}
+      <div id="referrals" className="scroll-mt-24">
+        <Suspense fallback={<Loading label="referrals" />}><ReferralsSection /></Suspense>
+      </div>
     </>
   )
 }

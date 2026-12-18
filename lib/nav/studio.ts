@@ -328,7 +328,7 @@ export const STUDIO_LEAVES: readonly StudioLeaf[] = [
   // its authorized users can never find" shape the automations/nurture rows above record.
   // min/staffDomain mirror the page's own gate: requireAdmin('host', { staff: 'qr' }).
   { id: 'growth-links', href: '/admin/growth/links', label: 'Link Generator', desc: 'Compose a trackable link with campaign tags, then generate a short link and QR to share.', icon: 'QrCode', min: 'host', staffDomain: 'qr' },
-  { id: 'referrals', href: '/admin/insights?tab=traffic', label: 'Referrals', desc: 'The personal-code referral funnel: signups, activations, and top referrers.', icon: 'Share2', min: 'host', staffDomain: 'marketing',
+  { id: 'referrals', href: '/admin/insights?tab=traffic#referrals', label: 'Referrals', desc: 'The personal-code referral funnel: signups, activations, and top referrers.', icon: 'Share2', min: 'host', staffDomain: 'marketing',
     world: 'growth', worldLabel: 'Referrals', worldOrder: 2,
     adminNav: { section: 'growth', heading: 'Acquisition' } },
   { id: 'onboarding-controls', href: '/admin/onboarding-controls', label: 'Onboarding & referral controls', desc: 'Turn Next Steps prompts, popups, and referrals on or off.', icon: 'ToggleRight', min: 'janitor',
@@ -340,7 +340,6 @@ export const STUDIO_LEAVES: readonly StudioLeaf[] = [
   { id: 'onboarding-sequences', href: '/pages/sequences', label: 'Funnels', desc: 'Sign-up Funnels: the Default Funnel every new member walks, plus splash pages, audiences, and share links.', icon: 'Layers', min: 'janitor' },
   { id: 'walkthroughs', href: '/admin/walkthroughs', label: 'Walkthroughs', desc: 'Instructional walkthroughs by role + trigger', icon: 'GraduationCap', min: 'host', staffDomain: 'marketing',
     adminNav: { section: 'operations', heading: 'Configuration' } },
-  { id: 'keystone-density', href: '/admin/keystone/density', label: 'Density by city', desc: 'The cold-start read: where the community has a real pulse, and where a corner is still cold enough to want a founder seeded.', icon: 'Telescope', min: 'admin', staffDomain: 'insights', staffLevel: 'read' },
   // ── Campaigns / Marketing ──
   // RETIRED from the menus (2026-07): the legacy email/campaign composing surface — Messaging,
   // Campaigns, Funnels (growth-funnels), Campaign builder (marketing-funnels), Automations, and
@@ -463,9 +462,14 @@ export const STUDIO_LEAVES: readonly StudioLeaf[] = [
   { id: 'vera-help-gaps', href: '/admin/vera-ai?tab=help-gaps', label: 'Help gaps', desc: 'Questions Vera deflected. The to-write list.', icon: 'HelpCircle', min: 'janitor' },
   { id: 'vera-ai-controls', href: '/admin/vera-ai?tab=ai', label: 'AI controls', desc: 'Turn AI on or off platform-wide; usage and audit.', icon: 'Power', min: 'janitor', staffDomain: 'platform' },
   { id: 'vera-studio', href: '/admin/vera-ai?tab=studio', label: 'AI Studio', desc: 'Ranked AI recommendations and one-click, reversible changes.', icon: 'Lightbulb', min: 'admin', staffDomain: 'insights' },
-  { id: 'insights', href: '/admin/insights', label: 'Insights', desc: 'All analytics in one place: the read, engagement, outcomes, marketing intel, expansion, and finances.', icon: 'Sparkles', min: 'janitor', staffDomain: 'insights', staffLevel: 'read',
+  { id: 'insights', href: '/admin/insights', label: 'Insights', desc: 'How this week went on one screen: visitors, new members, RSVPs, hosts and money, the path from visit to paid, and what needs attention.', icon: 'Sparkles', min: 'janitor', staffDomain: 'insights', staffLevel: 'read',
     world: 'platform', worldLabel: 'Insights', worldOrder: 9,
     adminNav: { section: 'vera-ai' } },
+  // Insights sub pages (LIVE-4522): tabs of the Insights family, the same page and gate as the Overview.
+  { id: 'insights-traffic', href: '/admin/insights?tab=traffic', label: 'Traffic', desc: 'Where visits come from: GA4 channels, landing pages and towns, Google search, QR and NFC scans, referrals.', icon: 'TrendingUp', min: 'janitor', staffDomain: 'insights', staffLevel: 'read' },
+  { id: 'insights-members', href: '/admin/insights?tab=members', label: 'Members', desc: 'Who joined, who came back, who is stuck.', icon: 'Users', min: 'janitor', staffDomain: 'insights', staffLevel: 'read' },
+  { id: 'insights-intel', href: '/admin/insights?tab=intel', label: 'Marketing intel', desc: 'Acquisition sources and demand against supply.', icon: 'Telescope', min: 'janitor', staffDomain: 'insights', staffLevel: 'read' },
+  { id: 'site-watch', href: '/admin/site-watch', label: 'Site health', desc: 'Is anything broken or slow: the daily Site Watch read of GA4, Search Console, speed, email, payments and crons.', icon: 'LifeBuoy', min: 'admin' },
   // Business Seeder (docs/BUSINESS-IMPORTER.md §8, P3). The operator console that pastes a
   // business's URLs and returns a reviewed, seeded Space. A janitor operator tool that WRITES
   // Spaces, so it sits in the platform/System world. Its page gates
@@ -642,7 +646,7 @@ export const ADMIN_NAV_SPECS: readonly AdminNavSectionSpec[] = [
     href: '/admin/vera-ai', label: 'Vera AI', min: 'janitor', staffDomain: 'insights',
     groups: [
       { heading: 'Assistant', leaves: [{ leaf: 'vera-ai', family: 'Vera', tab: 'Config' }, { leaf: 'vera-help-gaps', tabOf: 'vera-ai', tab: 'Help gaps' }, { leaf: 'vera-studio', tabOf: 'vera-ai', tab: 'AI Studio' }] },
-      { heading: 'Intelligence', leaves: [{ leaf: 'insights', family: 'Insights', tab: 'Overview' }, { leaf: 'marketing-market-read', tabOf: 'insights', tab: 'Market read' }, { leaf: 'marketing-analytics', tabOf: 'insights', tab: 'Email' }, { leaf: 'marketing-deliverability', tabOf: 'insights', tab: 'Deliverability' }, { leaf: 'keystone-density', tabOf: 'insights', tab: 'Density' }, { leaf: 'marketing-agent' }] },
+      { heading: 'Intelligence', leaves: [{ leaf: 'insights', family: 'Insights', tab: 'Overview' }, { leaf: 'insights-traffic', tabOf: 'insights', tab: 'Traffic' }, { leaf: 'insights-members', tabOf: 'insights', tab: 'Members' }, { leaf: 'site-watch', tabOf: 'insights', tab: 'Site health' }, { leaf: 'marketing-deliverability', tabOf: 'insights', tab: 'Email delivery' }, { leaf: 'insights-intel', tabOf: 'insights', tab: 'Marketing intel' }, { leaf: 'marketing-market-read', tabOf: 'insights', tab: 'Market read' }, { leaf: 'marketing-analytics', tabOf: 'insights', tab: 'Email' }, { leaf: 'marketing-agent' }] },
     ],
   },
   {

@@ -68,7 +68,6 @@ export const MEMBER_ROUTE_PATTERNS: readonly string[] = [
   "^/admin/hubs$",
   "^/admin/import$",
   "^/admin/insights$",
-  "^/admin/keystone/density$",
   "^/admin/library$",
   "^/admin/listing-seeder$",
   "^/admin/listing-seeder/[^/]+$",
