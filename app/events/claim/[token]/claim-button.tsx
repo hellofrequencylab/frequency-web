@@ -7,6 +7,7 @@ import { claimByLinkAction, claimEventAction } from './actions'
 import { buttonClasses } from '@/components/ui/button'
 import type { UtmCarry } from '@/lib/attribution/utm-carry'
 import { CLAIM_LINK_COOKIE, CLAIM_LINK_MAX_AGE, claimLinkCookieValue } from '@/lib/events/remembered-claim'
+import { OutreachStepView, outreachStepClick } from '@/components/analytics/outreach-step'
 
 // One automatic claim per page load, whichever banner mounts first (a theme can render two).
 let autoClaimStarted = false
@@ -42,6 +43,8 @@ export function ClaimButton({
   function handleClaim() {
     if (pending) return
     setError(null)
+    // EMAIL-127: the claim (or, on a private draft, the publish) press, counted first-party with the outreach tags.
+    outreachStepClick('claim')
     startTransition(async () => {
       // On success the action redirects to the event page; only errors (or the one-tap fallback) return.
       if (oneTapFallbackHref) {
@@ -76,6 +79,8 @@ export function ClaimButton({
 
   return (
     <div className="space-y-2">
+      {/* EMAIL-127: the claim banner was seen (once per page load, however many banners a theme renders). */}
+      <OutreachStepView page="claim" />
       {error && (
         <p className="rounded-lg border border-danger/40 bg-danger-bg px-3 py-2 text-body-sm text-danger">{error}</p>
       )}

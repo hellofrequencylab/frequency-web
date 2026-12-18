@@ -37,6 +37,7 @@ import { SECURE_COOKIE } from '@/lib/http/cookie-secure'
 import { isDatacenterTown } from '@/lib/site-watch/rules'
 import { readGaIdentity } from '@/lib/analytics/ga-client-id'
 import { isAutomatedRequest } from '@/lib/http/bot-ua'
+import { isDripLinkSourceTag, isLikelyMailScannerClick } from '@/lib/spaces/drip-click'
 
 export const dynamic = 'force-dynamic'
 
@@ -89,6 +90,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ slug
     source_tag: string | null
     space_id: string | null
     splash: unknown
+    created_at: string | null
   }
   type UntypedQuery = {
     select: (cols: string) => UntypedQuery
@@ -98,7 +100,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ slug
   const untypedQr = (admin as unknown as { from: (t: string) => UntypedQuery }).from('qr_codes')
   const { data: code } = await untypedQr
     .select(
-      'id, active, valid_from, valid_until, destination_type, target_url, alt_target_url, switch_at, node_id, circle_id, event_id, purpose, owner_profile_id, created_by, source_tag, space_id, splash',
+      'id, active, valid_from, valid_until, destination_type, target_url, alt_target_url, switch_at, node_id, circle_id, event_id, purpose, owner_profile_id, created_by, source_tag, space_id, splash, created_at',
     )
     .eq('slug', slug)
     .maybeSingle()
@@ -139,7 +141,17 @@ export async function GET(request: Request, { params }: { params: Promise<{ slug
   // OPS-SW-1: mail scanners (Microsoft Defender in Boydton, VA and friends) open every link in an outreach
   // email from a datacenter with a browser user agent. A town that is only a datacenter for this audience
   // is not a person scanning a code.
-  const automated = isAutomatedRequest(request) || isDatacenterTown(city ? decodeURIComponent(city) : null)
+  // OUTREACH HONEST COUNTS (EMAIL-127). A personal drip step's link is minted at send time, so a click inside two
+  // minutes of its creation is a mail scanner that slipped past the town list (it uses a browser user agent). It is
+  // redirected like anyone else and logged here, but treated as a machine: never counted, scored or fed to the
+  // engagement rules. A real click on one of these links is an email click: the scan row cannot say 'email' yet
+  // (qr_scans_medium_check and record_qr_scan only take 'qr' / 'nfc', so that needs a migration), so the row carries
+  // variant_key 'email' instead (a drip code has no A/B variants) and the ledger event says 'email'.
+  const outreach = isDripLinkSourceTag(code.source_tag)
+  const mailScanner = outreach && isLikelyMailScannerClick(code.created_at, Date.now())
+  if (mailScanner) log.info('qr.scan.mail_scanner', { codeId: code.id, sourceTag: code.source_tag })
+  const clickMedium = outreach ? 'email' : medium
+  const automated = isAutomatedRequest(request) || isDatacenterTown(city ? decodeURIComponent(city) : null) || mailScanner
   if (!automated) {
     await admin
       .rpc('record_qr_scan', {
@@ -150,7 +162,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ slug
         p_lat: Number.isFinite(lat) ? lat : undefined,
         p_lng: Number.isFinite(lng) ? lng : undefined,
         p_medium: medium,
-        p_variant: abVariantKey ?? undefined,
+        p_variant: abVariantKey ?? (outreach ? 'email' : undefined),
       })
       .then(() => {}, () => {})
     // First-party + GA4 funnel event (covers dynamic links, member + marketing codes).
@@ -162,7 +174,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ slug
       .catch(() => null)
       .then((gaIdentity) => requestGoogleAllowed()
         .catch(() => false)
-        .then((mirrorGa) => track('qr.scanned', { purpose: code.purpose ?? 'none', destination: code.destination_type, medium }, profileId, { mirrorGa, gaIdentity: mirrorGa ? gaIdentity : null })))
+        .then((mirrorGa) => track('qr.scanned', { purpose: code.purpose ?? 'none', destination: code.destination_type, medium: clickMedium }, profileId, { mirrorGa, gaIdentity: mirrorGa ? gaIdentity : null })))
   }
 
   // Drive QR campaign challenges (scavenger hunts). Idempotent per (code, member),

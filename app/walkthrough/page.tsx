@@ -4,6 +4,7 @@ import { OG_SITE } from '@/lib/site'
 import { getMyProfileId } from '@/lib/auth'
 import { walkthroughOption } from '@/lib/events/creator-call'
 import { shareCardImages, twitterCardImages } from '@/lib/og/share-card-url'
+import { OutreachStepView } from '@/components/analytics/outreach-step'
 
 // THE WALKTHROUGH PAGE (owner 2026-12-02): a plain Frequency site page where every outreach booking link lands.
 // It belongs to no member profile or Space account: it only uses the booking engine underneath. The old Space
@@ -42,11 +43,15 @@ function carryParams(query: Record<string, string | string[] | undefined>): Reco
 export default async function WalkthroughPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const [query, profileId] = await Promise.all([searchParams, getMyProfileId()])
   return (
-    <FrequencyWalkthrough
-      startsAt={startsAtParam(query.at)}
-      signedIn={!!profileId}
-      option={walkthroughOption(query.length)}
-      carry={carryParams(query)}
-    />
+    <>
+      <FrequencyWalkthrough
+        startsAt={startsAtParam(query.at)}
+        signedIn={!!profileId}
+        option={walkthroughOption(query.length)}
+        carry={carryParams(query)}
+      />
+      {/* EMAIL-127: a cookie-free first-party count of this page's views (the booking itself is walkthrough.booked). */}
+      <OutreachStepView page="walkthrough" />
+    </>
   )
 }

@@ -1,0 +1,19 @@
+{
+  "id": "EMAIL-127",
+  "title": "Cold outreach counts tell the truth: mail scanners stay out of the human count, FlowWeb sees outreach clicks, claims and sign-ups, and the pages after the click count views",
+  "lane": "live",
+  "priority": "P1",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "app/q/[slug]/route.ts",
+    "ref": "Owner (Daniel) 2026-12-17: make cold outreach tracking honest so I can see where people drop off. Prod read that day: about 10 of 25 clicking people were mail scanners (click 0 to 2 minutes after the send, from Boydton VA, Moses Lake WA, Ashburn VA, Hialeah FL)"
+  },
+  "detail": "Premise re-tested (ADR-1082) on 2026-12-17: true on every count. /q logged every drip click as medium 'qr', counted scanner clicks that use a browser user agent from a town not on the datacenter list, lib/flowweb/outcomes.ts only read utm_source=flowweb (drip links carry utm_source=outreach), a FlowWeb lead who joined under another address at the same business never read as signed up, and /for/<niche>, /walkthrough and the claim banner had no first-party view count.\n\nBUILT. (1) Email, not qr. qr_scans.medium has a check constraint ('qr', 'nfc') and record_qr_scan rewrites anything but 'nfc' to 'qr', so 'email' needs a migration (not in this PR). Until then a drip click (source_tag outreach-<seq8>, lib/spaces/drip-click.ts) writes variant_key 'email' on its scan row (a drip code has no A/B variants, and variant_key has no constraint) and the qr.scanned ledger event carries medium 'email'. (2) Scanners. A drip link is minted at send time, so qr_codes.created_at is the send. A click inside 120 seconds of it is redirected like any other but writes no scan row, no scan_count bump, no qr.scanned event and no engagement event; it logs qr.scan.mail_scanner so the drop is visible. Chosen over a separate medium because it needs no migration and matches how SEC-051 / OPS-SW-1 already treat machines. Cost: a real person who clicks inside two minutes is not counted. (3) FlowWeb outcomes. /api/webhooks/flowweb-outcomes now also answers `outreach`: one row per drip enrollment a link went to, keyed by Frequency's enrollment and contact ids (no name or address), with human clicks, scanner clicks (the same 120 second rule applied to history), the steps clicked (stepN-claim|call), whether the claim link's event was claimed in the window, and signed_up as link (the member's first touch is that /q code), email (same address) or domain. The flowweb rows are unchanged. (4) Domain match. customEmailDomain / signupMatch (lib/flowweb/crm.ts): a member at the lead's own custom domain counts as the lead signing up; free mailbox domains (gmail, yahoo in any country, outlook, hotmail, icloud, aol, me.com, proton and similar) never match. Used by the FlowWeb CRM sync (hasSignedUp, lib/flowweb/crm-io.ts) and the outreach outcome rows. (5) Analytics. No rollout switch turns site analytics off in code: Vercel Web Analytics mounts unconditionally in app/layout.tsx (it only reports when the Vercel project's Web Analytics toggle is on), GA4 needs NEXT_PUBLIC_GA_MEASUREMENT_ID on the production deployment and the visitor's consent, and Site Watch needs SITE_WATCH_ENABLED. The consent-free first-party path that exists (EMAIL-089, /api/feature-builder/signal) now takes funnel.outreach_step with closed props (page niche | walkthrough | claim, step view | click, and the outreach link's own campaign and content tags). /for/[niche] and /walkthrough count a view, the claim banner counts a view and the claim or publish press. First-party only (FIRST_PARTY_ONLY_EVENTS), once per page load and step.\n\nOPEN FOR THE OWNER. A migration that widens qr_scans_medium_check to ('qr', 'nfc', 'email') and lets record_qr_scan pass 'email' through, after which the route can drop the variant_key stand-in.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/EMAIL-127.mjs"
+  },
+  "closed": "2026-12-18",
+  "wave": "W7"
+}

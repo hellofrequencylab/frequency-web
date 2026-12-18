@@ -9,6 +9,7 @@ import { OG_SITE } from '@/lib/site'
 import { NicheDoor } from '@/components/frequency/site/pages/funnel/niche/niche-door'
 import { getWhatsOn } from '@/components/frequency/site/pages/shared/data'
 import { ROUTES as SITE_PATHS } from '@/lib/frequency/site-nav'
+import { OutreachStepView } from '@/components/analytics/outreach-step'
 
 // THE OPERATOR FUNNEL DOOR (ADR-591). One conversion template, one config per niche. STATIC:
 // generated at build from the funnel registry; `dynamicParams=false` so an unknown niche 404s. ISR: the
@@ -88,6 +89,8 @@ export default async function FunnelDoorPage({ params }: { params: Promise<{ nic
         ]}
       />
       <NicheDoor config={config} week={week} />
+      {/* EMAIL-127: a cookie-free first-party count of this door's views, with the outreach tags when a cold email sent them. */}
+      <OutreachStepView page="niche" />
     </>
   )
 }

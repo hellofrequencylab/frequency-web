@@ -11,7 +11,7 @@ import type { Json } from '@/lib/database.types'
 import { escapeLike } from '@/lib/search-sanitize'
 import { appendConversationMessage, openOrGetConversation, updateConversationFields } from '@/lib/comms/conversations'
 import { suppress } from '@/lib/suppression'
-import { type CrmItem, type LeadStatus, flowwebMeta, leadStatus, nextStatus, planMessages } from '@/lib/flowweb/crm'
+import { type CrmItem, type LeadStatus, customEmailDomain, flowwebMeta, leadStatus, nextStatus, planMessages } from '@/lib/flowweb/crm'
 
 interface CrmSyncResult {
   status: 'synced'
@@ -57,12 +57,25 @@ async function upsertContact(item: CrmItem, rootId: string) {
   return { id: String(ins.data.id), profileId: ins.data.profile_id, consent: ins.data.consent_state }
 }
 
-/** True when the lead joined: the contact is linked to a member, or a member's funnel names this draft. */
-async function hasSignedUp(profileId: string | null, tag: string): Promise<boolean> {
+/** True when the lead joined: the contact is linked to a member, a member's funnel names this draft, or (EMAIL-127)
+ *  a member's root contact sits at the lead's own custom domain (we wrote hello@shop.com, mandy@shop.com joined).
+ *  A free mailbox domain (gmail.com and the like) never matches: customEmailDomain is null for it. */
+async function hasSignedUp(profileId: string | null, tag: string, email: string, rootId: string): Promise<boolean> {
   if (profileId) return true
   const res = await db().from('profiles').select('id').eq('meta->funnel->>utm_content', tag).limit(1)
   if (res.error) throw new Error(`signup read failed: ${res.error.message}`)
-  return (res.data ?? []).length > 0
+  if ((res.data ?? []).length > 0) return true
+  const domain = customEmailDomain(email)
+  if (!domain) return false
+  const same = await db()
+    .from('contacts')
+    .select('id')
+    .eq('space_id', rootId)
+    .not('profile_id', 'is', null)
+    .ilike('email', `%@${escapeLike(domain)}`)
+    .limit(1)
+  if (same.error) throw new Error(`signup domain read failed: ${same.error.message}`)
+  return (same.data ?? []).length > 0
 }
 
 /** The lead's FlowWeb thread, whatever its status, else a new one. */
@@ -103,7 +116,7 @@ export async function ownerIsProfile(ownerId: string): Promise<boolean> {
 
 export async function syncFlowwebLead(item: CrmItem, o: { rootId: string; ownerId: string }): Promise<CrmSyncResult> {
   const contact = await upsertContact(item, o.rootId)
-  const signedUp = await hasSignedUp(contact.profileId, item.tag)
+  const signedUp = await hasSignedUp(contact.profileId, item.tag, item.email, o.rootId)
   const thread = await threadFor(item, contact.id, o.ownerId, o.rootId)
 
   let added = 0

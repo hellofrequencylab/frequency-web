@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { flowwebMeta, leadStatus, nextStatus, parseCrmItem, planMessages, type CrmItem } from './crm'
+import { customEmailDomain, flowwebMeta, leadStatus, nextStatus, parseCrmItem, planMessages, signupMatch, type CrmItem } from './crm'
 
 const post = (draft: Record<string, unknown> = {}, extra: Record<string, unknown> = {}) => ({
   flow: 'neighborhood-activation',
@@ -61,5 +61,24 @@ describe('the lead thread', () => {
     expect(second.drafts).toEqual(['d-7f3a9c', 'd-2'])
     expect(second.org).toBe('Front Porch Gallery')
     expect(flowwebMeta(item(), second).drafts).toEqual(['d-7f3a9c', 'd-2'])
+  })
+})
+
+describe('signed up under another address at the same business (EMAIL-127)', () => {
+  it('a custom domain is the business; a free mailbox is nobody in particular', () => {
+    expect(customEmailDomain('Hello@Shop.com')).toBe('shop.com')
+    expect(customEmailDomain('owner@studio.co.uk')).toBe('studio.co.uk')
+    for (const free of ['a@gmail.com', 'a@yahoo.com', 'a@yahoo.co.uk', 'a@outlook.com', 'a@hotmail.fr', 'a@icloud.com', 'a@aol.com', 'a@me.com', 'a@proton.me', 'a@comcast.net'])
+      expect(customEmailDomain(free), free).toBeNull()
+    expect(customEmailDomain('no-at-sign')).toBeNull()
+    expect(customEmailDomain('a@localhost')).toBeNull()
+  })
+
+  it('matches the same address, then the same custom domain, never a shared free domain', () => {
+    expect(signupMatch('hello@shop.com', ['HELLO@shop.com'])).toBe('email')
+    expect(signupMatch('hello@shop.com', ['mandy@shop.com'])).toBe('domain')
+    expect(signupMatch('hello@shop.com', ['mandy@othershop.com', 'x@sub.shop.com'])).toBeNull()
+    expect(signupMatch('jo@gmail.com', ['someone@gmail.com'])).toBeNull()
+    expect(signupMatch('jo@gmail.com', ['jo@gmail.com'])).toBe('email')
   })
 })

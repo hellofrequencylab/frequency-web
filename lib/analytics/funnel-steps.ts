@@ -17,8 +17,8 @@ export const FUNNEL_STEPS = [
   { key: 'return', event: 'funnel.return', label: 'Came back on a later day', count: 'actors' },
 ] as const
 
-/** The two steps a signed-out browser reports. Everything else is recorded on the server, with an actor. */
-type AnonFunnelSignal = 'funnel.landing' | 'funnel.cookie_choice'
+/** The steps a browser reports. Everything else is recorded on the server, with an actor. */
+type AnonFunnelSignal = 'funnel.landing' | 'funnel.cookie_choice' | 'funnel.outreach_step'
 
 /** Where the browser sends an anonymous step. The quick builders' sink, so the deploy gains no function. */
 export const FUNNEL_SIGNAL_URL = '/api/feature-builder/signal'
@@ -35,7 +35,44 @@ const KEY_RE = /^[A-Za-z0-9_-]{16,32}$/
 interface FunnelSignalBody {
   v: string
   event: AnonFunnelSignal
-  props: { choice?: 'granted' | 'denied' }
+  props: { choice?: 'granted' | 'denied' } | OutreachStepProps
+}
+
+// THE COLD OUTREACH PAGES (EMAIL-127). Where a person goes after clicking a cold email: the niche door, the
+// walkthrough booking page, the event claim banner. One count per page load and step, the same cookie-free way as
+// funnel.landing, so it needs no consent. Closed props only: which page, view or click, and the outreach link's own
+// sequence and step tags when the visit came from one (utm_source=outreach). Never a path, an address or a person.
+export const OUTREACH_PAGES = ['niche', 'walkthrough', 'claim'] as const
+export type OutreachPage = (typeof OUTREACH_PAGES)[number]
+type OutreachStepProps = {
+  page: OutreachPage
+  step: 'view' | 'click'
+  campaign?: string
+  content?: string
+}
+const OUTREACH_CAMPAIGN_RE = /^outreach-[a-z0-9]{1,8}$/
+const OUTREACH_CONTENT_RE = /^step\d{1,3}-(claim|call)$/
+
+/** The closed props for one outreach page step, from the page's own query string. Pure. */
+export function outreachStepProps(page: OutreachPage, step: 'view' | 'click', search: string): OutreachStepProps {
+  const q = new URLSearchParams(search)
+  const out: OutreachStepProps = { page, step }
+  if (q.get('utm_source') !== 'outreach') return out
+  const campaign = q.get('utm_campaign') ?? ''
+  const content = q.get('utm_content') ?? ''
+  if (OUTREACH_CAMPAIGN_RE.test(campaign)) out.campaign = campaign
+  if (OUTREACH_CONTENT_RE.test(content)) out.content = content
+  return out
+}
+
+function parseOutreachStep(raw: unknown): OutreachStepProps | null {
+  const p = raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : null
+  if (!p || !(OUTREACH_PAGES as readonly unknown[]).includes(p.page)) return null
+  if (p.step !== 'view' && p.step !== 'click') return null
+  const out: OutreachStepProps = { page: p.page as OutreachPage, step: p.step }
+  if (typeof p.campaign === 'string' && OUTREACH_CAMPAIGN_RE.test(p.campaign)) out.campaign = p.campaign
+  if (typeof p.content === 'string' && OUTREACH_CONTENT_RE.test(p.content)) out.content = p.content
+  return out
 }
 
 /** Read a posted body. Null when any part is not what it must be, so nothing typed can be stored. Total. */
@@ -49,11 +86,16 @@ export function parseFunnelSignalBody(raw: unknown): FunnelSignalBody | null {
     if (choice !== 'granted' && choice !== 'denied') return null
     return { v: b.v, event: b.event, props: { choice } }
   }
+  if (b.event === 'funnel.outreach_step') {
+    const props = parseOutreachStep(b.props)
+    return props ? { v: b.v, event: b.event, props } : null
+  }
   return null
 }
 
 /** The exactly-once key: one per page load and step. */
 export function funnelSignalKey(body: FunnelSignalBody): string {
+  if ('page' in body.props) return `funnel:${body.v}:${body.event}:${body.props.page}:${body.props.step}`
   return `funnel:${body.v}:${body.event}`
 }
 
