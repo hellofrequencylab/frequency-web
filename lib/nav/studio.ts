@@ -467,7 +467,7 @@ export const STUDIO_LEAVES: readonly StudioLeaf[] = [
     adminNav: { section: 'vera-ai' } },
   // Insights sub pages (LIVE-4522): tabs of the Insights family, the same page and gate as the Overview.
   { id: 'insights-traffic', href: '/admin/insights?tab=traffic', label: 'Traffic', desc: 'Where visits come from: GA4 channels, landing pages and towns, Google search, QR and NFC scans, referrals.', icon: 'TrendingUp', min: 'janitor', staffDomain: 'insights', staffLevel: 'read' },
-  { id: 'insights-search', href: '/admin/insights?tab=search', label: 'Search', desc: 'Our Google searches and positions, and how we rank against competitors on the keywords we watch.', icon: 'Search', min: 'janitor', staffDomain: 'insights', staffLevel: 'read' },
+  { id: 'insights-search', href: '/admin/insights?tab=search', label: 'Search', desc: 'Our Google searches and positions, and how we rank against competitors on the keywords we watch.', icon: 'Telescope', min: 'janitor', staffDomain: 'insights', staffLevel: 'read' },
   { id: 'insights-members', href: '/admin/insights?tab=members', label: 'Members', desc: 'Who joined, who came back, who is stuck.', icon: 'Users', min: 'janitor', staffDomain: 'insights', staffLevel: 'read' },
   { id: 'site-watch', href: '/admin/site-watch', label: 'Site health', desc: 'Is anything broken or slow: the daily Site Watch read of GA4, Search Console, speed, email, payments and crons.', icon: 'LifeBuoy', min: 'admin' },
   // Business Seeder (docs/BUSINESS-IMPORTER.md §8, P3). The operator console that pastes a
