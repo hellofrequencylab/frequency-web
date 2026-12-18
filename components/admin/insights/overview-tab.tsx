@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { Activity, AlertTriangle, Compass, Filter, Gauge } from 'lucide-react'
 import { DashArea, TileGrid, Tile, GraphTile } from '@/components/admin/dash'
 import { WeekBars } from '@/components/admin/spark-charts'
+import { ProgressTrack } from '@/components/ui/progress-track'
 import { loadActivityFeed } from '@/lib/admin/activity-feed'
 import { readSiteWatch } from '@/lib/site-watch/run'
 import { changeLine } from '@/lib/metrics/core'
@@ -66,9 +67,7 @@ async function Funnel() {
           {f.steps.map((s) => (
             <li key={s.key} className="grid grid-cols-[minmax(0,11rem)_1fr_auto] items-center gap-3">
               <span className="text-body-sm font-semibold text-text">{s.label}</span>
-              <span className="h-3 overflow-hidden rounded-full bg-surface-elevated" aria-hidden>
-                <span className="block h-full rounded-full bg-primary" style={{ width: `${Math.max(s.width * 100, s.count ? 1.5 : 0)}%` }} />
-              </span>
+              <ProgressTrack value={s.width * 100} minVisible={s.count ? 1.5 : 0} label={`${s.label}: ${s.count ?? 'not available'}`} />
               <span className="text-right text-body-sm tabular-nums text-text">
                 {s.count === null ? 'Not available' : s.count.toLocaleString()}
                 {s.keptPercent !== null && <span className="ml-2 text-meta text-muted">{s.keptPercent}% of the step before</span>}
