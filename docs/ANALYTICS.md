@@ -39,6 +39,13 @@ Retired 2026-12-18 (LIVE-4523): the 4-week forecast and its strategy list (proje
 weekly counts), the experiments panel (0 experiments ever; code kept), and the funnel and expansion KPI
 blocks on `/admin/growth` (they live once, on Insights). Marketing intel sits on Members; Market read is a
 Vera AI link; email stats are the Email stats tab of Marketing, beside the sender.
+
+`funnel.landing` (the "Arrived from outside" step) is posted only once a visitor shows they are there: a tap,
+click, key, scroll or wheel, or ten seconds in view (LIVE-4524, `onFirstHumanSign` in
+`components/analytics/funnel-landing.tsx`). Crawlers that render JavaScript with an ordinary user agent got
+past the server's bot check and wrote about ten landings per real GA4 session. Counts from 2026-12-18 on
+are not comparable with earlier ones. Raw `interaction_events` already expire at 90 days
+(`INTERACTION_RETENTION_DAYS`, the enforce-retention cron).
 6. **Fail safe.** A source that does not answer is "not available", never a zero.
 
 | Number | Definition | Source |
