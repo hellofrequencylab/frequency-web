@@ -734,6 +734,8 @@ const nextConfig: NextConfig = {
       { source: '/admin/marketing/campaigns', destination: '/admin/crm/marketing', permanent: false },
       // Exact source only: messaging/ still has live actions.ts, control-panel/, funnels/ and new/.
       { source: '/admin/marketing/messaging', destination: '/admin/crm/marketing', permanent: false },
+      // Referrals became a section of Insights > Traffic (LIVE-4521): old links and bookmarks land there.
+      { source: '/admin/referrals', destination: '/admin/insights?tab=traffic', permanent: false },
 
       // Member surfaces folded into the one-page settings suite and the network/commerce moves.
       { source: '/connections/import', destination: '/network/contacts', permanent: false },

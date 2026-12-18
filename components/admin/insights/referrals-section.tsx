@@ -1,20 +1,16 @@
 import Link from 'next/link'
 import { Share2, UserPlus, Zap, CircleCheck, Hourglass, Percent } from 'lucide-react'
-import { requireAdmin } from '@/lib/admin/guard'
-import { AdminTemplate, AdminSection } from '@/components/templates'
+import { AdminSection } from '@/components/templates'
 import { StatCard } from '@/components/ui/stat-card'
 import { DataTable, type ColumnDef } from '@/components/admin/data-table'
 import { EmptyState } from '@/components/ui/empty-state'
 import { getReferralStats, type ReferrerRow } from '@/lib/referral/stats'
 
-export const dynamic = 'force-dynamic'
-
-// The referral funnel dashboard — the observability for the personal-code program.
-// Shows the funnel (signups -> activated -> Zaps paid), who is driving it, and recent
-// payouts. The on/off switch + reward amount live elsewhere (onboarding-controls /
-// gamification); this is the read-only "is it working" view.
-export default async function ReferralsPage() {
-  await requireAdmin('host', { staff: 'marketing' })
+// REFERRALS, now a section of Insights > Traffic (LIVE-4521). Moved verbatim from /admin/referrals, which
+// redirects here: the personal-code funnel (signups -> activated -> Zaps paid), who drives it, recent
+// payouts. The on/off switch and reward amount live elsewhere; this is the read-only "is it working" view.
+// The caller (the Insights page) is staff-gated.
+export async function ReferralsSection() {
   const stats = await getReferralStats()
 
   const fmtWhen = (s: string | null) =>
@@ -44,14 +40,8 @@ export default async function ReferralsPage() {
   ]
 
   return (
-    <AdminTemplate
-      title="Referrals"
-      icon={Share2}
-      eyebrow="Acquisition"
-      width="wide"
-      description="The personal-code referral funnel. Members share their code, it lands a scanner on the splash, and the referrer earns Zaps once the person they brought activates."
-    >
-      <AdminSection>
+    <>
+      <AdminSection title="Referrals" description="Members share their personal code; the referrer earns Zaps once the person they brought activates.">
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
           <StatCard bordered icon={UserPlus} label="Referred signups" value={stats.signups.toLocaleString()} />
           <StatCard bordered icon={CircleCheck} label="Activated" value={stats.activated.toLocaleString()} />
@@ -119,6 +109,6 @@ export default async function ReferralsPage() {
           </ul>
         </AdminSection>
       )}
-    </AdminTemplate>
+    </>
   )
 }

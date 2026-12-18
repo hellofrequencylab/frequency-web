@@ -48,7 +48,7 @@ export const METRICS: readonly MetricDef[] = [
     source: 'GA4 property 539919559, daily engaged sessions on the production host',
     leavesOut: 'Visits with no engagement, which is where crawler and datacenter traffic lands',
     unit: 'count',
-    href: '/admin/insights?tab=google',
+    href: '/admin/insights?tab=traffic',
   },
   {
     key: 'new_members',

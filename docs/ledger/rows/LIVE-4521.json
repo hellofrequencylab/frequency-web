@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-4521",
+  "title": "Insights Traffic and Members tabs: where visits come from, and who joined, came back or got stuck",
+  "lane": "live",
+  "priority": "P2",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "components/admin/insights/traffic-tab.tsx",
+    "ref": "Owner 2026-12-18: \"Audit and offer a redesign of all our tracking into a clean, focused dashboard and sub pages where applicable\"; picked \"Build all 6 PRs\" (audit doc https://claude.ai/artifact/8f92NvkkdJhZcubSxSZ7he). PR 3 of 6."
+  },
+  "detail": "BEFORE: traffic was split over the Insights Google Analytics tab (needs a GA4 key production does not hold), /admin/referrals and QR Studio; member numbers over five tabs (Read, Growth, Engagement, Experience, Outcomes). BUILT: Insights > Traffic (GA4 channels, landing pages and towns for 30 days through the keyless Site Watch sign-in, datacenter towns left out and counted in a line; Search Console clicks, impressions and sitemap errors; QR and NFC scan totals and busiest codes with a door to QR Studio, whose full scan page stays as its tab per SCAN-1448; Referrals moved verbatim from /admin/referrals). Insights > Members regroups Read, Growth, Engagement, Experience and Outcomes on one page. ?tab=google redirects to Traffic, the five member tabs to Members, /admin/referrals to Traffic. Next: LIVE-4522 (Hosts and events, Money, Site health, menu).",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/live-4521.mjs",
+    "evidence": "Fails on main (no Traffic or Members tab). Passes on this branch.",
+    "checked": "2026-12-18"
+  },
+  "closed": "2026-12-18",
+  "wave": "W7"
+}
