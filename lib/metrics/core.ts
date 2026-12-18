@@ -22,7 +22,7 @@ import { HOME_TZ } from '@/lib/time/home-zone'
 import { dayInZone, zonedWallClockToInstant } from '@/lib/time/zone'
 
 export type MetricKey = 'visitors' | 'new_members' | 'rsvps' | 'active_hosts' | 'mrr'
-export type MetricUnit = 'count' | 'cents'
+type MetricUnit = 'count' | 'cents'
 
 export interface MetricDef {
   key: MetricKey
@@ -97,7 +97,7 @@ export function metricDef(key: MetricKey): MetricDef {
 
 export type PersonClass = 'real' | 'staff' | 'test' | 'system' | 'unconfirmed'
 
-export interface PersonFacts {
+interface PersonFacts {
   isSystem: boolean
   /** profiles.web_role */
   webRole: string | null

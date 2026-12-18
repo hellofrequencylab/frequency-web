@@ -22,12 +22,12 @@ import { isOwnOrTestAddress, loadPeopleClasses } from './people'
 const PAGE = 1000
 const MAX_PAGES = 20
 
-export interface SeriesPoint {
+interface SeriesPoint {
   label: string
   value: number
 }
 
-export interface MetricReading {
+interface MetricReading {
   def: MetricDef
   available: boolean
   /** Why it is not available, or a caveat on a number that is. */
@@ -92,7 +92,7 @@ export async function readNewMembers(now: Date = requestNow()): Promise<MetricRe
 }
 
 /** RSVPs: going RSVPs by real people and outside guests, made in the window. */
-export async function readRsvps(now: Date = requestNow()): Promise<MetricReading> {
+async function readRsvps(now: Date = requestNow()): Promise<MetricReading> {
   try {
     const { current, previous } = rollingWeeks(now)
     const buckets = weekBuckets(now)
@@ -124,7 +124,7 @@ export async function readRsvps(now: Date = requestNow()): Promise<MetricReading
 
 /** Real visitors: GA4 engaged sessions on the production host. GA keeps 30 days in this reader, so the
  *  line covers the weeks it can fill and no more. */
-export async function readVisitors(now: Date = requestNow()): Promise<MetricReading> {
+async function readVisitors(now: Date = requestNow()): Promise<MetricReading> {
   try {
     const reading = await getGoogleAnalyticsReading()
     if (reading.state !== 'available') return unavailable('visitors', reading.message)
@@ -156,7 +156,7 @@ export async function readVisitors(now: Date = requestNow()): Promise<MetricRead
 }
 
 /** Active hosts: Host health's own weekly-host count against the year-one target. */
-export async function readActiveHosts(): Promise<MetricReading> {
+async function readActiveHosts(): Promise<MetricReading> {
   const s = await loadHostHealthSummary().catch(() => null)
   if (!s?.available || s.outsideHostsWeekly === null) return unavailable('active_hosts', 'Host health could not be read just now.')
   return {
@@ -170,7 +170,7 @@ export async function readActiveHosts(): Promise<MetricReading> {
 }
 
 /** Monthly recurring revenue: Money's own number against its target. */
-export async function readMrr(now: Date = requestNow()): Promise<MetricReading> {
+async function readMrr(now: Date = requestNow()): Promise<MetricReading> {
   const m = await loadMoneySummary(now).catch(() => null)
   if (!m?.available) return unavailable('mrr', 'Money could not be read just now.')
   return {

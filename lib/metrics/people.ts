@@ -17,7 +17,7 @@ import { classifyPerson, isTestDomain, type PersonClass } from './core'
 const PAGE = 1000
 const MAX_PAGES = 50
 
-export interface PeopleClasses {
+interface PeopleClasses {
   byProfile: ReadonlyMap<string, PersonClass>
   /** False when the sign-in records could not be read: test and unconfirmed accounts then count as real. */
   signInsRead: boolean
