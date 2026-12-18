@@ -22,9 +22,6 @@ import { loadMemberSpaceManagement } from '@/lib/collective/member-spaces-store'
 import { MemberSpaceEditor } from './member-space-editor'
 import Link from 'next/link'
 import { addOnHref, addOnLabel } from '@/lib/pricing/addon-links'
-import { OwnThisThemeButton } from '@/components/themes/own-this-theme-button'
-import { SITE_THEMES, siteTheme } from '@/lib/theme/site-style'
-import { saleTwinOf } from '@/lib/theme/sale-twins'
 
 /** The add-ons a Space owner adds from inside the Space, in the order the /pricing add-ons section lists them. */
 // Vera AI left sale (LIVE-3670): included on every paid plan, so the custom domain is the one add-on here.
@@ -66,7 +63,6 @@ export async function BillingBody({ slug, initialPlan, initialPeriod }: { slug: 
   if (!canManage && !staffViewing) return null
 
   const brandName = space.brandName ?? space.name
-  const wornTheme = siteTheme(space.preferences)
 
   // PER-SPACE FUNCTION GATE (per-space-roles Phase 2). Plan and billing default to ADMIN (money is an
   // admin tool), reproducing the intended threshold. A staff janitor keeps the read-only preview.
@@ -87,11 +83,9 @@ export async function BillingBody({ slug, initialPlan, initialPeriod }: { slug: 
   // The plan lives on spaces.plan (untyped, ADR-246) — read it fail-safe.
   const { data: planRow } = (await createAdminClient()
     .from('spaces')
-    .select('plan, stripe_subscription_id, stripe_customer_id, claimed_at')
+    .select('plan, stripe_subscription_id, stripe_customer_id')
     .eq('id', space.id)
-    .maybeSingle()) as { data: { plan?: string | null; stripe_subscription_id?: string | null; stripe_customer_id?: string | null; claimed_at?: string | null } | null }
-  // A Founder (cash or card) has paid for its plan even with no subscription behind it: never offer it that plan again.
-  const { data: foundingRow } = await createAdminClient().from('founding_members').select('space_id').eq('space_id', space.id).limit(1).maybeSingle()
+    .maybeSingle()) as { data: { plan?: string | null; stripe_subscription_id?: string | null; stripe_customer_id?: string | null } | null }
   const currentPlan = asSpacePlan(planRow?.plan)
   const effectivePlan = asSpacePlan(space.plan)
   const hasInheritedBusiness = currentPlan === 'free' && effectivePlan === 'business'
@@ -199,17 +193,9 @@ export async function BillingBody({ slug, initialPlan, initialPeriod }: { slug: 
             verified: verification?.status === 'verified',
             inherited: hasInheritedBusiness,
             managed: !!manualAgreement,
-            unpaidClaim: Boolean(planRow?.claimed_at) && !billsThroughStripe && !manualAgreement && !foundingRow,
             sellable,
           }}
         />
-
-        {/* OWN YOUR LOOK (owner 2026-12-17): a Space on a private theme can buy its public twin right after its plan, in the
-            same visit, so the Founding Year and the theme rights are one sitting. The button shows only when the twin is on
-            offer to this Space (it re-checks on the server) and only to the owner. */}
-        {caps.isOwner && !staffViewing && saleTwinOf(wornTheme) ? (
-          <OwnThisThemeButton spaceId={space.id} themeId={wornTheme} themeLabel={SITE_THEMES.find((t) => t.id === wornTheme)?.label} />
-        ) : null}
 
         {/* ADD-ONS, ONE CLICK DOWN (R5, LIVE-2754): never in the plan cards, always a link away. Each link is the
             add-on's own /pricing/add/<key> route, which sends the owner to the right page inside this Space. */}
