@@ -54,11 +54,12 @@ describe('admin tab families (SCAN-1446)', () => {
     ])
   })
 
-  it('declares Insights: Overview, Traffic, Members, Site health, Email delivery (LIVE-4522, LIVE-4523, supersedes SCAN-1459)', () => {
+  it('declares Insights: Overview, Traffic, Search, Members, Site health, Email delivery (LIVE-4522, LIVE-4523, LIVE-4540, supersedes SCAN-1459)', () => {
     const family = ADMIN_TAB_FAMILIES.find((f) => f.label === 'Insights')!
     expect(family.tabs.map((t) => [t.label, t.leaf.href])).toEqual([
       ['Overview', '/admin/insights'],
       ['Traffic', '/admin/insights?tab=traffic'],
+      ['Search', '/admin/insights?tab=search'],
       ['Members', '/admin/insights?tab=members'],
       ['Site health', '/admin/site-watch'],
       ['Email delivery', '/admin/marketing/deliverability'],

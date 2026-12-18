@@ -467,6 +467,7 @@ export const STUDIO_LEAVES: readonly StudioLeaf[] = [
     adminNav: { section: 'vera-ai' } },
   // Insights sub pages (LIVE-4522): tabs of the Insights family, the same page and gate as the Overview.
   { id: 'insights-traffic', href: '/admin/insights?tab=traffic', label: 'Traffic', desc: 'Where visits come from: GA4 channels, landing pages and towns, Google search, QR and NFC scans, referrals.', icon: 'TrendingUp', min: 'janitor', staffDomain: 'insights', staffLevel: 'read' },
+  { id: 'insights-search', href: '/admin/insights?tab=search', label: 'Search', desc: 'Our Google searches and positions, and how we rank against competitors on the keywords we watch.', icon: 'Telescope', min: 'janitor', staffDomain: 'insights', staffLevel: 'read' },
   { id: 'insights-members', href: '/admin/insights?tab=members', label: 'Members', desc: 'Who joined, who came back, who is stuck.', icon: 'Users', min: 'janitor', staffDomain: 'insights', staffLevel: 'read' },
   { id: 'site-watch', href: '/admin/site-watch', label: 'Site health', desc: 'Is anything broken or slow: the daily Site Watch read of GA4, Search Console, speed, email, payments and crons.', icon: 'LifeBuoy', min: 'admin' },
   // Business Seeder (docs/BUSINESS-IMPORTER.md §8, P3). The operator console that pastes a
@@ -645,7 +646,7 @@ export const ADMIN_NAV_SPECS: readonly AdminNavSectionSpec[] = [
     href: '/admin/vera-ai', label: 'Vera AI', min: 'janitor', staffDomain: 'insights',
     groups: [
       { heading: 'Assistant', leaves: [{ leaf: 'vera-ai', family: 'Vera', tab: 'Config' }, { leaf: 'vera-help-gaps', tabOf: 'vera-ai', tab: 'Help gaps' }, { leaf: 'vera-studio', tabOf: 'vera-ai', tab: 'AI Studio' }, { leaf: 'marketing-market-read' }] },
-      { heading: 'Intelligence', leaves: [{ leaf: 'insights', family: 'Insights', tab: 'Overview' }, { leaf: 'insights-traffic', tabOf: 'insights', tab: 'Traffic' }, { leaf: 'insights-members', tabOf: 'insights', tab: 'Members' }, { leaf: 'site-watch', tabOf: 'insights', tab: 'Site health' }, { leaf: 'marketing-deliverability', tabOf: 'insights', tab: 'Email delivery' }, { leaf: 'marketing-agent' }] },
+      { heading: 'Intelligence', leaves: [{ leaf: 'insights', family: 'Insights', tab: 'Overview' }, { leaf: 'insights-traffic', tabOf: 'insights', tab: 'Traffic' }, { leaf: 'insights-search', tabOf: 'insights', tab: 'Search' }, { leaf: 'insights-members', tabOf: 'insights', tab: 'Members' }, { leaf: 'site-watch', tabOf: 'insights', tab: 'Site health' }, { leaf: 'marketing-deliverability', tabOf: 'insights', tab: 'Email delivery' }, { leaf: 'marketing-agent' }] },
     ],
   },
   {

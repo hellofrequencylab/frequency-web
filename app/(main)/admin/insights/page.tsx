@@ -11,6 +11,7 @@ import { EngagementTab } from '@/components/admin/insights/engagement-tab'
 import { OutcomesTab } from '@/components/admin/insights/outcomes-tab'
 import { IntelTab } from '@/components/admin/insights/intel-tab'
 import { TrafficTab } from '@/components/admin/insights/traffic-tab'
+import { SearchTab } from '@/components/admin/insights/search-tab'
 import { ExperienceTab } from './experience-tab'
 
 // The consolidated INSIGHTS suite (ADR-263): one tabbed surface that absorbed the six
@@ -27,7 +28,8 @@ import { ExperienceTab } from './experience-tab'
 // only consumer of the two RPCs behind it.
 export const dynamic = 'force-dynamic'
 
-const TAB_KEYS = ['overview', 'traffic', 'members'] as const
+// Search (LIVE-4540): our Google rankings against competitors. The tab strip shows it after Traffic (lib/nav/studio.ts).
+const TAB_KEYS = ['overview', 'traffic', 'members', 'search'] as const
 
 // Old tabs that merged into Traffic and Members (LIVE-4521), Host health and Money (LIVE-4522). Their URLs
 // redirect so bookmarks keep working.
@@ -78,6 +80,7 @@ export default async function InsightsPage({
       <div className="mt-2">
         {tab === 'overview' && <OverviewTab />}
         {tab === 'traffic' && <TrafficTab />}
+        {tab === 'search' && <SearchTab />}
         {tab === 'members' && <MembersTab />}
       </div>
     </AdminTemplate>
