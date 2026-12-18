@@ -172,8 +172,8 @@ describe('moduleIdsForScope', () => {
   it('the Growth dashboard (/admin/growth) resolves its blocks, in order, no leakage', () => {
     const g = moduleIdsForScope('/admin/growth')
     expect(g).toBe(ROUTE_MODULE_IDS['/admin/growth'])
-    // Default render order: funnel & activation, pipeline, expansion, the Manage grid, then Related.
-    expect(g).toEqual(['growth-funnel', 'growth-pipeline', 'growth-expansion', 'growth-manage', 'growth-related'])
+    // Default render order: pipeline, the Manage grid, then Related (the funnel and expansion KPIs moved to Insights, LIVE-4523).
+    expect(g).toEqual(['growth-pipeline', 'growth-manage', 'growth-related'])
   })
 
   it('the master-detail CRM home (/admin/crm) is NOT a module route — it composes its kit directly', () => {

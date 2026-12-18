@@ -43,17 +43,18 @@ describe('admin tab families (SCAN-1446)', () => {
     expect(tabs('Vera')).toEqual([['Config', '/admin/vera-ai?tab=vera'], ['Help gaps', '/admin/vera-ai?tab=help-gaps'], ['AI Studio', '/admin/vera-ai?tab=studio']])
   })
 
-  it('declares Marketing under People & Messages: Campaigns, Control panel, Automations, Nurture (SCAN-1458)', () => {
+  it('declares Marketing under People & Messages: Campaigns, Control panel, Automations, Nurture, Email stats (SCAN-1458, LIVE-4523)', () => {
     const family = ADMIN_TAB_FAMILIES.find((f) => f.label === 'Marketing')!
     expect(family.tabs.map((t) => [t.label, t.leaf.href])).toEqual([
       ['Campaigns', '/admin/crm/marketing'],
       ['Control panel', '/admin/marketing/messaging/control-panel'],
       ['Automations', '/admin/marketing/automations'],
       ['Nurture', '/admin/marketing/nurture'],
+      ['Email stats', '/admin/marketing/analytics'],
     ])
   })
 
-  it('declares Insights: Overview, Traffic, Members, Site health, Email delivery, then the tabs LIVE-4523 retires (LIVE-4522, supersedes SCAN-1459)', () => {
+  it('declares Insights: Overview, Traffic, Members, Site health, Email delivery (LIVE-4522, LIVE-4523, supersedes SCAN-1459)', () => {
     const family = ADMIN_TAB_FAMILIES.find((f) => f.label === 'Insights')!
     expect(family.tabs.map((t) => [t.label, t.leaf.href])).toEqual([
       ['Overview', '/admin/insights'],
@@ -61,9 +62,6 @@ describe('admin tab families (SCAN-1446)', () => {
       ['Members', '/admin/insights?tab=members'],
       ['Site health', '/admin/site-watch'],
       ['Email delivery', '/admin/marketing/deliverability'],
-      ['Marketing intel', '/admin/insights?tab=intel'],
-      ['Market read', '/admin/marketing/market-read'],
-      ['Email', '/admin/marketing/analytics'],
     ])
   })
 

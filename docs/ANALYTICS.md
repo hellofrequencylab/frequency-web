@@ -34,6 +34,11 @@ One tab strip covers them all (the Insights family in `lib/nav/studio.ts`, ADR-2
 (`/admin/hosts`) carries the city table (the old Expansion tab and Density by city) and Money
 (`/admin/money`) carries the old Finances table; both stay under Platform, Business, and the dashboard
 tiles open them.
+
+Retired 2026-12-18 (LIVE-4523): the 4-week forecast and its strategy list (projected from single-digit
+weekly counts), the experiments panel (0 experiments ever; code kept), and the funnel and expansion KPI
+blocks on `/admin/growth` (they live once, on Insights). Marketing intel sits on Members; Market read is a
+Vera AI link; email stats are the Email stats tab of Marketing, beside the sender.
 6. **Fail safe.** A source that does not answer is "not available", never a zero.
 
 | Number | Definition | Source |
@@ -55,7 +60,7 @@ never a percentage.
 
 ## Private Growth reporting
 
-The Growth tab at `/admin/insights?tab=growth` combines the existing chart, infographic and table
+The Growth tab at `/admin/insights?tab=members` (was `?tab=growth`) combines the existing chart, infographic and table
 primitives with a service-role-only `analytics_growth_snapshot(30)` reader. Every server action
 checks the Insights permission. Application deployment does not apply its database migration;
 release follows the reviewed migration and production acceptance process.
@@ -172,7 +177,7 @@ and Sentry's incidental vitals (tracing default) are NOT the dashboard source of
 
 `lib/analytics/journeys.ts` names the five journeys that decide the product's fate and, for
 each step, **which existing marker proves it**. No new tracking: the semantic ledger is live,
-and the registry only makes it queryable as a funnel. `/admin/insights?tab=experience` reads it.
+and the registry only makes it queryable as a funnel. `/admin/insights?tab=members` reads it.
 
 | Key | Funnel | Steps (marker → marker) |
 |---|---|---|
@@ -331,7 +336,7 @@ aggregates / `SECURITY DEFINER` RPCs, not raw scans). Panels:
 - **Community health** — circles forming/active, events, posts, invites.
 - **Acquisition** — GA4 headline numbers (traffic, top sources) via the GA Data API widget, or a link out.
 - **Realtime** — active members now.
-- **Experience** ✅ — `/admin/insights?tab=experience`: the five journey funnels and the page-speed
+- **Experience** ✅ — funnels on `/admin/insights?tab=members`, page speed on `/admin/site-watch` (LIVE-4522): the five journey funnels and the page-speed
   budget table (above). Two panels, each behind its own `<Suspense>`; the tab component lives at
   `app/(main)/admin/insights/experience-tab.tsx`, the reads at `lib/analytics/insights-read.ts`.
   No new menu row: `/admin/insights` is already a rail-bank destination, and this is a tab on it.
