@@ -56,6 +56,8 @@ vi.mock('@/lib/supabase/admin', () => ({
     rpc: () => ({ then: (resolve: (v: unknown) => unknown) => resolve({ data: null, error: null }) }),
   }),
 }))
+// after() needs a live request outside a test: run its work straight away so the counts can be asserted.
+vi.mock('next/server', async (orig) => ({ ...(await orig<typeof import('next/server')>()), after: (fn: () => unknown) => { void fn() } }))
 vi.mock('@/lib/auth', () => ({ getMyProfileId: async () => fx.profileId }))
 vi.mock('@/lib/analytics/track', () => ({ track: async () => undefined }))
 vi.mock('@/lib/engagement/events', () => ({ recordEngagementEvent: async () => ({ recorded: false }) }))
