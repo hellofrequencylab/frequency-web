@@ -13,6 +13,7 @@ import 'server-only'
 import { cache } from 'react'
 import { gaReportRequest, parseGaReportAsk, shapeGaReport } from '@/lib/analytics/ga-report'
 import { runGaReportBodies } from '@/lib/site-watch/google'
+import { isDatacenterTown } from '@/lib/site-watch/rules'
 
 interface GaChannelRow {
   channel: string
@@ -57,6 +58,53 @@ export const readGaTraffic = cache(async (): Promise<GaTraffic | null> => {
       .map((r) => ({ channel: String(r[0]) || '(not set)', sessions: Number(r[1]) || 0, engaged: Number(r[2]) || 0 }))
       .filter((r) => r.sessions > 0)
     return { engagedByDay, sessionsByDay, channels: channelRows, notes: [...days.notes, ...channels.notes].filter((n) => !n.includes('key events')) }
+  } catch {
+    return null
+  }
+})
+
+interface GaPlaceRow {
+  name: string
+  sessions: number
+  engaged: number
+}
+
+interface GaPlaces {
+  /** Last 30 days, most engaged first. */
+  landingPages: GaPlaceRow[]
+  /** Last 30 days, datacenter towns left out (they are crawlers, not people). */
+  cities: GaPlaceRow[]
+  /** Sessions from datacenter towns that were left out of `cities`. */
+  datacenterSessions: number
+  notes: string[]
+}
+
+/** Landing pages and towns for the Traffic tab (LIVE-4521). Null when GA4 could not be read. */
+export const readGaPlaces = cache(async (): Promise<GaPlaces | null> => {
+  const ask = parseGaReportAsk({
+    reports: [
+      { report: 'landing_pages', start: '30daysAgo', end: 'yesterday', limit: 25, orderBy: { name: 'engagedSessions', desc: true } },
+      { report: 'cities', start: '30daysAgo', end: 'yesterday', limit: 60, orderBy: { name: 'engagedSessions', desc: true } },
+    ],
+  })
+  if (!ask.ok) return null
+  try {
+    const { answers } = await runGaReportBodies(ask.reports.map((spec) => (host: string) => gaReportRequest(spec, host)))
+    const [landing, cities] = ask.reports.map((spec, i) => shapeGaReport(spec, answers[i]))
+    // landing_pages preset: landingPage, then sessions, engagedSessions, ...
+    const landingPages = landing.rows
+      .map((r) => ({ name: String(r[0]) || '(not set)', sessions: Number(r[1]) || 0, engaged: Number(r[2]) || 0 }))
+      .filter((r) => r.sessions > 0)
+    // cities preset: city, region, then sessions, engagedSessions, totalUsers.
+    let datacenterSessions = 0
+    const towns: GaPlaceRow[] = []
+    for (const r of cities.rows) {
+      const city = String(r[0]) || '(not set)'
+      const sessions = Number(r[2]) || 0
+      if (isDatacenterTown(city)) { datacenterSessions += sessions; continue }
+      if (sessions > 0) towns.push({ name: r[1] ? `${city}, ${String(r[1])}` : city, sessions, engaged: Number(r[3]) || 0 })
+    }
+    return { landingPages, cities: towns, datacenterSessions, notes: [...landing.notes, ...cities.notes].filter((n) => !n.includes('key events')) }
   } catch {
     return null
   }

@@ -328,7 +328,7 @@ export const STUDIO_LEAVES: readonly StudioLeaf[] = [
   // its authorized users can never find" shape the automations/nurture rows above record.
   // min/staffDomain mirror the page's own gate: requireAdmin('host', { staff: 'qr' }).
   { id: 'growth-links', href: '/admin/growth/links', label: 'Link Generator', desc: 'Compose a trackable link with campaign tags, then generate a short link and QR to share.', icon: 'QrCode', min: 'host', staffDomain: 'qr' },
-  { id: 'referrals', href: '/admin/referrals', label: 'Referrals', desc: 'The personal-code referral funnel: signups, activations, and top referrers.', icon: 'Share2', min: 'host', staffDomain: 'marketing',
+  { id: 'referrals', href: '/admin/insights?tab=traffic', label: 'Referrals', desc: 'The personal-code referral funnel: signups, activations, and top referrers.', icon: 'Share2', min: 'host', staffDomain: 'marketing',
     world: 'growth', worldLabel: 'Referrals', worldOrder: 2,
     adminNav: { section: 'growth', heading: 'Acquisition' } },
   { id: 'onboarding-controls', href: '/admin/onboarding-controls', label: 'Onboarding & referral controls', desc: 'Turn Next Steps prompts, popups, and referrals on or off.', icon: 'ToggleRight', min: 'janitor',

@@ -167,9 +167,10 @@ describe('inert tab rows', () => {
   it('finds every ?tab= href in the real catalog, including rows rule 1 cannot see', () => {
     const tabs = tabRows(CATALOG)
     expect(tabs.length).toBeGreaterThanOrEqual(MIN_TAB_ROWS)
-    // All four survivors are vera-ai, the one page that does read searchParams.
+    // Every survivor points at vera-ai or Insights, the pages that do read searchParams (Insights
+    // tabs since LIVE-4521: Referrals lives in Insights > Traffic).
     expect(tabs).toContain('/admin/vera-ai?tab=studio')
-    expect(tabs.every((t) => t.startsWith('/admin/vera-ai?'))).toBe(true)
+    expect(tabs.every((t) => /^\/admin\/(vera-ai|insights)\?/.test(t))).toBe(true)
     // The four inert rows were dropped by owner decision; nothing should reintroduce them.
     expect(tabs).not.toContain('/admin/programs?tab=content')
   })
