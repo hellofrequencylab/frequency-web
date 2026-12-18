@@ -16,6 +16,8 @@ const fx = vi.hoisted(() => ({
   profileId: null as string | null,
 }))
 
+// after() needs a live request outside a test: run its work straight away so the counts can be asserted.
+vi.mock('next/server', async (orig) => ({ ...(await orig<typeof import('next/server')>()), after: (fn: () => unknown) => { void fn() } }))
 vi.mock('@/lib/supabase/admin', () => ({
   createAdminClient: () => ({
     from: () => {
