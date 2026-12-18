@@ -75,18 +75,6 @@ export async function readWeekEvents() {
   }
 }
 
-/** Accounts made in the last seven days and in the seven before. System accounts are left out. */
-export async function readSignupWeeks(): Promise<{ last7: number; prior7: number }> {
-  const now = Date.now()
-  const count = async (from: number, to: number) => {
-    const { count: n, error } = await db().from('profiles').select('id', { count: 'exact', head: true }).eq('is_system', false).gte('created_at', iso(from)).lt('created_at', iso(to))
-    if (error || n === null) throw new Error(error?.message ?? 'count failed')
-    return n
-  }
-  const [last7, prior7] = await Promise.all([count(now - 7 * DAY, now), count(now - 14 * DAY, now - 7 * DAY)])
-  return { last7, prior7 }
-}
-
 /** Failed payments and disputes in the last seven days (Site Watch's own read). */
 export async function readPaymentTrouble() {
   return (await readPayments(db(), Date.now())) ?? { failed: 0, disputes: 0 }
