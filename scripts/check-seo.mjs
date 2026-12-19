@@ -99,6 +99,7 @@ const INTENTIONALLY_EXCLUDED = new Map([
   // LINK-ONLY partner pages (owner 2026-11-17, like /how): shared by link, never in search (lib/seo/link-only.ts).
   ['/build/facilities', 'robots noindex: link-only third-spaces vision for partners, listed on the /build index (lib/seo/link-only.ts)'],
   ['/build/lab', 'robots noindex: link-only Lab plan for partners, listed on the /build index (lib/seo/link-only.ts)'],
+  ['/build/system-map', 'Role-gated library page with LINK_ONLY_ROBOTS and buildGate, listed only in /build for approved viewers'],
   ['/subscribe', 'robots noindex (SCAN-1017): the newsletter form is reached from the footer, not from search; the index keeps the 24 pages that earn a visit'],
   // PARKED, not live: next.config.ts answers /stories with a temporary 302 to /the-community before the
   // filesystem router runs (owner ruling 2026-10-14, ADR-1747), so no visitor or crawler reaches this
