@@ -30,6 +30,9 @@ async function circles(term: string, hosts: boolean, ctx: ReadContext, spaceId: 
   if (hosts && !ctx.profileId) return 'Please sign in to look for a host.'
   let q = db().from('circles').select('name,slug,city,about,space_id,host_id')
     .in('status', [...LISTABLE_CIRCLE_STATUS])
+    // ADR-1015, axis 1. Service reads bypass RLS, so never name an unlisted Circle
+    // or its host. A listed Circle can still require approval or payment to join.
+    // Membership eligibility belongs to the separate join action (axis 2).
     .eq('unlisted', false)
   if (spaceId) q = q.eq('space_id', spaceId)
   if (hosts) q = q.not('host_id', 'is', null)
