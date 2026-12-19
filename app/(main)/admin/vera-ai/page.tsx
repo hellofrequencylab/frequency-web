@@ -20,7 +20,7 @@ import { RelatedAreas } from '@/components/admin/related-areas'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { getAiControlsData } from '@/app/(main)/admin/ai/load-ai'
 import { getStudioRead } from '@/lib/studio/recommendations'
-import { qualitySnapshot } from '@/lib/ai/vera/outcome-store'
+import { VERA_QUALITY_KIND, summarizeOutcomes } from '@/lib/ai/vera/outcomes'
 import { VeraTab } from '@/components/admin/vera-ai/vera-tab'
 import { HelpGapsTab } from '@/components/admin/vera-ai/help-gaps-tab'
 import { AiControlsTab } from '@/components/admin/vera-ai/ai-controls-tab'
@@ -340,4 +340,16 @@ async function VeraQuality() {
       </>}
     </section>
   )
+}
+
+// Called only after requireAdmin. Keep reads bounded and clearly disclose sampling.
+async function qualitySnapshot() {
+  try {
+    const { data, error } = await createAdminClient().from('interaction_events')
+      .select('props').eq('kind', VERA_QUALITY_KIND).eq('surface', 'vera').is('profile_id', null).is('session_id', null)
+      .gte('occurred_at', new Date(Date.now() - 30 * 86400000).toISOString())
+      .order('occurred_at', { ascending: false }).limit(501)
+    if (error || !data) return null
+    return { ...summarizeOutcomes(data.slice(0, 500)), sampled: data.length > 500 }
+  } catch { return null }
 }

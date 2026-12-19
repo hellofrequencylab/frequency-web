@@ -2,6 +2,7 @@
 // subjects, Space slugs, member IDs, or free text in the quality stream.
 import { TOPICS } from './recovery'
 
+export const VERA_QUALITY_KIND = 'vera_quality_v1'
 export const FEEDBACK = {
   helpful: 'Helpful',
   incorrect: 'Wrong information',

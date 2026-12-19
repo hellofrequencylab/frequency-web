@@ -5,6 +5,8 @@
 // "not yet in the generated types" notes below were stale by weeks, so the reads and writes here
 // are now plainly typed. platform_flags is typed too.
 
+import { VERA_QUALITY_KIND, type Feedback, type Outcome } from './vera/outcomes'
+import type { VeraTopic } from './vera/recovery'
 import { hasConsent } from '@/lib/consent/consent'
 import { log } from '@/lib/log'
 import { createAdminClient } from '@/lib/supabase/admin'
@@ -174,5 +176,21 @@ export async function logHelpQuery(input: {
     if (error) throw error
   } catch {
     log.warn('vera.help_log.unavailable', { source: 'help' })
+  }
+}
+
+// Only a bounded vocabulary is stored. Use the existing short-retention interaction
+// stream without assigning activity, rewards or traits to a profile.
+export async function recordQuality(profileId: string, result: Outcome | Feedback, topic: VeraTopic) {
+  try {
+    if (!(await hasConsent(profileId, 'analytics'))) return false
+    const { error } = await createAdminClient().from('interaction_events').insert({
+      kind: VERA_QUALITY_KIND, surface: 'vera', props: { result, topic, version: 1 },
+    })
+    if (error) throw error
+    return true
+  } catch {
+    log.warn('vera.quality.unavailable', { kind: VERA_QUALITY_KIND })
+    return false
   }
 }
