@@ -4,6 +4,7 @@ import { useState, useTransition } from 'react'
 import { manageMyMemory } from '@/app/(main)/settings/notifications/memory-actions'
 import { isError } from '@/lib/action-result'
 import type { MemoryReview, MemoryChange } from '@/lib/ai/memory'
+import { Input } from '@/components/ui/field'
 import { Button } from '@/components/ui/button'
 
 const labels = { interests: 'Interest', goals: 'Goal', neighborhood: 'Neighborhood', constraints: 'Preference' }
@@ -55,7 +56,7 @@ export function VeraMemoryPanel() {
                     {labels[field]} · {origin ? sources[origin.source] + ' · ' + origin.date : 'Source and date unavailable'}
                   </p>
                   {editing === i ? (
-                    <input className="w-full rounded-control border border-border bg-surface p-2 text-body-sm text-text"
+                    <Input className="w-full"
                       aria-label={'Edit ' + labels[field]} maxLength={500} value={value} onChange={e => setValue(e.target.value)} />
                   ) : <p className="break-words text-body-sm text-text">{detail}</p>}
                 </div>

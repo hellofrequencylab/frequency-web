@@ -1,5 +1,5 @@
 {
-  "id": "LIVE-4548",
+  "id": "LIVE-4552",
   "title": "Verify Vera memory saves, protect corrections and expose member controls",
   "lane": "live",
   "priority": "P1",
@@ -12,8 +12,8 @@
   "detail": "Memory writes verify persistence, reject conflicts and keep approved facts through summarization. Privacy settings let the signed-in owner inspect, edit, forget and erase. The summary job pages through idle members and counts committed writes only. Development checks use synthetic state. Live acceptance requires a signed-in save, correction, erase and reload, including a rejected write.",
   "verify": {
     "kind": "cmd",
-    "cmd": "node node_modules/vitest/vitest.mjs run --no-cache --maxWorkers=1 lib/ai/memory-integrity.test.ts",
-    "evidence": "Exercises failed reads and writes, concurrent changes, list capacity, erasure, correction, summary paging and failure counts.",
+    "cmd": "node scripts/probes/vera/memory-saves.mjs",
+    "evidence": "Runs the memory store against synthetic successful, missing and conflicting receipts, read failure, consent and capacity. Additional correction and summary coverage in lib/ai/memory-integrity.test.ts.",
     "checked": "2026-12-19"
   },
   "closed": "2026-12-19",
