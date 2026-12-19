@@ -151,7 +151,7 @@ export function ShearCollectiveMap({ siteBase }: { siteBase: string }) {
           <button type="button" aria-label="Close guide" onClick={() => ref.current?.close()}><LineIcon d="m6 6 12 12M18 6 6 18" /></button>
         </div>
         <div className="sm-body">
-          <h2 id={id + '-title'}>{area ? area.name : 'What brings you here?'}</h2>
+          <h2 id={id + '-title'}>{area ? area.name : 'Where would you like to begin?'}</h2>
           {area && selected ? (
             <>
               <p>{area.lead}</p>

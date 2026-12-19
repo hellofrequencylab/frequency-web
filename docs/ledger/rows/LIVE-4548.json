@@ -1,15 +1,15 @@
 {
   "id": "LIVE-4548",
-  "title": "Build the visitor map into the Shear Karma Healing Collective website",
+  "title": "Build the Healing Collective visitor map and private overview into Shear Karma",
   "lane": "live",
   "priority": "P1",
   "size": "M",
   "status": "done",
   "source": {
     "file": "lib/sites/shear-collective.ts",
-    "ref": "Owner request, 2026-12-19. Redesign the Frequency site as the Healing Collective and remove the previous salon content."
+    "ref": "Owner request, 2026-12-19. Redesign the Frequency website and publish the map interface, keeping the operational records private."
   },
-  "detail": "Ten published pages use the Shear theme. The new map guides visitors to eight destinations. The grouped menu and crawl index list the authored pages. Former appointment, contact, Spotlight and named retail paths point to Collective pages. Retired journal content returns 404. Billing, booking inventory, the independent website and unrelated Spaces are unchanged.",
+  "detail": "Ten published pages use the Shear theme. The new map guides visitors to eight destinations. The grouped menu and crawl index list the authored pages. Former appointment, contact, Spotlight and named retail paths point to Collective pages. Retired journal content returns 404. Billing, booking inventory, the independent website and unrelated Spaces are unchanged. The full systems map checks the hosted admin pass before reading reviewed data from the existing private overview. Only the interface ships with the app.",
   "verify": {
     "kind": "grep-present",
     "pattern": "isShearCollectiveSite\\(space.slug, website\\)",

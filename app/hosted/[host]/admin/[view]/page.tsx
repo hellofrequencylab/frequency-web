@@ -4,6 +4,8 @@ import { readSiteStyle, siteLook, siteLookOverrides, siteTheme } from '@/lib/the
 import { notFound, redirect } from 'next/navigation'
 import { resolveHostedSpace } from '@/lib/sites/hosted'
 import { appOrigin, normalizeHost } from '@/lib/sites/host'
+import { isShearCollectiveSite } from '@/lib/sites/shear-collective'
+import { publishedWebsiteSnapshot } from '@/lib/sites/editor/state'
 import { readWebsitePublished } from '@/lib/spaces/website'
 import { mensworkAccentVars, mensworkSeason, mensworkSign } from '@/lib/theme/menswork'
 import { SITE_ADMIN_COOKIE, siteAdminHandoffPath, siteAdminView } from '@/lib/sites/site-admin-pass'
@@ -31,8 +33,8 @@ import { envFlag, envStringOrNull } from '@/lib/env/string'
 // Never cached: the page reads its pass cookie, so it renders per request and nothing private is stored
 // for anyone else. No pass, or one that no longer opens this site (lib/sites/site-admin.ts), sends the
 // person to the Frequency console's handoff, which signs them in if needed, checks they run the Space and
-// sends them straight back here. A site that is not published or not on the Menswork theme has no admin
-// pages (404).
+// sends them straight back here. Shear Karma uses the overview for its private Collective map.
+// Other themes keep their existing editor-only access.
 //
 // THE SITE'S OWN HEADER (owner ask 2026-10-08: "keep the same header / menu through the site... a double
 // menu with admin settings in blue"). Both pages sit inside the website's chrome (site-chrome.tsx): its
@@ -47,10 +49,18 @@ export default async function SiteAdminPage({ params, searchParams }: { params: 
   const host = normalizeHost(decodeURIComponent(hostParam))
   const space = view ? await resolveHostedSpace(host) : null
   if (!view || !space) notFound()
-  if (view !== 'editor' && (!readWebsitePublished(space.preferences) || siteTheme(space.preferences) !== 'bold')) notFound()
+  const collectiveMap = view === 'overview' && host === 'shearkarma.frequencylocal.com' &&
+    isShearCollectiveSite(space.slug, publishedWebsiteSnapshot(space.preferences))
+  if (view !== 'editor' && (!readWebsitePublished(space.preferences) || (!collectiveMap && siteTheme(space.preferences) !== 'bold'))) notFound()
 
   const token = (await cookies()).get(SITE_ADMIN_COOKIE)?.value
   if (!(await siteAdminAllowed(token, host, space))) redirect(`${appOrigin()}${siteAdminHandoffPath(space.slug, view)}`)
+
+  if (collectiveMap) {
+    const { ShearSystemsMap } = await import('@/components/sites/admin/shear-map/systems-map')
+    const { programOverview } = await readSpacePrivateState(space.id)
+    return <ShearSystemsMap overview={programOverview} />
+  }
 
   if (view === 'editor') return <WebsiteEditorPage host={host} space={space} token={token!} builder={builderV3Requested((await searchParams).builder, envFlag('BUILDER_V3'), builderV3Cohort(envStringOrNull('BUILDER_V3_SPACES')), space.slug) ? 'v3' : undefined} />
 

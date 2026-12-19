@@ -10,7 +10,7 @@ describe('Shear Collective visitor map', () => {
       .toEqual(pages.map(slug => siteBase.replace(/\/+$/, '') + '/' + slug).sort())
     expect(html).not.toMatch(/salon|glossgenius|\/manage|\/admin|\/book|\/join|shearkarma\.com/i)
     expect(html.match(/aria-haspopup="dialog"/g)).toHaveLength(9)
-    expect(html).toContain('What brings you here?')
+    expect(html).toContain('Where would you like to begin?')
     expect(html).toContain('Close guide')
     expect(html).toContain('var(--shk-leaf)')
   })
