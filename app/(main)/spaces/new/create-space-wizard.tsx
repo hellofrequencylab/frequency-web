@@ -2,12 +2,15 @@
 
 import { useState, useTransition } from 'react'
 import Link from 'next/link'
+import { buttonClasses } from '@/components/ui/button'
 import { Select } from '@/components/ui/select'
 import { type FqIconName } from '@/components/frequency/icon'
 import { isError } from '@/lib/action-result'
 import { ENTITLEMENT_LABEL } from '@/lib/core/entitlement'
 import { isSafeSlug } from '@/lib/theme/validate'
-import { createSpace } from '@/lib/spaces/provision'
+import { finishSetup, saveSetup } from './setup-actions'
+import { readSetup, type SpaceSetup } from './space-setup'
+import { useSetupDraft } from './use-setup-draft'
 import { SPACE_MANIFEST } from '@/lib/studio/entities/space'
 import {
   WIZARD_INTENTS,
@@ -53,19 +56,9 @@ const INTENT_ICON: Record<string, FqIconName> = {
   donations: 'giveback',
 }
 
-export function CreateSpaceWizard({
-  choices,
-  initialChoiceId,
-  initialPlan = 'free',
-  initialName = '',
-  initialIntents = [],
-  presetLabels = {},
-  heardAboutOptions = [],
-  pickerEnabled = false,
-  arrivedNiche = null,
-  arrivedTheme = null,
-  claimedThemes = [],
-}: {
+interface WizardProps {
+  profileId: string
+  savedSetup?: string
   /** Show the four-question picker before the wizard (ADR-1883, behind SPACE_PICKER_ENABLED). */
   pickerEnabled?: boolean
   /** The niche a /for door named (query or funnel cookie), already validated by the page. Saved on the
@@ -88,43 +81,96 @@ export function CreateSpaceWizard({
   initialIntents?: readonly string[]
   /** choice id -> the starting setup it opens with, for the last step's summary. */
   presetLabels?: Record<string, string | null>
-}) {
+}
+
+export function CreateSpaceWizard(props: WizardProps) {
+  const [draft] = useState(() => readSetup(props.savedSetup, { ...props, steps: STEPS.map(step => step.key) }))
+  const [decision, decide] = useState<'resume' | 'fresh' | null>(null)
+  const [pending, start] = useTransition()
+  const [failed, setFailed] = useState(false)
+  if (draft && !decision) {
+    return (
+      <section className="space-y-4 rounded-card border border-border bg-surface p-5">
+        <h2 className="font-display text-card-title font-bold">Continue setting up your Space?</h2>
+        <p>You left off at {draft.picking ? 'the starting questions' : STEP_LABEL[draft.step]}. You can review every choice before creating your Space.</p>
+        <div className="flex flex-wrap gap-4">
+          <button type="button" className={buttonClasses()} disabled={pending} onClick={() => decide('resume')}>Continue setup</button>
+          <button type="button" className={buttonClasses('ghost')} disabled={pending} onClick={() => start(async () => {
+            if (await saveSetup(props.profileId, null, 1).catch(() => false)) decide('fresh')
+            else setFailed(true)
+          })}>Discard and start over</button>
+        </div>
+        {failed && <p role="alert">Could not discard this draft. Reload and try again.</p>}
+      </section>
+    )
+  }
+  const resume = decision === 'resume' ? draft : null
+  return <ActiveWizard {...props} resume={resume} arrivedTheme={resume ? resume.arrivedTheme : props.arrivedTheme} arrivedNiche={resume ? resume.arrivedNiche : props.arrivedNiche} />
+}
+
+function ActiveWizard({
+  profileId, resume,
+  choices,
+  initialChoiceId,
+  initialPlan = 'free',
+  initialName = '',
+  initialIntents = [],
+  presetLabels = {},
+  heardAboutOptions = [],
+  pickerEnabled = false,
+  arrivedNiche = null,
+  arrivedTheme = null,
+  claimedThemes = [],
+}: WizardProps & { resume: SpaceSetup | null }) {
   // A nonprofit plan points at the nonprofit Mode unless a funnel already chose one.
   const planType = choiceTypeForPlan(initialPlan)
   const planChoice = planType ? choices.find((c) => c.type === planType)?.id : undefined
-  const plan = initialPlan
-  const [intents, setIntents] = useState<string[]>([...initialIntents])
+  const plan = resume?.plan ?? initialPlan
+  const [intents, setIntents] = useState<string[]>(resume?.intents ?? [...initialIntents])
   // No niche is assumed: the default is the general service setup unless a funnel or the nonprofit plan chose.
   const [choiceId, setChoiceId] = useState(
-    initialChoiceId ?? planChoice ?? choices.find((c) => c.id === 'business:service')?.id ?? choices[0]?.id ?? '',
+    resume?.choiceId ?? initialChoiceId ?? planChoice ?? choices.find((c) => c.id === 'business:service')?.id ?? choices[0]?.id ?? '',
   )
-  const [choiceTouched, setChoiceTouched] = useState(false)
+  const [choiceTouched, setChoiceTouched] = useState(resume?.choiceTouched ?? false)
   // "Decide later" on the goals step: no picks, the general setup, switchable any time.
-  const [decideLater, setDecideLater] = useState(false)
-  const [name, setName] = useState(initialName)
-  const [slug, setSlug] = useState(initialName ? handleFromName(initialName) : '')
-  const [slugTouched, setSlugTouched] = useState(false)
-  const [visibility, setVisibility] = useState<SpaceVisibility>('network')
-  const [heardAbout, setHeardAbout] = useState('')
+  const [decideLater, setDecideLater] = useState(resume?.decideLater ?? false)
+  const [name, setName] = useState(resume?.name ?? initialName)
+  const [slug, setSlug] = useState(resume?.slug ?? (initialName ? handleFromName(initialName) : ''))
+  const [slugTouched, setSlugTouched] = useState(resume?.slugTouched ?? false)
+  const [visibility, setVisibility] = useState<SpaceVisibility>(resume?.visibility ?? 'network')
+  const [heardAbout, setHeardAbout] = useState(resume?.heardAbout ?? '')
   // A plan hint that arrived already chosen starts past the plan step's question, not past the step.
-  const [index, setIndex] = useState(0)
+  const [index, setIndex] = useState(resume ? STEPS.findIndex(s => s.key === resume.step) : 0)
   const [error, setError] = useState<string | null>(null)
   // The door a refusal names (a new Space after the beta needs Crew: /upgrade, LIVE-2902).
   const [errorHref, setErrorHref] = useState<string | null>(null)
   // The picker runs first when it is on; its answers (or the door's niche) ride into createSpace.
-  const [picking, setPicking] = useState(pickerEnabled)
-  const [picked, setPicked] = useState<PickerDone>({ niche: arrivedNiche, action: null, feel: null, site: null })
+  const [picking, setPicking] = useState(resume?.picking ?? pickerEnabled)
+  const [picked, setPicked] = useState<PickerDone>(resume?.picked ?? { niche: arrivedNiche, action: null, feel: null, site: null })
   // The look step: the theme a /themes page named is the starting pick; null means "pick later".
-  const [theme, setTheme] = useState<MegaThemeId | null>(arrivedTheme)
+  const [theme, setTheme] = useState<MegaThemeId | null>(resume ? resume.theme : arrivedTheme)
+  const [pickerIndex, setPickerIndex] = useState(resume?.pickerIndex ?? 0)
   const [pending, start] = useTransition()
 
   const suggested = suggestModeForIntents(intents, choices.map((c) => c.id))
   // Until the owner picks a setup by hand, the setup follows the picks.
-  const activeChoiceId = !choiceTouched && !initialChoiceId && suggested ? suggested : choiceId
+  const activeChoiceId = !choiceTouched && (resume || !initialChoiceId) && suggested ? suggested : choiceId
   // Two setups can share a name (Coach); only those wear their hint so every chip reads differently.
   const labelCounts: Record<string, number> = {}
   for (const c of choices) labelCounts[c.label] = (labelCounts[c.label] ?? 0) + 1
   const choice = choices.find((c) => c.id === activeChoiceId) ?? choices[0]
+
+  const sync = useSetupDraft(profileId, {
+    step: STEPS[index].key, choiceId: activeChoiceId, choiceTouched: choiceTouched || (!resume && !!initialChoiceId),
+    decideLater, intents, plan, name, slug, slugTouched, visibility, heardAbout, picking, pickerIndex,
+    picked, theme, arrivedTheme, arrivedNiche,
+  }, (picking ? pickerIndex : index) + 1)
+  const status = (
+    <div className="mb-3 text-meta text-muted" role="status">
+      {sync.label}
+      {sync.retry && <button type="button" className="ml-2 underline" onClick={sync.retry}>Try again</button>}
+    </div>
+  )
 
   function onNameChange(v: string) {
     setName(v)
@@ -136,7 +182,8 @@ export function CreateSpaceWizard({
     setError(null)
     setErrorHref(null)
     start(async () => {
-      const result = await createSpace({
+      await sync.pause()
+      const result = await finishSetup(profileId, {
         type: choice.type,
         modeVariant: choice.variant,
         name: name.trim(),
@@ -150,8 +197,7 @@ export function CreateSpaceWizard({
         action: picked.action,
         feel: picked.feel,
         site: picked.site,
-      })
-      // createSpace redirects on success, so we only reach here on a returned error.
+      }).finally(sync.unfreeze)
       if (result && isError(result)) {
         setError(result.error)
         setErrorHref('href' in result ? result.href : null)
@@ -164,14 +210,21 @@ export function CreateSpaceWizard({
 
   if (picking) {
     return (
-      <SpacePicker
+      <>{status}<SpacePicker
+        answers={picked}
+        index={pickerIndex}
+        setIndex={setPickerIndex}
+        onChange={(patch) => setPicked(current => ({ ...current, ...patch }))}
         arrivedNiche={arrivedNiche}
         onDone={(answers) => {
           setPicked(answers)
           setPicking(false)
         }}
-        onSkip={() => setPicking(false)}
-      />
+        onSkip={() => {
+          setPicked({ niche: arrivedNiche, action: null, feel: null, site: null })
+          setPicking(false)
+        }}
+      /></>
     )
   }
 
@@ -283,7 +336,7 @@ export function CreateSpaceWizard({
   const goalsLine = intents.length ? `${intents.length} ${intents.length === 1 ? 'goal' : 'goals'}` : 'Goals open'
 
   return (
-    <CreateFlow
+    <>{status}<CreateFlow
       steps={flowSteps}
       index={index}
       onIndexChange={setIndex}
@@ -318,6 +371,6 @@ export function CreateSpaceWizard({
           </dl>
         </>
       }
-    />
+    /></>
   )
 }

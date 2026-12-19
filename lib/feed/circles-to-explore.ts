@@ -15,12 +15,32 @@ interface ExploreCircle {
   memberCount: number
   place: string | null
   distanceMi: number | null
+  reason?: string
+}
+
+// Only rank already-visible rows. Never place the member's intake words in a
+// query, link, analytics event or rendered label. Stable ties preserve proximity.
+export function firstCircle(rows: ExploreCircle[], interests: string[]) {
+  const words = (s: string) => s.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []
+  const omit = new Set(['and', 'the', 'for', 'with', 'from', 'people', 'friends', 'group', 'meet', 'new', 'near', 'community'])
+  const tags = new Set(words(interests.join(' ')).filter(w => w.length >= 3 && !omit.has(w)))
+  const points = (s: string) => [...new Set(words(s))].filter(w => tags.has(w)).length
+  const ranked = rows.map(row => ({
+    row, score: 2 * points(row.name) + points(row.about ?? ''),
+  })).sort((a, b) => b.score - a.score)
+  const best = ranked[0]
+  if (!best) return []
+  const reason = best.score > 0 ? 'Matches an interest you shared'
+    : best.row.distanceMi != null ? 'Closest of these Circles'
+    : 'Most members among these Circles'
+  return [{ ...best.row, reason }, ...ranked.slice(1).map(entry => entry.row)]
 }
 
 export async function loadCirclesToExplore(args: {
   mine: string[]
   home: { lat: number; lng: number } | null
   limit?: number
+  welcomeInterests?: string[]
 }): Promise<ExploreCircle[]> {
   const limit = args.limit ?? 3
   try {
@@ -63,7 +83,7 @@ export async function loadCirclesToExplore(args: {
     if (args.home) {
       rows.sort((a, b) => (a.distanceMi ?? 1e9) - (b.distanceMi ?? 1e9) || b.memberCount - a.memberCount)
     }
-    return rows.slice(0, limit)
+    return (args.welcomeInterests ? firstCircle(rows, args.welcomeInterests) : rows).slice(0, limit)
   } catch {
     return []
   }

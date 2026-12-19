@@ -1,11 +1,11 @@
 ---
 title: Your first week on Frequency
-description: A quick welcome, then Vera points you to your first Circle, and a six-task Founder's First Week to earn your first badge.
+description: Pick an activity, explore a Circle with Vera and earn your first badge during Founder’s First Week.
 category: getting-started
 order: 2
 group: Start here
 published: 2026-06-03
-updated: 2026-11-18
+updated: 2026-12-19
 audience: member
 featureKeys: [onboarding]
 keywords: [new member, onboarding, get started, where is everything, navigation, menu, vera, first badge]
@@ -22,7 +22,7 @@ The welcome also asks how you heard about us. It is optional, and you can skip i
 
 ## Meet Vera
 
-Vera is the guide who keeps this place running. Right after you join, she uses what you told us to point you toward a Circle that fits. She is a bridge to your people, not a chatbot to hang out with: once she has pointed you somewhere real, she steps aside.
+Your first visit starts with an activity you can try this week. With Vera’s memory on, look below it for **Vera’s pick** among the Circles you can explore. When there is a match, Vera uses an interest you chose to share. Otherwise she can point you to a nearby or popular Circle. Tap a Circle to learn about it. You choose whether to join.
 
 Where to find her: the Vera tab at the foot of the right column, next to your Vault. On a phone, tap **Menu**, then **Ask Vera**.
 

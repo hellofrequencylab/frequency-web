@@ -8,8 +8,8 @@ import { SystemNotice } from '../shared/system-notice'
 // door to a real group, with the Circles index one tap away. When there is nothing to suggest, the
 // section says so and offers to start one (LIVE-1022, LIVE-1023).
 
-export async function ExploreSection({ mine, home, lead }: { mine: string[]; home: { lat: number; lng: number } | null; lead: string }) {
-  const circles = await loadCirclesToExplore({ mine, home })
+export async function ExploreSection({ mine, home, lead, welcomeInterests }: { welcomeInterests?: string[]; mine: string[]; home: { lat: number; lng: number } | null; lead: string }) {
+  const circles = await loadCirclesToExplore({ mine, home, welcomeInterests })
   return (
     <section aria-label="Circles to explore">
       <div className="fa-sh">
@@ -35,6 +35,7 @@ export async function ExploreSection({ mine, home, lead }: { mine: string[]; hom
                 <span className="fa-explore-ph ph" style={phStyle(c.imageUrl)} aria-hidden />
                 <span className="fa-explore-txt">
                   <b>{c.name}</b>
+                  {c.reason && <span className="t2">Vera’s pick · {c.reason}</span>}
                   <span className="t2">{meta}</span>
                   {c.about && <span className="fa-explore-about">{c.about}</span>}
                 </span>

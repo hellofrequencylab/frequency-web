@@ -1,6 +1,5 @@
 'use client'
 
-import { useState } from 'react'
 import { SparkShell } from '@/components/studio/spark'
 import { TextField } from '@/components/spaces/space-form'
 import { MEGA_NICHES, type MegaNicheId } from '@/lib/theme/mega-theme'
@@ -53,21 +52,22 @@ function PickerPreview({ niche, action, feel }: { niche: string | null; action: 
 }
 
 export function SpacePicker({
-  arrivedNiche,
+  arrivedNiche, answers, index, onChange, setIndex,
   onDone,
   onSkip,
 }: {
   /** A niche a door already named, validated by the page. */
   arrivedNiche: MegaNicheId | null
+  answers: PickerDone
+  index: number
+  onChange: (patch: Partial<PickerDone>) => void
+  setIndex: (index: number) => void
   onDone: (answers: PickerDone) => void
   onSkip: () => void
 }) {
   const questions = pickerQuestions(arrivedNiche)
-  const [index, setIndex] = useState(0)
-  const [niche, setNiche] = useState<string | null>(arrivedNiche)
-  const [action, setAction] = useState<string | null>(null)
-  const [feel, setFeel] = useState<string | null>(null)
-  const [site, setSite] = useState('')
+  const { niche, action, feel } = answers
+  const site = answers.site ?? ''
 
   const current = questions[index]
   const nicheId = (MEGA_NICHES as readonly string[]).includes(niche ?? '') ? (niche as MegaNicheId) : null
@@ -110,8 +110,7 @@ export function SpacePicker({
               aria-pressed={niche === n.id}
               title={n.hint}
               onClick={() => {
-                setNiche(n.id)
-                setAction(null)
+                onChange({ niche: n.id, action: null })
               }}
             >
               {n.label}
@@ -122,8 +121,7 @@ export function SpacePicker({
             className={niche === 'other' ? 'chip on' : 'chip'}
             aria-pressed={niche === 'other'}
             onClick={() => {
-              setNiche('other')
-              setAction(null)
+              onChange({ niche: 'other', action: null })
             }}
           >
             {PICKER_COPY.niche.other}
@@ -134,7 +132,7 @@ export function SpacePicker({
       {current === 'action' && (
         <div className="chips flex flex-wrap gap-2" role="group" aria-label="The one thing you want people to do">
           {actionsForNiche(nicheId).map((a) => (
-            <button key={a} type="button" className={action === a ? 'chip on' : 'chip'} aria-pressed={action === a} onClick={() => setAction(a)}>
+            <button key={a} type="button" className={action === a ? 'chip on' : 'chip'} aria-pressed={action === a} onClick={() => onChange({ action: a })}>
               {PICKER_ACTION_LABEL[a]}
             </button>
           ))}
@@ -152,7 +150,7 @@ export function SpacePicker({
                 aria-pressed={feel === f.id}
                 disabled={!f.live}
                 title={f.hint}
-                onClick={() => setFeel(f.id)}
+                onClick={() => onChange({ feel: f.id })}
               >
                 {f.label}
                 {!f.live && <span className="meta"> {PICKER_COPY.feel.soon}</span>}
@@ -164,7 +162,7 @@ export function SpacePicker({
       )}
 
       {current === 'site' && (
-        <TextField id="picker-site" label="Your site" hint="Optional. Skip it and nothing is lost." value={site} onChange={setSite} placeholder={PICKER_COPY.site.placeholder} maxLength={300} />
+        <TextField id="picker-site" label="Your site" hint="Optional. Skip it and nothing is lost." value={site} onChange={(value) => onChange({ site: value })} placeholder={PICKER_COPY.site.placeholder} maxLength={300} />
       )}
 
       <PickerPreview niche={nicheId} action={action} feel={feel} />

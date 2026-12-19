@@ -16,6 +16,8 @@ import { setupPresetForMode } from '@/lib/pricing/bundles'
 import { parsePlanHint, parseWizardHints } from '@/lib/spaces/create-wizard'
 import type { SpaceType } from '@/lib/spaces/types'
 import { getVeraConfig } from '@/lib/ai/vera/config'
+import { loadStagedDraft } from '@/lib/studio/draft-store'
+import { SETUP_SCOPE } from './space-setup'
 import { CreateSpaceWizard } from './create-space-wizard'
 import { claimedThemeIds } from '@/lib/theme/exclusives'
 
@@ -120,6 +122,9 @@ export default async function NewSpacePage({
       back={{ href: '/spaces/directory', label: 'Spaces' }}
     >
       <CreateSpaceWizard
+        key={profileId}
+        profileId={profileId}
+        savedSetup={(await loadStagedDraft(profileId, SETUP_SCOPE))?.values.setup}
         choices={choices}
         initialChoiceId={initialChoiceId}
         initialPlan={initialPlan}
