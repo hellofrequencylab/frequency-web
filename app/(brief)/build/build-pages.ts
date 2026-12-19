@@ -24,6 +24,14 @@ export const BUILD_PAGES: BuildPage[] = [
     imageAlt: 'Inside a Frequency Lab, a concept render',
   },
   {
+    href: '/build/system-map',
+    kicker: 'Interactive map',
+    title: 'Frequency system map',
+    summary: 'Follow a group of neighbors from their first gathering to a Circle of their own. Explore all five parts of Frequency.',
+    image: '/brand/frequency/photos/boc-circle-dusk.jpg',
+    imageAlt: 'A Circle gathering at dusk',
+  },
+  {
     href: '/build/how',
     kicker: 'Advisor brief',
     title: 'How Frequency works, and where the money comes from',
