@@ -1,0 +1,25 @@
+{
+  "id": "LIVE-4548",
+  "title": "Build the visitor map into the Shear Karma Healing Collective website",
+  "lane": "live",
+  "priority": "P1",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "lib/sites/shear-collective.ts",
+    "ref": "Owner request, 2026-12-19. Redesign the Frequency site as the Healing Collective and remove the previous salon content."
+  },
+  "detail": "Ten published pages use the Shear theme. The new map guides visitors to eight destinations. The grouped menu and crawl index list the authored pages. Former appointment, contact, Spotlight and named retail paths point to Collective pages. Retired journal content returns 404. Billing, booking inventory, the independent website and unrelated Spaces are unchanged.",
+  "verify": {
+    "kind": "grep-present",
+    "pattern": "isShearCollectiveSite\\(space.slug, website\\)",
+    "paths": [
+      "components/sites/site-page.tsx",
+      "lib/sites/hosted-crawl.ts"
+    ],
+    "evidence": "The renderer and crawler use the same site guard. The navigation and route tests cover the intended links, legacy pages and other Spaces.",
+    "checked": "2026-12-19"
+  },
+  "closed": "2026-12-19",
+  "wave": "W7"
+}

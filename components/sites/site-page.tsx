@@ -3,7 +3,7 @@ import { Suspense } from 'react'
 import Link from 'next/link'
 import { readSitePageStyle, servicesDials, siteRootDials, siteLook, siteDials, siteLookOverrides } from '@/lib/theme/site-style'
 import { themeEditor } from '@/lib/themes/editor-dials'
-import { notFound } from 'next/navigation'
+import { notFound, redirect } from 'next/navigation'
 import type { Metadata } from 'next'
 import { ArrowRight, Radio } from 'lucide-react'
 import { readHeaderCtaPreference, resolveHeaderCta } from '@/lib/spaces/header-cta'
@@ -123,7 +123,8 @@ import { siteAdminNavLinks } from '@/components/sites/site-admin-bar'
 import { SITE_CALENDAR_SLUG, SitePublicCalendar } from '@/components/sites/site-public-calendar'
 import { JsonLd } from '@/components/json-ld'
 import { config } from '@/lib/page-editor/config'
-import { publishedWebsitePage, publishedWebsiteSnapshot, resolveWebsiteChrome, resolveWebsiteChromeCta } from '@/lib/sites/editor/state'
+import { isShearCollectiveSite, shearCollectiveDestination } from '@/lib/sites/shear-collective'
+import { publishedWebsiteSnapshot, resolveWebsiteChrome, resolveWebsiteChromeCta } from '@/lib/sites/editor/state'
 import { refreshAssetRefUrls } from '@/lib/library/resolve-refs'
 import { loadWebsiteFeatures } from '@/lib/sites/editor/live-data'
 import { docHasLivePlanRoles, docHasLiveShopRoles, docHasNewWorldBlocks, docHasNewWorldWall } from '@/lib/sites/new-world-live'
@@ -133,6 +134,7 @@ import { docHasTravelBlocks } from '@/lib/sites/travel-live-from'
 import { loadTravelLive } from '@/lib/sites/travel-live-load'
 import { websiteThemeVars, WEBSITE_TOKEN_CSS } from '@/lib/sites/editor/theme'
 import { getSpaceContentData, getSpaceSeriesRows } from '@/lib/spaces/content-data'
+import { ShearCollectiveMap } from '@/components/sites/shear-collective-map'
 import { WebsiteDocument } from '@/components/sites/website-document'
 import { NetworkAccount, NetworkSearch, type SearchItem } from '@/components/sites/network-header-tools'
 import { siteEntitySchema } from '@/lib/jsonld'
@@ -206,7 +208,9 @@ export async function siteEventMetadata(slug: string, eventSlug: string): Promis
 export async function siteProductMetadata(slug: string, productId: string): Promise<Metadata> {
   const space = await projectLocalSiteSpace(await getSiteSpace(slug))
   if (!space || !readWebsitePublished(space.preferences)) return { title: 'Site', robots: { index: false } }
-  const brandName = resolveSiteHeaderBrand(space, publishedWebsiteSnapshot(space.preferences)).name
+  const website = publishedWebsiteSnapshot(space.preferences)
+  const brandName = resolveSiteHeaderBrand(space, website).name
+  if (isShearCollectiveSite(space.slug, website) && shearCollectiveDestination('shop', productId)) return { title: { absolute: brandName }, robots: { index: false } }
   const product = await readSiteProduct(space.id, productId)
   return {
     title: { absolute: product ? `${product.title} | ${brandName}` : brandName },
@@ -220,7 +224,9 @@ export async function siteProductMetadata(slug: string, productId: string): Prom
 export async function siteJournalMetadata(slug: string, journalSlug: string): Promise<Metadata> {
   const space = await projectLocalSiteSpace(await getSiteSpace(slug))
   if (!space || !readWebsitePublished(space.preferences)) return { title: 'Site', robots: { index: false } }
-  const brandName = resolveSiteHeaderBrand(space, publishedWebsiteSnapshot(space.preferences)).name
+  const website = publishedWebsiteSnapshot(space.preferences)
+  const brandName = resolveSiteHeaderBrand(space, website).name
+  if (isShearCollectiveSite(space.slug, website) && shearCollectiveDestination('journal', journalSlug)) return { title: { absolute: brandName }, robots: { index: false } }
   const entry = await readSiteJournalEntry(space.id, journalSlug)
   if (!entry) return { title: { absolute: brandName }, robots: { index: false } }
   const title = `${entry.title} | ${brandName}`
@@ -242,7 +248,9 @@ export async function siteJournalMetadata(slug: string, journalSlug: string): Pr
 export async function siteJoinMetadata(slug: string, tierId: string): Promise<Metadata> {
   const space = await projectLocalSiteSpace(await getSiteSpace(slug))
   if (!space || !readWebsitePublished(space.preferences)) return { title: 'Site', robots: { index: false } }
-  const brandName = resolveSiteHeaderBrand(space, publishedWebsiteSnapshot(space.preferences)).name
+  const website = publishedWebsiteSnapshot(space.preferences)
+  const brandName = resolveSiteHeaderBrand(space, website).name
+  if (isShearCollectiveSite(space.slug, website) && shearCollectiveDestination('join', tierId)) return { title: { absolute: brandName }, robots: { index: false } }
   const tier = await readSiteJoinTier(space.id, tierId)
   return {
     title: { absolute: tier ? `Join ${tier.name} | ${brandName}` : brandName },
@@ -256,11 +264,13 @@ export async function siteMetadata(slug: string, pageSlug: string = HOME_SLUG): 
   if (!space) return { title: 'Site', robots: { index: false } }
   if (isLocalSiteProjection(space)) return { title: { absolute: 'The Group · Local draft preview' }, robots: { index: false, follow: false } }
   // The Space's brand, with the published website's own name over it (lib/sites/site-brand.ts, LIVE-699).
-  const brandName = resolveSiteHeaderBrand(space, readWebsitePublished(space.preferences) ? publishedWebsiteSnapshot(space.preferences) : null).name
+  const website = readWebsitePublished(space.preferences) ? publishedWebsiteSnapshot(space.preferences) : null
+  const brandName = resolveSiteHeaderBrand(space, website).name
   if (!readWebsitePublished(space.preferences)) {
     return { title: `${brandName} website coming soon`, robots: { index: false } }
   }
-  const websitePage = publishedWebsitePage(space.preferences, pageSlug)
+  if (isShearCollectiveSite(space.slug, website) && shearCollectiveDestination(pageSlug)) return { title: { absolute: brandName }, robots: { index: false } }
+  const websitePage = website?.pages.find((p) => p.slug === pageSlug) ?? null
   // The private Daniel Tyack kit draws its own seven pages (LIVE-3162), saved in the website or not.
   const kitTheme = readSitePageStyle(space.preferences, pageSlug).theme
   const kitPage = danielTyackPageOf(kitTheme, space.slug, pageSlug)
@@ -485,6 +495,17 @@ export async function SitePage({
         )}
       </AccentScope>
     )
+  }
+
+  // Only the published Collective site replaces the previous guest-facing destinations.
+  // Existing guests still manage and confirm bookings through the separate token routes.
+  const shearCollective = isShearCollectiveSite(space.slug, website)
+  if (shearCollective) {
+    const destination = shearCollectiveDestination(pageSlug, productId ?? joinTierId ?? journalSlug)
+    if (destination) {
+      if (destination === 'gone' || !website?.pages.some((page) => page.slug === destination)) notFound()
+      redirect(siteHref(siteBase, destination))
+    }
   }
 
   // The private Daniel Tyack kit (LIVE-3162): its seven pages are a self-styled kit with live events and working
@@ -733,7 +754,7 @@ export async function SitePage({
       <SiteChrome
         brandName={websiteChrome.name}
         homeHref={homeHref}
-        links={links}
+        links={shearCollective ? pages.map((page) => ({ label: page.label, href: siteHref(siteBase, page.slug), current: page.slug === pageSlug })) : links}
         cta={netSite ? null : chromeCta}
         themeFonts={!!website || hasChosenTheme(space.preferences)}
         skin={skin}
@@ -780,6 +801,8 @@ export async function SitePage({
             gatheringsHref={pages.some((p) => p.slug === 'gatherings') ? siteHref(siteBase, 'gatherings') : null}
             askHref={siteLinks.contactHref ?? siteLinks.formHref ?? (siteLinks.email ? `mailto:${siteLinks.email}` : null)}
           />
+        ) : shearCollective && websitePage?.slug === 'map' ? (
+          <ShearCollectiveMap siteBase={siteBase} />
         ) : website && websitePage && mwLive ? (
           <WebsiteDocument doc={websitePage.doc} theme={editorTheme} config={config} metadata={{ space: websiteSpace, websiteFeatures }} live={mwLive} links={siteLinks} origin={origin} title={websitePage.label} />
         ) : model ? (

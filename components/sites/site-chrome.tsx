@@ -67,7 +67,7 @@ import type { FooterBadgeMode } from '@/lib/sites/site-badge'
 import { SiteSkinStyle } from './site-skin-style'
 import { AidenTyackBar, AidenTyackLogo, AIDEN_TYACK_CHROME_COPY } from './aiden-tyack-chrome'
 import { JackUpTheVibeLogo, JUV_CHROME_COPY } from './jack-up-the-vibe-chrome'
-import { ShearLogo, ShearFooterBrand, shearFooterColumns, shearNavLinks, SHEAR_CHROME_COPY } from './shear-chrome'
+import { ShearLogo, ShearFooterBrand, ShearCollectiveFooterBrand, isShearCollective, shearFooterColumns, shearNavLinks, SHEAR_CHROME_COPY } from './shear-chrome'
 import { BoutiqueLogo, BoutiqueFooterBrand, boutiqueFooterColumns, boutiqueNavLinks, BOUTIQUE_CHROME_COPY } from './boutique-chrome'
 import type { SiteLook } from '@/lib/theme/site-style'
 import { HouseHeader, type HouseHeaderLink, type SiteLogoMode } from './house-header'
@@ -290,6 +290,7 @@ export function SiteChrome({
   // Shear draws the round leaf-wreath mark (ink on Linen, sand on Evening and the forest footer) and closes on the forest footer with the
   // quiet credit line (components/sites/shear-chrome.tsx).
   const shk = skin?.theme === 'shear'
+  const shkCollective = shk && isShearCollective(spaceSlug, tagline, links)
   // Boutique, Shear's public twin, draws the Space's name as a wide light wordmark (or its uploaded logo) and closes on the same forest
   // footer with the quiet credit line (components/sites/boutique-chrome.tsx).
   const btq = skin?.theme === 'boutique'
@@ -304,8 +305,8 @@ export function SiteChrome({
   // Aiden Tyack splits its menu round the lockup (the design's Header): the first three pages on the left, the rest on the right. The
   // name is the way home, so Home leaves the menu; the right-hand pages ride in the tools slot (the phone menu still lists them all).
   const atLinks = at ? links.filter((l) => l.href !== homeHref && !/^home$/i.test(l.label)) : null
-  // Shear sorts its pages into the design's mega menu: Services and About open panels; Gatherings and Memberships stay plain.
-  const shkLinks: HouseHeaderLink[] | null = skin?.theme === 'shear' ? shearNavLinks(links, homeHref, cta?.href ?? null) : null
+  // The Shear skin groups links by the destinations in the published menu.
+  const shkLinks: HouseHeaderLink[] | null = skin?.theme === 'shear' ? shearNavLinks(links, homeHref, cta?.href ?? null, shkCollective) : null
   const btqLinks: HouseHeaderLink[] | null = btq ? boutiqueNavLinks(links, homeHref, cta?.href ?? null) : null
   const atRight = atLinks && atLinks.length > 3 ? (
     <span className="at-nav-right">
@@ -336,7 +337,7 @@ export function SiteChrome({
   )
   const year = new Date().getFullYear()
   const tkColumns = tk ? templeKitFooterColumns(links, null) : []
-  const shkColumns = shk ? shearFooterColumns(links, footer?.columns) : []
+  const shkColumns = shk ? shearFooterColumns(links, footer?.columns, shkCollective) : []
   const btqColumns = btq ? boutiqueFooterColumns(links, footer?.columns) : []
   const svIcon = (href: string | null, text: string) => {
     const Icon = href && /^tel:/i.test(href) ? Phone : href && /^mailto:/i.test(href) ? Mail : /\d\s*[ap]\b|\d:\d\d|\b(am|pm)\b/i.test(text) ? Clock : MapPin
@@ -471,7 +472,7 @@ export function SiteChrome({
               </>
             ) : (
               <>
-                {shk ? <ShearFooterBrand /> : btq ? <BoutiqueFooterBrand blurb={footer?.blurb ?? tagline ?? null} /> : (tk || at || juv ? footer?.blurb : footer?.blurb ?? tagline) && <p>{footer?.blurb ?? tagline}</p>}
+                {shkCollective ? <ShearCollectiveFooterBrand /> : shk ? <ShearFooterBrand /> : btq ? <BoutiqueFooterBrand blurb={footer?.blurb ?? tagline ?? null} /> : (tk || at || juv ? footer?.blurb : footer?.blurb ?? tagline) && <p>{footer?.blurb ?? tagline}</p>}
                 {kitFoot && !sv && cta && (
                   <a className="sv-btn sv-btn--accent" href={cta.href} {...(cta.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>
                     <span>{cta.label}</span>
