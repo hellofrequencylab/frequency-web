@@ -1,0 +1,24 @@
+{
+  "id": "LIVE-4547",
+  "title": "Explore the Frequency system map from the Build library",
+  "lane": "live",
+  "priority": "P2",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "app/(marketing)/build/system-map/page.tsx",
+    "ref": "Owner request, 2026-12-19. Map the community and creator sides of all five areas in the regular site shell."
+  },
+  "detail": "The System Map opens in Stage with a Commons option. The directory, linked branch details and circular views share one editable graph. The library gate runs before the server assembles the document.",
+  "verify": {
+    "kind": "grep-present",
+    "pattern": "await buildGate\\('system-map'",
+    "paths": [
+      "app/(marketing)/build/system-map/page.tsx"
+    ],
+    "evidence": "The route checks the library grant before rendering. The map tests exercise the locked state, all destinations, the directory and both themes.",
+    "checked": "2026-12-19"
+  },
+  "closed": "2026-12-19",
+  "wave": "W7"
+}
