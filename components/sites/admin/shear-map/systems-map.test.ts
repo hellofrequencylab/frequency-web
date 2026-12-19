@@ -19,13 +19,14 @@ describe('Shear Karma private overview', () => {
   })
 
   it('rejects missing or unreviewed data', async () => {
-    expect(await mapDocument('')).toBeNull()
-    expect(await mapDocument('```json collective-map-v1\n{}\n```')).toBeNull()
+    expect(await mapDocument('', '')).toBeNull()
+    expect(await mapDocument('```json collective-map-v1\n{}\n```', '')).toBeNull()
   })
 
   it('assembles the search and booking example without exposing private records in the codebase', async () => {
     const fixture = { rows: ['</script><script>unsafe'], mods: [] }
-    const doc = await renderMapDocument(JSON.stringify(fixture))
+    const doc = await renderMapDocument(JSON.stringify(fixture), ':root{--fixture:1}')
+    expect(doc).toContain(':root{--fixture:1}')
     expect(doc).not.toContain('@@')
     expect(doc).toContain('function priceExplanation')
     expect(doc).toContain('Search map')

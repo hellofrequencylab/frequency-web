@@ -7,7 +7,7 @@ async function sendFaces(frame: HTMLIFrameElement) {
   const styles = getComputedStyle(frame)
   const lookup = new Map<string, string>()
   const clean = (s: string) => s.trim().replace(/['"]/g, '')
-  for (const [token, alias] of [['display', 'Play'], ['sans', 'Mona']] as const) {
+  for (const [token, alias] of [['display', 'Playfair'], ['sans', 'Mona Sans']] as const) {
     const family = clean(styles.getPropertyValue('--font-shk-' + token).split(',')[0] || '')
     if (family) lookup.set(family, alias)
   }
@@ -34,8 +34,8 @@ async function sendFaces(frame: HTMLIFrameElement) {
         for (const byte of bytes) binary += String.fromCharCode(byte)
         const italic = rule.style.fontStyle === 'italic'
         return '@font-face{font-family:' + name + ';font-style:' + (italic ? 'italic' : 'normal') +
-          ';font-weight:' + (name === 'Mona' ? '200 900' : '300 900') + ';font-stretch:' +
-          (name === 'Mona' ? '75% 125%' : '87% 112.5%') + ';src:url(data:font/woff2;base64,' + btoa(binary) + ')}'
+          ';font-weight:' + (name === 'Mona Sans' ? '200 900' : '300 900') + ';font-stretch:' +
+          (name === 'Mona Sans' ? '75% 125%' : '87% 112.5%') + ';src:url(data:font/woff2;base64,' + btoa(binary) + ')}'
       })().catch(() => ''))
     }
   }

@@ -81,7 +81,7 @@ function siteTree(){
 function sites(){return intro('Audit sources','Sites <em>& links</em>',"Follow a listing to its original page or check which offerings reference it.",btn('map','Return to map '+ic('right')))+siteTree()+'<div class="toolbar">'+input('siteFind','Search pages, providers and domains')+'</div><div id="dest"></div>'}
 function siteResults(q=''){
  q=q.toLowerCase();let a=Object.keys(D.src).filter(k=>D.src[k].join(' ').toLowerCase().includes(q)||areaFor(k).toLowerCase().includes(q));let s='<div class="cap">'+a.length+' destinations</div>';
- for(let [g,keys] of Object.entries(groupBy(a,areaFor)))s+='<section class="sheet"><h3>'+g+'</h3><div class="sitegrid">'+keys.map(k=>{let [label,url]=D.src[k];return '<div class="slot"><div class="between">'+link(k)+btn('src'+k,'Uses '+ic('more'),'link')+'</div><small>'+esc(url.replace('https://',''))+'</small></div>'}).join('')+'</div></section>';
+ for(let [g,keys] of Object.entries(groupBy(a,areaFor)))s+='<section class="sheet"><h3>'+g+'</h3><div class="sitegrid">'+keys.map(k=>{let [,url]=D.src[k];return '<div class="slot"><div class="between">'+link(k)+btn('src'+k,'Uses '+ic('more'),'link')+'</div><small>'+esc(url.replace('https://',''))+'</small></div>'}).join('')+'</div></section>';
  let more=D.extras.filter(x=>x.includes(q));if(more.length)s+=cap('Additional routes')+'<p class="copy">'+esc(D.directoryNote)+' </p><div class="sitegrid">'+more.map(p=>'<div class="slot route">/'+p+'</div>').join('')+'</div>';
  $('dest').innerHTML=s
 }
@@ -90,7 +90,7 @@ const repo=D.repository;
 function frequency(){
  let s=intro('Collective &nbsp; / &nbsp; Operator view','Frequency <em>Spaces</em>','All entries in the Space module catalog are listed below. Access depends on plan, role and configuration. Paths describe the platform and do not imply a live Collective.',btn('branchC7','Business tools '+ic('right')));
  s+=architecture();
- for(let [t,a] of Object.entries(groupBy(D.mods,m=>m[1]))){s+=cap(t+' · '+a.length);s+=a.map(([label,group,path,desc,id])=>'<details><summary><span>'+esc(label)+'</span></summary><div class="detail"><div class="route">'+esc(path?'/spaces/{slug}'+path:'Owner settings only')+'</div><p>'+esc(desc)+'</p>'+ext(repo+'lib/admin/modules/space-modules.ts','Module definition')+'</div></details>').join('')}
+ for(let [t,a] of Object.entries(groupBy(D.mods,m=>m[1]))){s+=cap(t+' · '+a.length);s+=a.map(([label,,path,desc])=>'<details><summary><span>'+esc(label)+'</span></summary><div class="detail"><div class="route">'+esc(path?'/spaces/{slug}'+path:'Owner settings only')+'</div><p>'+esc(desc)+'</p>'+ext(repo+'lib/admin/modules/space-modules.ts','Module definition')+'</div></details>').join('')}
  return s
 }
 const flows=D.flows;
@@ -101,7 +101,7 @@ const rowbtn=(label,dest,subt='')=>btn(dest,'<span>'+esc(label)+(subt?'<small>'+
 const coreAssoc=[[0],[1],[2,4],[3],[3],[3],[4],[0,1]];
 const glue=D.relationships;
 function branch(id){
- let idx=+id.slice(1),[title,desc,icon,key,path]=D.sec[idx],ar=rows.filter(r=>r.cat===id);
+ let idx=+id.slice(1),[title,,,,path]=D.sec[idx],ar=rows.filter(r=>r.cat===id);
  let s=(path?'<div class="route">'+path+'</div>':'')+'<p>'+glue[idx]+'</p>';
 
  {s+='<div class="toolbar">'+btn(idx===0||idx===3?'demo':idx===7?'frequency':'flow'+[0,1,5,0,2,2,4][idx],(idx===0||idx===3?'Try room booking':idx===7?'See all modules':'Follow the path')+ic('right'),'btn filled')+btn('sources'+idx,'Current listings')+'</div>';
@@ -161,7 +161,7 @@ function render(){header();main.innerHTML=({map,inventory,sites,frequency,audit,
  if(view==='demo'){trial.forEach((v,i)=>$('c'+i).onchange=e=>{trial[i]=+e.target.value;updateDemo()});updateDemo()}
 }
 function go(act){
- if(act==='mode'){night=!night;document.documentElement.classList.toggle('night',night);header();return}
+ if(act==='mode'){night=!night;document.documentElement.classList.toggle('night',night);document.documentElement.dataset.th=night?'night':'day';header();return}
  if(act==='export')return csv();
  if(act==='close')return closeD();
  if(act==='prev'){let [id,q,y]=stack.pop();show(id,true);if(q&&$('lookup')){$('lookup').value=q;look(q)}dr.scrollTop=y;return}
@@ -293,7 +293,7 @@ render();document.fonts.ready.then(wires);
     return a===query?6:a.startsWith(query)?5:a.includes(query)?4:query.split(' ').every(w=>a.includes(w))?3:b.includes(query)?2:1;
   };
   const entries=[
-    ...D.sec.map(([label,hint,,key,path],i)=>[label,'branchC'+i,'Map · '+hint,path]),
+    ...D.sec.map(([label,hint,,,path],i)=>[label,'branchC'+i,'Map · '+hint,path]),
     ...flows.map(([label,steps],i)=>[label,'flow'+i,'Member path',steps]),
     ...D.mods.map(([label,group,path,description,id],i)=>[label,'module'+i,'Frequency · '+group,[path,description,id].join(' ')]),
     ...rows.map((r,i)=>[r.name,'rec'+i,[rowLabel(r),r.group,r.price].filter(Boolean).join(' · '),[sectionName(r),r.status,r.path,r.note,...r.src.map(k=>D.src[k][0])].join(' ')]),

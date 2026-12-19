@@ -623,7 +623,7 @@ export async function SitePage({
     siteMenuLinks(space, { homeHref, pages, hasContact: contactInMenu, booking, origin }, siteBase, model?.nav ?? []) ??
     (skin && pageLinks.length > 0 ? mensworkSiteMenu(homeHref, pages, pageLinks) : [...(model?.nav ?? []), ...pageLinks])
   // The Temple Kit header marks the page being read (its clay underline); other skins draw their menu as it was.
-  const admin = siteAdminLinks(origin, space.slug, siteBase, null, netSite ? 'network' : boldSite ? undefined : 'builder')
+  const admin = netSite ? siteAdminLinks(origin, space.slug, siteBase, null, 'network') : boldSite ? siteAdminLinks(origin, space.slug, siteBase, null) : siteAdminLinks(origin, space.slug, siteBase, null, 'builder')
   if (shearCollective) admin.menu.push({ label: 'Systems map', href: siteBase === '' ? '/admin/overview' : origin + siteAdminHandoffPath(space.slug, 'overview') })
   const here = siteHref(siteBase, pageSlug)
   const links = templeKitSite || travelSite ? menu.map((l) => (l.href === here ? { ...l, current: true } : l)) : menu
