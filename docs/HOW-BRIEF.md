@@ -11,6 +11,7 @@ kept out of `app/sitemap.ts`, the site nav and `app/robots.ts` DISALLOW (a block
 |---|---|---|
 | `/build` | The library index: the viewer's shelves and cards | `app/(brief)/build/page.tsx`, rows in `build_categories` / `build_items` |
 | `/build/vision` | The Frequency Vision, Encinitas: the whole plan in seven chapters | `app/(brief)/build/vision/` (generated, below) |
+| `/build/system-map` | Interactive system map with Stage and Commons views | `app/(marketing)/build/system-map/` |
 | `/build/how` | How Frequency works, and where the money comes from (the advisor brief) | `app/(brief)/build/how/` |
 | `/build/facilities` | Frequency third spaces: the facilities vision | `app/(marketing)/build/facilities/page.tsx` |
 | `/build/lab` | The Lab, the 2028 third-space plan | `app/(marketing)/build/lab/page.tsx` |
