@@ -22,13 +22,107 @@ export const SHEAR_CHROME_COPY = {
 } as const
 
 interface FooterLink { label: string; href: string }
+
+/** The Collective uses the same private skin as the original site. The short menu still carries the Collective tagline.
+ *  Read the last path segment so custom labels, previews under a path and the hosted site all work. */
+function collectiveKey(link: FooterLink) {
+  const slug = link.href.split(/[?#]/, 1)[0]?.replace(/\/+$/, '').split('/').pop()
+  return (slug || link.label.trim()).toLowerCase()
+}
+
+export function isShearCollective(spaceSlug: string | null | undefined, tagline: string | null | undefined, links: readonly FooterLink[]) {
+  if (spaceSlug !== 'shearkarma') return false
+  if (tagline?.trim() === 'Healing Collective · Carlsbad, California') return true
+  return links.some((l) => collectiveKey(l) === 'rooms') && links.some((l) => collectiveKey(l) === 'practitioners')
+}
+
+const COLLECTIVE_DETAILS = new Map<string, string>([
+  ['collective', 'Propose a workshop or ask about joining'],
+  ['practitioners', 'Meet the people behind each practice'],
+  ['events', 'Circles, sound baths and group sessions'],
+  ['calendar', 'Find a date that works for you'],
+  ['gatherings', 'Circles, sound baths and group sessions'],
+  ['workshops', 'Classes, workshops and training'],
+  ['rooms', 'Compare private rooms and the main space'],
+  ['membership', 'See practitioner benefits and room rates'],
+  ['memberships', 'See practitioner benefits and room rates'],
+  ['shop', 'Sessions and goods from the Collective'],
+  ['visit', 'Find us in Carlsbad or send a message'],
+  ['contact', 'Send a question to the Collective'],
+])
+
+function collectiveGroup(link: FooterLink) {
+  switch (collectiveKey(link)) {
+    case 'calendar':
+    case 'events':
+    case 'gatherings':
+    case 'workshops':
+      return 'Gather'
+    case 'collective':
+    case 'rooms':
+    case 'membership':
+    case 'memberships':
+      return 'Host'
+    default:
+      return 'Explore'
+  }
+}
+
+function collectiveNav(pages: readonly ShearNavLink[]): ShearNavLink[] {
+  const out: ShearNavLink[] = []
+  const schedule = pages.find((l) => collectiveKey(l) === 'calendar') ?? pages.find((l) => collectiveKey(l) === 'gatherings')
+  const panel = (label: string, lyric: string, items: readonly ShearNavLink[]) => {
+    const first = items[0]
+    if (!first) return
+    if (items.length === 1) {
+      out.push(first)
+      return
+    }
+    out.push({
+      label, href: first.href, current: items.some((l) => l.current),
+      mega: {
+        lyric,
+        links: items.map((l) => ({ label: l.label, href: l.href, desc: COLLECTIVE_DETAILS.get(collectiveKey(l)) ?? null })),
+        feature: label === 'Explore' && schedule ? {
+          title: schedule.label, desc: 'Find your next gathering in Carlsbad', href: schedule.href,
+          img: '/sites/shear/photos/leaf-blades.webp', pos: 'center',
+        } : null,
+      },
+    })
+  }
+  out.push(...pages.filter((l) => collectiveKey(l) === 'map').map((l) => ({ ...l, label: 'Map' })))
+  panel('Explore', 'Meet the Collective.', pages.filter((l) => collectiveGroup(l) === 'Explore' && !['map', 'shop'].includes(collectiveKey(l))))
+  panel('Gather', 'Find a time to join us.', pages.filter((l) => collectiveGroup(l) === 'Gather'))
+  panel('Host', 'Bring your practice to Carlsbad.', pages.filter((l) => collectiveGroup(l) === 'Host'))
+  out.push(...pages.filter((l) => collectiveKey(l) === 'shop'))
+  return out
+}
+
+export function ShearCollectiveFooterBrand() {
+  return (
+    <>
+      <p className="shk-footer-line">Healing Collective</p>
+      <address className="shk-footer-address">
+        <span>2810 Pio Pico Drive, Suite B</span>
+        <span>Carlsbad, CA 92008</span>
+      </address>
+    </>
+  )
+}
+
 const VISIT = /salon|spa|healing|gathering|book/i
 const BELONG = /member|collective|gift|rent|space/i
 
 /** The design's footer columns from the site's own pages: Visit (the salon, spa, healing and gatherings), Belong (memberships, the
  *  Collective) and Story (everything else). A footer the Space wrote keeps its own columns. */
-export function shearFooterColumns(links: readonly FooterLink[], saved: readonly { title: string; links: FooterLink[]; lines?: string[] }[] | null | undefined) {
+export function shearFooterColumns(links: readonly FooterLink[], saved: readonly { title: string; links: FooterLink[]; lines?: string[] }[] | null | undefined, collective = false) {
   if (saved?.length) return saved.map((c) => ({ title: c.title, links: c.links, lines: c.lines }))
+  if (collective) {
+    const pages = links.filter((l) => !/^home$/i.test(l.label))
+    return ['Explore', 'Gather', 'Host']
+      .map((title) => ({ title, links: pages.filter((l) => collectiveGroup(l) === title) }))
+      .filter((c) => c.links.length > 0)
+  }
   const visit: FooterLink[] = []
   const belong: FooterLink[] = []
   const story: FooterLink[] = []
@@ -102,8 +196,9 @@ export interface ShearNavLink {
   mega?: { lyric: string; links: { label: string; desc: string | null; href: string }[]; feature: { title: string; desc: string; href: string; img: string; pos: string } | null } | null
 }
 
-export function shearNavLinks(links: readonly { href: string; label: string; current?: boolean }[], homeHref: string, bookHref: string | null): ShearNavLink[] {
+export function shearNavLinks(links: readonly { href: string; label: string; current?: boolean }[], homeHref: string, bookHref: string | null, collective = false): ShearNavLink[] {
   const pages = links.filter((l) => l.href !== homeHref && !/^home$/i.test(l.label))
+  if (collective) return collectiveNav(pages)
   const services = pages.filter((l) => SERVICES.test(l.label) && !PLAIN.test(l.label))
   const plain = pages.filter((l) => PLAIN.test(l.label))
   const about = pages.filter((l) => !services.includes(l) && !plain.includes(l))

@@ -1,6 +1,7 @@
 import { readWebsitePublished } from '@/lib/spaces/website'
 import { readProfilePages } from '@/lib/spaces/profile-pages'
 import { publishedWebsiteSnapshot } from '@/lib/sites/editor/state'
+import { isShearCollectiveSite } from '@/lib/sites/shear-collective'
 import { SITE_BOOK_SLUG, SITE_CONTACT_SLUG, siteServesContactPage } from '@/lib/sites/house-theme'
 import { appOrigin, normalizeHost } from '@/lib/sites/host'
 import { resolveHostedSpace } from '@/lib/sites/hosted'
@@ -41,16 +42,18 @@ export async function resolveHostedCrawlTarget(hostParam: string): Promise<Hoste
  *  form is placed, then Book when the Space takes bookings, LIVE-835), with their nav labels. The caller
  *  reads `takesBookings` (lib/sites/site-booking.ts readSiteBooking), the same rule that serves `/book`. */
 export function hostedSitePages(
-  space: Pick<Space, 'preferences'>,
+  space: Pick<Space, 'preferences'> & Partial<Pick<Space, 'slug'>>,
   takesBookings = false,
 ): { slug: string; label: string }[] {
-  const pages = (publishedWebsiteSnapshot(space.preferences)?.pages ?? readProfilePages(space.preferences)).map((p) => ({ slug: p.slug, label: p.label }))
+  const website = publishedWebsiteSnapshot(space.preferences)
+  const pages = (website?.pages ?? readProfilePages(space.preferences)).map((p) => ({ slug: p.slug, label: p.label }))
+  if (isShearCollectiveSite(space.slug, website)) return pages
   if (siteServesContactPage(space.preferences)) pages.push({ slug: SITE_CONTACT_SLUG, label: 'Contact' })
   if (takesBookings) pages.push({ slug: SITE_BOOK_SLUG, label: 'Book' })
   return pages
 }
 
 /** The page slugs a published site's sitemap lists (home first, then the Space's own pages). */
-export function hostedSitemapSlugs(space: Pick<Space, 'preferences'>, takesBookings = false): string[] {
+export function hostedSitemapSlugs(space: Pick<Space, 'preferences'> & Partial<Pick<Space, 'slug'>>, takesBookings = false): string[] {
   return hostedSitePages(space, takesBookings).map((p) => p.slug)
 }

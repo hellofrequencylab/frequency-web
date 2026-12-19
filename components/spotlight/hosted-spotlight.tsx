@@ -1,5 +1,7 @@
 import type { Metadata } from 'next'
 import type { Space } from '@/lib/spaces/types'
+import { publishedWebsiteSnapshot } from '@/lib/sites/editor/state'
+import { isShearCollectiveSite } from '@/lib/sites/shear-collective'
 import { getSiteSpace } from '@/lib/sites/site-cache'
 import { appOrigin, normalizeHost, siteSlugFromSubdomain, spotlightHostDomain } from '@/lib/sites/host'
 import { SITE_BOOK_SLUG, SITE_CONTACT_SLUG, siteServesContactPage } from '@/lib/sites/house-theme'
@@ -35,6 +37,10 @@ async function resolve(hostParam: string, resolved: Space): Promise<HostedSpotli
   const space = await getSiteSpace(resolved.slug)
   if (!space || space.id !== resolved.id || !readSpaceSpotlight(space.preferences).published) return null
   if (siteSlugFromSubdomain(host) && !(await spaceCanTakePayments(space.id, { plan: space.plan ?? null }))) return null
+  // On the Collective website the calendar takes the old Spotlight URL. Let SitePage
+  // handle its destination, leaving the separate Spotlight host and Space unchanged.
+  if (siteSlugFromSubdomain(host) === 'shearkarma' && readWebsitePublished(space.preferences) &&
+      isShearCollectiveSite(space.slug, publishedWebsiteSnapshot(space.preferences))) return null
   const domain = spotlightHostDomain(host)
   return domain
     ? { space, siteOrigin: `https://${domain}`, url: `https://${host}/` }
