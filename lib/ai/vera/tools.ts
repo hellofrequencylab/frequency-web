@@ -34,6 +34,33 @@ export interface VeraToolDef {
 export const VERA_TOOLS: readonly VeraToolDef[] = [
   // ── Read — safe, no mutation (the bridge-to-humans core; AI-VERA §3) ─────────
   {
+    key: 'search_help',
+    mode: 'read',
+    description: 'Search published Frequency help for a product question. Use only general feature terms. No personal information.',
+    params: [{ name: 'query', type: 'string', required: true, description: 'A short feature or task, such as change my booking.' }],
+  },
+  {
+    key: 'find_events',
+    mode: 'read',
+    description: 'Find public upcoming events. The current Space is applied automatically. Use the event’s local date and time.',
+    params: [
+      { name: 'topic', type: 'string', required: false, description: 'A short topic to match in the title, or omit for any event.' },
+      { name: 'town', type: 'string', required: false, description: 'Town the person has chosen.' },
+      { name: 'date', type: 'string', required: false, description: 'today, tomorrow, or YYYY-MM-DD.' },
+      { name: 'afterHour', type: 'number', required: false, description: 'Earliest local hour, from 0 to 23.' },
+      { name: 'freeOnly', type: 'boolean', required: false, description: 'True if only free events qualify.' },
+    ],
+  },
+  {
+    key: 'find_practices',
+    mode: 'read',
+    description: 'Find approved public practices for the current Space or the shared library.',
+    params: [
+      { name: 'topic', type: 'string', required: false, description: 'Practice topic, or omit to browse.' },
+      { name: 'maxMinutes', type: 'number', required: false, description: 'Maximum session duration, only if specified.' },
+    ],
+  },
+  {
     key: 'suggest_circle',
     description: 'Suggest a circle the member might join, optionally matched to an interest.',
     mode: 'read',
@@ -276,6 +303,9 @@ const BY_KEY = new Map(VERA_TOOLS.map((t) => [t.key, t]))
  *  member confirm action derives its allow-list from this set, so the two cannot drift. */
 export const MEMBER_CHAT_TOOL_KEYS: ReadonlySet<string> = new Set([
   'suggest_circle',
+  'search_help',
+  'find_events',
+  'find_practices',
   'find_host',
   'remember_fact',
   'set_profile_field',

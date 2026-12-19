@@ -15,6 +15,8 @@ const AUTHORING_REDIRECTS: Record<string, string> = {
 /** The Space-settings check (LIVE-2157), handed in by the caller so this chokepoint never loads the Space
  *  catalog. Absent means no Space switch may be proposed on this turn. */
 interface SpaceSwitches {
+  /** Only the request's own authorized lookup can attach sources or use Space context. */
+  read?: typeof executeReadTool
   switchable: (feature: string) => boolean
   card: (feature: string, on: boolean) => string
   /** The card words for a lowest-role change (LIVE-2185), or null for a role the ladder does not have. */
@@ -91,7 +93,7 @@ export async function handleModelToolCalls(
       }
       content = 'Proposed to the member for confirmation.'
     } else {
-      content = await read(c.name, c.input)
+      content = await (space?.read ?? read)(c.name, c.input)
       continueCoaching = true
     }
     results.push({ type: 'tool_result', tool_use_id: c.id, content })
