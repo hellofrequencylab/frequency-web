@@ -117,6 +117,15 @@ describe('verified persistence', () => {
     expect((await save()).ok).toBe(false)
     expect(store.rows).toHaveLength(0)
   })
+  it('accepts only a known field and an existing integer position for corrections', async () => {
+    store.rows = [snapshot()]
+    const edit = { kind: 'edit', revision: store.rows[0].updated_at, field: 'goals', index: 0, value: 'Later' } as const
+    for (const index of [-1, 0.5, 1, '0' as unknown as number]) {
+      expect((await reviseMyMemory('self', { ...edit, index })).ok).toBe(false)
+    }
+    expect((await reviseMyMemory('self', { ...edit, field: 'unknown' as 'goals' })).ok).toBe(false)
+    expect(store.rows).toEqual([snapshot()])
+  })
   it('rejects stale edits and invalidates summaries on correction', async () => {
     store.rows = [snapshot()]
     const edit = { kind: 'edit', revision: store.rows[0].updated_at, field: 'goals', index: 0, value: 'Thursday' } as const

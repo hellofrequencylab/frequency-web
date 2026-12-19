@@ -280,8 +280,9 @@ export async function reviseMyMemory(profileId: string, change: MemoryChange): P
       return data?.some(item => item.profile_id === profileId) ? { ok: true } : changed
     }
     if (change.kind !== 'forget' && change.kind !== 'edit') return changed
-    const { field, index } = change
-    if (!FIELDS.includes(field) || !Number.isInteger(index) || index < 0) return changed
+    const { index } = change
+    const field = FIELDS.find(key => key === change.field)
+    if (!field || !Number.isInteger(index) || index < 0) return changed
     const list = [...values(row.facts, field)]
     if (index >= list.length) return changed
     if (change.kind === 'forget') {
@@ -293,7 +294,7 @@ export async function reviseMyMemory(profileId: string, change: MemoryChange): P
         return { ok: false, error: 'That detail is already saved.' }
       }
       if (!(await hasConsent(profileId, 'ai_memory'))) return disabled
-      list[index] = value
+      list.splice(index, 1, value)
     }
     const facts = { ...row.facts }
     if (field === 'neighborhood') facts.neighborhood = list[0] ?? null
