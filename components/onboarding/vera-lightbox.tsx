@@ -4,6 +4,8 @@ import { useState, useEffect, useRef, useTransition, useCallback } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { Sparkles, Check, X, Send, ArrowRight, ArrowLeft, Compass } from 'lucide-react'
+import { VeraAnswer, VeraFeedback } from '@/components/vera/vera-answer'
+import type { VeraTopic } from '@/lib/ai/vera/recovery'
 import { confirmProposal } from '@/app/onboarding/vera-actions'
 import { streamConciergeTurn } from '@/components/vera/vera-stream'
 import type { ProposedToolCall } from '@/lib/ai/vera/concierge'
@@ -43,6 +45,8 @@ const SLEEP_MS = 16000
 interface Msg {
   from: 'vera' | 'you'
   text: string
+  feedbackTopic?: VeraTopic
+  retry?: string
 }
 
 function proposalLabel(p: ProposedToolCall): string {
@@ -146,7 +150,7 @@ export function VeraLightbox({
         },
       })
       setDraft('')
-      setMessages((m) => [...m, { from: 'vera', text: r.message }])
+      setMessages((m) => [...m, { from: 'vera', text: r.message, feedbackTopic: r.feedbackTopic, retry: r.recovery ? text : undefined }])
       setStage(r.stage)
       setProposals(r.proposals)
       setSuggestions(r.suggestions)
@@ -166,18 +170,26 @@ export function VeraLightbox({
   // the member knows nothing happened (SCAN-739). The bubble lands in the role="log" live region,
   // so a screen reader hears the refusal too. A join_circle success redirects from the action and
   // resolves with nothing on the client, which is not a refusal.
+  const confirming = useRef(new Set<ProposedToolCall>())
   async function allow(p: ProposedToolCall) {
+    if (confirming.current.has(p)) return
+    confirming.current.add(p)
     setProposals((ps) => ps.filter((x) => x !== p))
     let res: Awaited<ReturnType<typeof confirmProposal>> | undefined
     try {
       res = await confirmProposal(p.tool, JSON.stringify(p.args))
     } catch {
-      res = { ok: false, error: 'That did not go through. Try again?' }
+      res = { ok: false, error: 'That did not go through. Try again? Check the current value first.' }
+    } finally {
+      confirming.current.delete(p)
     }
     if (res && !res.ok) {
       const reason = res.error || 'That did not go through. Try again?'
       setProposals((ps) => [...ps, p])
       setMessages((m) => [...m, { from: 'vera', text: reason }])
+    } else if (res?.message) {
+      const done = res.message
+      setMessages((m) => [...m, { from: 'vera', text: done }])
     }
   }
 
@@ -283,7 +295,11 @@ export function VeraLightbox({
                         : 'max-w-[85%] rounded-card rounded-bl-sm border border-border bg-surface-elevated px-3.5 py-2 text-body-sm text-text'
                     }
                   >
-                    {m.text}
+                    {m.from === 'vera' ? <VeraAnswer text={m.text} /> : m.text}
+              {m.feedbackTopic && <VeraFeedback topic={m.feedbackTopic} />}
+              {m.retry && i === messages.length - 1 && (
+                <button type="button" className="mt-2 block min-h-8 underline" disabled={pending} onClick={() => setInput(m.retry ?? '')}>Edit and retry</button>
+              )}
                   </div>
                 </div>
               ))}

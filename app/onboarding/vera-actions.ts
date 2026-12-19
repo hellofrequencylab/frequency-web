@@ -1,6 +1,10 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
+import { recordQuality, reportOutcome } from '@/lib/ai/vera/outcome-store'
+import { FEEDBACK, type Feedback } from '@/lib/ai/vera/outcomes'
+import { TOPICS, type VeraTopic } from '@/lib/ai/vera/recovery'
+import { rateLimitOk } from '@/lib/rate-limit'
 import { headers } from 'next/headers'
 import { createClient } from '@/lib/supabase/server'
 import type { VeraMessage } from '@/lib/ai/vera/agent-claude'
@@ -57,15 +61,26 @@ async function callerProfileId(): Promise<string | null> {
  *  memory, with the bounded tools); the deterministic concierge otherwise. The streaming door is
  *  app/api/vera/turn (ADR-1287); both run lib/ai/vera/turn, and the client falls back to this one
  *  when a stream cannot be opened. Write proposals are returned, never executed. */
-export async function conciergeTurn(stage: string, memberText: string, history: VeraMessage[] = []): Promise<ConciergeTurnResult> {
+export async function conciergeTurn(stage: string, memberText: string, history: VeraMessage[] = [], space?: string): Promise<ConciergeTurnResult> {
   // Same bounds as the streaming door, and the same per-IP actor for the AI window (SCAN-736): an
   // anonymous caller used to reach the model with no throttle and no size limit through this door.
-  const parsed = VERA_TURN_BODY.safeParse({ stage, text: memberText, history })
+  const parsed = VERA_TURN_BODY.safeParse({ stage, text: memberText, history, space })
   if (!parsed.success) {
     return { message: 'That is more than I can take in one go. Try a shorter message.', stage: 'chat', proposals: [], suggestions: [], done: false }
   }
   const body = parsed.data
-  return runConciergeTurn(body.stage, body.text, body.history, { ip: await callerIp() })
+  const ip = await callerIp()
+  if (!(await rateLimitOk('vera-turn', ip, 30, '60 s'))) {
+    return { message: 'Give me a moment to catch up, then ask again.', stage: 'chat', proposals: [], suggestions: [], done: false, recovery: 'rate' }
+  }
+  return runConciergeTurn(body.stage, body.text, body.history, { ip, space: body.space })
+}
+
+export async function rateVeraReply(reason: Feedback, topic: VeraTopic): Promise<boolean> {
+  if (typeof reason !== 'string' || !Object.hasOwn(FEEDBACK, reason) || !TOPICS.includes(topic)) return false
+  const profileId = await callerProfileId()
+  if (!profileId || !(await rateLimitOk('vera-feedback', profileId, 12, '60 s'))) return false
+  return recordQuality(profileId, reason, topic)
 }
 
 /** The member confirmed a proposed write — execute it (consent-gated). `message` is what Vera says once a
@@ -73,9 +88,16 @@ export async function conciergeTurn(stage: string, memberText: string, history: 
 export async function confirmProposal(tool: string, argsJson: string): Promise<{ ok: boolean; error?: string; message?: string }> {
   const profileId = await callerProfileId()
   if (!profileId) return { ok: false, error: 'Not signed in.' }
+  const result = await applyProposal(profileId, tool, argsJson)
+  reportOutcome(profileId, result.ok ? 'confirmed' : 'refused', tool === 'set_booking_hours' ? 'calendar' : tool === 'join_circle' ? 'circle' : 'other')
+  return result
+}
+
+async function applyProposal(profileId: string, tool: string, argsJson: string): Promise<{ ok: boolean; error?: string; message?: string }> {
   let args: Record<string, unknown>
   try {
     args = JSON.parse(argsJson) as Record<string, unknown>
+    if (!args || typeof args !== 'object' || Array.isArray(args)) return { ok: false, error: 'Incomplete proposal.' }
   } catch {
     return { ok: false, error: 'Bad arguments.' }
   }
@@ -114,6 +136,11 @@ export async function confirmProposal(tool: string, argsJson: string): Promise<{
   if (tool === 'set_profile_field' && result.ok) {
     revalidatePath('/settings/profile')
     revalidatePath('/people', 'layout')
+  }
+  if (tool === 'remember_fact' && result.ok) {
+    revalidatePath('/settings/notifications')
+    revalidatePath('/feed')
+    return { ok: true, message: 'Saved to your Vera memory. [Review it](/settings/notifications).' }
   }
   return result
 }
@@ -185,18 +212,14 @@ async function setTicket(args: Record<string, unknown>): Promise<{ ok: boolean; 
   return { ok: true, message: `Done. Ticket #${change.ref} is updated. You can change it back any time at /admin/support/${data.id}.` }
 }
 
-/** Resolve a circle (by slug, then name) and join the member via the canonical
+/** Resolve a Circle by its exact slug and join the member via the canonical
  *  joinCircle — which enforces capacity, awards, and redirects to the circle on success. */
 async function joinCircleForMember(ref: string): Promise<{ ok: boolean; error?: string }> {
   const term = ref.trim()
   if (!term) return { ok: false, error: 'No circle specified.' }
   const admin = createAdminClient()
   const bySlug = await admin.from('circles').select('id, slug').eq('slug', term).maybeSingle()
-  let circle = bySlug.data
-  if (!circle) {
-    const byName = await admin.from('circles').select('id, slug').ilike('name', `%${term}%`).limit(1)
-    circle = (byName.data ?? [])[0] ?? null
-  }
+  const circle = bySlug.data
   if (!circle) return { ok: false, error: `Couldn't find a circle matching "${term}".` }
   // Redirects to /circles/<slug> on success; returns a failure result (capacity,
   // region cap, …) otherwise — surface it instead of reporting a false success.

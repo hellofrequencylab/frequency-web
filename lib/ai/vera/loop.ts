@@ -7,7 +7,6 @@
 // loop grounded in memory + the bounded tools would drive the reply. Until then —
 // and as the permanent fallback — the deterministic concierge drives it.
 
-import { aiEnabled } from '@/lib/ai'
 import { conciergeReply, type ConciergeReply, type ConciergeStage, type ProposedToolCall } from './concierge'
 import { requiresConfirmation, validateToolCall } from './tools'
 import type { MemberContext } from '@/lib/ai/memory'
@@ -44,5 +43,5 @@ export async function runVeraTurn(input: VeraTurnInput): Promise<VeraTurn> {
   const reply = conciergeReply(input.stage, input.memberText)
   // Only surface valid write proposals (reads, if any, would be run + folded in here).
   const { writes } = classifyProposals(reply.proposals)
-  return { ...reply, proposals: writes, source: aiEnabled() ? 'ai' : 'deterministic' }
+  return { ...reply, proposals: writes, source: 'deterministic' }
 }

@@ -20,6 +20,7 @@ import { RelatedAreas } from '@/components/admin/related-areas'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { getAiControlsData } from '@/app/(main)/admin/ai/load-ai'
 import { getStudioRead } from '@/lib/studio/recommendations'
+import { qualitySnapshot } from '@/lib/ai/vera/outcome-store'
 import { VeraTab } from '@/components/admin/vera-ai/vera-tab'
 import { HelpGapsTab } from '@/components/admin/vera-ai/help-gaps-tab'
 import { AiControlsTab } from '@/components/admin/vera-ai/ai-controls-tab'
@@ -124,6 +125,9 @@ export default async function VeraAiWorkspace({
     >
       <Suspense fallback={<DashSkeleton title="Assistant & AI" />}>
         <AssistantStats />
+      </Suspense>
+      <Suspense fallback={<DashSkeleton title="Answer quality" />}>
+        <VeraQuality />
       </Suspense>
 
       <Suspense fallback={<DashSkeleton title="The read" />}>
@@ -304,6 +308,36 @@ function DashSkeleton({ title }: { title: string }) {
         <div className="h-32 animate-pulse rounded-card bg-surface-elevated/70" />
         <div className="h-32 animate-pulse rounded-card bg-surface-elevated/70" />
       </div>
+    </section>
+  )
+}
+
+async function VeraQuality() {
+  const quality = await qualitySnapshot()
+  return (
+    <section className="my-6 space-y-3" aria-labelledby="vera-quality-heading">
+      <h2 className="text-body font-semibold" id="vera-quality-heading">Answer quality</h2>
+      {!quality ? <p>Quality data is unavailable. Check back later.</p> : <>
+        <p className="text-body-sm text-muted">
+          {quality.sampled ? 'Latest 500 signals from the last 30 days.' : 'Last 30 days.'} Includes only members who allow analytics.
+          Feedback is optional. Proposals and completed actions are counted separately.
+        </p>
+        <dl className="grid grid-cols-2 gap-3 md:grid-cols-4">
+          {Object.entries({
+            Answers: quality.answers, 'Replies with proposals': quality.proposals, 'Fallback replies': quality.recovery,
+            'Actions completed': quality.confirmed, 'Actions refused': quality.refused,
+            'Marked helpful': quality.helpful, 'Reported issues': quality.issues,
+          }).map(([label, count]) => (
+            <div key={label} className="rounded-card border border-border p-3">
+              <dt className="text-meta text-muted">{label}</dt><dd className="font-semibold">{count}</dd>
+            </div>
+          ))}
+        </dl>
+        {quality.reasons.length > 0 && <>
+          <h3 className="text-body-sm font-semibold">What to review first</h3>
+          <ul>{quality.reasons.map(([label, n]) => <li key={label}>{label} · {n}</li>)}</ul>
+        </>}
+      </>}
     </section>
   )
 }

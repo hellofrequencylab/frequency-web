@@ -117,13 +117,15 @@ export async function answerHelpQuestion(question: string, profileId?: string | 
   // silently lost). `after` keeps it off the response path AND guarantees it runs.
   after(() =>
     logHelpQuery({
-      question: q,
+      // Only the bucket and public article key belong in analytics.
+      question: result.deflected ? 'Help answer missing' : 'Help article found',
       confidence: result.confidence,
       answered: result.answer !== null,
       deflected: result.deflected,
       topCategory: result.citations[0]?.category ?? null,
       topSlug: result.citations[0]?.slug ?? null,
       profileId,
+      privateQuery: true,
     }),
   )
   return result

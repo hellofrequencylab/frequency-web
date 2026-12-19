@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-4551",
+  "title": "Give Vera honest chat recovery, scoped context and reviewed feedback",
+  "lane": "live",
+  "priority": "P1",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "lib/ai/vera/turn.ts",
+    "ref": "Daniel, 2026-12-19. Vera development audit, F1 and member feedback."
+  },
+  "detail": "Both chat surfaces offer internal links, retry and structured feedback. A failed chat returns a useful destination and never masquerades as a completed task. The admin dashboard separates proposed changes, service responses and optional ratings. No raw conversations in quality feedback. Acceptance requires a signed-in confirm and failure, signed-out services unavailable, opt-out, and a visible aggregate on the restricted dashboard.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node node_modules/vitest/vitest.mjs run --no-cache --maxWorkers=1 lib/ai/vera/outcomes.test.ts components/vera/vera-answer.test.tsx",
+    "evidence": "Exercises all recovery reasons, ticket isolation, feedback failure, consent and safe link rendering.",
+    "checked": "2026-12-19"
+  },
+  "closed": "2026-12-19",
+  "wave": "W7"
+}
