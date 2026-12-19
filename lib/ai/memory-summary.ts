@@ -13,6 +13,7 @@
 
 import type Anthropic from '@anthropic-ai/sdk'
 import { completeRaw } from './complete'
+import { hasConsent } from '@/lib/consent/consent'
 import { aiEnabled } from './client'
 import { type ModelTier } from './models'
 
@@ -321,18 +322,17 @@ export async function summarizeVeraMemory(
   const limit = opts.limit ?? SUMMARY_BATCH_LIMIT
   const now = opts.now ?? new Date()
 
-  const candidates = await claimMembersDueForSummary(limit)
-  const result: SummarizeResult = { scanned: candidates.length, due: 0, compressed: 0, withAi: 0, errors: 0 }
-
-  const due = candidates.filter((c) =>
-    needsCompression(
-      stalenessOf(c, {
-        summarizedAtInteractionCount: c.summarizedAtInteractionCount,
-        lastSummarizedAt: c.lastSummarizedAt,
-      }),
-      now,
-    ),
-  )
+  const result: SummarizeResult = { scanned: 0, due: 0, compressed: 0, withAi: 0, errors: 0 }
+  const due = await claimMembersDueForSummary(Math.min(limit, SUMMARY_BATCH_LIMIT), member => {
+    const status = stalenessOf(member, member)
+    // Full verified lists may exceed the digest cap. A fresh, unchanged
+    // snapshot should not be recompressed daily just because it is large.
+    if (member.lastSummarizedAt && member.interactionCount === member.summarizedAtInteractionCount) {
+      status.factCount = Math.min(status.factCount, FACT_COUNT_THRESHOLD)
+    }
+    return needsCompression(status, now)
+  })
+  result.scanned = due.length
   result.due = due.length
   if (due.length === 0) return result
 
@@ -344,15 +344,24 @@ export async function summarizeVeraMemory(
     try {
       // Re-check budget per member so a long batch can't run past the daily cap.
       const allowAi = useAi && !(await featureOverBudget(SUMMARY_FEATURE))
+      if (!(await hasConsent(member.profileId, 'ai_memory'))) {
+        result.skipped = (result.skipped ?? 0) + 1
+        continue
+      }
       const { digest, usedAi } = await compressMemberMemory(
         { summary: member.summary, facts: member.facts, profileId: member.profileId },
         { useAi: allowAi },
       )
-      await writeDigest(member.profileId, digest, {
+      const saved = await writeDigest(member.profileId, digest, {
+        revision: member.revision,
         interactionCount: member.interactionCount,
         milestones: member.milestones,
         now,
       })
+      if (!saved.ok) {
+        result.errors += 1
+        continue
+      }
       result.compressed += 1
       if (usedAi) result.withAi += 1
     } catch {

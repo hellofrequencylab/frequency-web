@@ -12,6 +12,7 @@ import { SmsForm, type SmsFormState } from './sms-form'
 import { QuietHoursForm } from './quiet-form'
 import { SubjectMutesForm } from './mutes-form'
 import { listMuteSubjects } from './mute-subjects'
+import { VeraMemoryPanel } from '@/components/settings/vera-memory-panel'
 import { ConsentScopesForm, type ConsentScopeState } from '@/components/settings/consent-scopes-form'
 import type { SmsPreferences } from './sms-actions'
 
@@ -145,5 +146,10 @@ export async function ConsentSection() {
     analytics: analytics,
   }
 
-  return <ConsentScopesForm initial={consentInitial} />
+  return (
+    <>
+      <ConsentScopesForm initial={consentInitial} />
+      <VeraMemoryPanel />
+    </>
+  )
 }
