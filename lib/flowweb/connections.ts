@@ -15,13 +15,29 @@ export function publicPulseCount(source: ConnectionSource | null): number | null
   return Number.isSafeInteger(count) ? count : null
 }
 
-export function prepareConnection(source: ConnectionSource | null, code: string): ConnectionRequest | null {
+function pulseFact(source: ConnectionSource | null) {
   const count = publicPulseCount(source)
-  if (!count || !/^[a-f0-9]{8}$/.test(code)) return null
-  const marker = 'ROUNDUP ' + code
-  const fact = count === 1
+  if (!count) return null
+  return count === 1
     ? 'There is 1 public event starting in the next 14 days.'
     : `There are ${count} public events starting in the next 14 days.`
+}
+
+export function prepareDevicePrompt(source: ConnectionSource | null): string | null {
+  const fact = pulseFact(source)
+  if (!fact) return null
+  return [
+    'Write one short, warm sentence inviting readers to check the calendar. Include the word calendar.',
+    'Return just that sentence in plain English, under 200 characters. Leave out names, dates, numbers, prices and links.',
+    'The draft already starts with the following sentence. Do not repeat it.',
+    fact,
+  ].join('\n')
+}
+
+export function prepareConnection(source: ConnectionSource | null, code: string): ConnectionRequest | null {
+  const fact = pulseFact(source)
+  if (!fact || !/^[a-f0-9]{8}$/.test(code)) return null
+  const marker = 'ROUNDUP ' + code
   const prompt = [
     'Help me write a short invitation to a public events calendar.',
     'This sentence is already in the draft. Do not repeat it.',
@@ -39,17 +55,30 @@ export function prepareConnection(source: ConnectionSource | null, code: string)
 
 type Reply = { ok: true; draft: string } | { ok: false; error: string }
 
+const invalid = { ok: false, error: 'Ask for a short calendar invitation in plain text, without extra facts, links or contact details.' } as const
+
 // The marker matches the open request, not the identity of the assistant.
 // The author reviews the wording. The count and reporting window stay local
 // when assembling the draft, so the assistant never replaces either.
 export function checkConnectionReply(request: ConnectionRequest, reply: string): Reply {
-  const invalid = { ok: false, error: 'Ask for a short calendar invitation in plain text, without extra facts, links or contact details.' } as const
   if (typeof reply !== 'string' || reply.length > 512) return invalid
   const [header, ...body] = reply.replaceAll('\r\n', '\n').trim().split('\n')
   if (header.trim() !== request.marker) {
     return { ok: false, error: 'Paste the whole reply to this request, including its first line. If you started over, use the new request.' }
   }
-  const invitation = body.map(line => line.trim()).filter(Boolean).join(' ')
+  return checkInvitation(request.fact, body.join('\n'))
+}
+
+// A device response is already scoped to the single live session. Manual
+// transfers use the marker above. Both get the same plain text constraints.
+export function checkDeviceReply(source: ConnectionSource, reply: string): Reply {
+  const fact = pulseFact(source)
+  if (!fact || typeof reply !== 'string' || reply.length > 512) return invalid
+  return checkInvitation(fact, reply)
+}
+
+function checkInvitation(fact: string, body: string): Reply {
+  const invitation = body.split('\n').map(line => line.trim()).filter(Boolean).join(' ')
   if (invitation.length < 12 || invitation.length >= 200 ||
       !/^[\p{L}][\p{L} ,’'!?.-]*$/u.test(invitation) ||
       /\.(?=\S)|--/.test(invitation) ||
@@ -59,5 +88,5 @@ export function checkConnectionReply(request: ConnectionRequest, reply: string):
       /\b(?:today|tomorrow|tonight|free|tickets?|discount|sold out|guaranteed|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen)\b/i.test(invitation)) {
     return invalid
   }
-  return { ok: true, draft: request.fact + '\n\n' + invitation }
+  return { ok: true, draft: fact + '\n\n' + invitation }
 }

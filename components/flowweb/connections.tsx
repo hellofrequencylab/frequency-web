@@ -1,11 +1,12 @@
 'use client'
 
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Field, Textarea } from '@/components/ui/field'
 import {
-  checkConnectionReply, prepareConnection, publicPulseCount, type ConnectionSource,
+  checkConnectionReply, prepareConnection, prepareDevicePrompt, publicPulseCount, type ConnectionSource,
 } from '@/lib/flowweb/connections'
+import { prepareBrowserModel, runDeviceDraft } from '@/lib/flowweb/connections-device'
 
 type Props = { spaceId: string; source: ConnectionSource | null }
 
@@ -21,7 +22,7 @@ export function FlowConnections({ spaceId, source }: Props) {
       <div className="space-y-1">
         <h3 className="text-body font-semibold text-text">Use your own assistant</h3>
         <p className="text-body-sm text-muted">
-          You copy the request into ChatGPT or Claude. Your plan there covers the chat and its limits.
+          Choose a model on this device or copy a request to your own chat.
           Frequency does not link accounts, spend AI credits or send anything for you.
         </p>
       </div>
@@ -39,6 +40,7 @@ export function FlowConnections({ spaceId, source }: Props) {
 
 function Roundup({ pulse }: { pulse: ConnectionSource }) {
   const [request, setRequest] = useState<ReturnType<typeof prepareConnection>>(null)
+  const [devicePrompt, setDevicePrompt] = useState<string | null>(null)
   const [reply, setReply] = useState('')
   const [draft, setDraft] = useState('')
   const [error, setError] = useState('')
@@ -50,6 +52,7 @@ function Roundup({ pulse }: { pulse: ConnectionSource }) {
 
   function discard() {
     setRequest(null)
+    setDevicePrompt(null)
     setReply('')
     setDraft('')
     setError('')
@@ -67,14 +70,25 @@ function Roundup({ pulse }: { pulse: ConnectionSource }) {
     setDraft(result.draft)
   }
 
-  if (!request) {
+  if (!request && !devicePrompt) {
     return (
       <div className="space-y-3 rounded-card border border-border p-4">
         <p className="font-medium text-text">{pulse.lines[0]}</p>
         <p className="text-body-sm text-muted">
           Review the count before sharing. Event details, member records and Space identifiers stay here.
         </p>
-        <Button type="button" onClick={start}>Review request</Button>
+        <div className="grid gap-4 md:grid-cols-2">
+          <div className="space-y-2">
+            <h4 className="font-medium text-text">On this device</h4>
+            <p className="text-body-sm text-muted">Use this browser’s built-in AI. First use may need a separate download.</p>
+            <Button type="button" onClick={() => setDevicePrompt(prepareDevicePrompt(pulse))}>Review on-device request</Button>
+          </div>
+          <div className="space-y-2">
+            <h4 className="font-medium text-text">Copy to your own chat</h4>
+            <p className="text-body-sm text-muted">Paste into ChatGPT or Claude. Your plan there covers the chat and its limits.</p>
+            <Button type="button" variant="secondary" onClick={start}>Review request</Button>
+          </div>
+        </div>
       </div>
     )
   }
@@ -92,10 +106,12 @@ function Roundup({ pulse }: { pulse: ConnectionSource }) {
             <CopyText label="Proposed draft" text={draft} action="Copy draft" rows={6} />
           </div>
           <p role="status" className="text-body-sm text-muted">
-            The reply matches this request. Check the wording and calendar before sharing.
+            {devicePrompt ? 'Drafted on this device.' : 'The reply matches this request.'} Check the wording and calendar before sharing.
           </p>
         </>
-      ) : (
+      ) : devicePrompt ? (
+        <DeviceReview pulse={pulse} prompt={devicePrompt} onResult={setDraft} />
+      ) : request && (
         <>
           <CopyText label="Review the full request" text={request.prompt} action="Copy request" rows={10} />
           <div className="flex flex-wrap gap-2">
@@ -119,6 +135,87 @@ function Roundup({ pulse }: { pulse: ConnectionSource }) {
         <Button type="button" variant="ghost" onClick={discard}>Discard</Button>
         <span className="text-body-sm text-muted">Leaving this panel clears your work here. Your clipboard and other chats stay as they are.</span>
       </div>
+    </div>
+  )
+}
+
+function DeviceReview({ pulse, prompt, onResult }: { pulse: ConnectionSource; prompt: string; onResult: (draft: string) => void }) {
+  const active = useRef<AbortController | null>(null)
+  const [running, setRunning] = useState<'draft' | 'setup' | null>(null)
+  const [needsSetup, setNeedsSetup] = useState(false)
+  const [notice, setNotice] = useState('')
+
+  useEffect(() => () => {
+    active.current?.abort()
+    active.current = null
+  }, [])
+
+  function stop(reason: string) {
+    active.current?.abort()
+    active.current = null
+    setRunning(null)
+    setNotice(reason)
+  }
+
+  async function run(mode: 'draft' | 'setup') {
+    if (active.current) return
+    const controller = new AbortController()
+    active.current = controller
+    setRunning(mode)
+    setNotice(mode === 'draft' ? 'Drafting on this device…' : 'Getting the browser model ready…')
+    const timer = window.setTimeout(() => {
+      if (active.current === controller) stop('This took too long. Try again or discard the request.')
+    }, mode === 'setup' ? 300_000 : 30_000)
+    controller.signal.addEventListener('abort', () => window.clearTimeout(timer), { once: true })
+    try {
+      if (mode === 'setup') {
+        const ready = await prepareBrowserModel(controller.signal, percent => {
+          if (active.current === controller) setNotice('Setting up the browser model. ' + percent + '% complete.')
+        })
+        if (active.current !== controller) return
+        setNeedsSetup(!ready)
+        setNotice(ready ? 'Model ready. Review the request before drafting.' : 'Setup could not finish. Retry or discard the request.')
+        return
+      }
+      const response = await runDeviceDraft(pulse, prompt, controller.signal)
+      if (active.current !== controller) return
+      if (response.ok) onResult(response.draft)
+      else {
+        setNeedsSetup('setup' in response && response.setup === true)
+        setNotice(response.error)
+      }
+    } finally {
+      window.clearTimeout(timer)
+      if (active.current === controller) {
+        active.current = null
+        setRunning(null)
+      }
+    }
+  }
+
+  return (
+    <div className="space-y-3">
+      <h4 className="font-medium text-text">Review the on-device request</h4>
+      <p className="whitespace-pre-wrap rounded-card border border-border p-4 text-body-sm text-text">{prompt}</p>
+      <p className="text-body-sm text-muted">
+        Allow one draft on this device. You can stop it at any time. If the model is unavailable, this request stops here.
+      </p>
+      {needsSetup && (
+        <p className="text-body-sm text-muted">
+          Your browser may download a large model and keep it on this device. Use an unmetered connection.
+          Setup receives no event information and does not start a draft.
+        </p>
+      )}
+      {running ? (
+        <Button type="button" variant="secondary" onClick={() => stop(running === 'setup' ? 'Stopped waiting for setup.' : 'Drafting stopped.')}>
+          {running === 'setup' ? 'Stop waiting' : 'Stop drafting'}
+        </Button>
+      ) : needsSetup ? (
+        <Button type="button" onClick={() => run('setup')}>Set up browser model</Button>
+      ) : (
+        <Button type="button" onClick={() => run('draft')}>Draft on this device</Button>
+      )}
+      <p role="status" className="text-body-sm text-muted">{notice}</p>
     </div>
   )
 }
