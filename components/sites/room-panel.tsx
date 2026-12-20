@@ -6,7 +6,7 @@ import { Select } from '@/components/ui/select'
 import { type ReactNode, useEffect, useState, useSyncExternalStore } from 'react'
 import { roomRequest } from '@/lib/sites/room-actions'
 import {
-  clock, dateTime, money, roomPath, roomPages, selectionUrl, shiftDay,
+  clock, dateTime, money, roomPath, roomPages, selectionUrl, shiftDay, zone,
   type Agenda, type Schedule, type Selection, type Visit,
 } from '@/lib/sites/room-model'
 import { PractitionerCalendar } from './practitioner-calendar'
@@ -25,7 +25,7 @@ function subscribeSection(callback: () => void) {
   window.addEventListener('hashchange', callback)
   return () => window.removeEventListener('hashchange', callback)
 }
-const dayInCarlsbad = (iso: string) => new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Los_Angeles' }).format(new Date(iso))
+const dayInCarlsbad = (iso: string) => new Intl.DateTimeFormat('sv-SE', { timeZone: zone }).format(new Date(iso))
 type Props = { origin?: string; initial?: Selection; contact?: string; firstView?: string; appointments?: ReactNode }
 export function RoomPanel({ origin, contact, firstView, appointments, initial = { duration: 60 } }: Props) {
   const publicView = origin !== undefined

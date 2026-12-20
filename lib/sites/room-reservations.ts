@@ -12,7 +12,7 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { eventInstant } from '@/lib/time/zone'
 import { publishedWebsiteSnapshot } from './editor/state'
 import { appOrigin } from './host'
-import { dateTime, money, roomPath, shiftDay, type Agenda, type Change, type PersonalCalendar, type Schedule } from './room-model'
+import { dateTime, money, roomPath, shiftDay, zone, type Agenda, type Change, type PersonalCalendar, type Schedule } from './room-model'
 import { isShearCollectiveSite } from './shear-collective'
 
 const id = z.string().uuid()
@@ -141,7 +141,7 @@ export async function runRoomRequest(raw: unknown, publicView: boolean): Promise
          !await rateLimitOk('person_calendar', person.id, 10, '1 h')) return { error: 'Cannot connect this calendar right now.' }
     }
     const { editPersonalFeed } = await import('@/lib/calendar-sync/practitioner-sync')
-    const saved = await editPersonalFeed(db, space.id, person.id, 'America/Los_Angeles', action.provider, action.address)
+    const saved = await editPersonalFeed(db, space.id, person.id, zone, action.provider, action.address)
     return saved ? { data: { ok: true } } : { error: 'Could not verify the calendar. Check its read-only export link.' }
   }
   if (op === 'assign' || op === 'hours' || op === 'away' || op === 'return') {
