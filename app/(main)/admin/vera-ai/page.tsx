@@ -333,6 +333,18 @@ async function VeraQuality() {
             </div>
           ))}
         </dl>
+        {quality.guides.length > 0 && <>
+          <h3 className="text-body-sm font-semibold">Guides cited in flagged answers</h3>
+          <p className="text-body-sm text-muted">
+            Counts include wrong or outdated answers. An answer can cite more than one guide.
+            Check the answer’s sources before changing a guide. Members can send a separate correction to Support.
+          </p>
+          <ul>{quality.guides.slice(0, 10).map(({ ref, title, revision, current, count }) => (
+            <li key={ref} className="break-words">
+              {title} · {current ? 'Current' : 'Earlier'} version {revision.slice(0, 10)} · {count}
+            </li>
+          ))}</ul>
+        </>}
         {quality.reasons.length > 0 && <>
           <h3 className="text-body-sm font-semibold">What to review first</h3>
           <ul>{quality.reasons.map(([label, n]) => <li key={label}>{label} · {n}</li>)}</ul>
@@ -350,6 +362,10 @@ async function qualitySnapshot() {
       .gte('occurred_at', new Date(Date.now() - 30 * 86400000).toISOString())
       .order('occurred_at', { ascending: false }).limit(501)
     if (error || !data) return null
-    return { ...summarizeOutcomes(data.slice(0, 500)), sampled: data.length > 500 }
+    const rows = data.slice(0, 500)
+    const { guideIssues } = await import('@/lib/ai/vera/article-review')
+    const { getAllArticles } = await import('@/lib/help/content')
+    const guides = guideIssues(rows, await getAllArticles())
+    return { ...summarizeOutcomes(rows), guides, sampled: data.length > 500 }
   } catch { return null }
 }

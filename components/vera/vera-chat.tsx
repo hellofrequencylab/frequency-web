@@ -27,6 +27,7 @@ interface Msg {
   from: 'vera' | 'you'
   text: string
   feedbackTopic?: VeraTopic
+  feedbackGuides?: string[]
   retry?: string
 }
 
@@ -123,7 +124,7 @@ export function VeraChat({ opening, veraTease }: { opening: VeraOpeningSeed; ver
         },
       })
       setDraft('')
-      setMessages((m) => [...m, { from: 'vera', text: r.message, feedbackTopic: r.feedbackTopic, retry: r.recovery ? text : undefined }])
+      setMessages((m) => [...m, { from: 'vera', text: r.message, feedbackTopic: r.feedbackTopic, feedbackGuides: r.feedbackGuides, retry: r.recovery ? text : undefined }])
       if (!r.recovery) setStage(r.stage)
       setProposals(r.proposals.filter((p) => p.tool !== 'draft_intro'))
       setSuggestions(r.suggestions)
@@ -197,7 +198,7 @@ export function VeraChat({ opening, veraTease }: { opening: VeraOpeningSeed; ver
           <div key={i} className={m.from === 'you' ? 'flex justify-end' : 'flex justify-start'}>
             <div className={m.from === 'you' ? YOU_BUBBLE : VERA_BUBBLE}>
               {m.from === 'vera' ? <VeraAnswer text={m.text} /> : m.text}
-              {m.feedbackTopic && <VeraFeedback topic={m.feedbackTopic} />}
+              {m.feedbackTopic && <VeraFeedback topic={m.feedbackTopic} guides={m.feedbackGuides} />}
               {m.retry && i === messages.length - 1 && (
                 <button type="button" className="mt-2 block min-h-8 underline disabled:opacity-50" disabled={pending || input.length > 0} onClick={() => {
                   setInput(m.retry ?? '')
@@ -245,10 +246,10 @@ export function VeraChat({ opening, veraTease }: { opening: VeraOpeningSeed; ver
             target="vera-depth"
             live={veraTease.live}
             locked={veraTease.locked}
-          notice={veraTease.notice}
+            notice={veraTease.notice}
             href="/upgrade"
-            title="Keep talking to Vera without limits"
-            body="The free tier caps how much you can ask Vera each day. Crew lifts the cap, so she is there whenever you need her."
+            title="Get more help from Vera with Crew"
+            body="Crew lifts the free daily limit on personal chat. Fair use still applies."
             cta="See what Crew adds"
           />
         </div>
