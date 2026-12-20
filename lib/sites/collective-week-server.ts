@@ -22,6 +22,19 @@ const input = z.discriminatedUnion('op', [
 ])
 type Result = { error: string } | { editors: Editors } | { times: PracticeTimes } | { saved: true }
 type Db = ReturnType<typeof createAdminClient>
+// The generated Supabase snapshot predates room reservations and host_profile_id.
+type CalendarRead<T> = {
+  select(columns: string): CalendarRead<T>
+  eq(column: string, value: string): CalendarRead<T>
+  in(column: string, values: string[]): CalendarRead<T>
+  lt(column: string, value: string): CalendarRead<T>
+  gt(column: string, value: string): CalendarRead<T>
+  limit(n: number): PromiseLike<{ data: T[] | null; error: unknown }>
+}
+type AvailabilityDb = {
+  from(table:'space_bookings'): CalendarRead<{starts_at:string; ends_at:string}>
+  from(table:'space_room_reservations'): CalendarRead<{occupied_from:string; occupied_to:string; expires_at:string|null}>
+}
 
 // A link grants only the ability to set this listing's hours. It confers no Space or member role.
 const binding = (key: string) => 'practiceProfile_' + key
@@ -34,10 +47,11 @@ async function conflicts(db: Db, space: string, owner: string, day: string, sync
   if (!parts) throw Error('Invalid day')
   const from = parts.toISOString()
   const until = new Date(parts.getTime() + 86400000).toISOString()
-  const rows = await db.from('space_bookings').select('starts_at,ends_at')
+  const availability = db as unknown as AvailabilityDb
+  const rows = await availability.from('space_bookings').select('starts_at,ends_at')
     .eq('host_profile_id', owner).in('status', ['confirmed','pending'])
     .gt('ends_at', from).lt('starts_at', until).limit(500)
-  const rentals = await db.from('space_room_reservations').select('occupied_from,occupied_to,expires_at')
+  const rentals = await availability.from('space_room_reservations').select('occupied_from,occupied_to,expires_at')
     .eq('renter_id', owner).in('state',['requested','confirmed'])
     .gt('occupied_to', from).lt('occupied_from', until).limit(500)
   if (rows.error || rentals.error || !rows.data || !rentals.data || rows.data.length >= 500 || rentals.data.length >= 500) {
