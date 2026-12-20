@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-4590",
+  "title": "Hide stale Vera details on a failed memory refresh",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "components/settings/vera-memory-panel.tsx",
+    "ref": "Signed-in Privacy verification. Claim on #4306 comment 7896939901."
+  },
+  "detail": "Clear the previous review and erase confirmation when asking for a new review. Failed edits still retain the unsaved value. Successful changes refresh Settings and Feed.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/vera/memory-refresh.mjs",
+    "evidence": "Both session and transport failures reproduced against main. Retries require a new review and fresh erase confirmation.",
+    "checked": "2026-12-20"
+  },
+  "closed": "2026-12-20",
+  "wave": "W7"
+}

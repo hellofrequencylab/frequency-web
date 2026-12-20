@@ -20,6 +20,13 @@ export function VeraMemoryPanel() {
 
   function review(change?: MemoryChange) {
     setMessage('')
+    // A new review must prove access again. A failed edit still needs its retry text.
+    if (!change) {
+      setMemory(undefined)
+      setEditing(null)
+      setValue('')
+      setConfirm(false)
+    }
     start(async () => {
       try {
         const result = await manageMyMemory(change)
