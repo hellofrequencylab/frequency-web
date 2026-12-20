@@ -1,5 +1,6 @@
 'use client'
 
+import { Input } from '@/components/ui/field'
 import { useState } from 'react'
 import styles from './shear-practice.module.css'
 
@@ -21,7 +22,7 @@ export function useBusinessBudget() {
       <details className={styles.details}>
         <summary>Adjust capacity <span>{dollars(monthly)} / mo</span></summary>
         <label className={styles.slider}>Monthly software budget
-          <input type="range" min={49} max={175} step={1} value={monthly}
+          <Input variant="seamless" type="range" min={49} max={175} step={1} value={monthly}
             aria-valuetext={dollars(monthly) + ' per month'} onChange={e => setMonthly(e.currentTarget.valueAsNumber)} />
         </label>
         <div className={styles.ends}><span>$49</span><span>$175</span></div>

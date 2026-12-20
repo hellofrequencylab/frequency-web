@@ -36,6 +36,7 @@
   border:0; border-bottom:1px solid currentColor; border-radius:0; padding:6px 0; min-height:auto; color:var(--shk-primary); background:none; box-shadow:none;
 }
 .collective[data-collective-page] [data-role="hero"][data-variant="split"] [data-part="stage"] { position:relative; grid-area:auto; min-width:0; overflow:visible }
+.collective[data-collective-page] [data-role="hero"][data-variant="split"] [data-part="stage"]:has([data-part="seal"]):not(:has([data-part="pin"])) { padding:0 }
 .collective[data-collective-page] [data-role="hero"][data-variant="split"] [data-part="media"] {
   --rb-ratio: 1 / 1.05;
   position:relative; grid-area:auto; width:100%; height:auto; aspect-ratio:var(--rb-ratio); margin:0;
@@ -53,12 +54,12 @@
   aspect-ratio:1.14; border-radius:var(--shk-radius-md) 44% var(--shk-radius-md) var(--shk-radius-md);
 }
 .collective[data-collective-page] [data-role="hero"] [data-part="seal"] {
-  display:grid; place-items:center; position:absolute; bottom:6%; left:-7%; top:auto; right:auto;
+  display:grid; place-items:center; position:absolute; bottom:6%; left:-6%; top:auto; right:auto;
   width:clamp(84px,8.5vw,126px); aspect-ratio:1; background:var(--shk-deep); color:var(--shk-on-deep);
   border:4px solid var(--shk-bg); border-radius:50%; box-shadow:var(--shk-shadow-photo);
 }
 .collective[data-collective-page] [data-role="hero"] [data-part="seal"] svg { grid-area:1/1; width:100%; height:auto; fill:currentColor }
-.collective[data-collective-page] [data-role="hero"] [data-part="seal"] text { font:500 9px var(--shk-font-sans); letter-spacing:1.65px; fill:currentColor }
+.collective[data-collective-page] [data-role="hero"] [data-part="seal"] text { font:500 9px var(--shk-font-sans); letter-spacing:2.25px; fill:currentColor }
 .collective[data-collective-page] [data-role="hero"] [data-part="seal"]::after { content:"✳"; grid-area:1/1; font-size:clamp(26px,3vw,42px); color:var(--shk-sage-200) }
 .collective[data-collective-page] [data-role="hero"][data-variant="full"] {
   min-height:clamp(510px,70svh,820px); padding-top:clamp(144px,13vw,200px);

@@ -1,5 +1,6 @@
 'use client'
 
+import { Input } from '@/components/ui/field'
 import { useId, useRef, useState } from 'react'
 import { dollars, useBusinessBudget } from '../../shear-budget'
 import styles from '../../shear-practice.module.css'
@@ -26,7 +27,7 @@ export function Earnings({ share, discount }: { share: number; discount: number 
         <h2 id={id}>Partner earnings</h2>
         <p>Frequency bills and supports each business. Only eligible software payments count. Exclude dues, rentals and setup fees.</p>
         <label className={styles.count}>Practitioners
-          <input type="number" value={count} onChange={e => setCount(e.target.value)} min={1} max={10000} step={1} required aria-invalid={!valid} />
+          <Input type="number" value={count} onChange={e => setCount(e.target.value)} min={1} max={10000} step={1} required aria-invalid={!valid} />
         </label>
         {controls}
         <div aria-live="polite" aria-atomic="true">
