@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-4555",
+  "title": "Attribute Vera answer reports to guide revisions and accept private corrections",
+  "lane": "live",
+  "priority": "P1",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "lib/ai/vera/article-review.ts",
+    "ref": "Daniel, 2026-12-19. Vera feature checklist, feedback and correction review V-22."
+  },
+  "detail": "Vera matches wrong or outdated answer reports to verified versions of published guides and groups them on the staff dashboard. Analytics consent is required for counts. A separate confirmed Support request can carry a member-written correction. No prompt, reply or support text enters the quality stream. Acceptance requires a signed-in rating, opt-out, an edited guide, a staff review and a private member-visible correction in a protected environment.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/vera/feedback-review.mjs",
+    "evidence": "Checks guide revision changes, dropped private input and duplicate references, separate counts and both chat entry points. Additional tests cover private support receipts, rating consent and cancellation.",
+    "checked": "2026-12-19"
+  },
+  "closed": "2026-12-19",
+  "wave": "W7"
+}
