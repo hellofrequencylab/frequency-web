@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { VeraAuthoring } from '@/components/builder/vera/vera-authoring'
+import { AuthoringForm } from '@/components/studio/vera-authoring'
 import { BlockStyleFrame, ContentBlockView } from './content-block-view'
 import { DesignBlockView } from './design-block-view'
 import { buildSpaceAdditions, eventDestinations } from './vera-space-authoring-plan'
@@ -20,7 +20,7 @@ export default function AuthoringPanel(props: SpaceAuthoringProps & { close: () 
     setConflict(false)
   }
   return (
-    <VeraAuthoring
+    <AuthoringForm
       destinations={destinations}
       first={!props.base.rows.length}
       reviewing={!!current}
