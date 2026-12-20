@@ -11,6 +11,7 @@ vi.mock('@/lib/supabase/admin', () => ({ createAdminClient: () => ({ from }) }))
 type Read = { table: string; filters: unknown[][] }
 let reads: Read[]
 let counts: (number | null)[]
+let hosted: Record<string, unknown>
 let visibility: string
 let type: string
 let failedTable: string
@@ -25,7 +26,7 @@ function from(table: string) {
   }
   chain.then = (resolve: (value: unknown) => void) => {
     const error = table === failedTable ? { message: 'private data from backend' } : null
-    if (table === 'spaces') return resolve({ data: { id: SPACE, visibility, type }, error })
+    if (table === 'spaces') return resolve({ data: { id: SPACE, visibility, type, ...hosted }, error })
     const count = counts.length ? counts.shift() : events.length
     resolve({ data: events, count, error })
   }
@@ -36,6 +37,7 @@ beforeEach(() => {
   vi.useFakeTimers()
   vi.setSystemTime(NOW)
   reads = []
+  hosted = {}
   counts = []
   visibility = 'network'
   type = 'space'
@@ -163,6 +165,36 @@ describe('Space workflows', () => {
     expect((await lines('paid-ads'))[1]).toContain('unavailable')
     evidence.mockResolvedValue({ profileViews: 8, ctaClicks: null })
     expect((await runRecipe(SPACE, 'paid-ads')).ok).toBe(false)
+  })
+
+  it('checks the public website before legacy pages and returns only totals', async () => {
+    hosted = {
+      websitePublished: true, wornTheme: 'new-world',
+      published: { theme: 'NewWorld', pages: [{
+        slug: 'home', label: 'Home', comments: [], doc: { root: {}, content: [] },
+        seo: { title: 'Private test marker', description: '  ' },
+      }] },
+    }
+    const report = await lines('site-improvement')
+    expect(report[0]).toContain('published version: 1. Empty search titles: 0. Empty search descriptions: 1.')
+    expect(report.join(' ')).not.toContain('Private test marker')
+    expect(reads).toHaveLength(1)
+    expect(JSON.stringify(reads)).toContain('websiteEditor->published')
+    expect(JSON.stringify(reads)).not.toMatch(/draft|versions|space_private_state/)
+    hosted.websitePublished = false
+    expect((await runRecipe(SPACE, 'site-improvement')).ok).toBe(false)
+    hosted.websitePublished = true
+    hosted.wornTheme = 'bold'
+    expect((await runRecipe(SPACE, 'site-improvement')).ok).toBe(false)
+  })
+
+  it('checks the active private kit instead of a stale editor snapshot for its owner only', async () => {
+    hosted = { slug: 'danieltyack', websitePublished: true, wornTheme: 'daniel-tyack', published: { theme: 'NewWorld' } }
+    const result = await lines('site-improvement')
+    expect(result[0]).toContain('Theme pages: 7. Empty search titles: 0. Empty search descriptions: 0.')
+    expect(result.join(' ')).not.toMatch(/Daniel|maker|healer|NewWorld/i)
+    hosted.slug = 'another-space'
+    expect((await runRecipe(SPACE, 'site-improvement')).ok).toBe(false)
   })
 
   it('does not call a missing editor record a healthy site', async () => {
