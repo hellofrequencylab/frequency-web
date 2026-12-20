@@ -221,3 +221,51 @@ describe('Vera adds only sections the Add tab offers (LIVE-2135)', () => {
     expect(mocks.raw).not.toHaveBeenCalled()
   })
 })
+
+describe('Vera planning a blank page (LIVE-4577)', () => {
+  const types = ['RoleHero', 'RoleGallery', 'RoleCta']
+  const menu = { dials: [], sections: types.map(type => ({ type, label: type })) }
+  const changes = types.map((blockType, index) => ({ kind: 'add', blockType, toPosition: index + 1 }))
+  const reply = (lines: unknown[]) => ({ content: [{ type: 'tool_use', id: 't', name: 'propose_layout', input: { note: 'A gallery with a next step.', changes: lines } }] })
+  const ask = () => proposeWebsiteLayout('hearts.example', 'Plan my portfolio page', [], menu)
+  beforeEach(() => {
+    mocks.raw.mockReset()
+    mocks.rpc.mockReset()
+    mocks.enabled = mocks.allowed = mocks.opens = true
+    mocks.host = 'hearts.example'
+    mocks.staff = mocks.overBudget = mocks.limited = false
+  })
+  it('forces additions from this page’s menu and stops on the first clean plan without saving', async () => {
+    mocks.raw.mockResolvedValue(reply(changes))
+    expect(await ask()).toMatchObject({ ok: true, refused: [], changes })
+    expect(mocks.raw).toHaveBeenCalledTimes(1)
+    const schema = mocks.raw.mock.calls[0][0].tools[0].input_schema.properties.changes.items
+    expect(schema.properties.kind.enum).toEqual(['add'])
+    expect(schema.properties.blockType.enum).toEqual(types)
+    expect(mocks.rpc).not.toHaveBeenCalled()
+  })
+  it('rejects an empty outline without an available section before calling a model', async () => {
+    expect(await proposeWebsiteLayout('hearts.example', 'Plan a site', [], { dials: [], sections: [] })).toMatchObject({ ok: false })
+    expect(mocks.raw).not.toHaveBeenCalled()
+  })
+  it('repairs the entire proposed page using only known types and validator feedback', async () => {
+    mocks.raw.mockResolvedValueOnce(reply([...changes.slice(0, 2), { ...changes[2], heading: 'INJECTED' }])).mockResolvedValueOnce(reply(changes))
+    expect(await ask()).toMatchObject({ ok: true, refused: [], changes })
+    expect(mocks.raw).toHaveBeenCalledTimes(2)
+    const second = mocks.raw.mock.calls[1][0]
+    expect(JSON.parse(second.messages[0].content).review).toMatchObject({ sections: types.slice(0, 2), findings: [expect.stringMatching(/offered/)] })
+    expect(JSON.stringify(second)).not.toContain('INJECTED')
+    expect(second.accounting).toEqual({ feature: 'website-editor', profileId: 'owner', spaceId: 'space' })
+  })
+  it('returns no partial plan after a second invalid response', async () => {
+    mocks.raw.mockResolvedValue(reply([...changes, { kind: 'style', dial: 'surface', option: 'ink' }]))
+    expect(await ask()).toMatchObject({ ok: false })
+    expect(mocks.raw).toHaveBeenCalledTimes(2)
+    expect(mocks.rpc).not.toHaveBeenCalled()
+  })
+  it.each(['allowed', 'limited', 'overBudget', 'enabled'] as const)('checks %s again before retrying', async (key) => {
+    mocks.raw.mockImplementationOnce(async () => { mocks[key] = !mocks[key]; return reply([changes[2]]) })
+    expect(await ask()).toMatchObject({ ok: false })
+    expect(mocks.raw).toHaveBeenCalledTimes(1)
+  })
+})

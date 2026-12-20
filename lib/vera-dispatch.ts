@@ -258,12 +258,32 @@ export async function getOrCreateDispatch(profileId: string): Promise<VeraDispat
   }
 }
 
+/** Keep the first assignment of the day without overwriting a concurrent or cached Dispatch.
+ * The daily fallback supplies its own activity, so the opener belongs to history only. */
+export async function saveSessionDispatch(
+  profileId: string,
+  dispatch: Pick<VeraDispatch, 'copy' | 'actionHref' | 'actionLabel'>,
+  opener: string,
+): Promise<void> {
+  const prefix = `${opener} `
+  const hasPrefix = dispatch.copy.startsWith(prefix)
+  const { error } = await db().from('vera_dispatches').upsert({
+    profile_id: profileId,
+    day: dispatchDay(),
+    kind: 'session',
+    copy: hasPrefix ? dispatch.copy.slice(prefix.length) : dispatch.copy,
+    action_href: dispatch.actionHref,
+    payload: { actionLabel: dispatch.actionLabel, sessionOpener: hasPrefix ? opener : null, voiced: false },
+  }, { onConflict: 'profile_id,day', ignoreDuplicates: true })
+  if (error) throw error
+}
+
 interface DispatchRow {
   day: string
   kind: string
   copy: string
   action_href: string | null
-  payload: { actionLabel?: string } | null
+  payload: { actionLabel?: string; sessionOpener?: string | null } | null
 }
 
 function fromRow(r: DispatchRow): VeraDispatch {
@@ -277,12 +297,18 @@ function fromRow(r: DispatchRow): VeraDispatch {
 }
 
 /** Past Dispatches, newest first — the scroll-back archive (no live Vera). */
-export async function listDispatches(profileId: string, limit = 14): Promise<VeraDispatch[]> {
-  const { data } = await db()
+export async function listDispatches(profileId: string, limit = 14, before?: string): Promise<VeraDispatch[]> {
+  let query = db()
     .from('vera_dispatches')
     .select('day, kind, copy, action_href, payload')
     .eq('profile_id', profileId)
     .order('day', { ascending: false })
-    .limit(limit)
-  return ((data ?? []) as DispatchRow[]).map(fromRow)
+  if (before) query = query.lt('day', before)
+  const { data, error } = await query.limit(limit)
+  if (error || !data) throw new Error('Dispatch archive unavailable')
+  return (data as DispatchRow[]).map((row) => {
+    const item = fromRow(row)
+    const opener = row.kind === 'session' && row.payload?.sessionOpener
+    return opener ? { ...item, copy: `${opener} ${item.copy}` } : item
+  })
 }
