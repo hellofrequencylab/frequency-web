@@ -272,6 +272,8 @@ export function WebsiteEditorShell({ host, brandName, logo, brandAccent, author,
   const [request, setRequest] = useState('')
   // LIVE-2162: a screenshot the owner dropped, pasted or picked for the next ask, already shrunk. Sent once, never kept.
   const [shot, setShot] = useState<string | null>(null)
+  const shotSelection = useRef(0)
+  const [shotPreparing, setShotPreparing] = useState(false)
   const [shotOver, setShotOver] = useState(false)
   const [textSelection, setTextSelection] = useState<{ blockId: string; field: string; path: (string | number)[]; value: string } | null>(null)
   // The field the owner is typing in on the inspector, lit on the canvas (lib/sites/editor/field-sync.ts).
@@ -282,8 +284,13 @@ export function WebsiteEditorShell({ host, brandName, logo, brandAccent, author,
   const [layerEls, setLayerEls] = useState<{ blockId: string; list: LayerElement[] } | null>(null)
   const [revealEl, setRevealEl] = useState(0)
   const [coachingQuestions, setCoachingQuestions] = useState<string[]>([])
-  const [veraStatus, setVeraStatus] = useState('')
-  const [layoutProposal, setLayoutProposal] = useState<{ slug: string; menu: WebsiteVeraStyleMenu; note: string; changes: WebsiteVeraChange[]; ticked: boolean[]; refused: string[]; preview?: boolean } | null>(null)
+  const [replyStatus, setVeraStatus] = useState('')
+  // Identity changes even if Undo later brings back the same document.
+  const reviewContext = useMemo(() => ({ draft, style, pageSlug }), [draft, style, pageSlug])
+  const [review, setLayoutProposal] = useState<{ context: typeof reviewContext; slug: string; menu: WebsiteVeraStyleMenu; note: string; changes: WebsiteVeraChange[]; ticked: boolean[]; refused: string[]; preview?: boolean } | null>(null)
+  const layoutProposal = review?.context === reviewContext ? review : null
+  const outdatedReview = 'Your draft changed. Ask Vera again to review the latest version.'
+  const veraStatus = review && !layoutProposal ? outdatedReview : replyStatus
   const [asking, setAsking] = useState(false)
   // Frequency-only view state (no effect on the draft): the top bar's page menu and the inspector tab.
   const [pickOpen, setPickOpen] = useState(false)
@@ -517,7 +524,15 @@ export function WebsiteEditorShell({ host, brandName, logo, brandAccent, author,
     if (!moving.length || target < 0) return
     updateDoc({ ...page.doc, content: [...remaining.slice(0, target), ...moving, ...remaining.slice(target)] }, { label: 'Reordered sections' })
   }
-  function pickPage(slug: string) { setTextSelection(null); setFieldFocus(null); setPageSlug(slug); setSelectedId(null); setPanel('inspect'); if (window.matchMedia(PHONE_QUERY).matches) setLeft(false) }
+  function pickPage(slug: string) {
+    if (slug !== pageSlug) {
+      shotSelection.current++
+      setShot(null)
+      setShotPreparing(false)
+      setVeraStatus('')
+      setLayoutProposal(null)
+    }
+    setTextSelection(null); setFieldFocus(null); setPageSlug(slug); setSelectedId(null); setPanel('inspect'); if (window.matchMedia(PHONE_QUERY).matches) setLeft(false) }
   function togglePreview(next = !preview) { setPreview(next); if (FQ_EDITOR) say(next ? 'Preview. Press Esc to keep editing.' : 'Back to editing') }
   function keys(e: KeyLike) {
     const target = e.target as HTMLElement
@@ -637,6 +652,13 @@ export function WebsiteEditorShell({ host, brandName, logo, brandAccent, author,
     commit({ ...draft, pages: draft.pages.map((p) => p.slug === page.slug ? { ...p, comments: p.comments.map((c) => c.id === id && (c.replies?.length ?? 0) < 100 ? { ...c, replies: [...(c.replies ?? []), reply] } : c) } : p) })
     setReplies((previous) => ({ ...previous, [id]: '' }))
   }
+  // Clear the layout card when switching tools. The writing coach itself
+  // only asks questions about the selected text.
+  function startCoaching(text = request, prefer?: string[]) {
+    if (asking || !text.trim()) return
+    setLayoutProposal(null)
+    void askVera(text, prefer)
+  }
   async function askVera(text = request, prefer?: string[]) {
     if (text.trim().startsWith('/')) { setRequest(''); insert(page.doc.content.length); return }
     if (!text.trim() || asking) return
@@ -685,15 +707,23 @@ export function WebsiteEditorShell({ host, brandName, logo, brandAccent, author,
   }
   async function takeShot(file: File | null) {
     if (!file) return
+    const selection = ++shotSelection.current
+    setShot(null)
+    setShotPreparing(true)
+    setLayoutProposal(null)
+    setVeraStatus('Preparing your screenshot…')
     const taken = await veraScreenshotFrom(file)
+    if (selection !== shotSelection.current) return
+    setShotPreparing(false)
     if (taken.ok) { setShot(taken.dataUrl); setVeraStatus('Vera will look at your screenshot with your next ask.') }
     else setVeraStatus(taken.error)
   }
   // THE VERA BAR'S ROUTER (LIVE-2097): a typed ask with no text selected is about the page's STRUCTURE and goes to
   // the layout proposal; selected text (and every chip) stays on the questions-only coaching path in askVera.
   function submitVera() {
+    if (shotPreparing) return
     const text = request
-    if (!onLayout || text.trim().startsWith('/') || (!shot && textSelection && textSelection.blockId === selectedId)) { void askVera(); return }
+    if (!onLayout || text.trim().startsWith('/') || (!shot && textSelection && textSelection.blockId === selectedId)) { startCoaching(); return }
     if ((!text.trim() && !shot) || asking) return
     setVeraStatus(''); setCoachingQuestions([]); setRequest(''); setLayoutProposal(null)
     void askLayout(text.trim() || 'Look at my screenshot. What is off, and which design choices would fix it?')
@@ -717,12 +747,13 @@ export function WebsiteEditorShell({ host, brandName, logo, brandAccent, author,
       const refused = [...new Set([...(Array.isArray(result.refused) ? result.refused.filter((r): r is string => typeof r === 'string').slice(0, 12) : []), ...parsed.refused])]
       const note = typeof result.note === 'string' ? result.note.slice(0, 500) : ''
       if (!parsed.changes.length && !refused.length) { setVeraStatus(note || 'Vera had no change for that. Try naming the section or the style.'); return }
-      setLayoutProposal({ slug, menu, note, changes: parsed.changes, ticked: parsed.changes.map(() => true), refused })
+      setLayoutProposal({ context: reviewContext, slug, menu, note, changes: parsed.changes, ticked: parsed.changes.map(() => true), refused })
     } catch { setVeraStatus('Vera could not reply. Try again in a moment.') }
     finally { setAsking(false) }
   }
   function applyLayout() {
     if (!layoutProposal) return
+    if (latest.current !== draft) { setLayoutProposal(null); setVeraStatus(outdatedReview); return }
     if (layoutProposal.slug !== page.slug) { setLayoutProposal(null); setVeraStatus('That proposal was for another page. Ask again here.'); return }
     const chosen = layoutProposal.changes.filter((_, i) => layoutProposal.ticked[i])
     const { doc, results: sectionResults } = applyWebsiteVeraLayout(page.doc, config, chosen)
@@ -1043,11 +1074,11 @@ export function WebsiteEditorShell({ host, brandName, logo, brandAccent, author,
             <form className="bar" onSubmit={(e) => { e.preventDefault(); submitVera() }}>
               <Input ref={veraInput} aria-label="Ask Vera" aria-keyshortcuts="Meta+K Control+K" placeholder={onLayout ? 'Ask Vera a question, or to rearrange or restyle…' : 'Ask Vera to help review your writing…'} value={request} onChange={(e) => { setRequest(e.target.value); if (e.target.value === '/') { setRequest(''); insert(page.doc.content.length) } }} onPaste={(e) => { const file = veraImageFrom(e.clipboardData); if (onLayout && file) { e.preventDefault(); void takeShot(file) } }} />
               {onLayout && <label className="ib vera-attach" title="Add a screenshot"><FqIcon name="photo" /><span className="sr-only">Add a screenshot for Vera</span><input type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" onChange={(e) => { void takeShot(e.target.files?.[0] ?? null); e.target.value = '' }} /></label>}
-              <button type="submit" className="btn sm ink" disabled={asking}>Ask</button>
+              <button type="submit" className="btn sm ink" disabled={asking || shotPreparing}>Ask</button>
             </form>
-            {shot && <div className="vera-shot"><img src={shot} alt="Your screenshot for Vera" /><span>Vera will look at this with your next ask.</span><button type="button" className="btn sm txt" onClick={() => setShot(null)}>Remove</button></div>}
+            {shot && <div className="vera-shot"><img src={shot} alt="Your screenshot for Vera" /><span>Vera will look at this with your next ask.</span><button type="button" className="btn sm txt" onClick={() => { setShot(null); setVeraStatus('') }}>Remove</button></div>}
             {onLayout && !shot && <p className="vera-drop-hint">Drop or paste a screenshot to show Vera what you mean.</p>}
-            <div className="chips">{suggestions.map((chip) => <button type="button" key={chip.label} disabled={asking || !selected} onClick={() => void askVera(chip.prompt, chip.fields)}>{chip.label}</button>)}</div>
+            <div className="chips">{suggestions.map((chip) => <button type="button" key={chip.label} disabled={asking || !selected} onClick={() => startCoaching(chip.prompt, chip.fields)}>{chip.label}</button>)}</div>
           </section>}
         </main>
         <aside className="insp" aria-label="Inspector">
@@ -1134,12 +1165,12 @@ export function WebsiteEditorShell({ host, brandName, logo, brandAccent, author,
       {!preview && <VeraDock>
         {(asking || veraStatus || coachingQuestions.length > 0 || !!layoutLines) && <div className="we-thread">
           <p role="status"><b>Vera</b>{selected ? ` · ${config.components[selected.type]?.label ?? selected.type}` : ''}<br />{asking ? 'Vera is thinking…' : veraStatus}</p>{coachingQuestions.length > 0 && <div className="we-proposal"><div className="we-caption">Questions for your writing</div>{coachingQuestions.map(question => <p key={question}>{question}</p>)}<button type="button" className="we-action txt sm" onClick={() => { setCoachingQuestions([]); setVeraStatus('') }}>Not now</button></div>}{layoutLines && layoutProposal && <VeraLayoutProposal className="we-proposal" note={layoutProposal.note} lines={layoutLines} refused={layoutProposal.refused} onToggle={toggleLayoutLine} onApply={applyLayout} onDismiss={() => setLayoutProposal(null)} previewing={!!ghost} onPreview={toggleGhost} buttonClass="we-action ink sm" dismissClass="we-action txt sm" />}</div>}
-        <div className="we-suggestions"><button type="button" onClick={() => void askVera('Help me decide which details to keep in this passage.')}>Review length</button><button type="button" onClick={() => void askVera('What should I consider about welcoming tone while writing in my own words?')}>Review tone</button><button type="button" onClick={() => void askVera('Which questions should I consider while writing my own heading for this section?')}>Review the heading</button><button type="button" onClick={() => insert(page.doc.content.length)}>Add a section</button></div>
+        <div className="we-suggestions"><button type="button" onClick={() => startCoaching('Help me decide which details to keep in this passage.')}>Review length</button><button type="button" onClick={() => startCoaching('What should I consider about welcoming tone while writing in my own words?')}>Review tone</button><button type="button" onClick={() => startCoaching('Which questions should I consider while writing my own heading for this section?')}>Review the heading</button><button type="button" onClick={() => insert(page.doc.content.length)}>Add a section</button></div>
         <form className="we-vera-bar" onSubmit={(e) => { e.preventDefault(); submitVera() }}>
           <span className="we-orb" aria-hidden />
           <Input variant="seamless" aria-label="Ask Vera" placeholder={onLayout ? 'Ask Vera a question, or to rearrange or restyle…' : 'Ask Vera to help review your writing…'} value={request} onChange={(e) => { setRequest(e.target.value); if (e.target.value === '/') { setRequest(''); insert(page.doc.content.length) } }} />
           <span className="we-context" title={textSelection ? `Selected text · ${textSelection.field}` : undefined}>{textSelection ? 'Selected text' : selected ? config.components[selected.type]?.label ?? selected.type : page.label}</span>
-          <button type="submit" className="we-action ink sm" disabled={asking}>Ask</button>
+          <button type="submit" className="we-action ink sm" disabled={asking || shotPreparing}>Ask</button>
         </form>
       </VeraDock>}
     </main>

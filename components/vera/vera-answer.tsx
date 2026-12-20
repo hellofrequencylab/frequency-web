@@ -5,6 +5,18 @@ import { FEEDBACK, type Feedback } from '@/lib/ai/vera/outcomes'
 import type { VeraTopic } from '@/lib/ai/vera/recovery'
 import { rateVeraReply } from '@/app/onboarding/vera-actions'
 
+// Keep the composer aligned with VERA_TURN_BODY without importing server validation.
+export const VERA_MESSAGE_LIMIT = 4000
+
+export function VeraLengthHint({ length }: { length: number }) {
+  const over = length - VERA_MESSAGE_LIMIT
+  return over > 0 ? (
+    <p role="status" className="text-meta text-muted">
+      Shorten your message by {over} {over === 1 ? 'character' : 'characters'} to send it.
+    </p>
+  ) : null
+}
+
 // Only ordinary internal destinations. Keep external URLs and untrusted markup
 // as text, and never turn member messages or a partial stream into actions.
 const internal = /^\/(?:help|events|practices|circles|discover|spaces|people|support|settings|feed|journeys|messages)(?:\/[a-zA-Z0-9_-]+)*\/?(?:#[\w-]+)?$/
