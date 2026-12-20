@@ -1,5 +1,6 @@
 // Server-only, read-only. Never take a Space id, audience or viewer id from a model argument.
 import 'server-only'
+import { collectPages, eventWindow } from './discovery-windows'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { ticketOnSale } from '@/lib/events/sales-window'
@@ -77,18 +78,24 @@ async function circles(term: string, hosts: boolean, ctx: ReadContext, spaceId: 
 type Practice = Scoped & { slug: string | null; id: string; title: string; summary: string | null; duration_min: number | null }
 async function practices(args: Record<string, unknown>, ctx: ReadContext, spaceId: string | null): Promise<string> {
   const max = args.maxMinutes
-  let q = db().from('practices').select('id,slug,title,summary,duration_min,space_id')
-    .eq('is_public', true).eq('status', 'approved')
-  if (spaceId) q = q.eq('space_id', spaceId)
-  if (max != null) {
-    if (typeof max !== 'number' || !Number.isInteger(max) || max < 1) return 'Ask how many minutes they have.'
-    q = q.gt('duration_min', 0).lte('duration_min', max)
-  }
-  const { data, error } = await q.order('created_at', { ascending: false }).limit(200)
-  if (error || !data) throw Error('Practice lookup failed')
-  const rows = await visibleRows(data as Practice[], spaceId)
-  const matches = rows.map(p => ({ p, score: relevance(phrase(args.topic), p.title, p.summary ?? '') }))
-    .filter(({ p, score }) => score && safeKey(p.slug || p.id)).sort((a,b) => b.score - a.score).slice(0, 3)
+  if (max != null && (typeof max !== 'number' || !Number.isInteger(max) || max < 1))
+    return 'Ask how many minutes they have.'
+  const topic = phrase(args.topic)
+  const found = await collectPages(async (offset, size) => {
+    let q = db().from('practices').select('id,slug,title,summary,duration_min,space_id')
+      .eq('is_public', true).eq('status', 'approved')
+    if (spaceId) q = q.eq('space_id', spaceId)
+    if (typeof max === 'number') q = q.gt('duration_min', 0).lte('duration_min', max)
+    q = q.order('created_at', { ascending: false }).order('id', { ascending: true })
+    const { data, error } = await (offset ? q.range(offset, offset + size - 1) : q.limit(size))
+    if (error || !data) throw Error('Practice lookup failed')
+    const rows = await visibleRows(data as Practice[], spaceId)
+    const matches = rows.map(p => ({ id: p.id, p, score: relevance(topic, p.title, p.summary ?? '') }))
+      .filter(({ p, score }) => score && safeKey(p.slug || p.id))
+    return { seen: data.length, matches }
+  })
+  const exact = (p: Practice) => Number(max != null && p.duration_min === max)
+  const matches = found.sort((a, b) => b.score - a.score || exact(b.p) - exact(a.p)).slice(0, 3)
   if (!matches.length) return 'No verified practice in this selection fits. Ask before changing the requested duration or topic.'
   return asEvidence(matches.map(({ p }) => {
     ctx.cite?.({ label: p.title, href: '/discover/practices/' + (p.slug || p.id) })
@@ -100,26 +107,9 @@ type Event = Scoped & {
   rsvpWindow: unknown; id: string; title: string; slug: string; starts_at: string; time_zone: string | null
   city: string | null; price_cents: number | null; capacity: number | null
 }
-async function events(args: Record<string, unknown>, ctx: ReadContext, spaceId: string | null): Promise<string> {
-  // Host wall clocks can be on the preceding UTC day. Refine using eventInstant below.
-  const now = new Date()
-  let q = db().from('events').select('id,title,slug,starts_at,time_zone,city,price_cents,capacity,space_id,rsvpWindow:details->rsvpWindow')
-    .eq('visibility', 'public').eq('status', 'published').is('removed_at', null).eq('is_cancelled', false)
-    .gte('starts_at', new Date(now.getTime() - 86400000).toISOString())
-  if (spaceId) q = q.eq('space_id', spaceId)
-  const town = phrase(args.town).toLowerCase()
-  if (town) q = q.ilike('city', town.replace(/[%_\\]/g, '\\$&'))
-  const { data, error } = await q.order('starts_at').limit(200)
-  if (error || !data) throw Error('Event lookup failed')
-  const rows = await visibleRows(data as Event[], spaceId)
-  const candidates = rows.flatMap(e => {
-    if (!safeKey(e.slug) || !relevance(phrase(args.topic), e.title, '')) return []
-    if (rsvpWindowStateFromDetails({ rsvpWindow: e.rsvpWindow }, e.time_zone, now) !== 'open') return []
-    const date = eventMatch(e, args, now)
-    return date ? [{ e, date }] : []
-  }).sort((a,b) => a.date.order - b.date.order).slice(0, 12)
+type Candidate = { e: Event; date: NonNullable<ReturnType<typeof eventMatch>> }
+async function eligibleEvents(candidates: Candidate[], freeOnly: boolean, now: Date) {
   const ids = candidates.map(({ e }) => e.id)
-  if (!ids.length) return 'No verified upcoming event in this selection. Ask before broadening the search.'
   // Only claim free if the flat price AND every active ticket tier confirm it.
   // Two bounded reads, even when every event has a capacity limit. A partial
   // RSVP result cannot establish whether any capped event still has seats.
@@ -132,6 +122,7 @@ async function events(args: Record<string, unknown>, ctx: ReadContext, spaceId: 
   ])
   if (tiers.error || !tiers.data || tiers.count !== tiers.data.length) throw Error('Ticket information incomplete')
   const matches = []
+  let uncertain = false
   for (const { e, date } of candidates) {
     // Mirror the public join door's membership, stock and sale gates without
     // performing any payment operations. Booking still rechecks at the door.
@@ -140,16 +131,64 @@ async function events(args: Record<string, unknown>, ctx: ReadContext, spaceId: 
       !t.member_only && !t.space_members_only && t.space_tier_id == null &&
       (t.quantity == null || (t.sold ?? 0) < t.quantity) && ticketOnSale(t, new Date(date.order), now).open)) continue
     const free = (e.price_cents ?? 0) === 0 && active.every(t => t.pricing_mode === 'free')
-    if (args.freeOnly && !free) continue
+    if (freeOnly && !free) continue
     if (e.capacity != null) {
-      if (!seats?.data || seats.error || seats.count !== seats.data.length) continue
+      if (!seats?.data || seats.error || seats.count !== seats.data.length) {
+        uncertain = true
+        continue
+      }
       if (seats.data.filter(r => r.event_id === e.id).length >= e.capacity) continue
     }
-    ctx.cite?.({ label: e.title, href: '/events/' + e.slug })
-    matches.push({ title: e.title, city: e.city, day: date.day, time: date.time, zone: date.zone, price: free ? 'free' : 'check listing' })
+    matches.push({ id: e.id, e, date, free })
     if (matches.length === 3) break
   }
-  return matches.length ? asEvidence(matches) : 'No qualifying upcoming events confirmed. Do not claim availability.'
+  return { matches, uncertain }
+}
+
+async function events(args: Record<string, unknown>, ctx: ReadContext, spaceId: string | null): Promise<string> {
+  const now = new Date()
+  const window = eventWindow(args, now)
+  if (!window) return 'Ask for a valid local date and hour.'
+  const town = phrase(args.town).toLowerCase()
+  const topic = phrase(args.topic)
+  let uncertain = false
+  // Keep ticket requests within URL limits and cap fan-out even for sold-out catalogs.
+  const batchSize = 32
+  let remainingBatches = 3
+  const found = await collectPages(async (offset, size) => {
+    let q = db().from('events').select('id,title,slug,starts_at,time_zone,city,price_cents,capacity,space_id,rsvpWindow:details->rsvpWindow')
+      .eq('visibility', 'public').eq('status', 'published').is('removed_at', null).eq('is_cancelled', false)
+      .gte('starts_at', window.start)
+    if (window.end) q = q.lt('starts_at', window.end)
+    if (spaceId) q = q.eq('space_id', spaceId)
+    if (town) q = q.ilike('city', town.replace(/[%_\\]/g, '\\$&'))
+    q = q.order('starts_at').order('id', { ascending: true })
+    const { data, error } = await (offset ? q.range(offset, offset + size - 1) : q.limit(size))
+    if (error || !data) throw Error('Event lookup failed')
+    const rows = await visibleRows(data as Event[], spaceId)
+    const candidates = rows.flatMap(e => {
+      if (!safeKey(e.slug) || !relevance(topic, e.title, '')) return []
+      if (args.freeOnly && (e.price_cents ?? 0) !== 0) return []
+      if (rsvpWindowStateFromDetails({ rsvpWindow: e.rsvpWindow }, e.time_zone, now) !== 'open') return []
+      const date = eventMatch(e, args, now)
+      return date ? [{ e, date }] : []
+    }).sort((a, b) => a.date.order - b.date.order)
+    const matches = []
+    for (let i = 0; i < candidates.length && remainingBatches && matches.length < 3; i += batchSize) {
+      remainingBatches--
+      const batch = await eligibleEvents(candidates.slice(i, i + batchSize), !!args.freeOnly, now)
+      uncertain ||= batch.uncertain
+      matches.push(...batch.matches)
+    }
+    return { seen: remainingBatches ? data.length : 0, matches }
+  })
+  if (!found.length) return uncertain
+    ? 'We cannot verify availability right now. Ask them to check the listing or try again.'
+    : 'No verified upcoming event in this selection. Ask before broadening the search.'
+  return asEvidence(found.sort((a, b) => a.date.order - b.date.order).slice(0, 3).map(({ e, date, free }) => {
+    ctx.cite?.({ label: e.title, href: '/events/' + e.slug })
+    return { title: e.title, city: e.city, day: date.day, time: date.time, zone: date.zone, price: free ? 'free' : 'check listing' }
+  }))
 }
 
 export async function executeReadTool(tool: string, args: Record<string, unknown>, ctx: ReadContext = {}): Promise<string> {
