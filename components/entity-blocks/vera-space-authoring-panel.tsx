@@ -2,10 +2,35 @@
 
 import { useState } from 'react'
 import { AuthoringForm } from '@/components/studio/vera-authoring'
+import type { LayoutMemoryProps } from '@/components/studio/vera-layout-memory'
 import { BlockStyleFrame, ContentBlockView } from './content-block-view'
 import { DesignBlockView } from './design-block-view'
 import { buildSpaceAdditions, eventDestinations } from './vera-space-authoring-plan'
 import type { SpaceAuthoringProps } from './vera-space-authoring'
+
+// Loading the optional preference controls is independent of local preview, editing and saving.
+type Controls = typeof import('@/components/studio/vera-layout-memory').LayoutMemoryControls
+function SpaceLayoutPreference(props: LayoutMemoryProps) {
+  const [Panel, setPanel] = useState<Controls | null>(null)
+  const [failed, setFailed] = useState(false)
+  async function load() {
+    setFailed(false)
+    try {
+      const { LayoutMemoryControls } = await import('@/components/studio/vera-layout-memory')
+      setPanel(() => LayoutMemoryControls)
+    } catch {
+      setFailed(true)
+    }
+  }
+  return (
+    <details onToggle={event => { if (event.currentTarget.open && !Panel) void load() }}>
+      <summary>My layout preference</summary>
+      {Panel ? <Panel {...props} /> : failed
+        ? <button type="button" className={props.buttonClass} onClick={load}>Retry loading preferences</button>
+        : <p role="status">Loading preferences…</p>}
+    </details>
+  )
+}
 
 type Review = Extract<ReturnType<typeof buildSpaceAdditions>, { next: unknown }> & { snapshot: string }
 
@@ -22,6 +47,7 @@ export default function AuthoringPanel(props: SpaceAuthoringProps & { close: () 
   return (
     <AuthoringForm
       destinations={destinations}
+      renderMemory={(choice, buttonClass) => <SpaceLayoutPreference choice={choice} buttonClass={buttonClass} />}
       first={!props.base.rows.length}
       reviewing={!!current}
       onClear={clear}
