@@ -128,14 +128,14 @@ export async function runRoomRequest(raw: unknown, publicView: boolean): Promise
     if (error.message === 'hours invalid') return { error: 'Each open day needs at least one hour between opening and closing.' }
     if (error.code === '23505') return { error: 'Choose a different room name.' }
     if (error.message.startsWith('bad ')) return { error: 'Choose a valid date and time.' }
-    console.error('Room reservation unavailable', op, error.code)
+    console.error('Room reservation unavailable')
     return { error: 'Could not check the calendar. Please try again.' }
   }
   if (op === 'list') return { data: data as Schedule }
   if (op === 'agenda') return { data: data as Agenda }
   const result = data as Notice
   if (result.renter) {
-    await sendNotices(db, space.ownerProfileId, result).catch(() => console.error('Room notification unavailable', op))
+    await sendNotices(db, space.ownerProfileId, result).catch(() => console.error('Room notification unavailable'))
   }
   return { data: { ok: true, status: result.status, expires: result.expires } }
 }
