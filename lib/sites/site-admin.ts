@@ -26,14 +26,16 @@ import type { Space } from '@/lib/spaces/types'
 // for platform staff (a read-only preview from the console) has no membership to re-check and lasts its
 // twelve hours. Only after the gate do the pages read drafts (the calendar) and the private overview.
 
-export async function siteAdminAllowed(token: string | undefined, host: string, space: Pick<Space, 'id' | 'ownerProfileId'>): Promise<boolean> {
+export async function siteAdminAllowed(token: string | undefined, host: string, space: Pick<Space, 'id' | 'ownerProfileId'>, minimum: 'editor' | 'admin' = 'editor'): Promise<boolean> {
   const pass = readSiteAdminPass(token)
   if (!passOpensSite(pass, host, space.id)) return false
-  if (pass.staff) return true
+  // For commercial tools even a staff preview must still have a current staff role.
+  if (pass.staff) return minimum === 'editor' || isStaff(await readProfileWebRole(pass.profileId))
   const isOwner = !!space.ownerProfileId && space.ownerProfileId === pass.profileId
   const membership = isOwner ? null : await getSpaceMembership(space.id, pass.profileId)
   const role = membership?.status === 'active' ? membership.role : null
-  if (spaceCapabilitiesFor(isOwner, role).canEditProfile) return true
+  const capabilities = spaceCapabilitiesFor(isOwner, role)
+  if (minimum === 'admin' ? capabilities.isAdmin : capabilities.canEditProfile) return true
   // Platform staff (janitor / admin) operate any Space's content: the console mints them a full pass
   // (getSpaceCapabilities grants STAFF_CAPABILITIES), so the site honours the same rule, read fresh.
   // Without this the two gates disagreed and a staff member who was not on the team looped between the
