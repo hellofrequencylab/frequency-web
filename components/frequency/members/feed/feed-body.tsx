@@ -30,6 +30,7 @@ import { browsableAreas } from '@/lib/marketplace/visibility'
 // own <Suspense>, so the greeting and standing paint first (PAGE-FRAMEWORK §5).
 
 interface FrequencyFeedProps {
+  welcomeInterests?: string[]
   profileId: string
   firstName: string | null
   displayName: string
@@ -166,7 +167,7 @@ export async function FrequencyFeed(p: FrequencyFeedProps) {
       {/* A member with few Circles gets the way in right under Needs you; everyone else gets it at the end. */}
       {circles.length < 3 && (
         <Suspense fallback={null}>
-          <ExploreSection mine={circles.map((c) => c.id)} home={p.home} lead="Find your people" />
+          <ExploreSection mine={circles.map((c) => c.id)} home={p.home} welcomeInterests={p.welcomeInterests} lead="Find your people" />
         </Suspense>
       )}
 
@@ -190,7 +191,7 @@ export async function FrequencyFeed(p: FrequencyFeedProps) {
 
       {circles.length >= 3 && (
         <Suspense fallback={null}>
-          <ExploreSection mine={circles.map((c) => c.id)} home={p.home} lead="Keep exploring" />
+          <ExploreSection mine={circles.map((c) => c.id)} home={p.home} welcomeInterests={p.welcomeInterests} lead="Keep exploring" />
         </Suspense>
       )}
     </div>

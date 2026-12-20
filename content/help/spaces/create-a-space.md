@@ -5,7 +5,7 @@ category: spaces
 order: 1
 group: Get set up
 published: 2026-11-18
-updated: 2026-12-14
+updated: 2026-12-19
 audience: member
 featureKeys: [create-space]
 keywords: [open a space, start a business page, new space, space handle, list my business, launch your business, quick builder]
@@ -42,6 +42,8 @@ Want all of it in one sitting? **[Launch Your Business](/launch-your-business)**
 ## Walk the five steps
 
 If Vera's guided setup opens instead of the steps below, follow its screens. It covers the same ground, and you can pause and come back to it.
+
+In the regular setup, wait for **Setup saved to your drafts** before leaving. Return to Create a Space with the same account within seven days and choose **Continue setup**. You can also discard the draft and start over.
 
 1. **Goals.** Pick everything you want to do here: take bookings, run classes or memberships, teach programs or courses, host events, sell products, build a community, stay in touch by email, raise donations. Pick as many as fit. Not ready to choose? Tap **Not sure yet? Decide later**.
 2. **Setup.** We suggest a starting set of tools from your picks. Keep the suggestion or choose another. You can switch it later.

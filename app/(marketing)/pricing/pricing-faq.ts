@@ -138,7 +138,7 @@ export function pricingFaq(input: PricingGridInput): { q: string; a: string }[] 
     },
     {
       q: 'Is Vera included?',
-      a: 'Yes. Vera, the helper inside your tools, comes with every paid plan, fair use, and there is no AI add-on to buy. A free member gets a few Vera messages a day.',
+      a: 'Yes. Vera, the helper inside your tools, comes with every paid plan, fair use, and there is no AI add-on to buy. The personal daily message limit applies to free members once beta grace ends. Crew lifts that daily limit. Fair use still applies.',
     },
     {
       q: 'Is there a free trial?',

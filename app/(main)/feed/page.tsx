@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import { HOME_TZ } from '@/lib/time/home-zone'
 import { Suspense } from 'react'
 import { createAdminClient } from '@/lib/supabase/admin'
+import { welcomeProfile } from '@/lib/onboarding/welcome-profile'
 import { getCachedViewerProfile } from '@/lib/auth'
 import { CaptureBar } from '@/components/feed/capture-bar'
 import { CreateMenu } from '@/components/feed/create-menu'
@@ -83,6 +84,7 @@ export default async function FeedPage({
   let feedRadiusM = 25000
   // Default true so we never flash the "add a photo" nudge before we know (ADR-421).
   let hasAvatar = true
+  const personal = showVeraWelcome ? await welcomeProfile(profile) : null
   let veraWelcome: { slides: ReturnType<typeof buildWelcomeSlides>; opening: ReturnType<typeof buildVeraOpening> } | null = null
 
   if (profile) {
@@ -115,23 +117,10 @@ export default async function FeedPage({
       ? ((await admin.from('event_rsvps').select('id', { count: 'exact', head: true }).eq('profile_id', profile.id).eq('status', 'going')).count ?? 0) === 0
       : false
 
-    // Vera's onboarding lightbox continues from what induction already learned
-    // (profiles.meta.beta), so she never opens cold. Built only when arriving
-    // straight from induction (?welcome=vera), and not for a first pick (above).
+    // Respect memory opt-out and erasures. Intake data is never a back door to
+    // an old interest after the member has changed what Vera should remember.
     if (showVeraWelcome && !firstPick) {
-      const metaRec = (profile.meta as Record<string, unknown> | null) ?? {}
-      const beta = (metaRec.beta ?? {}) as {
-        intent?: string | null
-        interests?: string | null
-        location?: { label?: string | null } | null
-      }
-      const ctx = {
-        firstName,
-        intent: beta.intent ?? null,
-        interests: beta.interests ?? null,
-        location: beta.location?.label ?? null,
-        persona: typeof metaRec.persona === 'string' ? metaRec.persona : null,
-      }
+      const ctx = personal ?? { firstName: null, intent: null, interests: null, location: null }
       veraWelcome = { slides: buildWelcomeSlides(ctx), opening: buildVeraOpening(ctx) }
 
       // Activation-funnel step 2, "Met Vera" (ADR-075). This used to be emitted by the
@@ -252,6 +241,7 @@ export default async function FeedPage({
           />
         )}
         <FrequencyFeed
+          welcomeInterests={personal?.circleInterests}
           profileId={myProfileId}
           firstName={firstName}
           displayName={profile.display_name ?? 'You'}

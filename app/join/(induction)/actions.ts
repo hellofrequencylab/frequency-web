@@ -675,8 +675,9 @@ async function mergeInduction(data: InductionData): Promise<void> {
   const { error: metaErr } = await mergeProfileMeta(supabase, profile.id as string, mergedMeta)
   if (metaErr) throw new Error(metaErr)
 
-  // Fold the merged interests/intent/place into Vera's memory (best-effort).
-  const interestList = mergedInterests.split(',').map((s) => s.trim()).filter(Boolean).slice(0, 10)
+  // Vera merges these with what the member still lets her remember. Replaying
+  // beta.interests from the profile would restore facts they explicitly forgot.
+  const interestList = newInterests.split(',').map((s) => s.trim()).filter(Boolean).slice(0, 10)
   await rememberFacts(profile.id as string, {
     interests: interestList,
     goals: newIntent ? [newIntent] : [],
