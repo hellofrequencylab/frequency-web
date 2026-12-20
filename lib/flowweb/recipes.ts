@@ -1,5 +1,8 @@
 // authz-delegated: the Frequency host must check current owner access to this exact Space
-// before each call. This is a private server helper, never a server action or a webhook.
+// before each call and again before returning or storing the review. This is a private
+// server helper, never a server action or a webhook. The pages table denies session
+// reads and listPages loads full drafts without SEO fields. Request only scoped counts
+// outside the Space check and the short list of verified public calendar entries.
 import 'server-only'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { OPEN_TASK_STATUSES } from '@/lib/crm/tasks-core'
@@ -37,13 +40,14 @@ function eventLine(row: { title: string; slug: string; starts_at: string | null;
   return [when, safeTitle ? row.title : 'Public event', safeSlug ? '/events/' + row.slug : 'See calendar'].join(' · ')
 }
 
-async function localPulse(db: Db, spaceId: string, now: number): Promise<string[]> {
+async function localPulse(db: Db, spaceId: string, spaceType: string, now: number): Promise<string[]> {
   // Event timestamps store local wall-clock parts as UTC. Pad the query for all offsets,
   // then trim and order by actual instants. Never report a truncated window as complete.
   const end = now + 14 * DAY
   const { data, count: total, error } = await db.from('events')
     .select('title, slug, starts_at, time_zone, spaces!space_id!inner(id)', { count: 'exact' })
     .eq('space_id', spaceId)
+    .eq('spaces.type', spaceType)
     .eq('spaces.visibility', 'network')
     .eq('spaces.status', 'active')
     .eq('spaces.is_sandbox', false)
@@ -131,7 +135,7 @@ export async function runRecipe(spaceId: string, id: string): Promise<Result> {
         )
       }
       case 'local-pulse':
-        return done(...await localPulse(db, spaceId, now))
+        return done(...await localPulse(db, spaceId, space.type, now))
       case 'local-saturation': {
         const codes = () => db.from('qr_codes').select('id', HEAD).eq('space_id', spaceId).eq('active', true)
         const [enabled, scanned] = await Promise.all([count(codes()), count(codes().gt('scan_count', 0))])
