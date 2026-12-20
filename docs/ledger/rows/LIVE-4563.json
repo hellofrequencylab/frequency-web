@@ -1,0 +1,18 @@
+{
+  "id": "LIVE-4563",
+  "title": "Keep Vera suggestions separate from flyer and contact decisions",
+  "lane": "live",
+  "priority": "P1",
+  "size": "M",
+  "status": "done",
+  "source": { "file": "lib/ai/vera/recovery.ts", "ref": "Daniel's Vera checklist, items 6, 16, 26 and 29" },
+  "detail": "Compare original flyer and notes, flag conflicting facts, and confirm the edited version before draft creation. Choose Vera column offers one at a time. Do not continue after an unsuccessful mapping save. Offer a writing outline during outages and never infer free slots from the public calendar. Live acceptance requires a protected import, a real poster scan, and a disconnected calendar.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/vera/review-choices.mjs",
+    "evidence": "Test coaching, free time and ambiguous matches, and verify both review surfaces require a member decision.",
+    "checked": "2026-12-20"
+  },
+  "closed": "2026-12-20",
+  "wave": "W7"
+}

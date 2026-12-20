@@ -161,8 +161,10 @@ function writeField(draft: ExtractedEvent, path: string, next: string): Extracte
       return { ...draft, title: next }
     case 'description':
       return { ...draft, description: next }
-    case 'startsAt':
-      return { ...draft, startsAt: fromLocalInput(next) }
+    case 'startsAt': {
+      const startsAt = fromLocalInput(next)
+      return { ...draft, startsAt, endsAt: startsAt && draft.endsAt && Date.parse(draft.endsAt) >= Date.parse(startsAt) ? draft.endsAt : '' }
+    }
     case 'location':
       return { ...draft, location: next }
     // Free wins over a price, the same rule the server's own coercer applies, so the two can
@@ -246,6 +248,7 @@ export function EventSpark({
   // pasted text when they draft. The kept upload becomes the draft's cover (posterPath).
   const [staged, setStaged] = useState<File | null>(null)
   const [thumbUrl, setThumbUrl] = useState<string | null>(null)
+  const [checkedDraft, setCheckedDraft] = useState<ExtractedEvent | null>(null)
   const [posterPath, setPosterPath] = useState<string | null>(null)
   // LATEST-PICK guard: prepareImageForUpload can take seconds (heic2any + wasm), so a user can
   // pick again or hit Remove while an earlier conversion is in flight. Stale completions drop.
@@ -299,6 +302,7 @@ export function EventSpark({
   const fidelity = 'exact' as const
 
   const applyDraft = (d: ExtractedEvent) => {
+    setCheckedDraft(null)
     setDraft(d)
     setStage('review')
   }
@@ -347,6 +351,7 @@ export function EventSpark({
         setError(aiOffMessage(res.reason, 'Could not organize those details. Try again, or use Fill it in myself.'))
         return
       }
+      setPosterPath(null)
       applyDraft(res.draft)
     })
   }
@@ -400,8 +405,11 @@ export function EventSpark({
     ? `This event will be part of ${defaultSpace.name}. Open the full form if that is not right.`
     : null
 
+  // Even if vision missed a conflict, show both originals before accepting combined sources.
+  const compareSources = !!draft?.reviewDifferences?.length || !!(posterPath && flyer.trim())
+  const needsCheck = compareSources && checkedDraft !== draft
   const create = () => {
-    if (!draft?.title.trim()) return
+    if (!draft?.title.trim() || needsCheck || pending) return
     setError(null)
     start(async () => {
       const res = await saveDraft({
@@ -577,7 +585,7 @@ export function EventSpark({
       }}
       onNext={create}
       nextLabel="Create event"
-      nextDisabled={!draft?.title.trim()}
+      nextDisabled={!draft?.title.trim() || needsCheck}
       busy={pending}
       error={error}
     >
@@ -587,6 +595,25 @@ export function EventSpark({
             <p className="rounded-xl border border-border bg-surface px-3 py-2 text-2xs leading-relaxed text-muted">
               {spaceAttachLine}
             </p>
+          )}
+          {compareSources && (
+            <aside className="space-y-2 rounded-card border border-border bg-surface p-3 text-body-sm text-text" aria-label="Compare event sources">
+              <p className="font-semibold">{draft.reviewDifferences?.length ? 'These details disagree' : 'Compare the flyer and your notes'}</p>
+              {draft.reviewDifferences?.map(({ field, first, second }) => (
+                <p className="break-words" key={JSON.stringify([field, first, second])}><strong>{field}</strong> · {first} or {second}</p>
+              ))}
+              <p>Check the original details and edit the fields below before creating your draft.</p>
+              {posterPath && thumbSrc && (
+                <details>
+                  <summary className="cursor-pointer">View original flyer</summary>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={thumbSrc} alt="Uploaded event flyer" className="mt-2 max-h-96 w-full object-contain" />
+                </details>
+              )}
+              {flyer.trim() && <details><summary className="cursor-pointer">View original notes</summary>
+                <p className="max-h-60 overflow-auto whitespace-pre-wrap break-words">{flyer}</p>
+              </details>}
+            </aside>
           )}
           {REVIEW_FIELDS
             // A price box on a free event is a question with no answer.
@@ -600,6 +627,13 @@ export function EventSpark({
               />
             ))}
 
+          {compareSources && (
+            <label className="flex items-start gap-2 text-body-sm text-text">
+              <input type="checkbox" className="mt-1" checked={!needsCheck} disabled={pending}
+                onChange={e => setCheckedDraft(e.target.checked ? draft : null)} />
+              I checked the date, time, location and other details above.
+            </label>
+          )}
           {detailCount(draft) > 0 && (
             <p className="flex items-start gap-2 text-2xs leading-relaxed text-muted">
               <Sparkles className="mt-0.5 h-3.5 w-3.5 shrink-0 text-subtle" aria-hidden />
