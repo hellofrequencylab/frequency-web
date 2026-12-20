@@ -275,7 +275,7 @@ function ManageReady({ token, spaceId, view, bookHref }: { token: string; spaceI
           {selected?.rooms && <fieldset className="space-y-2">
             <legend>Choose a room for the new time</legend>
             {selected.rooms.map(r => <label key={r.id} className="flex gap-2">
-              <input type="radio" name="move-room" checked={roomId === r.id} disabled={pending} onChange={() => setRoomId(r.id)} />
+              <Input className="h-5 w-5 shrink-0 cursor-pointer accent-primary" type="radio" name="move-room" checked={roomId === r.id} disabled={pending} onChange={() => setRoomId(r.id)} />
               {r.name}
             </label>)}
           </fieldset>}

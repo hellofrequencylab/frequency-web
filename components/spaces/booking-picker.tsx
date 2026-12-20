@@ -535,7 +535,7 @@ export function BookingPicker({
                 <legend className="text-body-sm font-semibold text-text">Choose your room</legend>
                 <p className="text-body-sm">These rooms are available for the full session. Choose one to continue.</p>
                 {selected.rooms.map(room => <label key={room.id} className="flex min-h-12 cursor-pointer items-center gap-3 rounded-card border border-border p-3 text-body-sm has-checked:font-semibold focus-within:outline-2 focus-within:outline-offset-2">
-                  <input type="radio" name="session-room" value={room.id} checked={roomId === room.id}
+                  <Input className="h-5 w-5 shrink-0 cursor-pointer accent-primary" type="radio" name="session-room" value={room.id} checked={roomId === room.id}
                     disabled={pending} onChange={() => { setRoomId(room.id); setError(null) }} />
                   {room.name}
                 </label>)}

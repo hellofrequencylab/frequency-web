@@ -157,17 +157,17 @@ export function RoomPanel({ origin, contact, firstView, appointments, initial = 
             <button key={r.id} className={css.room} aria-pressed={r.id === selected?.id}
               onClick={() => pick({ room: r.id })}>
               <strong>{r.name}</strong>
-              <small>{!publicView || r.hours?.some(Boolean) ? money(r.rate)+'/hr · Members '+money(r.memberRate)+'/hr' : 'Hours pending'}</small>
+              <small>{money(r.rate)}/hr · Members {money(r.memberRate)}/hr</small>
             </button>
           ))}
           {!rooms.length && <p>No rooms are accepting requests right now.</p>}
-          <p>We hold your time while staff reviews the request. Unconfirmed holds expire after 24 hours or when setup starts, whichever comes first.</p>
+          <p>{rooms.some(r => r.hours?.some(Boolean)) ? 'We hold your time for staff review until setup begins or 24 hours pass, whichever comes first.' : 'Send your preferred date and start and end times in Pacific time. We’ll contact you to confirm availability.'}</p>
         </aside>
         <div className={css.picker} aria-busy={!current}>
           {selected && !open ? <div className={css.wait}>
             <span className={css.kicker}>{selected.name}</span>
             <Subheading className={css.sectionTitle}>Hours are being arranged</Subheading>
-            <p>Online reservations will open when the room schedule is ready. You can ask about a date in the meantime.</p>
+            <p>Tell us how much time you need for setup and cleanup. For members, billing starts at the scheduled event time.</p>
             {contact && <a className={css.primary} href={contact}>Ask about this room</a>}
           </div> : <>
           <div className={css.split}>

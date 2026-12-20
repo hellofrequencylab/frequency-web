@@ -576,7 +576,7 @@ export async function SitePage({
   const collectiveServices = shearCollective && refreshed?.slug === 'practitioners'
     ? booking.services.filter(service => service.resourceScheduled) : []
   const bookingSection = shearCollective && refreshed?.slug === 'rooms'
-    ? <RoomPanel origin={origin} contact={siteHref(siteBase, 'collective')} />
+    ? <RoomPanel origin={origin} contact={siteHref(siteBase, 'collective') + '#request'} />
     : collectiveServices.length > 0 ? (
       <section id="sessions" aria-labelledby="sessions-title" className={collectiveStyle.sessions}>
         <header>
