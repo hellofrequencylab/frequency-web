@@ -1,0 +1,25 @@
+{
+  "id": "LIVE-4561",
+  "title": "Refresh the Shear Karma Healing Collective and add practitioner practice setup",
+  "lane": "live",
+  "priority": "P1",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "components/sites/shear-collective-display.tsx",
+    "ref": "Owner request, 2026-12-20. Extend the Shear design across the public pages and keep the partner calculator in the protected overview."
+  },
+  "detail": "Restore authored hero photography and section links and apply the Collective layout to its website and visitor map. Membership presents an optional software estimate and a practice setup inquiry through the existing lead form. The hosted overview checks current admin access before rendering the partner tool. No billing, enrollment, editor snapshots or private records change.",
+  "verify": {
+    "kind": "grep-present",
+    "pattern": "canEstimate",
+    "paths": [
+      "app/hosted/[host]/admin/[view]/page.tsx",
+      "components/sites/admin/shear-map/systems-map.tsx"
+    ],
+    "evidence": "The hosted overview checks authorization before loading the partner calculator. Focused tests cover both estimates, member-facing content, site permissions and section links.",
+    "checked": "2026-12-20"
+  },
+  "closed": "2026-12-20",
+  "wave": "W7"
+}
