@@ -93,7 +93,7 @@ function useWindowWidth() {
   return width
 }
 
-export function BuilderShell({ host, brandName, logo, brandAccent, initial, config, metadata, live, links, origin, onSave, onLayout, siteStyle, defaultAccent, fontClass }: WebsiteEditorShellProps) {
+export function BuilderShell({ host, brandName, logo, brandAccent, initial, config, metadata, live, links, origin, onSave, onLayout, onPropose, siteStyle, defaultAccent, fontClass }: WebsiteEditorShellProps) {
   const [state, dispatch] = useReducer(builderReducer, initial, builderInit)
   const page = builderPage(state)
   const latest = useRef(state)
@@ -553,7 +553,7 @@ export function BuilderShell({ host, brandName, logo, brandAccent, initial, conf
           <LayoutChips type={selected.type} props={selected.props as Record<string, unknown>} theme={canvasTheme}
             onChange={(patch) => { const id = String(selected.props.id); editDoc((doc) => updateBlockPropsDeep(doc, config, id, patch)) }}
             onFill={(field) => setTuneFocus({ id: String(selected.props.id), keys: [field], at: Date.now() })} />
-          <TuneRail key={String(selected.props.id)} type={selected.type} props={selected.props as Record<string, unknown>} config={config} focus={tuneFocus?.id === selected.props.id ? tuneFocus : null} onChange={(key, value) => editProps(String(selected.props.id), { [key]: value })} />
+          <TuneRail onPropose={onPropose} key={JSON.stringify([host, page.slug, selected.props.id])} type={selected.type} props={selected.props as Record<string, unknown>} config={config} focus={tuneFocus?.id === selected.props.id ? tuneFocus : null} onChange={(key, value) => editProps(String(selected.props.id), { [key]: value })} />
         </> : <>
           <h2>Nothing selected</h2>
           <p>Click a section on the page, or pick one in the outline.</p>

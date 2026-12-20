@@ -33,7 +33,8 @@ import { takeAboutBody, takeStoryBody } from '@/lib/spaces/promote-about'
 import { withProfileData } from '@/lib/spaces/profile-data'
 import { refreshSite } from '@/lib/sites/site-cache'
 import { syncInstancesForSurface } from '@/lib/apps/instances'
-import { sanitizeBlockContent } from '@/lib/entity-blocks/block-content'
+import { fallbackBlockCoaching } from '@/lib/builder/vera-coach'
+import { fieldsForBlock, sanitizeBlockContent } from '@/lib/entity-blocks/block-content'
 import type { BuilderLayout } from '@/lib/entity-blocks/rows-ops'
 import { getIntakeBySpaceId } from '@/lib/importer/store'
 import { reseedBlockCopy } from '@/lib/importer/compose'
@@ -366,17 +367,25 @@ export async function reseedSpaceBlockCopy(
   const { canManage } = await resolveSpaceManageAccess(space, caller?.id ?? null, caller?.webRole)
   if (!canManage) return { error: 'You do not have permission to edit this space.' }
 
-  // The master profile the Space was seeded from (its verified BusinessProfile draft). No intake ⇒ a
-  // hand-made Space that has not been adopted into a master profile: nothing to ground a re-seed on.
+  // A hand-built Space has no verified profile to draw on. Give the same field-specific,
+  // reviewed prompts as the offline coach, without submitting any content to a provider.
   const intake = await getIntakeBySpaceId(space.id)
   const draft = (intake?.draft as unknown as BusinessProfile | undefined) ?? null
   if (!draft || !(draft.name ?? '').trim()) {
-    return { error: 'This Space has no seeded profile to draw from. Seed or adopt it first.' }
+    const questions = fallbackBlockCoaching(fieldsForBlock(blockId)).map((item) => item.question)
+    if (!questions.length) return { error: 'Choose a section with a writing field.' }
+    return { questions: safeWritingQuestions({ questions }) }
   }
 
   // Never trust the wire: sanitize the current bag to the block's own schema before the model reads it.
   const safeCurrent = sanitizeBlockContent(blockId, current) ?? {}
   const copy = await reseedBlockCopy(blockId, draft, safeCurrent, { profileId: caller?.id ?? null, spaceId: space.id })
-  if (!copy) return { error: 'Could not re-seed this block right now. Try again in a moment.' }
+  if (!copy) return { error: 'Could not load writing prompts. Try again.' }
+  const currentCaller = await getCallerProfile()
+  const currentSpace = await getVisibleSpaceBySlug(slug, currentCaller?.id ?? null)
+  if (!currentCaller || currentCaller.id !== caller?.id || currentSpace?.id !== space.id ||
+      !(await resolveSpaceManageAccess(currentSpace, currentCaller.id, currentCaller.webRole)).canManage) {
+    return { error: 'Your editing access changed. Reopen the builder before asking Vera.' }
+  }
   return { questions: safeWritingQuestions(copy) }
 }

@@ -283,14 +283,20 @@ export function WebsiteEditorShell({ host, brandName, logo, brandAccent, author,
   const [pickedEl, setPickedEl] = useState<{ blockId: string; name: string } | null>(null)
   const [layerEls, setLayerEls] = useState<{ blockId: string; list: LayerElement[] } | null>(null)
   const [revealEl, setRevealEl] = useState(0)
-  const [coachingQuestions, setCoachingQuestions] = useState<string[]>([])
+  const coachContext = useMemo(() => ({ draft, pageSlug, selectedId, textSelection }), [draft, pageSlug, selectedId, textSelection])
+  const [coachReply, setCoachReply] = useState<{ context: typeof coachContext; questions: string[] } | null>(null)
+  const coachingQuestions = coachReply?.context === coachContext ? coachReply.questions : []
+  function setCoachingQuestions(questions: string[]) {
+    setCoachReply(questions.length ? { context: coachContext, questions } : null)
+  }
   const [replyStatus, setVeraStatus] = useState('')
   // Identity changes even if Undo later brings back the same document.
   const reviewContext = useMemo(() => ({ draft, style, pageSlug }), [draft, style, pageSlug])
   const [review, setLayoutProposal] = useState<{ context: typeof reviewContext; slug: string; menu: WebsiteVeraStyleMenu; note: string; changes: WebsiteVeraChange[]; ticked: boolean[]; refused: string[]; preview?: boolean } | null>(null)
   const layoutProposal = review?.context === reviewContext ? review : null
   const outdatedReview = 'Your draft changed. Ask Vera again to review the latest version.'
-  const veraStatus = review && !layoutProposal ? outdatedReview : replyStatus
+  const veraStatus = review && !layoutProposal ? outdatedReview
+    : coachingQuestions.length ? 'Consider these questions as you write in your own words.' : replyStatus
   const [asking, setAsking] = useState(false)
   // Frequency-only view state (no effect on the draft): the top bar's page menu and the inspector tab.
   const [pickOpen, setPickOpen] = useState(false)
@@ -673,7 +679,7 @@ export function WebsiteEditorShell({ host, brandName, logo, brandAccent, author,
       const path = selection?.path ?? []
       const before = inlineFieldValue(selected.props, { field, path, start: 0, end: 0 })
       const result = await onPropose(text, before)
-      if (result.ok) { setCoachingQuestions(websiteCoachingQuestions(result.promptIds)); setVeraStatus('Consider these questions as you write in your own words.') }
+      if (result.ok) setCoachingQuestions(websiteCoachingQuestions(result.promptIds))
       else setVeraStatus(result.error)
     } catch { setVeraStatus('Vera could not reply. Try again in a moment.') }
     finally { setAsking(false) }
@@ -711,6 +717,7 @@ export function WebsiteEditorShell({ host, brandName, logo, brandAccent, author,
     setShot(null)
     setShotPreparing(true)
     setLayoutProposal(null)
+    setCoachingQuestions([])
     setVeraStatus('Preparing your screenshot…')
     const taken = await veraScreenshotFrom(file)
     if (selection !== shotSelection.current) return
