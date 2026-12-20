@@ -26,6 +26,7 @@ import { useRef, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { Sparkles } from 'lucide-react'
 import { Input, Textarea } from '@/components/ui/field'
+import { Checkbox } from '@/components/ui/checkbox'
 import { StudioField } from '@/components/studio/kit/studio-field'
 import {
   FieldControl,
@@ -628,11 +629,12 @@ export function EventSpark({
             ))}
 
           {compareSources && (
-            <label className="flex items-start gap-2 text-body-sm text-text">
-              <input type="checkbox" className="mt-1" checked={!needsCheck} disabled={pending}
-                onChange={e => setCheckedDraft(e.target.checked ? draft : null)} />
-              I checked the date, time, location and other details above.
-            </label>
+            <Checkbox
+              label="I checked the date, time, location and other details above."
+              checked={!needsCheck}
+              disabled={pending}
+              onChange={e => setCheckedDraft(e.target.checked ? draft : null)}
+            />
           )}
           {detailCount(draft) > 0 && (
             <p className="flex items-start gap-2 text-2xs leading-relaxed text-muted">
