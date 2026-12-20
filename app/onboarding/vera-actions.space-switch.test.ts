@@ -163,3 +163,16 @@ describe('confirming a Space page look setting (LIVE-2187)', () => {
     expect(mocks.setSpaceHeroLook).not.toHaveBeenCalled()
   })
 })
+
+describe('reviewing a confirmed Vera memory', () => {
+  it('opens the Privacy pane only when the save succeeds', async () => {
+    const { executeConfirmedTool } = await import('@/lib/ai/vera/execute')
+    const action = vi.mocked(executeConfirmedTool)
+    action.mockResolvedValueOnce({ ok: true })
+    const saved = await confirmProposal('remember_fact', '{"fact":"A test preference"}')
+    expect(saved.message).toContain('[Review it](/settings#privacy)')
+    action.mockResolvedValueOnce({ ok: false, error: 'Memory is off' })
+    const failed = await confirmProposal('remember_fact', '{"fact":"A test preference"}')
+    expect(failed).toEqual({ ok: false, error: 'Memory is off' })
+  })
+})

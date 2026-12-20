@@ -759,3 +759,14 @@ variants were reconciled at some point after 2026-07-26 and the note was never r
 The standing advice survives the correction and still holds: **do not re-apply repo files to "fix"
 bookkeeping**, because re-running several of them is destructive. Reconcile the ledger row with an
 `update` (see the migration workflow above), never with a re-apply or a `db push`.
+
+### Recovery of the pre-applied room migrations (LIVE-4585)
+
+Only #6605 may use a separately reviewed registration marked `"recovery": "applied-rooms-6605"`.
+The current main must have 991 migrations. Both 20270350399000 and 20270350400000 must be new
+regular files with the reviewed names and pinned bytes. All 993 candidate names and versions
+must exactly match production. Earlier SQL and file modes stay unchanged. All registration,
+source, full-diff, isolated replay, API, cleanup and live recheck requirements still apply.
+The result `registered_already_applied` is ineligible for the apply workflow. Never replay the
+room SQL or remove ledger entries. Verify strict parity on main after the merge and retire the
+registration. The ledger alone cannot establish the historical SQL bytes.

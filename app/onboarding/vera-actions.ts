@@ -147,9 +147,9 @@ async function applyProposal(profileId: string, tool: string, argsJson: string):
     revalidatePath('/people', 'layout')
   }
   if (tool === 'remember_fact' && result.ok) {
-    revalidatePath('/settings/notifications')
+    revalidatePath('/settings')
     revalidatePath('/feed')
-    return { ok: true, message: 'Saved to your Vera memory. [Review it](/settings/notifications).' }
+    return { ok: true, message: 'Saved to your Vera memory. [Review it](/settings#privacy).' }
   }
   return result
 }

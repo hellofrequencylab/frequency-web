@@ -42,12 +42,13 @@ export async function publishReadiness({ env, event, api, git, publisherSha256, 
   }
   try {
     const result = await evaluate()
-    requireFact(result?.ok === true && ['not_applicable', 'strict_parity', 'registered_pending_apply'].includes(result.status), 'evaluation refused')
+    requireFact(result?.ok === true && ['not_applicable', 'strict_parity', 'registered_pending_apply', 'registered_already_applied'].includes(result.status), 'evaluation refused')
     requireFact(result.status === 'not_applicable' || env.GITHUB_SHA === binding.base || await quiet(env.GITHUB_SHA), 'current main checkout required for SQL PRs')
     const proof = result.proof
     requireFact(proof?.baseSha === binding.base && proof.headSha === binding.head && proof.collectorSha256 === sources[files[0]], 'unbound evaluator result')
-    if (result.status === 'registered_pending_apply') requireFact(proof.policySha256 === sources[files[3]] && digest.test(proof.registrationSha256 ?? '') && digest.test(proof.workflowSha256 ?? '') && Number.isSafeInteger(proof.stagingRunId) && proof.stagingRunId > 0 && Number.isSafeInteger(proof.stagingAttempt) && proof.stagingAttempt > 0, 'incomplete registered staging proof')
-    const receipt = { version: 1, pr: event.number, head: binding.head, base: binding.base, trustedRunId: env.GITHUB_RUN_ID, trustedRunAttempt: env.GITHUB_RUN_ATTEMPT, sources, verdict: result.status, ...(result.status === 'registered_pending_apply' ? { registrationSha256: proof.registrationSha256, stagingRunId: proof.stagingRunId, stagingAttempt: proof.stagingAttempt, workflowSha256: proof.workflowSha256 } : {}) }
+    requireFact(result.status !== 'registered_already_applied' || event.number === 6605, 'unexpected applied recovery PR')
+    if (['registered_pending_apply', 'registered_already_applied'].includes(result.status)) requireFact(proof.policySha256 === sources[files[3]] && digest.test(proof.registrationSha256 ?? '') && digest.test(proof.workflowSha256 ?? '') && Number.isSafeInteger(proof.stagingRunId) && proof.stagingRunId > 0 && Number.isSafeInteger(proof.stagingAttempt) && proof.stagingAttempt > 0, 'incomplete registered staging proof')
+    const receipt = { version: 1, pr: event.number, head: binding.head, base: binding.base, trustedRunId: env.GITHUB_RUN_ID, trustedRunAttempt: env.GITHUB_RUN_ATTEMPT, sources, verdict: result.status, ...(['registered_pending_apply', 'registered_already_applied'].includes(result.status) ? { registrationSha256: proof.registrationSha256, stagingRunId: proof.stagingRunId, stagingAttempt: proof.stagingAttempt, workflowSha256: proof.workflowSha256 } : {}) }
     await current(result.status !== 'not_applicable')
     await finish('success', { title: result.status === 'not_applicable' ? 'No SQL change: trusted fallback' : 'Trusted migration PR readiness passed', summary: `${result.status === 'not_applicable' ? 'No production ledger comparison was needed.' : 'Production application is not performed or claimed.'}\n\n${JSON.stringify(receipt)}` })
     // A branch movement during the API write invalidates even the old-head result.
