@@ -1,3 +1,5 @@
+# lib/sites/room-reservations.ts (LIVE-4560): only the published site offers anonymous slots.
+#   Caller, Space and manager privileges are resolved on the server. Private agenda is self or manager.
 # OVERHAUL (Frequency design, PR #3434): each Frequency body below re-reads what its DAWN counterpart already reads under service role; none returns a row the DAWN page would not.
 #   app/(main)/messages/inbox-data.ts: peer presence (profiles.last_seen_at), moved verbatim out of DAWN app/(main)/messages/page.tsx, which no longer imports the client.
 #   app/(main)/search/search-data.ts: people/posts/events search moved out of DAWN app/(main)/search/page.tsx (directory-visibility, public-only filters kept); Circles now read under the session.
@@ -1392,6 +1394,7 @@ lib/sites/domain-purchase.ts
 lib/sites/domain-renewals.ts
 lib/sites/editor/authorization.ts
 lib/sites/menswork-data.ts
+lib/sites/room-reservations.ts
 lib/sites/site-admin.ts
 lib/spaces/ai-usage.ts
 lib/spaces/analytics.ts

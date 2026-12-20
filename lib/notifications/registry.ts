@@ -25,6 +25,7 @@ import type { PushPayload } from '@/lib/push'
  *  compiler then forces the three to stay in lock-step. */
 export type NotificationEvent =
   | 'event.dispatch'
+  | 'booking.room'
   | 'booking.reminder'
   | 'booking.owner'
   | 'guestbook.sign'
@@ -58,6 +59,7 @@ export interface NotificationContexts {
   /** A host Event Dispatch fanning out to the event audience (push today; ADR-255). The
    *  caller (composeEventDispatch) already authored the title/body in-voice. */
   'event.dispatch': { title: string; body: string; url: string; eventId?: string | null }
+  'booking.room': { email: EmailPayload }
   /** The 24h-before booking reminder (ADR-605). The caller renders the full email from the
    *  existing transactional template and hands it in, so the router only transports it. */
   'booking.reminder': { email: EmailPayload }
@@ -216,6 +218,13 @@ export const NOTIFICATION_REGISTRY: { [E in NotificationEvent]: NotificationType
     render: (ctx) => ({
       push: { title: ctx.title, body: ctx.body, url: ctx.url },
     }),
+  },
+  'booking.room': {
+    event: 'booking.room',
+    category: 'transactional',
+    channels: ['email'],
+    transactional: true,
+    render: (ctx) => ({ email: ctx.email }),
   },
   // The 24h booking reminder (ADR-605). Transactional/relationship mail: past suppression it
   // always sends, so the gate only weighs the hard suppression list. The caller renders the

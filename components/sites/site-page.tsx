@@ -137,6 +137,7 @@ import { loadTravelLive } from '@/lib/sites/travel-live-load'
 import { websiteThemeVars, WEBSITE_TOKEN_CSS } from '@/lib/sites/editor/theme'
 import { getSpaceContentData, getSpaceSeriesRows } from '@/lib/spaces/content-data'
 import { ShearCollectiveMap } from '@/components/sites/shear-collective-map'
+import { RoomPanel } from '@/components/sites/room-panel'
 import { WebsiteDocument } from '@/components/sites/website-document'
 import { NetworkAccount, NetworkSearch, type SearchItem } from '@/components/sites/network-header-tools'
 import { siteEntitySchema } from '@/lib/jsonld'
@@ -629,6 +630,7 @@ export async function SitePage({
     (skin && pageLinks.length > 0 ? mensworkSiteMenu(homeHref, pages, pageLinks) : [...(model?.nav ?? []), ...pageLinks])
   // The Temple Kit header marks the page being read (its clay underline); other skins draw their menu as it was.
   const admin = netSite ? siteAdminLinks(origin, space.slug, siteBase, null, 'network') : boldSite ? siteAdminLinks(origin, space.slug, siteBase, null) : siteAdminLinks(origin, space.slug, siteBase, null, 'builder')
+  if (shearCollective) admin.menu.push({ label: 'Room reservations', href: origin + '/spaces/shearkarma/rooms' })
   if (shearCollective) admin.menu.push({ label: 'Systems map', href: siteBase === '' ? '/admin/overview' : origin + siteAdminHandoffPath(space.slug, 'overview') })
   const here = siteHref(siteBase, pageSlug)
   const links = templeKitSite || travelSite ? menu.map((l) => (l.href === here ? { ...l, current: true } : l)) : menu
@@ -811,7 +813,10 @@ export async function SitePage({
         ) : shearCollective && websitePage?.slug === 'map' ? (
           <ShearCollectiveMap siteBase={siteBase} />
         ) : website && websitePage && mwLive ? (
-          <WebsiteDocument doc={websitePage.doc} theme={editorTheme} config={config} metadata={{ space: websiteSpace, websiteFeatures }} live={mwLive} links={siteLinks} origin={origin} title={websitePage.label} />
+          <>
+            {shearCollective && websitePage.slug === 'rooms' && <RoomPanel origin={origin} />}
+            <WebsiteDocument doc={websitePage.doc} theme={editorTheme} config={config} metadata={{ space: websiteSpace, websiteFeatures }} live={mwLive} links={siteLinks} origin={origin} title={websitePage.label} />
+          </>
         ) : model ? (
           <>
             <HouseHome model={model} />
