@@ -1,0 +1,13 @@
+{
+  "id": "LIVE-4585",
+  "title": "Reconcile the two pre-applied room migrations through a reviewed registration",
+  "lane": "live",
+  "priority": "P1",
+  "size": "M",
+  "status": "done",
+  "source": {"file": "scripts/migration-pr-readiness.mjs", "ref": "Daniel authorized scoped #6605 reconciliation. #4306 comment 7895995326."},
+  "detail": "Require exact production identity for all 993 migrations, current base, two fixed room hashes and modes, independent expiring main registration, full candidate diff and isolated staging. Bind the distinct receipt to #6605. The apply workflow accepts only pending work. No production SQL or registration is included.",
+  "verify": {"kind": "grep-present", "pattern": "matchesAppliedRooms", "paths": ["scripts/migration-pr-readiness.mjs"], "evidence": "Reproduced refusal before implementation. 204 tests passed across the collector, publisher, verifier, apply and recovery suites. Negative cases include other PRs, stale proof, altered history, re-pinned SQL, wrong names, partial and unrelated drift.", "checked": "2026-12-20"},
+  "closed": "2026-12-20",
+  "wave": "W7"
+}
