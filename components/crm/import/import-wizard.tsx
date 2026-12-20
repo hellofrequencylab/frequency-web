@@ -12,6 +12,8 @@ import { EmptyState } from '@/components/ui/empty-state'
 import { Select } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/field'
 import { sourceFromContacts, mergeSources, parseFileLocally } from '@/lib/crm/import/parse'
+import { columnOffers } from '@/lib/crm/import/vera-review'
+import type { AiSuggestion } from '@/lib/crm/import/ai'
 import { customFieldKey } from '@/lib/crm/import/map'
 import {
   stageImport,
@@ -101,7 +103,9 @@ export function ImportWizard({
   const [source, setSource] = useState<ParsedSource | null>(null)
   const [filename, setFilename] = useState<string>('')
   const [importId, setImportId] = useState<string | null>(null)
+  const [offers, setOffers] = useState<AiSuggestion[]>([])
   const [mapping, setMapping] = useState<ColumnMapping[]>([])
+  const suggestions = columnOffers(mapping, offers)
   const [spaceId, setSpaceId] = useState<string>(lockedSpace?.id ?? spaces[0]?.id ?? '')
   const [mergeStrategy, setMergeStrategy] = useState<MergeStrategy>('fill_empty')
   const [validation, setValidation] = useState<ValidationResult | null>(null)
@@ -286,6 +290,7 @@ export function ImportWizard({
       }
       setSource(merged)
       setImportId(res.data.id)
+      setOffers([])
       setMapping(res.data.mapping)
       setPasted('')
       setShowPaste(false)
@@ -350,36 +355,41 @@ export function ImportWizard({
   function setColumnCustomLabel(header: string, label: string) {
     const match = knownFields.find((f) => f.label.trim().toLowerCase() === label.trim().toLowerCase())
     const key = match ? match.key : customFieldKey(label) || customFieldKey(header)
-    setMapping((prev) => prev.map((m) => (m.header === header ? { ...m, customLabel: label, customKey: key } : m)))
+    setMapping((prev) => prev.map((m) => (m.header === header ? { ...m, customLabel: label, customKey: key, reason: 'manual' as const, confidence: 1 } : m)))
   }
 
   async function askVera() {
     if (!importId) return
     setBusy(true)
     setBanner(null)
-    const res = await suggestMapping(importId)
-    setBusy(false)
-    if (isError(res)) {
-      setBanner({ kind: 'warn', text: res.error })
-      return
+    setOffers([])
+    try {
+      const res = await suggestMapping(importId)
+      if (isError(res)) {
+        setBanner({ kind: 'warn', text: res.error })
+        return
+      }
+      setOffers(res.data)
+      setBanner(columnOffers(mapping, res.data).size
+        ? { kind: 'ok', text: 'Choose a suggestion to use it. Your current matches stay in place until you do.' }
+        : { kind: 'warn', text: 'Vera found no other matches. Your picks stand.' })
+    } catch {
+      setBanner({ kind: 'warn', text: 'Vera could not check these columns. Your picks are unchanged. Try again or continue.' })
+    } finally {
+      setBusy(false)
     }
-    if (!res.data.length) {
-      setBanner({ kind: 'warn', text: 'Vera did not have a better guess. Your picks stand.' })
-      return
-    }
-    const byHeader = new Map(res.data.map((s) => [s.header, s]))
-    setMapping((prev) => prev.map((m) => {
-      const s = byHeader.get(m.header)
-      return s ? { ...m, target: s.target, reason: 'ai', confidence: s.confidence } : m
-    }))
-    setBanner({ kind: 'ok', text: 'Vera suggested matches for your columns. Review each one, then continue.' })
   }
 
   async function goPreview() {
     if (!importId) return
     setBusy(true)
     setBanner(null)
-    await saveMapping(importId, mapping)
+    const saved = await saveMapping(importId, mapping)
+    if (isError(saved)) {
+      setBusy(false)
+      setBanner({ kind: 'err', text: saved.error })
+      return
+    }
     const res = await previewImport(importId, mapping, mergeStrategy)
     setBusy(false)
     if (isError(res)) {
@@ -622,6 +632,7 @@ export function ImportWizard({
               </thead>
               <tbody>
                 {mapping.map((m) => {
+                  const offer = suggestions.get(m.header)
                   const sample = source.rows.find((r) => r[m.header])?.[m.header] ?? ''
                   return (
                     <tr key={m.header} className="border-b border-border/60 last:border-0">
@@ -640,6 +651,13 @@ export function ImportWizard({
                           <option value="custom">{FIELD_LABEL.custom}</option>
                           <option value="ignore">{FIELD_LABEL.ignore}</option>
                         </Select>
+                        {offer && (
+                          <button type="button" className="mt-1 block text-left text-meta font-semibold text-primary-strong underline"
+                            aria-label={`Use Vera’s suggestion for ${m.header}: ${FIELD_LABEL[offer]}`}
+                            onClick={() => setColumnTarget(m.header, offer)}>
+                            Use Vera’s suggestion · {FIELD_LABEL[offer]}
+                          </button>
+                        )}
                         {m.target === 'custom' && (
                           <div className="mt-1.5">
                             <input
@@ -667,7 +685,7 @@ export function ImportWizard({
           </div>
 
           <div className="flex items-center justify-between">
-            <button type="button" onClick={() => setStep('upload')} className="inline-flex items-center gap-1.5 text-meta font-medium text-muted hover:text-text">
+            <button type="button" disabled={busy} onClick={() => setStep('upload')} className="inline-flex items-center gap-1.5 text-meta font-medium text-muted hover:text-text">
               <ArrowLeft className="h-3.5 w-3.5" /> Choose a different file
             </button>
             <Button

@@ -6,6 +6,7 @@ import { authorizeWebsiteEditor } from './authorization'
 import { shareWebsiteAbout } from './share-about'
 import { refreshSite } from '@/lib/sites/site-cache'
 import { readWebsiteEditor, nextWebsiteState, resolveWebsiteBrand, validWebsiteSnapshot, type WebsiteSnapshot, type WebsiteEditorState } from './state'
+import { reviewPagePlan } from './vera-page-plan'
 import { readWebsiteVeraFacts } from './vera-guide'
 import { VERA_DESIGN_SETTINGS, parseWebsiteVeraLayout, readWebsiteVeraStyleMenu, type WebsiteVeraChange, type WebsiteVeraSection } from './vera-layout'
 
@@ -136,7 +137,7 @@ function readDesign(value: unknown): WebsiteVeraSection['design'] {
 
 /** Read the outline the browser sent. It is the person's own page, but it crossed the network: shape and size only. */
 function readOutline(value: unknown): WebsiteVeraSection[] | null {
-  if (!Array.isArray(value) || value.length === 0 || value.length > 60) return null
+  if (!Array.isArray(value) || value.length > 60) return null
   const devices = ['desktop', 'tablet', 'phone'] as const
   const out: WebsiteVeraSection[] = []
   for (const [index, row] of value.entries()) {
@@ -160,24 +161,37 @@ export async function proposeWebsiteLayout(host: string, request: string, outlin
   const menu = menu0 == null ? null : readWebsiteVeraStyleMenu(menu0)
   // The draft's facts and the editor guide let her answer questions (LIVE-2110); malformed facts are a bad request.
   const facts = facts0 == null ? null : readWebsiteVeraFacts(facts0)
-  if (typeof request !== 'string' || !request.trim() || request.length > 2000 || !outline || (menu0 != null && !menu) || (facts0 != null && !facts)) return { ok: false, error: 'Say what you want to change on this page, then ask again.' }
+  if (typeof request !== 'string' || !request.trim() || request.length > 2000 || !outline || (!outline.length && !menu?.sections?.length) || (menu0 != null && !menu) || (facts0 != null && !facts)) return { ok: false, error: 'Say what you want to change on this page, then ask again.' }
   const auth = await authorizeWebsiteEditor(host)
   if (!auth) return { ok: false, error: 'Reopen the builder to sign in before asking Vera.' }
   const [{ proposeWebsiteLayoutWithModel }, { aiEnabled }, { aiRateLimited }, { featureOverBudget }, { stripEmDashes }] = await Promise.all([
     import('@/lib/ai/website-layout'), import('@/lib/ai/client'), import('@/lib/ai/rate-limit'), import('@/lib/ai/usage'), import('@/lib/ai/space-copilot'),
   ])
   const feature = 'website-editor'
-  if (!aiEnabled()) return { ok: false, error: 'Vera is unavailable right now. You can keep editing on the page.' }
-  if (await aiRateLimited(feature, auth.profileId) || await featureOverBudget(feature, auth.space.id)) return { ok: false, error: 'Vera has reached its limit for now. Try again later.' }
+  // One plan and at most one repair. Recheck limits before every dispatch
+  // and editor identity after every response. Existing pages stay single-pass.
   try {
-    const input = await proposeWebsiteLayoutWithModel({ request, outline, menu, facts, profileId: auth.profileId, spaceId: auth.space.id })
-    const current = await authorizeWebsiteEditor(host)
-    if (!current || current.profileId !== auth.profileId || current.space.id !== auth.space.id) return { ok: false, error: 'Your editing access changed. Reopen the builder before asking Vera.' }
-    if (input === null) return { ok: false, error: 'Vera could not turn that into changes. Try naming the section.' }
-    const parsed = parseWebsiteVeraLayout(input, new Set(outline.map((s) => s.id)), menu)
-    const rawNote = (input as { note?: unknown } | null)?.note
-    const note = typeof rawNote === 'string' ? stripEmDashes(rawNote).slice(0, 500) : ''
-    return { ok: true, changes: parsed.changes, refused: parsed.refused, note }
+    let review: { sections: string[]; findings: string[] } | undefined
+    for (let round = 0; round < 2; round++) {
+      if (!aiEnabled()) return { ok: false, error: 'Vera is unavailable right now. You can keep editing on the page.' }
+      if (await aiRateLimited(feature, auth.profileId) || await featureOverBudget(feature, auth.space.id)) return { ok: false, error: 'Vera has reached its limit for now. Try again later.' }
+      const input = await proposeWebsiteLayoutWithModel({ request, outline, menu, facts, review, profileId: auth.profileId, spaceId: auth.space.id })
+      const current = await authorizeWebsiteEditor(host)
+      if (!current || current.profileId !== auth.profileId || current.space.id !== auth.space.id) return { ok: false, error: 'Your editing access changed. Reopen the builder before asking Vera.' }
+      if (input === null) return { ok: false, error: 'Vera could not turn that into changes. Try naming the section.' }
+      const parsed = parseWebsiteVeraLayout(input, new Set(outline.map((s) => s.id)), menu)
+      if (!outline.length) {
+        const findings = reviewPagePlan(parsed, menu?.sections?.map(s => s.type) ?? [])
+        if (findings.length) {
+          review = { findings, sections: parsed.changes.flatMap(c => c.kind === 'add' ? [c.blockType] : []) }
+          continue
+        }
+      }
+      const rawNote = (input as { note?: unknown } | null)?.note
+      const note = typeof rawNote === 'string' ? stripEmDashes(rawNote).slice(0, 500) : ''
+      return { ok: true, changes: parsed.changes, refused: parsed.refused, note }
+    }
+    return { ok: false, error: 'Vera could not put together a page that fits. Try naming the sections you want.' }
   } catch { return { ok: false, error: 'Vera could not prepare changes. Try again in a moment.' } }
 }
 

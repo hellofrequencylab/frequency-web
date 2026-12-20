@@ -80,6 +80,7 @@ interface EntityLayoutContextValue {
   undo: () => void
   /** Whether there is a prior state to undo (drives the Undo button's enabled state). */
   canUndo: boolean
+  applyReviewed: (base: BuilderLayout, next: BuilderLayout) => boolean
   /** Merge one block's authored content against the FRESHEST store state (ADR-542 fix for the stale-
    *  closure drop: rapid field edits each merge over the latest bag, so no earlier field is clobbered).
    *  Passing an empty/undefined bag clears the block's content. */
@@ -280,14 +281,14 @@ export function EntityLayoutProvider({
   }, [save, syncSubject])
 
   const apply = useCallback(
-    (next: BuilderLayout) => {
+    (next: BuilderLayout, separate = false) => {
       syncSubject()
       // Record the state we are about to replace onto the undo stack — unless this apply IS an undo, or it is
       // the very first seed (nothing meaningful to go back to). Coalesce edits landing within COALESCE_MS so a
       // burst of typing collapses into one undo step; a change after a pause starts a new one.
-      if (!applyingUndo.current && seededRef.current && latest.current.rows.length) {
+      if (!applyingUndo.current && seededRef.current && (separate || latest.current.rows.length)) {
         const now = Date.now()
-        if (now - lastPushAt.current > COALESCE_MS) {
+        if (separate || now - lastPushAt.current > COALESCE_MS) {
           history.current.push(latest.current)
           if (history.current.length > HISTORY_MAX) history.current.shift()
           // Unconditional, and it must stay that way. This read `if (!canUndo)` as a
@@ -301,7 +302,7 @@ export function EntityLayoutProvider({
           // anything to begin with.
           setCanUndo(true)
         }
-        lastPushAt.current = now
+        lastPushAt.current = separate ? Number.NEGATIVE_INFINITY : now
       }
       seededRef.current = true
       latest.current = { rows: next.rows, hidden: next.hidden, content: next.content ?? {}, style: next.style ?? {} }
@@ -354,6 +355,14 @@ export function EntityLayoutProvider({
     },
     [apply, syncSubject],
   )
+
+  // Compare all four bags, including live canvas edits that have not rendered yet.
+  const applyReviewed = useCallback((base: BuilderLayout, next: BuilderLayout) => {
+    syncSubject()
+    if (!seededRef.current || JSON.stringify(latest.current) !== JSON.stringify(base)) return false
+    apply(next, true)
+    return true
+  }, [apply, syncSubject])
 
   const undo = useCallback(() => {
     syncSubject()
@@ -412,7 +421,7 @@ export function EntityLayoutProvider({
 
   return (
     <EntityLayoutCtx.Provider
-      value={{ kind, seeded, rows, hidden, content, style, selectedId, select, selectedItemIndex, selectItem, bench, apply, undo, canUndo, applyContent, patchContent, applyStyle, seed, saving, dirty, error, capReached }}
+      value={{ kind, seeded, rows, hidden, content, style, selectedId, select, selectedItemIndex, selectItem, bench, apply, applyReviewed, undo, canUndo, applyContent, patchContent, applyStyle, seed, saving, dirty, error, capReached }}
     >
       {children}
     </EntityLayoutCtx.Provider>

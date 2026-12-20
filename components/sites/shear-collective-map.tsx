@@ -58,7 +58,7 @@ const areas = {
     lead: 'If you see clients or teach here regularly, compare the monthly plan with hourly room rentals.',
     details: [
       ['Practitioner membership', 'The $49 monthly plan includes priority reservations, setup time and member room rates.'],
-      ['Getting started', 'Tell us about your practice, the room you’d like and how often you plan to use it.'],
+      ['Practice setup', 'Ask us about a Spotlight profile, your own website and online booking. The optional software is priced separately.'],
     ],
   },
   collective: {

@@ -143,7 +143,7 @@ function copy(input: PricingBoxInput) {
         'A Crew mark on your profile',
         `Donations and tips on your Space, no platform fee, ${PLAN_STORY.plusProcessing}`,
         `Room to host more: ${n(crewCircles)} Circles, ${n(crewEvents)} upcoming Events and ${n(crewJourneys)} Journeys`,
-        'Vera without the daily cap',
+        'Personal Vera chat beyond the free daily limit, subject to fair use',
         'Pick any amount. Change it or stop any time',
       ],
     },
@@ -164,7 +164,7 @@ function copy(input: PricingBoxInput) {
       features: [
         `A hub linking up to ${partnerCap} partner Spaces`,
         'Shared calendar, cross-listed Circles and Journeys',
-        'Vera AI and a custom domain included',
+        'Custom domain included',
         `${n(colQr)} editable QR codes and higher limits`,
         `The same finder’s fee as Business, ${finder}`,
       ],
@@ -191,6 +191,8 @@ function comparison(input: PricingBoxInput): PricingBoxData['comparison'] {
   const colRate = findersFee(input.takeRate.collective, cap)
   const bizRate = findersFee(input.takeRate.paid, cap)
   const netRate = findersFee(input.takeRate.network, cap)
+  // The Space entitlement and the personal Crew allowance are separate. Say which one a plan covers.
+  const [veraName, veraSpaceAccess] = ['Vera AI', [NONE, YES, YES, YES]] as const
   const rows: [string, string[]][] = [
     ['Host Circles and Events', ['More', YES, YES, YES]],
     ['Your page and website', ['Site', 'Full site', 'Full site', 'Full site']],
@@ -199,8 +201,9 @@ function comparison(input: PricingBoxInput): PricingBoxData['comparison'] {
     ['Tips, no platform fee, plus card processing', [YES, YES, YES, YES]],
     ['Donations', [YES, YES, YES, YES]],
     ['Tickets, memberships, shop', [NONE, YES, YES, YES]],
-    // Vera is included on every paid plan (owner 2026-12-12, pricing simplification): never an add-on on Business.
-    ['Vera AI', [NONE, YES, YES, YES]],
+    [`${veraName} (fair use)`, veraSpaceAccess.map((access, i) =>
+      PRICING_TIER_KEYS[i] === 'crew' ? 'Personal' : access === YES ? 'Space' : access,
+    )],
     ['Custom domain', [NONE, 'Add-on', YES, YES]],
     ['Partner Spaces', [NONE, NONE, YES, NONE]],
     ['Chapters', [NONE, NONE, NONE, `${NETWORK_PLAN.includedChapters} to ${NETWORK_PLAN.maxChapters}`]],

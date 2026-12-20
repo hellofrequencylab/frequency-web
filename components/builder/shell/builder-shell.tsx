@@ -52,10 +52,12 @@ import { moveSection, spineItems, stepSection } from '@/lib/builder/spine'
 import { railInit, railModes, railPinnable, railReducer, RAIL_PREFS_KEY, RAIL_WIDTH, type RailSide } from '@/lib/builder/rails'
 import { builderDirty, builderInit, builderPage, builderReducer, builderSaveLabel, BUILDER_DEVICE_WIDTH, type BuilderDevice } from '@/lib/builder/state'
 import { siteCanvasVars, siteRenderStyle } from '@/lib/sites/site-render-style'
-import { resolveWebsiteBrand, setSectionVisibility, updateSectionDisplay, type SectionDisplay, type WebsiteSnapshot } from '@/lib/sites/editor/state'
+import { validWebsiteSnapshot, resolveWebsiteBrand, setSectionVisibility, updateSectionDisplay, type SectionDisplay, type WebsiteSnapshot } from '@/lib/sites/editor/state'
 import { sitePageStyle, siteLook, siteLookOverrides, type SiteStyle } from '@/lib/theme/site-style'
 import { EDITOR_THEME_OF } from '@/lib/sites/site-render-style'
 import { Select } from '@/components/ui/select'
+import { VeraAuthoring } from '@/components/builder/vera/vera-authoring'
+import { composeWords } from '@/components/builder/vera/compose-words'
 import { VeraRail } from '@/components/builder/vera/vera-rail'
 // Faces of the other people in this editor (BLD-401): read from a live session's EditorPeersProvider; none, nothing.
 import { LivePresenceFaces } from '@/components/builder/presence/presence-live'
@@ -93,7 +95,7 @@ function useWindowWidth() {
   return width
 }
 
-export function BuilderShell({ host, brandName, logo, brandAccent, initial, config, metadata, live, links, origin, onSave, onLayout, siteStyle, defaultAccent, fontClass }: WebsiteEditorShellProps) {
+export function BuilderShell({ host, brandName, logo, brandAccent, initial, config, metadata, live, links, origin, onSave, onLayout, onPropose, siteStyle, defaultAccent, fontClass }: WebsiteEditorShellProps) {
   const [state, dispatch] = useReducer(builderReducer, initial, builderInit)
   const page = builderPage(state)
   const latest = useRef(state)
@@ -231,7 +233,6 @@ export function BuilderShell({ host, brandName, logo, brandAccent, initial, conf
   const view: ViewAs = state.preview ? (picked === 'host' ? 'visitor' : picked) : 'host'
   const viewAs = (next: ViewAs) => { setPicked(next); dispatch({ type: 'preview', on: next !== 'host' }) }
   const lens = useMemo(() => viewerLens(view, metadata), [view, metadata])
-  const viewed = useMemo(() => viewerDoc(page.doc, config, view, metadata), [page.doc, config, view, metadata])
   const issuesOf = useMemo(() => {
     const n = new Map<string, number>()
     for (const item of ready.items) if (item.pageSlug === page.slug && item.sectionId) n.set(item.sectionId, (n.get(item.sectionId) ?? 0) + 1)
@@ -242,18 +243,6 @@ export function BuilderShell({ host, brandName, logo, brandAccent, initial, conf
   const sections = page.doc.content
   // The spine and outline (BLD-103): one list, reordered by drag or by Alt and an arrow, through one pure move.
   const spine = useMemo(() => spineItems(page.doc, config, state.device), [page.doc, config, state.device])
-  // THE EMAIL LENS (BLD-302): on the email surface the canvas is the email the page would send, compiled by compileEmailDoc
-  // itself, so what the owner sees is the send. Read only while that surface is showing.
-  const email = useMemo(() => (state.surface === 'email'
-    ? emailLens(page.doc, config, { subject: page.label, brand: { wordmark: brandName, logoUrl: brand.logo && /^https?:\/\//.test(brand.logo) ? brand.logo : undefined, baseUrl: origin }, origin, metadata: metadata as Record<string, unknown> | undefined })
-    : null), [state.surface, page.doc, page.label, config, brandName, brand.logo, origin, metadata])
-
-  // SHOW AS (BLD-301): the canvas draws what this surface can show, framed at the surface's declared density and width;
-  // the rest is listed above it with the reason. The document itself keeps every section.
-  const surfaced = useMemo(() => surfaceSections(viewed.doc, config, state.surface), [viewed.doc, config, state.surface])
-  const frame = surfaceFrame(state.surface, BUILDER_DEVICE_WIDTH[state.device])
-  const surfaceDoc = useMemo(() => (surfaced.hidden.length ? { ...viewed.doc, content: surfaced.shown } : viewed.doc), [viewed.doc, surfaced])
-  const doors = useMemo(() => (state.surface === 'spotlight' ? spotlightDoors(viewed.doc, config, links.siteBase, page.slug) : null), [state.surface, viewed.doc, config, links.siteBase, page.slug])
   const dragId = useRef<string | null>(null)
   const [dropAt, setDropAt] = useState<number | null>(null)
   const [moved, setMoved] = useState('')
@@ -302,6 +291,7 @@ export function BuilderShell({ host, brandName, logo, brandAccent, initial, conf
   // Publish goes only through the gate: a clean draft publishes; anything left opens the sheet, where sample words
   // need the owner's explicit keep and a missing number has no way through.
   const publish = () => {
+    if (previewGhost) { setToast({ say: 'Finish the preview in Vera before publishing.', undo: false }); return }
     if (!dirty) return
     if (ready.gate === 'clear') void save(true)
     else setSheetOpen(true)
@@ -356,14 +346,25 @@ export function BuilderShell({ host, brandName, logo, brandAccent, initial, conf
   // one edit of the draft (one undo step). Her output is parsed again here against this page before a line shows.
   const [veraOn, setVeraOn] = useState(() => veraOpening(builderPage(state).doc) !== null)
   const [veraSeed, setVeraSeed] = useState('')
-  const [veraBusy, setVeraBusy] = useState(false)
+  // A proposal is scoped to this editor, page and surface. Accepting a group
+  // advances the document it belongs to. Ordinary edits retire the proposal.
+  const veraContext = useMemo(() => ({ host, slug: page.slug, surface: state.surface, canvasTheme, config }), [host, page.slug, state.surface, canvasTheme, config])
+  const veraRequest = useRef(0)
+  useEffect(() => () => { veraRequest.current++ }, [veraContext])
+  const [pendingContext, setPendingContext] = useState<typeof veraContext | null>(null)
+  const veraBusy = pendingContext === veraContext
   const [veraStatus, setVeraStatus] = useState('')
-  const [veraProposal, setVeraProposal] = useState<VeraProposal | null>(null)
+  const [veraProposal, setVeraProposal] = useState<(VeraProposal & { context: typeof veraContext; doc: Data }) | null>(null)
   const [veraPreview, setVeraPreview] = useState<string | null>(null)
   const veraMenuNow = useMemo(() => veraMenu(page.doc, config, cards.filter((c) => !c.disabled).map((c) => ({ type: c.type, label: c.intent }))), [page.doc, config, cards])
-  const veraProposalHere = veraProposal && veraProposal.slug === page.slug ? veraProposal : null
+  const veraProposalHere = veraProposal?.context === veraContext && veraProposal.doc === page.doc && state.save !== 'conflict' ? veraProposal : null
   const groups = useMemo(() => (veraProposalHere ? veraGroups(veraProposalHere, page.doc, config, veraMenuNow) : []), [veraProposalHere, page.doc, config, veraMenuNow])
-  const ghost = useMemo(() => {
+  const [authorContext, setAuthorContext] = useState<typeof veraContext | null>(null)
+  const [authorReview, setAuthorReview] = useState<{ draft: WebsiteSnapshot; context: typeof veraContext; doc: Data; changed: number } | null>(null)
+  const composing = veraOn && authorContext === veraContext && state.surface === 'site'
+  const authorGhost = composing && authorReview?.context === veraContext && authorReview.draft === state.draft && state.save !== 'conflict' ? authorReview : null
+  const dismissAuthor = () => { setAuthorContext(null); setAuthorReview(null) }
+  const candidateGhost = useMemo(() => {
     if (!veraProposalHere || !veraPreview) return null
     const group = veraPreview === 'all' ? 'all' : groups.find((g) => g.id === veraPreview)
     return group ? veraGhost(veraProposalHere, group, page.doc, config) : null
@@ -373,39 +374,58 @@ export function BuilderShell({ host, brandName, logo, brandAccent, initial, conf
     setVeraSeed(ask ?? '')
     setVeraOn(true)
     if (modes.right !== 'pinned' && modes.right !== 'overlay') toggleRail('right')
-    if (ask?.trim()) void askVera(ask.trim())
+    if (ask?.trim()) { dismissAuthor(); void askVera(ask.trim()) }
   }
   async function askVera(request: string) {
     if (!onLayout) { setVeraStatus('Vera is not available in this editor yet.'); return }
+    const sequence = ++veraRequest.current
     const slug = builderPage(latest.current).slug
-    setVeraBusy(true); setVeraStatus(''); setVeraProposal(null); setVeraPreview(null)
+    setPendingContext(veraContext); setVeraStatus(''); setVeraProposal(null); setVeraPreview(null)
     try {
       const doc = builderPage(latest.current).doc
       const result = await onLayout(request, readPage(doc, config), veraMenuNow)
+      if (sequence !== veraRequest.current) return
       if (!result.ok) { setVeraStatus(result.error); return }
       const here = builderPage(latest.current)
-      if (here.slug !== slug) { setVeraStatus('That proposal was for another page. Ask again here.'); return }
+      if (here.slug !== slug || here.doc !== doc || latest.current.save === 'conflict') { setVeraStatus('The draft changed. Ask Vera again on the current page.'); return }
       const proposal = validateProposal(result, here.doc, slug, veraMenuNow)
       if (!proposal.changes.length && !proposal.refused.length) { setVeraStatus(proposal.note || 'Vera had no change for that. Try naming the section.'); return }
-      setVeraProposal(proposal)
+      setVeraProposal({ ...proposal, context: veraContext, doc })
       if (!proposal.changes.length) setVeraStatus(proposal.note)
-    } catch { setVeraStatus('Vera could not reply. Try again in a moment.') }
-    finally { setVeraBusy(false) }
+    } catch { if (sequence === veraRequest.current) setVeraStatus('Vera could not reply. Try again in a moment.') }
+    finally { if (sequence === veraRequest.current) setPendingContext(null) }
   }
   const acceptVera = (groupId: string | 'all') => {
     const now = builderPage(latest.current)
-    if (!veraProposal || veraProposal.slug !== now.slug) return
+    if (!veraProposalHere || veraProposalHere.slug !== now.slug || veraProposalHere.doc !== now.doc || latest.current.save === 'conflict') return
     const picked = groupId === 'all' ? groups : groups.filter((g) => g.id === groupId)
     if (!picked.length) return
     // Every picked group applies to one document, so Accept (one group or all) is one edit and one undo.
     const joined = { id: groupId, title: '', lines: picked.flatMap((g) => g.lines) }
-    const result = acceptGroup(veraProposal, joined, now.doc, config)
+    const result = acceptGroup(veraProposalHere, joined, now.doc, config)
     if (result.applied) editDoc(() => result.doc)
-    setVeraProposal(result.rest.changes.length || result.rest.refused.length ? result.rest : null)
+    setVeraProposal(result.rest.changes.length || result.rest.refused.length ? { ...result.rest, context: veraContext, doc: result.doc } : null)
     setVeraPreview(null)
     setVeraStatus(result.applied ? `Applied ${result.applied} ${result.applied === 1 ? 'change' : 'changes'} to your draft. Undo takes ${result.applied === 1 ? 'it' : 'them'} back in one step.${result.missed.length ? ` Left alone: ${result.missed.join('; ')}.` : ''}` : `Nothing changed. ${result.missed.join('; ')}`)
   }
-  // The canvas draws Vera's ghost while a proposal is being previewed, otherwise what this surface shows of the draft.
+  // The ghost follows the same view and surface rules as the draft, including
+  // visitor-only filtering and the email and Spotlight renderers.
+  const previewGhost = authorGhost ?? candidateGhost
+  const reviewDoc = previewGhost?.doc ?? page.doc
+  const viewed = useMemo(() => viewerDoc(reviewDoc, config, view, metadata), [reviewDoc, config, view, metadata])
+  // THE EMAIL LENS (BLD-302): on the email surface the canvas is the email the page would send, compiled by compileEmailDoc
+  // itself, so what the owner sees is the send. Read only while that surface is showing.
+  const email = useMemo(() => (state.surface === 'email'
+    ? emailLens(reviewDoc, config, { subject: page.label, brand: { wordmark: brandName, logoUrl: brand.logo && /^https?:\/\//.test(brand.logo) ? brand.logo : undefined, baseUrl: origin }, origin, metadata: metadata as Record<string, unknown> | undefined })
+    : null), [state.surface, reviewDoc, page.label, config, brandName, brand.logo, origin, metadata])
+
+  // SHOW AS (BLD-301): the canvas draws what this surface can show, framed at the surface's declared density and width;
+  // the rest is listed above it with the reason. The document itself keeps every section.
+  const surfaced = useMemo(() => surfaceSections(viewed.doc, config, state.surface), [viewed.doc, config, state.surface])
+  const frame = surfaceFrame(state.surface, BUILDER_DEVICE_WIDTH[state.device])
+  const surfaceDoc = useMemo(() => (surfaced.hidden.length ? { ...viewed.doc, content: surfaced.shown } : viewed.doc), [viewed.doc, surfaced])
+  const doors = useMemo(() => (state.surface === 'spotlight' ? spotlightDoors(viewed.doc, config, links.siteBase, page.slug) : null), [state.surface, viewed.doc, config, links.siteBase, page.slug])
+  const ghost = previewGhost && { ...previewGhost, doc: surfaceDoc }
   const canvasDoc = ghost ? ghost.doc : surfaceDoc
   const opening = useMemo(() => (veraMaySpeak('page-created') ? veraOpening(page.doc) : null), [page.doc])
 
@@ -456,7 +476,7 @@ export function BuilderShell({ host, brandName, logo, brandAccent, initial, conf
   }
 
   // The page canvas, drawn once: alone on the site, inside the member shell on the profile.
-  const pageCanvas = <WebsiteCanvas key={`${page.slug}:${state.surface}:${view}`} pageSlug={page.slug} doc={canvasDoc} theme={profile ? profile.theme : canvasTheme} trySkin={trySkin} device={state.device} config={config} metadata={lens.metadata} live={live} nav={state.draft.pages} links={{ ...links, pages: state.draft.pages.map((p) => p.slug) }} origin={origin} title={page.label} brandName={brandName} logo={brand.logo ?? null} brandAccent={render?.accent ?? brand.accent} themeVars={profile ? profile.vars : canvasVars} spaceTheme={profile ? profile.fonts : render?.fonts} selectedId={state.selectedId} preview={state.preview} comments={page.comments} chrome={state.draft.chrome} onSelect={(id) => dispatch({ type: 'select', id })} onEdit={(id, field, value) => editProps(id, { [field]: value })} onAction={sectionAction} onInsert={openAdd} onDisplay={setDisplay} onVisibility={setVisible} parts onImage={openPicture} tags={lens.tags && !state.preview ? tags : undefined} onReorder={(sources, target) => { const to = page.doc.content.findIndex((b) => b.props.id === target); if (to >= 0) for (const id of sources) reorder(id, to) }} look={render ? siteLookOverrides(render.lookStyle) : {}} fullFooter={render ? siteLook(render.lookStyle).footer === 'full' : true} />
+  const pageCanvas = <WebsiteCanvas key={`${page.slug}:${state.surface}:${view}`} pageSlug={page.slug} doc={canvasDoc} theme={profile ? profile.theme : canvasTheme} trySkin={trySkin} device={state.device} config={config} metadata={lens.metadata} live={live} nav={state.draft.pages} links={{ ...links, pages: state.draft.pages.map((p) => p.slug) }} origin={origin} title={page.label} brandName={brandName} logo={brand.logo ?? null} brandAccent={render?.accent ?? brand.accent} themeVars={profile ? profile.vars : canvasVars} spaceTheme={profile ? profile.fonts : render?.fonts} selectedId={state.selectedId} preview={state.preview || !!ghost} comments={page.comments} chrome={state.draft.chrome} onSelect={(id) => dispatch({ type: 'select', id })} onEdit={(id, field, value) => editProps(id, { [field]: value })} onAction={sectionAction} onInsert={openAdd} onDisplay={setDisplay} onVisibility={setVisible} parts onImage={openPicture} tags={lens.tags && !state.preview ? tags : undefined} onReorder={(sources, target) => { const to = page.doc.content.findIndex((b) => b.props.id === target); if (to >= 0) for (const id of sources) reorder(id, to) }} look={render ? siteLookOverrides(render.lookStyle) : {}} fullFooter={render ? siteLook(render.lookStyle).footer === 'full' : true} />
 
   return (
     <div className={`${styles.root} ${fontClass ?? ''}`} data-builder="v3" data-preview={state.preview} data-focus={rails.focus} data-phone={phone || undefined} style={gridVars} onKeyDown={keys}>
@@ -533,8 +553,31 @@ export function BuilderShell({ host, brandName, logo, brandAccent, initial, conf
           {modes.right === 'pinned' && <button type="button" data-action="rail-right" className={`${styles.btn} ${styles.icon}`} aria-label="Let the settings float" title="Unpin" onClick={() => railDispatch({ type: 'pin', side: 'right', pinned: false })}><PinOff size={16} aria-hidden /></button>}
         </div>
         <div className={styles.panelBody}>
-        {veraOn && <>
-          <VeraRail opening={opening} proposal={veraProposalHere} groups={groups} previewing={veraPreview} busy={veraBusy} status={veraStatus} seed={veraSeed} onAsk={(q) => void askVera(q)} onPreview={setVeraPreview} onAccept={acceptVera} onAcceptAll={() => acceptVera('all')} onDismiss={() => { setVeraProposal(null); setVeraPreview(null); setVeraStatus('') }} />
+        {composing && <VeraAuthoring key={page.slug} first={!page.doc.content.length}
+          destinations={state.draft.pages.filter(p => p.slug !== page.slug)} reviewing={!!authorGhost}
+          onPreview={(words, layout) => {
+            setAuthorReview(null)
+            if (state.save === 'conflict') return 'Reload the latest draft before previewing.'
+            const result = composeWords(page.doc, config, canvasTheme, state.draft.pages.filter(p => p.slug !== page.slug).map(p => p.slug), words, layout)
+            if ('error' in result) return result.error
+            const pages = state.draft.pages.map(p => p.slug === page.slug ? { ...p, doc: result.doc } : p)
+            if (!validWebsiteSnapshot({ ...state.draft, pages })) return 'This draft cannot be saved with those additions. Try fewer sections.'
+            setAuthorReview({ ...result, context: veraContext, draft: state.draft })
+            return null
+          }}
+          onClear={() => setAuthorReview(null)} onClose={dismissAuthor}
+          onAccept={() => {
+            const now = latest.current
+            if (!authorGhost || now.draft !== authorGhost.draft || builderPage(now).slug !== page.slug || now.save === 'conflict') return
+            editDoc(() => authorGhost.doc)
+            dismissAuthor()
+            setVeraStatus('Added your words to the draft. Undo takes them back in one step.')
+          }} />}
+        {veraOn && !composing && <>
+          <VeraRail opening={opening} proposal={veraProposalHere} groups={groups} previewing={veraPreview} busy={veraBusy} status={veraProposal && !veraProposalHere ? 'This review is out of date. Ask Vera again.' : veraStatus} seed={veraSeed} onAsk={(q) => void askVera(q)} onPreview={setVeraPreview} onAccept={acceptVera} onAcceptAll={() => acceptVera('all')} onDismiss={() => { setVeraProposal(null); setVeraPreview(null); setVeraStatus('') }} />
+          {state.surface === 'site' && !veraBusy && !veraProposalHere && <button type="button" className={styles.btn} onClick={() => {
+            setVeraStatus(''); setVeraProposal(null); setVeraPreview(null); setAuthorReview(null); setAuthorContext(veraContext)
+          }}>Build from my words</button>}
           <button type="button" className={styles.btn} onClick={() => { setVeraOn(false); setVeraPreview(null) }}>Back to section settings</button>
         </>}
         {!veraOn && (selected ? <>
@@ -542,7 +585,7 @@ export function BuilderShell({ host, brandName, logo, brandAccent, initial, conf
           <LayoutChips type={selected.type} props={selected.props as Record<string, unknown>} theme={canvasTheme}
             onChange={(patch) => { const id = String(selected.props.id); editDoc((doc) => updateBlockPropsDeep(doc, config, id, patch)) }}
             onFill={(field) => setTuneFocus({ id: String(selected.props.id), keys: [field], at: Date.now() })} />
-          <TuneRail key={String(selected.props.id)} type={selected.type} props={selected.props as Record<string, unknown>} config={config} focus={tuneFocus?.id === selected.props.id ? tuneFocus : null} onChange={(key, value) => editProps(String(selected.props.id), { [key]: value })} />
+          <TuneRail onPropose={onPropose} key={JSON.stringify([host, page.slug, selected.props.id])} type={selected.type} props={selected.props as Record<string, unknown>} config={config} focus={tuneFocus?.id === selected.props.id ? tuneFocus : null} onChange={(key, value) => editProps(String(selected.props.id), { [key]: value })} />
         </> : <>
           <h2>Nothing selected</h2>
           <p>Click a section on the page, or pick one in the outline.</p>

@@ -1,4 +1,5 @@
 import 'server-only'
+import { guideRevision } from './article-review'
 import { retrieveHelpChunks } from '@/lib/ai/help-rag'
 import { getAllArticles, getSearchIndex, helpHref } from '@/lib/help/content'
 import { searchHelp } from '@/lib/help/search'
@@ -30,6 +31,7 @@ export async function searchPublishedHelp(query: string, ctx: ReadContext): Prom
     if (!excerpt) continue
     matches.push({ title: article.title, excerpt })
     ctx.cite?.({ label: article.title, href })
+    ctx.citeGuide?.(href, guideRevision(article))
     if (matches.length === 2) break
   }
   if (!matches.length) {

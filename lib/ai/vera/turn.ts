@@ -14,7 +14,7 @@ import 'server-only'
 import { createClient } from '@/lib/supabase/server'
 import { hasConsent } from '@/lib/consent/consent'
 import { reportOutcome } from './outcome-store'
-import { draftLink, recoverChat, veraTopic, type RecoveryReason, type VeraTopic } from './recovery'
+import { draftLink, needsLiveSchedule, scheduleHelp, recoverChat, veraTopic, type RecoveryReason, type VeraTopic } from './recovery'
 import { aiEnabled } from '@/lib/ai'
 import { isStaff, type WebRole } from '@/lib/core/roles'
 import { getMemberContext } from '@/lib/ai/memory'
@@ -45,6 +45,7 @@ export interface ConciergeTurnResult {
   done: boolean
   recovery?: RecoveryReason
   feedbackTopic?: VeraTopic
+  feedbackGuides?: string[]
 }
 
 /** The caller's id + both role axes (ADR-208), so Vera can answer to the depth their
@@ -91,6 +92,9 @@ export async function runConciergeTurn(
   } = {},
 ): Promise<ConciergeTurnResult> {
   const topic = veraTopic(memberText)
+  if (topic === 'calendar' && needsLiveSchedule(memberText)) {
+    return { message: scheduleHelp(opts.space), stage: 'chat', proposals: [], suggestions: [], done: false }
+  }
   let reason: RecoveryReason = 'disabled'
   let actor: string | null = null
   if (aiEnabled()) {
@@ -133,7 +137,8 @@ export async function runConciergeTurn(
       const message = link && !live.reply.includes(link) ? live.reply + '\n\n' + link : live.reply
       reportOutcome(actor, live.proposals.length ? 'proposed' : 'answer', topic)
       return { message, stage: 'chat', proposals: live.proposals, suggestions: live.suggestions, done: false,
-        ...(actor ? { feedbackTopic: topic } : {}) }
+        ...(actor ? { feedbackTopic: topic } : {}),
+        ...(actor && live.feedbackGuides?.length ? { feedbackGuides: live.feedbackGuides } : {}) }
     }
   }
 

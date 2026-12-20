@@ -1,5 +1,10 @@
 import { describe, it, expect } from 'vitest'
-import { dispatchDay, startOfDispatchDay } from './dispatch-day'
+import { dispatchDay, previousDispatchDay, startOfDispatchDay } from './dispatch-day'
+
+it('labels yesterday around both Pacific clock changes', () => {
+  expect(previousDispatchDay(new Date('2026-03-09T07:30:00Z'))).toBe('2026-03-08')
+  expect(previousDispatchDay(new Date('2026-11-02T07:30:00Z'))).toBe('2026-10-31')
+})
 
 // SCAN-106. The Dispatch day key is the value `vera_dispatches` de-duplicates on
 // (`UNIQUE (profile_id, day)`), so getting it wrong does not shift a label — it mints the row

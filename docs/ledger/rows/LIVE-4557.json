@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-4557",
+  "title": "Find eligible events and Practices beyond Vera’s first results",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/ai/vera/read-tools.ts",
+    "ref": "Daniel requested the Vera feature checklist follow-up. Frequency Control claim #4306."
+  },
+  "detail": "Vera checked only the first twelve event candidates for availability and the first page of recent Practices. The server now narrows explicit dates by local wall clock, keeps eligibility checks on each bounded page, prefers an exact duration for equally relevant Practices and distinguishes incomplete seat information. Acceptance requires verifying local dates and links in a signed-in Space with earlier sold-out events and a second page of matching Practices.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/vera/discovery-windows.mjs",
+    "evidence": "The probe failed against main before the new windows were wired. It exercises leap dates, bounded paging and duplicate rows. Supabase client tests use synthetic responses for visibility, capacity, date, and Practice duration.",
+    "checked": "2026-12-19"
+  },
+  "closed": "2026-12-19",
+  "wave": "W7"
+}

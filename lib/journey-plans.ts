@@ -228,7 +228,7 @@ export type JourneyWriteResult = { ok: true } | { ok: false; error: string }
 const WRITE_OK: JourneyWriteResult = { ok: true }
 export const JOURNEY_WRITE_FAILED = 'That change did not save. Try again.'
 
-function writeFailed(op: string, id: string, error: { message: string }): JourneyWriteResult {
+function writeFailed(op: string, id: string, error: { message: string }): { ok: false; error: string } {
   log.error('journeys.write_failed', { op, id, error: error.message })
   return { ok: false, error: JOURNEY_WRITE_FAILED }
 }
@@ -452,15 +452,17 @@ export async function getPlan(
  *  a different Journey than the Journey page does. */
 export async function getPlanById(
   planId: string,
+  options?: { requireItemsRead: boolean },
 ): Promise<{ plan: JourneyPlan; items: JourneyPlanItem[] } | null> {
   const { data: planRow } = await db().from('journey_plans').select(PLAN_COLS).eq('id', planId).maybeSingle()
   const plan = (planRow ?? null) as JourneyPlan | null
   if (!plan) return null
-  const { data: itemRows } = await db()
+  const { data: itemRows, error } = await db()
     .from('journey_plan_items')
     .select(ITEM_COLS)
     .eq('plan_id', plan.id)
     .order('sort_order', { ascending: true })
+  if (options?.requireItemsRead && (error || !itemRows)) return null
   return { plan, items: (itemRows ?? []) as unknown as JourneyPlanItem[] }
 }
 
@@ -990,37 +992,47 @@ export async function removeBlock(itemId: string): Promise<JourneyWriteResult> {
 }
 
 /** Make a plan visible in the open library (first publish stamps published_at). */
-export async function publishPlan(planId: string): Promise<JourneyWriteResult> {
+export async function publishPlan(
+  planId: string,
+): Promise<{ ok: true; official: boolean } | { ok: false; error: string }> {
   const client = db()
-  const { data: existing } = await client
+  const { data: existing, error: readError } = await client
     .from('journey_plans')
-    .select('published_at, author_id')
+    .select('published_at, author_id, official')
     .eq('id', planId)
     .maybeSingle()
-  const existingRow = existing as { published_at: string | null; author_id: string | null } | null
-  const firstPublish = !existingRow?.published_at
-  const { error } = await client
+  if (readError) return writeFailed('publishPlan.read', planId, readError)
+  if (typeof existing?.official !== 'boolean') return { ok: false, error: JOURNEY_WRITE_FAILED }
+  const firstPublish = !existing.published_at
+  // Never republish a member Journey with a previous edition's rank, even if starting
+  // the new review fails. Official season Journeys have their own rank policy.
+  const { data, error } = await client
     .from('journey_plans')
     .update({
       visibility: 'public',
+      ...(!existing.official ? { ranked_eligible: false, vera_review: pendingRankReview() } : {}),
       ...(firstPublish ? { published_at: new Date().toISOString() } : {}),
       ...touch(),
     })
     .eq('id', planId)
+    .eq('official', existing.official)
+    .select('id')
+    .maybeSingle()
   if (error) return writeFailed('publishPlan', planId, error)
+  if (data?.id !== planId) return { ok: false, error: JOURNEY_WRITE_FAILED }
 
   // Creation token (Rewards Economy v3, ADR-305): the small Gem token on FIRST publish
   // only (firstPublish = published_at was previously null). Idempotent + best-effort: keyed
   // by asset id, so it never double-pays and never blocks the publish.
-  if (firstPublish && existingRow?.author_id) {
+  if (firstPublish && existing.author_id) {
     try {
       const { awardCreationToken } = await import('@/lib/rewards/creation')
-      await awardCreationToken(existingRow.author_id, 'journey', planId)
+      await awardCreationToken(existing.author_id, 'journey', planId)
     } catch {
       // a reward failure must never block publishing
     }
   }
-  return WRITE_OK
+  return { ok: true, official: existing.official }
 }
 
 export async function setPlanVisibility(planId: string, visibility: PlanVisibility): Promise<JourneyWriteResult> {
@@ -1041,12 +1053,39 @@ export interface StoredVeraReview {
   reviewedAt: string
 }
 
-/** Persist a Vera review on a Journey and set ranked eligibility from its verdict. Only an
- *  `approved` verdict makes a Journey ranked-eligible; anything else (rejected / pending /
- *  the fail-closed states) clears it. Idempotent + admin-only — the caller has already
- *  established authorship; this never reads client-supplied eligibility. */
-export async function applyVeraReview(planId: string, review: StoredVeraReview): Promise<JourneyWriteResult> {
-  const { error } = await db()
+function pendingRankReview() {
+  return { status: 'pending', score: 0, feedback: [], reviewedAt: '' }
+}
+
+type ReviewTicket = { requestId: string; revision: string }
+
+/** Retire the previous verdict BEFORE the slow call. If the call fails or the author
+ *  loses access, the member Journey stays unranked. A unique ticket distinguishes
+ *  overlapping submissions even when both start in the same millisecond. */
+export async function beginVeraReview(planId: string): Promise<ReviewTicket | null> {
+  const requestId = crypto.randomUUID()
+  const { data, error } = await db()
+    .from('journey_plans')
+    .update({ vera_review: { ...pendingRankReview(), requestId }, ranked_eligible: false, ...touch() })
+    .eq('id', planId)
+    .eq('official', false)
+    .eq('visibility', 'public')
+    .in('status', ['approved', 'pending'])
+    .select('id, updated_at, vera_review, ranked_eligible')
+    .maybeSingle()
+  if (error || data?.id !== planId || !data.updated_at || data.ranked_eligible !== false ||
+    data.vera_review?.requestId !== requestId) return null
+  return { requestId, revision: data.updated_at }
+}
+
+/** Compare and set on the same public member Journey and review attempt. Supabase
+ *  updates matching zero rows do not return an error, so require the written row. */
+export async function applyVeraReview(
+  planId: string,
+  review: StoredVeraReview,
+  ticket: ReviewTicket,
+): Promise<JourneyWriteResult> {
+  const { data, error } = await db()
     .from('journey_plans')
     .update({
       vera_review: review as unknown as Record<string, unknown>,
@@ -1054,17 +1093,29 @@ export async function applyVeraReview(planId: string, review: StoredVeraReview):
       ...touch(),
     })
     .eq('id', planId)
-  return error ? writeFailed('applyVeraReview', planId, error) : WRITE_OK
+    .eq('official', false)
+    .eq('visibility', 'public')
+    .in('status', ['approved', 'pending'])
+    .eq('updated_at', ticket.revision)
+    .eq('vera_review->>requestId', ticket.requestId)
+    .select('id, ranked_eligible, vera_review')
+    .maybeSingle()
+  if (error) return writeFailed('applyVeraReview', planId, error)
+  if (data?.id !== planId || data.vera_review?.status !== review.status ||
+    data.vera_review?.reviewedAt !== review.reviewedAt ||
+    data.ranked_eligible !== (review.status === 'approved')) return { ok: false, error: JOURNEY_WRITE_FAILED }
+  return WRITE_OK
 }
 
 /** Read a Journey's last stored Vera review (for re-rendering the coaching). Null if none. */
 export async function getVeraReview(planId: string): Promise<StoredVeraReview | null> {
-  const { data } = await db().from('journey_plans').select('vera_review').eq('id', planId).maybeSingle()
+  const { data } = await db().from('journey_plans').select('vera_review, ranked_eligible')
+    .eq('id', planId).eq('official', false).eq('visibility', 'public').in('status', ['pending', 'approved']).maybeSingle()
   const raw = (data as { vera_review: unknown } | null)?.vera_review
   if (!raw || typeof raw !== 'object') return null
   const r = raw as Record<string, unknown>
   const status = r.status === 'approved' || r.status === 'rejected' || r.status === 'pending' ? r.status : null
-  if (!status) return null
+  if (!status || (status === 'approved' && data?.ranked_eligible !== true)) return null
   return {
     status,
     score: typeof r.score === 'number' ? r.score : 0,

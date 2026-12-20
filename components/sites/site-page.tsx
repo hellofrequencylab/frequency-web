@@ -122,7 +122,9 @@ import { siteAdminHandoffPath } from '@/lib/sites/site-admin-pass'
 import { siteAdminNavLinks } from '@/components/sites/site-admin-bar'
 import { SITE_CALENDAR_SLUG, SitePublicCalendar } from '@/components/sites/site-public-calendar'
 import { JsonLd } from '@/components/json-ld'
-import { config } from '@/lib/page-editor/config'
+import { config as editorConfig } from '@/lib/page-editor/config'
+import { collectiveDisplay } from '@/components/sites/shear-collective-display'
+import collectiveStyle from '@/components/sites/shear-collective.module.css'
 import { isShearCollectiveSite, shearCollectiveDestination } from '@/lib/sites/shear-collective'
 import { publishedWebsiteSnapshot, resolveWebsiteChrome, resolveWebsiteChromeCta } from '@/lib/sites/editor/state'
 import { refreshAssetRefUrls } from '@/lib/library/resolve-refs'
@@ -357,7 +359,11 @@ export async function SitePage({
   const websiteBrand = resolveSiteHeaderBrand(space, website)
   const brandName = websiteBrand.name
   const savedWebsitePage = eventSlug || journalSlug || joinTierId || productId ? null : website?.pages.find((p) => p.slug === pageSlug) ?? null
-  const websitePage = savedWebsitePage ? { ...savedWebsitePage, doc: await refreshAssetRefUrls(savedWebsitePage.doc, { websiteSpaceId: space.id }) } : null
+  const shearCollective = isShearCollectiveSite(space.slug, website)
+  const refreshed = savedWebsitePage ? { ...savedWebsitePage, doc: await refreshAssetRefUrls(savedWebsitePage.doc, { websiteSpaceId: space.id }) } : null
+  const { page: websitePage, config } = shearCollective && refreshed
+    ? collectiveDisplay(refreshed, editorConfig)
+    : { page: refreshed, config: editorConfig }
   // The site THEME picks the skin (Bold is the Menswork skin), the website FONT SET the faces (ADR-1726).
   // A PAGE may wear its own theme (LIVE-699, preferences.siteStyle.pages); every other page keeps the site's.
   const siteStyle = readSitePageStyle(space.preferences, pageSlug)
@@ -500,7 +506,6 @@ export async function SitePage({
 
   // Only the published Collective site replaces the previous guest-facing destinations.
   // Existing guests still manage and confirm bookings through the separate token routes.
-  const shearCollective = isShearCollectiveSite(space.slug, website)
   if (shearCollective) {
     const destination = shearCollectiveDestination(pageSlug, productId ?? joinTierId ?? journalSlug)
     if (destination) {
@@ -748,7 +753,7 @@ export async function SitePage({
       {isLocalSiteProjection(space) && <div role="status" className="border-b border-border bg-surface-elevated px-4 py-2 text-center text-body-sm text-text">Local draft preview. These changes have not been published.</div>}
       <JsonLd data={entity} />
       {/* A Bold or Wildheart site wears the editor's tokens; a Frequency site keeps the house tokens its sheets read. */}
-      <div data-website-theme={website && skin ? editorTheme : undefined} style={website && skin ? websiteThemeVars(editorTheme, websiteBrand.accent) : undefined} className={siteFontClass}>
+      <div data-website-theme={website && skin ? editorTheme : undefined} style={website && skin ? websiteThemeVars(editorTheme, websiteBrand.accent) : undefined} className={shearCollective && websitePage ? [siteFontClass, collectiveStyle.collective].filter(Boolean).join(' ') : siteFontClass} data-collective-page={shearCollective ? websitePage?.slug : undefined}>
       {website && skin && <style>{WEBSITE_TOKEN_CSS}</style>}
       {websitePage && !skin && <style>{FREQUENCY_PAGE_CSS}</style>}
       {/* Network sections on a site that does not wear Network bring their own sheet, in the site's palette. */}
@@ -766,7 +771,7 @@ export async function SitePage({
         logoUrl={skin ? (website ? websiteBrand.logo : space.brandLogoUrl) : headerLogo.logoUrl}
         logoMode={headerLogo.logoMode}
         tagline={website ? websiteChrome.tagline : fullFooter ? tagline : null}
-        showBrandFooter={fullFooter}
+        showBrandFooter={shearCollective || fullFooter}
         look={lookOverrides}
         member={memberBadge}
         tools={netSite ? networkTools : null}

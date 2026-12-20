@@ -85,3 +85,18 @@ it('floats the compact style bar over the preview for a theme with dials, and le
  expect(bar?.querySelector('[data-variant="bar"]')).not.toBeNull()
  dialed.value = null
 })
+it('retires writing questions when a reply arrives after leaving a nested card', async () => {
+ const result = { ok: true as const, promptIds: ['clarity' as const] }
+ let finish!: (value: typeof result) => void
+ const onPropose = vi.fn(() => new Promise<typeof result>(resolve => { finish = resolve }))
+ const { node, click, onSave } = mount({ onPropose })
+ click('Select second card text')
+ click('Review length')
+ expect(onPropose).toHaveBeenCalledOnce()
+ click('Select header')
+ await act(async () => finish(result))
+ click('Select second card text')
+ expect(node.textContent).not.toContain('Which sentence could you simplify')
+ expect(node.textContent).not.toContain('Consider these questions')
+ expect(onSave).not.toHaveBeenCalled()
+})

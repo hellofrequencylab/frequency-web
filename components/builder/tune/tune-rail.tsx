@@ -6,6 +6,9 @@
 // to the same draft the canvas edits, so a canvas edit shows here at once and an edit here shows on the canvas.
 
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
+import { SectionCoach } from '@/components/builder/vera/section-coach'
+import type { WebsiteEditorShellProps } from '@/components/sites/editor/shell'
+import { websiteCoachingQuestions } from '@/lib/sites/editor/coaching'
 import { Minus, Plus } from 'lucide-react'
 import { Input, Textarea } from '@/components/ui/field'
 import { Select } from '@/components/ui/select'
@@ -17,6 +20,7 @@ import styles from './tune-rail.module.css'
 const MORE_KEY = 'frequency.builder.tune.more.v1'
 
 type Props = Record<string, unknown>
+type Propose = WebsiteEditorShellProps['onPropose']
 type Change = (key: string, value: unknown) => void
 
 function readMore(): boolean {
@@ -84,7 +88,14 @@ function List({ id, tune, value, onChange }: { id: string; tune: TuneField; valu
   )
 }
 
-function Row({ tune, props, onChange, lit }: { tune: TuneField; props: Props; onChange: Change; lit?: boolean }) {
+// A text control may also hold a destination, identifier, color or contact address.
+// Offer writing questions only on fields known to carry prose.
+function isPassage(tune: TuneField) {
+  return (tune.kind === 'text' || tune.kind === 'textarea') &&
+    /^(title|heading|headline|subheading|subtitle|body|copy|description|text|lead|intro|summary|statement|tagline|blurb|eyebrow)$/i.test(tune.key)
+}
+
+function Row({ tune, props, onChange, lit, onPropose }: { onPropose?: Propose; tune: TuneField; props: Props; onChange: Change; lit?: boolean }) {
   const id = `tune-${useId().replace(/:/g, '')}-${tune.key}`
   const value = props[tune.key]
   const set = (v: unknown) => onChange(tune.key, v)
@@ -100,6 +111,20 @@ function Row({ tune, props, onChange, lit }: { tune: TuneField; props: Props; on
     <div className={styles.field} data-tune-key={tune.key} data-lit={lit || undefined}>
       <label id={`${id}-label`} htmlFor={id} className={styles.fieldLabel}>{tune.label}{tune.required && <span className={styles.req} aria-label="needed">·</span>}</label>
       {control}
+      {onPropose && isPassage(tune) && (
+        <SectionCoach
+          identity={JSON.stringify([tune.key, value])}
+          label="Ask Vera"
+          buttonClass={styles.more}
+          hint={`Get writing questions for ${tune.label}.`}
+          ask={async () => {
+            // Start with reviewed prompts for a blank field. Send only the requested passage.
+            if (typeof value !== 'string' || !value.trim()) return { questions: websiteCoachingQuestions(['reader', 'next_step']) }
+            const reply = await onPropose('Help me review this passage in my own words.', value)
+            return reply.ok ? { questions: websiteCoachingQuestions(reply.promptIds) } : { error: reply.error }
+          }}
+        />
+      )}
     </div>
   )
 }
@@ -108,7 +133,7 @@ function Row({ tune, props, onChange, lit }: { tune: TuneField; props: Props; on
  *  beside it. `at` changes on every click, so clicking the same picture again brings it back into view. */
 export interface TuneFocus { keys: string[]; at: number }
 
-export function TuneRail({ type, props, config, onChange, focus }: { type: string; props: Props; config: Config; onChange: Change; focus?: TuneFocus | null }) {
+export function TuneRail({ type, props, config, onChange, focus, onPropose }: { onPropose?: Propose; type: string; props: Props; config: Config; onChange: Change; focus?: TuneFocus | null }) {
   const projection = tuneProjection(type, config)
   // The builder renders on the client only (ssr: false), so the stored choice can seed the state directly.
   const [alwaysMore, setAlwaysMore] = useState(readMore)
@@ -135,11 +160,11 @@ export function TuneRail({ type, props, config, onChange, focus }: { type: strin
   }, [focus, showMore])
   return (
     <div className={styles.tune} ref={root}>
-      {projection.layer1.map((tune) => <Row key={tune.key} tune={tune} props={props} onChange={onChange} lit={lit.has(tune.key)} />)}
+      {projection.layer1.map((tune) => <Row onPropose={onPropose} key={tune.key} tune={tune} props={props} onChange={onChange} lit={lit.has(tune.key)} />)}
       {projection.layer2.length > 0 && <>
         <button type="button" className={styles.more} aria-expanded={showMore} onClick={() => { if (showMore) { setMore(false); setClosedFor(focus?.at ?? null) } else setMore(true) }}>More · {projection.layer2.length}</button>
         {showMore && <div className={styles.layer2}>
-          {projection.layer2.map((tune) => <Row key={tune.key} tune={tune} props={props} onChange={onChange} lit={lit.has(tune.key)} />)}
+          {projection.layer2.map((tune) => <Row onPropose={onPropose} key={tune.key} tune={tune} props={props} onChange={onChange} lit={lit.has(tune.key)} />)}
           <Checkbox wrapperClassName={styles.always} label="Always show more" checked={alwaysMore} onChange={(e) => keepMore(e.target.checked)} />
         </div>}
       </>}

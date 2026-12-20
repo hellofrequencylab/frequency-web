@@ -181,11 +181,17 @@ export async function logHelpQuery(input: {
 
 // Only a bounded vocabulary is stored. Use the existing short-retention interaction
 // stream without assigning activity, rewards or traits to a profile.
-export async function recordQuality(profileId: string, result: Outcome | Feedback, topic: VeraTopic) {
+export async function recordQuality(profileId: string, result: Outcome | Feedback, topic: VeraTopic, refs?: unknown) {
   try {
     if (!(await hasConsent(profileId, 'analytics'))) return false
+    let guides: string[] = []
+    if ((result === 'incorrect' || result === 'outdated') && Array.isArray(refs) && refs.length && refs.length <= 6) {
+      const { verifiedRevisions } = await import('./vera/article-review')
+      const { getAllArticles } = await import('@/lib/help/content')
+      guides = verifiedRevisions(refs, await getAllArticles())
+    }
     const { error } = await createAdminClient().from('interaction_events').insert({
-      kind: VERA_QUALITY_KIND, surface: 'vera', props: { result, topic, version: 1 },
+      kind: VERA_QUALITY_KIND, surface: 'vera', props: { result, topic, version: 1, ...(guides.length ? { guides } : {}) },
     })
     if (error) throw error
     return true
