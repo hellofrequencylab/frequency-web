@@ -1,6 +1,8 @@
 'use client'
 
 import Link from 'next/link'
+import { Checkbox } from '@/components/ui/checkbox'
+import { Label, Textarea } from '@/components/ui/field'
 import { useId, useRef, useState } from 'react'
 import { sendVeraCorrection } from '@/app/onboarding/vera-actions'
 import type { Feedback } from '@/lib/ai/vera/outcomes'
@@ -37,7 +39,7 @@ export function VeraCorrection({ reason, guides, onEditing }: {
     <p role="status" className="w-full">
       {ticket.confirmed ? 'Support received your correction.' : 'Your request opened, but I couldn’t confirm the note. Check the thread before adding it again.'}{' '}
       <Link prefetch={false} className="underline" href={'/support/' + ticket.id}>View request</Link>
-      {!ticket.confirmed && <textarea aria-label="Copy your correction" className="block w-full rounded-card border border-border bg-surface p-2" readOnly value={note} />}
+      {!ticket.confirmed && <Textarea aria-label="Copy your correction" rows={3} readOnly value={note} />}
     </p>
   )
   if (status === 'closed') return (
@@ -45,14 +47,12 @@ export function VeraCorrection({ reason, guides, onEditing }: {
   )
   return (
     <div className="w-full min-w-0 space-y-2">
-      <label htmlFor={id}>What needs correcting?</label>
+      <Label htmlFor={id}>What needs correcting?</Label>
       <p id={id + '-hint'} className="text-muted">Leave out personal details. Support gets your note, reason and any verified guide versions. Your chat stays out.</p>
-      <textarea id={id} aria-describedby={id + '-hint'} rows={3} className="block w-full rounded-card border border-border bg-surface p-2 text-body-sm"
+      <Textarea id={id} aria-describedby={id + '-hint'} rows={3}
         disabled={status === 'sending'} maxLength={500} value={note} onChange={e => setNote(e.target.value)} />
-      <label className="flex items-start gap-2">
-        <input type="checkbox" checked={consent} disabled={status === 'sending'} onChange={e => setConsent(e.target.checked)} />
-        Open a private Support request under my account.
-      </label>
+      <Checkbox label="Open a private Support request under my account."
+        checked={consent} disabled={status === 'sending'} onChange={e => setConsent(e.target.checked)} />
       {status === 'failed' && <p role="alert">I couldn’t confirm your request. Check <Link prefetch={false} className="underline" href="/support">Support</Link> before trying again.</p>}
       <div className="flex flex-wrap gap-3">
         <button type="button" className="min-h-8 underline disabled:opacity-50" disabled={!consent || !note.trim() || status === 'sending'} onClick={submit}>
