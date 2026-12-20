@@ -2,7 +2,7 @@
 
 import { useState, useRef, useEffect, useTransition } from 'react'
 import { Check, X, Send, Bug } from 'lucide-react'
-import { VeraAnswer, VeraFeedback } from '@/components/vera/vera-answer'
+import { VeraAnswer, VeraFeedback, VeraLengthHint, VERA_MESSAGE_LIMIT } from '@/components/vera/vera-answer'
 import type { VeraTopic } from '@/lib/ai/vera/recovery'
 import { confirmProposal } from '@/app/onboarding/vera-actions'
 import { streamConciergeTurn } from '@/components/vera/vera-stream'
@@ -79,6 +79,9 @@ export function VeraChat({ opening, veraTease }: { opening: VeraOpeningSeed; ver
   // transcript and cleared the moment the whole reply is appended to `messages`.
   const [draft, setDraft] = useState('')
   const [pending, start] = useTransition()
+  const composer = useRef<HTMLInputElement>(null)
+  const turnId = useRef(0)
+  const tooLong = input.trim().length > VERA_MESSAGE_LIMIT
   const scrollRef = useRef<HTMLDivElement>(null)
 
   // The dock's orb flickers while a reply is on its way (LIVE-1025).
@@ -93,6 +96,7 @@ export function VeraChat({ opening, veraTease }: { opening: VeraOpeningSeed; ver
   }, [messages, proposals, draft])
 
   function turn(text: string) {
+    turnId.current++
     const history: VeraMessage[] = messages.map((m) => ({ role: m.from === 'you' ? 'user' : 'assistant', text: m.text }))
     // Mark the chat as "unclosed" so the launcher pulses if they navigate away mid-
     // conversation (cleared when they reopen Vera).
@@ -107,6 +111,7 @@ export function VeraChat({ opening, veraTease }: { opening: VeraOpeningSeed; ver
     start(async () => {
       let round = -1
       const r = await streamConciergeTurn(stage, text, history, {
+        incomplete: 'recover',
         onDelta: (delta, at) => {
           // A new round is a fresh reply (a read tool ran); within a round, append.
           if (at !== round) {
@@ -119,7 +124,7 @@ export function VeraChat({ opening, veraTease }: { opening: VeraOpeningSeed; ver
       })
       setDraft('')
       setMessages((m) => [...m, { from: 'vera', text: r.message, feedbackTopic: r.feedbackTopic, retry: r.recovery ? text : undefined }])
-      setStage(r.stage)
+      if (!r.recovery) setStage(r.stage)
       setProposals(r.proposals.filter((p) => p.tool !== 'draft_intro'))
       setSuggestions(r.suggestions)
     })
@@ -127,7 +132,7 @@ export function VeraChat({ opening, veraTease }: { opening: VeraOpeningSeed; ver
 
   function send() {
     const t = input.trim()
-    if (!t || pending) return
+    if (!t || pending || tooLong) return
     setInput('')
     turn(t)
   }
@@ -140,6 +145,7 @@ export function VeraChat({ opening, veraTease }: { opening: VeraOpeningSeed; ver
   const confirming = useRef(new Set<ProposedToolCall>())
   async function allow(p: ProposedToolCall) {
     if (confirming.current.has(p)) return
+    const offeredAt = turnId.current
     confirming.current.add(p)
     setProposals((ps) => ps.filter((x) => x !== p))
     let res: Awaited<ReturnType<typeof confirmProposal>> | undefined
@@ -152,7 +158,9 @@ export function VeraChat({ opening, veraTease }: { opening: VeraOpeningSeed; ver
     }
     if (res && !res.ok) {
       const reason = res.error || 'That did not go through. Try again?'
-      setProposals((ps) => [...ps, p])
+      // A late refusal belongs to the earlier question. Keep the explanation
+      // but never append an obsolete approval card to the current turn.
+      if (turnId.current === offeredAt) setProposals((ps) => [...ps, p])
       setMessages((m) => [...m, { from: 'vera', text: reason }])
     } else if (res?.message) {
       const done = res.message
@@ -191,7 +199,10 @@ export function VeraChat({ opening, veraTease }: { opening: VeraOpeningSeed; ver
               {m.from === 'vera' ? <VeraAnswer text={m.text} /> : m.text}
               {m.feedbackTopic && <VeraFeedback topic={m.feedbackTopic} />}
               {m.retry && i === messages.length - 1 && (
-                <button type="button" className="mt-2 block min-h-8 underline" disabled={pending} onClick={() => setInput(m.retry ?? '')}>Edit and retry</button>
+                <button type="button" className="mt-2 block min-h-8 underline disabled:opacity-50" disabled={pending || input.length > 0} onClick={() => {
+                  setInput(m.retry ?? '')
+                  composer.current?.focus()
+                }}>Edit and retry</button>
               )}
             </div>
           </div>
@@ -258,17 +269,19 @@ export function VeraChat({ opening, veraTease }: { opening: VeraOpeningSeed; ver
         )}
         <div className="flex items-center gap-2">
           <Input
+            ref={composer}
             value={input}
             onChange={(e) => setInput(e.target.value)}
-            onKeyDown={(e) => { if (e.key === 'Enter') send() }}
+            onKeyDown={(e) => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) send() }}
             placeholder="Say something to Vera…"
             aria-label="Message Vera"
             className="rounded-pill px-4"
           />
-          <Button type="button" size="sm" onClick={send} disabled={pending || !input.trim()} aria-label="Send" className="shrink-0 rounded-pill px-3 py-2">
+          <Button type="button" size="sm" onClick={send} disabled={pending || tooLong || !input.trim()} aria-label="Send" className="shrink-0 rounded-pill px-3 py-2">
             <Send className="h-4 w-4" aria-hidden />
           </Button>
         </div>
+        <VeraLengthHint length={input.trim().length} />
         {/* Always-available bug report — opens the capture dialog (page details +
             screenshot). Vera can also point members here in conversation. */}
         <button
