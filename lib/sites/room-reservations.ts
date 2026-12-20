@@ -12,7 +12,7 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { eventInstant } from '@/lib/time/zone'
 import { publishedWebsiteSnapshot } from './editor/state'
 import { appOrigin } from './host'
-import { dateTime, money, roomPath, shiftDay, type Agenda, type Change, type Schedule } from './room-model'
+import { dateTime, money, roomPath, shiftDay, type Agenda, type Change, type PersonalCalendar, type Schedule } from './room-model'
 import { isShearCollectiveSite } from './shear-collective'
 
 const id = z.string().uuid()
@@ -24,6 +24,13 @@ const revision = z.number().int().positive()
 const rate = z.number().int().min(100).max(1000000)
 const buffer = z.number().int().min(0).max(120)
 const input = z.discriminatedUnion('op', [
+  z.object({ op: z.literal('feed'), provider: z.enum(['google','apple','outlook']), address: z.string().trim().min(12).max(4096).nullable() }),
+  z.object({ op: z.literal('assign'), service: id, mode: z.enum(['turns','together']),
+    rooms: z.array(id).max(32), people: z.array(id).min(1).max(20) }),
+  z.object({ op: z.literal('hours'), revision: z.number().int().nonnegative(),
+    hours: z.array(z.tuple([minute, z.number().int().min(1).max(1440)]).nullable()).length(7) }),
+  z.object({ op: z.literal('away'), revision, day, minute, end: z.number().int().min(1).max(1440) }),
+  z.object({ op: z.literal('return'), revision, a: z.string().datetime({ offset: true }), b: z.string().datetime({ offset: true }) }),
   z.object({ op: z.literal('list'), day: day.optional(), duration }),
   z.object({ op: z.literal('agenda') }),
   z.object({ op: z.literal('book'), room: id, day, minute, duration, price: z.number().int().positive(), revision,
@@ -43,7 +50,7 @@ type Db = ReturnType<typeof createAdminClient>
 type Master = SeriesMaster & { time_zone: string; hold_expires_at: string | null; status: string }
 type Notice = Change & { renter: string | null; room: string; starts: string; ends: string; price: number }
 type Rpc = {
-  rpc(name: 'room_rental_action', args: Record<string, unknown>): Promise<{
+  rpc(name: 'room_rental_action' | 'booking_calendar_action', args: Record<string, unknown>): Promise<{
     data: unknown; error: { message: string; code: string } | null
   }>
 }
@@ -111,12 +118,41 @@ export async function runRoomRequest(raw: unknown, publicView: boolean): Promise
       !isShearCollectiveSite(space.slug, publishedWebsiteSnapshot(space.preferences))) {
     return { error: 'Room reservations are currently unavailable.' }
   }
-  const manager = !!person && (await getSpaceCapabilities(space, person.id)).canManageMembers
-  if (!manager && !['list', 'agenda', 'book', 'cancel'].includes(op)) return { error: 'Staff access required.' }
+  const caps = person ? await getSpaceCapabilities(space, person.id) : null
+  const manager = !!caps?.canManageMembers
+  const admin = manager && !!caps?.canEditProfile
+  if (!manager && !['list', 'agenda', 'book', 'cancel', 'hours', 'away', 'return', 'feed'].includes(op)) return { error: 'Staff access required.' }
   if (op === 'book' && person && !await rateLimitOk('room_reserve', person.id, 12, '1 h')) {
     return { error: 'Too many requests. Please try again later.' }
   }
   const db = createAdminClient()
+  const calendar = (p_input: Record<string, unknown>) =>
+    (db as unknown as Rpc).rpc('booking_calendar_action', {
+      p_space: space.id, p_actor: person?.id, p_admin: admin, p_input,
+    })
+  if (op === 'feed' && person) {
+    if (action.address !== null) {
+      const { envFlag } = await import('@/lib/env/string')
+      if (!envFlag('PRACTITIONER_CALENDAR_FEEDS_ENABLED') || !envFlag('CALENDAR_SYNC_CRON_ENABLED')) {
+        return { error: 'Personal calendar connections are currently paused.' }
+      }
+      const allowed = await calendar({ op: 'read' })
+      if (allowed.error || !(allowed.data as PersonalCalendar | null)?.practitioner ||
+         !await rateLimitOk('person_calendar', person.id, 10, '1 h')) return { error: 'Cannot connect this calendar right now.' }
+    }
+    const { editPersonalFeed } = await import('@/lib/calendar-sync/practitioner-sync')
+    const saved = await editPersonalFeed(db, space.id, person.id, 'America/Los_Angeles', action.provider, action.address)
+    return saved ? { data: { ok: true } } : { error: 'Could not verify the calendar. Check its read-only export link.' }
+  }
+  if (op === 'assign' || op === 'hours' || op === 'away' || op === 'return') {
+    if (op === 'assign' && !admin) return { error: 'Service manager access required.' }
+    if (op === 'away' && action.end <= action.minute) return { error: 'Choose an end time after the start.' }
+    const { error } = await calendar(action)
+    if (error?.message === 'unassigned appointments') return { error: 'Review this service’s existing appointments before assigning rooms.' }
+    if (error?.message === 'changed') return { error: 'Check for an existing appointment, time away or a change to your calendar.' }
+    if (error) return { error: 'Could not save this schedule. Check your times and permissions.' }
+    return { data: { ok: true } }
+  }
   const busy = ['list', 'book', 'approve'].includes(op) ? await repeatingBlocks(db, space.id) : []
   const { data, error } = await (db as unknown as Rpc).rpc('room_rental_action', {
     p_space: space.id, p_person: person?.id ?? null, p_manager: manager, p_input: action, p_busy: busy,
@@ -132,7 +168,13 @@ export async function runRoomRequest(raw: unknown, publicView: boolean): Promise
     return { error: 'Could not check the calendar. Please try again.' }
   }
   if (op === 'list') return { data: data as Schedule }
-  if (op === 'agenda') return { data: data as Agenda }
+  if (op === 'agenda') {
+    // roomStaff is derived here, never forwarded from the client.
+    const personal = await calendar({ op: 'read', roomStaff: manager })
+    if (personal.error) return { error: 'Could not read the practitioner calendar.' }
+    const profile = personal.data as Partial<PersonalCalendar> | null
+    return { data: { ...(data as Agenda), ...(profile?.revision !== undefined ? { personal: profile as PersonalCalendar } : {}) } }
+  }
   const result = data as Notice
   if (result.renter) {
     await sendNotices(db, space.ownerProfileId, result).catch(() => console.error('Room notification unavailable'))

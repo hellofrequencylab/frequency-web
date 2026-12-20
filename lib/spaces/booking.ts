@@ -23,6 +23,7 @@
 // the slot_minutes window math, a no-show policy, payments/packages, and per-MEMBER timezone
 // conversion. v1 keeps ONE timezone per Space and displays slots in that labeled timezone.
 
+import { availableResources, validResourceHost } from './booking-resources'
 import { randomBytes } from 'node:crypto'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { getMyProfileId, getCallerProfile } from '@/lib/auth'
@@ -89,6 +90,7 @@ interface BookingAnswer {
 /** A Space's reusable bookable offering (the Calendly "event type", P1). The free path uses only
  *  name + description + durationMinutes; priceCents is display-only until P4 payments. */
 export interface ServiceType {
+  resourceScheduled?: boolean
   id: string
   name: string
   description: string | null
@@ -146,6 +148,7 @@ export function cleanServiceLocation(kind: unknown, value: unknown): ServiceLoca
 /** One open slot offered to a member: the absolute UTC instant it starts, plus its length so the
  *  surface can label the duration. Never carries who booked anything (only OPEN slots are emitted). */
 export interface OpenSlot {
+  rooms?: { id: string; name: string }[]
   /** Absolute UTC instant (ISO 8601) the slot starts at. */
   startsAt: string
   /** Slot length in minutes (the service duration, else the window's slot_minutes). */
@@ -620,6 +623,7 @@ type AvailabilityRow = {
   service_type_id?: string | null
 }
 type ServiceTypeRow = {
+  room_pool?: string[] | null
   id: string
   space_id: string
   name: string
@@ -876,6 +880,7 @@ function optionalInt(v: unknown, min: number, max: number): number | null {
 function mapServiceTypeRow(r: ServiceTypeRow): ServiceType {
   return {
     id: r.id,
+    ...(Array.isArray(r.room_pool) ? { resourceScheduled: true } : {}),
     name: typeof r.name === 'string' ? r.name : '',
     description: r.description ?? null,
     durationMinutes:
@@ -943,7 +948,7 @@ async function readServiceTypes(
     const mapped = await withPriceModes(spaceId, data.map(mapServiceTypeRow))
     return opts.activeOnly ? mapped.filter((s) => s.active) : mapped
   }
-  for (const cols of [SERVICE_TYPE_COLS_MEETING, SERVICE_TYPE_COLS_RULES, SERVICE_TYPE_COLS_LOC, SERVICE_TYPE_COLS_P3]) {
+  for (const cols of [SERVICE_TYPE_COLS_MEETING + ', room_pool', SERVICE_TYPE_COLS_MEETING, SERVICE_TYPE_COLS_RULES, SERVICE_TYPE_COLS_LOC, SERVICE_TYPE_COLS_P3]) {
     try {
       const ext = await serviceTypesTable()
         .select(cols)
@@ -1033,19 +1038,21 @@ async function readServiceHosts(spaceId: string, serviceTypeId: string | null | 
  * while each person's diary keeps their own times off it. Only Spaces the host owns count, never this one
  * (its blocks already keep everyone busy). FAIL-SAFE to [].
  */
-async function readHostOwnBlocks(spaceId: string, hosts: ServiceHosts | null, fromISO: string): Promise<HostedRange[]> {
-  if (!bookedByTurns(hosts)) return []
+async function readHostOwnBlocks(spaceId: string, hosts: ServiceHosts | null, fromISO: string, strict = false): Promise<HostedRange[]> {
+  if (!hosts || (!strict && !bookedByTurns(hosts))) return []
   try {
     const db = createAdminClient() as unknown as {
       from: (t: string) => { select: (c: string) => { in: (k: string, v: string[]) => Promise<{ data: { id: string; owner_profile_id: string }[] | null }> } }
     }
     const { data } = await db.from('spaces').select('id, owner_profile_id').in('owner_profile_id', hosts.hostIds)
+    if (strict && (!data || data.length >= 1000)) throw new Error('Host calendars unavailable')
     const own = (data ?? []).filter((s) => s.id !== spaceId)
     const blocks = await Promise.all(
-      own.map(async (s) => (await readCalendarBlocks(s.id, fromISO)).map((b) => ({ ...b, hostId: s.owner_profile_id }))),
+      own.map(async (s) => (await readCalendarBlocks(s.id, fromISO, strict)).map((b) => ({ ...b, hostId: s.owner_profile_id }))),
     )
     return blocks.flat()
-  } catch {
+  } catch (error) {
+    if (strict) throw error
     return []
   }
 }
@@ -1218,7 +1225,7 @@ const BLOCK_HORIZON_DAYS = 365
  *  generator the staff calendar draws from, honouring `exception_dates`: every landing from `fromISO`
  *  to BLOCK_HORIZON_DAYS out is a block, and a deliberately skipped date is NOT. A rule-less row is
  *  handed through untouched, exactly as before. */
-export async function readCalendarBlocks(spaceId: string, fromISO: string): Promise<Array<{ startMs: number; endMs: number }>> {
+export async function readCalendarBlocks(spaceId: string, fromISO: string, strict = false): Promise<Array<{ startMs: number; endMs: number }>> {
   try {
     const fromMs = new Date(fromISO).getTime()
     const slack = new Date(fromMs - 86400000).toISOString()
@@ -1245,6 +1252,7 @@ export async function readCalendarBlocks(spaceId: string, fromISO: string): Prom
       blocking().gt('ends_at', slack).limit(500),
       blocking().not('recurrence_rule', 'is', null).lt('starts_at', `${window.toDay}T00:00:00Z`).limit(500),
     ])
+    if (strict && (overlap.error || !overlap.data || overlap.data.length >= 500 || repeating.error || !repeating.data || repeating.data.length >= 500)) throw new Error('Incomplete calendar')
     if (overlap.error || !overlap.data) return []
     // The series read failing must not read as "no series", but the overlap rows are still right and
     // a booking surface has to answer, so it degrades to the one-off blocks rather than to none.
@@ -1263,7 +1271,8 @@ export async function readCalendarBlocks(spaceId: string, fromISO: string): Prom
           : [blockingRange(r, eventInstant)],
       )
       .filter((r): r is { startMs: number; endMs: number } => r !== null)
-  } catch {
+  } catch (error) {
+    if (strict) throw error
     return []
   }
 }
@@ -1648,8 +1657,24 @@ async function readOpenSlots(spaceId: string, serviceTypeId?: string | null, hos
     // A service was chosen but did not resolve (inactive / bad id): offer nothing rather than the
     // wrong grid. A null serviceTypeId (no service) keeps every window at its own slot length.
     if (serviceTypeId && !service) return []
-    const scoped = windowsForService(windows, serviceTypeId ?? null)
+    const scoped = service?.resourceScheduled
+      ? windows.filter(w => w.serviceTypeId === service.id)
+      : windowsForService(windows, serviceTypeId ?? null)
     if (scoped.length === 0) return []
+    if (service?.resourceScheduled) {
+      const hosts = await readServiceHosts(spaceId, service.id)
+      if (!validResourceHost(hosts, hostId)) return []
+      const [shared, personal] = await Promise.all([
+        readCalendarBlocks(spaceId, now.toISOString(), true),
+        readHostOwnBlocks(spaceId, onlyHost(hosts, hostId), now.toISOString(), true),
+      ])
+      const ctx = buildSlotContext(scoped, context.schedule, context.overrides, service, [],
+        booked.map(b => Date.parse(b.starts_at)))
+      const slots = generateOpenSlots(ctx.windows, new Set<number>(), now, ctx.horizonDays, ctx.opts)
+      const filtered = await availableResources(createAdminClient(), spaceId, service.id,
+        slots.map(s => ({ ...s, host: hostId })), [...hostedRanges([], shared), ...personal])
+      return filtered.map(({ startsAt, slotMinutes, rooms }) => ({ startsAt, slotMinutes, rooms }))
+    }
     const bookedMs = new Set(booked.map((b) => new Date(b.starts_at).getTime()))
     const bookedRanges = [
       ...booked.map((b) => ({
@@ -2055,6 +2080,7 @@ export async function setServiceHosts(
   // The service must be this Space's own: the write below is service-role.
   const services = await readServiceTypes(spaceId, { activeOnly: false })
   if (!services.some((s) => s.id === serviceTypeId)) return fail('That service no longer exists.')
+  if (services.some(s => s.id === serviceTypeId && s.resourceScheduled)) return fail('Edit this service in Rooms and practitioners.')
 
   const team = await readSpaceTeam(space.id, space.ownerProfileId ?? null)
   const hostIds = cleanHostIds(input?.hostIds, new Set(team.map((t) => t.id)))
@@ -2270,6 +2296,7 @@ export async function createBooking(
   answers?: Record<string, string> | null,
   bookerTimeZone?: string | null,
   hostId?: string | null,
+  roomId?: string | null,
 ): Promise<ActionResult> {
   const profileId = await getMyProfileId()
   if (!profileId) return fail('Sign in to book a time.')
@@ -2296,7 +2323,7 @@ export async function createBooking(
     answers: answers ?? null,
     rescheduledFrom: null,
     bookerTimeZone: bookerTimeZone ?? null,
-    hostId: hostId ?? null,
+    hostId: hostId ?? null, roomId,
   })
   if (!placed.ok) return fail(placed.error)
 
@@ -2374,6 +2401,7 @@ interface GuestBookingInput {
   timeZone?: string | null
   /** LIVE-2849: the host the guest picked on a by-turns service. Null = any free host. */
   hostId?: string | null
+  roomId?: string | null
 }
 
 /**
@@ -2418,7 +2446,7 @@ export async function createGuestBooking(input: GuestBookingInput): Promise<Acti
     rescheduledFrom: null,
     guestHold: hold,
     bookerTimeZone: input.timeZone ?? null,
-    hostId: input.hostId ?? null,
+    hostId: input.hostId ?? null, roomId: input.roomId,
   })
   if (!placed.ok) return fail(placed.error)
 
@@ -2697,6 +2725,7 @@ export async function validateAndPlaceBooking(params: {
   bookerTimeZone?: string | null
   /** LIVE-2849: the host the booker picked on a by-turns service. Null or unknown = any free host. */
   hostId?: string | null
+  roomId?: string | null
 }): Promise<PlacedBooking | { ok: false; error: string }> {
   const { space, booker, startsAtISO, serviceTypeId, rescheduledFrom } = params
   const guestHold = params.guestHold ?? null
@@ -2716,7 +2745,9 @@ export async function validateAndPlaceBooking(params: {
   const service = await resolveService(spaceId, serviceTypeId)
   if (serviceTypeId && !service)
     return { ok: false, error: 'That service is no longer available. Pick another.' }
-  const scoped = windowsForService(allWindows, serviceTypeId)
+  const scoped = service?.resourceScheduled
+    ? allWindows.filter(w => w.serviceTypeId === service.id)
+    : windowsForService(allWindows, serviceTypeId)
   if (scoped.length === 0) return { ok: false, error: 'That time is no longer available. Pick another.' }
 
   // SCAN-834: a lapsed guest hold must not keep its slot through the unique index, so release them first.
@@ -2737,16 +2768,21 @@ export async function validateAndPlaceBooking(params: {
     ...calendarBlocks,
   ]
   // BOOK-019: a service booked by turns is judged host by host; anything else is judged as one calendar.
-  const hosts = onlyHost(await readServiceHosts(spaceId, service?.id), params.hostId)
+  const roster = await readServiceHosts(spaceId, service?.id)
+  const resources = service?.resourceScheduled === true
+  if (resources && !params.roomId) return { ok: false, error: 'Choose an available room for this time.' }
+  if (!resources && params.roomId) return { ok: false, error: 'Check this service again before booking.' }
+  if (resources && !validResourceHost(roster, params.hostId)) return { ok: false, error: 'Choose an available practitioner.' }
+  const hosts = onlyHost(roster, params.hostId)
   const hosted = [...hostedRanges(booked, calendarBlocks), ...(await readHostOwnBlocks(spaceId, hosts, now.toISOString()))]
   const ctx = buildSlotContext(
     scoped,
     context.schedule,
     context.overrides,
     service,
-    bookedRanges,
+    resources ? [] : bookedRanges,
     booked.map((b) => new Date(b.starts_at).getTime()),
-    bookedByTurns(hosts) ? hosts.hostIds.map((hostId) => rangesForHost(hosted, hostId)) : undefined,
+    !resources && bookedByTurns(hosts) ? hosts.hostIds.map((hostId) => rangesForHost(hosted, hostId)) : undefined,
   )
 
   const slotMinutes = slotLengthAt(ctx.windows, startsAt.getTime(), now, ctx.horizonDays, ctx.opts)
@@ -2754,7 +2790,23 @@ export async function validateAndPlaceBooking(params: {
 
   // The hosts to try, in turn order. [null] is the one-calendar path: a booking with no host.
   let hostOrder: (string | null)[] = [null]
-  if (bookedByTurns(hosts)) {
+  if (service && resources && hosts) {
+    try {
+      const [shared, personal] = await Promise.all([
+        readCalendarBlocks(spaceId, now.toISOString(), true),
+        readHostOwnBlocks(spaceId, hosts, now.toISOString(), true),
+      ])
+      const priority = hosts.mode === 'turns' ? hostsByTurn(hosts.hostIds, hosts, hostedRanges(booked, []), now.getTime()) : [null]
+      const free = await availableResources(createAdminClient(), spaceId, service.id,
+        priority.map(host => ({ host, startsAt: startsAt.toISOString(), slotMinutes })),
+        [...hostedRanges([], shared), ...personal], rescheduledFrom)
+      if (!free.length) return { ok: false, error: 'The room or practitioner is no longer available.' }
+      hostOrder = free.filter(row => row.rooms.some(r => r.id === params.roomId)).map(row => row.host)
+      if (!hostOrder.length) return { ok: false, error: 'That room is no longer available. Choose another room or time.' }
+    } catch {
+      return { ok: false, error: 'Could not check the room and practitioner calendars. Try again.' }
+    }
+  } else if (bookedByTurns(hosts)) {
     const free = freeHosts(hosts, startsAt.getTime(), startsAt.getTime() + slotMinutes * 60000, hosted, {
       beforeMinutes: context.schedule.bufferBeforeMinutes,
       afterMinutes: context.schedule.bufferAfterMinutes,
@@ -2781,6 +2833,7 @@ export async function validateAndPlaceBooking(params: {
   const baseRow: Record<string, unknown> = {
     space_id: spaceId,
     member_profile_id: bookerCols.member_profile_id,
+    ...(resources ? { assigned_room_id: params.roomId } : {}),
     ...('profileId' in booker ? {} : { guest_name: bookerCols.guest_name, guest_email: bookerCols.guest_email }),
     starts_at: startsAt.toISOString(),
     ends_at: endsAt.toISOString(),
@@ -2829,7 +2882,7 @@ export async function validateAndPlaceBooking(params: {
       if (res.error && zone) {
         res = await bookingsTable().insert([{ ...row, ...optional }]).select(BOOKING_COLS).maybeSingle()
       }
-      if (res.error && hasOptional) {
+      if (res.error && hasOptional && !resources) {
         // Likely a missing P3 column (or a duplicate; a duplicate retry fails again -> friendly message).
         res = await bookingsTable().insert([row]).select(BOOKING_COLS).maybeSingle()
       }
@@ -3014,6 +3067,7 @@ export async function rescheduleBooking(
   bookingId: string,
   newStartsAtISO: string,
   serviceTypeId?: string | null,
+  roomId?: string | null,
 ): Promise<ActionResult> {
   const profileId = await getMyProfileId()
   if (!profileId) return fail('Sign in to reschedule.')
@@ -3058,7 +3112,7 @@ export async function rescheduleBooking(
     note: old.note,
     serviceTypeId: carryService,
     answers: carriedAnswers,
-    rescheduledFrom: old.id,
+    rescheduledFrom: old.id, roomId,
   })
   if (!placed.ok) return fail(placed.error)
 
@@ -3298,6 +3352,7 @@ export async function markBookingNoShow(bookingId: string): Promise<ActionResult
 
 /** One of the member's OWN upcoming bookings, for the self-serve list (P3). */
 export interface MyBooking {
+  resourceScheduled?: boolean
   id: string
   startsAt: string
   endsAt: string
@@ -3322,6 +3377,7 @@ export async function listMyBookings(spaceId: string): Promise<MyBooking[]> {
       readSchedule(spaceId),
       readServiceTypes(spaceId, { activeOnly: false }),
     ])
+    const assigned = new Set(services.filter(s => s.resourceScheduled).map(s => s.id))
     const nameById = new Map(services.map((s) => [s.id, s.name]))
     return mine.map((r) => {
       const serviceTypeId = r.service_type_id ?? null
@@ -3331,6 +3387,7 @@ export async function listMyBookings(spaceId: string): Promise<MyBooking[]> {
         endsAt: r.ends_at,
         note: r.note,
         serviceTypeId,
+        ...(serviceTypeId && assigned.has(serviceTypeId) ? { resourceScheduled: true } : {}),
         serviceName: serviceTypeId ? (nameById.get(serviceTypeId) ?? null) : null,
         canModify: withinModifyWindow(r.starts_at, schedule.minNoticeMinutes),
       }
@@ -3384,7 +3441,7 @@ export async function startServiceDeposit(
   spaceId: string,
   serviceTypeId: string,
   startsAtISO: string,
-  details?: { note?: string | null; answers?: Record<string, string> | null },
+  details?: { note?: string | null; answers?: Record<string, string> | null; roomId?: string | null; hostId?: string | null },
   /** BOOK-032: the deposit is taken ON THE PAGE (the same card form as a ticket or a shop item) whenever the
    *  browser can mount it. `forceHosted` is the panel's fallback after a failed mount: without it the retry
    *  would ask for another on-page session and dead-end the buyer. */
@@ -3412,6 +3469,7 @@ export async function startServiceDeposit(
     serviceTypeId: service.id,
     note: details?.note ?? null,
     answers: details?.answers ?? null,
+    hostId: details?.hostId, roomId: details?.roomId,
   })
   if ('error' in hold) return { error: hold.error }
 
@@ -3480,6 +3538,8 @@ export async function holdSlotForBooking(
   startsAtISO: string,
   productId: string,
   details?: {
+    hostId?: string | null
+    roomId?: string | null
     serviceTypeId?: string | null
     note?: string | null
     answers?: Record<string, string> | null
@@ -3499,6 +3559,7 @@ export async function holdSlotForBooking(
     note: details?.note ?? null,
     serviceTypeId,
     answers: details?.answers ?? null,
+    hostId: details?.hostId, roomId: details?.roomId,
     rescheduledFrom: null,
     paidHold: { productId },
   })

@@ -361,9 +361,6 @@ export async function SitePage({
   const savedWebsitePage = eventSlug || journalSlug || joinTierId || productId ? null : website?.pages.find((p) => p.slug === pageSlug) ?? null
   const shearCollective = isShearCollectiveSite(space.slug, website)
   const refreshed = savedWebsitePage ? { ...savedWebsitePage, doc: await refreshAssetRefUrls(savedWebsitePage.doc, { websiteSpaceId: space.id }) } : null
-  const { page: websitePage, config } = shearCollective && refreshed
-    ? collectiveDisplay(refreshed, editorConfig)
-    : { page: refreshed, config: editorConfig }
   // The site THEME picks the skin (Bold is the Menswork skin), the website FONT SET the faces (ADR-1726).
   // A PAGE may wear its own theme (LIVE-699, preferences.siteStyle.pages); every other page keeps the site's.
   const siteStyle = readSitePageStyle(space.preferences, pageSlug)
@@ -576,6 +573,29 @@ export async function SitePage({
   }
 
   const { origin, hasContact, contactInMenu, booking, pages, homeHref, siteLinks, cta, pageLinks, tagline } = await siteChromeBasics(space, siteBase)
+  const collectiveServices = shearCollective && refreshed?.slug === 'practitioners'
+    ? booking.services.filter(service => service.resourceScheduled) : []
+  const bookingSection = shearCollective && refreshed?.slug === 'rooms'
+    ? <RoomPanel origin={origin} contact={siteHref(siteBase, 'collective')} />
+    : collectiveServices.length > 0 ? (
+      <section id="sessions" aria-labelledby="sessions-title" className={collectiveStyle.sessions}>
+        <header>
+          <div>
+            <p className={collectiveStyle.eyebrow}>Healing Collective · Private sessions</p>
+            <h2 id="sessions-title">Book a <em>session.</em></h2>
+            <p>Choose a service and a time, then pick an available room.</p>
+          </div>
+          <a href={origin + '/spaces/shearkarma/rooms?view=reservations'}>My bookings</a>
+        </header>
+        <SiteBooking spaceId={space.id} slug={space.slug} timezone={booking.timezone}
+          services={collectiveServices} origin={origin}
+          depositsLive={collectiveServices.some(s => s.productId) && await bookingDepositsLive(space.id)}
+          policy={readBookingPolicy(space.preferences)} />
+      </section>
+    ) : null
+  const { page: websitePage, config, standalone } = shearCollective && refreshed
+    ? collectiveDisplay(refreshed, editorConfig, bookingSection)
+    : { page: refreshed, config: editorConfig, standalone: null }
   const websiteChrome = resolveWebsiteChrome(website, { name: brandName, tagline, cta })
   // The reader's own membership in THIS Space, asked for after the cached page is up (LIVE-699).
   const memberBadge = <SiteMemberBadge endpoint={`${origin}/api/sites/${space.slug}/membership`} href={templeSite ? siteHref(siteBase, SITE_ACCOUNT_SLUG) : `${origin}/spaces/${space.slug}/memberships`} pill={wildSite || templeSite} label={templeSite ? 'Your house' : undefined} showName={templeSite} />
@@ -630,7 +650,7 @@ export async function SitePage({
     (skin && pageLinks.length > 0 ? mensworkSiteMenu(homeHref, pages, pageLinks) : [...(model?.nav ?? []), ...pageLinks])
   // The Temple Kit header marks the page being read (its clay underline); other skins draw their menu as it was.
   const admin = netSite ? siteAdminLinks(origin, space.slug, siteBase, null, 'network') : boldSite ? siteAdminLinks(origin, space.slug, siteBase, null) : siteAdminLinks(origin, space.slug, siteBase, null, 'builder')
-  if (shearCollective) admin.menu.push({ label: 'Room reservations', href: origin + '/spaces/shearkarma/rooms' })
+  if (shearCollective) admin.menu.push({ label: 'Scheduling', href: origin + '/spaces/shearkarma/rooms' })
   if (shearCollective) admin.menu.push({ label: 'Systems map', href: siteBase === '' ? '/admin/overview' : origin + siteAdminHandoffPath(space.slug, 'overview') })
   const here = siteHref(siteBase, pageSlug)
   const links = templeKitSite || travelSite ? menu.map((l) => (l.href === here ? { ...l, current: true } : l)) : menu
@@ -814,7 +834,7 @@ export async function SitePage({
           <ShearCollectiveMap siteBase={siteBase} />
         ) : website && websitePage && mwLive ? (
           <>
-            {shearCollective && websitePage.slug === 'rooms' && <RoomPanel origin={origin} />}
+            {standalone}
             <WebsiteDocument doc={websitePage.doc} theme={editorTheme} config={config} metadata={{ space: websiteSpace, websiteFeatures }} live={mwLive} links={siteLinks} origin={origin} title={websitePage.label} />
           </>
         ) : model ? (

@@ -13,8 +13,8 @@ const minutes = (time: string) => Number(time.slice(0, 2)) * 60 + Number(time.sl
 const hhmm = (n: number) => String(Math.floor(n / 60) % 24).padStart(2, '0') + ':' + String(n % 60).padStart(2, '0')
 type Controls = { ready: boolean; change: ChangeRoom }
 
-export function RoomSettings({ calendar, agenda, ready, change, notice }: Controls & {
-  calendar: Schedule; agenda: Agenda; notice: string
+export function RoomSettings({ calendar, agenda, ready, change, notice, page }: Controls & {
+  calendar: Schedule; agenda: Agenda; notice: string; page: string
 }) {
   const [id, setId] = useState(calendar.rooms[0]?.id ?? '')
   const room = calendar.rooms.find(r => r.id === id)
@@ -22,7 +22,7 @@ export function RoomSettings({ calendar, agenda, ready, change, notice }: Contro
   const max = shiftDay(calendar.today, 730)
   return <div className={css.manage}>
     <span className={css.kicker}>Staff tools</span>
-    <details>
+    {page === 'rooms' && <><details open>
       <summary>Hours, rates &amp; rooms</summary>
       <label>Edit room<Select value={id} onChange={e => setId(e.target.value)}>
         {calendar.rooms.map(r => <option key={r.id} value={r.id}>{r.name}{r.mode === 'closed' ? ' · Closed' : ''}</option>)}
@@ -54,7 +54,8 @@ export function RoomSettings({ calendar, agenda, ready, change, notice }: Contro
       </form>
       {(error || notice) && <p>{error || notice}</p>}
     </details>
-    <details>
+    </>}
+    {page === 'rates' && <details open>
       <summary>Member pricing</summary>
       <p>Give an existing Frequency profile the Collective rate through a specific date. This does not create a subscription or charge a card.</p>
       <form className={css.split} onSubmit={async e => {
@@ -71,7 +72,7 @@ export function RoomSettings({ calendar, agenda, ready, change, notice }: Contro
         <button disabled={!ready} onClick={() => change({ op: 'rate', handle: m.handle, day: calendar.today, remove: true }, 'Manual member rate removed.')}>Remove</button>
       </div>)}
       {notice && <p>{notice}</p>}
-    </details>
+    </details>}
   </div>
 }
 
@@ -101,7 +102,8 @@ function EditRoom({ room, ready, change }: Controls & { room?: Room }) {
       <label>Cleanup minutes<Input type="number" name="after" min={0} max={120} required defaultValue={room?.after ?? 0} /></label>
     </div>
     <p>Setup and cleanup reserve extra time at no charge. Changes apply to new requests. Confirmed bookings stay on the calendar.</p>
-    <label><Input type="checkbox" checked={schedule} onChange={e => setSchedule(e.target.checked)} /> Limit requests to weekly hours</label>
+    <label><Input type="checkbox" checked={schedule} onChange={e => setSchedule(e.target.checked)} /> Set weekly hours</label>
+    {!schedule && <p>Online rentals and sessions stay closed until you add weekly hours.</p>}
     {schedule && <>
       <p>Check each open day. A closing time of midnight means the end of the day. All times are Pacific.</p>
       {days.map((d, i) => {

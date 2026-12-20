@@ -152,7 +152,7 @@ export function BookingServiceMember({
   // Switching the person reloads the times; the last list for this service stays up meanwhile, so the picker
   // does not blink out and back.
   const shownSlots =
-    slots ?? (selectedKey && loaded && loaded.key.startsWith(`${selectedKey}:`) ? loaded.slots : null)
+    slots ?? (!selected?.resourceScheduled && selectedKey && loaded && loaded.key.startsWith(`${selectedKey}:`) ? loaded.slots : null)
   const pickerReady = !!selected && !paidOnSite && !!shownSlots && shownSlots.length > 0
 
   // Step 2: a service is chosen. Show its times (or a calm empty state), plus a way back.
@@ -204,6 +204,7 @@ export function BookingServiceMember({
           />
         ) : (
           <BookingPicker
+            key={loadKey}
             spaceId={spaceId}
             slots={shownSlots}
             spaceTimezone={timezone}

@@ -69,6 +69,7 @@ function ManageReady({ token, spaceId, view, bookHref }: { token: string; spaceI
   const [mode, setMode] = useState<'idle' | 'cancel' | 'move'>('idle')
   const [reason, setReason] = useState('')
   const [slots, setSlots] = useState<OpenSlot[] | null>(null)
+  const [roomId, setRoomId] = useState<string | null>(null)
   const [selected, setSelected] = useState<OpenSlot | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [pending, start] = useTransition()
@@ -152,7 +153,7 @@ function ManageReady({ token, spaceId, view, bookHref }: { token: string; spaceI
     const target = selected
     setError(null)
     start(async () => {
-      const result = await rescheduleGuestBookingAction(token, spaceId, target.startsAt)
+      const result = await rescheduleGuestBookingAction(token, spaceId, target.startsAt, roomId)
       if (isError(result)) {
         setError(result.error)
         return
@@ -255,7 +256,7 @@ function ManageReady({ token, spaceId, view, bookHref }: { token: string; spaceI
                         <button
                           key={slot.startsAt}
                           type="button"
-                          onClick={() => setSelected(active ? null : slot)}
+                          onClick={() => { setRoomId(null); setSelected(active ? null : slot) }}
                           aria-pressed={active}
                           className={choiceTileClasses(
                             active,
@@ -271,8 +272,15 @@ function ManageReady({ token, spaceId, view, bookHref }: { token: string; spaceI
               ))}
             </div>
           )}
+          {selected?.rooms && <fieldset className="space-y-2">
+            <legend>Choose a room for the new time</legend>
+            {selected.rooms.map(r => <label key={r.id} className="flex gap-2">
+              <input type="radio" name="move-room" checked={roomId === r.id} disabled={pending} onChange={() => setRoomId(r.id)} />
+              {r.name}
+            </label>)}
+          </fieldset>}
           {selected && (
-            <button type="button" onClick={doMove} disabled={pending} className={buttonClasses('primary', 'md')}>
+            <button type="button" onClick={doMove} disabled={pending || (!!selected.rooms && !roomId)} className={buttonClasses('primary', 'md')}>
               {pending ? <Loader2 className="mr-1 h-4 w-4 animate-spin" aria-hidden /> : null}
               Move to {whenFmt.format(new Date(selected.startsAt))}
             </button>

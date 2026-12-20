@@ -1,3 +1,4 @@
+import { appOrigin } from '@/lib/sites/host'
 import { RoleContactForm } from '@/components/page-editor/blocks/role-forms'
 import { PracticeBudget } from './shear-budget'
 import styles from './shear-practice.module.css'
@@ -14,6 +15,7 @@ export function ShearPractice() {
           <li><strong>Get booked</strong><span>Let clients choose a time, pay and receive a confirmation.</span></li>
           <li><strong>Stay in touch</strong><span>Send a follow-up or invite clients to your next workshop.</span></li>
         </ol>
+        <p className={styles.note}>Already a member? <a className="underline" href={appOrigin() + '/spaces/shearkarma/rooms'}>Open my schedule</a></p>
         <p className={styles.note}>You keep your account and contacts if you leave the Collective. Shear Karma may earn a share of your first year’s software subscription.</p>
       </div>
       <div className={styles.side}>

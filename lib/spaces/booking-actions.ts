@@ -121,8 +121,9 @@ export async function createBooking(
   answers?: Record<string, string> | null,
   bookerTimeZone?: string | null,
   hostId?: string | null,
+  roomId?: string | null,
 ): Promise<ActionResult> {
-  return createBookingImpl(spaceId, startsAtISO, note, serviceTypeId, answers, bookerTimeZone, hostId ?? null)
+  return createBookingImpl(spaceId, startsAtISO, note, serviceTypeId, answers, bookerTimeZone, hostId ?? null, roomId)
 }
 
 /** Reschedule the member's own booking to a new time (P3). Atomic new-then-cancel, re-validated. */
@@ -130,8 +131,9 @@ export async function rescheduleBooking(
   bookingId: string,
   newStartsAtISO: string,
   serviceTypeId?: string | null,
+  roomId?: string | null,
 ): Promise<ActionResult> {
-  return rescheduleBookingImpl(bookingId, newStartsAtISO, serviceTypeId)
+  return rescheduleBookingImpl(bookingId, newStartsAtISO, serviceTypeId, roomId)
 }
 
 /** Cancel a booking. The booker (within the policy window) or a space admin (gated in the
@@ -152,7 +154,7 @@ export async function startServiceDeposit(
   spaceId: string,
   serviceTypeId: string,
   startsAtISO: string,
-  details?: { note?: string | null; answers?: Record<string, string> | null },
+  details?: { note?: string | null; answers?: Record<string, string> | null; roomId?: string | null; hostId?: string | null },
   opts?: { forceHosted?: boolean },
 ): Promise<DepositCheckoutStart> {
   return startServiceDepositImpl(spaceId, serviceTypeId, startsAtISO, details, opts)
@@ -199,6 +201,7 @@ interface GuestBookingActionInput {
   timeZone?: string | null
   /** LIVE-2849: the host the guest picked. Re-checked server-side against the service's hosts. */
   hostId?: string | null
+  roomId?: string | null
 }
 
 /** Book an open slot as a guest from a Space website (LIVE-835). Same ActionResult as createBooking.
@@ -229,6 +232,7 @@ export async function createGuestBookingAction(input: GuestBookingActionInput): 
     answers: input.answers ?? null,
     optIn: input.optIn === true,
     ...(typeof input.timeZone === 'string' ? { timeZone: input.timeZone } : {}),
+    ...(typeof input.roomId === 'string' ? { roomId: input.roomId } : {}),
     ...(typeof input.hostId === 'string' ? { hostId: input.hostId } : {}),
   })
 }
@@ -287,7 +291,8 @@ export async function rescheduleGuestBookingAction(
   token: string,
   spaceId: string,
   startsAtISO: string,
+  roomId?: string | null,
 ): Promise<ActionResult<{ startsAt: string }>> {
   if (!(await guestManageAllowed())) return fail('Too many changes just now. Please try again in a few minutes.')
-  return rescheduleGuestBookingByToken(token, typeof spaceId === 'string' ? spaceId : '', startsAtISO)
+  return rescheduleGuestBookingByToken(token, typeof spaceId === 'string' ? spaceId : '', startsAtISO, roomId)
 }

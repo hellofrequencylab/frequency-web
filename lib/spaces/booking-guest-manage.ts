@@ -286,6 +286,7 @@ export async function rescheduleGuestBookingByToken(
   rawToken: unknown,
   expectedSpaceId: string,
   newStartsAtISO: unknown,
+  roomId?: string | null,
 ): Promise<ActionResult<{ startsAt: string }>> {
   const found = await resolveManaged(rawToken, expectedSpaceId)
   if (!found) return fail('That link did not work. Check the latest email about your booking.')
@@ -303,7 +304,7 @@ export async function rescheduleGuestBookingByToken(
     note: row.note,
     serviceTypeId: row.service_type_id ?? null,
     answers: answersMap(row.answers),
-    rescheduledFrom: row.id,
+    rescheduledFrom: row.id, roomId,
   })
   if (!placed.ok) return fail(placed.error)
 

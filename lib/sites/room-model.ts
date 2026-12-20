@@ -34,7 +34,18 @@ export type Visit = {
   headcount?: number | null
   setup?: string | null
 }
+export type PersonalCalendar = {
+  practitioner?: boolean
+  feeds?: { provider: 'google' | 'apple' | 'outlook'; checked: string; failed: boolean }[]
+  revision: number
+  hours: Hours | null
+  away: { a: string; b: string }[]
+  sessions: { mine?: boolean; id: string; name: string | null; room: string; people: string[]; a: string; b: string; status: 'pending' | 'confirmed' }[]
+  practitioners?: { id: string; name: string; ready: boolean }[]
+  services?: { id: string; name: string; mode: 'turns' | 'together' | null; people: string[]; rooms: string[] | null }[]
+}
 export type Agenda = {
+  personal?: PersonalCalendar
   manager: boolean
   items: Visit[]
   members?: { handle: string; until: string }[]
@@ -73,4 +84,33 @@ export function selectionUrl(choice: Selection) {
     if (value !== undefined) query.set(key, String(value))
   }
   return roomPath + '?' + query.toString()
+}
+
+// Navigation reflects the caller's server-issued capabilities. The URL can select
+// a visible page, never change the role. No role simulation ships with the app.
+export function roomPages(agenda: Agenda | null) {
+  const manager = agenda?.manager === true
+  const data = agenda?.personal
+  const editsServices = manager && !!data?.services && !!data.practitioners
+  const practitioner = !!data && (data.practitioner ?? !manager)
+  const pages = [
+    ...(manager ? [
+      ['requests','Requests','Review room holds before they expire.'],
+      ['calendar','Room calendar','Sessions, rentals and closures for the Collective.'],
+      ['rooms','Rooms & rates','Set weekly opening hours, setup time and room closures.'],
+      ['rates','Member rates','Verify a discounted rate for an existing Frequency profile.'],
+    ] : []),
+    ...(editsServices ? [['services','Services','Pair each service with eligible practitioners and compatible rooms.']] : []),
+    ...(practitioner ? [
+      ['schedule','My schedule','Your assigned sessions and room rentals.'],
+      ['hours','Working hours','Set weekly availability and time away in Pacific time.'],
+      ['connections','Calendars','Only you can manage your personal calendar connections.'],
+    ] : []),
+    ['rent','Rent a room','Choose a date, a length and a room. Staff review each hold.'],
+    ['reservations','My bookings','Your room requests, rentals and sessions.'],
+  ]
+  return {
+    role: editsServices ? 'Admin' : manager ? 'Staff' : practitioner ? 'Practitioner' : 'Client',
+    pages, practitioner, editsServices,
+  }
 }

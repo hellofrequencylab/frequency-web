@@ -303,3 +303,5 @@ seo_rank_checks
 space_rental_rooms
 space_room_members
 space_room_reservations
+practitioner_calendar_feeds
+space_practitioner_calendars

@@ -1,3 +1,4 @@
+import { RoomBookingSummary } from './room-booking-summary'
 import { CalendarClock } from 'lucide-react'
 import { listSpaceBookings, getSpaceBookingTimezone, type SpaceBooking } from '@/lib/spaces/booking'
 import { EmptyState } from '@/components/ui/empty-state'
@@ -23,7 +24,11 @@ function timezoneLabel(timezone: string): string {
   }
 }
 
-export async function BookingOwnerList({ spaceId }: { spaceId: string }) {
+export function BookingOwnerList({ spaceId }: { spaceId: string }) {
+  return <><RoomBookingSummary spaceId={spaceId} staff /><Appointments spaceId={spaceId} /></>
+}
+
+async function Appointments({ spaceId }: { spaceId: string }) {
   const [bookings, timezone] = await Promise.all([
     listSpaceBookings(spaceId),
     getSpaceBookingTimezone(spaceId),

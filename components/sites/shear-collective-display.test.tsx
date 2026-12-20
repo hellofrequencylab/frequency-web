@@ -16,6 +16,33 @@ const plan = { type: 'RoleMembership', props: { id: 'plan' } }
 const comparison = { type: 'RoleStatement', props: { id: 'comparison' } }
 
 describe('Published Collective pages', () => {
+  it('replaces the specific rental list in place and preserves other links and the original document', () => {
+    const original: Config = { components: { RoleOfferings:{ render:()=> <div>Other offering</div> } } }
+    const doc: Data = { root:{},content:[
+      {type:'RoleHero',props:{id:'hc-rooms-0',primaryHref:'~/collective',secondaryHref:'~/memberships'}},
+      {type:'RoleOfferings',props:{id:'hc-rooms-1'}},
+      {type:'RoleCta',props:{id:'hc-rooms-5',primaryHref:'~/collective'}},
+    ] }
+    const result = collectiveDisplay({slug:'rooms',doc},original,<section id="reserve">Schedule</section>)
+    const Section = result.config.components.RoleOfferings.render
+    expect(result.page.doc.content[0].props).toMatchObject({primaryHref:'#reserve',secondaryHref:'~/memberships'})
+    expect(result.page.doc.content[2].props.primaryHref).toBe('#reserve')
+    expect(renderToStaticMarkup(<Section id="hc-rooms-1"/>)).toContain('Schedule')
+    expect(renderToStaticMarkup(<Section id="other"/>)).toContain('Other offering')
+    expect(doc.content[0].props.primaryHref).toBe('~/collective')
+  })
+  it('places sessions under the practitioner hero and keeps a single fallback when the editor changes', () => {
+    const registry: Config = { components: { RoleHero: { render: () => <h1>Practitioners</h1> } } }
+    const doc: Data = { root: {}, content: [hero] }
+    const section = <section id="sessions">Book</section>
+    const result = collectiveDisplay({ slug: 'practitioners', doc }, registry, section)
+    const Hero = result.config.components.RoleHero.render
+    expect(renderToStaticMarkup(<Hero id="intro" />)).toBe('<h1>Practitioners</h1><section id="sessions">Book</section>')
+    expect(result.standalone).toBeNull()
+    expect(result.page.doc.content[0].props.primaryHref).toBe('#sessions')
+    expect(collectiveDisplay({ slug: 'rooms', doc }, registry, section).standalone).toBe(section)
+    expect(collectiveDisplay({ slug: 'practitioners', doc }, registry).config).toBe(registry)
+  })
   it('keeps authored links and anchors and never changes the saved document or editor registry', () => {
     const doc: Data = {
       root: { props: { websiteLayout: { plan: { desktop: { anchor: 'rates' } } } } },

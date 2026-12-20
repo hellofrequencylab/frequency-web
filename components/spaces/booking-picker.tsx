@@ -217,6 +217,7 @@ export function BookingPicker({
   const [selected, setSelected] = useState<OpenSlot | null>(() =>
     initialStartsAt ? (slots.find((s) => s.startsAt === initialStartsAt) ?? null) : null,
   )
+  const [roomId, setRoomId] = useState<string | null>(null)
   const [linkedGone, setLinkedGone] = useState(
     () => !!initialStartsAt && !slots.some((s) => s.startsAt === initialStartsAt),
   )
@@ -292,6 +293,10 @@ export function BookingPicker({
 
   function confirm() {
     if (!selected) return
+    if (selected.rooms && !selected.rooms.some(r => r.id === roomId)) {
+      setError('Choose a room for this session.')
+      return
+    }
     // Guard required questions client-side (the server re-validates too).
     for (const q of questions) {
       if (q.required && !(answers[q.id] ?? '').trim()) {
@@ -318,7 +323,7 @@ export function BookingPicker({
           optIn,
           company,
           timeZone: browserTimeZone(),
-          hostId,
+          hostId, roomId,
         })
         if (isError(result)) {
           setError(result.error)
@@ -338,7 +343,7 @@ export function BookingPicker({
         warmStripeBrowser()
         const dep = await startServiceDeposit(spaceId, serviceTypeId!, target.startsAt, {
           note: note.trim() || null,
-          answers,
+          answers, hostId, roomId,
         })
         if (dep.clientSecret) {
           setDeposit({ startsAt: target.startsAt, clientSecret: dep.clientSecret, sessionId: dep.sessionId ?? null })
@@ -352,8 +357,8 @@ export function BookingPicker({
         return
       }
       const result = isReschedule
-        ? await rescheduleBooking(rescheduleBookingId!, target.startsAt, serviceTypeId)
-        : await createBooking(spaceId, target.startsAt, note.trim() || undefined, serviceTypeId, answers, browserTimeZone(), hostId)
+        ? await rescheduleBooking(rescheduleBookingId!, target.startsAt, serviceTypeId, roomId)
+        : await createBooking(spaceId, target.startsAt, note.trim() || undefined, serviceTypeId, answers, browserTimeZone(), hostId, roomId)
       if (isError(result)) {
         setError(result.error)
         return
@@ -381,7 +386,7 @@ export function BookingPicker({
       const startsAt = deposit.startsAt
       setDeposit(null)
       startBooking(async () => {
-        const dep = await startServiceDeposit(spaceId, serviceTypeId!, startsAt, { note: note.trim() || null, answers }, { forceHosted: true })
+        const dep = await startServiceDeposit(spaceId, serviceTypeId!, startsAt, { note: note.trim() || null, answers, hostId, roomId }, { forceHosted: true })
         if (dep.url) window.location.href = dep.url
         else setError(dep.error ?? 'Could not start checkout. Please try again.')
       })
@@ -526,6 +531,15 @@ export function BookingPicker({
                 Confirm {timeFmt.format(new Date(selected.startsAt))} on {dayFmt.format(new Date(selected.startsAt))} (
                 {viewerTzLabel})
               </p>
+              {selected.rooms && <fieldset className="space-y-2">
+                <legend className="text-body-sm font-semibold text-text">Choose your room</legend>
+                <p className="text-body-sm">These rooms are available for the full session. Choose one to continue.</p>
+                {selected.rooms.map(room => <label key={room.id} className="flex min-h-12 cursor-pointer items-center gap-3 rounded-card border border-border p-3 text-body-sm has-checked:font-semibold focus-within:outline-2 focus-within:outline-offset-2">
+                  <input type="radio" name="session-room" value={room.id} checked={roomId === room.id}
+                    disabled={pending} onChange={() => { setRoomId(room.id); setError(null) }} />
+                  {room.name}
+                </label>)}
+              </fieldset>}
               {!isReschedule && (
                 <>
                   {isGuest && (
@@ -692,6 +706,7 @@ export function BookingPicker({
                       key={slot.startsAt}
                       type="button"
                       onClick={() => {
+                        setRoomId(null)
                         setSelected(slot)
                         setError(null)
                         requestAnimationFrame(() => {

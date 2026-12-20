@@ -10,7 +10,7 @@ import { createCipheriv, createDecipheriv, randomBytes } from 'node:crypto'
 
 export interface CalendarSealBinding {
   spaceId: string
-  provider: 'google' | 'outlook'
+  provider: 'google' | 'outlook' | 'apple'
   connectionId: string
 }
 

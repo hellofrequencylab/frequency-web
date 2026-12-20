@@ -3,12 +3,13 @@
 import { Input } from '@/components/ui/field'
 import { Select } from '@/components/ui/select'
 
-import { useEffect, useState } from 'react'
+import { type ReactNode, useEffect, useState, useSyncExternalStore } from 'react'
 import { roomRequest } from '@/lib/sites/room-actions'
 import {
-  clock, dateTime, money, roomPath, selectionUrl, shiftDay,
+  clock, dateTime, money, roomPath, roomPages, selectionUrl, shiftDay,
   type Agenda, type Schedule, type Selection, type Visit,
 } from '@/lib/sites/room-model'
+import { PractitionerCalendar } from './practitioner-calendar'
 import { RoomSettings } from './room-settings'
 import css from './room-panel.module.css'
 
@@ -18,9 +19,17 @@ const displayDay = (day: string) => new Intl.DateTimeFormat('en-US', {
   weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC',
 }).format(new Date(day + 'T12:00:00Z'))
 type View = { calendar: Schedule; agenda: Agenda | null; key: string }
-type Props = { origin?: string; initial?: Selection }
-export function RoomPanel({ origin, initial = { duration: 60 } }: Props) {
+const readSection = () => window.location.hash.slice(1)
+const serverSection = () => ''
+function subscribeSection(callback: () => void) {
+  window.addEventListener('hashchange', callback)
+  return () => window.removeEventListener('hashchange', callback)
+}
+const dayInCarlsbad = (iso: string) => new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Los_Angeles' }).format(new Date(iso))
+type Props = { origin?: string; initial?: Selection; contact?: string; firstView?: string; appointments?: ReactNode }
+export function RoomPanel({ origin, contact, firstView, appointments, initial = { duration: 60 } }: Props) {
   const publicView = origin !== undefined
+  const hash = useSyncExternalStore(subscribeSection, readSection, serverSection)
   const [choice, setChoice] = useState(initial)
   const [view, setView] = useState<View | null>(null)
   const [reload, setReload] = useState(0)
@@ -34,20 +43,22 @@ export function RoomPanel({ origin, initial = { duration: 60 } }: Props) {
   const key = [day, duration, reload].join('-')
   useEffect(() => {
     let active = true
+    let sequence = 0
     async function refresh() {
+      const requestId = ++sequence
       try {
         const schedule = await roomRequest({ op: 'list', duration, day }, publicView)
-        if (!active) return
-        if ('error' in schedule) { setIssue(schedule.error); return }
+        if (!active || requestId !== sequence) return
+        if ('error' in schedule) { setView(null); setIssue(schedule.error); return }
         if (!('rooms' in schedule.data)) return
         const response = publicView ? null : await roomRequest({ op: 'agenda' })
-        if (!active) return
-        if (response && 'error' in response) { setIssue(response.error); return }
+        if (!active || requestId !== sequence) return
+        if (response && 'error' in response) { setView(null); setIssue(response.error); return }
         const agenda = response && 'items' in response.data ? response.data : null
         setView({ calendar: schedule.data, agenda, key })
         setIssue('')
       } catch {
-        if (active) setIssue('Could not load the calendar. Please try again.')
+        if (active && requestId === sequence) { setView(null); setIssue('Could not load the calendar. Please try again.') }
       }
     }
     void refresh()
@@ -66,11 +77,13 @@ export function RoomPanel({ origin, initial = { duration: 60 } }: Props) {
   const selected = choice.room ? rooms.find(r => r.id === choice.room) : rooms[0]
   const current = view?.key === key && !issue
   const ready = current && !saving
-  const starts = current ? selected?.times ?? [] : []
+  const open = !!selected?.hours?.some(Boolean)
+  const starts = current && open ? selected?.times ?? [] : []
   const valid = minute !== undefined && starts.includes(minute)
   const group = period !== null && starts.some(t => periodOf(t) === period)
     ? period : periodOf(starts.find(t => t >= 480) ?? starts[0] ?? 0)
   const Heading = publicView ? 'h2' : 'h1'
+  const Subheading = publicView ? 'h3' : 'h2'
   function pick(next: Partial<Selection>) {
     setChoice({ ...choice, minute: undefined, ...next })
     setNotice('')
@@ -86,7 +99,10 @@ export function RoomPanel({ origin, initial = { duration: 60 } }: Props) {
       const expires = result.data.expires
       setNotice(result.data.status === 'requested' && expires
         ? 'Time held until ' + dateTime(expires) + ' Pacific. Watch for staff confirmation.' : success)
-      if (input.op === 'book') { setHeadcount(''); setSetup('') }
+      if (input.op === 'book') {
+        setHeadcount(''); setSetup('')
+        window.location.hash = 'reservations'
+      }
       setChoice(c => ({ ...c, minute: undefined }))
       return true
     } catch {
@@ -97,38 +113,63 @@ export function RoomPanel({ origin, initial = { duration: 60 } }: Props) {
       setReload(v => v + 1)
     }
   }
-  const agenda = view?.agenda
+  const agenda = publicView ? null : view?.agenda ?? null
   const manager = !!agenda?.manager
+  const { pages, role, practitioner, editsServices } = roomPages(agenda)
+  const fallback = initial.room ? 'rent' : firstView ?? pages[0][0]
+  const [section, title, intro] = pages.find(p => p[0] === (publicView ? 'rent' : hash)) ??
+    pages.find(p => p[0] === fallback) ?? pages[0]
+  const holds = agenda?.items.filter(item => item.status === 'requested') ?? []
+  const own = agenda?.items.filter(item => item.own) ?? []
+  const personal = agenda?.personal
+  const visits = section === 'requests' && manager ? holds : own
+  const personalView = practitioner && ['hours', 'connections','schedule'].includes(section)
+  const visible = agenda && calendar && !issue
+  const filterDay = day ?? calendar?.day
+  const roomVisits = agenda?.items.filter(item => dayInCarlsbad(item.starts) === filterDay) ?? []
+  const sessions = personal?.sessions.filter(item => dayInCarlsbad(item.a) === filterDay) ?? []
   const startOfStrip = calendar && (calendar.day > shiftDay(calendar.today, 84) ? shiftDay(calendar.today, 84) : calendar.day)
   return (
     <section className={css.wrap} aria-label="Room reservations" id="reserve">
       <header className={css.header}>
         <div>
-          <span className={css.kicker}>Healing Collective · Carlsbad</span>
-          <Heading>{manager ? 'Room reservations' : 'Reserve a room'}</Heading>
+          <span className={css.kicker}>{publicView ? 'Healing Collective · Carlsbad' : agenda ? role + ' · Private' : 'Healing Collective'}</span>
+          <Heading>{publicView ? 'Reserve a room' : agenda ? title : 'Scheduling'}</Heading>
+          {(publicView || agenda) && <p className={css.intro}>{intro}</p>}
         </div>
-        {publicView ? <a href={(origin ?? '') + roomPath}>My reservations ↗</a> :
-          <a href="#reservations">{manager ? 'Review requests' : 'My reservations'} ↓</a>}
+        {publicView && <a href={origin + roomPath + '?view=reservations'}>My bookings ↗</a>}
       </header>
+      {agenda && <nav className={css.tabs} aria-label="Scheduling pages" onClick={() => setNotice('')}>
+        {pages.map(([target, label]) => <a key={target} href={'#' + target}
+          aria-current={target === section ? 'page' : undefined}>
+          {label}{target === 'requests' && holds.length > 0 && <span>{holds.length}</span>}
+        </a>)}
+      </nav>}
       {notice && <p className={css.notice} role="status">{notice}</p>}
       {issue && <div role="alert">{issue} <button onClick={() => {
         pick({ day: undefined, room: undefined }); setIssue(''); setReload(v => v + 1)
       }}>Refresh</button></div>}
       {!calendar && !issue && <p role="status">Checking the room calendar…</p>}
-      {calendar && <div className={css.layout}>
+      {calendar && section === 'rent' && <div className={css.layout}>
         <aside>
-          <h3>Choose a room</h3>
+          <Subheading className={css.sectionTitle}>Choose a room</Subheading>
           {rooms.map(r => (
             <button key={r.id} className={css.room} aria-pressed={r.id === selected?.id}
               onClick={() => pick({ room: r.id })}>
               <strong>{r.name}</strong>
-              <small>{money(r.rate)}/hr · Members {money(r.memberRate)}/hr</small>
+              <small>{!publicView || r.hours?.some(Boolean) ? money(r.rate)+'/hr · Members '+money(r.memberRate)+'/hr' : 'Hours pending'}</small>
             </button>
           ))}
           {!rooms.length && <p>No rooms are accepting requests right now.</p>}
           <p>We hold your time while staff reviews the request. Unconfirmed holds expire after 24 hours or when setup starts, whichever comes first.</p>
         </aside>
         <div className={css.picker} aria-busy={!current}>
+          {selected && !open ? <div className={css.wait}>
+            <span className={css.kicker}>{selected.name}</span>
+            <Subheading className={css.sectionTitle}>Hours are being arranged</Subheading>
+            <p>Online reservations will open when the room schedule is ready. You can ask about a date in the meantime.</p>
+            {contact && <a className={css.primary} href={contact}>Ask about this room</a>}
+          </div> : <>
           <div className={css.split}>
             <label>Date · Pacific time<Input type="date" min={calendar.today} max={shiftDay(calendar.today, 90)}
               value={day ?? calendar.day} onChange={e => {
@@ -149,8 +190,7 @@ export function RoomPanel({ origin, initial = { duration: 60 } }: Props) {
           {!selected ? <p>Select a room to see times.</p> : !current ? <p>{issue || 'Checking times…'}</p> :
             !starts.length ? <p>No times fit this date and length. Try another date or a shorter stay.</p> :
             <>
-              <h3>Request a start time</h3>
-              {!selected.hours && <p>Hours are by arrangement. Staff will verify your time and any outside bookings.</p>}
+              <Subheading className={css.sectionTitle}>Request a start time</Subheading>
               <div className={css.actions}>
                 {periods.map((label, i) => <button key={label} disabled={!starts.some(t => periodOf(t) === i)}
                   aria-pressed={i === group} onClick={() => { pick({}); setPeriod(i) }}>{label}</button>)}
@@ -158,8 +198,9 @@ export function RoomPanel({ origin, initial = { duration: 60 } }: Props) {
               <div className={css.times}>{starts.filter(t => periodOf(t) === group).map(t =>
                 <button key={t} aria-pressed={t === minute} onClick={() => { pick({ minute: t }); setPeriod(group) }}>{clock(t)}</button>)}</div>
             </>}
+          </>}
           {current && minute !== undefined && !valid && <p role="alert">That start time is unavailable. Choose another time.</p>}
-          {valid && selected && selected.price !== null && <div className={css.summary}>
+          {valid && selected && selected.price !== null && <div className={css.summary} aria-live="polite">
             <strong>{selected.name} · {displayDay(calendar.day)}</strong>
             <span>{clock(minute)} – {clock(minute + duration)} Pacific</span>
             <span>{money(selected.price)} {selected.member ? 'member total' : 'standard total'}
@@ -182,14 +223,41 @@ export function RoomPanel({ origin, initial = { duration: 60 } }: Props) {
           </div>}
         </div>
       </div>}
-      {agenda && calendar && <>
-        <section className={css.agenda} id="reservations">
-          <h3>{manager ? 'Upcoming reservations' : 'My reservations'}</h3>
-          {!agenda.items.length && <p>No upcoming reservations.</p>}
-          {agenda.items.map(item => <Reservation key={item.id} item={item} manager={manager} ready={ready} change={change} />)}
-          {notice && <p className={css.notice}>{notice}</p>}
-        </section>
-        {manager && <RoomSettings calendar={calendar} agenda={agenda} ready={ready} change={change} notice={notice} />}
+      {visible && agenda && calendar && <>
+        {((section === 'requests' && manager) || ['reservations', 'schedule'].includes(section)) &&
+          <section className={css.agenda} aria-label="Room bookings">
+            <h2>{section === 'requests' ? 'Awaiting review' : 'My room rentals'}</h2>
+            {!visits.length && <p>{section === 'requests' ? 'No room requests to review.' : 'No upcoming room rentals.'}</p>}
+            {visits.map(item => <Reservation key={item.id} item={item} manager={manager && section === 'requests'} ready={ready} change={change} />)}
+            {section !== 'requests' && <a href="#rent">Find a room</a>}
+          </section>}
+        {section === 'reservations' && appointments}
+        {manager && section === 'calendar' && <section className={css.agenda} aria-label="Room calendar">
+          <label>Date · Pacific time<Input type="date" value={filterDay} min={calendar.today} max={shiftDay(calendar.today, 90)}
+            onChange={e => { if (e.target.value) pick({ day: e.target.value }) }} /></label>
+          <h2>{displayDay(filterDay ?? calendar.today)}</h2>
+          {calendar.rooms.map(r => {
+            const booked = roomVisits.filter(v => v.name === r.name)
+            const appointments = sessions.filter(s => s.room === r.name)
+            return <section key={r.id} className={css.roomBlock}>
+              <h3>{r.name}</h3>
+              {r.mode === 'closed' && <p>Closed to new bookings</p>}
+              {!booked.length && !appointments.length && r.mode === 'review' && <p>No room bookings this day.</p>}
+              {booked.map(item => <Reservation key={item.id} item={item} manager ready={ready} change={change} />)}
+              {appointments.map(item => <article key={item.id} className={css.line}>
+                <div><strong>{item.name || 'Session'} · {item.status === 'pending' ? 'Pending' : 'Confirmed'}</strong>
+                <p>{dateTime(item.a)} – {dateTime(item.b)} Pacific</p><small>{item.people.join(' · ')}</small></div>
+              </article>)}
+            </section>
+          })}
+          <a href="#rooms">Block a date or change room hours</a>
+        </section>}
+        {personal && (personalView || (section === 'services' && editsServices)) &&
+          <PractitionerCalendar key={section} page={section} personal={section === 'schedule' ?
+            { ...personal, sessions: personal.sessions.filter(s => !manager || s.mine) } : personal}
+            schedule={calendar} ready={ready} change={change} notice={notice} />}
+        {manager && ['rooms','rates'].includes(section) && <RoomSettings key={section} page={section} calendar={calendar}
+          agenda={agenda} ready={ready} change={change} notice={notice} />}
       </>}
     </section>
   )
@@ -218,7 +286,7 @@ function Reservation({ item, manager, ready, change }: {
       </> : <>
         {manager && pending && <button className={css.primary} disabled={!ready}
           onClick={() => change({ op: 'approve', id: item.id }, 'Reservation confirmed.')}>Confirm</button>}
-        <button disabled={!ready} onClick={() => setAsking(true)}>{blocked ? 'Reopen' : pending && manager ? 'Decline' : 'Cancel'}</button>
+        <button disabled={!ready} onClick={() => setAsking(true)}>{blocked ? 'Reopen' : pending && manager ? 'Decline' : pending ? 'Release hold' : 'Cancel'}</button>
       </>}
     </div>
   </article>

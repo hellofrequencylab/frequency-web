@@ -63,6 +63,12 @@ export async function runScheduledCalendarSync(
   opts: { limit?: number; exhausted?: () => boolean } = {},
 ): Promise<CalendarSyncCronResult> {
   if (!envFlag('CALENDAR_SYNC_CRON_ENABLED')) return { skipped: 'CALENDAR_SYNC_CRON_ENABLED is off', ...EMPTY }
+  if (envFlag('PRACTITIONER_CALENDAR_FEEDS_ENABLED')) {
+    try {
+      const { refreshPersonalFeeds } = await import('@/lib/calendar-sync/practitioner-sync')
+      await refreshPersonalFeeds(createAdminClient(), opts.exhausted, opts.limit)
+    } catch { log.warn('calendar_sync.practitioner_unavailable', {}) }
+  }
   if (!calendarSyncReady('google')) return { skipped: 'calendar sync is not ready (CALENDAR_SYNC_ENABLED, the Google client or the seal key)', ...EMPTY }
 
   const db = createAdminClient() as unknown as SyncDb

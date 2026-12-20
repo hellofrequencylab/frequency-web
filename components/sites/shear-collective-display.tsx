@@ -1,5 +1,6 @@
 import type { Config, Data } from '@/lib/page-editor/types'
 import { cleanSectionAnchor, patchSectionBase } from '@/lib/sites/editor/state'
+import type { ReactNode } from 'react'
 import { ShearPractice } from './shear-practice'
 
 // A display projection for the published Collective only. Keep the editor's
@@ -15,13 +16,13 @@ const destinations: Record<string, [string, string, string]> = {
   visit: ['RoleContact', 'write', 'Write to us'],
 }
 
-export function collectiveDisplay<T extends { slug: string; doc: Data }>(page: T, registry: Config) {
+export function collectiveDisplay<T extends { slug: string; doc: Data }>(page: T, registry: Config, bookingSection?: ReactNode) {
   const { slug } = page
   let { doc } = page
   let config = registry
   const target = Object.hasOwn(destinations, slug) ? destinations[slug] : null
   const hero = doc.content.find(block => block.type === 'RoleHero')
-  if (!target || !hero) return { page, config }
+  if (!target || !hero) return { page, config, standalone: bookingSection }
   const [kind, defaultAnchor, action] = target
   const section = doc.content.find(block => block.type === kind)
   const id = section?.props.id
@@ -42,6 +43,22 @@ export function collectiveDisplay<T extends { slug: string; doc: Data }>(page: T
     } } }
   }
 
+  // Replace only the old two-price rental list. Never edit the source page.
+  const rentals = slug === 'rooms' && id === 'hc-rooms-1' && bookingSection ? registry.components.RoleOfferings : null
+  if (rentals) {
+    const Original = rentals.render
+    config = { ...registry, components: { ...registry.components, RoleOfferings: {
+      ...rentals, render: props => props.id === id ? <>{bookingSection}</> : <Original {...props} />,
+    } } }
+  }
+  // Keep the authored hero first. Service availability comes from the server, never the saved page.
+  const sessions = slug === 'practitioners' && bookingSection && hero.props.id ? registry.components.RoleHero : null
+  if (sessions) {
+    const Hero = sessions.render
+    config = { ...registry, components: { ...registry.components, RoleHero: {
+      ...sessions, render: props => <><Hero {...props} />{props.id === hero.props.id && bookingSection}</>,
+    } } }
+  }
   const content = doc.content.map(block => {
     const p = block.props
     if (block === hero) {
@@ -57,11 +74,24 @@ export function collectiveDisplay<T extends { slug: string; doc: Data }>(page: T
         props.primaryHref = '#' + anchor
         props.primaryLabel = action
       }
-      if (config !== registry && !p.secondaryHref && !p.secondaryLabel) {
+      if (sessions && (!p.primaryHref || p.primaryHref === '~/collective' || p.id === 'hc-practitioners-0')) {
+        props.primaryHref = '#sessions'
+        props.primaryLabel = 'Book a session'
+      }
+      if (rentals && p.id === 'hc-rooms-0') {
+        props.primaryHref = '#reserve'
+        props.primaryLabel = 'Find a room'
+        props.lead = 'Choose a room and a time. We’ll hold it while the Collective reviews your request. Membership is optional.'
+      }
+      if (after && config !== registry && !p.secondaryHref && !p.secondaryLabel) {
         props.secondaryHref = '#practice'
         props.secondaryLabel = 'Set up your practice'
       }
       return { ...block, props }
+    }
+    if (rentals && p.id === 'hc-rooms-5') {
+      return { ...block, props: { ...p, primaryHref:'#reserve', primaryLabel:'Find a time',
+        lead:'Your time is held when you submit a request. Staff will confirm the room and setup with you.' } }
     }
     // The shop uses the same photograph for its intro and story.
     if (slug === 'shop' && block.type === 'RoleStory' && p.image && p.image === hero.props.image && hero.props.variant === 'minimal') {
@@ -69,5 +99,5 @@ export function collectiveDisplay<T extends { slug: string; doc: Data }>(page: T
     }
     return block
   })
-  return { page: { ...page, doc: { ...doc, content } }, config }
+  return { page: { ...page, doc: { ...doc, content } }, config, standalone: rentals || sessions ? null : bookingSection }
 }
