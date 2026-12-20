@@ -1,0 +1,15 @@
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+const read=file=>readFileSync(file,'utf8')
+const panel=read('components/flowweb/app.tsx')
+const server=read('lib/flowweb/app-actions.ts')
+assert.match(panel,/FlowConnections/)
+assert.match(panel,/AI connections/)
+assert.match(panel,/local-pulse/)
+assert.match(panel,/slice\(0, 2\)/)
+assert(!/dangerouslySetInnerHTML|localStorage|\.from\(|fetch\(/.test(panel))
+assert.match(server,/getMyProfileId/)
+assert.match(server,/authorizeRoutineOwner/)
+assert.match(server,/runRecipe/)
+assert.match(read('app/(main)/spaces/[slug]/settings/automation/automation-body.tsx'),/FlowWebApp/)
+console.log('FlowWeb is a separate owner tool. No website authoring depends on this panel.')

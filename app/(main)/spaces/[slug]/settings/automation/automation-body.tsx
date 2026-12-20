@@ -1,9 +1,11 @@
+import { FlowWebApp } from '@/components/flowweb/app'
 import { getCallerProfile, isPlatformStaff } from '@/lib/auth'
 import { getVisibleSpaceBySlug } from '@/lib/spaces/store'
 import {
   resolveSpaceManageAccess,
   getSpaceCapabilities,
 } from '@/lib/spaces/entitlements'
+import { readImpersonation } from '@/lib/impersonation'
 import { listAudienceTags } from '@/lib/spaces/audiences'
 import { listSpaceSegments } from '@/lib/spaces/segments'
 import { listPlatformFlows, listSpaceSequences, loadFunnelScorecard, type PlatformFlow } from '@/lib/spaces/automation'
@@ -67,6 +69,10 @@ export async function AutomationBody({ slug }: { slug: string }) {
 
   // RENDER is gated above, so these per-Space reads (each space_id-scoped + fail-safe) only run for an
   // authorized viewer. Tags + segments feed the audience pickers.
+  // Keep the rest of Automation usable when a private-session check is unavailable.
+  const ownSession = !staffViewing && await readImpersonation().then(stash => stash === null, () => false)
+  const showFlowWeb = ownSession && !!viewerProfileId && space.status === 'active'
+    && viewerProfileId === space.ownerProfileId && caps.canEditProfile
   const [sequences, tags, segments, held] = await Promise.all([
     listSpaceSequences(space.id),
     listAudienceTags(space.id),
@@ -91,6 +97,7 @@ export async function AutomationBody({ slug }: { slug: string }) {
       {staffViewing && <StaffPreviewBanner spaceName={brandName} />}
 
       <div className="space-y-8">
+        {showFlowWeb && <FlowWebApp key={space.id + viewerProfileId} spaceId={space.id} />}
         {/* THE WEEKLY SCORECARD (LIVE-3238): same staff-on-root gate as the flows list under it. */}
         {funnelScorecard && (
           <section>
