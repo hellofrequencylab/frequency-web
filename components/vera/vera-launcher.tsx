@@ -1,12 +1,13 @@
 'use client'
 
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
+import { Activity, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { createPortal } from 'react-dom'
 import Link from 'next/link'
 import { usePathname, useSearchParams } from 'next/navigation'
 import { Sparkles, Search, BookOpen, X, MessageSquare, LifeBuoy, Bug, ArrowLeft } from 'lucide-react'
 import type { HelpSearchEntry } from '@/lib/help/content'
 import { searchHelp } from '@/lib/help/search'
+import { isConsoleRoute } from '@/lib/nav/console-route'
 import { spaceSlugFromPath } from './vera-stream'
 import { VeraChat, COMPANION_OPENING } from '@/components/vera/vera-chat'
 import { DockOrb, useDockBusy, type DockOrbMode } from '@/components/vera/dock-orb'
@@ -236,8 +237,7 @@ function useDockAnchor(slot: HTMLElement | null): { right: number; bottom: numbe
 }
 
 export function VeraLauncher({ veraTease }: { veraTease?: TeaseGate }) {
-  // Admin pages drop the dock tab (the page-admin dock owns that corner); the panel
-  // still opens there via the command bar's open-vera event.
+  // On console pages the top bar opens this panel instead of a rail or phone tab.
   const pathname = usePathname()
   // The deep-link channel (ADR-896). `useSearchParams` forces its client subtree to render on
   // the client for a prerendered route, so the docs ask for a Suspense boundary above it
@@ -246,7 +246,7 @@ export function VeraLauncher({ veraTease }: { veraTease?: TeaseGate }) {
   // (main) layout, so that requirement is met without a new boundary.
   const searchParams = useSearchParams()
   const search = searchParams.toString()
-  const onAdmin = pathname.startsWith('/admin')
+  const onConsole = isConsoleRoute(pathname)
   const [open, setOpen] = useState(false)
   // The panel BODY is mounted lazily and unmounted one collapse later, so DockChat's realtime
   // subscription lives exactly as long as the open dock does — while the reveal row itself
@@ -257,7 +257,10 @@ export function VeraLauncher({ veraTease }: { veraTease?: TeaseGate }) {
   const [helpOpen, setHelpOpen] = useState(false)
   const [q, setQ] = useState('')
   // Vera's own "unclosed chat" pulse (set by vera-chat, cleared when the panel opens).
-  const [pulse, setPulse] = useState(() => typeof window !== 'undefined' && localStorage.getItem('fq_vera_unread') === '1')
+  const [pulse, setPulse] = useState(() => {
+    try { return typeof window !== 'undefined' && localStorage.getItem('fq_vera_unread') === '1' }
+    catch { return false }
+  })
   // Unread member-message count, for the tab + the tile's tone.
   const [unread, setUnread] = useState(0)
   // A pending "open the dock at THIS thread" request, handed to DockChat (ADR-896).
@@ -385,6 +388,9 @@ export function VeraLauncher({ veraTease }: { veraTease?: TeaseGate }) {
     // Other surfaces open a specific mode via these events (the site-wide open API,
     // CHAT-SHELL-PLAN §2): open-chat → Messages; open-vera → Vera; open-help → the section.
     const onOpenVera = () => {
+      if (document.activeElement instanceof HTMLElement && !panelRef.current?.contains(document.activeElement)) {
+        openerRef.current = document.activeElement
+      }
       setTab('vera'); setHelpOpen(false); show(); setPulse(false)
       try { localStorage.removeItem('fq_vera_unread') } catch {}
     }
@@ -584,9 +590,8 @@ export function VeraLauncher({ veraTease }: { veraTease?: TeaseGate }) {
   return (
     <>
       {/* The dock tab, portalled into the anchored bar's chat segment. Muted until it matters;
-          full amber on an unread. NOT on /admin (the page-admin dock owns that corner); the
-          panel stays mounted so the admin "Ask Vera" bar (open-vera) still works. */}
-      {!onAdmin && !orb && (
+          full amber on an unread. Console pages have their own Ask Vera control. */}
+      {!onConsole && !orb && (
         <ChatTrigger
           ref={triggerRef}
           slot={slot}
@@ -872,12 +877,16 @@ export function VeraLauncher({ veraTease }: { veraTease?: TeaseGate }) {
                     onThreadOpenChange={setThreadOpen}
                   />
                 </div>
-              ) : (
+              ) : null}
+              {/* Keep unsent words and replies in memory while looking at Messages or Help.
+                  Activity hides the transcript and pauses its effects. Closing the panel,
+                  changing account or leaving the Space clears it, even if hidden. The empty
+                  key cannot collide with a Space named "network". */}
+              <Activity key={spaceSlugFromPath(pathname) ?? ''} mode={!helpOpen && tab === 'vera' ? 'visible' : 'hidden'}>
                 <div className="flex min-h-0 flex-1 flex-col bg-surface">
-                  {/* A Space change discards the prior transcript and unconfirmed proposals. */}
-                  <VeraChat key={spaceSlugFromPath(pathname) ?? 'network'} opening={COMPANION_OPENING} veraTease={veraTease} />
+                  <VeraChat opening={COMPANION_OPENING} veraTease={veraTease} />
                 </div>
-              )}
+              </Activity>
 
               {/* Footer link — the ONE doorway to Help & support (owner: support is never a tab). */}
               {!helpOpen && (

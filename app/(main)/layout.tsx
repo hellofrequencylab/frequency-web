@@ -622,7 +622,7 @@ export default async function MainLayout({
       {/* Vera launcher — its upsell tease gate resolves in its own Suspense slot, so it never
           blocks the shell's first byte. The help search index is a static file it fetches itself. */}
       <Suspense fallback={null}>
-        <VeraLauncherSlot />
+        <VeraLauncherSlot key={profile.id} />
       </Suspense>
       {/* Capture — the app-wide primary action (§6 Phase 2). Posts default to the
           member's wall; reachable from any page in the shell. */}

@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-4556",
+  "title": "Open Vera from member consoles and keep a question through Messages and Help",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "components/vera/vera-launcher.tsx",
+    "ref": "Daniel, 2026-12-19. Vera feature checklist, items 01, 02 and 04."
+  },
+  "detail": "The member console has its own Ask Vera control where the member rails step aside. While the dock is open, switching to Messages or Help preserves the conversation and draft. Closing the dock or changing account or Space clears the session. Disabled storage no longer breaks startup. Live acceptance requires signed-in console and Messages checks on phone and desktop, cross-Space isolation, and confirmation that a standalone site never loads the member dock.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/vera/member-dock.mjs",
+    "evidence": "Failed before the console entry was wired. Local component tests cover keyboard return, storage denial, tab changes, same-Space continuity, account and Space changes. A browser fixture with simulated services checked the member and standalone console at five widths.",
+    "checked": "2026-12-19"
+  },
+  "closed": "2026-12-19",
+  "wave": "W7"
+}
