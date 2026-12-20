@@ -1,12 +1,12 @@
 'use client'
 
-import { SectionCoach } from '@/components/builder/vera/section-coach'
+import { WritingQuestions } from '@/components/studio/writing-questions'
 import { safeWritingQuestions } from '@/lib/ai/writing-questions'
 
 import { useState, type DragEvent, type ReactNode } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
-import { ArrowUpRight, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, GripVertical, ImagePlus, Plus, X } from 'lucide-react'
+import { ArrowUpRight, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, GripVertical, ImagePlus, Loader2, Plus, Sparkles, X } from 'lucide-react'
 import { reseedSpaceBlockCopy } from '@/app/(main)/spaces/[slug]/settings/profile/actions'
 import { Input, Textarea } from '@/components/ui/field'
 import { entityBlockById } from '@/lib/entity-blocks/registry'
@@ -215,7 +215,16 @@ export function BlockEditPanel({
 
       {/* Guidance has no callback into editable content or autosave. */}
       {reseedSlug && allFields.some((f) => f.type === 'text' || f.type === 'textarea') && (
-        <ReseedCopyButton slug={reseedSlug} blockId={id} content={content} />
+        // Remount only this request when the passage changes. An earlier response
+        // then belongs to an unmounted button, even after Undo restores the same words.
+        <ReseedCopyButton
+          key={JSON.stringify([reseedSlug, id, allFields
+            .filter((field) => field.type === 'text' || field.type === 'textarea')
+            .map((field) => content[field.key])])}
+          slug={reseedSlug}
+          blockId={id}
+          content={content}
+        />
       )}
 
       {/* About + Story: the text above is the space's shared story. Editing it here updates it everywhere.
@@ -277,21 +286,46 @@ function ReseedCopyButton({
   blockId: string
   content: Record<string, unknown>
 }) {
-  // Include only the text fields Vera reviews. Changes to display settings leave the review intact.
-  const words = fieldsForBlock(blockId)
-    .filter((field) => field.type === 'text' || field.type === 'textarea')
-    .map((field) => content[field.key])
+  const [pending, setPending] = useState(false)
+  const [questions, setQuestions] = useState<string[]>([])
+  const [error, setError] = useState<string | null>(null)
+
+  async function onReseed() {
+    if (pending) return
+    setPending(true)
+    setQuestions([])
+    setError(null)
+    try {
+      const res = await reseedSpaceBlockCopy(slug, blockId, content)
+      if (res.error) { setError(res.error); return }
+      setQuestions(safeWritingQuestions(res))
+    } catch { setError('Could not load writing prompts. Try again.') }
+    finally { setPending(false) }
+  }
+
   return (
-    <SectionCoach
-      identity={JSON.stringify([slug, blockId, words])}
-      label="Get writing prompts"
-      hint="Ask Vera for questions to help you write this section in your own words."
-      buttonClass="inline-flex items-center gap-1 text-2xs font-semibold text-primary-strong hover:underline disabled:opacity-50"
-      ask={async () => {
-        const res = await reseedSpaceBlockCopy(slug, blockId, content)
-        return res.error ? { error: res.error } : { questions: safeWritingQuestions(res) }
-      }}
-    />
+    <div>
+      <button
+        type="button"
+        onClick={() => void onReseed()}
+        disabled={pending}
+        className="inline-flex items-center gap-1 text-2xs font-semibold text-primary-strong hover:underline disabled:opacity-50"
+      >
+        {pending ? (
+          <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />
+        ) : (
+          <Sparkles className="h-3.5 w-3.5" aria-hidden />
+        )}
+        {pending ? 'Thinking...' : 'Get writing prompts'}
+      </button>
+      <p className="mt-0.5 text-2xs text-muted">Questions to help you write this section in your own words.</p>
+      <WritingQuestions questions={questions} />
+      {error && <p role="alert" className="mt-0.5 text-2xs text-danger">{error}</p>}
+      {(questions.length > 0 || error) && (
+        <button type="button" className="text-2xs font-semibold text-primary-strong hover:underline"
+          onClick={() => { setQuestions([]); setError(null) }}>Dismiss</button>
+      )}
+    </div>
   )
 }
 
