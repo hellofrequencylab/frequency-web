@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-4553",
+  "title": "Protect unsent Vera questions and recover interrupted answers",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "components/vera/vera-stream.ts",
+    "ref": "Daniel, 2026-12-19. Final Vera polish and validation."
+  },
+  "detail": "Both chat views offer manual retry after a broken reply. Damaged replies cannot present approval cards. Retry keeps a newer question intact. The composer preserves long messages and waits for text composition to finish. A delayed refusal cannot restore an old card after a new question. Acceptance requires checking both surfaces on a slow connection with a real signed-in account and a visitor.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/vera/interrupted-replies.mjs",
+    "evidence": "Checks synthetic interrupted and complete streams, zero automatic repeats and both chat surfaces. The new component tests exercise retry, keyboard input and delayed refusals.",
+    "checked": "2026-12-19"
+  },
+  "closed": "2026-12-19",
+  "wave": "W7"
+}
