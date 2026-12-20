@@ -65,3 +65,8 @@ export function startOfDispatchDay(now: Date = new Date()): Date {
   const [y, m, d] = dayInZone(now, HOME_TZ).split('-').map(Number)
   return zonedWallClockToInstant(y, m, d, 0, 0, 0, HOME_TZ)
 }
+
+/** The instant before local midnight belongs to yesterday even on 23 and 25 hour days. */
+export function previousDispatchDay(now: Date = new Date()): string {
+  return dispatchDay(new Date(startOfDispatchDay(now).getTime() - 1))
+}

@@ -19,6 +19,7 @@ const mocks = vi.hoisted(() => ({
   getPracticeStreak: vi.fn(),
   resolveMemberDay: vi.fn(),
   getOrCreateDispatch: vi.fn(),
+  saveSessionDispatch: vi.fn(),
   getNextGathering: vi.fn(),
   loadOnAirSessionData: vi.fn(),
 }))
@@ -31,7 +32,10 @@ vi.mock('@/lib/practices', () => ({
 }))
 vi.mock('@/lib/practice-streak', () => ({ getPracticeStreak: mocks.getPracticeStreak }))
 vi.mock('@/lib/member-day', () => ({ resolveMemberDay: mocks.resolveMemberDay }))
-vi.mock('@/lib/vera-dispatch', () => ({ getOrCreateDispatch: mocks.getOrCreateDispatch }))
+vi.mock('@/lib/vera-dispatch', () => ({
+  getOrCreateDispatch: mocks.getOrCreateDispatch,
+  saveSessionDispatch: mocks.saveSessionDispatch,
+}))
 vi.mock('@/lib/quest/next-gathering', () => ({ getNextGathering: mocks.getNextGathering }))
 vi.mock('@/lib/on-air/session-data', () => ({ loadOnAirSessionData: mocks.loadOnAirSessionData }))
 
@@ -114,6 +118,7 @@ describe('completeSession', () => {
     expect(res).toEqual({ error: 'Could not log this sit. Try again.' })
     expect(mocks.logPractice).not.toHaveBeenCalled()
     expect(mocks.getPracticeStreak).not.toHaveBeenCalled()
+    expect(mocks.saveSessionDispatch).not.toHaveBeenCalled()
     // The insert was the ONLY write attempted: nothing downstream of it touched the database.
     expect(calls).toEqual(['practice_sessions.insert'])
   })
@@ -127,6 +132,17 @@ describe('completeSession', () => {
     // Order: the history row is the FIRST call, and the economy is reached only after it.
     expect(calls[0]).toBe('practice_sessions.insert')
     expect(calls).toContain('practice_timer_sessions.delete')
+    expect(mocks.saveSessionDispatch).toHaveBeenCalledWith(ME, 'data' in res && res.data.dispatch, 'Logged.')
+    expect(mocks.getOrCreateDispatch).not.toHaveBeenCalled()
+  })
+
+  it('an archive write failure leaves the saved session and its reveal intact without a paid fallback', async () => {
+    mocks.saveSessionDispatch.mockRejectedValueOnce(new Error('offline'))
+    const res = await completeSession({ ...input, movementMode: 'walk' })
+    expect('data' in res && res.data.logged).toBe(true)
+    expect('data' in res && res.data.dispatch.copy).toMatch(/^Nice walk\./)
+    expect(mocks.saveSessionDispatch).toHaveBeenCalledTimes(1)
+    expect(mocks.getOrCreateDispatch).not.toHaveBeenCalled()
   })
 
   // LIVE-674: when both state reads fail, the reveal falls back to the cached daily Dispatch.
@@ -149,6 +165,7 @@ describe('completeSession', () => {
       actionLabel: 'See you then',
     })
     expect(mocks.getOrCreateDispatch).toHaveBeenCalledWith(ME)
+    expect(mocks.saveSessionDispatch).not.toHaveBeenCalled()
   })
 
   it('FALLBACK DISPATCH: the steady template still carries the opener when the cache read fails', async () => {
