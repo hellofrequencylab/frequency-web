@@ -1,0 +1,166 @@
+/* Published Healing Collective. Keep the original Shear palette, type axes, paper and photograph treatment. */
+.collective[data-collective-page] :global(.site-doc-section)[id] { scroll-margin-top: 6rem }
+.collective[data-collective-page] [data-role] :is(h1,h2,h3) { text-wrap:balance }
+.collective[data-collective-page] [data-role] [data-part="lead"] { text-wrap:pretty }
+.collective[data-collective-page] [data-role="hero"] [data-part="title"] {
+  font-size:clamp(48px,5.75vw,86px);
+  font-variation-settings:var(--shk-display-axes);
+  line-height:1.025;
+  letter-spacing:-.036em;
+}
+.collective[data-collective-page] [data-role="hero"] [data-part="title"] em {
+  display:block;
+  font-variation-settings:var(--shk-italic-axes);
+  letter-spacing:-.025em;
+}
+.collective[data-collective-page] [data-role="hero"] [data-part="lead"] { max-width:44ch; margin-top:24px }
+.collective[data-collective-page] [data-role="hero"] [data-part="actions"] { gap:16px 24px; margin-top:30px; align-items:center; flex-wrap:wrap }
+.collective[data-collective-page] [data-role="hero"][data-variant="split"] {
+  background:radial-gradient(ellipse at 84% 12%,var(--shk-primary-soft),transparent 65%),var(--shk-bg);
+  padding-block:clamp(44px,5vw,86px) clamp(62px,8vw,112px);
+  border-bottom:1px solid var(--shk-line);
+}
+.collective[data-collective-page] [data-role="hero"][data-variant="split"] [data-part="inner"] {
+  max-width:var(--shk-container);
+  display:grid;
+  align-items:center;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:clamp(36px,7vw,110px);
+}
+.collective[data-collective-page] [data-role="hero"][data-variant="split"] [data-part="copy"] { min-width:0; grid-area:auto; order:0; text-align:left }
+.collective[data-collective-page] [data-role="hero"][data-variant="split"] [data-part="eyebrow"] {
+  display:flex; align-items:center; gap:14px; color:var(--shk-clay); margin-bottom:22px;
+}
+.collective[data-collective-page] [data-role="hero"][data-variant="split"] [data-part="eyebrow"]::before { content:""; height:1px; width:36px; background:currentColor }
+.collective[data-collective-page] [data-role="hero"][data-variant="split"] [data-part="cta"][data-kind="secondary"] {
+  border:0; border-bottom:1px solid currentColor; border-radius:0; padding:6px 0; min-height:auto; color:var(--shk-primary); background:none; box-shadow:none;
+}
+.collective[data-collective-page] [data-role="hero"][data-variant="split"] [data-part="stage"] { position:relative; grid-area:auto; min-width:0; overflow:visible }
+.collective[data-collective-page] [data-role="hero"][data-variant="split"] [data-part="stage"]:has([data-part="seal"]):not(:has([data-part="pin"])) { padding:0 }
+.collective[data-collective-page] [data-role="hero"][data-variant="split"] [data-part="media"] {
+  --rb-ratio: 1 / 1.05;
+  position:relative; grid-area:auto; width:100%; height:auto; aspect-ratio:var(--rb-ratio); margin:0;
+  border-radius:50% 50% var(--shk-radius-md) var(--shk-radius-md) / 46% 46% var(--shk-radius-md) var(--shk-radius-md);
+  overflow:hidden; clip-path:none; box-shadow:var(--shk-shadow-photo);
+}
+.collective[data-collective-page] [data-role="hero"][data-variant="split"] [data-part="media"]::after {
+  content:""; pointer-events:none; position:absolute; inset:12px; border:1px solid color-mix(in srgb,var(--shk-on-deep) 66%,transparent); border-radius:inherit;
+}
+.collective[data-collective-page] [data-role="hero"][data-variant="split"] [data-part="media"] img {
+  display:block; width:100%; height:100%; object-fit:cover;
+}
+.collective[data-collective-page="rooms"] [data-role="hero"][data-variant="split"] [data-part="media"],
+.collective[data-collective-page="gatherings"] [data-role="hero"][data-variant="split"] [data-part="media"] {
+  aspect-ratio:1.14; border-radius:var(--shk-radius-md) 44% var(--shk-radius-md) var(--shk-radius-md);
+}
+.collective[data-collective-page] [data-role="hero"] [data-part="seal"] {
+  display:grid; place-items:center; position:absolute; bottom:6%; left:-6%; top:auto; right:auto;
+  width:clamp(84px,8.5vw,126px); aspect-ratio:1; background:var(--shk-deep); color:var(--shk-on-deep);
+  border:4px solid var(--shk-bg); border-radius:50%; box-shadow:var(--shk-shadow-photo);
+}
+.collective[data-collective-page] [data-role="hero"] [data-part="seal"] svg { grid-area:1/1; width:100%; height:auto; fill:currentColor }
+.collective[data-collective-page] [data-role="hero"] [data-part="seal"] text { font:500 9px var(--shk-font-sans); letter-spacing:2.25px; fill:currentColor }
+.collective[data-collective-page] [data-role="hero"] [data-part="seal"]::after { content:"✳"; grid-area:1/1; font-size:clamp(26px,3vw,42px); color:var(--shk-sage-200) }
+.collective[data-collective-page] [data-role="hero"][data-variant="full"] {
+  min-height:clamp(510px,70svh,820px); padding-top:clamp(144px,13vw,200px);
+}
+.collective[data-collective-page="home"] [data-role="hero"][data-variant="full"] { min-height:clamp(620px,86svh,940px) }
+.collective[data-collective-page] [data-role="hero"][data-variant="full"] [data-part="copy"] { width:min(100%,38rem) }
+.collective[data-collective-page] [data-role="hero"][data-variant="full"] [data-part="lead"] { opacity:1 }
+.collective[data-collective-page] [data-role="hero"][data-variant="full"] [data-part="media"]::after {
+  background:linear-gradient(90deg,transparent 8%,color-mix(in srgb,var(--shk-deep) 67%,transparent) 58%,color-mix(in srgb,var(--shk-deep) 85%,transparent)),var(--shk-vignette);
+}
+.collective[data-collective-page] [data-role="hero"][data-variant="full"][data-flip] [data-part="media"]::after { transform:scaleX(-1) }
+
+/* Portraits sit on linen. The name and discipline stay below the photograph even with long biographies. */
+.collective[data-collective-page] [data-role="people"][data-variant="grid"] [data-part="list"],
+.collective[data-collective-page] [data-role="offerings"][data-variant="cards"] [data-part="list"] {
+  display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:clamp(32px,4vw,66px) clamp(24px,3.6vw,58px);
+}
+.collective[data-collective-page] :is([data-role="people"][data-variant="grid"],[data-role="offerings"][data-variant="cards"]) [data-part="item"] {
+  background:transparent; box-shadow:none; border:none; padding:0; overflow:visible; display:flex; flex-direction:column; gap:22px;
+}
+.collective[data-collective-page] :is([data-role="people"][data-variant="grid"],[data-role="offerings"][data-variant="cards"]) [data-part="media"] {
+  width:100%; margin:0; aspect-ratio:4/5; overflow:hidden;
+}
+.collective[data-collective-page] :is([data-role="people"][data-variant="grid"],[data-role="offerings"][data-variant="cards"]) [data-part="text"] {
+  padding:0 2px 22px; border-bottom:1px solid var(--shk-line); flex:1; width:100%;
+}
+.collective[data-collective-page] [data-role="people"] [data-part="role"] { color:var(--shk-clay); margin:8px 0; text-wrap:balance }
+.collective[data-collective-page] :is([data-role="offerings"],[data-role="people"]) [data-part="name"] {
+  font:var(--shk-display-weight) clamp(28px,2.4vw,38px)/1.14 var(--shk-font-display);
+  font-variation-settings:var(--shk-title-axes);
+}
+.collective[data-collective-page] [data-role="offerings"][data-variant="list"] [data-part="item"] {
+  border-color:var(--shk-line-strong); padding-block:clamp(24px,3.5vw,44px);
+}
+.collective[data-collective-page] [data-role="offerings"][data-variant="list"] [data-part="price"] {
+  color:var(--shk-primary); font-size:clamp(24px,2.6vw,36px); font-variant-numeric:tabular-nums;
+}
+.collective[data-collective-page] [data-role="gallery"] [data-part="media"] { border-radius:var(--shk-radius-md); box-shadow:var(--shk-shadow-photo) }
+.collective[data-collective-page] [data-role="gatherings"] [data-part="empty"] { padding:32px; background:var(--shk-primary-soft); border-radius:var(--shk-radius-md) }
+.collective[data-collective-page] [data-role="story"][data-variant="center"] [data-part="copy"] { margin-inline:auto; max-width:44rem; text-align:center }
+.collective[data-collective-page] :is([data-role="statement"],[data-role="cta"])[data-tone="band"] [data-part="copy"] { max-width:50rem; margin-inline:auto }
+.collective[data-collective-page] :is([data-role="statement"],[data-role="cta"])[data-tone="band"] [data-part="eyebrow"] {
+  display:inline-flex; gap:14px; align-items:center; color:var(--shk-sage-200);
+}
+.collective[data-collective-page] :is([data-role="statement"],[data-role="cta"])[data-tone="band"] [data-part="eyebrow"]::before,
+.collective[data-collective-page] :is([data-role="statement"],[data-role="cta"])[data-tone="band"] [data-part="eyebrow"]::after { content:""; width:28px; height:1px; background:currentColor; opacity:.65 }
+.collective[data-collective-page] [data-role="membership"][data-variant="spotlight"] { padding-block:var(--shk-section); background:var(--shk-sunken) }
+.collective[data-collective-page] [data-role="membership"][data-variant="spotlight"] [data-part="item"],
+.collective[data-collective-page] [data-role="contact"][data-variant="split"] [data-part="side"][data-card],
+.collective[data-collective-page] [data-role="locations"][data-variant="card"] [data-part="inner"] {
+  border-radius:var(--shk-radius-lg); padding:clamp(24px,4vw,56px);
+  box-shadow:var(--shk-shadow-soft); border:1px solid var(--shk-line);
+}
+.collective[data-collective-page] [data-role="membership"] [data-part="features"] li { padding-block:10px; border-top:1px solid var(--shk-line) }
+.collective[data-collective-page] [data-role="steps"][data-variant="grid"] { background:var(--shk-sunken) }
+.collective[data-collective-page] [data-role="steps"] [data-part="index"] { color:var(--shk-clay); font:italic 38px/1.2 var(--shk-font-display) }
+.collective[data-collective-page] [data-role="contact"] form :is(input,textarea,select) { font-size:16px; max-width:100% }
+.collective[data-collective-page] [data-role="contact"] [data-part="note"] { border-inline-start:2px solid var(--shk-clay); padding-inline-start:18px; line-height:1.6 }
+.collective[data-collective-page] [data-role="faq"] [data-part="question"] { padding-block:22px; line-height:1.35; text-wrap:pretty }
+.collective[data-collective-page] [data-role="faq"] [data-part="item"][open] { border-color:var(--shk-primary) }
+.collective[data-collective-page] :global(.sm-grid) { padding-block:14px }
+.collective[data-collective-page] :global(.sm-node) { box-shadow:var(--shk-shadow-soft) }
+.collective[data-collective-page] :global(.sm-arch) { outline:1px solid var(--shk-line-deep); outline-offset:-10px }
+.collective[data-collective-page] :global(.sm-node):focus-within { border-color:var(--shk-primary) }
+.collective[data-collective-page] :global(.shk-footer-ground) { border-top:1px solid var(--shk-line-deep) }
+.collective[data-collective-page] [data-role] :focus-visible { outline:2px solid currentColor; outline-offset:5px }
+
+@media(min-width:901px) {
+  .collective[data-collective-page] [data-role="hero"][data-variant="split"][data-flip] [data-part="copy"] { order:1 }
+  .collective[data-collective-page] [data-role="offerings"][data-variant="cards"] [data-part="item"]:nth-child(3n+2) { margin-top:36px }
+  .collective[data-collective-page] [data-role="people"][data-variant="grid"] [data-part="item"]:nth-child(3n+2) { margin-top:28px }
+}
+@media(max-width:900px) {
+  .collective[data-collective-page] [data-role="hero"][data-variant="split"] [data-part="inner"] { grid-template-columns:minmax(0,1fr); gap:36px }
+  .collective[data-collective-page] [data-role="hero"][data-variant="split"] [data-part="copy"] { max-width:38rem; margin-inline:auto; width:100%; order:-1 }
+  .collective[data-collective-page] [data-role="hero"][data-variant="split"] [data-part="stage"],
+  .collective[data-collective-page] [data-role="hero"][data-variant="split"] [data-part="inner"] > [data-part="media"] { width:min(100%,38rem); margin-inline:auto }
+  .collective[data-collective-page] [data-role="hero"][data-variant="split"] [data-part="media"] {
+    aspect-ratio:1.4; border-radius:50% 50% var(--shk-radius-md) var(--shk-radius-md) / 62% 62% var(--shk-radius-md) var(--shk-radius-md);
+  }
+  .collective[data-collective-page] [data-role="hero"] [data-part="seal"] { left:4%; bottom:-16px }
+  .collective[data-collective-page] [data-role="people"][data-variant="grid"] [data-part="list"] { grid-template-columns:repeat(2,minmax(0,1fr)) }
+  .collective[data-collective-page] [data-role="hero"][data-variant="full"] [data-part="media"]::after {
+    background:linear-gradient(0deg,color-mix(in srgb,var(--shk-deep) 88%,transparent) 6%,color-mix(in srgb,var(--shk-deep) 48%,transparent) 75%,transparent);
+  }
+}
+@media(max-width:720px) {
+  .collective[data-collective-page] [data-role="hero"] [data-part="title"] { font-size:clamp(40px,10.6vw,62px); overflow-wrap:anywhere }
+  .collective[data-collective-page] [data-role="hero"] [data-part="lead"] { margin-top:18px }
+  .collective[data-collective-page] [data-role="hero"] [data-part="actions"] { margin-top:24px }
+  .collective[data-collective-page] [data-role="hero"][data-variant="full"] { min-height:clamp(530px,78svh,740px); padding-bottom:48px }
+  .collective[data-collective-page] [data-role="offerings"][data-variant="cards"] [data-part="list"] { grid-template-columns:minmax(0,1fr) }
+  .collective[data-collective-page] [data-role="offerings"][data-variant="cards"] [data-part="media"] { aspect-ratio:1.16 }
+}
+@media(max-width:560px) {
+  .collective[data-collective-page] [data-role="people"][data-variant="grid"] [data-part="list"] { grid-template-columns:minmax(0,1fr) }
+}
+@media(hover:hover) and (prefers-reduced-motion:no-preference) {
+  .collective[data-collective-page] :is([data-role="offerings"],[data-role="people"],[data-role="gallery"]) [data-part="media"] img {
+    transition:transform var(--shk-dur-breath) var(--shk-ease-settle);
+  }
+  .collective[data-collective-page] :is([data-role="offerings"],[data-role="people"],[data-role="gallery"]) [data-part="item"]:hover [data-part="media"] img { transform:scale(1.035) }
+  .collective[data-collective-page] :global(.sm-node):hover { box-shadow:var(--shk-shadow-lift) }
+}

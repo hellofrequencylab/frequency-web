@@ -1,0 +1,64 @@
+import { renderToStaticMarkup } from 'react-dom/server'
+import { describe, expect, it, vi } from 'vitest'
+import type { Config, Data } from '@/lib/page-editor/types'
+import { collectiveDisplay } from './shear-collective-display'
+
+vi.mock('@/components/page-editor/blocks/role-forms', () => ({
+  RoleContactForm: ({ slug }: { slug: string }) => <form data-space={slug} />,
+}))
+
+const config: Config = { components: {
+  RoleMembership: { render: () => <p>Membership</p> },
+  RoleStatement: { render: () => <p>Comparison</p> },
+} }
+const hero = { type: 'RoleHero', props: { id: 'intro', variant: 'minimal', image: '/room.jpg' } }
+const plan = { type: 'RoleMembership', props: { id: 'plan' } }
+const comparison = { type: 'RoleStatement', props: { id: 'comparison' } }
+
+describe('Published Collective pages', () => {
+  it('keeps authored links and anchors and never changes the saved document or editor registry', () => {
+    const doc: Data = {
+      root: { props: { websiteLayout: { plan: { desktop: { anchor: 'rates' } } } } },
+      content: [{ ...hero, props: { ...hero.props, primaryHref: '/visit', primaryLabel: 'Visit' } }, plan],
+    }
+    const result = collectiveDisplay({ slug: 'memberships', doc }, config)
+    expect(result.page.doc.content[0].props).toMatchObject({ primaryHref: '/visit', secondaryHref: '#practice', variant: 'split' })
+    expect(result.page.doc.root.props?.websiteLayout.plan.desktop.anchor).toBe('rates')
+    expect(doc.content[0].props).toMatchObject({ variant: 'minimal' })
+    expect(doc.content[0].props.secondaryHref).toBeUndefined()
+    expect(result.config.components.RoleMembership).not.toBe(config.components.RoleMembership)
+  })
+
+  it('shows one setup inquiry after the comparison, without the partner tools', () => {
+    const doc: Data = { root: {}, content: [hero, plan, comparison, { ...comparison, props: { id: 'other' } }] }
+    const result = collectiveDisplay({ slug: 'memberships', doc }, config)
+    const Statement = result.config.components.RoleStatement.render
+    const html = renderToStaticMarkup(<><Statement id="comparison" /><Statement id="other" /></>)
+    expect(result.page.doc.content[0].props.primaryHref).toBe('#member-rates')
+    expect(result.page.doc.root.props?.websiteLayout.plan.desktop.anchor).toBe('member-rates')
+    expect(html.match(/id="practice"/g)).toHaveLength(1)
+    expect(html).toContain('data-space="shearkarma"')
+    expect(html).not.toMatch(/partner earnings|wholesale|\/admin|20%|25%/i)
+  })
+
+  it.each([['rooms', 'RoleOfferings'], ['practitioners', 'RolePeople'], ['gatherings', 'RoleGatherings'],
+    ['collective', 'RoleContact'], ['visit', 'RoleContact'], ['shop', 'RoleOfferings'], ['workshops', 'RoleStory']])(
+    'restores the photograph and targets the right block on %s', (slug, type) => {
+      const doc: Data = { root: {}, content: [hero, { type, props: { id: 'section' } }] }
+      const result = collectiveDisplay({ slug, doc }, config)
+      const props = result.page.doc.content[0].props
+      expect(props.variant).toBe(['visit', 'workshops'].includes(slug) ? 'full' : 'split')
+      expect(props.image).toBe(hero.props.image)
+      expect(props.primaryHref).toBe('#' + result.page.doc.root.props?.websiteLayout.section.desktop.anchor)
+      expect(result.config).toBe(config)
+    })
+
+  it('leaves other pages alone and makes no links for missing sections', () => {
+    const doc: Data = { root: {}, content: [hero] }
+    expect(collectiveDisplay({ slug: 'home', doc }, config).page.doc).toBe(doc)
+    const result = collectiveDisplay({ slug: 'memberships', doc }, config)
+    expect(result.config).toBe(config)
+    expect(result.page.doc.content[0].props.primaryHref).toBeUndefined()
+    expect(result.page.doc.content[0].props.secondaryHref).toBeUndefined()
+  })
+})
