@@ -59,7 +59,8 @@ export default async function SiteAdminPage({ params, searchParams }: { params: 
   if (collectiveMap) {
     const { ShearSystemsMap } = await import('@/components/sites/admin/shear-map/systems-map')
     const { programOverview } = await readSpacePrivateState(space.id)
-    return <ShearSystemsMap overview={programOverview} />
+    const canEstimate = await siteAdminAllowed(token, host, space, 'admin')
+    return <ShearSystemsMap overview={programOverview} canEstimate={canEstimate} />
   }
 
   if (view === 'editor') return <WebsiteEditorPage host={host} space={space} token={token!} builder={builderV3Requested((await searchParams).builder, envFlag('BUILDER_V3'), builderV3Cohort(envStringOrNull('BUILDER_V3_SPACES')), space.slug) ? 'v3' : undefined} />

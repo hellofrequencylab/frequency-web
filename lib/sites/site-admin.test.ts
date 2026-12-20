@@ -27,6 +27,7 @@ const space = { id: 'space-1', ownerProfileId: 'owner' }
 
 describe('siteAdminAllowed', () => {
   beforeEach(() => {
+    pass.staff = false
     membership.mockReset().mockResolvedValue(null)
     webRole.mockReset().mockReturnValue('none')
   })
@@ -47,6 +48,23 @@ describe('siteAdminAllowed', () => {
     expect(await siteAdminAllowed('t', 'example.com', space)).toBe(true)
     webRole.mockReturnValue('admin')
     expect(await siteAdminAllowed('t', 'example.com', space)).toBe(true)
+  })
+
+  it('reserves commercial tools for current admins, owners or verified platform staff on this site', async () => {
+    const allowed = () => siteAdminAllowed('t', 'example.com', space, 'admin')
+    expect(await siteAdminAllowed('t', 'example.com', { ...space, ownerProfileId: 'p-1' }, 'admin')).toBe(true)
+    membership.mockResolvedValue({ status: 'active', role: 'editor' })
+    expect(await allowed()).toBe(false)
+    membership.mockResolvedValue({ status: 'suspended', role: 'admin' })
+    expect(await allowed()).toBe(false)
+    membership.mockResolvedValue({ status: 'active', role: 'admin' })
+    expect(await allowed()).toBe(true)
+    expect(await siteAdminAllowed('t', 'other.com', space, 'admin')).toBe(false)
+    pass.staff = true
+    expect(await allowed()).toBe(false)
+    webRole.mockReturnValue('admin')
+    expect(await allowed()).toBe(true)
+    expect(await siteAdminAllowed('t', 'example.com', { ...space, id: 'space-2' }, 'admin')).toBe(false)
   })
 
   it('keeps everyone else out, and a pass for another site', async () => {
