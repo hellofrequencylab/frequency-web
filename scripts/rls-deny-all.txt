@@ -300,3 +300,5 @@ space_guest_memberships
 seo_competitors
 seo_keywords
 seo_rank_checks
+# LIVE-4554: consent and erasure generations are server-only, never visible in the browser.
+vera_memory_epochs

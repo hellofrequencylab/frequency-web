@@ -419,3 +419,5 @@ rename_space_slug  internal
 claim_guest_memberships  authenticated
 # LIVE-4200: sold exclusive themes are read by the signed-out /themes gallery and every theme save (deliberate front door, returns theme id + Space id only).
 sold_site_themes             public
+# LIVE-4554: the database alone runs this memory and consent trigger.
+guard_vera_memory_write  internal

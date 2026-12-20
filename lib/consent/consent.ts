@@ -42,8 +42,24 @@ export async function recordConsent(
 
 /** Whether a member currently consents to a scope. Falls back to the scope's default
  *  when they've never recorded a choice. Fail-closed on error. */
-export async function hasConsent(profileId: string, scope: string): Promise<boolean> {
+export async function hasConsent(
+  profileId: string,
+  scope: string,
+  captureMemoryEpoch?: (epoch: string | null) => void,
+): Promise<boolean> {
   try {
+    // Capture once, before reading the choice. A later recheck must never
+    // upgrade an in-flight save to a newer consent or erasure generation.
+    if (scope === 'ai_memory' && captureMemoryEpoch) {
+      const result = await db().from('vera_memory_epochs').select('epoch').eq('profile_id', profileId).limit(1)
+      // Before migration the old endpoint has no version table. Keep its
+      // ledger check, omitting the new column. The database independently
+      // refuses an unversioned save after any opt-out or erasure.
+      if (result.error?.code !== 'PGRST205') {
+        if (result.error || !result.data) return false
+        captureMemoryEpoch(result.data[0]?.epoch ?? null)
+      }
+    }
     const { data, error } = await db()
       .from('consent_records')
       .select('scope, granted, created_at')

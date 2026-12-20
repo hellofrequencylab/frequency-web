@@ -28,6 +28,7 @@ export interface MemberContext {
 export interface MemberContextForSummary extends MemberContext {
   profileId: string
   revision: string
+  writeEpoch?: string | null
   lastSummarizedAt: string | null
   /** interaction_count at the last summarize, stored in milestones (see writeDigest). */
   summarizedAtInteractionCount: number | null
@@ -112,13 +113,16 @@ async function replaceSnapshot(profileId: string, revision: string, patch: Parti
     .eq('profile_id', profileId)
     .eq('updated_at', revision)
     .select('profile_id')
+  if (error?.code === '40001') return changed
+  if (error?.code === '42501') return disabled
   if (error) return unavailable
   return data?.some(row => row.profile_id === profileId) ? { ok: true } : changed
 }
 
 export async function rememberFacts(profileId: string, incoming: Partial<MemberFacts>, source: 'chat' | 'intake' = 'intake'): Promise<SaveResult> {
   try {
-    if (!(await hasConsent(profileId, 'ai_memory'))) return disabled
+    let epoch: string | null | undefined
+    if (!(await hasConsent(profileId, 'ai_memory', value => { epoch = value }))) return disabled
     const current = await readSnapshot(profileId)
     if (!(await hasConsent(profileId, 'ai_memory'))) return disabled
     const existing = current?.facts ?? {}
@@ -133,7 +137,7 @@ export async function rememberFacts(profileId: string, incoming: Partial<MemberF
     // Retrying a confirmed save never inflates the counter.
     if (JSON.stringify(existing) === JSON.stringify(facts)) return { ok: true }
     const patch = {
-      profile_id: profileId, facts, summary: null,
+      profile_id: profileId, facts, summary: null, write_epoch: epoch,
       interaction_count: (current?.interaction_count ?? 0) + 1,
       milestones: annotate(current, facts, source),
     }
@@ -141,6 +145,8 @@ export async function rememberFacts(profileId: string, incoming: Partial<MemberF
     // Two simultaneous first saves cannot clobber each other.
     const { count, error } = await db().from('ai_member_context')
       .upsert({ ...patch, updated_at: nextRevision() }, { onConflict: 'profile_id', ignoreDuplicates: true, count: 'exact' })
+    if (error?.code === '40001') return changed
+    if (error?.code === '42501') return disabled
     if (error || count == null) return unavailable
     return count === 1 ? { ok: true } : changed
   } catch {
@@ -153,6 +159,7 @@ export async function rememberFacts(profileId: string, incoming: Partial<MemberF
 interface ContextRow {
   profile_id: string
   updated_at: string
+  write_epoch?: string | null
   summary: string | null
   facts: MemberFacts
   milestones: Record<string, unknown>
@@ -192,7 +199,8 @@ export async function claimMembersDueForSummary(
     const candidates = (data as ContextRow[]).map(rowToSummaryContext).filter(eligible)
     for (let i = 0; i < candidates.length && selected.length < limit; i += 12) {
       const group = candidates.slice(i, i + 12)
-      const consent = await Promise.all(group.map(member => hasConsent(member.profileId, 'ai_memory')))
+      const consent = await Promise.all(group.map(member =>
+        hasConsent(member.profileId, 'ai_memory', epoch => { member.writeEpoch = epoch })))
       selected.push(...group.filter((_, index) => consent[index]))
     }
     if (data.length < pageSize) break
@@ -205,12 +213,13 @@ export async function claimMembersDueForSummary(
 export async function writeDigest(
   profileId: string,
   digest: { summary: string; facts: MemberFacts },
-  opts: { revision: string; interactionCount: number; milestones?: Record<string, unknown>; now?: Date } | undefined = undefined,
+  opts: { revision: string; writeEpoch?: string | null; interactionCount: number; milestones?: Record<string, unknown>; now?: Date } | undefined = undefined,
 ): Promise<SaveResult> {
   try {
     if (!opts || !(await hasConsent(profileId, 'ai_memory'))) return disabled
     return await replaceSnapshot(profileId, opts.revision, {
       summary: digest.summary || null,
+      write_epoch: opts.writeEpoch,
       milestones: { ...opts.milestones, [SUMMARIZED_AT_COUNT_KEY]: opts.interactionCount },
       last_summarized_at: (opts.now ?? new Date()).toISOString(),
     })
@@ -271,6 +280,8 @@ export async function reviewMyMemory(profileId: string): Promise<MemoryReview | 
 
 export async function reviseMyMemory(profileId: string, change: MemoryChange): Promise<SaveResult> {
   try {
+    let epoch: string | null | undefined
+    if (change?.kind === 'edit' && !(await hasConsent(profileId, 'ai_memory', value => { epoch = value }))) return disabled
     const row = await readSnapshot(profileId)
     if (!row || !row.updated_at || row.updated_at !== change?.revision) return changed
     if (change.kind === 'clear') {
@@ -301,6 +312,7 @@ export async function reviseMyMemory(profileId: string, change: MemoryChange): P
     else facts[field] = list
     return await replaceSnapshot(profileId, row.updated_at, {
       facts, summary: null, milestones: annotate(row, facts, 'settings'),
+      ...(change.kind === 'edit' ? { write_epoch: epoch } : {}),
       interaction_count: row.interaction_count + 1,
     })
   } catch {

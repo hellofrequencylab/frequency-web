@@ -255,6 +255,7 @@ export type Database = {
           profile_id: string
           summary: string | null
           updated_at: string
+          write_epoch: string | null
         }
         Insert: {
           created_at?: string
@@ -265,6 +266,7 @@ export type Database = {
           profile_id: string
           summary?: string | null
           updated_at?: string
+          write_epoch?: string | null
         }
         Update: {
           created_at?: string
@@ -275,6 +277,7 @@ export type Database = {
           profile_id?: string
           summary?: string | null
           updated_at?: string
+          write_epoch?: string | null
         }
         Relationships: [
           {
@@ -23848,6 +23851,29 @@ export type Database = {
             foreignKeyName: "vera_dispatches_profile_id_fkey"
             columns: ["profile_id"]
             isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      vera_memory_epochs: {
+        Row: {
+          epoch: string
+          profile_id: string
+        }
+        Insert: {
+          epoch?: string
+          profile_id: string
+        }
+        Update: {
+          epoch?: string
+          profile_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "vera_memory_epochs_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: true
             referencedRelation: "profiles"
             referencedColumns: ["id"]
           },

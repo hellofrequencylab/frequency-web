@@ -354,6 +354,7 @@ export async function summarizeVeraMemory(
       )
       const saved = await writeDigest(member.profileId, digest, {
         revision: member.revision,
+        writeEpoch: member.writeEpoch,
         interactionCount: member.interactionCount,
         milestones: member.milestones,
         now,
