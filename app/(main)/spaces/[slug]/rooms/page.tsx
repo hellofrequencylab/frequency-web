@@ -1,4 +1,5 @@
 import { notFound, redirect } from 'next/navigation'
+import { PracticeSettings } from '@/components/sites/collective-practice-settings'
 import { RoomPanel } from '@/components/sites/room-panel'
 import { SHEAR_FONT_CLASS } from '@/components/sites/shear-fonts'
 import { FocusTemplate } from '@/components/templates/focus-template'
@@ -20,9 +21,11 @@ export default async function RoomsPage({ params, searchParams }: {
   const { slug } = await params
   if (slug !== 'shearkarma') notFound()
   const today = new Intl.DateTimeFormat('sv-SE', { timeZone: zone }).format(new Date())
-  const initial = selectionFrom(await searchParams, today)
+  const query = await searchParams
+  const direct = query.view === 'practice'
+  const initial = selectionFrom(query, today)
   const caller = await getCallerProfile()
-  if (!caller) redirect('/sign-in?next=' + encodeURIComponent(selectionUrl(initial)))
+  if (!caller) redirect('/sign-in?next=' + encodeURIComponent(selectionUrl(initial) + (direct ? '&view=practice' : '')))
   const space = await getVisibleSpaceBySlug(slug, caller.id)
   if (!space || !readWebsitePublished(space.preferences) ||
     !isShearCollectiveSite(slug, publishedWebsiteSnapshot(space.preferences))) notFound()
@@ -30,7 +33,9 @@ export default async function RoomsPage({ params, searchParams }: {
     <FocusTemplate width="xl">
       <div data-house-theme="shear" className={SHEAR_FONT_CLASS}>
         <style>{SHEAR_TOKENS_CSS}</style>
+        {direct && <PracticeSettings direct />}
         <RoomPanel initial={initial} />
+        {!direct && <PracticeSettings direct={false} />}
       </div>
     </FocusTemplate>
   )
