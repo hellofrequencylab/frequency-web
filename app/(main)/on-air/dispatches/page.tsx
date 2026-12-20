@@ -9,7 +9,8 @@ import { redirect } from 'next/navigation'
 import { Radio, ChevronRight } from 'lucide-react'
 import { getMyProfileId } from '@/lib/auth'
 import { listDispatches } from '@/lib/vera-dispatch'
-import { dispatchDay } from '@/lib/on-air/dispatch-day'
+import { dispatchDay, previousDispatchDay } from '@/lib/on-air/dispatch-day'
+import { z } from 'zod'
 import { FocusTemplate } from '@/components/templates'
 import { EmptyState } from '@/components/ui/empty-state'
 import { buttonClasses } from '@/components/ui/button'
@@ -33,27 +34,46 @@ export const metadata: Metadata = {
 // The full-date fallback still anchors at NOON UTC and formats in UTC. That is not a zone claim —
 // `day` is already a plain YYYY-MM-DD, and a noon anchor is the safe way to render exactly that
 // calendar date without a DST shift dragging it across a boundary.
-function dayLabel(day: string): string {
-  if (day === dispatchDay()) return 'Today'
-  if (day === dispatchDay(new Date(Date.now() - 86_400_000))) return 'Yesterday'
+function dayLabel(day: string, today: string, yesterday: string): string {
+  if (day === today) return 'Today'
+  if (day === yesterday) return 'Yesterday'
   return formatDateWeekday(`${day}T12:00:00Z`, 'UTC')
 }
 
-export default async function DispatchesPage() {
+const pageSize = 30
+
+export default async function DispatchesPage({ searchParams }: {
+  searchParams: Promise<{ before?: string | string[] }>
+}) {
   const profileId = await getMyProfileId()
   if (!profileId) redirect('/sign-in')
 
-  const dispatches = await listDispatches(profileId, 30)
+  const before = z.iso.date().safeParse((await searchParams).before).data
+  const rows = await listDispatches(profileId, pageSize + 1, before).catch(() => null)
+  const dispatches = rows?.slice(0, pageSize) ?? []
+  const older = rows && rows.length > pageSize ? dispatches.at(-1)?.day : null
+  const now = new Date()
+  const today = dispatchDay(now)
+  const yesterday = previousDispatchDay(now)
 
   return (
     <FocusTemplate
       eyebrow="Mindless"
       title="Dispatches from Vera"
-      description="Every assignment, saved. What she said is what stays said."
+      description="Your first saved Dispatch each day."
       back={{ href: '/on-air', label: 'Mindless' }}
       width="narrow"
     >
-      {dispatches.length === 0 ? (
+      {before && <Link className="mb-3 inline-block text-primary-strong underline" href="/on-air/dispatches">Latest Dispatches</Link>}
+      {!rows ? (
+        <EmptyState
+          variant="error"
+          title="We couldn’t load your Dispatches"
+          description="Please try again in a moment."
+        />
+      ) : before && !dispatches.length ? (
+        <EmptyState variant="no-results" title="No older Dispatches" />
+      ) : dispatches.length === 0 ? (
         <EmptyState
           icon={Radio}
           title="No Dispatches yet"
@@ -75,7 +95,7 @@ export default async function DispatchesPage() {
               className="rounded-card border border-border bg-surface px-4 py-3 lift-1"
             >
               <p className="flex items-center gap-1.5 text-2xs font-bold uppercase tracking-widest text-muted">
-                <Radio className="h-3 w-3 text-primary" /> {dayLabel(d.day)}
+                <Radio className="h-3 w-3 text-primary" /> {dayLabel(d.day, today, yesterday)}
               </p>
               <p className="mt-1.5 text-body-sm font-medium leading-relaxed text-text">{d.copy}</p>
               {d.actionHref && (
@@ -89,6 +109,11 @@ export default async function DispatchesPage() {
             </li>
           ))}
         </ul>
+      )}
+      {older && (
+        <Link href={`/on-air/dispatches?before=${older}`} className="mt-4 inline-block text-primary-strong underline">
+          Older Dispatches
+        </Link>
       )}
     </FocusTemplate>
   )

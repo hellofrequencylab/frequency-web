@@ -16,9 +16,9 @@ import { getPracticeStreak } from '@/lib/practice-streak'
 import { resolveMemberDay } from '@/lib/member-day'
 import { startOfDispatchDay } from '@/lib/on-air/dispatch-day'
 import { amplitudeLevel } from '@/lib/amplitude'
-import { getOrCreateDispatch } from '@/lib/vera-dispatch'
+import { getOrCreateDispatch, saveSessionDispatch } from '@/lib/vera-dispatch'
 import { getNextGathering } from '@/lib/quest/next-gathering'
-import { buildSessionDispatch, fallbackSessionDispatch, modeHasNote, statSessionLabel } from '@/lib/on-air'
+import { buildSessionDispatch, dispatchOpener, fallbackSessionDispatch, modeHasNote, statSessionLabel } from '@/lib/on-air'
 import { MOVEMENT_MODES } from '@/lib/movement'
 import { loadOnAirSessionData, type OnAirSessionData } from '@/lib/on-air/session-data'
 import { mergeProfileMeta, mergeProfileMetaPath } from '@/lib/profiles/meta'
@@ -337,6 +337,12 @@ export async function completeSession(
           : null,
       kind: dispatchKind,
     })
+    try {
+      await saveSessionDispatch(profileId, dispatch, dispatchOpener(dispatchKind))
+    } catch {
+      // The session is already saved. An archive outage must never trigger a paid fallback.
+      serverLog.error('on_air.dispatch_archive_failed')
+    }
   } catch {
     // Last resort only: the cached, AI-voiced Dispatch from Vera. That line is cached for the
     // whole day and is activity-neutral, so the opener for THIS session is added here and the
