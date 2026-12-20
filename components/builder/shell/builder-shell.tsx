@@ -52,10 +52,12 @@ import { moveSection, spineItems, stepSection } from '@/lib/builder/spine'
 import { railInit, railModes, railPinnable, railReducer, RAIL_PREFS_KEY, RAIL_WIDTH, type RailSide } from '@/lib/builder/rails'
 import { builderDirty, builderInit, builderPage, builderReducer, builderSaveLabel, BUILDER_DEVICE_WIDTH, type BuilderDevice } from '@/lib/builder/state'
 import { siteCanvasVars, siteRenderStyle } from '@/lib/sites/site-render-style'
-import { resolveWebsiteBrand, setSectionVisibility, updateSectionDisplay, type SectionDisplay, type WebsiteSnapshot } from '@/lib/sites/editor/state'
+import { validWebsiteSnapshot, resolveWebsiteBrand, setSectionVisibility, updateSectionDisplay, type SectionDisplay, type WebsiteSnapshot } from '@/lib/sites/editor/state'
 import { sitePageStyle, siteLook, siteLookOverrides, type SiteStyle } from '@/lib/theme/site-style'
 import { EDITOR_THEME_OF } from '@/lib/sites/site-render-style'
 import { Select } from '@/components/ui/select'
+import { VeraAuthoring } from '@/components/builder/vera/vera-authoring'
+import { composeWords } from '@/components/builder/vera/compose-words'
 import { VeraRail } from '@/components/builder/vera/vera-rail'
 // Faces of the other people in this editor (BLD-401): read from a live session's EditorPeersProvider; none, nothing.
 import { LivePresenceFaces } from '@/components/builder/presence/presence-live'
@@ -289,6 +291,7 @@ export function BuilderShell({ host, brandName, logo, brandAccent, initial, conf
   // Publish goes only through the gate: a clean draft publishes; anything left opens the sheet, where sample words
   // need the owner's explicit keep and a missing number has no way through.
   const publish = () => {
+    if (previewGhost) { setToast({ say: 'Finish the preview in Vera before publishing.', undo: false }); return }
     if (!dirty) return
     if (ready.gate === 'clear') void save(true)
     else setSheetOpen(true)
@@ -356,6 +359,11 @@ export function BuilderShell({ host, brandName, logo, brandAccent, initial, conf
   const veraMenuNow = useMemo(() => veraMenu(page.doc, config, cards.filter((c) => !c.disabled).map((c) => ({ type: c.type, label: c.intent }))), [page.doc, config, cards])
   const veraProposalHere = veraProposal?.context === veraContext && veraProposal.doc === page.doc && state.save !== 'conflict' ? veraProposal : null
   const groups = useMemo(() => (veraProposalHere ? veraGroups(veraProposalHere, page.doc, config, veraMenuNow) : []), [veraProposalHere, page.doc, config, veraMenuNow])
+  const [authorContext, setAuthorContext] = useState<typeof veraContext | null>(null)
+  const [authorReview, setAuthorReview] = useState<{ draft: WebsiteSnapshot; context: typeof veraContext; doc: Data; changed: number } | null>(null)
+  const composing = veraOn && authorContext === veraContext && state.surface === 'site'
+  const authorGhost = composing && authorReview?.context === veraContext && authorReview.draft === state.draft && state.save !== 'conflict' ? authorReview : null
+  const dismissAuthor = () => { setAuthorContext(null); setAuthorReview(null) }
   const candidateGhost = useMemo(() => {
     if (!veraProposalHere || !veraPreview) return null
     const group = veraPreview === 'all' ? 'all' : groups.find((g) => g.id === veraPreview)
@@ -366,7 +374,7 @@ export function BuilderShell({ host, brandName, logo, brandAccent, initial, conf
     setVeraSeed(ask ?? '')
     setVeraOn(true)
     if (modes.right !== 'pinned' && modes.right !== 'overlay') toggleRail('right')
-    if (ask?.trim()) void askVera(ask.trim())
+    if (ask?.trim()) { dismissAuthor(); void askVera(ask.trim()) }
   }
   async function askVera(request: string) {
     if (!onLayout) { setVeraStatus('Vera is not available in this editor yet.'); return }
@@ -402,7 +410,8 @@ export function BuilderShell({ host, brandName, logo, brandAccent, initial, conf
   }
   // The ghost follows the same view and surface rules as the draft, including
   // visitor-only filtering and the email and Spotlight renderers.
-  const reviewDoc = candidateGhost?.doc ?? page.doc
+  const previewGhost = authorGhost ?? candidateGhost
+  const reviewDoc = previewGhost?.doc ?? page.doc
   const viewed = useMemo(() => viewerDoc(reviewDoc, config, view, metadata), [reviewDoc, config, view, metadata])
   // THE EMAIL LENS (BLD-302): on the email surface the canvas is the email the page would send, compiled by compileEmailDoc
   // itself, so what the owner sees is the send. Read only while that surface is showing.
@@ -416,7 +425,7 @@ export function BuilderShell({ host, brandName, logo, brandAccent, initial, conf
   const frame = surfaceFrame(state.surface, BUILDER_DEVICE_WIDTH[state.device])
   const surfaceDoc = useMemo(() => (surfaced.hidden.length ? { ...viewed.doc, content: surfaced.shown } : viewed.doc), [viewed.doc, surfaced])
   const doors = useMemo(() => (state.surface === 'spotlight' ? spotlightDoors(viewed.doc, config, links.siteBase, page.slug) : null), [state.surface, viewed.doc, config, links.siteBase, page.slug])
-  const ghost = candidateGhost && { ...candidateGhost, doc: surfaceDoc }
+  const ghost = previewGhost && { ...previewGhost, doc: surfaceDoc }
   const canvasDoc = ghost ? ghost.doc : surfaceDoc
   const opening = useMemo(() => (veraMaySpeak('page-created') ? veraOpening(page.doc) : null), [page.doc])
 
@@ -544,8 +553,31 @@ export function BuilderShell({ host, brandName, logo, brandAccent, initial, conf
           {modes.right === 'pinned' && <button type="button" data-action="rail-right" className={`${styles.btn} ${styles.icon}`} aria-label="Let the settings float" title="Unpin" onClick={() => railDispatch({ type: 'pin', side: 'right', pinned: false })}><PinOff size={16} aria-hidden /></button>}
         </div>
         <div className={styles.panelBody}>
-        {veraOn && <>
+        {composing && <VeraAuthoring key={page.slug} first={!page.doc.content.length}
+          destinations={state.draft.pages.filter(p => p.slug !== page.slug)} reviewing={!!authorGhost}
+          onPreview={(words, layout) => {
+            setAuthorReview(null)
+            if (state.save === 'conflict') return 'Reload the latest draft before previewing.'
+            const result = composeWords(page.doc, config, canvasTheme, state.draft.pages.filter(p => p.slug !== page.slug).map(p => p.slug), words, layout)
+            if ('error' in result) return result.error
+            const pages = state.draft.pages.map(p => p.slug === page.slug ? { ...p, doc: result.doc } : p)
+            if (!validWebsiteSnapshot({ ...state.draft, pages })) return 'This draft cannot be saved with those additions. Try fewer sections.'
+            setAuthorReview({ ...result, context: veraContext, draft: state.draft })
+            return null
+          }}
+          onClear={() => setAuthorReview(null)} onClose={dismissAuthor}
+          onAccept={() => {
+            const now = latest.current
+            if (!authorGhost || now.draft !== authorGhost.draft || builderPage(now).slug !== page.slug || now.save === 'conflict') return
+            editDoc(() => authorGhost.doc)
+            dismissAuthor()
+            setVeraStatus('Added your words to the draft. Undo takes them back in one step.')
+          }} />}
+        {veraOn && !composing && <>
           <VeraRail opening={opening} proposal={veraProposalHere} groups={groups} previewing={veraPreview} busy={veraBusy} status={veraProposal && !veraProposalHere ? 'This review is out of date. Ask Vera again.' : veraStatus} seed={veraSeed} onAsk={(q) => void askVera(q)} onPreview={setVeraPreview} onAccept={acceptVera} onAcceptAll={() => acceptVera('all')} onDismiss={() => { setVeraProposal(null); setVeraPreview(null); setVeraStatus('') }} />
+          {state.surface === 'site' && !veraBusy && !veraProposalHere && <button type="button" className={styles.btn} onClick={() => {
+            setVeraStatus(''); setVeraProposal(null); setVeraPreview(null); setAuthorReview(null); setAuthorContext(veraContext)
+          }}>Build from my words</button>}
           <button type="button" className={styles.btn} onClick={() => { setVeraOn(false); setVeraPreview(null) }}>Back to section settings</button>
         </>}
         {!veraOn && (selected ? <>
