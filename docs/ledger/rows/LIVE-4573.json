@@ -12,8 +12,8 @@
   "detail": "Choose Build from my words in either Space profile builder. Preview a heading, optional introduction and story, and an optional callout with a button to a listed Space event. Compare three layouts, discard, or append the reviewed blocks to the draft with one Undo. The older editor refuses to replace or move existing blocks. Both respect locked blocks and reject stale reviews. This works locally without a model or FlowWeb and uses the existing Space draft saves. Signed-in save and reload remain to be checked after deployment.",
   "verify": {
     "kind": "cmd",
-    "cmd": "node scripts/probes/vera/space-authoring.mjs",
-    "evidence": "Failed on 76d26357f before wiring the controls. Passed seven local DOM and validation tests including both editor paths through SpacePageBuilderSwitch, real local stores, simulated saves, rejection of stale edits, cancellation and independent Undo before and after acceptance. The broader focused run passed 36 tests across seven suites.",
+    "cmd": "node scripts/probes/vera/space-authoring-runtime.mjs",
+    "evidence": "Failed on 76d26357f before wiring the controls. Passed seven local DOM and validation tests including both editor paths through SpacePageBuilderSwitch, real local stores, simulated saves, rejection of stale edits, cancellation and independent Undo before and after acceptance. The in-process replay catches a disabled stale-review check in a negative fixture. The original space-authoring.mjs and all seven full DOM cases are unchanged, and the unit shards exercise the full renderers.",
     "checked": "2026-12-20"
   },
   "closed": "2026-12-20",
