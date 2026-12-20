@@ -300,3 +300,6 @@ space_guest_memberships
 seo_competitors
 seo_keywords
 seo_rank_checks
+space_rental_rooms
+space_room_members
+space_room_reservations

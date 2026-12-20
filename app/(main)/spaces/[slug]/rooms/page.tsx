@@ -19,7 +19,7 @@ export default async function RoomsPage({ params, searchParams }: {
 }) {
   const { slug } = await params
   if (slug !== 'shearkarma') notFound()
-  const today = new Date().toLocaleDateString('sv-SE', { timeZone: zone })
+  const today = new Intl.DateTimeFormat('sv-SE', { timeZone: zone }).format(new Date())
   const initial = selectionFrom(await searchParams, today)
   const caller = await getCallerProfile()
   if (!caller) redirect('/sign-in?next=' + encodeURIComponent(selectionUrl(initial)))

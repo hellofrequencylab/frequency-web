@@ -26,7 +26,8 @@ const buffer = z.number().int().min(0).max(120)
 const input = z.discriminatedUnion('op', [
   z.object({ op: z.literal('list'), day: day.optional(), duration }),
   z.object({ op: z.literal('agenda') }),
-  z.object({ op: z.literal('book'), room: id, day, minute, duration, price: z.number().int().positive(), revision }),
+  z.object({ op: z.literal('book'), room: id, day, minute, duration, price: z.number().int().positive(), revision,
+    headcount: z.number().int().min(1).max(999).optional(), setup: z.string().trim().max(400).optional() }),
   z.object({ op: z.literal('cancel'), id }),
   z.object({ op: z.literal('approve'), id }),
   z.object({ op: z.literal('block'), room: id.nullable(), day, minute, duration: z.number().int().min(1).max(1440) }),

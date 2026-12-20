@@ -89,3 +89,6 @@
   .times { grid-template-columns: repeat(3,minmax(0,1fr)); }
   .wrap .times button { font-size: var(--shk-type-meta); padding-inline: 2px; }
 }
+
+.wrap label :global(.mu-select) { display: block; width: 100%; }
+.wrap label select { padding-right: 34px; }

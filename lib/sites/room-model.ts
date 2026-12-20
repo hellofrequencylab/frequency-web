@@ -1,5 +1,8 @@
+export { formatPriceCents as money } from '@/lib/commerce/types'
+import { HOME_TZ } from '@/lib/time/home-zone'
+
 export const roomPath = '/spaces/shearkarma/rooms'
-export const zone = 'America/Los_Angeles'
+export const zone = HOME_TZ
 export type Hours = ([number, number] | null)[]
 export type Room = {
   id: string
@@ -28,6 +31,8 @@ export type Visit = {
   price: number | null
   own: boolean
   guest: string | null
+  headcount?: number | null
+  setup?: string | null
 }
 export type Agenda = {
   manager: boolean
@@ -49,11 +54,6 @@ export function dateTime(iso: string) {
 export function clock(n: number) {
   const hour = Math.floor(n / 60) % 24
   return (hour % 12 || 12) + ':' + String(n % 60).padStart(2, '0') + (hour < 12 ? ' am' : ' pm')
-}
-export function money(cents: number) {
-  return new Intl.NumberFormat('en-US', {
-    style: 'currency', currency: 'USD', minimumFractionDigits: cents % 100 ? 2 : 0,
-  }).format(cents / 100)
 }
 export function selectionFrom(query: Record<string, string | string[] | undefined>, today: string): Selection {
   const { day, room, minute, duration } = query

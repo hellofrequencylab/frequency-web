@@ -36,6 +36,8 @@ create table public.space_room_reservations (
   occupied_to timestamptz not null,
   expires_at timestamptz,
   price_cents integer check (price_cents >= 0),
+  headcount integer check (headcount between 1 and 999),
+  setup_note text check (length(setup_note)<=400),
   member_rate boolean not null default false,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
@@ -49,6 +51,7 @@ create table public.space_room_reservations (
     (renter_id with =, tstzrange(occupied_from, occupied_to, '[)') with &&)
     where (state in ('requested','confirmed') and renter_id is not null)
 );
+create index space_room_members_profile_id_idx on public.space_room_members(profile_id);
 create index space_room_schedule on public.space_room_reservations(space_id,occupied_to);
 create index space_room_renter on public.space_room_reservations(renter_id,starts_at);
 alter table public.space_rental_rooms enable row level security;
@@ -172,7 +175,7 @@ begin
   if op='agenda' then
     select jsonb_build_object('manager',p_manager,'items',coalesce(jsonb_agg(jsonb_build_object(
       'id',v.id,'name',r.name,'status',v.state,'starts',v.starts_at,'ends',v.ends_at,'expires',v.expires_at,
-      'member',v.member_rate,'price',v.price_cents,'own',v.renter_id=p_person,
+      'headcount',v.headcount,'setup',v.setup_note,'member',v.member_rate,'price',v.price_cents,'own',v.renter_id=p_person,
       'guest',case when p_manager and v.state<>'blocked' then concat_ws(' ',p.display_name,'@'||p.handle) end)
       order by v.starts_at),'[]'::jsonb)) into result
     from public.space_room_reservations v join public.space_rental_rooms r on v.room_id=r.id
@@ -253,10 +256,10 @@ begin
     if (select count(*) from public.space_room_reservations where renter_id=p_person and space_id=p_space and state='requested')>=3
       and unit.mode='review' then raise exception 'request limit'; end if;
     insert into public.space_room_reservations(space_id,room_id,renter_id,state,starts_at,ends_at,occupied_from,occupied_to,
-          member_rate,price_cents,expires_at)
+          member_rate,price_cents,expires_at,headcount,setup_note)
       values (p_space,room_key,p_person,'requested',
         slot.slot_start,slot.slot_end,slot.busy_start,slot.busy_end,slot.member,slot.amount,
-        least(clock_timestamp()+interval '24 hours',slot.busy_start))
+        least(clock_timestamp()+interval '24 hours',slot.busy_start), (p_input->>'headcount')::int,nullif(trim(p_input->>'setup'),''))
       returning * into item;
   elsif op='block' then
     if day_key<today or day_key>today+730 or mm<0 or mm+dur>1440 or dur<1 then raise exception 'bad closure'; end if;
@@ -266,9 +269,8 @@ begin
     for unit in select * from public.space_rental_rooms where space_id=p_space and (room_key is null or id=room_key) loop
       insert into public.space_room_reservations(space_id,room_id,state,starts_at,ends_at,occupied_from,occupied_to)
        values(p_space,unit.id,'blocked',at_start,at_end,at_start,at_end) returning * into item;
-      insert into public.space_calendar_entries(space_id,kind,title,starts_at,ends_at,time_zone,source_kind,source_id,created_by)
-       values(p_space,'private',unit.name||' · Closed',(at_start at time zone tz) at time zone 'UTC',
-        (at_end at time zone tz) at time zone 'UTC',tz,'room_rental',item.id,p_person);
+      perform public.room_rental_calendar_entry(p_space,item.id,p_person,unit.name||' · Closed',
+        at_start at time zone tz, at_end at time zone tz, tz);
       changed:=true;
     end loop;
     if not changed then raise exception 'missing room'; end if;
@@ -276,9 +278,8 @@ begin
   else raise exception 'unknown request';
   end if;
   if item.state='confirmed' then
-    insert into public.space_calendar_entries(space_id,kind,title,starts_at,ends_at,time_zone,source_kind,source_id)
-      values(p_space,'private',unit.name||' · Reserved',(item.occupied_from at time zone tz) at time zone 'UTC',
-        (item.occupied_to at time zone tz) at time zone 'UTC',tz,'room_rental',item.id);
+    perform public.room_rental_calendar_entry(p_space,item.id,null,unit.name||' · Reserved',
+      item.occupied_from at time zone tz, item.occupied_to at time zone tz, tz);
   end if;
   return jsonb_build_object('ok',true,'status',item.state,'id',item.id,'renter',item.renter_id,'room',unit.name,
       'starts',item.starts_at,'ends',item.ends_at,'price',item.price_cents,'expires',item.expires_at);

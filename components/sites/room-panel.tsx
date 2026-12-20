@@ -1,5 +1,8 @@
 'use client'
 
+import { Input } from '@/components/ui/field'
+import { Select } from '@/components/ui/select'
+
 import { useEffect, useState } from 'react'
 import { roomRequest } from '@/lib/sites/room-actions'
 import {
@@ -11,9 +14,9 @@ import css from './room-panel.module.css'
 
 const periods = ['Early', 'Morning', 'Afternoon', 'Evening']
 const periodOf = (minute: number) => minute < 480 ? 0 : minute < 720 ? 1 : minute < 1020 ? 2 : 3
-const displayDay = (day: string) => new Date(day + 'T12:00:00Z').toLocaleDateString('en-US', {
+const displayDay = (day: string) => new Intl.DateTimeFormat('en-US', {
   weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC',
-})
+}).format(new Date(day + 'T12:00:00Z'))
 type View = { calendar: Schedule; agenda: Agenda | null; key: string }
 type Props = { origin?: string; initial?: Selection }
 export function RoomPanel({ origin, initial = { duration: 60 } }: Props) {
@@ -23,6 +26,8 @@ export function RoomPanel({ origin, initial = { duration: 60 } }: Props) {
   const [reload, setReload] = useState(0)
   const [issue, setIssue] = useState('')
   const [notice, setNotice] = useState('')
+  const [headcount, setHeadcount] = useState('')
+  const [setup, setSetup] = useState('')
   const [saving, setSaving] = useState(false)
   const [period, setPeriod] = useState<number | null>(initial.minute == null ? null : periodOf(initial.minute))
   const { day, duration, minute } = choice
@@ -81,6 +86,7 @@ export function RoomPanel({ origin, initial = { duration: 60 } }: Props) {
       const expires = result.data.expires
       setNotice(result.data.status === 'requested' && expires
         ? 'Time held until ' + dateTime(expires) + ' Pacific. Watch for staff confirmation.' : success)
+      if (input.op === 'book') { setHeadcount(''); setSetup('') }
       setChoice(c => ({ ...c, minute: undefined }))
       return true
     } catch {
@@ -124,14 +130,14 @@ export function RoomPanel({ origin, initial = { duration: 60 } }: Props) {
         </aside>
         <div className={css.picker} aria-busy={!current}>
           <div className={css.split}>
-            <label>Date · Pacific time<input type="date" min={calendar.today} max={shiftDay(calendar.today, 90)}
+            <label>Date · Pacific time<Input type="date" min={calendar.today} max={shiftDay(calendar.today, 90)}
               value={day ?? calendar.day} onChange={e => {
                 const value = e.target.value
                 if (value >= calendar.today && value <= shiftDay(calendar.today, 90)) pick({ day: value })
               }} /></label>
-            <label>Length<select value={duration} onChange={e => pick({ duration: +e.target.value })}>
+            <label>Length<Select value={duration} onChange={e => pick({ duration: +e.target.value })}>
               {Array.from({ length: 8 }, (_, i) => <option key={i} value={(i + 1) * 60}>{i + 1} {i ? 'hours' : 'hour'}</option>)}
-            </select></label>
+            </Select></label>
           </div>
           {startOfStrip && <div className={css.week}>
             {Array.from({ length: 7 }, (_, i) => {
@@ -161,9 +167,18 @@ export function RoomPanel({ origin, initial = { duration: 60 } }: Props) {
             <small>Payment is arranged separately. {publicView && 'Sign in to verify your rate and place a hold.'}</small>
             {publicView
               ? <a className={css.primary} href={(origin ?? '') + selectionUrl({ room: selected.id, day: calendar.day, minute, duration })}>Continue to review →</a>
-              : <button className={css.primary} disabled={!ready} onClick={() => change({
+              : <form onSubmit={e => {
+                e.preventDefault()
+                void change({
                 op: 'book', room: selected.id, day: calendar.day, minute, duration, price: selected.price, revision: selected.revision,
-              }, 'Reservation requested.')}>{saving ? 'Saving…' : 'Hold this time'}</button>}
+                ...(headcount ? { headcount: Number(headcount) } : {}), ...(setup.trim() ? { setup: setup.trim() } : {}),
+              }, 'Reservation requested.')
+            }}>
+              <label>People attending (optional)<Input type="number" min="1" max="999" value={headcount} onChange={e => setHeadcount(e.target.value)} /></label>
+              <label>Setup or equipment (optional)<Input maxLength={400} placeholder="Chairs, mats or setup time" value={setup} onChange={e => setSetup(e.target.value)} /></label>
+              <small>Please leave out client names and health details.</small>
+              <button type="submit" className={css.primary} disabled={!ready}>{saving ? 'Saving…' : 'Hold this time'}</button>
+            </form>}
           </div>}
         </div>
       </div>}
@@ -192,6 +207,8 @@ function Reservation({ item, manager, ready, change }: {
       <strong>{item.name} · {pending ? 'On hold' : blocked ? 'Closed' : 'Confirmed'}</strong>
       <p>{dateTime(item.starts)} – {dateTime(item.ends)} Pacific</p>
       {item.price !== null && <small>{item.guest && item.guest + ' · '}{money(item.price)} {item.member ? 'member' : 'standard'}</small>}
+      {item.headcount && <p>Attending · {item.headcount}</p>}
+      {item.setup && <p>{item.setup}</p>}
       {pending && item.expires && <p>Confirm by {dateTime(item.expires)} Pacific</p>}
     </div>
     <div className={css.actions}>

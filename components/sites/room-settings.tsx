@@ -1,5 +1,8 @@
 'use client'
 
+import { Input } from '@/components/ui/field'
+import { Select } from '@/components/ui/select'
+
 import { useState } from 'react'
 import { shiftDay, type Agenda, type Room, type Schedule } from '@/lib/sites/room-model'
 import type { ChangeRoom } from './room-panel'
@@ -21,10 +24,10 @@ export function RoomSettings({ calendar, agenda, ready, change, notice }: Contro
     <span className={css.kicker}>Staff tools</span>
     <details>
       <summary>Hours, rates &amp; rooms</summary>
-      <label>Edit room<select value={id} onChange={e => setId(e.target.value)}>
+      <label>Edit room<Select value={id} onChange={e => setId(e.target.value)}>
         {calendar.rooms.map(r => <option key={r.id} value={r.id}>{r.name}{r.mode === 'closed' ? ' · Closed' : ''}</option>)}
         <option value="">Add a room</option>
-      </select></label>
+      </Select></label>
       <EditRoom key={id + '-' + room?.revision + '-' + calendar.rooms.length} room={room} ready={ready} change={change} />
       {notice && <p>{notice}</p>}
     </details>
@@ -40,13 +43,13 @@ export function RoomSettings({ calendar, agenda, ready, change, notice }: Contro
         setError('')
         await change({ op: 'block', room: form.get('room') || null, day: form.get('date'), minute, duration: end - minute }, 'Calendar blocked.')
       }}>
-        <label>Room<select name="room" defaultValue={calendar.rooms[0]?.id}>
+        <label>Room<Select name="room" defaultValue={calendar.rooms[0]?.id}>
           {calendar.rooms.map(r => <option key={r.id} value={r.id}>{r.name}</option>)}
           <option value="">All rooms</option>
-        </select></label>
-        <label>Date<input name="date" type="date" required min={calendar.today} max={max} defaultValue={calendar.day} /></label>
-        <label>From<input type="time" name="from" defaultValue="00:00" required /></label>
-        <label>Until<input type="time" name="to" defaultValue="00:00" required /></label>
+        </Select></label>
+        <label>Date<Input name="date" type="date" required min={calendar.today} max={max} defaultValue={calendar.day} /></label>
+        <label>From<Input type="time" name="from" defaultValue="00:00" required /></label>
+        <label>Until<Input type="time" name="to" defaultValue="00:00" required /></label>
         <button disabled={!ready}>Block time</button>
       </form>
       {(error || notice) && <p>{error || notice}</p>}
@@ -59,8 +62,8 @@ export function RoomSettings({ calendar, agenda, ready, change, notice }: Contro
         const form = new FormData(e.currentTarget)
         await change({ op: 'rate', handle: String(form.get('handle')).trim().replace(/^@/, ''), day: form.get('until'), remove: false }, 'Member rate updated.')
       }}>
-        <label>Frequency handle<input name="handle" required maxLength={80} placeholder="@handle" /></label>
-        <label>Valid through<input type="date" name="until" required min={calendar.today} max={max} /></label>
+        <label>Frequency handle<Input name="handle" required maxLength={80} placeholder="@handle" /></label>
+        <label>Valid through<Input type="date" name="until" required min={calendar.today} max={max} /></label>
         <button disabled={!ready}>Apply rate</button>
       </form>
       {agenda.members?.map(m => <div key={m.handle} className={css.line}>
@@ -87,30 +90,30 @@ function EditRoom({ room, ready, change }: Controls & { room?: Room }) {
     }, 'Room saved. Review any existing holds affected by the new rules.')
   }}>
     <div className={css.split}>
-      <label>Room name<input name="name" defaultValue={room?.name} maxLength={65} required /></label>
-      <label>Availability<select name="mode" defaultValue={room?.mode ?? 'closed'}>
+      <label>Room name<Input name="name" defaultValue={room?.name} maxLength={65} required /></label>
+      <label>Availability<Select name="mode" defaultValue={room?.mode ?? 'closed'}>
         <option value="review">Staff confirms</option>
         <option value="closed">Closed to requests</option>
-      </select></label>
-      <label>Standard $/hour<input type="number" name="rate" min={1} max={10000} step=".01" required defaultValue={room && room.rate / 100} /></label>
-      <label>Member $/hour<input type="number" name="memberRate" min={1} max={10000} step=".01" required defaultValue={room && room.memberRate / 100} /></label>
-      <label>Setup minutes<input type="number" name="before" min={0} max={120} required defaultValue={room?.before ?? 0} /></label>
-      <label>Cleanup minutes<input type="number" name="after" min={0} max={120} required defaultValue={room?.after ?? 0} /></label>
+      </Select></label>
+      <label>Standard $/hour<Input type="number" name="rate" min={1} max={10000} step=".01" required defaultValue={room && room.rate / 100} /></label>
+      <label>Member $/hour<Input type="number" name="memberRate" min={1} max={10000} step=".01" required defaultValue={room && room.memberRate / 100} /></label>
+      <label>Setup minutes<Input type="number" name="before" min={0} max={120} required defaultValue={room?.before ?? 0} /></label>
+      <label>Cleanup minutes<Input type="number" name="after" min={0} max={120} required defaultValue={room?.after ?? 0} /></label>
     </div>
     <p>Setup and cleanup reserve extra time at no charge. Changes apply to new requests. Confirmed bookings stay on the calendar.</p>
-    <label><input type="checkbox" checked={schedule} onChange={e => setSchedule(e.target.checked)} /> Limit requests to weekly hours</label>
+    <label><Input type="checkbox" checked={schedule} onChange={e => setSchedule(e.target.checked)} /> Limit requests to weekly hours</label>
     {schedule && <>
       <p>Check each open day. A closing time of midnight means the end of the day. All times are Pacific.</p>
       {days.map((d, i) => {
         const hours = room?.hours?.[i]
         return <div className={css.line} key={d}>
-          <label><input type="checkbox" checked={open[i]} onChange={e => {
+          <label><Input type="checkbox" checked={open[i]} onChange={e => {
             const checked = e.target.checked
             setOpen(prev => prev.map((value, j) => i === j ? checked : value))
           }} /> {d}</label>
           {open[i] && <div className={css.split}>
-            <input aria-label={d + ' opens'} name={'start' + i} type="time" required defaultValue={hours ? hhmm(hours[0]) : ''} />
-            <input aria-label={d + ' closes'} name={'end' + i} type="time" required defaultValue={hours ? hhmm(hours[1]) : ''} />
+            <Input aria-label={d + ' opens'} name={'start' + i} type="time" required defaultValue={hours ? hhmm(hours[0]) : ''} />
+            <Input aria-label={d + ' closes'} name={'end' + i} type="time" required defaultValue={hours ? hhmm(hours[1]) : ''} />
           </div>}
         </div>
       })}
