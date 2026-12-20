@@ -1,12 +1,12 @@
 'use client'
 
-import { WritingQuestions } from '@/components/studio/writing-questions'
+import { SectionCoach } from '@/components/builder/vera/section-coach'
 import { safeWritingQuestions } from '@/lib/ai/writing-questions'
 
 import { useState, type DragEvent, type ReactNode } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
-import { ArrowUpRight, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, GripVertical, ImagePlus, Loader2, Plus, Sparkles, X } from 'lucide-react'
+import { ArrowUpRight, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, GripVertical, ImagePlus, Plus, X } from 'lucide-react'
 import { reseedSpaceBlockCopy } from '@/app/(main)/spaces/[slug]/settings/profile/actions'
 import { Input, Textarea } from '@/components/ui/field'
 import { entityBlockById } from '@/lib/entity-blocks/registry'
@@ -277,41 +277,21 @@ function ReseedCopyButton({
   blockId: string
   content: Record<string, unknown>
 }) {
-  const [pending, setPending] = useState(false)
-  const [questions, setQuestions] = useState<string[]>([])
-  const [error, setError] = useState<string | null>(null)
-
-  async function onReseed() {
-    if (pending) return
-    setPending(true)
-    setError(null)
-    try {
-      const res = await reseedSpaceBlockCopy(slug, blockId, content)
-      if (res.error) { setError(res.error); return }
-      setQuestions(safeWritingQuestions(res))
-    } catch { setError('Could not load writing prompts. Try again.') }
-    finally { setPending(false) }
-  }
-
+  // Include only the text fields Vera reviews. Changes to display settings leave the review intact.
+  const words = fieldsForBlock(blockId)
+    .filter((field) => field.type === 'text' || field.type === 'textarea')
+    .map((field) => content[field.key])
   return (
-    <div>
-      <button
-        type="button"
-        onClick={() => void onReseed()}
-        disabled={pending}
-        className="inline-flex items-center gap-1 text-2xs font-semibold text-primary-strong hover:underline disabled:opacity-50"
-      >
-        {pending ? (
-          <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />
-        ) : (
-          <Sparkles className="h-3.5 w-3.5" aria-hidden />
-        )}
-        {pending ? 'Thinking...' : 'Get writing prompts'}
-      </button>
-      <p className="mt-0.5 text-2xs text-muted">Questions to help you write this section in your own words.</p>
-      <WritingQuestions questions={questions} />
-      {error && <p className="mt-0.5 text-2xs text-danger">{error}</p>}
-    </div>
+    <SectionCoach
+      identity={JSON.stringify([slug, blockId, words])}
+      label="Get writing prompts"
+      hint="Ask Vera for questions to help you write this section in your own words."
+      buttonClass="inline-flex items-center gap-1 text-2xs font-semibold text-primary-strong hover:underline disabled:opacity-50"
+      ask={async () => {
+        const res = await reseedSpaceBlockCopy(slug, blockId, content)
+        return res.error ? { error: res.error } : { questions: safeWritingQuestions(res) }
+      }}
+    />
   )
 }
 
