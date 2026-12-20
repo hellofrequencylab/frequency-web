@@ -5,6 +5,9 @@
 // "not yet in the generated types" notes below were stale by weeks, so the reads and writes here
 // are now plainly typed. platform_flags is typed too.
 
+import { VERA_QUALITY_KIND, type Feedback, type Outcome } from './vera/outcomes'
+import type { VeraTopic } from './vera/recovery'
+import { hasConsent } from '@/lib/consent/consent'
 import { log } from '@/lib/log'
 import { createAdminClient } from '@/lib/supabase/admin'
 import type { Database } from '@/lib/database.types'
@@ -147,6 +150,7 @@ export async function featureOverBudget(feature: string, spaceId?: string | null
  *  recurring deflected questions become the to-write list). Best-effort. */
 export async function logHelpQuery(input: {
   question: string
+  privateQuery?: boolean
   confidence: number
   answered: boolean
   deflected: boolean
@@ -155,17 +159,38 @@ export async function logHelpQuery(input: {
   profileId?: string | null
 }): Promise<void> {
   try {
+    // Deliberately submitted Journey feedback keeps its existing pathway.
+    if (input.privateQuery && (!input.profileId || !(await hasConsent(input.profileId, 'analytics')))) return
     const admin = createAdminClient()
-    await admin.from('ai_help_queries').insert({
-      question: input.question.slice(0, 500),
+    const { error } = await admin.from('ai_help_queries').insert({
+      question: input.privateQuery
+        ? (input.deflected ? 'Help answer missing' : 'Help article found')
+        : input.question.slice(0, 500),
       confidence: input.confidence,
       answered: input.answered,
       deflected: input.deflected,
       top_category: input.topCategory ?? null,
       top_slug: input.topSlug ?? null,
-      profile_id: input.profileId ?? null,
+      profile_id: input.privateQuery ? null : input.profileId ?? null,
     })
+    if (error) throw error
   } catch {
-    /* logging is best-effort; never break the answer path */
+    log.warn('vera.help_log.unavailable', { source: 'help' })
+  }
+}
+
+// Only a bounded vocabulary is stored. Use the existing short-retention interaction
+// stream without assigning activity, rewards or traits to a profile.
+export async function recordQuality(profileId: string, result: Outcome | Feedback, topic: VeraTopic) {
+  try {
+    if (!(await hasConsent(profileId, 'analytics'))) return false
+    const { error } = await createAdminClient().from('interaction_events').insert({
+      kind: VERA_QUALITY_KIND, surface: 'vera', props: { result, topic, version: 1 },
+    })
+    if (error) throw error
+    return true
+  } catch {
+    log.warn('vera.quality.unavailable', { kind: VERA_QUALITY_KIND })
+    return false
   }
 }

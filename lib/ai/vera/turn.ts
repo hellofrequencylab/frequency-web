@@ -12,6 +12,9 @@ import 'server-only'
 // personalization (null for anonymous, and the turn proceeds either way), not a gate.
 
 import { createClient } from '@/lib/supabase/server'
+import { hasConsent } from '@/lib/consent/consent'
+import { reportOutcome } from './outcome-store'
+import { draftLink, recoverChat, veraTopic, type RecoveryReason, type VeraTopic } from './recovery'
 import { aiEnabled } from '@/lib/ai'
 import { isStaff, type WebRole } from '@/lib/core/roles'
 import { getMemberContext } from '@/lib/ai/memory'
@@ -40,6 +43,8 @@ export interface ConciergeTurnResult {
   proposals: ProposedToolCall[]
   suggestions: string[]
   done: boolean
+  recovery?: RecoveryReason
+  feedbackTopic?: VeraTopic
 }
 
 /** The caller's id + both role axes (ADR-208), so Vera can answer to the depth their
@@ -85,17 +90,30 @@ export async function runConciergeTurn(
     space?: string
   } = {},
 ): Promise<ConciergeTurnResult> {
+  const topic = veraTopic(memberText)
+  let reason: RecoveryReason = 'disabled'
+  let actor: string | null = null
   if (aiEnabled()) {
-    const ident = await callerIdentity()
+    const ident = await callerIdentity().catch(() => null)
+    actor = ident?.id ?? null
+    reason = 'error'
     const profileId = ident?.id ?? null
     const actorKey = profileId ?? (opts.ip ? `ip:${opts.ip}` : null)
+    const allowHistory = !!profileId && await hasConsent(profileId, 'ai_memory')
+    const wantsTickets = /\b(?:my|previous|recent|open|last) (?:support )?tickets?\b/i.test(memberText)
     const [memberContext, supportSummary, reader, spaceGuide] = profileId
-      ? await Promise.all([getMemberContext(profileId), supportSummaryForVera(profileId).catch(() => ''), readerFor(profileId), spaceGuideFor(opts.space, profileId)])
+      ? await Promise.all([
+          allowHistory ? getMemberContext(profileId) : null,
+          allowHistory && wantsTickets ? supportSummaryForVera(profileId).catch(() => '') : '',
+          readerFor(profileId), spaceGuideFor(opts.space, profileId).catch(() => ''),
+        ])
       : [null, '', null, '']
     const viewer = ident
       ? { isOperator: isStaff(ident.webRole), roleLabel: isStaff(ident.webRole) ? ident.webRole : ident.communityRole }
       : null
+    const context = { space: opts.space, allowHistory, onUnavailable: (cause: RecoveryReason) => { reason = cause } }
     const live = await runVeraClaudeTurn({
+      ...context,
       history,
       memberText,
       memberContext,
@@ -110,11 +128,23 @@ export async function runConciergeTurn(
       adminLookup: viewer?.isOperator ? (question) => runAdminLookup(question, staffNow) : undefined,
       onText: opts.onText,
     })
-    if (live) return { message: live.reply, stage: 'chat', proposals: live.proposals, suggestions: live.suggestions, done: false }
+    if (live) {
+      const link = topic === 'support' ? '[Contact support](/support)' : draftLink(memberText)
+      const message = link && !live.reply.includes(link) ? live.reply + '\n\n' + link : live.reply
+      reportOutcome(actor, live.proposals.length ? 'proposed' : 'answer', topic)
+      return { message, stage: 'chat', proposals: live.proposals, suggestions: live.suggestions, done: false,
+        ...(actor ? { feedbackTopic: topic } : {}) }
+    }
   }
 
   // Deterministic fallback (also the path when AI is off / over budget).
-  const turn = await runVeraTurn({ stage: stage === 'chat' ? 'done' : (stage as ConciergeStage), memberText })
+  // Keep onboarding beats for that flow alone. Never close an ordinary chat
+  // or propose saving a question as a personal goal when the provider is down.
+  if (stage === 'chat' || stage === 'done' || (memberText.trim() && (stage === 'greet' || topic !== 'other' || memberText.includes('?')))) {
+    reportOutcome(actor, reason, topic)
+    return recoverChat(memberText, reason)
+  }
+  const turn = await runVeraTurn({ stage: stage as ConciergeStage, memberText })
   return { message: turn.message, stage: turn.stage, proposals: turn.proposals, suggestions: turn.suggestions, done: turn.done }
 }
 

@@ -7,6 +7,7 @@ import { usePathname, useSearchParams } from 'next/navigation'
 import { Sparkles, Search, BookOpen, X, MessageSquare, LifeBuoy, Bug, ArrowLeft } from 'lucide-react'
 import type { HelpSearchEntry } from '@/lib/help/content'
 import { searchHelp } from '@/lib/help/search'
+import { spaceSlugFromPath } from './vera-stream'
 import { VeraChat, COMPANION_OPENING } from '@/components/vera/vera-chat'
 import { DockOrb, useDockBusy, type DockOrbMode } from '@/components/vera/dock-orb'
 import { SupportConversationsPanel } from '@/components/support/support-conversations-panel'
@@ -873,7 +874,8 @@ export function VeraLauncher({ veraTease }: { veraTease?: TeaseGate }) {
                 </div>
               ) : (
                 <div className="flex min-h-0 flex-1 flex-col bg-surface">
-                  <VeraChat opening={COMPANION_OPENING} veraTease={veraTease} />
+                  {/* A Space change discards the prior transcript and unconfirmed proposals. */}
+                  <VeraChat key={spaceSlugFromPath(pathname) ?? 'network'} opening={COMPANION_OPENING} veraTease={veraTease} />
                 </div>
               )}
 

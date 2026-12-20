@@ -8,6 +8,7 @@
 // Client-safe on purpose: TYPE imports only from the server modules, no globals beyond fetch, no
 // SDK. Pure parsing lives in `createLineReader` + `parseTurnEvent` so it is unit-tested without a browser.
 
+import { recoverChat } from '@/lib/ai/vera/recovery'
 import { conciergeTurn, type ConciergeTurnResult } from '@/app/onboarding/vera-actions'
 import type { VeraMessage } from '@/lib/ai/vera/agent-claude'
 import type { VeraTurnEvent } from '@/app/api/vera/turn/route'
@@ -67,22 +68,28 @@ export async function streamConciergeTurn(
   history: VeraMessage[],
   handlers: StreamHandlers,
 ): Promise<ConciergeTurnResult> {
+  const context = { space: spaceSlugFromPath(typeof window === 'undefined' ? '' : window.location.pathname) }
+  history = history.slice(-60).map(item => ({ ...item, text: item.text.slice(0, 8000) }))
+  async function blocking() {
+    try { return await conciergeTurn(stage, text, history, context.space) }
+    catch { return recoverChat(text, 'error') }
+  }
   let res: Response
   try {
     res = await fetch('/api/vera/turn', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Accept: 'application/x-ndjson' },
-      body: JSON.stringify({ stage, text, history, space: spaceSlugFromPath(typeof window === 'undefined' ? '' : window.location.pathname) }),
+      body: JSON.stringify({ stage, text, history, ...context }),
     })
   } catch {
-    return conciergeTurn(stage, text, history)
+    return blocking()
   }
   // A 429 is the per-IP window saying no; falling back to the action here would turn the throttle
   // into a second door (SCAN-736), so that one gets the deterministic throttled reply instead.
   if (res.status === 429) {
-    return { message: 'Give me a moment to catch up, then ask again.', stage: 'chat', proposals: [], suggestions: [], done: false }
+    return { message: 'Give me a moment to catch up, then ask again.', recovery: 'rate', stage: 'chat', proposals: [], suggestions: [], done: false }
   }
-  if (!res.ok || !res.body) return conciergeTurn(stage, text, history)
+  if (!res.ok || !res.body) return blocking()
 
   const reader = res.body.getReader()
   const decoder = new TextDecoder()
@@ -131,6 +138,6 @@ export async function streamConciergeTurn(
   }
 
   // No final event. If nothing streamed, the door never really opened: take the blocking path.
-  if (!sawDelta) return conciergeTurn(stage, text, history)
+  if (!sawDelta) return blocking()
   return { message: draft.trim(), stage: 'chat', proposals: [], suggestions: [], done: false }
 }

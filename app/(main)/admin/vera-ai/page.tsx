@@ -20,6 +20,7 @@ import { RelatedAreas } from '@/components/admin/related-areas'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { getAiControlsData } from '@/app/(main)/admin/ai/load-ai'
 import { getStudioRead } from '@/lib/studio/recommendations'
+import { VERA_QUALITY_KIND, summarizeOutcomes } from '@/lib/ai/vera/outcomes'
 import { VeraTab } from '@/components/admin/vera-ai/vera-tab'
 import { HelpGapsTab } from '@/components/admin/vera-ai/help-gaps-tab'
 import { AiControlsTab } from '@/components/admin/vera-ai/ai-controls-tab'
@@ -124,6 +125,9 @@ export default async function VeraAiWorkspace({
     >
       <Suspense fallback={<DashSkeleton title="Assistant & AI" />}>
         <AssistantStats />
+      </Suspense>
+      <Suspense fallback={<DashSkeleton title="Answer quality" />}>
+        <VeraQuality />
       </Suspense>
 
       <Suspense fallback={<DashSkeleton title="The read" />}>
@@ -306,4 +310,46 @@ function DashSkeleton({ title }: { title: string }) {
       </div>
     </section>
   )
+}
+
+async function VeraQuality() {
+  const quality = await qualitySnapshot()
+  return (
+    <section className="my-6 space-y-3" aria-labelledby="vera-quality-heading">
+      <h2 className="text-body font-semibold" id="vera-quality-heading">Answer quality</h2>
+      {!quality ? <p>Quality data is unavailable. Check back later.</p> : <>
+        <p className="text-body-sm text-muted">
+          {quality.sampled ? 'Latest 500 signals from the last 30 days.' : 'Last 30 days.'} Includes only members who allow analytics.
+          Feedback is optional. Proposals and completed actions are counted separately.
+        </p>
+        <dl className="grid grid-cols-2 gap-3 md:grid-cols-4">
+          {Object.entries({
+            Answers: quality.answers, 'Replies with proposals': quality.proposals, 'Fallback replies': quality.recovery,
+            'Actions completed': quality.confirmed, 'Actions refused': quality.refused,
+            'Marked helpful': quality.helpful, 'Reported issues': quality.issues,
+          }).map(([label, count]) => (
+            <div key={label} className="rounded-card border border-border p-3">
+              <dt className="text-meta text-muted">{label}</dt><dd className="font-semibold">{count}</dd>
+            </div>
+          ))}
+        </dl>
+        {quality.reasons.length > 0 && <>
+          <h3 className="text-body-sm font-semibold">What to review first</h3>
+          <ul>{quality.reasons.map(([label, n]) => <li key={label}>{label} · {n}</li>)}</ul>
+        </>}
+      </>}
+    </section>
+  )
+}
+
+// Called only after requireAdmin. Keep reads bounded and clearly disclose sampling.
+async function qualitySnapshot() {
+  try {
+    const { data, error } = await createAdminClient().from('interaction_events')
+      .select('props').eq('kind', VERA_QUALITY_KIND).eq('surface', 'vera').is('profile_id', null).is('session_id', null)
+      .gte('occurred_at', new Date(Date.now() - 30 * 86400000).toISOString())
+      .order('occurred_at', { ascending: false }).limit(501)
+    if (error || !data) return null
+    return { ...summarizeOutcomes(data.slice(0, 500)), sampled: data.length > 500 }
+  } catch { return null }
 }

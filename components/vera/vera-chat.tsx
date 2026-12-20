@@ -2,6 +2,8 @@
 
 import { useState, useRef, useEffect, useTransition } from 'react'
 import { Check, X, Send, Bug } from 'lucide-react'
+import { VeraAnswer, VeraFeedback } from '@/components/vera/vera-answer'
+import type { VeraTopic } from '@/lib/ai/vera/recovery'
 import { confirmProposal } from '@/app/onboarding/vera-actions'
 import { streamConciergeTurn } from '@/components/vera/vera-stream'
 import { openSupport } from '@/components/support/support-launcher'
@@ -24,6 +26,8 @@ import { DockOrb, announceDockBusy } from '@/components/vera/dock-orb'
 interface Msg {
   from: 'vera' | 'you'
   text: string
+  feedbackTopic?: VeraTopic
+  retry?: string
 }
 
 export interface VeraOpeningSeed {
@@ -114,7 +118,7 @@ export function VeraChat({ opening, veraTease }: { opening: VeraOpeningSeed; ver
         },
       })
       setDraft('')
-      setMessages((m) => [...m, { from: 'vera', text: r.message }])
+      setMessages((m) => [...m, { from: 'vera', text: r.message, feedbackTopic: r.feedbackTopic, retry: r.recovery ? text : undefined }])
       setStage(r.stage)
       setProposals(r.proposals.filter((p) => p.tool !== 'draft_intro'))
       setSuggestions(r.suggestions)
@@ -133,13 +137,18 @@ export function VeraChat({ opening, veraTease }: { opening: VeraOpeningSeed; ver
   // the member knows nothing happened (SCAN-739). The bubble lands in the role="log" live region
   // below, so a screen reader hears the refusal too. A join_circle success redirects from the
   // action and resolves with nothing on the client, which is not a refusal.
+  const confirming = useRef(new Set<ProposedToolCall>())
   async function allow(p: ProposedToolCall) {
+    if (confirming.current.has(p)) return
+    confirming.current.add(p)
     setProposals((ps) => ps.filter((x) => x !== p))
     let res: Awaited<ReturnType<typeof confirmProposal>> | undefined
     try {
       res = await confirmProposal(p.tool, JSON.stringify(p.args))
     } catch {
-      res = { ok: false, error: 'That did not go through. Try again?' }
+      res = { ok: false, error: 'That did not go through. Try again? Check the current value first.' }
+    } finally {
+      confirming.current.delete(p)
     }
     if (res && !res.ok) {
       const reason = res.error || 'That did not go through. Try again?'
@@ -179,7 +188,11 @@ export function VeraChat({ opening, veraTease }: { opening: VeraOpeningSeed; ver
         {messages.map((m, i) => (
           <div key={i} className={m.from === 'you' ? 'flex justify-end' : 'flex justify-start'}>
             <div className={m.from === 'you' ? YOU_BUBBLE : VERA_BUBBLE}>
-              {m.text}
+              {m.from === 'vera' ? <VeraAnswer text={m.text} /> : m.text}
+              {m.feedbackTopic && <VeraFeedback topic={m.feedbackTopic} />}
+              {m.retry && i === messages.length - 1 && (
+                <button type="button" className="mt-2 block min-h-8 underline" disabled={pending} onClick={() => setInput(m.retry ?? '')}>Edit and retry</button>
+              )}
             </div>
           </div>
         ))}
@@ -275,6 +288,6 @@ export function VeraChat({ opening, veraTease }: { opening: VeraOpeningSeed; ver
 export const COMPANION_OPENING: VeraOpeningSeed = {
   message:
     "Hey, I'm Vera. I keep this place running, and I'm on your side. What's on your mind? I can help you find your people, sort out how something works, or just point you somewhere good.",
-  stage: 'greet',
+  stage: 'chat',
   suggestions: ['Find me a Circle', 'How does this work?', "I'm new here"],
 }

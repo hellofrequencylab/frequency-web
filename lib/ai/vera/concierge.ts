@@ -44,7 +44,7 @@ export function conciergeReply(stage: ConciergeStage, memberText: string): Conci
 
     case 'learn':
       return {
-        message: `Got it.${said ? " I'll remember that." : ''} Here's where you find your people. Pick a circle that doesn't scare you; showing up is the whole thing.`,
+        message: `Got it.${said ? " Want me to remember that?" : ''} Here's where you find your people. Pick a circle that doesn't scare you; showing up is the whole thing.`,
         stage: 'orient',
         // Capture what they came for, to confirm into memory (propose-and-confirm).
         proposals: said ? [{ tool: 'remember_fact', args: { fact: said, category: 'goals' } }] : [],
