@@ -16,12 +16,29 @@ function rows(input, hashes) {
   return out
 }
 function sameNames(a, b) { return a.size === b.size && [...a].every(([v, r]) => b.get(v)?.name === r.name) }
+// LIVE-4585. One reviewed restoration of two versions already present in production.
+// Allow no pending work in this mode. An independent, expiring main-side registration
+// must still match the complete diff and pass the same isolated staging requirements.
+const recoveryPins = new Map([
+  ['20270350399000', ['collective_room_calendar_entry', '5b544f2f7513ceca6f92a02198ea31eef400f226e6958a5adfceccd2d3b8e358']],
+  ['20270350400000', ['collective_room_reservations', '487d10db0bcfbffbdb1398d67dd64919d29c053ff2bdd975b2cc3f4da88966a0']],
+])
+function matchesAppliedRooms(number, base, head, live) {
+  if (number !== 6605 || base.size !== 991 || head.size !== 993 || !sameNames(head, live)) return false
+  for (const [v, [name, hash]] of recoveryPins) {
+    const file = head.get(v)
+    if (base.has(v) || file?.name !== name || file.sha256 !== hash || file.mode !== '100644') return false
+  }
+  return true
+}
 export function evaluateReadiness(facts, policy) {
   const base = rows(facts.baseRows, true), head = rows(facts.headRows, true), live = rows(facts.liveRows, false)
   if (!base || !head || !live) return fail('unknown_or_malformed_inventory')
   if (facts.event !== 'pull_request') return sameNames(head, live) ? { ok: true, status: 'strict_parity' } : fail('strict_main_parity')
   if (!facts.currentBase || (facts.baseSha !== facts.currentBase && facts.mainQuietSinceBase !== true) || !facts.sameRepository || facts.baseBranch !== 'main' || facts.headSha !== facts.currentHead) return fail('unknown_or_moving_base_head')
-  if (!sameNames(base, live)) return fail('base_live_drift')
+  const applied = !sameNames(base, live)
+  if (applied && (!matchesAppliedRooms(facts.pullRequest, base, head, live) || facts.baseSha !== facts.currentBase || facts.repository !== REPOSITORY || policy?.recovery !== 'applied-rooms-6605')) return fail('base_live_drift')
+  if (!applied && policy?.recovery != null) return fail('recovery_requires_applied_inventory')
   for (const [v, b] of base) {
     const h = head.get(v)
     if (!h || h.name !== b.name || h.sha256 !== b.sha256) return fail('historical_migration_changed')
@@ -50,6 +67,7 @@ export function evaluateReadiness(facts, policy) {
   const steps = policy.requiredSteps ?? ['Start local Supabase (applies all migrations)', 'Run pgTAP RLS/RPC tests', 'Refuse an unstated permanent skip in the TAP output', 'Real local service, anon and authenticated room API acceptance', 'Always destroy dispatched staging containers and volumes']
   if (!Array.isArray(steps) || steps.length < 5 || new Set(steps).size !== steps.length || !['Start local Supabase (applies all migrations)', 'Run pgTAP RLS/RPC tests', 'Refuse an unstated permanent skip in the TAP output', 'Always destroy dispatched staging containers and volumes'].every(name => steps.includes(name))) return fail('invalid_staging_contract')
   if (!Array.isArray(run.steps) || steps.some(name => run.steps.filter(s => s.name === name && s.conclusion === 'success').length !== 1)) return fail('incomplete_staging')
+  if (applied) return { ok: true, status: 'registered_already_applied', reconciled: added.map(r => r.version), mainRemainsStrict: true }
   return { ok: true, status: 'registered_pending_apply', pending: added.map(r => r.version), mainRemainsStrict: true }
 }
 
@@ -158,7 +176,7 @@ export async function collectReadiness({ env, event, git, api, ledger, collector
   const baseRows = inventory(baseSha), headRows = inventory(headSha)
   const liveRows = await ledger()
   const baseInventory = rows(baseRows, true), headInventory = rows(headRows, true), liveInventory = rows(liveRows, false)
-  requireFact(baseInventory && headInventory && liveInventory && sameNames(baseInventory, liveInventory), 'current main/production drift')
+  requireFact(baseInventory && headInventory && liveInventory && (sameNames(baseInventory, liveInventory) || matchesAppliedRooms(number, baseInventory, headInventory, liveInventory)), 'current main/production drift')
   for (const [version, old] of baseInventory) {
     const current = headInventory.get(version)
     requireFact(current && current.name === old.name && current.sha256 === old.sha256 && current.mode === old.mode, 'historical SQL changed')
@@ -199,7 +217,7 @@ export async function collectReadiness({ env, event, git, api, ledger, collector
   const firstLive = rows(liveRows, false), currentLive = rows(currentLiveRows, false)
   requireFact(firstLive && currentLive && sameNames(firstLive, currentLive), 'production ledger moved during proof collection')
   requireFact(currentPr.state === 'open' && !currentPr.draft && currentPr.base.ref === 'main' && currentPr.head.repo?.full_name === REPOSITORY && currentPr.head.sha === headSha && currentPr.base.sha === baseSha && await quiet(currentMain.commit.sha), 'PR moved during proof collection')
-  const decision = evaluateReadiness({ event: 'pull_request', repository: REPOSITORY, sameRepository: true, baseBranch: 'main', baseSha, currentBase: currentMain.commit.sha, mainQuietSinceBase: true, headSha, currentHead: currentPr.head.sha, baseRows, headRows, liveRows, migrationChanges: reviewedChanges.filter(c => c.file.startsWith('supabase/migrations/')), reviewedChanges, staging }, { trustedMainSnapshot: true, baseSha, registrations: registration.migrations, reviewedChanges: registration.reviewedChanges, requiredSteps: registration.requiredSteps, orderingExceptions: registration.orderingExceptions })
+  const decision = evaluateReadiness({ event: 'pull_request', pullRequest: number, repository: REPOSITORY, sameRepository: true, baseBranch: 'main', baseSha, currentBase: currentMain.commit.sha, mainQuietSinceBase: true, headSha, currentHead: currentPr.head.sha, baseRows, headRows, liveRows, migrationChanges: reviewedChanges.filter(c => c.file.startsWith('supabase/migrations/')), reviewedChanges, staging }, { trustedMainSnapshot: true, baseSha, registrations: registration.migrations, recovery: registration.recovery, reviewedChanges: registration.reviewedChanges, requiredSteps: registration.requiredSteps, orderingExceptions: registration.orderingExceptions })
   return { ...decision, proof: { baseSha, headSha, collectorSha256, policySha256: hashBytes(blob(baseSha, POLICY_PATH)), registrationSha256: hashBytes(JSON.stringify(registration)), stagingRunId: run.id, stagingAttempt: run.run_attempt, workflowSha256: registration.workflowSha256 } }
 }
 
@@ -236,9 +254,10 @@ async function main() {
   }
   const { publishReadiness } = await import('./publish-migration-readiness.mjs')
   const result = await publishReadiness({ ...collectorArgs, publisherSha256: hashBytes(readFileSync(new URL('./publish-migration-readiness.mjs', import.meta.url))), evaluate: () => collectReadiness(collectorArgs) })
-  requireFact(result.ok && ['strict_parity', 'registered_pending_apply', 'not_applicable'].includes(result.status), `migration readiness refused: ${result.reason ?? result.status}`)
+  requireFact(result.ok && ['strict_parity', 'registered_pending_apply', 'registered_already_applied', 'not_applicable'].includes(result.status), `migration readiness refused: ${result.reason ?? result.status}`)
   if (result.status === 'not_applicable') { console.log('No migration-directory change; readiness fallback only, production ledger NOT compared.'); return }
   if (result.status === 'strict_parity') { console.log('Migration PR historical SQL unchanged; current main/production strict parity VERIFIED.'); return }
+  if (result.status === 'registered_already_applied') { console.log('Verified #6605 against production and isolated staging. Both room migrations already applied. No SQL to run.'); return }
   console.log(`Migration PR staging VERIFIED; ${result.pending.length} exact registered migration(s) PENDING APPLY. Production was NOT changed. Main remains strict.`)
 }
 if (invokedDirectly(import.meta.url)) main().catch(error => {

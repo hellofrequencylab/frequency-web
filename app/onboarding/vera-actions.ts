@@ -76,11 +76,20 @@ export async function conciergeTurn(stage: string, memberText: string, history: 
   return runConciergeTurn(body.stage, body.text, body.history, { ip, space: body.space })
 }
 
-export async function rateVeraReply(reason: Feedback, topic: VeraTopic): Promise<boolean> {
+export async function rateVeraReply(reason: Feedback, topic: VeraTopic, refs?: string[]): Promise<boolean> {
   if (typeof reason !== 'string' || !Object.hasOwn(FEEDBACK, reason) || !TOPICS.includes(topic)) return false
   const profileId = await callerProfileId()
   if (!profileId || !(await rateLimitOk('vera-feedback', profileId, 12, '60 s'))) return false
-  return recordQuality(profileId, reason, topic)
+  return recordQuality(profileId, reason, topic, refs)
+}
+
+// A separate, deliberately identified support request. Never copy the chat.
+export async function sendVeraCorrection(reason: Feedback, note: string, consent: boolean, refs?: string[]) {
+  if (consent !== true) return null
+  const me = await getCallerProfile()
+  if (!me || !(await rateLimitOk('vera-correction', me.id, 3, '60 s'))) return null
+  const { fileCorrection } = await import('@/lib/ai/vera/feedback-correction')
+  return fileCorrection(me.id, reason, note, refs).catch(() => null)
 }
 
 /** The member confirmed a proposed write — execute it (consent-gated). `message` is what Vera says once a
@@ -138,9 +147,9 @@ async function applyProposal(profileId: string, tool: string, argsJson: string):
     revalidatePath('/people', 'layout')
   }
   if (tool === 'remember_fact' && result.ok) {
-    revalidatePath('/settings/notifications')
+    revalidatePath('/settings')
     revalidatePath('/feed')
-    return { ok: true, message: 'Saved to your Vera memory. [Review it](/settings/notifications).' }
+    return { ok: true, message: 'Saved to your Vera memory. [Review it](/settings#privacy).' }
   }
   return result
 }

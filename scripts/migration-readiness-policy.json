@@ -2,6 +2,159 @@
   "version": 1,
   "registrations": [
     {
+      "pullRequest": 6603,
+      "expiresAt": "2026-12-23T23:59:59Z",
+      "migrations": [
+        {
+          "file": "supabase/migrations/20270350500000_vera_memory_consent.sql",
+          "sha256": "df94994a5617e24ac71250a08c7403ed0376068652bd641f83e2550f6802d6b7"
+        }
+      ],
+      "reviewedChanges": [
+        {
+          "file": "docs/ledger/rows/LIVE-4554.json",
+          "status": "added",
+          "sha256": "31451be2f8754c4a2dba4befe5a392598b76e419d4aba30ce455bf2296080c1c",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "docs/ledger/rows/LIVE-4564.json",
+          "status": "added",
+          "sha256": "9f15386983a336ff136e01e07e144f712715f344ffd0a0757e58796d8344645b",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/ai/complete.ts",
+          "status": "modified",
+          "sha256": "ce1d552a33ef9108ebbec5a24556a02159058f98db82aecf4fe907f1218659ed",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/ai/memory-epoch.test.ts",
+          "status": "added",
+          "sha256": "e1f6a77d070ec2315e41e730a6cf0fc62cb941e46ca3914ec9860df4137f4d2b",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/ai/memory-summary-freshness.test.ts",
+          "status": "added",
+          "sha256": "aadd171e89785d7d3e196eea84c52c97c57d2659e2d84ea39aa6216b1e64c4db",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/ai/memory-summary.ts",
+          "status": "modified",
+          "sha256": "752bd5b9f0af10db1f10a1854d6d36fbb020ee5e226a58441b2adb059793af32",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/ai/memory.ts",
+          "status": "modified",
+          "sha256": "b7d33775d732d4b6ee4bcbd05a05b1db0fe32ee1c5d4b387db1bce4b13a73267",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/consent/consent.ts",
+          "status": "modified",
+          "sha256": "0ca89f313527c00a6265fd669f8a7b1942cc4fb9869f8f3f000d58228c6773d1",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/database.types.ts",
+          "status": "modified",
+          "sha256": "9ffe2e2c1755704f7ca10c3985d3a58b7a4da9d6fb905080d61d6f1d5302ff8d",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "scripts/function-grants.txt",
+          "status": "modified",
+          "sha256": "e28a690c30f0de49303657be2810a5ae15b1221c4130f23ff3221f4a2900199a",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "scripts/probes/vera/memory-consent-guard.mjs",
+          "status": "added",
+          "sha256": "19511bcdf306c25e1a3b03803601182dba345b542f5b8c5e3cf643e1ab16d448",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "scripts/probes/vera/summary-freshness.mjs",
+          "status": "added",
+          "sha256": "043d137b7836df7944694d093aa15c38967d07cfc8b251cf15b5bc687a7a340e",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "scripts/rls-deny-all.txt",
+          "status": "modified",
+          "sha256": "6afea39891dfc057949c32d483c2b937751f0d06965b0fbca4e61356fe1a72af",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "scripts/rls-deny-surface.txt",
+          "status": "modified",
+          "sha256": "45ec443a83cd4e69fe9ae429f2b3fbc1b96c132fb0a98625db5ebc03582d7505",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "scripts/table-grants.txt",
+          "status": "modified",
+          "sha256": "4de061474021a46a0ba18939cbb3f8772d2facd41f6527c57fbe8f922c23e588",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "supabase/migrations/20270350500000_vera_memory_consent.sql",
+          "status": "added",
+          "sha256": "df94994a5617e24ac71250a08c7403ed0376068652bd641f83e2550f6802d6b7",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "supabase/tests/money_trust_vera_policy_matrix.test.sql",
+          "status": "modified",
+          "sha256": "11871982da7d6e3f8e28e36799710a3d9c602c44f4010c7f2b61172281246026",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "supabase/tests/vera_memory_consent.test.sql",
+          "status": "added",
+          "sha256": "aee12097461ae659dbd0ce1b8ac08ae2bba24156c5edded41bdaed7e707cccea",
+          "baseMode": "000000",
+          "headMode": "100644"
+        }
+      ],
+      "workflowPath": ".github/workflows/db-tests.yml",
+      "workflowSha256": "c75247647a7fe4d4e032bc7afd7d5f2711747394d21d2390da5a8feb853c4fb7",
+      "apiAcceptanceStep": "Real local service, anon and authenticated room API acceptance",
+      "requiredSteps": [
+        "Start local Supabase (applies all migrations)",
+        "Run pgTAP RLS/RPC tests",
+        "Refuse an unstated permanent skip in the TAP output",
+        "Real local service, anon and authenticated room API acceptance",
+        "Real local service, anon and authenticated Launch API acceptance",
+        "Real local service, anon and authenticated calendar suite API acceptance",
+        "Real local service, anon and authenticated analytics experiment API acceptance",
+        "Real local service, anon and authenticated growth API acceptance",
+        "Real local service, anon and authenticated Quest support API acceptance",
+        "Always destroy dispatched staging containers and volumes"
+      ]
+    },
+    {
       "pullRequest": 4960,
       "expiresAt": "2026-11-16T23:59:59Z",
       "migrations": [
@@ -11757,6 +11910,185 @@
         "Real local service, anon and authenticated calendar suite API acceptance",
         "Always destroy dispatched staging containers and volumes"
       ]
+    },
+    {
+      "pullRequest": 6605,
+      "expiresAt": "2026-12-23T23:59:59Z",
+      "migrations": [
+        {
+          "file": "supabase/migrations/20270350399000_collective_room_calendar_entry.sql",
+          "sha256": "5b544f2f7513ceca6f92a02198ea31eef400f226e6958a5adfceccd2d3b8e358"
+        },
+        {
+          "file": "supabase/migrations/20270350400000_collective_room_reservations.sql",
+          "sha256": "487d10db0bcfbffbdb1398d67dd64919d29c053ff2bdd975b2cc3f4da88966a0"
+        }
+      ],
+      "reviewedChanges": [
+        {
+          "file": "app/(main)/spaces/[slug]/rooms/page.tsx",
+          "status": "added",
+          "sha256": "dc9876a8f6b8236f59ce1ff467c16f1ba914e5e7d458c4bef8cacaaf643bacb8",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "components/sites/room-panel.module.css",
+          "status": "added",
+          "sha256": "27458b2ee3dc8addb468c8b421b66d6194fe204b6597d2443068b6ab1d885f8e",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "components/sites/room-panel.test.tsx",
+          "status": "added",
+          "sha256": "980b8d20021d69db63ba19d4a04d4250bccfdfa59999449c6400eeede5967215",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "components/sites/room-panel.tsx",
+          "status": "added",
+          "sha256": "84ff81cb5ad74fff38fbef91260a274863aad3b26f4a7e6d9f0c2fa32ecb0ef1",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "components/sites/room-settings.tsx",
+          "status": "added",
+          "sha256": "6dd0e7b557a882d83a30e8c4bc4a45a09d376834b774861ea55c8434efeb64d8",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "components/sites/shear-collective-map.tsx",
+          "status": "modified",
+          "sha256": "bcc53ce1fa812bfc85b076c3124d51004c47ea20a4781217afb86e59a8efb3c1",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "components/sites/site-page.tsx",
+          "status": "modified",
+          "sha256": "e8019cb46751828eb145bdaefbc31a34f1ac84633deb7ce77fde7d6f563a8921",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "docs/ledger/rows/LIVE-4560.json",
+          "status": "added",
+          "sha256": "0a400a32b91f5348a2af80f1ea5480f9cfb6e7d203b303842ad958361bdf17cd",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/notifications/registry.ts",
+          "status": "modified",
+          "sha256": "ef24338c61166b89123cbeccf3c39f24b467832ccf6b71179c1b4d4a285a7857",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/security/member-routes.generated.ts",
+          "status": "modified",
+          "sha256": "8c012c748c31006207037ae4db30fb7d505854677d2e3e4ff24f288b4ca7813b",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/sites/room-actions.ts",
+          "status": "added",
+          "sha256": "cc2bafafea746d63c74244835bb58ba99b64e9b518616b779924038149eb5da4",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/sites/room-model.test.ts",
+          "status": "added",
+          "sha256": "fa9c48b543d5f8ec3f60e1476a9028cf13664fc76d37957aba01be5ac9f93864",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/sites/room-model.ts",
+          "status": "added",
+          "sha256": "032031b1f844dc101fa80de17e7229f612afeb590572dfd8665e9e49525d445a",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/sites/room-reservations.ts",
+          "status": "added",
+          "sha256": "616fed78ac64aa7723f43ac81d3e96af49756bc5d152993d0f56cd6e7f5951d6",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "scripts/admin-client-baseline.txt",
+          "status": "modified",
+          "sha256": "e3e40b07ddded0fbc0229513374f1a4c9eb00a940e92772e1b8a88456aa6528f",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "scripts/check-schema-contract.mjs",
+          "status": "modified",
+          "sha256": "34036f7898d4f2fb17231ef87ce2e83e54b0e47ef49de598a4a33e056a679572",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "scripts/function-grants.txt",
+          "status": "modified",
+          "sha256": "07c614e66a902f62a7cdacbe1a3cb0c9a461b611742c7a29d12f8e02dd843a81",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "scripts/rls-deny-all.txt",
+          "status": "modified",
+          "sha256": "c4d6118b003294ce77581d4696dfc759f0d9149b4375b7c288a387954637103e",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "scripts/table-grants.txt",
+          "status": "modified",
+          "sha256": "10c3c2749bdf1ecec0269f19962f6d1590e520a2abba642311bfebad3168afd9",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "supabase/migrations/20270350399000_collective_room_calendar_entry.sql",
+          "status": "added",
+          "sha256": "5b544f2f7513ceca6f92a02198ea31eef400f226e6958a5adfceccd2d3b8e358",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "supabase/migrations/20270350400000_collective_room_reservations.sql",
+          "status": "added",
+          "sha256": "487d10db0bcfbffbdb1398d67dd64919d29c053ff2bdd975b2cc3f4da88966a0",
+          "baseMode": "000000",
+          "headMode": "100644"
+        }
+      ],
+      "workflowPath": ".github/workflows/db-tests.yml",
+      "workflowSha256": "c75247647a7fe4d4e032bc7afd7d5f2711747394d21d2390da5a8feb853c4fb7",
+      "apiAcceptanceStep": "Real local service, anon and authenticated room API acceptance",
+      "requiredSteps": [
+        "Start local Supabase (applies all migrations)",
+        "Run pgTAP RLS/RPC tests",
+        "Refuse an unstated permanent skip in the TAP output",
+        "Real local service, anon and authenticated room API acceptance",
+        "Real local service, anon and authenticated Launch API acceptance",
+        "Real local service, anon and authenticated calendar suite API acceptance",
+        "Real local service, anon and authenticated analytics experiment API acceptance",
+        "Real local service, anon and authenticated growth API acceptance",
+        "Real local service, anon and authenticated Quest support API acceptance",
+        "Always destroy dispatched staging containers and volumes"
+      ],
+      "recovery": "applied-rooms-6605"
     }
   ]
 }

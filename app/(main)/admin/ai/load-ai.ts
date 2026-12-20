@@ -11,6 +11,19 @@ export type AiTokenSplit = { promptTokens: number; outputTokens: number; cacheRe
 export type AiFeatureRow = { feature: string; spent: number; reserved: number; uncertain: number; pendingIds: string[]; cap: number; tokens: AiTokenSplit | null }
 export type AiSwitchEvent = { id: string; value: boolean; source: string; createdAt: string | null; who: string }
 
+// The RPC can return Postgres numeric values as strings. Do not coerce missing fields to zero.
+function readAmount(raw: unknown): number {
+  const value = typeof raw === 'string' && /^\d+(?:\.\d+)?$/.test(raw) ? Number(raw) : raw
+  if (typeof value !== 'number' || !Number.isFinite(value) || value < 0) throw new Error('Invalid AI accounting amount')
+  return value
+}
+
+function tokenCount(raw: unknown): number {
+  const value = readAmount(raw)
+  if (!Number.isSafeInteger(value)) throw new Error('Invalid AI token count')
+  return value
+}
+
 // "AI controls" data for the /admin/ai page and the in-place Platform·AI module
 // (ADR-149). Returns plain, serializable shapes (no Maps): the master-switch state,
 // per-feature spend-vs-cap rows, the help-index chunk count, and the resolved switch
@@ -26,10 +39,12 @@ export async function getAiControlsData() {
     const { data, error } = await accountingRpc(admin, 'ai_budget_status_today', undefined)
     if (error || !Array.isArray(data)) throw new Error('AI accounting read unavailable')
     for (const row of data) {
-      if ([row.spent, row.reserved, row.uncertain].some((value) => value === null || value === undefined)) throw new Error('Missing AI accounting totals')
-      const spent = Number(row.spent), reserved = Number(row.reserved), uncertain = Number(row.uncertain)
-      if ([spent, reserved, uncertain].some((value) => !Number.isFinite(value) || value < 0)) throw new Error('Invalid AI accounting totals')
-      costs.set(row.feature, { spent, reserved, uncertain, pendingIds: row.pending_ids ?? [] })
+      if (typeof row.feature !== 'string' || !row.feature.trim() || costs.has(row.feature)) throw new Error('Invalid AI accounting feature')
+      const pendingIds = row.pending_ids ?? []
+      if (!Array.isArray(pendingIds) || pendingIds.some(id => typeof id !== 'string')) throw new Error('Invalid pending references')
+      costs.set(row.feature, {
+        spent: readAmount(row.spent), reserved: readAmount(row.reserved), uncertain: readAmount(row.uncertain), pendingIds,
+      })
     }
   } catch {
     accountingAvailable = false
@@ -45,11 +60,11 @@ export async function getAiControlsData() {
       if (error || !Array.isArray(data)) throw new Error('AI token split unavailable')
       for (const row of data) {
         const split: AiTokenSplit = {
-          promptTokens: Number(row.prompt_tokens), outputTokens: Number(row.output_tokens),
-          cacheReadTokens: Number(row.cache_read_tokens), cacheCreationTokens: Number(row.cache_creation_tokens),
-          splitRows: Number(row.split_rows), unsplitRows: Number(row.unsplit_rows),
+          promptTokens: tokenCount(row.prompt_tokens), outputTokens: tokenCount(row.output_tokens),
+          cacheReadTokens: tokenCount(row.cache_read_tokens), cacheCreationTokens: tokenCount(row.cache_creation_tokens),
+          splitRows: tokenCount(row.split_rows), unsplitRows: tokenCount(row.unsplit_rows),
         }
-        if (Object.values(split).some((value) => !Number.isFinite(value) || value < 0)) throw new Error('Invalid AI token split')
+        if (split.cacheReadTokens + split.cacheCreationTokens > split.promptTokens || tokens.has(row.feature)) throw new Error('Invalid AI token split')
         tokens.set(row.feature, split)
       }
     } catch {

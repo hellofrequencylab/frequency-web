@@ -44,12 +44,12 @@ const areas = {
     ],
   },
   rooms: {
-    name: 'Room rentals', note: 'For one client or a group', action: 'Compare the rooms',
+    name: 'Room rentals', note: 'For one client or a group', action: 'Check room times',
     icon: 'M4 21V10a8 8 0 0 1 16 0v11M2 21h20M8 21V10a4 4 0 0 1 8 0v11m-3-6h.2',
     lead: 'Choose the space that fits your session. You can rent by the hour without joining the Collective.',
     details: [
       ['Main gathering room', 'Teach a class, host a circle or lead a sound bath. The hourly rate is $100, or $50 for members.'],
-      ['Private healing room', 'Meet one client at a time. Members pay $20 an hour. Ask about the public rate when requesting a date.'],
+      ['Private rooms', 'Choose a room for a one-to-one session. The hourly rate is $45, or $20 for members. Select a time to hold it for staff review.'],
     ],
   },
   memberships: {
@@ -58,7 +58,7 @@ const areas = {
     lead: 'If you see clients or teach here regularly, compare the monthly plan with hourly room rentals.',
     details: [
       ['Practitioner membership', 'The $49 monthly plan includes priority reservations, setup time and member room rates.'],
-      ['Getting started', 'Tell us about your practice, the room you’d like and how often you plan to use it.'],
+      ['Practice setup', 'Ask us about a Spotlight profile, your own website and online booking. The optional software is priced separately.'],
     ],
   },
   collective: {

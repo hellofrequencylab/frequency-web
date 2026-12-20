@@ -1,0 +1,24 @@
+{
+  "id": "LIVE-4584",
+  "title": "Send Vera memory confirmations to Settings Privacy",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "app/onboarding/vera-actions.ts",
+    "ref": "Signed-in Vera and FlowWeb acceptance. Claim on #4306 comment 7895645772."
+  },
+  "detail": "Vera links successful saves directly to the member’s memory controls in Privacy and refreshes the actual settings route. Failed saves keep the original error.",
+  "verify": {
+    "kind": "grep-present",
+    "pattern": "/settings#privacy",
+    "paths": [
+      "app/onboarding/vera-actions.ts"
+    ],
+    "evidence": "Signed-in browser verified What Vera remembers in Privacy. The confirmation test reproduced the Notifications link before repair and verifies success and failure responses.",
+    "checked": "2026-12-20"
+  },
+  "closed": "2026-12-20",
+  "wave": "W7"
+}

@@ -101,6 +101,8 @@ export interface EventDetails {
 /** What the AI extraction (vision scan or text assist) yields — already coerced
  *  to a safe, fully-populated shape by coerceEventExtraction(). */
 export interface ExtractedEvent {
+  /** Review-only values. Never included in the saved draft. */
+  reviewDifferences?: { field: 'Date' | 'Time' | 'Location' | 'Title' | 'Price'; first: string; second: string }[]
   title: string
   /** A clean 1-2 sentence description, voice-canon (no hype, no em dashes). */
   description: string

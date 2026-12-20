@@ -168,7 +168,7 @@ export function JourneySettings(props: JourneySettingsProps) {
   const [sequential, setSequential] = useState(props.initialSequential ?? false)
 
   // The publish flow is shared with the Inspector rail (ADR-1246), so it lives in one hook below.
-  const { visibility, status, review, reviewing, celebrate, publishError, changeVisibility, resubmitForReview } =
+  const { visibility, status, review, reviewError, reviewing, celebrate, publishError, changeVisibility, resubmitForReview } =
     useJourneyPublishing({
       planId: props.planId,
       initialVisibility: props.initialVisibility,
@@ -517,8 +517,8 @@ export function JourneySettings(props: JourneySettingsProps) {
 
       {/* Vera's rank gate — coaching for the author. Publishing is open; this is only about
           whether finishing this Journey can count toward season rank. Shown once it's public. */}
-      {visibility === 'public' && (review || reviewing) && (
-        <VeraRankPanel review={review} reviewing={reviewing} onResubmit={resubmitForReview} />
+      {visibility === 'public' && (review || reviewing || reviewError) && (
+        <VeraRankPanel review={review} error={reviewError} reviewing={reviewing} onResubmit={resubmitForReview} />
       )}
 
       {saveError && (
@@ -564,43 +564,76 @@ export function useJourneyPublishing({
   const [review, setReview] = useState<StoredVeraReview | null>(initialReview)
   const [reviewing, setReviewing] = useState(false)
 
+  const [reviewError, setReviewError] = useState<string | null>(null)
+  const request = useRef(0)
+  const connectivityError = 'Vera could not confirm the rank review. Refresh and try again.'
+
   const changeVisibility = (v: PlanVisibility) => {
+    const current = ++request.current
     const prev = visibility
     setVisibility(v)
     setPublishError(null)
-    if (v === 'public') setReviewing(true)
+    setCelebrate(null)
+    setReview(null)
+    setReviewError(null)
+    setReviewing(v === 'public')
     start(async () => {
-      const res = await setJourneyVisibility(planId, v)
-      if (isError(res)) {
+      try {
+        const res = await setJourneyVisibility(planId, v)
+        if (current !== request.current) return
+        if (isError(res)) {
+          setVisibility(prev)
+          setPublishError(res.error)
+          if (prev === 'public') setReviewError(connectivityError)
+        } else {
+          setStatus(res.data.status)
+          if (v === 'public') {
+            setCelebrate(res.data.status === 'approved' ? 'live' : 'review')
+            setTimeout(() => setCelebrate(null), 3500)
+            setReview(res.data.review)
+            setReviewError(res.data.reviewError ?? null)
+          }
+        }
+      } catch {
+        if (current !== request.current) return
         setVisibility(prev)
-        setPublishError(res.error)
-      } else {
-        setStatus(res.data.status)
-        if (v === 'public') {
-          const live = res.data.status === 'approved'
-          setCelebrate(live ? 'live' : 'review')
-          setTimeout(() => setCelebrate(null), 3500)
-          setReview(res.data.review)
+        setPublishError('Could not confirm visibility. Refresh and try again.')
+        if (prev === 'public') setReviewError(connectivityError)
+      } finally {
+        if (current === request.current) {
+          setReviewing(false)
+          router.refresh()
         }
       }
-      setReviewing(false)
-      router.refresh()
     })
   }
 
-  // Re-run Vera's rank gate after editing a published Journey (resubmit). Re-reviewing keeps a
-  // stale approval from surviving a material change.
+  // Do not display a prior approval during a retry, or restore one after a
+  // visibility change supersedes the review.
   const resubmitForReview = () => {
+    if (reviewing || visibility !== 'public') return
+    const current = ++request.current
+    setReview(null)
+    setReviewError(null)
     setReviewing(true)
     start(async () => {
-      const res = await submitJourneyForReview(planId)
-      if (!isError(res)) setReview(res.data.review)
-      setReviewing(false)
-      router.refresh()
+      try {
+        const res = await submitJourneyForReview(planId)
+        if (current !== request.current) return
+        if (isError(res)) setReviewError(res.error)
+        else setReview(res.data.review)
+      } catch {
+        if (current === request.current) setReviewError(connectivityError)
+      } finally {
+        if (current === request.current) {
+          setReviewing(false)
+          router.refresh()
+        }
+      }
     })
   }
 
-  return { visibility, status, review, reviewing, celebrate, publishError, changeVisibility, resubmitForReview }
+  return { visibility, status, review, reviewError, reviewing, celebrate, publishError, changeVisibility, resubmitForReview }
 }
 
 /** The moment-after-publish banner: live in the library, or submitted for a Guide's review. */
@@ -774,18 +807,28 @@ function TouchpointForm({
  *  again). All tokens only; no hex, no hardcoded sizes. */
 export function VeraRankPanel({
   review,
+  error,
   reviewing,
   onResubmit,
 }: {
   review: StoredVeraReview | null
+  error?: string | null
   reviewing: boolean
   onResubmit: () => void
 }) {
-  if (reviewing && !review) {
+  if (reviewing) {
     return (
       <div className="flex items-center gap-2 rounded-card border border-border bg-canvas px-4 py-3 text-body-sm text-muted">
         <Sparkles className="h-4 w-4 shrink-0 animate-pulse text-primary-strong" aria-hidden /> Vera is reading your
         Journey to see if it can count toward rank.
+      </div>
+    )
+  }
+  if (error) {
+    return (
+      <div className="space-y-2">
+        <p role="alert" className="text-body-sm text-danger">{error}</p>
+        <Button type="button" onClick={onResubmit} variant="secondary" size="sm">Retry rank review</Button>
       </div>
     )
   }
@@ -801,7 +844,7 @@ export function VeraRankPanel({
       : { border: 'border-warning/50', bg: 'bg-warning-bg', text: 'text-warning', Icon: Sparkles }
 
   const headline = approved
-    ? 'Vera added this to the ranked library. Finishing it now counts toward rank.'
+    ? 'Vera approved this Journey for season rank. Library publication is reviewed separately.'
     : pending
       ? "Vera couldn't reach a verdict this time, so it isn't counting toward rank yet."
       : "Vera's notes before this can count toward rank:"
@@ -821,18 +864,10 @@ export function VeraRankPanel({
           ))}
         </ul>
       )}
-      {!approved && (
-        <Button
-          type="button"
-          onClick={onResubmit}
-          disabled={reviewing}
-          variant="secondary"
-          size="sm"
-        >
-          <RefreshCw className={`h-4 w-4 ${reviewing ? 'animate-spin' : ''}`} aria-hidden />
-          {reviewing ? 'Vera is reviewing' : 'Revise and submit for review'}
-        </Button>
-      )}
+      <Button type="button" onClick={onResubmit} variant="secondary" size="sm">
+        <RefreshCw className="h-4 w-4" aria-hidden />
+        {approved ? 'Review my changes' : pending ? 'Retry rank review' : 'Revise and submit for review'}
+      </Button>
     </div>
   )
 }

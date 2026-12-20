@@ -59,6 +59,7 @@ interface NodeLayoutStoreValue {
   edit: (change: (layout: NodeLayout) => NodeLayout) => void
   undo: () => void
   canUndo: boolean
+  applyReviewed: (base: NodeLayout, next: NodeLayout) => boolean
   /** Seed from a persisted node document. The first seed wins. */
   seed: (layout: NodeLayout) => void
   saving: boolean
@@ -174,23 +175,31 @@ export function NodeLayoutProvider({ identity, save, children }: { identity?: st
   )
 
   const edit = useCallback(
-    (change: (current: NodeLayout) => NodeLayout) => {
+    (change: (current: NodeLayout) => NodeLayout, separate = false) => {
       syncSubject()
       const current = latest.current
       if (!current) return
       const next = change(current)
       if (next === current) return
       const now = Date.now()
-      if (now - lastPushAt.current > COALESCE_MS) {
+      if (separate || now - lastPushAt.current > COALESCE_MS) {
         history.current.push(current)
         if (history.current.length > HISTORY_MAX) history.current.shift()
         setCanUndo(true)
       }
-      lastPushAt.current = now
+      lastPushAt.current = separate ? Number.NEGATIVE_INFINITY : now
       commit(next)
     },
     [commit, syncSubject],
   )
+
+  // A reviewed group cannot coalesce with typing on either side of the acceptance.
+  const applyReviewed = useCallback((base: NodeLayout, next: NodeLayout) => {
+    syncSubject()
+    if (latest.current !== base) return false
+    edit(() => next, true)
+    return true
+  }, [edit, syncSubject])
 
   const undo = useCallback(() => {
     syncSubject()
@@ -224,7 +233,7 @@ export function NodeLayoutProvider({ identity, save, children }: { identity?: st
 
   return (
     <NodeLayoutCtx.Provider
-      value={{ seeded: layout !== null, layout, selectedNid, select, selectedItemIndex, selectItem, device, setDevice, previewEpoch, refreshPreview, edit, undo, canUndo, seed, saving, dirty, error, capReached }}
+      value={{ seeded: layout !== null, layout, selectedNid, select, selectedItemIndex, selectItem, device, setDevice, previewEpoch, refreshPreview, edit, applyReviewed, undo, canUndo, seed, saving, dirty, error, capReached }}
     >
       {children}
     </NodeLayoutCtx.Provider>

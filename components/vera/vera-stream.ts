@@ -2,8 +2,8 @@
 // chat body and the onboarding lightbox) call `streamConciergeTurn` instead of the server action
 // directly: it opens the NDJSON door at /api/vera/turn, hands every prose delta to `onDelta`, and
 // resolves with the same `ConciergeTurnResult` the action returns. When the door cannot be opened
-// (a 429, a proxy that refuses to stream, an old build) it falls back to the action, so a member
-// on any network still gets the whole reply; it just arrives at once.
+// (a proxy that refuses to stream or an old build) it falls back to the action. A rate limit
+// always stops the turn. The interactive clients recover explicitly once a stream has opened.
 //
 // Client-safe on purpose: TYPE imports only from the server modules, no globals beyond fetch, no
 // SDK. Pure parsing lives in `createLineReader` + `parseTurnEvent` so it is unit-tested without a browser.
@@ -16,6 +16,8 @@ import type { VeraTurnEvent } from '@/app/api/vera/turn/route'
 export interface StreamHandlers {
   /** Prose as it arrives. `round` moves when Vera starts a fresh reply after a tool ran; the
    *  consumer resets its draft on a round change and appends within one. */
+  /** Interactive surfaces offer manual retry instead of accepting a partial answer. */
+  incomplete?: 'recover'
   onDelta: (text: string, round: number) => void
 }
 
@@ -91,6 +93,7 @@ export async function streamConciergeTurn(
   }
   if (!res.ok || !res.body) return blocking()
 
+  if (res.body.locked) return recoverChat(text, 'error')
   const reader = res.body.getReader()
   const decoder = new TextDecoder()
   const lines = createLineReader()
@@ -102,6 +105,7 @@ export async function streamConciergeTurn(
     const ev = parseTurnEvent(raw)
     if (!ev) return null
     if (ev.t === 'delta') {
+      if (typeof ev.text !== 'string' || !Number.isInteger(ev.round) || ev.round < 0) return recoverChat(text, 'error')
       if (ev.round !== round) {
         round = ev.round
         draft = ''
@@ -112,6 +116,14 @@ export async function streamConciergeTurn(
       return null
     }
     if (ev.t === 'final') {
+      // A final marker alone is not a usable answer. Never offer a damaged
+      // proposal, render an object as a chip or repeat an already handled turn.
+      if (typeof ev.message !== 'string' || !ev.message.trim() || typeof ev.stage !== 'string' ||
+          typeof ev.done !== 'boolean' || !Array.isArray(ev.suggestions) ||
+          !ev.suggestions.every(s => typeof s === 'string') || !Array.isArray(ev.proposals) ||
+          !ev.proposals.every(p => p && typeof p.tool === 'string' && p.tool.trim() &&
+            p.args && typeof p.args === 'object' && !Array.isArray(p.args) &&
+            (p.label === undefined || typeof p.label === 'string'))) return recoverChat(text, 'error')
       const { t: _t, ...result } = ev
       return result
     }
@@ -134,10 +146,15 @@ export async function streamConciergeTurn(
       if (done || broken) break
     }
   } catch {
-    // fall through to the partial-reply path below
+    // Recover below when the connection closes mid-answer.
+  } finally {
+    void reader.cancel().catch(() => {})
+    reader.releaseLock()
   }
 
-  // No final event. If nothing streamed, the door never really opened: take the blocking path.
+  // The server can already have started work even when the first token never arrived.
+  // Interactive clients retry only on request. Preserve the text-only transport fallback.
+  if (handlers.incomplete === 'recover') return recoverChat(text, 'error')
   if (!sawDelta) return blocking()
   return { message: draft.trim(), stage: 'chat', proposals: [], suggestions: [], done: false }
 }

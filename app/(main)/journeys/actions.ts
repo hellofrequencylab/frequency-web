@@ -20,6 +20,7 @@ import {
   duplicatePlan,
   planAuthorId,
   planMeta,
+  beginVeraReview,
   applyVeraReview,
   deletePlan,
   normalizeJourneyMeeting,
@@ -538,7 +539,7 @@ async function launchPathFor(planId: string): Promise<string | null> {
 export async function setJourneyVisibility(
   planId: string,
   visibility: PlanVisibility,
-): Promise<ActionResult<{ status: PlanStatus; review: StoredVeraReview | null; next: string | null }>> {
+): Promise<ActionResult<{ status: PlanStatus; review: StoredVeraReview | null; reviewError?: string; next: string | null }>> {
   const caller = await getCallerProfile()
   if (!caller) return fail('Not allowed.')
   // The author, a platform operator (admin.access), or a manager of the owning Space (team
@@ -570,10 +571,15 @@ export async function setJourneyVisibility(
     // Vera's rank gate. Best-effort: it never throws (fail-closed verdicts), and we persist
     // the result through the admin client (members can't self-approve). A failed review must
     // not block publishing — the Journey is already live above.
-    const review = await runVeraGate(planId, caller.id)
+    const review = published.official ? null : await runVeraGate(planId, caller.id)
     revalidatePath('/journeys', 'layout')
-  revalidatePath('/discover/journeys', 'layout')
-    return ok({ status, review, next: await launchPathFor(planId) })
+    revalidatePath('/discover/journeys', 'layout')
+    return ok({
+      status,
+      review,
+      ...(!published.official && !review ? { reviewError: REVIEW_UNCONFIRMED } : {}),
+      next: await launchPathFor(planId),
+    })
   }
 
   const hidden = await setPlanVisibility(planId, visibility)
@@ -586,12 +592,6 @@ export async function setJourneyVisibility(
   return ok({ status: 'draft', review: null, next })
 }
 
-/**
- * Re-run Vera's rank quality gate for a published Journey the author edited (the
- * "submit for review" / resubmit path). Owner-checked; the verdict is persisted through the
- * admin client and `ranked_eligible` is set from it (so a stale approval can't survive a
- * material edit). Returns the fresh verdict + coaching for the builder.
- */
 /** Delete a Journey. The author OR an operator (admin.access) may delete — same owner-or-admin
  *  gate as every other editor action (assertOwner). Mirrors the admin library delete, but lets
  *  the author remove their own Journey straight from the editor. */
@@ -606,6 +606,8 @@ export async function deleteJourney(planId: string): Promise<ActionResult> {
   return ok()
 }
 
+const REVIEW_UNCONFIRMED = 'Vera could not confirm the rank review. Refresh and try again.'
+
 export async function submitJourneyForReview(
   planId: string,
 ): Promise<ActionResult<{ review: StoredVeraReview }>> {
@@ -613,22 +615,25 @@ export async function submitJourneyForReview(
   if (!ownerId) return fail('Not allowed.')
   const review = await runVeraGate(planId, ownerId)
   revalidatePath('/journeys', 'layout')
-  return ok({ review })
+  revalidatePath('/discover/journeys', 'layout')
+  return review ? ok({ review }) : fail(REVIEW_UNCONFIRMED)
 }
 
-/** Run the Vera gate for a planId and persist the verdict + eligibility through the admin
- *  client. Internal; both publish and resubmit go through here so the write rule is one place.
- *  Authorship is the caller's responsibility — this only ever sets eligibility from Vera. */
-async function runVeraGate(planId: string, actorId?: string | null): Promise<StoredVeraReview> {
-  const review = await reviewJourneyForLibrary(planId, actorId)
-  const stored: StoredVeraReview = {
-    status: review.status,
-    score: review.score,
-    feedback: review.feedback,
-    reviewedAt: review.reviewedAt,
+/** Both publish and resubmit use this gate. The server owns the verdict. Only
+ *  report it to the author once the matching row has acknowledged the write. */
+async function runVeraGate(planId: string, actorId: string): Promise<StoredVeraReview | null> {
+  try {
+    if (await assertOwner(planId) !== actorId) return null
+    const ticket = await beginVeraReview(planId)
+    if (!ticket) return null
+    const review = await reviewJourneyForLibrary(planId, actorId)
+    if (await assertOwner(planId) !== actorId) return null
+    const saved = await applyVeraReview(planId, review, ticket)
+    return saved.ok ? review : null
+  } catch {
+    // An unavailable rank check must never turn a completed publish into a failure.
+    return null
   }
-  await applyVeraReview(planId, stored)
-  return stored
 }
 
 // --- New editor sections (docs/JOURNEYS.md §11) — all autosaved, JSON args -----

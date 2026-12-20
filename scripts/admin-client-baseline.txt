@@ -1,3 +1,5 @@
+# lib/sites/room-reservations.ts (LIVE-4560): only the published site offers anonymous slots.
+#   Caller, Space and manager privileges are resolved on the server. Private agenda is self or manager.
 # OVERHAUL (Frequency design, PR #3434): each Frequency body below re-reads what its DAWN counterpart already reads under service role; none returns a row the DAWN page would not.
 #   app/(main)/messages/inbox-data.ts: peer presence (profiles.last_seen_at), moved verbatim out of DAWN app/(main)/messages/page.tsx, which no longer imports the client.
 #   app/(main)/search/search-data.ts: people/posts/events search moved out of DAWN app/(main)/search/page.tsx (directory-visibility, public-only filters kept); Circles now read under the session.
@@ -472,6 +474,10 @@
 # LIVE-2255: app/api/webhooks/flowweb-outcomes/route.ts is an HMAC-signed (FLOWWEB_OUTCOMES_SECRET, 5 minute window, 401 without the secret) read-only pull of counts per utm_campaign and utm_content; no name, email or profile id leaves.
 # LIVE-3220: app/api/webhooks/flowweb-site-health/route.ts is the same HMAC-signed pull (FLOWWEB_SITE_HEALTH_SECRET, falling back to the outcomes secret) calling the service-role-only analytics_growth_snapshot RPC; it answers counts and code-authored sentences, never campaign labels or member data.
 # LIVE-2255: lib/onboarding/region-metrics-load.ts reads published events and last-seen profiles across every region (profiles RLS is in-region only) for the staff CSV and the signed outcomes pull, and returns totals only.
+# LIVE-4569: lib/flowweb/recipes.ts is a server-only reader. public.pages denies session reads
+# (20270218000000), and listPages loads full drafts without SEO fields. The host must verify the
+# active Space owner and automation access before reading and before releasing results. Only that
+# Space's counts, profile metrics and published public calendar listings are returned. No writes.
 # LIVE-2256: lib/flowweb/crm-io.ts writes FlowWeb's leads into the root Space CRM (one contact, one conversation, one message per draft step) only after /api/webhooks/flowweb-crm has verified FlowWeb's HMAC signature (FLOWWEB_OUTCOMES_SECRET) and the FLOWWEB_CRM_ENABLED switch; no member session exists on that path.
 # LIVE-2257: app/api/webhooks/flowweb-link/route.ts inserts one managed url code in qr_codes (RLS denies clients, as the /q resolver and the Link Generator) only after FlowWeb's HMAC signature (FLOWWEB_OUTCOMES_SECRET) verifies, and only for an https page on this site carrying utm_source=flowweb; no member session exists on that path.
 # LIVE-2354: lib/courses/library.ts reads the house Space's id (one public spaces row by slug) and which public Journeys an active product sells (commerce_products.journey_plan_id), for the ISR /courses page, the same reads lib/journeys/paid.ts and listPublicJourneys make under service role. It writes nothing and returns only what /discover/journeys already shows.
@@ -1162,6 +1168,7 @@ lib/finance/dashboard.ts
 lib/finance/record.ts
 lib/flowweb/claim-io.ts
 lib/flowweb/crm-io.ts
+lib/flowweb/recipes.ts
 lib/founder/pay-first-actions.ts
 lib/founding/status.ts
 lib/frequency-signature-data.ts
@@ -1387,6 +1394,7 @@ lib/sites/domain-purchase.ts
 lib/sites/domain-renewals.ts
 lib/sites/editor/authorization.ts
 lib/sites/menswork-data.ts
+lib/sites/room-reservations.ts
 lib/sites/site-admin.ts
 lib/spaces/ai-usage.ts
 lib/spaces/analytics.ts

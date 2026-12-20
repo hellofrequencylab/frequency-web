@@ -215,7 +215,16 @@ export function BlockEditPanel({
 
       {/* Guidance has no callback into editable content or autosave. */}
       {reseedSlug && allFields.some((f) => f.type === 'text' || f.type === 'textarea') && (
-        <ReseedCopyButton slug={reseedSlug} blockId={id} content={content} />
+        // Remount only this request when the passage changes. An earlier response
+        // then belongs to an unmounted button, even after Undo restores the same words.
+        <ReseedCopyButton
+          key={JSON.stringify([reseedSlug, id, allFields
+            .filter((field) => field.type === 'text' || field.type === 'textarea')
+            .map((field) => content[field.key])])}
+          slug={reseedSlug}
+          blockId={id}
+          content={content}
+        />
       )}
 
       {/* About + Story: the text above is the space's shared story. Editing it here updates it everywhere.
@@ -284,6 +293,7 @@ function ReseedCopyButton({
   async function onReseed() {
     if (pending) return
     setPending(true)
+    setQuestions([])
     setError(null)
     try {
       const res = await reseedSpaceBlockCopy(slug, blockId, content)
@@ -310,7 +320,11 @@ function ReseedCopyButton({
       </button>
       <p className="mt-0.5 text-2xs text-muted">Questions to help you write this section in your own words.</p>
       <WritingQuestions questions={questions} />
-      {error && <p className="mt-0.5 text-2xs text-danger">{error}</p>}
+      {error && <p role="alert" className="mt-0.5 text-2xs text-danger">{error}</p>}
+      {(questions.length > 0 || error) && (
+        <button type="button" className="text-2xs font-semibold text-primary-strong hover:underline"
+          onClick={() => { setQuestions([]); setError(null) }}>Dismiss</button>
+      )}
     </div>
   )
 }

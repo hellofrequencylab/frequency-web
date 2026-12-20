@@ -4,7 +4,7 @@ import { useState, useEffect, useRef, useTransition, useCallback } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { Sparkles, Check, X, Send, ArrowRight, ArrowLeft, Compass } from 'lucide-react'
-import { VeraAnswer, VeraFeedback } from '@/components/vera/vera-answer'
+import { VeraAnswer, VeraFeedback, VeraLengthHint, VERA_MESSAGE_LIMIT } from '@/components/vera/vera-answer'
 import type { VeraTopic } from '@/lib/ai/vera/recovery'
 import { confirmProposal } from '@/app/onboarding/vera-actions'
 import { streamConciergeTurn } from '@/components/vera/vera-stream'
@@ -46,6 +46,7 @@ interface Msg {
   from: 'vera' | 'you'
   text: string
   feedbackTopic?: VeraTopic
+  feedbackGuides?: string[]
   retry?: string
 }
 
@@ -97,6 +98,9 @@ export function VeraLightbox({
   // further so it recedes while you think. Any movement, key, or tap wakes it.
   const [asleep, setAsleep] = useState(false)
 
+  const composer = useRef<HTMLInputElement>(null)
+  const turnId = useRef(0)
+  const tooLong = input.trim().length > VERA_MESSAGE_LIMIT
   const scrollRef = useRef<HTMLDivElement>(null)
 
   // Dismiss: hide immediately, then strip the param so a refresh doesn't reopen.
@@ -132,6 +136,7 @@ export function VeraLightbox({
   }, [open])
 
   function turn(text: string) {
+    turnId.current++
     const history: VeraMessage[] = messages.map((m) => ({ role: m.from === 'you' ? 'user' : 'assistant', text: m.text }))
     if (text) setMessages((m) => [...m, { from: 'you', text }])
     setProposals([])
@@ -140,6 +145,7 @@ export function VeraLightbox({
     start(async () => {
       let round = -1
       const r = await streamConciergeTurn(stage, text, history, {
+        incomplete: 'recover',
         onDelta: (delta, at) => {
           if (at !== round) {
             round = at
@@ -150,8 +156,8 @@ export function VeraLightbox({
         },
       })
       setDraft('')
-      setMessages((m) => [...m, { from: 'vera', text: r.message, feedbackTopic: r.feedbackTopic, retry: r.recovery ? text : undefined }])
-      setStage(r.stage)
+      setMessages((m) => [...m, { from: 'vera', text: r.message, feedbackTopic: r.feedbackTopic, feedbackGuides: r.feedbackGuides, retry: r.recovery ? text : undefined }])
+      if (!r.recovery) setStage(r.stage)
       setProposals(r.proposals)
       setSuggestions(r.suggestions)
       setDone(r.done)
@@ -160,7 +166,7 @@ export function VeraLightbox({
 
   function send() {
     const t = input.trim()
-    if (!t || pending) return
+    if (!t || pending || tooLong) return
     setInput('')
     turn(t)
   }
@@ -173,6 +179,7 @@ export function VeraLightbox({
   const confirming = useRef(new Set<ProposedToolCall>())
   async function allow(p: ProposedToolCall) {
     if (confirming.current.has(p)) return
+    const offeredAt = turnId.current
     confirming.current.add(p)
     setProposals((ps) => ps.filter((x) => x !== p))
     let res: Awaited<ReturnType<typeof confirmProposal>> | undefined
@@ -185,7 +192,9 @@ export function VeraLightbox({
     }
     if (res && !res.ok) {
       const reason = res.error || 'That did not go through. Try again?'
-      setProposals((ps) => [...ps, p])
+      // A late refusal belongs to the earlier question. Keep the explanation
+      // but never append an obsolete approval card to the current turn.
+      if (turnId.current === offeredAt) setProposals((ps) => [...ps, p])
       setMessages((m) => [...m, { from: 'vera', text: reason }])
     } else if (res?.message) {
       const done = res.message
@@ -296,10 +305,13 @@ export function VeraLightbox({
                     }
                   >
                     {m.from === 'vera' ? <VeraAnswer text={m.text} /> : m.text}
-              {m.feedbackTopic && <VeraFeedback topic={m.feedbackTopic} />}
-              {m.retry && i === messages.length - 1 && (
-                <button type="button" className="mt-2 block min-h-8 underline" disabled={pending} onClick={() => setInput(m.retry ?? '')}>Edit and retry</button>
-              )}
+                    {m.feedbackTopic && <VeraFeedback topic={m.feedbackTopic} guides={m.feedbackGuides} />}
+                    {m.retry && i === messages.length - 1 && (
+                      <button type="button" className="mt-2 block min-h-8 underline disabled:opacity-50" disabled={pending || input.length > 0} onClick={() => {
+                        setInput(m.retry ?? '')
+                        composer.current?.focus()
+                      }}>Edit and retry</button>
+                    )}
                   </div>
                 </div>
               ))}
@@ -339,16 +351,18 @@ export function VeraLightbox({
                 </div>
               )}
 
+              {!done && <VeraLengthHint length={input.trim().length} />}
               {!done ? (
                 <div className="flex items-center gap-2">
                   <Input
+                    ref={composer}
                     aria-label="Message to Vera"
                     value={input}
                     onChange={(e) => setInput(e.target.value)}
-                    onKeyDown={(e) => { if (e.key === 'Enter') send() }}
+                    onKeyDown={(e) => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) send() }}
                     placeholder="Say something to Vera…"
                   />
-                  <IconButton type="button" variant="filled" onClick={send} disabled={pending || !input.trim()} label="Send message">
+                  <IconButton type="button" variant="filled" onClick={send} disabled={pending || tooLong || !input.trim()} label="Send message">
                     <Send className="h-4 w-4" aria-hidden />
                   </IconButton>
                 </div>

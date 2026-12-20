@@ -5,6 +5,7 @@ import { ConsoleSlide } from './console-slide'
 import { AdminCrumb, AdminNav, AdminNavList, AdminPhoneBar, AdminPhoneStrip, AdminTopMenu } from './admin-nav'
 import type { AdminNavItem } from './nav-model'
 import type { LaunchBoxView } from '@/lib/launch/box-state'
+import { AskVeraButton } from '@/components/frequency/members/messages/ask-vera-button'
 import { ConsoleLaunch } from './console-launch'
 import '@/app/themes/active/kit-members'
 import '@/app/themes/active/kit-admin'
@@ -189,6 +190,8 @@ export function AdminShell({ homeHref, crumbRoot, navLabel, space, items, search
                 <FqIcon name="search" size={17} />
                 <span>{search.label}</span>
               </Link>
+              {/* The member shell owns the live Vera panel. A standalone console has no listener. */}
+              {withinMain && <AskVeraButton className="ap-ic"><span className="sr-only">Ask Vera</span></AskVeraButton>}
               <Link className="ap-ic" href={alerts.href} title="Alerts" aria-label={alerts.unread > 0 ? `Alerts, ${alerts.unread} unread` : 'Alerts'}>
                 <FqIcon name="nudge" />
                 {alerts.unread > 0 && <i aria-hidden />}
