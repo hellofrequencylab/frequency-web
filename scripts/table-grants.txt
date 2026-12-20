@@ -306,7 +306,10 @@ space_plan_comments                  authenticated
 space_plan_members                   authenticated
 space_plans                          authenticated
 space_programs                       authenticated
+space_rental_rooms                   internal
 space_reviews                        authenticated
+space_room_members                   internal
+space_room_reservations              internal
 space_segments                       authenticated
 space_service_types                  authenticated
 member_spotlight_link_clicks        internal
