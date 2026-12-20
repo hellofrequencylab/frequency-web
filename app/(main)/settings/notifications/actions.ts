@@ -106,6 +106,7 @@ export async function saveConsentScope(
     return fail('Could not save. Try again.')
   }
 
+  if (scope === 'ai_memory') revalidatePath('/feed')
   revalidatePath('/settings/notifications')
   revalidatePath('/settings') // the section now renders on the unified Settings page
   return ok()

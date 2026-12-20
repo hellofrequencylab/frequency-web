@@ -27,6 +27,7 @@ export interface MemberContext {
  *  taken at the last summarize, and when that was). */
 export interface MemberContextForSummary extends MemberContext {
   profileId: string
+  revision: string
   lastSummarizedAt: string | null
   /** interaction_count at the last summarize, stored in milestones (see writeDigest). */
   summarizedAtInteractionCount: number | null
@@ -54,7 +55,7 @@ export function mergeFacts(existing: MemberFacts, incoming: Partial<MemberFacts>
       const k = t.toLowerCase()
       if (!seen.has(k)) seen.set(k, t)
     }
-    out[key] = [...seen.values()].slice(0, MAX_PER_LIST)
+    out[key] = [...seen.values()].slice(-MAX_PER_LIST)
   }
   if (incoming.neighborhood !== undefined) out.neighborhood = incoming.neighborhood
   return out
@@ -64,49 +65,86 @@ function db(): SupabaseClient {
   return createAdminClient()
 }
 
-/** Read a member's context (service role). Null if none yet. Never throws. */
+// A missing record permits creating a new memory. A failed read never does.
+async function readSnapshot(profileId: string): Promise<ContextRow | null> {
+  const { data, error } = await db()
+    .from('ai_member_context')
+    .select(COLUMNS)
+    .eq('profile_id', profileId)
+    .maybeSingle()
+  if (error) throw new Error('Memory read failed')
+  return data as ContextRow | null
+}
+
 export async function getMemberContext(profileId: string): Promise<MemberContext | null> {
   if (!(await hasConsent(profileId, 'ai_memory'))) return null
   try {
-    const { data } = await db()
-      .from('ai_member_context')
-      .select('summary, facts, milestones, interaction_count')
-      .eq('profile_id', profileId)
-      .maybeSingle()
-    if (!data) return null
-    const d = data as { summary: string | null; facts: MemberFacts; milestones: Record<string, unknown>; interaction_count: number }
+    const row = await readSnapshot(profileId)
+    if (!row || !(await hasConsent(profileId, 'ai_memory'))) return null
     return {
-      summary: d.summary,
-      facts: d.facts ?? {},
-      milestones: d.milestones ?? {},
-      interactionCount: d.interaction_count ?? 0,
+      summary: row.summary,
+      facts: row.facts ?? {},
+      milestones: row.milestones ?? {},
+      interactionCount: row.interaction_count ?? 0,
     }
   } catch {
     return null
   }
 }
 
-/** Merge newly-learned facts into the member's memory (backs the remember_fact
- *  tool). Read-merge-upsert; bumps interaction_count. Best-effort. */
-export async function rememberFacts(profileId: string, incoming: Partial<MemberFacts>): Promise<void> {
-  if (!(await hasConsent(profileId, 'ai_memory'))) return
+type SaveResult = { ok: true } | { ok: false; error: string }
+const unavailable: SaveResult = { ok: false, error: 'I couldn’t verify that save. Check your saved memory in Settings before retrying.' }
+const changed: SaveResult = { ok: false, error: 'Your saved memory changed. Refresh and review it before trying again.' }
+const disabled: SaveResult = { ok: false, error: 'Memory is off or your choice could not be checked. Nothing was saved.' }
+
+const COLUMNS = 'profile_id, summary, facts, milestones, interaction_count, last_summarized_at, updated_at'
+
+// Every mutation must advance the revision, even for writes within one millisecond.
+function nextRevision(previous?: string): string {
+  return new Date(Math.max(Date.now(), previous ? Date.parse(previous) + 1 : 0)).toISOString()
+}
+
+// Conditional updates cannot insert a row. A concurrent edit, erasure or digest
+// invalidates the snapshot. A successful HTTP response alone is insufficient.
+async function replaceSnapshot(profileId: string, revision: string, patch: Partial<ContextRow>): Promise<SaveResult> {
+  const { data, error } = await db().from('ai_member_context')
+    .update({ ...patch, updated_at: nextRevision(revision) })
+    .eq('profile_id', profileId)
+    .eq('updated_at', revision)
+    .select('profile_id')
+  if (error) return unavailable
+  return data?.some(row => row.profile_id === profileId) ? { ok: true } : changed
+}
+
+export async function rememberFacts(profileId: string, incoming: Partial<MemberFacts>, source: 'chat' | 'intake' = 'intake'): Promise<SaveResult> {
   try {
-    const current = await getMemberContext(profileId)
-    if (!(await hasConsent(profileId, 'ai_memory'))) return
-    const facts = mergeFacts(current?.facts ?? {}, incoming)
-    await db()
-      .from('ai_member_context')
-      .upsert(
-        {
-          profile_id: profileId,
-          facts,
-          interaction_count: (current?.interactionCount ?? 0) + 1,
-          updated_at: new Date().toISOString(),
-        },
-        { onConflict: 'profile_id' },
-      )
+    if (!(await hasConsent(profileId, 'ai_memory'))) return disabled
+    const current = await readSnapshot(profileId)
+    if (!(await hasConsent(profileId, 'ai_memory'))) return disabled
+    const existing = current?.facts ?? {}
+    const facts = mergeFacts(existing, incoming)
+    for (const key of ARRAY_KEYS) {
+      if (!incoming[key]?.length) continue
+      const retained = new Set(facts[key]?.map(v => v.toLowerCase()))
+      if ([...(existing[key] ?? []), ...incoming[key]].some(v => v.trim() && !retained.has(v.trim().toLowerCase()))) {
+        return { ok: false, error: 'That memory list is full. Remove an item in Settings, then try again.' }
+      }
+    }
+    // Retrying a confirmed save never inflates the counter.
+    if (JSON.stringify(existing) === JSON.stringify(facts)) return { ok: true }
+    const patch = {
+      profile_id: profileId, facts, summary: null,
+      interaction_count: (current?.interaction_count ?? 0) + 1,
+      milestones: annotate(current, facts, source),
+    }
+    if (current) return await replaceSnapshot(profileId, current.updated_at, patch)
+    // Two simultaneous first saves cannot clobber each other.
+    const { count, error } = await db().from('ai_member_context')
+      .upsert({ ...patch, updated_at: nextRevision() }, { onConflict: 'profile_id', ignoreDuplicates: true, count: 'exact' })
+    if (error || count == null) return unavailable
+    return count === 1 ? { ok: true } : changed
   } catch {
-    /* best-effort; never break the caller */
+    return unavailable
   }
 }
 
@@ -114,6 +152,7 @@ export async function rememberFacts(profileId: string, incoming: Partial<MemberF
 
 interface ContextRow {
   profile_id: string
+  updated_at: string
   summary: string | null
   facts: MemberFacts
   milestones: Record<string, unknown>
@@ -126,6 +165,7 @@ function rowToSummaryContext(row: ContextRow): MemberContextForSummary {
   const stamped = (milestones as Record<string, unknown>)[SUMMARIZED_AT_COUNT_KEY]
   return {
     profileId: row.profile_id,
+    revision: row.updated_at,
     summary: row.summary,
     facts: row.facts ?? {},
     milestones,
@@ -135,60 +175,135 @@ function rowToSummaryContext(row: ContextRow): MemberContextForSummary {
   }
 }
 
-/**
- * Claim a bounded batch of members whose memory MAY be due for compression
- * (service role). Coarse DB-side ordering: never-summarized rows and the
- * stalest-summarized rows first, so a small daily batch eventually sweeps
- * everyone. The precise "needs compression?" decision is the pure selection
- * logic in memory-summary.ts, applied per-row by the cron. Never throws.
- */
-export async function claimMembersDueForSummary(limit: number): Promise<MemberContextForSummary[]> {
-  try {
-    const { data } = await db()
-      .from('ai_member_context')
-      .select('profile_id, summary, facts, milestones, interaction_count, last_summarized_at')
-      // Oldest summarize first; NULLs (never summarized) sort first by default.
+// Page through idle and opted-out rows *before* applying the work quota.
+// Stable ordering also makes a tie between never-summarized records deterministic.
+export async function claimMembersDueForSummary(
+  limit: number,
+  eligible: (candidate: MemberContextForSummary) => boolean = () => true,
+): Promise<MemberContextForSummary[]> {
+  const pageSize = 200
+  const selected: MemberContextForSummary[] = []
+  for (let offset = 0; selected.length < limit; offset += pageSize) {
+    const query = db().from('ai_member_context').select(COLUMNS)
       .order('last_summarized_at', { ascending: true, nullsFirst: true })
-      .limit(limit)
-    const candidates = ((data ?? []) as ContextRow[]).map(rowToSummaryContext)
-    const consent = await Promise.all(candidates.map(member => hasConsent(member.profileId, 'ai_memory')))
-    return candidates.filter((_, index) => consent[index])
-  } catch {
-    return []
+      .order('profile_id', { ascending: true })
+    const { data, error } = await (offset ? query.range(offset, offset + pageSize - 1) : query.limit(pageSize))
+    if (error || !data) throw new Error('Memory scan failed')
+    const candidates = (data as ContextRow[]).map(rowToSummaryContext).filter(eligible)
+    for (let i = 0; i < candidates.length && selected.length < limit; i += 12) {
+      const group = candidates.slice(i, i + 12)
+      const consent = await Promise.all(group.map(member => hasConsent(member.profileId, 'ai_memory')))
+      selected.push(...group.filter((_, index) => consent[index]))
+    }
+    if (data.length < pageSize) break
   }
+  return selected.slice(0, limit)
 }
 
-/**
- * Persist a compressed digest back to the member's memory via the SAME store the
- * facts live in (never a side table). Overwrites summary + facts with the digest,
- * stamps last_summarized_at = now, and snapshots interaction_count into milestones
- * so drift since this summarize can be measured next run. Does NOT touch
- * interaction_count itself (that's the live counter rememberFacts bumps).
- * Best-effort — a failed write must never abort the batch.
- */
+// The model may summarize approved facts but must never replace or silently
+// truncate them. Preserve the original lists as the member's source of truth.
 export async function writeDigest(
   profileId: string,
   digest: { summary: string; facts: MemberFacts },
-  opts: { interactionCount: number; milestones?: Record<string, unknown>; now?: Date } = { interactionCount: 0 },
-): Promise<void> {
-  if (!(await hasConsent(profileId, 'ai_memory'))) return
+  opts: { revision: string; interactionCount: number; milestones?: Record<string, unknown>; now?: Date } | undefined = undefined,
+): Promise<SaveResult> {
   try {
-    const now = opts.now ?? new Date()
-    const milestones = {
-      ...(opts.milestones ?? {}),
-      [SUMMARIZED_AT_COUNT_KEY]: opts.interactionCount,
-    }
-    await db()
-      .from('ai_member_context')
-      .update({
-        summary: digest.summary || null,
-        facts: digest.facts,
-        milestones,
-        last_summarized_at: now.toISOString(),
-        updated_at: now.toISOString(),
-      })
-      .eq('profile_id', profileId)
+    if (!opts || !(await hasConsent(profileId, 'ai_memory'))) return disabled
+    return await replaceSnapshot(profileId, opts.revision, {
+      summary: digest.summary || null,
+      milestones: { ...opts.milestones, [SUMMARIZED_AT_COUNT_KEY]: opts.interactionCount },
+      last_summarized_at: (opts.now ?? new Date()).toISOString(),
+    })
   } catch {
-    /* best-effort; never break the batch */
+    return unavailable
+  }
+}
+
+// Per-field origins are aligned by index. Never copy fact text into metadata.
+const FIELDS = [...ARRAY_KEYS, 'neighborhood'] as const
+type Origin = { source: 'intake' | 'chat' | 'settings'; date: string }
+type Origins = Partial<Record<keyof MemberFacts, (Origin | null)[]>>
+function values(facts: MemberFacts, field: keyof MemberFacts): string[] {
+  const value = facts[field]
+  return typeof value === 'string' ? [value] : value ?? []
+}
+
+function annotate(current: ContextRow | null, facts: MemberFacts, source: Origin['source']) {
+  const origins: Origins = {}
+  const prior = current?.milestones?.origins as Origins | undefined
+  const date = new Date().toISOString().slice(0, 10)
+  for (const field of FIELDS) {
+    const before = values(current?.facts ?? {}, field)
+    origins[field] = values(facts, field).map(value => {
+      const index = before.indexOf(value)
+      return index < 0 ? { source, date } : prior?.[field]?.[index] ?? null
+    })
+  }
+  return { ...current?.milestones, origins }
+}
+
+export type MemoryReview = {
+  revision: string
+  summary: string | null
+  entries: { field: keyof MemberFacts; index: number; value: string; origin: Origin | null }[]
+}
+
+export type MemoryChange = { revision: string } & (
+  | { kind: 'clear' }
+  | { kind: 'forget'; field: keyof MemberFacts; index: number }
+  | { kind: 'edit'; field: keyof MemberFacts; index: number; value: string }
+)
+
+// Privacy settings are an explicit owner request. Allow inspection and deletion
+// with memory off. The server action derives the owner from the current session.
+export async function reviewMyMemory(profileId: string): Promise<MemoryReview | null> {
+  const row = await readSnapshot(profileId)
+  if (!row) return null
+  const origins = row.milestones?.origins as Origins | undefined
+  return {
+    revision: row.updated_at,
+    summary: row.summary,
+    entries: FIELDS.flatMap(field => values(row.facts, field).map((value, index) => ({
+      field, index, value, origin: origins?.[field]?.[index] ?? null,
+    }))),
+  }
+}
+
+export async function reviseMyMemory(profileId: string, change: MemoryChange): Promise<SaveResult> {
+  try {
+    const row = await readSnapshot(profileId)
+    if (!row || !row.updated_at || row.updated_at !== change?.revision) return changed
+    if (change.kind === 'clear') {
+      const { data, error } = await db().from('ai_member_context').delete()
+        .eq('profile_id', profileId).eq('updated_at', row.updated_at).select('profile_id')
+      if (error) return unavailable
+      return data?.some(item => item.profile_id === profileId) ? { ok: true } : changed
+    }
+    if (change.kind !== 'forget' && change.kind !== 'edit') return changed
+    const { index } = change
+    const field = FIELDS.find(key => key === change.field)
+    if (!field || !Number.isInteger(index) || index < 0) return changed
+    const list = [...values(row.facts, field)]
+    if (index >= list.length) return changed
+    if (change.kind === 'forget') {
+      list.splice(index, 1)
+    } else {
+      const value = typeof change.value === 'string' ? change.value.trim() : ''
+      if (!value || value.length > 500) return { ok: false, error: 'Use up to 500 characters, or choose Forget.' }
+      if (list.some((v, i) => i !== index && v.toLowerCase() === value.toLowerCase())) {
+        return { ok: false, error: 'That detail is already saved.' }
+      }
+      if (!(await hasConsent(profileId, 'ai_memory'))) return disabled
+      list.splice(index, 1, value)
+    }
+    const facts = { ...row.facts }
+    if (field === 'neighborhood') facts.neighborhood = list[0] ?? null
+    else facts[field] = list
+    return await replaceSnapshot(profileId, row.updated_at, {
+      facts, summary: null, milestones: annotate(row, facts, 'settings'),
+      interaction_count: row.interaction_count + 1,
+    })
+  } catch {
+    return unavailable
   }
 }

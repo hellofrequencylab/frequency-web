@@ -36,7 +36,8 @@ export async function recordConsent(
   granted: boolean,
   source = 'member',
 ): Promise<void> {
-  await db().from('consent_records').insert({ profile_id: profileId, scope, granted, source })
+  const { error } = await db().from('consent_records').insert({ profile_id: profileId, scope, granted, source })
+  if (error) throw new Error('Consent choice was not saved')
 }
 
 /** Whether a member currently consents to a scope. Falls back to the scope's default

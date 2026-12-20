@@ -71,8 +71,9 @@ export async function executeConfirmedTool(
   switch (tool) {
     case 'remember_fact': {
       const field = factField(args.category)
-      await rememberFacts(profileId, { [field]: [String(args.fact)] } as Partial<MemberFacts>)
-      return { ok: true }
+      const fact = String(args.fact).trim()
+      if (!fact || fact.length > 500) return { ok: false, error: 'Please use one short detail to remember.' }
+      return rememberFacts(profileId, { [field]: [fact] } as Partial<MemberFacts>, 'chat')
     }
     case 'set_profile_field': {
       const field = String(args.field)
@@ -83,11 +84,12 @@ export async function executeConfirmedTool(
       const clean = sanitizeProfileFieldValue(column, args.value)
       if (!clean.ok) return { ok: false, error: clean.error }
       const db = createAdminClient()
-      const { error } = await db
+      const { data, error } = await db
         .from('profiles')
         .update({ [column]: clean.value } as Database['public']['Tables']['profiles']['Update'])
         .eq('id', profileId)
-      if (error) return { ok: false, error: 'That did not save. Try again from Settings.' }
+        .select('id')
+      if (error || data?.length !== 1 || data[0].id !== profileId) return { ok: false, error: 'That did not save. Try again from Settings.' }
       return { ok: true }
     }
     case 'draft_intro':

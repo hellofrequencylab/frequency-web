@@ -24,7 +24,7 @@ const SCOPE_META: Partial<Record<ConsentScope, { Icon: LucideIcon; label: string
   ai_memory: {
     Icon: Sparkles,
     label: 'Vera’s memory',
-    help: 'Let Vera remember what you share so she can pick up where you left off. Turn it off and she starts each chat fresh.',
+    help: 'Let Vera use saved details in future chats. Turning this off pauses memory. Clear saved details separately below.',
   },
   analytics: {
     Icon: BarChart3,
