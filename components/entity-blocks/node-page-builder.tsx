@@ -51,6 +51,7 @@ import { BlockEditPanel } from './block-edit-panel'
 import { BlockPill, BlocksTray, Menu, MenuItem, RowLayoutPicker, label, type BuilderRailData } from './profile-page-builder'
 import { Input } from '@/components/ui/field'
 import { capsLabel } from '@/components/ui/caps-label'
+import { VeraSpaceAuthoring } from './vera-space-authoring'
 import { SaveErrorOrCapPanel } from './spotlight-cap-panel'
 import { DeviceSwitcher, NodeDeviceNotes } from './node-device-controls'
 import { nodeContentFor, resetNodeDeviceField, setNodeDeviceContent } from '@/lib/builder/node-device-edit'
@@ -501,6 +502,13 @@ export function NodePageBuilder({
       {deviceSettings && kind === 'space' ? <DeviceSwitcher device={device} onDevice={store.setDevice} /> : null}
 
       <SaveErrorOrCapPanel error={store.error} capReached={store.capReached} />
+
+      {kind === 'space' && (
+        <VeraSpaceAuthoring
+          key={pageId} kind="node" base={layout} palette={paletteTypes} events={lockedSet.has('events') ? [] : pickerData.events?.items ?? []}
+          canUndo={store.canUndo} onUndo={store.undo} apply={next => store.applyReviewed(layout, next)}
+        />
+      )}
 
       <button
         type="button"
