@@ -21,7 +21,7 @@ export function ShearPractice() {
         <details className={styles.ask}>
           <summary>Ask about practice setup</summary>
           <p>Tell us what you offer and where you’d like help. This sends an inquiry to Shear Karma. There’s no charge.</p>
-          <RoleContactForm slug="shearkarma" buttonLabel="Send inquiry" topics={['Practitioner membership and practice setup', 'Add practice setup to my membership', 'Practitioner membership only']} />
+          <RoleContactForm slug="shearkarma" buttonLabel="Send inquiry" topics={['Membership and setup', 'Practice setup only', 'Membership only']} />
         </details>
       </div>
     </section>
