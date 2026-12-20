@@ -208,6 +208,24 @@ export async function claimMembersDueForSummary(
   return selected.slice(0, limit)
 }
 
+// Queued work can wait behind other members. Recheck the original consent
+// generation and the row revision without fetching the member's facts again.
+export async function summaryStillCurrent(member: MemberContextForSummary): Promise<boolean> {
+  try {
+    if (!member.revision || member.writeEpoch === undefined) return false
+    let epoch: string | null | undefined
+    const granted = await hasConsent(member.profileId, 'ai_memory', value => { epoch = value })
+    if (!granted || epoch !== member.writeEpoch) return false
+    const { data, error } = await db().from('ai_member_context')
+      .select('profile_id, updated_at')
+      .eq('profile_id', member.profileId)
+      .maybeSingle()
+    return !error && data?.profile_id === member.profileId && data.updated_at === member.revision
+  } catch {
+    return false
+  }
+}
+
 // The model may summarize approved facts but must never replace or silently
 // truncate them. Preserve the original lists as the member's source of truth.
 export async function writeDigest(
