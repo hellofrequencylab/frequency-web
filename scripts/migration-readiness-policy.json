@@ -11806,7 +11806,7 @@
         {
           "file": "components/sites/room-panel.tsx",
           "status": "modified",
-          "sha256": "689c011855b4d9b90bda84c3b09d9511d24d9f6b63ccc2a47e12663350164097",
+          "sha256": "d5b75ab9852ab2e3cab20ad7a3b5c0d7b93ec6f508f0fc04ff8dff4c49370d1c",
           "baseMode": "100644",
           "headMode": "100644"
         },
@@ -11946,7 +11946,7 @@
         {
           "file": "lib/sites/room-reservations.ts",
           "status": "modified",
-          "sha256": "d9b8838fb186b0179af882563c2abee4d994f512757fa2de0b3c0f149bfd7c2b",
+          "sha256": "53172e9275c0fbb5ad1bbf3ebc2a584bb1555bd8e368b8f84ec0f238a501ff65",
           "baseMode": "100644",
           "headMode": "100644"
         },
