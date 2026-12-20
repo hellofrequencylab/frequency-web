@@ -14,7 +14,7 @@ import 'server-only'
 import { createClient } from '@/lib/supabase/server'
 import { hasConsent } from '@/lib/consent/consent'
 import { reportOutcome } from './outcome-store'
-import { draftLink, recoverChat, veraTopic, type RecoveryReason, type VeraTopic } from './recovery'
+import { draftLink, needsLiveSchedule, scheduleHelp, recoverChat, veraTopic, type RecoveryReason, type VeraTopic } from './recovery'
 import { aiEnabled } from '@/lib/ai'
 import { isStaff, type WebRole } from '@/lib/core/roles'
 import { getMemberContext } from '@/lib/ai/memory'
@@ -91,6 +91,9 @@ export async function runConciergeTurn(
   } = {},
 ): Promise<ConciergeTurnResult> {
   const topic = veraTopic(memberText)
+  if (topic === 'calendar' && needsLiveSchedule(memberText)) {
+    return { message: scheduleHelp(opts.space), stage: 'chat', proposals: [], suggestions: [], done: false }
+  }
   let reason: RecoveryReason = 'disabled'
   let actor: string | null = null
   if (aiEnabled()) {

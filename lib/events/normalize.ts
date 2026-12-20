@@ -254,7 +254,13 @@ export function coerceEventDetails(raw: unknown): EventDetails {
 
 /** The save_event reply as sent (and the same shape from the text assist and the WhatsApp import). Every field has
  *  its own wrong-type reading, so the reply as a whole only fails when it is not an object at all. */
+const reviewValue = z.string().trim().min(1).max(96)
 const EVENT_REPLY = z.object({
+  reviewDifferences: rowsOrNone(z.object({
+    field: z.enum(['Date', 'Time', 'Location', 'Title', 'Price']),
+    first: reviewValue, second: reviewValue,
+  }))
+    .transform(rows => rows.filter(row => row.first !== row.second).slice(0, 5)),
   title: textOrEmpty(160),
   // Capped where the event is built, below: its bound is the one the draft editor saves.
   description: z.unknown().optional(),
@@ -312,6 +318,7 @@ export function coerceEventExtraction(raw: unknown): ExtractedEvent {
     cover: r.cover,
     corners: r.corners,
     quality: r.quality,
+    ...(r.reviewDifferences.length ? { reviewDifferences: r.reviewDifferences } : {}),
     details: r.details,
   }
 }
