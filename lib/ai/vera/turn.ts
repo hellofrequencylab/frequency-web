@@ -45,6 +45,7 @@ export interface ConciergeTurnResult {
   done: boolean
   recovery?: RecoveryReason
   feedbackTopic?: VeraTopic
+  feedbackGuides?: string[]
 }
 
 /** The caller's id + both role axes (ADR-208), so Vera can answer to the depth their
@@ -136,7 +137,8 @@ export async function runConciergeTurn(
       const message = link && !live.reply.includes(link) ? live.reply + '\n\n' + link : live.reply
       reportOutcome(actor, live.proposals.length ? 'proposed' : 'answer', topic)
       return { message, stage: 'chat', proposals: live.proposals, suggestions: live.suggestions, done: false,
-        ...(actor ? { feedbackTopic: topic } : {}) }
+        ...(actor ? { feedbackTopic: topic } : {}),
+        ...(actor && live.feedbackGuides?.length ? { feedbackGuides: live.feedbackGuides } : {}) }
     }
   }
 

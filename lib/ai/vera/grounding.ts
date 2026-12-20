@@ -6,6 +6,7 @@ export interface ReadContext {
   profileId?: string | null
   interests?: string[]
   cite?: (source: VeraSource) => void
+  citeGuide?: (href: string, revision: string) => void
 }
 
 export const safeKey = (value: unknown): value is string =>

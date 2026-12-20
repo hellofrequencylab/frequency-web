@@ -57,6 +57,7 @@ export interface VeraMessage {
 }
 
 interface VeraClaudeResult {
+  feedbackGuides?: string[]
   reply: string
   proposals: ProposedToolCall[]
   /** 1–3 quick-reply chips for the next turn (ONBOARDING-BUILD-LIST §1.5). */
@@ -342,12 +343,14 @@ export async function runVeraClaudeTurn(input: {
     const context = personal ? input.memberContext : null
     const system: SystemPrompt = buildVeraSystem(context, cfg, personal ? input.supportSummary : '', input.viewer, personal ? input.reader : null, input.spaceGuide)
     const sources: VeraSource[] = []
+    const guides = new Map<string, string>()
     let reads = 0
     const read: typeof executeReadTool = async (tool, args) => {
       if (++reads > 4) return 'Lookup limit reached. Ask which result matters most.'
       return executeReadTool(tool, args, {
         profileId: input.profileId, space: input.space, interests: context?.facts.interests,
         cite: source => sources.push(source),
+        citeGuide: (href, revision) => guides.set(href, revision),
       })
     }
     // The MEMBER chat set only (SCAN-738): the operator playbook tools and create_entity are not
@@ -413,7 +416,10 @@ export async function runVeraClaudeTurn(input: {
 
     // Peel the quick-reply chips off the prose (ONBOARDING-BUILD-LIST §1.5).
     const { reply: prose, suggestions } = extractSuggestions(result.text)
-    return { reply: withSources(prose || "I'm here. What are you hoping to find?", sources), proposals, suggestions }
+    const reply = withSources(prose || "I'm here. What are you hoping to find?", sources)
+    // Only help links that made the visible citation cut, never other lookups.
+    const refs = Array.from(guides).filter(([href]) => reply.includes('](' + href + ')')).map(([, ref]) => ref)
+    return { reply, proposals, suggestions, ...(refs.length ? { feedbackGuides: refs } : {}) }
   } catch {
     return unavailable('error') // any kernel failure ⇒ deterministic fallback
   }
