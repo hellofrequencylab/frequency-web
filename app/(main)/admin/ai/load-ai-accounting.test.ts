@@ -33,3 +33,17 @@ it('non-finite accounting values are unavailable rather than healthy',async()=>{
  m.rpc.mockResolvedValue({data:[{feature:'vera-chat',spent:'NaN',reserved:0,uncertain:0}],error:null})
  expect((await getAiControlsData()).accountingAvailable).toBe(false)
 })
+
+it.each([null, '', ' ', false, [], {}, -1])('does not coerce invalid spending to zero (%j)', async (spent) => {
+  m.rpc.mockResolvedValue({ data: [{ feature: 'vera-chat', spent, reserved: 0, uncertain: 0 }], error: null })
+  expect((await getAiControlsData()).totalSpend).toBeNull()
+})
+
+it.each([null, '', false, 0.25, '501', Number.MAX_SAFE_INTEGER + 1])('suppresses broken cache splits while retaining spend (%j)', async (read) => {
+  m.rpc.mockImplementation(async (name: string) => name === 'ai_tokens_today'
+    ? { data: [{ feature: 'vera-chat', prompt_tokens: 500, output_tokens: 30, cache_read_tokens: read, cache_creation_tokens: 0, split_rows: 1, unsplit_rows: 0 }], error: null }
+    : { data: [{ feature: 'vera-chat', spent: '1.20', reserved: 0, uncertain: 0 }], error: null })
+  const data = await getAiControlsData()
+  expect(data.totalSpend).toBe(1.2)
+  expect(data.rows.find(row => row.feature === 'vera-chat')?.tokens).toBeNull()
+})
