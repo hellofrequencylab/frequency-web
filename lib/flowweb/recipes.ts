@@ -81,8 +81,14 @@ export async function runRecipe(spaceId: string, id: string): Promise<Result> {
   const done = (...lines: string[]): Result => ({ ok: true, title: recipe.title, lines })
   try {
     const db = createAdminClient()
-    const { data: space, error } = await db.from('spaces')
-      .select('id, type, visibility').eq('id', spaceId).eq('status', 'active').eq(SANDBOX_COLUMN, false).maybeSingle()
+    // The public renderer uses the published snapshot, not the legacy pages table.
+    // Project only its inputs for this review. Never fetch editor history or draft data.
+    const scoped = db.from('spaces')
+    const site = recipe.id === 'site-improvement'
+      ? await scoped.select('id,type,visibility,slug,pageThemes:preferences->siteStyle->pages,websitePublished:preferences->websitePublished,published:preferences->websiteEditor->published,wornTheme:preferences->siteStyle->>theme,mega:preferences->megaTheme->>theme,theme:preferences->>theme')
+        .eq('id', spaceId).eq('status', 'active').eq(SANDBOX_COLUMN, false).maybeSingle()
+      : null
+    const { data: space, error } = site ?? await scoped.select('id, type, visibility').eq('id', spaceId).eq('status', 'active').eq(SANDBOX_COLUMN, false).maybeSingle()
     if (error || !space || space.id !== spaceId) return { ok: false, error: 'This Space is unavailable.' }
     // Calendar tenancy at root also holds personal events. It cannot establish a Space-only list.
     if ((recipe.id === 'local-pulse' || recipe.id === 'host-moments') &&
@@ -168,11 +174,40 @@ export async function runRecipe(spaceId: string, id: string): Promise<Result> {
         )
       }
       case 'site-improvement': {
-        const pages = () => db.from('pages').select('id', HEAD).eq('space_id', spaceId).not('published_data', 'is', null)
-        const [published, titles, descriptions] = await Promise.all([
-          count(pages()), count(pages().or('seo_title.is.null,seo_title.eq.""')),
-          count(pages().or('seo_description.is.null,seo_description.eq.""')),
-        ])
+        let published: number, titles: number, descriptions: number
+        const activeSite = site?.data
+        if (activeSite?.websitePublished === true) {
+          if (activeSite.wornTheme === 'daniel-tyack') {
+            const { mayWearTheme, readSitePageStyle } = await import('@/lib/theme/site-style')
+            if (!mayWearTheme('daniel-tyack', activeSite.slug)) return { ok: false, error: 'The active site theme could not be verified.' }
+            const { DANIEL_TYACK_PAGES, danielTyackMeta } = await import('@/components/sites/daniel-tyack-pages')
+            const style = { siteStyle: { theme: activeSite.wornTheme, pages: activeSite.pageThemes } }
+            const meta = DANIEL_TYACK_PAGES.filter(slug => readSitePageStyle(style, slug).theme === activeSite.wornTheme).map(danielTyackMeta)
+            if (!meta.length) return { ok: false, error: 'No published theme pages could be verified.' }
+            const emptyTitles = meta.filter(page => !page.title.trim()).length
+            const emptyDescriptions = meta.filter(page => !page.description.trim()).length
+            return done(
+              'Theme pages: ' + meta.length + '. Empty search titles: ' + emptyTitles + '. Empty search descriptions: ' + emptyDescriptions + '.',
+              'This checks the active theme’s built-in pages. Check other pages separately.',
+              emptyTitles || emptyDescriptions ? 'Review the missing search fields.' : 'Check the main links on mobile.',
+            )
+          }
+          const { publishedWebsiteSnapshot } = await import('@/lib/sites/editor/state')
+          const website = publishedWebsiteSnapshot({
+            websiteEditor: { published: activeSite.published }, siteStyle: { theme: activeSite.wornTheme },
+            megaTheme: { theme: activeSite.mega }, theme: activeSite.theme,
+          })
+          if (!website) return { ok: false, error: 'No published website pages could be verified for the active theme.' }
+          published = website.pages.length
+          titles = website.pages.filter(page => !page.seo.title.trim()).length
+          descriptions = website.pages.filter(page => !page.seo.description.trim()).length
+        } else {
+          const pages = () => db.from('pages').select('id', HEAD).eq('space_id', spaceId).not('published_data', 'is', null)
+          ;[published, titles, descriptions] = await Promise.all([
+            count(pages()), count(pages().or('seo_title.is.null,seo_title.eq.""')),
+            count(pages().or('seo_description.is.null,seo_description.eq.""')),
+          ])
+        }
         if (!published) return { ok: false, error: 'No published page editor records are available for this Space.' }
         if (titles > published || descriptions > published) throw new Error('Page totals changed')
         return done(

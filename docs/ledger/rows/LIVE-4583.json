@@ -1,0 +1,24 @@
+{
+  "id": "LIVE-4583",
+  "title": "Review published Frequency websites in FlowWeb Site improvement",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/flowweb/recipes.ts",
+    "ref": "Signed-in Vera and FlowWeb acceptance. Claim on #4306 comment 7895645772."
+  },
+  "detail": "Use the public renderer’s active website snapshot for a published website. Count missing SEO titles and descriptions without retrieving draft or version history. Use the seven built-in page definitions only for the authorized private kit. Keep the scoped legacy page counts for other Spaces and avoid reporting a healthy site on an unavailable snapshot.",
+  "verify": {
+    "kind": "grep-present",
+    "pattern": "publishedWebsiteSnapshot",
+    "paths": [
+      "lib/flowweb/recipes.ts"
+    ],
+    "evidence": "Signed-in review found no legacy records for a site with one published editor page. The new test reproduced that failure. All 13 recipe tests and the existing eight-recipe probe pass. Checks include whitespace, unpublished state, stale theme, scoping and output privacy.",
+    "checked": "2026-12-20"
+  },
+  "closed": "2026-12-20",
+  "wave": "W7"
+}
