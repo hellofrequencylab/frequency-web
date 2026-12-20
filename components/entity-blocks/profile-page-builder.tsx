@@ -64,6 +64,7 @@ import type { BlockPickerData } from './controls/field-controls'
 import { Input } from '@/components/ui/field'
 import { capsLabel } from '@/components/ui/caps-label'
 import { SegmentedControl } from '@/components/ui/segmented-control'
+import { VeraSpaceAuthoring } from './vera-space-authoring'
 import { SaveErrorOrCapPanel } from './spotlight-cap-panel'
 
 // THE IN-RAIL ENTITY PAGE BUILDER (ADR-516 Phase C member; Phase D generalized to Space; ADR-526 split the
@@ -804,6 +805,17 @@ export function EntityPageBuilder({
       {/* SPACE (rows + up-to-2 columns, ADR-526 P2): the freeform rows editor. */}
       {maxColumns > 1 && (
         <>
+      {liveCanvas && (
+        <VeraSpaceAuthoring
+          key={pageId} kind="legacy" base={layout} palette={paletteIds} events={lockedSet.has('events') ? [] : pickerData.events?.items ?? []}
+          canUndo={store.canUndo} onUndo={store.undo}
+          apply={next => {
+            if (!store.applyReviewed(layout, next)) return false
+            setCustomized(true)
+            return true
+          }}
+        />
+      )}
       {/* ARRANGE controls ON TOP (ADR-536, owner directive): the primary "Add row" action leads the editor,
           above the rows it creates, so building the page reads top-down. Add a row at the end (natural
           reading order); the row's own controls then split it and place blocks. */}

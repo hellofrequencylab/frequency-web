@@ -1,13 +1,14 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Field, Input, Textarea } from '@/components/ui/field'
 import { Select } from '@/components/ui/select'
 import { AUTHOR_LAYOUTS, type AuthorWords } from '@/lib/sites/editor/vera-authoring'
 import styles from './vera-rail.module.css'
 
 type Layout = keyof typeof AUTHOR_LAYOUTS
-export function VeraAuthoring({ destinations, first, reviewing, onPreview, onClear, onAccept, onClose }: {
+export function VeraAuthoring({ destinations, first, reviewing, onPreview, onClear, onAccept, onClose, spacePreview }: {
+  spacePreview?: ReactNode
   destinations: { slug: string; label: string }[]
   first: boolean
   reviewing: boolean
@@ -16,6 +17,11 @@ export function VeraAuthoring({ destinations, first, reviewing, onPreview, onCle
   onAccept: () => void
   onClose: () => void
 }) {
+  const space = spacePreview !== undefined
+  const btn = space
+    ? 'min-h-10 rounded-control border border-border px-3 text-body-sm disabled:opacity-50 aria-pressed:border-primary aria-pressed:font-bold'
+    : styles.btn
+  const primary = space ? 'bg-primary text-on-primary' : styles.primary
   const [words, setWords] = useState<AuthorWords>({ title: '', lead: '', story: '', invite: '', button: '', page: '' })
   const [error, setError] = useState('')
   const [layout, setLayout] = useState<Layout>('theme')
@@ -28,10 +34,13 @@ export function VeraAuthoring({ destinations, first, reviewing, onPreview, onCle
     setLayout(choice)
     setError(onPreview(words, choice) ?? '')
   }
+  const reviewHint = space
+    ? 'Review your new blocks below. Undo removes all the additions together.'
+    : 'Compare the layouts on your page. Undo removes all the additions together.'
   return (
-    <section className={styles.root} aria-label="Vera" data-vera-rail>
-      <h2>Build from my words</h2>
-      <p className={styles.status}>{first ? 'Start this page' : 'Add to the end of this page'} with a heading. A story and invitation each add a section. Your words stay in this editor until you add them to the draft.</p>
+    <section className={space ? 'grid min-w-0 gap-3 py-2 text-text' : styles.root} aria-label="Vera" data-vera-rail>
+      <h2 className={space ? 'text-body-sm font-bold' : undefined}>Build from my words</h2>
+      <p className={styles.status}>{first ? 'Start this page' : 'Add to the end of this page'} with a heading. {space ? 'Your introduction and story form one paragraph block. A closing line adds a callout.' : 'A story and invitation each add a section.'} Your words stay in this editor until you add them to the draft.</p>
       <Field label="Heading" hint="What should someone remember?">
         <Input required maxLength={120} value={words.title} onChange={e => change('title', e.target.value)} />
       </Field>
@@ -44,26 +53,28 @@ export function VeraAuthoring({ destinations, first, reviewing, onPreview, onCle
       <Field label="Closing line" hint="What can the reader do next?">
         <Input maxLength={120} value={words.invite} onChange={e => change('invite', e.target.value)} />
       </Field>
-      {!!destinations.length && <details>
+      {(!!destinations.length || !!words.page || !!words.button) && <details>
         <summary>Add a button to the invitation</summary>
         <Field label="Button text"><Input maxLength={60} value={words.button} onChange={e => change('button', e.target.value)} /></Field>
         <Field label="Destination">
           <Select value={words.page} onChange={e => change('page', e.target.value)}>
-            <option value="">Choose a page</option>
+            <option value="">{space ? 'Choose an event' : 'Choose a page'}</option>
+            {words.page && !destinations.some(p => p.slug === words.page) && <option disabled value={words.page}>No longer available</option>}
             {destinations.map(p => <option key={p.slug} value={p.slug}>{p.label}</option>)}
           </Select>
         </Field>
       </details>}
       <div className={styles.actions} role="group" aria-label="Preview a layout">
         {(Object.keys(AUTHOR_LAYOUTS) as Layout[]).map(id => (
-          <button key={id} type="button" className={styles.btn} aria-pressed={reviewing && layout === id} disabled={!words.title.trim()} onClick={() => preview(id)}>{AUTHOR_LAYOUTS[id]}</button>
+          <button key={id} type="button" className={btn} aria-pressed={reviewing && layout === id} disabled={!words.title.trim()} onClick={() => preview(id)}>{AUTHOR_LAYOUTS[id]}</button>
         ))}
       </div>
-      <p role="status" className={styles.status}>{error || (reviewing ? 'Compare the layouts on your page. Undo removes all the additions together.' : 'Pick a layout to preview your words before adding them.')}</p>
+      <p role="status" className={styles.status}>{error || (reviewing ? reviewHint : 'Pick a layout to preview your words before adding them.')}</p>
+      {spacePreview}
       <div className={styles.actions}>
-        {reviewing && <button type="button" className={styles.btn} onClick={onClear}>Show original</button>}
-        <button type="button" className={styles.btn} onClick={onClose}>Discard</button>
-        <button type="button" className={styles.btn + ' ' + styles.primary} disabled={!reviewing} onClick={onAccept}>Add to draft</button>
+        {reviewing && <button type="button" className={btn} onClick={onClear}>Show original</button>}
+        <button type="button" className={btn} onClick={onClose}>Discard</button>
+        <button type="button" className={btn + ' ' + primary} disabled={!reviewing} onClick={onAccept}>Add to draft</button>
       </div>
     </section>
   )
