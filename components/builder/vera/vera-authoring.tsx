@@ -4,6 +4,7 @@ import { useState, type ReactNode } from 'react'
 import { Field, Input, Textarea } from '@/components/ui/field'
 import { Select } from '@/components/ui/select'
 import { AUTHOR_LAYOUTS, type AuthorWords } from '@/lib/sites/editor/vera-authoring'
+import { VeraLayoutMemory } from './vera-layout-memory'
 import styles from './vera-rail.module.css'
 
 type Layout = keyof typeof AUTHOR_LAYOUTS
@@ -70,6 +71,7 @@ export function VeraAuthoring({ destinations, first, reviewing, onPreview, onCle
         ))}
       </div>
       <p role="status" className={styles.status}>{error || (reviewing ? reviewHint : 'Pick a layout to preview your words before adding them.')}</p>
+      <VeraLayoutMemory choice={reviewing ? layout : null} buttonClass={btn} />
       {spacePreview}
       <div className={styles.actions}>
         {reviewing && <button type="button" className={btn} onClick={onClear}>Show original</button>}
