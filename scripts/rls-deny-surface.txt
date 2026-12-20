@@ -128,6 +128,7 @@ space_vera_changes                   vera       update,delete
 vera_autonomy_decisions              vera       select,insert,update,delete
 vera_config                          vera       select,insert,update,delete
 vera_dispatches                      vera       insert,update,delete
+vera_memory_epochs                   vera       select,insert,update,delete
 
 # ── carrier -- matched the heuristic, ruled NOT money / trust / Vera ─────────────────────────────
 # comms_conversations, support_tickets, support_ticket_messages: matched on the word "ticket".

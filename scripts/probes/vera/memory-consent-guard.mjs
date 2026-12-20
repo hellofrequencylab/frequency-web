@@ -38,7 +38,7 @@ assert.equal((await save()).ok, false)
 assert.equal(stored, null)
 assert.equal((await save()).ok, true, 'a fresh save must carry the new write generation')
 assert.equal(stored.goals[0], 'writing')
-const migration = readFileSync('supabase/migrations/20270350400000_vera_memory_consent.sql', 'utf8')
+const migration = readFileSync('supabase/migrations/20270350500000_vera_memory_consent.sql', 'utf8')
 for (const expression of [/after insert or update or delete on public.ai_member_context/i,
   /before insert on public.consent_records/i, /pg_advisory_xact_lock/i,
   /new.write_epoch is distinct from/i]) assert.match(migration, expression)
