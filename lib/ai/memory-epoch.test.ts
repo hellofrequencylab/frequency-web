@@ -11,6 +11,7 @@ const state = vi.hoisted(() => ({
 vi.mock('@/lib/supabase/admin', () => ({
   createAdminClient: () => ({
     from(table: string) {
+      if (table === 'vera_memory_epochs' && state.error === 'restricted') throw Error('Table not exposed')
       return {
         select() { return this },
         eq() { return this },
@@ -61,4 +62,15 @@ it('keeps the consent ledger authoritative before the version table is available
   state.granted = true
   expect((await save()).ok).toBe(false)
   expect(state.writes).toEqual([undefined])
+})
+
+it('still checks consent with a restricted client and cannot reuse a prior version', async () => {
+  state.error = 'restricted'
+  state.granted = false
+  expect((await save()).ok).toBe(false)
+  expect(state.contextReads).toBe(0)
+  expect(state.writes).toEqual([])
+  state.granted = true
+  expect((await save()).ok).toBe(false)
+  expect(state.writes).toEqual([null])
 })
