@@ -246,10 +246,10 @@ export function VeraChat({ opening, veraTease }: { opening: VeraOpeningSeed; ver
             target="vera-depth"
             live={veraTease.live}
             locked={veraTease.locked}
-          notice={veraTease.notice}
+            notice={veraTease.notice}
             href="/upgrade"
-            title="Keep talking to Vera without limits"
-            body="The free tier caps how much you can ask Vera each day. Crew lifts the cap, so she is there whenever you need her."
+            title="Get more help from Vera with Crew"
+            body="Crew lifts the free daily limit on personal chat. Fair use still applies."
             cta="See what Crew adds"
           />
         </div>

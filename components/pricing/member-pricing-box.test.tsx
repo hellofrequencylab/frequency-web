@@ -303,6 +303,12 @@ describe('the pricing box data', () => {
       for (const row of box.comparison) expect(row.cells).toHaveLength(PRICING_TIER_KEYS.length)
     })
 
+    it('distinguishes personal Crew chat from paid Space coverage', () => {
+      const vera = box.comparison.find(row => row.label === 'Vera AI (fair use)')
+      expect(vera?.cells).toEqual(['Personal', 'Space', 'Space', 'Space'])
+      expect(box.tiers[0].features.join(' ')).toContain('Personal Vera chat')
+    })
+
     it('maps a Space plan label to its rung', () => {
       expect(tierForSpacePlan('free')).toBeNull()
       expect(tierForSpacePlan('nonprofit')).toBe('business')
