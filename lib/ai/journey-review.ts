@@ -18,7 +18,7 @@
 // ranked_eligible. An unreviewed Journey never counts toward rank.
 
 import { coerceVerdict, pendingVerdict, qualityStandardFor, runQualityGate } from './quality-gate'
-import { getPlan, type JourneyPlanItem } from '@/lib/journey-plans'
+import { getPlanById, type JourneyPlanItem } from '@/lib/journey-plans'
 import { getPillars, pillarsById } from '@/lib/pillars'
 import { createAdminClient } from '@/lib/supabase/admin'
 
@@ -81,18 +81,6 @@ function pendingReview(feedback: string[]): JourneyReview {
   return { status, score, feedback, reviewedAt }
 }
 
-/** Resolve a planId to its slug, then load the full plan + items (the read shape getPlan gives). */
-async function loadPlanById(planId: string): Promise<Awaited<ReturnType<typeof getPlan>>> {
-  const { data } = await createAdminClient()
-    .from('journey_plans')
-    .select('slug')
-    .eq('id', planId)
-    .maybeSingle()
-  const slug = (data as { slug: string } | null)?.slug
-  if (!slug) return null
-  return getPlan(slug)
-}
-
 /** The reviewable practice shape the prompt needs. */
 interface ReviewPractice {
   title: string
@@ -107,10 +95,11 @@ interface ReviewPractice {
 async function weightClassesFor(practiceIds: string[]): Promise<Map<string, string | null>> {
   const out = new Map<string, string | null>()
   if (practiceIds.length === 0) return out
-  const { data } = await createAdminClient()
+  const { data, error } = await createAdminClient()
     .from('practices')
     .select('id, weight_class')
     .in('id', practiceIds)
+  if (error || !data) throw new Error('Could not read practice weights')
   for (const row of (data as { id: string; weight_class: string | null }[] | null) ?? []) {
     out.set(row.id, row.weight_class)
   }
@@ -136,46 +125,37 @@ function toReviewPractices(
     })
 }
 
-/**
- * Review a member-built Journey against the authoring standard and return a verdict +
- * coaching. NEVER throws — every failure path returns a fail-closed `pending` verdict so
- * the caller can publish the Journey without making it ranked-eligible.
- *
- * @param planId the Journey to review (its id, not slug). Authorship is the caller's concern.
- * @param actorId who asked, for the per-actor window in the shared gate (LIVE-195). The caller has
- *   already resolved it to check authorship, so it costs nothing to pass.
- */
-export async function reviewJourneyForLibrary(planId: string, actorId?: string | null): Promise<JourneyReview> {
-  // 1) Load the Journey + its practices (with weight class + Pillar). A plan we can't load
-  //    can't be fairly reviewed — fail closed. (The kill switch + the budget check live in the
-  //    shared gate, which runs next; loading first costs one cheap read and lets a missing plan
-  //    say so plainly instead of blaming the budget.)
-  let loaded: Awaited<ReturnType<typeof getPlan>> = null
-  try {
-    loaded = await loadPlanById(planId)
-  } catch {
-    loaded = null
-  }
-  if (!loaded) {
-    return pendingReview(["Vera couldn't read this Journey to review it. Try submitting it again."])
-  }
-
+// Practice text and weights can change without bumping the parent Journey's
+// timestamp. Compare exactly what Vera read, without storing a copy of the prompt.
+async function readReviewContent(planId: string): Promise<string | null> {
+  const loaded = await getPlanById(planId, { requireItemsRead: true })
+  if (!loaded) return null
   const { plan, items } = loaded
+  if (plan.id !== planId || plan.official || plan.visibility !== 'public' ||
+    (plan.status !== 'approved' && plan.status !== 'pending')) return null
   const practiceIds = items
     .filter((it) => (it.block_type ?? 'practice') === 'practice' && it.practice_id)
     .map((it) => it.practice_id)
-  const [pillars, weightByPractice] = await Promise.all([
-    getPillars().catch(() => []),
-    weightClassesFor(practiceIds).catch(() => new Map<string, string | null>()),
-  ])
-  const pillarMap = pillarsById(pillars)
-  const practices = toReviewPractices(items, pillarMap, weightByPractice)
-  const content = buildJourneyContent({ title: plan.title, summary: plan.summary, intro: plan.intro }, practices)
+  const [pillars, weights] = await Promise.all([getPillars(), weightClassesFor(practiceIds)])
+  const practices = toReviewPractices(items, pillarsById(pillars), weights)
+  return buildJourneyContent(plan, practices)
+}
 
-  // 2) The shared gate: kill switch, budget cap, rubric, the forced-tool Opus call, and the
-  //    coercion. It never throws, and every failure path is already a fail-closed `pending`.
-  const verdict = await runQualityGate(STANDARD, content, { actorId })
-  return { status: verdict.status, score: verdict.score, feedback: verdict.feedback, reviewedAt: verdict.reviewedAt }
+/** Publishing is independent of rank. Missing or changed input and provider failures
+ *  leave the Journey pending. The caller rechecks authority and the review ticket. */
+export async function reviewJourneyForLibrary(planId: string, actorId: string): Promise<JourneyReview> {
+  try {
+    const content = await readReviewContent(planId)
+    if (content) {
+      const verdict = await runQualityGate(STANDARD, content, { actorId })
+      if (await readReviewContent(planId) === content) {
+        return { status: verdict.status, score: verdict.score, feedback: verdict.feedback, reviewedAt: verdict.reviewedAt }
+      }
+    }
+  } catch {
+    // Never expose provider errors, the prompt or an unconfirmed verdict to the author.
+  }
+  return pendingReview(['Vera could not verify the latest version of this Journey. Submit it again.'])
 }
 
 /** Coerce the raw tool input into a trustworthy verdict. The score is the deterministic

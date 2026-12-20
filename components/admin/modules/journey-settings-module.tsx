@@ -351,8 +351,8 @@ function JourneySettingsRail({ data }: { data: JourneyRailData }) {
           {publishing.visibility === 'public' && publishing.status === 'pending' && (
             <span className="inline-flex items-center rounded-pill bg-warning-bg px-2.5 py-1 text-meta text-warning">In review</span>
           )}
-          {publishing.visibility === 'public' && (publishing.review || publishing.reviewing) && (
-            <VeraRankPanel review={publishing.review} reviewing={publishing.reviewing} onResubmit={publishing.resubmitForReview} />
+          {publishing.visibility === 'public' && (publishing.review || publishing.reviewing || publishing.reviewError) && (
+            <VeraRankPanel review={publishing.review} error={publishing.reviewError} reviewing={publishing.reviewing} onResubmit={publishing.resubmitForReview} />
           )}
         </div>
       )}
