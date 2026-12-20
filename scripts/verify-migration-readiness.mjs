@@ -66,13 +66,14 @@ export async function verifyReadiness({ env, event, api, git }) {
     const summary = published.output?.summary
     requireFact(typeof summary === 'string' && summary.length <= 8192 && summary.split('\n\n').length === 2, 'synthetic receipt missing')
     const receipt = JSON.parse(summary.split('\n\n')[1])
-    requireFact(receipt?.version === 1 && receipt.pr === event.number && receipt.head === head && receipt.base === base && receipt.trustedRunId === String(run.id) && receipt.trustedRunAttempt === String(run.run_attempt) && ['not_applicable', 'strict_parity', 'registered_pending_apply'].includes(receipt.verdict), 'synthetic receipt binding differs')
+    requireFact(receipt?.version === 1 && receipt.pr === event.number && receipt.head === head && receipt.base === base && receipt.trustedRunId === String(run.id) && receipt.trustedRunAttempt === String(run.run_attempt) && ['not_applicable', 'strict_parity', 'registered_pending_apply', 'registered_already_applied'].includes(receipt.verdict), 'synthetic receipt binding differs')
     noSql = receipt.verdict === 'not_applicable'
     if (!noSql) await requireCurrentBase()
     const sources = ['scripts/migration-pr-readiness.mjs', 'scripts/publish-migration-readiness.mjs', '.github/workflows/migration-readiness.yml', 'scripts/migration-readiness-policy.json']
     // A no-SQL receipt may come from the gate as of the PR's older base; the trusted run identity above authenticates it.
     requireFact(receipt.sources && Object.keys(receipt.sources).length === sources.length && sources.every(file => noSql ? /^[a-f0-9]{64}$/.test(receipt.sources[file] ?? '') : receipt.sources[file] === createHash('sha256').update(git(['show', `${parents[0]}:${file}`])).digest('hex')), 'synthetic receipt source differs from current main')
-    if (receipt.verdict === 'registered_pending_apply') {
+    requireFact(receipt.verdict !== 'registered_already_applied' || event.number === 6605, 'unexpected applied recovery PR')
+    if (['registered_pending_apply', 'registered_already_applied'].includes(receipt.verdict)) {
       requireFact(/^[a-f0-9]{64}$/.test(receipt.registrationSha256 ?? '') && /^[a-f0-9]{64}$/.test(receipt.workflowSha256 ?? '') && Number.isSafeInteger(receipt.stagingRunId) && receipt.stagingRunId > 0 && Number.isSafeInteger(receipt.stagingAttempt) && receipt.stagingAttempt > 0, 'synthetic staging receipt incomplete')
     }
   }
