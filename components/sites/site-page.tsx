@@ -469,7 +469,7 @@ export async function SitePage({
                   : alloySite
                     ? { theme: 'alloy' as const, season: mensworkSeason(new Date()), alloy: { metal: alloyMetal(siteStyle.dials?.accent) } }
                   : travelSite
-                    ? { theme: 'travel' as const, season: mensworkSeason(new Date()), register: siteDials(siteStyle, themeEditor('travel').own).register === 'night' ? ('night' as const) : ('day' as const), travel: travelChromeOf(websitePage?.doc) }
+                    ? { theme: 'travel' as const, season: mensworkSeason(new Date()), register: siteDials(siteStyle, themeEditor('travel').own).register === 'night' ? ('night' as const) : ('day' as const), travel: travelChromeOf(refreshed?.doc) }
                   : servicesSite
                     ? { theme: 'services' as const, season: mensworkSeason(new Date()), register: siteDials(siteStyle).register === 'day' ? ('day' as const) : ('night' as const), dials: servicesDials(siteDials(siteStyle, themeEditor('services').own)) }
                     : null
