@@ -652,10 +652,17 @@ export function WebsiteEditorShell({ host, brandName, logo, brandAccent, author,
     commit({ ...draft, pages: draft.pages.map((p) => p.slug === page.slug ? { ...p, comments: p.comments.map((c) => c.id === id && (c.replies?.length ?? 0) < 100 ? { ...c, replies: [...(c.replies ?? []), reply] } : c) } : p) })
     setReplies((previous) => ({ ...previous, [id]: '' }))
   }
+  // Clear the layout card when switching tools. The writing coach itself
+  // only asks questions about the selected text.
+  function startCoaching(text = request, prefer?: string[]) {
+    if (asking || !text.trim()) return
+    setLayoutProposal(null)
+    void askVera(text, prefer)
+  }
   async function askVera(text = request, prefer?: string[]) {
     if (text.trim().startsWith('/')) { setRequest(''); insert(page.doc.content.length); return }
     if (!text.trim() || asking) return
-    setVeraStatus(''); setCoachingQuestions([]); setRequest(''); setLayoutProposal(null)
+    setVeraStatus(''); setCoachingQuestions([]); setRequest('')
     const selection = textSelection?.blockId === selectedId ? textSelection : null
     const preferred = prefer && selected ? prefer.find((key) => typeof selected.props[key] === 'string' && (selected.props[key] as string).trim() && ['text', 'textarea'].includes(String(config.components[selected.type]?.fields?.[key]?.type))) : undefined
     const field = selection?.field ?? preferred ?? (selected && Object.entries(config.components[selected.type]?.fields ?? {}).find(([k, f]) => (f.type === 'textarea' || f.type === 'text') && typeof selected.props[k] === 'string' && selected.props[k].length > 30)?.[0])
@@ -716,7 +723,7 @@ export function WebsiteEditorShell({ host, brandName, logo, brandAccent, author,
   function submitVera() {
     if (shotPreparing) return
     const text = request
-    if (!onLayout || text.trim().startsWith('/') || (!shot && textSelection && textSelection.blockId === selectedId)) { void askVera(); return }
+    if (!onLayout || text.trim().startsWith('/') || (!shot && textSelection && textSelection.blockId === selectedId)) { startCoaching(); return }
     if ((!text.trim() && !shot) || asking) return
     setVeraStatus(''); setCoachingQuestions([]); setRequest(''); setLayoutProposal(null)
     void askLayout(text.trim() || 'Look at my screenshot. What is off, and which design choices would fix it?')
@@ -1071,7 +1078,7 @@ export function WebsiteEditorShell({ host, brandName, logo, brandAccent, author,
             </form>
             {shot && <div className="vera-shot"><img src={shot} alt="Your screenshot for Vera" /><span>Vera will look at this with your next ask.</span><button type="button" className="btn sm txt" onClick={() => { setShot(null); setVeraStatus('') }}>Remove</button></div>}
             {onLayout && !shot && <p className="vera-drop-hint">Drop or paste a screenshot to show Vera what you mean.</p>}
-            <div className="chips">{suggestions.map((chip) => <button type="button" key={chip.label} disabled={asking || !selected} onClick={() => void askVera(chip.prompt, chip.fields)}>{chip.label}</button>)}</div>
+            <div className="chips">{suggestions.map((chip) => <button type="button" key={chip.label} disabled={asking || !selected} onClick={() => startCoaching(chip.prompt, chip.fields)}>{chip.label}</button>)}</div>
           </section>}
         </main>
         <aside className="insp" aria-label="Inspector">
@@ -1158,7 +1165,7 @@ export function WebsiteEditorShell({ host, brandName, logo, brandAccent, author,
       {!preview && <VeraDock>
         {(asking || veraStatus || coachingQuestions.length > 0 || !!layoutLines) && <div className="we-thread">
           <p role="status"><b>Vera</b>{selected ? ` · ${config.components[selected.type]?.label ?? selected.type}` : ''}<br />{asking ? 'Vera is thinking…' : veraStatus}</p>{coachingQuestions.length > 0 && <div className="we-proposal"><div className="we-caption">Questions for your writing</div>{coachingQuestions.map(question => <p key={question}>{question}</p>)}<button type="button" className="we-action txt sm" onClick={() => { setCoachingQuestions([]); setVeraStatus('') }}>Not now</button></div>}{layoutLines && layoutProposal && <VeraLayoutProposal className="we-proposal" note={layoutProposal.note} lines={layoutLines} refused={layoutProposal.refused} onToggle={toggleLayoutLine} onApply={applyLayout} onDismiss={() => setLayoutProposal(null)} previewing={!!ghost} onPreview={toggleGhost} buttonClass="we-action ink sm" dismissClass="we-action txt sm" />}</div>}
-        <div className="we-suggestions"><button type="button" onClick={() => void askVera('Help me decide which details to keep in this passage.')}>Review length</button><button type="button" onClick={() => void askVera('What should I consider about welcoming tone while writing in my own words?')}>Review tone</button><button type="button" onClick={() => void askVera('Which questions should I consider while writing my own heading for this section?')}>Review the heading</button><button type="button" onClick={() => insert(page.doc.content.length)}>Add a section</button></div>
+        <div className="we-suggestions"><button type="button" onClick={() => startCoaching('Help me decide which details to keep in this passage.')}>Review length</button><button type="button" onClick={() => startCoaching('What should I consider about welcoming tone while writing in my own words?')}>Review tone</button><button type="button" onClick={() => startCoaching('Which questions should I consider while writing my own heading for this section?')}>Review the heading</button><button type="button" onClick={() => insert(page.doc.content.length)}>Add a section</button></div>
         <form className="we-vera-bar" onSubmit={(e) => { e.preventDefault(); submitVera() }}>
           <span className="we-orb" aria-hidden />
           <Input variant="seamless" aria-label="Ask Vera" placeholder={onLayout ? 'Ask Vera a question, or to rearrange or restyle…' : 'Ask Vera to help review your writing…'} value={request} onChange={(e) => { setRequest(e.target.value); if (e.target.value === '/') { setRequest(''); insert(page.doc.content.length) } }} />
