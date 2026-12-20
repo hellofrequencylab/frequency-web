@@ -365,8 +365,7 @@ export function FqRailLayout({
       {!edge && footer}
       {/* A console route has no rails and no Vault dock (owner, 2026-12-01: "we don't need the vault footer
           menu on the console pages", LIVE-2633). The Vault is the member's own standing; the console is the
-          operator's desk. Vera stays one tap away: with no Frequency orb on screen, the Vera launcher's own
-          edge pill stands back up (components/vera/vera-launcher.tsx, the `.fqm-vera-btn` read). */}
+          operator's desk. The console top bar opens the same Vera panel as the member rail. */}
       {tip && (
         <div
           className="fqm-tip"

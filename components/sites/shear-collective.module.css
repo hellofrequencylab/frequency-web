@@ -67,10 +67,15 @@
 .collective[data-collective-page="home"] [data-role="hero"][data-variant="full"] { min-height:clamp(620px,86svh,940px) }
 .collective[data-collective-page] [data-role="hero"][data-variant="full"] [data-part="copy"] { width:min(100%,38rem) }
 .collective[data-collective-page] [data-role="hero"][data-variant="full"] [data-part="lead"] { opacity:1 }
-.collective[data-collective-page] [data-role="hero"][data-variant="full"] [data-part="media"]::after {
-  background:linear-gradient(90deg,transparent 8%,color-mix(in srgb,var(--shk-deep) 67%,transparent) 58%,color-mix(in srgb,var(--shk-deep) 85%,transparent)),var(--shk-vignette);
+/* The shade follows the copy. Mirroring the photo layer would reverse the theme's own flipped gradient. */
+.collective[data-collective-page] [data-role="hero"][data-variant="full"] { --shade-direction:90deg }
+.collective[data-collective-page] [data-role="hero"][data-variant="full"][data-flip] { --shade-direction:270deg }
+.collective[data-collective-page] [data-role="hero"][data-variant="full"][data-media] [data-part="media"]::after {
+  background:
+    linear-gradient(var(--shade-direction),transparent 8%,color-mix(in srgb,var(--shk-deep) 58%,transparent) 54%,color-mix(in srgb,var(--shk-deep) 86%,transparent)),
+    linear-gradient(180deg,color-mix(in srgb,var(--shk-deep) 40%,transparent),transparent 30%),
+    var(--shk-vignette);
 }
-.collective[data-collective-page] [data-role="hero"][data-variant="full"][data-flip] [data-part="media"]::after { transform:scaleX(-1) }
 
 /* Portraits sit on linen. The name and discipline stay below the photograph even with long biographies. */
 .collective[data-collective-page] [data-role="people"][data-variant="grid"] [data-part="list"],
@@ -142,8 +147,8 @@
   }
   .collective[data-collective-page] [data-role="hero"] [data-part="seal"] { left:4%; bottom:-16px }
   .collective[data-collective-page] [data-role="people"][data-variant="grid"] [data-part="list"] { grid-template-columns:repeat(2,minmax(0,1fr)) }
-  .collective[data-collective-page] [data-role="hero"][data-variant="full"] [data-part="media"]::after {
-    background:linear-gradient(0deg,color-mix(in srgb,var(--shk-deep) 88%,transparent) 6%,color-mix(in srgb,var(--shk-deep) 48%,transparent) 75%,transparent);
+  .collective[data-collective-page] [data-role="hero"][data-variant="full"][data-media] [data-part="media"]::after {
+    background:linear-gradient(0deg,color-mix(in srgb,var(--shk-deep) 88%,transparent) 6%,color-mix(in srgb,var(--shk-deep) 57%,transparent) 72%,color-mix(in srgb,var(--shk-deep) 25%,transparent));
   }
 }
 @media(max-width:720px) {
