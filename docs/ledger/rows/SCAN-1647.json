@@ -1,0 +1,20 @@
+{
+  "id": "SCAN-1647",
+  "title": "Help gaps still ranks what to write after help searches went private",
+  "lane": "live",
+  "priority": "P3",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "components/admin/vera-ai/help-gaps-tab.tsx",
+    "ref": "12-21 validation scan of the ChatGPT Vera work (#6598, LIVE-4551)"
+  },
+  "detail": "FOUND 2026-12-21: #6598 made help search logging private: every query is stored as the label 'Help answer missing' or 'Help article found', only for signed-in members with analytics consent. The admin Help gaps tab (Vera & AI) still grouped deflected rows by question text, so its To write list collapsed into one row 'Help answer missing xN' and lost the signal it exists for. Fix: redacted rows group by their closest guide (top_category/top_slug, shown with the article title) or 'no matching guide'; Journey feedback rows that keep real text still group by text; the description says searches are counted only for consenting signed-in members. Privacy stays as #6598 set it.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/scan-1647-help-gaps.mjs",
+    "note": "Passes once the Help gaps tab groups redacted rows by their closest guide."
+  },
+  "closed": "2026-12-21",
+  "wave": "W7"
+}
