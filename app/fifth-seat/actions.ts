@@ -13,7 +13,9 @@
 //
 // Every way back marks the page changed first (backToThePage). Without that, a browser that is already
 // on the page's address keeps showing it as it was before the press: the seat is saved or let go, and
-// the page still says the opposite until it is reloaded.
+// the page still says the opposite until it is reloaded. The site lets a browser reuse a page it has
+// just loaded for half a minute (`staleTimes` in next.config.ts), and a redirect to the address the
+// browser is already on is answered from that copy.
 
 import { revalidatePath } from 'next/cache'
 import { headers } from 'next/headers'
