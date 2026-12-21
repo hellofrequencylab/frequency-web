@@ -1943,7 +1943,7 @@
     "rewards0": {
       "id": "rewards0",
       "name": "Zaps",
-      "desc": "Earn seasonal points by showing up, practicing and hosting.",
+      "desc": "Earn seasonal Zaps by showing up, practicing and hosting.",
       "source": "",
       "children": [
         "earnZaps",
@@ -1981,7 +1981,7 @@
     },
     "rewards3": {
       "id": "rewards3",
-      "name": "Vault & Gem Store",
+      "name": "Vault Store",
       "desc": "Review your balance and spend Gems on available rewards.",
       "source": "",
       "children": [
@@ -1993,7 +1993,7 @@
       "vision": false,
       "parent": "rewards",
       "href": "/crew/store",
-      "destination": "Gem Store"
+      "destination": "Vault Store"
     },
     "amp": {
       "id": "amp",
@@ -6249,7 +6249,7 @@
       "vision": false,
       "parent": "practice1",
       "href": "/help/the-quest/movement",
-      "destination": "Movement guide",
+      "destination": "Get Moving guide",
       "addedIn": 2
     },
     "consistency": {
@@ -6327,7 +6327,7 @@
       "vision": false,
       "parent": "rewards3",
       "href": "/crew/store",
-      "destination": "Gem Store",
+      "destination": "Vault Store",
       "addedIn": 2
     },
     "earnZaps": {
