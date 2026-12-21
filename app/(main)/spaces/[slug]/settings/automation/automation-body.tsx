@@ -1,3 +1,4 @@
+import { manageOwnerSchedule } from '@/lib/flowweb/schedule-actions'
 import { FlowWebApp } from '@/components/flowweb/app'
 import { getCallerProfile, isPlatformStaff } from '@/lib/auth'
 import { getVisibleSpaceBySlug } from '@/lib/spaces/store'
@@ -73,11 +74,12 @@ export async function AutomationBody({ slug }: { slug: string }) {
   const ownSession = !staffViewing && await readImpersonation().then(stash => stash === null, () => false)
   const showFlowWeb = ownSession && !!viewerProfileId && space.status === 'active'
     && viewerProfileId === space.ownerProfileId && caps.canEditProfile
-  const [sequences, tags, segments, held] = await Promise.all([
+  const [sequences, tags, segments, held, schedules] = await Promise.all([
     listSpaceSequences(space.id),
     listAudienceTags(space.id),
     listSpaceSegments(space.id),
     listHeldDripEmails(space.id),
+    showFlowWeb && viewerProfileId ? manageOwnerSchedule(space.id, viewerProfileId, { command: 'status' }) : null,
   ])
 
   const segmentOptions = segments.map((s) => ({ id: s.id, name: s.name }))
@@ -97,7 +99,8 @@ export async function AutomationBody({ slug }: { slug: string }) {
       {staffViewing && <StaffPreviewBanner spaceName={brandName} />}
 
       <div className="space-y-8">
-        {showFlowWeb && <FlowWebApp key={space.id + viewerProfileId} spaceId={space.id} />}
+        {showFlowWeb && viewerProfileId && <FlowWebApp key={space.id + viewerProfileId} spaceId={space.id}
+          schedules={{ actor: viewerProfileId, initial: schedules?.ok ? schedules.state : null }} />}
         {/* THE WEEKLY SCORECARD (LIVE-3238): same staff-on-root gate as the flows list under it. */}
         {funnelScorecard && (
           <section>

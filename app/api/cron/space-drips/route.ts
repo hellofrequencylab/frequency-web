@@ -15,6 +15,7 @@ import { cronBudget } from '@/lib/cron/budget'
 import { runDueSpaceDrips } from '@/lib/spaces/drip-runner'
 import { reportFollowUp } from '@/lib/cron/follow-up-stall'
 import { inPersonalSendWindow } from '@/lib/spaces/drip-personal'
+import { runDueRoutines } from '@/lib/flowweb/routines'
 import { log } from '@/lib/log'
 
 export const runtime = 'nodejs'
@@ -28,7 +29,7 @@ async function handler(req: NextRequest) {
     // log.time wraps the fire pass and emits one structured line (duration_ms + ok), queryable by
     // `cron.space_drips`. On failure it emits the error line and re-throws (the catch returns 500).
     const budget = cronBudget(200)
-    const result = await log.time('cron.space_drips', () => runDueSpaceDrips(budget.items))
+    const result = await log.time('cron.space_drips', async () => await runDueSpaceDrips(budget.items))
     const summary = budget.summary(result.due)
     log.info('cron.space_drips.counts', { ...result, ...summary })
     // SEC-020: due work with nothing delivered is a stalled follow-up, not an idle one.
@@ -45,7 +46,16 @@ async function handler(req: NextRequest) {
     // handled too; those holds inside the window paged five false stalls between 12-04 and 12-09.
     const handled = result.sent + result.completed + result.stopped + result.paused + result.deferred
     reportFollowUp('space-drips', { due: result.due, delivered: inWindow ? handled : handled + result.held })
-    return NextResponse.json({ ok: true, ...result, budget: summary })
+    // The email dispatcher's work and status stay independent of optional owner reviews.
+    const reviewBudget = cronBudget(12, { timeMs: 12_000 })
+    try {
+      const reviews = await runDueRoutines(reviewBudget.items, () => budget.exhausted() || reviewBudget.exhausted())
+      if (reviews.errors) log.warn('cron.flowweb_reviews.failed', reviews)
+      return NextResponse.json({ ok: true, ...result, budget: summary, reviews })
+    } catch {
+      log.warn('cron.flowweb_reviews.unavailable', { failed: true })
+      return NextResponse.json({ ok: true, ...result, budget: summary, reviews: { unavailable: true } })
+    }
   } catch {
     return NextResponse.json({ error: 'space drip run failed' }, { status: 500 })
   }
