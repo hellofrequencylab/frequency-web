@@ -8,6 +8,7 @@ vi.mock('@/components/page-editor/blocks/role-forms', () => ({
 }))
 
 const config: Config = { components: {
+  RoleHero: { render: props => <h1>{props.id}</h1> },
   RoleMembership: { render: () => <p>Membership</p> },
   RoleStatement: { render: () => <p>Comparison</p> },
 } }
@@ -16,6 +17,28 @@ const plan = { type: 'RoleMembership', props: { id: 'plan' } }
 const comparison = { type: 'RoleStatement', props: { id: 'comparison' } }
 
 describe('Published Collective pages', () => {
+  it('puts the session picker once below the home hero and links the booking action to it', () => {
+    const intro = { ...hero, props: { ...hero.props, primaryLabel: 'Book a session', primaryHref: '~/practitioners', secondaryHref: '~/gatherings' } }
+    const doc: Data = { root: {}, content: [intro, { ...hero, props: { id: 'later' } }] }
+    const result = collectiveDisplay({ slug: 'home', doc }, config, <section id="appointments" />)
+    const Hero = result.config.components.RoleHero.render
+    expect(renderToStaticMarkup(<><Hero id="intro" /><Hero id="later" /></>))
+      .toBe('<h1>intro</h1><section id="appointments"></section><h1>later</h1>')
+    expect(result.page.doc.content[0].props).toMatchObject({ primaryHref: '#appointments', secondaryHref: '~/gatherings', image: hero.props.image })
+    expect(intro.props.primaryHref).toBe('~/practitioners')
+    expect(collectiveDisplay({ slug: 'home', doc }, config, null)).toEqual({ page: { slug: 'home', doc }, config })
+    expect(collectiveDisplay({ slug: 'practitioners', doc }, config, <section />).config).toBe(config)
+  })
+
+  it('preserves a custom home action and does not create a dead booking link without a hero renderer', () => {
+    const intro = { ...hero, props: { ...hero.props, primaryLabel: 'Meet the team', primaryHref: '~/practitioners' } }
+    const page = { slug: 'home', doc: { root: {}, content: [intro] } }
+    expect(collectiveDisplay(page, config, <section />).page).toBe(page)
+    const book = { ...intro, props: { ...intro.props, primaryLabel: 'Book a session' } }
+    const missing = { ...page, doc: { root: {}, content: [book] } }
+    expect(collectiveDisplay(missing, { components: {} }, <section />).page).toBe(missing)
+  })
+
   it('keeps authored links and anchors and never changes the saved document or editor registry', () => {
     const doc: Data = {
       root: { props: { websiteLayout: { plan: { desktop: { anchor: 'rates' } } } } },

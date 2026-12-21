@@ -362,12 +362,14 @@ export async function SitePage({
   const brandName = websiteBrand.name
   const savedWebsitePage = eventSlug || journalSlug || joinTierId || productId ? null : website?.pages.find((p) => p.slug === pageSlug) ?? null
   const shearCollective = isShearCollectiveSite(space.slug, website)
-  const roster = shearCollective && (pageSlug === 'rooms' || pageSlug === 'practitioners')
+  const roster = shearCollective && (pageSlug === HOME_SLUG || pageSlug === 'rooms' || pageSlug === 'practitioners')
     ? practitioners(website?.pages.find(p => p.slug === 'practitioners')?.doc.content
       .find(b => b.type === 'RolePeople' && b.props.id === 'hc-practitioners-1')?.props.items) : []
   const refreshed = savedWebsitePage ? { ...savedWebsitePage, doc: await refreshAssetRefUrls(savedWebsitePage.doc, { websiteSpaceId: space.id }) } : null
   const { page: websitePage, config } = shearCollective && refreshed
-    ? collectiveDisplay(refreshed, editorConfig)
+    ? collectiveDisplay(refreshed, editorConfig, pageSlug === HOME_SLUG && roster.length
+        ? <CollectiveAppointments roster={roster} origin={appOrigin()} />
+        : null)
     : { page: refreshed, config: editorConfig }
   // The site THEME picks the skin (Bold is the Menswork skin), the website FONT SET the faces (ADR-1726).
   // A PAGE may wear its own theme (LIVE-699, preferences.siteStyle.pages); every other page keeps the site's.
