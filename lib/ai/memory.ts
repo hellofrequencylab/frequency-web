@@ -119,12 +119,15 @@ async function replaceSnapshot(profileId: string, revision: string, patch: Parti
   return data?.some(row => row.profile_id === profileId) ? { ok: true } : changed
 }
 
-export async function rememberFacts(profileId: string, incoming: Partial<MemberFacts>, source: 'chat' | 'intake' = 'intake'): Promise<SaveResult> {
+export async function rememberFacts(profileId: string, incoming: Partial<MemberFacts>, source: 'chat' | 'intake' | { editorRevision: string | null; editorEpoch: string | null } = 'intake'): Promise<SaveResult> {
   try {
     let epoch: string | null | undefined
     if (!(await hasConsent(profileId, 'ai_memory', value => { epoch = value }))) return disabled
     const current = await readSnapshot(profileId)
     if (!(await hasConsent(profileId, 'ai_memory'))) return disabled
+    // Do not refresh an editor review into a later consent or erasure generation.
+    if (typeof source === 'object' && (source.editorEpoch !== (epoch ?? null)
+      || source.editorRevision !== (current?.updated_at ?? null))) return changed
     const existing = current?.facts ?? {}
     const facts = mergeFacts(existing, incoming)
     for (const key of ARRAY_KEYS) {
@@ -137,9 +140,10 @@ export async function rememberFacts(profileId: string, incoming: Partial<MemberF
     // Retrying a confirmed save never inflates the counter.
     if (JSON.stringify(existing) === JSON.stringify(facts)) return { ok: true }
     const patch = {
-      profile_id: profileId, facts, summary: null, write_epoch: epoch,
+      profile_id: profileId, facts, summary: null,
+      write_epoch: typeof source === 'object' ? source.editorEpoch : epoch,
       interaction_count: (current?.interaction_count ?? 0) + 1,
-      milestones: annotate(current, facts, source),
+      milestones: annotate(current, facts, typeof source === 'object' ? 'editor' : source),
     }
     if (current) return await replaceSnapshot(profileId, current.updated_at, patch)
     // Two simultaneous first saves cannot clobber each other.
@@ -248,7 +252,7 @@ export async function writeDigest(
 
 // Per-field origins are aligned by index. Never copy fact text into metadata.
 const FIELDS = [...ARRAY_KEYS, 'neighborhood'] as const
-type Origin = { source: 'intake' | 'chat' | 'settings'; date: string }
+type Origin = { source: 'intake' | 'chat' | 'settings' | 'editor'; date: string }
 type Origins = Partial<Record<keyof MemberFacts, (Origin | null)[]>>
 function values(facts: MemberFacts, field: keyof MemberFacts): string[] {
   const value = facts[field]
@@ -296,10 +300,11 @@ export async function reviewMyMemory(profileId: string): Promise<MemoryReview | 
   }
 }
 
-export async function reviseMyMemory(profileId: string, change: MemoryChange): Promise<SaveResult> {
+export async function reviseMyMemory(profileId: string, change: MemoryChange, source: { editorEpoch: string | null } | 'settings' = 'settings'): Promise<SaveResult> {
   try {
     let epoch: string | null | undefined
     if (change?.kind === 'edit' && !(await hasConsent(profileId, 'ai_memory', value => { epoch = value }))) return disabled
+    if (change.kind === 'edit' && typeof source === 'object' && source.editorEpoch !== (epoch ?? null)) return changed
     const row = await readSnapshot(profileId)
     if (!row || !row.updated_at || row.updated_at !== change?.revision) return changed
     if (change.kind === 'clear') {
@@ -329,8 +334,8 @@ export async function reviseMyMemory(profileId: string, change: MemoryChange): P
     if (field === 'neighborhood') facts.neighborhood = list[0] ?? null
     else facts[field] = list
     return await replaceSnapshot(profileId, row.updated_at, {
-      facts, summary: null, milestones: annotate(row, facts, 'settings'),
-      ...(change.kind === 'edit' ? { write_epoch: epoch } : {}),
+      facts, summary: null, milestones: annotate(row, facts, typeof source === 'object' ? 'editor' : source),
+      ...(change.kind === 'edit' ? { write_epoch: typeof source === 'object' ? source.editorEpoch : epoch } : {}),
       interaction_count: row.interaction_count + 1,
     })
   } catch {

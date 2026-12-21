@@ -64,6 +64,14 @@ export const BUILD_PAGES: BuildPage[] = [
     imageAlt: 'A meditation circle outdoors in daylight',
   },
   {
+    href: '/build/ownership',
+    kicker: 'Ownership proposal',
+    title: 'The Fifth Seat',
+    summary: 'Women would lead Frequency. Members would own a fifth together and vote on how to use their share of profits.',
+    image: '/brand/frequency/photos/boc-circle-sunset.jpg',
+    imageAlt: 'A Circle gathering at sunset',
+  },
+  {
     href: '/build/governance/coo',
     kicker: 'Held by Emily Rajcic',
     title: 'Chief Operating Officer',

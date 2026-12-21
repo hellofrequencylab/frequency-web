@@ -1,0 +1,22 @@
+{
+  "id": "LIVE-4592",
+  "title": "Show what The Fifth Seat gives members in a short ownership brief",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "app/(brief)/build/ownership/page.tsx",
+    "ref": "Owner request, 2026-12-20. Focus the ownership proposal on what it accomplishes."
+  },
+  "detail": "Describe who leads, who owns each share, how members vote and what a local pilot could fund. Keep all four calculators behind Run the numbers at the existing #numbers link.",
+  "verify": {
+    "kind": "grep-present",
+    "pattern": "seat-numbers:not\\(:target\\)",
+    "paths": ["app/(brief)/build/ownership/ownership.css"],
+    "evidence": "The calculator stays out of the overview unless the reader opens its link. The page test covers the word count, ownership shares, access gate and calculator views.",
+    "checked": "2026-12-20"
+  },
+  "closed": "2026-12-20",
+  "wave": "W7"
+}
