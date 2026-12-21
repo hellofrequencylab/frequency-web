@@ -18,6 +18,12 @@
 // ONE BUTTON. It opens the reader's own seat on the Fifth Seat page. The personal link is printed as text,
 // not as a second button, so it can be copied, and so a link that does not work yet is never the thing to tap.
 //
+// THE BUTTON GOES THROUGH SIGN-IN. Mail is often opened in a browser the reader is not signed in on. Signed
+// out, the page cannot know them: while reservations are closed to most people it answers "not found", and
+// once they are open it shows the first-visit view with a Reserve button, as if the reservation had not
+// worked. So both links to the page ask the sign-in page to send the reader on to it. A reader who is
+// already signed in passes straight through and never sees the form (app/sign-in/page.tsx).
+//
 // VOICE (docs/CONTENT-VOICE.md): warm, plain, short, no em dashes. The owner approves every word before the
 // switch goes on (docs/RUNBOOKS.md, "Fifth Seat reservations"), so every sentence sits in the block below.
 
@@ -82,7 +88,9 @@ function oneLine(raw: string | null | undefined, max = 80): string {
 export function buildReservationEmail(input: ReservationEmailParts): ReservationEmail {
   const name = oneLine(input.name, 40)
   const inviter = oneLine(input.inviterName)
-  const pageUrl = `${SITE_URL}${FIFTH_SEAT_PATH}`
+  // The path rides as it is, the way the other emails that go through sign-in write it: a slash is legal
+  // in a query value, and the address stays readable in the plain-text part.
+  const pageUrl = `${SITE_URL}/sign-in?next=${FIFTH_SEAT_PATH}`
   const heading = HEADING(name)
   const lead = inviter ? `${RESERVED} ${NEXT_TO(inviter)}` : RESERVED
 

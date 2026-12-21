@@ -9,6 +9,8 @@ import { buildReservationEmail } from './reservation-email'
 // the page with its tags taken off, and the plain-text part. Nothing here queues or sends anything.
 
 const PAGE = `${SITE_URL}${FIFTH_SEAT_PATH}`
+// Where the email's two links to the page point: through sign-in, which sends the reader on to their seat.
+const SEAT = `${SITE_URL}/sign-in?next=${FIFTH_SEAT_PATH}`
 const LINK = `${PAGE}?by=AAAAAAAAQACAAAAAAAAAAQ`
 
 type Parts = Omit<ReservationEmailInput, 'profileId' | 'to'>
@@ -164,7 +166,7 @@ describe('the reservation email', () => {
         // No hurry is put on anyone: nothing counts down and nothing runs out.
         expect(out).not.toMatch(/hurry|last chance|running out|miss out|act now|don.t wait|only \w+ (?:left|remain)|while \w+ last/i)
         // The one number is the name of the First 500, once the addresses and the postal line are set aside.
-        const bare = out.replaceAll(LINK, '').replaceAll(PAGE, '').replaceAll(PLATFORM_POSTAL_LINE, '').replaceAll('the First 500', '')
+        const bare = out.replaceAll(LINK, '').replaceAll(SEAT, '').replaceAll(PAGE, '').replaceAll(PLATFORM_POSTAL_LINE, '').replaceAll('the First 500', '')
         expect(bare).not.toMatch(/\d/)
       }
     }
@@ -173,10 +175,15 @@ describe('the reservation email', () => {
   it('has one button, to the page, and prints the personal link as text to copy', () => {
     const e = buildReservationEmail(alone)
     expect(e.html.match(/data-fq="fq-btn"/g)).toHaveLength(1)
-    expect(/<a href="([^"]+)"[^>]*>See your seat<\/a>/.exec(e.html)?.[1]).toBe(PAGE)
+    expect(/<a href="([^"]+)"[^>]*>See your seat<\/a>/.exec(e.html)?.[1]).toBe(SEAT)
     expect(e.html).not.toContain(`href="${LINK}"`)
-    expect(e.text).toContain(`See your seat: ${PAGE}`)
-    expect(e.text).toContain(`the Fifth Seat page: ${PAGE}`)
+    expect(e.text).toContain(`See your seat: ${SEAT}`)
+    expect(e.text).toContain(`the Fifth Seat page: ${SEAT}`)
+    // Both go through sign-in, back to the page and nowhere else: a reader who opens their mail signed out
+    // would otherwise meet "not found" while reservations are closed, or the first-visit view once open.
+    expect(SEAT).toBe(`${SITE_URL}/sign-in?next=/fifth-seat`)
+    expect(e.html).not.toContain(`href="${PAGE}"`)
+    for (const out of [e.html, e.text]) expect(out).not.toMatch(/[?&]email=/)
     // Gmail clips a long email; the layout standard keeps one under 60 KB.
     expect(e.html.length).toBeLessThan(60_000)
   })
