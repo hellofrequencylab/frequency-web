@@ -1,3 +1,4 @@
+# lib/sites/collective-week-server.ts: verified staff account links, self-managed hours and busy-only Space reads.
 # lib/sites/room-reservations.ts (LIVE-4560): only the published site offers anonymous slots.
 #   Caller, Space and manager privileges are resolved on the server. Private agenda is self or manager.
 # OVERHAUL (Frequency design, PR #3434): each Frequency body below re-reads what its DAWN counterpart already reads under service role; none returns a row the DAWN page would not.
@@ -1394,6 +1395,7 @@ lib/seo-tracker/store.ts
 lib/share/short-link-store.ts
 lib/site-watch/collect.ts
 lib/site-watch/run.ts
+lib/sites/collective-week-server.ts
 lib/sites/domain-purchase.ts
 lib/sites/domain-renewals.ts
 lib/sites/editor/authorization.ts

@@ -1218,7 +1218,7 @@ const BLOCK_HORIZON_DAYS = 365
  *  generator the staff calendar draws from, honouring `exception_dates`: every landing from `fromISO`
  *  to BLOCK_HORIZON_DAYS out is a block, and a deliberately skipped date is NOT. A rule-less row is
  *  handed through untouched, exactly as before. */
-export async function readCalendarBlocks(spaceId: string, fromISO: string): Promise<Array<{ startMs: number; endMs: number }>> {
+export async function readCalendarBlocks(spaceId: string, fromISO: string, strict = false): Promise<Array<{ startMs: number; endMs: number }>> {
   try {
     const fromMs = new Date(fromISO).getTime()
     const slack = new Date(fromMs - 86400000).toISOString()
@@ -1245,6 +1245,7 @@ export async function readCalendarBlocks(spaceId: string, fromISO: string): Prom
       blocking().gt('ends_at', slack).limit(500),
       blocking().not('recurrence_rule', 'is', null).lt('starts_at', `${window.toDay}T00:00:00Z`).limit(500),
     ])
+    if (strict && (overlap.error || !overlap.data || overlap.data.length >= 500 || repeating.error || !repeating.data || repeating.data.length >= 500)) throw new Error('Incomplete calendar')
     if (overlap.error || !overlap.data) return []
     // The series read failing must not read as "no series", but the overlap rows are still right and
     // a booking surface has to answer, so it degrades to the one-off blocks rather than to none.
@@ -1263,7 +1264,8 @@ export async function readCalendarBlocks(spaceId: string, fromISO: string): Prom
           : [blockingRange(r, eventInstant)],
       )
       .filter((r): r is { startMs: number; endMs: number } => r !== null)
-  } catch {
+  } catch (error) {
+    if (strict) throw error
     return []
   }
 }

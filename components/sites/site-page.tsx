@@ -137,6 +137,8 @@ import { loadTravelLive } from '@/lib/sites/travel-live-load'
 import { websiteThemeVars, WEBSITE_TOKEN_CSS } from '@/lib/sites/editor/theme'
 import { getSpaceContentData, getSpaceSeriesRows } from '@/lib/spaces/content-data'
 import { ShearCollectiveMap } from '@/components/sites/shear-collective-map'
+import { CollectiveAppointments } from '@/components/sites/collective-appointments'
+import { practitioners } from '@/lib/sites/collective-week'
 import { RoomPanel } from '@/components/sites/room-panel'
 import { WebsiteDocument } from '@/components/sites/website-document'
 import { NetworkAccount, NetworkSearch, type SearchItem } from '@/components/sites/network-header-tools'
@@ -360,6 +362,9 @@ export async function SitePage({
   const brandName = websiteBrand.name
   const savedWebsitePage = eventSlug || journalSlug || joinTierId || productId ? null : website?.pages.find((p) => p.slug === pageSlug) ?? null
   const shearCollective = isShearCollectiveSite(space.slug, website)
+  const roster = shearCollective && (pageSlug === 'rooms' || pageSlug === 'practitioners')
+    ? practitioners(website?.pages.find(p => p.slug === 'practitioners')?.doc.content
+      .find(b => b.type === 'RolePeople' && b.props.id === 'hc-practitioners-1')?.props.items) : []
   const refreshed = savedWebsitePage ? { ...savedWebsitePage, doc: await refreshAssetRefUrls(savedWebsitePage.doc, { websiteSpaceId: space.id }) } : null
   const { page: websitePage, config } = shearCollective && refreshed
     ? collectiveDisplay(refreshed, editorConfig)
@@ -814,7 +819,8 @@ export async function SitePage({
           <ShearCollectiveMap siteBase={siteBase} />
         ) : website && websitePage && mwLive ? (
           <>
-            {shearCollective && websitePage.slug === 'rooms' && <RoomPanel origin={origin} />}
+            {shearCollective && websitePage.slug === 'rooms' && <CollectiveAppointments roster={roster} origin={origin}><RoomPanel origin={origin} /></CollectiveAppointments>}
+            {shearCollective && websitePage.slug === 'practitioners' && <CollectiveAppointments roster={roster} origin={origin} />}
             <WebsiteDocument doc={websitePage.doc} theme={editorTheme} config={config} metadata={{ space: websiteSpace, websiteFeatures }} live={mwLive} links={siteLinks} origin={origin} title={websitePage.label} />
           </>
         ) : model ? (
