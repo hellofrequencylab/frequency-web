@@ -35,6 +35,8 @@ const WHY_NOT: Record<FreezeRefusal, string> = {
 }
 const NOT_A_DAY = 'That is not a day this page can read. Choose the cut-off day again.'
 const NOT_SAVED = 'That could not be saved just now. Nothing was changed. Try again in a minute.'
+/** How many times a freeze starts over when someone else saved first. Each try loads what they saved. */
+const SAVE_TRIES = 3
 
 export async function freezeCutoffRead(_previous: FreezeResult | null, formData: FormData): Promise<FreezeResult> {
   const { profileId } = await requireAdmin('admin')
@@ -55,12 +57,19 @@ export async function freezeCutoffRead(_previous: FreezeResult | null, formData:
     const classed = await listClassedSeats()
     const read = readAtCutoff({ day, log, seats: classed.seats, signInsRead: classed.signInsRead })
     // What is saved is read last, right before the write, so a read someone froze a moment ago is kept.
-    const saved = parseSavedReads(await loadSavedReads())
-    const outcome = freezeRead({ saved, read, now, by: profileId })
-    if (outcome.status === 'refused') return { ok: false, error: WHY_NOT[outcome.reason] }
-    if (outcome.status === 'frozen' && !(await saveSavedReads(serializeSavedReads(outcome.reads), profileId))) {
-      return { ok: false, error: NOT_SAVED }
+    // The write then proves nothing was saved in between (it hands back the stamp it loaded). When two
+    // people freeze two days at the same moment, the second one is told so, loads what the first one
+    // saved and adds its own day to it, instead of writing over it.
+    let outcome: ReturnType<typeof freezeRead>
+    for (let tries = 1; ; tries += 1) {
+      const kept = await loadSavedReads()
+      outcome = freezeRead({ saved: parseSavedReads(kept.value), read, now, by: profileId })
+      if (outcome.status !== 'frozen') break
+      const result = await saveSavedReads(serializeSavedReads(outcome.reads), profileId, kept.stamp)
+      if (result === 'saved') break
+      if (result === 'failed' || tries === SAVE_TRIES) return { ok: false, error: NOT_SAVED }
     }
+    if (outcome.status === 'refused') return { ok: false, error: WHY_NOT[outcome.reason] }
     already = outcome.status === 'already_frozen'
   } catch (error) {
     console.error('[fifth-seat] freezing a read failed', error instanceof Error ? error.message : error)

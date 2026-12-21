@@ -73,10 +73,24 @@ if (!/parseInput\(cutoffDaySchema,\s*formData\.get\('cutoff'\)\)/.test(action)) 
 for (const call of ['readAtCutoff(', 'freezeRead(', 'revalidatePath(']) {
   if (!action.includes(call)) fail(`${ACTION} does not call ${call.slice(0, -1)}`)
 }
-if (!/saveSavedReads\(serializeSavedReads\([^)]*\),\s*profileId\)/.test(action)) fail(`${ACTION} does not save under the staff member's own profile id`)
+if (!/saveSavedReads\(serializeSavedReads\([^)]*\),\s*profileId,\s*[\w.]+\)/.test(action)) fail(`${ACTION} does not save under the staff member's own profile id, with the stamp of what it loaded`)
 const form = code(FORM)
 const named = form.match(/\bname=/g) ?? []
 if (named.length !== 1 || !form.includes('name="cutoff"')) fail(`${FORM} must send the cut-off day and nothing else`)
+
+// 3b. A save never writes over a save it did not see. Every frozen day lives in one text, so two people
+// freezing two days at the same moment would otherwise leave one day silently dropped.
+const record = code('lib/fifth-seat/reservations.ts')
+const saveAt = record.indexOf('export async function saveSavedReads(')
+if (saveAt < 0) fail('lib/fifth-seat/reservations.ts no longer exports saveSavedReads')
+const save = record.slice(saveAt, record.indexOf('\n}\n', saveAt))
+if (/\.upsert\(/.test(save)) fail('saveSavedReads writes with a plain upsert, which drops a read someone else froze a moment before')
+for (const guard of [".insert(", ".eq('updated_at', stamp)", "'changed'"]) {
+  if (!save.includes(guard)) fail(`saveSavedReads lost its guard (${guard}): it must insert when nothing is saved, and otherwise update only the save it loaded`)
+}
+for (const title of ['adds its day to the one they froze instead of writing over it', 'gives up after three tries, says nothing was changed, and does not call the page refreshed']) {
+  if (!read('app/(main)/admin/fifth-seat/cutoff-actions.test.ts').includes(title)) fail(`app/(main)/admin/fifth-seat/cutoff-actions.test.ts has no test named: ${title}`)
+}
 
 // 4. Nothing here reaches for the service-role client: every read and write goes through the record.
 for (const [file, text] of [[RULES, rules], [BLOCK, block], [ACTION, action], [FORM, form]]) {

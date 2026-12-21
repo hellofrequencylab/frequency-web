@@ -272,18 +272,57 @@ export async function countSeatEvents(days: number): Promise<Map<string, SeatEve
 // answers with the same numbers for good. lib/fifth-seat/cutoff.ts owns the shape; this file only stores it.
 const SAVED_READS_KEY = 'fifth_seat_reads'
 
-/** The frozen reads as saved, or null when none has been kept yet. */
-export async function loadSavedReads(): Promise<string | null> {
-  const { data, error } = await createAdminClient().from('platform_settings').select('value').eq('key', SAVED_READS_KEY).maybeSingle()
-  if (error) throw new Error(`platform_settings read failed: ${error.message}`)
-  return data?.value ?? null
+/** The frozen reads as saved. `stamp` marks that save, so a write can prove nothing was saved after it. */
+export interface SavedReadsRow {
+  /** The saved text, or null when no read has been kept yet. */
+  value: string | null
+  /** When that text was saved, exactly as the database gave it. Null when there is no row yet. */
+  stamp: string | null
 }
 
-/** Keep the frozen reads. `savedBy` is the staff member who froze one, from their session. */
-export async function saveSavedReads(value: string, savedBy: string | null): Promise<boolean> {
-  const { error } = await createAdminClient()
+/** The frozen reads as saved, with the stamp a later save hands back. */
+export async function loadSavedReads(): Promise<SavedReadsRow> {
+  const { data, error } = await createAdminClient().from('platform_settings').select('value, updated_at').eq('key', SAVED_READS_KEY).maybeSingle()
+  if (error) throw new Error(`platform_settings read failed: ${error.message}`)
+  return { value: data?.value ?? null, stamp: data?.updated_at ?? null }
+}
+
+/** `changed` means someone else saved after `stamp` was read: load again, freeze again, and try once more. */
+export type SaveReadsResult = 'saved' | 'changed' | 'failed'
+
+/**
+ * Keep the frozen reads, but only if nobody has saved since `stamp` was read (loadSavedReads). `savedBy`
+ * is the staff member who froze one, from their session.
+ *
+ * WHY IT IS NOT A PLAIN OVERWRITE. Every frozen day lives in one text. Two staff freezing two different
+ * days at the same moment each start from the same saved text, and the second plain write would keep its
+ * own day and silently drop the first one: a frozen read, gone. So the write names the save it started
+ * from. With no row yet it inserts, and loses to an insert that got there first. With a row it updates
+ * only while the row still carries that stamp. Either way the loser is told `changed` and writes nothing.
+ */
+export async function saveSavedReads(value: string, savedBy: string | null, stamp: string | null): Promise<SaveReadsResult> {
+  const admin = createAdminClient()
+  if (stamp === null) {
+    const { error } = await admin
+      .from('platform_settings')
+      .insert({ key: SAVED_READS_KEY, value, updated_at: new Date().toISOString(), updated_by: savedBy })
+    if (!error) return 'saved'
+    // 23505: the key is unique, so someone else made the row first.
+    if (error.code === '23505') return 'changed'
+    console.error('[fifth-seat] saving a frozen read failed', error.code, error.message)
+    return 'failed'
+  }
+  // The new stamp is always later than the one it replaces, so two saves can never carry the same one.
+  const next = new Date(Math.max(Date.now(), Date.parse(stamp) + 1)).toISOString()
+  const { data, error } = await admin
     .from('platform_settings')
-    .upsert({ key: SAVED_READS_KEY, value, updated_at: new Date().toISOString(), updated_by: savedBy }, { onConflict: 'key' })
-  if (error) console.error('[fifth-seat] saving a frozen read failed', error.code, error.message)
-  return !error
+    .update({ value, updated_at: next, updated_by: savedBy })
+    .eq('key', SAVED_READS_KEY)
+    .eq('updated_at', stamp)
+    .select('key')
+  if (error) {
+    console.error('[fifth-seat] saving a frozen read failed', error.code, error.message)
+    return 'failed'
+  }
+  return data.length === 1 ? 'saved' : 'changed'
 }

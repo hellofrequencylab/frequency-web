@@ -29,7 +29,7 @@ vi.mock('./cutoff-actions', () => ({ freezeCutoffRead: async () => ({ ok: true, 
 vi.mock('@/lib/fifth-seat/reservations', () => {
   const known: Record<string, string> = { 'profile-alex': 'Alex', 'profile-staff-jordan': 'Jordan' }
   return {
-    loadSavedReads: async () => state.saved,
+    loadSavedReads: async () => ({ value: state.saved, stamp: state.saved === null ? null : '2027-01-20T17:00:00+00:00' }),
     listSeatEvents: async () => {
       calls.log += 1
       if (state.logFails) throw new Error('fifth_seat_events read failed: down')

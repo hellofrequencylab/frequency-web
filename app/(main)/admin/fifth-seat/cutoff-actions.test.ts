@@ -12,13 +12,16 @@ const state = vi.hoisted(() => ({
   seats: [] as Array<Record<string, unknown>>,
   signInsRead: true,
   saved: null as string | null,
-  saveWorks: true,
+  /** What each save answers, in order. A save past the end of the list goes through. */
+  saveAnswers: [] as Array<'saved' | 'changed' | 'failed'>,
+  /** What someone else saved in between: the text the NEXT load returns after a save answered `changed`. */
+  savedByOthers: [] as string[],
   logFails: false,
 }))
 const calls = vi.hoisted(() => ({
   order: [] as string[],
   gate: [] as unknown[][],
-  saves: [] as Array<{ value: string; savedBy: string | null }>,
+  saves: [] as Array<{ value: string; savedBy: string | null; stamp: string | null }>,
   refreshed: [] as string[],
 }))
 
@@ -46,14 +49,19 @@ vi.mock('@/lib/fifth-seat/reservations', () => ({
     calls.order.push('seats')
     return { seats: state.seats, signInsRead: state.signInsRead }
   },
+  // The stamp stands in for the row's own: null with no row yet, otherwise a mark that changes with the text.
   loadSavedReads: async () => {
     calls.order.push('saved')
-    return state.saved
+    return { value: state.saved, stamp: state.saved === null ? null : `stamp-${state.saved.length}` }
   },
-  saveSavedReads: async (value: string, savedBy: string | null) => {
+  saveSavedReads: async (value: string, savedBy: string | null, stamp: string | null) => {
     calls.order.push('save')
-    calls.saves.push({ value, savedBy })
-    return state.saveWorks
+    calls.saves.push({ value, savedBy, stamp })
+    const answer = state.saveAnswers.shift() ?? 'saved'
+    // `changed` means someone else saved first: what they saved is what the next load finds.
+    if (answer === 'changed') state.saved = state.savedByOthers.shift() ?? state.saved
+    if (answer === 'saved') state.saved = value
+    return answer
   },
 }))
 
@@ -92,7 +100,7 @@ beforeEach(() => {
   vi.useFakeTimers()
   // Ten in the morning in Pacific time on February 1: January 31 is over.
   vi.setSystemTime(new Date('2027-02-01T18:00:00Z'))
-  Object.assign(state, { admitted: true, signInsRead: true, saved: null, saveWorks: true, logFails: false })
+  Object.assign(state, { admitted: true, signInsRead: true, saved: null, saveAnswers: [], savedByOthers: [], logFails: false })
   state.log = [
     line('alex', 'reserved', '2027-01-10T18:00:00+00:00'),
     line('sam', 'reserved', '2027-01-11T18:00:00+00:00'),
@@ -226,10 +234,58 @@ describe('what it saves', () => {
   })
 })
 
+describe('when someone else freezes a read at the same moment', () => {
+  const OTHER_DAY = '2027-01-15'
+
+  it('hands the save the stamp of what it loaded: none for the first read ever kept', async () => {
+    await freeze()
+    expect(calls.saves[0].stamp).toBeNull()
+    state.saved = JSON.stringify({ version: 1, reads: { [OTHER_DAY]: earlier(4) } })
+    calls.saves.length = 0
+    await freeze({ cutoff: '2027-01-30' })
+    expect(calls.saves[0].stamp).toBe(`stamp-${JSON.stringify({ version: 1, reads: { [OTHER_DAY]: earlier(4) } }).length}`)
+  })
+
+  it('adds its day to the one they froze instead of writing over it', async () => {
+    // Both started from nothing saved. Theirs landed first, so this save is told so and starts over.
+    state.saveAnswers = ['changed']
+    state.savedByOthers = [JSON.stringify({ version: 1, reads: { [OTHER_DAY]: earlier(4) } })]
+    expect(await freeze()).toEqual({ ok: true, already: false })
+    expect(calls.order).toEqual(['gate', 'log', 'seats', 'saved', 'save', 'saved', 'save'])
+    expect(calls.saves).toHaveLength(2)
+    // The first try would have dropped their day. The one that went through carries both.
+    expect(Object.keys(JSON.parse(calls.saves[0].value).reads)).toEqual([DAY])
+    const kept = JSON.parse(calls.saves[1].value) as { reads: Record<string, Record<string, unknown>> }
+    expect(Object.keys(kept.reads)).toEqual([OTHER_DAY, DAY])
+    expect(kept.reads[OTHER_DAY]).toEqual(earlier(4))
+    expect(kept.reads[DAY].frozenBy).toBe(JORDAN)
+    // And it proved it again: the second save names what the second load found, not the first.
+    expect(calls.saves[0].stamp).toBeNull()
+    expect(calls.saves[1].stamp).not.toBeNull()
+  })
+
+  it('leaves the same day alone when they froze it first: theirs stands, and nothing more is written', async () => {
+    state.saveAnswers = ['changed']
+    state.savedByOthers = [JSON.stringify({ version: 1, reads: { [DAY]: earlier(7) } })]
+    expect(await freeze()).toEqual({ ok: true, already: true })
+    expect(calls.saves).toHaveLength(1)
+    expect(JSON.parse(state.saved ?? '{}').reads[DAY]).toEqual(earlier(7))
+    expect(calls.refreshed).toEqual(['/admin/fifth-seat'])
+  })
+
+  it('gives up after three tries, says nothing was changed, and does not call the page refreshed', async () => {
+    state.saveAnswers = ['changed', 'changed', 'changed', 'changed']
+    expect(await freeze()).toEqual({ ok: false, error: 'That could not be saved just now. Nothing was changed. Try again in a minute.' })
+    expect(calls.saves).toHaveLength(3)
+    expect(calls.refreshed).toEqual([])
+  })
+})
+
 describe('when something does not go through', () => {
   it('says so when the save fails, and does not call the page refreshed', async () => {
-    state.saveWorks = false
+    state.saveAnswers = ['failed']
     expect(await freeze()).toEqual({ ok: false, error: 'That could not be saved just now. Nothing was changed. Try again in a minute.' })
+    expect(calls.saves).toHaveLength(1)
     expect(calls.refreshed).toEqual([])
   })
 

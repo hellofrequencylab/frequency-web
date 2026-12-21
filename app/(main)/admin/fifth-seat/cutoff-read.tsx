@@ -67,7 +67,7 @@ type ReadView =
 async function loadRead(day: string | null): Promise<{ saved: SavedReads | null; view: ReadView | null }> {
   let saved: SavedReads | null = null
   try {
-    saved = parseSavedReads(await loadSavedReads())
+    saved = parseSavedReads((await loadSavedReads()).value)
     if (!day) return { saved, view: null }
 
     // A frozen read is shown as it was saved. Nothing past this block runs for it: no log, no seats, no count.
