@@ -12,6 +12,7 @@ const render = (people: SeatPersonCard[], unnamed = 0) => renderToStaticMarkup(<
 const words = (html: string) =>
   html
     .replace(/<[^>]+>/g, '\n')
+    .replace(/&#x27;/g, "'")
     .split('\n')
     .map((line) => line.trim())
     .filter(Boolean)
@@ -28,7 +29,7 @@ describe('SatNextToYou', () => {
   it('draws the list with the class names the page styles', () => {
     expect(render([ALEX])).toBe(
       '<section class="fst-card"><h3 class="fst-card-title">Who sat next to you</h3>' +
-        '<p class="fst-card-note">Here’s who reserved a seat through your link.</p>' +
+        '<p class="fst-card-note">Here&#x27;s who reserved a seat through your link.</p>' +
         '<ul class="fst-people"><li class="fst-person"><span class="fst-avatar" aria-hidden="true">AR</span><span>Alex R</span></li></ul>' +
         '</section>',
     )
@@ -67,14 +68,14 @@ describe('SatNextToYou', () => {
     const html = render([], 0)
     expect(html).toBe(
       '<section class="fst-card"><h3 class="fst-card-title">Who sat next to you</h3>' +
-        '<p class="fst-card-note">When someone reserves a seat through your link, you’ll see them here.</p></section>',
+        '<p class="fst-card-note">When someone reserves a seat through your link, you&#x27;ll see them here.</p></section>',
     )
     expect(words(html).join(' ')).not.toMatch(/\d/)
   })
 
   it('treats a count that is not a count as nobody', () => {
     for (const notACount of [-1, 0.5, Number.NaN]) {
-      expect(words(render([ALEX], notACount))).toEqual(['Who sat next to you', 'Here’s who reserved a seat through your link.', 'AR', 'Alex R'])
+      expect(words(render([ALEX], notACount))).toEqual(['Who sat next to you', "Here's who reserved a seat through your link.", 'AR', 'Alex R'])
     }
   })
 
@@ -83,7 +84,7 @@ describe('SatNextToYou', () => {
     expect(html).not.toMatch(/<ol|<progress|<meter|badge|rank|score/i)
     expect(words(html).join(' ')).not.toMatch(/\d/)
     // Everything a person reads: the heading, one line, then each name (with initials where there is no photo).
-    expect(words(html)).toEqual(['Who sat next to you', 'Here’s who reserved a seat through your link.', 'AR', 'Alex R', 'Jordan', 'S', 'Sam'])
+    expect(words(html)).toEqual(['Who sat next to you', "Here's who reserved a seat through your link.", 'AR', 'Alex R', 'Jordan', 'S', 'Sam'])
   })
 
   it('opens nothing: no link, no button, and no handle on the page', () => {

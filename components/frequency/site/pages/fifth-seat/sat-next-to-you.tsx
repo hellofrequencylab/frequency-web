@@ -46,7 +46,7 @@ export function SatNextToYou({ people, unnamed }: { people: SeatPersonCard[]; un
       <h3 className="fst-card-title">Who sat next to you</h3>
       {people.length > 0 && (
         <>
-          <p className="fst-card-note">Here’s who reserved a seat through your link.</p>
+          <p className="fst-card-note">{"Here's who reserved a seat through your link."}</p>
           <ul className="fst-people">
             {people.map((person) => (
               <li key={person.handle} className="fst-person">
@@ -59,7 +59,7 @@ export function SatNextToYou({ people, unnamed }: { people: SeatPersonCard[]; un
       )}
       {rest && <p className="fst-card-note">{rest}</p>}
       {people.length === 0 && !rest && (
-        <p className="fst-card-note">When someone reserves a seat through your link, you’ll see them here.</p>
+        <p className="fst-card-note">{"When someone reserves a seat through your link, you'll see them here."}</p>
       )}
     </section>
   )
