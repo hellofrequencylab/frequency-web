@@ -8,7 +8,7 @@
 }
 /* Align the embedded picker with the photo grid. The site already
    reserves space above hash destinations for its sticky header. */
-.shell[data-home] {
+.shell[data-home][id] {
   width: min(var(--shk-container), calc(100% - 2 * var(--shk-gutter)));
   padding: 0;
   scroll-margin-top: 16px;
