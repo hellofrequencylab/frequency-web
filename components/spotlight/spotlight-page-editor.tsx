@@ -46,6 +46,7 @@ export function SpotlightPageEditor({
   published: publishedInitial,
   clicks = {},
   daily = [],
+  shortUrl = null,
 }: {
   profile: SpotlightRow
   initial: SpotlightPageSettings
@@ -56,6 +57,9 @@ export function SpotlightPageEditor({
   clicks?: Record<string, number>
   /** Presses per day over the same 30 days, oldest first. */
   daily?: number[]
+  /** The Spotlight's short link, `https://frequ.co/s/<code>` in production: what Copy link copies. Null
+   *  copies the long address. */
+  shortUrl?: string | null
 }) {
   const [tab, setTab] = useState<Tab>('links')
   const [page, setPage] = useState<SpotlightPageSettings>({ ...initial, configured: true })
@@ -93,11 +97,11 @@ export function SpotlightPageEditor({
   const [copied, setCopied] = useState(false)
   async function copyLink() {
     try {
-      await navigator.clipboard.writeText(`${window.location.origin}/spotlight/${profile.handle}`)
+      await navigator.clipboard.writeText(shortUrl ?? `${window.location.origin}/spotlight/${profile.handle}`)
       setCopied(true)
       setTimeout(() => setCopied(false), 2000)
     } catch {
-      setMessage({ kind: 'error', text: 'Could not copy. Your link is /spotlight/' + profile.handle })
+      setMessage({ kind: 'error', text: `Could not copy. Your link is ${shortUrl ? shortUrl.replace(/^https:\/\//, '') : `/spotlight/${profile.handle}`}` })
     }
   }
   const totalClicks = page.links.reduce((n, l) => n + (clicks[l.id] ?? 0), 0)

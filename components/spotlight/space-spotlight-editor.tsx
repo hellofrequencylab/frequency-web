@@ -3,7 +3,7 @@
 import { useCallback, useState, useTransition } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { ExternalLink, QrCode } from 'lucide-react'
+import { Check, Copy, ExternalLink, QrCode } from 'lucide-react'
 import { EntityLayoutProvider, type SaveLayout } from '@/components/entity-blocks/profile-layout-context'
 import { EntityPageBuilder, type BuilderRailData } from '@/components/entity-blocks/profile-page-builder'
 import { NodeLayoutProvider, type SaveNodeLayout } from '@/components/entity-blocks/node-layout-store'
@@ -37,6 +37,7 @@ export function SpaceSpotlightEditor({
   readOnly,
   upgrade,
   ownLinks,
+  shortUrl = null,
   clicks,
   looks,
 }: {
@@ -53,6 +54,9 @@ export function SpaceSpotlightEditor({
    *  that takes payments; `domain` is the Space's served domain, which can carry `spotlight.<domain>` once its
    *  CNAME (`cname`) is set. */
   ownLinks?: { paid: string | null; domain: string | null; cname: string }
+  /** The Spotlight's short link, `https://frequ.co/s/<code>` in production: the address shown and copied.
+   *  Null falls back to the long frequencylocal.com address. */
+  shortUrl?: string | null
   /** Link card presses over the last 30 days, most pressed first (LIVE-856). Absent for a staff previewer. */
   clicks?: { label: string; count: number }[]
   /** The whole-page looks the Space's theme offers, and the one it wears. Absent for a theme with none. */
@@ -73,6 +77,7 @@ export function SpaceSpotlightEditor({
   const [error, setError] = useState<string | null>(null)
   const [pending, startTransition] = useTransition()
   const [showUpgrade, setShowUpgrade] = useState(false)
+  const [copied, setCopied] = useState(false)
   const [domainState, setDomainState] = useState<'idle' | 'connected' | string>('idle')
   const [connecting, startConnect] = useTransition()
   // Moves when a look change lands, so the preview frame draws the page again.
@@ -118,6 +123,17 @@ export function SpaceSpotlightEditor({
   }
 
   const href = `/spaces/${slug}/spotlight`
+  // What the owner shares: the short frequ.co link when there is one, else the long address.
+  const shareLabel = shortUrl ? shortUrl.replace(/^https:\/\//, '') : `frequencylocal.com${href}`
+  async function copyShareUrl() {
+    try {
+      await navigator.clipboard.writeText(shortUrl ?? `${window.location.origin}${href}`)
+      setCopied(true)
+      setTimeout(() => setCopied(false), 2000)
+    } catch {
+      setError(`Could not copy. Your link is ${shareLabel}`)
+    }
+  }
 
   const body = (
       <div className="grid gap-6 lg:grid-cols-[minmax(0,34rem)_minmax(0,1fr)] lg:items-start lg:gap-10 xl:grid-cols-[minmax(0,38rem)_minmax(0,1fr)]">
@@ -155,7 +171,15 @@ export function SpaceSpotlightEditor({
                 <Link href={href} target="_blank" className={buttonClasses('primary', 'sm')}>
                   <ExternalLink className="h-3.5 w-3.5" aria-hidden /> View your Spotlight
                 </Link>
-                <span className="text-meta text-muted">frequencylocal.com{href}</span>
+                <span className="text-meta text-muted">{shareLabel}</span>
+                <button
+                  type="button"
+                  onClick={copyShareUrl}
+                  className="inline-flex items-center gap-1 text-meta font-medium text-primary-strong hover:underline"
+                >
+                  {copied ? <Check className="h-3.5 w-3.5" aria-hidden /> : <Copy className="h-3.5 w-3.5" aria-hidden />}
+                  {copied ? 'Copied' : 'Copy link'}
+                </button>
                 {/* QR & Share (LIVE-853): the Space's QR studio with a code for this page filled in. */}
                 <Link
                   href={`/spaces/${slug}/settings/qr?title=Spotlight&target=${encodeURIComponent(href)}`}

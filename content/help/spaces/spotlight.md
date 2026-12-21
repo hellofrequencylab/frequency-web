@@ -5,10 +5,10 @@ category: spaces
 order: 4
 group: Get set up
 published: 2026-11-18
-updated: 2026-12-02
+updated: 2026-12-21
 audience: member
 featureKeys: [spotlight]
-keywords: [link in bio, links page, bio link, share my links, link clicks, qr code, publish my page]
+keywords: [link in bio, links page, bio link, share my links, link clicks, qr code, publish my page, short link, frequ.co]
 status: published
 ---
 
@@ -34,7 +34,7 @@ The editor has four sections, with a live preview beside them.
 - **Look.** Your theme, fonts and background. Each choice saves as you make it.
 - **Frequency.** **Show Frequency features** adds your events, Circles and guestbook under your links. Turn it off for a clean link page. This is also where you turn the page on or off and publish it.
 
-Press **Save changes** when you edit links or your profile section. **Copy link** and **View your Spotlight** appear once the page is published.
+Press **Save changes** when you edit links or your profile section. **Copy link** and **View your Spotlight** appear once the page is published. **Copy link** copies your short link, which looks like `frequ.co/s/abc1234`. It always opens your Spotlight, so it is the one to put in your bio.
 
 ## See what gets pressed
 
@@ -48,9 +48,9 @@ The Links section shows how many links you have used out of how many you can hav
 
 1. Open your Space's console and choose **Spotlight** in its menu.
 2. Flip the switch at the top. It reads "Your Spotlight is hidden" until you do, then "Your Spotlight is live".
-3. Use **View your Spotlight** to open it, or **Make a QR code** to print the link.
+3. Use **Copy link** to copy its short link (it looks like `frequ.co/s/abc1234`), **View your Spotlight** to open it, or **Make a QR code** to print the link.
 
-A Space's Spotlight lives at `/spaces/your-handle/spotlight`. On the same screen you will find:
+A Space's Spotlight lives at `/spaces/your-handle/spotlight`, and its short link opens the same page. On the same screen you will find:
 
 - **Theme**: one theme for your Spotlight, Space and website. You do not need a website to pick one.
 - **Look**: how your theme lays out this page. The preview shows the one you pick.

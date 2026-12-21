@@ -27,6 +27,13 @@ describe('publicUrlFor', () => {
     expect(publicUrlFor('/spaces/the-lab/menu')).toBe('/spaces/the-lab')
   })
 
+  it("keeps a Space's Spotlight as its own public page", () => {
+    expect(publicUrlFor('/spaces/the-lab/spotlight')).toBe('/spaces/the-lab/spotlight')
+    expect(publicUrlFor('https://frequencylocal.com/spaces/the-lab/spotlight?x=1')).toBe('/spaces/the-lab/spotlight')
+    expect(publicUrlFor('/spaces/the-lab/spotlight/edit')).toBe('/spaces/the-lab')
+    expect(publicUrlFor('/spaces/admin/spotlight')).toBe('/discover')
+  })
+
   it('never emits an admin console, and falls back to the safe public default', () => {
     expect(publicUrlFor('/admin/qr')).toBe(SAFE_FALLBACK)
     expect(publicUrlFor('/admin/spaces/123')).toBe(SAFE_FALLBACK)
