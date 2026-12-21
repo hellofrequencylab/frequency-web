@@ -3,6 +3,7 @@
 import { useEffect, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { Check, ChevronLeft, ChevronRight } from 'lucide-react'
 import { LookInside, PracticeMark, Sheet } from './collective-details'
+import { formatDateWeekday, formatWeekday } from '@/lib/format-date'
 import { Avatar } from '@/components/ui/avatar'
 import { Input } from '@/components/ui/field'
 import { Select } from '@/components/ui/select'
@@ -42,8 +43,8 @@ const currentDates = () => {
   const late = +new Intl.DateTimeFormat('en-GB',{timeZone:zone,hour:'2-digit',hourCycle:'h23'}).format(new Date()) >= 17
   return today + '|' + shiftDay(today, !d ? 1 : late ? (d === 6 ? 2 : 1) : 0)
 }
-const dayName = (d:string) => new Intl.DateTimeFormat('en-US', {timeZone:'UTC',weekday:'short',month:'short',day:'numeric'})
-  .format(new Date(d+'T12:00:00Z'))
+const dayName = (d:string) => formatDateWeekday(d+'T12:00Z','UTC')
+const calendarMonth = new Intl.DateTimeFormat('en-US',{month:'long',year:'numeric',timeZone:'UTC'})
 
 export function CollectiveAppointments({ roster, origin, children }: {
   roster: Practitioner[]; origin: string; children?: ReactNode
@@ -87,7 +88,7 @@ function Appointments({ roster, origin }: { roster: Practitioner[]; origin: stri
   const person = team.find(p=>p.key===choice?.key)
   const price = visit?.cents ? money(visit.cents) : 'To be confirmed'
   const when = minute===null ? '' : dayName(day)+' · '+clock(minute)+' – '+clock(minute+minutes)+' PT'
-  const month = day ? new Date(day+'T12:00Z').toLocaleDateString('en-US',{month:'long', year:'numeric',timeZone:'UTC'}) : ''
+  const month = day ? calendarMonth.format(new Date(day+'T12:00Z')) : ''
 
   function reset(){ chooseTime(null); setSent(''); setError(''); open(null) }
   function selectPractice(n:number){ reset(); setWho(''); setKind(n); setMinutes(60) }
@@ -146,7 +147,7 @@ function Appointments({ roster, origin }: { roster: Practitioner[]; origin: stri
             const sunday = new Date(d+'T12:00Z').getUTCDay()===0
             return <button key={d} type="button" aria-pressed={day===d} disabled={sunday||d>last}
               aria-label={dayName(d)+(sunday?' closed':'')} onClick={()=>{reset();chooseDay(d)}}>
-              <small>{dayName(d).slice(0,3)}</small><span>{Number(d.slice(-2))}</span>
+              <small>{formatWeekday(d+'T12:00Z','UTC')}</small><span>{Number(d.slice(-2))}</span>
             </button>
           })}
         </div>
