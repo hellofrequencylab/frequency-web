@@ -76,7 +76,9 @@ async function conflicts(db: Db, space: string, owner: string, day: string, sync
   // Only the linked person can enable this. Source IDs are derived on the server.
   const owned = await db.from('spaces').select('id').eq('owner_profile_id',owner)
     .eq('status','active').neq('id',space).limit(50)
-  if (owned.error || !owned.data?.length || owned.data.length >= 50) throw Error('Check connected Spaces')
+  if (owned.error || !owned.data || owned.data.length >= 50) throw Error('Check connected Spaces')
+  // No other active Space left (archived or transferred) means nothing more to block.
+  if (!owned.data.length) return busy
   const blocks = await Promise.all(owned.data.map(s => readCalendarBlocks(s.id, from, true)))
   return [...busy, ...blocks.flat()]
 }
@@ -111,7 +113,8 @@ export async function practiceRequest(raw: unknown): Promise<Result> {
       kind===1||kind===2?readPublicBookingSetup(site.id):Promise.resolve({services:[]}),
       Promise.all(people.map(async({person})=>{
         const owner=idOf(prefs[binding(person.key)])
-        return owner?conflicts(db,site.id,owner,day,prefs[calendar(person.key,owner)]===true):[]
+        // One person's unreadable diary hides only that person's times, never the whole calendar.
+        return owner?conflicts(db,site.id,owner,day,prefs[calendar(person.key,owner)]===true).catch(()=>null):[]
       })),
     ])
     if(!('data' in schedule)||!('rooms' in schedule.data))return {error:'Please try the calendar again.'}
@@ -119,11 +122,13 @@ export async function practiceRequest(raw: unknown): Promise<Result> {
     const visit:PracticeDay={keys:people.map(({person})=>person.key),starts:{},cents:practicePrice(setup.services,kind,minutes)}
     const now=Date.now()
     people.forEach(({person,ids},index)=>{
+      const busy=calendars[index]
+      if(!busy)return
       const hours=publishedWeek(prefs[week(person.key)])
       for(const [rank,id] of ids.entries()){
         const room=rooms.find(r=>r.name===id)
         if(!room)continue
-        const dates=startsForPractice(hours,weekday,minutes,midnight.getTime(),now,calendars[index],[room])
+        const dates=startsForPractice(hours,weekday,minutes,midnight.getTime(),now,busy,[room])
         for(const time of dates.starts){
           const candidates=visit.starts[time]??=[]
           if(candidates.some(c=>c.key===person.key))continue
