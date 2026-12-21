@@ -883,12 +883,13 @@ Rules:
   indexable marketing pages, not Funnels. And the lowercase common noun ("top of funnel",
   CONTENT-VOICE §7) stays free for prose.
 
-## The Fifth Seat: seats, seatholders and reservations (ADR-2030, December 2026, owner-ruled)
+## The Fifth Seat: seats, seatholders and reservations (ADR-2030, December 2026)
 
 The Fifth Seat's surfaces are the reservation page (`/fifth-seat`), its confirmation email, its
 Console page (`/admin/fifth-seat`) and the gated library chapters under `/build/ownership`. Four
 words it would reach for were already taken (member, founding, seat, co-op), so each entry below
-carries its guard.
+carries its guard. These are working names: the owner approved the build that carries them and
+rules on the words themselves before the page opens, and a name that changes then changes here.
 
 - **The Fifth Seat** = the program, and its only name. In a sentence and as a title it takes the
   article ("the Fifth Seat"; "The Fifth Seat" on the library chapters). As a Console label or a
@@ -907,9 +908,11 @@ carries its guard.
   seatholder yet: they "reserved a seat", and the word waits until the seat is theirs. Internal:
   code says `holder` for anyone whose row holds a place in line (`holdsSeat`); that is an
   identifier, never copy.
-- **Reservation** = a free hold on a seat (status `reserved`). It holds a place in line and
-  promises nothing else: it takes no money, carries no obligation and is not a purchase. The verb
-  is **reserve**. A person can let a reservation go (status `released`) and reserve again later.
+- **Reservation** = a free hold on a seat (status `reserved`). It holds a place in line, with a
+  head start when seats open, and promises nothing else: it takes no money, carries no obligation
+  and is not a purchase. The page and the confirmation email state the head start; no other surface
+  adds a promise to it. The verb is **reserve**. A person can let a reservation go (status
+  `released`) and reserve again later.
   **Collision guard:** "reservation" is also plain English elsewhere (a room reservation on a
   Space, "No reservation needed" on a ticket). On a Fifth Seat surface it always means this; where
   one sentence could mean either, say "seat reservation".
