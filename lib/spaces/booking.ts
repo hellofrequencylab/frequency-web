@@ -24,6 +24,7 @@
 // conversion. v1 keeps ONE timezone per Space and displays slots in that labeled timezone.
 
 import { randomBytes } from 'node:crypto'
+import { isCallableNumber } from '@/lib/spaces/booking-format'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { getMyProfileId, getCallerProfile } from '@/lib/auth'
 import { getSpaceById, patchSpacePreferences } from '@/lib/spaces/store'
@@ -75,7 +76,8 @@ export interface AvailabilityWindow {
 export interface BookingQuestion {
   id: string
   label: string
-  type: 'short' | 'long'
+  /** BOOK-035: 'phone' is a short answer typed on a phone keypad; the owner's list and emails make it a tap-to-call link. */
+  type: 'short' | 'long' | 'phone'
   required: boolean
 }
 
@@ -851,6 +853,11 @@ export function windowsForService(
   return windows.filter((w) => !w.serviceTypeId || w.serviceTypeId === serviceTypeId)
 }
 
+/** A stored question kind, read fail-closed: anything unknown is a short answer. */
+function questionType(raw: unknown): BookingQuestion['type'] {
+  return raw === 'long' || raw === 'phone' ? raw : 'short'
+}
+
 /** Parse a service's questions jsonb (fail-closed: drop malformed entries; cap the count). */
 export function parseQuestions(raw: unknown): BookingQuestion[] {
   if (!Array.isArray(raw)) return []
@@ -861,7 +868,7 @@ export function parseQuestions(raw: unknown): BookingQuestion[] {
     const id = typeof o.id === 'string' && o.id.trim() ? o.id.trim() : null
     const label = typeof o.label === 'string' ? o.label.trim().slice(0, 200) : ''
     if (!id || !label) continue
-    const type = o.type === 'long' ? 'long' : 'short'
+    const type = questionType(o.type)
     out.push({ id, label, type, required: o.required === true })
     if (out.length >= 20) break
   }
@@ -1786,7 +1793,7 @@ function cleanQuestions(raw: BookingQuestion[] | undefined): BookingQuestion[] {
     const label = typeof q?.label === 'string' ? q.label.trim().slice(0, 200) : ''
     if (!label) continue
     const id = typeof q?.id === 'string' && q.id.trim() ? q.id.trim() : `q${out.length + 1}`
-    out.push({ id, label, type: q?.type === 'long' ? 'long' : 'short', required: q?.required === true })
+    out.push({ id, label, type: questionType(q?.type), required: q?.required === true })
     if (out.length >= 20) break
   }
   return out
@@ -2485,6 +2492,7 @@ export async function createGuestBooking(input: GuestBookingInput): Promise<Acti
       endsAt: placed.endsAt,
       serviceName: placed.serviceName,
       holdMinutes: GUEST_HOLD_MINUTES,
+      bookingId: placed.bookingId,
     })
   } catch {
     /* fail-soft */
@@ -2772,7 +2780,7 @@ export async function validateAndPlaceBooking(params: {
 
   // P3: validate answers against the service's questions (required ones must be filled).
   const cleanAnswers = cleanAnswers_(service?.questions ?? [], params.answers)
-  if (cleanAnswers === null) return { ok: false, error: 'Answer the required questions to book.' }
+  if (cleanAnswers === null) return { ok: false, error: 'Answer the required questions to book, with a full phone number where one is asked.' }
 
   const endsAt = new Date(startsAt.getTime() + slotMinutes * 60000)
   const cleanNote = typeof params.note === 'string' ? params.note.trim().slice(0, 500) : ''
@@ -2863,6 +2871,8 @@ function cleanAnswers_(
   for (const q of questions) {
     const val = raw && typeof raw[q.id] === 'string' ? raw[q.id]!.trim().slice(0, 2000) : ''
     if (q.required && !val) return null
+    // BOOK-035: a phone answer must hold a callable number (7 to 15 digits), so the owner can ring it back.
+    if (q.type === 'phone' && val && !isCallableNumber(val)) return null
     if (val) out.push({ id: q.id, label: q.label, value: val })
   }
   return out

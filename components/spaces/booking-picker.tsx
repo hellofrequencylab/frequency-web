@@ -14,7 +14,7 @@ import {
   startServiceDeposit,
 } from '@/lib/spaces/booking-actions'
 import type { OpenSlot, BookingQuestion } from '@/lib/spaces/booking'
-import { groupSlotsByDay, sessionLengthLabel, timezoneLabel } from '@/lib/spaces/booking-format'
+import { groupSlotsByDay, isCallableNumber, sessionLengthLabel, timezoneLabel } from '@/lib/spaces/booking-format'
 import { cn } from '@/lib/utils'
 import { Select } from '@/components/ui/select'
 import { SegmentedControl } from '@/components/ui/segmented-control'
@@ -296,6 +296,12 @@ export function BookingPicker({
     for (const q of questions) {
       if (q.required && !(answers[q.id] ?? '').trim()) {
         setError('Answer the required questions to book.')
+        return
+      }
+      // BOOK-035: a phone answer has to be a number the host can call back.
+      const typed = (answers[q.id] ?? '').trim()
+      if (q.type === 'phone' && typed && !isCallableNumber(typed)) {
+        setError(`Check the ${q.label.toLowerCase()}: it needs the full number, area code included.`)
         return
       }
     }
@@ -588,6 +594,8 @@ export function BookingPicker({
                       ) : (
                         <Input
                           id={`bq-${q.id}`}
+                          // BOOK-035: a phone question opens the number pad and offers the saved number.
+                          {...(q.type === 'phone' ? { type: 'tel', inputMode: 'tel' as const, autoComplete: 'tel' } : {})}
                           value={answers[q.id] ?? ''}
                           onChange={(e) =>
                             setAnswers((prev) => ({
