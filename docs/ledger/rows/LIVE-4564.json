@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-4564",
+  "title": "Keep erased or corrected Vera memory out of queued summary requests",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/ai/memory-summary.ts",
+    "ref": "Vera development review, 2026-12-20. Follow-up to LIVE-4554."
+  },
+  "detail": "Queued summaries check the original consent generation and saved revision before counting tokens and again before sending the paid prompt. A stale snapshot retires without a digest write. A veto after reservation settles that unused reservation at zero. Local verification used synthetic members and an inert provider. Live acceptance requires an isolated account with consent turned off and back on, an edit and an erasure during the queue.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/vera/summary-freshness.mjs",
+    "evidence": "The old worker offered an erased test goal to the provider stub. The revised worker skips the quote after a queued erasure, settles an unused reservation if the row disappears later, and still summarizes current memory.",
+    "checked": "2026-12-20"
+  },
+  "closed": "2026-12-20",
+  "wave": "W7"
+}

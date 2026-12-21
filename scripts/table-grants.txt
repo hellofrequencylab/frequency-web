@@ -505,3 +505,5 @@ site_watch_findings  internal
 site_watch_runs  internal
 # LIVE-3880: guest memberships; service role only, the migration revokes anon and authenticated.
 space_guest_memberships  internal
+# LIVE-4554: random Vera memory generations are readable only by the server.
+vera_memory_epochs  internal

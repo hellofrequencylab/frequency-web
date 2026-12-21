@@ -18,7 +18,7 @@ import { aiEnabled } from './client'
 import { type ModelTier } from './models'
 
 import { aiAvailable, featureOverBudget } from './usage'
-import { claimMembersDueForSummary, writeDigest, type MemberContext, type MemberFacts } from './memory'
+import { claimMembersDueForSummary, summaryStillCurrent, writeDigest, type MemberContext, type MemberFacts } from './memory'
 
 // ── Thresholds: only compress memory that's actually grown or gone stale ───────
 
@@ -260,7 +260,7 @@ function factsToPrompt(ctx: Pick<MemberContext, 'summary' | 'facts'>): string {
  */
 export async function compressMemberMemory(
   ctx: Pick<MemberContext, 'summary' | 'facts'> & { profileId?: string | null },
-  opts: { useAi: boolean },
+  opts: { useAi: boolean; beforeDispatch?: () => Promise<void> },
 ): Promise<{ digest: MemoryDigest; usedAi: boolean }> {
   if (!opts.useAi) return { digest: fallbackDigest(ctx), usedAi: false }
 
@@ -269,6 +269,7 @@ export async function compressMemberMemory(
   try {
     const res = await completeRaw({
       accounting: { feature: SUMMARY_FEATURE, profileId: ctx.profileId ?? null },
+      beforeDispatch: opts.beforeDispatch,
       tier: SUMMARY_TIER,
       maxTokens: 800,
       thinking: { type: 'disabled' },
@@ -348,12 +349,25 @@ export async function summarizeVeraMemory(
         result.skipped = (result.skipped ?? 0) + 1
         continue
       }
+      // Both token counting and completion transmit the facts. A local veto
+      // must also retire the deterministic fallback, even if settlement fails.
+      let stale = false
+      const beforeDispatch = async () => {
+        if (await summaryStillCurrent(member)) return
+        stale = true
+        throw new Error('Queued memory changed')
+      }
       const { digest, usedAi } = await compressMemberMemory(
         { summary: member.summary, facts: member.facts, profileId: member.profileId },
-        { useAi: allowAi },
+        { useAi: allowAi, beforeDispatch },
       )
+      if (stale) {
+        result.skipped = (result.skipped ?? 0) + 1
+        continue
+      }
       const saved = await writeDigest(member.profileId, digest, {
         revision: member.revision,
+        writeEpoch: member.writeEpoch,
         interactionCount: member.interactionCount,
         milestones: member.milestones,
         now,
