@@ -37,8 +37,8 @@
 .seat-shares > div:nth-child(2) { --tone: var(--sun) }
 .seat-shares > div:last-child { --tone: var(--aqua) }
 .seat-shares dt { display: flex; gap: 12px; align-items: center; color: var(--strong); font-weight: 650; font-size: 19px }
-.seat-shares strong { flex: 0 0 78px; font: 550 25px/1.1 var(--fd); letter-spacing: -.04em; color: var(--tone) }
-.seat-shares dd { margin: 4px 0 0 90px }
+.seat-shares strong { flex: 0 0 88px; white-space: nowrap; font: 550 25px/1.1 var(--fd); letter-spacing: -.04em; color: var(--tone) }
+.seat-shares dd { margin: 4px 0 0 100px }
 .seat-outcome { display: grid; grid-template-columns: .85fr 1fr; gap: clamp(24px,5vw,60px); align-items: center; padding: var(--space) 0; border-top: var(--rule) }
 .seat-outcome h3 { margin-top: 24px }
 .seat-photo { position: relative; height: 100%; min-height: 280px; border-radius: 26px; overflow: hidden }
