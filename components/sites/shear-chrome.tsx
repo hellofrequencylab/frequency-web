@@ -37,6 +37,7 @@ export function isShearCollective(spaceSlug: string | null | undefined, tagline:
 }
 
 const COLLECTIVE_DETAILS = new Map<string, string>([
+  ['map', 'See the whole Collective at a glance'],
   ['collective', 'Propose a workshop or ask about joining'],
   ['practitioners', 'Meet the people behind each practice'],
   ['events', 'Circles, sound baths and group sessions'],
@@ -71,17 +72,17 @@ function collectiveGroup(link: FooterLink) {
 function collectiveNav(pages: readonly ShearNavLink[]): ShearNavLink[] {
   const out: ShearNavLink[] = []
   const schedule = pages.find((l) => collectiveKey(l) === 'calendar') ?? pages.find((l) => collectiveKey(l) === 'gatherings')
-  const panel = (label: string, lyric: string, items: readonly ShearNavLink[]) => {
+  const panel = (label: string, lyric: string, items: readonly ShearNavLink[], linkedLabel = false) => {
     const first = items[0]
     if (!first) return
-    if (items.length === 1) {
+    if (items.length === 1 && !linkedLabel) {
       out.push(first)
       return
     }
     out.push({
-      label, href: first.href, current: items.some((l) => l.current),
+      label, href: first.href, current: linkedLabel ? !!first.current : items.some((l) => l.current),
       mega: {
-        lyric,
+        lyric, linkedLabel,
         links: items.map((l) => ({ label: l.label, href: l.href, desc: COLLECTIVE_DETAILS.get(collectiveKey(l)) ?? null })),
         feature: label === 'Explore' && schedule ? {
           title: schedule.label, desc: 'Find your next gathering in Carlsbad', href: schedule.href,
@@ -90,8 +91,10 @@ function collectiveNav(pages: readonly ShearNavLink[]): ShearNavLink[] {
       },
     })
   }
-  out.push(...pages.filter((l) => collectiveKey(l) === 'map').map((l) => ({ ...l, label: 'Map' })))
-  panel('Explore', 'Meet the Collective.', pages.filter((l) => collectiveGroup(l) === 'Explore' && !['map', 'shop'].includes(collectiveKey(l))))
+  const map = pages.find((l) => collectiveKey(l) === 'map')
+  const explore = pages.filter((l) => collectiveGroup(l) === 'Explore' && !['map', 'shop'].includes(collectiveKey(l)))
+  if (map) explore.unshift({ ...map, label: 'Map' })
+  panel('Explore', 'Meet the Collective.', explore, !!map)
   panel('Gather', 'Find a time to join us.', pages.filter((l) => collectiveGroup(l) === 'Gather'))
   panel('Host', 'Bring your practice to Carlsbad.', pages.filter((l) => collectiveGroup(l) === 'Host'))
   out.push(...pages.filter((l) => collectiveKey(l) === 'shop'))
@@ -193,7 +196,7 @@ export interface ShearNavLink {
   href: string
   label: string
   current?: boolean
-  mega?: { lyric: string; links: { label: string; desc: string | null; href: string }[]; feature: { title: string; desc: string; href: string; img: string; pos: string } | null } | null
+  mega?: { linkedLabel?: boolean; lyric: string; links: { label: string; desc: string | null; href: string }[]; feature: { title: string; desc: string; href: string; img: string; pos: string } | null } | null
 }
 
 export function shearNavLinks(links: readonly { href: string; label: string; current?: boolean }[], homeHref: string, bookHref: string | null, collective = false): ShearNavLink[] {

@@ -187,6 +187,17 @@ ${A} .hs-menu-button{background:transparent;border:1px solid var(--shk-line-stro
  * over its line, warming to clay-soft on hover; the Services panel carries an arched photograph that books a visit. */
 ${A} .hs-nav-mega{display:inline-flex;align-items:center;gap:6px;padding:8px 0;border:0;border-radius:0;background:linear-gradient(currentColor,currentColor) 0 100%/0 1px no-repeat;color:var(--shk-ink);font:inherit;letter-spacing:inherit;text-transform:inherit;cursor:pointer}
 ${A} .hs-nav-mega[aria-expanded="true"]{background-size:100% 1px;color:var(--shk-primary)}
+${A} .hs-nav-split{display:inline-flex;align-items:center;margin-inline-end:-10px}
+${A} .hs-nav-split .hs-nav-mega{width:32px;min-height:40px;justify-content:center;background:none}
+${A} .hs-nav-split:has([aria-expanded="true"]) a{background-size:100% 1px;color:var(--shk-primary)}
+${A} .hs-nav-split :focus-visible{outline:2px solid currentColor;outline-offset:-2px}
+${A} .hs-menu-panel:has(.hs-menu-split){top:100%;max-height:calc(100dvh - 120px);overflow-y:auto;background:var(--shk-bg);color:var(--shk-ink);font-family:var(--shk-font-sans)}
+${A} .hs-menu-panel:has(.hs-menu-split) a:not([data-cta]){display:flex;align-items:center;min-height:46px;padding:10px 16px;color:inherit}
+${A} .hs-menu-split{display:grid;grid-template-columns:1fr auto}
+${A} .hs-menu-split button{display:grid;place-items:center;width:46px;min-height:46px;color:var(--shk-primary);background:var(--shk-accent-soft);border:0;border-radius:50%;cursor:pointer}
+${A} .hs-menu-split button[aria-expanded="true"] svg{transform:rotate(180deg)}
+${A} .hs-menu-split>div{grid-column:1/-1;padding-inline-start:14px;border-inline-start:1px solid var(--shk-line);margin:4px 16px}
+${A} .hs-menu-split>div a{font-size:16px}
 ${A} .hs-mega{padding-top:0}
 ${A} .hs-mega-panel{max-width:calc(var(--shk-container) + 2 * var(--shk-gutter));padding:var(--shk-space-4);border-radius:0 0 var(--shk-radius-lg) var(--shk-radius-lg);background-color:var(--shk-bg);background-image:var(--shk-grain);background-size:var(--shk-grain-size);-webkit-backdrop-filter:none;backdrop-filter:none;border:1px solid var(--shk-line);border-top:0;box-shadow:var(--shk-shadow-lift)}
 ${A} .hs-mega-links a{padding:var(--shk-space-4) var(--shk-space-5);border-radius:var(--shk-radius-md);color:var(--shk-ink);text-decoration:none;background:none}

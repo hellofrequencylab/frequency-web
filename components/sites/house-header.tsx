@@ -1,7 +1,7 @@
 'use client'
 
 import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react'
-import { HouseMenu } from './house-menu'
+import { HouseMenu, type HouseMenuLink } from './house-menu'
 import type { SiteAdminNavLink } from './site-admin-bar'
 import { useSiteAdmin } from './site-admin-gate'
 
@@ -18,6 +18,8 @@ import { useSiteAdmin } from './site-admin-gate'
 // 940px (house-menu.tsx), and no fade.
 
 export interface SiteMegaMenu {
+  /** Link the label to the landing page and give the disclosure its own button. */
+  linkedLabel?: boolean
   /** `icon` is a skin's own glyph beside the door (the Free Human menu's), drawn by the server. */
   links: { label: string; desc?: string | null; href: string; icon?: ReactNode }[]
   /** A skin's lyric line over the doors (the Free Human menu's). */
@@ -123,7 +125,11 @@ export function HouseHeader({
       if (live.current.hidden && e.clientY < WAKE_ZONE_Y) setHidden(false)
     }
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && live.current.mega) setMega(null)
+      if (e.key !== 'Escape' || !live.current.mega) return
+      if (ref.current?.querySelector('.hs-mega')?.contains(document.activeElement)) {
+        ref.current.querySelector<HTMLButtonElement>('.hs-nav-mega[aria-expanded="true"]')?.focus()
+      }
+      setMega(null)
     }
     const onDown = (e: PointerEvent) => {
       if (live.current.mega && ref.current && !ref.current.contains(e.target as Node)) setMega(null)
@@ -189,39 +195,53 @@ export function HouseHeader({
         {(links.length > 0 || (adminLinks?.length ?? 0) > 0) && (
           <nav aria-label={`${brandName} menu`} className="hs-nav">
             <div className="hs-nav-track">
-              {links.map((l) =>
-                l.mega ? (
+              {links.map((l) => {
+                if (!l.mega) return (
+                  <a key={`${l.href}:${l.label}`} href={l.href} aria-current={l.current ? 'page' : undefined} onMouseEnter={closeMega} {...(l.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>
+                    {l.icon}
+                    {l.label}
+                  </a>
+                )
+                const linked = l.mega.linkedLabel
+                const hover = () => {
+                  if (!hoverable() || live.current.mega === l.label) return
+                  live.current.hoverOpenedAt = Date.now()
+                  setMega(l.label)
+                }
+                const toggle = (
                   <button
                     key={l.label}
                     type="button"
                     className="hs-nav-mega"
+                    aria-label={linked ? `${l.label} menu` : undefined}
                     aria-expanded={mega === l.label}
                     aria-controls="hs-mega"
-                    onClick={() => {
+                    onClick={(event) => {
                       // The click that lands right after hover opened this panel keeps it open.
                       const justHovered = Date.now() - live.current.hoverOpenedAt < HOVER_CLICK_MS
                       setMega((m) => (m === l.label && !justHovered ? null : l.label))
+                      if (linked && !event.detail && mega !== l.label) {
+                        requestAnimationFrame(() => ref.current?.querySelector<HTMLAnchorElement>('.hs-mega-links a')?.focus())
+                      }
                     }}
-                    onMouseEnter={() => {
-                      if (!hoverable() || live.current.mega === l.label) return
-                      live.current.hoverOpenedAt = Date.now()
-                      setMega(l.label)
-                    }}
+                    onMouseEnter={linked ? undefined : hover}
                   >
-                    {l.label}
+                    {!linked && l.label}
                     {megaChevron ?? (
                       <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
                         <path d="m6 9 6 6 6-6" />
                       </svg>
                     )}
                   </button>
-                ) : (
-                  <a key={`${l.href}:${l.label}`} href={l.href} aria-current={l.current ? 'page' : undefined} onMouseEnter={closeMega} {...(l.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>
-                    {l.icon}
-                    {l.label}
-                  </a>
-                ),
-              )}
+                )
+                if (!linked) return toggle
+                return (
+                  <span key={l.label} className="hs-nav-split" onMouseEnter={hover}>
+                    <a href={l.href} aria-current={l.current ? 'page' : undefined} onClick={closeMega}>{l.label}</a>
+                    {toggle}
+                  </span>
+                )
+              })}
               {adminLinks && adminLinks.some((l) => !l.footerOnly) && (
                 <span className="hs-nav-admin">
                   <span className="hs-nav-admin-tag">Admin<span className="hs-nav-admin-colon">:</span></span>
@@ -261,7 +281,11 @@ export function HouseHeader({
             <HouseMenu
               label={`${brandName} menu`}
               links={[
-                ...links.flatMap((l) => (l.mega ? l.mega.links.map((m) => ({ href: m.href, label: m.label, group: l.label })) : [l])),
+                ...links.flatMap<HouseMenuLink>((l) => {
+                  if (!l.mega) return [l]
+                  if (l.mega.linkedLabel) return [{ href: l.href, label: l.label, current: l.current, sublinks: l.mega.links }]
+                  return l.mega.links.map((m) => ({ href: m.href, label: m.label, group: l.label }))
+                }),
                 ...(adminLinks ?? []).map((l) => ({ href: l.href, label: `Admin: ${l.label}`, className: 'hs-nav-admin' })),
               ]}
               // The header button also rides in the phone menu; only a skin that wants it there shows it (a[data-cta]).
