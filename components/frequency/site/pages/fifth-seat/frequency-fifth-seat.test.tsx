@@ -6,7 +6,7 @@ import type { FifthSeatPageOpen } from '@/lib/fifth-seat/reserve-flow'
 // replaced by plain markers, so this proves what THIS file does with them (where each one goes, and what it is
 // handed) whatever they grow into.
 
-vi.mock('@/app/(marketing)/fifth-seat/actions', () => ({
+vi.mock('@/app/fifth-seat/actions', () => ({
   reserveSeatAction: async () => {},
   releaseSeatAction: async () => {},
 }))

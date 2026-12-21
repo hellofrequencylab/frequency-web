@@ -4,7 +4,7 @@
 // person WITHOUT a seat gets a form with one button. A HOLDER gets "You're in.", their own link, the people who
 // reserved through it, and a quiet way to let the seat go. Everyone gets the same short story underneath: what a
 // seat is, who keeps the charter, what a reservation is and is not, what happens next, five questions, and one
-// legal line. app/(marketing)/fifth-seat/page.tsx decides who may see the page at all and renders only this.
+// legal line. app/fifth-seat/page.tsx decides who may see the page at all and renders only this.
 //
 // THE WORDS ARE ONE BLOCK (`WORDS`, below) so they can be read and approved in one place. Rules they keep: they
 // state a plan as a plan, they name no cost, date or amount, they promise nothing beyond a place in line, and a
@@ -27,7 +27,7 @@ import Link from 'next/link'
 import type { CSSProperties } from 'react'
 import '@/app/themes/active/site-pages-b'
 import '@/app/themes/active/site-funnel'
-import { releaseSeatAction, reserveSeatAction } from '@/app/(marketing)/fifth-seat/actions'
+import { releaseSeatAction, reserveSeatAction } from '@/app/fifth-seat/actions'
 import { SitePage } from '@/components/frequency/site/shell/site-page'
 import type { FifthSeatPageOpen } from '@/lib/fifth-seat/reserve-flow'
 import { formatDateLong } from '@/lib/format-date'

@@ -15,7 +15,9 @@ import { seatNoticeFrom } from '@/components/frequency/site/pages/fifth-seat/sea
 // The page is reached by a personal link and by nothing else: it is not in the sitemap, the llms files,
 // a menu or the footer, and it asks search engines to leave it alone. Who may see it is decided in
 // lib/fifth-seat (loadFifthSeatPage). When the answer is `closed`, this file says "not found" twice,
-// once for the head and once for the body, so a closed page tells a stranger nothing.
+// once for the head and once for the body, so a closed page tells a stranger nothing. The status says it
+// too: this folder sits outside the (marketing) route group, whose loading file would start the response
+// with a 200 before this file could answer (see layout.tsx), so a closed page is a real 404.
 //
 // WHY THE HEAD IS BUILT BY A FUNCTION. Next resolves a page's metadata apart from the page. A fixed
 // `metadata` object would still reach the head when the page itself calls notFound(), and "The Fifth

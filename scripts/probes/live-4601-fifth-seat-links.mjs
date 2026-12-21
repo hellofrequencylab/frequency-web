@@ -21,7 +21,7 @@ const REWARD_CODE = [
 ]
 
 // 1. Nothing on the Fifth Seat path reaches reward code, and nothing names the member referral cookie.
-const FOLDERS = ['lib/fifth-seat', 'app/(marketing)/fifth-seat', 'components/frequency/site/pages/fifth-seat']
+const FOLDERS = ['lib/fifth-seat', 'app/fifth-seat', 'components/frequency/site/pages/fifth-seat']
 const files = []
 const walk = (dir) => {
   if (!existsSync(dir)) return

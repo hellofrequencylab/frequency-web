@@ -1,8 +1,9 @@
 // LIVE-4600: the Fifth Seat reservation page. Fails until /fifth-seat is a marketing kit page that asks
 // lib/fifth-seat who may see it and answers "not found" in the head and in the body when the answer is
-// closed, asks search engines to leave it alone and sits in no index, takes nothing from the browser but
-// the personal link's code, has its shared card styles, and until no file the page is built from says a
-// word the page may never say or reaches for the code that rewards an invite.
+// closed, with a real 404 status (no loading file at or above the route), asks search engines to leave it
+// alone and sits in no index, takes nothing from the browser but the personal link's code, has its shared
+// card styles, and until no file the page is built from says a word the page may never say or reaches for
+// the code that rewards an invite.
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 const read = (f) => (existsSync(f) ? readFileSync(f, 'utf8') : '')
@@ -11,7 +12,7 @@ const fail = (m) => { console.error(m); process.exit(1) }
 const code = (src) => src.replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/(^|[^:\\])\/\/.*$/gm, '$1')
 
 // ── 1. The route: one read, a closed page answered before anything else, one kit component ──────────
-const ROUTE = 'app/(marketing)/fifth-seat/page.tsx'
+const ROUTE = 'app/fifth-seat/page.tsx'
 const KIT = 'components/frequency/site/pages/fifth-seat/frequency-fifth-seat.tsx'
 const page = code(read(ROUTE))
 if (!page) fail(`${ROUTE} is missing`)
@@ -28,6 +29,28 @@ for (const later of ['after(', '<FrequencyFifthSeat']) {
   if (at >= 0 && at < closedAt) fail(`the route reaches ${later} before it has answered a closed page`)
 }
 if (!page.includes(`from '@/${KIT.replace(/\.tsx$/, '')}'`)) fail(`the route does not import its body from ${KIT}`)
+
+// ── 1b. A closed page is a real 404, the answer an address with no route gets ───────────────────────
+// A loading file wraps the page beneath it in a Suspense boundary, and a response that has started to
+// stream keeps its 200 status: notFound() then prints "Page not found" on a page that answered 200, which
+// tells a stranger who compares status codes that the address exists. So no loading file may sit in the
+// route's own folder or in any folder above it, a route group included (a group adds no segment to the
+// address, and its loading file would wrap this page all the same).
+const ROUTE_DIR = ROUTE.slice(0, ROUTE.lastIndexOf('/'))
+for (let dir = ROUTE_DIR; dir && dir !== '.'; dir = dir.includes('/') ? dir.slice(0, dir.lastIndexOf('/')) : '') {
+  for (const name of ['loading.tsx', 'loading.ts', 'loading.jsx', 'loading.js']) {
+    if (existsSync(join(dir, name))) fail(`${join(dir, name)} wraps ${ROUTE} in a Suspense boundary, so a closed page would answer 200 where a 404 belongs`)
+  }
+}
+// The closed answer is the site's own not-found in the site's own shell, with the one shared head.
+const NOT_FOUND = join(ROUTE_DIR, 'not-found.tsx')
+const notFoundFile = code(read(NOT_FOUND))
+if (!notFoundFile) fail(`${NOT_FOUND} is missing: a closed page must answer with a not-found file beside the route`)
+if (!/export const metadata = NOT_FOUND_METADATA\b/.test(notFoundFile)) fail(`${NOT_FOUND} does not export NOT_FOUND_METADATA as its head`)
+if (!notFoundFile.includes('<SiteNotFound')) fail(`${NOT_FOUND} does not render the website's own not-found, the body an address with no route gets`)
+if (/fifth|seat(?!-)|reserv/i.test(notFoundFile.replace(/from '[^']*'/g, ''))) fail(`${NOT_FOUND} says something about the page it stands in for`)
+const LAYOUT = join(ROUTE_DIR, 'layout.tsx')
+if (!code(read(LAYOUT)).includes('<SiteShell')) fail(`${LAYOUT} is missing or does not render the site shell`)
 
 // ── 2. The head: never indexed, and silent about the page when it is closed ─────────────────────────
 // Next resolves a page's metadata apart from the page, so a fixed `metadata` object would put this page's
@@ -71,7 +94,7 @@ for (const file of [...INDEXES, ...menus]) {
 // ── 4 and 5. Every file the page is built from ──────────────────────────────────────────────────────
 // Both folders are read whole, because other files land in them. A test is not part of the page: it is
 // never shown to anyone, and a test may name a banned word to prove the page does not say it.
-const FOLDERS = ['app/(marketing)/fifth-seat', 'components/frequency/site/pages/fifth-seat']
+const FOLDERS = [ROUTE_DIR, 'components/frequency/site/pages/fifth-seat']
 const files = []
 const walk = (dir) => {
   for (const name of readdirSync(dir)) {
@@ -119,7 +142,7 @@ for (const block of ['<InvitedBy', '<InviteCard', '<SeatCounter', '<SatNextToYou
 if (!kit.includes('href={data.joinHref}')) fail(`${KIT} no longer sends a signed-out visitor to data.joinHref`)
 
 // ── The two buttons take one thing from the browser: the code of the link the page was opened on ────
-const ACTIONS = 'app/(marketing)/fifth-seat/actions.ts'
+const ACTIONS = join(ROUTE_DIR, 'actions.ts')
 const actions = code(read(ACTIONS))
 if (!/^\s*'use server'/.test(actions)) fail(`${ACTIONS} is missing or is not a server actions file`)
 for (const call of ['reserveForViewer({ by })', 'releaseForViewer()', 'rateLimitOk(']) {
