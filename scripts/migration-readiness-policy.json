@@ -11936,6 +11936,61 @@
         "Always destroy dispatched staging containers and volumes"
       ],
       "recovery": "applied-rooms-6605"
+    },
+    {
+      "pullRequest": 6638,
+      "expiresAt": "2026-12-28T23:59:59Z",
+      "migrations": [
+        {
+          "file": "supabase/migrations/20270350700000_reset_season_safeupdate.sql",
+          "sha256": "83ef535dab1add9bba434cbddc2416856cb05f6589989c8879bc935d476e9079"
+        }
+      ],
+      "reviewedChanges": [
+        {
+          "file": "docs/ledger/rows/SCAN-1645.json",
+          "status": "added",
+          "sha256": "d1db749717b91cf05f431eac89f0ed1af63fbf50a2039d13f2ce98ecb814daa5",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "scripts/probes/reset-season-safeupdate.mjs",
+          "status": "added",
+          "sha256": "48e326c12e1928b2e436fe4709232202d273247aad638a2b8329717a84c83b60",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "supabase/migrations/20270350700000_reset_season_safeupdate.sql",
+          "status": "added",
+          "sha256": "83ef535dab1add9bba434cbddc2416856cb05f6589989c8879bc935d476e9079",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "supabase/tests/reset_season_safeupdate.test.sql",
+          "status": "added",
+          "sha256": "34fb6781d71370d0e628b7847c05a880ff6d72b43f0256b2ec7a063261ed3dfe",
+          "baseMode": "000000",
+          "headMode": "100644"
+        }
+      ],
+      "workflowPath": ".github/workflows/db-tests.yml",
+      "workflowSha256": "c75247647a7fe4d4e032bc7afd7d5f2711747394d21d2390da5a8feb853c4fb7",
+      "apiAcceptanceStep": "Real local service, anon and authenticated room API acceptance",
+      "requiredSteps": [
+        "Start local Supabase (applies all migrations)",
+        "Run pgTAP RLS/RPC tests",
+        "Refuse an unstated permanent skip in the TAP output",
+        "Real local service, anon and authenticated room API acceptance",
+        "Real local service, anon and authenticated Launch API acceptance",
+        "Real local service, anon and authenticated calendar suite API acceptance",
+        "Real local service, anon and authenticated analytics experiment API acceptance",
+        "Real local service, anon and authenticated growth API acceptance",
+        "Real local service, anon and authenticated Quest support API acceptance",
+        "Always destroy dispatched staging containers and volumes"
+      ]
     }
   ]
 }
