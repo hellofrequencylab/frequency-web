@@ -140,6 +140,22 @@ describe('owner review routines',()=>{
     expect(history[0].report?.lines[0]).toBe(pulseCount)
     expect(JSON.stringify(history)).not.toContain('workshop')
   })
+  it('does not create a schedule from a pause or re-enable an active review', async () => {
+    expect(await changeRoutine(owner, 'local-pulse', null, false)).toHaveProperty('error')
+    expect(f.rows).toHaveLength(0)
+    expect(await start()).toEqual({ ok: true })
+    const [saved] = await loadRoutines(owner)
+    expect(await changeRoutine(owner, 'local-pulse', saved!.revision, true)).toHaveProperty('error')
+    f.meter.mockClear()
+    expect(await changeRoutine(owner, 'local-pulse', saved!.revision, false)).toEqual({ ok: true })
+    expect(f.rows[0].enabled).toBe(false)
+    expect(f.meter).not.toHaveBeenCalled()
+  })
+  it('rolls back the activation if the final allowance lookup goes offline', async () => {
+    f.meter.mockResolvedValueOnce({ ok: true }).mockRejectedValueOnce(new Error('offline'))
+    expect(await start()).toHaveProperty('error')
+    expect(f.rows[0].enabled).toBe(false)
+  })
   it('pauses an activation when another review takes the last slot', async () => {
     f.meter.mockResolvedValueOnce({ ok: true }).mockResolvedValueOnce({ ok: false, error: 'At capacity' })
     expect(await start()).toEqual({ error: 'At capacity' })

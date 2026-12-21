@@ -92,15 +92,22 @@ export async function changeRoutine(owner: Owner, id: RoutineId, revision: strin
   if (response.error) return { error: unavailable }
   const row = response.data
   const previous = row && parse(row)
-  if ((row && !previous) || (previous?.revision ?? null) !== revision || !!previous?.enabled === enable) return { error: conflict }
-  if (enable) {
-    const meter = await checkActiveAutomationMeter(spaceId)
-    if (!meter.ok) return { error: meter.error }
+  if ((row && !previous) || (previous?.revision ?? null) !== revision) return { error: conflict }
+  // A pause can only disable an existing active revision. It cannot create a row or
+  // enter the activation path, and remains available when the plan is full.
+  if (row && previous?.enabled) {
+    if (enable !== false) return { error: conflict }
+    if (!await authorizeRoutineOwner(spaceId, actor)) return { error: 'Only the Space owner can change this flow.' }
+    const paused = await updateCurrent(row, { enabled: false })
+    return paused?.enabled === false ? { ok: true } : { error: conflict }
   }
+  if (enable !== true) return { error: conflict }
+  const allowance = await checkActiveAutomationMeter(spaceId)
+  if (!allowance.ok) return { error: allowance.error }
   const current = await authorizeRoutineOwner(spaceId, actor)
   if (!current) return { error: 'Only the Space owner can change this flow.' }
-  if (enable && current.zone !== zone) return { error: 'The time zone changed. Refresh before scheduling.' }
-  const next: Routine = { id, due: nextRoutine(id, zone, new Date()), enabled: enable, zone,
+  if (current.zone !== zone) return { error: 'The time zone changed. Refresh before scheduling.' }
+  const next: Routine = { id, due: nextRoutine(id, zone, new Date()), enabled: true, zone,
     report: previous?.report ?? null, issue: null, revision: revision ?? '' }
   let saved: Rule | null
   if (row) {
@@ -114,15 +121,14 @@ export async function changeRoutine(owner: Owner, id: RoutineId, revision: strin
     if (error || !data) return { error: 'Could not save this flow. Try again.' }
     saved = data
   }
-  if (enable) {
-    // Different recipe IDs can race through the same last slot. Recount all other active
-    // work after writing and pause only this exact revision if the slot vanished.
-    const meter = await checkActiveAutomationMeter(spaceId, { excludeReviewId: key })
-    const stillOwner = await authorizeRoutineOwner(spaceId, actor).catch(() => null)
-    if (!meter.ok || !stillOwner || stillOwner.zone !== zone) {
-      if (!await updateCurrent(saved, { enabled: false })) return { error: conflict }
-      return { error: meter.ok ? 'Access or time zone changed. Refresh before scheduling.' : meter.error }
-    }
+  // Recount after every activation. Different reviews can race for the same final slot.
+  // Only the exact revision written above can be disabled by this compensation.
+  const meter = await checkActiveAutomationMeter(spaceId, { excludeReviewId: key })
+    .catch(() => ({ ok: false as const, error: unavailable }))
+  const stillOwner = await authorizeRoutineOwner(spaceId, actor).catch(() => null)
+  if (!meter.ok || !stillOwner || stillOwner.zone !== zone) {
+    if (!await updateCurrent(saved, { enabled: false })) return { error: conflict }
+    return { error: meter.ok ? 'Access or time zone changed. Refresh before scheduling.' : meter.error }
   }
   return { ok: true }
 }
