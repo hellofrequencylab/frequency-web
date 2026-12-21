@@ -258,9 +258,9 @@
   box-shadow: none;
 }
 .collective[data-collective-page="home"] [data-house-theme="shear"]:has(main [data-role="hero"][data-variant="full"])
-  :global(.hs-header):not([data-scrolled]):not([data-open]) :global(.hs-btn-dark)[href$="/rooms"] {
+  :global(.hs-header):not([data-scrolled]):not([data-open]) :global(.hs-header-actions) > :global(.hs-btn-dark)[href$="/rooms"] {
   color: var(--shk-on-deep);
-  background: color-mix(in srgb, var(--shk-deep) 22%, transparent);
+  background: color-mix(in srgb, var(--shk-deep) 44%, transparent);
 }
 .collective[data-collective-page="home"] :global(.hs-header) :global(.hs-btn-dark)[href$="/rooms"]:hover {
   text-decoration: underline;
