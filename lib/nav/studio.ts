@@ -243,6 +243,11 @@ export const STUDIO_LEAVES: readonly StudioLeaf[] = [
   // who can get in. Holds how people sign in, never a password, a token or a key.
   { id: 'vendors', href: '/admin/vendors', label: 'Vendors and access', desc: 'Every outside service Frequency depends on: what it costs, when it renews and who can get into it.', icon: 'Briefcase', min: 'admin',
     adminNav: { section: 'operations', heading: 'Platform' } },
+  // FIFTH SEAT (LIVE-4603): the tally of Fifth Seat reservations. Confirmed, real people who hold a place in
+  // line against the line the Reserve test reads, by day and by whose link. Site Admin and up only: it names
+  // people and orders them by their link, so no staff domain opens it.
+  { id: 'fifth-seat', href: '/admin/fifth-seat', label: 'Fifth Seat', desc: 'Fifth Seat reservations: how many real people hold a place in line, by day and by whose link they came on.', icon: 'UserPlus', min: 'admin',
+    adminNav: { section: 'operations', heading: 'Platform' } },
   // LIBRARY ACCESS (LIVE-3691, owner 2026-12-13): who holds what in the gated /build library, and the role,
   // shelf and page invite links (collab, founder) that grant it.
   { id: 'build-access', href: '/admin/build-access', label: 'Library access', desc: 'Who can open the /build library, and the invite links that let them in.', icon: 'Shield', min: 'admin',
@@ -653,7 +658,7 @@ export const ADMIN_NAV_SPECS: readonly AdminNavSectionSpec[] = [
     href: '/admin/operations', label: 'Platform', min: 'janitor', staffDomain: 'platform',
     groups: [
       { heading: 'Today', leaves: [{ leaf: 'today' }, { leaf: 'dashboards' }, { leaf: 'activity' }, { leaf: 'calendar' }, { leaf: 'plans' }, { leaf: 'team' }, { leaf: 'team-onboarding' }] },
-      { heading: 'Business', leaves: [{ leaf: 'money' }, { leaf: 'hosts' }, { leaf: 'goals' }, { leaf: 'check-in' }, { leaf: 'budget' }, { leaf: 'grants' }, { leaf: 'decisions' }, { leaf: 'vendors' }] },
+      { heading: 'Business', leaves: [{ leaf: 'money' }, { leaf: 'hosts' }, { leaf: 'goals' }, { leaf: 'check-in' }, { leaf: 'budget' }, { leaf: 'grants' }, { leaf: 'decisions' }, { leaf: 'vendors' }, { leaf: 'fifth-seat' }] },
       { heading: 'Commerce', leaves: [{ leaf: 'marketplace', family: 'Market', tab: 'Catalog' }, { leaf: 'marketplace-orders', tabOf: 'marketplace', tab: 'Orders' }, { leaf: 'marketplace-reports', tabOf: 'marketplace', tab: 'Reports' }, { leaf: 'marketplace-disputes', tabOf: 'marketplace', tab: 'Disputes' }, { leaf: 'marketplace-reviews', tabOf: 'marketplace', tab: 'Reviews' }] },
       { heading: 'Accounts', leaves: [{ leaf: 'spaces' }, { leaf: 'personas', family: 'Verification', tab: 'Partners' }, { leaf: 'nonprofit-verifications', tabOf: 'personas', tab: 'Non Profits' }, { leaf: 'build-access' }] },
       { heading: 'Tools', leaves: [{ leaf: 'business-seeder', family: 'Seeders', tab: 'Businesses' }, { leaf: 'listing-seeder', tabOf: 'business-seeder', tab: 'Listings' }, { leaf: 'event-seeder', tabOf: 'business-seeder', tab: 'Events' }, { leaf: 'audit' }] },
