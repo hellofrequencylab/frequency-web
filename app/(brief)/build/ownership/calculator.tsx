@@ -4,7 +4,8 @@ import { useState } from 'react'
 import { calculateOwnership, DEFAULTS, LIMITS, PRESETS, type NumericField, type OwnershipInputs, type Scenario } from './ownership-model'
 
 const dollars = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', minimumFractionDigits: 0, maximumFractionDigits: 2 })
-const money = (value: number) => dollars.format(value)
+const cents = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' })
+const money = (value: number) => (Number.isInteger(value) ? dollars : cents).format(value)
 const percent = (value: number) => value + '%'
 const panels = ['Platform', 'Visits', 'Ownership', 'Program'] as const
 const scenarios: Record<Scenario, string> = { base: 'Base case', loss: 'Loss', thin: 'Tight cash', grow: 'Growth' }
