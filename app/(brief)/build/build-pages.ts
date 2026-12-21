@@ -3,6 +3,7 @@
 // warns when one has no build_items row (a page with no row can never be opened by anyone but staff).
 // A page here must carry LINK_ONLY_ROBOTS, call buildGate and be in PRIVATE_PAGES (lib/how/brief-events.ts);
 // it must never be in app/sitemap.ts or the site nav.
+import { chapters as ownershipChapters } from './ownership/chapters'
 import type { PrivatePage } from '@/lib/how/brief-events'
 
 export interface BuildPage {
@@ -63,14 +64,7 @@ export const BUILD_PAGES: BuildPage[] = [
     image: '/brand/frequency/photos/day-meditation-circle.jpg',
     imageAlt: 'A meditation circle outdoors in daylight',
   },
-  {
-    href: '/build/ownership',
-    kicker: 'Ownership proposal',
-    title: 'The Fifth Seat',
-    summary: 'Women would lead Frequency. Members would own a fifth together and vote on how to use their share of profits.',
-    image: '/brand/frequency/photos/boc-circle-sunset.jpg',
-    imageAlt: 'A Circle gathering at sunset',
-  },
+  ...ownershipChapters,
   {
     href: '/build/governance/coo',
     kicker: 'Held by Emily Rajcic',

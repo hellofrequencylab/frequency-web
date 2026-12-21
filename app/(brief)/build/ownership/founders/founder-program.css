@@ -1,0 +1,78 @@
+.fp-program {
+  --fp-space: clamp(24px, 4vw, 54px);
+  --fp-pad: clamp(18px, 3vw, 34px);
+  font: 400 17px/1.5 var(--fs);
+  padding-block: var(--fp-space);
+  border-top: 1px solid var(--hair);
+}
+.fp-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.06fr); gap: var(--fp-space); align-items: start }
+.fp-program :is(h2,h3,p,ol,dl,dd) { margin: 0 }
+.fp-program h2 { font: 580 clamp(22px, 2.15vw, 30px)/1.2 var(--fd); letter-spacing: -.04em; color: var(--strong) }
+.fp-example { grid-area: 1 / 2; padding: var(--fp-pad); background: linear-gradient(140deg, var(--raised), var(--card)); border: 1px solid var(--bstrong); border-radius: 26px }
+.fp-title { display: flex; justify-content: space-between; align-items: center; gap: 12px }
+.fp-title button { min-height: 44px; color: var(--wing-lift); font-weight: 650; font-size: 16px; text-decoration: underline; text-underline-offset: 4px; cursor: pointer }
+.fp-program .fp-range { display: block; margin: 17px 0; font-size: 16px; cursor: pointer }
+.fp-range > span { display: flex; align-items: baseline; justify-content: space-between; gap: 2px 10px; flex-wrap: wrap; font-weight: 600 }
+.fp-range > span:last-child { font-size: 14px; font-weight: 450; color: var(--muted) }
+.fp-range strong { color: var(--aqua); font: 550 clamp(18px, 1.6vw, 22px)/1.3 var(--fd); letter-spacing: -.035em }
+.fp-program .fp-range input[type="range"] {
+  display: block; width: 100%; height: 44px; margin: 0; padding: 0; appearance: auto;
+  background: transparent; border: none; box-shadow: none; cursor: pointer; accent-color: var(--aqua);
+}
+.fp-program .fp-schedule { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 4px; background: var(--void); border: 1px solid var(--bstrong); border-radius: 24px }
+.fp-schedule button { font: 600 16px/1.2 var(--fs); color: var(--body); border-radius: 22px; min-height: 44px; cursor: pointer }
+.fp-schedule button[aria-pressed=true] { background: var(--wing-lift); color: var(--void) }
+.fp-receipt { background: var(--void); border-radius: 18px; padding: clamp(16px, 2vw, 24px); margin-top: 18px; color: var(--strong); font-size: 16px }
+.fp-receipt > span { font-weight: 600 }
+.fp-receipt > strong { display: block; font: 580 clamp(30px, 3.4vw, 46px)/1.2 var(--fd); color: var(--wing-lift); letter-spacing: -.045em; margin: 5px 0 15px }
+.fp-receipt dl { border-top: 1px dashed var(--bstrong); padding-top: 8px }
+.fp-program dl > div { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding-block: 3px }
+.fp-program dd { font-variant-numeric: tabular-nums; font-weight: 675 }
+.fp-program .fp-example p { margin-top: 14px; font-size: 16px; color: var(--body); line-height: 1.4 }
+.fp-terms { padding-top: 12px }
+.fp-terms ol { padding: 15px 0 0; list-style: none; counter-reset: fp-step }
+.fp-terms li { position: relative; padding: 20px 0 20px 48px; counter-increment: fp-step }
+.fp-terms li::before {
+  content: counter(fp-step); position: absolute; top: 17px; left: 0; color: var(--wing-lift);
+  width: 34px; aspect-ratio: 1; display: grid; place-items: center; border: 1px solid var(--bstrong);
+  border-radius: 50%; font: 530 15px/1 var(--fd);
+}
+.fp-terms :is(li+li, details) { border-top: 1px solid var(--hair) }
+.fp-program .fp-terms h3 { font: 620 20px/1.35 var(--fs); color: var(--strong); letter-spacing: -.01em }
+.fp-program .fp-terms p { margin-top: 7px }
+.fp-terms summary { display: flex; justify-content: space-between; gap: 10px; align-items: center; font-weight: 650; color: var(--strong); padding: 14px 0; cursor: pointer; list-style: none }
+.fp-terms summary::-webkit-details-marker { display: none }
+.fp-terms summary::after { content: '+'; font-size: 24px; color: var(--wing-lift); line-height: 1 }
+.fp-terms details[open] summary::after { content: '−' }
+.fp-terms details[open] { padding-bottom: 18px }
+.fp-group { margin-top: var(--fp-space); border-top: 1px solid var(--hair); padding-top: var(--fp-space) }
+.fp-group dl, .fp-chart { display: flex; gap: 6px }
+.fp-chart { height: 14px; border-radius: 8px; overflow: hidden; margin: 24px 0 16px }
+.fp-group :is(dl, .fp-chart) > :first-child { --fp-tone: var(--wing-lift) }
+.fp-group :is(dl, .fp-chart) > :nth-child(2) { --fp-tone: var(--sun) }
+.fp-group :is(dl, .fp-chart) > :last-child { --fp-tone: var(--aqua) }
+.fp-chart span { background: var(--fp-tone); flex-basis: 0 }
+.fp-group dl { flex-wrap: wrap; gap: 4px 20px; justify-content: space-between; margin-bottom: 22px }
+.fp-group dl > div { color: var(--fp-tone); font-weight: 600 }
+.fp-group dd { font: 560 23px/1.2 var(--fd); letter-spacing: -.04em }
+.fp-program .fp-group p { max-width: 74ch; margin-top: 12px }
+.fp-program .fp-footnote { margin-top: 26px; max-width: 75ch; font-size: 15px; color: var(--muted) }
+@media (max-width: 880px) {
+  .fp-layout { grid-template-columns: minmax(0,1fr) }
+  .fp-example { grid-area: auto }
+  .fp-terms { padding-top: 0 }
+  .fp-group dl { display: block }
+  .fp-group dd { font-size: 20px }
+}
+@media (max-width: 480px) {
+  .fp-program { font-size: 16px }
+  .fp-terms li { padding-left: 41px }
+  .fp-terms li::before { width: 30px; top: 19px }
+  .fp-program .fp-terms h3 { font-size: 18px }
+}
+@media print {
+  .fp-layout { display: block }
+  .fp-title button, .fp-range input, .fp-range > span:last-child, .fp-schedule, .fp-chart { display: none !important }
+  .fp-example, .fp-group, .fp-terms li { break-inside: avoid }
+  .fp-terms { margin-top: 20px }
+}

@@ -1,6 +1,5 @@
 // The Fifth Seat is an illustration. No billing state, balances or member records are read.
-// Inputs are whole dollars, counts or percentage points. Output money is in dollars.
-export type Departure = 'none' | 'retains' | 'transfer' | 'redeem' | 'replace'
+// Money inputs are whole dollars. The founder stake accepts quarter-point increments.
 export type Scenario = 'base' | 'loss' | 'thin' | 'grow'
 
 export const LIMITS = {
@@ -15,7 +14,7 @@ export const LIMITS = {
   capacity: [0, 1_000_000],
   members: [1, 1_000_000],
   setAsidePct: [0, 100],
-  dilutionPct: [0, 40],
+  founderPct: [0, 60],
   purchases: [0, 1_000_000],
   price: [1, 10_000],
   hosts: [0, 100_000_000],
@@ -26,7 +25,6 @@ export const LIMITS = {
 export type NumericField = keyof typeof LIMITS
 export type OwnershipInputs = Record<NumericField, number> & {
   approved: boolean
-  departure: Departure
 }
 
 const policy = { retainPct: 50, approved: true }
@@ -41,8 +39,7 @@ export const PRESETS = {
 
 export const DEFAULTS: OwnershipInputs = {
   ...PRESETS.base,
-  departure: 'none',
-  dilutionPct: 0,
+  founderPct: 60,
   setAsidePct: 20,
   sponsor: 0,
   visitPrice: 25,
@@ -55,35 +52,36 @@ export const DEFAULTS: OwnershipInputs = {
   patronagePct: 50,
 }
 
-export function calculateOwnership(input: OwnershipInputs) {
-  const read = (key: NumericField) => {
-    const [min, max] = LIMITS[key]
-    const value = input[key]
-    return Number.isFinite(value) ? Math.min(max, Math.max(min, Math.trunc(value))) : min
-  }
+export const stepFor = (key: NumericField) => key === 'founderPct' ? 0.25 : 1
 
-  // A director leaving the board alone does not transfer her economic rights.
-  // Apply departure before new issuance. Percent times percent gives basis points.
-  const remaining = 100 - read('dilutionPct')
-  const retired = input.departure === 'redeem'
-  const sold = input.departure === 'transfer'
-  const womenBps = (retired ? 50 : sold ? 40 : 60) * remaining
-  const blockBps = (retired ? 25 : 20) * remaining
-  const outsideBps = 10_000 - womenBps - 2 * blockBps
+export function boundAmount(key: NumericField, value: number) {
+  const [min, max] = LIMITS[key]
+  if (!Number.isFinite(value)) return min
+  const step = stepFor(key)
+  return Math.trunc(Math.min(max, Math.max(min, value)) / step) * step
+}
+
+export function calculateOwnership(input: OwnershipInputs) {
+  const read = (key: NumericField) => boundAmount(key, input[key])
+
+  // All earned and purchased units transfer from the original founder. Membership never changes the co-op stake.
+  const coopPct = 20
+  const womenPct = read('founderPct')
+  const sellerPct = 100 - coopPct - womenPct
 
   // Cash is a closing balance after expenses. Do not deduct costs from it a second time.
   const earnings = read('revenue') - read('costs') - read('tax')
   const freeCash = read('cash') - read('reserve')
   const capacityToPay = Math.max(0, Math.min(earnings, freeCash))
   const poolCents = input.approved ? capacityToPay * (100 - read('retainPct')) : 0
-  const payout = (bps: number) => Math.floor((poolCents * bps) / 10_000)
-  const womenCents = payout(womenBps)
-  const blockCents = payout(blockBps)
-  const outsideCents = payout(outsideBps)
-  const paidCents = womenCents + 2 * blockCents + outsideCents
+  const payout = (pct: number) => Math.floor((poolCents * pct) / 100)
+  const womenCents = payout(womenPct)
+  const sellerCents = payout(sellerPct)
+  const coopCents = payout(coopPct)
+  const paidCents = womenCents + sellerCents + coopCents
 
-  // Only the co-op's own after-cost amount enters the per-member comparison.
-  const netCents = Math.floor((blockCents * (100 - read('setAsidePct'))) / 100)
+  // Only the co-op's own after-cost amount enters the per-member budget comparison.
+  const netCents = Math.floor((coopCents * (100 - read('setAsidePct'))) / 100)
   const budgetCents = netCents + read('sponsor') * 100
   const pairCost = 2 * read('visitPrice')
   const pairs = Math.min(read('capacity'), Math.floor(budgetCents / (pairCost * 100)))
@@ -102,13 +100,9 @@ export function calculateOwnership(input: OwnershipInputs) {
     held: (capacityToPay * 100 - paidCents) / 100,
     dividend: paidCents / 100,
     women: womenCents / 100,
-    daniel: blockCents / 100,
-    coop: blockCents / 100,
-    outside: outsideCents / 100,
-    womenPct: womenBps / 100,
-    danielPct: blockBps / 100,
-    coopPct: blockBps / 100,
-    outsidePct: outsideBps / 100,
+    seller: sellerCents / 100,
+    coop: coopCents / 100,
+    womenPct, sellerPct, coopPct,
     netCoop: netCents / 100,
     budget: budgetCents / 100,
     pairCost, pairs,
