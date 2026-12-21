@@ -16,7 +16,7 @@ kept out of `app/sitemap.ts`, the site nav and `app/robots.ts` DISALLOW (a block
 | `/build/facilities` | Frequency third spaces: the facilities vision | `app/(marketing)/build/facilities/page.tsx` |
 | `/build/lab` | The Lab, the 2028 third-space plan | `app/(marketing)/build/lab/page.tsx` |
 | `/build/governance` | Governance & Org Structure: Council, COO, Janitor, owners, personnel, open decisions | `app/(brief)/build/governance/` (generated, below) |
-| `/build/ownership` | The Fifth Seat, a proposed ownership structure, four interactive models and a 90-day pilot. Register the `ownership` page on the Governance shelf (sort 15) after deployment. | `app/(brief)/build/ownership/` (editorial page with client-side calculations only) |
+| `/build/ownership` | The Fifth Seat, a short proposal for women-led ownership and member benefits. The optional calculator opens at `#numbers`. Governance shelf, item `ownership` (sort 15). | `app/(brief)/build/ownership/` (editorial page with client-side calculations only) |
 | `/build/governance/coo` | Chief Operating Officer, role and requirements, plus the PDF at `/downloads/frequency-coo-role-and-requirements.pdf` | `app/(brief)/build/governance/coo/` (generated) |
 | `/build/governance/coo/job-description` | Frequency COO Job Description (owner copy verbatim, LIVE-3693), plus the PDF at `/downloads/frequency-coo-job-description.pdf`; Job descriptions shelf, item `coo-job` | `app/(brief)/build/governance/coo/job-description/` (built on the COO page shell) |
 
