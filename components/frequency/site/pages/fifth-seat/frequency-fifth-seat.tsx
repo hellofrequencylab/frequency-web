@@ -7,9 +7,9 @@
 // legal line. app/fifth-seat/page.tsx decides who may see the page at all and renders only this.
 //
 // THE WORDS ARE ONE BLOCK (`WORDS`, below) so they can be read and approved in one place. Rules they keep: they
-// state a plan as a plan, they name no cost, date or amount, they promise nothing beyond a place in line, and a
-// person with a seat is a seatholder. scripts/probes/live-4600-fifth-seat-page.mjs reads this folder for the
-// words the page may never use.
+// state a plan as a plan, they name no cost, date or amount, they promise nothing beyond a place in line and
+// its head start, and a person with a seat is a seatholder. scripts/probes/live-4600-fifth-seat-page.mjs reads
+// this folder for the words the page may never use.
 //
 // NO CLIENT STATE. The two buttons are plain forms posting to server actions, which send the person back here,
 // so the page works with JavaScript off and what it shows is always what the record says. The only client code
@@ -116,7 +116,7 @@ const WORDS = {
         title: "What a reservation is, and isn't",
         lines: [
           'It holds your place in line. The first seats go to the First 500, and a reservation gives you a two-week head start when seats open.',
-          "It's free. It takes no money and no card. It promises nothing from you, and nothing to you beyond your place in line. You can let it go any time.",
+          "It's free. It takes no money and no card. It promises nothing from you, and nothing to you beyond that place in line and its head start. You can let it go any time.",
         ],
       },
       {
@@ -135,7 +135,7 @@ const WORDS = {
       { q: 'Does it cost anything?', a: 'No. Reserving is free. It takes no money and no card.' },
       {
         q: 'What am I agreeing to?',
-        a: "Only to hold a place in line. A reservation promises nothing from you, and nothing to you beyond that place. It isn't a purchase, and nothing is for sale today.",
+        a: "Only to hold a place in line. A reservation promises nothing from you, and nothing to you beyond that place and its head start. It isn't a purchase, and nothing is for sale today.",
       },
       {
         q: 'What will you email me?',
