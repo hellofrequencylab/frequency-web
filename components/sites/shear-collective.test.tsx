@@ -27,10 +27,17 @@ describe('Shear Collective chrome', () => {
     expect(JSON.stringify(nav)).not.toMatch(/non-toxic|salon|consultation/i)
   })
 
-  it('puts the map directly in the menu once', () => {
-    const nav = shearNavLinks([...links, { label: 'Collective map', href: '/map' }], '/', '/rooms', true)
-    expect(nav[0]).toMatchObject({ label: 'Map', href: '/map' })
-    expect(JSON.stringify(nav).match(/\/map"/g)).toHaveLength(1)
+  it('links Explore to the map and lists Map once as the first destination', () => {
+    const map = { label: 'Collective map', href: '/preview/map/?view=all#start', current: true }
+    const nav = shearNavLinks([...links, map], '/', '/rooms', true)
+    expect(nav.map((l) => l.label)).toEqual(['Explore', 'Gather', 'Host', 'Shop'])
+    expect(nav[0]).toMatchObject({ href: map.href, current: true, mega: { linkedLabel: true } })
+    expect(nav[0]?.mega?.links.map((l) => l.label)).toEqual(['Map', 'Practitioners', 'Visit'])
+    expect(nav[0]?.mega?.links[0]?.href).toBe(map.href)
+    expect(nav[1]?.mega?.linkedLabel).toBeFalsy()
+    expect(shearNavLinks(links, '/', null, true)[0]?.mega?.linkedLabel).toBeFalsy()
+    const onVisit = shearNavLinks([{ ...map, current: false }, { label: 'Visit', href: '/visit', current: true }], '/', null, true)
+    expect(onVisit[0]?.current).toBe(false)
   })
 
   it('keeps every page in desktop and mobile navigation without inheriting appointment copy', () => {
