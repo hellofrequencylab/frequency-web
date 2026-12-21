@@ -105,15 +105,17 @@ export async function loadFifthSeatPage(input: { by: string | null }): Promise<F
   }
 }
 
-/** The inviter as the page may show them. They shared their own link with this person, so they are named. */
+/**
+ * The inviter as the page may show them. They shared their own link with this person, so they are named
+ * even when they keep their profile out of the directory. A suspended account is named nowhere.
+ */
 async function inviterCard(
   inviterId: string | null,
   invite: Awaited<ReturnType<typeof resolveInvite>>,
 ): Promise<SeatPersonCard | null> {
   if (!inviterId) return null
-  if (invite && invite.inviterId === inviterId) return seatPersonCard(invite.inviter)
-  const person = (await loadSeatPeople([inviterId])).get(inviterId)
-  return person ? seatPersonCard(person) : null
+  const person = invite && invite.inviterId === inviterId ? invite.inviter : (await loadSeatPeople([inviterId])).get(inviterId)
+  return person && !person.suspended ? seatPersonCard(person) : null
 }
 
 export type ReserveOutcome =
@@ -172,13 +174,14 @@ async function confirmByEmail(input: { seatId: string; profileId: string; invite
     const user = await getCachedUser()
     if (!user?.email) return
     const people = await loadSeatPeople([input.profileId, ...(input.invitedBy ? [input.invitedBy] : [])])
+    const inviter = input.invitedBy ? people.get(input.invitedBy) : undefined
     await sendReservationEmail({
       profileId: input.profileId,
       to: user.email,
       name: people.get(input.profileId)?.name ?? '',
       inviteUrl: inviteUrlFor(input.seatId),
       inviteLive: input.inviteLive,
-      inviterName: input.invitedBy ? (people.get(input.invitedBy)?.name ?? null) : null,
+      inviterName: inviter && !inviter.suspended ? inviter.name : null,
     })
   } catch (error) {
     console.error('[fifth-seat] confirmation email failed', error instanceof Error ? error.message : error)

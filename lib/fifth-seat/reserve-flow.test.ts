@@ -16,7 +16,7 @@ const calls = vi.hoisted(() => ({
   release: [] as string[],
 }))
 
-const person = (id: string, name: string, isStaff = false) => ({ id, name, handle: name.toLowerCase(), avatarUrl: null, joinedAt: null, isStaff, listed: true })
+const person = (id: string, name: string, isStaff = false) => ({ id, name, handle: name.toLowerCase(), avatarUrl: null, joinedAt: null, isStaff, listed: true, suspended: false })
 
 vi.mock('@/lib/auth', () => ({
   getCallerProfile: async () => state.caller,
@@ -45,7 +45,8 @@ vi.mock('./notify', () => ({
 }))
 vi.mock('./reservations', () => ({
   getSeatFor: async () => state.seat,
-  loadSeatPeople: async (ids: string[]) => new Map(ids.map((id) => [id, person(id, id === 'me' ? 'Robin' : id === 'first' ? 'Jordan' : 'Alex')])),
+  loadSeatPeople: async (ids: string[]) =>
+    new Map(ids.map((id) => [id, { ...person(id, id === 'me' ? 'Robin' : id === 'first' ? 'Jordan' : 'Alex'), suspended: id === 'gone' }])),
   seatPersonCard: (p: { name: string; handle: string; avatarUrl: string | null }) => ({ name: p.name, handle: p.handle, avatarUrl: p.avatarUrl }),
   reserveSeat: async (input: { profileId: string; invitedBy: string | null }) => {
     calls.reserve.push(input)
@@ -130,6 +131,13 @@ describe('the page once reservations are open', () => {
     state.invite = memberLink
     const page = await loadFifthSeatPage({ by: 'MEMBERCODE' })
     expect(page).toMatchObject({ viewer: 'holder', inviter: { name: 'Jordan' }, invite: { live: true } })
+  })
+
+  it('never names an inviter whose account is suspended', async () => {
+    state.caller = { id: 'me', webRole: 'none' }
+    state.seat = mySeat({ invitedBy: 'gone' })
+    const page = await loadFifthSeatPage({ by: null })
+    expect(page).toMatchObject({ viewer: 'holder', inviter: null })
   })
 
   it('never counts a holder opening their own link as an invitation', async () => {

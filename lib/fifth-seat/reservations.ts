@@ -51,6 +51,8 @@ export interface SeatPerson {
   isStaff: boolean
   /** False when they keep their profile out of the Community directory. Count them, never name them. */
   listed: boolean
+  /** A suspended account. Its personal link opens nothing and its name is shown nowhere. */
+  suspended: boolean
 }
 
 /** The part of a person a page may show. Call it only for a person who is `listed`, or who shared their own link. */
@@ -216,6 +218,7 @@ export async function loadSeatPeople(profileIds: readonly string[]): Promise<Map
         joinedAt: row.created_at,
         isStaff: isStaff(asWebRole(row.web_role)),
         listed: isListableInDirectory(row) && !row.suspended_at,
+        suspended: Boolean(row.suspended_at),
       })
     }
   }
