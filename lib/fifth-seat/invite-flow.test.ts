@@ -45,6 +45,7 @@ vi.mock('./switch', () => ({ fifthSeatReserveOpen: () => state.open }))
 vi.mock('./counter', () => ({
   publicSeatCount: async () => null,
   satNextTo: async () => ({ people: [], unnamed: 0 }),
+  forgetPublicSeatCount: () => {},
 }))
 vi.mock('./notify', () => ({
   sendReservationEmail: async (input: Record<string, unknown>) => {

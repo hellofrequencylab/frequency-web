@@ -14,6 +14,7 @@ const calls = vi.hoisted(() => ({
   email: [] as Array<Record<string, unknown>>,
   reserve: [] as Array<{ profileId: string; invitedBy: string | null }>,
   release: [] as string[],
+  forgotCount: [] as string[],
 }))
 
 const person = (id: string, name: string, isStaff = false) => ({ id, name, handle: name.toLowerCase(), avatarUrl: null, joinedAt: null, isStaff, listed: true, suspended: false })
@@ -36,6 +37,9 @@ vi.mock('./invite', () => ({
 vi.mock('./counter', () => ({
   publicSeatCount: async () => null,
   satNextTo: async () => ({ people: [], unnamed: 0 }),
+  forgetPublicSeatCount: () => {
+    calls.forgotCount.push('forgot')
+  },
 }))
 vi.mock('./notify', () => ({
   sendReservationEmail: async (input: Record<string, unknown>) => {
@@ -254,6 +258,43 @@ describe('the Reserve button', () => {
     state.caller = { id: 'me', webRole: 'none' }
     expect(await reserveForViewer({ by: null })).toEqual({ status: 'reserved', created: true })
     expect(calls.email).toEqual([])
+  })
+})
+
+describe('the count after a seat changes', () => {
+  it('is read again once a seat is made, brought back or let go, so the person sees a number that includes them', async () => {
+    state.open = true
+    state.caller = { id: 'me', webRole: 'none' }
+    await reserveForViewer({ by: null })
+    expect(calls.forgotCount).toHaveLength(1)
+
+    state.seat = mySeat({ status: 'released' })
+    await reserveForViewer({ by: null })
+    expect(calls.forgotCount).toHaveLength(2)
+
+    await releaseForViewer()
+    expect(calls.forgotCount).toHaveLength(3)
+  })
+
+  it('is left as it was when a press changed no seat', async () => {
+    // Signed out, and closed for this person.
+    await reserveForViewer({ by: null })
+    state.caller = { id: 'me', webRole: 'none' }
+    await reserveForViewer({ by: null })
+    // They already hold a seat.
+    state.open = true
+    state.seat = mySeat()
+    await reserveForViewer({ by: null })
+    // The second tap of a race, and a seat that could not be saved.
+    state.seat = null
+    state.reserve = { ok: true, created: false }
+    await reserveForViewer({ by: null })
+    state.reserve = { ok: false }
+    await reserveForViewer({ by: null })
+    // Nothing to let go.
+    state.released = false
+    await releaseForViewer()
+    expect(calls.forgotCount).toEqual([])
   })
 })
 

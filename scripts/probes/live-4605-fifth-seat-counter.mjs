@@ -40,6 +40,22 @@ if (tallies.length !== 1 || !/counterValue\(tallySeats\([^\n]*\)\.real\)/.test(c
 if (!/if \(!signInsRead\)/.test(counter)) fail('the public count still answers when the sign-in records could not be read')
 if (!/\bcatch\b/.test(fn(counter, 'readPublicSeatCount') || fn(counter, 'publicSeatCount'))) fail('a failed read of the public count would break the page')
 
+// A seat made or let go makes that server read the count again at once, so the person who just reserved sees
+// a number that includes them. The reserve flow drops the kept number in exactly two places (a seat made or
+// brought back, a seat let go), and a read that was already out when a seat changed keeps nothing.
+if (!/export function forgetPublicSeatCount\(\): void \{\s*seatChanges \+= 1\s*kept = null\s*\}/.test(counter)) {
+  fail('forgetPublicSeatCount no longer drops the kept count and marks that a seat changed')
+}
+if (!/const changesAtStart = seatChanges\b[\s\S]*if \(changesAtStart === seatChanges\) \{\s*kept = /.test(fn(counter, 'publicSeatCount'))) {
+  fail('publicSeatCount keeps an answer that was read before a seat changed')
+}
+const flowCode = code('lib/fifth-seat/reserve-flow.ts')
+if ((flowCode.match(/\bforgetPublicSeatCount\(\)/g) ?? []).length !== 2) {
+  fail('the reserve flow must refresh the count in exactly two places: when a seat is made or brought back, and when one is let go')
+}
+if (!/if \(released\) \{\s*forgetPublicSeatCount\(\)/.test(fn(flowCode, 'releaseForViewer'))) fail('letting a seat go no longer refreshes the count')
+if (!/if \(!result\.created\) return[^\n]*\n\s*forgetPublicSeatCount\(\)/.test(fn(flowCode, 'reserveForViewer'))) fail('a new seat no longer refreshes the count, or refreshes it when no seat was made')
+
 // The counter block: nothing at all for a null count, and never a target or a bar.
 const counterBlock = code(`${BLOCKS}/seat-counter.tsx`)
 if (!/export function SeatCounter\(\{ count \}: \{ count: number \| null \}\) \{\s*if \(count === null\) return null\b/.test(counterBlock)) {
@@ -96,11 +112,14 @@ const proofs = {
     'shows nothing at 49 real people, however many others reserved',
     'when the sign-in records could not be read',
     'when the read throws',
+    'reads again at once after a seat is made or let go on this server',
+    'keeps nothing from a read that was already out when a seat changed',
     'id and no other',
     'leaves out a seat that was let go',
     'never names them',
     'neither names nor counts a suspended account',
   ],
+  'lib/fifth-seat/reserve-flow.test.ts': ['is read again once a seat is made, brought back or let go', 'is left as it was when a press changed no seat'],
   [`${BLOCKS}/seat-counter.test.tsx`]: ['draws nothing at 49 real people and the number at 50'],
   [`${BLOCKS}/sat-next-to-you.test.tsx`]: ['names only the people it was given'],
 }

@@ -35,8 +35,9 @@ export function counterValue(realCount: number): number | null {
 // listClassedSeats reads every profile and every sign-in record, and this runs for every view of a public
 // page. So the answer is kept in this server instance's memory for a few minutes and read again after that,
 // the way lib/ops/money.ts and lib/discover.ts keep a slow read. Each instance keeps its own, so two of them
-// can differ for those few minutes. What is kept is the one value the page may show, a number at or above
-// the floor or null: never a seat, a class or a person.
+// can differ for those few minutes. A seat made or let go on an instance makes that instance read again at
+// once (forgetPublicSeatCount). What is kept is the one value the page may show, a number at or above the
+// floor or null: never a seat, a class or a person.
 
 /** How long a count that was read well is shown before it is read again. */
 const COUNT_KEPT_MS = 5 * 60_000
@@ -45,13 +46,31 @@ const COUNT_KEPT_MS = 5 * 60_000
 const FAILED_READ_KEPT_MS = 30_000
 
 let kept: { value: number | null; until: number } | null = null
+/** Goes up each time a seat is made or let go on this instance. A read that started before the change
+ *  compares it afterwards, so an answer from before the change is never kept. */
+let seatChanges = 0
 
 /** The count for the public page: real people only, null below the floor. */
 export async function publicSeatCount(): Promise<number | null> {
   if (kept && Date.now() < kept.until) return kept.value
+  const changesAtStart = seatChanges
   const read = await readPublicSeatCount()
-  kept = { value: read.value, until: Date.now() + (read.ok ? COUNT_KEPT_MS : FAILED_READ_KEPT_MS) }
+  // A seat changed while this read was out. Show what was read and keep nothing, so the next view reads again.
+  if (changesAtStart === seatChanges) {
+    kept = { value: read.value, until: Date.now() + (read.ok ? COUNT_KEPT_MS : FAILED_READ_KEPT_MS) }
+  }
   return read.value
+}
+
+/**
+ * Drop the kept count, so the next view on this server instance reads it again. The reserve flow calls this
+ * when a seat is made or let go, because the person who just reserved saw the old number a moment ago and
+ * should now see one that includes them. Only this instance forgets: another one catches up when its own few
+ * minutes run out. It costs one more read per change, and the buttons that lead here are limited per person.
+ */
+export function forgetPublicSeatCount(): void {
+  seatChanges += 1
+  kept = null
 }
 
 /** One read of the count. It never throws: the counter is an extra, and the page loads without it. */

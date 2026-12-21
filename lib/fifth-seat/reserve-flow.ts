@@ -23,7 +23,7 @@ import {
   type FifthSeatStatus,
   type SeatPersonCard,
 } from './core'
-import { publicSeatCount, satNextTo, type SatNextTo } from './counter'
+import { forgetPublicSeatCount, publicSeatCount, satNextTo, type SatNextTo } from './counter'
 import { inviteUrlFor, resolveInvite } from './invite'
 import { sendReservationEmail } from './notify'
 import { getSeatFor, loadSeatPeople, releaseSeat, reserveSeat, seatPersonCard } from './reservations'
@@ -162,6 +162,8 @@ export async function reserveForViewer(input: { by: string | null }): Promise<Re
   if (!result.ok) return { status: 'unavailable' }
   if (!result.created) return { status: 'reserved', created: false }
 
+  // The page they land on next shows the count: it should include the seat they just took.
+  forgetPublicSeatCount()
   const { seat } = result
   await track('fifthseat.reserved', { invited: seat.invitedBy !== null, again: verdict.mode === 'again' }, caller.id)
   await confirmByEmail({ seatId: seat.id, profileId: caller.id, invitedBy: seat.invitedBy, inviteLive: inviteLinkIsLive({ open: reservationsOpen, holderIsStaff: viewerIsStaff }) })
@@ -193,7 +195,10 @@ export async function releaseForViewer(): Promise<{ released: boolean }> {
   const caller = await getCallerProfile()
   if (!caller) return { released: false }
   const { released } = await releaseSeat(caller.id)
-  if (released) await track('fifthseat.released', {}, caller.id)
+  if (released) {
+    forgetPublicSeatCount()
+    await track('fifthseat.released', {}, caller.id)
+  }
   return { released }
 }
 

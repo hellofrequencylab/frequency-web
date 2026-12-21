@@ -8,6 +8,8 @@ import type { ClassedSeat, FifthSeat, SeatPerson } from './reservations'
 const state = vi.hoisted(() => ({
   classed: { seats: [] as ClassedSeat[], signInsRead: true },
   readFails: false,
+  /** When set, a read of the seats waits on it before it answers with what it saw when it was asked. */
+  slowRead: null as Promise<void> | null,
   invited: new Map<string, FifthSeat[]>(),
   people: new Map<string, SeatPerson>(),
 }))
@@ -17,7 +19,9 @@ vi.mock('./reservations', () => ({
   listClassedSeats: async () => {
     calls.classed += 1
     if (state.readFails) throw new Error('profiles read failed')
-    return state.classed
+    const seen = state.classed
+    if (state.slowRead) await state.slowRead
+    return seen
   },
   listSeatsInvitedBy: async (profileId: string) => {
     calls.invitedBy.push(profileId)
@@ -66,7 +70,7 @@ let logged: ReturnType<typeof vi.spyOn>
 beforeEach(async () => {
   vi.useFakeTimers()
   vi.setSystemTime(new Date('2027-01-10T12:00:00Z'))
-  Object.assign(state, { classed: { seats: [], signInsRead: true }, readFails: false, invited: new Map(), people: new Map() })
+  Object.assign(state, { classed: { seats: [], signInsRead: true }, readFails: false, slowRead: null, invited: new Map(), people: new Map() })
   Object.assign(calls, { classed: 0, invitedBy: [], people: [] })
   logged = vi.spyOn(console, 'error').mockImplementation(() => {})
   vi.resetModules()
@@ -185,6 +189,35 @@ describe('the public count', () => {
     expect(await counter.publicSeatCount()).toBeNull()
     vi.advanceTimersByTime(1)
     expect(await counter.publicSeatCount()).toBe(60)
+    expect(calls.classed).toBe(2)
+  })
+
+  it('reads again at once after a seat is made or let go on this server, without waiting out the five minutes', async () => {
+    state.classed = { seats: classed(60, 'real'), signInsRead: true }
+    expect(await counter.publicSeatCount()).toBe(60)
+    state.classed = { seats: classed(61, 'real'), signInsRead: true }
+    expect(await counter.publicSeatCount()).toBe(60)
+    counter.forgetPublicSeatCount()
+    expect(await counter.publicSeatCount()).toBe(61)
+    expect(await counter.publicSeatCount()).toBe(61)
+    expect(calls.classed).toBe(2)
+  })
+
+  it('keeps nothing from a read that was already out when a seat changed', async () => {
+    state.classed = { seats: classed(60, 'real'), signInsRead: true }
+    let finish = () => {}
+    state.slowRead = new Promise<void>((resolve) => {
+      finish = resolve
+    })
+    const early = counter.publicSeatCount()
+    // A seat is made while that read is still out.
+    state.classed = { seats: classed(61, 'real'), signInsRead: true }
+    counter.forgetPublicSeatCount()
+    state.slowRead = null
+    finish()
+    // The early read answers with what it saw, and that answer is not kept.
+    expect(await early).toBe(60)
+    expect(await counter.publicSeatCount()).toBe(61)
     expect(calls.classed).toBe(2)
   })
 
