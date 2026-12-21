@@ -318,7 +318,7 @@ describe('private preview notes', () => {
     const values = dripMergeValues({ personalLine: 'Your Sunday sound baths in Leucadia caught my eye.', context: ctx, callLink: 'https://frequencylocal.com/book' })
     const step = FOUNDER_SEQUENCES.private_preview.steps[0]
     const body = fillDripMergeFields(step.body, values)
-    expect(body).toContain('Hey Maya, Your Sunday sound baths')
+    expect(body).toContain('Hey Maya,\n\nYour Sunday sound baths')
     expect(body).toContain('your Sunday Sound Bath could look')
     expect(body).toContain(`/events/claim/${TOKEN}`)
     expect(fillDripMergeFields(step.subject, values, { inline: true })).toBe('a private preview of your Sunday Sound Bath')

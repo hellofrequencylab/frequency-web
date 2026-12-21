@@ -1,0 +1,21 @@
+{
+  "id": "EMAIL-128",
+  "title": "Founder first notes put the personal line in its own paragraph, so no email reads \"Hey Nicole, Weaving\"",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/crm/founder-outreach-copy.ts",
+    "ref": "Owner 2026-12-21 16:06Z: \"Double check every email going out. Make sure the wording, strategy and presentation are perfect.\""
+  },
+  "detail": "Premise re-tested (ADR-1082): true. Every founder first note opened 'Hey {{first_name}}, {{personal_line}}' on one line, and hand-written personal lines vary their opener, so live sends read 'Hey Nicole, Weaving qigong and singing bowls...' (one went out 2026-12-21 16:05Z). DATA (production, 2026-12-21 16:08Z): step 1 of all 13 live Founder outreach sequences in space_drip_steps now reads 'Hey {{first_name}},' then the personal line as its own paragraph; 'Here's a quick look at how it works' became 'Here's how it works' (it repeated 'quick'); five personal lines fixed for grammar. Verified on the 16:10Z sends. BUILT: the code copy (listed_event, private_preview, come_host, venue first notes) matches, so a re-seed from code does not bring the run-on greeting back. The 'met' note keeps 'good meeting you! {{personal_line}}' on one line, where a capital after the '!' is right. first-touch-check's opening() already reads a short greeting paragraph together with the next one.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/EMAIL-128.mjs",
+    "checked": "2026-12-21",
+    "evidence": "Fails on main (both reasons). Passes after; vitest lib/crm and lib/spaces passed (3108)."
+  },
+  "closed": "2026-12-21",
+  "wave": "W7"
+}
