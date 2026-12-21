@@ -7,6 +7,7 @@ const verdict = vi.fn()
 const headroom = vi.fn()
 const queries: { table: string; filters: unknown[][] }[] = []
 let nextCount = 0
+const ownerLookup = vi.fn()
 let planSpaceId: string | null = 'space-1'
 let authoredPlans: { id: string }[] = [{ id: 'p1' }, { id: 'p2' }]
 
@@ -37,6 +38,7 @@ vi.mock('@/lib/supabase/admin', () => ({
         }
       }
       chain.maybeSingle = async () => {
+        if (table === 'spaces') return ownerLookup()
         if (table === 'events') return { data: eventRow }
         if (table === 'profiles') return { data: { membership_tier: 'crew' } }
         return { data: { space_id: planSpaceId, author_id: 'author-1' } }
@@ -63,6 +65,7 @@ import {
 beforeEach(() => {
   queries.length = 0
   nextCount = 0
+  ownerLookup.mockReset().mockResolvedValue({ data: { owner_profile_id: 'current-owner' } })
   planSpaceId = 'space-1'
   authoredPlans = [{ id: 'p1' }, { id: 'p2' }]
   gatesLive.mockReset().mockResolvedValue(true)
@@ -243,6 +246,24 @@ describe('the marketing meters (LIVE-751)', () => {
     await checkActiveAutomationMeter('s1')
     expect(verdict).toHaveBeenLastCalledWith('s1', 'space_automations_active', 0)
     expect(queries[1]!.filters).toContainEqual(['eq', 'enabled', true])
+  })
+  it('retains known sequence usage if the review owner lookup is unavailable', async () => {
+    const { checkActiveAutomationMeter } = await import('./counted-meters')
+    nextCount = 3
+    ownerLookup.mockRejectedValueOnce(new Error('offline'))
+    await checkActiveAutomationMeter('s1')
+    expect(verdict).toHaveBeenCalledWith('s1', 'space_automations_active', 3)
+  })
+  it('counts enabled reviews for the current owner and excludes only the activation being verified', async () => {
+    const { checkActiveAutomationMeter } = await import('./counted-meters')
+    nextCount = 2
+    await checkActiveAutomationMeter('s1', { excludeReviewId: 'activation-id' })
+    expect(verdict).toHaveBeenCalledWith('s1', 'space_automations_active', 4)
+    expect(queries.find(item => item.table === 'spaces')?.filters).toContainEqual(['eq', 'id', 's1'])
+    expect(queries.find(item => item.table === 'flowweb_owner_reviews')?.filters).toEqual(expect.arrayContaining([
+      ['eq', 'space_id', 's1'], ['eq', 'created_by', 'current-owner'], ['eq', 'enabled', true], ['neq', 'id', 'activation-id'],
+    ]))
+    expect(queries.find(item => item.table === 'space_drip_sequences')?.filters).not.toContainEqual(['neq', 'id', 'activation-id'])
   })
 })
 

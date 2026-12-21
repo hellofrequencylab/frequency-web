@@ -18,8 +18,9 @@ vi.mock('@/lib/supabase/admin',()=>({createAdminClient:()=>({from:(name:string)=
   function run(){
     if (insert) {
       if(f.rows.some(r=>r.id===insert!.id))return {data:null,error:{code:'23505'}}
-      f.rows.push({updated_at:'2026-01-01T00:00:00.000Z',...insert})
-      return {data:[insert],error:null}
+      const saved = {updated_at:'2026-01-01T00:00:00.000Z',...insert}
+      f.rows.push(saved)
+      return {data:[structuredClone(saved)],error:null}
     }
     const rows=f.rows.filter(r=>tests.every(ok=>ok(r)))
     if(update)for(const row of rows)Object.assign(row,update)
@@ -42,11 +43,12 @@ const active={id:'studio',ownerProfileId:'sam',status:'active',timeZone:owner.zo
 const due=()=>new Date(String((f.rows[0]!.action_config as {due:string}).due))
 const run=(now=due())=>runDueRoutines(10,()=>false,now)
 const start=()=>changeRoutine(owner,'local-pulse',null,true)
+const pulseCount = 'Public events starting in the next 14 days: 1.'
 beforeEach(()=>{
   vi.resetAllMocks();f.rows.length=0
   f.space.mockResolvedValue(active); f.caps.mockResolvedValue({canEditProfile:true})
   f.allowed.mockResolvedValue(true); f.meter.mockResolvedValue({ok:true})
-  f.recipe.mockResolvedValue({ok:true,title:'Roundup',lines:['A workshop']})
+  f.recipe.mockResolvedValue({ok:true,title:'Local pulse',lines:[pulseCount,'Check the public calendar before sharing a roundup.','A workshop · /events/workshop']})
 })
 describe('owner review routines',()=>{
   it('keeps Monday morning across daylight saving time',()=>{
@@ -79,7 +81,8 @@ describe('owner review routines',()=>{
     await Promise.all([run(now),run(now)])
     expect(f.recipe).toHaveBeenCalledTimes(1)
     const [r]=await loadRoutines(owner)
-    expect(r?.report?.lines).toEqual(['A workshop'])
+    expect(r?.report?.lines).toEqual([pulseCount,'Preview this flow again for current dates and links.'])
+    expect(JSON.stringify(f.rows)).not.toContain('workshop')
     expect(due().getTime()).toBeGreaterThan(now.getTime())
   })
   it('ignores other automations and respects stop and stale actions',async()=>{
@@ -102,7 +105,8 @@ describe('owner review routines',()=>{
     await changeRoutine(owner,'local-pulse',r!.revision,true)
     f.recipe.mockImplementationOnce(async()=>{f.space.mockResolvedValue(null);return {ok:true,title:'old',lines:[]}})
     expect((await run()).paused).toBe(1)
-    expect((await loadRoutines(owner))[0]?.report).toBeNull()
+    expect(await loadRoutines(owner)).toEqual([])
+    expect(f.rows[0].action_config).toMatchObject({report:null})
   })
   it('stops at the clock and pauses on a changed time zone',async()=>{
     await start()
@@ -116,6 +120,52 @@ describe('owner review routines',()=>{
     expect((await run()).errors).toBe(1)
     const [last]=await loadRoutines(owner)
     expect(last?.issue).toMatch(/No new/)
-    expect(last?.report?.title).toBe('Roundup')
+    expect(last?.report?.title).toBe('Local pulse')
+    expect(last?.report?.lines[0]).toBe(pulseCount)
+  })
+  it('rechecks ownership for pause-all and readback after a transfer', async () => {
+    await start()
+    f.space.mockResolvedValue({ ...active, ownerProfileId: 'new-owner' })
+    expect(await pauseRoutines(owner)).toBe(false)
+    expect(f.rows[0].enabled).toBe(true)
+    expect(await loadRoutines(owner)).toEqual([])
+    expect((await run()).paused).toBe(1)
+    expect(f.recipe).not.toHaveBeenCalled()
+  })
+  it('hides saved event details in pre-existing reviews too', async () => {
+    await start()
+    const old = f.rows[0].action_config as Record<string, unknown>
+    old.report = { title: 'Local pulse', at: '2026-01-01T00:00:00Z', lines: [pulseCount, 'A workshop · /events/workshop'] }
+    const history = await loadRoutines(owner)
+    expect(history[0].report?.lines[0]).toBe(pulseCount)
+    expect(JSON.stringify(history)).not.toContain('workshop')
+  })
+  it('pauses an activation when another review takes the last slot', async () => {
+    f.meter.mockResolvedValueOnce({ ok: true }).mockResolvedValueOnce({ ok: false, error: 'At capacity' })
+    expect(await start()).toEqual({ error: 'At capacity' })
+    expect(f.meter).toHaveBeenLastCalledWith(owner.spaceId, { excludeReviewId: f.rows[0].id })
+    expect(f.rows[0].enabled).toBe(false)
+    expect((await run()).prepared).toBe(0)
+  })
+  it('does not start in a stale time zone or continue after plan access is lost', async () => {
+    f.space.mockResolvedValueOnce({ ...active, timeZone: 'UTC' })
+    expect(await start()).toHaveProperty('error')
+    expect(f.rows.length).toBe(0)
+    f.allowed.mockResolvedValueOnce(true).mockResolvedValueOnce(false)
+    expect(await start()).toHaveProperty('error')
+    expect(f.rows[0].enabled).toBe(false)
+  })
+  it('pauses the new activation when the owner recheck goes offline', async () => {
+    f.space.mockResolvedValueOnce(active).mockRejectedValueOnce(new Error('offline'))
+    expect(await start()).toHaveProperty('error')
+    expect(f.rows[0].enabled).toBe(false)
+  })
+  it('pauses a malformed queue head and continues with valid work', async () => {
+    await start()
+    const now = due()
+    f.rows.unshift({ ...f.rows[0], id: 'broken', action_config: { due: '0000' } })
+    expect(await run(now)).toMatchObject({ paused: 1, errors: 1, prepared: 1 })
+    expect(f.rows[0].enabled).toBe(false)
+    expect(f.recipe).toHaveBeenCalledTimes(1)
   })
 })
