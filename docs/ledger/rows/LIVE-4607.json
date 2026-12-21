@@ -1,5 +1,5 @@
 {
-  "id": "LIVE-4597",
+  "id": "LIVE-4607",
   "title": "The Fifth Seat's names are in the naming canon: seat, seatholder, reservation, the First 500 and Sit next to me",
   "lane": "live",
   "priority": "P2",
@@ -12,7 +12,7 @@
   "detail": "FOUND 2026-12-21: the naming canon had no entry for the Fifth Seat, and four words the program would reach for (member, founding, seat, co-op) already meant something else in the product, so anyone writing the page, the email or the Console had to guess. Fix: docs/NAMING.md gains a Fifth Seat section with six entries, each carrying its collision guard. The Fifth Seat is the program (prefix fifth_seat, path /fifth-seat). A seat is one membership in it, one per person, and reads \"Fifth Seat seats\" wherever a bare \"seats\" could mean team seats or Founder seats. A seatholder is the person a seat belongs to, never a \"member\". A reservation is a free hold on a seat: it holds a place in line, with a head start when seats open, takes no money and carries no obligation. The First 500 is the first group of seatholders, never \"Founding\" or \"Founder\". Sit next to me is a personal invitation that records who sat next to whom, earns the inviter nothing and never touches the member referral cookie. One exception sits beside the unchanged one-meaning rule for \"co-op\" (a Circle Run of a Journey): in a legal line on a Fifth Seat surface the word may name the legal body, a California cooperative that is being formed. ADR-2030 records the names and the four collisions. They are working names: the owner approved the build that carries them and rules on the words themselves before the page opens. Docs and ledger only: no app code, no schema, no payment. check:canon reads no companion file of the naming canon, so none changed.",
   "verify": {
     "kind": "cmd",
-    "cmd": "node scripts/probes/live-4597-fifth-seat-names.mjs",
+    "cmd": "node scripts/probes/live-4607-fifth-seat-names.mjs",
     "note": "Passes once docs/NAMING.md defines the five names and Sit next to me in its Fifth Seat section with their guards, the co-op exception sits beside the unchanged one-meaning rule, and ADR-2030 is on record in the merged ADR ledger."
   },
   "closed": "2026-12-21",

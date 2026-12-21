@@ -1,4 +1,4 @@
-// LIVE-4597: the Fifth Seat's names in the naming canon. Fails until docs/NAMING.md has a Fifth Seat section
+// LIVE-4607: the Fifth Seat's names in the naming canon. Fails until docs/NAMING.md has a Fifth Seat section
 // that defines the Fifth Seat, a seat, a seatholder, a reservation and the First 500, and names the Sit next
 // to me link, each with the guard that keeps it apart from the word it collides with; until the one "co-op"
 // exception sits beside the one-meaning rule, which must still stand as it was; and until ADR-2030 records
