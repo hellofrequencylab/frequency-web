@@ -16,6 +16,7 @@ export async function manageMyMemory(change?: MemoryChange): Promise<ActionResul
       const result = await reviseMyMemory(profile.id, change)
       if (!result.ok) return fail(result.error)
       revalidatePath('/feed')
+      revalidatePath('/settings')
     }
     return ok(await reviewMyMemory(profile.id))
   } catch {
