@@ -34,7 +34,8 @@ const SIGN_OFF = 'Daniel Tyack\nFounder, Frequency\nfrequencylocal.com'
 
 // Every note opens with them: "Hey", then the true thing we came across, before any ask, link or word about us
 // (owner 2026-12-02 on the listed-event draft: "an INTRO email that's supposed to acknowledge her existence before
-// bossing her around"). The same shape as the Deal drawer's notes (lib/crm/deal-email-templates.ts), and every
+// bossing her around"). The greeting gets its own line and the personal line its own paragraph, so a line that
+// opens with a capital ("Weaving qigong...") never reads "Hey Nicole, Weaving" (owner review 2026-12-21). The same shape as the Deal drawer's notes (lib/crm/deal-email-templates.ts), and every
 // first note passes the same checks (lib/crm/first-touch-check.ts) in founder-outreach-copy.test.ts.
 const followUps = (): FounderStep[] => [
   {
@@ -84,7 +85,9 @@ export const FOUNDER_SEQUENCES: Record<FounderSequenceKey, { name: string; steps
         subject: 'your {{event_name}}',
         replyInThread: false,
         body: [
-          'Hey {{first_name}}, {{personal_line}}',
+          'Hey {{first_name}},',
+          '',
+          '{{personal_line}}',
           '',
           "I'm Daniel, a neighbor here in North County. I'm building Frequency so people around here can find things to do close to home, and I listed your {{event_name}} on it with a link back to your page.",
           '',
@@ -109,7 +112,9 @@ export const FOUNDER_SEQUENCES: Record<FounderSequenceKey, { name: string; steps
         subject: 'a private preview of your {{event_name}}',
         replyInThread: false,
         body: [
-          'Hey {{first_name}}, {{personal_line}}',
+          'Hey {{first_name}},',
+          '',
+          '{{personal_line}}',
           '',
           "I'm Daniel, a neighbor here in North County. I'm building Frequency so people around here can find things to do close to home, and I made a private draft of how your {{event_name}} could look on it.",
           '',
@@ -140,7 +145,9 @@ export const FOUNDER_SEQUENCES: Record<FounderSequenceKey, { name: string; steps
         subject: 'hello from a neighbor',
         replyInThread: false,
         body: [
-          'Hey {{first_name}}, {{personal_line}}',
+          'Hey {{first_name}},',
+          '',
+          '{{personal_line}}',
           '',
           "I'm Daniel, a neighbor here in North County. I'm building Frequency so people around here can find things to do close to home, and the beta is open now.",
           '',
@@ -180,7 +187,9 @@ export const FOUNDER_SEQUENCES: Record<FounderSequenceKey, { name: string; steps
         subject: 'hello from a neighbor',
         replyInThread: false,
         body: [
-          'Hey {{first_name}}, {{personal_line}}',
+          'Hey {{first_name}},',
+          '',
+          '{{personal_line}}',
           '',
           "I'm Daniel, a neighbor here in North County. I'm building Frequency so people around here can find things to do close to home, and the beta is open now. A lot of that happens in places like yours.",
           '',
