@@ -1,0 +1,20 @@
+{
+  "id": "SCAN-1646",
+  "title": "One practitioner's calendar can no longer blank the Healing Collective appointment calendar",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/sites/collective-week-server.ts",
+    "ref": "12-21 validation scan of the ChatGPT Collective work (#6594, #6605, #6628)"
+  },
+  "detail": "FOUND 2026-12-21: the anonymous day and request ops load every rostered practitioner's busy time in one Promise.all. A practitioner with calendar sync on whose other Space was archived or transferred (owned Spaces empty), or whose diary read failed, made conflicts() throw, which rejected the whole Promise.all, so every visitor saw 'The calendar could not be checked' for every practitioner until a manager re-linked the listing. Fix: a failed diary now hides only that practitioner's times (fail closed for them alone), a synced person with no other active Space simply has nothing extra to block, and the public day view is throttled per visitor IP (60 per 10 minutes, allow when KV is absent). A DST offset suspicion was refuted: practitioner hours are Monday through Saturday only and US clock changes fall on Sundays.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/scan-1646-collective-calendar.mjs",
+    "note": "Passes once one diary failure is isolated to that practitioner and the day view is rate limited."
+  },
+  "closed": "2026-12-21",
+  "wave": "W7"
+}

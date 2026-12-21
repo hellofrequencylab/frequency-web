@@ -83,3 +83,15 @@ it('only managers can assign distinct bookable rooms',async()=>{
   expect(await practiceRequest(req)).toEqual({saved:true})
   expect(h.write).toHaveBeenCalledExactlyOnceWith('site',{practiceRooms_one:req.rules})
 })
+it('hides only the practitioner whose diary cannot be read',async()=>{
+  vi.useFakeTimers()
+  try {
+    vi.setSystemTime(new Date('2026-12-20T12:00:00Z'))
+    h.signed=false
+    // A linked person's busy-time read fails (h.query has no implementation).
+    h.prefs.practiceProfile_one='20000000-1111-4222-8333-444444444444'
+    const day=await practiceRequest({op:'day',day:'2026-12-21',kind:0,minutes:60})
+    expect(day).toMatchObject({visit:{starts:{540:[{key:'two',room:'Multi-use room'}]}}})
+    expect(JSON.stringify(day)).not.toContain('"key":"one"')
+  } finally {vi.useRealTimers()}
+})
