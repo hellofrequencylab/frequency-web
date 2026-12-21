@@ -75,10 +75,16 @@
 .seat-fields { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 0 16px }
 .seat-amount { display: flex; flex-direction: column; justify-content: flex-end; margin-top: 18px; gap: 6px; font-size: 15px; color: var(--body); line-height: 1.35 }
 .seat-amount:only-child { grid-column: 1/-1 }
-.seat-amount :is(input,select) { width: 100%; min-width: 0; color: var(--strong); font: 500 17px/1.4 var(--fs); background: var(--void); border: 1px solid var(--bstrong); border-radius: 10px; padding: 10px 12px; min-height: 48px }
+.seat .seat-amount .input { width: 100%; min-width: 0; color: var(--strong); font: 500 17px/1.4 var(--fs); background: var(--void); border: 1px solid var(--bstrong); border-radius: 10px; padding: 10px 12px; min-height: 48px }
 .seat-amount small { font: 500 14px/1.3 var(--fs); text-transform: none; letter-spacing: initial; color: var(--sun) }
 .seat-check { display: flex; gap: 10px; align-items: center; margin-top: 12px; width: fit-content; min-height: 44px; cursor: pointer }
-.seat-check input { width: 20px; height: 20px; accent-color: var(--wing-lift) }
+.seat-check input { width: 20px; height: 20px; border-color: var(--muted); background: var(--void) }
+.seat-check input:checked { background: var(--wing-lift); border-color: var(--wing-lift) }
+.seat-check svg { color: var(--void) }
+.seat-check .text-text { color: var(--body) }
+.seat .seat-amount .mu-select { display: block; position: relative; min-width: 0 }
+.seat .seat-amount .mu-select select { appearance: none; padding-right: 38px }
+.seat .seat-amount .mu-select svg { pointer-events: none; position: absolute; width: 16px; height: 16px; right: 12px; top: 50%; transform: translateY(-50%); color: var(--wing-lift) }
 .seat-receipt { background: var(--void); border: var(--rule); border-radius: 18px; padding: clamp(16px,2.2vw,28px); align-self: start }
 .seat-receipt small { color: var(--aqua) }
 .seat-receipt strong { display: block; font: 500 clamp(28px,3vw,42px)/1.2 var(--fd); color: var(--strong); margin: 8px 0 20px; letter-spacing: -.04em }
@@ -131,7 +137,7 @@
   .seat-people h3 + p { margin-top: 6px }
   .seat-panel [role="group"] { display: grid; grid-template-columns: 1fr 1fr }
   .seat-amount { font-size: 14px }
-  .seat-amount :is(input,select) { padding: 8px; font-size: 16px }
+  .seat .seat-amount .input { padding: 8px; font-size: 16px }
   .seat-receipt dl > div { font-size: 15px }
 }
 @media (max-width: 370px) {
@@ -163,8 +169,10 @@
   .seat-fields { grid-template-columns: repeat(2,1fr) }
   .seat-receipt { margin-top: 16px; break-inside: avoid }
   .seat-amount { margin-top: 8px }
-  .seat-amount :is(input,select) { border: var(--rule); min-height: 0; padding: 4px; appearance: none }
+  .seat .seat-amount .input { border: var(--rule); min-height: 0; padding: 4px; appearance: none }
   .seat details::details-content { content-visibility: visible; display: block }
   .seat :is(.seat-aside,.seat-decision,.seat-people>div,li,details) { break-inside: avoid }
-  .seat summary::after { display: none }
+  .seat .seat-amount .mu-select select { padding-right: 0 }
+  .seat summary::after,.seat .seat-amount .mu-select svg,.seat-check svg { display: none }
+  .seat-check input { appearance: auto }
 }

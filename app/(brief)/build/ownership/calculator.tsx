@@ -1,6 +1,9 @@
 'use client'
 
 import { useState } from 'react'
+import { Checkbox } from '@/components/ui/checkbox'
+import { Input } from '@/components/ui/field'
+import { Select } from '@/components/ui/select'
 import { calculateOwnership, DEFAULTS, LIMITS, PRESETS, type NumericField, type OwnershipInputs, type Scenario } from './ownership-model'
 
 const dollars = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', minimumFractionDigits: 0, maximumFractionDigits: 2 })
@@ -33,7 +36,7 @@ function Amount({ field: [name, label, unit], value, update }: {
   return (
     <label className="seat-amount">
       <span>{label}{unit && ' (' + unit + ')'}</span>
-      <input type="number" name={name} min={min} max={max} step="1" inputMode="numeric"
+      <Input type="number" name={name} min={min} max={max} step="1" inputMode="numeric"
         value={draft ?? value} aria-invalid={invalid} aria-describedby={invalid ? name + '-hint' : undefined}
         onChange={(event) => {
           const text = event.target.value
@@ -146,20 +149,20 @@ export function OwnershipCalculator() {
               {name === 'Ownership' && (
                 <label className="seat-amount">
                   <span>If a woman founder leaves</span>
-                  <select value={inputs.departure} onChange={e => update({ departure: e.target.value as OwnershipInputs['departure'] })}>
+                  <Select value={inputs.departure} onChange={e => update({ departure: e.target.value as OwnershipInputs['departure'] })}>
                     <option value="none">No departure</option>
                     <option value="retains">Leaves the board and keeps her shares</option>
                     <option value="transfer">Sells her stake to a man</option>
                     <option value="redeem">Labs buys and retires her stake</option>
                     <option value="replace">A woman succeeds her and buys her stake</option>
-                  </select>
+                  </Select>
                 </label>
               )}
               <div className="seat-fields">
                 {panel.fields.map(field => <Amount key={field[0]} field={field} value={inputs[field[0]]} update={update} />)}
               </div>
               {name === 'Platform' && (
-                <label className="seat-check"><input type="checkbox" checked={inputs.approved} onChange={e => update({ approved: e.target.checked })} />Dividend approved</label>
+                <Checkbox wrapperClassName="seat-check" label="Dividend approved" checked={inputs.approved} onChange={e => update({ approved: e.target.checked })} />
               )}
             </div>
             <div className="seat-receipt">
