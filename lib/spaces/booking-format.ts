@@ -110,3 +110,24 @@ export function monthWeeks(monthKey: string): (string | null)[][] {
   for (let i = 0; i < cells.length; i += 7) weeks.push(cells.slice(i, i + 7))
   return weeks
 }
+
+// ── BOOK-035: a booker's phone answer, so the owner can call them back in one tap ──────────────
+
+/** 7 to 15 digits once spaces, dashes, dots, brackets and a leading + are set aside. */
+export function isCallableNumber(raw: string): boolean {
+  const digits = raw.replace(/[\s().-]/g, '').replace(/^\+/, '')
+  return /^\d{7,15}$/.test(digits)
+}
+
+/** A `tel:` link for a typed number (digits and a leading + kept), or null when it is not callable. */
+export function telHref(raw: string): string | null {
+  if (!isCallableNumber(raw)) return null
+  const plus = raw.trim().startsWith('+') ? '+' : ''
+  return `tel:${plus}${raw.replace(/\D/g, '')}`
+}
+
+/** A stored answer is a phone number when its question was a phone question (id or label says so).
+ *  Stored answers keep only id, label and value, so the label is the durable signal. */
+export function isPhoneAnswer(a: { id: string; label: string }): boolean {
+  return a.id === 'phone' || /\b(phone|mobile|cell)\b/i.test(a.label)
+}

@@ -18,6 +18,7 @@ import { enqueue } from '@/lib/queue/outbox'
 import { routeNotification } from '@/lib/notifications/router'
 import {
   sendBookingConfirmationEmail,
+  type BookerContact,
   sendGuestBookingConfirmEmail,
   sendBookingRequestOwnerEmail,
   buildBookingReminderEmail,
@@ -27,6 +28,7 @@ import {
   type BookingWhere,
 } from '@/lib/email'
 import { madeWithUrl } from '@/lib/marketing/made-with'
+import { isPhoneAnswer } from '@/lib/spaces/booking-format'
 import { envString } from '@/lib/env/string'
 
 const APP_URL = process.env.NEXT_PUBLIC_APP_URL ?? 'https://frequencylocal.com'
@@ -413,6 +415,29 @@ async function findCancelledBooking(
   }
 }
 
+/** BOOK-035: the answers the booker gave (phone first, flagged for a call link), for the owner's notices.
+ *  Read straight from the stored labeled jsonb. [] on any miss, a booking without answers, or no id. */
+async function bookerAnswersOf(admin: Admin, bookingId: string | null | undefined): Promise<BookerContact['answers']> {
+  if (!bookingId) return []
+  try {
+    const { data, error } = await looseFrom(admin, 'space_bookings').select('answers').eq('id', bookingId).maybeSingle()
+    if (error || !Array.isArray(data?.answers)) return []
+    const out: BookerContact['answers'] = []
+    for (const raw of data.answers as unknown[]) {
+      if (!raw || typeof raw !== 'object') continue
+      const o = raw as Record<string, unknown>
+      const label = typeof o.label === 'string' ? o.label.trim() : ''
+      const value = typeof o.value === 'string' ? o.value.trim() : ''
+      if (!label || !value) continue
+      out.push({ label, value, phone: isPhoneAnswer({ id: typeof o.id === 'string' ? o.id : '', label }) })
+      if (out.length >= 20) break
+    }
+    return [...out.filter((a) => a.phone), ...out.filter((a) => !a.phone)]
+  } catch {
+    return []
+  }
+}
+
 /** BOOK-009: the zone the booker's browser reported when they booked, or null (none stored, not a zone
  *  this runtime can format, or a database without the column). The booker's own emails use it; the
  *  owner's keep the Space's zone. Fail-soft: any error reads as null. */
@@ -483,6 +508,8 @@ export async function notifyBookingConfirmed(ctx: BookingNotifyContext): Promise
         madeWith: { label: 'Made with Frequency', url: madeWithUrl('booking-email', APP_URL) },
       })
     }
+    // BOOK-035: the owner's copy says how to reach the booker: the guest's email, their phone, their answers.
+    const contact: BookerContact = { email: ctx.guest?.email ?? null, answers: await bookerAnswersOf(admin, ctx.bookingId) }
     // The owner, and (BOOK-019) the host the booking was given to when that is someone else.
     const team = [...new Set([ctx.ownerProfileId, ctx.hostProfileId ?? null])].filter((id): id is string => !!id && id !== ctx.memberProfileId)
     for (const teamId of team) {
@@ -497,12 +524,11 @@ export async function notifyBookingConfirmed(ctx: BookingNotifyContext): Promise
           where,
           whenAbsolute,
           durationMinutes: mins,
-          // A guest is named with the address they gave, so the owner can write back.
-          otherPartyName: ctx.guest
-            ? `${ctx.guest.name} (${ctx.guest.email})`
-            : (ctx.memberName ?? member?.name ?? 'A member'),
+          // A guest's address (and phone) now print on their own lines below (BOOK-035), so the name stands alone.
+          otherPartyName: ctx.guest ? ctx.guest.name : (ctx.memberName ?? member?.name ?? 'A member'),
           manageUrl,
           icsBase64,
+          contact,
         })
       }
       // BOOK-026: the same news on the bell, so a booking never lives only in an inbox.
@@ -557,11 +583,14 @@ export async function notifyHostsBookingRequested(ctx: {
   endsAt: string
   serviceName: string | null
   holdMinutes: number
+  /** BOOK-035: the held booking, so the notice can print the phone and answers the guest gave. */
+  bookingId?: string | null
 }): Promise<void> {
   try {
     const admin = createAdminClient()
     const tz = await bookingTimezone(admin, ctx.spaceId)
     const whenAbsolute = formatWhen(ctx.startsAt, tz)
+    const answers = await bookerAnswersOf(admin, ctx.bookingId)
     const team = [...new Set([ctx.ownerProfileId, ctx.hostProfileId])].filter((id): id is string => !!id)
     for (const teamId of team) {
       const owner = await resolveRecipient(admin, teamId)
@@ -577,6 +606,7 @@ export async function notifyHostsBookingRequested(ctx: {
           guestEmail: ctx.guest.email,
           holdMinutes: ctx.holdMinutes,
           bookingsUrl: `${APP_URL}/spaces/${ctx.spaceSlug}/settings/offerings?tab=bookings`,
+          answers,
         })
       }
       await ringBookingBell(teamId, {

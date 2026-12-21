@@ -1,6 +1,7 @@
 import { CalendarClock } from 'lucide-react'
 import { listSpaceBookings, getSpaceBookingTimezone, type SpaceBooking } from '@/lib/spaces/booking'
 import { EmptyState } from '@/components/ui/empty-state'
+import { isPhoneAnswer, telHref } from '@/lib/spaces/booking-format'
 import { BookingCancelButton } from '@/components/spaces/booking-cancel-button'
 import { BookingNoShowButton } from '@/components/spaces/booking-no-show-button'
 
@@ -56,9 +57,13 @@ export async function BookingOwnerList({ spaceId }: { spaceId: string }) {
       <div className="min-w-0">
         <p className="truncate text-body-sm font-semibold text-text">{b.memberName}</p>
         {/* A guest who booked on the website (LIVE-835) has no profile: show the address they gave. */}
+        {/* BOOK-035: the address is a mail link, so writing back is one tap. */}
         {b.guestEmail && (
           <p className="truncate text-meta text-muted">
-            {b.guestEmail} · {b.awaitingGuestConfirmation ? "Awaiting the guest's confirmation" : 'Website booking'}
+            <a href={`mailto:${b.guestEmail}`} className="text-primary-strong underline-offset-2 hover:underline">
+              {b.guestEmail}
+            </a>{' '}
+            · {b.awaitingGuestConfirmation ? "Awaiting the guest's confirmation" : 'Website booking'}
           </p>
         )}
         <p className="text-meta text-muted">
@@ -72,7 +77,16 @@ export async function BookingOwnerList({ spaceId }: { spaceId: string }) {
             {b.answers.map((a) => (
               <div key={a.id} className="text-meta">
                 <dt className="inline font-semibold text-muted">{a.label}: </dt>
-                <dd className="inline text-subtle">{a.value}</dd>
+                <dd className="inline text-subtle">
+                  {/* BOOK-035: a phone answer is a call link. */}
+                  {isPhoneAnswer(a) && telHref(a.value) ? (
+                    <a href={telHref(a.value)!} className="text-primary-strong underline-offset-2 hover:underline">
+                      {a.value}
+                    </a>
+                  ) : (
+                    a.value
+                  )}
+                </dd>
               </div>
             ))}
           </dl>

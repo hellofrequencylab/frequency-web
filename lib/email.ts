@@ -1355,6 +1355,40 @@ function bookingPolicyText(policy: string | null | undefined): string {
   return text ? `\nBooking policy:\n${text}\n` : ''
 }
 
+/** BOOK-035: how the owner reaches the booker, printed on the owner's booking notices. `email` is the
+ *  address a website guest typed (null for a member); `answers` are the booking questions, a phone one
+ *  flagged so it prints as a tap-to-call link. */
+export interface BookerContact {
+  email: string | null
+  answers: { label: string; value: string; phone: boolean }[]
+}
+
+function telLink(raw: string): string | null {
+  const digits = raw.replace(/\D/g, '')
+  if (digits.length < 7 || digits.length > 15) return null
+  return `tel:${raw.trim().startsWith('+') ? '+' : ''}${digits}`
+}
+
+function bookerContactHtml(c: BookerContact | null | undefined): string {
+  if (!c || (!c.email && c.answers.length === 0)) return ''
+  const lines: string[] = []
+  if (c.email) lines.push(`<strong>Email:</strong> <a href="mailto:${escapeHtml(c.email)}">${escapeHtml(c.email)}</a>`)
+  for (const a of c.answers) {
+    const tel = a.phone ? telLink(a.value) : null
+    const value = tel ? `<a href="${escapeHtml(tel)}">${escapeHtml(a.value)}</a>` : escapeHtml(a.value).replace(/\n/g, '<br>')
+    lines.push(`<strong>${escapeHtml(a.label)}:</strong> ${value}`)
+  }
+  return `<p data-fq="fq-p" style="${pStyle}">${lines.join('<br>')}</p>`
+}
+
+function bookerContactText(c: BookerContact | null | undefined): string {
+  if (!c || (!c.email && c.answers.length === 0)) return ''
+  const lines: string[] = []
+  if (c.email) lines.push(`Email: ${c.email}`)
+  for (const a of c.answers) lines.push(`${a.label}: ${a.value}`)
+  return `${lines.join('\n')}\n`
+}
+
 export async function sendBookingConfirmationEmail(params: {
   to: string
   recipientName: string
@@ -1373,6 +1407,8 @@ export async function sendBookingConfirmationEmail(params: {
   madeWith?: { label: string; url: string } | null
   /** LIVE-3887: the Space's booking policy, on the booker's copy. Omitted or '' prints none. */
   policy?: string | null
+  /** BOOK-035: the owner's copy says how to reach the booker (email, phone, answers). Omitted prints none. */
+  contact?: BookerContact | null
 }) {
   const { to, serviceName, spaceName, audience } = params
   const subject =
@@ -1495,6 +1531,8 @@ export async function sendBookingRequestOwnerEmail(params: {
   guestEmail: string
   holdMinutes: number
   bookingsUrl: string
+  /** BOOK-035: the phone and other answers the guest gave. Omitted prints only the email. */
+  answers?: BookerContact['answers']
 }) {
   await enqueueEmail({
     to: params.to,
@@ -1514,6 +1552,7 @@ function bookingRequestOwnerHtml(p: {
   guestEmail: string
   holdMinutes: number
   bookingsUrl: string
+  answers?: BookerContact['answers']
 }): string {
   const title = p.serviceName ?? `Session with ${p.spaceName}`
   return emailShell(`
@@ -1525,6 +1564,7 @@ function bookingRequestOwnerHtml(p: {
       <span data-fq="fq-muted" style="color:${palette.textMuted};">${p.durationMinutes} minute session</span>
     </p>
     <p data-fq="fq-p" style="${pStyle}"><strong>Email they gave:</strong> <a href="mailto:${escapeHtml(p.guestEmail)}">${escapeHtml(p.guestEmail)}</a></p>
+    ${bookerContactHtml({ email: null, answers: p.answers ?? [] })}
     <p data-fq="fq-p" style="${pStyle}">We sent them a link to confirm. The time is held for ${p.holdMinutes} minutes, and once they click it you get the booking with a calendar invite. If you never get that, the address may have a typo, so reach out to them directly.</p>
     ${emailButton(`See your bookings`, `${p.bookingsUrl}`)}
   `)
@@ -1540,6 +1580,7 @@ function bookingRequestOwnerText(p: {
   guestEmail: string
   holdMinutes: number
   bookingsUrl: string
+  answers?: BookerContact['answers']
 }): string {
   return `Booking request: ${p.serviceName ?? p.spaceName}
 
@@ -1548,7 +1589,7 @@ Hi ${p.recipientName}, ${p.guestName} just picked a time.
 When: ${p.whenAbsolute}
 Length: ${p.durationMinutes} minute session
 Email they gave: ${p.guestEmail}
-
+${bookerContactText({ email: null, answers: p.answers ?? [] })}
 We sent them a link to confirm. The time is held for ${p.holdMinutes} minutes, and once they click it you get the booking with a calendar invite. If you never get that, the address may have a typo, so reach out to them directly.
 
 See your bookings: ${p.bookingsUrl}`
@@ -1567,6 +1608,7 @@ function bookingConfirmationHtml(p: {
   manageUrl: string
   madeWith?: { label: string; url: string } | null
   policy?: string | null
+  contact?: BookerContact | null
 }): string {
   const eyebrow = p.audience === 'owner' ? 'New booking' : "You're booked"
   const title = p.serviceName ?? `Session with ${p.spaceName}`
@@ -1583,6 +1625,7 @@ function bookingConfirmationHtml(p: {
       <span data-fq="fq-muted" style="color:${palette.textMuted};">${p.durationMinutes} minute session</span>
     </p>
     ${bookingWhereHtml(p.where)}
+    ${p.audience === 'owner' ? bookerContactHtml(p.contact) : ''}
     ${emailButton(`View booking`, `${p.manageUrl}`)}
     ${p.audience === 'member' ? bookingPolicyHtml(p.policy) : ''}
     ${
@@ -1605,6 +1648,7 @@ function bookingConfirmationText(p: {
   manageUrl: string
   madeWith?: { label: string; url: string } | null
   policy?: string | null
+  contact?: BookerContact | null
 }): string {
   const intro =
     p.audience === 'owner'
@@ -1616,7 +1660,7 @@ ${intro}
 
 When: ${p.whenAbsolute}
 Length: ${p.durationMinutes} minute session
-${p.where ? `${bookingWhereText(p.where)}\n` : ''}
+${p.where ? `${bookingWhereText(p.where)}\n` : ''}${p.audience === 'owner' ? bookerContactText(p.contact) : ''}
 View booking: ${p.manageUrl}
 ${p.audience === 'member' ? bookingPolicyText(p.policy) : ''}${p.madeWith ? `\n${p.madeWith.label}: ${p.madeWith.url}\n` : ''}`
 }

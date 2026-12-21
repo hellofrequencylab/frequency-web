@@ -1,0 +1,21 @@
+{
+  "id": "BOOK-035",
+  "title": "Whoever books a walkthrough leaves a phone number, and their phone and email reach the owner as tap links",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/spaces/booking-notify.ts",
+    "ref": "Owner 2026-12-21 15:45Z: \"Add a phone number and email column, or show me the person's phone number and email that reserves a walkthrough. I need to be able to contact them easily. Send it to me via the email that comes for their booking.\""
+  },
+  "detail": "Premise re-tested (ADR-1082): true. space_bookings has no phone column and the three hq walkthrough services had no booking questions, so no walkthrough booker ever left a number; the owner's 'New booking' email folded the guest's address into the name line as plain text, and the bookings list printed it unlinked. BUILT (no migration): booking questions gain a 'phone' type (lib/spaces/booking.ts BookingQuestion; service form option 'Phone number'), typed on a tel keypad and refused at booking unless it holds 7 to 15 digits (isCallableNumber, lib/spaces/booking-format.ts). The owner's bookings list links the guest email (mailto) and a phone answer (tel). The owner's 'New booking' email prints Email and Phone (and any other answers) as mailto/tel links under the time (bookerContactHtml in lib/email.ts, fed by bookerAnswersOf in booking-notify); the 'Booking request' email prints the answers under the email it already showed. DATA (production, like any question an owner adds in settings): a required 'Phone number' question (id phone, type phone) on the 15, 30 and 90 minute hq walkthrough services. Bookings made before have no number.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/BOOK-035.mjs",
+    "checked": "2026-12-21",
+    "evidence": "Fails on main (8 reasons). Passes after; vitest lib/spaces booking, booking-notify, booking-format, booking-contact, the email presentation/policy/recipient/catalog suites and the booking component tests passed (230)."
+  },
+  "closed": "2026-12-21",
+  "wave": "W7"
+}

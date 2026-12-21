@@ -519,13 +519,14 @@ export function BookingServiceTypesForm({
                   {/* aria-label added with the primitive: this select sat bare in the row with
                       no label of any kind. */}
                   <Select
-                    aria-label="Answer length"
+                    aria-label="Answer type"
                     value={q.type}
-                    onChange={(e) => updateQuestion(i, j, { type: e.target.value === 'long' ? 'long' : 'short' })}
+                    onChange={(e) => updateQuestion(i, j, { type: e.target.value === 'long' || e.target.value === 'phone' ? e.target.value : 'short' })}
                     wrapperClassName="inline-block w-max max-w-full"
                     options={[
                       { value: 'short', label: 'Short' },
                       { value: 'long', label: 'Long' },
+                      { value: 'phone', label: 'Phone number' },
                     ]}
                   />
                   <Checkbox

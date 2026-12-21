@@ -5,10 +5,10 @@ category: spaces
 order: 10
 group: Run it day to day
 published: 2026-10-26
-updated: 2026-12-15
+updated: 2026-12-21
 audience: host
 featureKeys: [events, payouts]
-keywords: [appointments, scheduling, availability, sessions, deposit, office hours, book a call, days off, price, cancellation policy]
+keywords: [appointments, scheduling, availability, sessions, deposit, office hours, book a call, days off, price, cancellation policy, phone number, booking questions]
 status: published
 ---
 
@@ -40,6 +40,12 @@ A price is only shown unless you choose to take payment at booking, which is cov
 ## Share your booking policy
 
 Write your policy in a few plain lines: how much notice you need to cancel or move a time, and what a late cancel or a no-show costs. People read it right before they confirm, on your Space and on your website, and it's repeated in their confirmation email.
+
+## Ask for a phone number
+
+Under a service, add a booking question and set its type to **Phone number**. Tick **Required** if you always want one. People type it on a number pad, and a number too short to call is sent back to fix before the booking goes through.
+
+Their number then shows on the booking in **Upcoming bookings**, and in the "New booking" email you get, as a link you tap to call. A guest's email shows the same way, as a link you tap to write back. Any other answers they gave print there too.
 
 ## Know what people see
 
