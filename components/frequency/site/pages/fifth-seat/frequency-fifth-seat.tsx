@@ -88,8 +88,6 @@ const WORDS = {
   release: {
     open: 'Let my seat go',
     confirm: 'Letting go gives up your place in line. You can reserve again later, from the back of the line.',
-    /** Only while reservations are closed to most people: holding a seat can be the one thing keeping this page open. */
-    whileClosed: "Reservations aren't open to everyone yet, so you may not be able to open this page again until they are.",
     button: 'Yes, let my seat go',
   },
   closed: "Reservations aren't open to everyone yet. For now, only you and a few others can see this page.",
@@ -226,7 +224,6 @@ function KeptCard({ data }: { data: FifthSeatPageOpen }) {
           <summary className="btn txt">{WORDS.release.open}</summary>
           <div className="fst-release-body">
             <p className="fst-card-note">{WORDS.release.confirm}</p>
-            {!data.reservationsOpen && <p className="fst-card-note">{WORDS.release.whileClosed}</p>}
             <form action={releaseSeatAction}>
               <CodeField code={data.inviteCode} />
               <SeatPendingButton className="btn btn-ghost fst-go">{WORDS.release.button}</SeatPendingButton>

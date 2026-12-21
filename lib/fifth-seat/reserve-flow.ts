@@ -74,7 +74,7 @@ export async function loadFifthSeatPage(input: { by: string | null }): Promise<F
     open: reservationsOpen,
     viewerIsStaff,
     inviterIsStaff: invite?.inviter.isStaff ?? false,
-    viewerHoldsSeat: holds,
+    viewerHasSeat: seat !== null,
   })
   if (access === 'closed') return { access: 'closed' }
 
@@ -145,7 +145,7 @@ export async function reserveForViewer(input: { by: string | null }): Promise<Re
     open: reservationsOpen,
     viewerIsStaff,
     inviterIsStaff: invite?.inviter.isStaff ?? false,
-    viewerHoldsSeat: existing !== null && holdsSeat(existing.status),
+    viewerHasSeat: existing !== null,
   })
   if (access === 'closed') return { status: 'closed' }
 

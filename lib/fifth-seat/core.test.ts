@@ -137,16 +137,16 @@ describe('status', () => {
 })
 
 describe('who the page answers', () => {
-  const nobody = { open: false, viewerIsStaff: false, inviterIsStaff: false, viewerHoldsSeat: false }
+  const nobody = { open: false, viewerIsStaff: false, inviterIsStaff: false, viewerHasSeat: false }
 
   it('is a 404 for everyone else while reservations are closed', () => {
     expect(pageAccess(nobody)).toBe('closed')
   })
 
-  it('opens while closed for staff, for a staff member’s guest, and for a person who holds a seat', () => {
+  it('opens while closed for staff, for a staff member’s guest, and for a person with a seat on record', () => {
     expect(pageAccess({ ...nobody, viewerIsStaff: true })).toBe('open')
     expect(pageAccess({ ...nobody, inviterIsStaff: true })).toBe('open')
-    expect(pageAccess({ ...nobody, viewerHoldsSeat: true })).toBe('open')
+    expect(pageAccess({ ...nobody, viewerHasSeat: true })).toBe('open')
   })
 
   it('opens for everyone once the switch is on', () => {

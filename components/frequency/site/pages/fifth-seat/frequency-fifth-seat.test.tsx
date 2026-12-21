@@ -167,10 +167,12 @@ describe('a holder', () => {
     expect(text).toContain('Letting go gives up your place in line.')
   })
 
-  it('warns, only while reservations are closed to most people, that letting go can close the page to them', () => {
-    const WARNING = "Reservations aren't open to everyone yet, so you may not be able to open this page again until they are."
-    expect(words(render(holder({ reservationsOpen: false })))).toContain(WARNING)
-    expect(text).not.toContain(WARNING)
+  it('never warns that letting go could close the page to them: a seat on record keeps it open', () => {
+    // lib/fifth-seat/core.ts pageAccess answers a person with a seat in any status, so the old warning
+    // ("you may not be able to open this page again") would be untrue.
+    for (const state of [holder(), holder({ reservationsOpen: false })]) {
+      expect(words(render(state))).not.toMatch(/open this page again|not be able to/i)
+    }
   })
 
   it('offers no way out for a seat that is past the reserved step', () => {

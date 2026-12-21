@@ -110,6 +110,13 @@ describe('the page while reservations are closed', () => {
     expect(page).toMatchObject({ access: 'open', viewer: 'holder', invite: { url: 'https://example.test/fifth-seat?by=seat-me', live: false } })
   })
 
+  it('still opens for a person who let their seat go, so the tap that let it go does not end on a 404', async () => {
+    state.caller = { id: 'me', webRole: 'none' }
+    state.seat = mySeat({ status: 'released' })
+    const page = await loadFifthSeatPage({ by: null })
+    expect(page).toMatchObject({ access: 'open', reservationsOpen: false, viewer: 'member', seat: { status: 'released' }, invite: null, satNextTo: null })
+  })
+
   it('treats a code that names no seat as no invitation', async () => {
     expect(await loadFifthSeatPage({ by: 'nonsense' })).toEqual({ access: 'closed' })
   })
@@ -221,6 +228,15 @@ describe('the Reserve button', () => {
     state.seat = mySeat({ status: 'released', invitedBy: 'first' })
     state.invite = memberLink
     expect(await reserveForViewer({ by: 'MEMBERCODE' })).toEqual({ status: 'reserved', created: true })
+    expect(calls.reserve).toEqual([{ profileId: 'me', invitedBy: 'first' }])
+    expect(calls.track[1]).toEqual(['fifthseat.reserved', { invited: true, again: true }, 'me'])
+  })
+
+  it('lets a person take back a seat they let go while reservations are closed, with no link', async () => {
+    state.caller = { id: 'me', webRole: 'none' }
+    state.user = { email: 'robin@example.test' }
+    state.seat = mySeat({ status: 'released', invitedBy: 'first' })
+    expect(await reserveForViewer({ by: null })).toEqual({ status: 'reserved', created: true })
     expect(calls.reserve).toEqual([{ profileId: 'me', invitedBy: 'first' }])
     expect(calls.track[1]).toEqual(['fifthseat.reserved', { invited: true, again: true }, 'me'])
   })

@@ -10,7 +10,7 @@
 //   3. Only a confirmed, real person counts toward a test (`countsTowardTest`). Staff, test accounts, system
 //      accounts and accounts that never confirmed an address are shown beside the count, never inside it.
 //   4. While reservations are closed the page answers to staff, to a person a staff member invited, and to
-//      a person who already holds a seat (`pageAccess`). Everyone else gets a 404.
+//      a person who has a seat on record, held or let go (`pageAccess`). Everyone else gets a 404.
 
 import type { PersonClass } from '@/lib/metrics/core'
 
@@ -112,16 +112,22 @@ type PageAccess = 'open' | 'closed'
 /**
  * Does the page answer this request? `closed` means a 404, the same one a page that does not exist gives.
  * With the switch off it opens for staff, for anyone arriving on a staff member's link (how the first ten
- * people reserve while it is closed), and for a person who already holds a seat (so they can come back to it).
+ * people reserve while it is closed), and for a person who has a seat on record.
+ *
+ * A seat on record is a seat in ANY status. A person can only have one because the page once answered
+ * them, so answering them again shows them nothing new, and it is what lets someone who let their seat go
+ * while the page is closed come back and take it again. Without it, the tap that lets a seat go would end
+ * on a 404 with no way back.
  */
 export function pageAccess(input: {
   /** FIFTH_SEAT_RESERVE_OPEN. */
   open: boolean
   viewerIsStaff: boolean
   inviterIsStaff: boolean
-  viewerHoldsSeat: boolean
+  /** The viewer has a seat row, whatever its status. */
+  viewerHasSeat: boolean
 }): PageAccess {
-  return input.open || input.viewerIsStaff || input.inviterIsStaff || input.viewerHoldsSeat ? 'open' : 'closed'
+  return input.open || input.viewerIsStaff || input.inviterIsStaff || input.viewerHasSeat ? 'open' : 'closed'
 }
 
 /** Does this person's own link open the page for someone else right now? Staff links work while it is closed. */
