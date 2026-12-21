@@ -38,14 +38,15 @@ function project(id: string, memory: MemoryReview | null, epoch: string | null) 
 
 // The website editor runs on its own domain. Resolve the acting editor on each
 // request, never the Space owner or a member ID supplied with the layout.
-async function layoutActor(): Promise<string | null> {
+async function authorizeLayoutActor(): Promise<string | null> {
   const host = normalizeHost((await headers()).get('host'))
   if (!host) return null
   const route = routeSiteHost(host, '/admin/editor', '', parseAppHosts(process.env.APP_HOSTS))
   if (route.kind === 'rewrite') {
     const { authorizeWebsiteEditor } = await import('@/lib/sites/editor/authorization')
     const editor = await authorizeWebsiteEditor(host)
-    return editor?.profileId ?? null
+    if (!editor?.profileId) return null
+    return editor.profileId
   }
   if (route.kind !== 'none') return null
   const db = await createClient()
@@ -61,8 +62,8 @@ export async function myLayoutPreference(change?: LayoutChoice): Promise<ActionR
     if (change !== undefined && (!change || typeof change.token !== 'string'
       || (change.layout !== null && !layouts.includes(change.layout)))) return fail(stale)
     if (await readImpersonation()) return fail('Return to your own account to use a saved layout.')
-    const id = await layoutActor()
-    if (!id) return fail('Sign in to check your saved layout.')
+    const id = await authorizeLayoutActor()
+    if (!id) return fail('Reopen your editor or sign in again to check your saved layout.')
     const epoch = await consentEpoch(id)
     if (epoch === false) return fail(off)
     const memory = await reviewMyMemory(id)
