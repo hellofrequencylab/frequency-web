@@ -1,0 +1,20 @@
+{
+  "id": "LIVE-4604",
+  "title": "Fifth Seat reservations open with one switch, off by default, and their events stay first-party",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/fifth-seat/switch.ts",
+    "ref": "owner 2026-12-21: \"Give me a fully phased development plan\" and \"build it out\" (Fifth Seat build handoff, package 8 of 10: the switch, its gate and the walk)"
+  },
+  "detail": "FOUND 2026-12-21: nothing decided who may open the Fifth Seat reservation page, and none of its events were registered. Fix: FIFTH_SEAT_RESERVE_OPEN is read through envFlag in lib/fifth-seat/switch.ts and nowhere else, listed blank in .env.example with its one-line gate, and gated in docs/RUNBOOKS.md (Fifth Seat reservations): the owner has approved the words, ten people have reserved through the closed page, and the Console count matches the table. Off, the page answers only to staff, to a person a staff member invited and to a person who already holds a seat; everyone else gets a 404. The switch opens reservations only: a reservation takes no money and no payment code reads it. Five events are registered in lib/analytics/events.ts (fifthseat.viewed, invite_opened, reserve_started, reserved, released); only the page view is client-emittable, and the other four sit in FIRST_PARTY_ONLY_EVENTS so who reserved, invited or let a seat go never reaches an ad pixel. Props are closed values only. The runbook also carries the walk to repeat on production with the switch off after each deploy that touches this path; its results belong in the pull request that ships the page.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/live-4604-fifth-seat-switch.mjs",
+    "note": "Passes once the switch is read through envFlag in one module, listed blank in .env.example with its gate, gated in docs/RUNBOOKS.md, read by hand nowhere, and the five events are registered with every one but the page view first-party only."
+  },
+  "closed": "2026-12-21",
+  "wave": "W7"
+}
