@@ -28,7 +28,6 @@ import {
   type BookingWhere,
 } from '@/lib/email'
 import { madeWithUrl } from '@/lib/marketing/made-with'
-import { isPhoneAnswer } from '@/lib/spaces/booking-format'
 import { envString } from '@/lib/env/string'
 
 const APP_URL = process.env.NEXT_PUBLIC_APP_URL ?? 'https://frequencylocal.com'
@@ -429,7 +428,10 @@ async function bookerAnswersOf(admin: Admin, bookingId: string | null | undefine
       const label = typeof o.label === 'string' ? o.label.trim() : ''
       const value = typeof o.value === 'string' ? o.value.trim() : ''
       if (!label || !value) continue
-      out.push({ label, value, phone: isPhoneAnswer({ id: typeof o.id === 'string' ? o.id : '', label }) })
+      // The same test as isPhoneAnswer (lib/spaces/booking-format.ts), kept inline: this module's import set is
+      // pinned by the lifecycle-copy probe (LIVE-1317), which loads it in isolation.
+      const phone = o.id === 'phone' || /\b(phone|mobile|cell)\b/i.test(label)
+      out.push({ label, value, phone })
       if (out.length >= 20) break
     }
     return [...out.filter((a) => a.phone), ...out.filter((a) => !a.phone)]
