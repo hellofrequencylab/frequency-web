@@ -2071,6 +2071,7 @@ export default async function EventDetailPage({
     // The Join box, fully built + gated above; null on a cancelled event so the `event-join`
     // module renders nothing there (the old aside guarded it the same way).
     joinActions: event.is_cancelled ? null : listedForOrganizer ? listedJoin : joinActions,
+    joinListed: listedForOrganizer,
     warmProof: {
       going: goingRsvps.length,
       fromYourCircles,
@@ -2489,6 +2490,7 @@ export default async function EventDetailPage({
     going: isGoing,
     waitlisted: isWaitlisted,
     full: capacityInfo.isFull,
+    listed: listedForOrganizer,
   })
   const shareButton = (
     <EventShareButton

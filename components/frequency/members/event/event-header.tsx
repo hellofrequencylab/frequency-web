@@ -117,8 +117,11 @@ export function fqEventPrimaryAction(input: {
   going: boolean
   waitlisted: boolean
   full: boolean
+  /** LIVE-3252: an unclaimed listing (or a private claim draft) takes no RSVP and no ticket, so the header
+   *  offers no join action at all. Its join box only points at the organizer's own page. */
+  listed?: boolean
 }): { label: string; icon: FqIconName; done: boolean } | null {
-  if (input.cancelled || input.ended) return null
+  if (input.cancelled || input.ended || input.listed) return null
   if (input.ticketsMode) {
     if (input.ownsTicket) return { label: 'Your ticket', icon: 'ticket', done: true }
     if (input.soldOut) return null

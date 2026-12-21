@@ -169,6 +169,9 @@ export interface EventDetailContext {
   /** The RSVP/ticket Join box, fully built + gated by the page (null on a cancelled event). The
    *  `event-join` module renders this node verbatim. */
   joinActions: ReactNode
+  /** LIVE-3252: the event is an unclaimed listing or a private claim draft, so the Join box takes no RSVP
+   *  and the `event-join` module drops its "RSVP" heading. */
+  joinListed?: boolean
   /** Inputs for the `event-warm-proof` module's <WarmProof> card. */
   warmProof: WarmProofData
   /** Event facts and venue data computed by the page. */
