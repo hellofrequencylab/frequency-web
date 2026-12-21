@@ -2,6 +2,7 @@ import { readFile } from 'node:fs/promises'
 import path from 'node:path'
 import { NextResponse, type NextRequest } from 'next/server'
 import { getBuildViewer } from '@/lib/build-access/store'
+import { getPlatformSetting } from '@/lib/platform-flags'
 import { GATED_BUILD_FILES } from '@/lib/build-access/files'
 
 // /build/file?f=/downloads/<name>.pdf (SCAN-1619). The proxy rewrites every request for a gated /build PDF here, so
@@ -21,23 +22,29 @@ const READ: Record<string, () => Promise<Buffer>> = {
 
 export async function GET(request: NextRequest) {
   const file = request.nextUrl.searchParams.get('f') ?? ''
-  const item = Object.prototype.hasOwnProperty.call(GATED_BUILD_FILES, file) ? GATED_BUILD_FILES[file] : null
+  const noStore = { 'Cache-Control': 'private, no-store', 'X-Robots-Tag': 'noindex, nofollow, noarchive' }
+  const plan = file === 'Frequency-Ownership-Plan.pdf'
+  const item = plan ? 'founding' : Object.prototype.hasOwnProperty.call(GATED_BUILD_FILES, file) ? GATED_BUILD_FILES[file] : null
   const read = Object.prototype.hasOwnProperty.call(READ, file) ? READ[file] : null
-  if (!item || !read) return new NextResponse('Not found', { status: 404 })
+  if (!item || (!plan && !read)) return new NextResponse('Not found', { status: 404, headers: noStore })
 
   const viewer = await getBuildViewer()
-  if (!viewer.isStaff && !viewer.openable.has(item)) {
+  if (!viewer.profileId || !viewer.openable.has(item)) {
     const href = viewer.library.items.find((i) => i.slug === item)?.href ?? '/build'
-    return NextResponse.redirect(new URL(href, request.url), 307)
+    return NextResponse.redirect(new URL(href, request.url), { status: 307, headers: noStore })
   }
 
-  const bytes = await read()
+  // Load the private document only after authorization. No static file or signed URL.
+  const bytes = read ? await read() : Buffer.from(await getPlatformSetting('build_founding_pdf_v1', ''), 'base64')
+  if (bytes.subarray(0, 5).toString() !== '%PDF-' || !bytes.subarray(-64).includes('%%EOF')) {
+    return new NextResponse('Document unavailable', { status: 503, headers: noStore })
+  }
   return new NextResponse(new Uint8Array(bytes), {
     headers: {
       'Content-Type': 'application/pdf',
       'Content-Disposition': `inline; filename="${path.basename(file)}"`,
-      'Cache-Control': 'private, no-store',
-      'X-Robots-Tag': 'noindex, nofollow, noarchive',
+      ...noStore,
+      'X-Content-Type-Options': 'nosniff',
     },
   })
 }

@@ -420,9 +420,9 @@
     },
     "app/(brief)/build/file/route.ts": {
       "verdict": "delegated",
-      "reason": "SCAN-1619: the gated /build PDFs. The gate is getBuildViewer (lib/build-access/store.ts), the same one every /build page calls through buildGate: the caller's own session decides which items they may open (staff all, anyone else by their build_access_grants). A caller without the file's item gets a redirect to that item's page (its lock panel), never the bytes. Only file names in the fixed GATED_BUILD_FILES table are served; anything else is a 404. No write.",
-      "checked": "2026-12-14",
-      "digest": "3ee5644823abfae6"
+      "reason": "The server checks getBuildViewer for a signed-in profile and an effective item grant before loading any document. The fixed COO file map and the private founding plan share the same authorization as their respective pages. No staff bypass, user-controlled storage keys or shared caching.",
+      "checked": "2026-12-21",
+      "digest": "421743d18bad0a8d"
     },
     "app/events/claim/[token]/card/route.ts": {
       "verdict": "token-credential",

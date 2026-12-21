@@ -56,29 +56,32 @@ export function BuildPanel({ tag, title, soft, children, actions }: { tag: strin
 }
 
 /** What a viewer without access sees in place of a gated /build page. */
-export function BuildLocked({ signedIn, next, bare = false }: { signedIn: boolean; next: string; bare?: boolean }) {
+export function BuildLocked({ signedIn, next, bare = false, restricted = false }: { signedIn: boolean; next: string; restricted?: boolean; bare?: boolean }) {
   return (
     <BuildShell signedIn={signedIn} bare={bare}>
       <BuildPanel
         tag="Frequency library"
-        title="This page opens"
-        soft="with a link."
+        title={restricted ? 'Private' : 'This page opens'}
+        soft={restricted ? 'page' : 'with a link.'}
         actions={
           signedIn ? (
             <>
-              <a className="bl-btn bl-iri" href={BUILD_CONTACT}>Ask for a link</a>
+              <a className="bl-btn bl-iri" href={BUILD_CONTACT}>{restricted ? 'Request access' : 'Ask for a link'}</a>
               <Link className="bl-btn bl-ghost" href="/build">See what you can open</Link>
             </>
           ) : (
             <>
               <Link className="bl-btn bl-iri" href={`/sign-in?next=${encodeURIComponent(next)}`}>Sign in</Link>
-              <a className="bl-btn bl-ghost" href={BUILD_CONTACT}>Ask for a link</a>
+              <a className="bl-btn bl-ghost" href={BUILD_CONTACT}>{restricted ? 'Request access' : 'Ask for a link'}</a>
             </>
           )
         }
       >
         <p>
-          {signedIn
+          {restricted ? (signedIn
+            ? 'Ask an admin to approve your Frequency account. Include your @handle and the page you need.'
+            : 'Sign in with the Frequency account approved for this page. A shared link alone won’t open it.'
+          ) : signedIn
             ? 'Your account does not hold this one yet. Open the invite link you were sent, or ask us for one.'
             : 'Sign in first. If you were sent an invite link, open it again after you sign in and the page is yours.'}
         </p>
