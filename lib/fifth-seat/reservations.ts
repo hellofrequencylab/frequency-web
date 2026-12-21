@@ -242,3 +242,45 @@ export async function listClassedSeats(): Promise<{ seats: ClassedSeat[]; signIn
     signInsRead: people.signInsRead,
   }
 }
+
+export interface SeatEventCount {
+  /** How many times the event was recorded. */
+  events: number
+  /** How many different signed-in people it was recorded for. A signed-out press has nobody to count. */
+  people: number
+}
+
+/**
+ * How often each Fifth Seat event (`fifthseat.*`) was recorded over the last `days` days. Counts only:
+ * the Console page reads this to show how many presses of Reserve became a seat.
+ */
+export async function countSeatEvents(days: number): Promise<Map<string, SeatEventCount>> {
+  const { data, error } = await createAdminClient().rpc('engagement_event_counts', { _days: days })
+  if (error) throw new Error(`engagement_event_counts failed: ${error.message}`)
+  const counts = new Map<string, SeatEventCount>()
+  for (const row of data ?? []) {
+    if (row.event_type.startsWith('fifthseat.')) counts.set(row.event_type, { events: Number(row.events), people: Number(row.actors) })
+  }
+  return counts
+}
+
+// ── Frozen reads ─────────────────────────────────────────────────────────────────────────────────────
+// A read at a cut-off, once frozen, is kept as one JSON text in platform_settings so the same cut-off
+// answers with the same numbers for good. lib/fifth-seat/cutoff.ts owns the shape; this file only stores it.
+const SAVED_READS_KEY = 'fifth_seat_reads'
+
+/** The frozen reads as saved, or null when none has been kept yet. */
+export async function loadSavedReads(): Promise<string | null> {
+  const { data, error } = await createAdminClient().from('platform_settings').select('value').eq('key', SAVED_READS_KEY).maybeSingle()
+  if (error) throw new Error(`platform_settings read failed: ${error.message}`)
+  return data?.value ?? null
+}
+
+/** Keep the frozen reads. `savedBy` is the staff member who froze one, from their session. */
+export async function saveSavedReads(value: string, savedBy: string | null): Promise<boolean> {
+  const { error } = await createAdminClient()
+    .from('platform_settings')
+    .upsert({ key: SAVED_READS_KEY, value, updated_at: new Date().toISOString(), updated_by: savedBy }, { onConflict: 'key' })
+  if (error) console.error('[fifth-seat] saving a frozen read failed', error.code, error.message)
+  return !error
+}
