@@ -1,0 +1,20 @@
+{
+  "id": "SCAN-1648",
+  "title": "The Build library system map uses the current names for Zaps, the Vault Store and Get Moving",
+  "lane": "live",
+  "priority": "P3",
+  "size": "XS",
+  "status": "done",
+  "source": {
+    "file": "components/frequency/site/pages/system-map/graph.json",
+    "ref": "12-21 validation scan of the ChatGPT system map (#6593, LIVE-4547)"
+  },
+  "detail": "FOUND 2026-12-21: the interactive system map said 'Earn seasonal points', 'Vault & Gem Store' / 'Gem Store' and 'Movement guide'. docs/NAMING.md: never 'points' (Zaps/Gems), the store is the Vault Store, and 'Movement' is retired as a timer name (now the Get Moving mode). Fixed the five strings; hrefs unchanged. 'flagship Circle' in the Program node was left: the NAMING bar is about the Space Circle, and here it describes a Circle being promoted to a Program.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/scan-1648-system-map-names.mjs",
+    "note": "Passes once graph.json carries no retired names."
+  },
+  "closed": "2026-12-21",
+  "wave": "W7"
+}
