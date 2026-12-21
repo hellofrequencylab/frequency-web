@@ -5,11 +5,15 @@ import { StatCard } from '@/components/ui/stat-card'
 import { EmptyState } from '@/components/ui/empty-state'
 import { Badge } from '@/components/admin/status'
 import { createAdminClient } from '@/lib/supabase/admin'
+import { getAllArticles } from '@/lib/help/content'
 
 // The "Help gaps" tab of the consolidated Vera & AI workspace (ADR-265) — formerly
 // /admin/help-gaps. The demand side of the living-docs loop (docs/SUPPORT-SYSTEM.md §6):
 // what members ask Vera that she can't confidently answer, ranked. JANITOR-ONLY — the
 // gate is re-asserted here, and the workspace hides this tab from non-janitor staff.
+// The label lib/ai/usage.ts logHelpQuery stores in place of a private deflected search.
+const REDACTED_MISSING = 'Help answer missing'
+
 export async function HelpGapsTab() {
   await requireAdmin('janitor')
 
@@ -18,11 +22,20 @@ export async function HelpGapsTab() {
   since.setDate(since.getDate() - 30)
   const { data } = await admin
     .from('ai_help_queries')
-    .select('question, deflected, confidence, created_at')
+    .select('question, deflected, confidence, created_at, top_category, top_slug')
     .gte('created_at', since.toISOString())
     .order('created_at', { ascending: false })
     .limit(2000)
-  const rows = (data ?? []) as { question: string; deflected: boolean; confidence: number }[]
+  const rows = (data ?? []) as {
+    question: string
+    deflected: boolean
+    confidence: number
+    top_category: string | null
+    top_slug: string | null
+  }[]
+  // Private help searches are stored without their text (LIVE-4551), only the closest guide.
+  // Group those by that guide so the list still ranks what to write next.
+  const titles = new Map((await getAllArticles()).map((a) => [`${a.category}/${a.slug}`, a.title]))
 
   const total = rows.length
   const deflected = rows.filter((r) => r.deflected)
@@ -31,8 +44,15 @@ export async function HelpGapsTab() {
   const norm = (q: string) => q.trim().toLowerCase().replace(/\s+/g, ' ')
   const grouped = new Map<string, { sample: string; count: number }>()
   for (const r of deflected) {
-    const key = norm(r.question)
-    const e = grouped.get(key) ?? { sample: r.question.trim(), count: 0 }
+    const redacted = r.question === REDACTED_MISSING
+    const guide = r.top_category && r.top_slug ? `${r.top_category}/${r.top_slug}` : null
+    const key = redacted ? `guide:${guide ?? 'none'}` : norm(r.question)
+    const sample = redacted
+      ? guide
+        ? `Search with no sure answer, closest guide: ${titles.get(guide) ?? guide}`
+        : 'Search with no matching guide'
+      : r.question.trim()
+    const e = grouped.get(key) ?? { sample, count: 0 }
     e.count += 1
     grouped.set(key, e)
   }
@@ -49,7 +69,7 @@ export async function HelpGapsTab() {
 
       <AdminSection
         title="To write"
-        description="Deflected questions, grouped and ranked by how often they're asked."
+        description="Deflected questions, grouped and ranked by how often they're asked. Help searches are kept private, so they are grouped by the closest guide and only counted for signed-in members who allow analytics."
       >
         {total === 0 ? (
           <EmptyState
