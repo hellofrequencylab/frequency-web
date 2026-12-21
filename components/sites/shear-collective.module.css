@@ -234,3 +234,35 @@
   .collective[data-collective-page] [data-role="faq"] summary { line-height:1.32; }
   .collective[data-collective-page] :global(.sm-open) { min-width:0; }
 }
+
+/* Home keeps the portrait and three paths together. Give the calendar and
+   its short session guide a single reading rhythm. */
+.collective[data-collective-page="home"] [data-role="offerings"][data-variant="cards"] {
+  padding-bottom: clamp(40px, 5vw, 76px);
+}
+.collective[data-collective-page="home"] [data-role="faq"] {
+  padding-block: clamp(40px, 5vw, 76px) clamp(36px, 4vw, 60px);
+}
+.collective[data-collective-page="home"] [data-role="faq"] [data-part="question"] {
+  padding-block: 8px;
+}
+.collective[data-collective-page="home"] [data-role="faq"] summary {
+  padding-block: 6px;
+  min-height: 56px;
+}
+/* Keep room rentals easy to find while giving session booking priority. */
+.collective[data-collective-page="home"] :global(.hs-header) :global(.hs-btn-dark)[href$="/rooms"] {
+  color: var(--shk-primary);
+  background: transparent;
+  border-color: currentColor;
+  box-shadow: none;
+}
+.collective[data-collective-page="home"] [data-house-theme="shear"]:has(main [data-role="hero"][data-variant="full"])
+  :global(.hs-header):not([data-scrolled]):not([data-open]) :global(.hs-btn-dark)[href$="/rooms"] {
+  color: var(--shk-on-deep);
+  background: color-mix(in srgb, var(--shk-deep) 22%, transparent);
+}
+.collective[data-collective-page="home"] :global(.hs-header) :global(.hs-btn-dark)[href$="/rooms"]:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}

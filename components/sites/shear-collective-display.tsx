@@ -35,13 +35,19 @@ export function collectiveDisplay<T extends { slug: string; doc: Data }>(page: T
   const hero = doc.content.find(block => block.type === 'RoleHero')
   if (!hero) return { page, config }
   if (slug === 'home' && homeAppointments) {
-    config = insertAfter(registry, hero, homeAppointments)
-    // Keep the directory link if the calendar cannot render or the owner changed the action.
-    if (config === registry || hero.props.primaryHref !== '~/practitioners' || hero.props.primaryLabel !== 'Book a session') {
-      return { page, config }
-    }
-    const content = doc.content.map(block => block === hero
-      ? { ...block, props: { ...block.props, primaryHref: '#appointments' } } : block)
+    // Keep the opening photo and the three ways to visit together. If the
+    // owner removes the cards, the scheduler still follows the hero.
+    const cards = doc.content.find(block => block.type === 'RoleOfferings' && block.props.variant === 'cards')
+    config = insertAfter(registry, cards ?? hero, homeAppointments)
+    if (config === registry) return { page, config }
+    // Both booking links retain their directory fallback when no roster is published.
+    const content = doc.content.map(block => {
+      const { props } = block
+      if ((block !== hero && block.type !== 'RoleStory') ||
+          props.primaryHref !== '~/practitioners' || props.primaryLabel !== 'Book a session') return block
+      return { ...block, props: { ...props, primaryHref: '#appointments' } }
+    })
+    if (content.every((block, index) => block === doc.content[index])) return { page, config }
     return { page: { ...page, doc: { ...doc, content } }, config }
   }
   if (!target) return { page, config }
