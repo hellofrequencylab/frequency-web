@@ -7,7 +7,7 @@ describe('The Fifth Seat', () => {
   it('keeps the platform, pairs and program budgets separate', () => {
     expect(model()).toMatchObject({
       earnings: 15_000, freeCash: 12_500, capacityToPay: 12_500, held: 6_250, dividend: 6_250,
-      women: 3_750, daniel: 1_250, coop: 1_250, outside: 0,
+      women: 3_750, seller: 1_250, coop: 1_250,
       netCoop: 1_000, pairCost: 50, pairs: 20, visits: 40, perMember: 1, unused: 0,
       sales: 6_000, surplus: 600, refund: 7.5, totalRefund: 300, balance: 300, breakEven: 36,
     })
@@ -30,25 +30,40 @@ describe('The Fifth Seat', () => {
     expect(model({ visitPrice: 30 })).toMatchObject({ pairs: 16, unused: 40 })
   })
 
-  it('treats a departure before issuance and separates board turnover from economics', () => {
-    expect(model({ departure: 'retains' })).toEqual(model())
-    expect(model({ departure: 'replace' })).toEqual(model())
-    expect(model({ departure: 'redeem' })).toMatchObject({ womenPct: 50, coopPct: 25 })
-    expect(model({ dilutionPct: 15 })).toMatchObject({ womenPct: 51, coopPct: 17 })
-    expect(model({ departure: 'transfer', dilutionPct: 15 })).toMatchObject({
-      womenPct: 34, coopPct: 17, danielPct: 17, outsidePct: 32,
+  it('transfers earned and purchased ownership from the original founder only', () => {
+    expect(model({ founderPct: 0 })).toMatchObject({
+      womenPct: 0, sellerPct: 80, women: 0, seller: 5_000,
     })
-    expect(model({ departure: 'redeem', dilutionPct: 15 })).toMatchObject({
-      womenPct: 42.5, coopPct: 21.25, held: 6_250.01, dividend: 6_249.99,
+    expect(model({ founderPct: 15 })).toMatchObject({
+      womenPct: 15, sellerPct: 65, women: 937.5, seller: 4_062.5,
     })
+    expect(model({ founderPct: 40 })).toMatchObject({
+      womenPct: 40, sellerPct: 40, women: 2_500, seller: 2_500,
+    })
+    expect(model({ founderPct: 50.25 })).toMatchObject({
+      womenPct: 50.25, sellerPct: 29.75, women: 3_140.62, seller: 1_859.37, held: 6_250.01,
+    })
+  })
+
+  it('protects the co-op through every quarter-point transfer and membership change', () => {
+    for (const members of [1, 1_000_000]) {
+      for (let founderPct = 0; founderPct <= 60; founderPct += 0.25) {
+        const result = model({ founderPct, members })
+        expect(result).toMatchObject({
+          womenPct: founderPct, sellerPct: 80 - founderPct, coopPct: 20, coop: 1_250,
+        })
+        expect(result.held + result.dividend).toBeCloseTo(result.capacityToPay, 2)
+        expect(result.women + result.seller + result.coop).toBeCloseTo(result.dividend, 2)
+      }
+    }
   })
 
   it('keeps fractional cents and never allocates a program loss', () => {
     expect(model({
-      revenue: 1, costs: 0, tax: 0, dilutionPct: 7, retainPct: 7,
+      revenue: 1, costs: 0, tax: 0, retainPct: 7,
       purchases: 3, price: 2, hosts: 2, other: 3,
     })).toMatchObject({
-      coop: 0.17, netCoop: 0.13, dividend: 0.91, held: 0.09,
+      coop: 0.18, netCoop: 0.14, dividend: 0.91, held: 0.09,
       refund: 0.16, totalRefund: 0.48, balance: 0.52,
     })
     expect(model({ purchases: 36 })).toMatchObject({ balance: 0, refund: 0 })
@@ -58,11 +73,13 @@ describe('The Fifth Seat', () => {
 
   it('bounds invalid inputs, protects divisors and returns finite output', () => {
     const result = model({
-      dilutionPct: 500, members: 0, price: 0, visitPrice: 0, capacity: -1, purchases: Number.NaN,
+      founderPct: 500, members: 0, price: 0, visitPrice: 0, capacity: -1, purchases: Number.NaN,
     })
     expect(result).toMatchObject({
-      womenPct: 36, pairCost: 2, pairs: 0, perMember: 600, refund: 0, breakEven: 5_400,
+      womenPct: 60, sellerPct: 20, coopPct: 20, pairCost: 2, pairs: 0, perMember: 1_000, refund: 0, breakEven: 5_400,
     })
     expect(Object.values(result).every(Number.isFinite)).toBe(true)
+    expect(model({ founderPct: -1 })).toMatchObject({ womenPct: 0, sellerPct: 80 })
+    expect(model({ founderPct: 40.49 })).toMatchObject({ womenPct: 40.25, sellerPct: 39.75 })
   })
 })

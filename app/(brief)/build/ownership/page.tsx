@@ -1,29 +1,19 @@
-import type { Metadata } from 'next'
-import Image from 'next/image'
-import Link from 'next/link'
 import { LINK_ONLY_ROBOTS } from '@/lib/seo/link-only'
-import { PrivatePageTracker } from '@/components/frequency/site/shell/private-page-tracker'
+import Image from 'next/image'
 import { buildGate } from '../_library/gate'
-import { BuildShell } from '../_library/library-chrome'
-import { OwnershipCalculator, PrintButton } from './calculator'
-import './ownership.css'
+import { chapterMetadata } from './chapters'
+import { renderChapter } from './chapter-frame'
+import { OwnershipCalculator } from './calculator'
 
-const title = 'The Fifth Seat'
-const description = 'A proposal for women to lead Frequency and members to own a fifth together.'
-
-export const metadata: Metadata = {
-  title, description, robots: LINK_ONLY_ROBOTS,
-  openGraph: { title, description, url: '/build/ownership', type: 'article', siteName: 'Frequency', images: ['/brand/frequency/photos/boc-circle-sunset.jpg'] },
-  referrer: 'strict-origin-when-cross-origin',
-}
+export const metadata = { ...chapterMetadata('ownership'), robots: LINK_ONLY_ROBOTS }
 
 export const dynamic = 'force-dynamic'
 
-const seats = ['Community', 'Operations', 'Finance', 'Daniel', 'Members']
+const seats = ['Operations', 'Mission', 'Leadership', 'Product', 'Members']
 
 function FiveSeats() {
   return (
-    <figure className="seat-flower" aria-label="Five equal ownership shares. Three for women founders, one for Daniel and one for the cooperative.">
+    <figure className="seat-flower" aria-label="Five board seats. Members elect the fifth director through their cooperative.">
       <svg viewBox="0 0 500 500" aria-hidden="true" fill="none">
         <circle cx="250" cy="250" r="221" stroke="var(--bstrong)" strokeDasharray="2 6" />
         {seats.map((name, i) => (
@@ -37,7 +27,7 @@ function FiveSeats() {
         ))}
         <circle cx="250" cy="250" r="47" fill="var(--void)" stroke="var(--bstrong)" />
         <text x="250" y="256" textAnchor="middle" fill="var(--strong)">20%</text>
-        <text x="250" y="273" textAnchor="middle" fill="var(--muted)">EACH</text>
+        <text x="250" y="273" textAnchor="middle" fill="var(--muted)">CO-OP</text>
       </svg>
     </figure>
   )
@@ -45,24 +35,24 @@ function FiveSeats() {
 
 function OwnershipBrief() {
   return (
-    <article className="seat" id="ownership">
+    <>
       <header className="seat-intro">
         <div>
-          <span className="bl-tag">Ownership proposal</span>
+          <span className="bl-tag">Ownership target</span>
           <h1>The Fifth <em className="bl-iri-text">Seat</em></h1>
-          <p>Women would lead Frequency. Members would own 20% together.</p>
+          <p>Women would lead Frequency. Members would own 20% together and elect the fifth director.</p>
           <dl className="seat-shares" id="council">
             <div>
               <dt><strong>60%</strong> Women founders</dt>
-              <dd>Each founder holds 20% and one seat on the Women’s Council. With three of five votes, they choose the CEO and set the budget.</dd>
+              <dd>The founding COO would lead operations. Four women earning 10% and buying 5% each could reach this goal.</dd>
             </div>
             <div>
-              <dt><strong>20%</strong> Daniel</dt>
-              <dd>Daniel leads product and technology and holds the fourth seat.</dd>
+              <dt><strong>20%</strong> Original founder</dt>
+              <dd>The founder would start with 80%, lead product and brand, and transfer up to 60 percentage points to operating founders.</dd>
             </div>
             <div id="membership">
               <dt><strong>20%</strong> Members</dt>
-              <dd>Members elect the fifth director through their cooperative. One person, one vote. No investment required.</dd>
+              <dd>Membership would cost $25 once. One person, one vote. The co-op keeps 20% as it grows.</dd>
             </div>
           </dl>
         </div>
@@ -75,12 +65,11 @@ function OwnershipBrief() {
         </div>
         <div>
           <h2>Shared <em>profits</em></h2>
-          <p>For every $100 Frequency pays out in profits, $20 goes to the cooperative. Members vote on how to spend it. Selling Frequency also requires their approval.</p>
+          <p>For every $100 Frequency distributes to owners, $20 would go to the cooperative. Members decide how to use it. Selling Frequency requires approval from the board, Women’s Council and members.</p>
           <h3>The Encinitas pilot</h3>
           <p>A $1,000 sponsorship pays five local hosts $200 each. Twenty neighbors get to attend twice for free, with the same group both times.</p>
           <div className="bl-acts">
             <a className="bl-btn bl-iri" href="#numbers">Run the numbers</a>
-            <PrintButton />
           </div>
         </div>
       </section>
@@ -90,21 +79,15 @@ function OwnershipBrief() {
           <h2>Try a <em>season</em></h2>
           <a className="bl-btn bl-ghost" href="#pilot">Close calculator</a>
         </div>
-        <p>These examples show what could happen over three months. Payouts depend on profits and approval.</p>
+        <p>Explore three months in the business. Payouts depend on earnings, cash and approval. This model uses sample numbers.</p>
         <OwnershipCalculator />
       </section>
-      <Link className="seat-back" href="/build">← Back to the library</Link>
-    </article>
+    </>
   )
 }
 
 export default async function OwnershipPage() {
   const locked = await buildGate('ownership')
   if (locked) return locked
-  return (
-    <BuildShell signedIn>
-      <OwnershipBrief />
-      <PrivatePageTracker page="/build/ownership" />
-    </BuildShell>
-  )
+  return renderChapter('ownership', <OwnershipBrief />)
 }

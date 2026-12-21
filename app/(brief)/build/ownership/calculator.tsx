@@ -3,8 +3,7 @@
 import { useState } from 'react'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/field'
-import { Select } from '@/components/ui/select'
-import { calculateOwnership, DEFAULTS, LIMITS, PRESETS, type NumericField, type OwnershipInputs, type Scenario } from './ownership-model'
+import { boundAmount, calculateOwnership, DEFAULTS, LIMITS, PRESETS, stepFor, type NumericField, type OwnershipInputs, type Scenario } from './ownership-model'
 
 const dollars = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', minimumFractionDigits: 0, maximumFractionDigits: 2 })
 const cents = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' })
@@ -12,6 +11,10 @@ const money = (value: number) => (Number.isInteger(value) ? dollars : cents).for
 const percent = (value: number) => value + '%'
 const panels = ['Platform', 'Visits', 'Ownership', 'Program'] as const
 const scenarios: Record<Scenario, string> = { base: 'Base case', loss: 'Loss', thin: 'Tight cash', grow: 'Growth' }
+
+const founderScenarios = [
+  [0, 'At closing'], [15, 'One at 15%'], [40, 'Four at 10%'], [60, '60% target'],
+] as const
 
 type Field = [NumericField, string, ('$' | '%')?]
 type Results = [string, string | number][]
@@ -31,27 +34,24 @@ function Amount({ field: [name, label, unit], value, update }: {
 }) {
   const [draft, setDraft] = useState<string | null>(null)
   const [min, max] = LIMITS[name]
+  const step = stepFor(name)
   const raw = Number(draft)
-  const invalid = draft !== null && (draft === '' || raw < min || raw > max || !Number.isInteger(raw))
+  const invalid = draft !== null && (draft === '' || raw !== boundAmount(name, raw))
   return (
     <label className="seat-amount">
       <span>{label}{unit && ' (' + unit + ')'}</span>
-      <Input type="number" name={name} min={min} max={max} step="1" inputMode="numeric"
+      <Input type="number" name={name} min={min} max={max} step={step} inputMode={step < 1 ? 'decimal' : 'numeric'}
         value={draft ?? value} aria-invalid={invalid} aria-describedby={invalid ? name + '-hint' : undefined}
         onChange={(event) => {
           const text = event.target.value
           setDraft(text)
-          update({ [name]: Math.max(min, Math.min(max, Math.trunc(Number(text)))) })
+          update({ [name]: boundAmount(name, Number(text)) })
         }}
         onBlur={() => setDraft(null)}
       />
-      {invalid && <small id={name + '-hint'}>Using {value}. Enter a whole number from {min} to {max}.</small>}
+      {invalid && <small id={name + '-hint'}>Using {value}. Enter {min} to {max} in steps of {step}.</small>}
     </label>
   )
-}
-
-export function PrintButton() {
-  return <button type="button" className="bl-btn bl-ghost" onClick={() => window.print()}>Print / Save PDF</button>
 }
 
 export function OwnershipCalculator() {
@@ -70,8 +70,9 @@ export function OwnershipCalculator() {
       value: money(r.dividend),
       rows: [
         ['After-tax earnings', money(r.earnings)], ['Cash above reserve', money(r.freeCash)], ['Available before retention', money(r.capacityToPay)],
-        ['Kept from available funds', money(r.held)], ['Women founders', money(r.women)], ['Daniel', money(r.daniel)],
-        ['Cooperative · ' + percent(r.coopPct), money(r.coop)], ...(r.outsidePct ? [['Other owners', money(r.outside)] as [string, string]] : []),
+        ['Kept from available funds', money(r.held)], ['Women founders · ' + percent(r.womenPct), money(r.women)],
+        ['Original founder · ' + percent(r.sellerPct), money(r.seller)],
+        ['Cooperative · ' + percent(r.coopPct), money(r.coop)],
       ],
       note: !inputs.approved ? 'No dividend was approved. Available funds stay in Labs.'
         : r.earnings <= 0 ? 'There are no positive earnings to distribute this season.'
@@ -88,23 +89,23 @@ export function OwnershipCalculator() {
       value: r.pairs,
       rows: [
         ['Cooperative dividend', money(r.coop)], ['After cooperative costs', money(r.netCoop)], ['Budget with sponsor', money(r.budget)],
-        ['Two visits each', money(r.pairCost)], ['Total visits', r.visits], ['Unspent funds', money(r.unused)], ['Instead, per member¹', money(r.perMember)],
+        ['Two visits each', money(r.pairCost)], ['Total visits', r.visits], ['Unspent funds', money(r.unused)], ['Co-op budget per member', money(r.perMember)],
       ],
-      note: '¹ For comparison only. Divide the net dividend among members instead of funding places. Sponsor money is restricted to visits. The pilot can run on $1,000 of sponsorship alone.',
+      note: 'The per-member figure shows how far the co-op’s own visit budget stretches. Sponsor money funds extra visits. A $1,000 sponsorship alone can cover the pilot.',
     },
     Ownership: {
-      title: 'Would women still own a majority?',
-      fields: [['dilutionPct', 'New investor stake after issuance', '%']],
+      title: 'How much have women founders earned or bought?',
+      fields: [['founderPct', 'Total transferred from the original founder', '%']],
       metric: 'Direct ownership by women',
       value: percent(r.womenPct),
       rows: [
-        ['Daniel', percent(r.danielPct)], ['Cooperative', percent(r.coopPct)], ['Other owners', percent(r.outsidePct)],
-        ['Women in founding board seats', ['none', 'replace'].includes(inputs.departure) ? '3 of 5' : '2 of 5'],
+        ['Original founder', percent(r.sellerPct)], ['Cooperative', percent(r.coopPct)],
+        ['Still available to founders', percent(LIMITS.founderPct[1] - r.womenPct)],
+        ['Women founders’ dividend', money(r.women)], ['Original founder’s dividend', money(r.seller)],
         ['Cooperative dividend', money(r.coop)],
       ],
-      note: (r.womenPct > 50 ? 'Women retain an economic majority. ' : 'Pause. A 50% stake or less loses the majority. ') +
-        (!['none', 'replace'].includes(inputs.departure) ? 'One board seat still needs a successor. ' : '') +
-        'Apply the departure first, then dilute all remaining holders equally. This tests stakes only. Update cash separately for any buyback.',
+      note: (r.womenPct > 50 ? 'Women hold a majority. ' : r.womenPct === 50 ? 'Women own exactly half. ' : 'Women own less than half. ') +
+        'The founder starts with 80% and transfers up to 60 percentage points. The co-op keeps 20%. Board seats stay with their roles.',
     },
     Program: {
       title: 'Could a member get money back?',
@@ -147,16 +148,14 @@ export function OwnershipCalculator() {
                 </div>
               )}
               {name === 'Ownership' && (
-                <label className="seat-amount">
-                  <span>If a woman founder leaves</span>
-                  <Select value={inputs.departure} onChange={e => update({ departure: e.target.value as OwnershipInputs['departure'] })}>
-                    <option value="none">No departure</option>
-                    <option value="retains">Leaves the board and keeps her shares</option>
-                    <option value="transfer">Sells her stake to a man</option>
-                    <option value="redeem">Labs buys and retires her stake</option>
-                    <option value="replace">A woman succeeds her and buys her stake</option>
-                  </Select>
-                </label>
+                <div role="group" aria-label="Founder ownership examples">
+                  {founderScenarios.map(([founderPct, label]) => (
+                    <button type="button" key={founderPct} onClick={() => update({ founderPct })}
+                      aria-pressed={inputs.founderPct === founderPct}>
+                      {label}
+                    </button>
+                  ))}
+                </div>
               )}
               <div className="seat-fields">
                 {panel.fields.map(field => <Amount key={field[0]} field={field} value={inputs[field[0]]} update={update} />)}
