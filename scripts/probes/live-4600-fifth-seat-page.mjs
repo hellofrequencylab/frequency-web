@@ -155,9 +155,22 @@ const reads = [...actions.matchAll(/formData\s*\.\s*\w+\s*\([^)]*\)/g)].map((m) 
 const strangers = reads.filter((call) => call !== "formData.get('by')")
 if (!reads.length || strangers.length) fail(`${ACTIONS} must read the field "by" and nothing else from the browser; found: ${strangers.join(', ') || 'no read of "by"'}`)
 
-// ── The card styles the four blocks lean on live in one additive block of the kit's own sheet ───────
-const sheet = read('app/themes/frequency/site-funnel.css')
+// ── The card styles the four blocks lean on live in one sheet beside the page, and the core theme is left alone ──
+const KIT_FOLDER = 'components/frequency/site/pages/fifth-seat'
+const SHEET = `${KIT_FOLDER}/fifth-seat.css`
+const sheet = read(SHEET)
 for (const name of ['card', 'card-title', 'card-note', 'people', 'person', 'avatar', 'link', 'actions', 'qr', 'count', 'count-label']) {
-  if (!new RegExp(`\\.fst-${name}\\s*[{,]`).test(sheet)) fail(`app/themes/frequency/site-funnel.css has no rule for .fst-${name}`)
+  if (!new RegExp(`\\.fst-${name}\\s*[{,]`).test(sheet)) fail(`${SHEET} has no rule for .fst-${name}`)
+}
+// Every rule in the sheet names an fst- class and nothing else, so it cannot restyle another page.
+for (const rule of sheet.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{/g)) {
+  const selector = rule[1].trim()
+  if (selector && !/\.fst-[a-z0-9-]+/.test(selector)) fail(`${SHEET} has a rule that names no fst- class: ${selector}`)
+}
+if (!new RegExp("import\\s+'\\./fifth-seat\\.css'").test(code(read(`${KIT_FOLDER}/frequency-fifth-seat.tsx`)))) fail(`${KIT_FOLDER}/frequency-fifth-seat.tsx does not load ${SHEET}`)
+// The owner's rule: the core Frequency theme is never edited for a page. No sheet in it may carry this page's classes.
+const THEME = 'app/themes/frequency'
+for (const file of readdirSync(THEME)) {
+  if (file.endsWith('.css') && /\.fst-[a-z0-9-]+/.test(read(`${THEME}/${file}`))) fail(`${THEME}/${file} carries a Fifth Seat rule: the page's styles belong in ${SHEET}`)
 }
 console.log('ok')

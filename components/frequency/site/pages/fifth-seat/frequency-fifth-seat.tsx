@@ -17,8 +17,9 @@
 // own header override.
 //
 // FOUR BLOCKS BELONG TO OTHER FILES in this folder (who invited you, the personal link, the count, who sat next
-// to you). This file places them and app/themes/frequency/site-funnel.css (the fst- block) styles them. They are
-// rendered from here, a Server Component, and are never imported into a client file.
+// to you). This file places them and the sheet beside it (fifth-seat.css, every class fst-) styles them, so the
+// core theme's own sheets are not edited for this page. They are rendered from here, a Server Component, and are
+// never imported into a client file.
 //
 // Layout: the kit's photo hero with the promise on the left and the action on the right (one column on a phone,
 // the button first in its card so it sits above the fold), then the kit's section head, cards and questions.
@@ -27,6 +28,7 @@ import Link from 'next/link'
 import type { CSSProperties } from 'react'
 import '@/app/themes/active/site-pages-b'
 import '@/app/themes/active/site-funnel'
+import './fifth-seat.css'
 import { releaseSeatAction, reserveSeatAction } from '@/app/fifth-seat/actions'
 import { SitePage } from '@/components/frequency/site/shell/site-page'
 import type { FifthSeatPageOpen } from '@/lib/fifth-seat/reserve-flow'
