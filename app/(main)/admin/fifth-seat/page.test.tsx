@@ -187,10 +187,13 @@ describe('what the page shows', () => {
     )
     const text = words(await render())
     expect(m.events).toHaveBeenCalledExactlyOnceWith(30)
-    expect(text).toContain('Presses of Reserve 12 Every recorded press, signed in or not')
+    expect(text).toContain('Presses of Reserve 12 Recorded presses, by people who were signed in')
     expect(text).toContain('Signed-in people who pressed 7 Each person once')
     expect(text).toContain('People who reserved 5 6 reservations saved')
-    expect(text).toContain('A signed-out press has nobody to count, so the first number is presses and the other two are people.')
+    // The page must not promise a count it cannot make: a signed-out visitor's Reserve is a link, never a recorded press.
+    expect(text).toContain('For a signed-out visitor, Reserve is a plain link into joining, and that tap is not recorded.')
+    expect(text).toContain('they cannot show how many visitors left before joining')
+    expect(text).not.toContain('signed in or not')
   })
 
   it('stops the list at 100 seats, newest first, and says how many are not shown', async () => {

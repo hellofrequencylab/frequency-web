@@ -189,9 +189,14 @@ export const RESERVE_STARTED_EVENT = 'fifthseat.reserve_started'
 export const RESERVED_EVENT = 'fifthseat.reserved'
 
 export interface StartedAndFinished {
-  /** Every recorded press of Reserve, signed in or not. */
+  /**
+   * Every recorded press of Reserve. In practice these are signed-in presses: a signed-out visitor's
+   * Reserve is a plain link into joining (it must work for a whole room on one connection, with no
+   * limit by address), so that tap never reaches the server and is never recorded. The one exception
+   * is a person whose session ended between loading the page and pressing.
+   */
   presses: number
-  /** How many different signed-in people pressed it. A signed-out press has nobody to count. */
+  /** How many different signed-in people pressed it. */
   peoplePressed: number
   /** How many different people had a reservation saved. */
   peopleReserved: number

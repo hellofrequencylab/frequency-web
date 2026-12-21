@@ -232,7 +232,7 @@ function Started({ flow }: { flow: StartedAndFinished }) {
     <section aria-labelledby="fifth-seat-started">
       <SectionHeader id="fifth-seat-started" title={`Started and finished, last ${STARTED_DAYS} days`} />
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <StatCard size="sm" label="Presses of Reserve" value={num(flow.presses)} detail="Every recorded press, signed in or not" />
+        <StatCard size="sm" label="Presses of Reserve" value={num(flow.presses)} detail="Recorded presses, by people who were signed in" />
         <StatCard size="sm" label="Signed-in people who pressed" value={num(flow.peoplePressed)} detail="Each person once" />
         <StatCard
           size="sm"
@@ -242,8 +242,9 @@ function Started({ flow }: { flow: StartedAndFinished }) {
         />
       </div>
       <p className={noteCls}>
-        A signed-out press has nobody to count, so the first number is presses and the other two are people. These come from the activity log and include
-        staff and test accounts, so they will not match the number at the top.
+        For a signed-out visitor, Reserve is a plain link into joining, and that tap is not recorded. So these numbers start when a person is signed in
+        and back on the page: they cannot show how many visitors left before joining. The first number is presses and the other two are people. They
+        come from the activity log and include staff and test accounts, so they will not match the number at the top.
       </p>
     </section>
   )
