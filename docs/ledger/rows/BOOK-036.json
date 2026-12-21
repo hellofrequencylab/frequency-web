@@ -1,0 +1,21 @@
+{
+  "id": "BOOK-036",
+  "title": "A Shear Karma Book link that names a service opens that service, not the website calendar",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "app/(main)/spaces/[slug]/(profile)/book/page.tsx",
+    "ref": "Owner card 2026-12-21 23:16Z: \"Keep direct service links working\"."
+  },
+  "detail": "Premise re-tested (ADR-1082): true. #6642 redirects every /spaces/shearkarma/book request to the Collective website's practitioner calendar before reading the query, so a link naming one of the Space's 13 active services (?service=<id>, BOOK-013), with or without an open time (?at, BOOK-022), lost both and landed on the session calendar; those services could not be booked on Frequency at all. BUILT (no migration): the redirect runs only when the link names no service. The plain Book door still opens the Collective calendar; a service link renders the booking surface with its service and time as before #6642.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/BOOK-036.mjs",
+    "checked": "2026-12-21",
+    "evidence": "Fails on main (a link naming a service is sent to the website calendar). Passes after."
+  },
+  "closed": "2026-12-21",
+  "wave": "W7"
+}
