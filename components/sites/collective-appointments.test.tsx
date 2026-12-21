@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
+import { renderToStaticMarkup } from 'react-dom/server'
 import { vi, it, expect } from 'vitest'
 import { CollectiveAppointments } from './collective-appointments'
 import { PracticeSettings } from './collective-practice-settings'
@@ -8,6 +9,15 @@ import { businessHours } from '@/lib/sites/collective-week'
 const fx=vi.hoisted(()=>({action:vi.fn()}))
 vi.mock('@/lib/sites/collective-week-actions',()=>({practiceAction:fx.action}))
 const roster=Array.from({length:6},(_,i)=>({name:'Guest '+i,role:'Practice',photo:'/pic'+i+'.jpg',key:'p'+i}))
+it('introduces the session choices on home and keeps the staff shortcut on the directory',()=>{
+ const home=renderToStaticMarkup(<CollectiveAppointments home roster={roster} origin="https://example.org"/>)
+ const directory=renderToStaticMarkup(<CollectiveAppointments roster={roster} origin="https://example.org"/>)
+ expect(home).toContain('Choose a practice and a time')
+ expect(home.indexOf('Choose a practice and a time')).toBeLessThan(home.indexOf('aria-label="Practice"'))
+ expect(home).not.toContain('Manage my practitioner hours')
+ expect(directory).toContain('Manage my practitioner hours')
+ expect(directory).not.toContain('Choose a practice and a time')
+})
 it('renders six circular photos and requests the selected session only after explicit submission',async()=>{
  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT',true)
  const div=document.createElement('div')

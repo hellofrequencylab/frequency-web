@@ -9,6 +9,7 @@ vi.mock('@/components/page-editor/blocks/role-forms', () => ({
 
 const config: Config = { components: {
   RoleHero: { render: props => <h1>{props.id}</h1> },
+  RoleOfferings: { render: props => <div>{props.id}</div> },
   RoleMembership: { render: () => <p>Membership</p> },
   RoleStatement: { render: () => <p>Comparison</p> },
 } }
@@ -17,7 +18,24 @@ const plan = { type: 'RoleMembership', props: { id: 'plan' } }
 const comparison = { type: 'RoleStatement', props: { id: 'comparison' } }
 
 describe('Published Collective pages', () => {
-  it('puts the session picker once below the home hero and links the booking action to it', () => {
+  it('shows home booking once after the cards and links both the welcome and the closing invitation', () => {
+    const action = { primaryLabel: 'Book a session', primaryHref: '~/practitioners' }
+    const intro = { ...hero, props: { ...hero.props, ...action } }
+    const cards = { type: 'RoleOfferings', props: { id: 'paths', variant: 'cards' } }
+    const story = { type: 'RoleStory', props: { id: 'visit', ...action, secondaryHref: '~/visit' } }
+    const doc: Data = { root: {}, content: [intro, cards, story] }
+    const result = collectiveDisplay({ slug: 'home', doc }, config, <section id="appointments" />)
+    const Hero = result.config.components.RoleHero.render
+    const Offerings = result.config.components.RoleOfferings.render
+    expect(renderToStaticMarkup(<><Hero id="intro" /><Offerings id="paths" /><Offerings id="other" /></>))
+      .toBe('<h1>intro</h1><div>paths</div><section id="appointments"></section><div>other</div>')
+    expect(result.page.doc.content[0].props.primaryHref).toBe('#appointments')
+    expect(result.page.doc.content[2].props).toMatchObject({ primaryHref: '#appointments', secondaryHref: '~/visit' })
+    expect(story.props.primaryHref).toBe('~/practitioners')
+    expect(collectiveDisplay({ slug: 'home', doc }, config, null).page.doc).toBe(doc)
+  })
+
+  it('keeps the picker and shortcut when the home cards are removed', () => {
     const intro = { ...hero, props: { ...hero.props, primaryLabel: 'Book a session', primaryHref: '~/practitioners', secondaryHref: '~/gatherings' } }
     const doc: Data = { root: {}, content: [intro, { ...hero, props: { id: 'later' } }] }
     const result = collectiveDisplay({ slug: 'home', doc }, config, <section id="appointments" />)

@@ -368,7 +368,7 @@ export async function SitePage({
   const refreshed = savedWebsitePage ? { ...savedWebsitePage, doc: await refreshAssetRefUrls(savedWebsitePage.doc, { websiteSpaceId: space.id }) } : null
   const { page: websitePage, config } = shearCollective && refreshed
     ? collectiveDisplay(refreshed, editorConfig, pageSlug === HOME_SLUG && roster.length
-        ? <CollectiveAppointments roster={roster} origin={appOrigin()} />
+        ? <CollectiveAppointments home roster={roster} origin={appOrigin()} />
         : null)
     : { page: refreshed, config: editorConfig }
   // The site THEME picks the skin (Bold is the Menswork skin), the website FONT SET the faces (ADR-1726).
