@@ -2,159 +2,6 @@
   "version": 1,
   "registrations": [
     {
-      "pullRequest": 6603,
-      "expiresAt": "2026-12-23T23:59:59Z",
-      "migrations": [
-        {
-          "file": "supabase/migrations/20270350500000_vera_memory_consent.sql",
-          "sha256": "df94994a5617e24ac71250a08c7403ed0376068652bd641f83e2550f6802d6b7"
-        }
-      ],
-      "reviewedChanges": [
-        {
-          "file": "docs/ledger/rows/LIVE-4554.json",
-          "status": "added",
-          "sha256": "31451be2f8754c4a2dba4befe5a392598b76e419d4aba30ce455bf2296080c1c",
-          "baseMode": "000000",
-          "headMode": "100644"
-        },
-        {
-          "file": "docs/ledger/rows/LIVE-4564.json",
-          "status": "added",
-          "sha256": "9f15386983a336ff136e01e07e144f712715f344ffd0a0757e58796d8344645b",
-          "baseMode": "000000",
-          "headMode": "100644"
-        },
-        {
-          "file": "lib/ai/complete.ts",
-          "status": "modified",
-          "sha256": "ce1d552a33ef9108ebbec5a24556a02159058f98db82aecf4fe907f1218659ed",
-          "baseMode": "100644",
-          "headMode": "100644"
-        },
-        {
-          "file": "lib/ai/memory-epoch.test.ts",
-          "status": "added",
-          "sha256": "e1f6a77d070ec2315e41e730a6cf0fc62cb941e46ca3914ec9860df4137f4d2b",
-          "baseMode": "000000",
-          "headMode": "100644"
-        },
-        {
-          "file": "lib/ai/memory-summary-freshness.test.ts",
-          "status": "added",
-          "sha256": "aadd171e89785d7d3e196eea84c52c97c57d2659e2d84ea39aa6216b1e64c4db",
-          "baseMode": "000000",
-          "headMode": "100644"
-        },
-        {
-          "file": "lib/ai/memory-summary.ts",
-          "status": "modified",
-          "sha256": "752bd5b9f0af10db1f10a1854d6d36fbb020ee5e226a58441b2adb059793af32",
-          "baseMode": "100644",
-          "headMode": "100644"
-        },
-        {
-          "file": "lib/ai/memory.ts",
-          "status": "modified",
-          "sha256": "b7d33775d732d4b6ee4bcbd05a05b1db0fe32ee1c5d4b387db1bce4b13a73267",
-          "baseMode": "100644",
-          "headMode": "100644"
-        },
-        {
-          "file": "lib/consent/consent.ts",
-          "status": "modified",
-          "sha256": "0ca89f313527c00a6265fd669f8a7b1942cc4fb9869f8f3f000d58228c6773d1",
-          "baseMode": "100644",
-          "headMode": "100644"
-        },
-        {
-          "file": "lib/database.types.ts",
-          "status": "modified",
-          "sha256": "9ffe2e2c1755704f7ca10c3985d3a58b7a4da9d6fb905080d61d6f1d5302ff8d",
-          "baseMode": "100644",
-          "headMode": "100644"
-        },
-        {
-          "file": "scripts/function-grants.txt",
-          "status": "modified",
-          "sha256": "e28a690c30f0de49303657be2810a5ae15b1221c4130f23ff3221f4a2900199a",
-          "baseMode": "100644",
-          "headMode": "100644"
-        },
-        {
-          "file": "scripts/probes/vera/memory-consent-guard.mjs",
-          "status": "added",
-          "sha256": "19511bcdf306c25e1a3b03803601182dba345b542f5b8c5e3cf643e1ab16d448",
-          "baseMode": "000000",
-          "headMode": "100644"
-        },
-        {
-          "file": "scripts/probes/vera/summary-freshness.mjs",
-          "status": "added",
-          "sha256": "043d137b7836df7944694d093aa15c38967d07cfc8b251cf15b5bc687a7a340e",
-          "baseMode": "000000",
-          "headMode": "100644"
-        },
-        {
-          "file": "scripts/rls-deny-all.txt",
-          "status": "modified",
-          "sha256": "6afea39891dfc057949c32d483c2b937751f0d06965b0fbca4e61356fe1a72af",
-          "baseMode": "100644",
-          "headMode": "100644"
-        },
-        {
-          "file": "scripts/rls-deny-surface.txt",
-          "status": "modified",
-          "sha256": "45ec443a83cd4e69fe9ae429f2b3fbc1b96c132fb0a98625db5ebc03582d7505",
-          "baseMode": "100644",
-          "headMode": "100644"
-        },
-        {
-          "file": "scripts/table-grants.txt",
-          "status": "modified",
-          "sha256": "4de061474021a46a0ba18939cbb3f8772d2facd41f6527c57fbe8f922c23e588",
-          "baseMode": "100644",
-          "headMode": "100644"
-        },
-        {
-          "file": "supabase/migrations/20270350500000_vera_memory_consent.sql",
-          "status": "added",
-          "sha256": "df94994a5617e24ac71250a08c7403ed0376068652bd641f83e2550f6802d6b7",
-          "baseMode": "000000",
-          "headMode": "100644"
-        },
-        {
-          "file": "supabase/tests/money_trust_vera_policy_matrix.test.sql",
-          "status": "modified",
-          "sha256": "11871982da7d6e3f8e28e36799710a3d9c602c44f4010c7f2b61172281246026",
-          "baseMode": "100644",
-          "headMode": "100644"
-        },
-        {
-          "file": "supabase/tests/vera_memory_consent.test.sql",
-          "status": "added",
-          "sha256": "aee12097461ae659dbd0ce1b8ac08ae2bba24156c5edded41bdaed7e707cccea",
-          "baseMode": "000000",
-          "headMode": "100644"
-        }
-      ],
-      "workflowPath": ".github/workflows/db-tests.yml",
-      "workflowSha256": "c75247647a7fe4d4e032bc7afd7d5f2711747394d21d2390da5a8feb853c4fb7",
-      "apiAcceptanceStep": "Real local service, anon and authenticated room API acceptance",
-      "requiredSteps": [
-        "Start local Supabase (applies all migrations)",
-        "Run pgTAP RLS/RPC tests",
-        "Refuse an unstated permanent skip in the TAP output",
-        "Real local service, anon and authenticated room API acceptance",
-        "Real local service, anon and authenticated Launch API acceptance",
-        "Real local service, anon and authenticated calendar suite API acceptance",
-        "Real local service, anon and authenticated analytics experiment API acceptance",
-        "Real local service, anon and authenticated growth API acceptance",
-        "Real local service, anon and authenticated Quest support API acceptance",
-        "Always destroy dispatched staging containers and volumes"
-      ]
-    },
-    {
       "pullRequest": 4960,
       "expiresAt": "2026-11-16T23:59:59Z",
       "migrations": [
@@ -12089,6 +11936,194 @@
         "Always destroy dispatched staging containers and volumes"
       ],
       "recovery": "applied-rooms-6605"
+    },
+    {
+      "pullRequest": 6630,
+      "expiresAt": "2026-12-23T23:59:59Z",
+      "migrations": [
+        {
+          "file": "supabase/migrations/20270350600000_flowweb_owner_reviews.sql",
+          "sha256": "d39c194c3d03101ffce77fdb39fed0c75ed2da87fbbd8d85a6721b2640feb314"
+        }
+      ],
+      "reviewedChanges": [
+        {
+          "file": "app/(main)/spaces/[slug]/settings/automation/automation-body.tsx",
+          "status": "modified",
+          "sha256": "7ecb490aa94c5cba18b02c040d90f95b3ac616bfef05dcfe444e8a82af08366a",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "app/api/cron/space-drips/route.ts",
+          "status": "modified",
+          "sha256": "77057529f9efb8504302c7b89e07c59fa58f7b0a649739c9535635ad845104e9",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "components/flowweb/app-schedules.test.tsx",
+          "status": "added",
+          "sha256": "1fcf83d8871a672c6e9eea5bbb7032d28e04f96b9d440c8e2f35bdf53568d05c",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "components/flowweb/app.tsx",
+          "status": "modified",
+          "sha256": "c37c31921a66d409cc2ed4d51e321abe8756e4adecdb3dc94272e9c88db436d5",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "docs/ledger/rows/LIVE-4572.json",
+          "status": "added",
+          "sha256": "4eb3d92c7dffabde717e16498c12636ffddd24c1ca48717d6aeb330f6dfc2379",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "docs/ledger/rows/LIVE-4575.json",
+          "status": "added",
+          "sha256": "70fcb2e2ede80dde0881ad1889778840246904ccfd77e8d35d98e807ba70d8ec",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/database.types.ts",
+          "status": "modified",
+          "sha256": "6c5a5053caff036f6108c5906a82ab914bb696586d992b4d0f0b75bf47b4f4d4",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/flowweb/routines-catalog.ts",
+          "status": "added",
+          "sha256": "f15315782f590f9bfff7c618b02838105d91b6ab8873a71764490ab268a58f51",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/flowweb/routines-time.ts",
+          "status": "added",
+          "sha256": "83a2bba700f1b9b1e202bc40dadece65aa3f4fc2fcb1e69cdf0f36d3ad4c3e7c",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/flowweb/routines.test.ts",
+          "status": "added",
+          "sha256": "50a8a9e3e07316ea7b7af53c85df7b74152a1206ee1e3192c91c878e31af015d",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/flowweb/routines.ts",
+          "status": "added",
+          "sha256": "2d05844fc088c1ad543effae67135220063d7abc0df4e7b742206383bb9325af",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/flowweb/schedule-actions.test.ts",
+          "status": "added",
+          "sha256": "bf8d979315b947b7573a64fa08fcdcd222e39daa582398579beaea87f80efe5c",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/flowweb/schedule-actions.ts",
+          "status": "added",
+          "sha256": "a8585d6b72f48d0f81d7cacbb5ee296a110d5102c54f8147000c7cfb6662fe92",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/spaces/automation.ts",
+          "status": "modified",
+          "sha256": "4f726b7cad16eaba1506e8c32224c574a4d41aeb5e2e06a2abefca7d0ba2c989",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/spaces/counted-meters.test.ts",
+          "status": "modified",
+          "sha256": "31ede7ae1214c50842a5506303f6d49fb65fb35dd5c253847d8a7aba253e00fc",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/spaces/counted-meters.ts",
+          "status": "modified",
+          "sha256": "652ddc247c1cf197aa451579be6fd99009811e1d5fa5697b493ed9f2b044b860",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "scripts/admin-client-baseline.txt",
+          "status": "modified",
+          "sha256": "f86d270dd299c0d4ba39bce4575e9be6e5fc60f10e0af9fb12fe17ae04bb4b13",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "scripts/probes/vera/flow-review-guards.mjs",
+          "status": "added",
+          "sha256": "4f3aa1281158e82612900af8c2d50e904783560940c8a84db3d5d4dbf24db319",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "scripts/probes/vera/flow-routines.mjs",
+          "status": "added",
+          "sha256": "0dc3ef74c636cb9dab77d10f4f9217861b03fbf0b0797569857f130287137494",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "scripts/rls-deny-all.txt",
+          "status": "modified",
+          "sha256": "533795322646ef61426aa9ce354b1d376c0e4bc1e70504f394b32a5c42b115d7",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "scripts/table-grants.txt",
+          "status": "modified",
+          "sha256": "cb4f2f2347b09e5e8680c2923626f4c8a6dca977335cf43d31fa18a50480ca82",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "supabase/migrations/20270350600000_flowweb_owner_reviews.sql",
+          "status": "added",
+          "sha256": "d39c194c3d03101ffce77fdb39fed0c75ed2da87fbbd8d85a6721b2640feb314",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "supabase/tests/flowweb_owner_reviews_access.test.sql",
+          "status": "added",
+          "sha256": "33ab2d4e4c96a64a18d08d5d9cd944b923477d91a89649de4d645adbee09ccd7",
+          "baseMode": "000000",
+          "headMode": "100644"
+        }
+      ],
+      "workflowPath": ".github/workflows/db-tests.yml",
+      "workflowSha256": "c75247647a7fe4d4e032bc7afd7d5f2711747394d21d2390da5a8feb853c4fb7",
+      "apiAcceptanceStep": "Real local service, anon and authenticated room API acceptance",
+      "requiredSteps": [
+        "Start local Supabase (applies all migrations)",
+        "Run pgTAP RLS/RPC tests",
+        "Refuse an unstated permanent skip in the TAP output",
+        "Real local service, anon and authenticated room API acceptance",
+        "Real local service, anon and authenticated Launch API acceptance",
+        "Real local service, anon and authenticated calendar suite API acceptance",
+        "Real local service, anon and authenticated analytics experiment API acceptance",
+        "Real local service, anon and authenticated growth API acceptance",
+        "Real local service, anon and authenticated Quest support API acceptance",
+        "Always destroy dispatched staging containers and volumes"
+      ]
     }
   ]
 }
