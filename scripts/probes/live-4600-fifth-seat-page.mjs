@@ -155,6 +155,21 @@ const reads = [...actions.matchAll(/formData\s*\.\s*\w+\s*\([^)]*\)/g)].map((m) 
 const strangers = reads.filter((call) => call !== "formData.get('by')")
 if (!reads.length || strangers.length) fail(`${ACTIONS} must read the field "by" and nothing else from the browser; found: ${strangers.join(', ') || 'no read of "by"'}`)
 
+// ── Every way back to the page marks it changed first ────────────────────────────────────────────
+// A browser that is already on the page's address keeps showing it as it was before the press unless the
+// page is marked changed before the person is sent back. Seen in a real browser before this rule: the
+// seat was saved in the record and the page still offered the Reserve button.
+const back = actions.match(/function backToThePage\([^)]*\): never \{([\s\S]*?)\n\}/)?.[1] ?? ''
+if (!/revalidatePath\(FIFTH_SEAT_PATH\)\s*\n\s*redirect\(seatPagePath\(to\)\)/.test(back)) {
+  fail(`${ACTIONS}: backToThePage must mark the page changed (revalidatePath) and then send the person back`)
+}
+if ((actions.match(/\bredirect\(seatPagePath\(/g) ?? []).length !== 1) {
+  fail(`${ACTIONS} sends a person back to the page without marking it changed first: only backToThePage may call redirect(seatPagePath(...))`)
+}
+if (!read(join(ROUTE_DIR, 'actions.test.ts')).includes('is marked changed before every way back to it')) {
+  fail(`${ROUTE_DIR}/actions.test.ts lost the proof that the page is marked changed before a press comes back to it`)
+}
+
 // ── The card styles the four blocks lean on live in one sheet beside the page, and the core theme is left alone ──
 const KIT_FOLDER = 'components/frequency/site/pages/fifth-seat'
 const SHEET = `${KIT_FOLDER}/fifth-seat.css`

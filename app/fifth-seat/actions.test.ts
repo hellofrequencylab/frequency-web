@@ -13,18 +13,28 @@ const flow = vi.hoisted(() => ({
   forwardedFor: '203.0.113.9, 10.0.0.1' as string | null,
 }))
 const nav = vi.hoisted(() => {
+  /** Every path the action marked changed, in order. */
+  const markedChanged: string[] = []
   class Redirected extends Error {
+    /** What had been marked changed at the moment the person was sent on. */
+    readonly markedFirst: string[]
     constructor(readonly to: string) {
       super(`redirected to ${to}`)
+      this.markedFirst = [...markedChanged]
     }
   }
   class NotFound extends Error {}
-  return { Redirected, NotFound }
+  return { Redirected, NotFound, markedChanged }
 })
 
 vi.mock('@/lib/fifth-seat/reserve-flow', () => ({ reserveForViewer: flow.reserve, releaseForViewer: flow.release }))
 vi.mock('@/lib/rate-limit', () => ({ rateLimitOk: flow.limit }))
 vi.mock('@/lib/auth', () => ({ getCachedUser: async () => flow.user }))
+vi.mock('next/cache', () => ({
+  revalidatePath: (path: string) => {
+    nav.markedChanged.push(path)
+  },
+}))
 vi.mock('next/headers', () => ({
   headers: async () => new Headers(flow.forwardedFor ? { 'x-forwarded-for': flow.forwardedFor } : {}),
 }))
@@ -53,6 +63,18 @@ async function landing(run: Promise<void>): Promise<string> {
   throw new Error('the action finished without sending the person anywhere')
 }
 
+/** What an action had marked changed when it sent the person on. */
+async function markedBeforeLeaving(run: Promise<void>): Promise<string[]> {
+  try {
+    await run
+  } catch (error) {
+    if (error instanceof nav.Redirected) return error.markedFirst
+    if (error instanceof nav.NotFound) return [...nav.markedChanged]
+    throw error
+  }
+  throw new Error('the action finished without sending the person anywhere')
+}
+
 function form(fields: Record<string, string | Blob> = {}): FormData {
   const data = new FormData()
   for (const [name, value] of Object.entries(fields)) data.set(name, value)
@@ -61,6 +83,7 @@ function form(fields: Record<string, string | Blob> = {}): FormData {
 
 beforeEach(() => {
   vi.clearAllMocks()
+  nav.markedChanged.length = 0
   flow.user = { id: 'auth-alex' }
   flow.forwardedFor = '203.0.113.9, 10.0.0.1'
   flow.limit.mockResolvedValue(true)
@@ -141,6 +164,34 @@ describe('the Reserve button', () => {
     flow.forwardedFor = null
     await landing(reserveSeatAction(form()))
     expect(flow.limit).toHaveBeenLastCalledWith('fifth_seat_reserve', 'address:unknown', 30, '10 m')
+  })
+})
+
+describe('the page a press comes back to', () => {
+  // A browser that is already on the page's address keeps showing it as it was before the press unless
+  // the page is marked changed before the person is sent back. Seen in a real browser: the seat was let
+  // go in the record and the page still said "You're in."
+  it('is marked changed before every way back to it, so it never shows what was true before the press', async () => {
+    const ways: Array<[string, () => Promise<void>]> = [
+      ['a new seat', () => reserveSeatAction(form({ by: 'CODE' }))],
+      ['a seat they already hold', () => (flow.reserve.mockResolvedValue({ status: 'reserved', created: false }), reserveSeatAction(form()))],
+      ['a seat that could not be saved', () => (flow.reserve.mockResolvedValue({ status: 'unavailable' }), reserveSeatAction(form()))],
+      ['too many reserve presses', () => (flow.limit.mockResolvedValue(false), reserveSeatAction(form()))],
+      ['a seat let go', () => (flow.limit.mockResolvedValue(true), releaseSeatAction(form()))],
+      ['nothing to let go', () => (flow.release.mockResolvedValue({ released: false }), releaseSeatAction(form()))],
+      ['too many let-go presses', () => (flow.limit.mockResolvedValue(false), releaseSeatAction(form()))],
+    ]
+    for (const [way, press] of ways) {
+      nav.markedChanged.length = 0
+      expect(await markedBeforeLeaving(press()), way).toEqual(['/fifth-seat'])
+    }
+  })
+
+  it('is left alone when the person is sent to join, or the page is not there for them', async () => {
+    flow.reserve.mockResolvedValue({ status: 'signed_out', joinHref: '/join?next=%2Ffifth-seat' })
+    expect(await markedBeforeLeaving(reserveSeatAction(form()))).toEqual([])
+    flow.reserve.mockResolvedValue({ status: 'closed' })
+    expect(await markedBeforeLeaving(reserveSeatAction(form()))).toEqual([])
   })
 })
 
