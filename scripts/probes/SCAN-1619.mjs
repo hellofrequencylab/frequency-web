@@ -14,6 +14,6 @@ if (!/GATED_BUILD_FILES, pathname\)\) \{[\s\S]{0,200}BUILD_FILE_ROUTE/.test(prox
 const routePath = 'app/(brief)/build/file/route.ts'
 if (!existsSync(routePath)) fail('no gated file route')
 const route = readFileSync(routePath, 'utf8')
-if (!/viewer\.isStaff && !viewer\.openable\.has\(item\)/.test(route)) fail('the file route does not ask the library gate')
+if (!/!viewer\.profileId \|\| !viewer\.openable\.has\(item\)/.test(route) || route.includes('viewer.isStaff')) fail('the file route does not ask the library gate')
 if (!route.includes("'public', 'downloads', 'frequency-coo-role-and-requirements.pdf'") || !route.includes("'public', 'downloads', 'frequency-coo-job-description.pdf'")) fail('the file route does not read each PDF by a literal path')
 console.log('ok')

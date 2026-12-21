@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from 'next'
 import { buildGate } from '@/app/(brief)/build/_library/gate'
+import { BRIEF_HTML } from './brief-html'
 import { HowBrief } from './how-brief'
 
 // /build/how (was /how, which now 308s here): the advisor briefing ("How Frequency works, and where the money comes from").
@@ -40,5 +41,6 @@ export const dynamic = 'force-dynamic'
 export default async function HowPage() {
   const locked = await buildGate('how')
   if (locked) return locked
-  return <HowBrief />
+  // Pass the document through the gated response so it stays out of public client chunks.
+  return <HowBrief html={BRIEF_HTML} />
 }

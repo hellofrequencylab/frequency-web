@@ -1,0 +1,20 @@
+{
+  "id": "LIVE-4597",
+  "title": "Require named approvals for private Build pages and the founding plan",
+  "lane": "live",
+  "priority": "P1",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "lib/build-access/access.ts",
+    "ref": "Owner request, 2026-12-21. Require fresh approval for all sensitive access."
+  },
+  "detail": "The library grants general access by invitation. Finance and Ownership now require per-account approval, as do individual personnel pages. Page, index and download authorization use a common item set. Add the gated founding plan and calculators, backed by private server settings. No changes to the existing ownership chapters or reservation system.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node --experimental-strip-types scripts/probes/live-4597-build-access.mjs",
+    "note": "Checks staff, broad roles, old links, admin approvals, revocation, file gates and calculator conservation."
+  },
+  "closed": "2026-12-21",
+  "wave": "W7"
+}
