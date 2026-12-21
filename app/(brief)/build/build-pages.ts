@@ -67,7 +67,7 @@ export const BUILD_PAGES: BuildPage[] = [
     href: '/build/ownership',
     kicker: 'Ownership proposal',
     title: 'The Fifth Seat',
-    summary: 'How the Women’s Council and a member cooperative could share ownership. Test the numbers for a season in Encinitas.',
+    summary: 'Women would lead Frequency. Members would own a fifth together and vote on how to use their share of profits.',
     image: '/brand/frequency/photos/boc-circle-sunset.jpg',
     imageAlt: 'A Circle gathering at sunset',
   },

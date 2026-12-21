@@ -16,14 +16,22 @@ describe('The Fifth Seat library page', () => {
     expect(buildGate).toHaveBeenCalledWith('ownership')
   })
 
-  it('renders every chapter and all four models for an invited reader', async () => {
+  it('keeps the proposal short and links to all four optional calculator views', async () => {
     vi.mocked(buildGate).mockResolvedValueOnce(null)
     const html = renderToStaticMarkup(await OwnershipPage())
     const { document } = new JSDOM(html).window
     expect(document.querySelector('h1')?.textContent).toBe('The Fifth Seat')
-    const links = document.querySelectorAll<HTMLAnchorElement>('article nav a')
-    expect(links).toHaveLength(5)
-    for (const link of links) expect(document.querySelector(link.hash)?.tagName).toBe('SECTION')
+    const brief = document.querySelector('article')!
+    expect(brief.querySelector('a[href="#numbers"]')?.textContent).toBe('Run the numbers')
+    expect(brief.querySelector('#numbers a[href="#pilot"]')?.textContent).toBe('Close calculator')
+    expect(Array.from(brief.querySelectorAll('dt strong'), share => share.textContent))
+      .toEqual(['60%', '20%', '20%'])
+    const summary = brief.cloneNode(true) as HTMLElement
+    summary.querySelector('#numbers')!.remove()
+    expect(summary.textContent).toContain('Women’s Council')
+    expect(summary.textContent).toContain('One person, one vote.')
+    expect(summary.textContent).toContain('attend twice for free')
+    expect(summary.textContent?.trim().split(/\s+/).length).toBeLessThan(200)
     const views = document.querySelectorAll('.seat-panel')
     expect(views).toHaveLength(4)
     expect(document.querySelectorAll('.seat-panel[data-active=true]')).toHaveLength(1)
