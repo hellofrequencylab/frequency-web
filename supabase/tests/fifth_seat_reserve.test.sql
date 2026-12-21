@@ -1,7 +1,7 @@
 -- LIVE-4599. One seat per person, the first link wins and is never one's own, and every change leaves a
 -- line in the log. Nothing here survives the rollback.
 begin;
-select plan(28);
+select plan(31);
 
 insert into auth.users(id, email, email_confirmed_at) values
   ('00000000-0000-4000-b444-000000045991', 'seat-a@example.test', now()),
@@ -48,9 +48,22 @@ select is((public.fifth_seat_release(current_setting('test.fs.c')::uuid) ->> 're
 select is((public.fifth_seat_reserve(current_setting('test.fs.a')::uuid, current_setting('test.fs.c')::uuid) ->> 'created')::boolean, true, 'a released seat comes back');
 select is((select invited_by from public.fifth_seats where profile_id = current_setting('test.fs.a')::uuid), current_setting('test.fs.b')::uuid, 'and it keeps the inviter it had');
 select is(
-  (select array_agg(e.kind order by e.created_at, e.kind) from public.fifth_seat_events e join public.fifth_seats s on s.id = e.seat_id where s.profile_id = current_setting('test.fs.a')::uuid),
-  array['released', 'reserved', 'reserved'],
-  'every change left one line: reserved, released, reserved');
+  (select array_agg(e.kind order by e.created_at) from public.fifth_seat_events e join public.fifth_seats s on s.id = e.seat_id where s.profile_id = current_setting('test.fs.a')::uuid),
+  array['reserved', 'released', 'reserved'],
+  'every change left one line, and the log sorts them as they happened: reserved, released, reserved');
+-- The order of the log. This whole file is one transaction, where the transaction clock stands still, so
+-- these three hold only because each line is stamped with the clock read under the seat's row.
+select is(
+  (select count(distinct e.created_at) from public.fifth_seat_events e join public.fifth_seats s on s.id = e.seat_id where s.profile_id = current_setting('test.fs.a')::uuid),
+  3::bigint, 'no two lines of one seat share a time, even inside one transaction');
+select is(
+  (select max(e.created_at) from public.fifth_seat_events e join public.fifth_seats s on s.id = e.seat_id where s.profile_id = current_setting('test.fs.a')::uuid and e.kind = 'reserved'),
+  (select reserved_at from public.fifth_seats where profile_id = current_setting('test.fs.a')::uuid),
+  'a reserved line carries the same instant as the seat''s place in line');
+select cmp_ok(
+  (select reserved_at from public.fifth_seats where profile_id = current_setting('test.fs.a')::uuid), '>',
+  (select max(e.created_at) from public.fifth_seat_events e join public.fifth_seats s on s.id = e.seat_id where s.profile_id = current_setting('test.fs.a')::uuid and e.kind = 'released'),
+  'a seat that comes back takes a new place in line, after the moment it was let go');
 select is(
   (select e.detail ->> 'mode' from public.fifth_seat_events e join public.fifth_seats s on s.id = e.seat_id where s.profile_id = current_setting('test.fs.b')::uuid),
   'new', 'a log line carries closed values only');

@@ -30,6 +30,25 @@ for (const test of ['supabase/tests/fifth_seats_access.test.sql', 'supabase/test
   if (!existsSync(test)) fail(`${test} is missing`)
 }
 
+// The order of the log. A line is stamped with the clock read while its transaction holds the seat's row,
+// never with the transaction's start: a let-go that opened first and finished last would otherwise sort
+// before the come-back it followed, and a count replayed from the log would disagree with the seats.
+for (const fn of ['fifth_seat_reserve', 'fifth_seat_release']) {
+  const at = sql.indexOf(`create or replace function public.${fn}(`)
+  const body = sql.slice(at, sql.indexOf('$$;', at)).replace(/--.*$/gm, '')
+  if (/\bnow\(\)|current_timestamp|transaction_timestamp|statement_timestamp/.test(body)) fail(`${fn} stamps with the start of its transaction: two overlapping changes to one seat could be logged out of order`)
+  if (!/for update;[\s\S]*clock_timestamp\(\)/.test(body)) fail(`${fn} does not hold the seat's row before it reads the clock for its log line`)
+  if (!/insert into public\.fifth_seat_events \([^)]*\bcreated_at\)/.test(body)) fail(`${fn} leaves the time of its log line to the column default`)
+}
+const seatTests = read('supabase/tests/fifth_seat_reserve.test.sql')
+for (const proof of [
+  'no two lines of one seat share a time, even inside one transaction',
+  "a reserved line carries the same instant as the seat''s place in line",
+  'a seat that comes back takes a new place in line, after the moment it was let go',
+]) {
+  if (!seatTests.includes(proof)) fail(`supabase/tests/fifth_seat_reserve.test.sql lost the proof: ${proof}`)
+}
+
 const core = read('lib/fifth-seat/core.ts')
 for (const name of ['canReserve', 'canMoveSeat', 'resolveInviter', 'countsTowardTest', 'tallySeats', 'pageAccess']) {
   if (!new RegExp(`export function ${name}\\b`).test(core)) fail(`lib/fifth-seat/core.ts does not export ${name}`)
@@ -42,6 +61,32 @@ for (const proof of ['one seat per person', 'never points at oneself', 'never in
 
 const record = read('lib/fifth-seat/reservations.ts')
 if (!record.startsWith("import 'server-only'")) fail('lib/fifth-seat/reservations.ts is not server-only')
+
+// A whole read. The numbers this file feeds decide things, so a long read starts each page where the last
+// one ended (a page counted by row number skips a row when an earlier one moves or goes), and it never
+// ends on a short page alone: the server may hand back fewer rows than a page asks for.
+const recordCode = record.replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/(^|[^:\\])\/\/.*$/gm, '$1')
+if (/\.range\(/.test(recordCode)) fail('lib/fifth-seat/reservations.ts pages by row number (.range): a seat that moves or an account that goes mid-read would shift a page')
+for (const reader of ['listSeats', 'listSeatEvents']) {
+  const at = recordCode.search(new RegExp(`async function ${reader}\\(`))
+  if (at < 0) fail(`lib/fifth-seat/reservations.ts has no ${reader}`)
+  const body = recordCode.slice(at, recordCode.indexOf('\n}\n', at))
+  if (!/count:\s*'exact'/.test(body)) fail(`${reader} does not ask how many rows are still to come, so a short page could pass for the last one`)
+  if (!/rowsAfter\(/.test(body) || !/wasLastPage\(/.test(body)) fail(`${reader} does not page by where the last page ended`)
+  if (!/throw tooLong\(/.test(body)) fail(`${reader} can stop at its page limit without an error`)
+  if (/\.length\s*<\s*PAGE/.test(body)) fail(`${reader} ends on a short page`)
+}
+const wholeReads = read('lib/fifth-seat/whole-reads.test.ts')
+for (const proof of [
+  'neither skips nor repeats a line when a page ends inside a run of lines stamped at the same instant',
+  'is still whole when the server hands back fewer rows than a page asks for',
+  'refuses a read that is too long, and never returns a part of it',
+  'skips nobody when an account is removed while the read runs',
+  'meets a seat that comes back mid-read once, as it is now, at its new place in line',
+  'refuses a short answer about people instead of quietly naming fewer of them',
+]) {
+  if (!wholeReads.includes(proof)) fail(`lib/fifth-seat/whole-reads.test.ts lost the proof: ${proof}`)
+}
 
 // One file touches the two tables. Anything else that names them in a query is a second door.
 const offenders = []

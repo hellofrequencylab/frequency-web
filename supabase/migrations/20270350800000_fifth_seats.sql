@@ -44,6 +44,12 @@ create index if not exists fifth_seat_events_actor on public.fifth_seat_events (
 -- all, and two taps at the same moment still make one seat. Service role only: the server passes the
 -- signed-in person's own profile id, never an id a browser supplied.
 --
+-- The order of the log. A line is stamped with the server clock read while its transaction holds the
+-- seat's row, never with the transaction's start. So the lines of one seat always sort in the order
+-- they took effect, even when a reserve and a let-go overlap, and a count replayed from the log
+-- (lib/fifth-seat/cutoff.ts) agrees with the seats themselves. A reserved line carries the same instant
+-- as the seat's place in line.
+--
 -- Reserve. A first ask makes the seat, with the inviter it arrived with (never the holder). A seat that
 -- was let go comes back as the same row with the inviter it already had. A seat already held is left
 -- exactly as it is and nothing is logged.
@@ -56,18 +62,30 @@ declare
   v_id uuid;
   v_invited boolean;
   v_mode text := 'new';
+  -- One reading of the clock for the seat and for its log line. A new seat has no earlier line to
+  -- sort against, so reading it here is safe; a seat that comes back reads it again below.
+  v_at timestamptz := clock_timestamp();
 begin
-  insert into public.fifth_seats (profile_id, invited_by, notify_ok_at)
-  values (p_profile_id, nullif(p_invited_by, p_profile_id), now())
+  insert into public.fifth_seats (profile_id, invited_by, reserved_at, notify_ok_at)
+  values (p_profile_id, nullif(p_invited_by, p_profile_id), v_at, v_at)
   on conflict (profile_id) do nothing
   returning id, invited_by is not null into v_id, v_invited;
 
   if v_id is null then
-    update public.fifth_seats
-    set status = 'reserved', reserved_at = now(), notify_ok_at = now()
+    -- Hold the row before reading the clock: whoever changed this seat last has finished by now, so
+    -- this line is stamped after every line already in the seat's log.
+    select id into v_id
+    from public.fifth_seats
     where profile_id = p_profile_id and status = 'released'
-    returning id, invited_by is not null into v_id, v_invited;
-    v_mode := 'again';
+    for update;
+    if v_id is not null then
+      v_at := clock_timestamp();
+      update public.fifth_seats
+      set status = 'reserved', reserved_at = v_at, notify_ok_at = v_at
+      where id = v_id
+      returning invited_by is not null into v_invited;
+      v_mode := 'again';
+    end if;
   end if;
 
   if v_id is null then
@@ -75,8 +93,8 @@ begin
     return jsonb_build_object('seat_id', v_id, 'created', false);
   end if;
 
-  insert into public.fifth_seat_events (seat_id, kind, actor_profile_id, detail)
-  values (v_id, 'reserved', p_profile_id, jsonb_build_object('mode', v_mode, 'invited', v_invited));
+  insert into public.fifth_seat_events (seat_id, kind, actor_profile_id, detail, created_at)
+  values (v_id, 'reserved', p_profile_id, jsonb_build_object('mode', v_mode, 'invited', v_invited), v_at);
   return jsonb_build_object('seat_id', v_id, 'created', true);
 end;
 $$;
@@ -93,17 +111,19 @@ as $$
 declare
   v_id uuid;
 begin
-  update public.fifth_seats
-  set status = 'released'
+  -- Hold the row first, then read the clock for the line (see "The order of the log" above).
+  select id into v_id
+  from public.fifth_seats
   where profile_id = p_profile_id and status = 'reserved'
-  returning id into v_id;
+  for update;
 
   if v_id is null then
     return jsonb_build_object('seat_id', null, 'released', false);
   end if;
 
-  insert into public.fifth_seat_events (seat_id, kind, actor_profile_id)
-  values (v_id, 'released', p_profile_id);
+  update public.fifth_seats set status = 'released' where id = v_id;
+  insert into public.fifth_seat_events (seat_id, kind, actor_profile_id, created_at)
+  values (v_id, 'released', p_profile_id, clock_timestamp());
   return jsonb_build_object('seat_id', v_id, 'released', true);
 end;
 $$;

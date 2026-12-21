@@ -62,8 +62,45 @@ export function seatPersonCard(person: SeatPerson): SeatPersonCard {
 
 const SEAT_COLUMNS = 'id, profile_id, status, invited_by, reserved_at, notify_ok_at'
 const PAGE = 1000
-const MAX_PAGES = 20
+/** The most pages one read may take. A read that needs more stops with an error, never with a short answer. */
+const MAX_PAGES = 40
 const ID_CHUNK = 200
+
+// ── Reading a whole table ────────────────────────────────────────────────────────────────────────────
+// The numbers this file feeds decide things (the line of 300, a frozen read), so a long read has two rules.
+//
+// 1. A PAGE STARTS WHERE THE LAST ONE ENDED, never at a row number. A seat that comes back mid-read moves to
+//    the end of the line, and an account that is removed takes its rows with it. Either one shifts every row
+//    number after it, so a numbered page would skip a row or read one twice. A page that starts after the
+//    last row it saw cannot be shifted.
+// 2. A READ NEVER ENDS ON A GUESS. The server may hand back fewer rows than a page asks for, so a short page
+//    does not mean the end. Each page also asks how many rows were still to come, and the read ends when it
+//    has them all. One that would need more than MAX_PAGES throws: a short count must not pass for a whole one.
+
+/** Where a page ended: the time it is ordered by, exactly as the database wrote it, and the row's id. */
+interface PageEnd {
+  at: string
+  id: string
+}
+
+/** The rows after `end`, as a filter. The time is quoted because it carries a colon, a dot and a plus sign. */
+function rowsAfter(column: 'reserved_at' | 'created_at', end: PageEnd): string {
+  return `${column}.gt."${end.at}",and(${column}.eq."${end.at}",id.gt.${end.id})`
+}
+
+/** `left` is how many rows were still to come when this page was asked for, or null when the server did not say. */
+function wasLastPage(got: number, left: number | null): boolean {
+  return got === 0 || (left !== null && got >= left)
+}
+
+function tooLong(table: string): Error {
+  return new Error(`${table} read needs more than ${MAX_PAGES} pages: raise MAX_PAGES in lib/fifth-seat/reservations.ts`)
+}
+
+/** A one-request read: the server matched `matched` rows and handed back `got`. Fewer than it should is an error, not an answer. */
+function refuseShortAnswer(table: string, got: number, matched: number | null, most: number): void {
+  if (matched !== null && got < Math.min(matched, most)) throw new Error(`${table} read came back short: ${got} of ${matched} rows`)
+}
 
 interface SeatRow {
   id: string
@@ -72,6 +109,14 @@ interface SeatRow {
   invited_by: string | null
   reserved_at: string
   notify_ok_at: string | null
+}
+
+interface EventRow {
+  id: string
+  seat_id: string
+  kind: string
+  actor_profile_id: string | null
+  created_at: string
 }
 
 function toSeat(row: SeatRow): FifthSeat | null {
@@ -147,53 +192,69 @@ export async function releaseSeat(profileId: string): Promise<{ released: boolea
 /** Every seat, first in line first, whatever its status. Callers filter with `holdsSeat`. */
 async function listSeats(): Promise<FifthSeat[]> {
   const db = createAdminClient()
-  const seats: FifthSeat[] = []
-  for (let page = 0; page < MAX_PAGES; page++) {
-    const { data, error } = await db
-      .from('fifth_seats')
-      .select(SEAT_COLUMNS)
+  // By id: a seat that came back while the read ran is met twice, and the later meeting is the true one.
+  const seats = new Map<string, FifthSeat>()
+  let end: PageEnd | null = null
+  for (let page = 0; ; page++) {
+    if (page === MAX_PAGES) throw tooLong('fifth_seats')
+    const from = db.from('fifth_seats').select(SEAT_COLUMNS, { count: 'exact' })
+    const { data, count, error } = await (end ? from.or(rowsAfter('reserved_at', end)) : from)
       .order('reserved_at', { ascending: true })
       .order('id', { ascending: true })
-      .range(page * PAGE, page * PAGE + PAGE - 1)
+      .limit(PAGE)
     if (error) throw new Error(`fifth_seats read failed: ${error.message}`)
-    for (const row of data ?? []) {
+    const rows: SeatRow[] = data ?? []
+    for (const row of rows) {
       const seat = toSeat(row)
-      if (seat) seats.push(seat)
+      if (!seat) continue
+      seats.delete(seat.id)
+      seats.set(seat.id, seat)
     }
-    if ((data ?? []).length < PAGE) break
+    if (wasLastPage(rows.length, count)) break
+    const lastRow = rows[rows.length - 1]
+    end = { at: lastRow.reserved_at, id: lastRow.id }
   }
-  return seats
+  return [...seats.values()]
 }
 
-/** The seats of the people who arrived on this person's link, first in line first. */
+/** The seats of the people who arrived on this person's link, first in line first. One page: the first 1,000. */
 export async function listSeatsInvitedBy(profileId: string): Promise<FifthSeat[]> {
-  const { data, error } = await createAdminClient()
+  const { data, count, error } = await createAdminClient()
     .from('fifth_seats')
-    .select(SEAT_COLUMNS)
+    .select(SEAT_COLUMNS, { count: 'exact' })
     .eq('invited_by', profileId)
     .order('reserved_at', { ascending: true })
     .limit(PAGE)
   if (error) throw new Error(`fifth_seats read failed: ${error.message}`)
-  return (data ?? []).map(toSeat).filter((seat): seat is FifthSeat => seat !== null)
+  const rows: SeatRow[] = data ?? []
+  refuseShortAnswer('fifth_seats', rows.length, count, PAGE)
+  return rows.map(toSeat).filter((seat): seat is FifthSeat => seat !== null)
 }
 
-/** The whole log, oldest first. What a read at a cut-off replays (lib/fifth-seat/cutoff.ts). */
+/**
+ * The whole log, oldest first. What a read at a cut-off replays (lib/fifth-seat/cutoff.ts). The database
+ * does the ordering, to the microsecond it stamped each line with; nothing here sorts by a parsed time.
+ */
 export async function listSeatEvents(): Promise<FifthSeatEvent[]> {
   const db = createAdminClient()
   const events: FifthSeatEvent[] = []
-  for (let page = 0; page < MAX_PAGES; page++) {
-    const { data, error } = await db
-      .from('fifth_seat_events')
-      .select('id, seat_id, kind, actor_profile_id, created_at')
+  let end: PageEnd | null = null
+  for (let page = 0; ; page++) {
+    if (page === MAX_PAGES) throw tooLong('fifth_seat_events')
+    const from = db.from('fifth_seat_events').select('id, seat_id, kind, actor_profile_id, created_at', { count: 'exact' })
+    const { data, count, error } = await (end ? from.or(rowsAfter('created_at', end)) : from)
       .order('created_at', { ascending: true })
       .order('id', { ascending: true })
-      .range(page * PAGE, page * PAGE + PAGE - 1)
+      .limit(PAGE)
     if (error) throw new Error(`fifth_seat_events read failed: ${error.message}`)
-    for (const row of data ?? []) {
+    const rows: EventRow[] = data ?? []
+    for (const row of rows) {
       if (!isFifthSeatEventKind(row.kind)) continue
       events.push({ id: row.id, seatId: row.seat_id, kind: row.kind, actorProfileId: row.actor_profile_id, createdAt: row.created_at })
     }
-    if ((data ?? []).length < PAGE) break
+    if (wasLastPage(rows.length, count)) break
+    const lastRow = rows[rows.length - 1]
+    end = { at: lastRow.created_at, id: lastRow.id }
   }
   return events
 }
@@ -204,11 +265,12 @@ export async function loadSeatPeople(profileIds: readonly string[]): Promise<Map
   const people = new Map<string, SeatPerson>()
   const db = createAdminClient()
   for (let start = 0; start < ids.length; start += ID_CHUNK) {
-    const { data, error } = await db
+    const { data, count, error } = await db
       .from('profiles')
-      .select('id, display_name, handle, avatar_url, created_at, web_role, directory_visible, ghost_mode, suspended_at')
+      .select('id, display_name, handle, avatar_url, created_at, web_role, directory_visible, ghost_mode, suspended_at', { count: 'exact' })
       .in('id', ids.slice(start, start + ID_CHUNK))
     if (error) throw new Error(`profiles read failed: ${error.message}`)
+    refuseShortAnswer('profiles', (data ?? []).length, count, ID_CHUNK)
     for (const row of data ?? []) {
       people.set(row.id, {
         id: row.id,
