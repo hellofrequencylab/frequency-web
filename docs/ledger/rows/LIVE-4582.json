@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-4582",
+  "title": "Let authors choose one personal layout preference in Vera across website and Space editors",
+  "lane": "live",
+  "priority": "P1",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "components/builder/vera/vera-layout-memory.tsx",
+    "ref": "Daniel requested voluntary Vera learning in native authoring. Frequency Control claims #4306 comments 7893999046 and 7894841667."
+  },
+  "detail": "Check, remember or forget the name of a reviewed layout. No page text or Space identity enters memory. Only a named preset bearing editor provenance can be replaced. The server verifies the signed-in member, the consent generation and the reviewed revision, then checks what was actually saved. The preference never auto-applies. Existing Settings controls can inspect or erase it. No provider, schema or billing changes. Requires the LIVE-4554 consent guard. Live persistence and database-level opt-out concurrency remain unverified.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/vera/layout-memory.mjs",
+    "evidence": "Failed before wiring on 9b3c456fc. Eight local server and control tests pass with simulated session and storage. Covers stale revisions, opt-out, unrelated personal details, account changes, erase and readback. Two additional consent race cases failed before the fix. Three now pass in layout-memory-epoch.test.ts, including the final write guard. Both Space editors and website authoring passed offline at 390, 1280, 1440, 1920 and 2000 pixels with simulated persistence.",
+    "checked": "2026-12-20"
+  },
+  "closed": "2026-12-20",
+  "wave": "W7"
+}

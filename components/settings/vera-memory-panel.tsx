@@ -8,7 +8,7 @@ import { Input } from '@/components/ui/field'
 import { Button } from '@/components/ui/button'
 
 const labels = { interests: 'Interest', goals: 'Goal', neighborhood: 'Neighborhood', constraints: 'Preference' }
-const sources = { settings: 'Edited here', intake: 'Getting started', chat: 'Chat' }
+const sources = { editor: 'Page editor', settings: 'Edited here', intake: 'Getting started', chat: 'Chat' }
 
 export function VeraMemoryPanel() {
   const [memory, setMemory] = useState<MemoryReview | null>()
@@ -46,7 +46,7 @@ export function VeraMemoryPanel() {
     <section className="space-y-3 py-3">
       <h3 className="text-body-sm font-bold text-text">What Vera remembers</h3>
       <p className="text-body-sm text-muted">
-        Changes apply to new chats. Your profile and current conversation stay as they are.
+        Changes apply to new chats and the next time you check your saved layout. Your profile and current conversation stay as they are.
       </p>
       <Button type="button" variant="secondary" disabled={pending} onClick={() => review()}>
         {memory === undefined ? 'Review saved details' : 'Refresh details'}

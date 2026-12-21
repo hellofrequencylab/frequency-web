@@ -27,8 +27,11 @@ const spaceStyles = {
 
 // Space uses native controls. Only the website editor imports its rail stylesheet.
 export function AuthoringForm({
-  destinations, first, reviewing, onPreview, onClear, onAccept, onClose, spacePreview, styles = spaceStyles,
-}: AuthoringProps & { styles?: Readonly<Record<string, string>> }) {
+  destinations, first, reviewing, onPreview, onClear, onAccept, onClose, spacePreview, styles = spaceStyles, renderMemory,
+}: AuthoringProps & {
+  styles?: Readonly<Record<string, string>>
+  renderMemory: (choice: Layout | null, buttonClass: string) => ReactNode
+}) {
   const space = spacePreview !== undefined
   const { btn, primary } = styles
   const [words, setWords] = useState<AuthorWords>({ title: '', lead: '', story: '', invite: '', button: '', page: '' })
@@ -79,6 +82,7 @@ export function AuthoringForm({
         ))}
       </div>
       <p role="status" className={styles.status}>{error || (reviewing ? reviewHint : 'Pick a layout to preview your words before adding them.')}</p>
+      {renderMemory(reviewing ? layout : null, btn)}
       {spacePreview}
       <div className={styles.actions}>
         {reviewing && <button type="button" className={btn} onClick={onClear}>Show original</button>}
