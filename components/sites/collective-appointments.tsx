@@ -47,21 +47,21 @@ const currentDates = () => {
 const dayName = (d:string) => formatDateWeekday(d+'T12:00Z','UTC')
 const calendarMonth = new Intl.DateTimeFormat('en-US',{month:'long',year:'numeric',timeZone:'UTC'})
 
-export function CollectiveAppointments({ roster, origin, children }: {
-  roster: Practitioner[]; origin: string; children?: ReactNode
+export function CollectiveAppointments({ roster, origin, children, home = false }: {
+  roster: Practitioner[]; origin: string; children?: ReactNode; home?: boolean
 }) {
   const [sessions, showSessions] = useState(!children)
   if (!roster.length) return children ?? null
-  return <div id="appointments" className={css.shell}>
+  return <div id="appointments" className={css.shell} data-home={home || undefined}>
     {children && <div className={css.switcher} role="group" aria-label="Booking type">
       <button type="button" aria-pressed={!sessions} onClick={() => showSessions(false)}>Rent a room</button>
       <button type="button" aria-pressed={sessions} onClick={() => showSessions(true)}>Book a session</button>
     </div>}
-    {sessions ? <Appointments roster={roster} origin={origin}/> : children}
+    {sessions ? <Appointments roster={roster} origin={origin} home={home}/> : children}
   </div>
 }
 
-function Appointments({ roster, origin }: { roster: Practitioner[]; origin: string }) {
+function Appointments({ roster, origin, home }: { roster: Practitioner[]; origin: string; home: boolean }) {
   const [today, first] = useSyncExternalStore(subscribeClock,currentDates,()=>'|').split('|')
   const [picked, chooseDay] = useState('')
   const [week, setWeek] = useState(0)
@@ -121,8 +121,9 @@ function Appointments({ roster, origin }: { roster: Practitioner[]; origin: stri
   return <section className={css.booking} aria-label="Practitioner appointments">
     <div className={css.layout}>
       <div className={css.intro}>
-        <span className={css.kicker}>Healing Collective · Carlsbad</span>
+        <span className={css.kicker}>{home ? 'One to one' : 'Healing Collective · Carlsbad'}</span>
         <h2>Book a <em>session.</em></h2>
+        {home && <p className={css.welcome}>Choose a practice and a time that suits you. We’ll be in touch to confirm your visit.</p>}
         <div className={css.practices} role="group" aria-label="Practice">
           {practices.map((p,i)=><button type="button" key={p.name} aria-pressed={i===kind} onClick={()=>selectPractice(i)}>
             <PracticeMark index={i}/>{p.name}{kind===i&&<Check size={17} aria-hidden="true"/>}
@@ -140,10 +141,10 @@ function Appointments({ roster, origin }: { roster: Practitioner[]; origin: stri
             </Select>
           </label>
         </div>
-        <div className={css.hint}>
+        {(!home || !!visit?.cents) && <div className={css.hint}>
           {visit?.cents ? <strong>{price} · {minutes} min</strong> : null}
-          <p>We’ll match your practitioner with the right room.</p>
-        </div>
+          {!home && <p>We’ll match your practitioner with the right room.</p>}
+        </div>}
       </div>
       <div className={css.calendar} aria-busy={loaded?.id!==id}>
         <div className={css.line}>
@@ -240,6 +241,6 @@ function Appointments({ roster, origin }: { roster: Practitioner[]; origin: stri
     </>}
     {error&&!dialog&&<p className={css.notice} role="alert">{error}</p>}
     {sent&&<p className={css.notice} role="status">{sent}</p>}
-    <div className={css.foot}><a href={origin+roomPath+'?view=practice'}>Manage my practitioner hours ↗</a></div>
+    {!home && <div className={css.foot}><a href={origin+roomPath+'?view=practice'}>Manage my practitioner hours ↗</a></div>}
   </section>
 }

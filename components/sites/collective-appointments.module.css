@@ -6,6 +6,21 @@
   font-family: var(--shk-font-sans);
   color: var(--shk-ink);
 }
+/* Align the embedded picker with the photo grid. The site already
+   reserves space above hash destinations for its sticky header. */
+.shell[data-home][id] {
+  width: min(var(--shk-container), calc(100% - 2 * var(--shk-gutter)));
+  padding: 0;
+  scroll-margin-top: 16px;
+}
+.shell[data-home] .intro h2 { margin-bottom: 12px; }
+.welcome {
+  margin: 0 0 20px;
+  max-width: 46ch;
+  font: 400 clamp(15px, 1.25vw, 17px)/1.55 var(--shk-font-sans);
+  color: var(--shk-ink-muted);
+  text-wrap: pretty;
+}
 .switcher {
   display: flex;
   margin: 0 auto 12px;

@@ -1,3 +1,4 @@
+import type { ReactElement } from 'react'
 import type { Config, Data } from '@/lib/page-editor/types'
 import { cleanSectionAnchor, patchSectionBase } from '@/lib/sites/editor/state'
 import { ShearPractice } from './shear-practice'
@@ -15,13 +16,41 @@ const destinations: Record<string, [string, string, string]> = {
   visit: ['RoleContact', 'write', 'Write to us'],
 }
 
-export function collectiveDisplay<T extends { slug: string; doc: Data }>(page: T, registry: Config) {
+function insertAfter(registry: Config, block: Data['content'][number], extra: ReactElement): Config {
+  const original = registry.components[block.type]
+  const id = block.props.id
+  if (!id || !original) return registry
+  const Section = original.render
+  return { ...registry, components: { ...registry.components, [block.type]: {
+    ...original,
+    render: props => <><Section {...props} />{props.id === id && extra}</>,
+  } } }
+}
+
+export function collectiveDisplay<T extends { slug: string; doc: Data }>(page: T, registry: Config, homeAppointments?: ReactElement | null) {
   const { slug } = page
   let { doc } = page
   let config = registry
   const target = Object.hasOwn(destinations, slug) ? destinations[slug] : null
   const hero = doc.content.find(block => block.type === 'RoleHero')
-  if (!target || !hero) return { page, config }
+  if (!hero) return { page, config }
+  if (slug === 'home' && homeAppointments) {
+    // Keep the opening photo and the three ways to visit together. If the
+    // owner removes the cards, the scheduler still follows the hero.
+    const cards = doc.content.find(block => block.type === 'RoleOfferings' && block.props.variant === 'cards')
+    config = insertAfter(registry, cards ?? hero, homeAppointments)
+    if (config === registry) return { page, config }
+    // Both booking links retain their directory fallback when no roster is published.
+    const content = doc.content.map(block => {
+      const { props } = block
+      if ((block !== hero && block.type !== 'RoleStory') ||
+          props.primaryHref !== '~/practitioners' || props.primaryLabel !== 'Book a session') return block
+      return { ...block, props: { ...props, primaryHref: '#appointments' } }
+    })
+    if (content.every((block, index) => block === doc.content[index])) return { page, config }
+    return { page: { ...page, doc: { ...doc, content } }, config }
+  }
+  if (!target) return { page, config }
   const [kind, defaultAnchor, action] = target
   const section = doc.content.find(block => block.type === kind)
   const id = section?.props.id
@@ -32,15 +61,7 @@ export function collectiveDisplay<T extends { slug: string; doc: Data }>(page: T
   // membership page that has no comparison. The contact form uses the existing lead inbox.
   const plan = slug === 'memberships' && doc.content.find(b => b.type === 'RoleMembership')
   const after = plan && (doc.content.find(b => b.type === 'RoleStatement') ?? plan)
-  const original = after && registry.components[after.type]
-  if (after && after.props.id && original) {
-    const Section = original.render
-    const targetId = after.props.id
-    config = { ...registry, components: { ...registry.components, [after.type]: {
-      ...original,
-      render: props => <><Section {...props} />{props.id === targetId && <ShearPractice />}</>,
-    } } }
-  }
+  if (after) config = insertAfter(registry, after, <ShearPractice />)
 
   const content = doc.content.map(block => {
     const p = block.props

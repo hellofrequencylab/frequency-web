@@ -1,6 +1,6 @@
 // The /build pages built in code. One entry per page. Since the library gate (LIVE-3691) the index lists
 // build_items rows, not this list; this stays the record of which coded pages exist, and /admin/build-access
-// warns when one has no build_items row (a page with no row can never be opened by anyone but staff).
+// warns when one has no build_items row (a page with no row stays closed).
 // A page here must carry LINK_ONLY_ROBOTS, call buildGate and be in PRIVATE_PAGES (lib/how/brief-events.ts);
 // it must never be in app/sitemap.ts or the site nav.
 import { chapters as ownershipChapters } from './ownership/chapters'
@@ -63,6 +63,14 @@ export const BUILD_PAGES: BuildPage[] = [
     summary: "Who decides, who runs it, who holds it and who owns it: the Women's Council, the COO, the Janitor and the builders, with the org chart, personnel and open decisions.",
     image: '/brand/frequency/photos/day-meditation-circle.jpg',
     imageAlt: 'A meditation circle outdoors in daylight',
+  },
+  {
+    href: '/build/founding',
+    kicker: 'The Fifth Seat',
+    title: 'Founding plan',
+    summary: 'The invitation, the business plans, community ownership and a seasonal calculator.',
+    image: '/brand/frequency/photos/day-meditation-circle.jpg',
+    imageAlt: 'Neighbors in an outdoor meditation circle',
   },
   ...ownershipChapters,
   {

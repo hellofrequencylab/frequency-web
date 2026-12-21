@@ -24,9 +24,12 @@ kept out of `app/sitemap.ts`, the site nav and `app/robots.ts` DISALLOW (a block
 | `/build/governance/coo/job-description` | Frequency COO Job Description (owner copy verbatim, LIVE-3693), plus the PDF at `/downloads/frequency-coo-job-description.pdf`; Job descriptions shelf, item `coo-job` | `app/(brief)/build/governance/coo/job-description/` (built on the COO page shell) |
 
 **Gated (LIVE-3691, owner 2026-12-13).** Every page here sits behind the library gate: `buildGate(slug)`
-(`app/(brief)/build/_library/gate.tsx`) runs first and the page is force-dynamic. Staff open everything; anyone else
-needs a grant from an invite link (`/build/i/<token>`) for a role (collab, founder), a shelf or the page
-itself, recorded in `build_access_grants` and managed on `/admin/build-access`. Shelves and items are rows
+(`app/(brief)/build/_library/gate.tsx`) runs first and the page is force-dynamic. Sign in first. Invites and staff
+access cover only standard pages listed in `lib/build-access/access.ts`. New pages default to private.
+At `/admin/build-access` an admin can approve a specific account for Finance, Ownership, or one
+individual page. The review roles have no invite links. Personnel pages require individual grants.
+Check for overlapping grants when revoking access. Keep sensitive values out of Git and client bundles.
+The server reads `build_access_grants` again on each request, including PDF downloads. Shelves and items are rows
 (`build_categories`, `build_items`); the index lists only what the viewer holds, in the Stage chrome of
 `app/(brief)/build/_library/library.css`. A page added under `/build` needs a `build_items` row and its gate call.
 

@@ -1,7 +1,6 @@
 'use client'
 
 import { useEffect, useRef } from 'react'
-import { BRIEF_HTML } from './brief-html'
 import { computeBrief, briefValue, isBriefKey, BRIEF_DEFAULTS, type BriefState } from '@/lib/how/brief-calc'
 import { startBriefTracker } from '@/lib/how/brief-tracker'
 import { startBriefMotion } from './brief-motion'
@@ -10,7 +9,7 @@ import './brief.css'
 // The brief is authored as one static document (brief-html.ts, generated from the design) and
 // hydrated here: sliders drive the two calculators, the side rail follows the reader, and the
 // tracker records engagement. Server-rendered with the default numbers, so first paint is complete.
-export function HowBrief() {
+export function HowBrief({ html }: { html: string }) {
   const ref = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -51,11 +50,11 @@ export function HowBrief() {
       stopMotion()
       tracker.stop()
     }
-  }, [])
+  }, [html])
 
   return (
     <>
-      <div ref={ref} className="w-full" dangerouslySetInnerHTML={{ __html: BRIEF_HTML }} />
+      <div ref={ref} className="w-full" dangerouslySetInnerHTML={{ __html: html }} />
     </>
   )
 }

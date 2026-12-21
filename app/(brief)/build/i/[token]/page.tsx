@@ -30,12 +30,12 @@ export default async function BuildInvitePage({ params }: { params: Promise<{ to
         soft="has closed."
         actions={
           <>
-            <a className="bl-btn bl-iri" href={BUILD_CONTACT}>Ask for a new link</a>
+            <a className="bl-btn bl-iri" href={BUILD_CONTACT}>Request access</a>
             <Link className="bl-btn bl-ghost" href="/build">Open the library</Link>
           </>
         }
       >
-        <p>Invite links can be replaced. Ask whoever sent it for the new one.</p>
+        <p>Ask for a current invite. For private pages, ask an admin to approve your @handle.</p>
       </BuildPanel>
     </BuildShell>
   )
