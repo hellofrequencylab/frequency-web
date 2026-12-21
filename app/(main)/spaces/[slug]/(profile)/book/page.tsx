@@ -82,7 +82,9 @@ export default async function SpaceActionPage({
   const viewerProfileId = await getMyProfileId()
   const space = await getVisibleSpaceBySlug(slug, viewerProfileId)
   if (!space) notFound()
-  if (space.slug === 'shearkarma' && readWebsitePublished(space.preferences)) {
+  // BOOK-036: only the plain Book door moves to the Collective calendar. A link that names one service
+  // (`?service=<id>`, BOOK-013) still opens that service here, with any `?at` time it carried.
+  if (!serviceId && space.slug === 'shearkarma' && readWebsitePublished(space.preferences)) {
     const href = collectiveSpaceLink(space.slug, publishedWebsiteSnapshot(space.preferences), 'practitioners')
     if (href) redirect(href)
   }
