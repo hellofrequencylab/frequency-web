@@ -13,7 +13,7 @@ const title = 'The Fifth Seat · Frequency library'
 const description = 'A private chapter in the Frequency library. Sign in with an approved account.'
 export const metadata: Metadata = {
   title, description, robots: LINK_ONLY_ROBOTS, referrer: 'no-referrer',
-  openGraph: { title, description }, twitter: { title, description },
+  openGraph: { title, description, type: 'article', siteName: 'Frequency', locale: 'en_US', url: '/build/founding' }, twitter: { title, description },
 }
 
 function Copy({ lines }: { lines: string[] }) {

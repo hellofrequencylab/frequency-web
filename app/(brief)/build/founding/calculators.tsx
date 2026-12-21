@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { Input } from '@/components/ui/field'
 import { allocate, estimate, whole } from './math'
 import type { Proposal } from './proposal'
 
@@ -46,7 +47,7 @@ export function Business({ plans, unit }: Pick<Model, 'plans' | 'unit'>) {
       <label htmlFor="fp-extra">Extra shares at {usd(unit)} each</label>
       <div className="fp-step">
         <button type="button" aria-label="Remove one extra share" disabled={!count} onClick={() => change(String(count - 1))}>−</button>
-        <input id="fp-extra" value={extra} inputMode="numeric" aria-invalid={!example} onFocus={(e) => e.currentTarget.select()} onChange={(e) => change(e.target.value)} />
+        <Input id="fp-extra" value={extra} inputMode="numeric" aria-invalid={!example} onFocus={(e) => e.currentTarget.select()} onChange={(e) => change(e.target.value)} />
         <button type="button" aria-label="Add one extra share" disabled={n === null || !estimate(plan.annual, unit, String(count + 1))} onClick={() => change(String(count + 1))}>+</button>
       </div>
       <div aria-live="polite" aria-atomic="true">
@@ -82,7 +83,7 @@ export function Season({ months, split, examples }: Pick<Model, 'months' | 'spli
         {fields.map((label, i) => (
           <div key={label}>
             <label htmlFor={'fp-field-' + i}>{label} ($)</label>
-            <input id={'fp-field-' + i} inputMode="numeric" value={values[i]} aria-invalid={whole(values[i]) === null}
+            <Input id={'fp-field-' + i} inputMode="numeric" value={values[i]} aria-invalid={whole(values[i]) === null}
               onFocus={(e) => e.currentTarget.select()} onChange={(e) => setValues(values.map((v, j) => i === j ? e.target.value : v))} />
           </div>
         ))}
