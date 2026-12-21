@@ -10,8 +10,8 @@ export function isShearCollectiveSite(slug: string | undefined, website: (Pick<W
 }
 
 // Exact former public paths only. New products, plans and writing remain routable.
-const previousDoors = new Map<string, 'visit' | 'memberships' | 'shop' | 'gone' | 'gatherings'>([
-  ['book', 'visit'],
+const previousDoors = new Map<string, 'practitioners' | 'visit' | 'memberships' | 'shop' | 'gone' | 'gatherings'>([
+  ['book', 'practitioners'],
   ['spotlight', 'gatherings'],
   ['contact', 'visit'],
   ['join/efe47aad-fe7f-4e4d-bc3a-5df42a1c4a91', 'memberships'],
@@ -28,4 +28,15 @@ const previousDoors = new Map<string, 'visit' | 'memberships' | 'shop' | 'gone' 
 
 export function shearCollectiveDestination(page: string, item?: string) {
   return previousDoors.get((item ? page + '/' + item : page).toLowerCase()) ?? null
+}
+
+// The Collective uses one calendar for room and practitioner availability.
+// Only the two public entry points move. Existing booking and order management stay on Frequency.
+export function collectiveSpaceLink(
+  slug: string,
+  site: Parameters<typeof isShearCollectiveSite>[1],
+  page: 'practitioners' | 'memberships',
+) {
+  if (!isShearCollectiveSite(slug, site) || !site?.pages?.some(p => p.slug === page)) return null
+  return 'https://shearkarma.frequencylocal.com/' + page + (page === 'practitioners' ? '#appointments' : '')
 }

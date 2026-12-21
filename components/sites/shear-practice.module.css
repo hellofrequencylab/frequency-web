@@ -77,3 +77,15 @@
 .practice :focus-visible,.dialog :focus-visible,.trigger:focus-visible {outline:2px solid var(--shk-focus);outline-offset:4px}
 .box :focus-visible {outline-color:var(--shk-on-deep)}
 @media(max-width:780px){.practice{grid-template-columns:1fr}.intro h2{font-size:clamp(38px,9.5vw,52px)}.side{width:100%}.steps{margin-block:18px}.intro em{display:inline}}
+
+.practice, .side, .box { min-width:0; }
+.side { overflow:hidden; border:1px solid var(--shk-line); }
+.box { background-position:center; background-size:cover; }
+.practice :is(a,button,summary):focus-visible { outline:2px solid currentColor; outline-offset:3px; }
+.practice .options button { min-height:44px; }
+@media(max-width:540px) {
+  .practice .box { padding:22px 18px; }
+  .practice .options { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); width:100%; }
+  .practice .options button { padding-inline:6px; }
+  .practice .ask :is(input,textarea,select) { min-width:0; max-width:100%; font-size:16px; }
+}

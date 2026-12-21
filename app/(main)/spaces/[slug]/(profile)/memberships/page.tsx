@@ -1,3 +1,6 @@
+import { collectiveSpaceLink } from '@/lib/sites/shear-collective'
+import { publishedWebsiteSnapshot } from '@/lib/sites/editor/state'
+import { readWebsitePublished } from '@/lib/spaces/website'
 import type { Metadata } from 'next'
 import { Suspense } from 'react'
 import { notFound, redirect } from 'next/navigation'
@@ -60,6 +63,10 @@ export default async function SpaceMembershipsPage({ params }: { params: Promise
   // ENABLED, the same fail-open the nav and every sibling route use.
   const def = spaceFunctionDef('memberships')
   if (def && !spaceFunctionEnabled(space, def)) redirect(`/spaces/${slug}`)
+  if (space.slug === 'shearkarma' && readWebsitePublished(space.preferences)) {
+    const href = collectiveSpaceLink(space.slug, publishedWebsiteSnapshot(space.preferences), 'memberships')
+    if (href) redirect(href)
+  }
   setActiveSpace(space)
 
   return (

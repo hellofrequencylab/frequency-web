@@ -96,4 +96,39 @@
 .roomRow { display:grid;grid-template-columns:48px minmax(0,1fr);align-items:center;gap:8px;border-bottom:1px solid var(--shk-line);padding-block:5px }
 .wrap .roomRow button {background:transparent;border:0;box-shadow:none;padding:6px 0;color:var(--shk-primary);margin:0}
 .wrap .roomRow button.room[aria-pressed=true] {background:none;color:var(--shk-ink);box-shadow:none}
-.roomRow button[aria-pressed=true] strong {text-decoration:underline;text-underline-offset:4px}
+.roomRow button[aria-pressed=true] strong {color:var(--shk-primary)}
+.wrap[data-rentals] { width: 100%; padding: clamp(16px,2.3vw,32px) 0 0; margin-bottom:clamp(28px,4vw,60px); }
+.wrap[data-rentals] .header { padding-inline: 4px; }
+.wrap[data-rentals] .header h2 { font-size:clamp(38px,4.2vw,62px); }
+.wrap[data-rentals] .layout {
+  border:1px solid var(--shk-line);
+  border-radius:clamp(22px,2.5vw,34px);
+  background:var(--shk-surface);
+  gap:0; align-items:stretch; overflow:hidden;
+  grid-template-columns:minmax(300px,35%) minmax(0,1fr);
+}
+.wrap[data-rentals] aside, .wrap[data-rentals] .picker { padding:clamp(20px,2.5vw,38px); align-content:start; }
+.wrap[data-rentals] aside { gap:6px; background:linear-gradient(155deg,var(--shk-primary-soft),var(--shk-bg)); }
+.wrap[data-rentals] aside > small { margin-bottom:12px; }
+.wrap[data-rentals] aside > p { margin-top:16px; }
+.wrap[data-rentals] .picker { border-radius:0; box-shadow:none; gap:18px; }
+.wrap[data-rentals] .roomRow { border:1px solid transparent; border-radius:14px; padding:6px; margin-inline:-8px; }
+.wrap[data-rentals] .roomRow:has([aria-pressed=true]) { background:var(--shk-surface); border-color:var(--shk-line); }
+.wrap[data-rentals] .roomRow button:first-child { border-radius:50%; min-height:48px; }
+.wrap[data-rentals] .roomRow button:first-child:hover { background:var(--shk-surface); }
+.wrap[data-rentals] .roomRow button.room { color:var(--shk-ink); }
+.wrap[data-rentals] .roomRow button.room:hover strong { text-decoration:underline; text-underline-offset:4px; }
+.wrap[data-rentals] :is(.times,.actions) button:not([aria-pressed=true]),.wrap[data-rentals] :is(input, select) { border-color:color-mix(in srgb,var(--shk-primary) 28%,transparent); }
+.wrap[data-rentals] .week { border-bottom:1px solid var(--shk-line); padding-bottom:12px; }
+.wrap[data-rentals] .week button[aria-pressed=true] { background:var(--shk-primary); color:var(--shk-on-primary); border-radius:22px; }
+.wrap[data-rentals] .week button[aria-pressed=true] small { color:inherit; }
+.wrap[data-rentals] .times { grid-template-columns: repeat(6,minmax(0,1fr)); gap:8px; }
+.wrap[data-rentals] .times button { padding-inline:2px; font-size:clamp(13px,1.1vw,16px); border-radius:12px; }
+@media(max-width:900px) {
+  .wrap[data-rentals] .layout { grid-template-columns:minmax(0,1fr); }
+  .wrap[data-rentals] aside, .wrap[data-rentals] .picker { padding:18px; }
+  .wrap[data-rentals] .roomRow { padding-block:0; }
+  .wrap[data-rentals] .times { grid-template-columns:repeat(3,minmax(0,1fr)); }
+  .wrap[data-rentals] .week { gap:1px; }
+  .wrap[data-rentals] .week small { font-size:11px; }
+}

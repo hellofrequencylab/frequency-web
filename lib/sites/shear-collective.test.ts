@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { isShearCollectiveSite, shearCollectiveDestination } from './shear-collective'
+import { collectiveSpaceLink, isShearCollectiveSite, shearCollectiveDestination } from './shear-collective'
 import { hostedSitePages, hostedSitemapSlugs } from './hosted-crawl'
 
 // Test the crawler's actual choice of pages, with both automatic guest pages available.
@@ -38,8 +38,16 @@ describe('Shear Karma Healing Collective public website', () => {
     expect(hostedSitemapSlugs({ slug: 'shearkarma', preferences: { ...preferences, websiteEditor: { published: { ...website, chrome: {}, pages: website.pages.slice(0, 2) } } } }, true)).toEqual([...slugs.slice(0, 2), 'contact', 'book'])
   })
 
+  it('connects only the published Collective to its scheduler and practitioner membership', () => {
+    expect(collectiveSpaceLink('shearkarma', website, 'practitioners')).toBe('https://shearkarma.frequencylocal.com/practitioners#appointments')
+    expect(collectiveSpaceLink('shearkarma', website, 'memberships')).toBe('https://shearkarma.frequencylocal.com/memberships')
+    expect(collectiveSpaceLink('other', website, 'memberships')).toBeNull()
+    expect(collectiveSpaceLink('shearkarma', null, 'practitioners')).toBeNull()
+    expect(collectiveSpaceLink('shearkarma', { ...website, pages: [] }, 'memberships')).toBeNull()
+  })
+
   it('only retires the original public destinations', () => {
-    expect(shearCollectiveDestination('book')).toBe('visit')
+    expect(shearCollectiveDestination('book')).toBe('practitioners')
     expect(shearCollectiveDestination('spotlight')).toBe('gatherings')
     expect(shearCollectiveDestination('contact')).toBe('visit')
     expect(shearCollectiveDestination('join', 'efe47aad-fe7f-4e4d-bc3a-5df42a1c4a91')).toBe('memberships')

@@ -1,3 +1,6 @@
+import { collectiveSpaceLink } from '@/lib/sites/shear-collective'
+import { publishedWebsiteSnapshot } from '@/lib/sites/editor/state'
+import { readWebsitePublished } from '@/lib/spaces/website'
 import type { Metadata } from 'next'
 import { Suspense } from 'react'
 import { notFound, redirect } from 'next/navigation'
@@ -79,6 +82,10 @@ export default async function SpaceActionPage({
   const viewerProfileId = await getMyProfileId()
   const space = await getVisibleSpaceBySlug(slug, viewerProfileId)
   if (!space) notFound()
+  if (space.slug === 'shearkarma' && readWebsitePublished(space.preferences)) {
+    const href = collectiveSpaceLink(space.slug, publishedWebsiteSnapshot(space.preferences), 'practitioners')
+    if (href) redirect(href)
+  }
   setActiveSpace(space)
 
   return (
