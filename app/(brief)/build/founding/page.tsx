@@ -13,7 +13,11 @@ const title = 'The Fifth Seat · Frequency library'
 const description = 'A private chapter in the Frequency library. Sign in with an approved account.'
 export const metadata: Metadata = {
   title, description, robots: LINK_ONLY_ROBOTS, referrer: 'no-referrer',
-  openGraph: { title, description, type: 'article', siteName: 'Frequency', locale: 'en_US', url: '/build/founding' }, twitter: { title, description },
+  openGraph: {
+    title, description, type: 'article', siteName: 'Frequency', locale: 'en_US', url: '/build/founding',
+    images: ['/brand/frequency/photos/day-meditation-circle.jpg'],
+  },
+  twitter: { card: 'summary_large_image', title, description, images: ['/brand/frequency/photos/day-meditation-circle.jpg'] },
 }
 
 function Copy({ lines }: { lines: string[] }) {
