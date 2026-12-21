@@ -273,7 +273,7 @@ export async function countSeatEvents(days: number): Promise<Map<string, SeatEve
 const SAVED_READS_KEY = 'fifth_seat_reads'
 
 /** The frozen reads as saved. `stamp` marks that save, so a write can prove nothing was saved after it. */
-export interface SavedReadsRow {
+interface SavedReadsRow {
   /** The saved text, or null when no read has been kept yet. */
   value: string | null
   /** When that text was saved, exactly as the database gave it. Null when there is no row yet. */
@@ -288,7 +288,7 @@ export async function loadSavedReads(): Promise<SavedReadsRow> {
 }
 
 /** `changed` means someone else saved after `stamp` was read: load again, freeze again, and try once more. */
-export type SaveReadsResult = 'saved' | 'changed' | 'failed'
+type SaveReadsResult = 'saved' | 'changed' | 'failed'
 
 /**
  * Keep the frozen reads, but only if nobody has saved since `stamp` was read (loadSavedReads). `savedBy`

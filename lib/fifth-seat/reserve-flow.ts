@@ -60,7 +60,7 @@ export interface FifthSeatPageOpen {
 }
 
 /** `closed` means the page does not exist for this request: answer with notFound(). */
-export type FifthSeatPageData = { access: 'closed' } | FifthSeatPageOpen
+type FifthSeatPageData = { access: 'closed' } | FifthSeatPageOpen
 
 /** Everything the page shows for this request. `by` is the raw value of the `?by=` parameter. */
 export async function loadFifthSeatPage(input: { by: string | null }): Promise<FifthSeatPageData> {
@@ -118,7 +118,7 @@ async function inviterCard(
   return person && !person.suspended ? seatPersonCard(person) : null
 }
 
-export type ReserveOutcome =
+type ReserveOutcome =
   /** They hold a seat. `created` is false when they already did: nothing changed and nothing was sent. */
   | { status: 'reserved'; created: boolean }
   /** Not signed in: send them to `joinHref`, which brings them back to tap once. */
