@@ -235,13 +235,38 @@
   .collective[data-collective-page] :global(.sm-open) { min-width:0; }
 }
 
-/* Home keeps the portrait and three paths together. Give the calendar and
-   its short session guide a single reading rhythm. */
-.collective[data-collective-page="home"] [data-role="offerings"][data-variant="cards"] {
-  padding-bottom: clamp(40px, 5vw, 76px);
+/* Keep the paths, booking panel and session guide on one sheet of linen.
+   Paint it on their common wrapper so the grain continues through the gutters. */
+.collective[data-collective-page="home"] :global(.mw-page) {
+  --shk-booking-gap: clamp(40px, 5.5vw, 80px);
+  --shk-gathering-gap: calc(var(--shk-section) * .8);
+  background-color: var(--shk-bg);
+  background-image: var(--shk-grain);
+  background-size: var(--shk-grain-size);
 }
-.collective[data-collective-page="home"] [data-role="faq"] {
-  padding-block: clamp(40px, 5vw, 76px) clamp(36px, 4vw, 60px);
+.collective[data-collective-page="home"] :is([data-role="offerings"][data-variant="cards"], [data-role="faq"]):not([data-tone]) {
+  background: transparent;
+}
+.collective[data-collective-page="home"] [data-role="offerings"][data-variant="cards"] [data-part="art"]:has([data-part="media"]) {
+  background: transparent;
+}
+.collective[data-collective-page="home"] [data-role="offerings"][data-variant="cards"]:not([data-space-bottom]) {
+  padding-block-end: var(--shk-booking-gap);
+}
+/* The theme compresses adjacent sections. Restore both sides of the
+   calendar and the sage band without moving the booking anchor. */
+.collective[data-collective-page="home"] :global(#top) [data-role="faq"]:not([data-space-top]) {
+  padding-block-start: var(--shk-booking-gap);
+}
+.collective[data-collective-page="home"] [data-role="faq"]:not([data-space-bottom]),
+.collective[data-collective-page="home"] [data-role="gatherings"]:not([data-space-bottom]) {
+  padding-block-end: var(--shk-gathering-gap);
+}
+.collective[data-collective-page="home"] :global(#top) [data-role="gatherings"]:not([data-space-top]) {
+  padding-block-start: var(--shk-gathering-gap);
+}
+.collective[data-collective-page="home"] [data-role="gatherings"]:not([data-tone]) {
+  background-color: var(--shk-sunken);
 }
 .collective[data-collective-page="home"] [data-role="faq"] [data-part="question"] {
   padding-block: 8px;
