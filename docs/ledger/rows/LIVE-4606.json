@@ -1,0 +1,20 @@
+{
+  "id": "LIVE-4606",
+  "title": "Staff can read the Fifth Seat count at a cut-off day and freeze it, so the same day always gives the same answer",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/fifth-seat/cutoff.ts",
+    "ref": "owner 2026-12-21: \"Give me a fully phased development plan\" and \"build it out\" (Fifth Seat build handoff, package 10 of 10: the read at a cut-off)"
+  },
+  "detail": "FOUND 2026-12-21: nothing could say how many real people held a Fifth Seat reservation at the end of a given day, so a count read on the decision day would have moved with every later reservation. Fix: lib/fifth-seat/cutoff.ts (pure) replays the seat log up to the end of the cut-off day in Pacific time and no further, so a reservation made later, or a seat let go later, cannot change the answer. Only confirmed, real people count (tallySeats): staff, test, system and unconfirmed accounts are shown beside the number, never inside it, and real seats are also counted per inviter with one row for no link. A seat with no line in the log is left out and shown as a gap, never guessed. The Console block at the bottom of /admin/fifth-seat (cutoff-read.tsx) takes a day and shows the read against the line of 300, marked not final while the day is still running and not frozen yet once it is over. A holder's class can still change after the cut-off, so a staff member can freeze a read: the action (cutoff-actions.ts) calls requireAdmin itself, takes only the day from the form, counts again on the server, refuses a day that has not ended and a read made while the sign-in records could not be read, and never replaces a read that is already frozen. A frozen read is kept through saveSavedReads as numbers and profile ids only, with when it was frozen and by whom, and from then on the block shows the saved numbers without counting them again. Proofs: lib/fifth-seat/cutoff.test.ts (the same cut-off returns the same numbers after later reservations are added; a frozen read is returned unchanged when the classes are different now), with cutoff-actions.test.ts and cutoff-read.test.tsx beside the block. Known limit: the save writes one whole text with no guard against another save in the same instant, so two staff freezing two different days at the same moment could lose one of them; a guarded write belongs in lib/fifth-seat/reservations.ts.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/live-4606-fifth-seat-read.mjs",
+    "note": "Passes once the pure replay stops at the cut-off, the Console block answers from a saved read before it reads the log or the seats, the freeze action calls requireAdmin itself and reads only the cut-off day from the form, and none of these files imports the service-role client."
+  },
+  "closed": "2026-12-21",
+  "wave": "W7"
+}
