@@ -102,7 +102,7 @@ export function RoomPanel({ origin, initial = { duration: 60 } }: Props) {
   const manager = !!agenda?.manager
   const startOfStrip = calendar && (calendar.day > shiftDay(calendar.today, 84) ? shiftDay(calendar.today, 84) : calendar.day)
   return (
-    <section className={css.wrap} aria-label="Room reservations" id="reserve">
+    <section className={css.wrap} data-rentals={publicView || undefined} aria-label="Room reservations" id="reserve">
       <header className={css.header}>
         <div>
           <span className={css.kicker}>Healing Collective · Carlsbad</span>
@@ -119,6 +119,7 @@ export function RoomPanel({ origin, initial = { duration: 60 } }: Props) {
       {calendar && <div className={css.layout}>
         <aside>
           <h3>Choose a room</h3>
+          <small>Tap an icon to look inside.</small>
           {rooms.map(r => (
             <div key={r.id} className={css.roomRow}>
             <LookInside name={r.name}/>
@@ -156,7 +157,7 @@ export function RoomPanel({ origin, initial = { duration: 60 } }: Props) {
               <h3>Request a start time</h3>
               {!selected.hours && <p>Hours are by arrangement. Staff will verify your time and any outside bookings.</p>}
               <div className={css.actions}>
-                {periods.map((label, i) => <button key={label} disabled={!starts.some(t => periodOf(t) === i)}
+                {periods.map((label, i) => starts.some(t => periodOf(t) === i) && <button key={label}
                   aria-pressed={i === group} onClick={() => { pick({}); setPeriod(i) }}>{label}</button>)}
               </div>
               <div className={css.times}>{starts.filter(t => periodOf(t) === group).map(t =>

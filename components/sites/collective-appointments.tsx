@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState, useSyncExternalStore, type ReactNode } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { Check, ChevronLeft, ChevronRight } from 'lucide-react'
 import { LookInside, PracticeMark, Sheet } from './collective-details'
 import { formatDateWeekday, formatWeekday } from '@/lib/format-date'
@@ -14,8 +14,9 @@ import css from './collective-appointments.module.css'
 
 function Portrait({ person }: { person: Practitioner }) {
   const [broken, setBroken] = useState(false)
+  const focus = person.photo.includes('1797369182409-2ocp.jpg') ? 'left center' : undefined
   return <span className={css.face} aria-hidden="true" onErrorCapture={() => setBroken(true)}>
-    <Avatar name={person.name} src={broken ? null : person.photo} size="xl" />
+    <Avatar name={person.name} src={broken ? null : person.photo} focus={focus} size="xl" />
   </span>
 }
 
@@ -71,6 +72,7 @@ function Appointments({ roster, origin }: { roster: Practitioner[]; origin: stri
   const [profile, showProfile] = useState<Practitioner>()
   const [dialog, open] = useState<'preview' | 'request' | null>(null)
   const [loaded, setLoaded] = useState<{ id: string; data?: PracticeDay; error?: string }>()
+  const review = useRef<HTMLDivElement>(null)
   const [refresh, setRefresh] = useState(0)
   const [sending, setSending] = useState(false)
   const [sent, setSent] = useState('')
@@ -89,6 +91,12 @@ function Appointments({ roster, origin }: { roster: Practitioner[]; origin: stri
   const price = visit?.cents ? money(visit.cents) : 'To be confirmed'
   const when = minute===null ? '' : dayName(day)+' · '+clock(minute)+' – '+clock(minute+minutes)+' PT'
   const month = day ? calendarMonth.format(new Date(day+'T12:00Z')) : ''
+
+  const chosen = !!choice && !!person
+  useEffect(() => {
+    // Keep the review in the flow so it can't cover time slots or portraits.
+    if (chosen) review.current?.scrollIntoView?.({ block:'nearest', behavior:'instant' })
+  },[chosen,minute])
 
   function reset(){ chooseTime(null); setSent(''); setError(''); open(null) }
   function selectPractice(n:number){ reset(); setWho(''); setKind(n); setMinutes(60) }
@@ -132,9 +140,12 @@ function Appointments({ roster, origin }: { roster: Practitioner[]; origin: stri
             </Select>
           </label>
         </div>
-        <p className={css.hint}>We’ll match the room to your practice and practitioner.</p>
+        <div className={css.hint}>
+          {visit?.cents ? <strong>{price} · {minutes} min</strong> : null}
+          <p>We’ll match your practitioner with the right room.</p>
+        </div>
       </div>
-      <div className={css.calendar}>
+      <div className={css.calendar} aria-busy={loaded?.id!==id}>
         <div className={css.line}>
           <div><h3>{month || 'Choose a day'}</h3><small>Pacific time</small></div>
           <div className={css.arrows}>
@@ -151,7 +162,7 @@ function Appointments({ roster, origin }: { roster: Practitioner[]; origin: stri
             </button>
           })}
         </div>
-        <div role="status">
+        <div role="status" className={css.status}>
           {loaded?.id!==id ? 'Checking times…' : loaded.error ? <>{loaded.error} <button type="button" className={css.textBtn} onClick={()=>setRefresh(r=>r+1)}>Retry</button></> :
             !times.length ? 'No matching times. Try another day, practitioner or duration.' : null}
         </div>
@@ -165,7 +176,7 @@ function Appointments({ roster, origin }: { roster: Practitioner[]; origin: stri
         })}
         {!!team.length&&<div className={css.team}>
           <div className={css.line}>
-            <h4>Practitioner</h4>
+            <h4>{team.length === 1 ? 'Your practitioner' : 'Practitioners'}</h4>
             {team.length>1&&<button type="button" className={css.textBtn} aria-pressed={!filter} onClick={()=>prefer('')}>Any available</button>}
           </div>
           <div className={css.rows}>
@@ -174,7 +185,7 @@ function Appointments({ roster, origin }: { roster: Practitioner[]; origin: stri
               <button type="button" aria-pressed={filter===p.key} onClick={()=>prefer(filter===p.key?'':p.key)}>{p.name}</button>
             </div>)}
           </div>
-          <small>Tap a photo for a profile or a name to filter times.</small>
+          <small>{team.length === 1 ? 'Tap the photo for a profile.' : 'Tap a photo for a profile. Choose a name to filter times.'}</small>
         </div>}
       </div>
     </div>
@@ -184,9 +195,9 @@ function Appointments({ roster, origin }: { roster: Practitioner[]; origin: stri
       <button className={css.solid} type="button" onClick={()=>prefer(profile.key)}>See times with {profile.name}</button>
     </Sheet>}
     {choice&&person&&minute!==null&&<>
-      <div className={css.review}>
+      <div className={css.review} ref={review}>
         <div aria-live="polite">
-          <strong>{practice.name} with {person.name}</strong>
+          <strong>{practice.name} with {person.name}</strong>{visit?.cents ? <span> · {price}</span> : null}
           <div>{when}</div>
           <LookInside name={choice.room} compact/>
         </div>

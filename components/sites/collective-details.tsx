@@ -5,15 +5,16 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { ArrowLeft, ArrowRight, BedSingle, House, Leaf, Sofa, X } from 'lucide-react'
 import css from './collective-appointments.module.css'
 
+// Hand-drawn symbols share a square viewBox and a little breathing room at the edges.
 const drawings = [
-  "M8 45Q24 44 50 5M21 40Q2 35 4 19Q22 20 21 40M29 31Q13 21 19 7Q34 17 29 31M40 18Q34 6 52 3Q52 15 40 18M24 37Q40 27 48 39Q37 48 24 37M33 28Q44 13 60 20Q52 32 33 28M7 23L21 40M20 11L29 31M24 37L44 39M33 28L55 22M36 45L39 45",
-  "M4 33Q16 47 32 39Q48 47 61 33Q47 29 40 31M4 33Q17 30 24 31M32 39Q20 27 32 6Q44 27 32 39ZM32 39Q10 38 10 15Q20 15 26 23M32 39Q54 38 54 15Q44 15 38 23M29 44L35 44M32 3V1",
-  "M5 38Q8 25 22 27Q38 29 41 13Q44 4 56 3M5 44Q10 32 24 33Q40 35 46 16Q48 10 59 10M14 44Q20 39 27 39Q45 39 50 21Q54 16 60 17M33 14a9 9 0 1 1-18 0 9 9 0 1 1 18 0M23 2V0M11 6l-3-2M11 16H6M37 6l3-3",
-  "M3 32Q12 27 27 32T59 32M4 38Q12 33 27 38T59 38M12 44Q17 42 27 44T51 44M19 27a13 13 0 0 1 26 0M32 10V1M23 12l-4-7M16 17l-7-5M13 24l-10-2M41 12l4-7M48 17l7-5M51 24l10-2M27 10l-1-3M37 10l1-3M16 21l-3-1M48 21l3-1"
+  'M6 34C16 28 23 18 29 8 M16 26C7 25 5 19 5 13C12 13 18 18 16 26Z M22 19C19 9 24 5 32 3C32 11 30 16 22 19Z M14 28C22 21 29 21 36 25C31 32 22 34 14 28Z M9 17L16 26 M15 28L30 26',
+  'M20 31C11 22 14 13 20 6C26 13 29 22 20 31Z M20 31C10 30 6 22 6 14C10 15 12 16 15 19 M20 31C30 30 34 22 34 14C30 15 28 16 25 19 M20 32C12 36 5 31 2 25L9 25 M20 32C28 36 35 31 38 25L31 25 M17 36H23',
+  'M4 29C9 19 19 28 24 16C26 11 29 7 35 7 M7 33C14 25 23 33 29 18Q31 13 37 13 M15 36Q30 36 34 24L38 19 M17 13A5.5 5.5 0 1 1 6 13A5.5 5.5 0 1 1 17 13Z M11.5 5V3 M4 7L3 6 M19 7L20 6',
+  'M3 25Q10 22 20 25T37 25 M3 30Q10 27 20 30T37 30 M10 34Q15 33 21 35T31 35 M10 20A10 10 0 0 1 30 20 M20 6V2 M13 8L11 4 M7 13L4 11 M6 19L2 18 M27 8L29 4 M33 13L36 11 M34 19L38 18',
 ]
 export function PracticeMark({index}:{index:number}){
-  return <svg viewBox="0 0 65 48" width="40" height="34" aria-hidden="true">
-    <path d={drawings[index]} fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"/>
+  return <svg viewBox="0 0 40 40" width="34" height="34" aria-hidden="true" focusable="false">
+    <path d={drawings[index]} fill="none" stroke="currentColor" strokeWidth="1.35" strokeLinecap="round" strokeLinejoin="round"/>
   </svg>
 }
 
@@ -45,9 +46,9 @@ const massagePhotos=[
 const officePhotos=[{src:'https://static.wixstatic.com/media/957034_6cbbdb0cabb742679f82328d2d26a80d~mv2.jpeg',alt:'Two chairs beside a table and window'}]
 function details(name:string){
   if(name==='Main room')return {Mark:House,photos:mainPhotos,caption:'Main room',about:'Open space for classes, movement and circles. Chairs, mats, blankets, Bluetooth speakers and a projector are available.'}
-  if(name==='Counseling office')return {Mark:Sofa,photos:officePhotos,caption:'Collective seating area · office photo unconfirmed',about:'A small office for one-to-one sessions and private conversations.'}
-  if(name.startsWith('Massage room'))return {Mark:BedSingle,photos:massagePhotos,caption:'Massage setup · room number unconfirmed',about:'A private space for massage and individual bodywork.'}
-  return {Mark:Leaf,photos:mainPhotos,caption:'Main room shown · individual room photo pending',about:'A flexible space for individual practices and movement. Ask the team about your preferred setup.'}
+  if(name==='Counseling office')return {Mark:Sofa,photos:officePhotos,caption:'Seating at the Collective. Office photo to come.',about:'A small office for one-to-one sessions and private conversations.'}
+  if(name.startsWith('Massage room'))return {Mark:BedSingle,photos:massagePhotos,caption:'Example massage setup at the Collective.',about:'A private space for massage and individual bodywork.'}
+  return {Mark:Leaf,photos:mainPhotos,caption:'Main room shown. Multi-use room photo to come.',about:'A flexible space for individual practices and movement. Ask the team about your preferred setup.'}
 }
 
 export function LookInside({name,compact=false}:{name:string;compact?:boolean}){
