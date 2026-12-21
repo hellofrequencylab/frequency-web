@@ -8,6 +8,10 @@ describe('shortenablePath', () => {
     expect(shortenablePath('/people/dana/')).toBe('/people/dana')
     expect(shortenablePath('/')).toBe('/')
   })
+  it('accepts both Spotlights, a member\'s and a Space\'s', () => {
+    expect(shortenablePath('/spotlight/dana')).toBe('/spotlight/dana')
+    expect(shortenablePath('https://frequencylocal.com/spaces/the-group/spotlight')).toBe('/spaces/the-group/spotlight')
+  })
   it('refuses owner, admin and feed routes and anything that would collapse', () => {
     for (const p of ['/events/x/manage', '/spaces/x/settings', '/admin/qr', '/feed', '/events/x/edit', '/people/x/anything']) {
       expect(shortenablePath(p)).toBeNull()

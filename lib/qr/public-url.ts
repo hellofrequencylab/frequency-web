@@ -102,7 +102,11 @@ export function publicUrlFor(input: string): string {
   // Entity detail (or any of its owner sub-routes): collapse to `/<prefix>/<slug>`,
   // dropping every trailing segment (/manage, /settings, /edit, custom tabs, ...).
   let candidate = pathname
-  if (segs.length >= 2 && PUBLIC_ENTITY_PREFIXES.has(segs[0]!)) {
+  // A Space's Spotlight (`/spaces/<slug>/spotlight`) is a public page of its own, not an owner tab: it
+  // keeps its address, so its short frequ.co link and its QR open the Spotlight, not the Space page.
+  if (segs.length === 3 && segs[0] === 'spaces' && segs[2] === 'spotlight') {
+    candidate = `/spaces/${segs[1]}/spotlight`
+  } else if (segs.length >= 2 && PUBLIC_ENTITY_PREFIXES.has(segs[0]!)) {
     candidate = `/${segs[0]}/${segs[1]}`
   }
 

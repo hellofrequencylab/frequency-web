@@ -30,6 +30,8 @@ import { readSpotlightClicks } from '@/lib/spaces/spotlight-clicks'
 import { spotlightLinkLabels } from '@/lib/spaces/spotlight-link-target'
 import { blockDataList } from '@/lib/entity-blocks/block-data-sources'
 import { consoleBack } from '@/lib/spaces/console-back'
+import { ensureShareLink } from '@/lib/share/short-link-store'
+import { SITE_URL } from '@/lib/site'
 
 // THE SPACE SPOTLIGHT EDITOR PAGE (LIVE-851), in the Space console. Gated like every console page: the
 // Space must be visible and the caller a manager (a staff previewer sees it read-only, and every write
@@ -66,7 +68,7 @@ export default async function SpaceSpotlightEditorPage({ params }: { params: Pro
   const rows = nodes ? [] : resolveRows(grid, 'space')
   const context = toProfileContext(space)
 
-  const [data, pageRail, canSell, domain, counts, cards] = await Promise.all([
+  const [data, pageRail, canSell, domain, counts, cards, shortUrl] = await Promise.all([
     getSpaceContentData(context.id, {
       name: context.brandName,
       type: context.type,
@@ -84,6 +86,9 @@ export default async function SpaceSpotlightEditorPage({ params }: { params: Pro
     boundSiteDomain(space),
     canManage ? readSpotlightClicks(space.id) : Promise.resolve(new Map<string, number>()),
     canManage ? blockDataList('linkCards', space.id) : Promise.resolve([]),
+    // The Spotlight's short link (frequ.co/s/<code> in production): the one address the editor shows and
+    // copies. Made once, the same link every time after; null keeps the long address.
+    canManage ? ensureShareLink(SITE_URL, `/spaces/${space.slug}/spotlight`, null) : Promise.resolve(null),
   ])
 
   // Link card presses over the last 30 days (LIVE-856), by the card's current label, most pressed first. The
@@ -154,6 +159,7 @@ export default async function SpaceSpotlightEditorPage({ params }: { params: Pro
         readOnly={!canManage}
         upgrade={upgrade}
         ownLinks={ownLinks}
+        shortUrl={shortUrl}
         clicks={canManage ? clicks : undefined}
         looks={spotlightLookPicker(space, themed)}
       />

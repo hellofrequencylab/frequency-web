@@ -10,6 +10,8 @@ import { readPageSettings, validatePageSettings, type PageLink } from '@/lib/spo
 import { readMemberLinkClicks } from '@/lib/spotlight/link-clicks'
 import { allowanceAt } from '@/lib/pricing/feature-meters'
 import type { EntitlementTier } from '@/lib/core/entitlement'
+import { ensureShareLink } from '@/lib/share/short-link-store'
+import { SITE_URL } from '@/lib/site'
 
 export const dynamic = 'force-dynamic'
 export const metadata: Metadata = { title: 'Edit your Spotlight', robots: { index: false } }
@@ -43,7 +45,11 @@ export default async function EditSpotlightPage() {
     settings = { ...validatePageSettings({ links }), configured: false }
   }
 
-  const clicks = await readMemberLinkClicks(own.id)
+  // The Spotlight's short link (frequ.co/s/<code> in production), what Copy link copies. Made once.
+  const [clicks, shortUrl] = await Promise.all([
+    readMemberLinkClicks(own.id),
+    ensureShareLink(SITE_URL, `/spotlight/${own.handle}`, own.id),
+  ])
   const tier = (own.membership_tier ?? 'free') as EntitlementTier
   const maxLinks = allowanceAt('spotlight_blocks', tier)
 
@@ -62,6 +68,7 @@ export default async function EditSpotlightPage() {
         published={readSpotlightPublished(own.meta)}
         clicks={clicks.byLink}
         daily={clicks.daily}
+        shortUrl={shortUrl}
       />
     </FocusTemplate>
   )

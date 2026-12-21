@@ -10,6 +10,7 @@ import { isError } from '@/lib/action-result'
 import { createSpaceCode, setCodeSplash } from '@/lib/qr/space-codes-actions'
 import { emptySplash, type Splash, type SplashLink } from '@/lib/qr/splash'
 import type { SpaceCode } from '@/lib/qr/space-codes'
+import { shortLinkUrl } from '@/lib/qr/links'
 import { IconButton } from '@/components/ui/icon-button'
 
 // OWNER QR + SPLASH EDITOR (client) for the per-space QR studio (ENTITY-SPACES-BUILD §C, Phase 2).
@@ -223,7 +224,7 @@ function CodeRow({ code, slug, readOnly }: { code: SpaceCode; slug: string; read
         <div className="min-w-0">
           <p className="truncate text-body-sm font-semibold text-text">{code.title}</p>
           <p className="text-meta text-muted">
-            /q/{code.slug} · {code.scanCount} {code.scanCount === 1 ? 'scan' : 'scans'}
+            {shortLinkUrl(code.slug).replace(/^https?:\/\//, '')} · {code.scanCount} {code.scanCount === 1 ? 'scan' : 'scans'}
             {code.hasSplash ? ' · splash on' : ''}
             {!code.active ? ' · off' : ''}
           </p>
@@ -448,11 +449,11 @@ function SplashEditor({
         <Button
           type="button"
           variant="ghost"
-          onClick={() => window.open(`/q/${code.slug}`, '_blank')}
+          onClick={() => window.open(shortLinkUrl(code.slug), '_blank')}
           disabled={pending}
-          aria-label={`Open /q/${code.slug} in a new tab`}
+          aria-label={`Open ${shortLinkUrl(code.slug).replace(/^https?:\/\//, '')} in a new tab`}
         >
-          Open /q/{code.slug}
+          Open link
         </Button>
         <Button
           type="button"

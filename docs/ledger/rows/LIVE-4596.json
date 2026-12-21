@@ -1,0 +1,20 @@
+{
+  "id": "LIVE-4596",
+  "title": "Every Spotlight link Frequency shows or copies is a frequ.co short link",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "components/spotlight/space-spotlight-editor.tsx",
+    "ref": "owner 2026-12-21: \"Make sure all spotlight links use the short domain.\""
+  },
+  "detail": "FOUND 2026-12-21: the Space Spotlight editor showed frequencylocal.com/spaces/<slug>/spotlight and had no copy button; the personal Spotlight's Copy link copied <origin>/spotlight/<handle>; every share button copied frequencylocal.com/s/<code> because shortShareLink returned a root-relative path the button prefixed with its own origin; Space QR codes listed /q/<slug>; and publicUrlFor collapsed /spaces/<slug>/spotlight to the Space page, so a Spotlight could not get a share link at all. Fix: publicUrlFor keeps a Space's Spotlight as its own public page; both Spotlight editors get a frequ.co/s/<code> link made server-side (ensureShareLink, one per Spotlight) and show and copy it; shortShareLink returns the frequ.co link on production so every share button copies it; Space QR codes show frequ.co/<slug>. NFC tag links stay on frequencylocal.com/q/ (LIVE-3494, the tag firmware refuses frequ.co). Canonical and in-app navigation links stay on frequencylocal.com. No migration.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/live-4596-spotlight-short-links.mjs",
+    "note": "Passes once both Spotlight editors, every share button and the Space QR list use the frequ.co short link."
+  },
+  "closed": "2026-12-21",
+  "wave": "W7"
+}
