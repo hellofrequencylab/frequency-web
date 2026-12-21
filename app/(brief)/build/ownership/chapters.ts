@@ -31,8 +31,14 @@ export const chapters = [
 
 export type Chapter = typeof chapters[number]['slug']
 
+// Link previews reach people before the gate does, so they stay neutral: no ownership,
+// payment or refund wording outside the invite (Daniel 2026-12-21, SCAN-1649).
+const PREVIEW_TITLE = 'The Fifth Seat · Frequency library'
+const PREVIEW_DESCRIPTION = 'A private chapter in the Frequency library. Open it with your invite.'
+
 export function chapterMetadata(id: Chapter): Metadata {
-  const { title, summary: description, href, image } = chapters.find(item => item.slug === id)!
+  const { href, image } = chapters.find(item => item.slug === id)!
+  const title = PREVIEW_TITLE, description = PREVIEW_DESCRIPTION
   return {
     title, description, referrer: 'strict-origin-when-cross-origin',
     openGraph: { title, description, url: href, type: 'article', siteName: 'Frequency', images: [image] },
