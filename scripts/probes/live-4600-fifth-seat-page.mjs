@@ -4,7 +4,7 @@
 // alone and sits in no index, takes nothing from the browser but the personal link's code, has its shared
 // card styles, and until no file the page is built from says a word the page may never say or reaches for
 // the code that rewards an invite.
-import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
+import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 const read = (f) => (existsSync(f) ? readFileSync(f, 'utf8') : '')
 const fail = (m) => { console.error(m); process.exit(1) }
@@ -97,9 +97,10 @@ for (const file of [...INDEXES, ...menus]) {
 const FOLDERS = [ROUTE_DIR, 'components/frequency/site/pages/fifth-seat']
 const files = []
 const walk = (dir) => {
-  for (const name of readdirSync(dir)) {
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const name = entry.name
     const path = join(dir, name)
-    if (statSync(path).isDirectory()) walk(path)
+    if (entry.isDirectory()) walk(path)
     else if (!/\.(test|spec)\.[cm]?[jt]sx?$/.test(name)) files.push(path)
   }
 }
@@ -136,7 +137,7 @@ for (const file of files) {
   }
 }
 if (/^\s*['"]use client['"]/m.test(kit)) fail(`${KIT} must stay a Server Component: it renders the four blocks other files own`)
-for (const block of ['<InvitedBy', '<InviteCard', '<SeatCounter', '<SatNextToYou']) {
+for (const block of ['<InvitedBy', '<SitNextToMe', '<SeatCounter', '<SatNextToYou']) {
   if (!kit.includes(block)) fail(`${KIT} no longer renders ${block}>`)
 }
 if (!kit.includes('href={data.joinHref}')) fail(`${KIT} no longer sends a signed-out visitor to data.joinHref`)

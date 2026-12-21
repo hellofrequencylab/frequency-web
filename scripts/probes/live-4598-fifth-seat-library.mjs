@@ -3,7 +3,7 @@
 // start the Commons at 25% or lets it fall below that, while a price for a part of the company can still
 // be typed in, or when a chapter loses its invite gate or its noindex line. It reads the chapter sources.
 // A test is not a chapter: tests may quote an old figure to refuse it, so the wording scan skips them.
-import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
+import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 const read = (f) => (existsSync(f) ? readFileSync(f, 'utf8') : '')
 const fail = (m) => { console.error(m); process.exit(1) }
@@ -14,9 +14,10 @@ if (!existsSync(dir)) fail(`${dir} is missing`)
 // Every source a chapter is made of, tests aside.
 const sources = []
 const walk = (folder) => {
-  for (const name of readdirSync(folder)) {
+  for (const entry of readdirSync(folder, { withFileTypes: true })) {
+    const name = entry.name
     const path = join(folder, name)
-    if (statSync(path).isDirectory()) walk(path)
+    if (entry.isDirectory()) walk(path)
     else if (/\.tsx?$/.test(name) && !/\.test\.tsx?$/.test(name)) sources.push(path)
   }
 }

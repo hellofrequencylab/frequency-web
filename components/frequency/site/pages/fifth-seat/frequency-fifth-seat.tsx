@@ -36,7 +36,7 @@ import { formatDateLong } from '@/lib/format-date'
 import { HOME_TZ } from '@/lib/time/home-zone'
 import { FnHead } from '../funnel/parts'
 import { photoBg } from '../shared/photo-bg'
-import { InviteCard } from './invite-card'
+import { SitNextToMe } from './sit-next-to-me'
 import { InvitedBy } from './invited-by'
 import { SatNextToYou } from './sat-next-to-you'
 import { SeatCounter } from './seat-counter'
@@ -273,7 +273,7 @@ export function FrequencyFifthSeat({ data, notice }: { data: FifthSeatPageOpen; 
                 {alert}
               </p>
             )}
-            {holder ? data.invite && <InviteCard url={data.invite.url} live={data.invite.live} /> : <ReserveCard data={data} />}
+            {holder ? data.invite && <SitNextToMe url={data.invite.url} live={data.invite.live} /> : <ReserveCard data={data} />}
             <SeatCounter count={data.count} />
             {!data.reservationsOpen && <p className="fst-card fst-card-note">{WORDS.closed}</p>}
           </div>

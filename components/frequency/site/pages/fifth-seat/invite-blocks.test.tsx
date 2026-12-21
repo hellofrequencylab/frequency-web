@@ -11,7 +11,7 @@ vi.mock('@/lib/qr/render-styled', async (importOriginal) => {
 })
 
 import { renderStyledQrSvg } from '@/lib/qr/render-styled'
-import { InviteCard } from './invite-card'
+import { SitNextToMe } from './sit-next-to-me'
 import { InvitedBy } from './invited-by'
 
 const LINK = 'https://example.test/fifth-seat?by=D4-tW9nLRp-hZXCGdyiVDg'
@@ -21,7 +21,7 @@ const PHOTO = 'https://example.test/storage/v1/object/public/avatars/alex/avatar
 
 /** What a person reads: the markup with its tags taken out. */
 const words = (html: string) => html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()
-const card = (live: boolean, url = LINK) => renderToStaticMarkup(<InviteCard url={url} live={live} />)
+const card = (live: boolean, url = LINK) => renderToStaticMarkup(<SitNextToMe url={url} live={live} />)
 const codeSrc = (html: string) => /<img src="(data:image\/svg\+xml,[^"]+)"/.exec(html)?.[1] ?? null
 /** What a camera reads off the picture. 72 dots an inch draws it at the card's own 240 pixels; half and double are a small and a large screen. */
 async function scan(src: string, dotsPerInch: number): Promise<string | null> {
@@ -84,7 +84,7 @@ describe('InvitedBy', () => {
   })
 })
 
-describe('InviteCard', () => {
+describe('SitNextToMe', () => {
   it('names the link, shows it as text, and offers a copy button', () => {
     const html = card(true)
     expect(html).toMatch(/^<div class="fst-card"><h2 class="fst-card-title">Sit next to me<\/h2>/)

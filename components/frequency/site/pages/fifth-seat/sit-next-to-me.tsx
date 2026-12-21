@@ -36,7 +36,7 @@ function codeImage(url: string): string | null {
 
 /** A holder's own "Sit next to me" link and its code.
  *  `live` is false while reservations are closed and the holder is not staff: the link works from opening day. */
-export function InviteCard({ url, live }: { url: string; live: boolean }) {
+export function SitNextToMe({ url, live }: { url: string; live: boolean }) {
   const code = codeImage(url)
   return (
     <div className="fst-card">

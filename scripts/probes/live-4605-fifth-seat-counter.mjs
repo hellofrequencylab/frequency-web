@@ -2,7 +2,7 @@
 // page may show is the real-person count from tallySeats, held to the one written floor; the counter block
 // draws nothing for a null count; and the list names only listed people who came through the holder's own
 // link, asked for with the signed-in holder's own id and by nothing a browser can call.
-import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
+import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 const read = (f) => (existsSync(f) ? readFileSync(f, 'utf8') : '')
 const fail = (m) => { console.error(m); process.exit(1) }
@@ -85,10 +85,11 @@ if (/<ol\b|\b(rank|score|badge|leaderboard)/i.test(listBlock)) fail('SatNextToYo
 const strays = []
 const reachesCounter = (path, src) => /fifth-seat\/counter['"]/.test(src) || (path.startsWith('lib/fifth-seat/') && /['"]\.\/counter['"]/.test(src))
 const walk = (dir) => {
-  for (const name of readdirSync(dir)) {
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const name = entry.name
     if (name === 'node_modules' || name.startsWith('.')) continue
     const path = join(dir, name)
-    if (statSync(path).isDirectory()) walk(path)
+    if (entry.isDirectory()) walk(path)
     else if (/\.(ts|tsx)$/.test(name) && !/\.test\.tsx?$/.test(name) && path !== COUNTER) {
       const raw = readFileSync(path, 'utf8')
       if (!raw.includes('satNextTo') && !raw.includes('/counter')) continue

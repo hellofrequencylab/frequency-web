@@ -1,7 +1,7 @@
 // LIVE-4599: the Fifth Seat reservation record. Fails until the two tables, their two writes, the pure
 // rules and the one server module exist and hold the shape the feature leans on: service role only, an
 // append-only log, one seat per person, an inviter that is never the holder, and one file that touches them.
-import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
+import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 const read = (f) => (existsSync(f) ? readFileSync(f, 'utf8') : '')
 const fail = (m) => { console.error(m); process.exit(1) }
@@ -91,10 +91,11 @@ for (const proof of [
 // One file touches the two tables. Anything else that names them in a query is a second door.
 const offenders = []
 const walk = (dir) => {
-  for (const name of readdirSync(dir)) {
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const name = entry.name
     if (name === 'node_modules' || name.startsWith('.')) continue
     const path = join(dir, name)
-    if (statSync(path).isDirectory()) walk(path)
+    if (entry.isDirectory()) walk(path)
     else if (/\.(ts|tsx|mjs)$/.test(name) && path !== 'lib/fifth-seat/reservations.ts' && path !== 'lib/database.types.ts') {
       if (/\.from\(\s*['"]fifth_seat(s|_events)['"]|\.rpc\(\s*['"]fifth_seat_/.test(readFileSync(path, 'utf8'))) offenders.push(path)
     }

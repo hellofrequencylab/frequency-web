@@ -19,11 +19,11 @@ vi.mock('./invited-by', async () => {
     InvitedBy: ({ inviter }: { inviter: { name: string } }) => createElement('div', { 'data-seam': 'invited-by' }, inviter.name),
   }
 })
-vi.mock('./invite-card', async () => {
+vi.mock('./sit-next-to-me', async () => {
   const { createElement } = await import('react')
   return {
-    InviteCard: ({ url, live }: { url: string; live: boolean }) =>
-      createElement('div', { 'data-seam': 'invite-card', 'data-url': url, 'data-live': String(live) }),
+    SitNextToMe: ({ url, live }: { url: string; live: boolean }) =>
+      createElement('div', { 'data-seam': 'sit-next-to-me', 'data-url': url, 'data-live': String(live) }),
   }
 })
 vi.mock('./sat-next-to-you', async () => {
@@ -152,7 +152,7 @@ describe('a holder', () => {
   })
 
   it('sees their own link, handed over exactly as the page data gave it', () => {
-    expect(html).toContain('<div data-seam="invite-card" data-url="https://example.test/fifth-seat?by=MINE" data-live="true"></div>')
+    expect(html).toContain('<div data-seam="sit-next-to-me" data-url="https://example.test/fifth-seat?by=MINE" data-live="true"></div>')
     expect(render(holder({ invite: { url: 'https://example.test/fifth-seat?by=MINE', live: false } }))).toContain('data-live="false"')
   })
 

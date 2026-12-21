@@ -25,10 +25,11 @@ const FOLDERS = ['lib/fifth-seat', 'app/fifth-seat', 'components/frequency/site/
 const files = []
 const walk = (dir) => {
   if (!existsSync(dir)) return
-  for (const name of readdirSync(dir)) {
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const name = entry.name
     if (name === 'node_modules' || name.startsWith('.')) continue
     const path = join(dir, name)
-    if (statSync(path).isDirectory()) walk(path)
+    if (entry.isDirectory()) walk(path)
     else if (/\.(ts|tsx|mjs|js|jsx|css|md|json)$/.test(name)) files.push(path)
   }
 }
@@ -103,7 +104,7 @@ if (!read(blocks).includes('reads back as exactly the link')) fail(`${blocks} lo
 // 5. The two blocks: the card is drawn on the server and says what the link is, and its two buttons
 //    report nothing to anyone.
 const DIR = 'components/frequency/site/pages/fifth-seat'
-const card = read(`${DIR}/invite-card.tsx`)
+const card = read(`${DIR}/sit-next-to-me.tsx`)
 const actions = read(`${DIR}/invite-actions.tsx`)
 if (!card.includes('className="fst-card"') || !read(`${DIR}/invited-by.tsx`).includes('className="fst-card"')) fail('the two link blocks are still stubs')
 if (/^\s*['"]use client['"]/m.test(card)) fail('the link card must stay a Server Component: its code is drawn on the server')
@@ -142,6 +143,6 @@ const follow = (path, from) => {
     if (target) follow(target, file)
   }
 }
-for (const spec of qrImports) follow(spec.slice(2), `${DIR}/invite-card.tsx`)
+for (const spec of qrImports) follow(spec.slice(2), `${DIR}/sit-next-to-me.tsx`)
 
 console.log('ok')
