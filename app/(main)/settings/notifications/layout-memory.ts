@@ -1,6 +1,8 @@
 'use server'
 
 import { createHash } from 'node:crypto'
+import { headers } from 'next/headers'
+import { normalizeHost, parseAppHosts, routeSiteHost } from '@/lib/sites/host'
 import { revalidatePath } from 'next/cache'
 import { createClient } from '@/lib/supabase/server'
 import { readImpersonation } from '@/lib/impersonation'
@@ -34,17 +36,33 @@ function project(id: string, memory: MemoryReview | null, epoch: string | null) 
   return { choice: { layout, token }, entry }
 }
 
+// The website editor runs on its own domain. Resolve the acting editor on each
+// request, never the Space owner or a member ID supplied with the layout.
+async function layoutActor(): Promise<string | null> {
+  const host = normalizeHost((await headers()).get('host'))
+  if (!host) return null
+  const route = routeSiteHost(host, '/admin/editor', '', parseAppHosts(process.env.APP_HOSTS))
+  if (route.kind === 'rewrite') {
+    const { authorizeWebsiteEditor } = await import('@/lib/sites/editor/authorization')
+    const editor = await authorizeWebsiteEditor(host)
+    return editor?.profileId ?? null
+  }
+  if (route.kind !== 'none') return null
+  const db = await createClient()
+  const { data: { user }, error } = await db.auth.getUser()
+  if (error || !user) return null
+  const profile = await db.from('profiles').select('id').eq('auth_user_id', user.id).maybeSingle()
+  if (profile.error) throw new Error('Profile lookup failed')
+  return profile.data?.id ?? null
+}
+
 export async function myLayoutPreference(change?: LayoutChoice): Promise<ActionResult<LayoutChoice>> {
   try {
     if (change !== undefined && (!change || typeof change.token !== 'string'
       || (change.layout !== null && !layouts.includes(change.layout)))) return fail(stale)
     if (await readImpersonation()) return fail('Return to your own account to use a saved layout.')
-    const db = await createClient()
-    const { data: { user }, error } = await db.auth.getUser()
-    if (error || !user) return fail('Sign in to check your saved layout.')
-    const profile = await db.from('profiles').select('id').eq('auth_user_id', user.id).maybeSingle()
-    const id = profile.data?.id
-    if (profile.error || !id) return fail(unknown)
+    const id = await layoutActor()
+    if (!id) return fail('Sign in to check your saved layout.')
     const epoch = await consentEpoch(id)
     if (epoch === false) return fail(off)
     const memory = await reviewMyMemory(id)

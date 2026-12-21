@@ -6,6 +6,9 @@ const state = vi.hoisted(() => ({
   id: 'me', loggedIn: true, impersonating: false, consent: true,
   row: null as Row | null, reads: 0, writes: 0, invalidate: vi.fn(), beforeRead: () => {}, beforeWrite: () => {},
 }))
+const site = vi.hoisted(() => ({ host: 'frequencylocal.com', authorize: vi.fn() }))
+vi.mock('next/headers', () => ({ headers: async () => new Headers({ host: site.host }) }))
+vi.mock('@/lib/sites/editor/authorization', () => ({ authorizeWebsiteEditor: site.authorize }))
 vi.mock('next/cache', () => ({ revalidatePath: state.invalidate }))
 vi.mock('@/lib/impersonation', () => ({ readImpersonation: async () => state.impersonating }))
 vi.mock('@/lib/consent/consent', () => ({ hasConsent: async () => state.consent }))
@@ -53,6 +56,8 @@ beforeEach(() => {
     id: 'me', loggedIn: true, impersonating: false, consent: true,
     row: null, reads: 0, writes: 0, beforeRead: () => {}, beforeWrite: () => {},
   })
+  site.host = 'frequencylocal.com'
+  site.authorize.mockReset()
   state.invalidate.mockClear()
 })
 async function checked() {
@@ -130,4 +135,48 @@ it('does not turn ordinary chat text into a layout or overwrite it', async () =>
   expect(first.layout).toBeNull()
   expect(await myLayoutPreference({ ...first, layout: 'quiet' })).toHaveProperty('error')
   expect(state.writes).toBe(0)
+})
+
+it.each(['studio.example.org', 'coastal-studio.frequencylocal.com'])('hosted editor shares only its own preset on %s', async host => {
+  const first = await checked()
+  await myLayoutPreference({ token: first.token, layout: 'quiet' })
+  site.host = host
+  state.loggedIn = false
+  site.authorize.mockResolvedValue({ profileId: 'me', space: { ownerProfileId: 'someone-else' } })
+  const saved = await checked()
+  expect(site.authorize).toHaveBeenCalledWith(host)
+  expect(saved.layout).toBe('quiet')
+  expect(Object.keys(saved).sort()).toEqual(['layout', 'token'])
+  site.authorize.mockResolvedValueOnce(null)
+  expect(await myLayoutPreference({ ...saved, layout: null })).toHaveProperty('error')
+  expect(state.writes).toBe(1)
+  expect(await myLayoutPreference({ ...saved, layout: null })).toMatchObject({ data: { layout: null } })
+  site.host = 'frequencylocal.com'
+  state.loggedIn = true
+  expect((await checked()).layout).toBeNull()
+})
+it('hosted editor never substitutes a Frequency session for a missing site pass', async () => {
+  site.host = 'studio.example.org'
+  site.authorize.mockResolvedValue(null)
+  expect(await myLayoutPreference()).toHaveProperty('error')
+  expect(state.reads).toBe(0)
+  expect(state.writes).toBe(0)
+})
+it('hosted editor cannot save after a change of actor, consent or impersonation', async () => {
+  site.host = 'studio.example.org'
+  site.authorize.mockResolvedValue({ profileId: 'editor' })
+  const change = { ...await checked(), layout: 'bold' } as const
+  site.authorize.mockResolvedValueOnce({ profileId: 'another' })
+  expect(await myLayoutPreference(change)).toHaveProperty('error')
+  state.consent = false
+  expect(await myLayoutPreference(change)).toHaveProperty('error')
+  state.consent = true
+  state.impersonating = true
+  expect(await myLayoutPreference(change)).toHaveProperty('error')
+  expect(state.writes).toBe(0)
+})
+it('reserved app subdomains use only the member session', async () => {
+  site.host = 'studio.frequencylocal.com'
+  await checked()
+  expect(site.authorize).not.toHaveBeenCalled()
 })

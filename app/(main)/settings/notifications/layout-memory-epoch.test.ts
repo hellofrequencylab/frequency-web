@@ -5,6 +5,7 @@ import { myLayoutPreference } from './layout-memory'
 const state = vi.hoisted(() => ({
   epoch: null as string | null, reads: 0, changeOnRead: 0, writes: [] as (string | null)[],
 }))
+vi.mock('next/headers', () => ({ headers: async () => new Headers({ host: 'frequencylocal.com' }) }))
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }))
 vi.mock('@/lib/impersonation', () => ({ readImpersonation: async () => null }))
 vi.mock('@/lib/consent/consent', () => ({
