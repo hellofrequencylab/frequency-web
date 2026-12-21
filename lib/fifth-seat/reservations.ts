@@ -1,0 +1,244 @@
+import 'server-only'
+
+// THE FIFTH SEAT RECORD (LIVE-4599). The one file that reads and writes fifth_seats and fifth_seat_events.
+//
+// authz-delegated: server-only, service role. Both tables deny every browser role, so nothing reaches them
+// except through here, and every caller has already resolved who is asking:
+//   - the reserve page passes the signed-in person's own profile id (lib/fifth-seat/reserve-flow.ts);
+//   - the Console pages sit behind requireAdmin.
+// No function here takes an id straight from a browser, and none returns an email address.
+//
+// The two writes are database functions (migration 20270350800000), so a seat and its log line are saved
+// in one transaction and two taps at the same moment still make one seat. The rules they hold are the ones
+// lib/fifth-seat/core.ts states: one seat per person, the inviter written once and never the holder.
+
+import { createAdminClient } from '@/lib/supabase/admin'
+import { asWebRole, isStaff } from '@/lib/core/roles'
+import { isListableInDirectory } from '@/lib/connections/directory-visibility'
+import { loadPeopleClasses } from '@/lib/metrics/people'
+import type { PersonClass } from '@/lib/metrics/core'
+import { isFifthSeatEventKind, isFifthSeatStatus, type FifthSeatEventKind, type FifthSeatStatus, type SeatPersonCard } from './core'
+
+export interface FifthSeat {
+  id: string
+  /** The holder. */
+  profileId: string
+  status: FifthSeatStatus
+  /** The person whose link they arrived on, or null. */
+  invitedBy: string | null
+  /** Their place in line. */
+  reservedAt: string
+  notifyOkAt: string | null
+}
+
+export interface FifthSeatEvent {
+  id: string
+  seatId: string
+  kind: FifthSeatEventKind
+  actorProfileId: string | null
+  createdAt: string
+}
+
+/** A person as the Fifth Seat reads them on the server. Only `name`, `handle` and `avatarUrl` may reach a page. */
+export interface SeatPerson {
+  id: string
+  name: string
+  handle: string
+  avatarUrl: string | null
+  /** When their account was made. */
+  joinedAt: string | null
+  /** Platform staff: their link opens the page while reservations are closed. */
+  isStaff: boolean
+  /** False when they keep their profile out of the Community directory. Count them, never name them. */
+  listed: boolean
+}
+
+/** The part of a person a page may show. Call it only for a person who is `listed`, or who shared their own link. */
+export function seatPersonCard(person: SeatPerson): SeatPersonCard {
+  return { name: person.name, handle: person.handle, avatarUrl: person.avatarUrl }
+}
+
+const SEAT_COLUMNS = 'id, profile_id, status, invited_by, reserved_at, notify_ok_at'
+const PAGE = 1000
+const MAX_PAGES = 20
+const ID_CHUNK = 200
+
+interface SeatRow {
+  id: string
+  profile_id: string
+  status: string
+  invited_by: string | null
+  reserved_at: string
+  notify_ok_at: string | null
+}
+
+function toSeat(row: SeatRow): FifthSeat | null {
+  if (!isFifthSeatStatus(row.status)) return null
+  return {
+    id: row.id,
+    profileId: row.profile_id,
+    status: row.status,
+    invitedBy: row.invited_by,
+    reservedAt: row.reserved_at,
+    notifyOkAt: row.notify_ok_at,
+  }
+}
+
+/** The seat this person has, in any status, or null. */
+export async function getSeatFor(profileId: string): Promise<FifthSeat | null> {
+  const { data, error } = await createAdminClient().from('fifth_seats').select(SEAT_COLUMNS).eq('profile_id', profileId).maybeSingle()
+  if (error) throw new Error(`fifth_seats read failed: ${error.message}`)
+  return data ? toSeat(data) : null
+}
+
+/** One seat by its id, or null. The id is what a personal link carries (lib/fifth-seat/invite.ts). */
+export async function getSeatById(seatId: string): Promise<FifthSeat | null> {
+  const { data, error } = await createAdminClient().from('fifth_seats').select(SEAT_COLUMNS).eq('id', seatId).maybeSingle()
+  if (error) throw new Error(`fifth_seats read failed: ${error.message}`)
+  return data ? toSeat(data) : null
+}
+
+function readResult(value: unknown): { seatId: string | null; flag: boolean } {
+  const record = value && typeof value === 'object' && !Array.isArray(value) ? (value as Record<string, unknown>) : {}
+  return {
+    seatId: typeof record.seat_id === 'string' ? record.seat_id : null,
+    flag: record.created === true || record.released === true,
+  }
+}
+
+type ReserveResult =
+  /** `created` is false when they already held a seat: nothing changed, and nothing should be sent. */
+  | { ok: true; seat: FifthSeat; created: boolean }
+  | { ok: false }
+
+/**
+ * Reserve a seat for `profileId`, which the caller took from the session. `invitedBy` is the holder of the
+ * link they arrived on; the database ignores it when a seat already exists and when it is the person themself.
+ */
+export async function reserveSeat(input: { profileId: string; invitedBy: string | null }): Promise<ReserveResult> {
+  const db = createAdminClient()
+  const args = input.invitedBy ? { p_profile_id: input.profileId, p_invited_by: input.invitedBy } : { p_profile_id: input.profileId }
+  let { data, error } = await db.rpc('fifth_seat_reserve', args)
+  // The inviter's account went away between the page load and the tap: the seat matters more than the link.
+  if (error?.code === '23503' && input.invitedBy) {
+    ;({ data, error } = await db.rpc('fifth_seat_reserve', { p_profile_id: input.profileId }))
+  }
+  if (error) {
+    console.error('[fifth-seat] reserve failed', error.code, error.message)
+    return { ok: false }
+  }
+  const { seatId, flag } = readResult(data)
+  const seat = seatId ? await getSeatById(seatId) : null
+  return seat ? { ok: true, seat, created: flag } : { ok: false }
+}
+
+/** Let go of a reserved seat. False when there was nothing to let go. */
+export async function releaseSeat(profileId: string): Promise<{ released: boolean }> {
+  const { data, error } = await createAdminClient().rpc('fifth_seat_release', { p_profile_id: profileId })
+  if (error) {
+    console.error('[fifth-seat] release failed', error.code, error.message)
+    return { released: false }
+  }
+  return { released: readResult(data).flag }
+}
+
+/** Every seat, first in line first, whatever its status. Callers filter with `holdsSeat`. */
+async function listSeats(): Promise<FifthSeat[]> {
+  const db = createAdminClient()
+  const seats: FifthSeat[] = []
+  for (let page = 0; page < MAX_PAGES; page++) {
+    const { data, error } = await db
+      .from('fifth_seats')
+      .select(SEAT_COLUMNS)
+      .order('reserved_at', { ascending: true })
+      .order('id', { ascending: true })
+      .range(page * PAGE, page * PAGE + PAGE - 1)
+    if (error) throw new Error(`fifth_seats read failed: ${error.message}`)
+    for (const row of data ?? []) {
+      const seat = toSeat(row)
+      if (seat) seats.push(seat)
+    }
+    if ((data ?? []).length < PAGE) break
+  }
+  return seats
+}
+
+/** The seats of the people who arrived on this person's link, first in line first. */
+export async function listSeatsInvitedBy(profileId: string): Promise<FifthSeat[]> {
+  const { data, error } = await createAdminClient()
+    .from('fifth_seats')
+    .select(SEAT_COLUMNS)
+    .eq('invited_by', profileId)
+    .order('reserved_at', { ascending: true })
+    .limit(PAGE)
+  if (error) throw new Error(`fifth_seats read failed: ${error.message}`)
+  return (data ?? []).map(toSeat).filter((seat): seat is FifthSeat => seat !== null)
+}
+
+/** The whole log, oldest first. What a read at a cut-off replays (lib/fifth-seat/cutoff.ts). */
+export async function listSeatEvents(): Promise<FifthSeatEvent[]> {
+  const db = createAdminClient()
+  const events: FifthSeatEvent[] = []
+  for (let page = 0; page < MAX_PAGES; page++) {
+    const { data, error } = await db
+      .from('fifth_seat_events')
+      .select('id, seat_id, kind, actor_profile_id, created_at')
+      .order('created_at', { ascending: true })
+      .order('id', { ascending: true })
+      .range(page * PAGE, page * PAGE + PAGE - 1)
+    if (error) throw new Error(`fifth_seat_events read failed: ${error.message}`)
+    for (const row of data ?? []) {
+      if (!isFifthSeatEventKind(row.kind)) continue
+      events.push({ id: row.id, seatId: row.seat_id, kind: row.kind, actorProfileId: row.actor_profile_id, createdAt: row.created_at })
+    }
+    if ((data ?? []).length < PAGE) break
+  }
+  return events
+}
+
+/** The people behind a set of profile ids. A missing or deleted profile is simply absent from the map. */
+export async function loadSeatPeople(profileIds: readonly string[]): Promise<Map<string, SeatPerson>> {
+  const ids = [...new Set(profileIds.filter(Boolean))]
+  const people = new Map<string, SeatPerson>()
+  const db = createAdminClient()
+  for (let start = 0; start < ids.length; start += ID_CHUNK) {
+    const { data, error } = await db
+      .from('profiles')
+      .select('id, display_name, handle, avatar_url, created_at, web_role, directory_visible, ghost_mode, suspended_at')
+      .in('id', ids.slice(start, start + ID_CHUNK))
+    if (error) throw new Error(`profiles read failed: ${error.message}`)
+    for (const row of data ?? []) {
+      people.set(row.id, {
+        id: row.id,
+        name: row.display_name,
+        handle: row.handle,
+        avatarUrl: row.avatar_url,
+        joinedAt: row.created_at,
+        isStaff: isStaff(asWebRole(row.web_role)),
+        listed: isListableInDirectory(row) && !row.suspended_at,
+      })
+    }
+  }
+  return people
+}
+
+export interface ClassedSeat extends FifthSeat {
+  /** Who the holder is to a count (lib/metrics/core.ts classifyPerson), or null when no class is on record. */
+  personClass: PersonClass | null
+}
+
+/**
+ * Every seat with the class of its holder. This reads every profile and every sign-in record
+ * (lib/metrics/people.ts), so a caller either sits behind a staff gate or caches what it derives. Only a
+ * class leaves here, never an address.
+ *
+ * `signInsRead` is false when the sign-in records could not be read. Test and unconfirmed accounts then
+ * read as real, so a count made from this answer must say so beside the number.
+ */
+export async function listClassedSeats(): Promise<{ seats: ClassedSeat[]; signInsRead: boolean }> {
+  const [seats, people] = await Promise.all([listSeats(), loadPeopleClasses()])
+  return {
+    seats: seats.map((seat) => ({ ...seat, personClass: people.byProfile.get(seat.profileId) ?? null })),
+    signInsRead: people.signInsRead,
+  }
+}

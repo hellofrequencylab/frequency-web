@@ -1,0 +1,20 @@
+{
+  "id": "LIVE-4599",
+  "title": "The Fifth Seat reservation record: one seat per person, with a log of every change",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/fifth-seat/reservations.ts",
+    "ref": "owner 2026-12-21: \"Give me a fully phased development plan\" and \"build it out\" (Fifth Seat build handoff, package 3 of 10: the reservation record)"
+  },
+  "detail": "FOUND 2026-12-21: nothing recorded who reserved a Fifth Seat. Fix: migration 20270350800000 adds fifth_seats (one row per person, held by a unique holder; status reserved, released, paid or refunded, of which only the first two are written before the paid phase; the inviter, written once and never the holder; the place in line) and fifth_seat_events (an append-only log: the service role may read and add a line and may not change or remove one). Both are service role only with row security on and no policy. Two database functions, fifth_seat_reserve and fifth_seat_release, write a seat and its log line in one transaction, so two taps at once still make one seat. lib/fifth-seat/core.ts holds the pure rules (who may reserve, which status follows which, who counts toward a test, who the closed page answers) and lib/fifth-seat/reservations.ts is the one file that reads or writes the tables. A reservation takes no money. Proofs: lib/fifth-seat/core.test.ts (one seat per person, an invitation never points at oneself, staff, test and unconfirmed accounts never count) and two pgTAP files (access for anon, authenticated and service_role on both tables and both functions; the behaviour of the two writes). The migration is applied to production after this change merges, in the order docs/DATABASE.md sets (HYG-217).",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/live-4599-fifth-seat-record.mjs",
+    "note": "Passes once both tables, both write functions, the pure rules, their proofs and the single server module exist, and no other file queries the seat tables."
+  },
+  "closed": "2026-12-21",
+  "wave": "W7"
+}

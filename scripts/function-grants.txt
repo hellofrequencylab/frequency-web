@@ -424,3 +424,6 @@ claim_guest_memberships  authenticated
 sold_site_themes             public
 # LIVE-4554: the database alone runs this memory and consent trigger.
 guard_vera_memory_write  internal
+# LIVE-4599: the two Fifth Seat writes (a seat and its log line in one transaction); called only by lib/fifth-seat/reservations.ts on the service role.
+fifth_seat_reserve  internal
+fifth_seat_release  internal
