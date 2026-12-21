@@ -157,8 +157,8 @@ function Beside({ tally }: { tally: FifthSeatTally }) {
         />
       </div>
       <p className={noteCls}>
-        The first five hold a place in line and are not counted. With the {num(tally.real)} counted above, that makes {num(tally.held)} holding a place in
-        all. A Fifth Seat seat that was let go holds no place.
+        Staff, test, system, unconfirmed and unknown accounts hold a place in line and are not counted. With the {num(tally.real)} counted above, that
+        makes {num(tally.held)} holding a place in all. A reservation that was let go holds no place.
       </p>
     </section>
   )
