@@ -255,6 +255,7 @@ export type Database = {
           profile_id: string
           summary: string | null
           updated_at: string
+          write_epoch: string | null
         }
         Insert: {
           created_at?: string
@@ -265,6 +266,7 @@ export type Database = {
           profile_id: string
           summary?: string | null
           updated_at?: string
+          write_epoch?: string | null
         }
         Update: {
           created_at?: string
@@ -275,6 +277,7 @@ export type Database = {
           profile_id?: string
           summary?: string | null
           updated_at?: string
+          write_epoch?: string | null
         }
         Relationships: [
           {
@@ -6888,6 +6891,60 @@ export type Database = {
             columns: ["profile_id"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      flowweb_owner_reviews: {
+        Row: {
+          action_config: Json
+          action_type: string
+          created_at: string
+          created_by: string
+          enabled: boolean
+          id: string
+          name: string
+          space_id: string
+          trigger_event: string
+          updated_at: string
+        }
+        Insert: {
+          action_config: Json
+          action_type: string
+          created_at?: string
+          created_by: string
+          enabled?: boolean
+          id: string
+          name: string
+          space_id: string
+          trigger_event: string
+          updated_at?: string
+        }
+        Update: {
+          action_config?: Json
+          action_type?: string
+          created_at?: string
+          created_by?: string
+          enabled?: boolean
+          id?: string
+          name?: string
+          space_id?: string
+          trigger_event?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "flowweb_owner_reviews_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "flowweb_owner_reviews_space_id_fkey"
+            columns: ["space_id"]
+            isOneToOne: false
+            referencedRelation: "spaces"
             referencedColumns: ["id"]
           },
         ]
@@ -23848,6 +23905,29 @@ export type Database = {
             foreignKeyName: "vera_dispatches_profile_id_fkey"
             columns: ["profile_id"]
             isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      vera_memory_epochs: {
+        Row: {
+          epoch: string
+          profile_id: string
+        }
+        Insert: {
+          epoch?: string
+          profile_id: string
+        }
+        Update: {
+          epoch?: string
+          profile_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "vera_memory_epochs_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: true
             referencedRelation: "profiles"
             referencedColumns: ["id"]
           },

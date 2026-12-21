@@ -9,6 +9,7 @@ import {
   clock, dateTime, money, roomPath, selectionUrl, shiftDay,
   type Agenda, type Schedule, type Selection, type Visit,
 } from '@/lib/sites/room-model'
+import { LookInside } from './collective-details'
 import { RoomSettings } from './room-settings'
 import css from './room-panel.module.css'
 
@@ -119,11 +120,14 @@ export function RoomPanel({ origin, initial = { duration: 60 } }: Props) {
         <aside>
           <h3>Choose a room</h3>
           {rooms.map(r => (
-            <button key={r.id} className={css.room} aria-pressed={r.id === selected?.id}
+            <div key={r.id} className={css.roomRow}>
+            <LookInside name={r.name}/>
+            <button type="button" className={css.room} aria-pressed={r.id === selected?.id}
               onClick={() => pick({ room: r.id })}>
               <strong>{r.name}</strong>
               <small>{money(r.rate)}/hr · Members {money(r.memberRate)}/hr</small>
             </button>
+            </div>
           ))}
           {!rooms.length && <p>No rooms are accepting requests right now.</p>}
           <p>We hold your time while staff reviews the request. Unconfirmed holds expire after 24 hours or when setup starts, whichever comes first.</p>

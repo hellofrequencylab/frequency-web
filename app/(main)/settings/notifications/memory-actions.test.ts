@@ -25,6 +25,7 @@ it('requires a session and ignores caller-supplied account identity', async () =
   expect(store.revise).toHaveBeenCalledWith('owner', request)
   expect(store.review).toHaveBeenCalledWith('owner')
   expect(store.revalidate).toHaveBeenCalledWith('/feed')
+  expect(store.revalidate).toHaveBeenCalledWith('/settings')
   store.revalidate.mockClear()
   await manageMyMemory()
   expect(store.revalidate).not.toHaveBeenCalled()

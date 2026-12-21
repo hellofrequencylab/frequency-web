@@ -503,5 +503,9 @@ space_slug_history  internal
 # HYG-260: Site Watch findings and runs; service role only, the migration revokes anon and authenticated.
 site_watch_findings  internal
 site_watch_runs  internal
+# LIVE-4572: private owner schedules are not accessible to either browser role.
+flowweb_owner_reviews  internal
 # LIVE-3880: guest memberships; service role only, the migration revokes anon and authenticated.
 space_guest_memberships  internal
+# LIVE-4554: random Vera memory generations are readable only by the server.
+vera_memory_epochs  internal

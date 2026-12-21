@@ -3,7 +3,8 @@
 import { useState, useEffect } from 'react'
 import { Input } from '@/components/ui/field'
 import { practiceAction } from '@/lib/sites/collective-week-actions'
-import { weekdays, validWeek, businessHours, type Editors, type PracticeEditor } from '@/lib/sites/collective-week'
+import { Select } from '@/components/ui/select'
+import { weekdays, practices, validWeek, businessHours, type Editors, type PracticeEditor } from '@/lib/sites/collective-week'
 import { People } from './collective-appointments'
 import panel from './room-panel.module.css'
 import css from './collective-appointments.module.css'
@@ -60,6 +61,30 @@ export function PracticeSettings({ direct }: { direct: boolean }) {
           <label>Frequency handle<Input name="handle" placeholder="@handle" autoComplete="off" required maxLength={90}/></label>
           <button type="submit">Link verified account</button>
         </form>}
+      </details>}
+      {settings.manager&&person.rules&&!!settings.rooms?.length&&<details key={'rooms-'+person.key+JSON.stringify(person.rules)}>
+        <summary>Practice and room assignments</summary>
+        <form className={css.body} onSubmit={e=>{
+          e.preventDefault()
+          const f=new FormData(e.currentTarget)
+          const rules=practices.map((_,i)=>[f.get('main'+i), f.get('backup'+i)].filter(Boolean))
+          if(practices.some((_,i)=>!f.get('main'+i)&&f.get('backup'+i))){
+            setNotice('Choose a usual room before adding a backup.');return
+          }
+          void save({op:'rules',rules})
+        }}>
+          <p>The calendar uses the usual room first. Leave both rooms blank for a practice this person does not offer.</p>
+          {practices.map((practice,i)=><div className={css.day} key={practice.name}>
+            <strong>{practice.name}</strong>
+            {['Usual room','Backup'].map((label,j)=><label key={label}>{label}
+              <Select aria-label={practice.name+' '+label} name={(j?'backup':'main')+i} defaultValue={person.rules?.[i]?.[j]??''}>
+                <option value="">{j?'None':'Not offered'}</option>
+                {settings.rooms?.map(room=><option key={room} value={room}>{room}</option>)}
+              </Select>
+            </label>)}
+          </div>)}
+          <button className={panel.primary} type="submit">Save room assignments</button>
+        </form>
       </details>}
       <Week key={person.key+JSON.stringify(person.hours)+String(person.mine)+String(person.sync)} person={person} save={save}/>
       {notice && <p className={panel.notice} role="status">{notice}</p>}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { businessHours, practitioners, publishedWeek, startsForPractice, validWeek } from './collective-week'
+import { businessHours, practicePrice, practitioners, publishedWeek, startsForPractice, validWeek } from './collective-week'
 
 const hours = businessHours()
 const rooms = [{ name:'Office', times:Array.from({length:17},(_,i)=>540+i*30) }]
@@ -36,4 +36,14 @@ describe('Public practitioner schedules',()=>{
     expect(startsForPractice(hours,1,90,0,0,[],split).starts).toEqual([])
     expect(startsForPractice(hours,1,90,0,0,[],[...split,...rooms]).rooms[540]).toEqual(['Office'])
   })
+})
+
+it('shows only a single exact price for the service and duration',()=>{
+  const row={name:'Reiki Healing',durationMinutes:40,priceCents:8400,active:true}
+  expect(practicePrice([row],1,40)).toBe(8400)
+  expect(practicePrice([row],1,60)).toBeNull()
+  expect(practicePrice([row,row],1,40)).toBeNull()
+  expect(practicePrice([{...row,priceMode:'from'}],1,40)).toBeNull()
+  expect(practicePrice([{...row,active:false}],1,40)).toBeNull()
+  expect(practicePrice([row],0,40)).toBeNull()
 })

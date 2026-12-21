@@ -4,23 +4,31 @@ import { getCallerProfile } from '@/lib/auth'
 import { getSpaceCapabilities } from '@/lib/spaces/entitlements'
 import { getVisibleSpaceBySlug, patchSpacePreferences } from '@/lib/spaces/store'
 import { readWebsitePublished } from '@/lib/spaces/website'
-import { readCalendarBlocks } from '@/lib/spaces/booking'
+import { submitContactForm } from '@/app/(main)/spaces/[slug]/contact-form-actions'
+import { readCalendarBlocks, readPublicBookingSetup } from '@/lib/spaces/booking'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { dayInZone, eventInstant } from '@/lib/time/zone'
 import { publishedWebsiteSnapshot } from './editor/state'
 import { isShearCollectiveSite } from './shear-collective'
 import { runRoomRequest } from './room-reservations'
-import { shiftDay, zone } from './room-model'
-import { practitioners, publishedWeek, startsForPractice, validWeek, lengths, type BusyPeriod, type Editors, type PracticeTimes } from './collective-week'
+import { shiftDay, zone, clock } from './room-model'
+import { practices, practicePrice, roomRules, type PracticeDay, practitioners, publishedWeek, startsForPractice, validWeek, type BusyPeriod, type Editors } from './collective-week'
 
 const key = z.string().min(1).max(480)
+const visit = {
+  kind:z.number().int().min(0).max(practices.length-1), day:z.string().regex(/^\d{4}-\d\d-\d\d$/), minutes:z.number().int(),
+}
 const input = z.discriminatedUnion('op', [
-  z.object({ op: z.literal('times'), key, day: z.string().regex(/^\d{4}-\d\d-\d\d$/), minutes: z.number().int() }),
+  z.object({ op:z.literal('day'), ...visit }),
+  z.object({ op:z.literal('request'), ...visit, key, minute:z.number().int().min(540).max(1050),
+    room:z.string().min(1).max(65), name:z.string().trim().min(1).max(100), email:z.string().trim().email().max(254), company:z.string().max(200) }),
+  z.object({ op:z.literal('rules'), key, rules:z.array(z.array(z.string().min(1).max(65)).max(2)).length(practices.length) }),
+
   z.object({ op: z.literal('editors') }),
   z.object({ op: z.literal('link'), key, handle: z.string().trim().max(90), previous: z.string().nullable() }),
   z.object({ op: z.literal('week'), key, hours: z.unknown(), sync: z.boolean().optional() }),
 ])
-type Result = { error: string } | { editors: Editors } | { times: PracticeTimes } | { saved: true }
+type Result = { visit:PracticeDay } | { sent:true } | { error: string } | { editors: Editors } | { saved: true }
 type Db = ReturnType<typeof createAdminClient>
 // The generated Supabase snapshot predates room reservations and host_profile_id.
 type CalendarRead<T> = {
@@ -38,6 +46,7 @@ type AvailabilityDb = {
 
 // A link grants only the ability to set this listing's hours. It confers no Space or member role.
 const binding = (key: string) => 'practiceProfile_' + key
+const assignments = (key:string) => 'practiceRooms_' + key
 const week = (key: string) => 'practiceWeek_' + key
 const calendar = (key: string, id: string) => 'practiceCalendar_' + key + '_' + id
 const idOf = (value: unknown) => z.string().uuid().safeParse(value).data ?? null
@@ -76,7 +85,7 @@ export async function practiceRequest(raw: unknown): Promise<Result> {
   const parsed = input.safeParse(raw)
   if (!parsed.success) return { error: 'Check the requested schedule.' }
   const request = parsed.data
-  const actor = request.op === 'times' ? null : await getCallerProfile()
+  const actor = ['day','request'].includes(request.op) ? null : await getCallerProfile()
   const site = await getVisibleSpaceBySlug('shearkarma', actor?.id ?? null)
   const snapshot = site && publishedWebsiteSnapshot(site.preferences)
   if (!site || !snapshot || !readWebsitePublished(site.preferences) || !isShearCollectiveSite(site.slug, snapshot)) {
@@ -87,26 +96,56 @@ export async function practiceRequest(raw: unknown): Promise<Result> {
   const roster = practitioners(people?.props.items)
   const prefs = site.preferences as Record<string, unknown>
   const db = createAdminClient()
+  if (request.op==='day'||request.op==='request'){
+    const { day,minutes,kind }=request
+    const today=dayInZone(new Date(),zone)
+    if(!practices[kind].durations.includes(minutes)||day<today||day>shiftDay(today,90)||
+       !Number.isFinite(Date.parse(day))||day!==shiftDay(day,0))return {error:'Check the date and duration.'}
+    const midnight=eventInstant(day+'T00:00:00Z',zone)
+    const weekday=new Date(day+'T12:00:00Z').getUTCDay()
+    if(!midnight||!roster.length||roster.length>30)return {error:'The schedule is unavailable.'}
+    const people=roster.map(person=>({person,ids:roomRules(person,prefs[assignments(person.key)])[kind]}))
+      .filter(({ids})=>ids.length>0)
+    const [schedule,setup,calendars]=await Promise.all([
+      runRoomRequest({op:'list',day,duration:60},true),
+      kind===1||kind===2?readPublicBookingSetup(site.id):Promise.resolve({services:[]}),
+      Promise.all(people.map(async({person})=>{
+        const owner=idOf(prefs[binding(person.key)])
+        return owner?conflicts(db,site.id,owner,day,prefs[calendar(person.key,owner)]===true):[]
+      })),
+    ])
+    if(!('data' in schedule)||!('rooms' in schedule.data))return {error:'Please try the calendar again.'}
+    const rooms=schedule.data.rooms.filter(r=>r.mode==='review')
+    const visit:PracticeDay={keys:people.map(({person})=>person.key),starts:{},cents:practicePrice(setup.services,kind,minutes)}
+    const now=Date.now()
+    people.forEach(({person,ids},index)=>{
+      const hours=publishedWeek(prefs[week(person.key)])
+      for(const [rank,id] of ids.entries()){
+        const room=rooms.find(r=>r.name===id)
+        if(!room)continue
+        const dates=startsForPractice(hours,weekday,minutes,midnight.getTime(),now,calendars[index],[room])
+        for(const time of dates.starts){
+          const candidates=visit.starts[time]??=[]
+          if(candidates.some(c=>c.key===person.key))continue
+          candidates.push({key:person.key,room:room.name,alternate:rank>0})
+        }
+      }
+    })
+    for(const candidates of Object.values(visit.starts))candidates.sort((a,b)=>Number(a.alternate)-Number(b.alternate))
+    if(request.op==='day')return {visit}
+    const practitioner=people.find(p=>p.person.key===request.key)?.person
+    const selected=visit.starts[request.minute]?.find(p=>p.key===request.key)
+    if(!practitioner||!selected||selected.room!==request.room)return {error:'That session changed. Please check the calendar again.'}
+    const result=await submitContactForm({slug:site.slug,name:request.name,email:request.email,
+      company:request.company,phone:'',optIn:false,
+      message:[practices[kind].name+' request with '+practitioner.name,
+        day+' · '+clock(request.minute)+' – '+clock(request.minute+minutes)+' Pacific',
+        'Assigned room · '+selected.room,'Please confirm the room, time and price. No payment taken.'].join('\n')})
+    return result.ok?{sent:true}:{error:result.error}
+  }
   const target = request.op !== 'editors' ? roster.find(p => p.key === request.key) : null
   if (request.op !== 'editors' && !target) return { error: 'Refresh the practitioner list.' }
   const profile = target && idOf(prefs[binding(target.key)])
-  if (request.op === 'times' && target) {
-    const today = dayInZone(new Date(), zone)
-    const { day, minutes } = request
-    if (!lengths.includes(minutes) || day < today || day > shiftDay(today,90) ||
-        !Number.isFinite(Date.parse(day)) || day !== shiftDay(day,0)) return { error: 'Choose a date in the next 90 days.' }
-    const hours = publishedWeek(prefs[week(target.key)])
-    const wd = new Date(day + 'T12:00:00Z').getUTCDay()
-    if (!hours[wd]) return { times: { starts: [], rooms: {} } }
-    const start = eventInstant(day + 'T00:00:00Z', zone)
-    const [schedule, busy] = await Promise.all([
-      runRoomRequest({ op:'list', day, duration:60 }, true),
-      profile ? conflicts(db, site.id, profile, day, prefs[calendar(target.key,profile)] === true) : [],
-    ])
-    if (!start || !('data' in schedule) || !('rooms' in schedule.data)) return { error: 'Please try the calendar again.' }
-    return { times: startsForPractice(hours,wd,minutes,start.getTime(),Date.now(),busy,
-      schedule.data.rooms.filter(r => r.mode === 'review')) }
-  }
   if (!actor) return { error: 'Sign in to edit your schedule.' }
   const caps = await getSpaceCapabilities(site, actor.id)
   const manager = !!(caps.canManageMembers && caps.canEditProfile)
@@ -115,16 +154,24 @@ export async function practiceRequest(raw: unknown): Promise<Result> {
     const ids = own.flatMap(p => { const id = idOf(prefs[binding(p.key)]); return id ? [id] : [] })
     const accounts = ids.length ? await db.from('profiles').select('id,handle').in('id',ids) : {data:[],error:null}
     if (accounts.error) throw Error('Could not load profiles')
-    return { editors: { manager, practices: own.map(p => {
+    const inventory=manager?await runRoomRequest({op:'list',duration:60},true):null
+    const rooms=inventory&&'data' in inventory&&'rooms' in inventory.data?inventory.data.rooms.filter(r=>r.mode==='review').map(r=>r.name):[]
+    return { editors: { manager, rooms, practices: own.map(p => {
       const id = idOf(prefs[binding(p.key)])
-      return { ...p, hours: publishedWeek(prefs[week(p.key)]), mine: id === actor.id, linked: !!id,
+      return { ...p, rules:roomRules(p,prefs[assignments(p.key)]), hours: publishedWeek(prefs[week(p.key)]), mine: id === actor.id, linked: !!id,
         sync: id === actor.id && prefs[calendar(p.key,actor.id)] === true,
         handle: accounts.data?.find(a => a.id === id)?.handle ?? null }
     }) } }
   }
   if (!target) return { error:'Select a practitioner.' }
   const patch: Record<string, unknown> = {}
-  if (request.op === 'link' && manager) {
+  if(request.op==='rules'&&manager){
+    const schedule=await runRoomRequest({op:'list',duration:60},true)
+    if(!('data' in schedule)||!('rooms' in schedule.data))return {error:'Could not verify the room inventory.'}
+    const names=new Set(schedule.data.rooms.filter(r=>r.mode==='review').map(r=>r.name))
+    if(request.rules.some(pair=>new Set(pair).size!==pair.length||pair.some(r=>!names.has(r))))return {error:'Choose distinct, open rooms for each practice.'}
+    patch[assignments(target.key)]=request.rules
+  } else if (request.op === 'link' && manager) {
     const old = profile ? await db.from('profiles').select('handle').eq('id',profile).maybeSingle() : null
     if (old?.error || (old?.data?.handle ?? null) !== request.previous) return { error:'This link changed. Refresh and try again.' }
     const handle = request.handle.replace(/^@/, '').toLowerCase()

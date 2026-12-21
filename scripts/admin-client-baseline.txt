@@ -475,6 +475,9 @@
 # LIVE-2255: app/api/webhooks/flowweb-outcomes/route.ts is an HMAC-signed (FLOWWEB_OUTCOMES_SECRET, 5 minute window, 401 without the secret) read-only pull of counts per utm_campaign and utm_content; no name, email or profile id leaves.
 # LIVE-3220: app/api/webhooks/flowweb-site-health/route.ts is the same HMAC-signed pull (FLOWWEB_SITE_HEALTH_SECRET, falling back to the outcomes secret) calling the service-role-only analytics_growth_snapshot RPC; it answers counts and code-authored sentences, never campaign labels or member data.
 # LIVE-2255: lib/onboarding/region-metrics-load.ts reads published events and last-seen profiles across every region (profiles RLS is in-region only) for the staff CSV and the signed outcomes pull, and returns totals only.
+# LIVE-4572: lib/flowweb/routines.ts claims due reviews across Spaces for the authenticated cron, which has no member session.
+# The private schedule table denies browser roles. Routines verify the active owner, Space,
+# plan and time zone before executing and again before storing reports. No message delivery.
 # LIVE-4569: lib/flowweb/recipes.ts is a server-only reader. public.pages denies session reads
 # (20270218000000), and listPages loads full drafts without SEO fields. The host must verify the
 # active Space owner and automation access before reading and before releasing results. Only that
@@ -1170,6 +1173,7 @@ lib/finance/record.ts
 lib/flowweb/claim-io.ts
 lib/flowweb/crm-io.ts
 lib/flowweb/recipes.ts
+lib/flowweb/routines.ts
 lib/founder/pay-first-actions.ts
 lib/founding/status.ts
 lib/frequency-signature-data.ts

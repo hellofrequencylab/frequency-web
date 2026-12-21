@@ -51,6 +51,7 @@ async function gatesLive(): Promise<boolean> {
  *  so this reads them loosely, the way booking.ts and memberships.ts already do. */
 interface CountFilter extends PromiseLike<{ count: number | null; error: unknown }> {
   eq: (column: string, value: string | boolean) => CountFilter
+  neq: (column: string, value: string) => CountFilter
   in: (column: string, values: string[]) => CountFilter
   gte: (column: string, value: string) => CountFilter
   is: (column: string, value: null) => CountFilter
@@ -374,12 +375,31 @@ export async function checkSpaceFunnelMeter(spaceId: string): Promise<MeterCheck
   )
 }
 
-/** May this Space switch one more automation (an enabled sequence) on? */
-export async function checkActiveAutomationMeter(spaceId: string): Promise<MeterCheck> {
+// A previous owner's private schedules no longer run after transfer. They must not consume
+// the current owner's slots while awaiting the next clock pass that disables them.
+async function activeReviewCount(spaceId: string, excludeReviewId?: string) {
+  const { data, error } = await createAdminClient().from('spaces').select('owner_profile_id').eq('id', spaceId).maybeSingle()
+  const owner = data?.owner_profile_id
+  if (error || !owner) return 0
+  return headCount('flowweb_owner_reviews', (q) => {
+    const reviews = q.eq('space_id', spaceId).eq('created_by', owner).eq('action_type', 'flowweb.review').eq('enabled', true)
+    return excludeReviewId ? reviews.neq('id', excludeReviewId) : reviews
+  })
+}
+
+/** May this Space switch one more automation (an enabled sequence or owner review) on? */
+export async function checkActiveAutomationMeter(spaceId: string, options: { excludeReviewId?: string } = {}): Promise<MeterCheck> {
   return oneMore(
     spaceId,
     'space_automations_active',
-    () => headCount('space_drip_sequences', (q) => q.eq('space_id', spaceId).eq('enabled', true)),
+    async () => {
+      const [sequences, reviews] = await Promise.all([
+        headCount('space_drip_sequences', (q) => q.eq('space_id', spaceId).eq('enabled', true)),
+        // A review lookup failure must not discard a known sequence count.
+        activeReviewCount(spaceId, options.excludeReviewId).catch(() => 0),
+      ])
+      return sequences + reviews
+    },
     AUTOMATIONS_FULL_MESSAGE,
   )
 }

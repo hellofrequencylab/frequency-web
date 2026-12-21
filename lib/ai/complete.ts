@@ -71,6 +71,8 @@ export interface CompleteParams {
  *  needs: tools, tool_choice, vision/tool_result content, and `thinking`. */
 export interface CompleteRawParams {
   accounting: AiAccountingContext
+  /** Optional local veto immediately before either transmission of a prompt. */
+  beforeDispatch?: () => Promise<void>
   system: SystemPrompt
   /** Rich messages (string OR content blocks for vision / tool_result). */
   messages: CompleteMessage[]
@@ -152,13 +154,15 @@ export function usageOf(u: Anthropic.Message['usage']): TokenUsage {
  * estimate; 10% input allowance and full cache-write/output rates avoid optimistic cache hits.
  * The gateway must supply this quote. No fallback silently dispatches unpriced work. */
 async function accountedMessage(client: Anthropic, params: Anthropic.MessageCreateParamsNonStreaming,
-  tier: ModelTier, context: AiAccountingContext, onText?: (delta: string) => void): Promise<Anthropic.Message> {
+  tier: ModelTier, context: AiAccountingContext, onText?: (delta: string) => void,
+  beforeDispatch?: () => Promise<void>): Promise<Anthropic.Message> {
   if (!await aiAvailable()) throw new AiUnavailableError('AI is paused or its configuration is unavailable')
   if (!context || !Number.isSafeInteger(params.max_tokens) || params.max_tokens < 1 || params.max_tokens > 32000) {
     throw new AiAccountingError('not-dispatched', 'invalid_request')
   }
   const { max_tokens: _maxTokens, ...countParams } = params
   let count: number
+  if (beforeDispatch) await beforeDispatch()
   try {
     const quote = await client.messages.countTokens(countParams, { maxRetries: 0 })
     count = quote.input_tokens
@@ -171,6 +175,15 @@ async function accountedMessage(client: Anthropic, params: Anthropic.MessageCrea
     inputTokens: 0, cacheCreationInputTokens: Math.ceil(count * 1.1), outputTokens: params.max_tokens,
   })
   const id = await reserveAiAttempt(context, params.model, estimate)
+  if (beforeDispatch) {
+    try {
+      await beforeDispatch()
+    } catch (error) {
+      // A local veto precedes any paid attempt. Release only this reservation.
+      await settleAiAttempt(id, { inputTokens: 0, outputTokens: 0 }, 0)
+      throw error
+    }
+  }
   let res: Anthropic.Message
   try {
     if (onText) {
@@ -206,7 +219,7 @@ export async function completeRaw(p: CompleteRawParams): Promise<CompleteRawResu
     ...(p.toolChoice ? { tool_choice: p.toolChoice } : {}),
     ...(p.thinking ? { thinking: p.thinking } : {}),
   }
-  const res = await accountedMessage(client, params, tier, p.accounting)
+  const res = await accountedMessage(client, params, tier, p.accounting, undefined, p.beforeDispatch)
 
   const usage = usageOf(res.usage)
   return {

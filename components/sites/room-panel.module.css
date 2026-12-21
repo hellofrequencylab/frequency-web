@@ -92,3 +92,8 @@
 
 .wrap label :global(.mu-select) { display: block; width: 100%; }
 .wrap label select { padding-right: 34px; }
+
+.roomRow { display:grid;grid-template-columns:48px minmax(0,1fr);align-items:center;gap:8px;border-bottom:1px solid var(--shk-line);padding-block:5px }
+.wrap .roomRow button {background:transparent;border:0;box-shadow:none;padding:6px 0;color:var(--shk-primary);margin:0}
+.wrap .roomRow button.room[aria-pressed=true] {background:none;color:var(--shk-ink);box-shadow:none}
+.roomRow button[aria-pressed=true] strong {text-decoration:underline;text-underline-offset:4px}

@@ -91,12 +91,13 @@ insert into _deny_matrix (tbl, denied) values
   ('space_vera_changes',          'update,delete'),
   ('vera_autonomy_decisions',     'select,insert,update,delete'),
   ('vera_config',                 'select,insert,update,delete'),
+  ('vera_memory_epochs',          'select,insert,update,delete'),
   ('vera_dispatches',             'insert,update,delete');
 
 -- ── 0. Non-vacuity. A matrix that failed to load asserts nothing, loudly and greenly. ──────────
 select is(
-  (select count(*) from _deny_matrix), 60::bigint,
-  'the deny matrix loaded all 60 money / trust / Vera tables'
+  (select count(*) from _deny_matrix), 61::bigint,
+  'the deny matrix loaded all 61 money / trust / Vera tables'
 );
 
 -- ── 1. Every table in the matrix is a real, live table. ────────────────────────────────────────
