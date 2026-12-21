@@ -1169,6 +1169,10 @@ lib/finance/record.ts
 lib/flowweb/claim-io.ts
 lib/flowweb/crm-io.ts
 lib/flowweb/recipes.ts
+# LIVE-4572: the authenticated cron has no member session. It claims due reviews across Spaces.
+# The private schedule table denies browser roles. Routines verify the active owner, Space,
+# plan and time zone before executing and again before storing reports. No message delivery.
+lib/flowweb/routines.ts
 lib/founder/pay-first-actions.ts
 lib/founding/status.ts
 lib/frequency-signature-data.ts

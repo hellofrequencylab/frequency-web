@@ -374,12 +374,18 @@ export async function checkSpaceFunnelMeter(spaceId: string): Promise<MeterCheck
   )
 }
 
-/** May this Space switch one more automation (an enabled sequence) on? */
+/** May this Space switch one more automation (an enabled sequence or owner review) on? */
 export async function checkActiveAutomationMeter(spaceId: string): Promise<MeterCheck> {
   return oneMore(
     spaceId,
     'space_automations_active',
-    () => headCount('space_drip_sequences', (q) => q.eq('space_id', spaceId).eq('enabled', true)),
+    async () => {
+      const [sequences, reviews] = await Promise.all([
+        headCount('space_drip_sequences', (q) => q.eq('space_id', spaceId).eq('enabled', true)),
+        headCount('flowweb_owner_reviews', (q) => q.eq('space_id', spaceId).eq('action_type', 'flowweb.review').eq('enabled', true)),
+      ])
+      return sequences + reviews
+    },
     AUTOMATIONS_FULL_MESSAGE,
   )
 }

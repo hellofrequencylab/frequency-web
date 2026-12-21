@@ -6895,6 +6895,60 @@ export type Database = {
           },
         ]
       }
+      flowweb_owner_reviews: {
+        Row: {
+          action_config: Json
+          action_type: string
+          created_at: string
+          created_by: string
+          enabled: boolean
+          id: string
+          name: string
+          space_id: string
+          trigger_event: string
+          updated_at: string
+        }
+        Insert: {
+          action_config: Json
+          action_type: string
+          created_at?: string
+          created_by: string
+          enabled?: boolean
+          id: string
+          name: string
+          space_id: string
+          trigger_event: string
+          updated_at?: string
+        }
+        Update: {
+          action_config?: Json
+          action_type?: string
+          created_at?: string
+          created_by?: string
+          enabled?: boolean
+          id?: string
+          name?: string
+          space_id?: string
+          trigger_event?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "flowweb_owner_reviews_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "flowweb_owner_reviews_space_id_fkey"
+            columns: ["space_id"]
+            isOneToOne: false
+            referencedRelation: "spaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       founding_members: {
         Row: {
           card_on_file: boolean

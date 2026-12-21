@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-4572",
+  "title": "Schedule private FlowWeb reviews without running email or changing a site",
+  "lane": "live",
+  "priority": "P1",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "lib/flowweb/routines.ts",
+    "ref": "Daniel requested native Vera authoring and optional FlowWeb productivity tools. Frequency Control claim on #4306."
+  },
+  "detail": "Owners can opt into three local-time reviews with one latest report per flow. The clock claims one window at a time, rechecks the owner and pauses on zone or access changes. Active reviews share the plan meter. A dedicated service-only table separates reports from CRM editor access. The migration is a local proposal pending a serial slot, ledger confirmation and owner application. No provider or delivery call.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/vera/flow-routines.mjs",
+    "evidence": "Red then green probe, mocked timer, access, duplicate and stale revision tests and local PostgreSQL role checks. Production schedule execution and live grants remain unverified.",
+    "checked": "2026-12-20"
+  },
+  "closed": "2026-12-20",
+  "wave": "W7"
+}

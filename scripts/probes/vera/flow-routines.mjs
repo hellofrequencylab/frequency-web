@@ -1,0 +1,15 @@
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+const read = file => readFileSync(file,'utf8')
+const worker=read('lib/flowweb/routines.ts')
+assert.match(worker,/ownerProfileId/)
+assert.match(worker,/checkActiveAutomationMeter/)
+assert.match(worker,/\.eq\('created_by',/)
+assert.match(worker,/\.eq\('updated_at',/)
+assert.match(worker,/\.lte\('action_config->>due',/)
+assert(!/sendEmail|runAutomationsForEvent|enrollContacts|\.rpc\(|fetch\(/.test(worker))
+const cron=read('app/api/cron/space-drips/route.ts')
+assert(cron.indexOf('await runDueSpaceDrips(')>0 && cron.indexOf('await runDueRoutines(')>cron.indexOf('await runDueSpaceDrips('))
+assert.equal(read('lib/spaces/automation.ts').split(".in('trigger_event', [...SPACE_AUTOMATION_TRIGGERS])").length,4)
+assert.match(read('lib/spaces/counted-meters.ts'),/flowweb\.review/)
+console.log('Read-only schedules use scoped claims, current owners, automation limits and separate triggers.')

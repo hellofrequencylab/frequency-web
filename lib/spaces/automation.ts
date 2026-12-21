@@ -300,6 +300,7 @@ export async function listSpaceRules(spaceId: string): Promise<SpaceAutomationRu
     return await new Promise<SpaceAutomationRule[]>((resolve) => {
       table('space_automation_rules')
         .select(RULE_COLS)
+        .in('trigger_event', [...SPACE_AUTOMATION_TRIGGERS])
         .eq('space_id', spaceId)
         .order('created_at', { ascending: false })
         .then(({ data, error }) => {
@@ -357,6 +358,7 @@ export async function setSpaceRuleEnabled(
   try {
     const { error } = await table('space_automation_rules')
       .update({ enabled })
+      .in('trigger_event', [...SPACE_AUTOMATION_TRIGGERS])
       .eq('id', id)
       .eq('space_id', spaceId)
       .maybeSingle()
@@ -374,6 +376,7 @@ export async function deleteSpaceRule(spaceId: string, id: string): Promise<Acti
   try {
     const { error } = await table('space_automation_rules')
       .delete()
+      .in('trigger_event', [...SPACE_AUTOMATION_TRIGGERS])
       .eq('id', id)
       .eq('space_id', spaceId)
       .maybeSingle()
