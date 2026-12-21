@@ -1,0 +1,20 @@
+{
+  "id": "LIVE-4595",
+  "title": "Unclaimed listings and private claim drafts no longer show an RSVP button",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "components/frequency/members/event/event-header.tsx",
+    "ref": "2026-12-21 check of new private claim drafts (owner rule 2026-12-08: no RSVP or tickets on unclaimed events)"
+  },
+  "detail": "FOUND 2026-12-21 while validating new private claim drafts: the page header still offered an 'RSVP' button and the join area was headed 'RSVP', even though the box under it (ListedForOrganizer, LIVE-3252) says nobody can RSVP. Fix: fqEventPrimaryAction returns no action for a listed event (unclaimed listing or private claim draft), and the event-join module drops its 'RSVP' heading for those. Claimed events are unchanged.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/live-4595-no-rsvp-on-listed.mjs",
+    "note": "Passes once a listed event shows no RSVP header button and no RSVP heading."
+  },
+  "closed": "2026-12-21",
+  "wave": "W7"
+}

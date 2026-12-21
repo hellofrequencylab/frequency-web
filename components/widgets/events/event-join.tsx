@@ -12,7 +12,9 @@ export const EventJoin = async () => {
   const ctx = getEventContext()
   if (!ctx) return null
   if (!ctx.joinActions) return null
-  // An "RSVP" heading sits above the action box, matching the Activity section's heading style.
+  // An "RSVP" heading sits above the action box, matching the Activity section's heading style. An unclaimed
+  // listing or private claim draft takes no RSVP (LIVE-3252), so its box goes in with no such heading.
+  if (ctx.joinListed) return <section>{ctx.joinActions}</section>
   return (
     <section>
       <h2 className="mb-3 text-body-sm font-bold text-text">RSVP</h2>
