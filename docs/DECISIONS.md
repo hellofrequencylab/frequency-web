@@ -54128,3 +54128,348 @@ ADR-1002 recorded `outputFileTracingExcludes` as unusable here, reasoning from p
 4. **Our words.** A missing or refused token gets the `bot` line ("Wait a second and try again"), never Supabase's text.
 
 **Consequences.** The CSP admits `challenges.cloudflare.com` for script and frame. The native app calls Supabase directly with no token, so the toggle stops native sign-in until the app sends one; the iOS build is parked, and the runbook says to re-check before it ships.
+
+## ADR-1982: Only the iOS app build and Twilio may be parked
+
+**Status:** Accepted, 2026-11-29. Follows [ADR-1703](DECISIONS.md) and [ADR-1672](DECISIONS.md). Owner ruling, 2026-11-29 (decision card, thread "Check every list for what's left"): "Unpark them, park Twilio".
+
+**Context.** The project rule is that only the iOS app build and Twilio may be parked. A check of every list on 2026-11-29 found six rows parked outside it (LIVE-229, LIVE-911, OWN-101, LIVE-255, LIVE-797, LIVE-106) and Twilio sender registration (DEF-A2P) open, against the 2026-11-18 ruling that kept Twilio in the backlog.
+
+**Decision.**
+1. The six rows are open again, on W7, and prioritized like any other row.
+2. DEF-A2P is parked until Daniel reopens it. For this row this supersedes the 2026-09-30 unpark (ADR-1672, ADR-1703).
+3. The parked set is now the iOS app build rows (DEF-MOBILE, LIVE-725, LIVE-726, OWN-090, OWN-091, OWN-093) and DEF-A2P.
+
+**Consequences.** LIVE-229 and LIVE-797 fail only because what they check was retired (the operator seat, and /for/teachers under ADR-1863), so neither can close without a probe rewrite in Daniel's own words.
+
+## ADR-1983: A Space admin's Calendar tab is the team calendar, with a Public view switch and Fullscreen
+
+**Status:** Accepted, 2026-11-29. Replaces the 2026-11-25 owner ruling "Public only, link to team" that SCAN-1344 shipped (that ruling had no ADR of its own).
+
+**Context.** SCAN-1344 made /spaces/<slug>/calendar the guest calendar for every viewer and sent the team to the console. The owner found the views "messed up" and set the target on 2026-11-29: "1. Public / Admin View on space. Admin can view all events / hide them to see what it looks like to the public. 2. Fullscreen Popup (admin view on space page) - Display the same view as the fullscreen 3. Console Calendar view - Max viewing / edits."
+
+**Decision.** There is still ONE team calendar, the calendar suite (components/calendar-suite), read through ONE loader (lib/calendar/team-suite.ts). The console draws it with its edit desk. The Space tab draws the same suite for an admin (Admin view), and `?as=public` shows the guest calendar with a switch back (lib/calendar/audience.ts, home `tab`). Fullscreen (components/calendar-suite/suite-fullscreen.tsx) lifts the same mounted suite over the window on both pages; it never mounts or loads a second calendar. Everyone who is not an admin gets only the guest calendar, and unpublished rows are reached only behind the manager gate on both pages.
+
+**Consequences.** The tab no longer has its own team mode to drift (the SCAN-1344 worry), because it has no team code of its own. Probes that read the console page for the loader's lines read lib/calendar/team-suite.ts (owner approved the rewrites). Row LIVE-2570.
+
+## ADR-1984: Six rows retired by later rulings are closed, not built
+
+**Status:** Accepted, 2026-11-29. Follows [ADR-1982](DECISIONS.md). Owner ruling, 2026-11-29 (decision card, thread "Check every list for what's left"): "Close all six as retired".
+
+**Context.** ADR-1982 reopened six rows (LIVE-229, LIVE-911, LIVE-255, LIVE-797, LIVE-106, OWN-101) because only the iOS app build and Twilio may be parked. Each row's own notes say a newer ruling retired what it asks for: the $12 operator seat (ADR-1810), the original /for doors including community-builders and teachers (ADR-1863), and the LinkedIn and Facebook brand pages (ADR-1957). Building them as written would undo those rulings.
+
+**Decision.**
+1. The six rows close as done, retired by ruling.
+2. Each row's probe is rewritten, in the owner's words on the card, to `node scripts/probes/retired-by-ruling.mjs <ID>`. It passes while the retiring ADR is on record and the retired thing is still absent from the code.
+
+**Consequences.** If the operator seat, a retired /for door, or a LinkedIn or Facebook profile comes back, the row's probe fails and `check:backlog` reports a regressed done row.
+
+## ADR-1990: A finished team gets badges for all and one prize per team
+
+**Status:** Accepted, 2026-11-29 (FH-043T). Answers the open owner question (b) in [ADR-1972](DECISIONS.md). Owner ruling, 2026-11-29 (decision card, thread "Finish the open Hunts rows"): "Badges for all, one prize per team". The roster rule is the owner ruling of 2026-11-18: Expedition teammates see each other's first names only.
+
+**Context.** A team shares one run whose subject is the captain (ADR-1972), so `hunt_reward_grant` grants a finished team's reward to the captain alone. The split command `hunt_team_award_allocate` existed and nothing called it. The team panel showed a member count and no names.
+
+**Decision.**
+1. A reward that lands on a locked team's run is split through `hunt_team_award_allocate` by the same call that granted it (`grantRunReward` in `lib/hunts/finale-store.ts`, then `shareTeamReward` in `lib/hunts/team-store.ts`).
+2. The unit count is by reward kind (`teamAwardUnits` in `lib/hunts/teams.ts`): a `badge` is one unit for every active teammate; a `perk`, `discount` or `item` is one unit for the whole team. The database hands a single unit to the longest-standing active member, who is the captain, so the holder of the share is the holder of the grant row a venue redeems.
+3. Stock is unchanged: one team takes one unit of a reward's stock, whatever the split.
+4. The split is written once per team and reward. If it cannot be written, the grant still stands, the player is told to tap again, the failure is logged, and the next tap (which replays the grant) writes it.
+5. A member of a team reads that team's active members as a first name each and who the captain is. No surname, handle, profile link or stop history, and nobody outside the team reads it (`docs/hunts/ROLE-MATRIX.md`).
+
+**Consequences.** No migration. A teammate's badge share is a row in `hunt_team_awards`, not a `hunt_reward_grants` row, so it cannot be redeemed at a venue; that is right for a badge and would be wrong for a prize, which is why prizes stay one per team. Giving every teammate their own redeemable prize would need stock and redemption changes in the database and a new ruling.
+
+## ADR-1991: Every Hunts expansion has a switch of its own, and a money switch never stops refunds
+
+**Status:** Accepted, 2026-11-29 (FH-048T). Builds on the six capability switches of FH-011. Owner ruling, 2026-11-29 (decision card, thread "Finish the open Hunts rows"): "All seven".
+
+**Context.** The FH-048 review found that no expansion could launch or roll back alone: teams and branches opened with `HUNTS_CLAIMS_ENABLED`, editions and partner pages with `HUNTS_AUTHORING_ENABLED`, and gifts, sponsor milestones and paid passes all with `HUNTS_COMMERCE_ENABLED`. Turning the commerce switch off also stopped refund handling, and no event could tell one expansion's use from another's.
+
+**Decision.**
+1. Seven child switches in `lib/hunts/flags.ts`, each read through `envFlag`, blank in `.env.example`, with its gate in `docs/RUNBOOKS.md`: teams and branches under claims; editions and partners under authoring; gifts, sponsors and passes under commerce. A child is on only when its own variable and every rung above it are on.
+2. Each is read at that expansion's doors and nowhere else: the team store and team actions; saving a fork or Mystery and judging a guess; releasing an edition and the two imports; the partner pages and actions; the donation ask; the sponsor freeze and invoice pass; the pass sale.
+3. A money switch stops new money only. The gift mirror and totals, a sponsor's payment sync, pass refunds, disputes and the finance view keep reading `HUNTS_COMMERCE_ENABLED` alone. With passes off and commerce on, a bound tier refuses a new checkout exactly as the sales pause does, and an ordinary ticket still sells.
+4. With branches off, a fork that is already published is still evaluated. Stopping evaluation would change the rules of a live route under its players; the switch stops new forks and Mystery answers instead.
+5. Hunt events gain a closed `expansion` dimension, and a Mystery miss and a lockout are reason classes of their own instead of folding into `unavailable`.
+
+**Consequences.** Opening an expansion is now two settings, its rung and its own switch, and every test that exercises one sets both. Nothing changes in production: all thirteen stay off until the owner turns one on.
+
+## ADR-1992: A finished Trail is marked finished, and the player can keep collecting stops
+
+**Status:** Accepted, 2026-11-29 (FH-050, FH-050S). Owner ruling, 2026-11-29 (decision card, thread "Finish the open Hunts rows"): "Finished, keep collecting stops".
+
+**Context.** `hunt_runs.state` allows `completed`, and three things read it: `hunt_reward_grant` (a reward whose rule is a finished run), the finale (`lib/hunts/rally-finale.ts`) and the sponsor milestone (`confirmedQualificationKeys` in `lib/hunts/sponsor-settlement.ts`). Nothing wrote it. The Trail page worked out "You finished" from the graph on every load and the run row stayed `active`, so none of the three could be reached. Separately, `hunt_claim_apply` refuses any run that is not `active`, and the page stops offering a next stop once the finish rule is met. On a Passport that finishes at 3 of 5 stops, that leaves two venues with no visit.
+
+**Decision.**
+1. A run is finished when its own edition's finish rule is met, judged by the same evaluator the claim door uses (`finishRunIfDone` in `lib/hunts/run-finish.ts`). The write is conditional on the run being active, so it happens once; only the writer records the audit row (`run_completed`) and asks the sponsor milestone to settle.
+2. It is asked after every credit on the player door and the team door, and on the Trail page for a run whose finish rule is met and is still marked active (a credit that came from staff review, or a finish write that failed).
+3. A finished run stays finished. A credit reversed later does not reopen it; the sponsor reader already leaves out a run with a reversed credit, and reward reversal has its own path.
+4. A finished run may still credit a stop it has not credited (FH-050S). The claim command accepts a run that is `active` or `completed`, the page keeps naming the next open stop, and a credit after the finish changes nothing about the finish: `completed_at` is the first time the rule was met.
+
+**Consequences.** Point 4 needs a database change to `hunt_claim_apply` and `hunt_team_claim_apply`, so it ships as its own row in the migration queue. Until it lands, a finished run refuses a further stop with `run_not_active`, which is today's behaviour on the page. No Hunts switch is on in production.
+
+## ADR-1993: The claim command itself refuses a second branch of a fork
+
+**Status:** Accepted, 2026-11-29 (FH-042T). Answers the open owner question (1) on FH-042T. Owner ruling, 2026-11-29 (decision card, thread "Finish the open Hunts rows"): "Yes, refuse it in the database".
+
+**Context.** Missions that share a `choice_group` are one choice (FH-042). Until now that was enforced on the app side only: the evaluator (`lib/hunts/graph`) closes the other members once one is credited, and the progress count taken under the run lock (FH-049T) answers `stale_progress` to the second of two branches claimed at once. `hunt_claim_apply` itself would still credit a second branch for any caller that did not evaluate the graph first.
+
+**Decision.** `hunt_claim_apply` answers `choice_taken` and writes nothing (no claim, no held claim, no progress, no command key) when the mission has a `choice_group` and the run already holds a credited stop of that group on its own edition (migration `20270346640000_hunt_claim_choice_group.sql`). The check sits after `already_credited` and before the hold and the insert, so the chosen branch still reads `already_credited`. A reversed or void credit does not hold the choice, which matches the evaluator: a staff reversal reopens the fork so a voided claim cannot strand a player. The team door passes the answer through, and the player is told the stop is on a path they did not take.
+
+**Consequences.** `supabase/tests/hunt_claim_choice_group.test.sql` runs the second branch after the first in one session, with the stale count the player door would send, with a fresh count and with none. That is the order the run lock forces on two commands sent at once; it is not two live sessions. `hunt_claim_review`, which credits a claim a staff member accepts, is not changed: a second branch accepted there is still written, and the evaluator ignores it. Fallback groups are not exclusive in the database either; the evaluator counts one credit per group. Both are named on FH-042U.
+
+## ADR-1994: Project management is two things in four places
+
+**Status:** Accepted, 2026-11-29 (SCAN-1393..SCAN-1407). Builds on ADR-1983 (the Space Calendar tab's Admin and Public views). Supersedes the 2026-11-25 ruling that put a To-dos tab in the Inbox (SCAN-1347). Owner rulings, 2026-11-29 (decision cards, thread "Simplify the project management design"): "Four places", "Today page; Inbox is news only", "Keep Admin and Public views on the tab".
+
+**Context.** Plans, the team calendar, to-dos, needs-you items, deal boards and client Plans grew one panel at a time. On production one to-do could appear in twelve places, a Plan was drawn seven ways, five "needs you" lists counted by five rules, and one page said "Plans" four times. The owner found it confusing to look at. Linear, Asana, Notion, Basecamp and Things 3 all keep one object with many views, split news from what you owe, and keep calendars and boards as switches rather than places.
+
+**Decision.**
+1. There are two things: a **Plan** and a **To-do**. A **Deal** joins them where CRM is on. Each is listed in full in one place; everywhere else it is a mark or a count that links there.
+2. Four places in every Space console, the same four in the Console across Spaces: **Today** (what needs me), **Calendar** (Month, Week, Agenda), **Plans** (Board, List, Templates), **Deals** (one board).
+3. One needs-you model (`lib/work/needs-you.ts`) feeds Today, the Console and the calendar's summary line. The Inbox is news only.
+4. One Plan UI, the Plan drawer. One Deals board component.
+5. Names: To-do (never Task or Follow-up), Deal (never card, lead or prospect), Template (never Playbook or framework for a Plan starter), Team view / Public view, and a Pencil ends (never a hold).
+
+**Consequences.** The calendar desk, its Plans view tab, the rail Plans list, Team this week, the Inbox To-dos tab, the Space CRM Tasks list and the separate Work rollup retire as their rows land. Old links redirect. Client Plans get client stages (one additive migration). Rows that change files PR #5614 touches wait for it to merge.
+
+## ADR-1998: Elements move on a named section grid, with a pinned layer for what floats
+
+**Status:** Accepted, 2026-11-30 (LIVE-2600, LIVE-2601). Owner ruling, 2026-11-30 (decision card, thread "Design drag, position and resize in the editor"): "Grid plus pinned layer". Plan: https://claude.ai/artifact/VAKxCEQpLMXFVvi6SuYEhU.
+
+**Context.** The owner wants every element on every block to be dragged, placed and resized. The website editor already dragged elements, but only direct children of fifteen hard-coded grid classes, and it stored each placement by DOM index path (`0.1.2`). An optional element that is absent shifts every index, so a placement lands on the wrong element, and a theme switch must wipe them all. Squarespace Fluid Engine, Wix Studio, Framer and Webflow all constrain placement to a grid or stack and keep free positioning for a small floating layer; free pixel positioning breaks between breakpoints, clips text and loses reading order.
+
+**Decision.**
+1. Blocks name the elements an author may place with `data-el`, after the content field the element shows (`title`, `primaryLabel`, `rows.2`). One layout root per block carries `data-el-root`; pure layout wrappers between it and its elements carry `data-el-group`. A name never starts with a digit, so it never collides with a DOM path.
+2. Placements are stored by name in `websiteLayout[section][device].placements`: column, span, row, an optional row span and an optional height. Names survive absent elements and theme switches; DOM path keys stay readable until migrated.
+3. A named placement opens the root into a 12-column grid with content-sized rows (`lib/sites/element-layout.ts`). Height is a floor for text and a frame for media. Desktop holds from 601px up, tablet inherits, and phone keeps the block's own layout until a phone placement is set.
+4. A pinned layer (phase 3) anchors badges and overlaps to a section corner or edge with a percentage offset, never a pixel position.
+5. Visitors get CSS only. Editor handles live in the editor bundle.
+
+**Consequences.** Every block file and the shared site section files gain names (LIVE-2600 measures coverage); a gate keeps new blocks named. Reading and tab order follow the DOM, so a publish check warns when a moved link or button is read out of visual order. Free pixel positioning is not offered.
+
+## ADR-1999: The CRM and messaging console is called People & Messages
+
+**Status:** Accepted, 2026-11-30 (LIVE-2630). Owner ruling, 2026-11-30 (decision card in the project chat, "What should the CRM and messaging page be called?"): "People & Messages". Renames the names NAMING.md gave in ADR-827 (Community Resonance, a Space's CRM tab) and the platform's Resonance CRM.
+
+**Context.** The owner: "The Community Resonance thing is really just the CRM / Messaging console." The platform console called it Resonance CRM, a Space's console called the same job Community Resonance, and the Space's Marketing page wore that name as its eyebrow. Neither name told an owner that their contacts and their sends live there.
+
+**Decision.** Both consoles call it People & Messages: the Space console's tab and its back links, the Space Marketing page's eyebrow, the Space CRM heading, the platform rail row, the platform console's Growth group and the /admin/crm title. Code keys (`resonance`, `admin-crm`, `area_permissions`), routes and URLs do not change, so saved links and permissions keep working. "Resonance" as the feed sort and the match score is a different thing and keeps its name.
+
+**Consequences.** NAMING.md and MENU-CONTRACT.md carry the new name, and so does the help article (its slug stays, so links hold; owner card 2026-11-30 approved the probe pin that follows). Code comments that say Resonance CRM are history and are left alone.
+
+## ADR-2000: Before Space onboarding, only the native apps and Twilio wait; "after launch" rows finish now
+
+**Status:** Accepted, 2026-11-30. Owner ruling, 2026-11-30 (decision card in the pre-onboarding audit thread, "Go, as recommended"), following the audit report of the same day.
+
+**Context.** The owner: "The only thing that should be backlogged is the Twilio build, as well as the iOS app." The audit found the Android app rows (LIVE-1121, LIVE-1122) still open beside the parked iOS build (DEF-MOBILE), and a set of rows dated "after launch" that code or a short owner step could close today.
+
+**Decision.** The Android app rows park with the native app build (DEF-MOBILE): they need a phone in hand and the same owner steps the iOS build does. Every row dated "after launch" that code or a short owner step can close is worked now. Four keep their date because their premise is in the future: LIVE-2281, OWN-087, LIVE-675 and DEF-ETSY. Overlapping rows are merged by row edits, never by a second record.
+
+**Consequences.** The parked set is the native apps (iOS and Android) and Twilio (DEF-A2P). LIVE-1121 and LIVE-1122 keep their probes and reopen when the native build starts.
+
+## ADR-2001: Plans are Projects, and Deals become a kind of project
+
+**Status:** Accepted, 2026-12-01. Owner ruling, 2026-12-01 ("Call the tabs projects", and the decision card "Projects and Deals together now"). Builds on [ADR-1994](#adr-1994) (four places).
+
+**Context.** The owner asked for one simple project management page: click a project and it opens in the side bar, with assignable to-dos, an owner, collaborators, notes, and @tags, all tied to the calendar. The planning object was called a Plan, a word that also names the membership plans page and billing plans, and Deals lived on a separate board with a separate page.
+
+**Decision.** The planning object is a **Project** wherever a person reads it; the console place is **Projects** and the verb is "Start a project". Deals join it: the Projects page lists Plans and Deals together, and a deal opens in the same side drawer. Collaborators and @tags are added to that one drawer, and calendar items open it too. It ships as small PRs, rename first. Code names (`space_plans`, `plan_id`, the `plans` route, `crm_deals`) stay until a data change needs them.
+
+**Consequences.** NAMING.md's Plan entry becomes Project. Probes and tests that pinned the old words are rewritten with the owner's approval. Older canon text that says Plan for this object means a project.
+
+## ADR-2002: Google Calendar sync also runs on its own every hour, behind a switch
+
+**Status:** Accepted, 2026-12-02 (SCAN-1473). Owner ruling, decision card 2026-12-02 00:19Z: "Google Calendar sync also runs on its own every hour" (option "Hourly, in the background"). Amends [ADR-1976](#adr-1976) on the scheduling question only (its item 7, "Worker", and item 2's "no admin client"); everything else in ADR-1976 stands.
+
+**Context.** ADR-1976 ran a sync only on demand: Sync now, a conflict answer, and once after connecting, on the owner's own session. So an event edited here reached Google, and busy time added in Google reached the Space calendar, only when someone pressed Sync now, and a booking could land on a meeting added since (BOOK-023). ADR-1976 already named the next step: a scheduled run, which needs a service-role reader because a cron has no session.
+
+**Decision.**
+
+1. **One sync, two triggers.** A new hourly cron, `calendar-sync` (`/api/cron/calendar-sync`, at :17), runs the same `runCalendarSync` (lib/calendar-sync/run.ts) for every connected Space (`space_calendar_sync_connections.state = 'connected'`). No second sync path: the store and the run take an optional `db` client, the session by default, so Sync now and the OAuth callback behave exactly as before.
+2. **Service role, with authority re-proved.** The background run reads and writes through the service-role client (lib/cron/calendar-sync.ts is on the `check:admin-client` baseline). Before each Space it proves what the settings actions prove from a session: the person who connected the calendar, else the Space owner, is still an owner or admin with Events on. Nobody qualifies, the Space is skipped, counted and told so on its settings row. That person is the actor on the busy blocks the run writes. The booked sessions are read through an unchecked twin of the owner's Bookings reader (`listCalendarBookingsForSync`), used by this run only.
+3. **Bounds.** 50 Spaces a run, the ones touched longest ago first (every reached Space stamps its row, so a Space that keeps failing goes to the back), the clock checked between Spaces; each sync keeps its 60-write cap. One Space's failure is written on its own settings row and never stops the others.
+4. **Conflicts wait for a person.** The run sends no answers, so an edit made in Google to a pushed copy is still listed, never overwritten in the background.
+5. **Switch.** `CALENDAR_SYNC_CRON_ENABLED` (envFlag), off by default, gate in docs/RUNBOOKS.md "Calendar sync". It does nothing while calendar sync itself is not ready (`CALENDAR_SYNC_ENABLED`, the Google client, the seal key).
+
+**Consequences.** Busy time and pushed edits are at most about an hour old once both switches are on. Google API use grows with connected Spaces (one window read and up to 60 writes per Space an hour). The run is not on a Healthchecks check (the plan's 20 are taken); it is in the hourly freshness group and on `CRON_UNMONITORED` with its reason. BOOK-023 is answered by this run, with a new cron route rather than inside an existing one, as the owner chose.
+
+## ADR-2003: Backup snapshot tables carry no primary key, and the sweep accepts that by schema
+
+**Status:** Accepted, 2026-12-02. Thread "Fix maintenance sweep failures" (from the 2026-12-01 meta-scan handoff, maintenance issue #2555 of 2026-11-30).
+
+**Context.** The 2026-11-30 sweep reported `no_primary_key` × 2 and nothing else. The live advisor on 2026-12-02 named twelve tables: eleven in `ops_backup` (`the_group_comp_2026_11_30` and the `*_20261201_*` copies of circles, spaces, events and channels taken before the 12-01 manual data fixes) and `public.zz_backup_danieltyack_site_20261116`. All are `create table as` copies. No app code reads them; `anon` and `authenticated` have no usage on `ops_backup` and no select on the public one (RLS on). A copy of rows has no natural key, so adding one changes nothing a person or a query sees, and the count grows every time someone takes a snapshot before a fix.
+
+**Decision.** The allowlist gains `acceptedBySchema`, scoped by advisory name AND schema: `no_primary_key` on `ops_backup` is accepted. Any other advisory on `ops_backup` still surfaces, and a keyless table in `public` still surfaces. The one public snapshot is accepted by target. New findings are reported with the objects they name, so the next one is actionable without re-running the advisor.
+
+**Consequences.** Snapshots belong in `ops_backup`, not `public`. Dropping old snapshots is the owner's call (a destructive step) and is not part of this decision. Pinned by `scripts/probes/scan-1500-backup-snapshot-keys.mjs`.
+
+## ADR-2005: Founder recognition is permanent; the paid terms are a separate state
+
+**Status:** Accepted, 2026-12-02. Owner rule quoted in the 2026-12-01 meta-scan handoff ("permanent Founding Business recognition through renewal/cancellation/lapse/rejoin, revoked on full refund or chargeback"). Narrows the lapse in [ADR-880](#adr-880), which still governs the paid terms.
+
+**Context.** A founding_members row carried one state, `status`, and every reader hung both the public Founder mark and the paid terms (locked rate, locked take rate, the Founding Year no-finder's-fee perk) off `status = 'active'`. ADR-880's lapse therefore removed the badge on a cancel, and nothing revoked anything on a refund or a chargeback. The grant also read its cutoff from `pricing_settings.beta_grace`, a feature window, instead of the beta end date.
+
+**Decision.** Two states. `status` stays the paid-terms state (active / lapsed), read by lib/billing/fees.ts as before. Recognition is `foundingRecognized` in lib/founding/lifecycle.ts: active, or lapsed through `lapseFoundingStatus` (meta.recognition.kept_on_lapse_at), and never revoked. `revokeFoundingRecognition` (meta.recognition.revoked_at) runs on a full refund or a lost chargeback of the purchase that earned the status (the subscription's first invoice, created before the cutoff), is idempotent and sticky, and never touches a row earned off Stripe. The founding cutoff is `FOUNDING_CUTOFF_MS`, midnight Pacific at the end of `BETA_ENDS_ON`. No migration: the state lives in `meta.recognition`.
+
+**Consequences.** A cancelled Founder keeps the badge and loses the paid terms; a rejoin before the cutoff restores the terms, after it the badge alone remains. Ending the paid terms on a full refund or a lost chargeback is a money behavior the owner approves before merge. A revoked row is restored only by hand. Rows lapsed by hand before this (Royal Temple) stay unbadged.
+
+## ADR-2007: Founding Business, monthly: free through January 31, then $49 a month, on the same 150 Founder seats
+
+**Status:** Accepted, 2026-12-02. Owner rulings (Daniel, 2026-12-02, project thread on the pricing page evolution): the card "Founding Business, built with you" (22:25Z) and the card on seats (23:00Z, recommended option: a monthly Founder who cancels before the first payment gives the seat back). Amends [ADR-880](#adr-880) for this one offer: a monthly subscriber can become a Founder.
+
+**Context.** The Founding Year (LIVE-2541) is a $441 prepay for the year February 1, 2027 to January 31, 2028. Many owners will not prepay a year. The owner wanted a clear beta offer for Business that a monthly owner can take.
+
+**Decision.** While the Founding offer is open, monthly Business is the **Founding Business**: the ordinary Business monthly price, a card taken at checkout, the first charge held until February 1, 2027 (`trial_end`), then $49 a month locked on the Founder row for as long as the Space stays; a 15-minute call where we build the Space with the owner; and no finder's fee through January 31, 2028. It shares the 150 Founder seats with the Founding Year. The claim holds a seat from checkout (the founder row is `reserved`, no badge, no fee perk). The first paid invoice makes the row `active` and writes the same `meta.founding_year` record a Founding Year carries, so the badge, the fee perk and the lock read one shape. A claim that ends before any payment is released and its seat counted free again; a Founder who has paid keeps the seat. Rules: lib/billing/founding-month.ts; writes: lib/billing/founding-month-record.ts.
+
+**Consequences.** No new Stripe price, coupon or `pricing_settings` row. ADR-880's "a monthly subscriber earns no badge" still holds for every other monthly plan. Seat numbers for monthly Founders follow the moment they claimed, not the day their first month cleared.
+
+## ADR-2008: A new Space is born with its own page blocks and no website; a website goes live only when launched, with standard blocks
+
+**Status:** Accepted, 2026-12-07. Owner rulings (Daniel, 2026-12-07, project thread "Launch every Space with full blocks"): "I don't want websites launching unless the space does it specifically. I just want the space populating the right blocks for this task. When someone launches a website, it should also have standard blocks and content." and the decision card "Should picking a theme while making a Space still publish a website?", answered "No, only website launches". Amends [ADR-1911](DECISIONS.md) for Space creation only (LIVE-1533's starter website at birth is retired); the one theme apply is unchanged.
+
+**Context.** LIVE-1533 published the picked look's General kit as a new Space's website at birth, and the first LIVE-3126 change (PR 5985) widened that to every new Space. The owner wanted the opposite: the Space's own page (/spaces/<slug>) full of the right blocks, and no website unless one is launched. A new Space page stored no layout, so it fell back to one seven-row starter for every Space, whatever it was for.
+
+**Decision.** Creating a Space never publishes a website, picked look or not. Every road that makes a Space seeds `preferences.profileLayout` once, after the birth steps settle its tools (lib/spaces/page-blocks.ts `ensureSpacePageBlocks`): every universal Space page section, the tool sections its Focus switched on (Booking with availability, Memberships, Team with members) and Donate for a nonprofit; never over a layout or draft the owner has; a miss is logged as `space_launched_without_page_blocks`. A website launch (Launch Your Website, the launch website step `publishWebsiteWords`, a Network client site) goes live with standard blocks and content through `ensureFullBlocks`: the look's General kit, blocks on every page, then the person's own words; never replacing a website the Space already has.
+
+**Consequences.** New Spaces no longer ask for a free site address at birth. A Space picked on a look still wears it on its page, email and Spotlight. Existing Spaces are not backfilled. The importer keeps writing its own page layout and draft Site. Probe: scripts/probes/LIVE-3126.mjs.
+
+## ADR-2009: The interim partner split is off and Feargal is out of it
+
+**Status:** Accepted, 2026-12-08. Owner ruling (Daniel, project thread "Turn off the Feargal payment split"): "Turn off the split and don't have Feargal in there", and the rest of the split payment goes to Daniel Tyack. Retires the LIVE-2667 split (owner ruling 2026-12-02).
+
+**Context.** LIVE-2667 split Space plan and Business of Community income 50/50 between Daniel Tyack and Feargal Walsh through Dec 31. Feargal left the work on 2026-12-04. The first split payment (Jack up The Vibe's Founding Year) sent half to Daniel and held half on the platform for Feargal's future payout account.
+
+**Decision.** No payment is tagged for the split any more and Feargal is not a payee anywhere. A payment tagged while the split ran pays its whole net to Daniel's payout account; refunds and chargebacks still reverse it. LIVE-2667 is parked as retired (it is not coming back); LIVE-3159 records the change.
+
+**Consequences.** Space plan and course income stays on the Frequency platform account. The reconcile-transfers cron tops Jack's payment up by the held half. Probe: scripts/probes/LIVE-3159.mjs.
+
+## ADR-2010: The Circles index is one honest list until there is enough to browse
+
+**Status:** Accepted, 2026-12-09. Owner ruling (Daniel, project thread "Strip Circles down to the core"): "We're starting with minimal community groups and almost no authentic action. I want to strip it down to the core things and not over promise", with cards picking one list in the ruled order, Starter Circles as ideas, and the Host and next meetup instead of a tiny member count. Amends [ADR-1843](DECISIONS.md) (the shelved index): the shelves now start at twelve listed Circles.
+
+**Context.** Production had 7 listed Circles, none started by a member, none with a meetup on the calendar, the largest with 3 members. The index showed 12 Starter cards reading "0 members" above the real ones, a five-chip jump bar, search, three menus and a map button, a default sort labeled "Nearest" that was alphabetical, "1 member" on most cards, and a Business strip. The public list counted every Frequency event beside the Circle count and explained how Circles divide when they fill.
+
+**Decision.** Below `BROWSE_TOOLS_FLOOR` (12) listed Circles, `/circles` is: what a Circle is (a native disclosure, open for a member with no Circle), the member's own Circles, then ONE list in the ruled order (Community, House, local Spaces) led by a Start a Circle tile, then Starter Circles as a row of ideas. Tools and shelves return by themselves at the floor. In both sizes a card under `SMALL_COUNT_FLOOR` (5) members names its Host and says "Just getting started" instead of a count; a "Next" line shows only when a public meetup exists; Starter Circles are never cards. The default order is `honestCircleOrder` (lib/circles/index-order.ts): kind, a meetup coming up, a meetup held in the last 60 days, nearest to home, newest. Member count ranks nothing by default. `/discover/circles` takes the same order and floor and drops the platform totals, the "Forming" badge and the dividing story.
+
+**Consequences.** The Business strip and the "filling up" nudge are gone from the index. The map draws located Circles only, never scattered Starter pins. Probes `SCAN-1581.mjs` and `circles-shelves.mjs` had pins for the Starter shelf and the Business strip reversed, at the owner's request. Probe: scripts/probes/SCAN-1582.mjs.
+
+## ADR-2014: The member Feed is this week's plan, and an empty Feed section does not render
+
+**Status:** Accepted, 2026-12-09. Owner ruling (Daniel, project thread "Rethink the member feed"): picked "This week's plan" and "Keep one small line", then "when they first open it for the day the full streak / and what's going on box opens at the top. It's designed as a daily check in. Once it's done, the box minimizes." Narrows ADR-1840 for the member Feed: its empty-section notices stay for the whole-stream and Near you empties only. Backlog `LIVE-3280`.
+
+**Context.** The Feed is the most opened signed-in page and the least productive one (26 viewers, 3 RSVPers in 30 days). It stacked 17 modules, put points before people, and gave empty boxes full sections.
+
+**Decision.** The Feed's job is to turn a visit into a Going, a word to a real person, or a clear "you're caught up". It runs: greeting, the daily check-in (streak box open on the first visit of the day, one small line once a practice is logged), the first-week pick or Up next, three near you, Your people's plans and Needs you only when they hold something, the last 30 days of posts in shelves that hide when empty, the composer, the caught-up card. No search box, shortcut tiles, sort tabs or Show more on the Feed.
+
+**Rejected.** Moving every score off the Feed (owner kept one small line). A trimmed stream that keeps the post stream as the core: in a 91-member town the stream is thin and stale, while 23 events a week are fresh.
+
+**Consequences.** Probes feed-stream-groups (LIVE-1082) and feed-notices (LIVE-1022) are repinned to the finite, no-empty-box shape. Next: the right rail takes the "your stuff" layer, then a North County default home base and event cards inside posts.
+
+## ADR-2016: Start a Circle opens on Starter ideas, not on the Spark doors
+
+**Status:** Accepted, 2026-12-09. Owner ruling (Daniel, project thread "Strip Circles down to the core", on the Start a Circle popup): "This popup is super generic and I don't like it ... It's too complex and poorly styled." Narrows [ADR-986](DECISIONS.md) for the Circle only: the Spark kit's fixed door order (Vera first, build it yourself second, extras after) no longer governs the Circle's first screen.
+
+**Context.** The first screen offered four equal text rows ("Four ways in"), a dashed upload box and a paste field, under "Step 1 of 3", inside a window labeled Studio. Three of the four ways left the three-step path at once, so the count was false for most members. The Starter Circles, the easiest way to begin and the only one with a photo and a first-meetup plan, sat third and were described as "Remix a staff-made blueprint". The upload box fed only the questions path but sat under every door.
+
+**Decision.** The first screen is one choice. Starter Circles lead as photo tiles (six, then "See all"), each opening its Starter page; under them, two own-idea doors: "Describe it" (the brief, then review) and "Blank Circle". The screen is not a step and shows no progress bar (`SparkShell hideProgress`); the brief and the review are steps 1 and 2. The upload-or-paste box moves into the brief, folded shut. The shell, the manifest-driven review fields, autosave and the server actions are unchanged, and no other wizard changes.
+
+**Consequences.** `SparkDoors` stays the standard for every other entity. A Circle with the Starter gallery switched off shows only the two own-idea doors. Probe: `scripts/probes/LIVE-3292.mjs`.
+
+## ADR-2017: The bare /join is the beta sign-up and nothing else
+
+**Status:** Accepted, 2026-12-12. Owner ruling (Daniel, project thread "Rethink the beta sign-up page"): "Feels busy and confusing ... This is the BETA sign up page, not an ad for what's happening this week", "Keep it simple, and compelling", then option A ("One promise, nothing else") on the decision card, then "Don't mention North County in the page" and "Keep it generic". Retires the offer layout of LIVE-3592, the events of LIVE-3531 and LIVE-3591, and the town headline of LIVE-3593. ADR-1737 (the Frequency beta entry and its steps) stands.
+
+**Context.** Everyone who reaches the bare /join (signed out, no `?seq`, `?persona` or `?next`) has already chosen to join: the frequ.co/signup share link, the printed beta QR, the menu's Join and every `BETA_CTA_HREF` button, and the signed-out create buttons in the app. Visitors who still need convincing go elsewhere (Creator Beta emails to /create-a-space and /walkthrough, ads to /discover/events, local group posts to /post-your-event). The page still tried to sell them: a town headline, four perks, two counts, three event rows and a why-now line around the form, with the full site menu above it.
+
+**Decision.** Step 1 of the bare /join is one centered column on every width: a kicker, "Join the Frequency beta", one generic line, the form card (unchanged), and one line for hosts ("Listing your events is always free"). It names no place. The site header and footer are off (`SiteShell chrome={false}`, the ADR-591 funnel-door pattern) and a quiet bar carries the wordmark home and Log in. The page reads no events, counts or geo. The /join share card and description say "near you" instead of a place. The button stays "Join free", matching the Feed and event join boxes (LIVE-3517).
+
+**Consequences.** The four retired rows read LIVE-3662's probe (`scripts/probes/live-3662-join-one-promise.mjs`), which also keeps LIVE-3591's rule that the form leads. `join-area.ts` is deleted. Claim joins and funnel links are untouched. Re-measure share-signup taps against accounts on 2026-12-18.
+
+## ADR-2018: Vera is included on every paid plan; the Vera AI add-on leaves sale
+
+**Status:** Accepted, 2026-12-12. Owner ruling (Daniel, pricing card 3, 15:58Z): Vera is included, fair use, on every paid plan, with the daily cost ceiling as the guard; drop the $20 Vera AI add-on. Amends ADR-472 (AI Engine as the sole metered add-on) and the part of ADR-1709 that made Vera AI a Collective-only inclusion. LIVE-821 (the custom domain add-on) stands.
+
+**Context.** The add-on bought no AI usage: it switched on the Resonance keys, which are free graph math, while every real AI cost is bounded by money caps in lib/ai that know nothing about plans. The pricing page published Vera and Resonance counts nothing counts, called the add-on Metered, and showed Crew a daily Vera cap that help said it did not have.
+
+**Decision.** No new checkout charges the AI add-on (`ADDONS_ON_SALE` is the custom domain alone). The Resonance keys ride the Business depth set, so every paid plan and a Crew Space's tools carry them. The public pages say one thing about AI: Vera is included, fair use, on Crew and every paid plan; a free member gets the enforced daily allowance. The money caps stay the guard.
+
+**Consequences.** The `ai` add-on key and its catalog item stay, so a Space that already pays keeps billing and its keys until it cancels. At most two add-ons remain on the ladder: the custom domain on Business and an extra member Space on Collective. Meter rows for space_vera and space_crm_resonance_ai stay in meter-limits.ts, unpublished.
+
+## ADR-2020: Onesky's astrology and Human Design come in as math on astronomy-engine, never the Swiss Ephemeris
+
+**Status:** Accepted, 2026-12-13. Owner ruling (Daniel, project thread "Bring Onesky astrology and Human Design matching in"): bring Onesky's astrology matching and Human Design into Frequency, scope Astrology + Human Design + Chinese, and no romantic matching on the Team tab. Extends ADR-1138 (in-process ephemeris, stored charts, one import seam).
+
+**Context.** Onesky (repo energetics) is a 21-system birth-chart engine on `sweph`, the Swiss Ephemeris binding. Its free licence is AGPL-3.0 (the alternative is a paid Astrodienst licence) and it is a native module. frequency-web is public, deploys under a build budget, and already computes date-only charts on astronomy-engine (MIT, pure JS) behind the lib/astrology/chart.ts seam. Onesky reads one Human Design chart; it has no comparison of two.
+
+**Decision.** Port the math, not the dependency. chart.ts gains computeBirthSky (all planets, true osculating Node from the Moon's state vector, Design side, Ascendant and Midheaven) and stays the only module that imports astronomy-engine. Readers (human-design.ts, chinese-zodiac.ts, work-together.ts) are pure over the stored sky. The port is held to the Swiss Ephemeris by fixtures, not trusted by assertion. Human Design is derived only from a TIMED sky: a guessed birth time would invent a chart. The work-together lens is separate from romance (no Venus pair, no attraction language) and gives attributed notes per system; its score exists to sort, averaged over the systems both people have so more data never wins by itself.
+
+**Consequences.** No AGPL code or native module enters Frequency. Human Design needs a birth time and place, which members do not give yet (LIVE-3701 adds them as optional, private fields). The other 18 Onesky systems stay out by the owner's scope choice. The Team tab reads workTogether rather than growing its own matcher.
+
+## ADR-2021: /pricing shows Member, Business and Collective, and Crew is a support switch on the Member card
+
+**Status:** Accepted, 2026-12-14. Owner rulings (Daniel, project thread "Rework pricing into Member, Business, Collective"): "break it down to member, business, and collective", Crew as "a little toggle" on the Member card, presented as "how much do you want to pay to support"; cards "Support only, Spaces stay free" and "Their pick, once or monthly". Amends [ADR-2006](DECISIONS.md) (three plans Crew, Business, Collective) on the front of /pricing; the Crew price rules (catalog floor, presets, pre-pick) stand.
+
+**Context.** ADR-2006 put Crew on the front as the plan that runs a Space, and a new self-serve Space was to need Crew after the beta (LIVE-2902). LIVE-3812 took that rule off (Spaces stay free, beta or not). That left the Crew card selling tools it no longer gates.
+
+**Decision.** The three cards are Member (always free), Business and Collective. The Member card carries a "Want to join Crew?" switch that turns the card into a Crew card, in place: it asks how much you would like to chip in, from the catalog presets, with no yearly nudge and no tool list. Crew copy reads as backing the work, never as the price of a Space or a tool. The comparison grid's first column is Member. Existing Crew subscribers keep what they have; nothing is taken from anyone.
+
+**Consequences.** NAMING's "never a Member card" line is superseded. The Once or Monthly choice is a separate change (a one-time payment-mode checkout that never changes a tier). The editable page templates keep their pinned words until their baselines are recaptured.
+
+## ADR-2022: Admin has the same admin settings as the Janitor, except the top-role keys
+
+**Status:** Accepted, 2026-12-14. Owner ruling (Daniel, project thread "Give Admin the same settings as Janitor"): "Janitor and Admin should have effectively the same admin settings." Amends [ADR-223](DECISIONS.md) (super-ladder: Admin had no financial write and no Janitor-only pages).
+
+**Context.** Since ADR-208 the console had two staff tiers on `profiles.web_role`: Janitor (Executive Admin) and Admin (Site Admin). About 140 files gated on the Janitor alone, so a Site Admin was turned away from Roles, Menus, Appearance, Payments, Pricing, Audit log, Tips, Onboarding controls, Spaces admin and more. With a second person on the team as Admin, the split blocked real work.
+
+**Decision.** `isJanitor(webRole)` means Janitor-level access: web_role `janitor` or `admin`. Every Janitor gate (`isJanitor`, `requireAdmin('janitor')`, `authorizeAction(…, 'janitor')`, menus, rail) admits Admin through that one function, and the rail matrix (`platformSpaces`, `financialDashboard`) and the staff matrix (Admin writes finance) match. A small set stays with the Janitor alone, read through `isJanitorOnly` / `requireJanitorOnly`: granting the Owner staff role or changing / removing the staff role of someone already Owner or Janitor; the Owner row of the capability grid; the staff two-step switch; editing, deactivating or deleting a Janitor's account; acting as a Janitor. Role dashboard assignments are unchanged.
+
+**Consequences.** An Admin can do everything the Janitor does in the console except hand out the top role or lock the Janitor out. A new gate that must stay Janitor-only uses `isJanitorOnly` / `requireJanitorOnly`; `isJanitor` alone admits Admin.
+
+## ADR-2023: Google Calendar time comes back under its own title, team only
+
+**Status:** Accepted, 2026-12-15. Owner ruling (Daniel, project thread "Make the Space calendar as clean as Google's"): "Make them show as named meeting times." Amends the pull rule in `lib/calendar-sync/plan.ts` (LIVE-1179, ADR-1976), which mirrored Google events as times only, titled "Busy".
+
+**Context.** A Space linked to Google Calendar showed every Google meeting as an anonymous "Busy" block, so the team calendar read worse than Google's own. Booked sessions and team meetings (the private layer) were painted as Busy too, though they carry names.
+
+**Decision.** The pull mirrors a Google event under its own title (trimmed, 300 characters), still as a team-only Unavailable block that blocks time. An event with no title, or one Google marks `private` or `confidential`, keeps the title "Busy". Attendees, notes and places are never brought over. The mirror's diff keys on the title, so a renamed event, and every block mirrored as "Busy" before this change, is replaced on the next hourly sync. On the calendar a booking, a team meeting or a titled Google block reads as a meeting (accent dot, "Meeting" in the Agenda); only a bare "Busy" block stays quiet.
+
+**Consequences.** Everyone on a linked Space's team sees the titles of the owner's Google events. To keep one off the team calendar, mark it private in Google (or Free, which is not mirrored at all).
+
+## ADR-2027: The Frequency Space is the admin console seen from outside
+
+**Status:** Accepted, 2026-12-15. Owner ruling (Daniel, project thread "Unify the Frequency Space with admin", card "One console, linked"): "make the Frequency space synonymous with Frequency admin ... as if they were the same entity from different angles." Builds on [ADR-1994](DECISIONS.md) (the four places) and [ADR-2022](DECISIONS.md) (Admin = Janitor).
+
+**Context.** Two Space rows are named Frequency. `hq` is the branded public Space (page, bookings, services). The root Space (`type = 'root'`) is the back office: CRM contacts, deals, Projects, to-dos, sequences, campaigns, read through `getRootSpaceId` / `getRootSpaceSlug` by 40+ code paths. The admin console framed the root Space's Calendar and Projects, but hq had a second console with its own Projects list and to-dos, and never reached the CRM.
+
+**Decision.** Keep both rows and link them instead of merging data. `lib/spaces/frequency-face.ts` names hq the face. For platform staff, hq's console pages render inside the admin console under one "Frequency Space" place after Team (also shown on every admin page), and hq's Projects, To-dos and Today redirect to the platform's own, so there is one list of each. hq keeps its Calendar (its bookings, availability and Google Calendar connection are its own). The root Space stays the data home and is never guest-facing. Non-staff members of hq's team keep the ordinary Space console. Access is unchanged: staff already hold admin capabilities on every Space, and staff roles gate the rest.
+
+**Consequences.** A full data merge was rejected: moving 919 contacts, 325 projects, 303 events and 709 QR codes onto hq is one-way and would surface drafts on the public page. Projects that still sit on hq (the house program projects) move to the root Space as a data step, so the redirect hides nothing. A new hq console row appears under the Frequency Space place by itself (it is projected from `spaceNavItems`).
+
+## ADR-2028: Team onboarding is six categories of sectioned study blocks
+
+**Status:** Accepted, 2026-12-17. Owner ask (Daniel, project thread "Simplify team onboarding into study blocks"): "Do a deep audit of all the onboarding tasks, and cut the complexity in half. Make it a few larger categories with longer, sectional study blocks." Reshapes the 2026-12-14 plan behind LIVE-3781 to LIVE-3788; keeps [ADR-2022](DECISIONS.md) and the 2026-12-16 no-quiz rule (LIVE-4050).
+
+**Context.** Team onboarding was 12 private Journeys on hq (3 core, 9 role layers) holding 165 one-screen tasks, one lesson each. Every teammate assigned everything faced 165 check-offs. The audit found 20 tasks that repeat another (the same screen or the same proof) or point at something retired or parked.
+
+**Decision.**
+1. Six tracks: 1 Start here and 2 Running a Space (core, everyone); 3 Community, programs and care, 4 Growth: sales, email and numbers, 5 Money and commerce (role layers); 6 Platform and governance (level 3). Each layer's audience is the union of the old layers it absorbs.
+2. A track is a handful of study blocks (32 in all), each one lesson of 3 to 7 sections. A section is one kept task with its tour, sandbox and proof facts, under its old key (A1, L3.12). The block is checked off once; an Auto block passes only when every section with a proof passes, and a miss names the section.
+3. 20 tasks are cut (CUT_TASKS in lib/team/onboarding/tasks.ts, each with its reason); their proofs are removed.
+4. In production the 12 old Journeys are retired, not deleted: status draft, category `Team Onboarding (retired 2026-12-17)`, rows and progress kept, with a backup taken first. New block lessons are built from the old lessons' own words (one section heading per old task). A new block is ticked for anyone who had ticked every task in it; old Track A is whole blocks (1.1 to 1.3) so its ticks carry over in full. Picks, enrollments and the Projects track to-dos move to the new slugs.
+
+**Consequences.** The probes of LIVE-3781, LIVE-3783 and LIVE-3784 measured the old shape (12 tracks, 165 tasks, a task-keyed A7 panel) and are updated to measure the same consequence on the new one, under this ruling. Task facts and proofs are unchanged for every kept task, so LIVE-3785, LIVE-3797, LIVE-3841 and LIVE-3846 keep passing as written. Row LIVE-4373.
+
+## ADR-2029: Admin analytics is one Insights dashboard with five sub pages, real people by default
+
+**Status:** Accepted, 2026-12-18. Owner ask (Daniel, project thread "Audit and simplify admin analytics"): "Do a full audit of our analytics and tracking mechanisms in admin. I want to condense and minimize the pages into best practice." Decision card "Build the analytics redesign as one Insights dashboard plus five tabs?" answered "Build all 6 PRs". Audit and plan: https://claude.ai/artifact/8f92NvkkdJhZcubSxSZ7he. Reshapes the Insights tab family of SCAN-1459 (2026-12-01).
+
+**Context.** About 24 admin pages and 13 tabs reported numbers. The same number lived in 3 to 5 places from different code (density 4 times from two models, money 4, the member funnel 5, GA4 read 3 ways), raw counts mixed people with bots, staff, test and seeded accounts, and the Insights Google tab needed a GA4 key production does not hold.
+
+**Decision.**
+1. Every headline number has one definition in `lib/metrics` and counts real people by default (LIVE-4519).
+2. `/admin/insights` opens on one dashboard (LIVE-4520). Its sub pages are Traffic and Members (query tabs on the same route, LIVE-4521), Site health (`/admin/site-watch`, with page speed) and Email delivery (the deliverability page). One tab strip: the Insights family in `lib/nav/studio.ts` (LIVE-4522). No new routes, against the build budget.
+3. Host health and Money stay under Platform, Business, where the COO tools live (their probes pin them there); they absorb the old Expansion tab plus Density by city (one city table) and the Finances tab. The dashboard tiles open them.
+4. Retired or moved URLs redirect to their new home so bookmarks keep working.
+
+**Consequences.** SCAN-1459's probe measured the old tab list (Market read, Email, Deliverability, Density). Its surviving guarantee (analytics is one Insights link with one strip, each page titled Insights, no leaf listed twice) is read by LIVE-4522's probe, and its verify points there. Market read and Email analytics stay as tabs until LIVE-4523 moves them beside the tools that act on them. Rows LIVE-4519 to LIVE-4524.
