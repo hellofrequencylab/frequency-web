@@ -1,0 +1,20 @@
+{
+  "id": "LIVE-4600",
+  "title": "A person can reserve a Fifth Seat for free in one tap at /fifth-seat, a page reached only by a personal link",
+  "lane": "live",
+  "priority": "P1",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "app/(marketing)/fifth-seat/page.tsx",
+    "ref": "owner 2026-12-21: \"Give me a fully phased development plan\" and \"build it out\" (Fifth Seat build handoff, package 4 of 10: the Reserve your seat page)"
+  },
+  "detail": "FOUND 2026-12-21: the reservation record, the rule for who may see the page and the logic behind its buttons existed (LIVE-4599, LIVE-4604), but there was no page, so nobody could reserve. Fix: app/(marketing)/fifth-seat/page.tsx is rendered per request. It asks loadFifthSeatPage({ by }) who may see the page and renders one kit component, FrequencyFifthSeat. A signed-out visitor gets a plain link into the join flow, which brings them back to tap once. A signed-in person gets a form with one button. A holder sees the day they reserved, their own link, who sat next to them, and a quiet two-step way to let the seat go. The two buttons are forms that post to thin server actions (app/(marketing)/fifth-seat/actions.ts): they read one field from the browser, the code of the personal link, hand it to the flow unchanged, are rate limited per person, and answer by sending the person back to the page, so both work with JavaScript off. A link opened by a person (not a link preview, a prefetch or a script) is recorded once, after the response. The browser sends one event, the page view, with its name and no props: it is the one Fifth Seat event an ad pixel may be handed, so it says nothing about whether the person holds a seat or arrived on a link. The page states the plan as a plan and says plainly that reserving is free, takes no money and no card, and promises nothing beyond a place in line. Its words wait for the owner's approval before the switch goes on. The page asks search engines not to index or follow it, carries its own card copy, ships no structured data, sits in no sitemap, llms file or menu, and is listed with its reason in scripts/check-seo.mjs. The four blocks other packages own (who invited you, the personal link, the count, who sat next to you) are placed by this page and styled by one additive fst- block in app/themes/frequency/site-funnel.css; no existing rule was changed. Closed, the page calls notFound() from generateMetadata and again from the page, so the answer carries the not-found head and body and nothing of this page. KNOWN LIMIT: on the page address that closed answer is the not-found page with Next's own noindex tag and HTTP status 200, not status 404. app/(marketing)/loading.tsx puts every page in that route group behind a streaming boundary, and the status is sent before the page can decide (node_modules/next/dist/docs/app/api-reference/file-conventions/loading.md, Status codes). The closed answer of the two buttons is a real 404. A real 404 on the page address needs the route to sit in a route group that renders the same site shell and has no loading file. Proofs: app/(marketing)/fifth-seat/actions.test.ts and page.test.tsx, and components/frequency/site/pages/fifth-seat/frequency-fifth-seat.test.tsx, which renders every state and checks the words a person is shown.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/live-4600-fifth-seat-page.mjs",
+    "note": "Passes once the route asks loadFifthSeatPage who may see the page and answers notFound() in the head and in the body before anything else, the head carries noindex and its own card copy, scripts/check-seo.mjs lists the page with a reason while the sitemap, both llms files and the menus leave it out, the two buttons read nothing from the browser but the link's code, the page view is sent bare, the shared card classes have their rules, and no file the page is built from says a word the page may never use or reaches for reward or referral code."
+  },
+  "closed": "2026-12-21",
+  "wave": "W7"
+}
