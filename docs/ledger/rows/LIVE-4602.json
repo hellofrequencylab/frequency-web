@@ -1,0 +1,20 @@
+{
+  "id": "LIVE-4602",
+  "title": "A Fifth Seat reservation sends one confirmation email, once per person",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/fifth-seat/notify.ts",
+    "ref": "owner 2026-12-21: \"Give me a fully phased development plan\" and \"build it out\" (Fifth Seat build handoff, package 6 of 10: the confirmation email)"
+  },
+  "detail": "FOUND 2026-12-21: a saved Fifth Seat reservation told the person nothing by email. lib/fifth-seat/notify.ts was a stub that queued nothing. Fix: lib/fifth-seat/reservation-email.ts is the pure builder of the one confirmation: a subject, the page in the shared email shell, and a plain-text part that says the same thing. In order it says you are in, what a reservation is (a place in line for the First 500 and a two-week head start, free, asking nothing), the person's own Sit next to me link printed as text to copy, what happens next (one more email on the day seats open and nothing else), how to let the seat go, and one small legal line. It names the inviter when there is one and never guesses a pronoun, says the link starts working on opening day while it does not work yet, escapes typed names and keeps them out of the subject and out of every address, and names no cost, no day and no amount. It has one button, to the person's seat on the page, and no unsubscribe control: a reservation allows this note and one more, so the footer says why it came and the note says how to let the seat go. lib/fifth-seat/notify.ts queues it through enqueueEmail on the transactional lane with the dedupe key fifth-seat-reserved:<profile id>. The outbox keeps one job per key, so a double tap sends one email and letting a seat go and reserving again sends none. An empty address queues nothing, and a queue error is left to the reserve flow, which logs it and keeps the seat. The template is in the stock catalog as fifth-seat-reserved. Nobody receives it until reservations can be made, and the owner approves the words before the switch goes on (docs/RUNBOOKS.md, Fifth Seat reservations). Proofs: lib/fifth-seat/reservation-email.test.ts (the link in both parts, the inviter line and the not-live line only when they apply, escaping, none of the six barred words, no em dash, the text and the page say the same thing), lib/fifth-seat/notify.test.ts (the lane and the key, reserving twice sends one email, two people get two keys, nothing for an empty address) and the catalog test, which lists the template.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/live-4602-fifth-seat-email.mjs",
+    "note": "Passes once lib/fifth-seat/notify.ts queues the confirmation through enqueueEmail on the transactional lane with a dedupe key built from the profile id alone, the builder is pure, wears the shared shell and carries none of the six barred words outside a comment, and the stock catalog lists the template."
+  },
+  "closed": "2026-12-21",
+  "wave": "W7"
+}
