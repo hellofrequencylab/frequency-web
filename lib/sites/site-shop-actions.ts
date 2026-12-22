@@ -8,6 +8,7 @@ import { onPageCheckoutAvailable } from '@/lib/billing/stripe-browser'
 import { createCommerceCheckout, deliveriesForSession, recordCommerceOrderFromSessionId } from '@/lib/commerce/checkout'
 import type { OrderDelivery } from '@/lib/commerce/digital-delivery'
 import { getProduct } from '@/lib/commerce/products'
+import { formatPriceCents } from '@/lib/commerce/types'
 import { getSiteSpace } from '@/lib/sites/site-cache'
 import { boundSiteDomain } from '@/lib/sites/site-domain'
 import { siteBaseUrl } from '@/lib/sites/seo'
@@ -37,7 +38,9 @@ export async function startSiteProductCheckout(input: {
   company?: string
   /** Set by a form whose on-page checkout failed, to ask for the hosted page instead. */
   forceHosted?: boolean
-}): Promise<ActionResult<{ url?: string; clientSecret?: string; sessionId?: string; collectShipping?: boolean }>> {
+  /** A gift card code this Space issued (SCAN-1465). Optional; blank means none. */
+  giftCode?: string
+}): Promise<ActionResult<{ url?: string; clientSecret?: string; sessionId?: string; collectShipping?: boolean; chargeLabel?: string; giftLabel?: string }>> {
   // Silent for the honeypot, claiming nothing (the guest ticket door's rule).
   if ((input.company || '').trim() !== '') return ok({})
 
@@ -66,9 +69,14 @@ export async function startSiteProductCheckout(input: {
     items: [{ productId: product.id, variantId: input.variantId ?? null, qty: 1 }],
     ui: input.forceHosted ? 'hosted' : onPageCheckoutAvailable() ? 'elements' : 'hosted',
     returnTo: { successUrl: `${page}?bought=1&session_id={CHECKOUT_SESSION_ID}`, cancelUrl: page },
+    ...(input.giftCode?.trim() ? { giftCode: input.giftCode.trim().slice(0, 40) } : {}),
   })
   if (r.error) return fail(r.error === 'Sign in to buy this.' ? 'This one cannot be bought online yet. Please get in touch and we will set you up.' : r.error)
-  if (r.clientSecret) return ok({ clientSecret: r.clientSecret, sessionId: r.sessionId, collectShipping: r.collectShipping })
+  // With a gift card, the card form shows what is left to pay and what the gift card covered.
+  const giftLabels = r.giftCents && r.chargeCents != null
+    ? { chargeLabel: formatPriceCents(r.chargeCents, product.currency), giftLabel: formatPriceCents(r.giftCents, product.currency) }
+    : {}
+  if (r.clientSecret) return ok({ clientSecret: r.clientSecret, sessionId: r.sessionId, collectShipping: r.collectShipping, ...giftLabels })
   if (r.url) return ok({ url: r.url })
   return fail('Could not start checkout. Please try again.')
 }

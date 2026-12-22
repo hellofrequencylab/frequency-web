@@ -1,0 +1,16 @@
+{
+  "id": "SCAN-1465",
+  "patch": {
+    "status": "done",
+    "closed": "2026-12-22",
+    "verify": {
+      "kind": "cmd",
+      "cmd": "node scripts/probes/SCAN-1465.mjs",
+      "checked": "2026-12-22",
+      "evidence": "Passes: lib/commerce/checkout.ts takes giftCode and draws the code down with redeemSpaceGiftCard before payment."
+    }
+  },
+  "append": {
+    "detail": "\n\nDONE 2026-12-22 (Daniel's 12-22 'build the ledger' ask). Product checkout on a Space website takes a gift card code (CheckoutInput.giftCode): checked against the selling Space's own codes on a one-seller cart (never to buy another gift card), value taken before payment with the balance-guarded redeemSpaceGiftCard, charged as a one-time Stripe coupon, Frequency's fee worked on what the card pays, at least $0.50 left on the card. Given back by restoreSpaceGiftCard (idempotent, marked by order id) when checkout fails, the session expires, or the order is refunded in full; a partial refund keeps it spent. The Market buy button and bookings still use the hand desk (SCAN-1464)."
+  }
+}

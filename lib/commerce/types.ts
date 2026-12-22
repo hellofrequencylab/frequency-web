@@ -114,6 +114,9 @@ export interface CheckoutInput {
    *  the site. 🔴 SERVER-BUILT ONLY: the caller derives both from the Space's own site address, never from anything a
    *  browser sent, so a checkout cannot be pointed at another site. Absent = the app's own return pages. */
   returnTo?: { successUrl: string; cancelUrl: string }
+  /** A gift card code the buyer typed (SCAN-1465). Spends only at the Space that issued it, on a
+   *  one-seller cart; refused anywhere else with a plain sentence. */
+  giftCode?: string | null
 }
 
 // ── Variants (Etsy-Grade Phase 2) ───────────────────────────────────────────

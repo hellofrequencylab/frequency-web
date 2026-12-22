@@ -54,6 +54,9 @@ export function SiteProductForm({
   const [sessionId, setSessionId] = useState<string | null>(null)
   const [collectShipping, setCollectShipping] = useState(false)
   const [hostedOnly, setHostedOnly] = useState(false)
+  // A gift card code from this Space (SCAN-1465): its value comes off, the rest goes on the card.
+  const [giftOpen, setGiftOpen] = useState(false)
+  const [giftNote, setGiftNote] = useState<{ charge: string; gift: string } | null>(null)
   const [pending, startTransition] = useTransition()
   const chosen = options.find((o) => o.id === optionId) ?? null
   const amount = chosen?.price ?? price
@@ -95,7 +98,7 @@ export function SiteProductForm({
     return (
       <CheckoutPanel
         clientSecret={clientSecret}
-        priceLabel={amount}
+        priceLabel={giftNote ? `${giftNote.charge} (gift card ${giftNote.gift} off)` : amount}
         collectShipping={collectShipping}
         onFellBack={() => {
           setClientSecret(null)
@@ -125,10 +128,12 @@ export function SiteProductForm({
             variantId: chosen?.id ?? null,
             email: String(data.get('email') || '').trim().toLowerCase(),
             company: String(data.get('company') || ''),
+            giftCode: String(data.get('giftCode') || '').trim(),
             ...(hostedOnly ? { forceHosted: true } : {}),
           })
           if (isError(result)) setError(result.error)
           else if (result.data.clientSecret) {
+            setGiftNote(result.data.chargeLabel && result.data.giftLabel ? { charge: result.data.chargeLabel, gift: result.data.giftLabel } : null)
             setSessionId(result.data.sessionId ?? null)
             setCollectShipping(!!result.data.collectShipping)
             setClientSecret(result.data.clientSecret)
@@ -160,6 +165,17 @@ export function SiteProductForm({
           aria-describedby={error ? `${fieldId}-error` : undefined}
         />
       </div>
+      {giftOpen ? (
+        <div className="space-y-1">
+          <Label htmlFor={`${fieldId}-gift`}>Gift card code</Label>
+          <Input id={`${fieldId}-gift`} name="giftCode" type="text" autoComplete="off" autoCapitalize="characters" placeholder="GIFT-XXXX-XXXX-XXXX" />
+          <p className="text-meta text-muted">Its value comes off here. You pay the rest by card.</p>
+        </div>
+      ) : (
+        <button type="button" className="text-meta font-medium text-primary-strong underline-offset-2 hover:underline" onClick={() => setGiftOpen(true)}>
+          Have a gift card?
+        </button>
+      )}
       <div aria-hidden="true" className="hidden">
         <Label htmlFor={`${fieldId}-company`}>Company</Label>
         <Input id={`${fieldId}-company`} name="company" type="text" tabIndex={-1} autoComplete="off" />

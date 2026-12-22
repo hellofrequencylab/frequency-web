@@ -13,7 +13,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { readDelivery, type DeliveryMode } from './delivery'
 import { signDownloadDeliveries } from './download-links'
-import { planGiftCards, readGiftCards, redeemGiftCard, type GiftCardRecord } from './gift-cards'
+import { planGiftCards, readGiftCards, redeemGiftCard, restoreGiftCard, type GiftCardRecord } from './gift-cards'
 import type { ProductKind } from './types'
 
 export interface OrderDelivery {
@@ -205,7 +205,7 @@ export async function lookupSpaceGiftCard(client: SupabaseClient, spaceId: strin
  */
 export async function redeemSpaceGiftCard(
   client: SupabaseClient,
-  input: { spaceId: string; code: string; cents: number; by: string | null; note?: string; now?: Date },
+  input: { spaceId: string; code: string; cents: number; by: string | null; note?: string; now?: Date; orderId?: string },
 ): Promise<{ ok: true; balanceCents: number } | { ok: false; error: string }> {
   const order = await findOrderForCode(client, input.spaceId, input.code)
   if (!order) return { ok: false, error: 'No gift card with that code here.' }
@@ -213,7 +213,7 @@ export async function redeemSpaceGiftCard(
   const cards = readGiftCards(order.metadata)
   const card = cards.find((c) => c.code === input.code)
   if (!card) return { ok: false, error: 'No gift card with that code here.' }
-  const next = redeemGiftCard(card, input.cents, input.by, (input.now ?? new Date()).toISOString(), input.note)
+  const next = redeemGiftCard(card, input.cents, input.by, (input.now ?? new Date()).toISOString(), input.note, input.orderId)
   if (!next.ok) return next
   const { data, error } = await client
     .from('commerce_orders')
@@ -227,4 +227,39 @@ export async function redeemSpaceGiftCard(
   }
   if (!data?.length) return { ok: false, error: 'This gift card just changed. Look it up again.' }
   return { ok: true, balanceCents: next.card.balanceCents }
+}
+
+/**
+ * Put back what an online order took off one of this Space's codes (SCAN-1465): the checkout failed,
+ * the buyer walked away, or the order was refunded in full. Idempotent: a second call finds the
+ * give-back already written and does nothing. Guarded on the balance it read, like the spend, and
+ * retried once when the card changed under it. Returns false only when the write failed, so the caller
+ * can log it or throw for a retry.
+ */
+export async function restoreSpaceGiftCard(
+  client: SupabaseClient,
+  input: { spaceId: string; code: string; orderId: string; now?: Date },
+): Promise<boolean> {
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const order = await findOrderForCode(client, input.spaceId, input.code)
+    if (!order) return true
+    const cards = readGiftCards(order.metadata)
+    const card = cards.find((c) => c.code === input.code)
+    if (!card) return true
+    const next = restoreGiftCard(card, input.orderId, (input.now ?? new Date()).toISOString())
+    if (!next) return true
+    const { data, error } = await client
+      .from('commerce_orders')
+      .update({ metadata: { ...(order.metadata ?? {}), giftCards: cards.map((c) => (c.code === card.code ? next : c)) } })
+      .eq('id', order.id)
+      .contains('metadata', { giftCards: [{ code: card.code, balanceCents: card.balanceCents }] })
+      .select('id')
+    if (error) {
+      console.error('[commerce] gift card give-back failed', { orderId: input.orderId, error: error.message })
+      return false
+    }
+    if (data?.length) return true
+  }
+  console.error('[commerce] gift card give-back lost a race twice', { orderId: input.orderId })
+  return false
 }

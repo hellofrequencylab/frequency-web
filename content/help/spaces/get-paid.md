@@ -5,7 +5,7 @@ category: spaces
 order: 15
 group: Money and plans
 published: 2026-09-10
-updated: 2026-12-02
+updated: 2026-12-22
 audience: member
 featureKeys: [payouts]
 keywords: [payouts, stripe, bank account, take payments, finder's fee, card fee, minimum price, all-in price]
@@ -91,6 +91,10 @@ You pay Frequency for your plan. That is a separate charge, and it is the only o
 ### Do I need a plan to take money?
 
 Yes. Only a paying account takes money. Paid tickets, paid memberships, shop checkout, booking deposits and priced Journeys open at Business. Donations open at Business too, with one exception: a free Space takes donations when its owner is a Crew member. Nothing else sells on a free Space. You can build everything on Crew (or the free Space you opened during the beta) and pick Business on the day you start charging. Nothing you built is lost either way. A payout account is what actually starts the money.
+
+### Can customers spend a gift card code online?
+
+Yes, in your website's shop. A gift card code your Space sold works at checkout on any product page on your Space website: the buyer taps **Have a gift card?**, types the code, and its value comes off. They pay the rest by card (at least $0.50, the smallest card payment). The value comes off the code the moment checkout starts, and goes back on it if they walk away, the payment fails, or you refund the order in full. A partial refund keeps the gift card spent. Every online spend shows on the code at the gift card desk on your Orders tab, beside the ones you take by hand. A code only works at the Space that sold it, and a gift card cannot buy another gift card. Bookings still take gift cards by hand at the desk.
 
 ### Who can take tips?
 

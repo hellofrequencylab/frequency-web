@@ -46,8 +46,10 @@ import { receiptEmailFor } from '@/lib/billing/receipt-address'
 import { commercePaymentMethodParams } from './payment-methods'
 import { checkoutGaMetadata } from '@/lib/analytics/ga-client-id'
 import { sendOrderReceipts } from './order-receipt'
-import { deliverDigitalOrder, readOrderDeliveries, type OrderDelivery } from './digital-delivery'
-import type { CheckoutInput, CommerceVariant, OrderOwnerKind, ServiceConfig } from './types'
+import { deliverDigitalOrder, lookupSpaceGiftCard, readOrderDeliveries, redeemSpaceGiftCard, restoreSpaceGiftCard, type OrderDelivery } from './digital-delivery'
+import { giftCardSpendCents, normalizeGiftCode } from './gift-cards'
+import { readDelivery } from './delivery'
+import type { CheckoutInput, CommerceVariant, OrderOwnerKind, ProductKind, ServiceConfig } from './types'
 import { SHIP_TO_COUNTRIES, cartNeedsShipping, shippingDetailsFromSession } from './shipping'
 import { emitDisputeLost } from '@/lib/trust/emitters'
 import { cartCheckoutEnabled } from './cart-checkout-flag'
@@ -85,10 +87,12 @@ interface ProductRow {
   // second read per item.
   product_kind: string
   journey_plan_id: string | null
+  /** Read only to refuse buying a gift card with a gift card (SCAN-1465). */
+  metadata: Record<string, unknown> | null
 }
 
 const PRODUCT_COLS =
-  'id, owner_kind, owner_profile_id, owner_space_id, entity_id, title, price_cents, currency, stock, status, product_kind, journey_plan_id'
+  'id, owner_kind, owner_profile_id, owner_space_id, entity_id, title, price_cents, currency, stock, status, product_kind, journey_plan_id, metadata'
 
 /** Member-facing copy for a checkout that could not start. One string so every failure arm agrees. */
 const CHECKOUT_START_FAILED = 'Could not start checkout. Please try again.'
@@ -118,6 +122,44 @@ export interface CommerceCheckoutResult {
   collectShipping?: boolean
   /** The pending order's id (Phase 4: lets a service booking link its hold to the order it will settle). */
   orderId?: string
+  /** What a gift card code took off this order, and what the buyer pays on the card (SCAN-1465). */
+  giftCents?: number
+  chargeCents?: number
+}
+
+// ── GIFT CARD CODES AT CHECKOUT (SCAN-1465, owner ruling 2026-12-01 "Hand redeem now, online later") ──
+// A code a Space issued (SCAN-1463) spends at that Space's own checkout. Its value comes off as a
+// one-time Stripe coupon, so the buyer pays the rest by card. The value is taken off the code BEFORE
+// the money moves, with the same balance-guarded write the hand desk uses (redeemSpaceGiftCard), so
+// two carts cannot spend one balance. It is given back (restoreSpaceGiftCard) when the checkout fails,
+// the buyer walks away, or the order is refunded in full. A partial refund is a price adjustment and
+// keeps the gift card spent. Stored on the order as metadata.giftCardSpend.
+const GIFT_NOT_HERE = 'That gift card code is not for this shop.'
+const GIFT_SPEND_META = 'giftCardSpend'
+
+interface GiftSpend {
+  code: string
+  cents: number
+}
+
+/** The gift card spend an order recorded, or null. PURE. */
+export function giftSpendOf(metadata: unknown): GiftSpend | null {
+  const raw = metadata && typeof metadata === 'object' ? (metadata as Record<string, unknown>)[GIFT_SPEND_META] : null
+  if (!raw || typeof raw !== 'object') return null
+  const { code, cents } = raw as Record<string, unknown>
+  return typeof code === 'string' && Number.isInteger(cents) && (cents as number) > 0 ? { code, cents: cents as number } : null
+}
+
+/** Give a gift card back for an order that did not go through or was refunded. Never throws; false
+ *  when the write failed, logged here so a lost balance is never silent. */
+async function giveGiftCardBack(spaceId: string | null, spend: GiftSpend | null, orderId: string): Promise<boolean> {
+  if (!spend || !spaceId) return true
+  const ok = await restoreSpaceGiftCard(db(), { spaceId, code: spend.code, orderId }).catch((err: unknown) => {
+    console.error('[commerce] gift card give-back threw', { orderId, err })
+    return false
+  })
+  if (!ok) console.error('[commerce] GIFT CARD NOT GIVEN BACK: restore by hand on the Space gift card desk', { orderId, code: spend.code, cents: spend.cents })
+  return ok
 }
 
 type ResolvedCharge =
@@ -369,6 +411,26 @@ export async function createCommerceCheckout(input: CheckoutInput): Promise<Comm
   // the ledger entity, and the fields resolveCharge prices from. One group on a destination plan.
   const sellerGroups = plan.groups.map((g) => ({ seller: lines[g.firstLine].product, grossCents: g.grossCents }))
 
+  // A GIFT CARD CODE (SCAN-1465): only at the one Space that issued it, never to buy another gift card.
+  let gift: (GiftSpend & { spaceId: string }) | null = null
+  const rawGift = (input.giftCode || '').trim()
+  if (rawGift) {
+    const giftSeller = sellerGroups[0]?.seller
+    if (plan.mode !== 'destination' || giftSeller?.owner_kind !== 'space' || !giftSeller.owner_space_id) return { error: GIFT_NOT_HERE }
+    if (lines.some((l) => readDelivery(l.product.product_kind as ProductKind, l.product.metadata)?.mode === 'gift_card')) {
+      return { error: 'A gift card cannot be bought with a gift card.' }
+    }
+    const code = normalizeGiftCode(rawGift)
+    const card = await lookupSpaceGiftCard(db(), giftSeller.owner_space_id, code)
+    if (!card || card.currency.toLowerCase() !== cartCurrency) return { error: GIFT_NOT_HERE }
+    if (!card.valid) return { error: 'This gift card was refunded and is no longer good.' }
+    if (card.balanceCents <= 0) return { error: 'This gift card has been used up.' }
+    const cents = giftCardSpendCents(card.balanceCents, cartCents)
+    if (cents <= 0) return { error: 'This order is too small to use a gift card online. Show the code to the seller instead.' }
+    gift = { code, cents, spaceId: giftSeller.owner_space_id }
+  }
+  const giftCents = gift?.cents ?? 0
+
   // R2 (Phase 0): only a seller `canTakePayments` admits may take in-app money; a connect-only listing
   // never opens a Stripe session, the buyer contacts the seller instead. Checked per seller, because a
   // split cart is refused if ANY of its sellers cannot be paid. Single source of truth: canTakePayments.
@@ -397,7 +459,8 @@ export async function createCommerceCheckout(input: CheckoutInput): Promise<Comm
       // (friends, and active members of their Spaces), per ADR-1584 (LIVE-221, owner ruling 2026-09-29).
       sellerSpaceId: g.seller.owner_kind === 'space' ? g.seller.owner_space_id ?? null : null,
     })
-    const charge = await resolveCharge(g.seller, g.grossCents, source)
+    // A gift card's value was already paid for when it was sold, so Frequency's fee is on what the card pays.
+    const charge = await resolveCharge(g.seller, g.grossCents - giftCents, source)
     if ('error' in charge) return charge
     priced.push({ seller: g.seller, grossCents: g.grossCents, charge, attributionRef: attributionRef ?? null })
   }
@@ -438,9 +501,9 @@ export async function createCommerceCheckout(input: CheckoutInput): Promise<Comm
   // order stores, so the settle (which matches the paid amount) and every later reader agree.
   const guestFee =
     head && head.charge.sellerStripeAccountId && head.charge.guestCoversCardFee && cartCurrency === 'usd'
-      ? guestCoversCardFeeCents(cartCents)
+      ? guestCoversCardFeeCents(cartCents - giftCents)
       : 0
-  const gross = cartCents + guestFee
+  const gross = cartCents - giftCents + guestFee
   // A split order is network-sourced when ANY share was billed at a network rung: that is the reason
   // its fee is non-zero. Its provenance tag is the first such share's.
   const networkShare = priced.find((p) => p.charge.source === 'network') ?? null
@@ -498,8 +561,13 @@ export async function createCommerceCheckout(input: CheckoutInput): Promise<Comm
       // person sat on that day is not derivable later from the items, and LIVE-622 plans one transfer
       // per entry. A destination order writes nothing here: its one share is the row itself.
       ...(head
-        ? guestFee > 0
-          ? { metadata: { [GUEST_CARD_FEE_META]: guestFee } }
+        ? guestFee > 0 || gift
+          ? {
+              metadata: {
+                ...(guestFee > 0 ? { [GUEST_CARD_FEE_META]: guestFee } : {}),
+                ...(gift ? { [GIFT_SPEND_META]: { code: gift.code, cents: gift.cents } } : {}),
+              },
+            }
           : {}
         : {
             metadata: {
@@ -542,6 +610,24 @@ export async function createCommerceCheckout(input: CheckoutInput): Promise<Comm
     return { error: CHECKOUT_START_FAILED }
   }
 
+  // Take the gift card's value now, before any money moves (SCAN-1465). Guarded on the balance, so a
+  // second cart spending the same code at the same moment is told to try again.
+  if (gift) {
+    const spent = await redeemSpaceGiftCard(db(), {
+      spaceId: gift.spaceId,
+      code: gift.code,
+      cents: gift.cents,
+      by: buyerProfileId,
+      note: `Spent online, order ${orderId.slice(0, 8).toUpperCase()}`,
+      orderId,
+    })
+    if (!spent.ok) {
+      await markPendingOrderFailed(orderId, 'gift_card_spend_failed')
+      return { error: spent.error }
+    }
+  }
+  const giftBack = () => giveGiftCardBack(gift?.spaceId ?? null, gift, orderId)
+
   // Stripe's own receipt, as a backstop (LIVE-344). The first-party order receipt is what a buyer is
   // meant to read (lib/commerce/order-receipt.ts); this is what still reaches them when that message
   // cannot be composed. Best-effort by construction: an unresolvable address omits the field and
@@ -563,8 +649,20 @@ export async function createCommerceCheckout(input: CheckoutInput): Promise<Comm
 
   let session: Stripe.Checkout.Session
   try {
+    // The gift card's value as a one-time coupon on this one session (SCAN-1465).
+    const giftCoupon = gift
+      ? await stripe.coupons.create({
+          amount_off: gift.cents,
+          currency: cartCurrency,
+          duration: 'once',
+          max_redemptions: 1,
+          name: `Gift card ${gift.code.slice(-4)}`,
+          metadata: { kind: 'commerce_gift_card', order_id: orderId },
+        })
+      : null
     session = await stripe.checkout.sessions.create({
       mode: 'payment',
+      ...(giftCoupon ? { discounts: [{ coupon: giftCoupon.id }] } : {}),
       line_items: [
         ...lines.map((l) => ({
           quantity: l.qty,
@@ -651,6 +749,7 @@ export async function createCommerceCheckout(input: CheckoutInput): Promise<Comm
     })
   } catch (err) {
     console.error('[commerce] stripe session create failed', { orderId, err })
+    await giftBack()
     await markPendingOrderFailed(orderId, 'stripe_session_failed')
     return { error: CHECKOUT_START_FAILED }
   }
@@ -679,11 +778,17 @@ export async function createCommerceCheckout(input: CheckoutInput): Promise<Comm
     } catch {
       // best-effort: an unexpired session simply lapses on its own; we still refuse the URL
     }
+    await giftBack()
     await markPendingOrderFailed(orderId, linkErr || !(linked ?? []).length ? 'session_link_failed' : 'no_session_url')
     return { error: CHECKOUT_START_FAILED }
   }
 
-  return { ...handed, orderId, ...(needsShipping && handed.clientSecret ? { collectShipping: true } : {}) }
+  return {
+    ...handed,
+    orderId,
+    ...(needsShipping && handed.clientSecret ? { collectShipping: true } : {}),
+    ...(gift ? { giftCents: gift.cents, chargeCents: gross } : {}),
+  }
 }
 
 /** Mark a never-paid pending order 'failed' so nothing dangles (L6-03). Guarded on status='pending' so it
@@ -942,12 +1047,14 @@ export async function abandonCommerceOrderFromSession(session: Stripe.Checkout.S
     .update({ status: 'cancelled' })
     .eq('stripe_checkout_session_id', session.id)
     .eq('status', 'pending')
-    .select('id')
+    .select('id, owner_space_id, metadata')
   if (cancelError) {
     throw new Error(`[commerce] expired-session cancel failed (session=${session.id}): ${cancelError.message}`)
   }
-  for (const row of (updated ?? []) as { id: string }[]) {
+  for (const row of (updated ?? []) as { id: string; owner_space_id: string | null; metadata: Record<string, unknown> | null }[]) {
     await cancelBookingByOrder(row.id)
+    // The buyer walked away, so the gift card's value goes back on it (SCAN-1465). Logged if it cannot.
+    await giveGiftCardBack(row.owner_space_id, giftSpendOf(row.metadata), row.id)
   }
 }
 
@@ -1140,6 +1247,8 @@ export interface CommerceRefundOptions {
 interface RefundedOrderRow {
   id: string
   owner_kind: OrderOwnerKind
+  /** The selling Space, read to give a spent gift card back on a full refund (SCAN-1465). */
+  owner_space_id?: string | null
   entity_id: string
   amount_cents: number
   platform_fee_cents: number
@@ -1148,7 +1257,7 @@ interface RefundedOrderRow {
   metadata: Record<string, unknown> | null
 }
 
-const REFUND_ROW_COLS = 'id, owner_kind, entity_id, amount_cents, platform_fee_cents, buyer_profile_id, currency, metadata'
+const REFUND_ROW_COLS = 'id, owner_kind, owner_space_id, entity_id, amount_cents, platform_fee_cents, buyer_profile_id, currency, metadata'
 
 /** What a partial refund leaves in commerce_orders.metadata.refund (L6-08). The schema's status check
  *  (`pending|paid|fulfilled|cancelled|refunded|failed`, migration 20260815000000) has NO partial state and
@@ -1260,6 +1369,10 @@ async function unwindFullCommerceRefund(row: RefundedOrderRow, paymentIntentId: 
   } finally {
     // Stock has its own atomic restore marker. Access failure must not skip this unwind.
     await restoreCommerceStock(row, { strict: true })
+  }
+  // A full refund gives the gift card's value back (SCAN-1465). Idempotent, so a failure throws for a retry.
+  if (!(await giveGiftCardBack(row.owner_space_id ?? null, giftSpendOf(row.metadata), row.id))) {
+    throw new Error(`[commerce] gift card give-back failed on refund (order=${row.id})`)
   }
 }
 
