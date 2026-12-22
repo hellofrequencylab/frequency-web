@@ -67,7 +67,11 @@ export async function listMyEntryPoints(ownerId: string): Promise<EntryPoint[]> 
   const { data } = await db
     .from('qr_codes')
     .select(COLS)
-    .or(`owner_profile_id.eq.${ownerId},created_by.eq.${ownerId}`)
+    // A code the member only CREATED counts when no machine stamped a source_tag on it. The outreach
+    // sender mints one tagged, ownerless short link per recipient (lib/crm/outreach-short-link.ts) with
+    // created_by = the sender, and those are not entry points: a staff sender had 758 of them, so /codes
+    // rendered 758 QR codes into a 28 MB page that never finished loading (LIVE-4661).
+    .or(`owner_profile_id.eq.${ownerId},and(created_by.eq.${ownerId},source_tag.is.null)`)
     .order('created_at', { ascending: false })
   return ((data as EntryRow[] | null) ?? []).map(toEntryPoint)
 }

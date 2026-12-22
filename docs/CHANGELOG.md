@@ -160,6 +160,7 @@ Versioning follows the release tags (`vMAJOR.MINOR.PATCH`). Add changes under
 
 ### Fixed
 
+- **Your codes opens again for people who send outreach.** The Entry points list on [Your codes](/codes) was also showing every short link made for an outreach email, hundreds of QR codes, so the page never finished loading. It now lists only your own codes.
 - **Email layouts keep each placement separate.** Newer layouts compile each block with its own words and styling, while hidden and benched work stays out of the email. Older editors keep incompatible saved layouts intact.
 
 - **Profile layouts keep their saved work.** An older page editor now refuses a newer layout it cannot safely save, including when clearing the page.
