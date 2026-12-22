@@ -149,6 +149,12 @@ const FIRST_PARTY_ONLY_EVENTS: ReadonlySet<string> = new Set([
   'funnel.first_action',
   'funnel.return',
   'funnel.outreach_step',
+  // The Fifth Seat (LIVE-4604): who opened a personal link, reserved a seat or let one go is ours alone.
+  // The page view (fifthseat.viewed) is the one Fifth Seat event left off this list.
+  'fifthseat.invite_opened',
+  'fifthseat.reserve_started',
+  'fifthseat.reserved',
+  'fifthseat.released',
 ])
 
 /** May this event be mirrored to a third-party pixel? False for the first-party-only set. */
