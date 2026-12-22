@@ -90,7 +90,7 @@ export default async function FoundingPayFirstPage({
       : [
           `A full year of ${label}, ${FOUNDING_YEAR.yearStartsLabel} to ${FOUNDING_YEAR.yearEndsLabel}. Until then ${label} is free for everyone, so your paid year starts the day the free period ends.`,
           ...(stage === 'live'
-            ? ['The Business of Community course, live from January 7 (a $398 course on its own).']
+            ? ['The Business of Community course, live from February 4 (a $398 course on its own).']
             : stage === 'recordings'
               ? ['The Business of Community course recordings, plus a seat in the next live run (a $398 course on its own).']
               : []),

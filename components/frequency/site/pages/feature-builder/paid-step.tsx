@@ -2,7 +2,7 @@
 // first). The closing band of the builder pages and Launch Your Business, in the kit's cs-close markup from
 // create-space.css. Owner 2026-12-08 (funnel simplify cards): the free 15-minute walkthrough is the main button for
 // every host, and the one December offer is the Founding Year, with The Business of Community included when it is
-// paid by December 31. Founding Year pricing and the free path sit under the button as quiet text links. No price,
+// paid by January 31. Founding Year pricing and the free path sit under the button as quiet text links. No price,
 // fee or percentage is typed here: /pricing reads the catalog.
 import Image from 'next/image'
 import Link from 'next/link'
@@ -18,12 +18,12 @@ const CLOSE_STILL = '/brand/frequency/photos/night-yoga-rave-web.jpg'
 export const PAID_STEP_CTA = 'See Founding Year pricing'
 
 /** The one offer (LIVE-3219), said at render time so the course line follows its two stages (owner card 2026-12-11):
- *  the live run when paid by December 31, the recordings and the next live run in January, then nothing. */
+ *  the live run when paid by January 31, then nothing (owner card 2026-12-22). */
 function foundingOffer(): string {
   const course = !bocBonusLive()
     ? ''
     : bocBonusStage() === 'live'
-      ? ' Paid by December 31, it includes The Business of Community course.'
+      ? ' Paid by January 31, it includes The Business of Community course.'
       : ' It includes The Business of Community course recordings and a seat in the next live run.'
   // LIVE-3641: the one plain Founding Year sentence (price, dates, refund) every closer says.
   return `In a free 15-minute walkthrough, we'll set it up with you. ${FOUNDING_YEAR_PLAIN_LINE}${course}`

@@ -1,0 +1,7 @@
+{
+  "id": "LIVE-3660",
+  "append": {
+    "detail": "2026-12-22 (LIVE-4611): the owner moved the launch Run to February 4, so the refund line reads February 11; the probe now checks for a refund through the end of Week 2 on whatever date the Run's Week 2 ends, not the January 14 date."
+  },
+  "wave": "W7"
+}

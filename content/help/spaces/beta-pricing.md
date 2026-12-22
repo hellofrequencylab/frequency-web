@@ -26,7 +26,7 @@ What comes with it:
 
 - Your paid year runs February 1, 2027 to January 31, 2028, so the rest of the beta costs nothing extra.
 - We build your Space with you on a 15-minute setup call.
-- The Business of Community workshop: the live run if you pay in December, or the recordings and a seat in the next live run if you pay in January.
+- The Business of Community workshop: a seat in the live run, four Thursdays from February 4, 2027, when you pay by January 31.
 - A full refund any time before February 1, 2027. A refund gives up your Founding seat for good.
 
 Two things are easy to mix up:

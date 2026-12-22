@@ -1,0 +1,20 @@
+{
+  "id": "LIVE-4611",
+  "title": "Business of Community launch run moves to February 4, Founding Year deadline January 31",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/courses/boc-offer.ts",
+    "ref": "Owner card 2026-12-22: \"Shift 4 weeks (Feb 4 course)\""
+  },
+  "detail": "FOUND 2026-12-22: the co-teacher could not start in December, the holidays came, and no sales work had begun, so the owner shifted the launch plan four weeks. The site still promised a Founding Year paid by December 31 puts you in the live run from January 7. Fix: one deadline, January 31 (the day the Founding Year stops selling); the live run is Thursdays February 4 to 25; refund through February 11; Certified review by March 28. The recordings stage is left empty for this run. Production data moved the same day: the four session events (+28 days), the journey run (started 2027-02-04 18:00Z, window to 2027-03-01), a new free taster on Tuesday January 19 (business-of-community-free-taster-jan-19), and the campaign drafts re-dated (Jan 5 beta opens, Jan 12 taster invite, Jan 20 Founding Year + course, Jan 27 last call). Backups in ops_backup.boc_replan_20261222_*.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/live-4611-boc-february-run.mjs",
+    "note": "Passes once the offer, Today card, pricing, builder, welcome, founding and course template copy name February 4 and January 31, never December 31 and January 7."
+  },
+  "closed": "2026-12-22",
+  "wave": "W7"
+}

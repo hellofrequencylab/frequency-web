@@ -135,12 +135,12 @@ const FOUNDING_CLOSES_LABEL = `${COLLECTIVE_FOUNDING_ENDS_LABEL}, 2027`
 const FOUNDING_PRICE = { business: FOUNDING_YEAR.priceCents.business, collective: FOUNDING_YEAR.priceCents.collective } as const
 
 /** The Founding Year includes the course in two stages (owner card 2026-12-11, "Founding Year, two stages"): the live
- *  run when paid by December 31, then the recordings and a seat in the next live run through January 31. Drops off by
+ *  run when paid by January 31 (owner card 2026-12-22; the recordings stage is empty for this run). Drops off by
  *  itself after. The live seat count is no longer shown (owner card 2026-12-11: no seat counter on /pricing). */
 function bocLine(): string | null {
   if (!bocBonusLive()) return null
   return bocBonusStage() === 'live'
-    ? `Pay by December 31 and The Business of Community (${BOC_PRICE}) is included, live from January 7.`
+    ? `Pay by January 31 and The Business of Community (${BOC_PRICE}) is included, live from February 4.`
     : `The Business of Community (${BOC_PRICE}) recordings and a seat in its next live run are included.`
 }
 
