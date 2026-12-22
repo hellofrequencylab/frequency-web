@@ -5,10 +5,10 @@ category: getting-started
 order: 13
 group: Your account
 published: 2026-06-03
-updated: 2026-12-01
+updated: 2026-12-22
 audience: member
 featureKeys: [settings, notifications]
-keywords: [account, preferences, change name, change photo, dark mode, privacy, billing, ghost mode]
+keywords: [account, preferences, change name, change photo, dark mode, light mode, privacy, billing, ghost mode]
 status: published
 ---
 
@@ -28,7 +28,7 @@ Not sure which section holds something? Type it into **Search settings** at the 
 - **Notifications.** What you hear about and how it reaches you, plus a mute for a single Circle or Space. See [Notifications](/help/getting-started/notifications).
 - **Privacy.** Who can find you, your location, matching, what Frequency may use, and who you have blocked. Details below.
 - **Plan and billing.** Your Frequency plan and payment, then the Spaces you belong to, where you can open one or leave it. See [What membership includes and how the Vault works](/help/membership/the-vault) and [Your Space memberships](/help/membership/your-space-memberships).
-- **Preferences.** How far your feed reaches, **Light**, **Dark**, or **System**, and putting Frequency on your home screen. See [Install the app](/help/getting-started/install-the-app).
+- **Preferences.** How far your feed reaches, and putting Frequency on your home screen. The app itself is always light, so there is no light or dark switch. See [Install the app](/help/getting-started/install-the-app).
 
 Switches save as you change them. Your name, photo, and bio save from the profile editor.
 

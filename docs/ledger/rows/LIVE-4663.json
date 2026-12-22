@@ -1,0 +1,20 @@
+{
+  "id": "LIVE-4663",
+  "title": "Every member page is light for everyone, and marketing pages stay dark",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/theme/mode.ts",
+    "ref": "owner 2026-12-22: \"I want all apps and pages on the member surfaces to be light theme. Dark theme for marketing pages.\" (thread \"Make member surfaces light theme\", ADR-2033)"
+  },
+  "detail": "FOUND 2026-12-22: a signed-in member could pick Dark or System from the avatar menu (Look) or Settings, Preferences, Appearance, and the whole member app, admin and Settings then rendered dark, while the owner wants the product light and only the marketing pages dark. The marketing pages were already dark by the public site shell's Stage surface (data-surface=\"stage\"), not by the .dark class, so they do not depend on mode. Fix: the pre-paint bootstrap in lib/theme/mode.ts now only strips .dark, paints the light theme-color, applies a freq-skin preview and clears the retired ?design= key; resolveDarkMode, the light-lock rules, the account gate for mode, ThemeModeSync, lib/theme/apply-mode.ts and app/(main)/settings/mode-switcher.tsx are deleted. The avatar menu's Look group renders only when there is more than one skin (today there is one), and Settings shows Appearance only then too. The stored freq-theme value is left in place, unread. The shell-weight gate's positive control moves to the logo link label 'Frequency, your Feed'. The e2e shell render states are light only. Help: your-settings.md says the app is always light. Proof: lib/theme/mode.test.ts runs the real bootstrap string over 224 input combinations (stored choice, OS dark, account marker, seven paths, two widths) with .dark preset and asserts light and the light theme-color on all.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-4663.mjs",
+    "note": "Passes once the pre-paint bootstrap strips .dark and can never add it or read the OS colour scheme, the old mode switcher, apply-mode and ThemeModeSync files are gone, neither the avatar menu nor Settings offers light or dark, and the public site shell still defaults to the dark Stage surface."
+  },
+  "closed": "2026-12-22",
+  "wave": "W7"
+}

@@ -2,7 +2,7 @@
 // (ADR-1737). It sits ABOVE every other theme axis in docs/THEME.md:
 //
 //   design (dawn | frequency)      the platform's whole look, chosen at build time, one per deploy
-//     └ mode (.dark)               light or dark, the member's choice
+//     └ mode (.dark)               always light since 2026-12-22 (ADR-2033); marketing is dark by surface
 //     └ skin, generation,          the DAWN-era axes. Under DAWN they work as they always have. Under
 //       occasion, Space font set,  Frequency they are switched OFF, because Frequency overrides
 //       Theme Studio themes        everything (owner, 2026-10-13); a skin returns under Frequency only

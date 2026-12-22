@@ -25,7 +25,7 @@ import { SELECTABLE_SKINS } from '@/lib/theme/skins'
 //   Notifications     the four-channel grid, push, quiet hours, texts, per-place mutes
 //   Privacy           who can find you, location, matching, consent, blocked people
 //   Plan and billing  your plan and payment, then the Spaces you belong to
-//   Preferences       feed reach, light or dark, install the app
+//   Preferences       feed reach, install the app
 //
 // A merged tab's old name lives on as an anchor on its pane and as the id of its sub-heading, so
 // every deep link written before the merge (#appearance, #connections, #location ...) still lands.
@@ -132,19 +132,25 @@ export function SettingsBody({ sessionId, payouts }: { sessionId?: string; payou
       anchors: ['feed', 'appearance', 'install'],
       content: (
         <>
-          <PaneHead title="Preferences" intro="How Frequency looks and feels for you. Changes save instantly." />
+          <PaneHead title="Preferences" intro="How Frequency works for you. Changes save instantly." />
           <PaneSubhead id="feed" title="Feed" intro="How far your feed reaches, and what it tells you." />
           <Suspense fallback={<Pending rows={2} />}>
             <FeedPane />
           </Suspense>
-          <PaneSubhead
-            id="appearance"
-            title="Appearance"
-            intro={`Pick ${SELECTABLE_SKINS.length > 1 ? `your theme (${SELECTABLE_SKINS.map((s) => s.label).join(' or ')}), and ` : ''}light or dark.`}
-          />
-          <Suspense fallback={<Pending rows={2} />}>
-            <AppearanceSection />
-          </Suspense>
+          {/* Appearance shows only when there is a theme to pick. Light or dark is gone: the app is
+              always light (ADR-2033). */}
+          {SELECTABLE_SKINS.length > 1 && (
+            <>
+              <PaneSubhead
+                id="appearance"
+                title="Appearance"
+                intro={`Pick your theme (${SELECTABLE_SKINS.map((s) => s.label).join(' or ')}).`}
+              />
+              <Suspense fallback={<Pending rows={2} />}>
+                <AppearanceSection />
+              </Suspense>
+            </>
+          )}
           <PaneSubhead id="install" title="Install the app" intro="Put Frequency on your home screen and open it like any other app." />
           <InstallSettingsCard />
         </>

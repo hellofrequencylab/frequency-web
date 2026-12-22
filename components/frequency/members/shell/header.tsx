@@ -47,8 +47,6 @@ import { FEED_HREF, FQ_ABOUT_LINKS, FQ_NAV, MESSAGES_HREF, SEARCH_HREF, FQ_SHORT
 import { avatarBg } from './avatar'
 import { CircleMark } from './circle-mark'
 import { setThemeSkin } from '@/app/(main)/settings/appearance/actions'
-import { canChooseMode } from '@/lib/theme/mode'
-import { hasAccount, readStoredMode, syncMode, writeStoredMode, type ThemeMode } from '@/lib/theme/apply-mode'
 import { clearAllDrafts } from '@/components/studio/spark/draft/draft-store'
 import { NavProgress } from '@/components/frequency/shared/nav-progress'
 import { FqTabBar, tabActive } from './tab-bar'
@@ -718,14 +716,8 @@ function SignOut({ className }: { className: string }) {
   )
 }
 
-const MODES: { id: ThemeMode; label: string }[] = [
-  { id: 'light', label: 'Light' },
-  { id: 'dark', label: 'Dark' },
-  { id: 'system', label: 'System' },
-]
-
 /** The avatar menu: who you are, the personal and account rows (grouped as DAWN's account menu
- *  groups them), the look (the skin, and light or dark) and Sign out. */
+ *  groups them), the look (the skin, when there is more than one; the app is always light, ADR-2033) and Sign out. */
 function AccountSheet({
   accountTools,
   profile,
@@ -743,17 +735,8 @@ function AccountSheet({
   skin: string
   onClose: () => void
 }) {
-  // Mounted only while open (after a click, never on the server), so the browser-only stored mode
-  // is read straight into state.
-  const [mode, setMode] = useState<ThemeMode>(() => readStoredMode())
-  const [canMode] = useState(() => canChooseMode(hasAccount()))
   const [pickedSkin, setPickedSkin] = useState(skin)
   const [, start] = useTransition()
-  const pickMode = (m: ThemeMode) => {
-    setMode(m)
-    writeStoredMode(m)
-    syncMode()
-  }
   const pickSkin = (id: string) => {
     setPickedSkin(id)
     start(() => setThemeSkin(id))
@@ -800,9 +783,9 @@ function AccountSheet({
           </div>
         )
       })}
-      <div className="fqm-acct-g">
-        <span className="k">Look</span>
-        {skins.length > 1 && (
+      {skins.length > 1 && (
+        <div className="fqm-acct-g">
+          <span className="k">Look</span>
           <div className="fqm-seg" role="group" aria-label="Theme">
             {skins.map((s) => (
               <button key={s.id} type="button" aria-pressed={pickedSkin === s.id} onClick={() => pickSkin(s.id)}>
@@ -810,17 +793,8 @@ function AccountSheet({
               </button>
             ))}
           </div>
-        )}
-        {canMode && (
-          <div className="fqm-seg" role="group" aria-label="Light or dark">
-            {MODES.map((m) => (
-              <button key={m.id} type="button" aria-pressed={mode === m.id} onClick={() => pickMode(m.id)}>
-                {m.label}
-              </button>
-            ))}
-          </div>
-        )}
-      </div>
+        </div>
+      )}
       {accountTools && <AccountTools {...accountTools} />}
       <SignOut className="fqm-acct-row fqm-acct-out" />
       <nav className="fqm-acct-about" aria-label="About Frequency">
