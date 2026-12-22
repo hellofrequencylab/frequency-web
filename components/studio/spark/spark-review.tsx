@@ -184,17 +184,17 @@ function Row({
                 >
                   <Check className="h-3 w-3" aria-hidden /> Save
                 </Button>
-                <button
+                <Button
                   type="button"
                   onClick={() => {
                     setDraft(field.value)
                     setEditing(false)
                   }}
                   disabled={busy}
-                  className="inline-flex items-center gap-1 rounded-control border border-border px-2.5 py-1 text-2xs font-semibold text-muted disabled:opacity-60"
+                  variant="secondary" size="xs"
                 >
                   <X className="h-3 w-3" aria-hidden /> Cancel
-                </button>
+                </Button>
               </div>
             </div>
           ) : (

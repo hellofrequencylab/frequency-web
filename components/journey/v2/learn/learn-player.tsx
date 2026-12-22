@@ -764,13 +764,13 @@ export function LearnPlayer({
                       )
                     ) : gateOnLog && !forceContinue ? (
                       // Grey until the practice is logged (#7). A first click reveals the escape hatch.
-                      <button
+                      <Button
                         type="button"
                         onClick={() => setForceContinue(true)}
-                        className="inline-flex items-center gap-1.5 rounded-control border border-border bg-surface-elevated px-4 py-2 text-body-sm font-semibold text-muted transition-colors hover:text-text"
+                        variant="secondary" size="sm"
                       >
                         <Check className="h-4 w-4" /> Mark complete & continue
-                      </button>
+                      </Button>
                     ) : gateOnLog && forceContinue ? (
                       // Escape hatch (#8): complete without logging, after the warning above.
                       <Button

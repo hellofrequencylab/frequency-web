@@ -13,6 +13,7 @@ import { ContactCaptureForm } from './contact-capture-form'
 import { Select } from '@/components/ui/select'
 import { shareLine, type Shareable } from '@/lib/feed/share-line'
 import type { DispatchScope } from '@/lib/feed/compose-kinds'
+import { Button } from '@/components/ui/button'
 
 // The Capture box — one Substack-style box, one **bottom row of selectable capture
 // features** (the rework): Post · Dispatch · Note · Connect, rendered the way DAWN's
@@ -314,11 +315,11 @@ function TakeProfilePic() {
         className="hidden"
         onChange={(e) => void onSelect(e)}
       />
-      <button
+      <Button
         type="button"
         onClick={() => inputRef.current?.click()}
         disabled={state === 'saving'}
-        className="inline-flex items-center gap-1.5 rounded-control border border-border px-3 py-1.5 text-meta font-semibold text-muted transition-colors hover:bg-surface-elevated hover:text-text disabled:opacity-50"
+        variant="secondary" size="xs"
       >
         <Camera className="h-3.5 w-3.5" />
         {state === 'saving'
@@ -326,7 +327,7 @@ function TakeProfilePic() {
           : state === 'done'
             ? 'Profile pic updated'
             : 'Take a profile pic'}
-      </button>
+      </Button>
       {state === 'error' && (
         <p className="mt-1 text-2xs text-danger">That didn’t save. Try again, or set it in Settings.</p>
       )}

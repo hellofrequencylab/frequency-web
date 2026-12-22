@@ -50,15 +50,15 @@ export function RemixPracticeButton({ practiceId }: { practiceId: string }) {
 
   return (
     <>
-      <button
+      <Button
         type="button"
         onClick={openDialog}
         aria-label="Remix this practice"
         title="Remix this practice into a copy you own"
-        className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface px-3 py-1.5 text-body-sm font-semibold text-text transition-colors hover:bg-surface-elevated"
+        variant="secondary" size="sm"
       >
         <Wand2 className="h-3.5 w-3.5" /> Remix
-      </button>
+      </Button>
 
       <Dialog open={open} onClose={() => (pending ? null : setOpen(false))} ariaLabel="Remix this practice?" className="max-w-md">
         <div className="rounded-card border border-border bg-surface p-6 lift-1">
@@ -95,14 +95,14 @@ export function RemixPracticeButton({ practiceId }: { practiceId: string }) {
 
           </div>
           <div className="mt-5 flex items-center justify-end gap-2">
-            <button
+            <Button
               type="button"
               disabled={pending}
               onClick={() => setOpen(false)}
-              className="inline-flex items-center rounded-lg border border-border bg-surface px-3 py-1.5 text-body-sm font-semibold text-text transition-colors hover:bg-surface-elevated disabled:opacity-60"
+              variant="secondary" size="sm"
             >
               Cancel
-            </button>
+            </Button>
             <Button type="button" disabled={pending} onClick={confirm}>
               {pending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Wand2 className="h-3.5 w-3.5" />}
               {pending ? 'Making your copy…' : 'Make a copy'}

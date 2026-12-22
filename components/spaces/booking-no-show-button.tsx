@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { Loader2, UserX } from 'lucide-react'
 import { isError } from '@/lib/action-result'
 import { markBookingNoShow } from '@/lib/spaces/booking-actions'
+import { Button } from '@/components/ui/button'
 
 // MARK A NO-SHOW (client, BOOK-012). Calls the markBookingNoShow server action (space admins only; the
 // server is the gate). The mark lands on the member's Space timeline, so a confirm step guards a slip.
@@ -31,15 +32,15 @@ export function BookingNoShowButton({ bookingId }: { bookingId: string }) {
   if (confirming) {
     return (
       <span className="flex shrink-0 items-center gap-2">
-        <button
+        <Button
           type="button"
           onClick={mark}
           disabled={pending}
-          className="inline-flex items-center gap-1 rounded-control border border-border px-2.5 py-1 text-meta font-semibold text-text transition-colors hover:bg-surface-elevated disabled:opacity-50"
+          variant="secondary" size="xs"
         >
           {pending ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden /> : null}
           Yes, they missed it
-        </button>
+        </Button>
         <button
           type="button"
           onClick={() => setConfirming(false)}
@@ -54,13 +55,13 @@ export function BookingNoShowButton({ bookingId }: { bookingId: string }) {
 
   return (
     <span className="flex shrink-0 flex-col items-end gap-1">
-      <button
+      <Button
         type="button"
         onClick={() => setConfirming(true)}
-        className="inline-flex items-center gap-1 rounded-control border border-border px-2.5 py-1 text-meta font-semibold text-muted transition-colors hover:text-text"
+        variant="secondary" size="xs"
       >
         <UserX className="h-3.5 w-3.5" aria-hidden /> No-show
-      </button>
+      </Button>
       {error && <span className="text-2xs font-medium text-danger">{error}</span>}
     </span>
   )

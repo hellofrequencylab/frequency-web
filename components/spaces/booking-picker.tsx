@@ -696,7 +696,7 @@ export function BookingPicker({
                 </div>
                 <div className="grid grid-cols-3 gap-2 @xl:max-h-96 @xl:grid-cols-1 @xl:overflow-y-auto @xl:pr-1">
                   {day.slots.map((slot) => (
-                    <button
+                    <Button
                       key={slot.startsAt}
                       type="button"
                       onClick={() => {
@@ -710,10 +710,10 @@ export function BookingPicker({
                         })
                       }}
                       data-booking-slot
-                      className="rounded-control border border-border-strong px-3 py-2.5 text-center text-body-sm font-semibold tabular-nums text-text transition-colors motion-reduce:transition-none hover:border-primary hover:text-primary-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                      variant="secondary" size="sm"
                     >
                       {timeFmt.format(new Date(slot.startsAt))}
-                    </button>
+                    </Button>
                   ))}
                 </div>
               </div>

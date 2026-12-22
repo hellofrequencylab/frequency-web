@@ -149,14 +149,14 @@ export function InviteFriendButton({
                 >
                   {link}
                 </code>
-                <button
+                <Button
                   type="button"
                   onClick={copy}
-                  className="inline-flex shrink-0 items-center gap-1.5 rounded-control border border-border bg-surface px-3 py-2 text-meta font-semibold text-text transition-colors hover:bg-surface-elevated"
+                  variant="secondary" size="xs" className="shrink-0"
                 >
                   {copied ? <Check className="h-3.5 w-3.5 text-success" aria-hidden /> : <Copy className="h-3.5 w-3.5" aria-hidden />}
                   {copied ? 'Copied' : 'Copy'}
-                </button>
+                </Button>
               </div>
 
               {/* Share + download. */}
@@ -168,15 +168,15 @@ export function InviteFriendButton({
                 >
                   <Share2 className="h-4 w-4" aria-hidden /> Share
                 </Button>
-                <button
+                <Button
                   type="button"
                   onClick={downloadPng}
                   disabled={pngBusy}
-                  className="inline-flex shrink-0 items-center gap-1.5 rounded-control border border-border bg-surface px-3 py-2 text-body-sm font-semibold text-text transition-colors hover:bg-surface-elevated disabled:opacity-60"
+                  variant="secondary" size="sm" className="shrink-0"
                 >
                   {pngBusy ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <Download className="h-4 w-4" aria-hidden />}
                   <span className="sr-only sm:not-sr-only">PNG</span>
-                </button>
+                </Button>
               </div>
             </div>
           </div>

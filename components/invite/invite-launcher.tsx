@@ -104,10 +104,10 @@ export function InviteLauncher() {
             {/* Link + actions */}
             <div className="mt-4 flex items-center gap-2">
               <code className="min-w-0 flex-1 truncate rounded-lg border border-border bg-surface px-3 py-2 font-mono text-meta text-muted" title={data.url}>{data.url}</code>
-              <button type="button" onClick={copy} className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-border bg-surface px-3 py-2 text-meta font-semibold text-text transition-colors hover:bg-surface-elevated">
+              <Button type="button" onClick={copy} variant="secondary" size="xs" className="shrink-0">
                 {copied ? <Check className="h-3.5 w-3.5 text-success" /> : <Link2 className="h-3.5 w-3.5" />}
                 {copied ? 'Copied' : 'Copy'}
-              </button>
+              </Button>
             </div>
 
             <Button size="lg" type="button" onClick={share} className="mt-3 w-full">

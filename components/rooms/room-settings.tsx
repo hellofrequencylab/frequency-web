@@ -64,13 +64,13 @@ export function RoomSettings({
 
   return (
     <>
-      <button
+      <Button
         type="button"
         onClick={() => setOpen(true)}
-        className="flex items-center gap-1.5 rounded-control border border-border px-3 py-1.5 text-meta font-medium text-muted transition-colors hover:bg-surface-elevated"
+        variant="secondary" size="xs"
       >
         <Settings className="h-3 w-3" /> Settings
-      </button>
+      </Button>
 
       {open && (
         <StudioWindow
@@ -87,14 +87,14 @@ export function RoomSettings({
                 )
               }
             >
-              <button
+              <Button
                 type="button"
                 onClick={() => setOpen(false)}
                 disabled={pending}
-                className="rounded-control border border-border px-4 py-2 text-body-sm font-medium text-text transition-colors hover:bg-surface-elevated disabled:opacity-60"
+                variant="secondary" size="sm"
               >
                 Cancel
-              </button>
+              </Button>
               <Button
                 type="button"
                 onClick={save}

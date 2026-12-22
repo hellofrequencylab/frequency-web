@@ -398,14 +398,14 @@ export function SpaceCirclesManager({
                       <span className="inline-flex items-center gap-1.5 rounded-pill bg-signal-bg px-2 py-0.5 text-2xs font-semibold text-signal-strong">
                         Handoff waiting
                       </span>
-                      <button
+                      <Button
                         type="button"
                         onClick={() => cancelOffer(c.pendingOffer!.id, c.name)}
                         disabled={pending}
-                        className="rounded-control border border-border px-2 py-1 text-2xs font-medium text-text transition-colors hover:bg-surface-elevated disabled:opacity-40"
+                        variant="secondary" size="xs"
                       >
                         Take it back
-                      </button>
+                      </Button>
                     </>
                   ) : null}
                   {c.run ? (
@@ -432,7 +432,7 @@ export function SpaceCirclesManager({
                       </Button>
                     </>
                   ) : journeys.length > 0 ? (
-                    <button
+                    <Button
                       type="button"
                       onClick={() => {
                         setRunFor(runFor === c.id ? null : c.id)
@@ -440,10 +440,10 @@ export function SpaceCirclesManager({
                         setError(null)
                       }}
                       disabled={pending}
-                      className="rounded-control border border-border px-2.5 py-1 text-2xs font-semibold text-text transition-colors hover:bg-surface-elevated disabled:opacity-40"
+                      variant="secondary" size="xs"
                     >
                       Start a Run
-                    </button>
+                    </Button>
                   ) : null}
 
                   <button

@@ -86,16 +86,16 @@ export function AdminTicketControls({
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-2">
-        <button
+        <Button
           type="button"
           onClick={triage}
           disabled={triaging || pending}
           title="Let AI classify this ticket's priority"
-          className="inline-flex items-center gap-1.5 rounded-control border border-border px-2.5 py-1.5 text-meta font-semibold text-muted transition-colors hover:bg-surface-elevated hover:text-text disabled:opacity-50"
+          variant="secondary" size="xs"
         >
           {triaging ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Wand2 className="h-3.5 w-3.5" />}
           AI triage
-        </button>
+        </Button>
         {triageNote && <span className="text-2xs text-muted">✨ {triageNote}</span>}
       </div>
 
@@ -141,10 +141,10 @@ export function AdminTicketControls({
         {aiDrafted && <p className="mt-1 text-2xs text-muted">✨ AI draft. Review and edit before sending.</p>}
         {error && <p className="mt-1 text-meta text-danger">{error}</p>}
         <div className="mt-2 flex items-center justify-between gap-2">
-          <button type="button" onClick={draft} disabled={drafting || pending} title="Draft a reply with AI (you review before sending)" className="inline-flex items-center gap-1.5 rounded-control border border-border px-2.5 py-1.5 text-meta font-semibold text-muted transition-colors hover:bg-surface-elevated hover:text-text disabled:opacity-50">
+          <Button type="button" onClick={draft} disabled={drafting || pending} title="Draft a reply with AI (you review before sending)" variant="secondary" size="xs">
             {drafting ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Sparkles className="h-3.5 w-3.5" />}
             AI draft
-          </button>
+          </Button>
           <Button size="sm" type="button" onClick={reply} disabled={pending || !body.trim()}>
             {pending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Send className="h-3.5 w-3.5" />}
             {internal ? 'Add note' : 'Send reply'}

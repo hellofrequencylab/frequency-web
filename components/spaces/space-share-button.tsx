@@ -15,6 +15,7 @@ import {
 } from '@/lib/qr/client-download'
 import { cn } from '@/lib/utils'
 import { capsLabel } from '@/components/ui/caps-label'
+import { Button } from '@/components/ui/button'
 
 // THE SPACE "Connect" AFFORDANCE (root-cause fix for the reported bug). The Space header used to point
 // its QR/Connect button at `/codes` — the VIEWER's personal code hub, which renders the VIEWER's own
@@ -129,20 +130,20 @@ export function SpaceShareButton({
 
               {/* Take the code with you: PNG for flyers and socials, SVG for print at any size. */}
               <div className="mt-2 flex items-center justify-center gap-2">
-                <button
+                <Button
                   type="button"
                   onClick={() => void downloadQr('png')}
-                  className="inline-flex items-center gap-1 rounded-control border border-border bg-surface px-2 py-1 text-2xs font-semibold text-text transition-colors hover:bg-surface-elevated"
+                  variant="secondary" size="xs"
                 >
                   <Download className="h-3 w-3" /> PNG
-                </button>
-                <button
+                </Button>
+                <Button
                   type="button"
                   onClick={() => void downloadQr('svg')}
-                  className="inline-flex items-center gap-1 rounded-control border border-border bg-surface px-2 py-1 text-2xs font-semibold text-text transition-colors hover:bg-surface-elevated"
+                  variant="secondary" size="xs"
                 >
                   <Download className="h-3 w-3" /> SVG
-                </button>
+                </Button>
               </div>            </div>
             <div className="w-full min-w-0 space-y-3">
               <p className={capsLabel('flex items-center gap-1.5 text-2xs font-semibold text-muted')}>
@@ -156,14 +157,14 @@ export function SpaceShareButton({
               </code>
               <LinkOpensNote opens={opens} />
               <div className="flex items-center gap-2">
-                <button
+                <Button
                   type="button"
                   onClick={copy}
-                  className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-control border border-border bg-surface px-2.5 py-1.5 text-2xs font-semibold text-text transition-colors hover:bg-surface-elevated"
+                  variant="secondary" size="xs" className="flex-1"
                 >
                   {copied ? <Check className="h-3.5 w-3.5 text-success" /> : <Link2 className="h-3.5 w-3.5" />}
                   {copied ? 'Copied' : 'Link'}
-                </button>
+                </Button>
                 <a
                   href={path}
                   target="_blank"
@@ -198,14 +199,14 @@ export function SpaceShareButton({
                   <p className="mb-2 text-2xs text-muted">
                     Send this to the owner. Opening it lets them claim {brandName} and take ownership.
                   </p>
-                  <button
+                  <Button
                     type="button"
                     onClick={copyClaim}
-                    className="inline-flex w-full items-center justify-center gap-1.5 rounded-control border border-border bg-surface px-2.5 py-1.5 text-2xs font-semibold text-text transition-colors hover:bg-surface-elevated"
+                    variant="secondary" size="xs" className="w-full"
                   >
                     {claimCopied ? <Check className="h-3.5 w-3.5 text-success" /> : <Link2 className="h-3.5 w-3.5" />}
                     {claimCopied ? 'Copied' : 'Copy claim link'}
-                  </button>
+                  </Button>
                 </div>
               )}
             </div>

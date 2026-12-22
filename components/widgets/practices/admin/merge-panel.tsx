@@ -17,6 +17,7 @@ import { DangerModal } from '@/components/admin/danger-modal'
 import { isError } from '@/lib/action-result'
 import { similarityPercent } from '@/lib/practices/merge-pairs'
 import { mergePracticesAction } from '@/app/(main)/admin/content/actions'
+import { Button } from '@/components/ui/button'
 
 export interface MergePairRow {
   duplicateId: string
@@ -87,26 +88,26 @@ function MergePairItem({
         </div>
 
         <div className="flex shrink-0 items-center gap-1">
-          <button
+          <Button
             type="button"
             disabled={disabled}
             onClick={() => setFlipped((f) => !f)}
             title="Swap which practice is kept"
             aria-label="Swap which practice is kept"
-            className="inline-flex items-center gap-1 rounded-control border border-border px-2 py-1 text-meta font-medium text-muted transition-colors hover:border-border-strong hover:text-text disabled:opacity-50"
+            variant="secondary" size="xs"
           >
             <ArrowLeftRight className="h-3.5 w-3.5" aria-hidden /> Swap
-          </button>
-          <button
+          </Button>
+          <Button
             type="button"
             disabled={disabled}
             onClick={() => setOpen(true)}
             title={`Merge ${fold.title} into ${keep.title}`}
             aria-label={`Merge ${fold.title} into ${keep.title}`}
-            className="inline-flex items-center gap-1 rounded-control border border-border px-2 py-1 text-meta font-semibold text-text transition-colors hover:border-border-strong hover:bg-surface-elevated disabled:opacity-50"
+            variant="secondary" size="xs"
           >
             <GitMerge className="h-3.5 w-3.5" aria-hidden /> Merge
-          </button>
+          </Button>
         </div>
       </div>
 

@@ -14,6 +14,7 @@ import {
   downloadQrSvgStringAsPng,
 } from '@/lib/qr/client-download'
 import { capsLabel } from '@/components/ui/caps-label'
+import { Button } from '@/components/ui/button'
 
 // The listing "QR & Link" affordance (replaces the old Settings gear on the detail page). It encodes
 // the listing's OWN public URL so a scan/link lands directly on this listing. Modeled on
@@ -93,20 +94,20 @@ export function ListingShareButton({
 
               {/* Take the code with you: PNG for flyers and socials, SVG for print at any size. */}
               <div className="mt-2 flex items-center justify-center gap-2">
-                <button
+                <Button
                   type="button"
                   onClick={() => void downloadQr('png')}
-                  className="inline-flex items-center gap-1 rounded-control border border-border bg-surface px-2 py-1 text-2xs font-semibold text-text transition-colors hover:bg-surface-elevated"
+                  variant="secondary" size="xs"
                 >
                   <Download className="h-3 w-3" /> PNG
-                </button>
-                <button
+                </Button>
+                <Button
                   type="button"
                   onClick={() => void downloadQr('svg')}
-                  className="inline-flex items-center gap-1 rounded-control border border-border bg-surface px-2 py-1 text-2xs font-semibold text-text transition-colors hover:bg-surface-elevated"
+                  variant="secondary" size="xs"
                 >
                   <Download className="h-3 w-3" /> SVG
-                </button>
+                </Button>
               </div>            </div>
             <div className="w-full min-w-0 space-y-3">
               <p className={capsLabel('flex items-center gap-1.5 text-2xs font-semibold text-muted')}>
@@ -117,14 +118,14 @@ export function ListingShareButton({
               </code>
               <LinkOpensNote opens={opens} />
               <div className="flex items-center gap-2">
-                <button
+                <Button
                   type="button"
                   onClick={copy}
-                  className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-control border border-border bg-surface px-2.5 py-1.5 text-2xs font-semibold text-text transition-colors hover:bg-surface-elevated"
+                  variant="secondary" size="xs" className="flex-1"
                 >
                   {copied ? <Check className="h-3.5 w-3.5 text-success" /> : <Link2 className="h-3.5 w-3.5" />}
                   {copied ? 'Copied' : 'Copy link'}
-                </button>
+                </Button>
                 <a
                   href={sharePath}
                   target="_blank"

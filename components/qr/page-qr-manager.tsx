@@ -280,14 +280,14 @@ function ShareCode({ url, pathname }: { url: string; pathname: string }) {
         {url}
       </code>
       <div className="flex items-center gap-2">
-        <button
+        <Button
           type="button"
           onClick={copy}
-          className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-border bg-surface px-2.5 py-1.5 text-2xs font-semibold text-text transition-colors hover:bg-surface-elevated"
+          variant="secondary" size="xs" className="flex-1"
         >
           {copied ? <Check className="h-3.5 w-3.5 text-success" /> : <Link2 className="h-3.5 w-3.5" />}
           {copied ? 'Copied' : 'Link'}
-        </button>
+        </Button>
         <a
           href={pathname}
           target="_blank"
