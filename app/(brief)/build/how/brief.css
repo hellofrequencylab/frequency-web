@@ -1914,9 +1914,9 @@ a.rp-pill:hover>span{box-shadow:inset 0 0 0 1px rgba(61,242,255,.5),0 0 40px rgb
  .ov-root:not(.js-rail) .rp-rail .fill{animation:rp-rail-fill linear both;animation-timeline:scroll(nearest)}
 }
 @media (max-width:760px){
- .rp-rail{right:6px;gap:12px;padding:10px 5px}
- .rp-rail a{width:10px;height:10px}.rp-rail a i{width:6px;height:6px}
- .rp-rail a span{display:none}
+ .rp-rail{right:2px;gap:0;padding:4px 0}
+ .rp-rail a{width:24px;height:24px}.rp-rail a i{width:6px;height:6px}
+ .rp-rail a span,.rp-rail a.is-current span,.rp-rail a:hover span,.rp-rail a:focus-visible span{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
  .rp-rail::before,.rp-rail .fill{top:16px}
 }
 @media (max-width:420px){.rp-rail{background:none;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}}
