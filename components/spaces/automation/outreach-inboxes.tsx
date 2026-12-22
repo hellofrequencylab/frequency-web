@@ -51,7 +51,7 @@ export function OutreachInboxes({ slug, inboxes, canResume }: { slug: string; in
     <div className="overflow-x-auto rounded-card border border-border">
       <table className="w-full min-w-[48rem] text-left text-body-sm">
         <caption className="sr-only">Outreach inboxes</caption>
-        <thead className="bg-surface-elevated text-2xs uppercase tracking-wide text-muted">
+        <thead className="bg-surface-elevated text-2xs uppercase text-muted">
           <tr>
             <th scope="col" className="px-4 py-2.5 font-semibold">Inbox</th>
             <th scope="col" className="px-4 py-2.5 font-semibold">Warm-up</th>
