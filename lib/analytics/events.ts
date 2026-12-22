@@ -123,6 +123,16 @@ export const ANALYTICS_EVENTS: readonly AnalyticsEventDef[] = [
   // (./sanitize.ts), so neither mirror sends them to a pixel.
   { name: 'editor.vera_question_accepted', category: 'feature', description: 'An owner went to answer one of the questions Vera asked on a block (props.blockType, props.field, props.questionId, props.source, props.position, props.shown).', clientEmittable: true },
   { name: 'editor.vera_question_dismissed', category: 'feature', description: 'An owner dismissed one of the questions Vera asked on a block (same props).', clientEmittable: true },
+  // ── The Fifth Seat (LIVE-4604, lib/fifth-seat). A reservation holds a place in line and takes no money. Props
+  // are closed values only (a boolean or a short word): never a name, an email address or free text. The four
+  // server events sit in FIRST_PARTY_ONLY_EVENTS (./sanitize.ts): who reserved or let a seat go never reaches a pixel.
+  // The page view is the one event here a pixel may be handed, and an event's props travel with it, so it is
+  // sent bare: whether the viewer holds a seat or arrived on a link stays first-party (the probe on LIVE-4600).
+  { name: 'fifthseat.viewed', category: 'engagement', description: 'The Fifth Seat page was opened (no props: nothing about the viewer rides on it).', clientEmittable: true },
+  { name: 'fifthseat.invite_opened', category: 'engagement', description: 'A personal Fifth Seat link was opened by someone other than its holder (props.signedIn).', clientEmittable: false },
+  { name: 'fifthseat.reserve_started', category: 'lifecycle', description: 'Someone pressed Reserve on the Fifth Seat page (props.signedIn, props.invited).', clientEmittable: false },
+  { name: 'fifthseat.reserved', category: 'lifecycle', description: 'A Fifth Seat reservation was saved (props.invited, props.again: a seat that was let go came back).', clientEmittable: false },
+  { name: 'fifthseat.released', category: 'lifecycle', description: 'A holder let their Fifth Seat reservation go (no props).', clientEmittable: false },
 ] as const
 
 const BY_NAME = new Map(ANALYTICS_EVENTS.map((e) => [e.name, e]))

@@ -126,7 +126,7 @@ export default async function BuildAccessPage({ searchParams }: { searchParams: 
 
       <section className="mb-10">
         <SectionHeader title="Private roles" />
-        <p className="mb-4 text-body-sm text-muted">Only the account you approve gets these pages. Staff and founders need approval too. For one page, choose it directly above.</p>
+        <p className="mb-4 text-body-sm text-muted">Only the account you approve gets these pages. Admins and Janitors already open every page; other staff and founders need approval. For one page, choose it directly above.</p>
         <ul className="grid gap-4 lg:grid-cols-2">
           {REVIEW_ROLES.map((r) => (
             <li key={r.slug} className="rounded-card border border-border bg-surface p-4">
