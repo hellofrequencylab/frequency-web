@@ -534,6 +534,8 @@
    space in the middle." The right rail starts collapsed (rail-layout.tsx rightDefault), so with it folded
    to its strip the centre column drops the 1040px measure and fills the track between the rails. */
 [data-design="frequency"] [data-kit="members"] .fqm-body[data-r="micro"] .fqm-center { max-width: none; justify-self: stretch }
+/* The Feed's own 860px column (members-a.css .fa-col) follows the centre out to the full width too. */
+[data-design="frequency"] [data-kit="members"] .fqm-body[data-r="micro"] .fa-col { max-width: none }
 /* Owner, 2026-10-14: "move the page header onto the same row as the profile, top left". Inside the
    member shell a page's `.ap-main` (components/frequency/members/shared/members-body.tsx) drops the
    kit's 48px top pad: the body already starts 24px under the header, so the page heading now sits level
