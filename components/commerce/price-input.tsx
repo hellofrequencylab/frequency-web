@@ -5,6 +5,7 @@ import { Input } from '@/components/ui/field'
 import { formatPriceCents, type Price } from '@/lib/commerce/types'
 import { initialChosenCents, validateChosenAmount } from '@/lib/commerce/buyer-price'
 import { choiceTileClasses } from '@/components/ui/choice-tile'
+import { Button } from '@/components/ui/button'
 
 // BUYER PRICE INPUT (Pricing Options P2). ONE reusable buyer-side control for every sellable thing.
 // Given a Price it renders the buyer's choice and reports the amount they would pay + whether it is
@@ -125,14 +126,14 @@ export function PriceInput({
   // ── contact ──
   if (price.mode === 'contact') {
     return (
-      <button
+      <Button
         type="button"
         onClick={onEnquire}
         disabled={disabled || !onEnquire}
-        className="inline-flex items-center justify-center rounded-control border border-border bg-surface px-4 py-2 text-body-sm font-semibold text-text transition-colors hover:border-border-strong hover:bg-surface-elevated disabled:opacity-50"
+        variant="secondary" size="sm"
       >
         Enquire
-      </button>
+      </Button>
     )
   }
 

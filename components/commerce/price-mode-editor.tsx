@@ -14,6 +14,7 @@ import {
   type Price,
   type PriceMode,
 } from '@/lib/commerce/types'
+import { Button } from '@/components/ui/button'
 
 // PRICE MODE EDITOR (Pricing Options P1, ADR-607). ONE reusable owner control for every sellable
 // thing, with progressive disclosure: a first-timer sees a single price field; a power user reaches
@@ -474,14 +475,14 @@ export function PriceModeEditor({
         ))}
 
         {options.length < MAX_PACKAGE_OPTIONS && (
-          <button
+          <Button
             type="button"
             onClick={addOption}
             disabled={disabled}
-            className="inline-flex items-center gap-1.5 rounded-control border border-border px-3 py-1.5 text-meta font-semibold text-muted transition-colors hover:bg-surface-elevated disabled:opacity-50"
+            variant="secondary" size="xs"
           >
             <Plus className="h-3.5 w-3.5" /> Add option
-          </button>
+          </Button>
         )}
       </div>
     )
@@ -500,14 +501,14 @@ export function PriceModeEditor({
       />
 
       {!lockDonation && allowPackages && (
-        <button
+        <Button
           type="button"
           onClick={promoteToPackages}
           disabled={disabled}
-          className="inline-flex items-center gap-1.5 rounded-control border border-border px-3 py-1.5 text-meta font-semibold text-muted transition-colors hover:bg-surface-elevated disabled:opacity-50"
+          variant="secondary" size="xs"
         >
           <Plus className="h-3.5 w-3.5" /> Add option
-        </button>
+        </Button>
       )}
     </div>
   )

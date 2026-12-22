@@ -83,16 +83,16 @@ export function CircleVeraPanel({
           <p className={capsLabel('mt-2 text-2xs font-semibold text-muted')}>Think through a section</p>
           <div className="mt-2 flex flex-wrap gap-2">
             {SECTIONS.map((s) => (
-              <button
+              <Button
                 key={s.key}
                 type="button"
                 disabled={pending}
                 onClick={() => compose(s.key)}
-                className="inline-flex items-center gap-1.5 rounded-control border border-border bg-surface px-3 py-1.5 text-body-sm font-medium text-text transition-colors hover:bg-surface-elevated disabled:opacity-60"
+                variant="secondary" size="sm"
               >
                 <Wand2 className="h-3.5 w-3.5 text-primary-strong" aria-hidden />
                 {busySection === s.key ? 'Thinking…' : s.label}
-              </button>
+              </Button>
             ))}
           </div>
 

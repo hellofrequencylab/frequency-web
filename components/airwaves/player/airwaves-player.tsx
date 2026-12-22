@@ -47,6 +47,7 @@ import {
   POSITION_WRITE_INTERVAL_MS,
 } from './playback'
 import type { PlayerRecording, PlayerQueueHandlers } from './types'
+import { Button } from '@/components/ui/button'
 
 const SKIP_SECONDS = 15
 
@@ -444,16 +445,16 @@ export function AirwavesPlayer({
             <p className="text-body-sm font-semibold text-text">This recording will not play right now.</p>
             <p className="text-meta text-muted">Check your connection and try again.</p>
           </div>
-          <button
+          <Button
             type="button"
             onClick={() => {
               setErrored(false)
               mediaRef.current?.load()
             }}
-            className="ml-auto rounded-control border border-border px-3 py-1.5 text-meta font-semibold text-text hover:bg-surface-elevated"
+            variant="secondary" size="xs" className="ml-auto"
           >
             Try again
-          </button>
+          </Button>
         </div>
       ) : (
         <div className="space-y-3 p-4">
@@ -559,15 +560,15 @@ export function AirwavesPlayer({
             )}
 
             {/* Speed selector (item 6): a first-class labeled control that cycles the fixed set. */}
-            <button
+            <Button
               type="button"
               onClick={() => cycleRatePref(1)}
-              className="ml-1 min-w-[3rem] rounded-control border border-border px-2 py-1.5 text-meta font-semibold tabular-nums text-text transition-colors hover:bg-surface-elevated focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+              variant="secondary" size="xs" className="ml-1 min-w-[3rem]"
               aria-label={`Playback speed, ${formatRate(rate)}. Tap to change.`}
               title="Playback speed"
             >
               {formatRate(rate)}
-            </button>
+            </Button>
 
             {/* Volume — native range for keyboard + screen-reader support. */}
             <div className="ml-auto flex items-center gap-1.5">
@@ -618,37 +619,37 @@ export function AirwavesPlayer({
                 </button>
               )}
               {hasChapters && (
-                <button
+                <Button
                   type="button"
                   onClick={() => setChaptersOpen((v) => !v)}
                   aria-expanded={chaptersOpen}
-                  className="inline-flex items-center gap-1.5 rounded-control border border-border px-2.5 py-1.5 text-meta font-semibold text-muted transition-colors hover:bg-surface-elevated focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                  variant="secondary" size="xs"
                 >
                   <ListMusic className="h-3.5 w-3.5" aria-hidden /> Chapters
                   <ChevronDown className={cn('h-3.5 w-3.5 transition-transform', chaptersOpen && 'rotate-180')} aria-hidden />
-                </button>
+                </Button>
               )}
               {transcript && (
-                <button
+                <Button
                   type="button"
                   onClick={() => setTranscriptOpen((v) => !v)}
                   aria-expanded={transcriptOpen}
-                  className="inline-flex items-center gap-1.5 rounded-control border border-border px-2.5 py-1.5 text-meta font-semibold text-muted transition-colors hover:bg-surface-elevated focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                  variant="secondary" size="xs"
                 >
                   <FileText className="h-3.5 w-3.5" aria-hidden /> Transcript
                   <ChevronDown className={cn('h-3.5 w-3.5 transition-transform', transcriptOpen && 'rotate-180')} aria-hidden />
-                </button>
+                </Button>
               )}
               <div className="ml-auto flex items-center gap-2">
-                <button
+                <Button
                   type="button"
                   onClick={share}
-                  className="inline-flex items-center gap-1.5 rounded-control border border-border px-2.5 py-1.5 text-meta font-semibold text-muted transition-colors hover:bg-surface-elevated focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                  variant="secondary" size="xs"
                   aria-label="Share"
                 >
                   {copied ? <Link2 className="h-3.5 w-3.5" aria-hidden /> : <Share2 className="h-3.5 w-3.5" aria-hidden />}
                   {copied ? 'Link copied' : 'Share'}
-                </button>
+                </Button>
                 {downloadable && (
                   <a
                     href={src}
