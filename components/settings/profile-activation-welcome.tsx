@@ -41,7 +41,7 @@ export function ProfileActivationWelcome({
       <div className="flex items-start gap-3">
         <Compass className="mt-0.5 h-5 w-5 shrink-0 text-broadcast-strong" aria-hidden />
         <div className="min-w-0 flex-1">
-          <p className={capsLabel('text-2xs font-semibold text-broadcast-strong/80')}>
+          <p className={capsLabel('text-2xs font-semibold text-broadcast-strong')}>
             {lastStepLeft
               ? 'Almost there. One step left'
               : `${greeting} · ${status.doneCount} of ${status.total} done`}
