@@ -1,0 +1,16 @@
+{
+  "id": "SCAN-1495",
+  "patch": {
+    "status": "done",
+    "closed": "2026-12-22",
+    "verify": {
+      "kind": "cmd",
+      "cmd": "node scripts/probes/scan-1495-expiring-download-links.mjs",
+      "checked": "2026-12-22",
+      "evidence": "Passes: lib/commerce/download-links.ts signs Storage downloads with createSignedUrl and order-receipt.ts uses it."
+    }
+  },
+  "append": {
+    "detail": "\n\nDownloads from our Storage are signed for 7 days at every hand-over (receipt, confirmation, each /orders visit) via lib/commerce/download-links.ts; outside links unchanged; a failed sign hands over the stored address and logs. Residual: a file in a PUBLIC bucket can still be reached by its public path; moving sold files to a private bucket is the follow-up."
+  }
+}
