@@ -6832,6 +6832,90 @@ export type Database = {
         }
         Relationships: []
       }
+      fifth_seat_events: {
+        Row: {
+          actor_profile_id: string | null
+          created_at: string
+          detail: Json
+          id: string
+          kind: string
+          seat_id: string
+        }
+        Insert: {
+          actor_profile_id?: string | null
+          created_at?: string
+          detail?: Json
+          id?: string
+          kind: string
+          seat_id: string
+        }
+        Update: {
+          actor_profile_id?: string | null
+          created_at?: string
+          detail?: Json
+          id?: string
+          kind?: string
+          seat_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fifth_seat_events_actor_profile_id_fkey"
+            columns: ["actor_profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "fifth_seat_events_seat_id_fkey"
+            columns: ["seat_id"]
+            isOneToOne: false
+            referencedRelation: "fifth_seats"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      fifth_seats: {
+        Row: {
+          id: string
+          invited_by: string | null
+          notify_ok_at: string | null
+          profile_id: string
+          reserved_at: string
+          status: string
+        }
+        Insert: {
+          id?: string
+          invited_by?: string | null
+          notify_ok_at?: string | null
+          profile_id: string
+          reserved_at?: string
+          status?: string
+        }
+        Update: {
+          id?: string
+          invited_by?: string | null
+          notify_ok_at?: string | null
+          profile_id?: string
+          reserved_at?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fifth_seats_invited_by_fkey"
+            columns: ["invited_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "fifth_seats_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       financial_transactions: {
         Row: {
           amount_cents: number
@@ -25032,6 +25116,11 @@ export type Database = {
           scope_id: string
           visibility: string
         }[]
+      }
+      fifth_seat_release: { Args: { p_profile_id: string }; Returns: Json }
+      fifth_seat_reserve: {
+        Args: { p_invited_by?: string; p_profile_id: string }
+        Returns: Json
       }
       find_contact_matches: {
         Args: { p_owner: string }
