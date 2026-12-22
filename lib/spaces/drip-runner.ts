@@ -228,6 +228,9 @@ export async function runDueSpaceDrips(limit = 200): Promise<DripRunResult> {
     return empty
   }
   if (dueRows.length === 0) return empty
+  // EMAIL-113: while an outreach inbox is in warm-up weeks 1 to 2, the people most likely to reply go first
+  // (past openers or clickers, then Daniel's personal list, then the rest). Only the order changes.
+  if (envFlag('OUTREACH_GMAIL_ENABLED') && dueRows.length > 1) dueRows = await warmupOrder(dueRows)
 
   let claimed = 0
   let sent = 0
@@ -434,6 +437,45 @@ async function claimEnrollment(
     : byId.eq('status', 'enrolled')
   const { data, error } = await guarded.select('id').maybeSingle()
   return !error && !!data
+}
+
+/**
+ * EMAIL-113: re-order due rows for the Gmail lane while any active inbox is in its first two warm-up weeks.
+ * Reads the inboxes, which due addresses opened or clicked Frequency mail before (email_events), and which
+ * contacts are on the personal list (contacts.source 'import'). Fail-open to the original order: a read
+ * fault never stops a send, it only loses the preference.
+ */
+async function warmupOrder(rows: DueEnrollmentRow[]): Promise<DueEnrollmentRow[]> {
+  try {
+    const [{ listOutreachMailboxes }, core] = await Promise.all([
+      import('@/lib/comms/outreach-mailboxes'),
+      import('@/lib/comms/outreach-gmail-core'),
+    ])
+    const boxes = await listOutreachMailboxes({ activeOnly: true })
+    if (!boxes || boxes.length === 0) return rows
+    const today = core.pacificDate(new Date())
+    if (!core.outreachWarmupOrderingActive(boxes.map((b) => ({ warmupStartedOn: b.warmup_started_on })), today)) return rows
+
+    const db = createAdminClient() as unknown as {
+      from: (t: string) => {
+        select: (c: string) => { in: (c: string, v: string[]) => { in: (c: string, v: string[]) => Promise<{ data: Record<string, unknown>[] | null; error: unknown }> } & Promise<{ data: Record<string, unknown>[] | null; error: unknown }> }
+      }
+    }
+    const emails = [...new Set(rows.map((r) => (r.email ?? '').trim().toLowerCase()).filter(Boolean))]
+    const contactIds = [...new Set(rows.map((r) => r.contact_id).filter(Boolean))]
+    const [events, contacts] = await Promise.all([
+      emails.length ? db.from('email_events').select('email').in('email', emails).in('event_type', ['opened', 'clicked']) : Promise.resolve({ data: [], error: null }),
+      contactIds.length ? db.from('contacts').select('id, source').in('id', contactIds) : Promise.resolve({ data: [], error: null }),
+    ])
+    const engaged = new Set((events.error ? [] : events.data ?? []).map((e) => String(e.email ?? '').toLowerCase()))
+    const personal = new Set((contacts.error ? [] : contacts.data ?? []).filter((c) => c.source === 'import').map((c) => String(c.id)))
+    return core.orderByWarmupPriority(rows, (r) =>
+      core.warmupSendPriority({ engaged: engaged.has((r.email ?? '').trim().toLowerCase()), personalList: personal.has(r.contact_id) }),
+    )
+  } catch (err) {
+    log.warn('cron.space_drips.warmup_order_failed', { error: briefError(err) })
+    return rows
+  }
 }
 
 /** Whether the outreach_sends ledger holds a committed send (any status but 'failed') to `contactId`
