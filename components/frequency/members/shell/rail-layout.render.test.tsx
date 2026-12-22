@@ -30,11 +30,12 @@ describe('the active Frequency member layout replaces legacy AppShell contracts'
     expect(doc.querySelector('main h1')?.textContent).toBe('Current page')
     expect(doc.querySelector('[aria-label="Breadcrumb"]')).toBeNull()
   })
-  it('renders both camera-hooked rail faces, their dock controls and auto responsive state', () => {
+  it('renders both camera-hooked rail faces, their dock controls, an auto left rail and a collapsed right rail', () => {
     const doc = documentFor('/feed')
     expect(doc.querySelector('.fqm-body')?.getAttribute('data-has')).toBe('lr')
     expect(doc.querySelector('.fqm-body')?.getAttribute('data-l')).toBe('auto')
-    expect(doc.querySelector('.fqm-body')?.getAttribute('data-r')).toBe('auto')
+    // Owner 2026-12-22: the right rail starts collapsed for everyone, from the server's first paint.
+    expect(doc.querySelector('.fqm-body')?.getAttribute('data-r')).toBe('micro')
     expect(doc.querySelectorAll('aside[data-rail-column]')).toHaveLength(2)
     expect(doc.querySelectorAll('.fqm-full')).toHaveLength(2)
     expect(doc.querySelectorAll('.fqm-micro')).toHaveLength(2)

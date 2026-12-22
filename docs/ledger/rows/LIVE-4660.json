@@ -1,0 +1,20 @@
+{
+  "id": "LIVE-4660",
+  "title": "Right rail starts collapsed for everyone, remembers an open choice, centre fills the width",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "components/frequency/members/shell/rail-layout.tsx",
+    "ref": "Owner 2026-12-22: \"Make sure every page displays well with the right rail collapsed. It should take up the full space in the middle. Right rail collapsed should be default for every user. If they leave it open on close, it remembers.\""
+  },
+  "detail": "BEFORE: an unset right rail was 'auto', which the CSS opened at 1240px and wider and folded below it, so most desktop members saw it open; the centre column was capped at 1040px even with the rail folded, leaving empty bands beside the page on wide screens. The stored choice (fq-feed-rails-v2) also held rc:false for anyone who had ever dragged or opened the rail under the old default. NOW: rail-layout.tsx maps an unset right rail to 'micro' at every width (rightDefault), so the server's first paint is already the strip; opening it (the round arrow, the drag handle or any strip icon) stores rc:false and it stays open on the next visit; folding it stores rc:true. The store moved to fq-feed-rails-v3, which keeps widths and the left rail's choice from v2 and drops only the right rail's, so every member starts collapsed once. members-shell.css lets .fqm-center fill the track (max-width none) whenever the right rail is folded. Journey views keep their own per-view rail plans; a plan that would leave the right rail 'auto' now starts it folded too. Console and admin routes are edge-to-edge already and have no member right rail. Member help (Finding your way around) and the changelog say how it works.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-4660.mjs",
+    "note": "Fails on main: the right rail's unset state is 'auto' (open on wide screens), the store keeps the old right-rail choice, and the centre column stays capped at 1040px with the rail folded. Passes once an unset right rail maps to micro, the v3 store drops the old choice, and the centre fills the width while the rail is folded."
+  },
+  "closed": "2026-12-22",
+  "wave": "W7"
+}
