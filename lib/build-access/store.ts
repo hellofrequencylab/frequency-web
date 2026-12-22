@@ -1,7 +1,8 @@
 import 'server-only'
 import { cache } from 'react'
 import { createAdminClient } from '@/lib/supabase/admin'
-import { getMyProfileId, isPlatformStaff } from '@/lib/auth'
+import { getCallerProfile, getMyProfileId, isPlatformStaff } from '@/lib/auth'
+import { isJanitor } from '@/lib/core/roles'
 import { getStaffMember } from '@/lib/staff'
 import { canInvite, isReviewRole, isStandardItem, openableItems, type BuildGrant, type BuildLibrary, type BuildScope } from './access'
 
@@ -36,9 +37,10 @@ export const getBuildViewer = cache(async (): Promise<BuildViewer> => {
   const library = await readLibrary()
   const profileId = await getMyProfileId()
   if (!profileId) return { profileId: null, isStaff: false, openable: new Set(), library }
-  const [canManage, grants] = await Promise.all([isPlatformStaff(), grantsFor(profileId)])
+  const [canManage, grants, caller] = await Promise.all([isPlatformStaff(), grantsFor(profileId), getCallerProfile()])
   const staff = canManage || !!(await getStaffMember())
-  const openable = openableItems(library, grants, staff)
+  // Admin and Janitor (isJanitor admits both) open every /build page without a named approval.
+  const openable = openableItems(library, grants, staff, isJanitor(caller?.webRole))
   // Older chapter navigation uses isStaff to mean the entire library. Never let partial
   // access authorize sibling chapters. The index uses canManage only for its admin link.
   const isStaff = staff && library.items.length > 0 && library.items.every((i) => openable.has(i.slug))
