@@ -100,12 +100,12 @@ describe('recordFoundingYearFromSession', () => {
     expect((h.writes[0]!.row.meta as Record<string, unknown>).source).toBe('owner_grant')
   })
 
-  it('enrols the Space owner in The Business of Community when paid by December 31 (LIVE-3254)', async () => {
+  it('enrols the Space owner in The Business of Community when paid by January 31 (LIVE-3254)', async () => {
     expect(await recordFoundingYearFromSession(session())).toBe(true)
     expect(h.enrolls).toEqual([{ plan_id: 'boc-plan', profile_id: 'owner-1' }])
   })
 
-  it('seats a January buyer for the recordings and next live run (owner card 2026-12-11)', async () => {
+  it('seats a January buyer in the live February run (owner card 2026-12-22)', async () => {
     await recordFoundingYearFromSession(session({ created: Date.parse('2027-01-02T18:00:00Z') / 1000 }))
     expect(h.enrolls).toHaveLength(1)
   })

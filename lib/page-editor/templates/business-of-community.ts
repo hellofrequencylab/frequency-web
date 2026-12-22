@@ -25,7 +25,7 @@ import { BOC_PRICE, BOC_REFUND_LINE, BOC_SEATS, bocPriceLine } from '@/lib/cours
 // promise, no invented numbers. "Business" is a plan name per docs/NAMING.md and links /pricing. Certified is a
 // certificate of completion and competency, not an accredited certification. Certified review is free for Community
 // Books submitted by February 28, 2027 (the January launch workshop's window, owner decision 2026-11-17), then comes with
-// the Business plan. The live workshop runs Thursdays January 7 to 28, 2027, inside the launch month (LAUNCH_ON).
+// the Business plan. The live workshop runs Thursdays February 4 to 25, 2027 (owner card 2026-12-22 moved it from January 7 to 28).
 // ─────────────────────────────────────────────────────────────────────────────
 
 const L = { spaceTop: 'default', spaceBottom: 'default', visibility: 'all' } as const
@@ -49,7 +49,7 @@ const CALENDAR = '/events/business-of-community-pilot-session-1'
 export const BOC_FAQ: { q: string; a: string }[] = [
   {
     q: 'What does it cost?',
-    // A getter, so the inclusion line drops on its own after December 31 (bocPriceLine).
+    // A getter, so the inclusion line drops on its own after January 31 (bocPriceLine).
     get a() {
       return `${bocPriceLine()} Join on the course page, or book a 15-minute call first if you want to talk. ${BOC_REFUND_LINE} Want a Space after? Until January 31 the ${BOC_PRICE} counts toward a Founding Year. Certified review is free for Community Books submitted by February 28, 2027, then comes with the Business plan.`
     },
@@ -60,7 +60,7 @@ export const BOC_FAQ: { q: string; a: string }[] = [
   },
   {
     q: 'When is the next workshop?',
-    a: `The launch Run meets Thursdays, 10 to 11:30 AM Pacific, on Zoom: January 7, 14, 21 and 28, 2027, the month Frequency launches. Each Run has ${BOC_SEATS} seats. Join and Daniel and Emily email your Zoom link before the first session. New Runs start through the year.`,
+    a: `The launch Run meets Thursdays, 10 to 11:30 AM Pacific, on Zoom: February 4, 11, 18 and 25, 2027. Each Run has ${BOC_SEATS} seats. Join and your Zoom link arrives by email before the first session. New Runs start through the year.`,
   },
   {
     q: 'How much time does it take?',
@@ -118,7 +118,7 @@ export const data: Data = {
         title: 'People showed up once. Here’s how they come back.',
         titleAccent: 'how they come back.',
         subtitle:
-          'The Business of Community is Frequency’s live workshop for anyone who gathers people. Four Thursdays on Zoom, four simple meetings you can run, all on the PULSE rhythm. Start from scratch. The launch Run starts January 7.',
+          'The Business of Community is Frequency’s live workshop for anyone who gathers people. Four Thursdays on Zoom, four simple meetings you can run, all on the PULSE rhythm. Start from scratch. The launch Run starts February 4.',
         image: PHOTOS.backyard,
         focal: 'center',
         minHeight: 'auto',
@@ -127,7 +127,7 @@ export const data: Data = {
         ctaPrimaryHref: BOC_FUNNEL_HREF,
         ctaSecondaryLabel: 'See the first session',
         ctaSecondaryHref: CALENDAR,
-        note: 'Included with a Founding Year paid by December 31. Works on paper and a phone.',
+        note: 'Included with a Founding Year paid by January 31. Works on paper and a phone.',
         tone: 'surface',
         width: 'default',
         align: 'left',
@@ -148,7 +148,7 @@ export const data: Data = {
           { value: BOC_PRICE, label: 'The live workshop' },
           { value: '4', label: 'Weeks, one meeting each' },
           { value: '90 min', label: 'Live on Zoom, Thursdays' },
-          { value: 'Jan 7', label: 'The launch Run starts' },
+          { value: 'Feb 4', label: 'The launch Run starts' },
         ],
         emphasis: EMPHASIS,
         tone: 'canvas',
@@ -269,7 +269,7 @@ export const data: Data = {
         style: 'icon',
         columns: '2',
         items: [
-          { icon: 'Users', image: '', title: 'The live workshop', get body() { return `${bocPriceLine()} Four Thursdays on Zoom, 10 to 11:30 AM Pacific. It runs several times a year; the launch Run meets Jan 7, 14, 21 and 28. Short lessons to read before each session, then you practice each meeting with other people who gather.` }, href: BOC_FUNNEL_HREF },
+          { icon: 'Users', image: '', title: 'The live workshop', get body() { return `${bocPriceLine()} Four Thursdays on Zoom, 10 to 11:30 AM Pacific. It runs several times a year; the launch Run meets Feb 4, 11, 18 and 25. Short lessons to read before each session, then you practice each meeting with other people who gather.` }, href: BOC_FUNNEL_HREF },
           { icon: 'Coffee', image: '', title: 'Business Hours', body: 'For Spaces on the Business plan. Every Wednesday, 10 AM Pacific, on Zoom, run on PULSE in a members-only Circle. Bring one number and one stuck thing.', href: '/pricing' },
         ],
         tone: 'canvas',
@@ -369,7 +369,7 @@ export const data: Data = {
         eyebrow: `${BOC_PRICE}. Four weeks. Live on Zoom.`,
         heading: 'Keep it going. Keep yourself going.',
         headingAccent: 'Keep yourself.',
-        body: 'The launch Run starts January 7. Anything else, ask. A real person answers.',
+        body: 'The launch Run starts February 4. Anything else, ask. A real person answers.',
         ctaPrimaryLabel: START,
         ctaPrimaryHref: BOC_FUNNEL_HREF,
         ctaSecondaryLabel: 'See the first session',
