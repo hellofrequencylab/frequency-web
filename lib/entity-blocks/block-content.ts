@@ -833,6 +833,13 @@ export function fieldsForBlock(id: string): readonly FieldDef[] {
   return DATA_BLOCK_FIELDS[id] ?? DATA_HEADER_FIELDS
 }
 
+/** A list a person fills item by item: links, gallery images, features, cards. An EMPTY one means "nothing
+ *  here", unlike a `picker`, where empty means "show every item". So a tablet or phone setting may hold an
+ *  empty one, and it hides the desktop list on that device instead of inheriting it (LIVE-4634). */
+export function isAuthoredListField(field: Pick<FieldDef, 'type'>): boolean {
+  return field.type === 'links' || field.type === 'images' || field.type === 'features' || field.type === 'cards'
+}
+
 /** The block ids that render NO stylable text, so the C1 text-style controls are hidden for them: a raw
  *  image, an image gallery, a horizontal rule, and an external embed. EVERY other block — the plain content
  *  blocks (Heading, Text, Quote, Callout, Features), the design blocks, AND the live DATA blocks (About,

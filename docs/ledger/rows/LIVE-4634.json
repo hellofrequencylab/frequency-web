@@ -1,0 +1,20 @@
+{
+  "id": "LIVE-4634",
+  "title": "A list emptied on a phone in the Space page builder stays empty on the phone",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "docs/EDITOR-ARCHITECTURE.md",
+    "ref": "PROG-E5 (responsive / per-device editing): the known limit in PROG-E5D, \"a list emptied on a device goes back to desktop\""
+  },
+  "detail": "BEFORE: in the Space page builder's per-device settings (behind SPACE_PAGE_DEVICE_OVERRIDES, still off), removing every link, gallery image, feature or card on Tablet or Phone did not stick. The edit rule (lib/builder/node-device-edit.ts) only kept a cleared field as a device setting when it was words, so an emptied list was left out of the device's settings; and the Space write guard (sanitizeResponsive in lib/entity-blocks/node-ops.ts) dropped an empty list again on save. Either way the phone fell back to the desktop list, so a person could not say \"no links on a phone\".\n\nFIX: a list a person fills item by item (links, images, features, cards; isAuthoredListField in lib/entity-blocks/block-content.ts) emptied on a device is stored for that device as an empty list. The edit rule writes it, the write guard keeps it (explicitResets), and the public page draws a separate phone copy with no list (nodeDeviceVariants, unchanged). Reset to desktop brings the list back with no residue. What does not change: desktop content stays sparse (an empty list is still not stored there), an empty list where desktop has none stores nothing, and a picker (where empty means show every item) never takes an empty device setting. Tests added in lib/builder/node-device-edit.test.ts; no existing test or probe changed. RUNBOOKS and EDITOR-ARCHITECTURE notes updated. Pure code, no browser, phone or database run.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/builder/LIVE-4634.mjs",
+    "note": "Runs the shipped edit rule on a Space page document for the Links, Gallery, Features and Card grid blocks, pushes the result through the Space write guard and on to the public page's per-device copies. Fails on the tree before this change (the phone's empty list is dropped and the phone inherits the desktop list). Passes when an emptied list is stored for the phone only, survives the save, gives a phone copy with no list, resets with no residue, and a picker or desktop content never stores an empty list."
+  },
+  "wave": "W7",
+  "closed": "2026-12-22"
+}

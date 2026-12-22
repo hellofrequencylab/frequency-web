@@ -11,6 +11,7 @@
 
 import { getNode, setNodeContent, setNodeResponsive } from '@/lib/entity-blocks/node-ops'
 import type { BlockNode, NodeLayout } from '@/lib/entity-blocks/node-tree'
+import { fieldsForBlock, isAuthoredListField } from '@/lib/entity-blocks/block-content'
 import { entityBlockById } from '@/lib/entity-blocks/registry'
 import { resetInspectorOverride, resolveInspectorValue } from './inspector-model'
 import { nodeDeviceValues, resolveNodeContent, withDeviceValues } from './node-responsive'
@@ -38,15 +39,21 @@ export function nodeContentFor(node: Pick<BlockNode, 'type' | 'content' | 'respo
 const same = (a: unknown, b: unknown) => a === b || JSON.stringify(a) === JSON.stringify(b)
 
 /** What a device bag must hold so the device draws `props`: only the fields that differ from desktop. A word
- *  field cleared on the device is stored blank (a real choice: "no subtitle on a phone"); any other field
- *  cleared on the device goes back to desktop. */
-function deviceBag(desktop: Bag, props: Bag): Bag {
+ *  field cleared on the device is stored blank (a real choice: "no subtitle on a phone"), and so is a list a
+ *  person fills item by item (links, images, features, cards) emptied on the device: stored as an empty list,
+ *  so the phone shows none instead of the desktop list (LIVE-4634). Any other field cleared on the device goes
+ *  back to desktop. */
+function deviceBag(type: string, desktop: Bag, props: Bag): Bag {
+  const lists = new Set(fieldsForBlock(type).filter(isAuthoredListField).map((field) => field.key))
   const bag: Bag = {}
   for (const key of new Set([...Object.keys(desktop), ...Object.keys(props)])) {
-    const value = props[key]
+    const raw = props[key]
+    const value = Array.isArray(raw) && raw.length === 0 ? undefined : raw
+    const base = desktop[key]
     if (value === undefined) {
-      if (typeof desktop[key] === 'string' && desktop[key] !== '') bag[key] = ''
-    } else if (!same(value, desktop[key])) bag[key] = value
+      if (typeof base === 'string' && base !== '') bag[key] = ''
+      else if (lists.has(key) && Array.isArray(base) && base.length > 0) bag[key] = []
+    } else if (!same(value, base)) bag[key] = value
   }
   return bag
 }
@@ -57,7 +64,7 @@ export function setNodeDeviceContent(layout: NodeLayout, nid: string, device: Bu
   if (!node) return layout
   const on = editDeviceFor(node.type, device)
   if (on === 'desktop') return setNodeContent(layout, nid, Object.keys(props).length ? props : undefined)
-  const bag = deviceBag(node.content ?? {}, props)
+  const bag = deviceBag(node.type, node.content ?? {}, props)
   if (same(bag, node.responsive?.[on] ?? {})) return layout
   const responsive: NonNullable<BlockNode['responsive']> = { ...node.responsive }
   if (Object.keys(bag).length) responsive[on] = bag

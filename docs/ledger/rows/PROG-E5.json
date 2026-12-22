@@ -1,0 +1,7 @@
+{
+  "id": "PROG-E5",
+  "append": {
+    "detail": "\n\nUPDATE 2026-12-22 (LIVE-4634): one known limit of PROG-E5D is closed. A list a person fills item by item (links, gallery images, features, cards) emptied on Tablet or Phone in the Space page builder now stays empty on that device: the edit rule stores an empty list in the device's settings, the Space write guard keeps it, and the public page's phone copy draws no list. Before, both dropped it and the device fell back to the desktop list. Still behind SPACE_PAGE_DEVICE_OVERRIDES, which stays off. Pure code and jsdom tests; no browser, phone or database run.\n\nStill open: (3) inspector edits over the shared CRDT channel; (5) container queries on blocks (the builder preview narrows the page, so a style that follows the screen width shows its real phone form only on a phone); (6) the real-viewport, every-control-by-touch phone check; item 1 (the SQL draft write against the live function); turning SPACE_PAGE_DEVICE_OVERRIDES on through its RUNBOOKS gate. Known limits still open from PROG-E5D: Undo right after a device edit can leave the old words in a text box until the device is switched; the owner view of a server-drawn block shows desktop in every copy; the member profile builder has no device controls."
+  },
+  "wave": "W7"
+}

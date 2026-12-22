@@ -135,3 +135,68 @@ describe('through the Space write guard, and on to the public page', () => {
     expect(JSON.stringify(sanitizeNodeLayout(l, 'space'))).not.toContain('responsive')
   })
 })
+
+// LIVE-4634: a list a person fills item by item (links, images, features, cards), emptied on a device, is a
+// real setting for that device. It used to go back to the desktop list, both in the builder and on save.
+describe('a list emptied on a device stays empty on that device', () => {
+  const LINKS = 'nlinks00001'
+  const ONE = [{ label: 'Book a call', url: 'https://example.com/book' }]
+  const withLinks = (items?: unknown[]): NodeLayout =>
+    upgradeLayout({
+      rows: [{ id: 'r1', columns: 1, cells: [[{ nid: LINKS, type: 'links', content: items ? { items } : {} }]] }],
+      bench: [],
+    })!
+  const links = (l: NodeLayout) => allNodes(l).find((n) => n.nid === LINKS)!
+
+  it('the builder stores an empty list for the phone and leaves desktop and tablet alone', () => {
+    const l = setNodeDeviceField(withLinks(ONE), LINKS, 'phone', 'items', [])
+    expect(links(l).content).toEqual({ items: ONE })
+    expect(links(l).responsive).toEqual({ phone: { items: [] } })
+    expect(nodeContentFor(links(l), 'phone')).toEqual({ items: [] })
+    expect(nodeContentFor(links(l), 'tablet')).toEqual({ items: ONE })
+    expect(nodeFieldSources(links(l), 'phone', ['items'])).toEqual([{ key: 'items', source: 'phone' }])
+  })
+
+  it('a whole-bag write that leaves the list out, or empty, also hides it on the phone', () => {
+    expect(links(setNodeDeviceContent(withLinks(ONE), LINKS, 'phone', {})).responsive).toEqual({ phone: { items: [] } })
+    expect(links(setNodeDeviceContent(withLinks(ONE), LINKS, 'phone', { items: [] })).responsive).toEqual({ phone: { items: [] } })
+  })
+
+  it('another phone edit keeps the emptied list', () => {
+    let l = setNodeDeviceField(withLinks(ONE), LINKS, 'phone', 'items', [])
+    l = setNodeDeviceField(l, LINKS, 'phone', 'linkStyle', 'card')
+    expect(links(l).responsive).toEqual({ phone: { items: [], linkStyle: 'card' } })
+  })
+
+  it('the save keeps it and the public phone copy has no links', () => {
+    const saved = sanitizeNodeLayout(setNodeDeviceField(withLinks(ONE), LINKS, 'phone', 'items', []), 'space')!
+    expect(links(saved).responsive).toEqual({ phone: { items: [] } })
+    expect(links(saved).content).toEqual({ items: [{ label: 'Book a call', url: 'https://example.com/book' }] })
+    const variants = nodeDeviceVariants(links(saved))
+    expect(variants.map((v) => v.devices)).toEqual([['desktop', 'tablet'], ['phone']])
+    expect(variants[1]!.node.content).toEqual({ items: [] })
+  })
+
+  it('reset to desktop brings the list back with no residue', () => {
+    const l = setNodeDeviceField(withLinks(ONE), LINKS, 'phone', 'items', [])
+    const back = resetNodeDeviceField(l, LINKS, 'phone', 'items')
+    expect('responsive' in links(back)).toBe(false)
+    expect(nodeContentFor(links(back), 'phone')).toEqual({ items: ONE })
+  })
+
+  it('an empty list where desktop has none stores nothing, and desktop clearing still deletes the key', () => {
+    const none = withLinks()
+    expect(setNodeDeviceField(none, LINKS, 'phone', 'items', [])).toBe(none)
+    expect('items' in (links(setNodeDeviceField(withLinks(ONE), LINKS, 'desktop', 'items', [])).content ?? {})).toBe(false)
+  })
+
+  it('the write guard keeps an empty list only on a list field a person fills, never on desktop content', () => {
+    const raw = upgradeLayout({
+      rows: [{ id: 'r1', columns: 1, cells: [[{ nid: LINKS, type: 'links', content: { items: [] }, responsive: { phone: { items: [], linkStyle: [] } } }]] }],
+      bench: [],
+    })!
+    const saved = sanitizeNodeLayout(raw, 'space')!
+    expect('content' in links(saved)).toBe(false)
+    expect(links(saved).responsive).toEqual({ phone: { items: [] } })
+  })
+})
