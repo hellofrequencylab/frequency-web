@@ -20,6 +20,16 @@ const noCommunityBuildersDoor = () => {
   if (/slug:\s*['"]community-builders['"]/.test(funnel())) fail('the retired /for/community-builders door is back')
 }
 
+// The four Ownership chapters, merged into the one Fifth Seat page by ADR-2031 (owner 2026-12-22).
+const ownershipMerged = () => {
+  adr(2031)
+  if (existsSync('app/(brief)/build/ownership')) fail('app/(brief)/build/ownership is back; ADR-2031 merged it into /build/founding')
+  if (!/source: '\/build\/ownership\/:path\*', destination: '\/build\/founding'/.test(read('next.config.ts'))) fail('old Ownership links no longer redirect to /build/founding')
+  const page = read('app/(brief)/build/founding/page.tsx')
+  if (!/const locked = await buildGate\('founding'\)\s*\n\s*if \(locked\) return locked/.test(page)) fail('the Fifth Seat page lost its invite gate')
+  if (!/robots: LINK_ONLY_ROBOTS/.test(page)) fail('the Fifth Seat page lost LINK_ONLY_ROBOTS')
+}
+
 const checks = {
   // The $12 operator seat: retired by ADR-1810, seats included per tier.
   'LIVE-229': () => {
@@ -41,15 +51,11 @@ const checks = {
       if (/['"]\/for\/community-builders['"]/.test(read(f))) fail(`${f} links the retired /for/community-builders door`)
     }
   },
-  // The four Ownership chapters: merged into the one Fifth Seat page by ADR-2031 (owner 2026-12-22).
-  'LIVE-4598': () => {
-    adr(2031)
-    if (existsSync('app/(brief)/build/ownership')) fail('app/(brief)/build/ownership is back; ADR-2031 merged it into /build/founding')
-    if (!/source: '\/build\/ownership\/:path\*', destination: '\/build\/founding'/.test(read('next.config.ts'))) fail('old Ownership links no longer redirect to /build/founding')
-    const page = read('app/(brief)/build/founding/page.tsx')
-    if (!/const locked = await buildGate\('founding'\)\s*\n\s*if \(locked\) return locked/.test(page)) fail('the Fifth Seat page lost its invite gate')
-    if (!/robots: LINK_ONLY_ROBOTS/.test(page)) fail('the Fifth Seat page lost LINK_ONLY_ROBOTS')
-  },
+  'LIVE-4598': () => ownershipMerged(),
+  // LIVE-4591, 4592 and 4594 built the Ownership pages that ADR-2031 folded into /build/founding.
+  'LIVE-4591': () => ownershipMerged(),
+  'LIVE-4592': () => ownershipMerged(),
+  'LIVE-4594': () => ownershipMerged(),
   // Neutral link previews: the rule moved with the chapters onto the one page (ADR-2031).
   'SCAN-1649': () => {
     adr(2031)

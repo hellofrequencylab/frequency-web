@@ -886,7 +886,7 @@ Rules:
 ## The Fifth Seat: seats, seatholders and reservations (ADR-2030, December 2026)
 
 The Fifth Seat's surfaces are the reservation page (`/fifth-seat`), its confirmation email, its
-Console page (`/admin/fifth-seat`) and the gated library page `/build/founding` (ADR-2031). Four
+Console page (`/admin/fifth-seat`) and the gated library chapters under `/build/ownership`. Four
 words it would reach for were already taken (member, founding, seat, co-op), so each entry below
 carries its guard. These are working names: the owner approved the build that carries them and
 rules on the words themselves before the page opens, and a name that changes then changes here.
