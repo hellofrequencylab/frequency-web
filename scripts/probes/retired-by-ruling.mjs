@@ -3,7 +3,7 @@
 // Usage: node scripts/probes/retired-by-ruling.mjs <ROW-ID>
 // Passes while the ruling that retired the row is still on record AND the
 // retired thing is still absent from the code, so a regression reopens it.
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { loadDecisions } from '../lib/ledger.mjs'
 
 const id = process.argv[2]
@@ -40,6 +40,23 @@ const checks = {
     for (const f of ['components/layout/marketing-header.tsx', 'lib/nav/registry.ts']) {
       if (/['"]\/for\/community-builders['"]/.test(read(f))) fail(`${f} links the retired /for/community-builders door`)
     }
+  },
+  // The four Ownership chapters: merged into the one Fifth Seat page by ADR-2031 (owner 2026-12-22).
+  'LIVE-4598': () => {
+    adr(2031)
+    if (existsSync('app/(brief)/build/ownership')) fail('app/(brief)/build/ownership is back; ADR-2031 merged it into /build/founding')
+    if (!/source: '\/build\/ownership\/:path\*', destination: '\/build\/founding'/.test(read('next.config.ts'))) fail('old Ownership links no longer redirect to /build/founding')
+    const page = read('app/(brief)/build/founding/page.tsx')
+    if (!/const locked = await buildGate\('founding'\)\s*\n\s*if \(locked\) return locked/.test(page)) fail('the Fifth Seat page lost its invite gate')
+    if (!/robots: LINK_ONLY_ROBOTS/.test(page)) fail('the Fifth Seat page lost LINK_ONLY_ROBOTS')
+  },
+  // Neutral link previews: the rule moved with the chapters onto the one page (ADR-2031).
+  'SCAN-1649': () => {
+    adr(2031)
+    const page = read('app/(brief)/build/founding/page.tsx')
+    const head = page.slice(page.indexOf('const title ='), page.indexOf('export const metadata'))
+    if (!/const description = 'A private chapter in the Frequency library\.[^'$%]*'/.test(head)) fail('the Fifth Seat page preview is no longer the neutral library line')
+    if (/[$%]|seatholder|Commons|Council|Steward/i.test(head)) fail('the Fifth Seat page preview carries chapter words')
   },
   // LinkedIn and Facebook brand pages: dropped for launch by ADR-1957.
   'OWN-101': () => {

@@ -16,10 +16,7 @@ kept out of `app/sitemap.ts`, the site nav and `app/robots.ts` DISALLOW (a block
 | `/build/facilities` | Frequency third spaces: the facilities vision | `app/(marketing)/build/facilities/page.tsx` |
 | `/build/lab` | The Lab, the 2028 third-space plan | `app/(marketing)/build/lab/page.tsx` |
 | `/build/governance` | Governance & Org Structure: Council, COO, Janitor, owners, personnel, open decisions | `app/(brief)/build/governance/` (generated, below) |
-| `/build/ownership` | The Fifth Seat. Overview and optional season calculator at `#numbers`. Governance shelf, item `ownership` (sort 15). | `app/(brief)/build/ownership/` |
-| `/build/ownership/founders` | The Stewards. What an open Steward seat carries, and who holds units at three moments, by role. Item `ownership-founders` (16). | `app/(brief)/build/ownership/founders/` |
-| `/build/ownership/co-op` | The people's ring. The seat, the Commons, the People's Share and a program patronage example. Item `ownership-coop` (17). | `app/(brief)/build/ownership/co-op/` |
-| `/build/ownership/governance` | Shared leadership. The Council, the five directors and a practice board vote. Item `ownership-governance` (18). | `app/(brief)/build/ownership/governance/` |
+| `/build/founding` | The Fifth Seat, one page (ADR-2031): "What if we owned Frequency together?", how it works, the First 500, the five board seats, the season calculator, launch and questions. Words in `platform_settings` `build_founding_v2`. Governance shelf, item `founding` (sort 12). The old `/build/ownership` routes redirect here. | `app/(brief)/build/founding/` |
 | `/build/governance/coo` | Chief Operating Officer, role and requirements, plus the PDF at `/downloads/frequency-coo-role-and-requirements.pdf` | `app/(brief)/build/governance/coo/` (generated) |
 | `/build/governance/coo/job-description` | Frequency COO Job Description (owner copy verbatim, LIVE-3693), plus the PDF at `/downloads/frequency-coo-job-description.pdf`; Job descriptions shelf, item `coo-job` | `app/(brief)/build/governance/coo/job-description/` (built on the COO page shell) |
 

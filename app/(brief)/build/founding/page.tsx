@@ -5,10 +5,13 @@ import { LINK_ONLY_ROBOTS } from '@/lib/seo/link-only'
 import { buildGate } from '../_library/gate'
 import { BuildPanel, BuildShell } from '../_library/library-chrome'
 import { readProposal, type Proposal } from './proposal'
-import { Business, Personal, Season } from './calculators'
+import { Season } from './calculators'
+import { PrintButton } from './print-button'
 import './founding.css'
 
 export const dynamic = 'force-dynamic'
+// Link previews reach people before the gate does, so they stay neutral (SCAN-1649): no ownership,
+// payment or refund wording outside the invite.
 const title = 'The Fifth Seat · Frequency library'
 const description = 'A private chapter in the Frequency library. Sign in with an approved account.'
 export const metadata: Metadata = {
@@ -38,6 +41,22 @@ function Cards({ cards }: { cards: Proposal['steps'] }) {
   )
 }
 
+// The board of five, read left to right. The last seat is the fifth seat: the one seatholders choose.
+function Board({ seats }: { seats: Proposal['board']['seats'] }) {
+  return (
+    <ol className="fp-board" aria-label="The five seats on Frequency’s board">
+      {seats.map((seat, i) => (
+        <li key={seat.eyebrow + seat.title} data-fifth={i === seats.length - 1 || undefined}>
+          <span className="fp-seat" aria-hidden="true">{i + 1}</span>
+          <span className="bl-tag">{seat.eyebrow}</span>
+          <h3>{seat.title}</h3>
+          <p>{seat.body}</p>
+        </li>
+      ))}
+    </ol>
+  )
+}
+
 function Questions({ items }: { items: Proposal['faqs'] }) {
   return (
     <div className="fp-questions">
@@ -63,17 +82,18 @@ export default async function FoundingPage() {
       </BuildPanel>
     </BuildShell>
   )
-  const { unit, plans, months, split, examples } = plan.model
+  const { unit, months, split, examples } = plan.model
   return (
     <BuildShell signedIn>
       <article className="fp-plan" id="overview">
         <nav aria-label="The Fifth Seat">
-          <a href="#first-500">First 500</a>
-          <a href="#business">Businesses</a>
-          <a href="#ownership">Ownership</a>
-          <a href="#calculator">Calculator</a>
+          <a href="#how">How it works</a>
+          <a href="#first-500">The First 500</a>
+          <a href="#board">The fifth seat</a>
+          <a href="#money">The money</a>
           <a href="#launch">Launch</a>
-          <a href="/build/file?f=Frequency-Ownership-Plan.pdf" download="Frequency-Ownership-Plan.pdf">Download PDF</a>
+          <a href="#questions">Questions</a>
+          <PrintButton />
         </nav>
         <header className="fp-grid">
           <div>
@@ -81,60 +101,54 @@ export default async function FoundingPage() {
             <h1>What if we owned <em className="bl-iri-text">Frequency together?</em></h1>
             <Copy lines={plan.intro} />
             <div className="bl-acts">
-              <a className="bl-btn bl-iri" href="#first-500">The First 500</a>
-              <a className="bl-btn bl-ghost" href="#business">I run a business</a>
+              <a className="bl-btn bl-iri" href="#how">How it works</a>
+              <a className="bl-btn bl-ghost" href="#first-500">The First 500</a>
             </div>
             <small>This is a preview. Reservations and sales are closed.</small>
           </div>
           <div className="fp-photo" role="img" aria-label="Neighbors gathered outdoors in a meditation circle" />
         </header>
+        <section id="how">
+          <span className="bl-tag">How it works</span>
+          <h2>One seat. <em className="bl-iri-text">${unit}. One vote.</em></h2>
+          <Cards cards={plan.basics} />
+        </section>
         <section id="first-500">
-          <div className="fp-grid">
-            <div>
-              <span className="bl-tag">An invitation</span>
-              <h2>The First <em className="bl-iri-text">500</em></h2>
-              <Copy lines={plan.invite} />
-            </div>
-            <Personal unit={unit} />
-          </div>
+          <span className="bl-tag">An invitation</span>
+          <h2>The First <em className="bl-iri-text">500</em></h2>
+          <Copy lines={plan.invite} />
           <Cards cards={plan.steps} />
         </section>
-        <section id="business" className="fp-grid">
-          <div>
-            <span className="bl-tag">For teachers, studios, venues and hosts</span>
-            <h2>Founding <em className="bl-iri-text">businesses</em></h2>
-            <Copy lines={plan.business} />
-          </div>
-          <Business unit={unit} plans={plans} />
+        <section id="board">
+          <span className="bl-tag">Where the name comes from</span>
+          <h2>Five seats on the board. <em className="bl-iri-text">The fifth is yours.</em></h2>
+          <Copy lines={plan.board.copy} />
+          <Board seats={plan.board.seats} />
+          <Copy lines={plan.board.guard} />
         </section>
-        <section id="ownership">
-          <div className="fp-grid">
-            <div><span className="bl-tag">Where we’re headed</span><h2>From an app to <em className="bl-iri-text">a place in town.</em></h2><Copy lines={plan.vision} /></div>
-            <div><span className="bl-tag">Community ownership</span><h2>What would <em className="bl-iri-text">I own?</em></h2><Copy lines={plan.ownership} /></div>
-          </div>
-          <Cards cards={plan.roles} />
-          <Questions items={plan.faqs} />
-        </section>
-        <section id="calculator">
-          <span className="bl-tag">The Harvest · Example</span>
+        <section id="money">
+          <span className="bl-tag">Each season · Example</span>
           <h2>Where does the <em className="bl-iri-text">money go?</em></h2>
-          <p>After paying the bills, we’d set aside enough to cover {months} months of costs. Try changing the numbers to see how we’d split what’s left.</p>
+          <Copy lines={plan.money} />
           <Season months={months} split={split} examples={examples} />
-          <p>How the community would use its share is still open. No one is promised a payment. The Women’s Council would direct Care funds through the Foundation.</p>
+          <small>{plan.moneyNote}</small>
         </section>
         <section id="launch">
           <span className="bl-tag">Proposed launch · 2026 to 2027</span>
-          <h2>Start with a <em className="bl-iri-text">free invitation.</em></h2>
+          <h2>Start with a <em className="bl-iri-text">free reservation.</em></h2>
           <Copy lines={plan.launch} />
           <Cards cards={plan.timeline} />
           <small>{plan.note}</small>
         </section>
-        <section id="decisions">
-          <span className="bl-tag">For the team</span>
-          <h2>Before we <em className="bl-iri-text">launch</em></h2>
-          <Questions items={plan.team} />
+        <section id="questions">
+          <span className="bl-tag">Questions</span>
+          <h2>Good <em className="bl-iri-text">questions</em></h2>
+          <Questions items={plan.faqs} />
+          <details className="fp-team">
+            <summary>For the team: what we decide before we take money</summary>
+            <Questions items={plan.team} />
+          </details>
           <div className="bl-acts">
-            <a className="bl-btn bl-iri" href="/build/file?f=Frequency-Ownership-Plan.pdf" download="Frequency-Ownership-Plan.pdf">Download the plan</a>
             <Link href="/build" className="bl-btn bl-ghost">Back to the library</Link>
           </div>
         </section>

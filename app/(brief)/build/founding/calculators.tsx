@@ -2,70 +2,15 @@
 
 import { useState } from 'react'
 import { Input } from '@/components/ui/field'
-import { allocate, estimate, whole } from './math'
+import { allocate, whole } from './math'
 import type { Proposal } from './proposal'
 
 type Model = Proposal['model']
 const dollars = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', minimumFractionDigits: 0, maximumFractionDigits: 2 })
 const usd = (n: number) => dollars.format(n)
-const shares = (n: number) => n === 1 ? '1 share' : n.toLocaleString('en-US') + ' shares'
-
-export function Personal({ unit }: Pick<Model, 'unit'>) {
-  const [count, choose] = useState(1)
-  return (
-    <aside className="fp-card">
-      <span className="bl-tag">Try an example</span>
-      <h3>{usd(unit)} per share</h3>
-      <div className="fp-pick" role="group" aria-label="Example quantity">
-        {[1, 4, 10].map((n) => (
-          <button key={n} type="button" aria-pressed={count === n} onClick={() => choose(n)}>{shares(n)}</button>
-        ))}
-      </div>
-      <div className="fp-line" aria-live="polite"><span>{shares(count)} × {usd(unit)}</span><strong>{usd(unit * count)}</strong></div>
-      <p>One person, one vote. You’d help choose the fifth director, however many shares you hold.</p>
-    </aside>
-  )
-}
-
-export function Business({ plans, unit }: Pick<Model, 'plans' | 'unit'>) {
-  const [active, setActive] = useState(0)
-  const [extra, change] = useState('0')
-  const plan = plans[active]
-  const example = estimate(plan.annual, unit, extra)
-  const n = whole(extra)
-  const count = n ?? 0
-  return (
-    <aside className="fp-card">
-      <span className="bl-tag">Founding Year example</span>
-      <div className="fp-pick" role="group" aria-label="Subscription plan">
-        {plans.map((p, i) => (
-          <button type="button" key={p.name} aria-pressed={active === i} onClick={() => setActive(i)}>{p.name}</button>
-        ))}
-      </div>
-      <div className="fp-line"><span>Full year with one share</span><strong>{usd(plan.annual)}</strong></div>
-      <p>{plan.summary}</p>
-      <label htmlFor="fp-extra">Extra shares at {usd(unit)} each</label>
-      <div className="fp-step">
-        <button type="button" aria-label="Remove one extra share" disabled={!count} onClick={() => change(String(count - 1))}>−</button>
-        <Input id="fp-extra" value={extra} inputMode="numeric" aria-invalid={!example} onFocus={(e) => e.currentTarget.select()} onChange={(e) => change(e.target.value)} />
-        <button type="button" aria-label="Add one extra share" disabled={n === null || !estimate(plan.annual, unit, String(count + 1))} onClick={() => change(String(count + 1))}>+</button>
-      </div>
-      <div aria-live="polite" aria-atomic="true">
-        {example ? (
-          <>
-            <div className="fp-line"><span>Total shares</span><b>{shares(example.count)}</b></div>
-            <div className="fp-line"><span>Extra cost</span><b>{usd(example.cost)}</b></div>
-            <div className="fp-line"><span>Year + extras</span><strong>{usd(example.total)}</strong></div>
-          </>
-        ) : <p>Enter a whole number from 0 to 999,999,999.</p>}
-      </div>
-      <small>Shares still need approval. Current plans cover software only.</small>
-    </aside>
-  )
-}
 
 const fields = ['Left after bills this season', 'Monthly costs', 'Already saved']
-const names = ['Back into Frequency', 'Team', 'Community', 'Care']
+const names = ['Back into Frequency', 'The team', 'Seatholders', 'Care']
 const presets = ['Save some', 'Already saved', 'Tight season']
 
 export function Season({ months, split, examples }: Pick<Model, 'months' | 'split' | 'examples'>) {
