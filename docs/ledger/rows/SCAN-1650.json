@@ -1,0 +1,20 @@
+{
+  "id": "SCAN-1650",
+  "title": "Space cover photo, Space QR button and the Launch Your Business step bar are named by what a person sees",
+  "lane": "hygiene",
+  "priority": "P2",
+  "size": "XS",
+  "status": "done",
+  "source": {
+    "file": "components/frequency/members/space/space-chrome.tsx",
+    "ref": "2026-12-22 production axe pass of 127 public pages at 390 and 1440 (SCAN-1032)"
+  },
+  "detail": "FOUND 2026-12-22 on frequencylocal.com: (1) every Space with a cover photo drew it as role=\"img\" with an empty aria-label, so screen readers met an image with no name (axe role-img-alt, 5 of 12 sampled Spaces). The photo is decorative (the Space name is the heading below), so it is now aria-hidden. (2) The Space QR/Connect button shows \"QR\" but was named \"Connect with <Space>\", so a voice-control user saying what they see could not press it (WCAG 2.5.3, axe label-content-name-mismatch, every sampled Space contact and help page). Its name is now \"QR: connect with <Space>\"; the icon-only form keeps its old name. (3) The five step segments on /launch-your-business show \"01 Name it\" but were named \"Name it and pick an accent\"; the name now starts with the visible text. Markup only, no styles, no copy change on screen.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/SCAN-1650.mjs",
+    "note": "Fails if the cover goes back to an unnamed role=img, or either button's spoken name stops starting with its visible text."
+  },
+  "closed": "2026-12-22",
+  "wave": "W7"
+}

@@ -105,7 +105,8 @@ export function SpaceShareButton({
         onClick={() => setOpen(true)}
         aria-haspopup="dialog"
         aria-expanded={open}
-        aria-label={`Connect with ${brandName}`}
+        // The spoken name starts with the visible "QR" so voice control users can say what they see (WCAG 2.5.3, SCAN-1650).
+        aria-label={iconOnly ? `Connect with ${brandName}` : `QR: connect with ${brandName}`}
         title="Connect"
         className={className}
       >
