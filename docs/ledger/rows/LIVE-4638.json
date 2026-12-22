@@ -1,0 +1,19 @@
+{
+  "id": "LIVE-4638",
+  "title": "Website editor: elements on the private theme sites (Daniel Tyack, Copper Armory, Alloy) cannot be picked or moved",
+  "lane": "live",
+  "priority": "P2",
+  "size": "L",
+  "status": "open",
+  "source": {
+    "file": "docs/EDITOR-ARCHITECTURE.md",
+    "ref": "Found 2026-12-22 in the signed-in editor check after LIVE-2600 closed (owner ruling 2026-11-30: every element on every block moves)."
+  },
+  "detail": "FOUND 2026-12-22 in Daniel's Chrome on danieltyack.com/admin/editor: the canvas shows the Daniel Tyack theme as a private draft preview panel (components/sites/daniel-tyack-site.tsx, drawn by canvas.tsx when danielTyackPreview is on). It has 0 layout roots and 0 named elements, so clicking the hero heading selects only the section, Layers lists no elements, and Position and size never appears. Copper Armory and Alloy previews are drawn the same way. On a registry site (alliraebuilddesign) the same check works: Layers lists Small label, Heading, Intro, Main button, Second button, and Design shows Position and size. These preview panels say their pages and words are not published from the panel, so moving elements there also needs a place to store placements for theme-drawn pages. Expected lift: Daniel's own site and two private client themes become editable by drag like every other site.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/builder/LIVE-4638.mjs",
+    "note": "Fails today: none of the three private theme site renderers draws a layout root or names an element."
+  },
+  "wave": "W7"
+}
