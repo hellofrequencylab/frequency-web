@@ -1,0 +1,6 @@
+{
+  "id": "HYG-258",
+  "append": {
+    "detail": "\n\n2026-12-22 premise re-test. Still OPEN and unarmed. The db-backup workflow has run 20 times on schedule (latest 2026-12-22 17:34Z, conclusion success), but every run skips Require every secret, Install age, Dump, compress, encrypt and Upload, because BACKUP_ENABLED is not set; each run only writes the not-armed warning. Production still has no off-Supabase database backup. Owner steps: create the db-backup environment with its six secrets (the R2 account from HYG-144 can hold the bucket), set BACKUP_ENABLED=true, then one restore into an empty Postgres 17 and the RUNBOOKS line. The probe fails today."
+  }
+}

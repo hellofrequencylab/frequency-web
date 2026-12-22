@@ -6,7 +6,7 @@ import { Check, EyeOff, Loader2, Store } from 'lucide-react'
 import { Input, Textarea } from '@/components/ui/field'
 import { saveListing, unpublishListing, type ListingInput } from './actions'
 import { isError } from '@/lib/action-result'
-import { buttonClasses } from '@/components/ui/button'
+import { Button, buttonClasses } from '@/components/ui/button'
 
 const FIELDS: { key: keyof ListingInput; label: string; placeholder: string; textarea?: boolean }[] = [
   { key: 'name', label: 'Name', placeholder: 'Your business name' },
@@ -89,15 +89,15 @@ export function ListingForm({ initial }: { initial: Partial<Record<keyof Listing
           </p>
         )}
         {initial && (
-          <button
+          <Button
             type="button"
             onClick={takeDown}
             disabled={isPending}
-            className="ml-auto inline-flex items-center gap-1.5 rounded-control border border-border px-4 py-2.5 text-body-sm font-medium text-muted transition-colors hover:bg-surface-elevated hover:text-text disabled:opacity-60"
+            variant="secondary" size="sm" className="ml-auto"
           >
             <EyeOff className="h-4 w-4" />
             Take listing down
-          </button>
+          </Button>
         )}
         <button
           type="button"

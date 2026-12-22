@@ -9,6 +9,7 @@ import {
   rollbackAssetVersion,
   type RecraftOp,
 } from './recraft-actions'
+import { Button } from '@/components/ui/button'
 
 // Recraft edit ops for a file-backed asset (in the detail drawer). Each op is non-destructive — it
 // snapshots a version first (see AssetVersions). Hidden unless the studio is enabled + the asset has
@@ -131,14 +132,14 @@ export function AssetVersions({ assetId }: { assetId: string }) {
               {v.isCurrent ? ' · current' : ''}
             </span>
             {!v.isCurrent && (
-              <button
+              <Button
                 type="button"
                 disabled={busy}
                 onClick={() => restore(v.id)}
-                className="inline-flex shrink-0 items-center gap-1 rounded-control border border-border px-2 py-1 text-meta text-text hover:bg-surface-elevated disabled:opacity-70"
+                variant="secondary" size="xs" className="shrink-0"
               >
                 <RotateCcw className="h-3.5 w-3.5" /> Restore
-              </button>
+              </Button>
             )}
           </li>
         ))}

@@ -12,6 +12,7 @@
 
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { readDelivery, type DeliveryMode } from './delivery'
+import { signDownloadDeliveries } from './download-links'
 import { planGiftCards, readGiftCards, redeemGiftCard, type GiftCardRecord } from './gift-cards'
 import type { ProductKind } from './types'
 
@@ -132,14 +133,15 @@ export async function deliverDigitalOrder(client: SupabaseClient, orderId: strin
     if (error) console.error('[commerce] could not mark a digital order delivered', { orderId, error: error.message })
   }
 
-  return deliveriesFor(items, cards)
+  // Downloads in our Storage go out as links that expire (SCAN-1495), signed here and never stored.
+  return signDownloadDeliveries(client, deliveriesFor(items, cards))
 }
 
 /** Read what an order hands over, writing nothing. For the on-page confirmation after settle. */
 export async function readOrderDeliveries(client: SupabaseClient, orderId: string): Promise<OrderDelivery[]> {
   const read = await readOrder(client, orderId)
   if (!read || (read.order.status !== 'paid' && read.order.status !== 'fulfilled')) return []
-  return deliveriesFor(read.items, readGiftCards(read.order.metadata))
+  return signDownloadDeliveries(client, deliveriesFor(read.items, readGiftCards(read.order.metadata)))
 }
 
 // ── THE GIFT CARD DESK (SCAN-1464): a Space looks a code up and takes value off it by hand ──────────

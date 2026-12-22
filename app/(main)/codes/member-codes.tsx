@@ -135,27 +135,27 @@ function CodeCard({
       </div>
 
       <div className="mt-3 flex flex-wrap items-center gap-2">
-        <button
+        <Button
           type="button"
           onClick={downloadPng}
           disabled={pngBusy}
-          className="inline-flex items-center gap-1 rounded-md border border-border px-2 py-1 text-meta text-muted hover:text-text hover:bg-surface-elevated transition-colors disabled:opacity-60"
+          variant="secondary" size="xs"
         >
           {pngBusy ? <Loader2 className="w-3 h-3 animate-spin" /> : <Download className="w-3 h-3" />} PNG
-        </button>
+        </Button>
         <a
           href={`${apiBase}&format=svg&download=${encodeURIComponent(card.slug)}`}
           className="inline-flex items-center gap-1 rounded-md border border-border px-2 py-1 text-meta text-muted hover:text-text hover:bg-surface-elevated transition-colors"
         >
           <Download className="w-3 h-3" /> SVG
         </a>
-        <button
+        <Button
           onClick={copy}
-          className="inline-flex items-center gap-1 rounded-md border border-border px-2 py-1 text-meta text-muted hover:text-text hover:bg-surface-elevated transition-colors"
+          variant="secondary" size="xs"
         >
           {copied ? <Check className="w-3 h-3 text-success" /> : <Copy className="w-3 h-3" />}
           {copied ? 'Copied' : 'Link'}
-        </button>
+        </Button>
         {walletEnabled && card.purpose === 'connect' && (
           <a
             href={`/api/wallet/google?code=${encodeURIComponent(card.id)}`}
@@ -164,12 +164,12 @@ function CodeCard({
             <Wallet className="w-3 h-3" /> Wallet
           </a>
         )}
-        <button
+        <Button
           onClick={() => setEditing((v) => !v)}
-          className="ml-auto inline-flex items-center gap-1 rounded-md border border-border px-2 py-1 text-meta text-muted hover:text-text hover:bg-surface-elevated transition-colors"
+          variant="secondary" size="xs" className="ml-auto"
         >
           <Palette className="w-3 h-3" /> {editing ? 'Close' : 'Customize'}
-        </button>
+        </Button>
       </div>
 
       {editing && (

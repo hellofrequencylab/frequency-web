@@ -27,7 +27,7 @@ import type { LibraryVersion } from '@/lib/library/versions'
 import { isError } from '@/lib/action-result'
 import { createSequence, updateSequenceConfig, setSequenceStatus } from './sequence-actions'
 import { rollbackAssetVersion } from './recraft-actions'
-import { buttonClasses } from '@/components/ui/button'
+import { Button, buttonClasses } from '@/components/ui/button'
 import { chipClasses } from '@/components/ui/chip'
 
 // The Loom Studio editor for a managed onboarding flow (Loom kind='sequence'; docs/LOOM-PLATFORM.md
@@ -472,15 +472,15 @@ export function SequenceEditor({
                   </p>
                 </div>
                 {!v.isCurrent && (
-                  <button
+                  <Button
                     type="button"
                     onClick={() => rollback(v.id)}
                     disabled={pending}
-                    className="inline-flex items-center gap-1.5 rounded-control border border-border px-3 py-1.5 text-meta font-medium text-text hover:bg-surface-elevated disabled:opacity-60"
+                    variant="secondary" size="xs"
                   >
                     <RotateCcw className="h-3.5 w-3.5" aria-hidden />
                     Restore
-                  </button>
+                  </Button>
                 )}
               </li>
             ))}

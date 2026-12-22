@@ -49,6 +49,7 @@ import { madeWithUrl } from '@/lib/marketing/made-with'
 import { journeyWelcomeDoor } from '@/lib/journeys/sales-path'
 import { journeySlugsForOrder } from './journey-fulfilment'
 import type { OrderDelivery } from './digital-delivery'
+import { DOWNLOAD_LINK_EXPIRY_NOTE, hasExpiringDownload } from './download-links'
 import {
   notifyEarner,
   receiptAmount,
@@ -96,6 +97,9 @@ function deliveryHandover(
   if (gift) closing.push('Your gift card code is above. Keep this email: the seller asks for the code when you use it.')
   if (giftPending) closing.push('Your gift card code is on its way from the seller.')
   for (const d of deliveries) if (d.note) closing.push(d.note)
+  // A download from our Storage is a signed link that expires (SCAN-1495), so the buyer is told
+  // where a fresh one lives.
+  if (hasExpiringDownload(deliveries)) closing.push(DOWNLOAD_LINK_EXPIRY_NOTE)
   const first = deliveries.find((d) => d.url)
   const action = first?.url
     ? { label: first.mode === 'download' ? 'Download' : first.label || 'Open your link', url: first.url }

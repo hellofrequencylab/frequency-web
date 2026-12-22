@@ -11,6 +11,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { Bookmark, ChevronDown, Trash2 } from 'lucide-react'
+import { Button } from '@/components/ui/button'
 
 export const LOOM_SAVED_VIEWS_KEY = 'admin.library.savedViews.v1'
 const PAGING_KEYS = ['page'] as const
@@ -99,18 +100,18 @@ export function LoomSavedViews() {
 
   return (
     <div ref={ref} className="relative">
-      <button
+      <Button
         type="button"
         onClick={() => setOpen((v) => !v)}
         aria-label="Saved views"
         aria-haspopup="menu"
         aria-expanded={open}
-        className="inline-flex items-center gap-1.5 rounded-control border border-border bg-surface px-3 py-2 text-body-sm font-medium text-muted transition-colors hover:border-primary"
+        variant="secondary" size="sm"
       >
         <Bookmark className="h-4 w-4" aria-hidden />
         <span className="hidden sm:inline">Saved views</span>
         <ChevronDown className={`h-3.5 w-3.5 shrink-0 transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden />
-      </button>
+      </Button>
 
       {open && (
         <div
