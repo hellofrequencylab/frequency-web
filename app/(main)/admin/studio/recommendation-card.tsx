@@ -1,6 +1,6 @@
 'use client'
 
-import { buttonClasses } from '@/components/ui/button'
+import { Button, buttonClasses } from '@/components/ui/button'
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { Check, Loader2, Zap } from 'lucide-react'
@@ -14,7 +14,7 @@ export function RevertButton({ logId }: { logId: string }) {
   const [isPending, startTransition] = useTransition()
   const router = useRouter()
   return (
-    <button
+    <Button
       onClick={() =>
         startTransition(async () => {
           await revertStudioChange(logId)
@@ -22,10 +22,10 @@ export function RevertButton({ logId }: { logId: string }) {
         })
       }
       disabled={isPending}
-      className="inline-flex items-center gap-1 rounded-control border border-border px-2.5 py-1 text-meta font-medium text-muted transition-colors hover:bg-surface-elevated hover:text-text disabled:opacity-60 motion-reduce:transition-none"
+      variant="secondary" size="xs"
     >
       {isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : 'Revert'}
-    </button>
+    </Button>
   )
 }
 
@@ -89,13 +89,13 @@ export function RecommendationCard({ rec }: { rec: StudioRec }) {
                 {isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}
                 Confirm: {rec.action.label}
               </button>
-              <button
+              <Button
                 onClick={() => setConfirming(false)}
                 disabled={isPending}
-                className="rounded-control border border-border px-3 py-2 text-body-sm font-semibold text-text transition-colors hover:bg-surface-elevated disabled:opacity-60 motion-reduce:transition-none"
+                variant="secondary" size="sm"
               >
                 Cancel
-              </button>
+              </Button>
             </>
           ) : (
             <button

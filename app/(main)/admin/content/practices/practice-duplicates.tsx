@@ -15,6 +15,7 @@ import { DangerModal } from '@/components/admin/danger-modal'
 import { isError } from '@/lib/action-result'
 import type { DuplicateCandidate } from '@/lib/practices'
 import { findPracticeDuplicatesAction, mergePracticesAction } from '../actions'
+import { Button } from '@/components/ui/button'
 
 // One near-duplicate row: open it to compare, OR merge it INTO the practice being viewed (the
 // canonical you keep). Merge is irreversible (it re-points every adoption + log + tag onto the
@@ -61,16 +62,16 @@ function DuplicateRow({
         >
           <ExternalLink className="h-3.5 w-3.5" aria-hidden />
         </Link>
-        <button
+        <Button
           type="button"
           disabled={pending}
           onClick={() => setOpen(true)}
           title={`Merge ${candidate.title} into ${canonicalTitle}`}
           aria-label={`Merge ${candidate.title} into the one you are viewing`}
-          className="inline-flex items-center gap-1 rounded-control border border-border px-2 py-1 text-meta font-semibold text-text transition-colors hover:border-border-strong hover:bg-surface-elevated disabled:opacity-50"
+          variant="secondary" size="xs"
         >
           <GitMerge className="h-3.5 w-3.5" aria-hidden /> Merge in
-        </button>
+        </Button>
       </div>
       <DangerModal
         open={open}
@@ -159,13 +160,13 @@ export function PracticeDuplicatesButton({ id, title }: { id: string; title: str
           ))}
         </div>
         <div className="mt-4 flex justify-end">
-          <button
+          <Button
             type="button"
             onClick={() => setOpen(false)}
-            className="inline-flex items-center rounded-control border border-border px-3 py-1.5 text-body-sm font-medium text-text transition-colors hover:border-border-strong hover:bg-surface-elevated"
+            variant="secondary" size="sm"
           >
             Close
-          </button>
+          </Button>
         </div>
         </div>
       </Dialog>

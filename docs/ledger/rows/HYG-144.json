@@ -1,0 +1,13 @@
+{
+  "id": "HYG-144",
+  "patch": {
+    "verify": {
+      "kind": "manual",
+      "checked": "2026-12-22",
+      "evidence": "OPEN 2026-12-22: nightly R2 copy running since 2026-12-09 (cursor written 2026-12-22 05:20Z, caught up to 2026-12-22 01:36Z). Closes when a one-file restore from R2 is recorded in docs/RUNBOOKS.md."
+    }
+  },
+  "append": {
+    "detail": "\n\n2026-12-22 premise re-test (read-only). Half the closing test now passes. The four R2_* variables were set on Vercel Production on 2026-12-08 (bucket frequency-storage-backup), the first nightly run on 2026-12-09 05:20Z copied 305 files (111 MB) before its 240 s budget, and the platform_settings storage_backup_cursor was last written 2026-12-22 05:20Z with the cursor at 2026-12-22 01:36Z, so the backlog has caught up and nightly copies are running. Still missing: a recorded restore of one file from R2 (docs/RUNBOOKS.md, Storage files: the R2 copy, Rehearse). That needs the R2 token, so it is an owner step or an agent the owner hands the token to. Close when the restore is recorded."
+  }
+}

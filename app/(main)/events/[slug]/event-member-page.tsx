@@ -25,7 +25,7 @@ const PRIVATE_DRAFT_TEXT =
   'We made this draft of your event from your own page, so you can see how it would look on Frequency. Only you can see it, through this link. Nothing is public until you press Publish, and if you do nothing it deletes itself in 30 days. You can delete it now in one tap, no account needed.'
 import { utmFrom, withUtm } from '@/lib/attribution/utm-carry'
 import { CREATOR_CALL_LABEL, CREATOR_CALL_URL } from '@/lib/events/creator-call'
-import { buttonClasses } from '@/components/ui/button'
+import { Button, buttonClasses } from '@/components/ui/button'
 import { ClaimRequestCta } from './claim-request-cta'
 import { doorNoteFor } from './door-note'
 import { HostRequestCta } from './host-request-cta'
@@ -1949,13 +1949,13 @@ export default async function EventDetailPage({
           ) : null
         ) : myProfileId && isWaitlisted ? (
           <form action={toggleRSVP.bind(null, event.id)}>
-            <button
+            <Button
               type="submit"
-              className="inline-flex items-center gap-1.5 rounded-control border border-border bg-surface px-4 py-2 text-body-sm font-semibold text-muted transition-colors hover:border-danger hover:text-danger"
+              variant="secondary" size="sm"
             >
               <Clock className="w-4 h-4" />
               On waitlist · tap to leave
-            </button>
+            </Button>
           </form>
         ) : !myProfileId && (!hasEnded || guestDoorGrace) && !ticketsMode && !(isPaidEvent && hasTiers) ? (
           /* Signed-out visitor on a FREE RSVP-mode event that has not ended, or has ended within

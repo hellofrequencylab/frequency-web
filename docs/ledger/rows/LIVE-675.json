@@ -1,0 +1,13 @@
+{
+  "id": "LIVE-675",
+  "patch": {
+    "verify": {
+      "kind": "manual",
+      "checked": "2026-12-22",
+      "evidence": "OPEN 2026-12-22: sentinel job and scripts/sentinel-sweep.mjs are on main (since #6625) but unarmed; daily 11:17 runs show skipped. Closes when a scheduled sweep opens its first finding through the scoped app."
+    }
+  },
+  "append": {
+    "detail": "\n\n2026-12-22 premise re-test. The \"no Sentinel code\" premise is stale. A daily Sentinel job now exists: .github/workflows/maintenance.yml runs a sentinel job at 17 11 * * * (or on dispatch) that calls scripts/sentinel-sweep.mjs sweep (Claude reviews the last 24 hours of app, lib and migration diffs, at most 5 high or medium findings) and then publish, which opens issues through a GitHub App token. It landed on 2026-12-20 inside #6625, whose title is about migration registration, so it was easy to miss; docs/RUNBOOKS.md does not describe it yet. It is unarmed: the job runs only when the repository variable SENTINEL_SWEEPS_ENABLED is 'true', and every maintenance run on the daily schedule since has been skipped. Owner steps left: create and install the scoped Sentinel GitHub App, set SENTINEL_APP_CLIENT_ID (variable), SENTINEL_APP_PRIVATE_KEY and SENTINEL_ANTHROPIC_API_KEY (secrets), then SENTINEL_SWEEPS_ENABLED=true. The revisit trigger is met (first real paid order). Still OPEN until a scheduled sweep opens its first finding."
+  }
+}

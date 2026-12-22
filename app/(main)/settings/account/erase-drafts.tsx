@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from 'react'
 import { eraseSparkDraftsAction } from '@/lib/studio/draft-actions'
+import { Button } from '@/components/ui/button'
 
 // Danger zone: erase every staged Spark draft this member holds (LIVE-062). The per-draft bin
 // lives on /drafts; this is the erase-ALL the draft-sync design reserved for Settings (the action's
@@ -33,7 +34,7 @@ export function EraseDrafts() {
           aria-label="Type ERASE to confirm"
           className="rounded-control border border-border bg-surface px-3 py-1.5 text-body-sm text-text placeholder:text-subtle"
         />
-        <button
+        <Button
           disabled={!armed || pending}
           onClick={() =>
             start(async () => {
@@ -45,10 +46,10 @@ export function EraseDrafts() {
               )
             })
           }
-          className="rounded-control bg-danger text-on-danger px-4 py-1.5 text-body-sm font-semibold disabled:opacity-50"
+          variant="danger" size="sm"
         >
           {pending ? 'Erasing…' : 'Erase drafts'}
-        </button>
+        </Button>
       </div>
       {done && (
         <p className="mt-2 text-meta text-muted" role="status">

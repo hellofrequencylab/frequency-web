@@ -699,7 +699,7 @@ export function FrequencyMidnight({ spotlightHref = null }: { spotlightHref?: st
                   <u>yourbusiness.com</u>
                 </div>
                 <div className="nf-scr" ref={live}>
-                  <iframe ref={demo} title="Sample site in your accent" src={SAMPLE_SITE} loading="lazy" tabIndex={-1} onLoad={sendAccent} />
+                  <iframe ref={demo} title="Sample site in your accent" src={SAMPLE_SITE} loading="lazy" tabIndex={-1} inert aria-hidden onLoad={sendAccent} />
                 </div>
               </div>
             </div>

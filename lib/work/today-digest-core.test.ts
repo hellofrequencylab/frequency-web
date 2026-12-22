@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { SpacePlan } from '@/lib/calendar/plans'
 import type { CrmTask } from '@/lib/crm/tasks-core'
 import { buildNeedsYou } from './needs-you-core'
-import { buildTodayDigest, digestLead, pickDigestRecipients } from './today-digest-core'
+import { answeredRequestLine, buildTodayDigest, digestLead, pickDigestRecipients, requestAnswer } from './today-digest-core'
 
 const space = { id: 's1', slug: 'royal-temple', name: 'Royal Temple' }
 const TODAY = '2026-12-01'
@@ -71,5 +71,42 @@ describe('who a digest run sends to', () => {
   it('skips people who already have today\'s, and counts the ones that did not fit', () => {
     const list = [person(0, true, true), person(1, true), person(2, true), person(3, true)]
     expect(pickDigestRecipients(list, 2)).toEqual({ send: ['p1', 'p2'], quiet: 1, deferred: 1 })
+  })
+})
+
+// LIVE-3994: the person who filed a Feature request hears the answer in the next morning digest.
+describe('answered requests in the digest', () => {
+  const SINCE = Date.parse('2026-12-21T12:00:00Z')
+  const row = { id: 'r1', title: 'Dark mode', createdBy: 'me', ownerProfileId: 'them', acceptedAt: null, archivedAt: null, status: 'active' }
+
+  it('reads accepted, not now and won\u2019t do from the row, only when it happened since the last digest', () => {
+    expect(requestAnswer({ ...row, acceptedAt: '2026-12-22T09:00:00Z' }, SINCE)).toBe('accepted')
+    expect(requestAnswer({ ...row, acceptedAt: '2026-12-22T09:00:00Z', status: 'deferred' }, SINCE)).toBe('deferred')
+    expect(requestAnswer({ ...row, archivedAt: '2026-12-22T09:00:00Z' }, SINCE)).toBe('declined')
+    expect(requestAnswer({ ...row, acceptedAt: '2026-12-20T09:00:00Z' }, SINCE)).toBeNull()
+    expect(requestAnswer(row, SINCE)).toBeNull()
+  })
+
+  it('words each answer plainly', () => {
+    const base = { planId: 'r1', title: 'Dark mode', href: '/x' }
+    expect(answeredRequestLine({ ...base, answer: 'accepted', ownerName: 'Leo' })).toBe('Accepted. Leo owns it.')
+    expect(answeredRequestLine({ ...base, answer: 'deferred', ownerName: null })).toBe('Not now. It is put away as Deferred.')
+    expect(answeredRequestLine({ ...base, answer: 'declined', ownerName: null })).toBe("Won't do. It was archived.")
+  })
+
+  it('sends a digest for an answer alone, with a Your requests section', () => {
+    const quiet = model([task({ id: 'later', dueAt: '2026-12-20T12:00:00Z' })])
+    const d = buildTodayDigest(quiet, {
+      quietNotes: 0,
+      baseUrl: BASE,
+      todayUrl: `${BASE}/today`,
+      answeredRequests: [{ planId: 'r1', title: 'Dark mode', answer: 'accepted', ownerName: 'Leo', href: '/spaces/royal-temple/settings/plans?plan=r1' }],
+    })
+    expect(d).not.toBeNull()
+    expect(d!.lead).toBe('Morning. You have 1 answer to your request.')
+    expect(d!.subject).toBe('Today: an answer to your request')
+    expect(d!.text).toContain('YOUR REQUESTS')
+    expect(d!.text).toContain('- Dark mode (Accepted. Leo owns it.)')
+    expect(d!.html).toContain(`${BASE}/spaces/royal-temple/settings/plans?plan=r1`)
   })
 })
