@@ -1,0 +1,15 @@
+{
+  "id": "BLD-214",
+  "patch": {
+    "status": "done",
+    "closed": "2026-12-22",
+    "verify": {
+      "kind": "manual",
+      "checked": "2026-12-22",
+      "evidence": "Expired 2026-12-22: icons, photos and fonts shipped by 2026-11-03, and the six acceptance pages are rows BLD-214A to BLD-214F, all done 2026-11-29 with cmd probes that stay green on main (check:backlog fails a regressed done row). The Day contrast and token-naming questions are design decisions recorded in this row's detail, not asset slots."
+    }
+  },
+  "append": {
+    "detail": "\n\n2026-12-22 premise re-test. EXPIRED, closed. Every asset slot the row named now resolves: icons (#4516), photos (#4517), the New World detail fonts self-hosted in components/sites/new-world-fonts.ts, and all six acceptance pages, each closed 2026-11-29 as its own row with a cmd probe that check:backlog runs on every PR (BLD-214A Kit Overview, BLD-214B theme page, BLD-214C Spotlight Layouts with designed empty states, BLD-214D Conformance, BLD-214E Web Theme, BLD-214F Templates). Nothing asset-shaped is left here. The open questions the handoff raised (the Day --th-muted contract value, --th-* names for spread, glow and image placeholder tokens, a Day accent for kit emails, the More sheet on Kit Overview, Groups and Your first visit in the matrix) are token and design decisions, not assets; they are listed in the 2026-11-29 paragraph above and are not closed by this row."
+  }
+}

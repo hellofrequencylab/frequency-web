@@ -1,0 +1,13 @@
+{
+  "id": "LIVE-2281",
+  "patch": {
+    "verify": {
+      "kind": "manual",
+      "checked": "2026-12-22",
+      "evidence": "OPEN 2026-12-22: 0 experiments, 0 assignments; 35 members viewing in 28d, 0 /channels views, 5 RSVPs; ExperimentPanel unmounted since the Insights merge (SCAN-1650). Close only on a real pilot's observed result, after launch traffic."
+    }
+  },
+  "append": {
+    "detail": "\n\n2026-12-22 premise re-test (read-only, Frequency Community). Still OPEN, and the start path has moved. State: 0 rows in analytics_experiments and analytics_experiment_assignments; no pilot ever drafted. Traffic: 108 profiles; 35 distinct members with nav.page_view in 28 days (was 23); 0 page views on /channels/<id> in 28 days; 5 event.rsvp in 28 days. The 2026-11-16 decision still holds: a pilot needs 100 mature exposures per arm in 7 days and would end inconclusive today. NEW: the operator controls are no longer reachable. components/admin/insights/experiment-panel.tsx is imported by nothing; the Growth tab became part of Insights > Members (LIVE-4521, ?tab=growth now redirects to members) and growth-tab.tsx does not mount ExperimentPanel, so the \"two operator clicks at /admin/insights?tab=growth\" in the 2026-11-16 note no longer exist. Filed as SCAN-1650. Re-test after January 1 launch traffic, once SCAN-1650 restores the panel."
+  }
+}
