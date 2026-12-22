@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-4632",
+  "title": "Puck page documents are saved, loaded and saved again through their real save paths by a gate",
+  "lane": "live",
+  "priority": "P2",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "docs/EDITOR-E0.md",
+    "ref": "PROG-E0 task 4, Puck half: 'no save, load, save gate over the Puck catalog (lib/page-editor). It needs a stored-document corpus first (today's census is types only) and a gate that can load the .tsx registry.'"
+  },
+  "detail": "BEFORE: check:node-document-safety ran the save, load, save round trip for the entity catalog only. The Puck catalog (lib/page-editor/config.tsx, 362 block types) had a types-only census (scripts/stored-block-types.json), no pinned documents, and no gate, because plain Node cannot load its .tsx registry. Nothing measured whether the three Puck save paths keep a document's blocks, ids, order and unknown types. FIX: check:puck-document-safety (scripts/check-puck-document-safety.mjs, wired into package.json and the ci.yml guards array beside node-document-safety). It loads the registry through a new SWC transform hook (scripts/lib/tsx-loader.mjs, the check:element-names approach) and pins six documents by SHA-256 (scripts/puck-document-safety-manifest.json, scripts/fixtures/puck-document-safety/): every one of the 362 registry blocks with its own defaultProps in four files, a nested document (slots three deep, SpaceLayout slots, a legacy zones area, two parked blocks, a visible block carrying hidden:false and readOnly) and a document of five unknown types (root, slot, two slots deep, parked, zone). 387 blocks, 15 nested. Each goes through the three real save paths: /edit publishPage (no write guard; read back through isWellFormed), publishSpaceLanding (isWellFormedSpaceDoc, withParkedBlocks, withPageDoc; read back through readPageDoc and withVisibleBlocks, the full editor's loader) and saveWebsiteDraft (validWebsiteSnapshot, nextWebsiteState; read back through readWebsiteEditor). READING 2026-12-22: 18 round trips (6 documents x 3 writers); every second save byte-identical to the first; every block keeps its id and place; all 5 unknown blocks come back byte for byte through all three writers; no document refused. One loss measured and declared in PUCK_WRITER_QUARANTINE, printed on every run: the Space path drops block-level keys from a visible top-level block that carries a hidden key (withVisibleBlocks rebuilds it as { type, props }, so hidden:false and readOnly are gone after the first save; props and position survive). An undeclared difference fails, and so does a declared one that stops happening. Mutation check: dropping the parked-block merge, an unknown block, or an id, or adding a non-deterministic root prop, each fails the gate. Runs in about 1.2s. Cannot see: the client editors between load and save, jsonb key order, AssetRef refresh on read, and D6 (registry up/down migrations).",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/check-puck-document-safety.mjs",
+    "checked": "2026-12-22",
+    "evidence": "Fails on origin/main (the gate and its corpus do not exist). Passes after: 6 pinned documents, 387 blocks, 362 of 362 registry types, 15 nested, 5 unknown, through 3 writers, one declared Space-path quarantine entry."
+  },
+  "closed": "2026-12-22",
+  "wave": "W7"
+}

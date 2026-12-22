@@ -1,0 +1,1896 @@
+{
+ "root": {
+  "props": {
+   "title": "Registry defaults 4"
+  }
+ },
+ "content": [
+  {
+   "type": "TravelHero",
+   "props": {
+    "variant": "full",
+    "label": "Small group trips, 8 to 12 people",
+    "title": "Take the time off, we'll handle the rest.",
+    "text": "Wake up to the sea. Eat dinner with people who already know your name. Come home lighter than you left. All you have to do is show up.",
+    "primaryLabel": "See the trips",
+    "primaryHref": "~/trips",
+    "secondaryLabel": "Book a 15 minute call",
+    "secondaryHref": "~/book-a-call",
+    "holdLabel": "Hold a spot",
+    "talkLabel": "Talk first",
+    "image": "/sites/travel/photos/cove.webp",
+    "alt": "A small group walking down to a cove at golden hour",
+    "crop": "",
+    "sealText": "Small group trips · 8 to 12 people · since 2022 · ",
+    "postcards": [
+     {
+      "image": "/sites/travel/photos/fire.webp",
+      "crop": "",
+      "caption": "Day 5. Fire on the sand"
+     },
+     {
+      "image": "/sites/travel/photos/table.webp",
+      "crop": "",
+      "caption": "Day 1. The long table"
+     },
+     {
+      "image": "/sites/travel/photos/cove.webp",
+      "crop": "",
+      "caption": "Day 2. The cove"
+     }
+    ],
+    "hosts": [],
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "TravelHero-default"
+   }
+  },
+  {
+   "type": "TravelPerks",
+   "props": {
+    "tripFacts": false,
+    "variant": "intro",
+    "label": "Hi, we are Travel",
+    "text": "You know that feeling on day three of a good trip, when your shoulders finally drop? We build the whole week around that. A few places we love, a small group, one long table, and a day in the middle with nothing in it.",
+    "ticker": [
+     {
+      "text": "Small on purpose"
+     },
+     {
+      "text": "One long table"
+     },
+     {
+      "text": "A local guide"
+     },
+     {
+      "text": "Prices up front"
+     },
+     {
+      "text": "Talk first"
+     },
+     {
+      "text": "A do nothing day"
+     }
+    ],
+    "rows": [
+     {
+      "title": "Small on purpose",
+      "body": "8 to 12 people. Everyone fits at one table.",
+      "mark": "table"
+     },
+     {
+      "title": "Someone who knows the place",
+      "body": "Your guide grew up there and greets you by name.",
+      "mark": "hat"
+     },
+     {
+      "title": "No money surprises",
+      "body": "The whole price is on the page before you ask.",
+      "mark": "tag"
+     },
+     {
+      "title": "Talk to a human first",
+      "body": "15 easy minutes with a host before you decide.",
+      "mark": "heart"
+     }
+    ],
+    "hosts": [],
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "TravelPerks-default"
+   }
+  },
+  {
+   "type": "TravelStatement",
+   "props": {
+    "variant": "photo",
+    "title": "Twelve seats at one long table. That is the whole idea, and it works.",
+    "image": "/sites/travel/photos/table.webp",
+    "alt": "Friends sharing dinner at a long table above the sea",
+    "crop": "",
+    "mark": "table",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "TravelStatement-default"
+   }
+  },
+  {
+   "type": "TravelStory",
+   "props": {
+    "variant": "long",
+    "label": "Our story",
+    "title": "It started with one house and eleven friends.",
+    "paragraphs": [
+     {
+      "text": "In 2022 Marisol rented a house above a cove and talked eleven friends into coming for a week. Nobody wanted to leave. The next spring strangers came instead, and by Wednesday they were not strangers."
+     },
+     {
+      "text": "We still do it the same way. One house, one long table, a guide who grew up down the road, and a day in the middle with nothing in it."
+     },
+     {
+      "text": "We keep it to 12 because that is how many fit at the table."
+     }
+    ],
+    "image": "/sites/travel/photos/table.webp",
+    "alt": "Friends at a long table above the sea",
+    "crop": "28,52,1.2",
+    "stampTop": "Since",
+    "stampMain": "2022",
+    "hosts": [],
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "TravelStory-default"
+   }
+  },
+  {
+   "type": "TravelSteps",
+   "props": {
+    "variant": "route",
+    "label": "How it works",
+    "title": "Four easy steps. That is it.",
+    "rows": [
+     {
+      "title": "Say hi",
+      "body": "Hop on a 15 minute call. Ask us anything. Nobody will sell you a thing."
+     },
+     {
+      "title": "Pick your bed",
+      "body": "Choose a room. A deposit holds it and the rest can wait."
+     },
+     {
+      "title": "Meet everyone",
+      "body": "Join the trip group and wave hello before you have packed a sock."
+     },
+     {
+      "title": "Show up",
+      "body": "Your guide is at the station with your name on a sign. Dinner is at six."
+     }
+    ],
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "TravelSteps-default"
+   }
+  },
+  {
+   "type": "TravelTripFeature",
+   "props": {
+    "variant": "featured",
+    "days": [
+     {
+      "title": "Land and exhale"
+     },
+     {
+      "title": "The cove"
+     },
+     {
+      "title": "Hands in clay"
+     },
+     {
+      "title": "Do nothing day"
+     },
+     {
+      "title": "Sound on the sand"
+     },
+     {
+      "title": "The long walk"
+     },
+     {
+      "title": "Last table"
+     }
+    ],
+    "talkLabel": "Or talk first",
+    "talkHref": "~/book-a-call",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "TravelTripFeature-default"
+   }
+  },
+  {
+   "type": "TravelTrips",
+   "props": {
+    "variant": "rail",
+    "label": "Trips",
+    "title": "Where to next?",
+    "timelineTitle": "Pick your season",
+    "allLabel": "All trips",
+    "allHref": "~/trips",
+    "afterFeatured": false,
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "TravelTrips-default"
+   }
+  },
+  {
+   "type": "TravelPastTrips",
+   "props": {
+    "variant": "strip",
+    "label": "Past trips",
+    "title": "Trips we still talk about",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "TravelPastTrips-default"
+   }
+  },
+  {
+   "type": "TravelPlaces",
+   "props": {
+    "variant": "list",
+    "label": "Where we go",
+    "title": "Places that feel like ours",
+    "lead": "We keep going back to the same few spots, because they keep being good.",
+    "tripsLabel": "",
+    "tripsHref": "~/trips",
+    "rows": [
+     {
+      "name": "Pacific coast",
+      "line": "A house above a cove. You will hear the water from your bed.",
+      "image": "/sites/travel/photos/cove.webp",
+      "crop": "24,34,1.5"
+     },
+     {
+      "name": "High desert",
+      "line": "A potter's yard and a sky that goes on forever.",
+      "image": "/sites/travel/photos/arrival.webp",
+      "crop": "46,28,1.7"
+     },
+     {
+      "name": "Island shore",
+      "line": "A quiet beach an hour by boat. Phones tend to stay in bags.",
+      "image": "/sites/travel/photos/fire.webp",
+      "crop": "38,26,1.7"
+     }
+    ],
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "TravelPlaces-default"
+   }
+  },
+  {
+   "type": "TravelItinerary",
+   "props": {
+    "variant": "days",
+    "label": "Itinerary",
+    "title": "How the week feels",
+    "lead": "Loose on purpose. Day 4 has nothing in it, and it might be your favorite.",
+    "rows": [
+     {
+      "title": "Land and exhale",
+      "body": "Tomás picks you up at 3. Drop your bag, walk down to the water, then your first dinner at the long table.",
+      "mark": "train"
+     },
+     {
+      "title": "The cove",
+      "body": "A slow swim, a picnic on the rocks and an afternoon with absolutely nothing in it.",
+      "mark": "wave"
+     },
+     {
+      "title": "Hands in clay",
+      "body": "Half a day with a potter in the next town. You get muddy. You keep what you make.",
+      "mark": "bowl"
+     },
+     {
+      "title": "Do nothing day",
+      "body": "Sleep in. Read. Wander the headland. Or tag along on the market run if you feel like it.",
+      "mark": "hat"
+     },
+     {
+      "title": "Sound on the sand",
+      "body": "Lie on the beach at dusk and let the sound wash over you. Then a fire.",
+      "mark": "flame"
+     },
+     {
+      "title": "The long walk",
+      "body": "Nine easy miles of coast path with a packed lunch. The van follows for tired legs.",
+      "mark": "steps"
+     },
+     {
+      "title": "Last table",
+      "body": "Pack slowly. One more long lunch, lots of hugs, then rides to the station by 2.",
+      "mark": "table"
+     }
+    ],
+    "image": "/sites/travel/photos/table.webp",
+    "alt": "Dinner at the long table",
+    "crop": "50,60,1.15",
+    "noteStrong": "Evenings are the best part.",
+    "noteText": "Dinner starts at six and nobody clears the table until someone finally asks.",
+    "emptyHeading": "Day by day",
+    "emptyTitle": "The day by day is on its way",
+    "emptyText": "Your hosts are finishing the plan. Book a call and they will walk you through it.",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "TravelItinerary-default"
+   }
+  },
+  {
+   "type": "TravelIncluded",
+   "props": {
+    "variant": "split",
+    "label": "What you get",
+    "title": "What is covered, and what is not",
+    "lead": "No surprises at checkout. If you do not see it here, just ask.",
+    "includedTitle": "What is included",
+    "included": [
+     {
+      "title": "Seven nights in the bed you pick",
+      "body": ""
+     },
+     {
+      "title": "Every breakfast and dinner, plus four lunches",
+      "body": ""
+     },
+     {
+      "title": "All the sessions, the clay and the rides around",
+      "body": ""
+     },
+     {
+      "title": "A lift to and from the station",
+      "body": ""
+     }
+    ],
+    "excludedTitle": "What is not",
+    "excluded": [
+     {
+      "title": "Getting yourself to the station",
+      "body": ""
+     },
+     {
+      "title": "Travel insurance",
+      "body": ""
+     },
+     {
+      "title": "Three lunches on your free days",
+      "body": ""
+     }
+    ],
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "TravelIncluded-default"
+   }
+  },
+  {
+   "type": "TravelRooms",
+   "props": {
+    "variant": "tiers",
+    "label": "Rooms and prices",
+    "title": "Pick your bed",
+    "lead": "Every price is for one person, and it is the whole price.",
+    "pastTitle": "This trip has been",
+    "emptyHeading": "Rooms and prices",
+    "emptyTitle": "Rooms open soon",
+    "emptyText": "Prices go up here the day booking opens. Get the letter and you will hear first.",
+    "holdNote": "The bed is yours the second it lands.",
+    "balanceNote": "We will nudge you 14 days before. Both payments show on your receipt.",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "TravelRooms-default"
+   }
+  },
+  {
+   "type": "TravelBeforeYouGo",
+   "props": {
+    "variant": "rows",
+    "label": "Before you go",
+    "title": "Three things we will ask, and why",
+    "lead": "Once you book we send a short traveler form. Four minutes, tops.",
+    "rows": [
+     {
+      "title": "Food",
+      "body": "Allergies and anything you would rather not eat, so the kitchen has you covered.",
+      "mark": "bowl"
+     },
+     {
+      "title": "Getting there",
+      "body": "When you land, so Tomás is waiting.",
+      "mark": "train"
+     },
+     {
+      "title": "Anything else",
+      "body": "Whatever would help us look after you. Only your two hosts ever see it.",
+      "mark": "heart"
+     }
+    ],
+    "privateTitle": "Your answers stay private",
+    "privateText": "Only your two hosts read the traveler form. Nothing from it appears on the site, in the group or in any email.",
+    "privateNote": "About 4 minutes. You can change your answers until 7 days before the trip.",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "TravelBeforeYouGo-default"
+   }
+  },
+  {
+   "type": "TravelFirstDay",
+   "props": {
+    "variant": "card",
+    "label": "What to expect",
+    "title": "Your first day",
+    "lead": "You step off the train a little tired, and someone is already smiling and saying your name.",
+    "rows": [
+     {
+      "title": "Who will be there",
+      "body": "8 to 12 people. Most of them came alone too.",
+      "mark": "table"
+     },
+     {
+      "title": "The timing",
+      "body": "Roll in by 3. Dinner is at 6.",
+      "mark": "train"
+     },
+     {
+      "title": "What to pack",
+      "body": "Swim things, something warm, shoes you can walk in.",
+      "mark": "hat"
+     },
+     {
+      "title": "Who meets you",
+      "body": "Tomás, at the station, holding a sign with your first name on it.",
+      "mark": "heart"
+     }
+    ],
+    "image": "/sites/travel/photos/arrival.webp",
+    "alt": "A guide greeting a traveler on a small train platform",
+    "crop": "",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "TravelFirstDay-default"
+   }
+  },
+  {
+   "type": "TravelGettingThere",
+   "props": {
+    "variant": "rows",
+    "label": "Getting there",
+    "title": "Easier than it sounds",
+    "lead": "",
+    "rows": [
+     {
+      "title": "By train",
+      "body": "The station is 20 minutes from the house. We meet the 2:40 train.",
+      "mark": "train"
+     },
+     {
+      "title": "By car",
+      "body": "There is room for 6 cars at the house. Just tell us on the traveler form.",
+      "mark": "pin"
+     },
+     {
+      "title": "By air",
+      "body": "The nearest airport is 90 minutes away. We can help you share a ride.",
+      "mark": "palm"
+     }
+    ],
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "TravelGettingThere-default"
+   }
+  },
+  {
+   "type": "TravelArrival",
+   "props": {
+    "variant": "card",
+    "label": "Arrival",
+    "title": "Show this card. That is the whole check-in.",
+    "text": "Your welcome card lands in your inbox the day before. Tomás scans it at the station, takes your bag, and you are in.",
+    "cardLabel": "Welcome card",
+    "cardTitle": "Welcome",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "TravelArrival-default"
+   }
+  },
+  {
+   "type": "TravelHosts",
+   "props": {
+    "variant": "hosts",
+    "label": "Your hosts",
+    "title": "You will know us by day one",
+    "lead": "Two hosts come along with you. Your local guide already lives there.",
+    "gridLabel": "The team",
+    "gridTitle": "The faces you will see",
+    "hosts": [],
+    "image": "/sites/travel/photos/host.webp",
+    "alt": "A host laughing in warm light",
+    "crop": "",
+    "buttonLabel": "More about us",
+    "buttonHref": "~/about",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "TravelHosts-default"
+   }
+  },
+  {
+   "type": "TravelPartners",
+   "props": {
+    "variant": "band",
+    "label": "Local partners",
+    "title": "The people who make it feel like home",
+    "lead": "We work with the same few locals every year, and we pay them directly.",
+    "rows": [
+     {
+      "title": "The pottery",
+      "body": "A real working studio in the next town. We pay their day rate, not a cut.",
+      "mark": "tent"
+     },
+     {
+      "title": "The kitchen garden",
+      "body": "Most of what lands on your plate grew within 10 miles.",
+      "mark": "sun"
+     },
+     {
+      "title": "The boat",
+      "body": "A family boat for cove day, if the weather is feeling friendly.",
+      "mark": "wave"
+     }
+    ],
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "TravelPartners-default"
+   }
+  },
+  {
+   "type": "TravelGroup",
+   "props": {
+    "variant": "card",
+    "label": "Meet your group",
+    "title": "Walk in already knowing a few faces",
+    "text": "The trip group opens 30 days before. Say hi, share a ride, ask what shoes everyone is bringing.",
+    "note": "First names only.",
+    "buttonLabel": "Open after you book",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "TravelGroup-default"
+   }
+  },
+  {
+   "type": "TravelPostcards",
+   "props": {
+    "variant": "wall",
+    "label": "Traveler notes",
+    "title": "What people say on the ride home",
+    "lead": "",
+    "figuresLabel": "In numbers",
+    "figuresTitle": "Small on purpose",
+    "figuresLead": "Only numbers the Space can count. Nothing is typed in.",
+    "addressLine": "To anyone thinking about it",
+    "rows": [],
+    "hosts": [],
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "TravelPostcards-default"
+   }
+  },
+  {
+   "type": "TravelGallery",
+   "props": {
+    "variant": "mosaic",
+    "label": "Gallery",
+    "title": "How it actually looked",
+    "caption": "",
+    "images": [],
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "TravelGallery-default"
+   }
+  },
+  {
+   "type": "TravelCall",
+   "props": {
+    "variant": "card",
+    "label": "Talk first",
+    "title": "Big decision? Come chat first.",
+    "text": "15 minutes, one host, all your questions. Nobody will sell you anything. You will hang up feeling lighter either way.",
+    "minutes": "15",
+    "whoLine": "On video. Free. Come exactly as you are.",
+    "rows": [
+     {
+      "title": "You ask",
+      "body": "Dates, rooms, food, coming alone, whether you are fit enough. All of it."
+     },
+     {
+      "title": "We tell you straight",
+      "body": "If this trip is not the one for you, we will say so. Kindly."
+     },
+     {
+      "title": "You sleep on it",
+      "body": "No payment on the call. We send a short recap so you can think it over."
+     }
+    ],
+    "buttonLabel": "Pick a time",
+    "hosts": [],
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "TravelCall-default"
+   }
+  },
+  {
+   "type": "TravelAsk",
+   "props": {
+    "variant": "form",
+    "label": "Ask a question",
+    "title": "Not sure yet? Ask us.",
+    "lead": "No question is too small or too awkward. Coming alone, food, money, fitness. We have heard it all.",
+    "replyTime": "one working day",
+    "replyNote": "A human, promise.",
+    "email": "",
+    "phone": "",
+    "city": "",
+    "formTitle": "Drop us a line",
+    "formSub": "A real person reads it.",
+    "done": "Got it. We will write back soon.",
+    "buttonLabel": "Send my question",
+    "buttonHref": "~/contact",
+    "hosts": [],
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "TravelAsk-default"
+   }
+  },
+  {
+   "type": "TravelFaq",
+   "props": {
+    "variant": "two-column",
+    "label": "Questions",
+    "title": "Things people ask us",
+    "rows": [],
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "TravelFaq-default"
+   }
+  },
+  {
+   "type": "TravelBusiness",
+   "props": {
+    "variant": "strip",
+    "rows": [
+     {
+      "label": "Seller of travel",
+      "value": ""
+     },
+     {
+      "label": "Based in",
+      "value": ""
+     },
+     {
+      "label": "Running trips since",
+      "value": ""
+     },
+     {
+      "label": "Group size",
+      "value": ""
+     }
+    ],
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "TravelBusiness-default"
+   }
+  },
+  {
+   "type": "TravelLetter",
+   "props": {
+    "variant": "band",
+    "label": "The letter",
+    "title": "Want first dibs on new dates?",
+    "text": "One short, friendly letter a month. Trips usually fill from this list before they ever reach the site.",
+    "inlineTitle": "Get the letter",
+    "stampTop": "By",
+    "stampMain": "air",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "TravelLetter-default"
+   }
+  },
+  {
+   "type": "TravelJournal",
+   "props": {
+    "variant": "list",
+    "label": "Field notes",
+    "title": "Stories from the road",
+    "buttonLabel": "Read the note",
+    "emptyHeading": "Notes from the road",
+    "emptyTitle": "No field notes yet",
+    "emptyText": "The first one goes up after the next trip.",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "TravelJournal-default"
+   }
+  },
+  {
+   "type": "TravelPrep",
+   "props": {
+    "variant": "route",
+    "label": "Get ready",
+    "title": "Ease in, ease out",
+    "lead": "A short prep program, five minutes a day. Totally optional, and yours to keep.",
+    "rows": [
+     {
+      "title": "21 days before",
+      "body": "Five quiet minutes each morning, to start slowing down.",
+      "mark": "sun"
+     },
+     {
+      "title": "On the trip",
+      "body": "Nothing to do. The days carry you.",
+      "mark": "palm"
+     },
+     {
+      "title": "14 days after",
+      "body": "A short evening note, so the calm sticks around.",
+      "mark": "letter"
+     }
+    ],
+    "buttonLabel": "Open the program",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "TravelPrep-default"
+   }
+  },
+  {
+   "type": "TravelAlumni",
+   "props": {
+    "variant": "card",
+    "label": "Alumni",
+    "title": "Miss the table? Stay close.",
+    "text": "For anyone who has traveled with us. You hear about new dates early, and the group chat never closes.",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "TravelAlumni-default"
+   }
+  },
+  {
+   "type": "TravelGift",
+   "props": {
+    "variant": "featured",
+    "label": "Gift a trip",
+    "title": "Give someone a week to breathe",
+    "text": "Give someone a week to breathe. They pick the dates.",
+    "cardLabel": "Gift card",
+    "cardFor": "Someone who really needs this",
+    "stampTop": "Any",
+    "stampMain": "trip",
+    "name": "Travel",
+    "buttonLabel": "Buy a gift card",
+    "buttonHref": "~/gift",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "TravelGift-default"
+   }
+  },
+  {
+   "type": "TravelShop",
+   "props": {
+    "variant": "grid",
+    "label": "Shop",
+    "title": "A little something to take home",
+    "lead": "",
+    "featuredLabel": "From the shop",
+    "buttonLabel": "Add to bag",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "TravelShop-default"
+   }
+  },
+  {
+   "type": "TravelClose",
+   "props": {
+    "variant": "band",
+    "title": "There is a seat with your name on it.",
+    "text": "",
+    "primaryLabel": "See the trip",
+    "primaryHref": "~/trips",
+    "secondaryLabel": "Or talk first",
+    "secondaryHref": "~/book-a-call",
+    "image": "/sites/travel/photos/fire.webp",
+    "alt": "Friends around a fire on a beach at dusk",
+    "crop": "",
+    "hosts": [],
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "TravelClose-default"
+   }
+  },
+  {
+   "type": "FreeHumanCalendarHero",
+   "props": {
+    "ground": "day",
+    "edge": "flow-bottom",
+    "texture": "none",
+    "wander": true,
+    "eyebrow": "Calendar · synced with Frequency",
+    "title": "The year, *in circles.*",
+    "lead": "The sky and our circle in one year. Turn the wheel to see the signs, moons and festivals with every gathering on them, then find each date below.",
+    "primaryLabel": "See every date",
+    "primaryHref": "#month-by-month",
+    "feedLabel": "Subscribe to calendar",
+    "nextEmpty": "Dates to come",
+    "nextEmptyNote": "Soon",
+    "frame": "default",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "FreeHumanCalendarHero-default"
+   }
+  },
+  {
+   "type": "FreeHumanCalendar",
+   "props": {
+    "ground": "gold",
+    "edge": "flow",
+    "texture": "earth",
+    "wander": true,
+    "eyebrow": "Every date we gather",
+    "title": "Month by month, *in the circle.*",
+    "defaultView": "month",
+    "wheel": true,
+    "filters": [
+     "all",
+     "circle",
+     "moon",
+     "turn",
+     "workshop",
+     "retreat",
+     "book"
+    ],
+    "collapseRecurring": true,
+    "empty": "Nothing of that kind is open yet. The next letter has new dates first.",
+    "note": "Use the arrow keys to move between months. Escape closes a panel.",
+    "buttonLabel": "Reserve",
+    "subscribeLabel": "Add the calendar feed",
+    "closingEyebrow": "The turning",
+    "closingTitle": "Mark the turns *with us.*",
+    "closingLead": "A letter when there is something to say, with the dates ahead, and a calendar feed that keeps every circle, moon and turn of the year on your phone.",
+    "closingButton": "Subscribe",
+    "closingDone": "Thank you. You are on the list.",
+    "frame": "default",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "FreeHumanCalendar-default"
+   }
+  },
+  {
+   "type": "FreeHumanYearWheel",
+   "props": {
+    "ground": "day",
+    "edge": "flat",
+    "texture": "wind",
+    "wander": true,
+    "eyebrow": "The year wheel · a guide to the sky",
+    "title": "Twelve signs, eight festivals, *every moon.*",
+    "defaultMode": "click",
+    "stepHeight": 32,
+    "stickOffset": 64,
+    "calendarHref": "#month-by-month",
+    "frame": "default",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "FreeHumanYearWheel-default"
+   }
+  },
+  {
+   "type": "RoleHero",
+   "props": {
+    "variant": "",
+    "tone": "",
+    "eyebrow": "Welcome in",
+    "title": "A room where you can *exhale*",
+    "lead": "Small groups, honest talk and a standing invitation to show up as you are. Pull up a chair.",
+    "image": "",
+    "alt": "",
+    "primaryLabel": "Join the next gathering",
+    "primaryHref": "~/events",
+    "secondaryLabel": "See how it works",
+    "secondaryHref": "#how",
+    "flip": false,
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "RoleHero-default"
+   }
+  },
+  {
+   "type": "RoleSteps",
+   "props": {
+    "variant": "",
+    "tone": "",
+    "eyebrow": "How it works",
+    "title": "Three steps, *no pressure*",
+    "lead": "",
+    "items": [
+     {
+      "title": "Say hello",
+      "body": "Tell us a little about you. A sentence is plenty."
+     },
+     {
+      "title": "Pick a night",
+      "body": "Choose a gathering that fits your week. Come early if you like."
+     },
+     {
+      "title": "Settle in",
+      "body": "Find your people at the table. We will handle the rest."
+     }
+    ],
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "RoleSteps-default"
+   }
+  },
+  {
+   "type": "RoleOfferings",
+   "props": {
+    "variant": "",
+    "tone": "",
+    "eyebrow": "Ways to work together",
+    "title": "Find the *right fit*",
+    "lead": "",
+    "actionLabel": "",
+    "actionHref": "",
+    "items": [
+     {
+      "title": "One-to-one session",
+      "body": "An hour of focused time, just for you.",
+      "price": "$90",
+      "href": "~/book",
+      "image": ""
+     },
+     {
+      "title": "Small group circle",
+      "body": "Six people, one shared table, a steady rhythm.",
+      "price": "$30",
+      "href": "~/book",
+      "image": ""
+     },
+     {
+      "title": "Weekend retreat",
+      "body": "Two days away to reset and reconnect.",
+      "price": "$480",
+      "href": "~/book",
+      "image": ""
+     }
+    ],
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "RoleOfferings-default"
+   }
+  },
+  {
+   "type": "RoleGatherings",
+   "props": {
+    "variant": "",
+    "tone": "",
+    "eyebrow": "On the calendar",
+    "title": "Come to the *next one*",
+    "lead": "",
+    "live": true,
+    "count": 6,
+    "image": "",
+    "alt": "",
+    "empty": "New dates are on the way. Check back soon.",
+    "actionLabel": "",
+    "actionHref": "",
+    "items": [
+     {
+      "month": "Nov",
+      "day": "6",
+      "title": "Thursday supper table",
+      "time": "6:30pm",
+      "place": "The courtyard",
+      "href": ""
+     },
+     {
+      "month": "Nov",
+      "day": "13",
+      "title": "Breathwork and tea",
+      "time": "7:00pm",
+      "place": "Studio B",
+      "href": ""
+     },
+     {
+      "month": "Nov",
+      "day": "22",
+      "title": "Saturday walk and talk",
+      "time": "9:00am",
+      "place": "North trailhead",
+      "href": ""
+     }
+    ],
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "RoleGatherings-default"
+   }
+  },
+  {
+   "type": "RoleMembership",
+   "props": {
+    "variant": "",
+    "tone": "",
+    "eyebrow": "Membership",
+    "title": "Choose how you *belong*",
+    "lead": "Cancel any time. Every plan includes the monthly open table.",
+    "items": [
+     {
+      "name": "Friend",
+      "price": "$0",
+      "per": "free",
+      "blurb": "Stay in the loop.",
+      "features": "The monthly open table\nThe newsletter",
+      "badge": "",
+      "featured": false,
+      "label": "Join free",
+      "href": "~/join"
+     },
+     {
+      "name": "Member",
+      "price": "$25",
+      "per": "/ month",
+      "blurb": "Show up as often as you like.",
+      "features": "Every weekly gathering\nMember-only circles\nA seat saved for you",
+      "badge": "Most loved",
+      "featured": true,
+      "label": "Become a member",
+      "href": "~/join"
+     },
+     {
+      "name": "Patron",
+      "price": "$60",
+      "per": "/ month",
+      "blurb": "Help keep the doors open.",
+      "features": "Everything in Member\nTwo guest passes a month",
+      "badge": "",
+      "featured": false,
+      "label": "Become a patron",
+      "href": "~/join"
+     }
+    ],
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "RoleMembership-default"
+   }
+  },
+  {
+   "type": "RoleProof",
+   "props": {
+    "variant": "",
+    "tone": "",
+    "eyebrow": "Kind words",
+    "title": "People *keep coming back*",
+    "lead": "",
+    "items": [
+     {
+      "quote": "I came alone and left with three friends. It felt like coming home.",
+      "name": "Maya R.",
+      "role": "Member since 2024",
+      "photo": "",
+      "rating": 5
+     },
+     {
+      "quote": "Unhurried, warm, and the tea is very good.",
+      "name": "Jo T.",
+      "role": "Weekly regular",
+      "photo": "",
+      "rating": 5
+     },
+     {
+      "quote": "The first place in years where I did not feel like I had to perform.",
+      "name": "Sam L.",
+      "role": "Circle host",
+      "photo": "",
+      "rating": 5
+     }
+    ],
+    "stats": [
+     {
+      "value": "240",
+      "label": "Gatherings hosted"
+     },
+     {
+      "value": "1,100",
+      "label": "People welcomed"
+     },
+     {
+      "value": "4.9",
+      "label": "Average rating"
+     }
+    ],
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "RoleProof-default"
+   }
+  },
+  {
+   "type": "RoleFaq",
+   "props": {
+    "variant": "",
+    "tone": "",
+    "eyebrow": "Good to know",
+    "title": "Questions *people ask*",
+    "lead": "",
+    "live": true,
+    "items": [
+     {
+      "question": "Can I come alone?",
+      "answer": "Yes. Most people do, and someone will save you a seat."
+     },
+     {
+      "question": "What if I have never done this before?",
+      "answer": "Perfect. Nobody here is a pro, and we start gently."
+     },
+     {
+      "question": "How do I cancel a membership?",
+      "answer": "One click in your account, any time. No forms, no guilt."
+     }
+    ],
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "RoleFaq-default"
+   }
+  },
+  {
+   "type": "RoleCta",
+   "props": {
+    "variant": "",
+    "tone": "",
+    "eyebrow": "Ready when you are",
+    "title": "Pull up a *chair*",
+    "lead": "Your first gathering is on us.",
+    "primaryLabel": "Save my seat",
+    "primaryHref": "~/events",
+    "secondaryLabel": "Ask a question",
+    "secondaryHref": "~/contact",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "RoleCta-default"
+   }
+  },
+  {
+   "type": "RoleStatement",
+   "props": {
+    "variant": "",
+    "tone": "",
+    "eyebrow": "What we believe",
+    "title": "Nobody grows *alone*",
+    "lead": "",
+    "primaryLabel": "",
+    "primaryHref": "",
+    "secondaryLabel": "",
+    "secondaryHref": "",
+    "items": [
+     {
+      "text": "Show up"
+     },
+     {
+      "text": "Tell the truth"
+     },
+     {
+      "text": "Leave lighter"
+     }
+    ],
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "RoleStatement-default"
+   }
+  },
+  {
+   "type": "RoleLetter",
+   "props": {
+    "variant": "",
+    "tone": "",
+    "eyebrow": "The letter",
+    "title": "One kind note, *now and then*",
+    "lead": "News, dates and the odd good idea. Nothing you have to answer.",
+    "primaryLabel": "Join the list",
+    "primaryHref": "~/contact",
+    "note": "No spam. Leave any time.",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "RoleLetter-default"
+   }
+  },
+  {
+   "type": "RoleContact",
+   "props": {
+    "variant": "",
+    "tone": "",
+    "eyebrow": "Say hello",
+    "title": "We read *every* message",
+    "lead": "Questions, ideas or a booking. A real person answers within two days.",
+    "items": [
+     {
+      "label": "Email",
+      "value": "hello@example.com",
+      "href": "mailto:hello@example.com"
+     },
+     {
+      "label": "Where",
+      "value": "Your town, a short walk from the station",
+      "href": ""
+     },
+     {
+      "label": "Hours",
+      "value": "Tuesday to Saturday, 10 to 5",
+      "href": ""
+     }
+    ],
+    "primaryLabel": "Write to us",
+    "primaryHref": "~/contact",
+    "secondaryLabel": "",
+    "secondaryHref": "",
+    "note": "",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "RoleContact-default"
+   }
+  },
+  {
+   "type": "RoleStats",
+   "props": {
+    "variant": "",
+    "tone": "",
+    "eyebrow": "",
+    "title": "",
+    "lead": "",
+    "items": [
+     {
+      "value": "000",
+      "label": "Replace with a real number",
+      "note": ""
+     },
+     {
+      "value": "000",
+      "label": "Replace with a real number",
+      "note": ""
+     },
+     {
+      "value": "000",
+      "label": "Replace with a real number",
+      "note": ""
+     }
+    ],
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "RoleStats-default"
+   }
+  },
+  {
+   "type": "RoleShop",
+   "props": {
+    "variant": "",
+    "tone": "",
+    "eyebrow": "The shop",
+    "title": "Things worth *keeping*",
+    "lead": "",
+    "actionLabel": "See everything",
+    "actionHref": "~/shop",
+    "items": [
+     {
+      "name": "First thing",
+      "price": "$00",
+      "image": "",
+      "badge": "",
+      "href": ""
+     },
+     {
+      "name": "Second thing",
+      "price": "$00",
+      "image": "",
+      "badge": "New",
+      "href": ""
+     },
+     {
+      "name": "Third thing",
+      "price": "$00",
+      "image": "",
+      "badge": "",
+      "href": ""
+     },
+     {
+      "name": "Fourth thing",
+      "price": "$00",
+      "image": "",
+      "badge": "",
+      "href": ""
+     }
+    ],
+    "live": true,
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "RoleShop-default"
+   }
+  },
+  {
+   "type": "RoleLibrary",
+   "props": {
+    "variant": "",
+    "tone": "",
+    "eyebrow": "The library",
+    "title": "Go deeper, *any time*",
+    "lead": "",
+    "actionLabel": "Browse the library",
+    "actionHref": "~/library",
+    "items": [
+     {
+      "title": "A talk to start with",
+      "kind": "Recording",
+      "meta": "42 min",
+      "image": "",
+      "href": ""
+     },
+     {
+      "title": "A short course",
+      "kind": "Course",
+      "meta": "6 lessons",
+      "image": "",
+      "href": ""
+     },
+     {
+      "title": "A reading list",
+      "kind": "Guide",
+      "meta": "10 min read",
+      "image": "",
+      "href": ""
+     },
+     {
+      "title": "A practice to keep",
+      "kind": "Practice",
+      "meta": "5 min",
+      "image": "",
+      "href": ""
+     }
+    ],
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "RoleLibrary-default"
+   }
+  },
+  {
+   "type": "RolePeople",
+   "props": {
+    "variant": "",
+    "tone": "",
+    "eyebrow": "The people",
+    "title": "Who you will *meet*",
+    "lead": "",
+    "items": [
+     {
+      "name": "First name",
+      "role": "Role",
+      "bio": "A line or two about them, in their own words.",
+      "photo": "",
+      "href": ""
+     },
+     {
+      "name": "Second name",
+      "role": "Role",
+      "bio": "A line or two about them, in their own words.",
+      "photo": "",
+      "href": ""
+     },
+     {
+      "name": "Third name",
+      "role": "Role",
+      "bio": "A line or two about them, in their own words.",
+      "photo": "",
+      "href": ""
+     }
+    ],
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "RolePeople-default"
+   }
+  },
+  {
+   "type": "RoleGallery",
+   "props": {
+    "variant": "",
+    "tone": "",
+    "eyebrow": "",
+    "title": "A look *inside*",
+    "lead": "",
+    "actionLabel": "",
+    "actionHref": "",
+    "items": [
+     {
+      "image": "",
+      "alt": "",
+      "caption": "First photo"
+     },
+     {
+      "image": "",
+      "alt": "",
+      "caption": "Second photo"
+     },
+     {
+      "image": "",
+      "alt": "",
+      "caption": "Third photo"
+     }
+    ],
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "RoleGallery-default"
+   }
+  },
+  {
+   "type": "RoleChapters",
+   "props": {
+    "variant": "",
+    "tone": "",
+    "eyebrow": "Find your people",
+    "title": "A group near *you*",
+    "lead": "",
+    "actionLabel": "See all groups",
+    "actionHref": "~/circles",
+    "items": [
+     {
+      "name": "First group",
+      "place": "Town",
+      "body": "Meets in person, most weeks.",
+      "image": "",
+      "href": ""
+     },
+     {
+      "name": "Second group",
+      "place": "Town",
+      "body": "Meets in person, most weeks.",
+      "image": "",
+      "href": ""
+     },
+     {
+      "name": "Third group",
+      "place": "Town",
+      "body": "Meets online, twice a month.",
+      "image": "",
+      "href": ""
+     }
+    ],
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "RoleChapters-default"
+   }
+  },
+  {
+   "type": "RoleFirstVisit",
+   "props": {
+    "variant": "",
+    "tone": "",
+    "eyebrow": "Your first visit",
+    "title": "Walking in alone is the *hard part*",
+    "lead": "Here is what happens, so nothing is a surprise.",
+    "items": [
+     {
+      "title": "Who is there",
+      "body": "Replace this with who you will meet and how many."
+     },
+     {
+      "title": "How long",
+      "body": "Replace this with how long it lasts and when you can leave."
+     },
+     {
+      "title": "What to bring",
+      "body": "Replace this with what to wear or bring, even if it is nothing."
+     },
+     {
+      "title": "At the door",
+      "body": "Replace this with who says hello and what they say."
+     }
+    ],
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "RoleFirstVisit-default"
+   }
+  },
+  {
+   "type": "RoleBooking",
+   "props": {
+    "variant": "",
+    "tone": "",
+    "eyebrow": "Open this week",
+    "title": "Save a *spot*",
+    "lead": "The next times with room. One tap to hold yours.",
+    "actionLabel": "See every time",
+    "actionHref": "~/book",
+    "items": [
+     {
+      "day": "Replace",
+      "time": "with a time",
+      "title": "Your first open session",
+      "note": "Spots left",
+      "href": "~/book"
+     },
+     {
+      "day": "Replace",
+      "time": "with a time",
+      "title": "Your second open session",
+      "note": "Spots left",
+      "href": "~/book"
+     },
+     {
+      "day": "Replace",
+      "time": "with a time",
+      "title": "Your third open session",
+      "note": "Spots left",
+      "href": "~/book"
+     }
+    ],
+    "packages": false,
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "RoleBooking-default"
+   }
+  },
+  {
+   "type": "RoleLocations",
+   "props": {
+    "variant": "",
+    "tone": "",
+    "eyebrow": "Where we meet",
+    "title": "Find the *door*",
+    "lead": "",
+    "address": "Replace with your street address",
+    "areas": "Replace with the neighbourhoods people come from",
+    "primaryLabel": "Get directions",
+    "primaryHref": "~/contact",
+    "items": [
+     {
+      "label": "Hours",
+      "value": "Replace with your hours"
+     },
+     {
+      "label": "Phone",
+      "value": "Replace with your phone"
+     },
+     {
+      "label": "Email",
+      "value": "Replace with your email"
+     }
+    ],
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "RoleLocations-default"
+   }
+  },
+  {
+   "type": "RoleBusiness",
+   "props": {
+    "variant": "",
+    "tone": "",
+    "eyebrow": "Behind the door",
+    "title": "What runs this *place*",
+    "lead": "The tools that keep it simple for you and for us.",
+    "items": [
+     {
+      "name": "Groups",
+      "body": "Recurring gatherings with their own page and members."
+     },
+     {
+      "name": "Calendar",
+      "body": "Every event in one place people can see."
+     },
+     {
+      "name": "Memberships",
+      "body": "Plans that people can pause or change."
+     },
+     {
+      "name": "Your people",
+      "body": "Yours to keep. Export any time."
+     }
+    ],
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "RoleBusiness-default"
+   }
+  },
+  {
+   "type": "RoleStory",
+   "props": {
+    "variant": "",
+    "tone": "",
+    "eyebrow": "Our story",
+    "title": "How this *started*",
+    "lead": "",
+    "quote": "Replace with the line you would paint on the wall.",
+    "items": [
+     {
+      "text": "The beginning: what you noticed and the first people who came."
+     },
+     {
+      "text": "The middle: what happens here on an ordinary week."
+     },
+     {
+      "text": "Now: who it is for and how someone new gets started."
+     }
+    ],
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "RoleStory-default"
+   }
+  },
+  {
+   "type": "FounderChapters",
+   "props": {
+    "eyebrow": "Where it comes from",
+    "kicker": "",
+    "items": [
+     {
+      "label": "01",
+      "title": "A hunger nobody could name.",
+      "body": "",
+      "image": "",
+      "alt": "",
+      "caption": ""
+     }
+    ],
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "FounderChapters-default"
+   }
+  },
+  {
+   "type": "PrincipleOrbit",
+   "props": {
+    "eyebrow": "What we believe",
+    "title": "The principles we won't trade away.",
+    "titleAccent": "",
+    "kicker": "",
+    "items": [
+     {
+      "icon": "compass",
+      "title": "Guru-free",
+      "body": ""
+     }
+    ],
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "PrincipleOrbit-default"
+   }
+  },
+  {
+   "type": "PlaybookCover",
+   "props": {
+    "eyebrow": "Build",
+    "title": "How to build community",
+    "subtitle": "",
+    "image": "",
+    "alt": "",
+    "indexLabel": "In this playbook",
+    "chapters": [],
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "PlaybookCover-default"
+   }
+  },
+  {
+   "type": "PlaybookChapter",
+   "props": {
+    "anchor": "",
+    "number": "01",
+    "total": "",
+    "title": "Chapter heading",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "PlaybookChapter-default"
+   }
+  },
+  {
+   "type": "ToolStack",
+   "props": {
+    "scatteredLabel": "Four apps",
+    "togetherLabel": "One Space",
+    "jobs": [
+     {
+      "icon": "door",
+      "job": "A way in",
+      "scattered": "",
+      "together": ""
+     }
+    ],
+    "note": "",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "ToolStack-default"
+   }
+  }
+ ]
+}

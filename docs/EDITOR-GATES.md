@@ -86,10 +86,26 @@ field sanitizers rewrite. The legacy writer still deletes a type the registry do
 its bags: that loss is listed in `LEGACY_WRITER_QUARANTINE`, printed on every run, and the arm fails
 on a drop that is not listed and on a listed drop that no longer happens.
 
-The gate does not prove Puck documents (`lib/page-editor` has a `.tsx` registry, a types-only
-census and no sanitize step on its save path, so it needs its own gate), a database round trip
-(jsonb reorders keys), registry up/down migrations, or all D0-D7 below. E1 has not supplied D6
-migrations. Those remain subsequent program work; passing this gate does not close E0.
+The gate does not prove Puck documents, a database round trip (jsonb reorders keys), registry
+up/down migrations, or all D0-D7 below. E1 has not supplied D6 migrations. Those remain subsequent
+program work; passing this gate does not close E0.
+
+Puck documents have their own gate, `check:puck-document-safety` (LIVE-4632). It loads the `.tsx`
+registry through `scripts/lib/tsx-loader.mjs` (the SWC transform `check:element-names` uses) and pins
+six documents by SHA-256 in `scripts/puck-document-safety-manifest.json`: every registry block with
+its own `defaultProps` (four files, split at 100 so each fits the website editor's page limit), a
+nested document (slots three deep, SpaceLayout slots, a legacy `zones` area, parked blocks, a
+visible block carrying `hidden: false` and `readOnly`) and a document of unknown types (root, slot,
+two slots deep, parked, zone). Each goes through the three save paths: `/edit` `publishPage` (no
+write guard; read back through `isWellFormed`), `publishSpaceLanding` (`isWellFormedSpaceDoc`,
+`withParkedBlocks`, `withPageDoc`, read back through `readPageDoc` and `withVisibleBlocks`, the
+full editor's loader) and `saveWebsiteDraft` (`validWebsiteSnapshot`, `nextWebsiteState`, read back
+through `readWebsiteEditor`). It fails when the second save is not byte-identical to the first, a
+block loses its id or place, an unknown block changes, or any difference from the pinned document
+is not declared in `PUCK_WRITER_QUARANTINE`. One loss is declared: the Space path drops block-level
+keys (`hidden: false`, `readOnly`) from a visible top-level block that carries a `hidden` key. Recapture
+with `--capture`. It cannot see the client editors between load and save, jsonb key order, or AssetRef
+refresh on read.
 
 
 **Invariant:** a document that goes into the registry comes back out identical, including the parts

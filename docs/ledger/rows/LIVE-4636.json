@@ -1,0 +1,20 @@
+{
+  "id": "LIVE-4636",
+  "title": "Vera's question-only block coach sits on the selected section in the website builder (dark)",
+  "lane": "live",
+  "priority": "P2",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "docs/EDITOR-ARCHITECTURE.md",
+    "ref": "PROG-E8 still-open item (1): the coach on real documents in the website builder shell"
+  },
+  "detail": "BEFORE: Vera's block coach (questions only, ADR-1939 section 4) was mounted only on the staff canvas at /pages/canvas. In the website builder an owner editing a real page could ask Vera to review selected text (proposeWebsiteText, its own four reviewed prompts), but the coach that asks about each empty word field of the section they selected, and speaks first only when a section has just been added, was not there. PROG-E8 had noted why: website sections are Puck config blocks with no block contract for the coach to read fields from, and the builder had no switch for a new model call. FIX: a rule for coaching a website section (lib/sites/editor/vera-block-coach.ts): its top-level text and textarea fields, labelled as the inspector labels them, and a value still equal to the block's sample default counts as empty. askVeraAboutWebsiteBlock (lib/sites/editor/actions.ts) checks the block type against the website config, reads those fields on the server, lets only the site's owner through (authorizeWebsiteEditor), applies the creation-time rule (veraMayCoachBlock) and spends through the one coach seam (coachNewBlock: one forced tool call with closed enums only, the seed-compose budget key, AI off, over cap, rate limited or a bad reply all give the fixed fallback questions). The shell mounts the shared VeraBlockCoach inside the inspector on the selected section through a new ask prop, so Answer this moves the cursor to the field and nothing writes a word; she speaks first only on a section this tab just added. Dark behind EDITOR_CANVAS, read on the server by the editor page: off, no panel is drawn, the component is not loaded and nothing is spent. No migration, no switch turned on, no model call in tests.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/builder/LIVE-4636.mjs",
+    "note": "Runs the real field rule and reads the wiring: server-fixed fields, owner-only, dark behind EDITOR_CANVAS, the one coach seam, and the lazy mount on the selected section. Fails on origin/main before this change."
+  },
+  "closed": "2026-12-22",
+  "wave": "W7"
+}

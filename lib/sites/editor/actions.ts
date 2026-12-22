@@ -129,6 +129,30 @@ export async function proposeWebsiteText(host: string, request: string, value: s
   } catch { return { ok: false, error: 'Vera could not prepare coaching questions. Try again in a moment.' } }
 }
 
+/** VERA'S BLOCK COACH ON THE SELECTED WEBSITE SECTION (LIVE-4636, PROG-E8; dark behind EDITOR_CANVAS). The same
+ *  questions-only coach as the canvas (lib/ai/vera/block-coach.ts coachNewBlock: one forced tool call whose every
+ *  leaf is a closed enum, the seed-compose budget key, AI-off, over-cap, rate-limit and parse fallbacks). The browser
+ *  names the section's type; the server checks it is a block in the website config and reads that block's word fields
+ *  itself (vera-block-coach.ts), so no field the client invents can be asked about. An owner of this site only; off,
+ *  a foreign host, an unknown block or a trigger the creation-time rule refuses: null, nothing said or spent. */
+export async function askVeraAboutWebsiteBlock(host: string, input: { trigger: string; blockType: string; values: unknown }): Promise<import('@/lib/ai/vera/block-coach').BlockCoaching | null> {
+  const { envFlag } = await import('@/lib/env/string')
+  if (!envFlag('EDITOR_CANVAS')) return null
+  const trigger = input?.trigger === 'block-created' || input?.trigger === 'asked' ? input.trigger : null
+  if (!trigger || typeof input.blockType !== 'string' || input.blockType.length > 80) return null
+  const auth = await authorizeWebsiteEditor(host)
+  if (!auth) return null
+  const [{ config }, { websiteCoachFields, websiteCoachValues }, { veraMayCoachBlock }, { coachNewBlock }, { loadSpaceGrounding }] = await Promise.all([
+    import('@/lib/page-editor/config'), import('./vera-block-coach'), import('@/lib/builder/vera-coach'), import('@/lib/ai/vera/block-coach'), import('@/lib/ai/space-grounding'),
+  ])
+  const fields = websiteCoachFields(config, input.blockType)
+  if (fields.length === 0) return null
+  const values = websiteCoachValues(input.values, fields, config.components[input.blockType]?.defaultProps)
+  if (!veraMayCoachBlock(trigger, fields, values)) return null
+  const grounding = await loadSpaceGrounding(auth.space.id).catch(() => null)
+  return coachNewBlock({ blockType: input.blockType, fields, values, profileId: auth.profileId, spaceId: auth.space.id, grounding })
+}
+
 /** The Design tab settings a section reports (LIVE-2162): known settings only, short strings. */
 function readDesign(value: unknown): WebsiteVeraSection['design'] {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return {}

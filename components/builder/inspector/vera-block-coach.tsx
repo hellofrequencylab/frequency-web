@@ -5,8 +5,10 @@
 //
 // Creation-time only (ADR-976 D-4): when the block arrives with its word fields empty she asks once, by herself.
 // After that she speaks only when the owner presses Ask Vera. An edit, an idle canvas or a save never calls her.
-// Mounted only by the staff-only, EDITOR_CANVAS-gated /pages/canvas route: on the demo Banner, and on the block
+// Mounted by the staff-only, EDITOR_CANVAS-gated /pages/canvas route: on the demo Banner, and on the block
 // selected in a real Space page document (`nid`), where the server reads the block's type from the stored page.
+// Also under the website builder's inspector on the selected section (LIVE-4636), through its own `ask`, behind the
+// same switch: lib/sites/editor/actions.ts askVeraAboutWebsiteBlock reads the section's word fields on the server.
 //
 // WHAT THE OWNER CAN DO WITH A QUESTION (PROG-E8B). Two things, and neither writes a word. "Answer this" moves the
 // cursor to that field in the inspector beside her, so the owner types the answer themselves. "Not now" puts the
@@ -24,7 +26,7 @@ import { askVeraAboutCanvasBlock } from '@/app/(main)/pages/canvas/actions'
 const keyOf = (q: BlockQuestion) => `${q.field}:${q.questionId}`
 
 export function VeraBlockCoach({
-  title, values, fresh, spaceId, nid,
+  title, values, fresh, spaceId, nid, ask: askOverride,
 }: {
   /** The block's name, for the heading. */
   title: string
@@ -35,6 +37,8 @@ export function VeraBlockCoach({
   spaceId?: string
   /** On a real document: the selected node's id. The server reads its type and fields from the stored page. */
   nid?: string
+  /** Another surface's server action for the same coach (the website builder, LIVE-4636). Absent: the canvas's. */
+  ask?: (input: { trigger: 'block-created' | 'asked'; values: Readonly<Partial<Record<string, string | boolean>>> }) => Promise<BlockCoaching | null>
 }) {
   const [coaching, setCoaching] = useState<BlockCoaching | null>(null)
   const [quiet, setQuiet] = useState(false)
@@ -46,7 +50,8 @@ export function VeraBlockCoach({
 
   const ask = (trigger: 'block-created' | 'asked') =>
     start(async () => {
-      const result = await askVeraAboutCanvasBlock({ trigger, values, spaceId, ...(nid ? { nid } : {}) }).catch(() => null)
+      const request = askOverride ? askOverride({ trigger, values }) : askVeraAboutCanvasBlock({ trigger, values, spaceId, ...(nid ? { nid } : {}) })
+      const result = await request.catch(() => null)
       setCoaching(result)
       setOutcomes({})
       setQuiet(result === null)

@@ -1,0 +1,44 @@
+{
+  "version": 1,
+  "capturedAt": "2026-12-22",
+  "scope": "The Puck catalog (lib/page-editor/config.tsx) and its three save paths: /edit publishPage, publishSpaceLanding, saveWebsiteDraft. Registry defaults and synthetic copy only; no tenant text.",
+  "recapture": "node scripts/check-puck-document-safety.mjs --capture, then commit the new hashes with the reason.",
+  "inputs": [
+    {
+      "path": "scripts/fixtures/puck-document-safety/registry-defaults-1.json",
+      "sha256": "f2623bed89362dd17707ecf5c9ecb14525680e6246ef2399e3abb883bb673b29",
+      "blocks": 100,
+      "whyIncluded": "Every registry block from 1 to 100 in registry order, each with its own defaultProps and a stable id. Split at 100 so each fits the website editor's 200-block page limit."
+    },
+    {
+      "path": "scripts/fixtures/puck-document-safety/registry-defaults-2.json",
+      "sha256": "846fe11eedb001d7ea4fb687baf9c839caf52e9e2f63b58ce5c51fae1d184721",
+      "blocks": 100,
+      "whyIncluded": "Every registry block from 101 to 200 in registry order, each with its own defaultProps and a stable id. Split at 100 so each fits the website editor's 200-block page limit."
+    },
+    {
+      "path": "scripts/fixtures/puck-document-safety/registry-defaults-3.json",
+      "sha256": "06c3184913aaba8142011be1680471a68bd4720c9492bd280445770a8b71cc85",
+      "blocks": 100,
+      "whyIncluded": "Every registry block from 201 to 300 in registry order, each with its own defaultProps and a stable id. Split at 100 so each fits the website editor's 200-block page limit."
+    },
+    {
+      "path": "scripts/fixtures/puck-document-safety/registry-defaults-4.json",
+      "sha256": "7817aad4043a255b6c6f868402171587198f6f0fcfcdc5c57f97d451a720dafd",
+      "blocks": 62,
+      "whyIncluded": "Every registry block from 301 to 362 in registry order, each with its own defaultProps and a stable id. Split at 100 so each fits the website editor's 200-block page limit."
+    },
+    {
+      "path": "scripts/fixtures/puck-document-safety/nested-slots.json",
+      "sha256": "bc64d7953ee990719688f216e86c422c03861e479730ea63d8e3368a4cdae310",
+      "blocks": 17,
+      "whyIncluded": "Slots three deep (Container > Columns > Columns), SpaceLayout main and side, a legacy zones area, parked blocks at two top-level places, and a visible block carrying hidden:false and readOnly."
+    },
+    {
+      "path": "scripts/fixtures/puck-document-safety/unknown-types.json",
+      "sha256": "82eaac6abe76848d23fc36802a995e697cf159cc4de53466ce07788e2dc53b61",
+      "blocks": 8,
+      "whyIncluded": "Types the registry does not know: at the root, in a slot, two slots deep, parked, and in a zone, each with authored props the writers cannot read."
+    }
+  ]
+}

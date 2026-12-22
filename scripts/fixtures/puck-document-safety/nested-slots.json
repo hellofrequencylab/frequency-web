@@ -1,0 +1,333 @@
+{
+ "root": {
+  "props": {
+   "title": "Nested"
+  }
+ },
+ "content": [
+  {
+   "type": "Heading",
+   "props": {
+    "eyebrow": "Eyebrow",
+    "title": "Top",
+    "titleAccent": "",
+    "kicker": "",
+    "emphasis": {
+     "scale": "default",
+     "accent": "none"
+    },
+    "tone": "surface",
+    "width": "default",
+    "align": "left",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "top-heading"
+   }
+  },
+  {
+   "type": "Heading",
+   "props": {
+    "eyebrow": "Eyebrow",
+    "title": "Parked one",
+    "titleAccent": "",
+    "kicker": "",
+    "emphasis": {
+     "scale": "default",
+     "accent": "none"
+    },
+    "tone": "surface",
+    "width": "default",
+    "align": "left",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "parked-one"
+   },
+   "hidden": true
+  },
+  {
+   "type": "Container",
+   "props": {
+    "tone": "surface",
+    "width": "default",
+    "padding": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "content": [
+     {
+      "type": "Columns",
+      "props": {
+       "count": "3",
+       "gap": "md",
+       "valign": "top",
+       "tone": "surface",
+       "col1": [
+        {
+         "type": "Heading",
+         "props": {
+          "eyebrow": "Eyebrow",
+          "title": "Column one",
+          "titleAccent": "",
+          "kicker": "",
+          "emphasis": {
+           "scale": "default",
+           "accent": "none"
+          },
+          "tone": "surface",
+          "width": "default",
+          "align": "left",
+          "layout": {
+           "spaceTop": "default",
+           "spaceBottom": "default",
+           "visibility": "all"
+          },
+          "id": "c1-heading"
+         }
+        }
+       ],
+       "col2": [
+        {
+         "type": "Columns",
+         "props": {
+          "count": "2",
+          "gap": "md",
+          "valign": "top",
+          "tone": "surface",
+          "col1": [
+           {
+            "type": "Text",
+            "props": {
+             "body": "Write something here. **Bold**, *italic*, and [links](/the-community) all work.",
+             "size": "base",
+             "tone": "surface",
+             "width": "default",
+             "align": "left",
+             "layout": {
+              "spaceTop": "default",
+              "spaceBottom": "default",
+              "visibility": "all"
+             },
+             "id": "inner-text"
+            }
+           }
+          ],
+          "col2": [
+           {
+            "type": "Heading",
+            "props": {
+             "eyebrow": "Eyebrow",
+             "title": "Deep",
+             "titleAccent": "",
+             "kicker": "",
+             "emphasis": {
+              "scale": "default",
+              "accent": "none"
+             },
+             "tone": "surface",
+             "width": "default",
+             "align": "left",
+             "layout": {
+              "spaceTop": "default",
+              "spaceBottom": "default",
+              "visibility": "all"
+             },
+             "id": "inner-heading"
+            }
+           }
+          ],
+          "col3": [],
+          "layout": {
+           "spaceTop": "default",
+           "spaceBottom": "default",
+           "visibility": "all"
+          },
+          "id": "inner-columns"
+         }
+        }
+       ],
+       "col3": [],
+       "layout": {
+        "spaceTop": "default",
+        "spaceBottom": "default",
+        "visibility": "all"
+       },
+       "id": "outer-columns"
+      }
+     },
+     {
+      "type": "Text",
+      "props": {
+       "body": "Write something here. **Bold**, *italic*, and [links](/the-community) all work.",
+       "size": "base",
+       "tone": "surface",
+       "width": "default",
+       "align": "left",
+       "layout": {
+        "spaceTop": "default",
+        "spaceBottom": "default",
+        "visibility": "all"
+       },
+       "id": "container-text"
+      }
+     }
+    ],
+    "id": "outer-container"
+   }
+  },
+  {
+   "type": "Heading",
+   "props": {
+    "eyebrow": "Eyebrow",
+    "title": "Visible with a flag",
+    "titleAccent": "",
+    "kicker": "",
+    "emphasis": {
+     "scale": "default",
+     "accent": "none"
+    },
+    "tone": "surface",
+    "width": "default",
+    "align": "left",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "visible-flagged"
+   },
+   "hidden": false,
+   "readOnly": {
+    "title": true
+   }
+  },
+  {
+   "type": "SpaceLayout",
+   "props": {
+    "layout": "main-side",
+    "sideSticky": "no",
+    "main": [
+     {
+      "type": "Text",
+      "props": {
+       "body": "Write something here. **Bold**, *italic*, and [links](/the-community) all work.",
+       "size": "base",
+       "tone": "surface",
+       "width": "default",
+       "align": "left",
+       "layout": {
+        "spaceTop": "default",
+        "spaceBottom": "default",
+        "visibility": "all"
+       },
+       "id": "main-text"
+      }
+     },
+     {
+      "type": "Heading",
+      "props": {
+       "eyebrow": "Eyebrow",
+       "title": "Main",
+       "titleAccent": "",
+       "kicker": "",
+       "emphasis": {
+        "scale": "default",
+        "accent": "none"
+       },
+       "tone": "surface",
+       "width": "default",
+       "align": "left",
+       "layout": {
+        "spaceTop": "default",
+        "spaceBottom": "default",
+        "visibility": "all"
+       },
+       "id": "main-heading"
+      }
+     }
+    ],
+    "side": [
+     {
+      "type": "Heading",
+      "props": {
+       "eyebrow": "Eyebrow",
+       "title": "Side",
+       "titleAccent": "",
+       "kicker": "",
+       "emphasis": {
+        "scale": "default",
+        "accent": "none"
+       },
+       "tone": "surface",
+       "width": "default",
+       "align": "left",
+       "layout": {
+        "spaceTop": "default",
+        "spaceBottom": "default",
+        "visibility": "all"
+       },
+       "id": "side-heading"
+      }
+     }
+    ],
+    "id": "space-layout"
+   },
+   "hidden": true
+  },
+  {
+   "type": "Spacer",
+   "props": {
+    "size": "4rem",
+    "id": "bottom-spacer"
+   }
+  }
+ ],
+ "zones": {
+  "legacy-drop-zone:area": [
+   {
+    "type": "Heading",
+    "props": {
+     "eyebrow": "Eyebrow",
+     "title": "In a zone",
+     "titleAccent": "",
+     "kicker": "",
+     "emphasis": {
+      "scale": "default",
+      "accent": "none"
+     },
+     "tone": "surface",
+     "width": "default",
+     "align": "left",
+     "layout": {
+      "spaceTop": "default",
+      "spaceBottom": "default",
+      "visibility": "all"
+     },
+     "id": "zone-heading"
+    }
+   },
+   {
+    "type": "Text",
+    "props": {
+     "body": "Write something here. **Bold**, *italic*, and [links](/the-community) all work.",
+     "size": "base",
+     "tone": "surface",
+     "width": "default",
+     "align": "left",
+     "layout": {
+      "spaceTop": "default",
+      "spaceBottom": "default",
+      "visibility": "all"
+     },
+     "id": "zone-text"
+    }
+   }
+  ]
+ }
+}
