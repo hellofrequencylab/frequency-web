@@ -11991,6 +11991,145 @@
         "Real local service, anon and authenticated Quest support API acceptance",
         "Always destroy dispatched staging containers and volumes"
       ]
+    },
+    {
+      "pullRequest": 6661,
+      "expiresAt": "2026-12-28T23:59:59Z",
+      "migrations": [
+        {
+          "file": "supabase/migrations/20270350800000_fifth_seats.sql",
+          "sha256": "37b945fc2430ba6f929df6ba8dfa303b86ea4a62552058ac5148c3513c885a0b"
+        }
+      ],
+      "reviewedChanges": [
+        {
+          "file": "docs/ledger/rows/LIVE-4599.json",
+          "status": "added",
+          "sha256": "e0fa8b62bddc5c91eab9ac3c987bfa5f5ab1d3a200f44b227334eec673bb14c9",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/database.types.ts",
+          "status": "modified",
+          "sha256": "42747b5fa49287e4c372f0c3d12257d124dfe5af4e0df4d2687f15ccedda0eef",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/fifth-seat/core.test.ts",
+          "status": "added",
+          "sha256": "b38e3b8d3bb260d80e4c4788b3861337a2dc6c235d5ff9ffaf75c4f1d0269f89",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/fifth-seat/core.ts",
+          "status": "added",
+          "sha256": "1e28a5dce9cc31764fdf68d6857256914405c77f658f22c680878d174e92af1b",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/fifth-seat/reservations.test.ts",
+          "status": "added",
+          "sha256": "bbb0d995549398b0b5a315aae5f603b130ae3edfec5e1bd577b086f1c9db4105",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/fifth-seat/reservations.ts",
+          "status": "added",
+          "sha256": "18cd3b65baf314069a56ca78baa72f93d99650219401176b32effab54ddb9ef5",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/fifth-seat/saved-reads.test.ts",
+          "status": "added",
+          "sha256": "b2b62fce0379e4273a8c5f2892c66f14bc01b17a0bf1c3b633091eac344cd316",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/fifth-seat/whole-reads.test.ts",
+          "status": "added",
+          "sha256": "fa990af4910d6405b06c05cb7f975bff20104cb3120f54d50202f883e226efd4",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "scripts/admin-client-baseline.txt",
+          "status": "modified",
+          "sha256": "23819d7fa77728b52f71d27229af07d8da3de5cccf8e9f3ae2585643185aacd5",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "scripts/function-grants.txt",
+          "status": "modified",
+          "sha256": "7225386dc65b00b78fed61c8ce4f98be7709164620e768529fd966a23c7f39df",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "scripts/probes/live-4599-fifth-seat-record.mjs",
+          "status": "added",
+          "sha256": "9ce3c90a7e0cafff2b35f023cc0c580dc218fffc14b412170c0b2582dd8eddf9",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "scripts/rls-deny-all.txt",
+          "status": "modified",
+          "sha256": "9cc340082579056828469aa28c75553146f611e2140487ac8416165e608f48c7",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "scripts/table-grants.txt",
+          "status": "modified",
+          "sha256": "e7e19291887b2c914f5832a302e466c9cfd8ac58dabca3669bf9dfff67018c37",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "supabase/migrations/20270350800000_fifth_seats.sql",
+          "status": "added",
+          "sha256": "37b945fc2430ba6f929df6ba8dfa303b86ea4a62552058ac5148c3513c885a0b",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "supabase/tests/fifth_seat_reserve.test.sql",
+          "status": "added",
+          "sha256": "08dbbe413ccc31fcb8dcf8e9f7f39128298671e9110ea7d87b49d50156bc2da5",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "supabase/tests/fifth_seats_access.test.sql",
+          "status": "added",
+          "sha256": "9bb4831c948c5d306c64f1b3ef18b0be9d4d114018f2d83bc40999dceffa2b45",
+          "baseMode": "000000",
+          "headMode": "100644"
+        }
+      ],
+      "workflowPath": ".github/workflows/db-tests.yml",
+      "workflowSha256": "c75247647a7fe4d4e032bc7afd7d5f2711747394d21d2390da5a8feb853c4fb7",
+      "apiAcceptanceStep": "Real local service, anon and authenticated room API acceptance",
+      "requiredSteps": [
+        "Start local Supabase (applies all migrations)",
+        "Run pgTAP RLS/RPC tests",
+        "Refuse an unstated permanent skip in the TAP output",
+        "Real local service, anon and authenticated room API acceptance",
+        "Real local service, anon and authenticated Launch API acceptance",
+        "Real local service, anon and authenticated calendar suite API acceptance",
+        "Real local service, anon and authenticated analytics experiment API acceptance",
+        "Real local service, anon and authenticated growth API acceptance",
+        "Real local service, anon and authenticated Quest support API acceptance",
+        "Always destroy dispatched staging containers and volumes"
+      ]
     }
   ]
 }
