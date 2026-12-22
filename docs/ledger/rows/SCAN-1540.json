@@ -1,0 +1,17 @@
+{
+  "id": "SCAN-1540",
+  "patch": {
+    "status": "done",
+    "closed": "2026-12-22",
+    "verify": {
+      "kind": "cmd",
+      "cmd": "node scripts/probes/scan-1540-vision-headings.mjs",
+      "checked": "2026-12-22",
+      "evidence": "Fails on main, passes after. /build/vision has real headings: the hero line is the one h1, the seven band titles and the chapter section titles are h2, and a chapter title is role=heading level 1 (one view renders at a time). docs/HOW-BRIEF.md says a regeneration must keep them."
+    }
+  },
+  "append": {
+    "detail": "\n\nFIXED 2026-12-22: /build/vision has real headings: the hero line is the one h1, the seven band titles and the chapter section titles are h2, and a chapter title is role=heading level 1 (one view renders at a time). docs/HOW-BRIEF.md says a regeneration must keep them."
+  },
+  "wave": "W7"
+}
