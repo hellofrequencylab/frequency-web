@@ -49,8 +49,12 @@ import dynamic from 'next/dynamic'
 // The canvas loads on the client; until it does the stage says so instead of standing empty.
 const noSubscribe = () => () => {}
 const WebsiteCanvas = dynamic(() => import('./canvas').then((module) => module.WebsiteCanvas), { ssr: false, loading: () => <div className="we-canvas-loading" role="status">Loading your page…</div> })
+// Vera's block coach (LIVE-4636): loaded only when the coach's switch hands the shell an onCoach, so the editor's
+// bundle carries none of it while EDITOR_CANVAS is off.
+const VeraBlockCoach = dynamic(() => import('@/components/builder/inspector/vera-block-coach').then((module) => module.VeraBlockCoach), { ssr: false })
 const OwnThisThemeButton = dynamic(() => import('@/components/themes/own-this-theme-button').then((module) => module.OwnThisThemeButton), { ssr: false })
 import type { FieldFocus } from '@/lib/sites/editor/field-sync'
+import type { BlockCoaching } from '@/lib/ai/vera/block-coach'
 import { WebsiteInspector, WebsiteChromeInspector } from './inspector'
 import { SiteMenuEditor } from '@/components/spaces/site-menu-editor'
 import { VeraDock, VeraLayoutProposal } from './vera-dock'
@@ -115,6 +119,9 @@ export interface WebsiteEditorShellProps {
   fontClass?: string
   /** The Space's own domain when it has one (spaces.domain); the Frequency Site tab shows it. */
   domain?: string | null
+  /** Vera's questions-only block coach for the selected section (LIVE-4636, PROG-E8). Present only while EDITOR_CANVAS
+   *  is on; absent, the inspector draws no coach at all. The server reads the block's fields from its type. */
+  onCoach?: (input: { trigger: 'block-created' | 'asked'; blockType: string; values: Readonly<Partial<Record<string, string | boolean>>> }) => Promise<BlockCoaching | null>
 }
 /** What the shortcut handler reads: a React key event (DAWN's root onKeyDown) or the document's (Frequency). */
 type KeyLike = Pick<globalThis.KeyboardEvent, 'key' | 'metaKey' | 'ctrlKey' | 'shiftKey' | 'target' | 'preventDefault'>
@@ -167,6 +174,11 @@ const EL_ICON: Record<LayerElement['kind'], FqIconName> = { text: 'edit', pictur
 const TAB_ICON: Record<Tab, FqIconName | FqEditorIconName> = { Pages: 'page', Layers: 'layers', Add: 'plus', Theme: 'palette', Site: 'settings' }
 const DEVICES: { id: Device; icon: typeof Monitor; label: string }[] = [{ id: 'desktop', icon: Monitor, label: 'Desktop' }, { id: 'tablet', icon: Tablet, label: 'Tablet' }, { id: 'phone', icon: Smartphone, label: 'Phone' }]
 
+/** The section's text values for Vera's block coach: strings only, read only. The server keeps its own fields. */
+function coachValues(props: Record<string, unknown>): Record<string, string> {
+  return Object.fromEntries(Object.entries(props).filter((entry): entry is [string, string] => typeof entry[1] === 'string'))
+}
+
 function Dialog({ label, className, children }: { label: string; className?: string; children: ReactNode }) {
   const root = useRef<HTMLDivElement>(null)
   // The kit trap moves focus to the first control, keeps Tab inside and hands focus back on close.
@@ -178,7 +190,7 @@ function Icon({ label, hint, children, className = '', ...props }: { label: stri
   return <button type="button" className={k(`we-icon ${className}`)} aria-label={label} title={hint ?? label} {...props}>{children}</button>
 }
 
-export function WebsiteEditorShell({ host, brandName, logo, brandAccent, author, initial, config, metadata, live, links, origin, onSave, onPropose, onLayout, onPresence, siteStyle, defaultAccent, onStyle, fontClass, domain, firstOpen = false, onTokenRequest, spaceSlug, claimedThemes, spaceId }: WebsiteEditorShellProps) {
+export function WebsiteEditorShell({ host, brandName, logo, brandAccent, author, initial, config, metadata, live, links, origin, onSave, onPropose, onLayout, onPresence, siteStyle, defaultAccent, onStyle, fontClass, domain, firstOpen = false, onTokenRequest, spaceSlug, claimedThemes, spaceId, onCoach }: WebsiteEditorShellProps) {
   // PRIVATE THEMES: the shared catalog's public themes, plus this Space's own private ones (lib/theme/site-style.ts). Named as
   // the catalog list it stands in for, so every picker below still reads the one shared list.
   const SITE_THEMES = themesForSpace(spaceSlug, claimedThemes)
@@ -231,6 +243,9 @@ export function WebsiteEditorShell({ host, brandName, logo, brandAccent, author,
   const [error, setError] = useState('')
   const [pageSlug, setPageSlug] = useState('home')
   const [selectedId, setSelectedId] = useState<string | null>(initial.draft.pages[0]?.doc.content[0]?.props.id ?? null)
+  /** The section this tab just added (LIVE-4636): the one moment Vera's block coach may speak first. Picking another
+   *  section by hand ends it, as on the canvas (useCanvasDocument createdId). */
+  const [createdId, setCreatedId] = useState<string | null>(null)
   const [tab, setTab] = useState<Tab>('Layers')
   const [panel, setPanel] = useState<Panel>('inspect')
   const isMobile = useSyncExternalStore(subscribeViewport, readMobileViewport, () => false)
@@ -497,7 +512,7 @@ export function WebsiteEditorShell({ host, brandName, logo, brandAccent, author,
     window.addEventListener('beforeunload', guard)
     return () => window.removeEventListener('beforeunload', guard)
   }, [])
-  function select(id: string) { if (id !== selectedId) { setTextSelection(null); setFieldFocus(null) } setSelectedId(id); setPickedEl(null); setPanel('inspect'); openRight() }
+  function select(id: string) { if (id !== selectedId) { setTextSelection(null); setFieldFocus(null) } if (id !== createdId) setCreatedId(null); setSelectedId(id); setPickedEl(null); setPanel('inspect'); openRight() }
   /** A named element picked on the canvas (null: the section's own space), after the click selected its section. */
   function selectElement(blockId: string, name: string | null) { setPickedEl(name ? { blockId, name } : null) }
   /** A named element picked in the rail: the canvas scrolls to it, the inspector to its field. */
@@ -512,7 +527,7 @@ export function WebsiteEditorShell({ host, brandName, logo, brandAccent, author,
     const selectedIndex = selectedId ? page.doc.content.findIndex((block) => block.props.id === selectedId) : -1
     const at = insertAt ?? (FQ_EDITOR && selectedIndex >= 0 ? selectedIndex + 1 : null)
     const doc = at === null ? added.data : moveBlockTo(added.data, config, added.id, { parentId: null, slotKey: null, index: at })
-    updateDoc(doc, { label: `Added ${config.components[type]?.label ?? type}` }); select(added.id); setModal(null); setInsertAt(null); if (FQ_EDITOR) { setTab('Layers'); say(`${config.components[type]?.label ?? type} added`) }
+    updateDoc(doc, { label: `Added ${config.components[type]?.label ?? type}` }); select(added.id); setCreatedId(added.id); setModal(null); setInsertAt(null); if (FQ_EDITOR) { setTab('Layers'); say(`${config.components[type]?.label ?? type} added`) }
   }
   function action(id: string, kind: 'up' | 'down' | 'copy' | 'comment' | 'delete' | 'hide') {
     if (kind === 'comment') { setSelectedId(id); setPanel('comments'); openRight(); return }
@@ -992,7 +1007,7 @@ export function WebsiteEditorShell({ host, brandName, logo, brandAccent, author,
   const shownTab: InspectorTab = panel === 'comments' ? 'notes' : inspectorTab === 'notes' ? 'content' : inspectorTab
   const inspectorBody = <>
     {!!error && <div className={k('we-error')} role="alert">{error}{status === 'error' && <button type="button" className={k('we-row')} onClick={() => void save()}>Retry save</button>}{status === 'conflict' && <button type="button" className={k('we-row')} onClick={() => window.location.reload()}>Reload newer draft</button>}</div>}
-    {panel === 'inspect' && (selected ? <WebsiteInspector key={`${page.slug}:${selectedId}`} part={FQ_EDITOR ? (shownTab === 'notes' ? 'content' : shownTab) : undefined} tab={FQ_EDITOR ? undefined : inspTab} metadata={metadata} sourceSettingsHref={`${origin}/spaces/${links.slug}/settings/${selected.type === 'SpaceOfferings' || selected.props.source === 'offerings' ? 'offerings' : /Events/.test(selected.type) || selected.props.source === 'events' ? 'calendar' : selected.props.source === 'memberships' ? 'memberships' : selected.props.source === 'tickets' ? 'tickets' : ''}`} config={config} block={selected} doc={page.doc} device={device} element={activeEl ? { name: activeEl, label: railEls.find((el) => el.name === activeEl)?.label ?? activeEl } : null} focus={textSelection && textSelection.blockId === selectedId ? { field: textSelection.field, path: textSelection.path } : activeEl ? elementFocus(activeEl) : null} onFieldFocus={(focus) => setFieldFocus(focus && selectedId ? { blockId: selectedId, ...focus } : null)} onChange={(props) => editProps(selectedId!, props, true)} onDisplay={(value) => updateDisplay(selectedId!, value, true)} {...(FQ_EDITOR ? { live: editorBlockMeta(config, selected.type).live, visibility: sectionVisibility(page.doc, selectedId!), onVisibility: (target: Device, visible: boolean) => setVisible(selectedId!, target, visible), onBase: (patch: Pick<SectionDisplay, 'tone' | 'width' | 'anchor'>) => updateSection(selectedId!, (doc) => patchSectionBase(doc, selectedId!, patch), `Styled ${blockName(selectedId)}`) } : {})} />  : <div className="we-empty"><span className="we-orb lg" aria-hidden /><strong>Nothing selected</strong><span>Click any section on the page, or pick one in Layers. Double-click text to edit it, and press / to add a section.</span></div>)}
+    {panel === 'inspect' && (selected ? <WebsiteInspector key={`${page.slug}:${selectedId}`} part={FQ_EDITOR ? (shownTab === 'notes' ? 'content' : shownTab) : undefined} tab={FQ_EDITOR ? undefined : inspTab} metadata={metadata} sourceSettingsHref={`${origin}/spaces/${links.slug}/settings/${selected.type === 'SpaceOfferings' || selected.props.source === 'offerings' ? 'offerings' : /Events/.test(selected.type) || selected.props.source === 'events' ? 'calendar' : selected.props.source === 'memberships' ? 'memberships' : selected.props.source === 'tickets' ? 'tickets' : ''}`} config={config} block={selected} doc={page.doc} device={device} element={activeEl ? { name: activeEl, label: railEls.find((el) => el.name === activeEl)?.label ?? activeEl } : null} focus={textSelection && textSelection.blockId === selectedId ? { field: textSelection.field, path: textSelection.path } : activeEl ? elementFocus(activeEl) : null} onFieldFocus={(focus) => setFieldFocus(focus && selectedId ? { blockId: selectedId, ...focus } : null)} onChange={(props) => editProps(selectedId!, props, true)} onDisplay={(value) => updateDisplay(selectedId!, value, true)} coach={onCoach && selectedId ? <VeraBlockCoach key={selectedId} title={config.components[selected.type]?.label ?? selected.type} values={coachValues(selected.props)} fresh={selectedId === createdId} ask={({ trigger, values }) => onCoach({ trigger, blockType: selected.type, values })} /> : undefined} {...(FQ_EDITOR ? { live: editorBlockMeta(config, selected.type).live, visibility: sectionVisibility(page.doc, selectedId!), onVisibility: (target: Device, visible: boolean) => setVisible(selectedId!, target, visible), onBase: (patch: Pick<SectionDisplay, 'tone' | 'width' | 'anchor'>) => updateSection(selectedId!, (doc) => patchSectionBase(doc, selectedId!, patch), `Styled ${blockName(selectedId)}`) } : {})} />  : <div className="we-empty"><span className="we-orb lg" aria-hidden /><strong>Nothing selected</strong><span>Click any section on the page, or pick one in Layers. Double-click text to edit it, and press / to add a section.</span></div>)}
     {(panel === 'header' || panel === 'footer') && <WebsiteChromeInspector area={panel} chrome={draft.chrome} defaults={chromeDefaults} sourceSettingsHref={`${origin}/spaces/${links.slug}/settings`} onChange={(chrome) => commit({ ...draft, chrome }, { label: panel === 'header' ? 'Edited header' : 'Edited footer' })} onTheme={() => { setTab('Theme'); setLeft(true) }} onPages={() => { setTab('Pages'); setLeft(true) }} onMenu={() => setModal('menu')} />}
     {panel === 'page' && <><label className={k('we-field')}>Page name<Input variant="seamless" key={`${page.slug}:${page.label}`} defaultValue={page.label} maxLength={80} onKeyDown={(event) => { if (event.key === 'Enter') event.currentTarget.blur(); if (event.key === 'Escape') { event.currentTarget.value = page.label; event.currentTarget.blur() } }} onBlur={(event) => { if (event.target.value.trim()) commit({ ...draft, pages: draft.pages.map((item) => item.slug === page.slug ? { ...item, label: event.target.value } : item) }, { label: 'Renamed page' }) }} /></label><p className={k('we-note')}>Changing the name updates navigation. The page address stays the same.</p>
       {/* A THEME PER PAGE (LIVE-699): the shared site style's per-page override, live at once like the theme. */}

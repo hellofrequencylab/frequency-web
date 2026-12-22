@@ -2,7 +2,7 @@
 
 import { Input } from '@/components/ui/field'
 import { Select } from '@/components/ui/select'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { ChevronLeft } from 'lucide-react'
 import { FieldForm, type FieldsSchema, type PushRequest } from '@/components/page-editor/mobile/field-form'
 import type { Config, ContentItem, Data, Metadata } from '@/lib/page-editor/types'
@@ -68,7 +68,7 @@ function AnchorField({ value, fallback, onCommit }: { value?: string; fallback: 
   return <div className="fld"><label htmlFor="we-anchor">Anchor link <em>#{cleanSectionAnchor(shown) ?? fallback}</em></label><Input id="we-anchor" className="in" value={shown} placeholder={fallback} maxLength={60} onChange={(e) => setBuffer(e.target.value)} onBlur={() => { if (buffer === null) return; onCommit(cleanSectionAnchor(buffer)); setBuffer(null) }} onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); if (e.key === 'Escape') setBuffer(null) }} /></div>
 }
 
-export function WebsiteInspector({ config, block, doc, device, metadata, sourceSettingsHref, focus, onFieldFocus, onChange: emitChange, onDisplay, tab, part, live: liveOverride, visibility, onVisibility, onBase, element = null }: {
+export function WebsiteInspector({ config, block, doc, device, metadata, sourceSettingsHref, focus, onFieldFocus, onChange: emitChange, onDisplay, tab, part, live: liveOverride, visibility, onVisibility, onBase, element = null, coach }: {
   /** The element picked on the canvas or in Layers (its data-el name and its Layers label): the Design tab gains Position and size. */
   element?: { name: string; label: string } | null
   /** The Site Editor's inspector sub-tab. Without one, every group shows (the inspector stands alone). */
@@ -87,6 +87,9 @@ export function WebsiteInspector({ config, block, doc, device, metadata, sourceS
    *  spacing and breakpoints, Advanced the animation, custom code and visibility. Omitted (DAWN), every
    *  part renders in one column as it always has. The controls and their handlers are the same either way. */
   part?: 'content' | 'design' | 'advanced'
+  /** Vera's questions for this section (LIVE-4636), drawn under its fields on the Content part. Present only while the
+   *  coach's switch is on; it sits inside the inspector so "Answer this" can move the cursor to a field here. */
+  coach?: ReactNode
 }) {
   // `tab` is the DAWN Site Editor's sub-tab (LIVE-907), `part` the Frequency kit's (skin.ts); either narrows the groups.
   const show = (p: 'content' | 'design' | 'advanced') => (!part || part === p) && (!tab || tab === p)
@@ -197,6 +200,7 @@ export function WebsiteInspector({ config, block, doc, device, metadata, sourceS
       {(live || liveOverride || catalogOfferings || hasExternalSource) && <div className="note"><b>Live from your Space.</b> Dates, hosts and prices update on their own. These fields set how they look here.{sourceSettingsHref && <> <a href={sourceSettingsHref} target="_blank" rel="noreferrer">Edit in your Space</a></>}</div>}
       {catalogOfferings && shownOfferings.length > 0 && <ul className="note">{shownOfferings.map((item, index) => <li key={index}>{item.title || item.blurb}</li>)}</ul>}
       <FieldForm counts fields={fields} value={editableProps} onChange={onChange} onPushScreen={(s) => setScreens((stack) => [...stack, s])} />
+      {coach}
     </div>
   }
   if (fq && part === 'design') {
@@ -231,6 +235,7 @@ export function WebsiteInspector({ config, block, doc, device, metadata, sourceS
     {sub && <button type="button" className={k('we-row')} onClick={() => setScreens((s) => s.slice(0, -1))}><ChevronLeft size={16} />{sub.title}</button>}
     {!tab && !part && <div className={k('we-caption')}>Content</div>}
     <FieldForm fields={sub?.fields ?? fields} value={sub ? (sub.path && nestedValue && typeof nestedValue === 'object' ? nestedValue as Record<string, unknown> : sub.value) : editableProps} onChange={sub ? changeNested : onChange} onPushScreen={(s) => setScreens((stack) => [...stack, s])} />
+    {!sub && coach}
     {block.type === 'Zigzag' && <div className={k('we-field')}><span>Layout</span><div className={k('we-actions')}>{(['left', 'right', 'stacked'] as const).map((preset) => <button type="button" className={k('we-action secondary')} key={preset} aria-pressed={preset === 'stacked' ? display.columns === 1 : display.columns !== 1 && (editableProps.mediaSide ?? 'left') === preset} onClick={() => { const next = sectionLayoutPreset(editableProps, display, preset); onChange(next.props); onDisplay(next.display) }}>{preset === 'left' ? 'Photo left' : preset === 'right' ? 'Photo right' : 'Stacked'}</button>)}</div></div>}
     </>}
     {shows('design') && <>
