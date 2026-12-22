@@ -1,0 +1,20 @@
+{
+  "id": "LIVE-4625",
+  "title": "Website editor shell: centred contact icons on phones, one-line Notes tab, quick style bar clear of Vera",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "components/page-editor/blocks/profile.tsx",
+    "ref": "Child of LIVE-EDITOR-SHELL: three faults left open by the LIVE-2573 and LIVE-2574 progress notes (the signed-in pass on /admin/editor, 2026-11-29)."
+  },
+  "detail": "Three small faults from the first signed-in pass on the website editor. 1) CONTACT ICONS. BEFORE: in a Contact + hours section set to centre, the text centred but every icon stayed pinned to the left edge on a phone, because each row was a flex box and a flex box ignores the section's text alignment. FIX: each row is now a plain line holding the icon and its text side by side, so the whole line follows the section's alignment (left, centre or right) at every width. 2) NOTES TAB. BEFORE: when a section had notes, the inspector's Notes tab read 'Notes' with its count dropped onto a second line, because the four tabs share the row and the count was allowed to wrap. FIX: the inspector tabs keep their label on one line at every width; each tab still keeps at least the width of its own label, so Content, Design and Advanced do not shrink below their words. 3) QUICK STYLE BAR. BEFORE: the Night/Day quick style bar floated at the bottom of the canvas where Vera's open panel covered it at 1440 wide. RE-TESTED: LIVE-2616 (2026-11-30, a day after the fault was written down) already moved the bar into the top bar, which Vera's panel never reaches, so nothing changed in code; the probe now pins it there and pins Vera's collapsed tab as it is. The retired DAWN editor path (never deployed) still floats its bar where its Vera dock sits; left alone.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/builder/LIVE-4625.mjs",
+    "note": "Fails on main: a Contact + hours row is a flex box that ignores the section's text alignment, and no unconditional rule keeps the inspector tab labels on one line. Passes once the rows follow text-align, the tabs stay on one line, and the quick style bar stays in the top bar clear of Vera with Vera's collapsed tab unchanged."
+  },
+  "closed": "2026-12-22",
+  "wave": "W7"
+}
