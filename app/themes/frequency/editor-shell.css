@@ -209,9 +209,10 @@
    into the rail's empty column behind it and re-lay the Site out at that width. */
 [data-design="frequency"] [data-kit="editor"] .pe[data-lf][data-rf]{grid-template-columns:0 minmax(0,1fr) 0}
 [data-design="frequency"] [data-kit="editor"] .pe>.stage{grid-column:2;grid-row:2}
-/* The canvas now stays under an open overlay. At night the rails are 72% glass, and a light Site behind that
-   glass lifts the ground until the muted ink falls under 4.5:1: an overlay on a phone is the solid surface. */
-.dark[data-design="frequency"] [data-kit="editor"] .pe[data-lf="0"] .rail, .dark[data-design="frequency"] [data-kit="editor"] .pe[data-rf="0"] .insp{background:var(--fq-surface-raised)}
+/* The canvas now stays under an open overlay. The rails are 72% glass by day and by night with no blur, so on a
+   phone the Site showed through the open inspector: a dark Site (Midnight) put its headline behind the fields
+   and the section toolbar behind the tabs (sign-off 2026-12-22). An overlay on a phone is the solid surface. */
+[data-design="frequency"] [data-kit="editor"] .pe[data-lf="0"] .rail, [data-design="frequency"] [data-kit="editor"] .pe[data-rf="0"] .insp, .dark[data-design="frequency"] [data-kit="editor"] .pe[data-lf="0"] .rail, .dark[data-design="frequency"] [data-kit="editor"] .pe[data-rf="0"] .insp{background:var(--fq-surface-raised)}
 /* The open rail on a phone is the whole rail. The kit's narrow-screen rules (under 1100px) fold every rail to
    its icon column and hide its body, and only the 821 to 1100 band above undid that for an open one: on a
    phone the overlay opened to five icons and no Layers, Pages, Add, Theme or Site panel. Same four rules. */
