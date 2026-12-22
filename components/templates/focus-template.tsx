@@ -49,7 +49,9 @@ export function FocusTemplate({
   children: React.ReactNode
 }) {
   return (
-    <div className={`mx-auto w-full ${WIDTHS[width]}`}>
+    // data-focus-template: inside the member shell a folded right rail lifts this width cap so the
+    // page fills the middle (owner 2026-12-22; members-shell.css). Elsewhere the width holds.
+    <div data-focus-template className={`mx-auto w-full ${WIDTHS[width]}`}>
       {title != null && (
         <PageHeading
           eyebrow={eyebrow}

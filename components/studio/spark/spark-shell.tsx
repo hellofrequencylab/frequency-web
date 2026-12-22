@@ -161,7 +161,7 @@ export function SparkShell({
   )
 
   return (
-    <div className={bare ? undefined : 'mx-auto w-full max-w-lg px-4 py-10'}>
+    <div data-spark-shell={bare ? undefined : ''} className={bare ? undefined : 'mx-auto w-full max-w-lg px-4 py-10'}>
       {draft.phase === 'offer' && (
         <SparkResumeOffer
           savedLabel={draft.savedLabel}

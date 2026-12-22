@@ -1,0 +1,20 @@
+{
+  "id": "LIVE-4662",
+  "title": "Form and settings pages fill the middle while the right rail is folded",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "app/themes/frequency/members-shell.css",
+    "ref": "Follow-on to LIVE-4660. Owner 2026-12-22 23:29Z answered 'yes' to: should form and settings pages (Start an event, Team, Upgrade and the like) fill the full middle width too?"
+  },
+  "detail": "BEFORE (after LIVE-4660): the centre column filled the space, but pages inside it kept their own caps, so with the rail folded at 1920 wide the create flows sat in a 544px column, settings / training / meet / outreach in 714px (FocusTemplate default), team / upgrade / codes / member card in 816px (wide), rewards in 1088px (xl), Orders and Support in 900px. NOW: FocusTemplate's wrapper carries data-focus-template, the spark create column carries data-spark-shell, and members-shell.css lifts max-width on those plus .mk-orders and .ap-main.mc-narrow only while the right rail is folded (.fqm-body[data-r=\"micro\"]). With the rail open, and outside the member shell, every width holds as before.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-4662.mjs",
+    "note": "Fails on main: FocusTemplate and the spark column have no hook and no rule lifts their caps. Passes once both hooks exist and the folded-rail rule covers them, Orders and the narrow panes."
+  },
+  "closed": "2026-12-22",
+  "wave": "W7"
+}
