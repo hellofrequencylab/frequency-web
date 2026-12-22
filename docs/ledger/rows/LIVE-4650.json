@@ -1,0 +1,20 @@
+{
+  "id": "LIVE-4650",
+  "title": "Ticking a to-do done left it without a completion date, so some lists still counted it open",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/crm/tasks.ts",
+    "ref": "Found on the signed-in sandbox journey of 2026-12-22 (SCAN-1032): a to-do ticked on /spaces/sandbox-danieltyack/settings/todos read status done with completed_at null."
+  },
+  "detail": "BEFORE: ticking a to-do on the To-dos screen, a project page or the project panel wrote status 'done' and updated_at, but never completed_at. Readers that count `completed_at !== null` as done (the deal's to-do list in lib/crm/project-deals.ts, the deal panel's done list and its ordering in lib/crm/pipeline.ts) still showed the ticked to-do as open, and the 12-22 hanging sweep found done to-dos with no completion date. FIX: taskStatusPatch, the one status patch every scoped writer uses, stamps completed_at when a to-do moves to done and clears it when it moves back to open, doing or snoozed. The probe runs that patch; it fails on main and passes here.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node --experimental-strip-types --no-warnings --import ./scripts/probe-ts.mjs scripts/probes/LIVE-4650.mjs",
+    "note": "A to-do ticked done carries completed_at, and moving it back clears it."
+  },
+  "closed": "2026-12-22",
+  "wave": "W7"
+}

@@ -86,7 +86,12 @@ describe('updateTaskStatusInScope', () => {
 describe('taskStatusPatch', () => {
   it('bumps updated_at and leaves the due date alone by default', () => {
     const patch = taskStatusPatch('done', { now: Date.parse('2026-09-21T00:00:00.000Z') })
-    expect(patch).toEqual({ status: 'done', updated_at: '2026-09-21T00:00:00.000Z' })
+    expect(patch).toEqual({ status: 'done', updated_at: '2026-09-21T00:00:00.000Z', completed_at: '2026-09-21T00:00:00.000Z' })
+  })
+
+  it('clears the completion stamp when a to-do moves back out of done', () => {
+    expect(taskStatusPatch('open')!.completed_at).toBeNull()
+    expect(taskStatusPatch('snoozed')!.completed_at).toBeNull()
   })
 
   it('carries a parseable due date and drops an unparseable one', () => {

@@ -125,10 +125,11 @@ export function taskStatusPatch(
   opts: { dueAt?: string | null; now?: number } = {},
 ): Record<string, unknown> | null {
   if (!TASK_STATUSES.includes(status)) return null
-  const patch: Record<string, unknown> = {
-    status,
-    updated_at: new Date(opts.now ?? Date.now()).toISOString(),
-  }
+  const stamp = new Date(opts.now ?? Date.now()).toISOString()
+  // A done to-do carries its completion stamp, and one moved back to open, doing or snoozed loses it
+  // (LIVE-4650): readers such as project-deals.ts count `completed_at !== null` as done, so a tick that
+  // wrote only `status` left the to-do open there.
+  const patch: Record<string, unknown> = { status, updated_at: stamp, completed_at: status === 'done' ? stamp : null }
   if (typeof opts.dueAt === 'string' && !Number.isNaN(Date.parse(opts.dueAt))) {
     patch.due_at = new Date(opts.dueAt).toISOString()
   }
