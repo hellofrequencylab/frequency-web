@@ -984,3 +984,17 @@ layout until a phone placement is set. The editor's handles live in `components/
 The older DOM index path keys (`0.1.2`) on the fifteen `EDITABLE_GRIDS` classes still render until they are migrated.
 A new block draws a layout root and names its elements; coverage and the remaining phases are tracked in the
 ledger (LIVE-2600).
+
+The Design tab's **Position and size** panel (`lib/sites/editor/element-position.ts`, rendered by the inspector when an
+element is picked) reads and writes the same placement for the current device: column, width, row, rows tall and
+height. A change runs through `placeElementWithoutOverlap`, so a sibling it lands on moves exactly as it would on a drop.
+The panel edits only a section that has been placed once; the first drag measures every element, so a lone number can
+never open the grid around unplaced siblings.
+
+The **pinned layer** (`lib/sites/element-pins.ts`, phase 3) stores `pins` beside `placements`: an anchor (four corners, four
+edge middles, centre) and a percent offset. The section becomes the positioning box and the element is drawn absolutely
+over it, from 601px up for desktop and tablet; on a phone only where a phone pin was set. A pinned element leaves the grid.
+**Publish checks** (phase 4, `lib/sites/editor/publish-checks.ts`) warn, never block, on a moved link or button drawn ahead
+of an element read before it (reading order follows the block's field order, which is the DOM order) and on every pinned
+element, whose contrast over what is behind it needs a person's look. The LIVE-2600 probe counts only files that register
+blocks and draw markup of their own; helper parts and the `dynamic.tsx` wrapper are named where they draw.
