@@ -130,7 +130,7 @@ export function outreachCapacityToday(slots: readonly OutreachMailboxSlot[], tod
 }
 
 /** EMAIL-113: how many days an inbox counts as "new" for the send order: warm-up weeks 1 and 2. */
-export const OUTREACH_WARMUP_PRIORITY_DAYS = 14
+const OUTREACH_WARMUP_PRIORITY_DAYS = 14
 
 /** EMAIL-113: true while any inbox is in its first two warm-up weeks (ramp day 1 to 14) today. Real replies
  *  are the strongest trust signal a new inbox can earn, so those weeks go first to the people most likely to
