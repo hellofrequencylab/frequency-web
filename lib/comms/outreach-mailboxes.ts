@@ -5,7 +5,14 @@
 // conditional update that re-asserts the count it read, and only one pass's update can match.
 
 import { createAdminClient } from '@/lib/supabase/admin'
-import { pacificDate, pickOutreachMailbox, type OutreachMailboxSlot } from '@/lib/comms/outreach-gmail-core'
+import {
+  OUTREACH_HEALTH_WINDOW_DAYS,
+  outreachInboxView,
+  pacificDate,
+  pickOutreachMailbox,
+  type OutreachInboxView,
+  type OutreachMailboxSlot,
+} from '@/lib/comms/outreach-gmail-core'
 
 /** One outreach_mailboxes row as this module reads it. */
 export interface OutreachMailboxRow {
@@ -210,6 +217,41 @@ export async function readOutreachMailboxHealth(address: string, sinceIso: strin
 export async function pauseOutreachMailbox(id: string): Promise<boolean> {
   try {
     const { data, error } = await table('outreach_mailboxes').update({ active: false }).eq('id', id).eq('active', true).select('id')
+    return !error && (data ?? []).length > 0
+  } catch {
+    return false
+  }
+}
+
+/** EMAIL-112: every inbox for the Automations panel, with today's sends and its last 14 days of bounces.
+ *  Null when the inbox list cannot be read; a bounce read fault leaves that inbox's counts null. */
+export async function loadOutreachInboxPanel(now: Date = new Date()): Promise<OutreachInboxView[] | null> {
+  const rows = await listOutreachMailboxes()
+  if (!rows) return null
+  const today = pacificDate(now)
+  const since = new Date(now.getTime() - OUTREACH_HEALTH_WINDOW_DAYS * 86_400_000).toISOString()
+  const health = await Promise.all(rows.map((r) => readOutreachMailboxHealth(r.address, since)))
+  return rows.map((r, i) =>
+    outreachInboxView(
+      {
+        id: r.id,
+        address: r.address,
+        active: r.active,
+        warmupStartedOn: r.warmup_started_on,
+        dailyCap: r.daily_cap,
+        sentToday: r.sent_on === today ? r.sent_today : 0,
+      },
+      health[i],
+      today,
+    ),
+  )
+}
+
+/** EMAIL-112: turn a paused inbox back on (active = true). The caller checks who may. True when the row
+ *  changed. */
+export async function resumeOutreachMailbox(id: string): Promise<boolean> {
+  try {
+    const { data, error } = await table('outreach_mailboxes').update({ active: true }).eq('id', id).eq('active', false).select('id')
     return !error && (data ?? []).length > 0
   } catch {
     return false

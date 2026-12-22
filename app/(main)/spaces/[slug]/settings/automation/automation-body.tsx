@@ -19,6 +19,9 @@ import { TemplatesPanel } from '@/components/spaces/automation/templates-panel'
 import { DealEnrollQueue } from '@/components/spaces/automation/deal-enroll-queue'
 import { HeldDripEmails } from '@/components/spaces/automation/held-drip-emails'
 import { PlatformFlows } from '@/components/spaces/automation/platform-flows'
+import { OutreachInboxes } from '@/components/spaces/automation/outreach-inboxes'
+import { loadOutreachInboxPanel } from '@/lib/comms/outreach-mailboxes'
+import { isJanitor } from '@/lib/core/roles'
 import { FunnelScorecard } from '@/components/spaces/automation/funnel-scorecard'
 import { listHeldDripEmails } from '@/lib/spaces/drip-held'
 import { CREATOR_CALL_SPACE_SLUG } from '@/lib/events/creator-call'
@@ -93,6 +96,7 @@ export async function AutomationBody({ slug }: { slug: string }) {
     : []
 
   const funnelScorecard = showPlatformFlows ? await loadFunnelScorecard().catch(() => null) : null
+  const outreachInboxes = showPlatformFlows ? await loadOutreachInboxPanel().catch(() => null) : null
 
   return (
     <>
@@ -110,6 +114,19 @@ export async function AutomationBody({ slug }: { slug: string }) {
               days before. Counts only, no names. Staff only, read only.
             </p>
             <FunnelScorecard card={funnelScorecard} />
+          </section>
+        )}
+
+        {/* OUTREACH INBOXES (EMAIL-112): the Gmail inboxes founder outreach sends from, their warm-up, today's
+            sends, 14-day bounces and paused state. Same staff-on-root gate; only a Janitor or Admin may resume. */}
+        {outreachInboxes && (
+          <section>
+            <SectionHeader title="Outreach inboxes" />
+            <p className="mb-3 text-body-sm text-muted">
+              The Gmail inboxes founder outreach sends from. New inboxes warm up slowly: 5 a day in week 1, 10 in
+              week 2, 20 in week 3, then 30. An inbox that bounces too much is paused until someone turns it back on.
+            </p>
+            <OutreachInboxes slug={space.slug} inboxes={outreachInboxes} canResume={isJanitor(caller?.webRole)} />
           </section>
         )}
 
