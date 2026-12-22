@@ -26,7 +26,7 @@ import {
   updateProfile, setStatus, deleteProfile, addNote, deleteNote, addTag, removeTag,
   addReminder, completeReminder, deleteReminder, briefContact,
 } from '../actions'
-import { buttonClasses } from '@/components/ui/button'
+import { Button, buttonClasses } from '@/components/ui/button'
 
 const lbl = 'block text-meta font-medium text-muted mb-1'
 
@@ -205,14 +205,14 @@ export function Detail({
       }
       actions={
         <>
-          <button
+          <Button
             type="button"
             onClick={() => setEditing((v) => !v)}
-            className="inline-flex items-center gap-1 rounded-control border border-border px-2.5 py-1.5 text-meta font-medium text-text transition-colors hover:bg-surface-elevated"
+            variant="secondary" size="xs"
           >
             {editing ? <X className="h-3.5 w-3.5" /> : <Pencil className="h-3.5 w-3.5" />}
             {editing ? 'Close' : 'Edit'}
-          </button>
+          </Button>
           <button
             type="button"
             disabled={pending}
@@ -484,14 +484,14 @@ function FollowUp({ contactId, reminders }: { contactId: string; reminders: Cont
               </p>
               {r.note && <p className="truncate text-meta text-muted">{r.note}</p>}
             </div>
-            <button
+            <Button
               type="button"
               disabled={pending}
               onClick={() => start(async () => { await completeReminder(r.id, contactId); router.refresh() })}
-              className="inline-flex items-center gap-1 rounded-control border border-border px-2 py-1 text-meta font-medium text-text transition-colors hover:bg-surface-elevated disabled:opacity-50"
+              variant="secondary" size="xs"
             >
               <Check className="h-3.5 w-3.5" /> Done
-            </button>
+            </Button>
             <button
               type="button"
               disabled={pending}

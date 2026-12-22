@@ -17,7 +17,7 @@ import type { FunnelOverride } from '@/lib/funnels/overrides'
 import FunnelInduction from '@/app/join/(induction)/induction'
 import { saveDefaultFunnelCopy, resetDefaultFunnelCopy } from './actions'
 import { saveFunnelVersion, renameFunnelSlug } from '@/app/(main)/pages/sequences/builder-actions'
-import { buttonClasses } from '@/components/ui/button'
+import { Button, buttonClasses } from '@/components/ui/button'
 import { SegmentedControl } from '@/components/ui/segmented-control'
 
 // Live-preview copy editor for a Funnel. Left: one section per beat with an
@@ -330,7 +330,7 @@ export function SplashCopyEditor({
                   onChange={(e) => { setPermalink(e.target.value); setRenameError(null) }}
                 />
               </div>
-              <button
+              <Button
                 type="button"
                 disabled={renaming || !permalink.trim() || permalink.trim() === slug}
                 onClick={() => {
@@ -345,10 +345,10 @@ export function SplashCopyEditor({
                     router.refresh()
                   })
                 }}
-                className="shrink-0 rounded-control border border-border-strong bg-surface px-3 py-2 text-body-sm font-semibold text-text transition-colors hover:bg-surface-elevated disabled:opacity-50"
+                variant="secondary" size="sm" className="shrink-0"
               >
                 {renaming ? 'Updating…' : 'Update permalink'}
-              </button>
+              </Button>
             </div>
             <p className="text-2xs text-muted">
               Changing this updates the funnel&apos;s link everywhere. Existing links to the old permalink will stop working.
@@ -552,15 +552,15 @@ export function SplashCopyEditor({
           )}
           {/* Reset-to-script only applies to the default template's override. */}
           {isDefault && (
-            <button
+            <Button
               type="button"
               onClick={reset}
               disabled={pending || !hasOverride}
               title={hasOverride ? 'Remove your saved edits and return to the built-in script' : 'No saved edits to remove'}
-              className="inline-flex items-center gap-1.5 rounded-control border border-border px-3 py-2 text-meta font-semibold text-muted transition-colors hover:bg-surface-elevated hover:text-text disabled:cursor-not-allowed disabled:opacity-40"
+              variant="secondary" size="xs"
             >
               <RotateCcw className="h-3.5 w-3.5" /> Reset to script
-            </button>
+            </Button>
           )}
           <button
             type="button"

@@ -1049,17 +1049,17 @@ function DetailDrawer({
                     >
                       Save changes
                     </button>
-                    <button
+                    <Button
                       type="button"
                       onClick={() => {
                         setOverride(null)
                         setVeraErr(null)
                         setReviewNote(null)
                       }}
-                      className="inline-flex items-center gap-1.5 rounded-card border border-border px-3 py-1.5 text-body-sm text-muted hover:bg-surface-elevated"
+                      variant="secondary" size="sm"
                     >
                       <Undo2 className="h-4 w-4" /> Revert
-                    </button>
+                    </Button>
                   </>
                 )}
               </div>
