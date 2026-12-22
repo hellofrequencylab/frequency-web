@@ -1,0 +1,20 @@
+{
+  "id": "LIVE-4630",
+  "title": "Move a block to the next section with the keyboard in the Space page builder rail",
+  "lane": "live",
+  "priority": "P2",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "docs/EDITOR-ARCHITECTURE.md",
+    "ref": "PROG-E6 still-open item: a keyboard way to cross sections in the Space page builder rail and the website Layers"
+  },
+  "detail": "BEFORE: in the Space page builder rail, Alt and Up or Down moved a block only inside its column and stopped at the end of it. A block could reach another section only by a mouse drag or a long press, so a keyboard user had no way across sections. FIX: Alt and Up from the first place of a column now moves the block to the end of the same column of the section above, and Alt and Down from the last place moves it to the start of the same column of the section below (the column number is clamped to the columns that section has). The place is named by a pure rule, sectionStepDrop in lib/entity-blocks/column-drop.ts; whether the block may land is the drag's own rule (dropMoveTarget, through the canvas model's dropTarget), and the move is the drag's dropAt, so it saves through the one draft write on both canvas stores. A column holding 12 blocks refuses and the live region says which column of which section is full; a move is said with the section it went to; focus stays on the block. The ordinary nudge inside a column is unchanged. The website Layers rail is not changed. No migration. Measured in jsdom only: no browser run and no screen reader pass.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/builder/LIVE-4630.mjs",
+    "note": "Runs sectionStepDrop and dropMoveTarget on a Space page, applies the step through moveNodeTo and the Space write guard, and reads the rail's wiring (section step before the nudge, dropTarget, dropAt, both said)."
+  },
+  "closed": "2026-12-22",
+  "wave": "W7"
+}

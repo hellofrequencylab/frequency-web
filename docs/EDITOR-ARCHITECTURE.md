@@ -808,6 +808,16 @@ someone else does.** Assign them or accept the slip.
 prerequisites with no owner at all. Those five are the ones that turn a phase from "in progress" into
 "blocked" once someone starts.
 
+**E6 note, a keyboard way across sections (LIVE-4630, under PROG-E6).** In the Space page builder rail
+(`components/entity-blocks/space-canvas/space-canvas-editor.tsx`), Alt and Up or Down still nudges a block
+inside its column; past the first or last place of the column it now crosses into the section above (the end
+of the same column) or below (the start of it), the column number clamped to what that section has. The place
+is named by the pure `sectionStepDrop` in `lib/entity-blocks/column-drop.ts`; whether the block lands is the
+drag's own rule (`dropMoveTarget`, via the canvas model's `dropTarget`), and the move is the drag's `dropAt`, so
+it goes through the one draft write on both canvas stores. A column holding 12 blocks refuses and the live
+region says which column of which section is full; a move is said with its section. The website Layers rail is
+not changed by this slice. Probe: `scripts/probes/builder/LIVE-4630.mjs`.
+
 ---
 
 ## 9. Sequencing collisions
