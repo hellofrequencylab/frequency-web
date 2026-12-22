@@ -1,0 +1,20 @@
+{
+  "id": "LIVE-4603",
+  "title": "Staff can see how many real people have reserved a Fifth Seat, by day and by whose link",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "app/(main)/admin/fifth-seat/page.tsx",
+    "ref": "owner 2026-12-21: \"Give me a fully phased development plan\" and \"build it out\" (Fifth Seat build handoff, package 7 of 10: the tally in the Console)"
+  },
+  "detail": "FOUND 2026-12-21: nothing showed staff how many people had reserved a Fifth Seat, so the Reserve test had no number to read. Fix: a Console page at /admin/fifth-seat, Site Admin and up, with one leaf under Business in the Console menu (lib/nav/studio.ts). One number counts: confirmed, real people who hold a place in line, against the line of 300, with a progress track. Staff, test accounts, system accounts, sign-ups that never confirmed an address and holders with no class on record are shown beside it and never added in, and seats that were let go are shown as let go. When the sign-in records cannot be read, the page says beside the number that test and unconfirmed accounts may be counted as real. The page also shows whether reservations are open and where the gate is written; reservations by Pacific day; reservations by whose link people first arrived on, for staff eyes only (nothing orders inviters where a member can see it, and nobody earns anything for inviting); how many presses of Reserve were recorded over the last 30 days beside how many people reserved (the page says plainly that these are signed-in presses: a signed-out visitor's Reserve is a plain link into joining, so that tap is never recorded and the numbers cannot show how many visitors left before joining); the newest 100 seats with name, time, link, class and status and no email address; and the slot for the read at a cut-off. The arithmetic is pure and lives in lib/fifth-seat/tally.ts. Every read goes through lib/fifth-seat/reservations.ts, and a read that fails goes to the Console's error page rather than showing a zero that would read as a count. Proofs: lib/fifth-seat/tally.test.ts (one real, one staff, one test and one unconfirmed reservation show a count of 1; a seat that was let go is not counted; a holder with no class is not counted; a reservation late in the evening Pacific time lands on that day; by inviter counts only real people who hold a place) and app/(main)/admin/fifth-seat/page.test.tsx, which renders the page with its reads stubbed (the same four reservations read 1 of 300 with the other three beside it; nothing is read when the gate refuses; a failed read throws; no address is printed). No migration. A reservation takes no money and nothing on the page does either. The page's route is added to the generated member route list (lib/security/member-routes.generated.ts).",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/live-4603-fifth-seat-tally.mjs",
+    "note": "Passes once the page exists behind the admin gate, takes its headline number from the real class through the tally module and never from a row count, imports no database client, and has exactly one Site Admin leaf under Business in the Console menu."
+  },
+  "closed": "2026-12-21",
+  "wave": "W7"
+}
