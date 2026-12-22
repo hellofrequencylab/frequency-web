@@ -1,0 +1,16 @@
+{
+  "id": "PERF-002",
+  "patch": {
+    "status": "done",
+    "closed": "2026-12-22",
+    "verify": {
+      "kind": "cmd",
+      "cmd": "node -e 'const s=require(\"fs\").readFileSync(\"supabase/migrations/20270346028300_space_email_policy_initplan_and_fk_indexes.sql\",\"utf8\");const ok=s.includes(\"space_email_identities_domain_space_idx\")&&(s.match(/\\(select auth\\.uid\\(\\)\\)/g)||[]).length>=3;process.exit(ok?0:1)'",
+      "checked": "2026-12-22",
+      "note": "Passes while the shipped migration keeps the composite index and the three scalar auth.uid() policies. Live advisor and pg_policies were also clean on 2026-12-22."
+    }
+  },
+  "append": {
+    "detail": "\n\n2026-12-22 premise re-test (read-only, Frequency Community). EXPIRED, closed: the work shipped under SCAN-1185. supabase/migrations/20270346028300_space_email_policy_initplan_and_fk_indexes.sql rewrites the three owner-read policies to (select auth.uid()) with the ownership join intact and adds space_email_identities_domain_space_idx and space_email_reply_aliases_conversation_space_idx. Production pg_policies shows all three policies with ( SELECT auth.uid() AS uid). The live performance advisor today has no auth_rls_initplan finding at all and no unindexed_foreign_keys finding on any space_email table (its one unindexed FK is space_room_reservations, not this row). The 2026-10-26 ruling against an index is moot: the index exists."
+  }
+}
