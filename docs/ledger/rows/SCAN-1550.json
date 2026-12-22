@@ -1,0 +1,17 @@
+{
+  "id": "SCAN-1550",
+  "patch": {
+    "status": "done",
+    "closed": "2026-12-22",
+    "verify": {
+      "kind": "cmd",
+      "cmd": "node scripts/probes/scan-1550-profile-welcome-contrast.mjs",
+      "checked": "2026-12-22",
+      "evidence": "Fails on main, passes after. The profile welcome eyebrow uses full-strength text-broadcast-strong instead of the 80 percent tint, so it clears 4.5:1 on the pink card."
+    }
+  },
+  "append": {
+    "detail": "\n\nFIXED 2026-12-22: The profile welcome eyebrow uses full-strength text-broadcast-strong instead of the 80 percent tint, so it clears 4.5:1 on the pink card."
+  },
+  "wave": "W7"
+}

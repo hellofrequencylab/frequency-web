@@ -12,6 +12,7 @@ import { Dialog } from '@/components/ui/dialog'
 import type { LibraryImagePick } from '@/lib/library/store'
 import { listShowCoverImagesAction } from './actions'
 import { Input } from '@/components/ui/field'
+import { Button } from '@/components/ui/button'
 
 export interface CoverPick {
   id: string
@@ -60,14 +61,14 @@ export function ShowCoverPicker({
           </span>
         )}
         <div className="flex flex-wrap items-center gap-2">
-          <button
+          <Button
             type="button"
             onClick={() => setOpen(true)}
             disabled={disabled}
-            className="inline-flex items-center gap-1.5 rounded-control border border-border bg-surface px-2.5 py-1.5 text-meta font-semibold text-text transition-colors hover:border-border-strong disabled:opacity-50"
+            variant="secondary" size="xs"
           >
             <ImageIcon className="h-3.5 w-3.5" aria-hidden /> {value ? 'Change cover' : 'Choose cover art'}
-          </button>
+          </Button>
           {value && (
             <button
               type="button"

@@ -460,13 +460,13 @@ export function Creator({ userId, canSeed = false }: { userId: string; canSeed?:
 
         <div className="flex items-center justify-between gap-3">
           {!unreadable ? (
-            <button
+            <Button
               type="button"
               onClick={retake}
-              className="inline-flex items-center gap-1.5 rounded-control border border-border-strong px-4 py-2 text-body-sm font-medium text-text transition-colors hover:bg-surface-elevated"
+              variant="secondary" size="sm"
             >
               <RefreshCw className="h-4 w-4" /> Retake
-            </button>
+            </Button>
           ) : (
             <span />
           )}
@@ -533,13 +533,13 @@ export function Creator({ userId, canSeed = false }: { userId: string; canSeed?:
           >
             <Camera className="h-4 w-4" /> Take a photo
           </Button>
-          <button
+          <Button
             type="button"
             onClick={() => galleryRef.current?.click()}
-            className="inline-flex items-center gap-1.5 rounded-control border border-border-strong px-4 py-2 text-body-sm font-medium text-text transition-colors hover:bg-surface-elevated"
+            variant="secondary" size="sm"
           >
             <Upload className="h-4 w-4" /> Upload an image
-          </button>
+          </Button>
         </div>
       </div>
 
@@ -565,14 +565,14 @@ export function Creator({ userId, canSeed = false }: { userId: string; canSeed?:
 
       <div className="flex flex-wrap items-center justify-end gap-2">
         {canSeed && (
-          <button
+          <Button
             type="button"
             onClick={sendToBoard}
             disabled={files.length === 0}
-            className="inline-flex items-center gap-1.5 rounded-control border border-border-strong px-4 py-2 text-body-sm font-medium text-text transition-colors hover:bg-surface-elevated disabled:opacity-40"
+            variant="secondary" size="sm"
           >
             <ClipboardList className="h-4 w-4" /> Send to the review board
-          </button>
+          </Button>
         )}
         <Button
           type="button"

@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { Share2, Check } from 'lucide-react'
+import { Button } from '@/components/ui/button'
 
 // Public share affordance for /discover detail pages. A warm visitor who likes
 // what they're reading is the cheapest source of the next visitor: handing them a
@@ -56,10 +57,10 @@ export function ShareButton({
   }
 
   return (
-    <button
+    <Button
       type="button"
       onClick={onShare}
-      className="inline-flex shrink-0 items-center justify-center gap-2 rounded-control border border-border bg-surface px-4 py-2.5 text-body-sm font-semibold text-text transition-colors hover:bg-surface-elevated"
+      variant="secondary" size="sm" className="shrink-0"
     >
       {copied ? (
         <Check className="h-4 w-4 text-success" aria-hidden />
@@ -67,6 +68,6 @@ export function ShareButton({
         <Share2 className="h-4 w-4" aria-hidden />
       )}
       {copied ? 'Link copied' : label}
-    </button>
+    </Button>
   )
 }

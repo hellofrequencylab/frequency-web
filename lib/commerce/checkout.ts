@@ -1438,3 +1438,24 @@ export async function deliveriesForSession(sessionId: string): Promise<OrderDeli
   for (const r of (data ?? []) as { id: string }[]) out.push(...(await readOrderDeliveries(db(), r.id)))
   return out
 }
+
+/**
+ * What each of a buyer's paid orders hands over, keyed by order id, for /orders (SCAN-1495). Every
+ * download from our Storage is signed afresh on each visit, so an expired link in the receipt email
+ * costs the buyer one visit here. The ids are the buyer's own: the caller lists them with
+ * listOrdersForBuyer, which is scoped to the signed-in profile. Fail-soft per order.
+ */
+export async function deliveriesForOrders(orderIds: string[]): Promise<Map<string, OrderDelivery[]>> {
+  const out = new Map<string, OrderDelivery[]>()
+  await Promise.all(
+    [...new Set(orderIds)].slice(0, 50).map(async (id) => {
+      try {
+        const d = await readOrderDeliveries(db(), id)
+        if (d.length) out.set(id, d)
+      } catch (e) {
+        console.error('[commerce] could not read an order hand-over for /orders', { orderId: id, e })
+      }
+    }),
+  )
+  return out
+}

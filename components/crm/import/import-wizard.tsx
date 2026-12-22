@@ -609,15 +609,15 @@ export function ImportWizard({
               custom field is kept on the contact, and you can rename it or reuse one you already have. Nothing is thrown away.
               Or let Vera take a pass.
             </p>
-            <button
+            <Button
               type="button"
               onClick={askVera}
               disabled={busy}
-              className="mt-3 inline-flex items-center gap-1.5 rounded-control border border-border-strong px-3 py-1.5 text-meta font-semibold text-text transition-colors hover:bg-surface-elevated disabled:opacity-40"
+              variant="secondary" size="xs" className="mt-3"
             >
               {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Sparkles className="h-3.5 w-3.5 text-primary-strong" />}
               Ask Vera to match them
-            </button>
+            </Button>
           </div>
 
           <div className="overflow-x-auto rounded-card border border-border">
@@ -823,22 +823,22 @@ export function ImportWizard({
           action={
             <div className="flex flex-wrap items-center justify-center gap-2">
               {!undone && result.created > 0 && (
-                <button
+                <Button
                   type="button"
                   onClick={undo}
                   disabled={busy}
-                  className="inline-flex items-center gap-2 rounded-control border border-border-strong px-4 py-2 text-body-sm font-semibold text-text transition-colors hover:bg-surface-elevated disabled:opacity-40"
+                  variant="secondary" size="sm"
                 >
                   {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Undo2 className="h-4 w-4" />} Undo this import
-                </button>
+                </Button>
               )}
-              <button
+              <Button
                 type="button"
                 onClick={() => { setStep('upload'); setSource(null); setImportId(null); setMapping([]); setValidation(null); setResult(null); setUndone(false); setBanner(null); setFilename(''); setPasted(''); setShowPaste(false); setQueue([]); setAttested(false); }}
-                className="inline-flex items-center gap-2 rounded-control border border-border-strong px-4 py-2 text-body-sm font-semibold text-text transition-colors hover:bg-surface-elevated"
+                variant="secondary" size="sm"
               >
                 <UploadCloud className="h-4 w-4" /> Import another file
-              </button>
+              </Button>
             </div>
           }
         />

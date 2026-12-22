@@ -106,16 +106,16 @@ function MatchRow({
         >
           <UserRoundCheck className="h-3.5 w-3.5" /> Merge
         </Button>
-        <button
+        <Button
           type="button"
           onClick={dismiss}
           disabled={pending}
           aria-label="Dismiss"
           title="Not the same person"
-          className="inline-flex items-center rounded-control border border-border px-2 py-1.5 text-meta text-muted transition-colors hover:text-text disabled:opacity-50"
+          variant="secondary" size="xs"
         >
           <X className="h-3.5 w-3.5" />
-        </button>
+        </Button>
       </div>
     </li>
   )

@@ -370,13 +370,13 @@ export function CreateStudio({ recraftEnabled }: { recraftEnabled: boolean }) {
           </button>
 
           {svg && engine === 'vera' && (
-            <button
+            <Button
               type="button"
               onClick={reset}
-              className="inline-flex items-center gap-1.5 rounded-card border border-border px-3 py-2 text-body-sm text-muted hover:bg-surface-elevated"
+              variant="secondary" size="sm"
             >
               <RotateCcw className="h-4 w-4" /> Clear
-            </button>
+            </Button>
           )}
           {msg && <span className="text-body-sm text-signal-strong">{msg}</span>}
         </div>

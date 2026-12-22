@@ -2,14 +2,16 @@ import { formatDateMedium } from '@/lib/format-date'
 import { redirect } from 'next/navigation'
 import { headers } from 'next/headers'
 import Link from 'next/link'
-import { Receipt, Truck } from 'lucide-react'
+import { Download, ExternalLink, Receipt, Truck } from 'lucide-react'
 import { MembersBody } from '@/components/frequency/members/shared/members-body'
 import { MemberHead } from '@/components/frequency/members/shared/member-head'
 import { EmptyState } from '@/components/ui/empty-state'
 import '@/app/themes/active/members-market'
 import { getMyProfileId } from '@/lib/auth'
 import { rateLimitOk } from '@/lib/rate-limit'
-import { recordCommerceOrderFromSessionId } from '@/lib/commerce/checkout'
+import { deliveriesForOrders, recordCommerceOrderFromSessionId } from '@/lib/commerce/checkout'
+import type { OrderDelivery } from '@/lib/commerce/digital-delivery'
+import { DOWNLOAD_LINK_DAYS, hasExpiringDownload } from '@/lib/commerce/download-links'
 import { listMyEventTickets, type MyTicket } from '@/lib/events/my-tickets'
 import { formatEventDate } from '@/lib/utils'
 import { listOrdersForBuyer, sellerNames, sellerNameKey, type CommerceOrder } from '@/lib/commerce/orders'
@@ -73,6 +75,28 @@ function lineGroups(order: CommerceOrder, names: Map<string, string>): { key: st
   return [...groups.values()]
 }
 
+/** A paid digital order's download or link, signed afresh on every visit (SCAN-1495), so an expired
+ *  link in the receipt email costs the buyer one visit here. */
+function HandoverLines({ deliveries }: { deliveries: OrderDelivery[] }) {
+  const links = deliveries.filter((d) => (d.mode === 'download' || d.mode === 'link') && d.url)
+  if (!links.length) return null
+  return (
+    <>
+      {links.map((d, i) => (
+        <p key={`${d.title}-${i}`} data-order-handover={d.mode} className="mk-order-info">
+          {d.mode === 'download' ? <Download className="h-4 w-4 shrink-0" aria-hidden /> : <ExternalLink className="h-4 w-4 shrink-0" aria-hidden />}
+          <a href={d.url} target="_blank" rel="noreferrer">
+            {d.mode === 'download' ? `Download ${d.title}` : d.label || `Open ${d.title}`}
+          </a>
+        </p>
+      ))}
+      {hasExpiringDownload(links) && (
+        <p className="mk-order-info">This download link works for {DOWNLOAD_LINK_DAYS} days. Come back here for a fresh one.</p>
+      )}
+    </>
+  )
+}
+
 /** Where a shipment stands, with its carrier and tracking link. */
 function ShippingLine({ status, f }: { status: FulfillmentStatus; f: OrderFulfilment }) {
   return (
@@ -98,9 +122,12 @@ function OrderCard({
   names,
   messaging,
   reviews,
+  deliveries,
 }: {
   order: CommerceOrder
   dispute: CommerceDispute | null
+  /** What a paid digital order hands over, signed afresh for this visit (SCAN-1495). */
+  deliveries: OrderDelivery[]
   names: Map<string, string>
   /** Order messages are on (the cart switch, DEF-ETSY P6). */
   messaging: boolean
@@ -175,6 +202,7 @@ function OrderCard({
         </div>
       ))}
       {shippingState && !byShare && <ShippingLine status={order.fulfillmentStatus} f={order.fulfilment} />}
+      {disputable && <HandoverLines deliveries={deliveries} />}
       <div className="mk-order-total">
         <span>Total</span>
         <span>{usd(order.amountCents, order.currency)}</span>
@@ -221,7 +249,7 @@ export default async function OrdersPage({
   }
   const orders = await listOrdersForBuyer(profileId)
   const messaging = cartEnabled()
-  const [disputes, names, tickets, reviews] = await Promise.all([
+  const [disputes, names, tickets, reviews, handovers] = await Promise.all([
     disputesForOrders(orders.map((o) => o.id)),
     // Seller names only for split orders, the one card that labels its lines by seller.
     sellerNames(orders.filter((o) => o.fundsFlow === 'separate').flatMap((o) => o.items.flatMap((it) => (it.seller ? [it.seller] : [])))),
@@ -229,6 +257,12 @@ export default async function OrdersPage({
     listMyEventTickets(profileId),
     // The buyer's own reviews of what they bought, so each line offers "Edit your review" (LIVE-3316).
     myReviewsFor(profileId, orders.flatMap((o) => o.items.flatMap((it) => (it.productId ? [it.productId] : [])))),
+    // Downloads and links on paid digital orders, signed afresh on every visit (SCAN-1495).
+    deliveriesForOrders(
+      orders
+        .filter((o) => (o.status === 'paid' || o.status === 'fulfilled') && o.items.some((it) => it.productKind === 'digital'))
+        .map((o) => o.id),
+    ),
   ])
 
   const count = orders.length + tickets.length
@@ -276,7 +310,7 @@ export default async function OrdersPage({
         <section className="mk-orders" aria-label="Orders">
           {tickets.length > 0 ? <h2 className="mk-orders-h">Orders</h2> : null}
           {orders.map((o) => (
-            <OrderCard key={o.id} order={o} dispute={disputes.get(o.id) ?? null} names={names} messaging={messaging} reviews={reviews} />
+            <OrderCard key={o.id} order={o} dispute={disputes.get(o.id) ?? null} names={names} messaging={messaging} reviews={reviews} deliveries={handovers.get(o.id) ?? []} />
           ))}
         </section>
       )}

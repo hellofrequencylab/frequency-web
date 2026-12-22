@@ -91,13 +91,13 @@ export function FrequencyJourneys({ journeys }: { journeys: JourneyPlan[] }) {
       {journeys.length > 0 && (
         <DirSection label="Why a Journey" title="Small practices, kept up, with company.">
           <div className="blocks">
-            <div className="block">
+            <div className="block fq-block">
               <h3>See the next step.</h3>
               <p>
                 A Journey puts Practices in an order you can follow. Look at the next step and choose a time that fits your day.
               </p>
             </div>
-            <div className="block">
+            <div className="block fq-block">
               <h3>Try it with your Circle.</h3>
               <p>Choose a Journey with your Circle and make time to talk about what you tried. You can each take part at your own pace.</p>
             </div>

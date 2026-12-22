@@ -100,13 +100,13 @@ function PersonaCard({ row }: { row: PersonaRow }) {
 
         {seq ? (
           <>
-            <button
+            <Button
               onClick={toggle}
               disabled={pending}
-              className="rounded-md border border-border px-2 py-1 text-meta font-semibold text-muted transition-colors hover:text-text disabled:opacity-60"
+              variant="secondary" size="xs"
             >
               {seq.enabled ? 'Pause' : 'Resume'}
-            </button>
+            </Button>
             <button onClick={() => setOpen((o) => !o)} className="text-subtle hover:text-text" aria-label="Toggle steps">
               {open ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
             </button>
@@ -216,9 +216,9 @@ function StepEditor({ step, index }: { step: StepRowData; index: number }) {
           <button onClick={() => setDesigning((d) => !d)} aria-pressed={designing} className={`inline-flex items-center gap-1 rounded-md border px-2 py-1 text-2xs transition-colors ${designing ? 'border-primary text-primary-strong' : 'border-border text-muted hover:text-text'}`}>
             <LayoutTemplate className="h-3 w-3" /> Design
           </button>
-          <button onClick={toggle} disabled={pending} className="rounded-md border border-border px-2 py-1 text-2xs text-muted hover:text-text disabled:opacity-60">{step.enabled ? 'Disable' : 'Enable'}</button>
-          <button onClick={() => setEditing(true)} className="rounded-md border border-border px-2 py-1 text-2xs text-muted hover:text-text">Edit</button>
-          <button onClick={remove} disabled={pending} className="rounded-md border border-border px-2 py-1 text-muted hover:text-danger disabled:opacity-60" aria-label="Delete step"><Trash2 className="h-3 w-3" /></button>
+          <Button onClick={toggle} disabled={pending} variant="secondary" size="xs">{step.enabled ? 'Disable' : 'Enable'}</Button>
+          <Button onClick={() => setEditing(true)} variant="secondary" size="xs">Edit</Button>
+          <Button onClick={remove} disabled={pending} variant="dangerOutline" size="xs" aria-label="Delete step"><Trash2 className="h-3 w-3" /></Button>
         </div>
       </div>
       {error && <p role="alert" className="text-meta text-danger">{error}</p>}

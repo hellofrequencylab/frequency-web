@@ -236,15 +236,15 @@ export function SpacePublishFab({
         </span>
 
         {/* Undo — pops the shared store's history stack; disabled when there is nothing to undo. */}
-        <button
+        <Button
           type="button"
           onClick={() => store.undo()}
           disabled={!canUndo}
           aria-label="Undo the last change"
-          className="inline-flex items-center gap-1.5 rounded-control border border-border px-2.5 py-1.5 text-meta font-semibold text-text transition-colors hover:bg-surface-elevated disabled:opacity-40"
+          variant="secondary" size="xs"
         >
           <Undo2 className="h-3.5 w-3.5" aria-hidden /> Undo
-        </button>
+        </Button>
 
         {/* Visible on network — the preferences.profilePublished control, as an accessible switch. */}
         <button
@@ -300,14 +300,14 @@ export function SpacePublishFab({
               Discard
             </Button>
           )}
-          <button
+          <Button
             type="button"
             onClick={onSaveDraft}
             title="Come back later"
-            className="inline-flex items-center rounded-control border border-border px-4 py-2 text-body-sm font-bold text-text transition-colors hover:bg-surface-elevated"
+            variant="secondary" size="sm"
           >
             Save draft
-          </button>
+          </Button>
           <Button
             type="button"
             onClick={() => void onPublish()}

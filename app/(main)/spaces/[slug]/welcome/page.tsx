@@ -50,7 +50,7 @@ export default async function FounderWelcomePage({ params }: { params: Promise<{
       : [
           `${label} from ${FOUNDING_YEAR.yearStartsLabel} to ${FOUNDING_YEAR.yearEndsLabel}. Free until then.`,
           ...(stage === 'live'
-            ? ['The Business of Community course, live from January 7.']
+            ? ['The Business of Community course, live from February 4.']
             : stage === 'recordings'
               ? ['The Business of Community recordings and a seat in the next live run.']
               : []),

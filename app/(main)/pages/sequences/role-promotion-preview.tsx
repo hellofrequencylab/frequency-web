@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { Eye } from 'lucide-react'
 import type { Walkthrough } from '@/lib/walkthroughs'
 import { WalkthroughLightbox } from '@/components/walkthroughs/walkthrough-lightbox'
+import { Button } from '@/components/ui/button'
 
 // Operator preview of a role-promotion tour on /pages/sequences. Opens the SAME
 // member-facing lightbox the member sees, in previewOnly mode so finishing doesn't
@@ -14,13 +15,13 @@ export function RolePromotionPreview({ walkthrough }: { walkthrough: Walkthrough
   const [open, setOpen] = useState(false)
   return (
     <>
-      <button
+      <Button
         type="button"
         onClick={() => setOpen(true)}
-        className="mt-3 inline-flex items-center gap-1.5 self-start rounded-control border border-border px-2.5 py-1.5 text-meta font-semibold text-muted transition-colors hover:bg-surface-elevated hover:text-text"
+        variant="secondary" size="xs" className="mt-3 self-start"
       >
         <Eye className="h-3.5 w-3.5" aria-hidden /> Preview
-      </button>
+      </Button>
       {open && (
         <WalkthroughLightbox walkthrough={walkthrough} previewOnly onClose={() => setOpen(false)} />
       )}

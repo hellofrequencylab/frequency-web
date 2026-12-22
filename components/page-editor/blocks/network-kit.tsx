@@ -84,8 +84,9 @@ export function Head({ p, metadata, button, center = false, kicker = true }: { p
   )
 }
 
-/** One block's frame: the band (paper or sand, with the design's wavy top edge) and the layout field's spacing. */
-export function Band({ kind, p, variant, pad, vis, className, children, root = false }: { kind: string; p: Props; variant?: string; pad?: string; vis?: string; className?: string; children: ReactNode; root?: boolean }) {
+/** One block's frame: the band (paper or sand, with the design's wavy top edge) and the layout field's spacing. A block
+ *  whose rows sit straight in the band (no Section column) passes `data-el-root`, and the band is its layout root. */
+export function Band({ kind, p, variant, pad, vis, className, children, 'data-el-root': root = false }: { kind: string; p: Props; variant?: string; pad?: string; vis?: string; className?: string; children: ReactNode; 'data-el-root'?: boolean }) {
   return (
     <section data-nk={kind} data-variant={variant} className={cls('nk-band', str(p.band) === 'sand' && 'nk-band--sand', className, pad, vis)} data-el-root={root ? '' : undefined}>
       {children}

@@ -53,15 +53,15 @@ export function AcceptDeclineButtons({ requesterId }: { requesterId: string }) {
           <Check className="w-3.5 h-3.5" />
           Accept
         </Button>
-        <button
+        <Button
           type="button"
           disabled={isPending}
           onClick={() => run(() => declineFriendRequest(requesterId))}
-          className="flex items-center gap-1.5 rounded-control border border-border-strong px-3 py-1.5 text-meta font-medium text-muted hover:bg-surface-elevated disabled:opacity-50 transition-colors"
+          variant="secondary" size="xs"
           aria-label="Decline"
         >
           <X className="w-3.5 h-3.5" />
-        </button>
+        </Button>
       </div>
       <ActionError error={error} />
     </div>

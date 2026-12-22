@@ -93,7 +93,7 @@ function ServicesBlock({ p, metadata, pad, vis }: Common) {
   const rows = arr(p.rows).filter((r) => str(r.title))
   if (!rows.length) return null
   return (
-    <Band kind="inner-services" p={p} pad={pad} vis={vis} root>
+    <Band kind="inner-services" p={p} pad={pad} vis={vis} data-el-root>
       {rows.map((r, i) => {
         const src = img(r.image)
         const to = str(r.ctaLabel) ? hrefOf(str(r.ctaHref), metadata) : null

@@ -13,7 +13,8 @@ const help = read('content/help/spaces/beta-pricing.md')
 if (/Seats taken by Founders|`\$\{shown\} of \$\{cap\}`|\$\{left\} left\./.test(offer)) bad.push('/offer still shows a running Founder seat count')
 if (!/February 1, 2027 to January 31, 2028/.test(help)) bad.push('the help article does not state the paid year')
 if (!/15-minute setup call/.test(help)) bad.push('the help article does not state the setup call')
-if (!/recordings and a seat in the next live run/.test(help)) bad.push('the help article does not state the January workshop stage')
+// LIVE-4611 folded the January recordings stage into one live run (pay by January 31, live from February 4).
+if (!/recordings and a seat in the next live run|a seat in the live run[^\n]*when you pay by January 31/.test(help)) bad.push('the help article does not state the workshop stage')
 if (!/full refund any time before February 1, 2027/i.test(help)) bad.push('the help article does not state the refund')
 
 if (bad.length) {

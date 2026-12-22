@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { CalendarPlus, Check, Copy } from 'lucide-react'
+import { Button } from '@/components/ui/button'
 
 // Client menu for "Subscribe to calendar" (Events B-4 personal feed + EC2 public space feed). Pure
 // presentation over a feed URL (resolved server-side) — a button that opens a small panel with copy +
@@ -80,14 +81,14 @@ export function CalendarSubscribeMenu({
               >
                 Add to Google Calendar
               </a>
-              <button
+              <Button
                 type="button"
                 onClick={copy}
-                className="inline-flex items-center justify-center gap-2 rounded-control border border-border px-3 py-2 text-body-sm font-medium text-muted transition-colors hover:bg-surface-elevated hover:text-text"
+                variant="secondary" size="sm"
               >
                 {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
                 {copied ? 'Copied' : 'Copy link'}
-              </button>
+              </Button>
             </div>
           </div>
         </>

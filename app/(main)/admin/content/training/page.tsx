@@ -74,7 +74,7 @@ export default async function AdminContentTrainingPage() {
             that tier&apos;s source set below, ready to link as a step.
           </p>
           {!canEdit && (
-            <p className="mt-2 text-meta text-subtle">
+            <p className="mt-2 text-meta text-muted">
               Editing needs community staff write access. You can read every path here.
             </p>
           )}

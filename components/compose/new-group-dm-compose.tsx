@@ -203,18 +203,18 @@ function ResultRow({
         </Button>
       )}
       {status === 'none' && !requested && (
-        <button
+        <Button
           type="button"
           disabled={requestPending}
           onClick={() => startRequest(async () => {
             await sendFriendRequest(result.id)
             setRequested(true)
           })}
-          className="shrink-0 inline-flex items-center gap-1 rounded-md border border-border-strong px-2 py-1 text-2xs font-medium text-muted hover:border-primary hover:text-primary-strong disabled:opacity-50 transition-colors"
+          variant="secondary" size="xs" className="shrink-0"
         >
           <UserPlus className="w-3 h-3" />
           Add Friend
-        </button>
+        </Button>
       )}
       {(status === 'pending_outgoing' || requested) && (
         <span className="shrink-0 inline-flex items-center gap-1 rounded-md border border-border px-2 py-1 text-2xs text-muted">
