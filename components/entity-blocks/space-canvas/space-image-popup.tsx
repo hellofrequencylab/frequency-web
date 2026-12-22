@@ -125,13 +125,13 @@ export function SpaceImagePopup({
             )}
           </div>
 
-          <button
+          <Button
             type="button"
             onClick={() => setLoomOpen(true)}
-            className="flex w-full items-center justify-center gap-1.5 rounded-control border border-border bg-surface px-3 py-2 text-body-sm font-semibold text-muted transition-colors hover:border-primary hover:text-text"
+            variant="secondary" size="sm" className="w-full"
           >
             <ImagePlus className="h-4 w-4" aria-hidden /> Choose from your Loom
-          </button>
+          </Button>
           <LoomPicker
             open={loomOpen}
             onClose={() => setLoomOpen(false)}

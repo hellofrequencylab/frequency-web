@@ -4,6 +4,7 @@ import { useState, useTransition } from 'react'
 import { deleteAccountAction } from './actions'
 import { isError } from '@/lib/action-result'
 import type { SpacePlanEndedByDelete } from '@/lib/account'
+import { Button } from '@/components/ui/button'
 
 // Danger zone: permanent, self-serve account deletion (App Store requirement).
 // Guarded by a type-to-confirm so it can't be triggered accidentally.
@@ -33,7 +34,7 @@ export function DeleteAccount({ paidSpaces = [] }: { paidSpaces?: SpacePlanEnded
           aria-label="Type DELETE to confirm"
           className="rounded-control border border-border bg-surface px-3 py-1.5 text-body-sm text-text placeholder:text-subtle"
         />
-        <button
+        <Button
           disabled={!armed || pending}
           onClick={() =>
             start(async () => {
@@ -41,10 +42,10 @@ export function DeleteAccount({ paidSpaces = [] }: { paidSpaces?: SpacePlanEnded
               if (r && isError(r)) setErr(r.error)
             })
           }
-          className="rounded-control bg-danger text-on-danger px-4 py-1.5 text-body-sm font-semibold disabled:opacity-50"
+          variant="danger" size="sm"
         >
           {pending ? 'Deleting…' : 'Delete account'}
-        </button>
+        </Button>
       </div>
       {err && <p className="mt-2 text-meta text-danger">{err}</p>}
     </div>

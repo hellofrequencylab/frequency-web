@@ -233,12 +233,12 @@ function NodeCard({
                 )}
               </div>
             </div>
-            <button
+            <Button
               onClick={() => setEditing((v) => !v)}
-              className="inline-flex items-center gap-1 rounded-md border border-border px-2 py-1 text-meta text-muted hover:text-text hover:bg-surface-elevated transition-colors shrink-0"
+              variant="secondary" size="xs" className="shrink-0"
             >
               <Pencil className="w-3 h-3" /> {editing ? 'Close' : 'Edit'}
-            </button>
+            </Button>
           </div>
 
           <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-meta text-muted">
@@ -262,13 +262,13 @@ function NodeCard({
             >
               <Download className="w-3 h-3" /> SVG
             </a>
-            <button
+            <Button
               onClick={copyLink}
-              className="inline-flex items-center gap-1 rounded-md border border-border px-2 py-1 text-meta text-muted hover:text-text hover:bg-surface-elevated transition-colors"
+              variant="secondary" size="xs"
             >
               {copied ? <Check className="w-3 h-3 text-success" /> : <Copy className="w-3 h-3" />}
               {copied ? 'Copied' : 'Link'}
-            </button>
+            </Button>
             {/* A tag holds the placard URL: the same signed link plus `&m=nfc` (the default tagMedium),
                 so a tap is counted apart from a scan. Same string as signedPlacardUrl(node.id). */}
             <NfcWriter url={node.url} />
@@ -312,13 +312,13 @@ function NodeCard({
               >
                 {node.active ? 'Retire' : 'Re-activate'}
               </button>
-              <button
+              <Button
                 onClick={remove}
                 disabled={pending}
-                className="inline-flex items-center gap-1 rounded-md border border-border px-2 py-1 text-meta text-muted transition-colors hover:text-danger disabled:opacity-60"
+                variant="dangerOutline" size="xs"
               >
                 <Trash2 className="h-3 w-3" /> Delete
-              </button>
+              </Button>
             </div>
           </div>
           {error && (

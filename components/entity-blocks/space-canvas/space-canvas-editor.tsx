@@ -17,6 +17,7 @@ import { MAX_STACK, type ColumnDrop } from '@/lib/entity-blocks/node-ops'
 import { SegmentedControl } from '@/components/ui/segmented-control'
 import { DeviceSwitcher, NodeDeviceNotes } from '@/components/entity-blocks/node-device-controls'
 import { BUILDER_DEVICE_WIDTH } from '@/lib/builder/state'
+import { Button } from '@/components/ui/button'
 
 // THE ON-CANVAS WYSIWYG SPACE PAGE EDITOR — the space mirror of the Email Studio canvas editor. A two-pane
 // surface over the SHARED entity-layout store (same provider, seed, debounced save + sanitize as the
@@ -740,15 +741,15 @@ function AddBlockPalette({
       </div>
       <div className="flex flex-wrap gap-1.5">
         {addable.map((b) => (
-          <button
+          <Button
             key={b.id}
             type="button"
             onClick={() => onPick(b.id)}
             title={b.description}
-            className="inline-flex items-center gap-1 rounded-control border border-border bg-surface px-2 py-1 text-2xs font-semibold text-muted transition-colors hover:border-primary hover:text-text"
+            variant="secondary" size="xs"
           >
             <Plus className="h-3 w-3" aria-hidden /> {b.label}
-          </button>
+          </Button>
         ))}
       </div>
     </div>

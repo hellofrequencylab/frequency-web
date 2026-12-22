@@ -1,0 +1,13 @@
+{
+  "id": "SEC-POSTGIS-PUBLIC",
+  "patch": {
+    "verify": {
+      "kind": "manual",
+      "checked": "2026-12-22",
+      "evidence": "OPEN 2026-12-22: check query true,true,true; sec007 triggers enabled so writes are refused; Supabase revoke still not done; support re-send overdue since 2026-11-23."
+    }
+  },
+  "append": {
+    "detail": "\n\n2026-12-22 re-check (read-only, Frequency Community). Unchanged: the check query in docs/RUNBOOKS.md (PostGIS reference table) returns true, true, true; triggers sec007_rows and sec007_truncate are enabled (O), so browser writes are still refused. Supabase has not run the revoke requested on 2026-11-10, and the 2026-11-23 re-send date has passed with no record of a re-send. Next step is the re-send of the request text in docs/RUNBOOKS.md to Supabase support (owner, from the Supabase dashboard). Row stays open until the check returns false, false, true."
+  }
+}

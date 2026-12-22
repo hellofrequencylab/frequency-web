@@ -1,0 +1,17 @@
+{
+  "id": "SCAN-1541",
+  "patch": {
+    "status": "done",
+    "closed": "2026-12-22",
+    "verify": {
+      "kind": "cmd",
+      "cmd": "node scripts/probes/scan-1541-sitefx-block-selector.mjs",
+      "checked": "2026-12-22",
+      "evidence": "Fails on main, passes after. SiteFx card light selects the kit's own fq-block class (added beside block on the 10 kit cards), so it never inserts spans into Tailwind block divs React rendered, such as the /build/lab pillar cards."
+    }
+  },
+  "append": {
+    "detail": "\n\nFIXED 2026-12-22: SiteFx card light selects the kit's own fq-block class (added beside block on the 10 kit cards), so it never inserts spans into Tailwind block divs React rendered, such as the /build/lab pillar cards."
+  },
+  "wave": "W7"
+}

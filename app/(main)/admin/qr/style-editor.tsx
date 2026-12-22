@@ -18,6 +18,7 @@ import { scannabilityWarnings } from '@/lib/qr/scannability'
 import { renderStyledQrSvg } from '@/lib/qr/render-styled'
 import { DEFAULT_QR_STUDIO_CONFIG, type QrStudioConfig } from '@/lib/elements/qr-studio-config'
 import { chipClasses } from '@/components/ui/chip'
+import { Button } from '@/components/ui/button'
 
 // The "make them beautiful" editor: live-previewed controls over a QrStyle.
 // Renders the exact same SVG the server/Studio/download produce, so what the
@@ -233,13 +234,13 @@ export function StyleEditor({
       {config.logo && (
       <Group label="Logo">
         <div className="flex flex-wrap items-center gap-2">
-          <button
+          <Button
             type="button"
             onClick={() => setLogoLoomOpen(true)}
-            className="inline-flex items-center gap-1 rounded-md border border-border px-2 py-1 text-muted hover:text-text hover:bg-surface-elevated transition-colors"
+            variant="secondary" size="xs"
           >
             <ImagePlus className="w-3 h-3" /> Choose
-          </button>
+          </Button>
           <LoomPicker
             open={logoLoomOpen}
             onClose={() => setLogoLoomOpen(false)}
@@ -247,13 +248,13 @@ export function StyleEditor({
             title="Choose a logo"
           />
           {value.logo && (
-            <button
+            <Button
               type="button"
               onClick={() => set('logo', null)}
-              className="inline-flex items-center gap-1 rounded-md border border-border px-2 py-1 text-muted hover:text-danger transition-colors"
+              variant="dangerOutline" size="xs"
             >
               <X className="w-3 h-3" /> Remove
-            </button>
+            </Button>
           )}
         </div>
 

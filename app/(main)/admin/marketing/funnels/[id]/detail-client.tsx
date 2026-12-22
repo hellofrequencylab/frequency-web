@@ -98,13 +98,13 @@ export function CampaignDetail({
           </>
         ) : (
           <>
-            <button onClick={() => setRenaming(true)} className="inline-flex items-center gap-1 rounded-md border border-border px-2 py-1 text-meta text-muted transition-colors hover:text-text">
+            <Button onClick={() => setRenaming(true)} variant="secondary" size="xs">
               <Pencil className="h-3 w-3" /> Rename
-            </button>
+            </Button>
             {campaign.status !== 'archived' && (
-              <button onClick={archive} disabled={pending} className="inline-flex items-center gap-1 rounded-md border border-border px-2 py-1 text-meta text-muted transition-colors hover:text-danger disabled:opacity-60">
+              <Button onClick={archive} disabled={pending} variant="secondary" size="xs">
                 <Archive className="h-3 w-3" /> Archive
-              </button>
+              </Button>
             )}
             <Button size="sm" onClick={() => setAdding(true)} className="ml-auto">
               <Plus className="h-3.5 w-3.5" /> Add entry point

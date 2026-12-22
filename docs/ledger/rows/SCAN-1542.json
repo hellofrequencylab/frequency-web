@@ -1,0 +1,17 @@
+{
+  "id": "SCAN-1542",
+  "patch": {
+    "status": "done",
+    "closed": "2026-12-22",
+    "verify": {
+      "kind": "cmd",
+      "cmd": "node scripts/probes/scan-1542-how-rail-names.mjs",
+      "checked": "2026-12-22",
+      "evidence": "Fails on main, passes after. On phones the /build/how section rail hides its labels with a clip (sr-only pattern) instead of display:none, so all nine links keep their names, and each link is a 24px target while the dot stays 6px."
+    }
+  },
+  "append": {
+    "detail": "\n\nFIXED 2026-12-22: On phones the /build/how section rail hides its labels with a clip (sr-only pattern) instead of display:none, so all nine links keep their names, and each link is a 24px target while the dot stays 6px."
+  },
+  "wave": "W7"
+}

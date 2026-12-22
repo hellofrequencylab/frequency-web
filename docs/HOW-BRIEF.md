@@ -49,6 +49,11 @@ change the canvas and regenerate. The canvas's uploaded photos could not be expo
 uses the same shoot already in `public/brand/frequency` and `public/images/site`. The opening date reads 2028
 (owner, 2026-11-18), matching /build/facilities and /build/lab.
 
+Headings (SCAN-1540): the canvas exports every title as a span, so the port carries real headings by hand and a
+regeneration must keep them. The home hero line is the page's one `h1`, each of the seven band titles is an `h2`, a
+chapter's title is `role="heading" aria-level={1}` (only one view renders at a time) and its section titles are `h2`.
+`scripts/probes/scan-1540-vision-headings.mjs` fails if they are lost.
+
 ## /build/governance and /build/governance/coo
 
 Generated from the "Governance & Org Structure" design handoff (Claude Design, 2026-12-13): the two preview

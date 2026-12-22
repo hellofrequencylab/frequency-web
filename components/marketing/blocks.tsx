@@ -87,9 +87,9 @@ function hasRole(role: string | null | undefined): role is CommunityRole {
 // fact about the query. `getLiveData` therefore reports per-field status (see `LiveData.status`),
 // the blocks below read it through `readLive`, and this note carries whichever line is true.
 // It never invents posts, events, or counts.
-function LiveDataNote({ text }: { text: string }) {
+function LiveDataNote({ text, el }: { text: string; el?: string }) {
   return (
-    <p className="rounded-card border border-border bg-surface px-5 py-8 text-center text-body text-subtle">
+    <p data-el={el} className="rounded-card border border-border bg-surface px-5 py-8 text-center text-body text-subtle">
       {text}
     </p>
   )
@@ -115,11 +115,11 @@ export function LiveStatsBlock({ eyebrow, heading, live, pad, vis = '' }: { eyeb
       : null
   return (
     <section className={`bg-surface px-6 ${pad ?? 'py-24 sm:py-28'} ${vis}`}>
-      <div className="max-w-3xl mx-auto text-center">
-        {eyebrow && <p className="eyebrow text-primary-strong mb-4">{eyebrow}</p>}
-        {heading && <h2 className={`font-display uppercase text-text ${DISPLAY_TYPE.section} mb-12`}>{heading}</h2>}
+      <div className="max-w-3xl mx-auto text-center" data-el-root>
+        {eyebrow && <p className="eyebrow text-primary-strong mb-4" data-el="eyebrow">{eyebrow}</p>}
+        {heading && <h2 className={`font-display uppercase text-text ${DISPLAY_TYPE.section} mb-12`} data-el="heading">{heading}</h2>}
         {stats ? (
-          <div className="grid grid-cols-3 gap-6 max-w-xl mx-auto">
+          <div className="grid grid-cols-3 gap-6 max-w-xl mx-auto" data-el="stats">
             {stats.map((s) => (
               // The kit's Stat, not a hand-rolled twin: same anatomy, same tone pair, and the
               // numeral takes the `text-stat` ROLE instead of the literal 6xl/7xl pair, so it
@@ -128,7 +128,7 @@ export function LiveStatsBlock({ eyebrow, heading, live, pad, vis = '' }: { eyeb
             ))}
           </div>
         ) : (
-          <LiveDataNote text="These numbers are taking a moment to load." />
+          <LiveDataNote el="stats" text="These numbers are taking a moment to load." />
         )}
       </div>
     </section>
@@ -145,15 +145,15 @@ export function LiveEventsBlock({ live, pad, vis = '' }: { live?: LiveData; pad?
   if (read.ok && !events.length) return null
   return (
     <section className={`bg-marketing-canvas px-6 ${pad ?? 'py-20'} ${vis}`}>
-      <div className="max-w-2xl mx-auto space-y-3">
-        {!events.length && <LiveDataNote text="Events are taking a moment to load." />}
-        {events.map((event) => {
+      <div className="max-w-2xl mx-auto space-y-3" data-el-root>
+        {!events.length && <LiveDataNote el="events" text="Events are taking a moment to load." />}
+        {events.map((event, i) => {
           const d = new Date(event.starts_at)
           const month = d.toLocaleDateString('en-US', { month: 'short' }).toUpperCase()
           const day = d.getDate()
           const dateStr = formatDateWeekday(d)
           return (
-            <div key={event.id} className="flex items-center gap-4 rounded-card border border-border bg-surface px-5 py-4">
+            <div key={event.id} data-el={`events.${i}`} className="flex items-center gap-4 rounded-card border border-border bg-surface px-5 py-4">
               <div className="shrink-0 w-12 h-12 rounded-xl bg-primary-bg flex flex-col items-center justify-center">
                 <span className="text-3xs font-bold text-primary-strong leading-none">{month}</span>
                 <span className="text-body font-bold text-primary-strong leading-tight">{day}</span>
@@ -187,9 +187,10 @@ export function LivePostsBlock({ heading, live, pad, vis = '' }: { heading?: str
   if (!posts.length) {
     return (
       <section className={`bg-marketing-canvas px-6 ${pad ?? 'py-20 sm:py-24'} ${vis}`}>
-        <div className="max-w-2xl mx-auto">
-          {heading && <h2 className="text-center font-display uppercase text-text text-display-h3 mb-10 text-balance">{heading}</h2>}
+        <div className="max-w-2xl mx-auto" data-el-root>
+          {heading && <h2 className="text-center font-display uppercase text-text text-display-h3 mb-10 text-balance" data-el="heading">{heading}</h2>}
           <LiveDataNote
+            el="posts"
             text={read.ok ? 'No posts to show right now. Check back soon.' : 'Posts are taking a moment to load.'}
           />
         </div>
@@ -198,9 +199,9 @@ export function LivePostsBlock({ heading, live, pad, vis = '' }: { heading?: str
   }
   return (
     <section className={`bg-marketing-canvas px-6 ${pad ?? 'py-20 sm:py-24'} ${vis}`}>
-      <div className="max-w-2xl mx-auto">
-        {heading && <h2 className="text-center font-display uppercase text-text text-display-h3 mb-10 text-balance">{heading}</h2>}
-        <div className="space-y-4">
+      <div className="max-w-2xl mx-auto" data-el-root>
+        {heading && <h2 className="text-center font-display uppercase text-text text-display-h3 mb-10 text-balance" data-el="heading">{heading}</h2>}
+        <div className="space-y-4" data-el="posts">
           {posts.map((post) => {
             const a = post.author
             const showRole = hasRole(a?.community_role ?? null)

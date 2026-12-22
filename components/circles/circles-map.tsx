@@ -87,7 +87,8 @@ export function useCirclesMapZone() {
 // "Find circles near me" — uses precise browser geolocation to recentre the map
 // on the viewer, then opens it. Denied/unsupported still opens (on the IP centre).
 // Lives inside MapZone so it shares the one open/centre state.
-export function FindNearMeButton({ className }: { className?: string }) {
+/** `el` is the name the website editor places it by (data-el), when a page-editor block draws it. */
+export function FindNearMeButton({ className, el }: { className?: string; el?: string }) {
   const ctx = useContext(MapCtx)
   const [loading, setLoading] = useState(false)
   if (!ctx) return null
@@ -110,6 +111,7 @@ export function FindNearMeButton({ className }: { className?: string }) {
       type="button"
       onClick={find}
       disabled={loading}
+      data-el={el}
       className={className ?? 'inline-flex items-center gap-2 rounded-control border border-border bg-surface px-4 py-2 text-body-sm font-semibold text-text transition-colors hover:border-primary-bg hover:text-primary-strong disabled:opacity-60'}
     >
       <LocateFixed className="h-4 w-4" />

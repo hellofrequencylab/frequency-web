@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { ArrowLeft } from 'lucide-react'
 import { SITE_DESIGN } from '@/lib/theme/design'
+import { Button } from '@/components/ui/button'
 
 // After sending the magic link there's nothing more to do on this page, so we offer
 // a way back home — an immediate button plus a gentle visible countdown that returns
@@ -45,13 +46,13 @@ export function ReturnHome({ auto = true }: { auto?: boolean } = {}) {
 
   return (
     <div className="flex flex-col items-center gap-2">
-      <button
+      <Button
         onClick={() => router.push('/')}
-        className="inline-flex items-center gap-1.5 rounded-control border border-border px-4 py-2.5 text-body-sm font-semibold text-text transition-colors hover:bg-surface-elevated"
+        variant="secondary" size="sm"
       >
         <ArrowLeft className="h-4 w-4" />
         Back to home
-      </button>
+      </Button>
       {auto && (
         <p className="text-meta text-subtle" aria-live="polite">
           Returning home in {remaining}s…

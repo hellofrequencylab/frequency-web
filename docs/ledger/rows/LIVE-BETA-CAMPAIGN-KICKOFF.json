@@ -1,0 +1,15 @@
+{
+  "id": "LIVE-BETA-CAMPAIGN-KICKOFF",
+  "patch": {
+    "status": "done",
+    "closed": "2026-12-22",
+    "verify": {
+      "kind": "manual",
+      "checked": "2026-12-22",
+      "evidence": "Expired 2026-12-22: the campaign this row prepared has started (Nov 17 launch email sent to 557, Dec 3 and Dec 18 sends delivered) and the date conflict is settled in lib/core/launch-dates.ts. Residual R1 to R3 approval and the unbuilt casual-browser series are carried on LIVE-BETA-LAUNCH-CAMPAIGN. SELECT-only check of public.campaigns and public.funnels."
+    }
+  },
+  "append": {
+    "detail": "\n\n2026-12-22 premise re-test (read-only, Frequency Community; nothing sent or changed). EXPIRED, closed. The row was the preparation checklist for getting the campaign started on November 17, and the campaign started: the Founding Member launch email (537df221) sent 2026-11-17 14:31Z to 557 contacts, 15bce90c sent 2026-12-03 to 82, and the two BoC taster emails (ade43a69, 45abbbb3) sent 2026-12-18 16:00Z to 457 and 98. The launch-date conflict was settled in lib/core/launch-dates.ts (LAUNCH_ON 2027-01-01, BETA_ENDS_ON 2027-01-31). Two leftovers are not lost: the quiet re-engagement drafts R1 to R3 (f51dfd8d, 068ba630, 02e2596f) are still draft with no send time, and their send path is LIVE-2265 (done) with its owner steps in docs/RUNBOOKS.md, Quiet-member re-engagement; and the casual-browser series B1 to B3 was never built (public.funnels has 0 rows). Both are carried on LIVE-BETA-LAUNCH-CAMPAIGN, which stays open until the January 1 send."
+  }
+}

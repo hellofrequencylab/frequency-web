@@ -79,7 +79,7 @@ export default async function SpaceTodayPage({
     viewer,
   })
   const canEdit = canManage && caps.canEditProfile
-  // The course push (LIVE-4150): an owner without a Founding Year sees one card until December 31. Never in a staff
+  // The course push (LIVE-4150): an owner without a Founding Year sees one card until January 31. Never in a staff
   // preview, and the founding read only runs while the offer does.
   const nudge =
     canManage && !staffViewing && bocYearNudge(space, false)

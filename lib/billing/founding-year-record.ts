@@ -151,7 +151,7 @@ export async function recordCollectiveCourseSeatFromInvoice(invoice: Stripe.Invo
   }
 }
 
-/** THE COURSE COMES WITH IT (LIVE-3254). A Founding Year paid by December 31 includes The Business of
+/** THE COURSE COMES WITH IT (LIVE-3254). A Founding Year paid by January 31 includes The Business of
  *  Community (lib/courses/boc-offer.ts); paid in January it includes the recordings and a seat in the next live run
  *  (owner card 2026-12-11, "Founding Year, two stages"), so a January buyer is seated the same way. Since LIVE-3253 the course is a paid Journey, so its free door is
  *  closed and nobody can join it by hand: the Space owner is enrolled here, at no charge, the moment the

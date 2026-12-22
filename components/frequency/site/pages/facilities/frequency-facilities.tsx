@@ -105,7 +105,7 @@ export function FrequencyFacilities() {
         <div className="fq-aura" style={vars({ '--fq-aura-opacity': 0.25 })} />
         <div className="wrap" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
           <div className="blocks">
-            <div className="block wide">
+            <div className="block fq-block wide">
               <span className="wingtag">The density story</span>
               <h3>The density story</h3>
               <p>
@@ -121,7 +121,7 @@ export function FrequencyFacilities() {
                 ))}
               </ol>
             </div>
-            <div className="block">
+            <div className="block fq-block">
               <span className="wingtag">Concepts</span>
               <h3>Concepts</h3>
               <p>Facility concepts, always labeled {VISION}. The first Lab is a plan, not a place.</p>
@@ -132,7 +132,7 @@ export function FrequencyFacilities() {
                 <a href="#concepts">See the concepts →</a>
               </p>
             </div>
-            <div className="block">
+            <div className="block fq-block">
               <span className="wingtag">Partner with us</span>
               <h3>Partner with us</h3>
               <p>Tell us about your town or your building.</p>

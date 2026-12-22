@@ -13,7 +13,8 @@ if (!/s\.payment_status !== 'paid'/.test(rec.slice(rec.indexOf('recordCollective
 if (!read('app/api/webhooks/stripe/route.ts').includes('await recordCollectiveCourseSeatFromSession(s)')) bad.push('the webhook does not seat Collective buyers')
 if (!read('lib/billing/space-plan-checkout.ts').includes('await recordCollectiveCourseSeatFromSession(session)')) bad.push('the on-page settle does not seat Collective buyers')
 const offer = read('lib/courses/boc-offer.ts')
-if (!offer.includes('included with a Founding Year or a Collective plan paid by December 31')) bad.push('the price line does not name Collective')
+// The deadline follows the Run (December 31, then January 31 since LIVE-4611).
+if (!/included with a Founding Year or a Collective plan paid by [A-Z][a-z]+ \d+/.test(offer)) bad.push('the price line does not name Collective')
 
 if (bad.length) {
   console.error('LIVE-4030 FAIL\n- ' + bad.join('\n- '))

@@ -1,0 +1,6 @@
+{
+  "id": "BLD-902",
+  "append": {
+    "detail": "\n\n2026-12-22 premise re-test. Still OPEN: docs/builder-walkthrough/sessions.json does not exist, so no owner session has been logged and node scripts/probes/builder/BLD-902.mjs exits 1 (\"the five owner sessions have not been logged yet\"). The roster has not moved since 2026-11-10 (owner 1 House of Fates, owners 2 to 5 pending). Needs Daniel to name the owners and run the sessions; an agent cannot stand in."
+  }
+}

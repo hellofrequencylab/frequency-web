@@ -245,7 +245,7 @@ function SaveSeat() {
         priceLabel={BOC_PRICE}
         triggerClassName={cls}
         doneTitle="You are in."
-        doneBody="You are enrolled in The Business of Community 101. Your receipt is on its way, and Daniel and Emily email your Zoom link before the first session."
+        doneBody="You are enrolled in The Business of Community 101. Your receipt is on its way, and your Zoom link arrives by email before the first session."
         doneHref={`/journeys/${BOC_JOURNEY_SLUG}/learn`}
         doneExtra={
           ladder?.addYear ? (
@@ -635,7 +635,7 @@ export function FrequencyBusinessOfCommunity({ run, seats = null }: { run: RunCo
                   </li>
                   <li>
                     <Check />
-                    Certified review after February 28
+                    Certified review after March 28
                   </li>
                 </ul>
                 <Link className="btn btn-ghost fq-iri-rim" href={BUSINESS_HOURS}>
@@ -716,7 +716,7 @@ export function FrequencyBusinessOfCommunity({ run, seats = null }: { run: RunCo
               <div className="boc-tier boc-tier-on">
                 <b>Certified</b>
                 <p className="boc-p">
-                  Send in your Community Book, filled in from real gatherings, by February 28, 2027 for free Certified review.
+                  Send in your Community Book, filled in from real gatherings, by March 28, 2027 for free Certified review.
                   After that, review comes with the Business plan.
                 </p>
               </div>

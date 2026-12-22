@@ -4,6 +4,7 @@ import { useState, useTransition } from 'react'
 import { Download } from 'lucide-react'
 import { downloadMyData } from './export-actions'
 import { isError } from '@/lib/action-result'
+import { Button } from '@/components/ui/button'
 
 // "Download my data" — the member-facing control (H2-5 export). Calls the server
 // action, then turns the returned JSON into a file the browser saves locally. The
@@ -29,7 +30,7 @@ export function DownloadData() {
         as their handle.
       </p>
       <div className="mt-3 flex items-center gap-3 flex-wrap">
-        <button
+        <Button
           type="button"
           disabled={pending}
           onClick={() =>
@@ -61,11 +62,11 @@ export function DownloadData() {
               }
             })
           }
-          className="inline-flex items-center gap-2 rounded-control border border-border bg-surface px-4 py-1.5 text-body-sm font-semibold text-text hover:border-border-strong transition-colors disabled:opacity-50"
+          variant="secondary" size="sm"
         >
           <Download className="h-4 w-4" />
           {pending ? 'Putting it together…' : 'Download my data'}
-        </button>
+        </Button>
         {done && <span className="text-meta text-muted">Saved to your downloads.</span>}
       </div>
       {done && short > 0 && (

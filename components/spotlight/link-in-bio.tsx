@@ -53,8 +53,15 @@ export function LinkInBioPage({
 }) {
   const name = profile.display_name || `@${profile.handle}`
   const links = visibleLinks(page.links)
+  // In the editor's live preview the page around it already has the main landmark and the h1
+  // (SCAN-1549), so the preview is a labelled section with an h2 name.
+  const Root = preview ? 'section' : 'main'
+  const NameHeading = preview ? 'h2' : 'h1'
   return (
-    <main className={`relative mx-auto flex max-w-xl flex-col px-4 pb-10 pt-10 ${preview ? "" : "min-h-screen"}`}>
+    <Root
+      aria-label={preview ? 'Preview' : undefined}
+      className={`relative mx-auto flex max-w-xl flex-col px-4 pb-10 pt-10 ${preview ? "" : "min-h-screen"}`}
+    >
       <div className="flex flex-col items-center text-center">
         {profile.avatar_url ? (
           <Image
@@ -71,9 +78,9 @@ export function LinkInBioPage({
             {getInitials(name)}
           </div>
         )}
-        <h1 className="mt-4 text-page-title font-bold text-text" style={{ fontFamily: headingFont }}>
+        <NameHeading className="mt-4 text-page-title font-bold text-text" style={{ fontFamily: headingFont }}>
           {name}
-        </h1>
+        </NameHeading>
         <p className="text-body-sm text-muted">@{profile.handle}</p>
         {profile.bio && <p className="mt-3 max-w-md text-pretty text-body-sm leading-relaxed text-text">{profile.bio}</p>}
         {page.socials.length > 0 && (
@@ -135,6 +142,6 @@ export function LinkInBioPage({
           Get your spotlight on Frequency
         </Link>
       </footer>
-    </main>
+    </Root>
   )
 }

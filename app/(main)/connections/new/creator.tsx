@@ -568,15 +568,15 @@ export function Creator({ userId }: { userId: string }) {
                 >
                   <Camera className="h-3.5 w-3.5" /> Retake
                 </Button>
-                <button
+                <Button
                   type="button"
                   onClick={useAnyway}
                   disabled={scanning}
-                  className="inline-flex items-center gap-1.5 rounded-control border border-border-strong px-3 py-1.5 text-meta font-medium text-text transition-colors hover:bg-surface-elevated disabled:opacity-40"
+                  variant="secondary" size="xs"
                 >
                   {scanning ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Check className="h-3.5 w-3.5" />}
                   Use it anyway
-                </button>
+                </Button>
               </div>
             </div>
           )}

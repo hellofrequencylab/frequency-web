@@ -122,13 +122,13 @@ function MarketingCard({ code, qrConfig }: { code: MarketingCodeAdmin; qrConfig?
               {code.active ? <EyeOff className="h-3 w-3" /> : <Eye className="h-3 w-3" />}
               {code.active ? 'Pause' : 'Resume'}
             </button>
-            <button
+            <Button
               onClick={remove}
               disabled={pending}
-              className="ml-auto inline-flex items-center gap-1 rounded-md border border-border px-2 py-1 text-meta text-muted transition-colors hover:text-danger disabled:opacity-60"
+              variant="dangerOutline" size="xs" className="ml-auto"
             >
               <Trash2 className="h-3 w-3" /> Delete
-            </button>
+            </Button>
           </div>
         </div>
       </div>

@@ -81,14 +81,14 @@ export function ChannelDangerZone() {
         </p>
 
         {!data.is_active ? (
-          <button
+          <Button
             type="button"
             disabled={pending}
             onClick={() => setActive(true)}
-            className="mt-2.5 inline-flex items-center gap-1.5 rounded-control border border-border bg-surface px-3 py-1.5 text-meta font-semibold text-text transition-colors hover:border-border-strong disabled:opacity-40"
+            variant="secondary" size="xs" className="mt-2.5"
           >
             Set it live
-          </button>
+          </Button>
         ) : !confirmingArchive ? (
           <Button
             type="button"
