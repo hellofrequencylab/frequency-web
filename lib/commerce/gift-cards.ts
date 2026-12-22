@@ -159,7 +159,7 @@ export function restoreGiftCard(card: GiftCardRecord, orderId: string, now: stri
 
 /** How much of a card an online order spends: all of it up to the cart, less the smallest card charge
  *  Stripe takes (50 cents), so the rest still goes on a card. 0 when the card cannot help. PURE. */
-export const GIFT_CARD_MIN_CHARGE_CENTS = 50
+const GIFT_CARD_MIN_CHARGE_CENTS = 50
 export function giftCardSpendCents(balanceCents: number, cartCents: number): number {
   if (!Number.isInteger(balanceCents) || !Number.isInteger(cartCents)) return 0
   return Math.max(0, Math.min(balanceCents, cartCents - GIFT_CARD_MIN_CHARGE_CENTS))

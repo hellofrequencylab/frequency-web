@@ -143,7 +143,7 @@ interface GiftSpend {
 }
 
 /** The gift card spend an order recorded, or null. PURE. */
-export function giftSpendOf(metadata: unknown): GiftSpend | null {
+function giftSpendOf(metadata: unknown): GiftSpend | null {
   const raw = metadata && typeof metadata === 'object' ? (metadata as Record<string, unknown>)[GIFT_SPEND_META] : null
   if (!raw || typeof raw !== 'object') return null
   const { code, cents } = raw as Record<string, unknown>
