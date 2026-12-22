@@ -1,0 +1,20 @@
+{
+  "id": "SCAN-1658",
+  "title": "A sold download in a public Storage folder stays reachable after its link expires",
+  "lane": "live",
+  "priority": "P3",
+  "size": "M",
+  "status": "open",
+  "source": {
+    "file": "lib/commerce/download-links.ts",
+    "ref": "Follow-up found while shipping SCAN-1495 (PR #6676), 2026-12-22"
+  },
+  "detail": "FOUND 2026-12-22. SCAN-1495 hands buyers a 7-day signed link for a download stored in our Supabase Storage. But the signed URL names the object's path (/storage/v1/object/sign/<bucket>/<path>), and when that bucket is public (Airwaves recordings and Loom uploads live in public library media), rewriting sign to public reaches the same file with no expiry. So a buyer can still share a permanent address. FIX: when a seller picks a Storage file as a download, copy it into a private bucket (or a private path the public bucket does not serve) and sign from there at hand-over, as lib/library/asset-urls.ts already does for protected Loom assets in library-private. Existing download products need a one-time move. Expected lift: paid recordings and files cannot be passed on for free.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/scan-1658-sold-files-private.mjs",
+    "checked": "2026-12-22",
+    "evidence": "Fails today: download-links.ts signs in whatever bucket holds the file and names no private bucket."
+  },
+  "wave": "W7"
+}
