@@ -149,6 +149,14 @@ For exact numbers, pick the element on the page or in **Layers**, then open **De
 **Height** empty to let it fit its words. If the section has never been moved, drag one element
 first and the numbers appear.
 
+To put a badge or a caption over the section instead of in line with the rest, set **Pin to** to a
+corner, an edge or the centre, then nudge it **Across** and **Down** (percent of the section). It
+keeps its spot as the section grows. Pick **Nothing: sits in the grid** to put it back.
+
+Before you publish, the checklist warns you when a moved button now comes before the words above it
+in reading order (screen readers and the Tab key follow the original order), and when something is
+pinned over other content, so you can check it still reads clearly.
+
 For the menu and logo, see [Your menu and logo](/help/spaces/menu-and-logo).
 
 ## Publish from the builder

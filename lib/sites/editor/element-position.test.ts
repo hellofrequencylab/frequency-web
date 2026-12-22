@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { elementBox, setElementBox } from './element-position'
+import { elementBox, setElementBox, setElementPin } from './element-position'
 
 const display = { placements: { title: { column: 1, span: 8, row: 1 }, lead: { column: 1, span: 12, row: 2 } } }
 
@@ -28,5 +28,14 @@ describe('Position and size panel (LIVE-2600 phase 2)', () => {
     const tall = { placements: { title: { column: 1, span: 8, row: 1, height: 200 } } }
     expect(setElementBox(tall, 'title', 'height', undefined)!.placements!.title).toEqual({ column: 1, span: 8, row: 1 })
     expect(setElementBox(display, 'title', 'span', 8)).toBeNull()
+  })
+})
+
+describe('pinning (LIVE-2600 phase 3)', () => {
+  it('pins and unpins an element without touching its grid place', () => {
+    const pinned = setElementPin(display, 'title', { anchor: 'top-right', x: 4, y: 4 })
+    expect(pinned.pins).toEqual({ title: { anchor: 'top-right', x: 4, y: 4 } })
+    expect(pinned.placements).toEqual(display.placements)
+    expect(setElementPin(pinned, 'title', null)).toEqual(display)
   })
 })

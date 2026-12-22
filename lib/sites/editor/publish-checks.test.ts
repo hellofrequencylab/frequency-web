@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Config, Data } from '@/lib/page-editor/types'
-import { missingAltText, publishChecks, sampleSections } from './publish-checks'
+import { missingAltText, pinnedElements, publishChecks, readingOrderSections, sampleSections } from './publish-checks'
 
 const config = {
   components: {
@@ -46,5 +46,22 @@ describe('publish checks', () => {
     const checks = publishChecks([{ label: 'Home', doc: d, seo: { title: 'Home', description: 'Welcome' } }], config)
     expect(checks.filter((c) => /sample words/.test(c.text))).toEqual([{ ok: false, text: '2 sections still have sample words from a starter kit' }])
     expect(publishChecks([{ label: 'Home', doc: doc([]), seo: { title: 'Home', description: 'Welcome' } }], config).some((c) => /sample/.test(c.text))).toBe(false)
+  })
+})
+
+describe('reading order and pinned overlap (LIVE-2600 phase 4)', () => {
+  const config = { components: { Hero: { fields: { title: {}, lead: {}, primaryLabel: {} }, render: () => null } } } as unknown as Config
+  const doc = (placements: Record<string, unknown>, pins?: Record<string, unknown>) => ({ root: { props: { websiteLayout: { h1: { desktop: { placements, ...(pins ? { pins } : {}) } } } } }, content: [{ type: 'Hero', props: { id: 'h1' } }] }) as unknown as Data
+  it('passes when the button is still drawn after the words read before it', () => {
+    expect(readingOrderSections(doc({ title: { column: 1, span: 12, row: 1 }, lead: { column: 1, span: 12, row: 2 }, primaryLabel: { column: 1, span: 4, row: 3 } }), config)).toBe(0)
+  })
+  it('warns when a button is dragged above the heading', () => {
+    expect(readingOrderSections(doc({ primaryLabel: { column: 1, span: 4, row: 1 }, title: { column: 1, span: 12, row: 2 } }), config)).toBe(1)
+    expect(publishChecks([{ label: 'Home', doc: doc({ primaryLabel: { column: 1, span: 4, row: 1 }, title: { column: 1, span: 12, row: 2 } }), seo: { title: 'x', description: 'y' } }], config).some((c) => !c.ok && /reading order/.test(c.text))).toBe(true)
+  })
+  it('a pinned button is out of the flow and is counted as an overlap instead', () => {
+    const pinned = doc({ primaryLabel: { column: 1, span: 4, row: 1 }, title: { column: 1, span: 12, row: 2 } }, { primaryLabel: { anchor: 'top-right', x: 2, y: 2 } })
+    expect(readingOrderSections(pinned, config)).toBe(0)
+    expect(pinnedElements(pinned)).toBe(1)
   })
 })

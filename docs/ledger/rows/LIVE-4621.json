@@ -1,0 +1,20 @@
+{
+  "id": "LIVE-4621",
+  "title": "Website editor: pin an element over its section, and publish warns on reading order and pinned overlaps",
+  "lane": "live",
+  "priority": "P1",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "docs/EDITOR-ARCHITECTURE.md",
+    "ref": "Child of LIVE-2600 (phases 3 and 4, ADR-1998): the pinned layer and the reading-order publish check."
+  },
+  "detail": "BEFORE. Every element sat in the section grid; a badge or caption could not sit over the section, and nothing warned when a drag put a button ahead of the words a screen reader reads first.\n\nFIX. The pinned layer (lib/sites/element-pins.ts): an element can be pinned to one of nine anchors (corners, edge middles, centre) with a percent offset, stored per device as websiteLayout[section][device].pins. Public pages draw it absolutely over the section from 601px up, and on a phone only where a phone pin was set (components/sites/website-document.tsx); a section with no pins renders byte for byte as before. The Position and size panel gains Pin to plus Across and Down. Publish checks gain two warnings (never a gate): a section whose moved link or button is drawn ahead of an element read before it (reading order = the block's field order = the DOM order), and every pinned element, whose contrast over what is behind it needs a person's look. The LIVE-2600 probe now reads only files that register blocks and draw markup of their own (owner ruling 2026-12-22 20:12Z, card 'Check skips helper files'). Help: content/help/spaces/your-website.md. No migration. Unit tests only; no browser run.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/builder/LIVE-4621.mjs",
+    "note": "Passes once pins are cleaned, drawn on public pages and editable, and publish checks warn on reading order and pinned overlaps."
+  },
+  "closed": "2026-12-22",
+  "wave": "W7"
+}

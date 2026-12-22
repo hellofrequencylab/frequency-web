@@ -13,7 +13,12 @@ import path from 'node:path'
 const root = process.cwd()
 const read = (file) => fs.readFileSync(path.join(root, file), 'utf8')
 const dir = 'components/page-editor/blocks'
-const files = [...fs.readdirSync(path.join(root, dir)).filter((f) => f.endsWith('.tsx') && !f.includes('.test.')).map((f) => `${dir}/${f}`), 'components/sites/menswork-page.tsx', 'components/sites/house-sections.tsx']
+// A block file registers blocks (ComponentConfig) and draws markup of its own. Helper parts drawn inside another block's root
+// (role-forms, role-shop, role-video, offerings-menu) and dynamic.tsx, a config wrapper whose blocks draw in
+// components/marketing/blocks.tsx, are not block files: a root of their own would open a second grid inside the block's root.
+// Owner ruling 2026-12-22 20:12Z (decision card "Check skips helper files").
+const isBlockFile = (file) => { const s = read(file); return s.includes('ComponentConfig') && /<[a-z][a-z0-9]*[\s>]/.test(s) }
+const files = [...fs.readdirSync(path.join(root, dir)).filter((f) => f.endsWith('.tsx') && !f.includes('.test.')).map((f) => `${dir}/${f}`).filter(isBlockFile), 'components/sites/menswork-page.tsx', 'components/sites/house-sections.tsx']
 const unnamed = files.filter((f) => { const s = read(f); return !s.includes('data-el-root') || !s.includes('data-el=') })
 assert.equal(unnamed.length, 0, `${unnamed.length} of ${files.length} block files name no elements, so nothing in them can move: ${unnamed.join(', ')}`)
 assert.match(read('components/sites/editor/inspector.tsx'), /Position and size/, 'the Design tab has no Position and size panel for one element')

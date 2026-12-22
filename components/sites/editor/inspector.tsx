@@ -16,7 +16,8 @@ import { slugify } from '@/lib/utils'
 import { bindSlots, keepSlotTokens, readSlots } from '@/lib/spaces/content-slots'
 import { inspectorTarget, type FieldFocus } from '@/lib/sites/editor/field-sync'
 import { breakpointSourceLabel, resetSectionField, sectionFieldSource, type BreakpointField } from '@/lib/sites/editor/breakpoint-source'
-import { elementBox, setElementBox, type ElementBoxField } from '@/lib/sites/editor/element-position'
+import { elementBox, setElementBox, setElementPin, type ElementBoxField } from '@/lib/sites/editor/element-position'
+import { PIN_ANCHORS, type PinAnchor } from '@/lib/sites/element-pins'
 
 // THE FREQUENCY DESIGN AND ADVANCED TABS (design_handoff/frequency/templates/admin/editor/editor.js renderInsp):
 // background tone, content width, align, spacing in four steps, columns; then reveal on scroll, show on each
@@ -38,12 +39,21 @@ const BOX_FIELDS: { field: ElementBoxField; label: string; min: number; max: num
   { field: 'rowSpan', label: 'Rows tall', min: 1, max: 100 },
   { field: 'height', label: 'Height', min: 40, max: 1600, hint: 'px' },
 ]
+const PIN_LABEL: Record<PinAnchor, string> = { 'top-left': 'Top left corner', top: 'Top edge', 'top-right': 'Top right corner', left: 'Left edge', center: 'Centre', right: 'Right edge', 'bottom-left': 'Bottom left corner', bottom: 'Bottom edge', 'bottom-right': 'Bottom right corner' }
 function ElementPositionFields({ element, display, device, onDisplay }: { element: { name: string; label: string }; display: SectionDisplay; device: Device; onDisplay: (value: SectionDisplay) => void }) {
+  const pin = display.pins?.[element.name]
+  const pinField = <label className={k('we-field')}>Pin to<Select wrapperClassName="!contents [&>svg]:hidden" className="we-select" aria-label={`Pin ${element.label}`} value={pin?.anchor ?? ''} onChange={(e) => onDisplay(setElementPin(display, element.name, e.target.value ? { anchor: e.target.value as PinAnchor, x: pin?.x ?? 0, y: pin?.y ?? 0 } : null))}><option value="">Nothing: sits in the grid</option>{PIN_ANCHORS.map((anchor) => <option key={anchor} value={anchor}>{PIN_LABEL[anchor]}</option>)}</Select></label>
+  if (pin) return <div className={k('we-field')} role="group" aria-label={`${element.label}: pinned on ${DEVICE_LABEL[device].toLowerCase()}`} data-element-pin={element.name}>
+    {pinField}
+    {(['x', 'y'] as const).map((axis) => <label key={axis} className={k('we-field')}>{axis === 'x' ? 'Across' : 'Down'}<span>% of the section</span><Input variant="seamless" type="number" inputMode="decimal" step={1} aria-label={`${element.label} offset ${axis === 'x' ? 'across' : 'down'}`} value={pin[axis]} onChange={(e) => onDisplay(setElementPin(display, element.name, { ...pin, [axis]: Number(e.target.value) || 0 }))} /></label>)}
+    <p className={k('we-note')}>A pinned element sits over the section, so check its words still read clearly over what is behind them.</p>
+  </div>
   const box = elementBox(display, element.name)
-  if (!box) return <p className={k('we-note')}>Drag {element.label} on the page once to place this section on its grid; then its position and size can be set here.</p>
+  if (!box) return <>{pinField}<p className={k('we-note')}>Drag {element.label} on the page once to place this section on its grid; then its position and size can be set here.</p></>
   const set = (field: ElementBoxField, value: number | undefined) => { const next = setElementBox(display, element.name, field, value); if (next) onDisplay(next) }
   return <div className={k('we-field')} role="group" aria-label={`${element.label}: position and size on ${DEVICE_LABEL[device].toLowerCase()}`} data-element-position={element.name}>
     <span className="l">{element.label} <em>{DEVICE_LABEL[device]}</em></span>
+    {pinField}
     {BOX_FIELDS.map(({ field, label, min, max, hint }) => {
       const value = box[field]
       return <label key={field} className={k('we-field')}>{label}{hint && <span>{hint}</span>}<Input variant="seamless" type="number" inputMode="numeric" min={min} max={max} step={1} placeholder={field === 'height' ? 'Fits content' : field === 'rowSpan' ? '1' : undefined} aria-label={`${element.label} ${label.toLowerCase()}`} value={value ?? ''} onChange={(e) => { const raw = e.target.value.trim(); set(field, raw === '' ? undefined : Number(raw)) }} /></label>

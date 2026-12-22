@@ -1,0 +1,11 @@
+{
+  "id": "LIVE-2600",
+  "patch": {
+    "status": "done",
+    "closed": "2026-12-22"
+  },
+  "append": {
+    "detail": "\n\nClosed 2026-12-22: every block file and both shared site section files name their elements (LIVE-2601..2626, LIVE-4615), the Design tab has Position and size (LIVE-4620), the pinned layer and the reading-order and overlap publish checks shipped (LIVE-4621). Helper parts and the dynamic.tsx wrapper are out of the probe's file list by owner ruling 2026-12-22 20:12Z. Not done: no signed-in browser or phone run of the panel, pins or checks."
+  },
+  "wave": "W7"
+}

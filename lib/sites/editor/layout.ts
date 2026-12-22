@@ -6,7 +6,7 @@ export const EDITABLE_GRIDS = '.mw-story,.mw-hero-inner,.mw-head,.mw-grid,.mw-ph
 
 export function sectionDeviceLayout(doc: Data, id: string, device: Device): SectionDisplay {
   const entry = doc.root.props?.websiteLayout?.[id] ?? {}
-  return { ...entry.desktop, ...(device === 'desktop' ? {} : entry[device]), ...(device === 'phone' ? { placements: entry.phone?.placements ?? {}, ...(typeof entry.desktop?.columns === 'number' ? { columns: entry.phone?.columns ?? 1 } : {}) } : {}) }
+  return { ...entry.desktop, ...(device === 'desktop' ? {} : entry[device]), ...(device === 'phone' ? { placements: entry.phone?.placements ?? {}, pins: entry.phone?.pins, ...(typeof entry.desktop?.columns === 'number' ? { columns: entry.phone?.columns ?? 1 } : {}) } : {}) }
 }
 export function safeDataAttributes(value: string | undefined): Record<string, string> {
   const attributes: Record<string, string> = {}

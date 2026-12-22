@@ -2,6 +2,7 @@
 // the canvas or in Layers. Pure: the inspector reads a box from the section's placements for this device and writes the next
 // placements back through the same section display the canvas drag writes, so the panel and a drag never disagree.
 import { cleanElementPlacement, isElementName, type ElementPlacement } from '@/lib/sites/element-layout'
+import { cleanElementPins, type ElementPin } from '@/lib/sites/element-pins'
 import { placeElementWithoutOverlap } from './layout'
 import type { SectionDisplay } from './state'
 
@@ -32,4 +33,14 @@ export function setElementBox(display: SectionDisplay, name: string, field: Elem
   if (!next || JSON.stringify(next) === JSON.stringify(current)) return null
   const placements = Object.fromEntries(Object.entries(display.placements ?? {}).map(([key, p]) => [key, p as ElementPlacement]))
   return { ...display, placements: placeElementWithoutOverlap(placements, name, next) }
+}
+
+/** Pins the element over the section at an anchor (the pinned layer, LIVE-2600 phase 3), or puts it back in the grid (null). */
+export function setElementPin(display: SectionDisplay, name: string, pin: ElementPin | null): SectionDisplay {
+  const pins = { ...(display.pins ?? {}) }
+  const clean = pin && isElementName(name) ? cleanElementPins({ [name]: pin })?.[name] : undefined
+  if (clean) pins[name] = clean
+  else delete pins[name]
+  const { pins: _old, ...rest } = display
+  return Object.keys(pins).length ? { ...rest, pins } : rest
 }

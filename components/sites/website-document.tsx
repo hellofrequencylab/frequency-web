@@ -11,6 +11,7 @@ import { cleanSectionAnchor } from '@/lib/sites/editor/state'
 import { bindSlots, readSlots } from '@/lib/spaces/content-slots'
 import { docHasRoleBlocks, roleBlocksCss } from '@/components/sites/role-blocks-css'
 import { sectionNamedPlacementCss } from '@/lib/sites/element-layout'
+import { sectionPinCss } from '@/lib/sites/element-pins'
 
 /** Each tone as the site theme's own colours (DAWN aliases the website theme maps onto, WEBSITE_TOKEN_CSS),
  *  never a literal. The keys are the stored ids; the editor names them by role (SECTION_TONE_LABELS): white is
@@ -107,6 +108,8 @@ export function WebsiteDocument({ doc, theme, config, metadata, live, links, ori
     }
     // Named element placements (data-el): the section's layout root opens into a 12-column grid on the devices that set one.
     customRules += sectionNamedPlacementCss(`.${sectionClass}.${sectionClass}`, layout)
+    // Pinned elements (LIVE-2600 phase 3) sit over the section at an anchor, out of the grid; nothing when none are pinned.
+    customRules += sectionPinCss(`.${sectionClass}.${sectionClass}`, layout)
     // TONE, WIDTH AND ANCHOR (the Frequency page editor's Design / Advanced tabs). Each is optional and adds
     // nothing when absent, so a section without them renders byte for byte as before. A tone re-points the
     // site theme's own colour aliases inside the section, so the section's text and cards follow it.
