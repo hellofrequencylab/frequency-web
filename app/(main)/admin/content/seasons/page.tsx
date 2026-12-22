@@ -101,6 +101,7 @@ export default async function AdminSeasonsPage() {
     >
       {/* Entity context band: the live season as the entity */}
       <EntityHeader
+        as="h2"
         eyebrow="Season"
         title={activeSeason ? activeSeason.name : 'No season running'}
         badges={

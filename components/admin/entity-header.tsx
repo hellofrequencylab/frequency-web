@@ -20,6 +20,7 @@ export function EntityHeader({
   facts,
   actions,
   back,
+  as: Heading = 'h1',
 }: {
   title: React.ReactNode
   eyebrow?: React.ReactNode
@@ -28,6 +29,8 @@ export function EntityHeader({
   facts?: { label: string; value: React.ReactNode }[]
   actions?: React.ReactNode
   back?: { href: string; label: string }
+  /** Heading level for the title: h2 when the page above already has its h1 (SCAN-1547). */
+  as?: 'h1' | 'h2'
 }) {
   return (
     <div className="mb-6">
@@ -48,7 +51,7 @@ export function EntityHeader({
               <p className="eyebrow text-primary-strong">{eyebrow}</p>
             )}
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-              <h1 className="text-balance text-lead font-bold text-text sm:text-page-title">{title}</h1>
+              <Heading className="text-balance text-lead font-bold text-text sm:text-page-title">{title}</Heading>
               {badges}
             </div>
           </div>
