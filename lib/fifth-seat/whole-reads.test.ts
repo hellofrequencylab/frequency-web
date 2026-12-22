@@ -77,9 +77,11 @@ vi.mock('@/lib/supabase/admin', () => ({
   }),
 }))
 
-vi.mock('@/lib/metrics/people', () => ({ loadPeopleClasses: async () => ({ byProfile: new Map(), signInsRead: true }) }))
+/** What the people read answers: the class of each holder, and whether the sign-in records could be read. */
+const people = vi.hoisted(() => ({ byProfile: new Map<string, string>(), signInsRead: true }))
+vi.mock('@/lib/metrics/people', () => ({ loadPeopleClasses: async () => ({ byProfile: people.byProfile, signInsRead: people.signInsRead }) }))
 
-import { listClassedSeats, listSeatEvents, listSeatsInvitedBy, loadSeatPeople } from './reservations'
+import { listClassedSeats, listSeatEvents, listSeatsInvitedBy, loadSeatPeople, type ClassedSeat, type FifthSeatEvent } from './reservations'
 
 // Fixed-width text, so the stand-in can order times and ids as plain text the way the database orders them.
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`
@@ -100,6 +102,8 @@ beforeEach(() => {
   door.requests.length = 0
   door.between = null
   door.fail = null
+  people.byProfile = new Map()
+  people.signInsRead = true
 })
 
 describe('the whole log', () => {
@@ -108,6 +112,15 @@ describe('the whole log', () => {
     const lines = await listSeatEvents()
     expect(lines.map((entry) => entry.id)).toEqual(range(2500).map(id))
     expect(door.requests).toHaveLength(3)
+  })
+
+  it('hands back each line in the shape a read at a cut-off replays', async () => {
+    door.tables.fifth_seat_events = [line(1, { actor_profile_id: id(900001) }), line(2, { kind: 'released' })]
+    const expected: FifthSeatEvent[] = [
+      { id: id(1), seatId: id(500001), kind: 'reserved', actorProfileId: id(900001), createdAt: at(1) },
+      { id: id(2), seatId: id(500002), kind: 'released', actorProfileId: null, createdAt: at(2) },
+    ]
+    expect(await listSeatEvents()).toEqual(expected)
   })
 
   it('answers a short log in one request', async () => {
@@ -171,6 +184,17 @@ describe('every seat', () => {
     door.tables.fifth_seats = range(2300).map((n) => seatRow(n)).reverse()
     const { seats } = await listClassedSeats()
     expect(seats.map((seat) => seat.id)).toEqual(range(2300).map(id))
+  })
+
+  it('gives each seat the class of its holder, null when none is on record, and says when the sign-in records were not read', async () => {
+    door.tables.fifth_seats = [seatRow(1), seatRow(2, { invited_by: id(900001) })]
+    people.byProfile.set(id(900001), 'real')
+    people.signInsRead = false
+    const expected: ClassedSeat[] = [
+      { id: id(1), profileId: id(900001), status: 'reserved', invitedBy: null, reservedAt: at(1), notifyOkAt: at(1), personClass: 'real' },
+      { id: id(2), profileId: id(900002), status: 'reserved', invitedBy: id(900001), reservedAt: at(2), notifyOkAt: at(2), personClass: null },
+    ]
+    expect(await listClassedSeats()).toEqual({ seats: expected, signInsRead: false })
   })
 
   it('skips nobody when an account is removed while the read runs', async () => {

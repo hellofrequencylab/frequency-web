@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { classifyPerson } from '@/lib/metrics/core'
 import {
   COUNTER_FLOOR,
+  FIFTH_SEAT_PATH,
   FIFTH_SEAT_STATUSES,
   RESERVE_TEST_TARGET,
   canMoveSeat,
@@ -14,6 +15,7 @@ import {
   pageAccess,
   resolveInviter,
   tallySeats,
+  type SeatTally,
 } from './core'
 
 const ME = 'profile-me'
@@ -110,6 +112,11 @@ describe('who counts toward a test', () => {
     )
     expect(tally).toEqual({ real: 1, staff: 0, test: 0, system: 0, unconfirmed: 0, unknown: 1 })
   })
+
+  it('answers every column, at zero, when nobody has reserved', () => {
+    const nobody: SeatTally = { real: 0, staff: 0, test: 0, system: 0, unconfirmed: 0, unknown: 0 }
+    expect(tallySeats([], () => 'real')).toEqual(nobody)
+  })
 })
 
 describe('status', () => {
@@ -164,5 +171,11 @@ describe('the two numbers', () => {
   it('pins the test line and the floor the counter waits for', () => {
     expect(RESERVE_TEST_TARGET).toBe(300)
     expect(COUNTER_FLOOR).toBe(50)
+  })
+})
+
+describe('the address', () => {
+  it('pins the one path every personal link and every email points at', () => {
+    expect(FIFTH_SEAT_PATH).toBe('/fifth-seat')
   })
 })
