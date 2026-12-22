@@ -10,7 +10,7 @@ import { join, relative, resolve, sep } from 'node:path'
 import ts from 'typescript'
 import { invokedDirectly } from './lib/invoked-directly.mjs'
 
-const ROOTS = ['app/(marketing)', 'app/for', 'app/privacy', 'app/terms']
+const ROOTS = ['app/(marketing)', 'app/for', 'app/privacy', 'app/terms', 'app/fifth-seat']
 const LEGACY = new Set(readFileSync('scripts/marketing-kit-baseline.txt', 'utf8').split('\n').map((l) => l.trim()).filter((l) => l && !l.startsWith('#')))
 const STRUCTURAL_TAGS = new Set(['section', 'main', 'header', 'footer'])
 const LEGAL_CONTENT_TAGS = new Set(['section', 'div', 'h2', 'h3', 'p', 'strong', 'em', 'ul', 'ol', 'li', 'a', 'br'])

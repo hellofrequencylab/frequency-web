@@ -883,6 +883,56 @@ Rules:
   indexable marketing pages, not Funnels. And the lowercase common noun ("top of funnel",
   CONTENT-VOICE §7) stays free for prose.
 
+## The Fifth Seat: seats, seatholders and reservations (ADR-2030, December 2026)
+
+The Fifth Seat's surfaces are the reservation page (`/fifth-seat`), its confirmation email, its
+Console page (`/admin/fifth-seat`) and the gated library chapters under `/build/ownership`. Four
+words it would reach for were already taken (member, founding, seat, co-op), so each entry below
+carries its guard. These are working names: the owner approved the build that carries them and
+rules on the words themselves before the page opens, and a name that changes then changes here.
+
+- **The Fifth Seat** = the program, and its only name. In a sentence and as a title it takes the
+  article ("the Fifth Seat"; "The Fifth Seat" on the library chapters). As a Console label or a
+  modifier the article drops ("Fifth Seat", "Fifth Seat seats", "Fifth Seat reservations"). Always
+  two capitals: lowercase "the fifth seat" is the seat on Frequency's board that the name comes
+  from, and nothing else. Internal: the prefix `fifth_seat` (`fifth_seats`, `fifth_seat_events`,
+  `lib/fifth-seat/`), the path `/fifth-seat`, the events `fifthseat.*`.
+- **Seat** = one membership in the Fifth Seat: one per person (a row in `fifth_seats`).
+  Member-facing copy: "a seat", "your seat", lowercase. **Collision guard:** "seat" already means a
+  **team seat** on a Space plan and a **Founder seat** in the Founding Year. On the Fifth Seat's
+  own page the bare word is clear. Wherever a bare "seats" could mean one of those, the Console
+  above all, say **"Fifth Seat seats"**.
+- **Seatholder** = the person a seat belongs to. One word, lowercase in a sentence. **Never
+  "member"**: a seat is a membership, and its owner is still not called a member, because Member is
+  the free tier and a seatholder can be anywhere on that ladder. Someone who has reserved is not a
+  seatholder yet: they "reserved a seat", and the word waits until the seat is theirs. Internal:
+  code says `holder` for anyone whose row holds a place in line (`holdsSeat`); that is an
+  identifier, never copy.
+- **Reservation** = a free hold on a seat (status `reserved`). It holds a place in line, with a
+  head start when seats open, and promises nothing else: it takes no money, carries no obligation
+  and is not a purchase. The page and the confirmation email state the head start; no other surface
+  adds a promise to it. The verb is **reserve**. A person can let a reservation go (status
+  `released`) and reserve again later.
+  **Collision guard:** "reservation" is also plain English elsewhere (a room reservation on a
+  Space, "No reservation needed" on a ticket). On a Fifth Seat surface it always means this; where
+  one sentence could mean either, say "seat reservation".
+- **The First 500** = the first five hundred seatholders: the group a reservation holds a place in
+  line for. Written "the First 500": capital F, the number in figures. **Never "Founding" or
+  "Founder"** for the group or for anyone in it: both words belong to the Founding Year (its one
+  name is Founding, see the tier ladder) and its Founder seats.
+- **Sit next to me** = a personal invitation: the link, and the scannable code for it on screen,
+  that everyone who reserves gets (`/fifth-seat?by=<code>`). Sentence case, one capital. A person
+  who reserves through it "sat next to" the person who shared it, and that is all it records
+  (`fifth_seats.invited_by`: the first link wins, and never your own). **It earns the inviter
+  nothing**: no Zaps, no Gems, no badge, no rank, no prize, and nothing a member sees ranks
+  inviters. **Collision guard:** it is not the member's personal code (the **Connect** tile,
+  `/codes`). It never sets or reads the `fq_ref` referral cookie, and it is never called a
+  "referral": Referrals is the personal-code funnel in the Console. The person who shares one has
+  no product name: "inviter" in the Console, their own name on the page.
+
+The legal body behind the Fifth Seat has no product name. The one place "co-op" may name it is
+under Collision guards, beside the rule it is an exception to.
+
 ## Retired: zero hits allowed outside this list and ADR-208
 
 Spark/Current/Deep (tiers) · Runner/Operative/Agent (ranks) ·
@@ -951,6 +1001,12 @@ Phase-6 zero-hits grep carves them out:
 - **"tune"**: "tune in" = the Channels verb; "tune out" / "tune back in" =
   Mindless (the On Air timer). Two dials, no collision.
 - **"co-op"**: one meaning only, a Circle **Run** of a Journey (cohort, ADR-252).
+  - **One exception ([ADR-2030](DECISIONS.md)):** in a legal line on a Fifth Seat surface, "co-op"
+    may name the legal body, a California cooperative that is being formed. Prefer the full word,
+    "cooperative". A legal line is small print that states a legal fact (what the body is, that a
+    reservation is not a purchase): never a heading, a button, a label or a name for the program,
+    which is the Fifth Seat. Everywhere else the rule above stands. Internal: the finance entity
+    key `coop` is reserved for the paid phase and is not used yet.
 - **"task"**: `crew_tasks` IS the canon Task entity: no new entity, no collision.
 - **"payout"**: two meanings, and they never meet on one surface. The **rewards-economy payout**
   is Zaps and Gems (the large payout at completion, the per-log fallback, the Spark bonus layer) and
