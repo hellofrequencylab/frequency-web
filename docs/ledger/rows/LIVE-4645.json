@@ -1,0 +1,20 @@
+{
+  "id": "LIVE-4645",
+  "title": "Website editor on a phone: the open inspector and left rail are solid, not see-through glass",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "app/themes/frequency/editor-shell.css",
+    "ref": "Child of LIVE-EDITOR-SHELL: found on the signed-in sign-off pass of /admin/editor at phone width, 2026-12-22."
+  },
+  "detail": "BEFORE: at 390 wide, opening the inspector (or the left rail) laid it over the canvas as 72% white glass with no blur. The Site showed through the fields: on House of Fates (Midnight, a dark Site) the hero headline sat behind the Small label and Heading boxes and the section toolbar showed through the Content, Design, Advanced and Notes tabs; on Wildheart the hero photo and Vera's panel did the same. The night theme already had a solid rule (LIVE-2518); the day theme did not. FIX: under 821px an open rail or inspector paints the raised surface (--fq-surface-raised) by day and by night. Desktop rails keep their glass. Checked live in the signed-in editor at 390 by injecting the rule on Wildheart (inspector background rgb(255,255,255), fields legible). The probe fails on main and passes here.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/builder/LIVE-4645.mjs",
+    "note": "An open rail or inspector on a phone is a solid surface by day and by night."
+  },
+  "closed": "2026-12-22",
+  "wave": "W7"
+}
