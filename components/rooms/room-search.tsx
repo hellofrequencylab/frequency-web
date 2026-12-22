@@ -49,14 +49,14 @@ export function RoomSearch({ roomId }: { roomId: string }) {
 
   return (
     <div ref={ref} className="relative">
-      <button
+      <Button
         type="button"
         onClick={() => setOpen((v) => !v)}
         aria-label="Search this room"
-        className="flex items-center gap-1.5 rounded-control border border-border px-3 py-1.5 text-meta font-medium text-muted transition-colors hover:bg-surface-elevated"
+        variant="secondary" size="xs"
       >
         <Search className="h-3.5 w-3.5" /> Search
-      </button>
+      </Button>
 
       {open && (
         <div className="absolute right-0 top-full z-30 mt-2 w-80 max-w-[85vw] rounded-card border border-border bg-surface p-3 lift-3">

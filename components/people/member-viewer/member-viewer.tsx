@@ -26,6 +26,7 @@ import type { CrmMemberDetail, ListView, MemberViewerProps, SortOption } from '.
 import { Input } from '@/components/ui/field'
 import { choiceTileClasses } from '@/components/ui/choice-tile'
 import { SegmentedControl } from '@/components/ui/segmented-control'
+import { Button } from '@/components/ui/button'
 
 // THE MEMBER-VIEWER BLOCK: a reusable master-detail member browser (list left, viewer right).
 // One presentation-neutral client island (ADR-017/018) reused/reconfigured by many surfaces, not a
@@ -499,13 +500,13 @@ export function MemberViewer({
                     A no-JS / motion-reduce fallback button is kept for keyboard + non-observer paths. */}
                 {hasMore && (
                   <div ref={sentinelRef} className="mt-3 flex justify-center">
-                    <button
+                    <Button
                       type="button"
                       onClick={() => setPage((p) => p + 1)}
-                      className="rounded-lg border border-border bg-surface px-4 py-2 text-body-sm font-semibold text-text transition-colors hover:border-border-strong hover:bg-surface-elevated"
+                      variant="secondary" size="sm"
                     >
                       Load more members
-                    </button>
+                    </Button>
                   </div>
                 )}
               </div>

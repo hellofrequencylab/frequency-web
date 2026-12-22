@@ -7,6 +7,7 @@ import { isError } from '@/lib/action-result'
 import { setListingStatusAction, deleteListingAction } from '@/app/(main)/(marketplace)/classifieds/actions'
 import type { ListingStatus } from '@/lib/marketplace'
 import { capsLabel } from '@/components/ui/caps-label'
+import { Button } from '@/components/ui/button'
 
 const BTN = 'inline-flex items-center gap-1.5 rounded-control border border-border px-3 py-1.5 text-body-sm font-medium text-text transition-colors hover:bg-surface-elevated disabled:opacity-50'
 
@@ -51,9 +52,9 @@ export function ListingOwnerControls({
           <button type="button" disabled={pending} onClick={() => setStatus('active')} className={BTN}><RotateCcw className="h-4 w-4" /> Reopen</button>
         )}
         {confirmDelete ? (
-          <button type="button" disabled={pending} onClick={remove} className="inline-flex items-center gap-1.5 rounded-xl bg-danger px-3 py-1.5 text-body-sm font-semibold text-on-danger transition-colors hover:opacity-90 disabled:opacity-50">
+          <Button type="button" disabled={pending} onClick={remove} variant="danger" size="sm">
             {pending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />} Confirm delete
-          </button>
+          </Button>
         ) : (
           <button type="button" disabled={pending} onClick={() => setConfirmDelete(true)} className={`${BTN} hover:text-danger`}><Trash2 className="h-4 w-4" /> Delete</button>
         )}

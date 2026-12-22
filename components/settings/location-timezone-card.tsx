@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { MapPin, Check, Loader2 } from 'lucide-react'
 import { setMemberLocationFromCoords } from '@/app/(main)/timezone-actions'
+import { Button } from '@/components/ui/button'
 
 // The explicit "share your location to set your local timezone" prompt (TZ-01). The app
 // also syncs the browser timezone silently on load (TimezoneSync), but sharing location
@@ -61,11 +62,11 @@ export function LocationTimezoneCard({ currentTimezone }: { currentTimezone: str
         </div>
       </div>
       <div className="mt-3 flex justify-end">
-        <button
+        <Button
           type="button"
           onClick={share}
           disabled={busy}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface px-3 py-1.5 text-body-sm font-medium text-text transition-colors hover:border-border-strong disabled:opacity-60"
+          variant="secondary" size="sm"
         >
           {state === 'done' ? (
             <><Check className="h-4 w-4 text-primary-strong" /> Updated</>
@@ -74,7 +75,7 @@ export function LocationTimezoneCard({ currentTimezone }: { currentTimezone: str
           ) : (
             <><MapPin className="h-4 w-4" /> {tz ? 'Update from my location' : 'Use my location'}</>
           )}
-        </button>
+        </Button>
       </div>
     </div>
   )

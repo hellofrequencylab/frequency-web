@@ -73,13 +73,13 @@ export function LeaderBroadcast({ reach }: { reach: number }) {
                 <span className="text-muted"> {result.skipped} skipped (they turned email off or have no address).</span>
               )}
               <div className="mt-2">
-                <button
+                <Button
                   type="button"
                   onClick={() => setOpen(false)}
-                  className="rounded-control border border-border px-2.5 py-1.5 text-meta font-semibold text-text hover:bg-surface-elevated"
+                  variant="secondary" size="xs"
                 >
                   Done
-                </button>
+                </Button>
               </div>
             </div>
           ) : (
@@ -107,14 +107,14 @@ export function LeaderBroadcast({ reach }: { reach: number }) {
               <div className="flex items-center justify-between gap-2">
                 <p className="text-2xs text-muted">Members who opted out of email are skipped.</p>
                 <div className="flex items-center gap-2">
-                  <button
+                  <Button
                     type="button"
                     onClick={() => setOpen(false)}
                     disabled={pending}
-                    className="rounded-control border border-border px-2.5 py-1.5 text-meta font-semibold text-muted hover:bg-surface-elevated disabled:opacity-50"
+                    variant="secondary" size="xs"
                   >
                     Cancel
-                  </button>
+                  </Button>
                   <Button
                     size="sm"
                     type="button"
