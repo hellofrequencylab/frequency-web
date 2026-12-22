@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { LocateFixed, Loader2, MapPin } from 'lucide-react'
 import { distanceKm } from '@/lib/distance'
 import type { ChapterSummary } from '@/lib/channels/programs'
+import { Button } from '@/components/ui/button'
 
 // The Chapters directory grid on a program Channel page. The server page hands
 // us the ready ChapterSummary rows; this component only re-orders them. "Near
@@ -63,17 +64,17 @@ export function ChaptersNearMe({ chapters }: { chapters: ChapterSummary[] }) {
           {sorted && !error && (
             <span className="text-meta text-muted">Closest first</span>
           )}
-          <button
+          <Button
             type="button"
             onClick={sortNearMe}
             disabled={locating}
-            className="inline-flex items-center gap-1.5 rounded-control border border-border px-3 py-1.5 text-meta font-medium text-text transition-colors hover:bg-surface-elevated disabled:opacity-60"
+            variant="secondary" size="xs"
           >
             {locating
               ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />
               : <LocateFixed className="h-3.5 w-3.5" aria-hidden />}
             {locating ? 'Locating…' : 'Near me'}
-          </button>
+          </Button>
         </div>
       )}
       {error && <p className="mb-3 text-meta text-danger text-right">{error}</p>}

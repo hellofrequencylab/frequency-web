@@ -4,6 +4,7 @@ import { useState, useTransition } from 'react'
 import { Mail, Check } from 'lucide-react'
 import { inviteByEmail } from '@/app/(main)/circles/actions'
 import { Input } from '@/components/ui/field'
+import { Button } from '@/components/ui/button'
 
 // Invite by email from Host Tools. Sends through the durable email queue.
 export function HostInviteEmail({ circleId }: { circleId: string }) {
@@ -45,14 +46,14 @@ export function HostInviteEmail({ circleId }: { circleId: string }) {
         aria-label="Invite by email"
         className="min-w-0 px-2.5 text-meta sm:w-auto sm:py-1.5"
       />
-      <button
+      <Button
         onClick={submit}
         disabled={pending || !email}
-        className="inline-flex w-full items-center justify-center gap-1.5 rounded-control border border-border px-3 py-2 text-meta font-medium text-muted hover:border-primary hover:text-primary-strong disabled:opacity-50 transition-colors sm:w-auto sm:py-1.5"
+        variant="secondary" size="xs" className="w-full sm:w-auto"
       >
         {sent ? <Check className="w-3.5 h-3.5" /> : <Mail className="w-3.5 h-3.5" />}
         {pending ? 'Sending…' : sent ? 'Sent' : 'Send invite'}
-      </button>
+      </Button>
       {error && (
         <span role="alert" className="text-meta text-danger">
           {error}

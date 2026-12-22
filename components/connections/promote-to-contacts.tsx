@@ -116,14 +116,14 @@ export function PromoteToContacts({
           {pending ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <BookUser className="h-4 w-4" aria-hidden />}
           Add to Frequency contacts
         </Button>
-        <button
+        <Button
           type="button"
           onClick={() => { setConfirming(false); setError(null) }}
           disabled={pending}
-          className="inline-flex items-center rounded-control border border-border px-3 py-2 text-body-sm font-medium text-text transition-colors hover:bg-surface-elevated disabled:opacity-50"
+          variant="secondary" size="sm"
         >
           Not now
-        </button>
+        </Button>
       </div>
     </div>
   )

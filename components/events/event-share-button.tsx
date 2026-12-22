@@ -129,20 +129,20 @@ export function EventShareButton({
               />
               {/* Take the code with you: PNG for flyers and socials, SVG for print at any size. */}
               <div className="mt-2 flex items-center justify-center gap-2">
-                <button
+                <Button
                   type="button"
                   onClick={() => void downloadQr('png')}
-                  className="inline-flex items-center gap-1 rounded-control border border-border bg-surface px-2 py-1 text-2xs font-semibold text-text transition-colors hover:bg-surface-elevated"
+                  variant="secondary" size="xs"
                 >
                   <Download className="h-3 w-3" /> PNG
-                </button>
-                <button
+                </Button>
+                <Button
                   type="button"
                   onClick={() => void downloadQr('svg')}
-                  className="inline-flex items-center gap-1 rounded-control border border-border bg-surface px-2 py-1 text-2xs font-semibold text-text transition-colors hover:bg-surface-elevated"
+                  variant="secondary" size="xs"
                 >
                   <Download className="h-3 w-3" /> SVG
-                </button>
+                </Button>
               </div>
             </div>
             <div className="w-full min-w-0 space-y-3">
@@ -157,14 +157,14 @@ export function EventShareButton({
               </code>
               <LinkOpensNote opens={opens} />
               <div className="flex items-center gap-2">
-                <button
+                <Button
                   type="button"
                   onClick={copy}
-                  className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-control border border-border bg-surface px-2.5 py-1.5 text-2xs font-semibold text-text transition-colors hover:bg-surface-elevated"
+                  variant="secondary" size="xs" className="flex-1"
                 >
                   {copied ? <Check className="h-3.5 w-3.5 text-success" /> : <Link2 className="h-3.5 w-3.5" />}
                   {copied ? 'Copied' : 'Copy link'}
-                </button>
+                </Button>
                 <a
                   href={sharePath}
                   target="_blank"

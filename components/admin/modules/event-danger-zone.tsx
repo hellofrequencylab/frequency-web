@@ -127,7 +127,7 @@ export function EventDangerZone() {
             : 'Takes it off the calendar without losing it. RSVPs and check-ins stay intact.'}
         </p>
         {data.is_cancelled ? (
-          <button
+          <Button
             type="button"
             disabled={pending}
             onClick={() =>
@@ -141,10 +141,10 @@ export function EventDangerZone() {
                 }
               })
             }
-            className="mt-2.5 inline-flex items-center gap-1.5 rounded-control border border-border bg-surface px-3 py-1.5 text-meta font-semibold text-text transition-colors hover:border-border-strong disabled:opacity-40"
+            variant="secondary" size="xs" className="mt-2.5"
           >
             Reinstate event
-          </button>
+          </Button>
         ) : !confirmingCancel ? (
           <Button
             type="button"

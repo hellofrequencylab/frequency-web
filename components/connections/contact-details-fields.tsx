@@ -21,6 +21,7 @@ import type {
   ContactLink,
   ContactOtherDetail,
 } from '@/lib/connections/types'
+import { Button } from '@/components/ui/button'
 
 type SectionKey = 'phones' | 'emails' | 'addresses' | 'services' | 'certifications' | 'hours' | 'links' | 'other'
 
@@ -297,7 +298,7 @@ export function DetailsEditor({
           <p className="mb-1 block text-meta font-medium text-muted">Add a section</p>
           <div className="flex flex-wrap gap-1.5">
             {missing.map((key) => (
-              <button
+              <Button
                 key={key}
                 type="button"
                 onClick={() => {
@@ -308,10 +309,10 @@ export function DetailsEditor({
                   else if (key === 'other') set({ other: [{ label: '', value: '' }] })
                   else set({ [key]: [''] } as Partial<ContactDetails>)
                 }}
-                className="inline-flex items-center gap-1 rounded-control border border-border px-2.5 py-1 text-meta font-medium text-muted transition-colors hover:bg-surface-elevated hover:text-text"
+                variant="secondary" size="xs"
               >
                 <Plus className="h-3 w-3" /> {SECTION_LABELS[key]}
-              </button>
+              </Button>
             ))}
           </div>
         </div>
