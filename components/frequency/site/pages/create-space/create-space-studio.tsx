@@ -621,7 +621,7 @@ function Island({ arrival, draftToken, claimError = null, initialResume = null, 
                 const isNow = building && i === step
                 const label = `${seg.label}${done ? ' · edit' : ''}`
                 return (
-                  <button key={seg.label} type="button" className="cs-seg" data-state={done ? 'done' : isNow ? 'now' : undefined} title={label} aria-label={label} onClick={() => { if (done || isNow) go(i) }}>
+                  <button key={seg.label} type="button" className="cs-seg" data-state={done ? 'done' : isNow ? 'now' : undefined} title={label} aria-label={`${seg.short}: ${label}`} onClick={() => { if (done || isNow) go(i) }}>
                     <span className="cs-seg-bar" />
                     <span className="cs-seg-l">{seg.short}</span>
                   </button>

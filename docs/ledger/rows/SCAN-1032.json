@@ -1,0 +1,6 @@
+{
+  "id": "SCAN-1032",
+  "append": {
+    "detail": "\n\n2026-12-22 production pass (frequencylocal.com, signed out, live data): 127 public pages from the 565-URL sitemap (every non-family page, every /themes, /courses, /for, /vs and /market page, plus 12 Spaces, 10 events, 12 help articles and 10 Discover pages sampled) loaded at 390 and 1440, 254 loads, one at a time. RESULT: every page answered 200 with no redirect, none scrolls sideways or has an element past the right edge, every page has exactly one h1, no page errors, page load p50 0.5 s, p90 1.1 s, max 2.5 s. Axe WCAG A/AA serious and critical: 4 rules. Fixed in markup by SCAN-1656 (Space cover role-img-alt, Space QR button and the Launch Your Business step bar name mismatch). Filed as SCAN-1657, owner-gated because the fix is core theme CSS: prose links by colour only on course week pages and four contrast spots. Theme-owned contrast hits left to their themes. NOT COVERED: 2 Space cover images were unverifiable because the session's network blocks api.frequencylocal.com (storage), the console beyond page errors, signed-in member, admin and Space console routes on production (no staff session in the cloud box), and dynamic pages outside the sample. Row stays OPEN."
+  }
+}
