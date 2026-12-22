@@ -57,6 +57,7 @@ import { receiptHtml, receiptText, type ReceiptContent } from '@/lib/billing/rec
 import { buildContactLeadEmail } from '@/lib/crm/lead-notify'
 import { buildLeadMagnetResourceEmail } from '@/lib/crm/lead-magnet-resource-email'
 import { buildContactAckEmail } from '@/lib/crm/contact-ack-email'
+import { buildReservationEmail } from '@/lib/fifth-seat/reservation-email'
 import { promotedSeatHtml, promotedSeatText, PROMOTED_SEAT_LINE } from '@/lib/events/waitlist-notify'
 import { briefHtml, briefText, ownerBriefEmailHtml } from '@/lib/ai/vera/owner-brief'
 import type { TodayCard } from '@/lib/ai/vera/today'
@@ -515,6 +516,8 @@ export const SAMPLE_SPECS: readonly SampleSpec[] = [
   { id: 'hunt-finished', group: 'Community', run: () => buildHuntFinishedEmail({ to: TO, recipientProfileId: PROFILE, trailTitle: 'Tidepool Trail', eventTitle: 'Harbor finale night' }) },
   { id: 'time-vote-invite', group: 'Community', run: () => buildTimeVoteInviteEmail({ to: TO, recipientName: 'Maya', spaceName: SAMPLE_SPACE_NAME, planTitle: 'Winter beach cleanups', whenLabels: ['Sat, Dec 6, 10:00 AM', 'Sun, Dec 7, 2:00 PM', 'Sat, Dec 13, 10:00 AM'], votePath: '/find-a-time/abc', askedBy: 'Jordan' }) },
   { id: 'time-confirmed', group: 'Community', run: () => buildTimeConfirmedEmail({ to: TO, recipientName: 'Maya', spaceName: SAMPLE_SPACE_NAME, planTitle: 'Winter beach cleanups', whenLabel: 'Sat, Dec 6, 10:00 AM', invite: { filename: 'invite.ics', content: Buffer.from('BEGIN:VCALENDAR').toString('base64') }, calendarPath: null }) },
+  // LIVE-4602: the one email a Fifth Seat reservation sends, shown with every line it can carry (an inviter, and a link that is not live yet).
+  { id: 'fifth-seat-reserved', group: 'Community', run: () => ({ to: 'alex@example.test', ...buildReservationEmail({ name: 'Alex', inviteUrl: `${SITE}/fifth-seat?by=AAAAAAAAQACAAAAAAAAAAQ`, inviteLive: false, inviterName: 'Jordan' }) }) },
   // ── Owner notices (EMAIL-027: the stock emails built outside lib/email.ts) ──────────────────────────
   { id: 'contact-lead', group: 'Owner notices', run: () => buildContactLeadEmail({ to: TO, ownerName: 'Jordan', who: 'Maya Chen', spaceName: SAMPLE_SPACE_NAME, preview: 'Hi, is the Tuesday sunrise session OK for a beginner? I can swim but I have never done open water.', optedIn: true, keptOutOfCrm: false, crmUrl: `${SITE}/spaces/north-light/crm`, replyTo: 'maya@example.com' }) },
   { id: 'lead-magnet-resource', group: 'Tickets and bookings', run: () => buildLeadMagnetResourceEmail({ to: TO, resourceUrl: 'https://frequencylocal.com/resources/first-gathering.pdf', label: 'Your first gathering checklist' }) },

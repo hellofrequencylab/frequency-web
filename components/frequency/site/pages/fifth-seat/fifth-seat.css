@@ -1,0 +1,33 @@
+/* /fifth-seat (LIVE-4600): the Fifth Seat reservation page. Every class starts fst- so nothing here reaches
+   another page, and the core Frequency theme (app/themes/frequency) is not touched: this sheet sits beside the
+   page instead. The page's own cards and the four blocks other files render into it (who invited you, the
+   personal link and its code, the count, who sat next to you) share these names, so they are dressed once,
+   here. Phone first: every piece is one column and nothing below needs a breakpoint. --fq- tokens only. */
+[data-design="frequency"] [data-kit="site"] .fst-card{box-sizing:border-box;min-width:0;margin:0;display:flex;flex-direction:column;gap:12px;padding:clamp(18px,4vw,24px);border-radius:var(--fq-radius-l);background:var(--fq-surface-card);box-shadow:inset 0 0 0 1px var(--fq-border-hair);font-size:var(--fq-text-body-size);line-height:1.55;color:var(--fq-text-body);text-align:left}
+[data-design="frequency"] [data-kit="site"] .fst-card-title{margin:0;font:600 var(--fq-text-h3)/1.15 var(--fq-font-display);letter-spacing:-0.03em;color:var(--fq-text-strong);text-wrap:balance}
+[data-design="frequency"] [data-kit="site"] .fst-card-note{margin:0;font-size:var(--fq-text-body-s);line-height:1.5;color:var(--fq-text-muted)}
+[data-design="frequency"] [data-kit="site"] .fst-alert{font-size:var(--fq-text-body-s);line-height:1.45;font-weight:600;color:var(--fq-text-strong);box-shadow:inset 0 0 0 1.5px var(--fq-danger)}
+[data-design="frequency"] [data-kit="site"] .fst-card a:not(.btn){color:var(--fq-text-strong);font-weight:600;text-decoration:underline;text-underline-offset:3px}
+[data-design="frequency"] [data-kit="site"] .fst-people{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
+[data-design="frequency"] [data-kit="site"] .fst-person{display:flex;align-items:center;gap:12px;min-width:0;font-weight:600;color:var(--fq-text-strong);overflow-wrap:anywhere}
+/* The same row also carries a sentence that names one person ("... says: sit next to me"): the sentence is
+   set plain and only the name is strong. */
+[data-design="frequency"] [data-kit="site"] p.fst-person{font-weight:400}
+[data-design="frequency"] [data-kit="site"] p.fst-person b{font-weight:600}
+[data-design="frequency"] [data-kit="site"] .fst-avatar{flex:none;box-sizing:border-box;width:40px;height:40px;border-radius:50%;overflow:hidden;object-fit:cover;display:grid;place-items:center;background:var(--fq-side-soft);color:var(--fq-text-strong);font:600 var(--fq-text-body-size)/1 var(--fq-font-display);text-transform:uppercase}
+[data-design="frequency"] [data-kit="site"] .fst-link{box-sizing:border-box;margin:0;padding:12px 14px;border-radius:var(--fq-radius-m);background:var(--fq-bg-sunken);box-shadow:inset 0 0 0 1px var(--fq-border-hair);font-size:var(--fq-text-body-s);line-height:1.45;color:var(--fq-text-strong);overflow-wrap:anywhere;word-break:break-all;user-select:all;-webkit-user-select:all}
+[data-design="frequency"] [data-kit="site"] .fst-actions{display:flex;flex-wrap:wrap;gap:10px}
+/* The code sits on the same paper and ink in every mode, so a phone camera reads it on the dark page too. */
+[data-design="frequency"] [data-kit="site"] .fst-qr{box-sizing:border-box;align-self:center;width:min(100%,240px);aspect-ratio:1;padding:14px;border-radius:var(--fq-radius-m);background:var(--fq-linen);color:var(--fq-ink);box-shadow:inset 0 0 0 1px var(--fq-border-hair);display:grid;place-items:center}
+[data-design="frequency"] [data-kit="site"] .fst-qr :is(svg,img,canvas){display:block;width:100%;height:100%}
+[data-design="frequency"] [data-kit="site"] .fst-count{font:600 clamp(32px,6vw,44px)/1 var(--fq-font-display);letter-spacing:-0.04em;color:var(--fq-text-strong);font-variant-numeric:tabular-nums}
+[data-design="frequency"] [data-kit="site"] .fst-count-label{font-size:var(--fq-text-body-s);line-height:1.5;color:var(--fq-text-muted)}
+/* The page's own pieces: who invited you above the headline, the full-width action and its waiting look (the
+   kit's button has none), the two-tap way out, and the legal line. */
+[data-design="frequency"] [data-kit="site"] .fst-copy .fst-card{max-width:440px;margin-bottom:22px}
+[data-design="frequency"] [data-kit="site"] .btn.fst-go{width:100%}
+[data-design="frequency"] [data-kit="site"] .btn.fst-go[disabled]{opacity:.6;cursor:progress;transform:none}
+[data-design="frequency"] [data-kit="site"] .fst-release summary{list-style:none;cursor:pointer}
+[data-design="frequency"] [data-kit="site"] .fst-release summary::-webkit-details-marker{display:none}
+[data-design="frequency"] [data-kit="site"] .fst-release-body{display:flex;flex-direction:column;gap:12px;padding-top:6px}
+[data-design="frequency"] [data-kit="site"] .fst-legal{margin:0;max-width:72ch;font-size:var(--fq-text-body-s);line-height:1.6;color:var(--fq-text-muted)}

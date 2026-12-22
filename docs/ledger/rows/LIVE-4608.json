@@ -1,0 +1,20 @@
+{
+  "id": "LIVE-4608",
+  "title": "Let Admins and Janitors open every Build page",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/build-access/access.ts",
+    "ref": "Owner request, 2026-12-22: Admin and Janitor roles should see all of the build pages."
+  },
+  "detail": "LIVE-4597 gave staff no automatic access to the restricted /build pages (finance, ownership, founding, COO), so even the owner needed a named approval. Admin and Janitor (web_role, isJanitor admits both) now open every /build page and its gated PDFs with no named approval. Other staff, founders and invite holders keep the named-approval gate unchanged.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node --experimental-strip-types scripts/probes/live-4608-build-admin-access.mjs",
+    "note": "Admin/Janitor full access opens every item, restricted included; ordinary staff and members still see only what LIVE-4597 allows; the store passes isJanitor(webRole)."
+  },
+  "closed": "2026-12-22",
+  "wave": "W7"
+}
