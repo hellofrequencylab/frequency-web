@@ -10,6 +10,7 @@ import { getInitials } from '@/lib/utils'
 import { avatarSrc, avatarFocusStyle } from '@/lib/images/avatar-focus'
 import { completeReminder } from '@/app/(main)/connections/actions'
 import type { ReminderWithContact } from '@/lib/connections/types'
+import { Button } from '@/components/ui/button'
 
 /** Friendly due-date line: handles overdue, today, and upcoming (relativeTime only
  *  speaks past tense, so a follow-up layer needs its own small formatter). */
@@ -94,14 +95,14 @@ function ReachOutRow({ reminder, onDone }: { reminder: ReminderWithContact; onDo
           </p>
         </div>
       </Link>
-      <button
+      <Button
         type="button"
         onClick={done}
         disabled={pending}
-        className="inline-flex shrink-0 items-center gap-1 rounded-control border border-border px-2.5 py-1.5 text-meta font-medium text-text transition-colors hover:bg-surface-elevated disabled:opacity-50"
+        variant="secondary" size="xs" className="shrink-0"
       >
         {pending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Check className="h-3.5 w-3.5" />} Done
-      </button>
+      </Button>
     </li>
   )
 }

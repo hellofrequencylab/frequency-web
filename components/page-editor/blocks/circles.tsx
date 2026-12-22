@@ -42,10 +42,12 @@ function EditorStub({ label }: { label: string }) {
 // The Channel (Pillar) quick-filter tags: "All" + every Channel, the active one filled in
 // its Pillar tint. Shared by the standalone block and the find-near-me row. The count rides
 // only when there's at least one circle, so empty Channels still show as plain category tags.
-function ChannelPills({ links }: { links: CirclesIndexData['channelLinks'] }) {
+// Standalone (`root`), the row is the block's layout root and each tag moves on its own
+// (`channels.2`); inside the find-near-me row the whole row moves as one (`channels`).
+function ChannelPills({ links, root = false }: { links: CirclesIndexData['channelLinks']; root?: boolean }) {
   return (
-    <nav className="-mx-1 flex flex-wrap items-center gap-2 px-1" aria-label="Filter circles by Channel">
-      {links.map((link) => {
+    <nav className="-mx-1 flex flex-wrap items-center gap-2 px-1" aria-label="Filter circles by Channel" data-el-root={root ? '' : undefined} data-el={root ? undefined : 'channels'}>
+      {links.map((link, i) => {
         // The Channel slug rides in the href (?channel=<slug>); "All" has none.
         const slug = link.href.includes('channel=') ? link.href.split('channel=')[1] : null
         const activeClass = slug ? pillarTint(slug) : 'bg-primary text-on-primary'
@@ -54,6 +56,7 @@ function ChannelPills({ links }: { links: CirclesIndexData['channelLinks'] }) {
             key={link.href}
             href={link.href}
             aria-current={link.active ? 'page' : undefined}
+            data-el={root ? `channels.${i}` : undefined}
             className={`inline-flex items-center gap-1.5 rounded-pill px-3.5 py-1.5 text-body-sm font-semibold transition-colors ${
               link.active ? activeClass : 'bg-surface-elevated text-muted hover:bg-surface hover:text-text'
             }`}
@@ -80,7 +83,7 @@ export const circlesComponents: Record<string, ComponentConfig> = {
     render: ({ puck }) => {
       const d = indexFrom(puck)
       if (!d) return puck?.isEditing ? <EditorStub label="Channel filter chips" /> : <></>
-      return <ChannelPills links={d.channelLinks} />
+      return <ChannelPills links={d.channelLinks} root />
     },
   },
 
@@ -109,12 +112,12 @@ export const circlesComponents: Record<string, ComponentConfig> = {
       const d = indexFrom(puck)
       if (!d) return puck?.isEditing ? <EditorStub label="Find near me + Channel tags" /> : <></>
       const pills = <ChannelPills links={d.channelLinks} />
-      if (!d.showMap) return <div className="mt-4">{pills}</div>
+      if (!d.showMap) return <div className="mt-4" data-el-root>{pills}</div>
 
       return (
         <MapZone circles={d.locatable} starterSeeds={d.starterSeeds}>
-          <div className="mt-4 mb-4 flex flex-wrap items-center gap-x-4 gap-y-3">
-            <FindNearMeButton />
+          <div className="mt-4 mb-4 flex flex-wrap items-center gap-x-4 gap-y-3" data-el-root>
+            <FindNearMeButton el="findNearMe" />
             {pills}
           </div>
           <MapBanner />
@@ -135,14 +138,14 @@ export const circlesComponents: Record<string, ComponentConfig> = {
       if (featured.length === 0) return <></>
 
       return (
-        <section className="rounded-3xl border border-primary-bg bg-gradient-to-br from-primary-bg/40 via-surface to-signal-bg/30 p-5 sm:p-6 dark:from-primary-bg/15 dark:via-surface dark:to-signal-bg/10">
-          <div className="mb-4 flex items-center gap-2">
+        <section className="rounded-3xl border border-primary-bg bg-gradient-to-br from-primary-bg/40 via-surface to-signal-bg/30 p-5 sm:p-6 dark:from-primary-bg/15 dark:via-surface dark:to-signal-bg/10" data-el-root>
+          <div className="mb-4 flex items-center gap-2" data-el="heading">
             <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-control bg-primary-bg text-primary-strong">
               <Sparkles className="h-4 w-4" />
             </span>
             <h2 className="text-body-sm font-bold text-text">{(heading as string) || 'Featured circles'}</h2>
           </div>
-          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3" data-el="items">
             {featured.map((card) => (
               <CircleCard key={card.id} circle={card} isMember={d.myCircleIds.includes(card.id)} />
             ))}
@@ -161,9 +164,9 @@ export const circlesComponents: Record<string, ComponentConfig> = {
       const d = indexFrom(puck)
       if (!d) return puck?.isEditing ? <EditorStub label="Circles grid" /> : <></>
       return (
-        <div className="space-y-6">
+        <div className="space-y-6" data-el-root>
           {d.signedIn && d.nearlyFullCount > 0 && (
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-card border border-primary-bg bg-primary-bg/40 p-4 dark:bg-primary-bg/15">
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-card border border-primary-bg bg-primary-bg/40 p-4 dark:bg-primary-bg/15" data-el="fillingUp">
               <div className="flex items-start gap-3">
                 <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary-bg text-primary-strong">
                   <Sparkles className="h-5 w-5" />
@@ -188,7 +191,7 @@ export const circlesComponents: Record<string, ComponentConfig> = {
           )}
 
           {d.hitFetchCap && (
-            <p className="text-meta text-subtle">
+            <p className="text-meta text-subtle" data-el="fetchCap">
               Showing the first {d.fetchLimit} Circles. Use the filters above to find what you&rsquo;re looking for.
             </p>
           )}
@@ -205,7 +208,7 @@ export const circlesComponents: Record<string, ComponentConfig> = {
               action={d.signedIn ? <NewCircleCompose interests={d.interests} buttonLabel="Start a circle" canCreate={d.canCreate} /> : undefined}
             />
           ) : (
-            <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3" data-el="items">
               {d.cards.map((card) => (
                 <CircleCard key={card.id} circle={card} isMember={d.myCircleIds.includes(card.id)} />
               ))}
@@ -226,9 +229,9 @@ export const circlesComponents: Record<string, ComponentConfig> = {
       if (d.interestChips.length === 0 && d.nexuses.length === 0) return <></>
 
       return (
-        <div className="grid grid-cols-1 gap-8 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-8 sm:grid-cols-2" data-el-root>
           {d.interestChips.length > 0 && (
-            <div>
+            <div data-el="channels">
               <SectionHeader title="Browse by Channel" />
               <div className="space-y-0.5">
                 {d.interestChips.map((i) => {
@@ -253,7 +256,7 @@ export const circlesComponents: Record<string, ComponentConfig> = {
           )}
 
           {d.nexuses.length > 0 && (
-            <div>
+            <div data-el="regions">
               <SectionHeader title="Explore the network" />
               <div className="space-y-0.5">
                 {d.nexuses.map((nx) => (

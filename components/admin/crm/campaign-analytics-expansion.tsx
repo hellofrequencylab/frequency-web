@@ -11,6 +11,7 @@ import {
 } from '@/app/(main)/admin/email-studio/panel-actions'
 import type { CampaignMetrics, CampaignTimeline } from '@/lib/email-studio/analytics'
 import type { CampaignCoachResult, CampaignCoachGoal } from '@/lib/ai/campaign-coach'
+import { Button } from '@/components/ui/button'
 
 // The deep-stats panel that unfolds under a SENT campaign row in the Marketing table. Loads exact
 // per-campaign engagement (delivered / opens / clicks / bounces / complaints / unsubscribes) plus a
@@ -132,11 +133,11 @@ export function CampaignAnalyticsExpansion({ campaignId }: { campaignId: string 
             <Sparkles className="h-3.5 w-3.5 text-primary-strong" aria-hidden /> Vera on your next step
           </p>
           {!coach && (
-            <button
+            <Button
               type="button"
               onClick={runCoach}
               disabled={coachLoading}
-              className="inline-flex items-center gap-1.5 rounded-control border border-border bg-surface px-2.5 py-1 text-meta font-semibold text-primary-strong transition-colors hover:bg-surface-elevated disabled:opacity-50 motion-reduce:transition-none"
+              variant="secondary" size="xs"
             >
               {coachLoading ? (
                 <>
@@ -145,7 +146,7 @@ export function CampaignAnalyticsExpansion({ campaignId }: { campaignId: string 
               ) : (
                 'Review my next step'
               )}
-            </button>
+            </Button>
           )}
         </div>
         <p className="mt-2 text-meta text-muted">Choose what you want people to do. Vera asks questions; you write the message.</p>

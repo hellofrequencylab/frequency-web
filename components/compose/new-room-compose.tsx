@@ -76,14 +76,14 @@ export function NewRoomCompose({
                 )
               }
             >
-              <button
+              <Button
                 type="button"
                 onClick={() => setOpen(false)}
                 disabled={isPending}
-                className="rounded-control border border-border px-4 py-2 text-body-sm font-medium text-text transition-colors hover:bg-surface-elevated disabled:opacity-60"
+                variant="secondary" size="sm"
               >
                 Cancel
-              </button>
+              </Button>
               <Button
                 type="button"
                 onClick={submit}

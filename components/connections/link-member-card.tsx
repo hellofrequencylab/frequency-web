@@ -105,14 +105,14 @@ export function LinkMemberCard({
                 <ExternalLink className="h-3.5 w-3.5" /> View profile
               </Link>
             )}
-            <button
+            <Button
               type="button"
               onClick={unlink}
               disabled={pending}
-              className="inline-flex items-center gap-1 rounded-control border border-border px-2.5 py-1.5 text-meta text-muted transition-colors hover:text-danger disabled:opacity-50"
+              variant="dangerOutline" size="xs"
             >
               <Link2Off className="h-3.5 w-3.5" /> Unlink
-            </button>
+            </Button>
           </div>
           <p className="w-full text-2xs text-muted">
             Linked to their member profile. Their live profile fills this card in; your logged details and notes stay yours.

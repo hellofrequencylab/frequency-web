@@ -9,7 +9,8 @@ const bad = []
 
 const offer = read('lib/courses/boc-offer.ts')
 if (!/export const BOC_SEATS = 12\b/.test(offer)) bad.push('boc-offer.ts has no 12-seat constant')
-if (!/export const BOC_REFUND_LINE = '[^']*January 14[^']*'/.test(offer)) bad.push('boc-offer.ts has no refund-through-January-14 line')
+// The date follows the Run: January 14 for the January Run, February 11 since the owner moved it to February 4 (LIVE-4611).
+if (!/export const BOC_REFUND_LINE = 'Full refund through [A-Z][a-z]+ \d+, the end of Week 2\.'/.test(offer)) bad.push('boc-offer.ts has no refund-through-end-of-Week-2 line')
 
 const kit = read('components/frequency/site/pages/courses/business-of-community.tsx')
 if ((kit.match(/\{BOC_REFUND_LINE\}/g) || []).length < 3) bad.push('the course page shows the refund promise fewer than three times')

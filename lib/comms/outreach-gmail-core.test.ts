@@ -14,6 +14,9 @@ import {
   outreachMailboxUnhealthy,
   outreachRampDay,
   outreachInboxView,
+  outreachWarmupOrderingActive,
+  orderByWarmupPriority,
+  warmupSendPriority,
   pacificDate,
   pickOutreachMailbox,
   replyTargets,
@@ -220,6 +223,30 @@ describe('the raw message with an HTML twin', () => {
     const plain = buildRawEmail({ fromName: null, fromAddress: 'a@x.test', to: 'b@x.test', subject: 's', text: 't', html: '  ' })
     expect(plain).toContain('Content-Type: text/plain; charset="UTF-8"')
     expect(plain).not.toContain('multipart')
+  })
+})
+
+// EMAIL-113: during an inbox's first two warm-up weeks, the likely repliers go first.
+describe('warm-up send order', () => {
+  it('is active only while some inbox is in ramp days 1 to 14', () => {
+    expect(outreachWarmupOrderingActive([{ warmupStartedOn: '2026-12-10' }], '2026-12-10')).toBe(true)
+    expect(outreachWarmupOrderingActive([{ warmupStartedOn: '2026-12-01' }], '2026-12-14')).toBe(true)
+    expect(outreachWarmupOrderingActive([{ warmupStartedOn: '2026-12-01' }], '2026-12-15')).toBe(false)
+    expect(outreachWarmupOrderingActive([{ warmupStartedOn: null }], '2026-12-15')).toBe(false)
+    expect(outreachWarmupOrderingActive([{ warmupStartedOn: '2026-11-01' }, { warmupStartedOn: '2026-12-12' }], '2026-12-15')).toBe(true)
+  })
+
+  it('ranks past openers, then the personal list, then everyone else', () => {
+    expect(warmupSendPriority({ engaged: true, personalList: false })).toBe(0)
+    expect(warmupSendPriority({ engaged: true, personalList: true })).toBe(0)
+    expect(warmupSendPriority({ engaged: false, personalList: true })).toBe(1)
+    expect(warmupSendPriority({ engaged: false, personalList: false })).toBe(2)
+  })
+
+  it('re-orders stably, keeping due order inside a tier', () => {
+    const rows = [{ id: 'a', p: 2 }, { id: 'b', p: 1 }, { id: 'c', p: 2 }, { id: 'd', p: 0 }, { id: 'e', p: 1 }]
+    expect(orderByWarmupPriority(rows, (r) => r.p).map((r) => r.id)).toEqual(['d', 'b', 'e', 'a', 'c'])
+    expect(rows.map((r) => r.id)).toEqual(['a', 'b', 'c', 'd', 'e'])
   })
 })
 
