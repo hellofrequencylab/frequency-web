@@ -188,21 +188,22 @@ interface Ctx {
 
 const HEADING_TYPES = new Set(['DisplayHeading', 'Heading', 'SpaceSectionTitle'])
 
-function Title({ text, accent, as: El = 'h2', size = 'm' }: { text: string; accent?: string; as?: 'h1' | 'h2' | 'h3'; size?: 'xl' | 'l' | 'm' | 's' | 'xs' }) {
+function Title({ text, accent, as: El = 'h2', size = 'm', el = 'title' }: { text: string; accent?: string; as?: 'h1' | 'h2' | 'h3'; size?: 'xl' | 'l' | 'm' | 's' | 'xs'; el?: string }) {
   if (!text) return null
   return (
-    <El className={`mw-display mw-${size}`}>
+    <El className={`mw-display mw-${size}`} data-el={el}>
       <InlineText text={text} accentStars accentWord={accent ?? ''} />
     </El>
   )
 }
 
-function Kicker({ children }: { children: ReactNode }) {
+function Kicker({ children, el = 'eyebrow' }: { children: ReactNode; el?: string }) {
   if (!children) return null
-  return <p className="mw-kicker">{children}</p>
+  return <p className="mw-kicker" data-el={el}>{children}</p>
 }
 
-function Paras({ text, className = 'mw-body' }: { text: unknown; className?: string }) {
+/** `el` names the paragraphs after the field they show: one paragraph takes the name, several are `body.0`, `body.1`. */
+function Paras({ text, className = 'mw-body', el }: { text: unknown; className?: string; el?: string }) {
   const ps = str(text)
     .split(/\n\s*\n|<\/p>\s*<p[^>]*>/i)
     .map((p) => p.trim())
@@ -211,7 +212,7 @@ function Paras({ text, className = 'mw-body' }: { text: unknown; className?: str
   return (
     <>
       {ps.map((t, i) => (
-        <p key={i} className={className}>
+        <p key={i} className={className} data-el={el && (ps.length > 1 ? `${el}.${i}` : el)}>
           <InlineText text={t} />
         </p>
       ))}
@@ -219,33 +220,33 @@ function Paras({ text, className = 'mw-body' }: { text: unknown; className?: str
   )
 }
 
-function Photo({ v, alt, className, eager }: { v: unknown; alt?: string; className?: string; eager?: boolean }) {
+function Photo({ v, alt, className, eager, el }: { v: unknown; alt?: string; className?: string; eager?: boolean; el?: string }) {
   const { src, position } = imgOf(v)
   if (!src) return null
   return (
-    <figure className={`mw-photo ${className ?? ''}`}>
+    <figure className={`mw-photo ${className ?? ''}`} data-el={el}>
       {/* eslint-disable-next-line @next/next/no-img-element -- owner photo on an arbitrary host */}
       <img src={src} alt={alt ?? ''} loading={eager ? 'eager' : 'lazy'} style={position ? { objectPosition: position } : undefined} />
     </figure>
   )
 }
 
-function Btn({ label, href, ctx, kind = 'primary' }: { label: string; href: string; ctx: Ctx; kind?: 'primary' | 'secondary' | 'ghost' }) {
+function Btn({ label, href, ctx, kind = 'primary', el }: { label: string; href: string; ctx: Ctx; kind?: 'primary' | 'secondary' | 'ghost'; el?: string }) {
   const to = siteLocalHref(href, ctx.links)
   if (!label || !to) return null
   const cls = kind === 'primary' ? 'hs-btn hs-btn-primary' : kind === 'secondary' ? 'hs-btn hs-btn-soft' : 'mw-textlink'
   return (
-    <a href={to.href} className={cls} {...(to.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>
+    <a href={to.href} className={cls} data-el={el} {...(to.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>
       {label}
       {kind === 'primary' && <ArrowRight className="h-4 w-4" aria-hidden />}
     </a>
   )
 }
 
-function Chevrons({ items, tone = 'teal' }: { items: string[]; tone?: 'teal' | 'quiet' }) {
+function Chevrons({ items, tone = 'teal', el }: { items: string[]; tone?: 'teal' | 'quiet'; el?: string }) {
   if (items.length === 0) return null
   return (
-    <ul className={`mw-chevlist mw-chevlist-${tone}`}>
+    <ul className={`mw-chevlist mw-chevlist-${tone}`} data-el={el}>
       {items.map((t, i) => (
         <li key={i}>{t}</li>
       ))}
@@ -265,24 +266,24 @@ function Hero({ p, ctx, first }: { p: Props; ctx: Ctx; first: boolean }) {
   const hasImage = variant !== 'text-only' && !!imgOf(p.image ?? p.imageUrl).src
   const layout = !hasImage ? 'text' : display === 'beside' ? 'split' : 'stack'
   const copy = (
-    <div className="mw-hero-copy">
+    <div className="mw-hero-copy" data-el-group>
       <Kicker>{str(p.eyebrow)}</Kicker>
-      <Title text={title} accent={str(p.accentWord)} as={first ? 'h1' : 'h2'} size="xl" />
-      <Paras text={p.subtitle ?? p.body} className="mw-lead" />
-      <div className="mw-actions">
-        <Btn label={str(p.actionPrimaryLabel)} href={str(p.actionPrimaryHref)} ctx={ctx} />
-        <Btn label={str(p.actionSecondaryLabel)} href={str(p.actionSecondaryHref)} ctx={ctx} kind="secondary" />
+      <Title text={title} accent={str(p.accentWord)} as={first ? 'h1' : 'h2'} size="xl" el={str(p.title) ? 'title' : 'heading'} />
+      <Paras text={p.subtitle ?? p.body} className="mw-lead" el={p.subtitle != null ? 'subtitle' : 'body'} />
+      <div className="mw-actions" data-el-group>
+        <Btn label={str(p.actionPrimaryLabel)} href={str(p.actionPrimaryHref)} ctx={ctx} el="actionPrimaryLabel" />
+        <Btn label={str(p.actionSecondaryLabel)} href={str(p.actionSecondaryHref)} ctx={ctx} kind="secondary" el="actionSecondaryLabel" />
       </div>
-      {str(p.note) && <p className="mw-label mw-hero-note">{str(p.note)}</p>}
+      {str(p.note) && <p className="mw-label mw-hero-note" data-el="note">{str(p.note)}</p>}
     </div>
   )
   return (
-    <section className={`mw-hero mw-hero-${layout}`}>
-      <div className="mw-wrap mw-hero-inner">
+    <section className={`mw-hero mw-hero-${layout}`} data-el-root>
+      <div className="mw-wrap mw-hero-inner" data-el-group>
         {copy}
-        {layout === 'split' && <Photo v={p.image} alt={str(p.alt)} className="mw-chamfer" eager />}
+        {layout === 'split' && <Photo v={p.image} alt={str(p.alt)} className="mw-chamfer" eager el="image" />}
       </div>
-      {layout === 'stack' && <Photo v={p.image ?? p.imageUrl} alt={str(p.alt)} className="mw-hero-photo mw-chamfer" eager />}
+      {layout === 'stack' && <Photo v={p.image ?? p.imageUrl} alt={str(p.alt)} className="mw-hero-photo mw-chamfer" eager el={p.image != null ? 'image' : 'imageUrl'} />}
     </section>
   )
 }
@@ -290,15 +291,15 @@ function Hero({ p, ctx, first }: { p: Props; ctx: Ctx; first: boolean }) {
 function Head({ p }: { p: Props }) {
   const card = p.surface === 'soft-card'
   return (
-    <section className="mw-wrap mw-sec">
-      <div className={card ? 'mw-frame mw-head mw-head-card' : 'mw-head'}>
-        <div className="mw-head-title">
+    <section className="mw-wrap mw-sec" data-el-root>
+      <div className={card ? 'mw-frame mw-head mw-head-card' : 'mw-head'} data-el-group>
+        <div className="mw-head-title" data-el-group>
           <Kicker>{str(p.eyebrow)}</Kicker>
           <Title text={str(p.title)} accent={str(p.accentWord)} />
-          {str(p.kicker) && <p className="mw-label mw-head-aside">{str(p.kicker)}</p>}
+          {str(p.kicker) && <p className="mw-label mw-head-aside" data-el="kicker">{str(p.kicker)}</p>}
         </div>
-        <div className="mw-head-text">
-          <Paras text={p.lead ?? p.body} className="mw-lead" />
+        <div className="mw-head-text" data-el-group>
+          <Paras text={p.lead ?? p.body} className="mw-lead" el={p.lead != null ? 'lead' : 'body'} />
         </div>
       </div>
     </section>
@@ -311,14 +312,14 @@ function Facts({ p, type }: { p: Props; type: string }) {
     .filter((s) => s.value || s.label)
   if (items.length === 0) return null
   return (
-    <section className="mw-wrap mw-sec">
+    <section className="mw-wrap mw-sec" data-el-root>
       {(str(p.eyebrow) || str(p.title)) && (
-        <div className="mw-sec-head">
+        <div className="mw-sec-head" data-el-group>
           <Kicker>{str(p.eyebrow)}</Kicker>
           <Title text={str(p.title)} accent={str(p.accentWord) || str(p.titleAccent)} size="s" />
         </div>
       )}
-      <dl className="mw-grid mw-facts">
+      <dl className="mw-grid mw-facts" data-el={type === 'EditorialSection' ? 'stats' : 'items'}>
         {items.map((s, i) => (
           <div key={i}>
             <dt className="mw-label">{s.label}</dt>
@@ -336,12 +337,12 @@ function Faq({ p }: { p: Props }) {
     .filter((q) => q.q)
   if (items.length === 0) return null
   return (
-    <section className="mw-wrap mw-sec">
-      <div className="mw-sec-head">
+    <section className="mw-wrap mw-sec" data-el-root>
+      <div className="mw-sec-head" data-el-group>
         <Kicker>{str(p.eyebrow)}</Kicker>
         <Title text={str(p.title)} accent={str(p.accentWord) || str(p.titleAccent)} size="s" />
       </div>
-      <div className="mw-faqs">
+      <div className="mw-faqs" data-el={p.faqs != null ? 'faqs' : 'items'}>
         {items.map((q, i) => (
           <details key={i} className="hs-faq">
             <summary>{q.q}</summary>
@@ -355,13 +356,14 @@ function Faq({ p }: { p: Props }) {
   )
 }
 
-function SecHead({ p, right }: { p: Props; right?: ReactNode }) {
+/** `titleEl` is the field the title shows when the caller passes another field in as `title` (a live block's `heading`). */
+function SecHead({ p, right, titleEl }: { p: Props; right?: ReactNode; titleEl?: string }) {
   if (!str(p.eyebrow) && !str(p.title) && !right) return null
   return (
-    <div className="mw-sec-head mw-sec-head-row">
-      <div>
+    <div className="mw-sec-head mw-sec-head-row" data-el-group>
+      <div data-el-group>
         <Kicker>{str(p.eyebrow)}</Kicker>
-        <Title text={str(p.title)} accent={str(p.accentWord) || str(p.titleAccent)} size="s" />
+        <Title text={str(p.title)} accent={str(p.accentWord) || str(p.titleAccent)} size="s" el={titleEl} />
       </div>
       {right}
     </div>
@@ -371,9 +373,9 @@ function SecHead({ p, right }: { p: Props; right?: ReactNode }) {
 function Beats({ p }: { p: Props }) {
   const beats = arr(p.cards).map((c) => ({ letter: str(c.icon).toUpperCase(), word: str(c.title), body: str(c.body) }))
   return (
-    <section className="mw-wrap mw-sec">
-      <SecHead p={p} right={str(p.browseLabel) ? <span className="mw-freqtag">{str(p.browseLabel)}</span> : undefined} />
-      <MwBeats beats={beats} start={Math.floor(beats.length / 2)} />
+    <section className="mw-wrap mw-sec" data-el-root>
+      <SecHead p={p} right={str(p.browseLabel) ? <span className="mw-freqtag" data-el="browseLabel">{str(p.browseLabel)}</span> : undefined} />
+      <MwBeats beats={beats} start={Math.floor(beats.length / 2)} el="cards" />
     </section>
   )
 }
@@ -387,10 +389,10 @@ function Path({ p, grid }: { p: Props; grid: boolean }) {
   const steps = arr(p.cards).map((c, i) => ({ n: stepN(c.icon, i), title: str(c.title), body: str(c.body) }))
   if (steps.length === 0) return null
   return (
-    <section className="mw-wrap mw-sec">
+    <section className="mw-wrap mw-sec" data-el-root>
       <SecHead p={p} />
       {grid ? (
-        <ol className="mw-grid mw-grid-3 mw-path-grid">
+        <ol className="mw-grid mw-grid-3 mw-path-grid" data-el="cards">
           {steps.map((s) => (
             <li key={s.n}>
               <span className="mw-tag-chev">{s.n}</span>
@@ -400,7 +402,7 @@ function Path({ p, grid }: { p: Props; grid: boolean }) {
           ))}
         </ol>
       ) : (
-        <ol className="mw-path">
+        <ol className="mw-path" data-el="cards">
           {steps.map((s) => (
             <li key={s.n}>
               <span className="mw-path-n">{s.n}</span>
@@ -436,9 +438,9 @@ function Parts({ p, ctx }: { p: Props; ctx: Ctx }) {
   const n = cards.length
   const cols = n <= 4 ? n : n % 4 === 0 ? 4 : 3
   return (
-    <section className="mw-wrap mw-sec mw-parts-sec">
+    <section className="mw-wrap mw-sec mw-parts-sec" data-el-root>
       <SecHead p={p} />
-      <ul className={`mw-grid mw-parts mw-cols-${cols}`}>
+      <ul className={`mw-grid mw-parts mw-cols-${cols}`} data-el="cards">
         {cards.map((c) => (
           <li key={c.n}>
             <span className="mw-parts-top">
@@ -465,9 +467,9 @@ function Lists({ p }: { p: Props }) {
   const cols = arr(p.cards).map((c) => ({ title: str(c.title), items: lines(c.body) }))
   if (cols.length === 0) return null
   return (
-    <section className="mw-wrap mw-sec">
+    <section className="mw-wrap mw-sec" data-el-root>
       <SecHead p={p} />
-      <div className="mw-lists">
+      <div className="mw-lists" data-el="cards">
         {cols.map((c, i) => (
           <div key={i}>
             {c.title && <p className="mw-label mw-label-strong">{c.title}</p>}
@@ -487,9 +489,9 @@ function Photos({ p, type }: { p: Props; type: string }) {
   const shown = items.filter((x) => imgOf(x.v).src)
   if (shown.length === 0) return null
   return (
-    <section className="mw-wrap mw-sec">
-      <SecHead p={{ eyebrow: p.eyebrow, title: p.title ?? p.heading, accentWord: p.accentWord }} />
-      <div className="mw-photos" style={{ gridTemplateColumns: `repeat(auto-fit,minmax(min(100%,${shown.length > 2 ? 240 : 320}px),1fr))` }}>
+    <section className="mw-wrap mw-sec" data-el-root>
+      <SecHead p={{ eyebrow: p.eyebrow, title: p.title ?? p.heading, accentWord: p.accentWord }} titleEl={p.title != null ? 'title' : 'heading'} />
+      <div className="mw-photos" data-el={type === 'Image' ? 'image' : p.items != null ? 'items' : p.cards != null ? 'cards' : 'images'} style={{ gridTemplateColumns: `repeat(auto-fit,minmax(min(100%,${shown.length > 2 ? 240 : 320}px),1fr))` }}>
         {shown.map((x, i) => (
           <div key={i} className="mw-photos-item">
             <Photo v={x.v} alt={x.alt} className={i === shown.length - 1 ? 'mw-chamfer' : ''} />
@@ -505,9 +507,9 @@ function Quotes({ p }: { p: Props }) {
   const qs = arr(p.cards).map((c) => ({ body: str(c.body), by: str(c.by) || str(c.title) })).filter((q) => q.body)
   if (qs.length === 0) return null
   return (
-    <section className="mw-wrap mw-sec">
+    <section className="mw-wrap mw-sec" data-el-root>
       <SecHead p={p} />
-      <div className="mw-grid mw-grid-3">
+      <div className="mw-grid mw-grid-3" data-el="cards">
         {qs.map((q, i) => (
           <figure key={i} className="mw-quote">
             <blockquote>{q.body}</blockquote>
@@ -533,21 +535,21 @@ function Story({ p, ctx }: { p: Props; ctx: Ctx }) {
   const right = p.mediaSide === 'right'
   const hasPhoto = !!imgOf(p.image).src
   return (
-    <section className={`mw-wrap mw-sec mw-story${right ? ' mw-story-right' : ''}${hasPhoto ? '' : ' mw-story-solo'}`}>
-      {hasPhoto && <Photo v={p.image} alt={str(p.alt)} className="mw-chamfer mw-story-photo" />}
-      <div className="mw-story-copy">
+    <section className={`mw-wrap mw-sec mw-story${right ? ' mw-story-right' : ''}${hasPhoto ? '' : ' mw-story-solo'}`} data-el-root>
+      {hasPhoto && <Photo v={p.image} alt={str(p.alt)} className="mw-chamfer mw-story-photo" el="image" />}
+      <div className="mw-story-copy" data-el-group>
         <Kicker>{str(p.eyebrow)}</Kicker>
         <Title text={str(p.title)} accent={str(p.accentWord)} />
         {p.body === 'quote' ? (
-          <figure className="mw-quote">
+          <figure className="mw-quote" data-el="lead">
             <blockquote>{str(p.lead)}</blockquote>
             {str(p.quoteBy) && <figcaption className="mw-label">{str(p.quoteBy)}</figcaption>}
           </figure>
         ) : (
-          <Paras text={p.lead} className="mw-lead" />
+          <Paras text={p.lead} className="mw-lead" el="lead" />
         )}
         {p.body === 'list' && beatTiles && (
-          <div className="mw-beats mw-beats-inline" role="list">
+          <div className="mw-beats mw-beats-inline" role="list" data-el="items">
             {beatTiles.map((b, i) => (
               <div key={i} className="mw-beat" role="listitem">
                 <span className="mw-beat-l">{b.letter}</span>
@@ -557,9 +559,9 @@ function Story({ p, ctx }: { p: Props; ctx: Ctx }) {
             ))}
           </div>
         )}
-        {p.body === 'list' && !beatTiles && <Chevrons items={items} />}
+        {p.body === 'list' && !beatTiles && <Chevrons items={items} el="items" />}
         {str(p.ctaLabel) && (
-          <div>
+          <div data-el="ctaLabel">
             <Btn label={`${str(p.ctaLabel)} →`} href={str(p.ctaHref)} ctx={ctx} kind="ghost" />
           </div>
         )}
@@ -572,15 +574,15 @@ function Closing({ p, ctx }: { p: Props; ctx: Ctx }) {
   const title = str(p.title) || str(p.heading)
   if (!title) return null
   return (
-    <section className="mw-wrap mw-sec mw-closing" data-background={str(p.background) || undefined}>
-      <div>
+    <section className="mw-wrap mw-sec mw-closing" data-background={str(p.background) || undefined} data-el-root>
+      <div data-el-group>
         <Kicker>{str(p.eyebrow)}</Kicker>
-        <Title text={title} accent={str(p.accentWord)} size="m" />
-        <Paras text={p.body} className="mw-body" />
+        <Title text={title} accent={str(p.accentWord)} size="m" el={str(p.title) ? 'title' : 'heading'} />
+        <Paras text={p.body} className="mw-body" el="body" />
       </div>
-      <div className="mw-actions">
-        <Btn label={str(p.ctaLabel) || str(p.buttonLabel)} href={str(p.ctaHref) || str(p.buttonHref)} ctx={ctx} />
-        <Btn label={str(p.ctaSecondaryLabel)} href={str(p.ctaSecondaryHref)} ctx={ctx} kind="secondary" />
+      <div className="mw-actions" data-el-group>
+        <Btn label={str(p.ctaLabel) || str(p.buttonLabel)} href={str(p.ctaHref) || str(p.buttonHref)} ctx={ctx} el={str(p.ctaLabel) ? 'ctaLabel' : 'buttonLabel'} />
+        <Btn label={str(p.ctaSecondaryLabel)} href={str(p.ctaSecondaryHref)} ctx={ctx} kind="secondary" el="ctaSecondaryLabel" />
       </div>
     </section>
   )
@@ -601,13 +603,13 @@ function Strip({ p, ctx }: { p: Props; ctx: Ctx }) {
     </>
   )
   return (
-    <section className="mw-wrap mw-sec">
+    <section className="mw-wrap mw-sec" data-el-root>
       {to ? (
-        <a href={to.href} className="mw-strip" {...(to.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>
+        <a href={to.href} className="mw-strip" data-el="title" {...(to.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>
           {inner}
         </a>
       ) : (
-        <div className="mw-strip">{inner}</div>
+        <div className="mw-strip" data-el="title">{inner}</div>
       )}
     </section>
   )
@@ -615,8 +617,8 @@ function Strip({ p, ctx }: { p: Props; ctx: Ctx }) {
 
 function Note({ p }: { p: Props }) {
   return (
-    <section className="mw-wrap mw-sec">
-      <div className="mw-note">
+    <section className="mw-wrap mw-sec" data-el-root>
+      <div className="mw-note" data-el="title">
         <LifeBuoy className="h-6 w-6 mw-icon" aria-hidden />
         <span>
           <strong>{str(p.title)}</strong>
@@ -632,9 +634,9 @@ function Checklist({ p }: { p: Props }) {
   const items = arr(p.items).map((x) => str(x.text)).filter(Boolean)
   if (items.length === 0) return null
   return (
-    <section className="mw-wrap mw-sec">
+    <section className="mw-wrap mw-sec" data-el-root>
       <SecHead p={{ title: p.title, titleAccent: p.titleAccent }} />
-      <div className="mw-checklist">
+      <div className="mw-checklist" data-el="items">
         <Chevrons items={items} />
       </div>
     </section>
@@ -645,16 +647,16 @@ function TextBlock({ p, type, h1 }: { p: Props; type: string; h1: boolean }) {
   if (HEADING_TYPES.has(type)) {
     const text = str(p.text) || str(p.title) || str(p.heading)
     return (
-      <section className="mw-wrap mw-sec mw-text-head">
+      <section className="mw-wrap mw-sec mw-text-head" data-el-root>
         <Kicker>{str(p.eyebrow)}</Kicker>
-        <Title text={text} accent={str(p.accentWord) || str(p.titleAccent)} as={h1 ? 'h1' : 'h2'} size="l" />
-        {str(p.kicker) && <p className="mw-lead">{str(p.kicker)}</p>}
+        <Title text={text} accent={str(p.accentWord) || str(p.titleAccent)} as={h1 ? 'h1' : 'h2'} size="l" el={str(p.text) ? 'text' : str(p.title) ? 'title' : 'heading'} />
+        {str(p.kicker) && <p className="mw-lead" data-el="kicker">{str(p.kicker)}</p>}
       </section>
     )
   }
   return (
-    <section className="mw-wrap mw-sec mw-text">
-      <Paras text={p.text ?? p.body} className="mw-lead" />
+    <section className="mw-wrap mw-sec mw-text" data-el-root>
+      <Paras text={p.text ?? p.body} className="mw-lead" el={p.text != null ? 'text' : 'body'} />
     </section>
   )
 }
@@ -696,9 +698,9 @@ function Events({ p, ctx }: { p: Props; ctx: Ctx }) {
   const events = (key.length > 0 ? key : ctx.live.events).slice(0, max)
   if (events.length === 0) return null
   return (
-    <section className="mw-wrap mw-sec">
-      <SecHead p={{ eyebrow: p.eyebrow, title: p.heading }} />
-      <ol className="mw-dates">
+    <section className="mw-wrap mw-sec" data-el-root>
+      <SecHead p={{ eyebrow: p.eyebrow, title: p.heading }} titleEl="heading" />
+      <ol className="mw-dates" data-el="events">
         {events.map((e) => (
           <EventRow key={e.id} e={e} ctx={ctx} />
         ))}
@@ -736,9 +738,9 @@ function Circles({ p, ctx }: { p: Props; ctx: Ctx }) {
   // circle (where and when, status, name, note, seats and host, a seat bar).
   if (p.layout === 'grid') {
     return (
-      <section className="mw-wrap mw-sec">
-        <SecHead p={{ eyebrow: p.eyebrow, title: p.heading }} />
-        <ul className="mw-circle-grid">
+      <section className="mw-wrap mw-sec" data-el-root>
+        <SecHead p={{ eyebrow: p.eyebrow, title: p.heading }} titleEl="heading" />
+        <ul className="mw-circle-grid" data-el="circles">
           {cards.map((c) => (
             <li key={c.id} className="mw-circle-tile">
               <span className="mw-circle-tile-head">
@@ -770,9 +772,9 @@ function Circles({ p, ctx }: { p: Props; ctx: Ctx }) {
     )
   }
   return (
-    <section className="mw-wrap mw-sec">
-      <SecHead p={{ eyebrow: p.eyebrow, title: p.heading }} />
-      <MwCircleFinder circles={cards} />
+    <section className="mw-wrap mw-sec" data-el-root>
+      <SecHead p={{ eyebrow: p.eyebrow, title: p.heading }} titleEl="heading" />
+      <MwCircleFinder circles={cards} el="circles" />
     </section>
   )
 }
@@ -783,9 +785,9 @@ function Journeys({ p, ctx }: { p: Props; ctx: Ctx }) {
   const journeys = only ? ctx.live.journeys.filter((j) => j.title.toLowerCase().includes(only) || j.slug.toLowerCase().includes(only)) : ctx.live.journeys
   if (journeys.length === 0) return null
   return (
-    <section className="mw-wrap mw-sec">
-      <SecHead p={{ eyebrow: p.eyebrow, title: p.heading }} />
-      <div className="mw-journeys">
+    <section className="mw-wrap mw-sec" data-el-root>
+      <SecHead p={{ eyebrow: p.eyebrow, title: p.heading }} titleEl="heading" />
+      <div className="mw-journeys" data-el="journeys">
         {journeys.map((j) => (
           <JourneyCard key={j.id} j={j} ctx={ctx} />
         ))}
@@ -847,11 +849,12 @@ function Year({ blocks, ctx }: { blocks: Props[]; ctx: Ctx }) {
     .sort((a, b) => MW_SEASON_ORDER.indexOf(a.id) - MW_SEASON_ORDER.indexOf(b.id))
   const events = ctx.live.events
   return (
-    <section className="mw-wrap mw-sec mw-year">
+    <section className="mw-wrap mw-sec mw-year" data-el-root>
       <MwYearWheel
+        el="wheel"
         seasons={seasons.map(({ p, id }) => ({ id, name: MENSWORK_SEASON_INFO[id].name, range: MENSWORK_SEASON_INFO[id].range, arc: str(p.eyebrow) || null }))}
       />
-      <div className="mw-year-seasons">
+      <div className="mw-year-seasons" data-el="seasons">
         {seasons.map(({ p, id }, i) => {
           const modules = arr(p.items)
             .map((x) => moduleLine(x.text))

@@ -14,11 +14,12 @@ export interface MwBeat {
 }
 
 /** The five-beat strip: one chevron per beat, the picked one filled, its line in the panel below. */
-export function MwBeats({ beats, start = 0 }: { beats: MwBeat[]; start?: number }) {
+/** `el` is the name the website editor places it by (data-el), when a page section draws it. */
+export function MwBeats({ beats, start = 0, el }: { beats: MwBeat[]; start?: number; el?: string }) {
   const [on, setOn] = useState(Math.min(start, beats.length - 1))
   const beat = beats[on]
   return (
-    <div className="mw-beats-wrap">
+    <div className="mw-beats-wrap" data-el={el}>
       <div className="mw-beats" role="group" aria-label="The beats">
         {beats.map((b, i) => (
           <button key={b.letter + i} type="button" className="mw-beat" aria-pressed={i === on} onClick={() => setOn(i)}>
@@ -57,7 +58,7 @@ export interface MwCircleCard {
 const STATUS_LABEL: Record<MwCircleCard['status'], string> = { open: 'Open to visitors', forming: 'Forming', full: 'Full, seeding' }
 
 /** The circle finder: filter by status, pick a circle, read its card. */
-export function MwCircleFinder({ circles }: { circles: MwCircleCard[] }) {
+export function MwCircleFinder({ circles, el }: { circles: MwCircleCard[]; el?: string }) {
   const [filter, setFilter] = useState<'all' | MwCircleCard['status']>('all')
   const [sel, setSel] = useState(circles[0]?.id ?? '')
   const shown = circles.filter((c) => filter === 'all' || c.status === filter)
@@ -67,7 +68,7 @@ export function MwCircleFinder({ circles }: { circles: MwCircleCard[] }) {
   )
   if (!c) return null
   return (
-    <div className="mw-finder">
+    <div className="mw-finder" data-el={el}>
       <div className="mw-finder-list">
         {filters.length > 2 && (
           <div className="mw-tags" role="group" aria-label="Filter circles">
@@ -171,7 +172,7 @@ export interface MwWheelSeason {
 
 /** The year's wheel: an octagon of four seasons that turns as the page scrolls, the season whose section
  *  has crossed 45% of the window at the top, and the site's accent following it. */
-export function MwYearWheel({ seasons, calendarHref }: { seasons: MwWheelSeason[]; calendarHref?: string | null }) {
+export function MwYearWheel({ seasons, calendarHref, el }: { seasons: MwWheelSeason[]; calendarHref?: string | null; el?: string }) {
   const [active, setActive] = useState(seasons[0]?.id ?? 'winter')
   const root = useRef<HTMLDivElement>(null)
   useEffect(() => {
@@ -211,7 +212,7 @@ export function MwYearWheel({ seasons, calendarHref }: { seasons: MwWheelSeason[
   const S = seasons.find((s) => s.id === active)
   const jump = (id: MwSeason) => document.getElementById(`season-${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   return (
-    <div ref={root} className="mw-wheel-aside">
+    <div ref={root} className="mw-wheel-aside" data-el={el}>
       <div className="mw-wheel">
         <div className="mw-wheel-turn" style={{ transform: `rotate(${-90 * ai}deg)` }}>
           <SeasonWheelSvg current={active} onSelect={jump} />
