@@ -246,7 +246,9 @@ export function compositionDrift(read = (f) => readFileSync(f, 'utf8'), exists =
 
 /** The route roots whose layout is the public Frequency site frame. */
 // 'walkthrough' (LIVE-3027): Daniel's booking page wears the site frame through its own layout (a per-viewer surface).
-const PUBLIC_SITE_ROOTS = ['discover', 'for', '(marketing)', '(help)', '(public)', 'walkthrough']
+// 'fifth-seat' (LIVE-4600): the Fifth Seat reservation page wears the site frame through its own layout. It sits
+// outside (marketing) because that group's loading file would turn its closed answer into a 200.
+const PUBLIC_SITE_ROOTS = ['discover', 'for', '(marketing)', '(help)', '(public)', 'walkthrough', 'fifth-seat']
 
 /** Walk up from a page to app/, asking each layout.tsx whether it composes a shell.
  *  @param {string} pagePath
