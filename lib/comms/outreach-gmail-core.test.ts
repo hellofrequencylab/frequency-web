@@ -13,6 +13,7 @@ import {
   outreachCapacityToday,
   outreachMailboxUnhealthy,
   outreachRampDay,
+  outreachInboxView,
   outreachWarmupOrderingActive,
   orderByWarmupPriority,
   warmupSendPriority,
@@ -246,5 +247,24 @@ describe('warm-up send order', () => {
     const rows = [{ id: 'a', p: 2 }, { id: 'b', p: 1 }, { id: 'c', p: 2 }, { id: 'd', p: 0 }, { id: 'e', p: 1 }]
     expect(orderByWarmupPriority(rows, (r) => r.p).map((r) => r.id)).toEqual(['d', 'b', 'e', 'a', 'c'])
     expect(rows.map((r) => r.id)).toEqual(['a', 'b', 'c', 'd', 'e'])
+  })
+})
+
+// EMAIL-112: one inbox as the Automations panel shows it.
+describe('outreachInboxView', () => {
+  const row = { id: 'm1', address: 'dan@frequencylocals.com', active: true, warmupStartedOn: '2026-12-10', dailyCap: 30, sentToday: 3 }
+  it('shows the warm-up week, cap and domain of a sending inbox', () => {
+    const v = outreachInboxView(row, { sent: 40, bounced: 0 }, '2026-12-18')
+    expect(v).toMatchObject({ domain: 'frequencylocals.com', warmupWeek: 2, warmupDay: 9, capToday: 10, sentToday: 3, bounces14d: 0, state: 'active', why: null })
+  })
+  it('names the bounce guard when it paused the inbox', () => {
+    const v = outreachInboxView({ ...row, active: false }, { sent: 40, bounced: 5 }, '2026-12-18')
+    expect(v.state).toBe('paused')
+    expect(v.why).toMatch(/bounce guard: 5 bounces from 40 sends/)
+  })
+  it('says a person turned it off otherwise, and not started with no date', () => {
+    expect(outreachInboxView({ ...row, active: false }, { sent: 40, bounced: 0 }, '2026-12-18').why).toBe('Turned off by a person.')
+    const v = outreachInboxView({ ...row, warmupStartedOn: null }, null, '2026-12-18')
+    expect(v).toMatchObject({ state: 'not_started', warmupWeek: 0, capToday: 0, bounces14d: null })
   })
 })

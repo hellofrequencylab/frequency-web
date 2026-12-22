@@ -250,3 +250,21 @@ export async function skipHeldDripEmail(spaceId: string, slug: string, enrollmen
   if (!('error' in res)) revalidateAutomation(slug)
   return res
 }
+
+/** EMAIL-112: turn a paused outreach inbox back on from the Outreach inboxes panel. The inboxes are
+ *  Frequency's own (the root Space has no owner), so only the house owner's seat may: a Janitor or Admin
+ *  (isJanitor). Turning one on sends nothing by itself; the drip runner uses it on its next Gmail window. */
+export async function resumeOutreachInbox(slug: string, mailboxId: string): Promise<ActionResult<{ resumed: true }>> {
+  const [{ getCallerProfile }, { isJanitor }, { resumeOutreachMailbox }] = await Promise.all([
+    import('@/lib/auth'),
+    import('@/lib/core/roles'),
+    import('@/lib/comms/outreach-mailboxes'),
+  ])
+  const caller = await getCallerProfile()
+  if (!caller || !isJanitor(caller.webRole)) return { error: 'Only the owner can turn an outreach inbox back on.' }
+  if (typeof mailboxId !== 'string' || !/^[0-9a-f-]{36}$/i.test(mailboxId)) return { error: 'That inbox was not found.' }
+  const changed = await resumeOutreachMailbox(mailboxId)
+  if (!changed) return { error: 'That inbox is already on, or could not be changed. Reload and try again.' }
+  revalidateAutomation(slug)
+  return { data: { resumed: true } }
+}

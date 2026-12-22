@@ -163,6 +163,54 @@ export function orderByWarmupPriority<T>(rows: readonly T[], priorityOf: (row: T
     .map((x) => x.row)
 }
 
+/** EMAIL-112: one inbox as the Automations panel shows it. */
+export interface OutreachInboxView {
+  id: string
+  address: string
+  domain: string
+  /** Warm-up week (1 on the first 7 days), or 0 before warm-up starts. */
+  warmupWeek: number
+  warmupDay: number
+  capToday: number
+  sentToday: number
+  /** Permanent bounces in the last OUTREACH_HEALTH_WINDOW_DAYS days; null when they could not be read. */
+  bounces14d: number | null
+  sent14d: number | null
+  state: 'active' | 'paused' | 'not_started'
+  /** Plain words: why it is paused or not started. Null while it sends. */
+  why: string | null
+}
+
+/** EMAIL-112: the panel row for one inbox. The table keeps no pause reason, so it is read back from the
+ *  facts: an inactive inbox past the bounce line was paused by the bounce guard (EMAIL-109); one with no
+ *  warm-up date has not started; any other inactive inbox was turned off by a person. Pure. */
+export function outreachInboxView(
+  row: { id: string; address: string; active: boolean; warmupStartedOn: string | null; dailyCap: number; sentToday: number },
+  health: { sent: number; bounced: number } | null,
+  today: string,
+): OutreachInboxView {
+  const day = outreachRampDay(row.warmupStartedOn, today)
+  const base = {
+    id: row.id,
+    address: row.address,
+    domain: emailDomain(row.address),
+    warmupWeek: day < 1 ? 0 : Math.floor((day - 1) / 7) + 1,
+    warmupDay: day,
+    capToday: outreachCapToday(row.warmupStartedOn, row.dailyCap, today),
+    sentToday: Math.max(0, Math.floor(row.sentToday || 0)),
+    bounces14d: health ? health.bounced : null,
+    sent14d: health ? health.sent : null,
+  }
+  if (!row.warmupStartedOn || day < 1) {
+    return { ...base, state: row.active ? 'not_started' : 'paused', why: row.warmupStartedOn ? 'Warm-up starts on a later day.' : 'No warm-up start date yet, so it sends nothing.' }
+  }
+  if (row.active) return { ...base, state: 'active', why: null }
+  if (health && outreachMailboxUnhealthy(health)) {
+    return { ...base, state: 'paused', why: `Paused by the bounce guard: ${health.bounced} bounces from ${health.sent} sends in ${OUTREACH_HEALTH_WINDOW_DAYS} days.` }
+  }
+  return { ...base, state: 'paused', why: 'Turned off by a person.' }
+}
+
 // ── The raw message ────────────────────────────────────────────────────────────────────────────────
 
 /** base64url (no padding), the encoding Gmail's `raw` field takes. */
