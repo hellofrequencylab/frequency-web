@@ -10,7 +10,7 @@ const dollars = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'U
 const usd = (n: number) => dollars.format(n)
 
 const fields = ['Left after bills this season', 'Monthly costs', 'Already saved']
-const names = ['Back into Frequency', 'The team', 'Seatholders', 'Care']
+const names = ['Back into Frequency', 'The team', 'Founders', 'Care']
 const presets = ['Save some', 'Already saved', 'Tight season']
 
 export function Season({ months, split, examples }: Pick<Model, 'months' | 'split' | 'examples'>) {

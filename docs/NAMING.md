@@ -902,12 +902,15 @@ rules on the words themselves before the page opens, and a name that changes the
   **team seat** on a Space plan and a **Founder seat** in the Founding Year. On the Fifth Seat's
   own page the bare word is clear. Wherever a bare "seats" could mean one of those, the Console
   above all, say **"Fifth Seat seats"**.
-- **Seatholder** = the person a seat belongs to. One word, lowercase in a sentence. **Never
-  "member"**: a seat is a membership, and its owner is still not called a member, because Member is
-  the free tier and a seatholder can be anywhere on that ladder. Someone who has reserved is not a
-  seatholder yet: they "reserved a seat", and the word waits until the seat is theirs. Internal:
-  code says `holder` for anyone whose row holds a place in line (`holdsSeat`); that is an
-  identifier, never copy.
+- **Seatholder** = the person a seat belongs to: the internal and legal word (code, Console, the
+  cooperative's papers). **Member-facing copy calls them Founders** (owner 2026-12-22, [ADR-2032](DECISIONS.md)):
+  "the Founders choose the fifth seat", "you'd be a Founder". **Never "member"**: a seat is a membership, and its
+  owner is still not called a member, because Member is the free tier and a seatholder can be anywhere on that
+  ladder. Someone who has reserved is not a Founder yet: they "reserved a seat", and the word waits until the
+  seat is theirs. **Collision guard:** "Founder" also names the Founding Year's Founder seats and badge, so on a
+  Fifth Seat surface it is always "a Founder of the Fifth Seat" or sits beside the program's name, and the
+  Founding Year's own copy never says Fifth Seat. Internal: code says `holder` for anyone whose row holds a
+  place in line (`holdsSeat`); that is an identifier, never copy.
 - **Reservation** = a free hold on a seat (status `reserved`). It holds a place in line, with a
   head start when seats open, and promises nothing else: it takes no money, carries no obligation
   and is not a purchase. The page and the confirmation email state the head start; no other surface
@@ -916,10 +919,9 @@ rules on the words themselves before the page opens, and a name that changes the
   **Collision guard:** "reservation" is also plain English elsewhere (a room reservation on a
   Space, "No reservation needed" on a ticket). On a Fifth Seat surface it always means this; where
   one sentence could mean either, say "seat reservation".
-- **The First 500** = the first five hundred seatholders: the group a reservation holds a place in
-  line for. Written "the First 500": capital F, the number in figures. **Never "Founding" or
-  "Founder"** for the group or for anyone in it: both words belong to the Founding Year (its one
-  name is Founding, see the tier ladder) and its Founder seats.
+- **The First 500** = the first five hundred Founders: the group a reservation holds a place in
+  line for. Written "the First 500": capital F, the number in figures. The group is never called
+  "Founding": that word belongs to the Founding Year (its one name is Founding, see the tier ladder).
 - **Sit next to me** = a personal invitation: the link, and the scannable code for it on screen,
   that everyone who reserves gets (`/fifth-seat?by=<code>`). Sentence case, one capital. A person
   who reserves through it "sat next to" the person who shared it, and that is all it records

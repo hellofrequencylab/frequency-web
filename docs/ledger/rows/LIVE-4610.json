@@ -1,0 +1,20 @@
+{
+  "id": "LIVE-4610",
+  "title": "Fifth Seat copy calls the people who take a seat Founders",
+  "lane": "live",
+  "priority": "P2",
+  "size": "XS",
+  "status": "done",
+  "source": {
+    "file": "docs/NAMING.md",
+    "ref": "Owner 2026-12-22: \"Fifth Seat - Founders\""
+  },
+  "detail": "FOUND 2026-12-22: ADR-2030 named the person who holds a Fifth Seat seat a seatholder and kept Founder off the program; the owner chose Founders. Fix (ADR-2032): NAMING.md says member-facing copy calls them Founders, seatholder stays the internal and legal word, the First 500 is never called Founding, and a guard keeps the Founding Year's Founder seats apart. The reservation page line and the library page's season split say Founders; the library page's stored words (platform_settings build_founding_v2) were updated the same day.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/live-4610-fifth-seat-founders.mjs",
+    "note": "Passes once Fifth Seat copy strings say Founders, not seatholder, and NAMING.md carries the ADR-2032 rule and its Founding Year guard."
+  },
+  "closed": "2026-12-22",
+  "wave": "W7"
+}

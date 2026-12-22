@@ -107,7 +107,7 @@ const WORDS = {
         title: 'What a seat is',
         lines: [
           "A seat means you belong here and you have a voice. One person, one seat, one vote: nobody can hold more than one, and nobody's vote counts for more than yours.",
-          "Frequency's board has five seats. Seatholders, together, choose who sits in one of them. That's the fifth seat. And every season, the books are opened to seatholders.",
+          "Frequency's board has five seats. The Founders, together, choose who sits in one of them. That's the fifth seat. And every season, the books are opened to the Founders.",
         ],
       },
       {
