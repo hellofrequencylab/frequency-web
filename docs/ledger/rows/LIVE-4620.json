@@ -1,0 +1,20 @@
+{
+  "id": "LIVE-4620",
+  "title": "Website editor: a Position and size panel sets the picked element's column, width, row and height",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "docs/EDITOR-ARCHITECTURE.md",
+    "ref": "Child of LIVE-2600 (phase 2, ADR-1998): the Position and size panel."
+  },
+  "detail": "BEFORE. An element could only be placed by dragging it on the canvas; there was no way to type an exact column, width, row or height, and no way to clear a fixed height.\n\nFIX. When an element is picked on the canvas or in Layers, the Design tab (both the Frequency and the DAWN inspector) shows Position and size for the current device: Column (of 12), Width (columns), Row, Rows tall and Height (pixels, empty fits the content), plus Fit height to content. The numbers are the same stored placement a drag writes (lib/sites/editor/element-position.ts); every change is clamped to the grid and goes through placeElementWithoutOverlap, so a sibling it lands on swaps or moves down exactly as on a drop. A section that has never been placed shows a note to drag once first, because the first drag measures every element and one typed number alone would open the grid around unplaced siblings. Help: content/help/spaces/your-website.md, Move any element. No migration. Unit tests in lib/sites/editor/element-position.test.ts; no browser run.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/builder/LIVE-4620.mjs",
+    "note": "Passes once the inspector draws Position and size with all five fields for the picked element and writes through the no-overlap placement."
+  },
+  "closed": "2026-12-22",
+  "wave": "W7"
+}

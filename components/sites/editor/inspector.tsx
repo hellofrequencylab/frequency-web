@@ -16,6 +16,7 @@ import { slugify } from '@/lib/utils'
 import { bindSlots, keepSlotTokens, readSlots } from '@/lib/spaces/content-slots'
 import { inspectorTarget, type FieldFocus } from '@/lib/sites/editor/field-sync'
 import { breakpointSourceLabel, resetSectionField, sectionFieldSource, type BreakpointField } from '@/lib/sites/editor/breakpoint-source'
+import { elementBox, setElementBox, type ElementBoxField } from '@/lib/sites/editor/element-position'
 
 // THE FREQUENCY DESIGN AND ADVANCED TABS (design_handoff/frequency/templates/admin/editor/editor.js renderInsp):
 // background tone, content width, align, spacing in four steps, columns; then reveal on scroll, show on each
@@ -29,13 +30,37 @@ const PAD_LABEL = ['Tight', 'Snug', 'Default', 'Roomy'] as const
 const nearestPad = (px: number) => DESIGN_PAD.reduce<number>((best, step, index) => Math.abs(step - px) < Math.abs(DESIGN_PAD[best] - px) ? index : best, 0)
 const DEVICE_LABEL: Record<Device, string> = { desktop: 'Desktop', tablet: 'Tablet', phone: 'Phone' }
 
+/** Position and size (LIVE-2600 phase 2): the picked element's column, width, row, rows and height on this device. */
+const BOX_FIELDS: { field: ElementBoxField; label: string; min: number; max: number; hint?: string }[] = [
+  { field: 'column', label: 'Column', min: 1, max: 12, hint: 'of 12' },
+  { field: 'span', label: 'Width', min: 1, max: 12, hint: 'columns' },
+  { field: 'row', label: 'Row', min: 1, max: 100 },
+  { field: 'rowSpan', label: 'Rows tall', min: 1, max: 100 },
+  { field: 'height', label: 'Height', min: 40, max: 1600, hint: 'px' },
+]
+function ElementPositionFields({ element, display, device, onDisplay }: { element: { name: string; label: string }; display: SectionDisplay; device: Device; onDisplay: (value: SectionDisplay) => void }) {
+  const box = elementBox(display, element.name)
+  if (!box) return <p className={k('we-note')}>Drag {element.label} on the page once to place this section on its grid; then its position and size can be set here.</p>
+  const set = (field: ElementBoxField, value: number | undefined) => { const next = setElementBox(display, element.name, field, value); if (next) onDisplay(next) }
+  return <div className={k('we-field')} role="group" aria-label={`${element.label}: position and size on ${DEVICE_LABEL[device].toLowerCase()}`} data-element-position={element.name}>
+    <span className="l">{element.label} <em>{DEVICE_LABEL[device]}</em></span>
+    {BOX_FIELDS.map(({ field, label, min, max, hint }) => {
+      const value = box[field]
+      return <label key={field} className={k('we-field')}>{label}{hint && <span>{hint}</span>}<Input variant="seamless" type="number" inputMode="numeric" min={min} max={max} step={1} placeholder={field === 'height' ? 'Fits content' : field === 'rowSpan' ? '1' : undefined} aria-label={`${element.label} ${label.toLowerCase()}`} value={value ?? ''} onChange={(e) => { const raw = e.target.value.trim(); set(field, raw === '' ? undefined : Number(raw)) }} /></label>
+    })}
+    {box.height !== undefined && <button type="button" className={k('we-row')} onClick={() => set('height', undefined)}>Fit height to content</button>}
+  </div>
+}
+
 function AnchorField({ value, fallback, onCommit }: { value?: string; fallback: string; onCommit: (anchor: string | undefined) => void }) {
   const [buffer, setBuffer] = useState<string | null>(null)
   const shown = buffer ?? value ?? ''
   return <div className="fld"><label htmlFor="we-anchor">Anchor link <em>#{cleanSectionAnchor(shown) ?? fallback}</em></label><Input id="we-anchor" className="in" value={shown} placeholder={fallback} maxLength={60} onChange={(e) => setBuffer(e.target.value)} onBlur={() => { if (buffer === null) return; onCommit(cleanSectionAnchor(buffer)); setBuffer(null) }} onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); if (e.key === 'Escape') setBuffer(null) }} /></div>
 }
 
-export function WebsiteInspector({ config, block, doc, device, metadata, sourceSettingsHref, focus, onFieldFocus, onChange: emitChange, onDisplay, tab, part, live: liveOverride, visibility, onVisibility, onBase }: {
+export function WebsiteInspector({ config, block, doc, device, metadata, sourceSettingsHref, focus, onFieldFocus, onChange: emitChange, onDisplay, tab, part, live: liveOverride, visibility, onVisibility, onBase, element = null }: {
+  /** The element picked on the canvas or in Layers (its data-el name and its Layers label): the Design tab gains Position and size. */
+  element?: { name: string; label: string } | null
   /** The Site Editor's inspector sub-tab. Without one, every group shows (the inspector stands alone). */
   tab?: 'content' | 'design' | 'advanced'
   config: Config; block: ContentItem; doc: Data; device: Device; metadata?: Metadata; sourceSettingsHref?: string
@@ -172,6 +197,7 @@ export function WebsiteInspector({ config, block, doc, device, metadata, sourceS
       <div className="fld"><span className="l">Align <em>{DEVICE_LABEL[device]}</em></span><div className="seg" role="group" aria-label="Align">{(['left', 'center'] as const).map((a) => { const active = (display.align ?? 'left') === a; return <button type="button" key={a} className={on(active).trim() || undefined} aria-pressed={active} onClick={() => onDisplay({ ...display, align: a })}>{a === 'left' ? 'Left' : 'Center'}</button> })}</div>{source('align', 'align')}</div>
       <div className="fld"><label htmlFor="we-pad">Space above and below <em>{pad === null ? 'Theme' : PAD_LABEL[pad]}</em></label><div className="range"><Input id="we-pad" type="range" min={0} max={3} step={1} value={pad ?? 2} aria-valuetext={pad === null ? 'Theme spacing' : `${PAD_LABEL[pad]}, ${DESIGN_PAD[pad]} pixels`} onChange={(e) => onDisplay({ ...display, padding: DESIGN_PAD[Number(e.target.value)] })} /><output htmlFor="we-pad">{pad === null ? 'Theme' : `${DESIGN_PAD[pad]}px`}</output></div>{source('padding', 'space above and below')}</div>
       {grid && <div className="fld"><label htmlFor="we-cols">Columns <em>{device}</em></label><div className="range"><Input id="we-cols" type="range" min={1} max={4} step={1} value={display.columns ?? 3} onChange={(e) => onDisplay({ ...display, columns: Number(e.target.value) })} /><output htmlFor="we-cols">{display.columns ?? 'Theme'}</output></div>{source('columns', 'columns')}</div>}
+      {element && <details className="drw" open><summary>Position and size</summary><ElementPositionFields element={element} display={display} device={device} onDisplay={onDisplay} /></details>}
       <details className="drw"><summary>More layout</summary>{moreLayout}</details>
     </>
   }
@@ -199,6 +225,7 @@ export function WebsiteInspector({ config, block, doc, device, metadata, sourceS
     </>}
     {shows('design') && <>
     {!tab && !part && <div className={k('we-caption')}>Section</div>}
+    {element && <details className={k('we-drawer')} open><summary>Position and size</summary><ElementPositionFields element={element} display={display} device={device} onDisplay={onDisplay} /></details>}
     <details className={k('we-drawer')} open><summary>Spacing</summary>
       <label className={k('we-field')}>Column gap <span>{display.gap === undefined ? 'Theme default' : `${display.gap}px`}</span><Input variant="seamless" aria-label="Column gap" type="range" min={0} max={96} step={4} value={display.gap ?? 0} onChange={(e) => onDisplay({ ...display, gap: Number(e.target.value) })} /></label>
       {source('gap', 'column gap')}

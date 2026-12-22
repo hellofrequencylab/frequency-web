@@ -5,7 +5,7 @@ category: spaces
 order: 5
 group: Get set up
 published: 2026-10-12
-updated: 2026-12-02
+updated: 2026-12-22
 audience: member
 featureKeys: [website, pages]
 keywords: [site builder, custom domain, themes, publish my site, web address, dns, landing page, fonts]
@@ -137,6 +137,17 @@ In the builder you can:
 - Use **Undo**, **Redo** and **Save draft** as you go.
 
 Theme and global styles go live as soon as you pick them. Everything else waits for you to publish.
+
+### Move any element
+
+Select a section, then drag any heading, line, picture or button inside it to a new spot. Pull a
+corner to make it wider or taller. Each device keeps its own layout: tablet follows desktop until
+you change it, and phone keeps the section's own layout until you move something there.
+
+For exact numbers, pick the element on the page or in **Layers**, then open **Design** and
+**Position and size**. Set its **Column**, **Width**, **Row**, **Rows tall** and **Height**. Leave
+**Height** empty to let it fit its words. If the section has never been moved, drag one element
+first and the numbers appear.
 
 For the menu and logo, see [Your menu and logo](/help/spaces/menu-and-logo).
 

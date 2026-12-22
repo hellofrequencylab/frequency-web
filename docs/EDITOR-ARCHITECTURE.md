@@ -984,3 +984,9 @@ layout until a phone placement is set. The editor's handles live in `components/
 The older DOM index path keys (`0.1.2`) on the fifteen `EDITABLE_GRIDS` classes still render until they are migrated.
 A new block draws a layout root and names its elements; coverage and the remaining phases are tracked in the
 ledger (LIVE-2600).
+
+The Design tab's **Position and size** panel (`lib/sites/editor/element-position.ts`, rendered by the inspector when an
+element is picked) reads and writes the same placement for the current device: column, width, row, rows tall and
+height. A change runs through `placeElementWithoutOverlap`, so a sibling it lands on moves exactly as it would on a drop.
+The panel edits only a section that has been placed once; the first drag measures every element, so a lone number can
+never open the grid around unplaced siblings.
