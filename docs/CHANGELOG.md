@@ -12,6 +12,7 @@ Versioning follows the release tags (`vMAJOR.MINOR.PATCH`). Add changes under
 
 ### Added
 
+- **Gift card codes spend online.** On a Space website's product page, buyers tap **Have a gift card?**, type a code that Space sold, and its value comes off before they pay the rest by card. The value goes back on the code if checkout is abandoned or the order is refunded in full. See [Get paid](/help/spaces/get-paid).
 - **Paid downloads are handed over as links that expire.** When the file you sell lives on Frequency (a recording or an upload), buyers get a download link that works for 7 days instead of the file's permanent address, so it cannot be passed around for free. Buyers can always get a fresh link from **Orders**. Links to files hosted elsewhere are unchanged. See [Buying, selling & sharing](/help/connecting/marketplace).
 - **Ask for a phone number when people book, and reach them in one tap.** A booking question can be a **Phone number**: it opens the number pad and checks the number is complete. The booker's phone and a guest's email show on **Upcoming bookings** and in your "New booking" and "Booking request" emails as links you tap to call or write. See [Take bookings](/help/spaces/take-bookings).
 - **A Day view on the Space calendar, and a month that stays readable.** Day sits beside Month, Week and Agenda, and tapping a date on the Month opens it. Deals no longer draw bars across the month, two or more deal follow-ups on one day show as one line, and project bars sit under the dates and fold after two lines behind **+N projects**.

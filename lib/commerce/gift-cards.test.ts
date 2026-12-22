@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { newGiftCode, normalizeGiftCode, planGiftCards, readGiftCards, redeemGiftCard, type GiftCardRecord } from './gift-cards'
+import { giftCardSpendCents, newGiftCode, normalizeGiftCode, planGiftCards, readGiftCards, redeemGiftCard, restoreGiftCard, type GiftCardRecord } from './gift-cards'
 
 const NOW = '2026-12-02T00:00:00.000Z'
 
@@ -83,5 +83,30 @@ describe('gift card code randomness (SCAN-1463)', () => {
     let i = 0
     expect(newGiftCode(() => draws[i++])).toBe('GIFT-AAAA-AAAA-AAAA')
     expect(i).toBe(2)
+  })
+})
+
+describe('spending a code online (SCAN-1465)', () => {
+  const card = {
+    code: 'GIFT-AAAA-BBBB-CCCC', itemId: 'i1', unit: 0, initialCents: 5000, balanceCents: 5000,
+    currency: 'usd', issuedAt: '2026-12-01T00:00:00Z', redemptions: [],
+  }
+
+  it('spends up to the cart, leaving the smallest card charge', () => {
+    expect(giftCardSpendCents(5000, 3000)).toBe(2950)
+    expect(giftCardSpendCents(1000, 3000)).toBe(1000)
+    expect(giftCardSpendCents(5000, 50)).toBe(0)
+    expect(giftCardSpendCents(0, 3000)).toBe(0)
+  })
+
+  it('gives back exactly what one order took, once', () => {
+    const spent = redeemGiftCard(card, 2000, null, '2026-12-22T00:00:00Z', 'Spent online', 'order-1')
+    if (!spent.ok) throw new Error('spend refused')
+    expect(spent.card.redemptions[0].orderId).toBe('order-1')
+    const back = restoreGiftCard(spent.card, 'order-1', '2026-12-22T01:00:00Z')
+    expect(back?.balanceCents).toBe(5000)
+    expect(back?.redemptions.at(-1)).toMatchObject({ cents: -2000, reversal: true, orderId: 'order-1' })
+    expect(restoreGiftCard(back!, 'order-1', '2026-12-22T02:00:00Z')).toBeNull()
+    expect(restoreGiftCard(spent.card, 'order-2', '2026-12-22T02:00:00Z')).toBeNull()
   })
 })

@@ -137,7 +137,7 @@ export function GiftCardDesk({ slug }: { slug: string }) {
             <ul className="space-y-1 text-meta text-muted">
               {[...card.redemptions].reverse().map((r, i) => (
                 <li key={`${r.at}-${i}`}>
-                  {formatDateMedium(new Date(r.at))} · {formatPriceCents(r.cents, card.currency)}
+                  {formatDateMedium(new Date(r.at))} · {formatPriceCents(Math.abs(r.cents), card.currency)}
                   {r.note ? ` · ${r.note}` : ''}
                 </li>
               ))}

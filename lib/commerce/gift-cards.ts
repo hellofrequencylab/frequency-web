@@ -15,6 +15,11 @@ interface GiftCardRedemption {
   /** The profile that took the value, or null when unknown. */
   by: string | null
   note?: string
+  /** Spent online (SCAN-1465): the order it paid toward, so a refund or an abandoned checkout can put
+   *  exactly that value back, once. */
+  orderId?: string
+  /** A give-back (SCAN-1465): this entry returns the value `orderId` took. Its `cents` is negative. */
+  reversal?: true
 }
 
 export interface GiftCardRecord {
@@ -120,6 +125,7 @@ export function redeemGiftCard(
   by: string | null,
   now: string,
   note?: string,
+  orderId?: string,
 ): { ok: true; card: GiftCardRecord } | { ok: false; error: string } {
   if (!Number.isInteger(cents) || cents <= 0) return { ok: false, error: 'Enter an amount above zero.' }
   if (card.balanceCents <= 0) return { ok: false, error: 'This gift card has been used up.' }
@@ -130,7 +136,31 @@ export function redeemGiftCard(
     card: {
       ...card,
       balanceCents: card.balanceCents - cents,
-      redemptions: [...card.redemptions, { cents, at: now, by, ...(trimmed ? { note: trimmed } : {}) }],
+      redemptions: [...card.redemptions, { cents, at: now, by, ...(trimmed ? { note: trimmed } : {}), ...(orderId ? { orderId } : {}) }],
     },
   }
+}
+
+/**
+ * Put back what an online order took off a card (SCAN-1465): an abandoned checkout, a failed one, a
+ * full refund. Only ever the value that order took, and only once: a second call, or a call for an
+ * order that took nothing, returns null and changes nothing. PURE.
+ */
+export function restoreGiftCard(card: GiftCardRecord, orderId: string, now: string): GiftCardRecord | null {
+  const took = card.redemptions.filter((r) => r.orderId === orderId && !r.reversal).reduce((sum, r) => sum + r.cents, 0)
+  if (!(took > 0)) return null
+  if (card.redemptions.some((r) => r.orderId === orderId && r.reversal)) return null
+  return {
+    ...card,
+    balanceCents: Math.min(card.initialCents, card.balanceCents + took),
+    redemptions: [...card.redemptions, { cents: -took, at: now, by: null, note: 'Given back: the online order did not go through or was refunded', orderId, reversal: true }],
+  }
+}
+
+/** How much of a card an online order spends: all of it up to the cart, less the smallest card charge
+ *  Stripe takes (50 cents), so the rest still goes on a card. 0 when the card cannot help. PURE. */
+const GIFT_CARD_MIN_CHARGE_CENTS = 50
+export function giftCardSpendCents(balanceCents: number, cartCents: number): number {
+  if (!Number.isInteger(balanceCents) || !Number.isInteger(cartCents)) return 0
+  return Math.max(0, Math.min(balanceCents, cartCents - GIFT_CARD_MIN_CHARGE_CENTS))
 }
