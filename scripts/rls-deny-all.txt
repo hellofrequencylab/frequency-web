@@ -307,3 +307,6 @@ space_room_members
 space_room_reservations
 # LIVE-4554: consent and erasure generations are server-only, never visible in the browser.
 vera_memory_epochs
+# LIVE-4599: a Fifth Seat reservation and its append-only log are read and written on the server only.
+fifth_seats
+fifth_seat_events

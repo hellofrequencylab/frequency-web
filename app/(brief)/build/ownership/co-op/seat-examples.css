@@ -42,12 +42,14 @@
 .member-program dl > div { display: flex; justify-content: space-between; gap: 6px 12px; flex-wrap: wrap; padding: 4px 0 }
 .member-program dd { color: var(--strong); font-weight: 650 }
 .member-program .mp-totals dd { color: var(--mp-tone) }
+.member-program .mp-totals + p { margin-top: 10px }
 .member-program .mp-receipt { margin-top: 20px; padding: clamp(16px, 2vw, 24px); background: var(--void); border: 1px solid var(--hair); border-radius: 18px }
 .member-program .mp-receipt > span { color: var(--strong); font-weight: 600 }
 .member-program .mp-receipt strong { display: block; margin: 6px 0 12px; font: 560 clamp(28px, 3vw, 40px)/1.15 var(--fd); color: var(--mp-tone); letter-spacing: -.05em }
 .member-program .mp-receipt dl { border-top: 1px dashed var(--bstrong); padding-top: 8px }
 .member-program .mp-receipt dl + p,.member-program details p { margin-top: 12px }
 .member-program details { margin-top: 20px; padding-top: 10px; border-top: 1px solid var(--hair) }
+.member-program details + details { margin-top: 0 }
 .member-program summary { display: flex; align-items: center; justify-content: space-between; gap: 10px; list-style: none; min-height: 44px; padding-block: 8px; font-weight: 650; color: var(--strong); cursor: pointer }
 .member-program summary::-webkit-details-marker { display: none }
 .member-program summary::after { content: '+'; font-size: 24px; line-height: 1; color: var(--mp-tone) }
