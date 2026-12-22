@@ -5,10 +5,10 @@ category: getting-started
 order: 3
 group: Start here
 published: 2026-11-18
-updated: 2026-11-18
+updated: 2026-12-22
 audience: member
 featureKeys: [onboarding, search]
-keywords: [navigation, menu, where is, left rail, bottom bar, keyboard shortcut, create button, app layout]
+keywords: [navigation, menu, where is, left rail, right rail, collapse rail, bottom bar, keyboard shortcut, create button, app layout]
 status: published
 ---
 
@@ -44,7 +44,7 @@ Below the shortcuts, **Your Circles** lists the Circles you belong to, so each o
 
 ## The right rail
 
-Member pages carry a right rail with extras for the page you are on. At its foot sits the **Ask Vera** orb, next to your Vault. See [Get help when you are stuck](/help/getting-started/get-help).
+Member pages carry a right rail with extras for the page you are on. It starts folded to a thin strip of icons, so the page gets the full width. Press the round arrow on its edge (or any icon in the strip) to open it. If you leave it open, it stays open next time; fold it again and it stays folded. At its foot sits the **Ask Vera** orb, next to your Vault. See [Get help when you are stuck](/help/getting-started/get-help).
 
 ## Search
 

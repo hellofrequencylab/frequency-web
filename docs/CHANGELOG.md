@@ -59,6 +59,7 @@ Versioning follows the release tags (`vMAJOR.MINOR.PATCH`). Add changes under
 
 ### Changed
 
+- **The right rail starts folded, so pages get the full width.** On a computer, the rail beside member pages now starts as a thin strip of icons for everyone, and the page in the middle spreads across the room it leaves. Open it with the round arrow on its edge or any icon in the strip; leave it open and it stays open next time. See [Finding your way around](/help/getting-started/finding-your-way-around).
 - **Pricing is three plans: Crew, Business and Collective.** Joining stays free, and it is not a plan. Crew runs your own Space, with donations and tips, and you pay what you want for it. Business is where selling starts, and Collective connects partner Spaces. After the beta ends January 31, 2027, a new Space you open yourself starts on Crew; Spaces open before then stay free. The first-year offer on Business and Collective is called Founding Year. The [pricing page](/pricing) has every price.
 - **Card processing moves to the seller on February 1, 2027.** Until then Frequency covers it on every sale. From that day a sale, membership, ticket, donation or tip carries the standard card fee on the seller's side, including each seller's share of a co-hosted ticket or a cart with more than one seller.
 - **Donations carry a 0% Frequency fee, always.** No finder's fee on a donation, even when Frequency introduced the donor. Card processing still applies.
@@ -159,6 +160,7 @@ Versioning follows the release tags (`vMAJOR.MINOR.PATCH`). Add changes under
 
 ### Fixed
 
+- **Your codes opens again for people who send outreach.** The Entry points list on [Your codes](/codes) was also showing every short link made for an outreach email, hundreds of QR codes, so the page never finished loading. It now lists only your own codes.
 - **Email layouts keep each placement separate.** Newer layouts compile each block with its own words and styling, while hidden and benched work stays out of the email. Older editors keep incompatible saved layouts intact.
 
 - **Profile layouts keep their saved work.** An older page editor now refuses a newer layout it cannot safely save, including when clearing the page.

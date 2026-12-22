@@ -45,7 +45,12 @@ interface RailFaces {
   tab: React.ReactNode
 }
 
-const KEY = 'fq-feed-rails-v2'
+// v3 (owner, 2026-12-22): the right rail starts COLLAPSED for every member and only a member who opens it
+// gets it open next time. The v2 store carried `rc: false` for anyone who had ever dragged or opened the
+// right rail under the old open-by-default rule, so v3 keeps every width and the left choice from v2 and
+// drops only its `rc`: everyone starts collapsed once, then the store remembers what they leave it on.
+const KEY = 'fq-feed-rails-v3'
+const V2_KEY = 'fq-feed-rails-v2'
 const OLD_KEY = 'fq-feed-rails'
 const MICRO = 76
 const MIN_W = 220
@@ -67,7 +72,9 @@ let rails: Rails | null = null
 const railSubs = new Set<() => void>()
 function readRails(): Rails {
   try {
-    return decodeRailPreferences(localStorage.getItem(KEY) || localStorage.getItem(OLD_KEY))
+    const now = localStorage.getItem(KEY)
+    if (now) return decodeRailPreferences(now)
+    return { ...decodeRailPreferences(localStorage.getItem(V2_KEY) || localStorage.getItem(OLD_KEY)), rc: null }
   } catch {
     return AUTO
   }
@@ -104,6 +111,13 @@ function OwnerConsoleProbe({ pathname, onChange }: { pathname: string; onChange:
 
 function mode(v: boolean | null): 'auto' | 'micro' | 'full' {
   return v === null ? 'auto' : v ? 'micro' : 'full'
+}
+
+/** The RIGHT rail has no "auto" (owner, 2026-12-22: "Right rail collapsed should be default for every user.
+ *  If they leave it open on close, it remembers."). Unset means collapsed at every width, so the server's
+ *  first paint is already the strip and the centre column takes the room; a member's stored open wins. */
+function rightDefault(m: 'auto' | 'micro' | 'full'): 'micro' | 'full' {
+  return m === 'auto' ? 'micro' : m
 }
 
 export function FqRailLayout({
@@ -154,7 +168,7 @@ export function FqRailLayout({
     return (side === 'L' ? plan.left : plan.right) === 'micro' ? 'micro' : 'auto'
   }
   const lMode = planMode('L')
-  const rMode = plan ? planMode('R') : journeyMode ? (journeyRailOpenOn === pathname ? 'full' : 'micro') : mode(rc)
+  const rMode = rightDefault(plan ? planMode('R') : journeyMode ? (journeyRailOpenOn === pathname ? 'full' : 'micro') : mode(rc))
   const bodyRef = useRef<HTMLDivElement>(null)
   const endDrag = useRef<(() => void) | null>(null)
 

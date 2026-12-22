@@ -1,0 +1,20 @@
+{
+  "id": "LIVE-4661",
+  "title": "/codes never finished loading for anyone who sends outreach: entry points listed every outreach short link",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/entry-points/store.ts",
+    "ref": "Found in the 2026-12-22 signed-in Chrome sweep (LIVE-4660 thread): /codes sat on 'Loading your codes' in Daniel's staff browser; the HTML response was 28 MB."
+  },
+  "detail": "BEFORE: listMyEntryPoints matched any qr_codes row with owner_profile_id = me OR created_by = me, with no template check (to keep pre-template personal codes). The founder outreach sender (lib/crm/outreach-short-link.ts) mints one ownerless short link per recipient with source_tag set and created_by = the sender, so Daniel's /codes Entry points section pre-rendered 758 QR SVGs (4,704 svg, 141k rect elements), the page HTML was 28 MB and the page never left its loading skeleton. NOW: a code the member only created counts as an entry point only when no source_tag was stamped on it; owned codes and untagged legacy codes still show. Measured in prod: Daniel goes from 761 rows to 4.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-4661.mjs",
+    "note": "Fails on main: listMyEntryPoints matches created_by alone. Passes once the created-only branch requires source_tag is null."
+  },
+  "closed": "2026-12-22",
+  "wave": "W7"
+}
