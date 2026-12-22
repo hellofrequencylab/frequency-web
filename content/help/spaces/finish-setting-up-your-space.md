@@ -5,7 +5,7 @@ category: spaces
 order: 2
 group: Get set up
 published: 2026-10-30
-updated: 2026-12-14
+updated: 2026-12-22
 audience: member
 featureKeys: [website]
 keywords: [onboarding, setup checklist, getting started, launch, resume setup, profile incomplete, first steps, spotlight]
@@ -63,6 +63,10 @@ No. What you entered stays saved, and the walk picks up from where you stopped.
 ### Why can't visitors see some blocks on my Space page?
 
 A new Space page starts with a few blocks of sample words that tell you what to write there, like who it is for, how it works and your story. Visitors do not see a block while it still holds those sample words. You still see every block when you edit your page. Write your own words in one and it shows up for everyone.
+
+### Can I move a block with the keyboard?
+
+Yes. In the list of sections beside your Space page, the arrow keys walk the blocks. Hold **Alt** (**Option** on a Mac) and press **Up** or **Down** to move the selected block. Keep going past the top or bottom of its column and it moves into the section above or below. **Alt** and **Left** or **Right** moves it to the next column. A column holds up to 12 blocks, so if the one you are heading for is full, the block stays put and a screen reader hears why.
 
 ## Related
 

@@ -1,0 +1,6 @@
+{
+  "id": "LIVE-EDITOR-SHELL",
+  "append": {
+    "detail": "\n\nPROGRESS 2026-12-22 (LIVE-4625, done): three of the faults listed as open above are closed. A centred Contact + hours block now centres its icons with its text on a phone (each row follows the section's alignment instead of pinning the icon left). The inspector's Notes tab keeps its count on the same line as the word. The quick style bar under Vera's panel at 1440 was already gone: LIVE-2616 moved the bar into the top bar the day after it was written down; the LIVE-4625 probe now pins it there. STILL OPEN ON THIS ROW: the rest of the manual gate (a phone-width pass, the other two themes, publish and version restore, a look at these fixes and the new Background names on the signed-in route), Safari and Firefox and a real phone, and the LIVE-2309 probe note."
+  }
+}

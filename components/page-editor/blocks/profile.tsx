@@ -1079,9 +1079,14 @@ export function SpaceContactBlock({
       <CardTitle eyebrow={eyebrow} heading={heading} ink={ink} />
       <ul className="space-y-3" data-el-group>
         {rows.map((r, i) => (
-          <li key={i} data-el={r.el} className={`flex items-start gap-3 text-body-sm ${ink ? 'text-on-ink-muted' : 'text-muted'}`}>
-            <span className={`mt-0.5 shrink-0 ${ink ? 'text-primary' : 'text-primary-strong'}`}>{r.icon}</span>
-            <span className="min-w-0 break-words">{r.text}</span>
+          // The row is a block whose icon + text sit in one inline-flex line, so the row follows the section's
+          // own text-align: a centred (or right-aligned) section centres its icons too, at phone width as
+          // well. A block-level flex row ignored text-align and kept the icons pinned left (LIVE-4625).
+          <li key={i} data-el={r.el} className={`text-body-sm ${ink ? 'text-on-ink-muted' : 'text-muted'}`}>
+            <span className="inline-flex max-w-full items-start gap-3 align-top" data-contact-row>
+              <span className={`mt-0.5 shrink-0 ${ink ? 'text-primary' : 'text-primary-strong'}`}>{r.icon}</span>
+              <span className="min-w-0 break-words">{r.text}</span>
+            </span>
           </li>
         ))}
       </ul>

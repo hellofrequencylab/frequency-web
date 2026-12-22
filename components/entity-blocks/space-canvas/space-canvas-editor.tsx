@@ -14,6 +14,7 @@ import { flattenLayers, layerTabStop, planLayerKey } from '@/lib/sites/editor/la
 import { canDropLayer, isTouchPress, layerDropAttrs, type LayerDropTarget } from '@/lib/sites/editor/layer-touch'
 import { useLayerTouchDrag } from '@/lib/builder/use-layer-touch-drag'
 import { MAX_STACK, type ColumnDrop } from '@/lib/entity-blocks/node-ops'
+import { sectionStepDrop } from '@/lib/entity-blocks/column-drop'
 import { SegmentedControl } from '@/components/ui/segmented-control'
 import { DeviceSwitcher, NodeDeviceNotes } from '@/components/entity-blocks/node-device-controls'
 import { BUILDER_DEVICE_WIDTH } from '@/lib/builder/state'
@@ -84,7 +85,8 @@ function SpaceCanvasEditorView({ model, loomScope, focusBlockId, deviceSettings 
   const [addingAt, setAddingAt] = useState<{ rowId: string; col: number } | null>(null)
   // The rail's block tiles are one tab stop (a roving tabindex, PROG-E6): the tile last focused, else the
   // selected block, else the first. Arrows walk every tile in reading order (section by section, column by
-  // column), Alt and Up or Down moves the block inside its column, Alt and Left or Right sends it to the
+  // column), Alt and Up or Down moves the block inside its column (and past its end into the section above or
+  // below, LIVE-4630), Alt and Left or Right sends it to the
   // end of the neighbouring column of its section, Delete or Backspace removes it.
   const [tileFocus, setTileFocus] = useState<string | null>(null)
   // What a move across columns did, said once for a screen reader (the tile itself moves in silence).
@@ -300,6 +302,21 @@ function SpaceCanvasEditorView({ model, loomScope, focusBlockId, deviceSettings 
     setMoveSaid(`${type ? label(type) : 'Block'} moved to column ${col + 1}.`)
     focusTile(key)
   }
+  // Alt and Up or Down past the end of a column crosses into the section above or below (LIVE-4630). The
+  // place is named by `sectionStepDrop`; whether the block may land there is the drag's own rule
+  // (`dropTarget`), so a full column refuses and says so, and the move is the drag's one draft write.
+  // Returns false when the block still has room in its own column (the ordinary nudge) or no section is there.
+  const onStepSection = (key: string, direction: -1 | 1): boolean => {
+    const place = sectionStepDrop(model.rows.map((row) => ({ id: row.id, cells: row.cells.map((stack) => stack.map((b) => b.key)) })), key, direction)
+    if (!place) return false
+    const lands = model.dropTarget(key, place)
+    if (!lands) { stayed(key, place); return true }
+    const name = label(blockAt(key)?.block.type ?? key)
+    const section = sectionSaid(key, lands, (n) => `section ${n}, `)
+    model.dropAt(key, place)
+    setMoveSaid(`${name} moved to ${section}place ${lands.index + 1} in column ${lands.col + 1}.`)
+    return true
+  }
   const onTilesKey = (event: KeyboardEvent<HTMLOListElement>) => {
     const key = (event.target as HTMLElement).closest<HTMLElement>('[data-layer-id]')?.dataset.layerId
     if (!key || event.defaultPrevented) return
@@ -307,7 +324,7 @@ function SpaceCanvasEditorView({ model, loomScope, focusBlockId, deviceSettings 
     // Duplicate, hide and comments are website builder actions; the Space page builder has none of them.
     if (!plan || (plan.kind === 'act' && plan.shortcut !== 'delete')) return
     event.preventDefault()
-    if (plan.kind === 'move') { model.nudge(key, plan.direction); focusTile(key) }
+    if (plan.kind === 'move') { if (!onStepSection(key, plan.direction)) model.nudge(key, plan.direction); focusTile(key) }
     else if (plan.kind === 'focus') focusTile(plan.id)
     else if (plan.kind === 'act') { onRemoveBlock(key); if (plan.refocus) focusTile(plan.refocus) }
     // Alt and Left or Right is taken even with no column to go to, so the browser's Back never fires.
@@ -633,7 +650,7 @@ function BlockTile({
           aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown Alt+ArrowLeft Alt+ArrowRight Delete"
           data-layer-id={blockKey}
           tabIndex={tabStop ? 0 : -1}
-          title="Arrows walk the blocks. Alt and an arrow moves this one, up, down or to the next column."
+          title="Arrows walk the blocks. Alt and an arrow moves this one, up, down (past the end of its column into the next section) or to the next column."
           className="flex min-w-0 flex-1 items-center gap-1.5 text-left text-meta font-semibold text-text"
         >
           <Settings2 className="h-3.5 w-3.5 shrink-0 text-subtle" aria-hidden />

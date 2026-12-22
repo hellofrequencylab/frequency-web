@@ -1,0 +1,7 @@
+{
+  "id": "PROG-E6",
+  "append": {
+    "detail": "\n\nUPDATE 2026-12-22 (LIVE-4630): the Space page builder rail now has a keyboard way across sections. Alt and Up or Down past the first or last place of a block's column moves it into the section above (end of the same column) or below (start of it), the column clamped to what that section has, through the drag's own drop rule (sectionStepDrop names the place, dropMoveTarget decides) and the drag's one draft write. A column holding 12 blocks refuses and says which; the move is said with its section. No existing probe or test changed. No migration. Measured in jsdom only. Still open: a keyboard way to cross sections in the website Layers; dragging on the canvas frame itself (website and /pages/canvas); the rest of the direct-manipulation controls in the website and Space builder shells; the picker field for live sections; auto scroll for a mouse drag where the browser's own drag does not scroll; and the phone gate (no real phone, no signed-in save from a browser, no screen reader pass, no Firefox or Safari run of the drags, no browser run of the auto scroll, the drag between sections, the canvas keys, the canvas drag or the keyboard move between sections)."
+  },
+  "wave": "W7"
+}

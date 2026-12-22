@@ -37,3 +37,27 @@ export function dropMoveTarget(
   const index = reorder(stack, at, Math.min(drop.index, stack.length)).indexOf(key)
   return index === at ? null : { rowId: row.id, col: drop.col, index }
 }
+
+/** The place a block is offered when Alt and Up or Down runs past the end of its column (LIVE-4630): the
+ *  keyboard way across sections. Up from the first place of a column asks for the END of the same column of
+ *  the section above; Down from the last place asks for the START of the same column of the section below
+ *  (the column number is clamped to the columns that section has). Null while the block still has room to
+ *  move inside its own column (the ordinary nudge), when there is no section that way, or the block is not
+ *  placed. This only names the place: whether the block may land there is `dropMoveTarget`'s, the one drop
+ *  rule the pointer drags use, so a full column refuses the same way it refuses a drag. */
+export function sectionStepDrop(
+  rows: readonly { id: string; cells: readonly (readonly string[])[] }[],
+  key: string,
+  direction: -1 | 1,
+): ColumnDrop | null {
+  const at = rows.findIndex((r) => r.cells.some((cell) => cell.includes(key)))
+  if (at < 0) return null
+  const col = rows[at].cells.findIndex((cell) => cell.includes(key))
+  const stack = rows[at].cells[col]
+  const index = stack.indexOf(key)
+  if (direction === -1 ? index > 0 : index < stack.length - 1) return null
+  const next = rows[at + direction]
+  if (!next || next.cells.length === 0) return null
+  const to = Math.min(col, next.cells.length - 1)
+  return { rowId: next.id, col: to, index: direction === -1 ? next.cells[to].length : 0 }
+}

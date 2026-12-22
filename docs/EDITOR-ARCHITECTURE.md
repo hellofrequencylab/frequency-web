@@ -700,6 +700,14 @@ takes E7 to **XL**. One decision *refunds* schedule: no raw CSS (D-1) deletes a 
 | **E9** | Loom authoring. Layer-2 config editing, per-surface settings console, declarative composer, `check:loom-integrity` | **M–L** | An operator composes a function without a deploy |
 | **E10** | Sites. Domains, host routing, per-tenant theming, per-tenant SEO. **Subdomain on any paid plan, custom domain as the upgrade** (D-7). Absorbs **W1(M) + W2(L) + W3(L) + W4(L) + W5(M)** — a sum that cannot be one L. 🔴 **W4 is still `Blocked on Stripe connector authorization`**, a blocker the absorption erased; **per-tenant theming has no design anywhere in the doc set** while D-1 makes tokens the only expression channel; the long-lead owner items (buy the sites apex — DNS lead time — and Vercel Domains API access) **should start during E0, not here** | **XL** ⬆ | A tenant serves a custom domain off the same registry; the token-request path exists (D-1) |
 
+**E5 note, empty lists on a device (LIVE-4634, part of PROG-E5).** In the Space page builder's per-device
+settings, a list a person fills item by item (links, gallery images, features, cards) emptied on Tablet or
+Phone is now a real setting for that device: the device bag stores `[]`, the Space write guard keeps it
+(`explicitResets` in `lib/entity-blocks/node-ops.ts`, `isAuthoredListField` in `block-content.ts`), and the
+public page's device copy draws no list. Before, the edit rule (`lib/builder/node-device-edit.ts`) and the
+write guard both dropped the empty list, so the device fell back to the desktop list. A `picker` is not such
+a list (empty means "show every item") and desktop content stays sparse (an empty list is still not stored).
+
 **Honest total: five XL, five L, one M–L** — up from eight L / one XL / two M–L before the owner
 decisions. A multi-quarter program, and the decisions made it longer, deliberately.
 
@@ -807,6 +815,16 @@ someone else does.** Assign them or accept the slip.
 ⚠️ **Items 3, 5 and 6 are E0 scope that E0 does not currently list**, and items 2 and 4 are E3
 prerequisites with no owner at all. Those five are the ones that turn a phase from "in progress" into
 "blocked" once someone starts.
+
+**E6 note, a keyboard way across sections (LIVE-4630, under PROG-E6).** In the Space page builder rail
+(`components/entity-blocks/space-canvas/space-canvas-editor.tsx`), Alt and Up or Down still nudges a block
+inside its column; past the first or last place of the column it now crosses into the section above (the end
+of the same column) or below (the start of it), the column number clamped to what that section has. The place
+is named by the pure `sectionStepDrop` in `lib/entity-blocks/column-drop.ts`; whether the block lands is the
+drag's own rule (`dropMoveTarget`, via the canvas model's `dropTarget`), and the move is the drag's `dropAt`, so
+it goes through the one draft write on both canvas stores. A column holding 12 blocks refuses and the live
+region says which column of which section is full; a move is said with its section. The website Layers rail is
+not changed by this slice. Probe: `scripts/probes/builder/LIVE-4630.mjs`.
 
 ---
 
