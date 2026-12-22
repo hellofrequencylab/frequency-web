@@ -87,7 +87,7 @@ describe('the stock email catalog', () => {
     // Conversation replies are one-to-one mail, not commercial; the receipts are transactional with
     // their own footer; the owner notices (a lead, a sale, a tip, a renewal, a trial ending) are account mail about the
     // owner's own Space; everything else is lifecycle or marketing and must carry the CAN-SPAM footer.
-    const exempt = new Set(['conversation-reply-space', 'conversation-reply-frequency', 'conversation-coalesced', 'receipt-order', 'receipt-donation', 'guest-booking-confirm', 'booking-reminder', 'booking-confirmation-member', 'booking-confirmation-owner', 'booking-cancelled', 'member-ticket', 'guest-ticket', 'guest-rsvp-confirmation', 'guest-event-reminder', 'guest-event-update', 'guest-event-cancelled', 'event-claim-invite', 'optin-confirm', 'signup-recovery', 'welcome', 'invite', 'order-shipped', 'contact-lead', 'contact-ack', 'lead-magnet-resource', 'ticket-sale-host', 'tip-received', 'renewal-reminder', 'renewal-overdue', 'trial-ending', 'course-preview', 'credential-certified', 'credential-returned'])
+    const exempt = new Set(['conversation-reply-space', 'conversation-reply-frequency', 'conversation-coalesced', 'receipt-order', 'receipt-donation', 'guest-booking-confirm', 'booking-reminder', 'booking-confirmation-member', 'booking-confirmation-owner', 'booking-cancelled', 'member-ticket', 'guest-ticket', 'guest-rsvp-confirmation', 'guest-event-reminder', 'guest-event-update', 'guest-event-cancelled', 'event-claim-invite', 'optin-confirm', 'signup-recovery', 'welcome', 'invite', 'order-shipped', 'contact-lead', 'contact-ack', 'lead-magnet-resource', 'ticket-sale-host', 'tip-received', 'renewal-reminder', 'renewal-overdue', 'trial-ending', 'course-preview', 'credential-certified', 'credential-returned', 'fifth-seat-reserved'])
     for (const r of all) {
       if (exempt.has(r.id)) continue
       expect(r.html, r.id).toMatch(/unsubscribe/i)
@@ -96,6 +96,21 @@ describe('the stock email catalog', () => {
       if (r.id.startsWith('conversation-')) continue
       const address = r.id.startsWith('block-campaign-showcase') || r.id === 'plain-campaign-space' ? 'Encinitas, CA 92024' : PLATFORM_POSTAL_LINE
       expect(r.html, r.id).toContain(address)
+    }
+  })
+
+  it('lists the one email a Fifth Seat reservation sends, with the personal link and no unsubscribe control (LIVE-4602)', async () => {
+    // A reservation allows this note and one more, so there is no list to leave: the footer says why it came instead.
+    const spec = SAMPLE_SPECS.find((s) => s.id === 'fifth-seat-reserved')
+    expect(spec?.group).toBe('Community')
+    const sample = (await spec?.run()) as EmailPayload
+    expect(sample.to).toBe('alex@example.test')
+    expect(sample.subject).toBe('Your seat is reserved: the Fifth Seat')
+    for (const part of [sample.html, sample.text ?? '']) {
+      expect(part).toContain('https://frequencylocal.com/fifth-seat?by=')
+      expect(part).toContain('You are sitting next to Jordan.')
+      expect(part).toContain('Your link starts working on the day reservations open to everyone.')
+      expect(part).not.toMatch(/unsubscribe/i)
     }
   })
 
