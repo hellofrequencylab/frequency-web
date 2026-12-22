@@ -1,0 +1,13 @@
+{
+  "id": "SEC-004",
+  "patch": {
+    "verify": {
+      "kind": "manual",
+      "checked": "2026-12-22",
+      "evidence": "OPEN/P3 2026-12-22: mobile pnpm audit --prod = 18 findings (1 critical cross-spawn, 6 high incl. ws, plist, zod, cross-spawn; node-forge 1.4.3 now has a low advisory fixed in 1.4.4). Parked mobile app; no lock change made. Closes on lock-only fixes plus documented unpatchable remainder and native acceptance."
+    }
+  },
+  "append": {
+    "detail": "\n\n2026-12-22 premise re-test (pnpm audit --prod in mobile/, lockfile last changed 2026-12-20). The 2026-11-29 picture (3 findings) is stale: audit now reports 18 (1 critical, 6 high, 10 moderate, 1 low). node-forge 1.4.3 is vulnerable again to GHSA-w73w-hhm4-q25p (low, fixed 1.4.4). New since 11-29: cross-spawn <7.1.1 (critical GHSA-ghv9-86vm-4v8m plus two high, Windows-only command and argument injection), ws <8.23.0 and <7.5.14 (high, pong memory exhaustion), plist <5.0.1 (high, binary recursion), semver <7.8.6 and <6.3.2, css-what <8.1.0 (three), terser <5.51.3, and new glob and minimatch advisories on top of the old ones. Zod 3.25.76 under Expo CLI keeps its local size-gate patch. All are in the parked mobile toolchain; the owner's 2026-10-26 P3 ruling stands, so no lock change is made in this re-test. Next pass: lock-only patch bumps inside existing ranges (node-forge 1.4.4, cross-spawn, ws, semver, terser) with the four Expo consumer tests, then re-audit."
+  }
+}

@@ -250,11 +250,11 @@ export function FrequencyCircles({
 
       <DirSection label="What a Circle is" title="Small on purpose.">
         <div className="blocks">
-          <div className="block">
+          <div className="block fq-block">
             <h3>One thing, on repeat.</h3>
             <p>A walk, a morning sit, a craft table, a game night. Same time, most weeks, in person when it can be.</p>
           </div>
-          <div className="block">
+          <div className="block fq-block">
             <h3>Anyone can start one.</h3>
             <p>Pick your thing and a time, then invite a few neighbors. It is free to start and free to join.</p>
           </div>
@@ -338,15 +338,15 @@ export function FrequencyCircle({
             )}
             <h2 className="dd-h2-gap">How joining works</h2>
             <div className="blocks dd-steps">
-              <div className="block">
+              <div className="block fq-block">
                 <h3>1. Join free.</h3>
                 <p>Make a free account and ask for a place. It takes about a minute.</p>
               </div>
-              <div className="block">
+              <div className="block fq-block">
                 <h3>2. Say hi to the Host.</h3>
                 <p>Ask when and where it meets, and anything else you want to know first.</p>
               </div>
-              <div className="block">
+              <div className="block fq-block">
                 <h3>3. Show up.</h3>
                 <p>Come as you are. A small group notices when someone new walks in, in a good way.</p>
               </div>

@@ -1,0 +1,16 @@
+{
+  "id": "LIVE-3994",
+  "patch": {
+    "status": "done",
+    "closed": "2026-12-22",
+    "verify": {
+      "kind": "cmd",
+      "cmd": "node scripts/probes/LIVE-3994.mjs",
+      "checked": "2026-12-22",
+      "evidence": "Passes 2026-12-22: the digest reads answeredRequests; today-digest-core.test.ts pins accepted, not now, won't do and an answer-only digest."
+    }
+  },
+  "append": {
+    "detail": "\n\nDone 2026-12-22: the morning digest tells the person who filed a Feature request what happened to it since the last digest, under Your requests: Accepted (and who owns it), Not now (Deferred) or Won't do (archived), each linking to the project. An answer alone is enough to send a digest. Pure requestAnswer + answeredRequestLine in lib/work/today-digest-core.ts (tested), read in lib/work/today-digest.ts from space_plans (target_kind feature, created_by the recipient). Still behind TODAY_DIGEST_ENABLED. No migration."
+  }
+}

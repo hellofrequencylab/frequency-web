@@ -334,12 +334,12 @@ function LinkCard({
                 )}
               </div>
             </div>
-            <button
+            <Button
               onClick={() => setEditing((v) => !v)}
-              className="inline-flex items-center gap-1 rounded-md border border-border px-2 py-1 text-meta text-muted hover:text-text hover:bg-surface-elevated transition-colors shrink-0"
+              variant="secondary" size="xs" className="shrink-0"
             >
               <Pencil className="w-3 h-3" /> {editing ? 'Close' : 'Edit'}
-            </button>
+            </Button>
           </div>
 
           <p className="mt-2 text-meta text-muted truncate">→ {destination}</p>
@@ -363,13 +363,13 @@ function LinkCard({
             >
               <Download className="w-3 h-3" /> SVG
             </a>
-            <button
+            <Button
               onClick={copyLink}
-              className="inline-flex items-center gap-1 rounded-md border border-border px-2 py-1 text-meta text-muted hover:text-text hover:bg-surface-elevated transition-colors"
+              variant="secondary" size="xs"
             >
               {copied ? <Check className="w-3 h-3 text-success" /> : <Copy className="w-3 h-3" />}
               {copied ? 'Copied' : 'Link'}
-            </button>
+            </Button>
             <NfcWriter url={link.url} />
             <a
               href={`/print/qr?code=${encodeURIComponent(link.id)}`}
@@ -395,13 +395,13 @@ function LinkCard({
               >
                 {link.active ? 'Retire' : 'Re-activate'}
               </button>
-              <button
+              <Button
                 onClick={remove}
                 disabled={pending}
-                className="inline-flex items-center gap-1 rounded-md border border-border px-2 py-1 text-meta text-muted transition-colors hover:text-danger disabled:opacity-60"
+                variant="dangerOutline" size="xs"
               >
                 <Trash2 className="h-3 w-3" /> Delete
-              </button>
+              </Button>
             </div>
           </div>
         </div>

@@ -464,12 +464,12 @@ export default async function SplashFunnelsPage({
                 placeholder="e.g. Local business owners"
               />
             </label>
-            <button
+            <Button
               type="submit"
-              className="inline-flex items-center gap-1.5 rounded-control border border-border px-4 py-2 text-body-sm font-semibold text-muted transition-colors hover:bg-surface-elevated hover:text-text"
+              variant="secondary" size="sm"
             >
               <Plus className="h-4 w-4" /> Create funnel
-            </button>
+            </Button>
           </form>
         </div>
       </section>

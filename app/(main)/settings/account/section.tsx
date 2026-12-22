@@ -16,6 +16,7 @@ import { requestPasswordReset } from '@/app/sign-in/actions'
 import { SignInSubmit } from '@/app/sign-in/submit'
 import { turnOffMfa } from '@/app/sign-in/mfa-actions'
 import { isStaffAccount } from '@/lib/auth/staff-account'
+import { Button } from '@/components/ui/button'
 
 // The Account and Your-data SECTIONS of the one-page Settings (SCAN-1441). Two halves of what used to
 // be one stack, because the page had two things called Privacy on two tabs:
@@ -127,12 +128,12 @@ export async function BlockedSection() {
                   </span>
                 </Link>
                 <form action={unblockFromSettings.bind(null, p.id)}>
-                  <button
+                  <Button
                     type="submit"
-                    className="shrink-0 rounded-control border border-border bg-surface px-3 py-1.5 text-body-sm font-medium text-text hover:border-border-strong transition-colors"
+                    variant="secondary" size="sm" className="shrink-0"
                   >
                     Unblock
-                  </button>
+                  </Button>
                 </form>
               </li>
             ))}

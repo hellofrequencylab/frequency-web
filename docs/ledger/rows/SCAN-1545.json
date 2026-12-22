@@ -1,0 +1,17 @@
+{
+  "id": "SCAN-1545",
+  "patch": {
+    "status": "done",
+    "closed": "2026-12-22",
+    "verify": {
+      "kind": "cmd",
+      "cmd": "node scripts/probes/scan-1545-features-guide-link-target.mjs",
+      "checked": "2026-12-22",
+      "evidence": "Fails on main, passes after. The Features guide links (.pa-features .fth .more) get a 24px min-height with centred text, so each is a 24px tap target on phones with the same look."
+    }
+  },
+  "append": {
+    "detail": "\n\nFIXED 2026-12-22: The Features guide links (.pa-features .fth .more) get a 24px min-height with centred text, so each is a 24px tap target on phones with the same look."
+  },
+  "wave": "W7"
+}
