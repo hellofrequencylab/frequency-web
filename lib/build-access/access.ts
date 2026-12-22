@@ -60,8 +60,10 @@ function standardAccess(lib: BuildLibrary, grants: BuildGrant[], isStaff: boolea
   return new Set(ordinary.filter((i) => all || cats.has(i.category_slug) || items.has(i.slug)).map((i) => i.slug))
 }
 
-/** Even a staff member needs a named approval. Only return items still on the shelf. */
-export function openableItems(lib: BuildLibrary, grants: BuildGrant[], isStaff: boolean): Set<string> {
+/** Ordinary staff still need a named approval for restricted pages. Admin and Janitor (web_role, `fullAccess`)
+ *  open every page on the shelf (owner, 2026-12-22, LIVE-4608). Only return items still on the shelf. */
+export function openableItems(lib: BuildLibrary, grants: BuildGrant[], isStaff: boolean, fullAccess = false): Set<string> {
+  if (fullAccess) return new Set(lib.items.map((item) => item.slug))
   const open = standardAccess(lib, grants, isStaff)
   const approved = new Set<string>()
   for (const grant of grants) {
