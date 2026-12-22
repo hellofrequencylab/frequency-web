@@ -4,16 +4,19 @@ import { buildGate } from '../_library/gate'
 import { chapterMetadata } from './chapters'
 import { renderChapter } from './chapter-frame'
 import { OwnershipCalculator } from './calculator'
+import { SPLIT, STAGES } from './ownership-model'
 
 export const metadata = { ...chapterMetadata('ownership'), robots: LINK_ONLY_ROBOTS }
 
 export const dynamic = 'force-dynamic'
 
-const seats = ['Operations', 'Mission', 'Leadership', 'Product', 'Members']
+// The five board seats. Seatholders elect the fifth director, which is where the proposal gets its name.
+const seats = ['Operations', 'Mission', 'Leadership', 'Product', 'Seatholders']
+const dayOne = STAGES.dayOne
 
 function FiveSeats() {
   return (
-    <figure className="seat-flower" aria-label="Five board seats. Members elect the fifth director through their cooperative.">
+    <figure className="seat-flower" aria-label="Five board seats. Seatholders elect the fifth director.">
       <svg viewBox="0 0 500 500" aria-hidden="true" fill="none">
         <circle cx="250" cy="250" r="221" stroke="var(--bstrong)" strokeDasharray="2 6" />
         {seats.map((name, i) => (
@@ -26,8 +29,8 @@ function FiveSeats() {
           </g>
         ))}
         <circle cx="250" cy="250" r="47" fill="var(--void)" stroke="var(--bstrong)" />
-        <text x="250" y="256" textAnchor="middle" fill="var(--strong)">20%</text>
-        <text x="250" y="273" textAnchor="middle" fill="var(--muted)">CO-OP</text>
+        <text x="250" y="256" textAnchor="middle" fill="var(--strong)">{dayOne.commons}%</text>
+        <text x="250" y="273" textAnchor="middle" fill="var(--muted)">COMMONS</text>
       </svg>
     </figure>
   )
@@ -38,36 +41,37 @@ function OwnershipBrief() {
     <>
       <header className="seat-intro">
         <div>
-          <span className="bl-tag">Ownership target</span>
+          <span className="bl-tag">Ownership proposal</span>
           <h1>The Fifth <em className="bl-iri-text">Seat</em></h1>
-          <p>Women would lead Frequency. Members would own 20% together and elect the fifth director.</p>
+          <p>Frequency would be held in three rings: the Women’s Council, the Stewards who run it, and the people, who own {dayOne.commons}% together and elect the fifth director.</p>
+          <p>This is a proposal. The numbers are samples. California counsel and a tax adviser review everything before any money is accepted.</p>
           <dl className="seat-shares" id="council">
             <div>
-              <dt><strong>60%</strong> Women founders</dt>
-              <dd>The founding COO would lead operations. Four women earning 10% and buying 5% each could reach this goal.</dd>
+              <dt><strong>1 unit</strong> The Women’s Council</dt>
+              <dd>Women lead first, by charter. Three to five women to start. They hold the Keeper Share: control, no money, never sold.</dd>
             </div>
             <div>
-              <dt><strong>20%</strong> Original founder</dt>
-              <dd>The founder would start with 80%, lead product and brand, and transfer up to 60 percentage points to operating founders.</dd>
+              <dt><strong>{dayOne.janitor}%</strong> The Stewards</dt>
+              <dd>Up to seven owner-operators. On day one the Janitor, who started Frequency, holds all {dayOne.janitor}%. Other Stewards earn and buy units over time.</dd>
             </div>
             <div id="membership">
-              <dt><strong>20%</strong> Members</dt>
-              <dd>Membership would cost $25 once. One person, one vote. The co-op keeps 20% as it grows.</dd>
+              <dt><strong>{dayOne.commons}%</strong> The people’s ring</dt>
+              <dd>A cooperative would hold the Commons. It can only grow. A seat is $25 once. One person, one vote.</dd>
             </div>
           </dl>
         </div>
         <FiveSeats />
       </header>
 
-      <section className="seat-outcome" id="pilot">
+      <section className="seat-outcome" id="season">
         <div className="seat-photo">
           <Image src="/brand/frequency/photos/boc-circle-sunset.jpg" alt="Neighbors seated in a Circle outdoors near sunset" loading="eager" fill sizes="(max-width: 760px) 100vw, 480px" />
         </div>
         <div>
-          <h2>Shared <em>profits</em></h2>
-          <p>For every $100 Frequency distributes to owners, $20 would go to the cooperative. Members decide how to use it. Selling Frequency requires approval from the board, Women’s Council and members.</p>
-          <h3>The Encinitas pilot</h3>
-          <p>A $1,000 sponsorship pays five local hosts $200 each. Twenty neighbors get to attend twice for free, with the same group both times.</p>
+          <h2>Each <em>season</em></h2>
+          <p>First the reserve is filled: three months of costs. The rest splits four ways: {SPLIT.reinvest}% reinvested, {SPLIT.builders}% to the builders, {SPLIT.people}% as the People’s Share and {SPLIT.care}% to Care.</p>
+          <h3>Why it’s called the Fifth Seat</h3>
+          <p>The board has five directors. Seatholders elect the fifth. On a sale the people’s ring votes too, alongside the board and the Council.</p>
           <div className="bl-acts">
             <a className="bl-btn bl-iri" href="#numbers">Run the numbers</a>
           </div>
@@ -77,9 +81,9 @@ function OwnershipBrief() {
       <section className="seat-numbers" id="numbers" aria-label="Ownership calculator" tabIndex={-1}>
         <div className="seat-heading">
           <h2>Try a <em>season</em></h2>
-          <a className="bl-btn bl-ghost" href="#pilot">Close calculator</a>
+          <a className="bl-btn bl-ghost" href="#season">Close calculator</a>
         </div>
-        <p>Explore three months in the business. Payouts depend on earnings, cash and approval. This model uses sample numbers.</p>
+        <p>Explore three months in the business. What a season shares depends on what it earns and on the reserve. This model uses sample numbers.</p>
         <OwnershipCalculator />
       </section>
     </>
