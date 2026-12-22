@@ -1,0 +1,3047 @@
+{
+ "root": {
+  "props": {
+   "title": "Registry defaults 2"
+  }
+ },
+ "content": [
+  {
+   "type": "WildheartMarkSplit",
+   "props": {
+    "label": "About",
+    "heading": "A circle for everyone who wants to be *free.*",
+    "accentWord": "",
+    "lead": "A year-round circle: come back into your body and let what is inside move out, in movement, voice, play and presence.",
+    "body": "",
+    "note": "Practice and community, not therapy or crisis care.",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "WildheartMarkSplit-default"
+   }
+  },
+  {
+   "type": "WildheartMoonStrip",
+   "props": {
+    "heading": "",
+    "label": "Eight weeks",
+    "total": 8,
+    "done": 0,
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "WildheartMoonStrip-default"
+   }
+  },
+  {
+   "type": "WildheartModules",
+   "props": {
+    "heading": "Twelve modules",
+    "modules": [
+     {
+      "sign": "capricorn",
+      "title": "Calling",
+      "theme": "X · Capricorn"
+     },
+     {
+      "sign": "aquarius",
+      "title": "Community",
+      "theme": "XI · Aquarius"
+     },
+     {
+      "sign": "pisces",
+      "title": "Mystery",
+      "theme": "XII · Pisces"
+     },
+     {
+      "sign": "aries",
+      "title": "Self",
+      "theme": "I · Aries"
+     },
+     {
+      "sign": "taurus",
+      "title": "Values",
+      "theme": "II · Taurus"
+     },
+     {
+      "sign": "gemini",
+      "title": "Voice",
+      "theme": "III · Gemini"
+     },
+     {
+      "sign": "cancer",
+      "title": "Home",
+      "theme": "IV · Cancer"
+     },
+     {
+      "sign": "leo",
+      "title": "Pleasure",
+      "theme": "V · Leo"
+     },
+     {
+      "sign": "virgo",
+      "title": "Devotion",
+      "theme": "VI · Virgo"
+     },
+     {
+      "sign": "libra",
+      "title": "Partners",
+      "theme": "VII · Libra"
+     },
+     {
+      "sign": "scorpio",
+      "title": "Depths",
+      "theme": "VIII · Scorpio"
+     },
+     {
+      "sign": "sagittarius",
+      "title": "Meaning",
+      "theme": "IX · Sagittarius"
+     }
+    ],
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "WildheartModules-default"
+   }
+  },
+  {
+   "type": "WildheartFirstNight",
+   "props": {
+    "label": "Your first night",
+    "gatheringLabel": "Gathering",
+    "heading": "Come as you are.",
+    "question": "How would you like to arrive?",
+    "options": [
+     {
+      "label": "Join in",
+      "sub": "All of it",
+      "note": "Lovely. Your host will save you a place."
+     },
+     {
+      "label": "Go gently",
+      "sub": "At my pace",
+      "note": "Every practice can be softened. Your host will know."
+     },
+     {
+      "label": "Witness",
+      "sub": "Just watch",
+      "note": "You are welcome to sit and watch the whole night."
+     },
+     {
+      "label": "Not sure",
+      "sub": "Ask me first",
+      "note": "Your host will message you before the night to talk it through."
+     }
+    ],
+    "chosenLabel": "Chosen",
+    "ctaLabel": "Save my place",
+    "ctaHref": "",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "WildheartFirstNight-default"
+   }
+  },
+  {
+   "type": "NetworkHero",
+   "props": {
+    "eyebrow": "Every week",
+    "title": "Come find *your people.*",
+    "lead": "No pressure. No pitch. Just good people and good conversation.",
+    "primaryLabel": "Join a group",
+    "primaryHref": "",
+    "secondaryLabel": "",
+    "secondaryHref": "",
+    "image": "",
+    "alt": "",
+    "focus": "",
+    "crop": "leaf",
+    "featureMatch": "",
+    "featureNote": "",
+    "featureCta": "RSVP",
+    "featurePreviewCta": "RSVP on Frequency",
+    "proof": "",
+    "proofNote": "",
+    "faces": [],
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "NetworkHero-default"
+   }
+  },
+  {
+   "type": "NetworkStats",
+   "props": {
+    "items": [
+     {
+      "icon": "users",
+      "value": "100+",
+      "label": "members"
+     }
+    ],
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "NetworkStats-default"
+   }
+  },
+  {
+   "type": "NetworkSplit",
+   "props": {
+    "anchor": "",
+    "eyebrow": "",
+    "title": "",
+    "lead": "",
+    "body": "",
+    "image": "",
+    "alt": "",
+    "focus": "",
+    "mediaSide": "left",
+    "band": "",
+    "facts": [],
+    "quote": "",
+    "quoteBy": "",
+    "primaryLabel": "",
+    "primaryHref": "",
+    "secondaryLabel": "",
+    "secondaryHref": "",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "NetworkSplit-default"
+   }
+  },
+  {
+   "type": "NetworkBand",
+   "props": {
+    "anchor": "",
+    "eyebrow": "",
+    "title": "",
+    "body": "",
+    "countdownTo": "",
+    "timeZone": "America/Los_Angeles",
+    "countdownLabel": "",
+    "image": "",
+    "alt": "",
+    "focus": "",
+    "primaryLabel": "",
+    "primaryHref": "",
+    "secondaryLabel": "",
+    "secondaryHref": "",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "NetworkBand-default"
+   }
+  },
+  {
+   "type": "NetworkEvents",
+   "props": {
+    "anchor": "",
+    "eyebrow": "Events",
+    "title": "Find a group. *Or fill one.*",
+    "lead": "",
+    "actionLabel": "",
+    "actionHref": "",
+    "max": 6,
+    "source": "live",
+    "allLabel": "",
+    "chapters": [],
+    "moreLabel": "See more events",
+    "moreHref": "",
+    "empty": "",
+    "rowLabel": "RSVP",
+    "rsvpLabel": "RSVP on Frequency",
+    "upNextLabel": "I'm coming",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "NetworkEvents-default"
+   }
+  },
+  {
+   "type": "NetworkSteps",
+   "props": {
+    "anchor": "",
+    "eyebrow": "Your first visit",
+    "title": "",
+    "lead": "",
+    "steps": [],
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "NetworkSteps-default"
+   }
+  },
+  {
+   "type": "NetworkChapters",
+   "props": {
+    "anchor": "",
+    "eyebrow": "Chapters",
+    "title": "",
+    "lead": "",
+    "source": "live",
+    "selfHref": "",
+    "visitLabel": "Visit on Frequency",
+    "cardLabel": "Learn more",
+    "chips": [],
+    "cards": [],
+    "notes": [],
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "NetworkChapters-default"
+   }
+  },
+  {
+   "type": "NetworkCircles",
+   "props": {
+    "anchor": "",
+    "eyebrow": "Circles",
+    "title": "",
+    "lead": "",
+    "actionLabel": "",
+    "actionHref": "",
+    "circleLabel": "View circle",
+    "detailsLabel": "See details",
+    "joinLabel": "Join on Frequency",
+    "circles": [],
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "NetworkCircles-default"
+   }
+  },
+  {
+   "type": "NetworkFounder",
+   "props": {
+    "anchor": "",
+    "eyebrow": "",
+    "quote": "",
+    "body": "",
+    "image": "",
+    "alt": "",
+    "focus": "",
+    "hosts": [],
+    "ctaLabel": "",
+    "ctaHref": "",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "NetworkFounder-default"
+   }
+  },
+  {
+   "type": "NetworkTeam",
+   "props": {
+    "anchor": "",
+    "eyebrow": "",
+    "title": "",
+    "lead": "",
+    "note": "",
+    "image": "",
+    "alt": "",
+    "focus": "",
+    "pillars": [],
+    "quote": "",
+    "quoteBy": "",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "NetworkTeam-default"
+   }
+  },
+  {
+   "type": "NetworkTiers",
+   "props": {
+    "anchor": "",
+    "eyebrow": "Membership",
+    "title": "",
+    "lead": "",
+    "tiers": [],
+    "footnote": "",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "NetworkTiers-default"
+   }
+  },
+  {
+   "type": "NetworkOfferings",
+   "props": {
+    "anchor": "",
+    "eyebrow": "",
+    "title": "",
+    "lead": "",
+    "items": [],
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "NetworkOfferings-default"
+   }
+  },
+  {
+   "type": "NetworkMedia",
+   "props": {
+    "anchor": "",
+    "eyebrow": "",
+    "title": "",
+    "lead": "",
+    "actionLabel": "",
+    "actionHref": "",
+    "items": [],
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "NetworkMedia-default"
+   }
+  },
+  {
+   "type": "NetworkSocial",
+   "props": {
+    "anchor": "",
+    "eyebrow": "",
+    "title": "",
+    "lead": "",
+    "actionLabel": "",
+    "actionHref": "",
+    "posts": [],
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "NetworkSocial-default"
+   }
+  },
+  {
+   "type": "NetworkMerch",
+   "props": {
+    "anchor": "",
+    "eyebrow": "",
+    "title": "",
+    "lead": "",
+    "actionLabel": "",
+    "actionHref": "",
+    "buyLabel": "Buy",
+    "products": [],
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "NetworkMerch-default"
+   }
+  },
+  {
+   "type": "NetworkCoffee",
+   "props": {
+    "anchor": "",
+    "image": "",
+    "alt": "",
+    "focus": "",
+    "signature": "",
+    "title": "",
+    "body": "",
+    "ctaLabel": "",
+    "ctaHref": "",
+    "reachTitle": "Get in touch",
+    "reachBody": "",
+    "email": "",
+    "phone": "",
+    "links": [],
+    "form": "on",
+    "formShowPhone": false,
+    "formMessageLabel": "",
+    "formSubmitLabel": "Send message",
+    "formSuccess": "",
+    "formOptIn": "",
+    "messageLabel": "Send a message",
+    "messageHref": "",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "NetworkCoffee-default"
+   }
+  },
+  {
+   "type": "NetworkContact",
+   "props": {
+    "anchor": "",
+    "eyebrow": "Contact",
+    "title": "Get in *touch.*",
+    "lead": "Drop us a message and we'll reach out in a jiffy.",
+    "email": "",
+    "phone": "",
+    "links": [],
+    "image": "",
+    "alt": "",
+    "focus": "",
+    "formShowPhone": false,
+    "formMessageLabel": "",
+    "formSubmitLabel": "Send message",
+    "formSuccess": "",
+    "formOptIn": "",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "NetworkContact-default"
+   }
+  },
+  {
+   "type": "NetworkKitHero",
+   "props": {
+    "variant": "split",
+    "flip": false,
+    "eyebrow": "Meet in person",
+    "title": "Your people are\n*already here.*",
+    "lead": "A place to meet, a reason to come back and a friendly face at the door.",
+    "primaryLabel": "See what is on",
+    "primaryHref": "~/workshops",
+    "secondaryLabel": "How it works",
+    "secondaryHref": "~/about",
+    "note": "",
+    "image": "/sites/network-kit/photos/photo-01.jpg",
+    "alt": "",
+    "pos": "",
+    "showEvent": true,
+    "band": "",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "NetworkKitHero-default"
+   }
+  },
+  {
+   "type": "NetworkKitLive",
+   "props": {
+    "items": [
+     {
+      "source": "nextEvent",
+      "glyph": "calendar",
+      "label": "Next meetup",
+      "value": "",
+      "href": "~/workshops"
+     },
+     {
+      "source": "journeys",
+      "glyph": "arc",
+      "label": "Programs",
+      "value": "",
+      "href": "~/journeys"
+     },
+     {
+      "source": "members",
+      "glyph": "users",
+      "label": "Members",
+      "value": "",
+      "href": "~/membership"
+     },
+     {
+      "source": "custom",
+      "glyph": "calendar-clock",
+      "label": "Welcome calls",
+      "value": "Book a time that suits you",
+      "href": "~/book"
+     },
+     {
+      "source": "custom",
+      "glyph": "spark",
+      "label": "The library",
+      "value": "Guides and stories from the tables",
+      "href": "~/resources"
+     }
+    ],
+    "band": "",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "NetworkKitLive-default"
+   }
+  },
+  {
+   "type": "NetworkKitSteps",
+   "props": {
+    "variant": "grid",
+    "eyebrow": "How it works",
+    "title": "Three easy\n*ways in*",
+    "steps": [
+     {
+      "glyph": "circle",
+      "title": "Come once",
+      "body": "Pick a meetup and say you are new at the door."
+     },
+     {
+      "glyph": "half",
+      "title": "Meet a few people",
+      "body": "A host helps with the first introductions."
+     },
+     {
+      "glyph": "ring",
+      "title": "Keep showing up",
+      "body": "Join when it feels like your group."
+     }
+    ],
+    "band": "",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "NetworkKitSteps-default"
+   }
+  },
+  {
+   "type": "NetworkKitDoors",
+   "props": {
+    "variant": "grid",
+    "eyebrow": "Ways in",
+    "title": "Find your\n*people*",
+    "lead": "",
+    "doors": [
+     {
+      "glyph": "triangle",
+      "title": "Come to a meetup",
+      "body": "A first visit is a good place to start. Say you are new at the door.",
+      "href": "~/workshops"
+     },
+     {
+      "glyph": "ring",
+      "title": "Become a member",
+      "body": "A seat at the table, the directory and introductions.",
+      "href": "~/membership"
+     },
+     {
+      "glyph": "target",
+      "title": "Book a welcome call",
+      "body": "Twenty minutes with an organizer.",
+      "href": "~/book"
+     },
+     {
+      "glyph": "arc",
+      "title": "Train as a host",
+      "body": "Learn to run a meetup of your own, with a group beside you.",
+      "href": "~/journeys"
+     }
+    ],
+    "band": "",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "NetworkKitDoors-default"
+   }
+  },
+  {
+   "type": "NetworkKitOfferings",
+   "props": {
+    "variant": "list",
+    "eyebrow": "Ways to take part",
+    "title": "Pick the way\n*that fits*",
+    "lead": "Start small. A welcome call or a first visit is enough.",
+    "actionLabel": "All offerings",
+    "actionHref": "~/services",
+    "offerings": [
+     {
+      "glyph": "circle",
+      "name": "Welcome call",
+      "minutes": "20",
+      "blurb": "A short call with an organizer. Tell us what you do and who you would like to meet.",
+      "price": "",
+      "href": "~/book"
+     },
+     {
+      "glyph": "target",
+      "name": "Mentor session",
+      "minutes": "45",
+      "blurb": "Time with a member who has done what you are doing. Bring one question.",
+      "price": "",
+      "href": "~/book"
+     },
+     {
+      "glyph": "spark",
+      "name": "Business spotlight",
+      "minutes": "60",
+      "blurb": "Present your business at a meetup, with a short slot and a feature for members.",
+      "price": "",
+      "href": "~/book"
+     }
+    ],
+    "band": "",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "NetworkKitOfferings-default"
+   }
+  },
+  {
+   "type": "NetworkKitJourneys",
+   "props": {
+    "variant": "cards",
+    "eyebrow": "Programs",
+    "title": "Grow with\n*a group*",
+    "lead": "",
+    "actionLabel": "All programs",
+    "actionHref": "~/journeys",
+    "count": 3,
+    "cards": [
+     {
+      "image": "/sites/network-kit/photos/photo-01.jpg",
+      "eyebrow": "Hosting",
+      "weeks": "4",
+      "title": "Host training: run a meetup people come back to",
+      "meta": "",
+      "body": "Welcome a room, seat small tables and make introductions that lead somewhere.",
+      "price": "",
+      "note": "",
+      "href": "~/journeys"
+     },
+     {
+      "image": "/sites/network-kit/photos/photo-05.jpg",
+      "eyebrow": "Onboarding",
+      "weeks": "12",
+      "title": "Your first 90 days as a member",
+      "meta": "",
+      "body": "Learn who is in the room and find a few people to call.",
+      "price": "",
+      "note": "",
+      "href": "~/journeys"
+     },
+     {
+      "image": "/sites/network-kit/photos/photo-02.jpg",
+      "eyebrow": "Chapters",
+      "weeks": "6",
+      "title": "Grow a chapter from 10 to 40",
+      "meta": "",
+      "body": "A plan for the venue, the rhythm, the volunteers and the first invitations.",
+      "price": "",
+      "note": "",
+      "href": "~/journeys"
+     }
+    ],
+    "band": "",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "NetworkKitJourneys-default"
+   }
+  },
+  {
+   "type": "NetworkKitGatherings",
+   "props": {
+    "variant": "split",
+    "eyebrow": "Coming up",
+    "title": "When we\n*meet*",
+    "lead": "",
+    "actionLabel": "All events",
+    "actionHref": "~/workshops",
+    "count": 4,
+    "image": "/sites/network-kit/photos/photo-07.jpg",
+    "alt": "",
+    "empty": "No dates are up yet. Check back soon, or say hello.",
+    "rows": [],
+    "band": "",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "NetworkKitGatherings-default"
+   }
+  },
+  {
+   "type": "NetworkKitMembership",
+   "props": {
+    "variant": "tiers",
+    "eyebrow": "Membership",
+    "title": "Show up,\n*together*",
+    "lead": "",
+    "buttonLabel": "Join",
+    "tiers": [
+     {
+      "glyph": "circle",
+      "name": "Community",
+      "blurb": "For people who come now and then. Meetups when you can and the member stories.",
+      "price": "",
+      "badge": "",
+      "href": "~/membership"
+     },
+     {
+      "glyph": "ring",
+      "name": "Member",
+      "blurb": "A seat at the table, the member directory and introductions on request.",
+      "price": "",
+      "badge": "Most members",
+      "href": "~/membership"
+     },
+     {
+      "glyph": "square",
+      "name": "Business partner",
+      "blurb": "For businesses that want to support the group and be seen by it.",
+      "price": "",
+      "badge": "",
+      "href": "~/membership"
+     }
+    ],
+    "band": "",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "NetworkKitMembership-default"
+   }
+  },
+  {
+   "type": "NetworkKitProof",
+   "props": {
+    "variant": "quote",
+    "live": true,
+    "quote": "",
+    "who": "",
+    "role": "",
+    "stats": [],
+    "eyebrow": "What people say",
+    "band": "",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "NetworkKitProof-default"
+   }
+  },
+  {
+   "type": "NetworkKitShop",
+   "props": {
+    "variant": "grid",
+    "eyebrow": "The shop",
+    "title": "Tickets, kits\n*and gifts*",
+    "actionLabel": "Open the shop",
+    "actionHref": "~/shop",
+    "products": [
+     {
+      "image": "/sites/network-kit/photos/photo-07.jpg",
+      "name": "The host kit",
+      "kind": "Object",
+      "price": "",
+      "rating": "",
+      "href": "~/shop"
+     },
+     {
+      "image": "/sites/network-kit/photos/photo-10.jpg",
+      "name": "Summit day pass",
+      "kind": "Ticket",
+      "price": "",
+      "rating": "",
+      "href": "~/shop"
+     },
+     {
+      "image": "/sites/network-kit/photos/photo-08.jpg",
+      "name": "Conversation cards",
+      "kind": "Object",
+      "price": "",
+      "rating": "",
+      "href": "~/shop"
+     },
+     {
+      "image": "",
+      "glyph": "file",
+      "name": "Chapter starter templates",
+      "kind": "Download",
+      "price": "",
+      "rating": "",
+      "href": "~/shop"
+     }
+    ],
+    "band": "",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "NetworkKitShop-default"
+   }
+  },
+  {
+   "type": "NetworkKitLibrary",
+   "props": {
+    "variant": "grid",
+    "eyebrow": "The library",
+    "title": "Share what\n*works*",
+    "lead": "",
+    "actionLabel": "The whole library",
+    "actionHref": "~/resources",
+    "resources": [
+     {
+      "glyph": "half",
+      "type": "Guide",
+      "title": "A host guide for the first ten minutes",
+      "meta": "PDF",
+      "price": "",
+      "href": "~/resources"
+     },
+     {
+      "glyph": "audio",
+      "type": "Recording",
+      "title": "How a good introduction sounds",
+      "meta": "Audio",
+      "price": "",
+      "href": "~/resources"
+     },
+     {
+      "glyph": "file",
+      "type": "Template",
+      "title": "A welcome email for new members",
+      "meta": "Docs",
+      "price": "",
+      "href": "~/resources"
+     },
+     {
+      "glyph": "star",
+      "type": "Story",
+      "title": "Member stories from around the tables",
+      "meta": "Read",
+      "price": "",
+      "href": "~/resources"
+     }
+    ],
+    "band": "",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "NetworkKitLibrary-default"
+   }
+  },
+  {
+   "type": "NetworkKitLetter",
+   "props": {
+    "variant": "band",
+    "title": "News from the group,",
+    "em": "when there is some.",
+    "lead": "Who is speaking, where we meet and one member worth knowing.",
+    "placeholder": "you@email.com",
+    "buttonLabel": "Subscribe",
+    "successMessage": "Thanks. You are on the list.",
+    "band": "",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "NetworkKitLetter-default"
+   }
+  },
+  {
+   "type": "NetworkKitFAQ",
+   "props": {
+    "variant": "split",
+    "eyebrow": "Questions",
+    "title": "Good to\n*know*",
+    "side": "Still wondering? Write to us and an organizer will reply.",
+    "items": [
+     {
+      "q": "Who is this for?",
+      "a": "Business owners, professionals, creatives and anyone building something locally. If you like meeting people and helping them, you will fit."
+     },
+     {
+      "q": "Do I have to pitch or bring business cards?",
+      "a": "No. There is no pitch round and no quota. People help when they can."
+     },
+     {
+      "q": "What happens at a first meetup?",
+      "a": "Arrive a few minutes early and say you are new. A host will seat you and introduce you to the table."
+     },
+     {
+      "q": "Can I pause my membership?",
+      "a": "Yes. You can pause and pick it up again from your account."
+     }
+    ],
+    "band": "",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "NetworkKitFAQ-default"
+   }
+  },
+  {
+   "type": "NetworkKitCTA",
+   "props": {
+    "variant": "center",
+    "title": "Come once.\n*Bring a friend.*",
+    "buttonLabel": "See what is on",
+    "buttonHref": "~/workshops",
+    "secondaryLabel": "Say hello",
+    "secondaryHref": "~/contact",
+    "image": "/sites/network-kit/photos/photo-01.jpg",
+    "alt": "",
+    "band": "",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "NetworkKitCTA-default"
+   }
+  },
+  {
+   "type": "NetworkKitFeatured",
+   "props": {
+    "flip": false,
+    "eyebrow": "Featured",
+    "title": "Bring your idea.\n*Bring your people.*",
+    "lead": "A member showcase: a few short talks, open tables and breakfast. Apply to present, or come and cheer.",
+    "showWhen": true,
+    "primaryLabel": "Apply to present",
+    "primaryHref": "~/contact",
+    "secondaryLabel": "See the dates",
+    "secondaryHref": "~/workshops",
+    "image": "/sites/network-kit/photos/photo-10.jpg",
+    "alt": "",
+    "band": "",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "NetworkKitFeatured-default"
+   }
+  },
+  {
+   "type": "NetworkKitVenue",
+   "props": {
+    "flip": false,
+    "eyebrow": "Where we meet",
+    "title": "Start with\n*good people.*",
+    "lead": "One room, small tables and a host at the door. Say you are new and someone will seat you.",
+    "facts": [
+     {
+      "glyph": "pin",
+      "label": "Where",
+      "value": "Our room",
+      "note": "The address is on the contact page"
+     },
+     {
+      "glyph": "clock",
+      "label": "When",
+      "value": "See the calendar",
+      "note": "Every date is on the meetups page"
+     },
+     {
+      "glyph": "coffee",
+      "label": "First visit",
+      "value": "Come and see",
+      "note": "Say you are new at the door"
+     },
+     {
+      "glyph": "users",
+      "label": "Who",
+      "value": "Owners, professionals, creatives",
+      "note": "Come as you are"
+     }
+    ],
+    "primaryLabel": "Find us",
+    "primaryHref": "~/contact",
+    "secondaryLabel": "See the calendar",
+    "secondaryHref": "~/workshops",
+    "image": "/sites/network-kit/photos/photo-12.jpg",
+    "alt": "",
+    "band": "",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "NetworkKitVenue-default"
+   }
+  },
+  {
+   "type": "NetworkKitCalendar",
+   "props": {
+    "eyebrow": "Events",
+    "title": "Find a table.\n*Or fill one.*",
+    "lead": "Meetups, circles, workshops and socials, all in one place. RSVP and add anything to your calendar.",
+    "actionLabel": "All events",
+    "actionHref": "~/workshops",
+    "count": 8,
+    "empty": "No dates are up yet. Check back soon, or say hello.",
+    "rows": [],
+    "band": "",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "NetworkKitCalendar-default"
+   }
+  },
+  {
+   "type": "NetworkKitChapters",
+   "props": {
+    "eyebrow": "Chapters",
+    "title": "Find your\n*chapter*",
+    "lead": "Same welcome, same format, a different room. Members are welcome at every chapter.",
+    "actionLabel": "Start a chapter",
+    "actionHref": "~/contact",
+    "chapters": [
+     {
+      "image": "/sites/network-kit/photos/photo-03.jpg",
+      "name": "Downtown",
+      "when": "Find the next date",
+      "where": "The courtyard",
+      "members": "",
+      "href": "~/workshops"
+     },
+     {
+      "image": "/sites/network-kit/photos/photo-02.jpg",
+      "name": "North Park",
+      "when": "Find the next date",
+      "where": "The corner cafe",
+      "members": "",
+      "href": "~/workshops"
+     },
+     {
+      "image": "/sites/network-kit/photos/photo-11.jpg",
+      "name": "Harbor",
+      "when": "Find the next date",
+      "where": "The rooftop",
+      "members": "",
+      "href": "~/workshops"
+     },
+     {
+      "image": "/sites/network-kit/photos/photo-08.jpg",
+      "name": "Hillside",
+      "when": "Find the next date",
+      "where": "The garden",
+      "members": "",
+      "href": "~/workshops"
+     }
+    ],
+    "band": "",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "NetworkKitChapters-default"
+   }
+  },
+  {
+   "type": "NetworkKitCircles",
+   "props": {
+    "eyebrow": "Circles",
+    "title": "Smaller groups,\n*closer people*",
+    "lead": "Members run circles around shared work and shared interests. Join as many as you like.",
+    "circles": [
+     {
+      "glyph": "rocket",
+      "name": "Founders circle",
+      "blurb": "Owners early in the journey, swapping what worked this month.",
+      "note": "",
+      "href": "~/membership"
+     },
+     {
+      "glyph": "palette",
+      "name": "Creatives circle",
+      "blurb": "Designers, makers and writers sharing referrals and studio time.",
+      "note": "",
+      "href": "~/membership"
+     },
+     {
+      "glyph": "house",
+      "name": "Real estate and home",
+      "blurb": "Agents, lenders and trades who send each other work.",
+      "note": "",
+      "href": "~/membership"
+     },
+     {
+      "glyph": "heart-pulse",
+      "name": "Wellness pros",
+      "blurb": "Coaches, therapists and studio owners building practices.",
+      "note": "",
+      "href": "~/membership"
+     },
+     {
+      "glyph": "scale",
+      "name": "Money and law",
+      "blurb": "Bookkeepers, planners and attorneys who answer the hard questions.",
+      "note": "",
+      "href": "~/membership"
+     },
+     {
+      "glyph": "footprints",
+      "name": "Morning walkers",
+      "blurb": "A walk and a coffee. No agenda, good company.",
+      "note": "",
+      "href": "~/membership"
+     }
+    ],
+    "band": "",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "NetworkKitCircles-default"
+   }
+  },
+  {
+   "type": "NetworkKitStats",
+   "props": {
+    "items": [],
+    "band": "",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "NetworkKitStats-default"
+   }
+  },
+  {
+   "type": "NetworkKitNote",
+   "props": {
+    "flip": false,
+    "eyebrow": "From the organizers",
+    "quote": "The goal is a room where people help first.\n*Make the group what you need it to be.*",
+    "lead": "A small volunteer team runs the mornings, the chapters and the circles. Every one of them started as a first-time visitor.",
+    "hosts": [],
+    "buttonLabel": "Coffee with an organizer",
+    "buttonHref": "~/contact",
+    "image": "/sites/network-kit/photos/photo-09.jpg",
+    "alt": "",
+    "band": "",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "NetworkKitNote-default"
+   }
+  },
+  {
+   "type": "NetworkKitPillars",
+   "props": {
+    "eyebrow": "What we stand for",
+    "title": "Learning, ideas\n*and support.*",
+    "lead": "Three things every meeting is built around, in every chapter.",
+    "pillars": [
+     {
+      "title": "Learning",
+      "body": "Workshops and talks from members who have done it."
+     },
+     {
+      "title": "Ideas",
+      "body": "A room where it is safe to say the half-formed thing."
+     },
+     {
+      "title": "Support",
+      "body": "People who send referrals, answers and encouragement."
+     }
+    ],
+    "closing": "True belonging is not passive. It is the feeling that comes with showing up.",
+    "image": "/sites/network-kit/photos/photo-01.jpg",
+    "alt": "",
+    "band": "",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "NetworkKitPillars-default"
+   }
+  },
+  {
+   "type": "NetworkKitRooms",
+   "props": {
+    "eyebrow": "Host here",
+    "title": "Your event deserves\n*a room that takes it seriously.*",
+    "lead": "Book the space for a workshop, a recording or a meetup of your own. Members get first pick of dates.",
+    "buttonLabel": "Request a date",
+    "buttonHref": "~/contact",
+    "rooms": [
+     {
+      "name": "Space rental",
+      "price": "",
+      "unit": "",
+      "blurb": "The main room for workshops and meetups."
+     },
+     {
+      "name": "Recording only",
+      "price": "",
+      "unit": "",
+      "blurb": "A quiet room, two cameras and an engineer."
+     },
+     {
+      "name": "Recording and editing",
+      "price": "",
+      "unit": "",
+      "blurb": "Everything in recording, plus an edited episode."
+     }
+    ],
+    "band": "",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "NetworkKitRooms-default"
+   }
+  },
+  {
+   "type": "NetworkKitPodcast",
+   "props": {
+    "eyebrow": "Listen",
+    "title": "The\n*podcast.*",
+    "lead": "Members tell the story of what they are building.",
+    "actionLabel": "All episodes",
+    "actionHref": "~/resources",
+    "episodes": [
+     {
+      "image": "/sites/network-kit/photos/photo-09.jpg",
+      "title": "Starting something new",
+      "meta": "Episode",
+      "href": "~/resources"
+     },
+     {
+      "image": "/sites/network-kit/photos/photo-02.jpg",
+      "title": "The first customers",
+      "meta": "Episode",
+      "href": "~/resources"
+     },
+     {
+      "image": "/sites/network-kit/photos/photo-10.jpg",
+      "title": "Building a chapter",
+      "meta": "Episode",
+      "href": "~/resources"
+     }
+    ],
+    "band": "",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "NetworkKitPodcast-default"
+   }
+  },
+  {
+   "type": "NetworkKitSocial",
+   "props": {
+    "eyebrow": "Instagram",
+    "title": "Connect with us\n*and spread the love.*",
+    "handle": "",
+    "url": "",
+    "photos": [
+     {
+      "image": "/sites/network-kit/photos/photo-06.jpg",
+      "alt": ""
+     },
+     {
+      "image": "/sites/network-kit/photos/photo-05.jpg",
+      "alt": ""
+     },
+     {
+      "image": "/sites/network-kit/photos/photo-11.jpg",
+      "alt": ""
+     },
+     {
+      "image": "/sites/network-kit/photos/photo-12.jpg",
+      "alt": ""
+     }
+    ],
+    "band": "",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "NetworkKitSocial-default"
+   }
+  },
+  {
+   "type": "NetworkKitMerch",
+   "props": {
+    "eyebrow": "The shop",
+    "title": "Made with local\n*makers.*",
+    "actionLabel": "Shop all",
+    "actionHref": "~/shop",
+    "buttonLabel": "View",
+    "products": [
+     {
+      "image": "/sites/network-kit/photos/photo-07.jpg",
+      "glyph": "",
+      "name": "The host kit",
+      "variants": "",
+      "price": "",
+      "href": "~/shop"
+     },
+     {
+      "image": "/sites/network-kit/photos/photo-10.jpg",
+      "glyph": "",
+      "name": "Summit day pass",
+      "variants": "",
+      "price": "",
+      "href": "~/shop"
+     },
+     {
+      "image": "/sites/network-kit/photos/photo-08.jpg",
+      "glyph": "",
+      "name": "Conversation cards",
+      "variants": "",
+      "price": "",
+      "href": "~/shop"
+     },
+     {
+      "image": "",
+      "glyph": "file",
+      "name": "Chapter starter templates",
+      "variants": "",
+      "price": "",
+      "href": "~/shop"
+     }
+    ],
+    "band": "",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "NetworkKitMerch-default"
+   }
+  },
+  {
+   "type": "NetworkKitContact",
+   "props": {
+    "coffeeImage": "/sites/network-kit/photos/photo-04.jpg",
+    "coffeeAlt": "",
+    "coffeeHand": "Coffee with an organizer.",
+    "coffeeTitle": "Our golden\n*rule.*",
+    "coffeeBody": "New members are welcome to meet an organizer. Pick a time and we will meet you for coffee or on a call.",
+    "coffeeLabel": "Book a coffee",
+    "coffeeHref": "~/book",
+    "title": "Get in touch",
+    "lead": "Want to visit, host or partner? Send a note and an organizer will reply.",
+    "email": "",
+    "phone": "",
+    "instagram": "",
+    "buttonLabel": "Send",
+    "successMessage": "Thanks. We will be in touch soon.",
+    "band": "",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "NetworkKitContact-default"
+   }
+  },
+  {
+   "type": "NetworkKitInnerStory",
+   "props": {
+    "eyebrow": "How it started",
+    "title": "Networking,\n*minus the awkward*",
+    "image": "",
+    "alt": "",
+    "caption": "",
+    "body": "Tell the story of how the group began, in a few short paragraphs.\nSay who it is for and what a first visit is like.\nEnd on the one rule you keep.",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "NetworkKitInnerStory-default"
+   }
+  },
+  {
+   "type": "NetworkKitInnerTeam",
+   "props": {
+    "label": "The organizers",
+    "people": [],
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "NetworkKitInnerTeam-default"
+   }
+  },
+  {
+   "type": "NetworkKitInnerServices",
+   "props": {
+    "rows": [],
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "NetworkKitInnerServices-default"
+   }
+  },
+  {
+   "type": "NetworkKitInnerIndex",
+   "props": {
+    "variant": "meetups",
+    "countNoun": "upcoming",
+    "allLabel": "All",
+    "tabs": "Online\nIn person",
+    "image": "",
+    "alt": "",
+    "count": 12,
+    "empty": "No dates are up yet. Check back soon, or say hello.",
+    "items": [],
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "NetworkKitInnerIndex-default"
+   }
+  },
+  {
+   "type": "NetworkKitInnerBook",
+   "props": {
+    "eyebrow": "Book a call",
+    "title": "What would\n*help most?*",
+    "lead": "",
+    "steps": "Choose\nTime\nDetails\nConfirm",
+    "glyph": "circle",
+    "asideTitle": "Your booking",
+    "asideLabel": "",
+    "asideBody": "Pick a type of call, then a time that suits you. A confirmation and the link come to your inbox.",
+    "facts": "Choose a time\nShown in your time zone\nThe link is sent when you book\nA confirmation by email",
+    "policy": "You can move a booking from your confirmation email.",
+    "buttonLabel": "Pick a time",
+    "buttonHref": "~/book",
+    "offlineLabel": "Ask for a time",
+    "offlineHref": "~/contact",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "NetworkKitInnerBook-default"
+   }
+  },
+  {
+   "type": "TempleHero",
+   "props": {
+    "eyebrow": "Vista, California · A community house",
+    "title": "A house for gathering.",
+    "lead": "Dinners, circles, music and shared work, in the same slots most weeks of the year. Come as a guest, or become part of the house.",
+    "primaryLabel": "See what's happening",
+    "primaryHref": "~/calendar",
+    "secondaryLabel": "Membership",
+    "secondaryHref": "~/memberships",
+    "facts": [
+     {
+      "value": "6–7",
+      "label": "Gatherings a month"
+     },
+     {
+      "value": "4",
+      "label": "Seasonal events"
+     },
+     {
+      "value": "$44",
+      "label": "Membership, monthly"
+     }
+    ],
+    "image": "/sites/temple/photos/fire-circle.webp",
+    "alt": "Fire bowl with cushions and rugs on the lawn at sunset",
+    "ticketLabel": "Next at the house",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "TempleHero-default"
+   }
+  },
+  {
+   "type": "TempleEvents",
+   "props": {
+    "eyebrow": "Next at the house",
+    "title": "What's coming up.",
+    "lead": "Members come to every house gathering. Guests pay at the door, and the address comes with your RSVP.",
+    "actionLabel": "Full calendar",
+    "actionHref": "~/calendar",
+    "count": 3,
+    "badge": "Members included",
+    "fallback": "/sites/temple/photos/sunset-ridge.webp",
+    "covers": [
+     {
+      "match": "dinner",
+      "image": "/sites/temple/photos/group-portrait.webp"
+     },
+     {
+      "match": "concert",
+      "image": "/sites/temple/photos/great-room-night.webp"
+     },
+     {
+      "match": "circles",
+      "image": "/sites/temple/photos/fire-council.webp"
+     },
+     {
+      "match": "moon",
+      "image": "/sites/temple/photos/fire-circle.webp"
+     },
+     {
+      "match": "craft",
+      "image": "/sites/temple/photos/fireplace-window.webp"
+     },
+     {
+      "match": "meld",
+      "image": "/sites/temple/photos/planning-circle.webp"
+     },
+     {
+      "match": "dance",
+      "image": "/sites/temple/photos/pool-deck.webp"
+     },
+     {
+      "match": "returning home",
+      "image": "/sites/temple/photos/treatment-room.webp"
+     }
+    ],
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "TempleEvents-default"
+   }
+  },
+  {
+   "type": "TempleWeek",
+   "props": {
+    "eyebrow": "The standing week",
+    "title": "Same slots, all year.",
+    "lead": "Read the week once and the calendar makes sense. Tuesdays and Wednesdays alternate; Sundays carry the most.",
+    "notes": [
+     {
+      "weekday": "Monday",
+      "label": "Quiet hours"
+     },
+     {
+      "weekday": "Thursday",
+      "label": "Flex day"
+     },
+     {
+      "weekday": "Friday",
+      "label": "Retreat & rental"
+     },
+     {
+      "weekday": "Saturday",
+      "label": "Retreat & rental"
+     }
+    ],
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "TempleWeek-default"
+   }
+  },
+  {
+   "type": "TempleTiers",
+   "props": {
+    "eyebrow": "Membership",
+    "title": "Follow, belong, hold.",
+    "lead": "Three rungs. Each one opens what the one below it could not.",
+    "actionLabel": "Compare the rungs",
+    "actionHref": "~/memberships",
+    "tiers": [
+     {
+      "rung": "Follow",
+      "name": "Temple Guest",
+      "price": "Free",
+      "priceNote": "One person",
+      "lead": false,
+      "blurb": "Follow the house. Come to anything, pay at the door.",
+      "perks": "Event announcements\nDoor price on public gatherings\nAddress sent on RSVP",
+      "ctaLabel": "Follow for free",
+      "ctaHref": "~/memberships"
+     },
+     {
+      "rung": "Belong",
+      "name": "Temple Member",
+      "price": "$44",
+      "priceNote": "a month · $440 a year",
+      "lead": true,
+      "blurb": "Every gathering the house holds is yours.",
+      "perks": "Every house gathering included, all year\nFirst RSVP priority\nMember rate on the four seasonal events\n15% off guest-hosted events and weeknight stays",
+      "ctaLabel": "Join as Member",
+      "ctaHref": "~/memberships"
+     },
+     {
+      "rung": "Hold",
+      "name": "Temple Guardian",
+      "price": "$88",
+      "priceNote": "a month · $880 a year · household",
+      "lead": false,
+      "blurb": "Everything above, for your whole household.",
+      "perks": "Everything in Member, for partner and kids\nAll four seasonal events included\nOne guest pass a month\n20% off guest-hosted events and weeknight stays\nHearth Table dinner on the eve of each seasonal event",
+      "ctaLabel": "Join as Guardian",
+      "ctaHref": "~/memberships"
+     }
+    ],
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "TempleTiers-default"
+   }
+  },
+  {
+   "type": "TempleSeasons",
+   "props": {
+    "eyebrow": "The turning year",
+    "title": "Four seasonal events.",
+    "lead": "One at each solstice and equinox. Members get the member rate; Guardians come free.",
+    "actionLabel": "The whole year",
+    "actionHref": "~/calendar",
+    "seasons": [
+     {
+      "turn": "December Solstice",
+      "title": "Winter Bazaar",
+      "when": "Sat Dec 19, 2026",
+      "image": "/sites/temple/photos/sunset-grove.webp",
+      "href": ""
+     },
+     {
+      "turn": "March Equinox",
+      "title": "Spring Feast",
+      "when": "Sat Mar 20, 2027",
+      "image": "/sites/temple/photos/pool-temple.webp",
+      "href": ""
+     },
+     {
+      "turn": "June Solstice",
+      "title": "Summer Festival",
+      "when": "Fri–Sun Jun 18–20, 2027",
+      "image": "/sites/temple/photos/sunset-ridge.webp",
+      "href": ""
+     },
+     {
+      "turn": "September Equinox",
+      "title": "Fall Campout",
+      "when": "Fri–Sun Sep 24–26, 2027",
+      "image": "/sites/temple/photos/bell-tent.webp",
+      "href": ""
+     }
+    ],
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "TempleSeasons-default"
+   }
+  },
+  {
+   "type": "TempleRetreat",
+   "props": {
+    "eyebrow": "Retreat & rental",
+    "title": "Fridays and Saturdays are held.",
+    "lead": "The weekend is kept for retreat stays and private rentals. Thursdays are flexible, for guest-hosted events or retreat check-in.",
+    "image": "/sites/temple/photos/pool-temple.webp",
+    "alt": "The pool and the carved deck",
+    "spaces": [
+     {
+      "icon": "palm",
+      "label": "The lawn",
+      "value": "120",
+      "unit": "standing"
+     },
+     {
+      "icon": "long-table",
+      "label": "The Open Table",
+      "value": "24",
+      "unit": "seated"
+     },
+     {
+      "icon": "stone-stack",
+      "label": "Open-air studio",
+      "value": "30",
+      "unit": "mats"
+     },
+     {
+      "icon": "arch-door",
+      "label": "Rooms to stay in",
+      "value": "6",
+      "unit": "private"
+     }
+    ],
+    "primaryLabel": "Ask about a date",
+    "primaryHref": "~/contact",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "TempleRetreat-default"
+   }
+  },
+  {
+   "type": "TempleFAQ",
+   "props": {
+    "eyebrow": "Questions",
+    "title": "Before you come.",
+    "items": [
+     {
+      "q": "Where is the house?",
+      "a": "In Vista, California. The address is sent with every RSVP confirmation."
+     },
+     {
+      "q": "Is dinner potluck?",
+      "a": "Yes. Community Dinner is potluck, so bring a dish to share."
+     },
+     {
+      "q": "What does membership include?",
+      "a": "Temple Member includes every house gathering, all year, with first RSVP priority. Guests pay at the door."
+     },
+     {
+      "q": "What if the price is a stretch?",
+      "a": "A supported rate at $22 a month is available quietly by request. No one is kept out over money."
+     },
+     {
+      "q": "Can I rent the house?",
+      "a": "Fridays and Saturdays are held for retreat stays and private rentals. Write to the house with your dates."
+     }
+    ],
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "TempleFAQ-default"
+   }
+  },
+  {
+   "type": "TempleFollow",
+   "props": {
+    "eyebrow": "Follow the house",
+    "title": "Hear what's happening, first.",
+    "lead": "Event announcements from Royal Temple. Free, and the first ring of membership.",
+    "placeholder": "you@email.com",
+    "buttonLabel": "Follow",
+    "successMessage": "You follow the house. Announcements will come to your inbox.",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "TempleFollow-default"
+   }
+  },
+  {
+   "type": "TempleKitHero",
+   "props": {
+    "eyebrow": "Your town · Your region",
+    "title": "A house for gathering.",
+    "lead": "Rooms for ceremony, practice and long tables. Small numbers, slow hours, nothing rushed.",
+    "primaryLabel": "See what's open",
+    "primaryHref": "~/gatherings",
+    "secondaryLabel": "Hire the house",
+    "secondaryHref": "~/ceremonies-hire",
+    "image": "/sites/temple-kit/photos/photo-02.jpg",
+    "alt": "",
+    "pos": "center 55%",
+    "live": true,
+    "cardLabel": "Next gathering",
+    "cardTitle": "Your next gathering",
+    "cardWhen": "",
+    "cardNote": "",
+    "cardImage": "/sites/temple-kit/photos/photo-01.jpg",
+    "cardHref": "~/gatherings",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "TempleKitHero-default"
+   }
+  },
+  {
+   "type": "TempleKitLive",
+   "props": {
+    "items": [
+     {
+      "source": "nextEvent",
+      "icon": "calendar",
+      "label": "Next gathering",
+      "value": "Shows your next date",
+      "href": "~/gatherings"
+     },
+     {
+      "source": "custom",
+      "icon": "circle",
+      "label": "Walk the grounds",
+      "value": "Ask for a time",
+      "href": "~/book"
+     },
+     {
+      "source": "custom",
+      "icon": "arc",
+      "label": "Next program",
+      "value": "Say when the next one starts",
+      "href": "~/programs"
+     },
+     {
+      "source": "custom",
+      "icon": "map-pin",
+      "label": "Find us",
+      "value": "Your town",
+      "href": "~/contact"
+     }
+    ],
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "TempleKitLive-default"
+   }
+  },
+  {
+   "type": "TempleKitGatherings",
+   "props": {
+    "eyebrow": "What's open",
+    "title": "Gatherings *this season.*",
+    "lead": "Sound, breath, suppers and the turns of the year. Small groups, in person.",
+    "actionLabel": "All gatherings",
+    "actionHref": "~/gatherings",
+    "count": 4,
+    "note": "Seats are sold singly, so you may sit beside someone new.",
+    "empty": "No dates are open right now. The next letter has them first.",
+    "rows": [
+     {
+      "month": "",
+      "day": "",
+      "when": "",
+      "time": "",
+      "title": "",
+      "place": "",
+      "price": "",
+      "seats": "",
+      "image": "/sites/temple-kit/photos/photo-01.jpg",
+      "href": "~/gatherings"
+     },
+     {
+      "month": "",
+      "day": "",
+      "when": "",
+      "time": "",
+      "title": "",
+      "place": "",
+      "price": "",
+      "seats": "",
+      "image": "/sites/temple-kit/photos/photo-04.jpg",
+      "href": "~/gatherings"
+     },
+     {
+      "month": "",
+      "day": "",
+      "when": "",
+      "time": "",
+      "title": "",
+      "place": "",
+      "price": "",
+      "seats": "",
+      "image": "/sites/temple-kit/photos/photo-03.jpg",
+      "href": "~/gatherings"
+     },
+     {
+      "month": "",
+      "day": "",
+      "when": "",
+      "time": "",
+      "title": "",
+      "place": "",
+      "price": "",
+      "seats": "",
+      "image": "/sites/temple-kit/photos/photo-10.jpg",
+      "href": "~/gatherings"
+     }
+    ],
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "TempleKitGatherings-default"
+   }
+  },
+  {
+   "type": "TempleKitRooms",
+   "props": {
+    "eyebrow": "The house",
+    "title": "Every room *has a use.*",
+    "lead": "",
+    "actionLabel": "Hire a room",
+    "actionHref": "~/ceremonies-hire",
+    "rooms": [
+     {
+      "name": "The great room",
+      "capacity": "",
+      "image": "/sites/temple-kit/photos/photo-01.jpg",
+      "href": "~/ceremonies-hire"
+     },
+     {
+      "name": "The garden lawn",
+      "capacity": "",
+      "image": "/sites/temple-kit/photos/photo-09.jpg",
+      "href": "~/ceremonies-hire"
+     },
+     {
+      "name": "The long table",
+      "capacity": "",
+      "image": "/sites/temple-kit/photos/photo-08.jpg",
+      "href": "~/ceremonies-hire"
+     },
+     {
+      "name": "The fire circle",
+      "capacity": "",
+      "image": "/sites/temple-kit/photos/photo-03.jpg",
+      "href": "~/ceremonies-hire"
+     },
+     {
+      "name": "Healing rooms",
+      "capacity": "",
+      "image": "/sites/temple-kit/photos/photo-06.jpg",
+      "href": "~/ceremonies-hire"
+     },
+     {
+      "name": "The pool court",
+      "capacity": "",
+      "image": "/sites/temple-kit/photos/photo-02.jpg",
+      "href": "~/ceremonies-hire"
+     }
+    ],
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "TempleKitRooms-default"
+   }
+  },
+  {
+   "type": "TempleKitOfferings",
+   "props": {
+    "eyebrow": "Ceremonies & hire",
+    "title": "The house, *held for you.*",
+    "lead": "Ceremonies, retreats and room hire. Start with a walk of the grounds.",
+    "buttonLabel": "Hold a date",
+    "services": [
+     {
+      "numeral": "I",
+      "title": "Ceremonies",
+      "length": "Weddings, namings, memorials",
+      "price": "",
+      "image": "/sites/temple-kit/photos/photo-02.jpg",
+      "href": "~/contact",
+      "summary": "Vows under the olive trees, a naming at the fire, a memorial in the great room. We hold the space, the light and the quiet; you bring the people who matter.",
+      "includes": "A planning walk of the grounds with our ceremony host\nThe great room or the garden lawn, set and cleared\nCandles, cushions and a sound system that stays out of sight"
+     },
+     {
+      "numeral": "II",
+      "title": "Retreats",
+      "length": "Two to five nights",
+      "price": "",
+      "image": "/sites/temple-kit/photos/photo-11.jpg",
+      "href": "~/contact",
+      "summary": "Bring your group for a few nights on the grounds. The rooms and tents sleep your group; the studio, fire circle and long table are yours for the stay.",
+      "includes": "Rooms for your group, with linens and morning tea\nFull use of the studio, council room and fire circle\nMeals at the long table, cooked by our kitchen"
+     },
+     {
+      "numeral": "III",
+      "title": "Space hire",
+      "length": "An evening to a full day",
+      "price": "",
+      "image": "/sites/temple-kit/photos/photo-01.jpg",
+      "href": "~/contact",
+      "summary": "The studio for a class, the council room for a circle, the long table for a supper. Hire one room for an evening or the whole house for a day.",
+      "includes": "A hold on the date while you decide\nSetup and reset by our house team\nStep-free access to every room on the ground floor"
+     }
+    ],
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "TempleKitOfferings-default"
+   }
+  },
+  {
+   "type": "TempleKitSteps",
+   "props": {
+    "eyebrow": "A first visit",
+    "title": "Three ways *through the door.*",
+    "lead": "",
+    "steps": [
+     {
+      "title": "Come to a gathering",
+      "body": "A sound bath, a supper or a breath circle. Book a single seat.",
+      "image": "/sites/temple-kit/photos/photo-03.jpg"
+     },
+     {
+      "title": "Walk the grounds",
+      "body": "A tour with our house host, for anyone planning a ceremony or a stay.",
+      "image": "/sites/temple-kit/photos/photo-08.jpg"
+     },
+     {
+      "title": "Hold a date",
+      "body": "Any date can be held while you decide.",
+      "image": "/sites/temple-kit/photos/photo-14.jpg"
+     }
+    ],
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "TempleKitSteps-default"
+   }
+  },
+  {
+   "type": "TempleKitGallery",
+   "props": {
+    "eyebrow": "Life at the house",
+    "title": "The grounds, kept quietly. Fire in winter, the long table in summer, and the pool court at every hour between.",
+    "body": "Photographs from the house.",
+    "photos": [
+     {
+      "image": "/sites/temple-kit/photos/photo-04.jpg",
+      "alt": ""
+     },
+     {
+      "image": "/sites/temple-kit/photos/photo-12.jpg",
+      "alt": ""
+     },
+     {
+      "image": "/sites/temple-kit/photos/photo-07.jpg",
+      "alt": ""
+     }
+    ],
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "TempleKitGallery-default"
+   }
+  },
+  {
+   "type": "TempleKitJourneys",
+   "props": {
+    "eyebrow": "Programs",
+    "title": "Practices *to take home.*",
+    "lead": "Small groups over a few weeks, in the studio and online. Each one ends with a practice you keep.",
+    "actionLabel": "All programs",
+    "actionHref": "~/programs",
+    "journeys": [
+     {
+      "title": "Four weeks of breath",
+      "outcome": "Build a twenty-minute breath practice you can keep without a teacher.",
+      "weeks": "4",
+      "pillar": "Breath",
+      "image": "/sites/temple-kit/photos/photo-03.jpg",
+      "host": "",
+      "price": "",
+      "href": "~/programs"
+     },
+     {
+      "title": "The seasonal year",
+      "outcome": "Mark the turns of the year with a short ritual you can do at home.",
+      "weeks": "8",
+      "pillar": "Ritual",
+      "image": "/sites/temple-kit/photos/photo-12.jpg",
+      "host": "",
+      "price": "",
+      "href": "~/programs"
+     },
+     {
+      "title": "Holding a ceremony",
+      "outcome": "Lead a simple naming, blessing or memorial for the people you love.",
+      "weeks": "3",
+      "pillar": "Ceremony",
+      "image": "/sites/temple-kit/photos/photo-10.jpg",
+      "host": "",
+      "price": "",
+      "href": "~/programs"
+     },
+     {
+      "title": "Seven mornings",
+      "outcome": "A week of ten-minute practices. It leads into the circle.",
+      "weeks": "1",
+      "pillar": "Practice",
+      "image": "/sites/temple-kit/photos/photo-04.jpg",
+      "host": "",
+      "price": "",
+      "href": "~/programs"
+     }
+    ],
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "TempleKitJourneys-default"
+   }
+  },
+  {
+   "type": "TempleKitProof",
+   "props": {
+    "image": "/sites/temple-kit/photos/photo-11.jpg",
+    "alt": "",
+    "eyebrow": "Kind words",
+    "quote": "Ask someone who came what changed for them, and paste their words here. A real line beats a polished one.",
+    "who": "Their name",
+    "role": "What they came for",
+    "stars": "0",
+    "more": [],
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "TempleKitProof-default"
+   }
+  },
+  {
+   "type": "TempleKitMembership",
+   "props": {
+    "eyebrow": "Membership",
+    "title": "Keep a place *at the house.*",
+    "lead": "Three ways to belong. Each step adds more time in the rooms.",
+    "tiers": [
+     {
+      "eyebrow": "To begin",
+      "name": "Friend of the house",
+      "price": "",
+      "unit": "",
+      "badge": "",
+      "featured": false,
+      "button": "Join Friend of the house",
+      "href": "~/membership",
+      "summary": "Keep a thread to the house. The library, the seasonal letter and early word on dates.",
+      "perks": "The full recordings library\nThe seasonal letter\nMember rates on gatherings"
+     },
+     {
+      "eyebrow": "Our pick",
+      "name": "Circle",
+      "price": "",
+      "unit": "",
+      "badge": "",
+      "featured": true,
+      "button": "Join Circle",
+      "href": "~/membership",
+      "summary": "For people who come often. A place at the morning practice and a program to start.",
+      "perks": "Everything for friends of the house\nA place at the morning practice\nA program to start\nMember rates on gatherings and suppers"
+     },
+     {
+      "eyebrow": "To hold",
+      "name": "Keeper",
+      "price": "",
+      "unit": "",
+      "badge": "",
+      "featured": false,
+      "button": "Join Keeper",
+      "href": "~/membership",
+      "summary": "Hold the house with us. Private time in the rooms, and first seats at every ceremony.",
+      "perks": "Everything in Circle\nPrivate healing sessions\nRoom hire in the house\nFirst seats at the solstice and equinox"
+     }
+    ],
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "TempleKitMembership-default"
+   }
+  },
+  {
+   "type": "TempleKitFaq",
+   "props": {
+    "eyebrow": "Questions",
+    "title": "Before *you come.*",
+    "image": "/sites/temple-kit/photos/photo-07.jpg",
+    "alt": "",
+    "items": [
+     {
+      "q": "Where is the house, and how do I get there?",
+      "a": "Say where you are, how people get there and where they park. Mention step-free paths if you have them."
+     },
+     {
+      "q": "Do I need to book a gathering?",
+      "a": "Yes. Rooms are kept small, so every gathering is booked by the seat. A held seat is yours while we wait to hear from you."
+     },
+     {
+      "q": "How many people can the house hold?",
+      "a": "Say how many each room holds, standing and seated, so a planner can tell at a glance."
+     },
+     {
+      "q": "Can I hold a date while I decide?",
+      "a": "Yes. Ask us to hold a date while you decide. We will write before the hold lapses."
+     },
+     {
+      "q": "What happens at a first gathering?",
+      "a": "Arrive a little early, leave your shoes at the door and take any mat. Nobody is asked to share. Tea is in the kitchen after."
+     },
+     {
+      "q": "Can I pause a membership?",
+      "a": "Members can pause and keep their rate when they come back."
+     }
+    ],
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "TempleKitFaq-default"
+   }
+  },
+  {
+   "type": "TempleKitLetter",
+   "props": {
+    "eyebrow": "The letter",
+    "title": "A letter from the house. *Now and then.*",
+    "body": "New dates, a short essay and first word on the solstice and equinox seats. Nothing else.",
+    "image": "/sites/temple-kit/photos/photo-04.jpg",
+    "alt": "",
+    "placeholder": "you@email.com",
+    "buttonLabel": "Keep me posted",
+    "successMessage": "Thank you. You are on the list for the next letter.",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "TempleKitLetter-default"
+   }
+  },
+  {
+   "type": "TempleKitCta",
+   "props": {
+    "title": "Come and see it. *The door is open.*",
+    "primaryLabel": "Walk the grounds",
+    "primaryHref": "~/book",
+    "secondaryLabel": "See what's open",
+    "secondaryHref": "~/gatherings",
+    "image": "/sites/temple-kit/photos/photo-10.jpg",
+    "alt": "",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "TempleKitCta-default"
+   }
+  },
+  {
+   "type": "TempleKitInnerHero",
+   "props": {
+    "eyebrow": "",
+    "title": "",
+    "lead": "",
+    "image": "",
+    "alt": "",
+    "height": "short",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "TempleKitInnerHero-default"
+   }
+  },
+  {
+   "type": "TempleKitInnerStory",
+   "props": {
+    "index": "",
+    "eyebrow": "",
+    "title": "",
+    "body": "",
+    "image": "",
+    "alt": "",
+    "caption": "",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "TempleKitInnerStory-default"
+   }
+  },
+  {
+   "type": "TempleKitInnerTeam",
+   "props": {
+    "label": "The team",
+    "people": [],
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "TempleKitInnerTeam-default"
+   }
+  },
+  {
+   "type": "TempleKitInnerStats",
+   "props": {
+    "image": "",
+    "alt": "",
+    "stats": [],
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "TempleKitInnerStats-default"
+   }
+  },
+  {
+   "type": "TempleKitInnerService",
+   "props": {
+    "index": "",
+    "eyebrow": "",
+    "title": "",
+    "lead": "",
+    "points": "",
+    "sigil": "circle",
+    "ctaLabel": "",
+    "ctaHref": "",
+    "note": "",
+    "image": "",
+    "alt": "",
+    "side": "left",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "TempleKitInnerService-default"
+   }
+  },
+  {
+   "type": "TempleKitInnerFaq",
+   "props": {
+    "title": "Common *questions*",
+    "items": [],
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "TempleKitInnerFaq-default"
+   }
+  },
+  {
+   "type": "TempleKitInnerContact",
+   "props": {
+    "title": "",
+    "image": "",
+    "alt": "",
+    "email": "",
+    "place": "",
+    "intro": "",
+    "topics": "",
+    "buttonLabel": "Send message",
+    "successTitle": "Received.",
+    "successBody": "We reply within two days.",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "TempleKitInnerContact-default"
+   }
+  },
+  {
+   "type": "TempleKitInnerTiers",
+   "props": {
+    "caption": "",
+    "monthlyLabel": "Monthly",
+    "yearlyLabel": "Yearly",
+    "yearlyNote": "",
+    "footnote": "",
+    "tiers": [],
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "TempleKitInnerTiers-default"
+   }
+  },
+  {
+   "type": "TempleKitInnerGatherings",
+   "props": {
+    "countLabel": "upcoming",
+    "fallback": "",
+    "items": [],
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "TempleKitInnerGatherings-default"
+   }
+  },
+  {
+   "type": "TempleKitInnerPrograms",
+   "props": {
+    "countLabel": "programs",
+    "fallback": "",
+    "items": [],
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "TempleKitInnerPrograms-default"
+   }
+  },
+  {
+   "type": "TempleKitInnerShop",
+   "props": {
+    "allLabel": "All",
+    "countLabel": "items",
+    "footnote": "",
+    "fallback": "",
+    "items": [],
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "TempleKitInnerShop-default"
+   }
+  },
+  {
+   "type": "TempleKitInnerLibrary",
+   "props": {
+    "allLabel": "All",
+    "countLabel": "on the shelves",
+    "freeLabel": "Free",
+    "footnote": "",
+    "fallback": "",
+    "items": [],
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "TempleKitInnerLibrary-default"
+   }
+  },
+  {
+   "type": "MidnightHero",
+   "props": {
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "eyebrow": "Your city · and online",
+    "title": "Better decisions,\n*made in good company.*",
+    "lead": "Counsel, gatherings and a working library for people who lead.",
+    "primaryLabel": "Book a first call",
+    "primaryHref": "~/book",
+    "secondaryLabel": "Ways to work with us",
+    "secondaryHref": "~/offerings",
+    "image": "/sites/midnight/photos/industrial-ribs.jpg",
+    "alt": "",
+    "pos": "",
+    "tone": "mono",
+    "frame": "default",
+    "id": "MidnightHero-default"
+   }
+  },
+  {
+   "type": "MidnightLive",
+   "props": {
+    "items": [
+     {
+      "source": "custom",
+      "sigil": "moon-new",
+      "label": "Next opening",
+      "value": "Say when you next have room",
+      "href": "~/book"
+     },
+     {
+      "source": "nextEvent",
+      "sigil": "moon-new",
+      "label": "Next gathering",
+      "value": "Shows your next date",
+      "href": "~/gatherings"
+     },
+     {
+      "source": "journeys",
+      "sigil": "moon-waxing",
+      "label": "Next Journey run",
+      "value": "Shows your Journeys",
+      "href": "~/journeys"
+     },
+     {
+      "source": "members",
+      "sigil": "moon-full",
+      "label": "Members circle",
+      "value": "Shows your members",
+      "href": "~/membership"
+     }
+    ],
+    "frame": "default",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "MidnightLive-default"
+   }
+  },
+  {
+   "type": "MidnightDoors",
+   "props": {
+    "eyebrow": "Ways in",
+    "title": "Every door,\n*one house*",
+    "lead": "",
+    "doors": [
+     {
+      "sigil": "mercury",
+      "title": "Book a session",
+      "body": "A short first call to start.",
+      "href": "~/book"
+     },
+     {
+      "sigil": "fire",
+      "title": "Join a gathering",
+      "body": "Small circles, online and in person.",
+      "href": "~/gatherings"
+     },
+     {
+      "sigil": "moon-waxing",
+      "title": "Take a Journey",
+      "body": "Four weeks, with a small group.",
+      "href": "~/journeys"
+     },
+     {
+      "sigil": "moon-full",
+      "title": "Become a member",
+      "body": "A standing circle and the library.",
+      "href": "~/membership"
+     }
+    ],
+    "frame": "default",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "MidnightDoors-default"
+   }
+  },
+  {
+   "type": "MidnightOfferings",
+   "props": {
+    "eyebrow": "Offerings",
+    "title": "Ways to *work together*",
+    "lead": "Start with a short first call. Every offer below can begin there.",
+    "actionLabel": "All offerings",
+    "actionHref": "~/offerings",
+    "offerings": [
+     {
+      "sigil": "moon-new",
+      "name": "Introductory call",
+      "minutes": "20",
+      "blurb": "A short first conversation to see whether we are the right fit. No preparation needed.",
+      "price": "",
+      "href": "~/book"
+     },
+     {
+      "sigil": "mercury",
+      "name": "Private counsel",
+      "minutes": "60",
+      "blurb": "One hard question, one hour, one next step. Written notes within a day.",
+      "price": "",
+      "href": "~/book"
+     },
+     {
+      "sigil": "saturn",
+      "name": "Extended counsel",
+      "minutes": "90",
+      "blurb": "For a decision with several people in it. Bring the map, we will draw on it.",
+      "price": "",
+      "href": "~/book"
+     }
+    ],
+    "frame": "default",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "MidnightOfferings-default"
+   }
+  },
+  {
+   "type": "MidnightJourneys",
+   "props": {
+    "eyebrow": "Journeys",
+    "title": "Learn it *together*",
+    "lead": "Each run is a small group, a kickoff and a check-in along the way.",
+    "actionLabel": "All Journeys",
+    "actionHref": "~/journeys",
+    "count": 3,
+    "cards": [
+     {
+      "image": "/sites/midnight/photos/nature-dunes.jpg",
+      "eyebrow": "Mind · 4 weeks",
+      "title": "Thirty days of clear decisions",
+      "meta": "Say when the next run starts",
+      "body": "By the end you can make, record and hand over a decision in one page.",
+      "price": "",
+      "note": "",
+      "href": "~/journeys"
+     },
+     {
+      "image": "/sites/midnight/photos/nature-fern.jpg",
+      "eyebrow": "Spirit · 4 weeks",
+      "title": "The quiet leader",
+      "meta": "Self-paced · start any day",
+      "body": "Lead a team meeting where you speak last and decide first.",
+      "price": "",
+      "note": "",
+      "href": "~/journeys"
+     },
+     {
+      "image": "/sites/midnight/photos/nature-grain.jpg",
+      "eyebrow": "Expression · 3 weeks",
+      "title": "Letters that move people",
+      "meta": "Say when the next run starts",
+      "body": "Write the update, the brief and the hard letter in plain words.",
+      "price": "",
+      "note": "",
+      "href": "~/journeys"
+     }
+    ],
+    "frame": "default",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "MidnightJourneys-default"
+   }
+  },
+  {
+   "type": "MidnightGatherings",
+   "props": {
+    "eyebrow": "Gatherings",
+    "title": "Small circles.\n*Real work.*",
+    "lead": "Small circles, held with care. New dates show here as you add them.",
+    "actionLabel": "All gatherings",
+    "actionHref": "~/gatherings",
+    "count": 4,
+    "image": "/sites/midnight/photos/nature-palm.jpg",
+    "alt": "",
+    "rows": [],
+    "empty": "No dates are open right now. New ones show here as soon as you add them.",
+    "frame": "default",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "MidnightGatherings-default"
+   }
+  },
+  {
+   "type": "MidnightMembership",
+   "props": {
+    "eyebrow": "Membership",
+    "title": "Stay *close*",
+    "lead": "Three ways to belong. Say what each one includes.",
+    "tiers": [
+     {
+      "sigil": "moon-quarter",
+      "name": "Reader",
+      "blurb": "The working library and the letter.",
+      "price": "",
+      "badge": "",
+      "buttonLabel": "Choose Reader",
+      "href": "~/membership"
+     },
+     {
+      "sigil": "moon-full",
+      "name": "Circle",
+      "blurb": "The library, plus a standing seat at the members circle.",
+      "price": "",
+      "badge": "Most chosen",
+      "buttonLabel": "Choose Circle",
+      "href": "~/membership"
+     },
+     {
+      "sigil": "saturn",
+      "name": "Council",
+      "blurb": "Monthly private counsel and everything else.",
+      "price": "",
+      "badge": "",
+      "buttonLabel": "Choose Council",
+      "href": "~/membership"
+     }
+    ],
+    "frame": "default",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "MidnightMembership-default"
+   }
+  },
+  {
+   "type": "MidnightProof",
+   "props": {
+    "quote": "Paste a real line from someone you worked with, in their own words.",
+    "who": "Their name",
+    "role": "What they came for",
+    "rating": "",
+    "live": true,
+    "frame": "default",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "MidnightProof-default"
+   }
+  },
+  {
+   "type": "MidnightShop",
+   "props": {
+    "eyebrow": "The shop",
+    "title": "Things we *use ourselves*",
+    "lead": "",
+    "actionLabel": "Open the shop",
+    "actionHref": "~/shop",
+    "products": [
+     {
+      "image": "/sites/midnight/photos/industrial-panel.jpg",
+      "name": "The decision journal",
+      "kind": "Objects",
+      "price": "",
+      "rating": "",
+      "href": "~/shop"
+     },
+     {
+      "image": "/sites/midnight/photos/industrial-ribs.jpg",
+      "name": "Night council candle",
+      "kind": "Objects",
+      "price": "",
+      "rating": "",
+      "href": "~/shop"
+     },
+     {
+      "image": "/sites/midnight/photos/industrial-blades.jpg",
+      "name": "Seasonal priorities workbook",
+      "kind": "Digital",
+      "price": "",
+      "rating": "",
+      "href": "~/shop"
+     }
+    ],
+    "frame": "default",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "MidnightShop-default"
+   }
+  },
+  {
+   "type": "MidnightLibrary",
+   "props": {
+    "eyebrow": "The library",
+    "title": "Yours to *read and use*",
+    "lead": "Guides, templates and recordings to take with you.",
+    "actionLabel": "The whole library",
+    "actionHref": "~/library",
+    "resources": [
+     {
+      "sigil": "sparkle",
+      "type": "Guide",
+      "title": "The one-page decision record",
+      "meta": "12 pages · PDF",
+      "price": "",
+      "href": "~/library"
+     },
+     {
+      "sigil": "moon-quarter",
+      "type": "Recording",
+      "title": "How to run a twenty-minute decision meeting",
+      "meta": "38 min · Audio",
+      "price": "",
+      "href": "~/library"
+     },
+     {
+      "sigil": "star",
+      "type": "Template",
+      "title": "Seasonal priorities, three lines",
+      "meta": "Sheets and PDF",
+      "price": "",
+      "href": "~/library"
+     }
+    ],
+    "frame": "default",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "MidnightLibrary-default"
+   }
+  },
+  {
+   "type": "MidnightLetter",
+   "props": {
+    "title": "One letter each new moon.",
+    "em": "No more.",
+    "lead": "Notes from the month, the next dates, and nothing you did not ask for.",
+    "placeholder": "you@email.com",
+    "buttonLabel": "Subscribe",
+    "successMessage": "Thanks. You are on the list.",
+    "frame": "default",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "MidnightLetter-default"
+   }
+  },
+  {
+   "type": "MidnightFAQ",
+   "props": {
+    "eyebrow": "Questions",
+    "title": "Before you *begin*",
+    "lead": "",
+    "items": [
+     {
+      "q": "Do you work online or in person?",
+      "a": "Say where you meet people and whether you travel."
+     },
+     {
+      "q": "Can I change or cancel a booking?",
+      "a": "Yes, from the link in your confirmation email or from your account. Say how much notice you need."
+     },
+     {
+      "q": "What is a Journey run?",
+      "a": "A small group taking the same Journey together over four weeks, with a kickoff and check-ins along the way. Say what makes it worth doing together."
+     },
+     {
+      "q": "Can I pause a membership?",
+      "a": "Say whether people can pause, and how."
+     }
+    ],
+    "frame": "default",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "MidnightFAQ-default"
+   }
+  },
+  {
+   "type": "MidnightCTA",
+   "props": {
+    "title": "Not sure which door?\n*Start with a conversation.*",
+    "buttonLabel": "Book a first call",
+    "buttonHref": "~/book",
+    "frame": "default",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "MidnightCTA-default"
+   }
+  },
+  {
+   "type": "MidnightPageHero",
+   "props": {
+    "eyebrow": "Services",
+    "title": "Reclaim your *magic*",
+    "lead": "",
+    "image": "",
+    "alt": "",
+    "pos": "",
+    "height": 460,
+    "frame": "default",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "MidnightPageHero-default"
+   }
+  }
+ ]
+}

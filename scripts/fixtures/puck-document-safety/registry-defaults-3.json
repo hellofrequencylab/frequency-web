@@ -1,0 +1,2771 @@
+{
+ "root": {
+  "props": {
+   "title": "Registry defaults 3"
+  }
+ },
+ "content": [
+  {
+   "type": "MidnightJump",
+   "props": {
+    "items": [],
+    "frame": "default",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "MidnightJump-default"
+   }
+  },
+  {
+   "type": "MidnightWelcome",
+   "props": {
+    "logo": "",
+    "logoAlt": "",
+    "eyebrow": "",
+    "title": "",
+    "lead": "",
+    "image": "",
+    "alt": "",
+    "tone": "mono",
+    "heading": "",
+    "body": "",
+    "buttonLabel": "",
+    "buttonHref": "",
+    "frame": "default",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "MidnightWelcome-default"
+   }
+  },
+  {
+   "type": "MidnightHost",
+   "props": {
+    "eyebrow": "",
+    "title": "",
+    "body": "",
+    "primaryLabel": "",
+    "primaryHref": "",
+    "secondaryLabel": "",
+    "secondaryHref": "",
+    "image": "",
+    "alt": "",
+    "caption": "",
+    "tone": "mono",
+    "frame": "default",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "MidnightHost-default"
+   }
+  },
+  {
+   "type": "MidnightPillars",
+   "props": {
+    "eyebrow": "",
+    "title": "",
+    "lead": "",
+    "pillars": [],
+    "frame": "default",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "MidnightPillars-default"
+   }
+  },
+  {
+   "type": "MidnightService",
+   "props": {
+    "anchor": "",
+    "image": "",
+    "alt": "",
+    "tone": "soft",
+    "side": "left",
+    "sigil": "moon-full",
+    "numeral": "",
+    "label": "",
+    "title": "",
+    "body": "",
+    "pull": "",
+    "note": "",
+    "options": [],
+    "panelSigil": "mic",
+    "panelMeta": "",
+    "panelTitle": "",
+    "panelBody": "",
+    "panelButtonLabel": "",
+    "panelButtonHref": "",
+    "panelPrice": "",
+    "frame": "default",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "MidnightService-default"
+   }
+  },
+  {
+   "type": "MidnightCustomRecording",
+   "props": {
+    "sigil": "mic",
+    "meta": "",
+    "title": "",
+    "body": "",
+    "buttonLabel": "",
+    "buttonHref": "",
+    "price": "",
+    "frame": "default",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "MidnightCustomRecording-default"
+   }
+  },
+  {
+   "type": "MidnightRecordings",
+   "props": {
+    "anchor": "",
+    "eyebrow": "",
+    "title": "",
+    "lead": "",
+    "actionLabel": "",
+    "actionHref": "",
+    "count": 24,
+    "note": "",
+    "items": [],
+    "frame": "default",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "MidnightRecordings-default"
+   }
+  },
+  {
+   "type": "MidnightProgram",
+   "props": {
+    "anchor": "",
+    "tagA": "",
+    "tagB": "",
+    "title": "",
+    "badges": "",
+    "flag": "",
+    "body": "",
+    "image": "",
+    "alt": "",
+    "tone": "soft",
+    "includes": [],
+    "addonLabel": "",
+    "addonBody": "",
+    "primaryLabel": "",
+    "primaryHref": "",
+    "secondaryLabel": "",
+    "secondaryHref": "",
+    "note": "",
+    "frame": "default",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "MidnightProgram-default"
+   }
+  },
+  {
+   "type": "MidnightStatement",
+   "props": {
+    "label": "",
+    "body": "",
+    "frame": "default",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "MidnightStatement-default"
+   }
+  },
+  {
+   "type": "MidnightEventRows",
+   "props": {
+    "count": 12,
+    "buttonLabel": "Reserve",
+    "zone": "",
+    "empty": "New dates are on the way.",
+    "rows": [],
+    "frame": "default",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "MidnightEventRows-default"
+   }
+  },
+  {
+   "type": "MidnightBand",
+   "props": {
+    "title": "",
+    "buttonLabel": "",
+    "buttonHref": "",
+    "frame": "default",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "MidnightBand-default"
+   }
+  },
+  {
+   "type": "MidnightSignup",
+   "props": {
+    "title": "Join our *email list*",
+    "buttonLabel": "Join our email list",
+    "successMessage": "You are in. The next letter arrives on the 1st.",
+    "frame": "default",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "MidnightSignup-default"
+   }
+  },
+  {
+   "type": "MidnightArchive",
+   "props": {
+    "eyebrow": "The archive",
+    "signupTitle": "Get the next one *in your inbox*",
+    "buttonLabel": "Join our email list",
+    "successMessage": "You are in. The next letter arrives on the 1st.",
+    "letters": [],
+    "frame": "default",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "MidnightArchive-default"
+   }
+  },
+  {
+   "type": "MidnightContact",
+   "props": {
+    "image": "",
+    "alt": "",
+    "tone": "mono",
+    "title": "Contact",
+    "lead": "",
+    "body": "",
+    "buttonLabel": "Send",
+    "successTitle": "Received.",
+    "successBody": "We will be in touch soon.",
+    "frame": "default",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "MidnightContact-default"
+   }
+  },
+  {
+   "type": "DesignerHero",
+   "props": {
+    "size": "full",
+    "image": "",
+    "alt": "",
+    "eyebrow": "Your studio, your city",
+    "title": "We make spaces that balance beauty, structure, *and soul.*",
+    "lead": "One team from the first sketch to the last detail. Tell us what you are dreaming up and we will take it from there.",
+    "primaryLabel": "Start a project",
+    "primaryHref": "~/contact",
+    "secondaryLabel": "See our work",
+    "secondaryHref": "~/portfolio",
+    "strip": [
+     {
+      "label": "Based in",
+      "value": "Your city",
+      "image": "",
+      "href": ""
+     },
+     {
+      "label": "Licensed",
+      "value": "Add your license number",
+      "image": "",
+      "href": ""
+     },
+     {
+      "label": "Hours",
+      "value": "Mon – Fri · 9am – 5pm",
+      "image": "",
+      "href": ""
+     }
+    ],
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "DesignerHero-default"
+   }
+  },
+  {
+   "type": "DesignerStatement",
+   "props": {
+    "eyebrow": "Who we are",
+    "title": "",
+    "lead": "Say in two plain sentences who you help and what is different about working with you. People read this part first.",
+    "meta": "",
+    "linkLabel": "",
+    "linkHref": "",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "DesignerStatement-default"
+   }
+  },
+  {
+   "type": "DesignerPortfolio",
+   "props": {
+    "display": "mosaic",
+    "eyebrow": "Portfolio",
+    "title": "Our work, *start to finish*",
+    "lead": "Three projects we are proud of, and what it took to get there.",
+    "projects": [
+     {
+      "image": "",
+      "title": "Your first project",
+      "location": "City, State",
+      "year": "2025",
+      "href": "~/portfolio"
+     },
+     {
+      "image": "",
+      "title": "Your second project",
+      "location": "City, State",
+      "year": "2024",
+      "href": "~/portfolio"
+     },
+     {
+      "image": "",
+      "title": "Your third project",
+      "location": "City, State",
+      "year": "2023",
+      "href": "~/portfolio"
+     }
+    ],
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "DesignerPortfolio-default"
+   }
+  },
+  {
+   "type": "DesignerSteps",
+   "props": {
+    "image": "",
+    "alt": "",
+    "eyebrow": "Our approach",
+    "title": "How we bring your vision to life",
+    "steps": [
+     {
+      "title": "Start with how you live",
+      "lead": "Every project begins with you.",
+      "body": "We ask how you want to feel in the space before we draw a line. The plan follows from there."
+     },
+     {
+      "title": "Build what we draw",
+      "lead": "Because design without follow-through is a wish.",
+      "body": "The people who plan the work are the people who see it through, so nothing gets lost on the way."
+     },
+     {
+      "title": "One team, start to finish",
+      "lead": "No handoffs, no lost details.",
+      "body": "You always know who to call and what comes next."
+     }
+    ],
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "DesignerSteps-default"
+   }
+  },
+  {
+   "type": "DesignerServices",
+   "props": {
+    "eyebrow": "Our capabilities",
+    "title": "Everything in-house, *start to finish.*",
+    "lead": "",
+    "tone": "deep",
+    "columns": 4,
+    "services": [
+     {
+      "name": "Planning"
+     },
+     {
+      "name": "Design"
+     },
+     {
+      "name": "Permits"
+     },
+     {
+      "name": "Build"
+     }
+    ],
+    "buttonLabel": "About our team",
+    "buttonHref": "~/about",
+    "closing": "",
+    "closingLabel": "",
+    "closingHref": "",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "DesignerServices-default"
+   }
+  },
+  {
+   "type": "DesignerTestimonials",
+   "props": {
+    "eyebrow": "Testimonials",
+    "items": [
+     {
+      "quote": "Add a few kind words from someone you have worked with. Their own words land better than ours.",
+      "author": "A happy client",
+      "image": ""
+     }
+    ],
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "DesignerTestimonials-default"
+   }
+  },
+  {
+   "type": "DesignerFounder",
+   "props": {
+    "eyebrow": "Meet the founder",
+    "title": "Led by vision. *Grounded in execution.*",
+    "lead": "A short line on what you do and why it feels different.",
+    "paragraphs": "Tell your story in two or three short paragraphs. Start with what you saw missing, then what you built to fix it.",
+    "buttonLabel": "Learn more about me",
+    "buttonHref": "~/about",
+    "image": "",
+    "alt": "",
+    "quote": "A line you say a lot, in your own words.",
+    "quoteBy": "Your name, Founder",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "DesignerFounder-default"
+   }
+  },
+  {
+   "type": "DesignerBand",
+   "props": {
+    "image": "",
+    "alt": "",
+    "eyebrow": "The experience",
+    "title": "Bring your vision to reality",
+    "cards": [
+     {
+      "title": "Dream it",
+      "lines": "Imagine the finished space.\nWhere does everyone gather? What do you notice first?"
+     },
+     {
+      "title": "Build it",
+      "lines": "We bring it to life one careful choice at a time.\nYou are involved in what matters, without carrying all of it."
+     },
+     {
+      "title": "Experience it",
+      "lines": "Step inside a space that feels like yours.\nIt is the whole experience, not only the outcome."
+     }
+    ],
+    "buttonLabel": "Bring my project to life",
+    "buttonHref": "~/contact",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "DesignerBand-default"
+   }
+  },
+  {
+   "type": "DesignerFAQ",
+   "props": {
+    "title": "FAQs",
+    "contactLabel": "Contact us",
+    "phone": "",
+    "email": "",
+    "buttonLabel": "Schedule a consultation",
+    "buttonHref": "~/consultation",
+    "items": [
+     {
+      "q": "How early should we bring you in?",
+      "a": "As early as you like, even before plans are final. We meet you where you are."
+     },
+     {
+      "q": "Do I need plans or an architect first?",
+      "a": "No. Many people come to us with only an idea, and we fill in the rest."
+     },
+     {
+      "q": "How involved will I need to be?",
+      "a": "As much or as little as you want. You are supported either way."
+     }
+    ],
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "DesignerFAQ-default"
+   }
+  },
+  {
+   "type": "DesignerQuote",
+   "props": {
+    "title": "The same team that makes the vision, builds the vision.",
+    "body": "Say what that means for the person hiring you, in one or two plain sentences.",
+    "image": "",
+    "alt": "",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "DesignerQuote-default"
+   }
+  },
+  {
+   "type": "DesignerGallery",
+   "props": {
+    "images": [
+     {
+      "image": "",
+      "alt": ""
+     }
+    ],
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "DesignerGallery-default"
+   }
+  },
+  {
+   "type": "DesignerClosing",
+   "props": {
+    "title": "Let us craft your vision together",
+    "buttonLabel": "Start a project",
+    "buttonHref": "~/contact",
+    "nextEyebrow": "Next project",
+    "next": {
+     "image": "",
+     "title": "",
+     "location": "",
+     "year": "",
+     "href": ""
+    },
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "DesignerClosing-default"
+   }
+  },
+  {
+   "type": "DesignerInquiry",
+   "props": {
+    "variant": "project",
+    "eyebrow": "Start a project",
+    "title": "Let us craft your vision *together*",
+    "paragraphs": "Tell us a little about what you have in mind and we will be in touch to find a time.",
+    "image": "",
+    "alt": "",
+    "services": "Planning\nDesign\nPermits\nBuild",
+    "submitLabel": "Send",
+    "successTitle": "We look forward to speaking with you!",
+    "successBody": "We will be in touch shortly to schedule a time.",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "DesignerInquiry-default"
+   }
+  },
+  {
+   "type": "FreeHumanHero",
+   "props": {
+    "ground": "day",
+    "edge": "flow-bottom",
+    "texture": "none",
+    "wander": true,
+    "badge": "Name what is opening next",
+    "title": "Say what you help people *feel or do.*",
+    "lead": "Name who this is for and the thing they are missing, then what changes when they join you. Two sentences is plenty.",
+    "primaryLabel": "Name the first step",
+    "primaryHref": "~/program",
+    "primaryStyle": "madder",
+    "secondaryLabel": "See what is on",
+    "secondaryHref": "~/calendar",
+    "image": "/brand/frequency/photos/boc-circle-sunset.jpg",
+    "alt": "A circle of people standing together at sunset",
+    "pos": "center 20%",
+    "eggImage": "/sites/free-human/photos/light-honey-dipper.webp",
+    "sunImage": "/sites/free-human/photos/light-sun.webp",
+    "pebbleImage": "/brand/frequency/photos/day-park-yoga.jpg",
+    "rays": true,
+    "frame": "default",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "FreeHumanHero-default"
+   }
+  },
+  {
+   "type": "FreeHumanSeasons",
+   "props": {
+    "ground": "paper",
+    "edge": "flat",
+    "texture": "none",
+    "wander": true,
+    "eyebrow": "Your program",
+    "title": "Name your program *in a few words.*",
+    "lead": "Say how it runs and when someone can start. Then give each part below its own name and one line about what happens there.",
+    "seasons": [
+     {
+      "season": "winter",
+      "name": "Part one",
+      "glyph": "moon",
+      "texture": "water",
+      "body": "Name it, then say in one line what someone does or feels here.",
+      "image": "/sites/free-human/photos/light-floating-candles.webp",
+      "alt": "Candles floating on dark water",
+      "pos": "center",
+      "href": "~/program"
+     },
+     {
+      "season": "spring",
+      "name": "Part two",
+      "glyph": "seedling",
+      "texture": "plant",
+      "body": "One line on what this part gives them that the first did not.",
+      "image": "/brand/frequency/photos/day-park-yoga.jpg",
+      "alt": "Yoga mats spread out on a park lawn",
+      "pos": "center",
+      "href": "~/program"
+     },
+     {
+      "season": "summer",
+      "name": "Part three",
+      "glyph": "sun",
+      "texture": "fire",
+      "body": "One line, in the words your people use for it.",
+      "image": "/brand/frequency/photos/boc-garden-rugs.jpg",
+      "alt": "Rugs laid out for a circle in a garden",
+      "pos": "center",
+      "href": "~/program"
+     },
+     {
+      "season": "fall",
+      "name": "Part four",
+      "glyph": "olive",
+      "texture": "earth",
+      "body": "One line on where they land when it is done.",
+      "image": "/brand/frequency/photos/boc-group-hug.jpg",
+      "alt": "Friends wrapped in a group hug",
+      "pos": "center",
+      "href": "~/program"
+     }
+    ],
+    "buttonLabel": "Name the first step",
+    "buttonHref": "~/program",
+    "badges": [
+     "Say when people can start",
+     "Say how you meet"
+    ],
+    "frame": "default",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "FreeHumanSeasons-default"
+   }
+  },
+  {
+   "type": "FreeHumanLyric",
+   "props": {
+    "ground": "gold",
+    "edge": "flow",
+    "texture": "none",
+    "wander": true,
+    "line": "Write the one line you would want someone to remember about your work.",
+    "feelings": [
+     {
+      "glyph": "love",
+      "label": "Love"
+     },
+     {
+      "glyph": "joy",
+      "label": "Joy"
+     },
+     {
+      "glyph": "grief",
+      "label": "Grief"
+     },
+     {
+      "glyph": "anger",
+      "label": "Anger"
+     },
+     {
+      "glyph": "fear",
+      "label": "Fear"
+     },
+     {
+      "glyph": "tender",
+      "label": "Tenderness"
+     },
+     {
+      "glyph": "longing",
+      "label": "Longing"
+     },
+     {
+      "glyph": "wonder",
+      "label": "Wonder"
+     }
+    ],
+    "note": "Say what people can bring with them.",
+    "frame": "default",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "FreeHumanLyric-default"
+   }
+  },
+  {
+   "type": "FreeHumanWorkshops",
+   "props": {
+    "ground": "paper",
+    "edge": "flat",
+    "texture": "earth",
+    "wander": false,
+    "eyebrow": "Workshops",
+    "title": "Name your workshops *in a few words.*",
+    "aside": "Say who can come and what the room feels like.",
+    "tag": "workshop",
+    "count": 3,
+    "rows": [
+     {
+      "when": "Date to come",
+      "mode": "Online",
+      "title": "Name the *workshop*",
+      "body": "Say how long it runs, what happens and who it is for.",
+      "image": "/sites/free-human/photos/light-honey-spoon.webp",
+      "pos": "center 60%",
+      "shape": "egg",
+      "href": "~/workshops"
+     },
+     {
+      "when": "Date to come",
+      "mode": "In person",
+      "title": "Name the *next one*",
+      "body": "One or two lines on what someone walks away with.",
+      "image": "/brand/frequency/photos/boc-lawn-rest.jpg",
+      "pos": "center 25%",
+      "shape": "arch",
+      "href": "~/workshops"
+     },
+     {
+      "when": "Date to come",
+      "mode": "All ages",
+      "title": "Name *one more*",
+      "body": "Say who it is for and what to bring.",
+      "image": "/brand/frequency/photos/boc-craft-table.jpg",
+      "pos": "center",
+      "shape": "circle",
+      "href": "~/workshops"
+     }
+    ],
+    "buttonLabel": "Reserve",
+    "frame": "default",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "FreeHumanWorkshops-default"
+   }
+  },
+  {
+   "type": "FreeHumanEvents",
+   "props": {
+    "ground": "night",
+    "edge": "flow",
+    "texture": "fire",
+    "wander": true,
+    "eyebrow": "Gatherings & events",
+    "title": "Say how to show up. *Make it easy.*",
+    "image": "/sites/free-human/photos/light-lanterns.webp",
+    "alt": "Many paper lanterns rising into the night sky",
+    "pos": "center",
+    "count": 4,
+    "empty": "No dates are open right now. Check back soon.",
+    "rows": [
+     {
+      "glyph": "gathering",
+      "title": "Name your next gathering",
+      "meta": "Online or in person · Who it is for",
+      "href": "~/calendar",
+      "featured": true
+     },
+     {
+      "glyph": "full-moon",
+      "title": "Full moon gathering",
+      "meta": "In person · Say what happens there",
+      "href": "~/calendar"
+     },
+     {
+      "glyph": "sun-sign",
+      "title": "Solstice retreat",
+      "meta": "How long · Where · What is included",
+      "href": "~/calendar"
+     },
+     {
+      "glyph": "half-moon",
+      "title": "Name one more date",
+      "meta": "Online or in person · One line on it",
+      "href": "~/calendar"
+     }
+    ],
+    "buttonLabel": "Reserve",
+    "calendarLabel": "See the whole year on the calendar",
+    "calendarHref": "~/calendar",
+    "frame": "default",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "FreeHumanEvents-default"
+   }
+  },
+  {
+   "type": "FreeHumanBooks",
+   "props": {
+    "ground": "sunset",
+    "edge": "flow",
+    "texture": "wind",
+    "wander": true,
+    "eyebrow": "Your books, guides or recordings",
+    "title": "Name what you have *made.*",
+    "books": [
+     {
+      "title": "Your *title*",
+      "subtitle": "What it is, in a few words.",
+      "body": "Say who it is for and the one thing it helps them do.",
+      "status": "New",
+      "cover": "jade",
+      "image": "/brand/frequency/photos/boc-backyard-craft.jpg",
+      "pos": "center 60%",
+      "rays": false,
+      "primaryLabel": "Order now",
+      "primaryHref": "~/shop",
+      "secondaryLabel": "Read a sample",
+      "secondaryHref": "~/books"
+     },
+     {
+      "title": "The *next one*",
+      "subtitle": "What it is, in a few words.",
+      "body": "Say what is coming and when people can get it.",
+      "status": "Coming soon",
+      "cover": "oxblood",
+      "image": "/brand/frequency/photos/boc-circle-arms-up.jpg",
+      "pos": "center 15%",
+      "rays": true,
+      "primaryStyle": "gilt",
+      "primaryLabel": "Pre-order",
+      "primaryHref": "~/shop",
+      "secondaryLabel": "Read a sample",
+      "secondaryHref": "~/books"
+     }
+    ],
+    "frame": "default",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "FreeHumanBooks-default"
+   }
+  },
+  {
+   "type": "FreeHumanSpeaking",
+   "props": {
+    "ground": "paper",
+    "edge": "flat",
+    "texture": "none",
+    "wander": false,
+    "eyebrow": "Your guide · Speaking",
+    "title": "Your *name*",
+    "body": "Say who you are and why you started this, in two or three sentences. Then name where you speak or teach and what you speak about.",
+    "image": "/brand/frequency/photos/day-meditation-circle.jpg",
+    "alt": "A meditation circle seated in the morning light",
+    "pos": "center 22%",
+    "accentImage": "/brand/frequency/photos/boc-fire-meditation.jpg",
+    "accentPos": "center 30%",
+    "topics": [
+     {
+      "glyph": "bloom",
+      "label": "Your first topic"
+     },
+     {
+      "glyph": "seedling",
+      "label": "A second topic"
+     },
+     {
+      "glyph": "sparkle",
+      "label": "A third"
+     },
+     {
+      "glyph": "moon",
+      "label": "One more"
+     }
+    ],
+    "formTitle": "Bring me *to your gathering.*",
+    "kinds": [
+     "Conference or summit",
+     "Retreat",
+     "School or parent group",
+     "Podcast or interview",
+     "Something else"
+    ],
+    "buttonLabel": "Request a booking",
+    "note": "We write back to every request.",
+    "successMessage": "Thank you. Your request is in, and a person reads every one.",
+    "frame": "default",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "FreeHumanSpeaking-default"
+   }
+  },
+  {
+   "type": "FreeHumanLineage",
+   "props": {
+    "ground": "paper",
+    "edge": "flat",
+    "texture": "none",
+    "wander": false,
+    "eyebrow": "Your roots",
+    "title": "Name who *came before you.*",
+    "aside": "Say whose work yours grows from, or what tradition you practice in.",
+    "photos": [
+     {
+      "image": "/brand/frequency/photos/boc-writing-cushions.jpg",
+      "alt": "Notebooks and cushions laid out for a writing circle",
+      "pos": "center 30%"
+     },
+     {
+      "image": "/brand/frequency/photos/boc-circle-dusk.jpg",
+      "alt": "A circle gathered at dusk",
+      "pos": "center 20%"
+     },
+     {
+      "image": "/brand/frequency/photos/boc-small-circle.jpg",
+      "alt": "A small circle seated outdoors",
+      "pos": "center 30%"
+     },
+     {
+      "image": "/brand/frequency/photos/night-string-lights-web.jpg",
+      "alt": "String lights over an evening gathering",
+      "pos": "center 40%"
+     },
+     {
+      "image": "/brand/frequency/photos/boc-fire-night.jpg",
+      "alt": "People gathered around a fire at night",
+      "pos": "center 45%"
+     }
+    ],
+    "frame": "default",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "FreeHumanLineage-default"
+   }
+  },
+  {
+   "type": "ServicesHero",
+   "props": {
+    "look": "photo",
+    "eyebrow": "Locally owned",
+    "title": "Done right, *on time.*",
+    "lead": "Tell us what you need and pick a time. We show up, do the work and leave the place cleaner than we found it.",
+    "primaryLabel": "Book now",
+    "primaryHref": "~/book",
+    "secondaryLabel": "Call us",
+    "secondaryHref": "",
+    "proof": "",
+    "image": "",
+    "alt": "",
+    "panelTitle": "Book online",
+    "panelNote": "Open now",
+    "offers": [],
+    "areas": [],
+    "frame": "default",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "ServicesHero-default"
+   }
+  },
+  {
+   "type": "ServicesTrust",
+   "props": {
+    "items": [
+     {
+      "title": "Licensed and insured",
+      "line": "Every job, every time"
+     },
+     {
+      "title": "Rated 5 stars",
+      "line": "By people near you"
+     },
+     {
+      "title": "Clear prices",
+      "line": "Quoted before we start"
+     },
+     {
+      "title": "On time",
+      "line": "Or we call ahead"
+     }
+    ],
+    "frame": "default",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "ServicesTrust-default"
+   }
+  },
+  {
+   "type": "ServicesStory",
+   "props": {
+    "eyebrow": "Our story",
+    "title": "Small team. *Big on care.*",
+    "paragraphs": [
+     "We started with one van and a simple promise: do the job properly and be easy to deal with."
+    ],
+    "buttonLabel": "Meet the team",
+    "buttonHref": "~/about",
+    "image": "",
+    "alt": "",
+    "frame": "default",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "ServicesStory-default"
+   }
+  },
+  {
+   "type": "ServicesList",
+   "props": {
+    "eyebrow": "Services",
+    "title": "What we *do.*",
+    "lede": "Pick the one that fits and book it in a minute.",
+    "buttonLabel": "All services",
+    "buttonHref": "~/services",
+    "rows": [],
+    "frame": "default",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "ServicesList-default"
+   }
+  },
+  {
+   "type": "ServicesSteps",
+   "props": {
+    "eyebrow": "How it works",
+    "title": "Three steps. *No surprises.*",
+    "lede": "",
+    "rows": [
+     {
+      "title": "Tell us",
+      "body": "Pick a service and a time that suits you."
+     },
+     {
+      "title": "We show up",
+      "body": "On time, in uniform, with everything we need."
+     },
+     {
+      "title": "You are done",
+      "body": "Pay when you are happy with the work."
+     }
+    ],
+    "frame": "default",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "ServicesSteps-default"
+   }
+  },
+  {
+   "type": "ServicesReviews",
+   "props": {
+    "eyebrow": "Reviews",
+    "title": "Kind words, *in their own.*",
+    "lede": "",
+    "proof": "",
+    "rows": [],
+    "frame": "default",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "ServicesReviews-default"
+   }
+  },
+  {
+   "type": "ServicesFaq",
+   "props": {
+    "eyebrow": "Questions",
+    "title": "Asked *often.*",
+    "lede": "The short answers. Call if yours is not here.",
+    "rows": [],
+    "facts": [],
+    "areas": [],
+    "frame": "default",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "ServicesFaq-default"
+   }
+  },
+  {
+   "type": "ServicesBand",
+   "props": {
+    "eyebrow": "Next opening",
+    "title": "Ready when *you are.*",
+    "primaryLabel": "Book now",
+    "primaryHref": "~/book",
+    "secondaryLabel": "",
+    "secondaryHref": "",
+    "frame": "default",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "ServicesBand-default"
+   }
+  },
+  {
+   "type": "ServicesBooking",
+   "props": {
+    "eyebrow": "Book online",
+    "title": "Next *openings.*",
+    "lede": "Live availability. Pick a time, see the total, get a confirmation.",
+    "buttonLabel": "Book now",
+    "buttonHref": "~/book",
+    "rows": [],
+    "frame": "default",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "ServicesBooking-default"
+   }
+  },
+  {
+   "type": "ServicesEvents",
+   "props": {
+    "eyebrow": "Events",
+    "title": "Coming *up.*",
+    "lede": "",
+    "buttonLabel": "",
+    "buttonHref": "",
+    "rows": [],
+    "frame": "default",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "ServicesEvents-default"
+   }
+  },
+  {
+   "type": "ServicesShop",
+   "props": {
+    "eyebrow": "Shop",
+    "title": "Take some *home.*",
+    "lede": "",
+    "buttonLabel": "Open the shop",
+    "buttonHref": "~/shop",
+    "rows": [],
+    "frame": "default",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "ServicesShop-default"
+   }
+  },
+  {
+   "type": "ServicesPlans",
+   "props": {
+    "eyebrow": "Plans",
+    "title": "Stay *covered.*",
+    "lede": "Pause, change or cancel from your account any time.",
+    "rows": [],
+    "frame": "default",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "ServicesPlans-default"
+   }
+  },
+  {
+   "type": "ServicesPosts",
+   "props": {
+    "eyebrow": "Notes",
+    "title": "Worth *a read.*",
+    "lede": "",
+    "buttonLabel": "All posts",
+    "buttonHref": "~/blog",
+    "rows": [],
+    "frame": "default",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "ServicesPosts-default"
+   }
+  },
+  {
+   "type": "ServicesGallery",
+   "props": {
+    "eyebrow": "Our work",
+    "title": "See for *yourself.*",
+    "lede": "",
+    "rows": [],
+    "frame": "default",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "ServicesGallery-default"
+   }
+  },
+  {
+   "type": "ServicesTeam",
+   "props": {
+    "eyebrow": "The team",
+    "title": "Who turns *up.*",
+    "lede": "",
+    "rows": [],
+    "frame": "default",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "ServicesTeam-default"
+   }
+  },
+  {
+   "type": "ServicesLocations",
+   "props": {
+    "eyebrow": "Locations and hours",
+    "title": "Find *us.*",
+    "lede": "",
+    "address": "",
+    "phone": "",
+    "email": "",
+    "hours": [],
+    "areas": [],
+    "image": "",
+    "alt": "",
+    "frame": "default",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "ServicesLocations-default"
+   }
+  },
+  {
+   "type": "ServicesContact",
+   "props": {
+    "eyebrow": "Get in touch",
+    "title": "Ask us *anything.*",
+    "lede": "We reply within a day.",
+    "body": "",
+    "buttonLabel": "Send a message",
+    "buttonHref": "~/contact",
+    "secondaryLabel": "",
+    "secondaryHref": "",
+    "frame": "default",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "ServicesContact-default"
+   }
+  },
+  {
+   "type": "ServicesQuote",
+   "props": {
+    "eyebrow": "Free quote",
+    "title": "Tell us about *your place.*",
+    "lede": "Three quick steps. We reply with your quote, usually the same day.",
+    "image": "",
+    "alt": "",
+    "services": [
+     "Window washing",
+     "Solar panels"
+    ],
+    "frequencies": [
+     "One time",
+     "Quarterly",
+     "Let us plan it"
+    ],
+    "propertyTypes": [
+     "Single-story home",
+     "Two-story home",
+     "Townhome or condo",
+     "Small business"
+    ],
+    "sizes": [
+     "Under 15",
+     "15 to 30",
+     "30 to 50",
+     "50 or more",
+     "Not sure"
+    ],
+    "submitLabel": "Send request",
+    "successTitle": "You are on the books.",
+    "successBody": "We will call or text within one business day to confirm your visit and a firm price.",
+    "frame": "default",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "ServicesQuote-default"
+   }
+  },
+  {
+   "type": "ServicesLetter",
+   "props": {
+    "eyebrow": "Newsletter",
+    "title": "Good news, *now and then.*",
+    "lede": "Seasonal tips and the odd offer. Never more than you want.",
+    "buttonLabel": "Join the list",
+    "buttonHref": "~/contact",
+    "frame": "default",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "ServicesLetter-default"
+   }
+  },
+  {
+   "type": "MindlessHero",
+   "props": {
+    "eyebrow": "What you run · Where you meet",
+    "sticker": "Say how to start",
+    "title": "Say what you *help people do.*",
+    "lead": "Say who this is for and what changes for them. Two plain sentences. Then one easy way to start.",
+    "primaryLabel": "Find a circle",
+    "primaryHref": "~/booking",
+    "secondaryLabel": "See the ways in",
+    "secondaryHref": "~/services",
+    "image": "/sites/mindless/photos/circle-yellow.jpg",
+    "alt": "People meditating in a circle",
+    "pos": "50% 50%",
+    "frame": "default",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "MindlessHero-default"
+   }
+  },
+  {
+   "type": "MindlessPageHead",
+   "props": {
+    "eyebrow": "Your program · How long it runs",
+    "title": "Name the program. *Say what it changes.*",
+    "lead": "Say how long it runs, how much time it asks each day and what it costs. One short paragraph.",
+    "primaryLabel": "Start week one",
+    "primaryHref": "~/booking",
+    "secondaryLabel": "",
+    "secondaryHref": "",
+    "image": "/sites/mindless/photos/guide-mono.jpg",
+    "alt": "A guide sitting cross-legged, eyes closed",
+    "pos": "50% 25%",
+    "drip": true,
+    "frame": "default",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "MindlessPageHead-default"
+   }
+  },
+  {
+   "type": "MindlessSplit",
+   "props": {
+    "ground": "pit",
+    "num": "02",
+    "label": "The quiet part",
+    "title": "A calm mind is *countercultural.*",
+    "lead": "Everything around you wants your attention. Keeping some for yourself is a small rebellion. Nobody can do it for you.",
+    "image": "/sites/mindless/photos/firepit-mono.jpg",
+    "alt": "Three people sitting around a firepit, eyes closed",
+    "pos": "55% 50%",
+    "rows": [
+     {
+      "title": "Your first belief.",
+      "body": "One line on what you think is true about this work."
+     },
+     {
+      "title": "What you refuse to do.",
+      "body": "One line on the thing other places do that you never will."
+     },
+     {
+      "title": "Who is in the room.",
+      "body": "One line on the people who come."
+     },
+     {
+      "title": "Who holds the time.",
+      "body": "One line on the people who lead."
+     }
+    ],
+    "signoff": "Your line here",
+    "frame": "default",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "MindlessSplit-default"
+   }
+  },
+  {
+   "type": "MindlessPillars",
+   "props": {
+    "ground": "",
+    "num": "03",
+    "label": "What we teach",
+    "title": "Name what you teach. *Then where it goes.*",
+    "lead": "Say where the practice starts and where people carry it after. One or two lines.",
+    "actionLabel": "",
+    "actionHref": "",
+    "rows": [
+     {
+      "icon": "wind",
+      "title": "The first thing",
+      "body": "Name the first technique you teach, in plain words."
+     },
+     {
+      "icon": "utensils",
+      "title": "In real life",
+      "body": "Say where it shows up after: at work, at home, on the drive."
+     },
+     {
+      "icon": "users",
+      "title": "Together",
+      "body": "Say how people practise with each other."
+     },
+     {
+      "icon": "orbit",
+      "title": "Go deeper",
+      "body": "Name the bigger idea behind it, plainly."
+     }
+    ],
+    "drillsTitle": "Try one now.",
+    "drillsLead": "Give people one short practice they can do right now.",
+    "drills": [
+     {
+      "label": "Drill · 1 min",
+      "title": "Name a short one",
+      "guide": "",
+      "length": "1:00",
+      "href": "~/services"
+     },
+     {
+      "label": "Drill · 5 min",
+      "title": "Name a longer one",
+      "guide": "",
+      "length": "5:00",
+      "href": "~/services"
+     }
+    ],
+    "frame": "default",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "MindlessPillars-default"
+   }
+  },
+  {
+   "type": "MindlessWeeks",
+   "props": {
+    "ground": "",
+    "num": "01",
+    "label": "Week by week",
+    "title": "One idea at a time. *Say the pace.*",
+    "lead": "Say what each step teaches and what happens if someone misses one.",
+    "rows": [
+     {
+      "title": "Step one",
+      "body": "What someone learns first."
+     },
+     {
+      "title": "Step two",
+      "body": "What it builds on."
+     },
+     {
+      "title": "Step three",
+      "body": "One line on it."
+     },
+     {
+      "title": "Step four",
+      "body": "One line on it."
+     },
+     {
+      "title": "Step five",
+      "body": "One line on it."
+     },
+     {
+      "title": "Step six",
+      "body": "One line on it."
+     },
+     {
+      "title": "Step seven",
+      "body": "One line on it."
+     },
+     {
+      "title": "Step eight",
+      "body": "Where someone ends up."
+     }
+    ],
+    "frame": "default",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "MindlessWeeks-default"
+   }
+  },
+  {
+   "type": "MindlessCircles",
+   "props": {
+    "ground": "",
+    "num": "05",
+    "label": "Start this week",
+    "title": "Pull up a cushion. *This week.*",
+    "lead": "Say how your groups meet and how someone joins one.",
+    "actionLabel": "All circles",
+    "actionHref": "~/circles",
+    "rows": [
+     {
+      "month": "Date",
+      "day": "",
+      "host": "Who hosts it",
+      "title": "Name your first group",
+      "meta": "Day and time · Where",
+      "spots": "",
+      "buttonLabel": "Save a spot",
+      "href": "~/booking",
+      "tone": "accent"
+     },
+     {
+      "month": "Date",
+      "day": "",
+      "host": "Who hosts it",
+      "title": "Name the second",
+      "meta": "Day and time · Where",
+      "spots": "",
+      "buttonLabel": "Save a spot",
+      "href": "~/booking",
+      "tone": "pink"
+     },
+     {
+      "month": "Date",
+      "day": "",
+      "host": "Who hosts it",
+      "title": "Name the third",
+      "meta": "Day and time · Where",
+      "spots": "",
+      "buttonLabel": "Save a spot",
+      "href": "~/booking",
+      "tone": "blue"
+     },
+     {
+      "month": "Date",
+      "day": "",
+      "host": "Who hosts it",
+      "title": "Name one online",
+      "meta": "Day and time · Online",
+      "spots": "",
+      "buttonLabel": "Save a spot",
+      "href": "~/booking",
+      "tone": "accent"
+     }
+    ],
+    "liveLabel": "Can’t make it out?",
+    "liveTitle": "Sit with us *live.*",
+    "liveLead": "Say what you stream on Frequency and how someone joins from home.",
+    "live": [
+     {
+      "day": "Day",
+      "time": "",
+      "ampm": "",
+      "badge": "Live",
+      "title": "Name your live session",
+      "body": "How long · on Frequency",
+      "buttonLabel": "Set a reminder",
+      "href": "~/booking"
+     },
+     {
+      "day": "Day",
+      "time": "",
+      "ampm": "",
+      "badge": "Live",
+      "title": "Name a second",
+      "body": "How long · on Frequency",
+      "buttonLabel": "Add to calendar",
+      "href": "~/booking"
+     },
+     {
+      "day": "Day",
+      "time": "",
+      "ampm": "",
+      "badge": "Live",
+      "title": "Name a third",
+      "body": "How long · on Frequency",
+      "buttonLabel": "Add to calendar",
+      "href": "~/booking"
+     }
+    ],
+    "frame": "default",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "MindlessCircles-default"
+   }
+  },
+  {
+   "type": "MindlessPeople",
+   "props": {
+    "ground": "",
+    "num": "04",
+    "label": "Real people",
+    "title": "Same faces. *Every week.*",
+    "lead": "Say who comes, plainly. The right people will recognise themselves.",
+    "photos": [
+     {
+      "image": "/sites/mindless/photos/circle-pink.jpg",
+      "alt": "A circle on the cliffs at dawn",
+      "pos": "50% 60%"
+     },
+     {
+      "image": "/sites/mindless/photos/circle-mono.jpg",
+      "alt": "A circle with arms raised",
+      "pos": "50% 45%"
+     },
+     {
+      "image": "/sites/mindless/photos/beach-mono.jpg",
+      "alt": "People sitting on the beach at dawn",
+      "pos": "50% 50%"
+     },
+     {
+      "image": "/sites/mindless/photos/sunset-mono.jpg",
+      "alt": "A circle at dusk",
+      "pos": "50% 55%"
+     }
+    ],
+    "quotes": [
+     {
+      "quote": "Replace with a real quote from someone who came. Short and specific.",
+      "name": "Their name",
+      "where": "What they came to"
+     },
+     {
+      "quote": "Replace with a real quote. Ask what changed for them.",
+      "name": "Their name",
+      "where": "What they came to"
+     },
+     {
+      "quote": "Replace with a real quote. Their words, not yours.",
+      "name": "Their name",
+      "where": "What they came to"
+     },
+     {
+      "quote": "Replace with a real quote. One sentence is plenty.",
+      "name": "Their name",
+      "where": "What they came to"
+     }
+    ],
+    "frame": "default",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "MindlessPeople-default"
+   }
+  },
+  {
+   "type": "MindlessCarry",
+   "props": {
+    "ground": "pit",
+    "num": "08",
+    "label": "It’s yours to carry",
+    "title": "Lead one. *Say how you help.*",
+    "lead": "If people can host or lead with you, say what you give them and how to start.",
+    "image": "/sites/mindless/photos/guide-mono.jpg",
+    "alt": "A guide sitting cross-legged, one hand on the chest, eyes closed",
+    "pos": "50% 25%",
+    "offers": [
+     {
+      "title": "Host one",
+      "body": "Say what a host does and what you handle.",
+      "price": "Your price",
+      "buttonLabel": "Choose",
+      "href": "~/booking",
+      "tone": "pink"
+     },
+     {
+      "title": "Lead with us",
+      "body": "Say how someone learns to lead.",
+      "price": "Your price",
+      "buttonLabel": "Choose",
+      "href": "~/booking",
+      "tone": "blue"
+     }
+    ],
+    "guides": [
+     {
+      "name": "Their name",
+      "where": "Role · Where",
+      "body": "One line on who they are and why they lead.",
+      "image": ""
+     },
+     {
+      "name": "Their name",
+      "where": "Role · Where",
+      "body": "One line on who they are and why they lead.",
+      "image": ""
+     },
+     {
+      "name": "Their name",
+      "where": "Role · Where",
+      "body": "One line on who they are and why they lead.",
+      "image": ""
+     }
+    ],
+    "frame": "default",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "MindlessCarry-default"
+   }
+  },
+  {
+   "type": "MindlessOffers",
+   "props": {
+    "ground": "",
+    "num": "09",
+    "label": "Ways in",
+    "title": "Pick a door. *Say what each costs.*",
+    "lead": "",
+    "actionLabel": "",
+    "actionHref": "",
+    "rows": [
+     {
+      "title": "Your first offer",
+      "body": "What someone gets, in one line.",
+      "price": "Your price",
+      "badge": "",
+      "buttonLabel": "Choose",
+      "href": "~/booking",
+      "tone": "blue"
+     },
+     {
+      "title": "Your main offer",
+      "body": "The one most people start with.",
+      "price": "Your price",
+      "badge": "Start here",
+      "buttonLabel": "Start",
+      "href": "~/booking",
+      "tone": ""
+     },
+     {
+      "title": "A third offer",
+      "body": "Who it suits, in one line.",
+      "price": "Your price",
+      "badge": "",
+      "buttonLabel": "Choose",
+      "href": "~/booking",
+      "tone": "pink"
+     },
+     {
+      "title": "A membership",
+      "body": "What it keeps going and what it opens.",
+      "price": "Your price",
+      "badge": "",
+      "buttonLabel": "Choose",
+      "href": "~/booking",
+      "tone": "violet"
+     }
+    ],
+    "featured": 2,
+    "noteLabel": "Real talk",
+    "note": "Say plainly what this is and is not. If the work can stir things up, say what someone should do if it gets heavy.",
+    "frame": "default",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "MindlessOffers-default"
+   }
+  },
+  {
+   "type": "MindlessFaq",
+   "props": {
+    "ground": "",
+    "num": "11",
+    "label": "Fair questions",
+    "title": "Straight *answers.*",
+    "lead": "Answer the questions people ask before they come. Short and straight.",
+    "rows": [
+     {
+      "question": "Do I need experience?",
+      "answer": "Say who it suits on day one."
+     },
+     {
+      "question": "What does it cost?",
+      "answer": "Say the price plainly, or how to find it."
+     },
+     {
+      "question": "What should I bring?",
+      "answer": "Say what to bring, or that nothing is needed."
+     },
+     {
+      "question": "What is it not?",
+      "answer": "Say plainly what this is not, and where to go if someone needs that instead."
+     }
+    ],
+    "frame": "default",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "MindlessFaq-default"
+   }
+  },
+  {
+   "type": "MindlessCta",
+   "props": {
+    "ground": "",
+    "title": "Say the last word.",
+    "em": "Then one way in.",
+    "lead": "One line that makes the first step feel easy.",
+    "primaryLabel": "Find a circle",
+    "primaryHref": "~/booking",
+    "secondaryLabel": "See the ways in",
+    "secondaryHref": "~/booking",
+    "image": "/sites/mindless/photos/dusk-mono.jpg",
+    "alt": "A circle at dusk",
+    "pos": "50% 55%",
+    "frame": "default",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "MindlessCta-default"
+   }
+  },
+  {
+   "type": "NewWorldHero",
+   "props": {
+    "eyebrow": "Your street · Your City",
+    "title": "Say what happens here *and who it is for.*",
+    "lead": "Two sentences: what you do, who shows up, how someone new gets started.",
+    "primaryLabel": "Book your first visit",
+    "primaryHref": "~/booking",
+    "secondaryLabel": "See the calendar",
+    "secondaryHref": "#events",
+    "proof": "",
+    "aside": "",
+    "image": "",
+    "alt": "",
+    "badge": "Doors open this week",
+    "useEvents": true,
+    "rows": [],
+    "areas": [],
+    "register": "auto",
+    "frame": "default",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "NewWorldHero-default"
+   }
+  },
+  {
+   "type": "NewWorldStats",
+   "props": {
+    "items": [
+     {
+      "icon": "users",
+      "value": "4",
+      "label": "groups a week",
+      "note": "On the calendar"
+     },
+     {
+      "icon": "calendar",
+      "value": "90",
+      "label": "minutes, about",
+      "note": "Leave when you need to"
+     },
+     {
+      "icon": "heart",
+      "value": "Free",
+      "label": "first visit",
+      "note": "Always"
+     },
+     {
+      "icon": "check",
+      "value": "Pause",
+      "label": "any time",
+      "note": "Memberships that wait"
+     }
+    ],
+    "register": "auto",
+    "frame": "default",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "NewWorldStats-default"
+   }
+  },
+  {
+   "type": "NewWorldStory",
+   "props": {
+    "index": "01",
+    "eyebrow": "Our story",
+    "title": "Our *story.*",
+    "paragraphs": [
+     "The beginning: the thing you noticed, the room you wanted to exist, the first few people who came."
+    ],
+    "buttonLabel": "Read the whole story",
+    "buttonHref": "~/about",
+    "secondaryLabel": "",
+    "secondaryHref": "",
+    "image": "",
+    "alt": "",
+    "quote": "",
+    "quoteBy": "",
+    "register": "auto",
+    "frame": "default",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "NewWorldStory-default"
+   }
+  },
+  {
+   "type": "NewWorldGroups",
+   "props": {
+    "index": "02",
+    "eyebrow": "Groups",
+    "title": "The *groups.*",
+    "lede": "Regular sessions with their own members. Book a spot or drop in.",
+    "image": "",
+    "alt": "",
+    "featureLabel": "Open to new faces",
+    "featureName": "",
+    "featureButtonLabel": "Come once",
+    "featureButtonHref": "~/booking",
+    "rows": [],
+    "register": "auto",
+    "frame": "default",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "NewWorldGroups-default"
+   }
+  },
+  {
+   "type": "NewWorldCalendar",
+   "props": {
+    "index": "03",
+    "eyebrow": "What's Happening",
+    "title": "What's *happening.*",
+    "lede": "Everything on the calendar this month. RSVP and we remind you.",
+    "buttonLabel": "Full calendar",
+    "buttonHref": "~/events",
+    "rowLabel": "Save a spot",
+    "count": "6",
+    "useEvents": true,
+    "rows": [],
+    "register": "auto",
+    "frame": "default",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "NewWorldCalendar-default"
+   }
+  },
+  {
+   "type": "NewWorldFirstVisit",
+   "props": {
+    "index": "04",
+    "eyebrow": "Walking in",
+    "title": "Your first *visit.*",
+    "lede": "Walking in alone is the hardest part. Here is exactly what happens.",
+    "note": "",
+    "rows": [],
+    "register": "auto",
+    "frame": "default",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "NewWorldFirstVisit-default"
+   }
+  },
+  {
+   "type": "NewWorldReviews",
+   "props": {
+    "index": "05",
+    "eyebrow": "In their words",
+    "title": "In their *words.*",
+    "lede": "",
+    "proof": "",
+    "rows": [],
+    "register": "auto",
+    "frame": "default",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "NewWorldReviews-default"
+   }
+  },
+  {
+   "type": "NewWorldSpaceWall",
+   "props": {
+    "index": "",
+    "eyebrow": "On the wall",
+    "title": "What people are *saying.*",
+    "lede": "The latest from the community wall. Members post, everyone reads.",
+    "buttonLabel": "Join the conversation",
+    "register": "auto",
+    "frame": "default",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "NewWorldSpaceWall-default"
+   }
+  },
+  {
+   "type": "NewWorldTeam",
+   "props": {
+    "index": "06",
+    "eyebrow": "The team",
+    "title": "The people *behind it.*",
+    "lede": "Who you will meet.",
+    "note": "",
+    "rows": [],
+    "register": "auto",
+    "frame": "default",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "NewWorldTeam-default"
+   }
+  },
+  {
+   "type": "NewWorldOffers",
+   "props": {
+    "index": "07",
+    "eyebrow": "Ways in",
+    "title": "Ways *in.*",
+    "lede": "Everything here is priced in plain sight.",
+    "buttonLabel": "",
+    "buttonHref": "",
+    "rows": [],
+    "register": "auto",
+    "frame": "default",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "NewWorldOffers-default"
+   }
+  },
+  {
+   "type": "NewWorldShop",
+   "props": {
+    "index": "",
+    "eyebrow": "Shop",
+    "title": "Take some *home.*",
+    "lede": "A few things we make. Picked up at the door or sent.",
+    "buttonLabel": "",
+    "buttonHref": "",
+    "rows": [],
+    "register": "auto",
+    "frame": "default",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "NewWorldShop-default"
+   }
+  },
+  {
+   "type": "NewWorldPlans",
+   "props": {
+    "index": "08",
+    "eyebrow": "Memberships and plans",
+    "title": "Keep *coming back.*",
+    "lede": "Pick a rhythm. Pause or change it any time.",
+    "aside": "",
+    "featuredLabel": "Most chosen",
+    "note": "Pause, change or cancel from your account any time.",
+    "rows": [],
+    "register": "auto",
+    "frame": "default",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "NewWorldPlans-default"
+   }
+  },
+  {
+   "type": "NewWorldOpenings",
+   "props": {
+    "index": "09",
+    "eyebrow": "Save a spot",
+    "title": "Open *this week.*",
+    "lede": "Live spots. Pick a time, see what it costs, get a reminder.",
+    "buttonLabel": "Book your first visit",
+    "buttonHref": "~/booking",
+    "fullLabel": "Waitlist",
+    "useEvents": true,
+    "rows": [],
+    "register": "auto",
+    "frame": "default",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "NewWorldOpenings-default"
+   }
+  },
+  {
+   "type": "NewWorldGallery",
+   "props": {
+    "index": "10",
+    "eyebrow": "Gallery",
+    "title": "Real *nights.*",
+    "lede": "Photos from people who were there.",
+    "images": [],
+    "register": "auto",
+    "frame": "default",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "NewWorldGallery-default"
+   }
+  },
+  {
+   "type": "NewWorldPosts",
+   "props": {
+    "index": "11",
+    "eyebrow": "Notes",
+    "title": "Good to *read.*",
+    "lede": "Notes from our groups, written by the people in them.",
+    "buttonLabel": "",
+    "buttonHref": "",
+    "rows": [],
+    "register": "auto",
+    "frame": "default",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "NewWorldPosts-default"
+   }
+  },
+  {
+   "type": "NewWorldProcess",
+   "props": {
+    "index": "12",
+    "eyebrow": "How it works",
+    "title": "How a first time *goes.*",
+    "lede": "",
+    "rows": [],
+    "register": "auto",
+    "frame": "default",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "NewWorldProcess-default"
+   }
+  },
+  {
+   "type": "NewWorldWhere",
+   "props": {
+    "index": "13",
+    "eyebrow": "Where we meet",
+    "title": "Where to *find us.*",
+    "lede": "",
+    "address": "",
+    "phone": "",
+    "email": "",
+    "hours": [],
+    "areas": [],
+    "image": "",
+    "alt": "",
+    "mapLabel": "Map · where we meet",
+    "register": "auto",
+    "frame": "default",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "NewWorldWhere-default"
+   }
+  },
+  {
+   "type": "NewWorldAsk",
+   "props": {
+    "index": "14",
+    "eyebrow": "Say hello",
+    "title": "Ask us *anything.*",
+    "lede": "A person answers.",
+    "buttonLabel": "Send",
+    "successMessage": "Thanks. A person will reply soon.",
+    "register": "auto",
+    "frame": "default",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "NewWorldAsk-default"
+   }
+  },
+  {
+   "type": "NewWorldLetter",
+   "props": {
+    "eyebrow": "Newsletter",
+    "title": "Stay in *the loop.*",
+    "lede": "A short note when something is coming up. Nothing else.",
+    "placeholder": "you@email.com",
+    "buttonLabel": "Join",
+    "successMessage": "Thanks. You are on the list.",
+    "register": "auto",
+    "frame": "default",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "NewWorldLetter-default"
+   }
+  },
+  {
+   "type": "NewWorldFaq",
+   "props": {
+    "index": "15",
+    "eyebrow": "Questions",
+    "title": "Good to *know.*",
+    "lede": "Anything else, ask. A real person answers.",
+    "phone": "",
+    "email": "",
+    "hours": "",
+    "areasLabel": "Where we meet",
+    "areas": [],
+    "rows": [],
+    "register": "auto",
+    "frame": "default",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "NewWorldFaq-default"
+   }
+  },
+  {
+   "type": "NewWorldTools",
+   "props": {
+    "index": "17",
+    "eyebrow": "Behind the door",
+    "title": "The tools that *run this place.*",
+    "lede": "A calendar, check-in at the door, memberships, your member list and a page you edit yourself. Your people stay yours.",
+    "buttonLabel": "",
+    "buttonHref": "",
+    "secondaryLabel": "",
+    "secondaryHref": "",
+    "note": "",
+    "rows": [],
+    "register": "auto",
+    "frame": "default",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "NewWorldTools-default"
+   }
+  },
+  {
+   "type": "NewWorldCloser",
+   "props": {
+    "aside": "",
+    "title": "Book your *first visit.*",
+    "primaryLabel": "Book your first visit",
+    "primaryHref": "~/booking",
+    "secondaryLabel": "Bring someone",
+    "secondaryHref": "~/booking",
+    "note": "",
+    "register": "auto",
+    "frame": "default",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "NewWorldCloser-default"
+   }
+  },
+  {
+   "type": "NewWorldPageHead",
+   "props": {
+    "index": "",
+    "eyebrow": "Ways in",
+    "title": "Ways *in.*",
+    "lede": "Everything here is priced in plain sight. Most of it is free to walk into.",
+    "register": "auto",
+    "frame": "default",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "NewWorldPageHead-default"
+   }
+  },
+  {
+   "type": "NewWorldWayRows",
+   "props": {
+    "costLabel": "Cost",
+    "whenLabel": "When",
+    "buttonLabel": "Save my spot",
+    "buttonHref": "~/booking",
+    "secondaryLabel": "Questions",
+    "secondaryHref": "~/#faq",
+    "rows": [],
+    "register": "auto",
+    "frame": "default",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "NewWorldWayRows-default"
+   }
+  },
+  {
+   "type": "NewWorldAlways",
+   "props": {
+    "index": "",
+    "eyebrow": "Every visit",
+    "title": "Always *true here.*",
+    "items": [
+     "Free to join, always",
+     "A host at the door who learns your name",
+     "A reminder the day before, with the facts",
+     "Bring someone: their first visit is on us"
+    ],
+    "register": "auto",
+    "frame": "default",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "NewWorldAlways-default"
+   }
+  },
+  {
+   "type": "NewWorldAboutHero",
+   "props": {
+    "eyebrow": "Our story",
+    "title": "Our *story.*",
+    "lead": "The beginning: the thing you noticed, the room you wanted to exist, the first few people who came.",
+    "chips": [],
+    "primaryLabel": "Book your first visit",
+    "primaryHref": "~/booking",
+    "secondaryLabel": "",
+    "secondaryHref": "",
+    "image": "",
+    "alt": "",
+    "name": "",
+    "role": "",
+    "register": "auto",
+    "frame": "default",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "NewWorldAboutHero-default"
+   }
+  },
+  {
+   "type": "NewWorldLongStory",
+   "props": {
+    "index": "01",
+    "eyebrow": "The story",
+    "title": "How this *room works.*",
+    "paragraphs": [],
+    "register": "auto",
+    "frame": "default",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "NewWorldLongStory-default"
+   }
+  },
+  {
+   "type": "NewWorldQuote",
+   "props": {
+    "label": "In their words",
+    "quote": "",
+    "by": "",
+    "register": "auto",
+    "frame": "default",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "NewWorldQuote-default"
+   }
+  },
+  {
+   "type": "NewWorldPromises",
+   "props": {
+    "index": "02",
+    "eyebrow": "What you can count on",
+    "title": "Three *promises.*",
+    "lede": "",
+    "rows": [
+     {
+      "icon": "check",
+      "title": "Open doors",
+      "body": "Joining is free. No velvet rope, nothing members-only."
+     },
+     {
+      "icon": "users",
+      "title": "Same faces",
+      "body": "Groups meet at the same time in the same place, so coming back is easy and someone notices when you do."
+     },
+     {
+      "icon": "heart",
+      "title": "Bring someone",
+      "body": "A first visit with a friend is celebrated. Most people here came because a friend asked."
+     }
+    ],
+    "register": "auto",
+    "frame": "default",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "NewWorldPromises-default"
+   }
+  },
+  {
+   "type": "NewWorldBook",
+   "props": {
+    "eyebrow": "Save a spot",
+    "title": "Pick a night *and come.*",
+    "lede": "Live spots, what it costs (often nothing) and a reminder the day before with the facts.",
+    "summaryLabel": "Your booking",
+    "facts": [],
+    "waysLabel": "Choose a way in",
+    "ways": [],
+    "timesLabel": "Next open times",
+    "useEvents": true,
+    "rows": [],
+    "note": "Change or cancel any time. No one minds.",
+    "buttonLabel": "",
+    "buttonHref": "",
+    "register": "auto",
+    "frame": "default",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "NewWorldBook-default"
+   }
+  },
+  {
+   "type": "TravelHeader",
+   "props": {
+    "variant": "bar",
+    "name": "Travel",
+    "current": "",
+    "nav": [
+     {
+      "label": "Trips",
+      "href": "~/trips"
+     },
+     {
+      "label": "About",
+      "href": "~/about"
+     },
+     {
+      "label": "Field notes",
+      "href": "~/field-notes"
+     },
+     {
+      "label": "Gallery",
+      "href": "~/gallery"
+     },
+     {
+      "label": "Contact",
+      "href": "~/contact"
+     }
+    ],
+    "callLabel": "Book a call",
+    "callHref": "~/book-a-call",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "TravelHeader-default"
+   }
+  },
+  {
+   "type": "TravelPageHead",
+   "props": {
+    "variant": "photo",
+    "label": "Trips",
+    "title": "Every trip on the calendar",
+    "text": "Dates, rooms left and prices, all before you decide anything.",
+    "image": "/sites/travel/photos/cove.webp",
+    "alt": "",
+    "crop": "",
+    "mark": "compass",
+    "name": "Travel",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "TravelPageHead-default"
+   }
+  },
+  {
+   "type": "TravelFooter",
+   "props": {
+    "variant": "full",
+    "name": "Travel",
+    "line": "Small trips with good people. Come as you are.",
+    "letter": "form",
+    "nav": [
+     {
+      "label": "Trips",
+      "href": "~/trips"
+     },
+     {
+      "label": "About",
+      "href": "~/about"
+     },
+     {
+      "label": "Field notes",
+      "href": "~/field-notes"
+     },
+     {
+      "label": "Gallery",
+      "href": "~/gallery"
+     },
+     {
+      "label": "Contact",
+      "href": "~/contact"
+     }
+    ],
+    "email": "",
+    "phone": "",
+    "city": "",
+    "follow": [
+     {
+      "label": "Instagram",
+      "href": ""
+     },
+     {
+      "label": "YouTube",
+      "href": ""
+     },
+     {
+      "label": "Frequency",
+      "href": ""
+     }
+    ],
+    "sealOne": "Small groups · long tables · slow days · ",
+    "sealOneMark": "table",
+    "sealTwo": "Made with care · made with Frequency · ",
+    "sealTwoMark": "heart",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "TravelFooter-default"
+   }
+  },
+  {
+   "type": "TravelBookBar",
+   "props": {
+    "variant": "bar",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "TravelBookBar-default"
+   }
+  },
+  {
+   "type": "Travel404",
+   "props": {
+    "variant": "center",
+    "title": "Off the map",
+    "text": "Looks like you wandered off the path. Happens to the best of us.",
+    "buttonLabel": "See the trips",
+    "buttonHref": "~/trips",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "Travel404-default"
+   }
+  }
+ ]
+}

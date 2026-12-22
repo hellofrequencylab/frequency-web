@@ -1,0 +1,118 @@
+{
+ "root": {
+  "props": {
+   "title": "Unknown"
+  }
+ },
+ "content": [
+  {
+   "type": "RetiredZigZag",
+   "props": {
+    "id": "retired-root",
+    "kicker": "Old",
+    "tone": "sand",
+    "rows": [
+     {
+      "a": 1
+     }
+    ]
+   }
+  },
+  {
+   "type": "Columns",
+   "props": {
+    "count": "2",
+    "gap": "md",
+    "valign": "top",
+    "tone": "surface",
+    "col1": [
+     {
+      "type": "FutureWidget",
+      "props": {
+       "id": "future-slot",
+       "mode": "beta",
+       "nested": {
+        "deep": [
+         1,
+         2
+        ]
+       }
+      }
+     }
+    ],
+    "col2": [
+     {
+      "type": "Container",
+      "props": {
+       "tone": "surface",
+       "width": "default",
+       "padding": {
+        "spaceTop": "default",
+        "spaceBottom": "default",
+        "visibility": "all"
+       },
+       "content": [
+        {
+         "type": "RetiredBand",
+         "props": {
+          "id": "retired-deep",
+          "image": "https://example.com/a.jpg"
+         }
+        }
+       ],
+       "id": "unknown-deep-host"
+      }
+     }
+    ],
+    "col3": [],
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "unknown-host"
+   }
+  },
+  {
+   "type": "Heading",
+   "props": {
+    "eyebrow": "Eyebrow",
+    "title": "A known sibling",
+    "titleAccent": "",
+    "kicker": "",
+    "emphasis": {
+     "scale": "default",
+     "accent": "none"
+    },
+    "tone": "surface",
+    "width": "default",
+    "align": "left",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "known-sibling"
+   }
+  },
+  {
+   "type": "ParkedRetired",
+   "props": {
+    "id": "parked-unknown",
+    "title": "Parked"
+   },
+   "hidden": true
+  }
+ ],
+ "zones": {
+  "legacy:zone": [
+   {
+    "type": "ZoneOnlyWidget",
+    "props": {
+     "id": "zone-unknown",
+     "label": "Zoned"
+    }
+   }
+  ]
+ }
+}

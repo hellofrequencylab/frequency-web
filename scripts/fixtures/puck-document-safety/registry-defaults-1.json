@@ -1,0 +1,2392 @@
+{
+ "root": {
+  "props": {
+   "title": "Registry defaults 1"
+  }
+ },
+ "content": [
+  {
+   "type": "Heading",
+   "props": {
+    "eyebrow": "Eyebrow",
+    "title": "Section heading",
+    "titleAccent": "",
+    "kicker": "",
+    "emphasis": {
+     "scale": "default",
+     "accent": "none"
+    },
+    "tone": "surface",
+    "width": "default",
+    "align": "left",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "Heading-default"
+   }
+  },
+  {
+   "type": "Text",
+   "props": {
+    "body": "Write something here. **Bold**, *italic*, and [links](/the-community) all work.",
+    "size": "base",
+    "tone": "surface",
+    "width": "default",
+    "align": "left",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "Text-default"
+   }
+  },
+  {
+   "type": "Statement",
+   "props": {
+    "text": "A bold statement.",
+    "accent": "",
+    "tone": "canvas",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "Statement-default"
+   }
+  },
+  {
+   "type": "Buttons",
+   "props": {
+    "items": [
+     {
+      "label": "Get started",
+      "href": "/beta",
+      "variant": "primary"
+     }
+    ],
+    "align": "left",
+    "tone": "surface",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "Buttons-default"
+   }
+  },
+  {
+   "type": "Container",
+   "props": {
+    "tone": "surface",
+    "width": "default",
+    "padding": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "content": [],
+    "id": "Container-default"
+   }
+  },
+  {
+   "type": "Columns",
+   "props": {
+    "count": "2",
+    "gap": "md",
+    "valign": "top",
+    "tone": "surface",
+    "col1": [],
+    "col2": [],
+    "col3": [],
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "Columns-default"
+   }
+  },
+  {
+   "type": "Spacer",
+   "props": {
+    "size": "4rem",
+    "id": "Spacer-default"
+   }
+  },
+  {
+   "type": "Divider",
+   "props": {
+    "style": "hairline",
+    "width": "default",
+    "tone": "none",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "Divider-default"
+   }
+  },
+  {
+   "type": "Hero",
+   "props": {
+    "variant": "image",
+    "eyebrow": "Welcome",
+    "title": "A community that moves at your frequency",
+    "titleAccent": "frequency",
+    "subtitle": "Join us and make something real.",
+    "image": "/images/site/lab-thermal.jpg",
+    "alt": "",
+    "focal": "center",
+    "minHeight": "screen",
+    "facts": [],
+    "ctaPrimaryLabel": "Get early access",
+    "ctaPrimaryHref": "/beta",
+    "ctaSecondaryLabel": "Learn more",
+    "ctaSecondaryHref": "/about",
+    "note": "",
+    "tone": "surface",
+    "width": "default",
+    "align": "left",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "Hero-default"
+   }
+  },
+  {
+   "type": "CallToAction",
+   "props": {
+    "eyebrow": "",
+    "heading": "Ready to join the community?",
+    "headingAccent": "community",
+    "body": "Frequency is in early access. Get in now.",
+    "ctaPrimaryLabel": "Get early access",
+    "ctaPrimaryHref": "/beta",
+    "ctaSecondaryLabel": "",
+    "ctaSecondaryHref": "",
+    "emphasis": {
+     "scale": "default",
+     "accent": "none"
+    },
+    "tone": "ink",
+    "width": "default",
+    "align": "center",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "CallToAction-default"
+   }
+  },
+  {
+   "type": "Quote",
+   "props": {
+    "variant": "pull",
+    "quote": "The best communities don't just talk, they make.",
+    "accentWord": "make",
+    "attribution": "Community member",
+    "role": "",
+    "avatar": "",
+    "cardStyle": {
+     "style": "border",
+     "radius": "md"
+    },
+    "tone": "canvas",
+    "width": "default",
+    "align": "center",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "Quote-default"
+   }
+  },
+  {
+   "type": "FeatureGrid",
+   "props": {
+    "eyebrow": "What we offer",
+    "title": "Everything you need",
+    "titleAccent": "",
+    "style": "icon",
+    "columns": "3",
+    "items": [
+     {
+      "icon": "Users",
+      "image": "",
+      "title": "Community",
+      "body": "Real people, real connections.",
+      "href": ""
+     },
+     {
+      "icon": "CalendarDays",
+      "image": "",
+      "title": "Events",
+      "body": "Something happening near you.",
+      "href": ""
+     },
+     {
+      "icon": "Compass",
+      "image": "",
+      "title": "Discover",
+      "body": "Find your next circle.",
+      "href": ""
+     }
+    ],
+    "emphasis": {
+     "scale": "default",
+     "accent": "none"
+    },
+    "cardStyle": {
+     "style": "border",
+     "radius": "md"
+    },
+    "density": {
+     "spacing": "cozy"
+    },
+    "tone": "surface",
+    "width": "default",
+    "align": "left",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "FeatureGrid-default"
+   }
+  },
+  {
+   "type": "StatRow",
+   "props": {
+    "eyebrow": "",
+    "title": "By the numbers",
+    "titleAccent": "",
+    "columns": "3",
+    "items": [
+     {
+      "value": "10k+",
+      "label": "Members"
+     },
+     {
+      "value": "200+",
+      "label": "Circles"
+     },
+     {
+      "value": "50+",
+      "label": "Events monthly"
+     }
+    ],
+    "emphasis": {
+     "scale": "default",
+     "accent": "none"
+    },
+    "density": {
+     "spacing": "cozy"
+    },
+    "tone": "surface",
+    "width": "default",
+    "align": "left",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "StatRow-default"
+   }
+  },
+  {
+   "type": "Accordion",
+   "props": {
+    "eyebrow": "FAQ",
+    "title": "Common questions",
+    "titleAccent": "",
+    "items": [
+     {
+      "q": "What is Frequency?",
+      "a": "Frequency is a platform for real-world community."
+     },
+     {
+      "q": "How do I join?",
+      "a": "Sign up and request access to the beta."
+     }
+    ],
+    "emphasis": {
+     "scale": "default",
+     "accent": "none"
+    },
+    "tone": "surface",
+    "width": "default",
+    "align": "left",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "Accordion-default"
+   }
+  },
+  {
+   "type": "Checklist",
+   "props": {
+    "title": "What you get",
+    "titleAccent": "",
+    "columns": "1",
+    "items": [
+     {
+      "text": "Access to all circles"
+     },
+     {
+      "text": "Weekly events in your city"
+     },
+     {
+      "text": "Real connections, no algorithm"
+     }
+    ],
+    "emphasis": {
+     "scale": "default",
+     "accent": "none"
+    },
+    "density": {
+     "spacing": "cozy"
+    },
+    "tone": "surface",
+    "width": "default",
+    "align": "left",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "Checklist-default"
+   }
+  },
+  {
+   "type": "Showcase",
+   "props": {
+    "marqueeItems": [
+     {
+      "text": "What we're building"
+     }
+    ],
+    "items": [
+     {
+      "image": "",
+      "title": "The Third Space",
+      "body": "A place to gather, connect, and belong.",
+      "href": "",
+      "side": "left"
+     },
+     {
+      "image": "",
+      "title": "Real Community",
+      "body": "No algorithm, just people who show up.",
+      "href": "",
+      "side": "right"
+     }
+    ],
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "Showcase-default"
+   }
+  },
+  {
+   "type": "Tiers",
+   "props": {
+    "eyebrow": "Choose how you belong",
+    "title": "One community. Three ways in.",
+    "titleAccent": "",
+    "kicker": "Start free. Upgrade when you’re ready.",
+    "items": [
+     {
+      "name": "Member",
+      "price": "Free",
+      "strikePrice": "",
+      "cadence": "forever",
+      "priceNote": "",
+      "tagline": "For the curious. Come see what’s here.",
+      "highlight": "normal",
+      "badge": "none",
+      "features": [
+       {
+        "text": "Browse circles, events, and topics near you"
+       },
+       {
+        "text": "Attend open gatherings"
+       }
+      ],
+      "ctaLabel": "Start free",
+      "ctaHref": "/sign-in",
+      "ctaStyle": "secondary"
+     },
+     {
+      "name": "Crew",
+      "price": "Your pick",
+      "strikePrice": "",
+      "cadence": "/mo",
+      "priceNote": "Contribute what you want. Every amount buys the same Crew.",
+      "tagline": "Back the work, at any amount you like.",
+      "highlight": "normal",
+      "badge": "none",
+      "features": [
+       {
+        "text": "Back the people and the work behind Frequency"
+       },
+       {
+        "text": "Donations and tips on your Space"
+       },
+       {
+        "text": "A Crew mark on your profile"
+       }
+      ],
+      "ctaLabel": "Join Crew",
+      "ctaHref": "/upgrade",
+      "ctaStyle": "secondary"
+     },
+     {
+      "name": "Business",
+      "livePriceKey": "business",
+      "price": "",
+      "strikePrice": "",
+      "cadence": "/mo",
+      "priceNote": "Selling starts here.",
+      "tagline": "Paid tickets, memberships, a shop and booking deposits.",
+      "highlight": "featured",
+      "badge": "none",
+      "features": [
+       {
+        "text": "Everything in Crew, with the limits lifted"
+       },
+       {
+        "text": "Paid tickets, memberships and a shop"
+       }
+      ],
+      "ctaLabel": "Choose Business",
+      "ctaHref": "/pricing",
+      "ctaStyle": "primary"
+     }
+    ],
+    "footnote": "",
+    "emphasis": {
+     "scale": "default",
+     "accent": "none"
+    },
+    "cardStyle": {
+     "style": "border",
+     "radius": "md"
+    },
+    "density": {
+     "spacing": "cozy"
+    },
+    "tone": "surface",
+    "width": "default",
+    "align": "left",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "Tiers-default"
+   }
+  },
+  {
+   "type": "MediaText",
+   "props": {
+    "image": "",
+    "alt": "",
+    "eyebrow": "Eyebrow",
+    "title": "Section heading",
+    "titleAccent": "",
+    "kicker": "",
+    "body": "Body copy.",
+    "side": "left",
+    "imgAspect": "landscape",
+    "focal": "center",
+    "ctaLabel": "",
+    "ctaHref": "",
+    "tone": "surface",
+    "width": "default",
+    "align": "left",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "MediaText-default"
+   }
+  },
+  {
+   "type": "Image",
+   "props": {
+    "mode": "single",
+    "image": "",
+    "images": [],
+    "alt": "",
+    "columns": "3",
+    "aspect": "21/9",
+    "focal": "center",
+    "size": "xl",
+    "radius": "lg",
+    "shadow": "sm",
+    "caption": "",
+    "tone": "surface",
+    "align": "center",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "Image-default"
+   }
+  },
+  {
+   "type": "Gallery",
+   "props": {
+    "eyebrow": "",
+    "heading": "",
+    "items": [],
+    "columns": "2",
+    "tileAspect": "16/10",
+    "emphasis": {
+     "scale": "default",
+     "accent": "none"
+    },
+    "cardStyle": {
+     "style": "border",
+     "radius": "md"
+    },
+    "density": {
+     "spacing": "cozy"
+    },
+    "tone": "surface",
+    "width": "default",
+    "align": "left",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "Gallery-default"
+   }
+  },
+  {
+   "type": "Marquee",
+   "props": {
+    "items": [
+     {
+      "text": "What we’re building"
+     }
+    ],
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "Marquee-default"
+   }
+  },
+  {
+   "type": "RolePicker",
+   "props": {
+    "eyebrow": "Pick your way in",
+    "title": "Where do you want to start?",
+    "titleAccent": "",
+    "cards": [
+     {
+      "label": "Lead",
+      "blurb": "Bring people together. We hand you the format, the script, and backup.",
+      "illustration": "lead",
+      "ctaLabel": "Host a Circle",
+      "ctaHref": "/how-to-start-a-circle"
+     },
+     {
+      "label": "Practice",
+      "blurb": "Five minutes before your coffee. Small acts that add up over a season.",
+      "illustration": "practice",
+      "ctaLabel": "Start a Practice",
+      "ctaHref": "/discover/practices"
+     },
+     {
+      "label": "Spread",
+      "blurb": "Already in? Pull a friend in too. Share your code and grow your Circle.",
+      "illustration": "spread",
+      "ctaLabel": "Invite someone",
+      "ctaHref": "/the-community"
+     }
+    ],
+    "emphasis": {
+     "scale": "default",
+     "accent": "none"
+    },
+    "cardStyle": {
+     "style": "border",
+     "radius": "md"
+    },
+    "density": {
+     "spacing": "cozy"
+    },
+    "tone": "surface",
+    "width": "default",
+    "align": "center",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "RolePicker-default"
+   }
+  },
+  {
+   "type": "IllustratedFeature",
+   "props": {
+    "illustration": "circle",
+    "side": "left",
+    "eyebrow": "How it works",
+    "title": "A small room, near you",
+    "titleAccent": "room",
+    "body": "A Circle is a handful of people who meet, week after week. No app to scroll. Just a time, a place, and the people who show up.",
+    "ctaLabel": "",
+    "ctaHref": "",
+    "emphasis": {
+     "scale": "default",
+     "accent": "none"
+    },
+    "tone": "surface",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "IllustratedFeature-default"
+   }
+  },
+  {
+   "type": "Manifesto",
+   "props": {
+    "text": "The answer to the loneliest era in history is a folding chair with your name on it.",
+    "accent": "folding chair",
+    "emphasis": {
+     "scale": "lg",
+     "accent": "none"
+    },
+    "tone": "ink",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "Manifesto-default"
+   }
+  },
+  {
+   "type": "LeadFunnel",
+   "props": {
+    "eyebrow": "How it works",
+    "title": "The coach lead funnel",
+    "titleAccent": "lead funnel",
+    "orientation": "horizontal",
+    "showNumbers": true,
+    "steps": [],
+    "footnote": "Found on your Spotlight page, booked online, saved to your CRM, followed up automatically, and tracked to booked.",
+    "emphasis": {
+     "scale": "default",
+     "accent": "none"
+    },
+    "tone": "surface",
+    "width": "default",
+    "align": "center",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "LeadFunnel-default"
+   }
+  },
+  {
+   "type": "PhotoBeat",
+   "props": {
+    "image": "/images/site/adult-playground-parachute.jpg",
+    "alt": "Adults holding the edges of a parachute together on a sunny lawn",
+    "eyebrow": "Why we exist",
+    "line": "Somewhere to belong, near you.",
+    "lineAccent": "near you",
+    "note": "We think the answer to the loneliest era in history is a folding chair with your name on it. We're not building a following. We're building infrastructure.",
+    "focal": "center",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "PhotoBeat-default"
+   }
+  },
+  {
+   "type": "PhotoTrio",
+   "props": {
+    "eyebrow": "The arc",
+    "title": "From a beach to your city.",
+    "titleAccent": "",
+    "kicker": "One circle at a time, the way it always spread.",
+    "intro": "",
+    "items": [
+     {
+      "image": "/images/site/moonlight-2.jpg",
+      "alt": "A gathering on the bluffs at Moonlight Beach at sunrise",
+      "title": "2020 · A cliff at Moonlight Beach",
+      "caption": "A handful of people start meeting at dawn to breathe and reconnect. No brand, no plan, just a standing time and a place to be."
+     },
+     {
+      "image": "/images/site/971634cd-1d52-4b3a-a0ab-5713d395d58a.jpg",
+      "alt": "People in a quiet moment of breathwork together outdoors at golden hour",
+      "title": "2021 · A thousand people, no home",
+      "caption": "Word of mouth carries it to nearly a thousand. It proves the hunger is real, and proves that without a home, even the most beautiful thing can't hold."
+     },
+     {
+      "image": "/images/site/lab-storefront.jpg",
+      "alt": "The storefront of the first Frequency Lab taking shape",
+      "title": "Today · The first Circles",
+      "caption": "The blueprint becomes real: the tools handed to anyone who wants to start a Circle, and a model that keeps the doors open to everyone."
+     }
+    ],
+    "footnote": "",
+    "shape": "arc",
+    "texture": "none",
+    "tone": "surface",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "PhotoTrio-default"
+   }
+  },
+  {
+   "type": "StoryBeats",
+   "props": {
+    "eyebrow": "Where it comes from",
+    "kicker": "Most of a generation feels it. Almost nobody has a word for it.",
+    "items": [
+     {
+      "title": "A hunger nobody could name.",
+      "body": "We didn't set out to start a company. We set out to find each other, and discovered that the places built to hold people had quietly disappeared."
+     }
+    ],
+    "flow": "beat",
+    "tone": "canvas",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "StoryBeats-default"
+   }
+  },
+  {
+   "type": "ValueBand",
+   "props": {
+    "eyebrow": "What we believe",
+    "title": "The principles we won't trade away.",
+    "titleAccent": "",
+    "kicker": "Four hard rules, learned the hard way.",
+    "columns": "2",
+    "items": [
+     {
+      "icon": "Compass",
+      "title": "Guru-free",
+      "body": "No charismatic founder to follow, no one to put on a pedestal. The community is the point, not any single voice at the front of the room."
+     },
+     {
+      "icon": "Users",
+      "title": "Leaderful, not leader-dependent",
+      "body": "Everyone holds a piece of it. Leaders rise from the people who keep showing up. Designed to outlast any one person."
+     },
+     {
+      "icon": "HandHeart",
+      "title": "One honest price",
+      "body": "Zero percent on your own bookings, plus card processing. Opening a Space is free, and selling starts at Business. No surprise invoices."
+     },
+     {
+      "icon": "Home",
+      "title": "A third place",
+      "body": "Not home, not work: a real place to exhale, reset, and be missed when you don't show up."
+     }
+    ],
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "ValueBand-default"
+   }
+  },
+  {
+   "type": "BuildTimeline",
+   "props": {
+    "eyebrow": "Where this actually is",
+    "title": "Community first, building second.",
+    "titleAccent": "",
+    "kicker": "Most third places sign a lease, then go looking for the people. We're doing it the other way round.",
+    "intro": "",
+    "items": [
+     {
+      "label": "Now",
+      "title": "Circles, in borrowed rooms",
+      "body": "Circles are meeting weekly in parks, living rooms, and rented studios. The community is real; the building is not.",
+      "highlight": "normal"
+     },
+     {
+      "label": "2027",
+      "title": "Site and permits",
+      "body": "A shortlist, then the slow unglamorous part: a site, zoning, and the plumbing a sauna and a cold pool need.",
+      "highlight": "normal"
+     },
+     {
+      "label": "2028",
+      "title": "The first Lab opens",
+      "body": "One building, built from day one to be repeatable. If the first room works, the second is a template instead of an experiment.",
+      "highlight": "chosen"
+     }
+    ],
+    "footnote": "",
+    "texture": "dots",
+    "flow": "beat",
+    "tone": "canvas",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "BuildTimeline-default"
+   }
+  },
+  {
+   "type": "PhotoCardRow",
+   "props": {
+    "eyebrow": "Three rooms, intended",
+    "title": "What we mean to build.",
+    "titleAccent": "",
+    "kicker": "A specification we're working to, not a facility you can visit.",
+    "tag": "Reference, not our room",
+    "items": [
+     {
+      "image": "/images/site/lab-thermal.jpg",
+      "alt": "Reference photograph: low amber light across a cedar sauna",
+      "label": "01",
+      "title": "The thermal circuit",
+      "body": "Cedar sauna and steam, hot enough to quiet the mind. The first half of the loop that resets you to baseline."
+     },
+     {
+      "image": "/images/site/lab-pool.jpg",
+      "alt": "Reference photograph: a cold plunge pool, still water under low light",
+      "label": "02",
+      "title": "The cold pool",
+      "body": "A plunge that shocks everything loose. Do it alone and it’s a habit; do it with your Circle and it’s a ritual."
+     },
+     {
+      "image": "/images/site/lab-concept.jpg",
+      "alt": "Reference photograph: a warm, plant-filled movement studio lit for an evening class",
+      "label": "03",
+      "title": "Movement studios",
+      "body": "Breathwork at sunrise, ecstatic dance after dark, strength in between. Programmed to help you calm down, not to chase a mirror."
+     }
+    ],
+    "tone": "ink",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "PhotoCardRow-default"
+   }
+  },
+  {
+   "type": "PlanBand",
+   "props": {
+    "eyebrow": "The plans",
+    "title": "Pick the plan that fits.",
+    "titleAccent": "",
+    "kicker": "Joining is free. Opening a Space is free, during the beta and after it. Business is where selling starts, and the pricing page shows which tools, limits, selling options and fees apply to each plan. Crew is a way to back the work, at any amount.",
+    "plans": [
+     {
+      "livePriceKey": "crew",
+      "name": "Crew",
+      "tagline": "Back the work, at any amount you like.",
+      "price": "",
+      "strikePrice": "",
+      "yearly": "",
+      "billing": "Monthly or yearly.",
+      "trial": "",
+      "forWho": "Crew is a way to back the people and the work behind Frequency, and it turns on donations and tips for your Space. You pick the amount, every amount gets the same Crew, and membership stays free either way.",
+      "rate": "",
+      "featured": "normal",
+      "ctaLabel": "Join Crew",
+      "ctaHref": "/upgrade"
+     },
+     {
+      "livePriceKey": "business",
+      "name": "Business",
+      "tagline": "Selling starts here.",
+      "price": "",
+      "strikePrice": "",
+      "yearly": "",
+      "billing": "Monthly or yearly.",
+      "trial": "",
+      "forWho": "Anyone ready to charge: paid tickets, memberships, a shop and booking deposits, with the limits lifted.",
+      "rate": "",
+      "featured": "featured",
+      "ctaLabel": "Choose Business",
+      "ctaHref": "/pricing"
+     },
+     {
+      "livePriceKey": "collective",
+      "name": "Collective",
+      "tagline": "Grow together without giving anything up.",
+      "price": "",
+      "strikePrice": "",
+      "yearly": "",
+      "billing": "Monthly or yearly.",
+      "trial": "",
+      "forWho": "Collective is for separate groups that partner: a hub that links partner Spaces, cross-listed Circles and Journeys, a shared calendar, and a custom domain included. Each partner keeps its own members and payouts.",
+      "rate": "",
+      "featured": "normal",
+      "ctaLabel": "See Collective",
+      "ctaHref": "/pricing"
+     }
+    ],
+    "strip": [],
+    "footnote": "",
+    "priceSchema": "off",
+    "schemaPath": "/pricing",
+    "tone": "canvas",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "PlanBand-default"
+   }
+  },
+  {
+   "type": "PillarNav",
+   "props": {
+    "current": "/the-lab",
+    "tone": "surface",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "PillarNav-default"
+   }
+  },
+  {
+   "type": "DawnHowToSteps",
+   "props": {
+    "eyebrow": "How to",
+    "name": "How to start a Circle",
+    "nameAccent": "",
+    "kicker": "",
+    "intro": "Four steps, a standing time, and a few people. That is the whole thing.",
+    "totalTimeLabel": "",
+    "totalTime": "",
+    "steps": [
+     {
+      "name": "Pick what you gather around",
+      "text": "A class, a walk, a supper table, a sit. One thing, named plainly, so the right people know it is for them.",
+      "image": "",
+      "alt": ""
+     },
+     {
+      "name": "Pick a standing time",
+      "text": "Same day, same hour, on repeat. A standing time is what turns a plan into a habit.",
+      "image": "",
+      "alt": ""
+     },
+     {
+      "name": "Invite the few you already know",
+      "text": "Three people is a Circle. Ask them directly, not with a post, and tell them the time.",
+      "image": "",
+      "alt": ""
+     },
+     {
+      "name": "Hold the door, week after week",
+      "text": "Show up even on the quiet weeks. A group is built by the people who keep coming back.",
+      "image": "",
+      "alt": ""
+     }
+    ],
+    "tone": "surface",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "DawnHowToSteps-default"
+   }
+  },
+  {
+   "type": "ArticleQuestion",
+   "props": {
+    "variant": "quiet",
+    "number": "",
+    "question": "What is a Circle?",
+    "answer": "A small group around something you care about that meets on a set rhythm.",
+    "body": "",
+    "links": [],
+    "note": "",
+    "tone": "surface",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "ArticleQuestion-default"
+   }
+  },
+  {
+   "type": "ArticleLine",
+   "props": {
+    "variant": "quiet",
+    "text": "The same room, more than once.",
+    "accent": "more than once.",
+    "image": "",
+    "alt": "",
+    "focal": "center",
+    "tone": "surface",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "ArticleLine-default"
+   }
+  },
+  {
+   "type": "ArticleStory",
+   "props": {
+    "variant": "chapter",
+    "image": "/images/site/community-1.jpg",
+    "alt": "A small group gathered on a lawn",
+    "image2": "",
+    "alt2": "",
+    "focal": "center",
+    "eyebrow": "",
+    "title": "A standing room with the same faces.",
+    "titleAccent": "",
+    "kicker": "",
+    "body": "Write a paragraph here.",
+    "ctaLabel": "",
+    "ctaHref": "",
+    "links": [],
+    "side": "left",
+    "tone": "surface",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "ArticleStory-default"
+   }
+  },
+  {
+   "type": "ArticleSteps",
+   "props": {
+    "variant": "trail",
+    "schema": "howto",
+    "eyebrow": "How to",
+    "name": "How to start a Circle",
+    "intro": "",
+    "totalTimeLabel": "",
+    "totalTime": "",
+    "steps": [
+     {
+      "name": "Pick one thing",
+      "text": "One simple thing the group does together.",
+      "image": "",
+      "alt": ""
+     },
+     {
+      "name": "Set a standing time",
+      "text": "The same day and time, on repeat.",
+      "image": "",
+      "alt": ""
+     }
+    ],
+    "tone": "surface",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "ArticleSteps-default"
+   }
+  },
+  {
+   "type": "SeasonTimeline",
+   "props": {
+    "eyebrow": "A Quest",
+    "title": "A season is thirteen weeks.",
+    "titleAccent": "thirteen weeks",
+    "kicker": "Three Journeys, run in order, each capped by an Expression Challenge.",
+    "legs": [
+     {
+      "pillar": "Mind",
+      "weeks": "~4 weeks",
+      "blurb": "Meditation, breathwork, and quiet practices for when everything is too loud."
+     },
+     {
+      "pillar": "Body",
+      "weeks": "~4 weeks",
+      "blurb": "Movement, strength, cold and heat. The practices you feel the next morning."
+     },
+     {
+      "pillar": "Spirit",
+      "weeks": "~4 weeks",
+      "blurb": "Ceremony, sound, and human relating. The work you do shoulder to shoulder."
+     }
+    ],
+    "capstoneLabel": "Expression Challenge",
+    "capstoneNote": "Expression is not a fourth Journey. It is the Challenge that closes each one: make something, share it, and finish the leg.",
+    "emphasis": {
+     "scale": "default",
+     "accent": "none"
+    },
+    "cardStyle": {
+     "style": "border",
+     "radius": "md"
+    },
+    "density": {
+     "spacing": "cozy"
+    },
+    "tone": "surface",
+    "width": "default",
+    "align": "left",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "SeasonTimeline-default"
+   }
+  },
+  {
+   "type": "CircleFirstNight",
+   "props": {
+    "eyebrow": "A Run, up close",
+    "title": "What a first gathering actually looks like.",
+    "titleAccent": "first gathering",
+    "kicker": "A Circle running a Journey together is a Run. Here is the shape of one evening.",
+    "footnote": "No host has to invent it. The format comes with the Journey, so it runs itself. Come once, join in as much or as little as you like, and see if it fits.",
+    "cardLabel": "Weekly Run",
+    "cardTitle": "Tuesday, 6:30pm",
+    "rows": [
+     {
+      "time": "0:00",
+      "title": "Arrive and settle",
+      "note": "Tea, a folding chair, a few names. Sit back as long as you like."
+     },
+     {
+      "time": "0:15",
+      "title": "Open the week",
+      "note": "The host reads the prompt the Journey set for tonight."
+     },
+     {
+      "time": "0:30",
+      "title": "The practice",
+      "note": "You do the thing together: sit, move, or make."
+     },
+     {
+      "time": "1:00",
+      "title": "Share and close",
+      "note": "A short round if you feel like it. Passing is always fine."
+     }
+    ],
+    "emphasis": {
+     "scale": "default",
+     "accent": "none"
+    },
+    "density": {
+     "spacing": "cozy"
+    },
+    "tone": "surface",
+    "width": "wide",
+    "align": "left",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "CircleFirstNight-default"
+   }
+  },
+  {
+   "type": "RolesPath",
+   "props": {
+    "eyebrow": "The path",
+    "title": "You are never out front alone.",
+    "titleAccent": "never",
+    "kicker": "Step up as far as you want. Every rung has the one above it for backup.",
+    "rungs": [
+     {
+      "name": "Member",
+      "blurb": "You show up to a Circle. That is the whole entry fee."
+     },
+     {
+      "name": "Host",
+      "blurb": "You hold a Circle through a Run. The script and the backup come with it."
+     },
+     {
+      "name": "Guide",
+      "blurb": "You look after the Hosts nearby, so no one runs a room alone."
+     },
+     {
+      "name": "Mentor",
+      "blurb": "You keep the Guides steady across a whole local community."
+     }
+    ],
+    "safetyNet": "Nobody gets handed a room and left to sink. Whatever rung you take, the rung above it is there for backup: a Guide for every Host, a Mentor for every Guide. You can step up exactly as far as feels right, and step back any time.",
+    "emphasis": {
+     "scale": "default",
+     "accent": "none"
+    },
+    "cardStyle": {
+     "style": "border",
+     "radius": "md"
+    },
+    "density": {
+     "spacing": "cozy"
+    },
+    "tone": "surface",
+    "width": "default",
+    "align": "left",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "RolesPath-default"
+   }
+  },
+  {
+   "type": "QuestLoop",
+   "props": {
+    "eyebrow": "The loop",
+    "title": "Show up. That is the whole game.",
+    "titleAccent": "Show up",
+    "kicker": "Real-world acts earn Zaps. At season end they roll into Gems you can spend.",
+    "stages": [
+     {
+      "label": "Show up",
+      "blurb": "Do a Practice, finish a Challenge, take on a Task. In person counts most."
+     },
+     {
+      "label": "Earn Zaps",
+      "blurb": "Every real act pays Zaps. No leaderboard to climb, no streak to perform."
+     },
+     {
+      "label": "Roll into Gems",
+      "blurb": "At season end your Zaps convert to Gems at a flat five to one."
+     },
+     {
+      "label": "Spend in the Vault",
+      "blurb": "Gems are yours to spend in the Vault, the member treasury."
+     }
+    ],
+    "ratioNote": "The rate is fixed and flat: five Zaps become one Gem at the close of every season. The game is free, the same for everyone, and you only ever earn it by turning up.",
+    "emphasis": {
+     "scale": "default",
+     "accent": "none"
+    },
+    "cardStyle": {
+     "style": "border",
+     "radius": "md"
+    },
+    "density": {
+     "spacing": "cozy"
+    },
+    "tone": "surface",
+    "width": "wide",
+    "align": "left",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "QuestLoop-default"
+   }
+  },
+  {
+   "type": "BackTheBuild",
+   "props": {
+    "eyebrow": "Back the build",
+    "title": "Help build the first room.",
+    "titleAccent": "first room",
+    "body": "The Lab is being built by the people who will use it. There is no investor playbook here, just a community putting the first room together in North County San Diego, then handing the blueprint to the next city.\n\nBack the build and you are not buying a membership. You are putting your name on the wall of the place this all begins.",
+    "tiers": [
+     {
+      "amount": "Founding",
+      "name": "Member",
+      "blurb": "Your name among the first. A seat saved for opening night."
+     },
+     {
+      "amount": "Founding",
+      "name": "Circle",
+      "blurb": "Bring your Circle in together and help shape what comes next."
+     },
+     {
+      "amount": "Founding",
+      "name": "Patron",
+      "blurb": "Hold the door open for the neighbors who come after you."
+     }
+    ],
+    "ctaLabel": "Find your Circle",
+    "ctaHref": "/join",
+    "secondaryNote": "No money changes hands yet. Join free now and we will bring you in as the build takes shape.",
+    "emphasis": {
+     "scale": "default",
+     "accent": "none"
+    },
+    "cardStyle": {
+     "style": "border",
+     "radius": "lg"
+    },
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "BackTheBuild-default"
+   }
+  },
+  {
+   "type": "LiveStats",
+   "props": {
+    "eyebrow": "Not a someday idea",
+    "heading": "It’s already happening.",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "LiveStats-default"
+   }
+  },
+  {
+   "type": "LiveEvents",
+   "props": {
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "LiveEvents-default"
+   }
+  },
+  {
+   "type": "LivePosts",
+   "props": {
+    "heading": "People showing up for each other",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "LivePosts-default"
+   }
+  },
+  {
+   "type": "CirclesChannelNav",
+   "props": {
+    "id": "CirclesChannelNav-default"
+   }
+  },
+  {
+   "type": "CirclesToolbar",
+   "props": {
+    "id": "CirclesToolbar-default"
+   }
+  },
+  {
+   "type": "CirclesMap",
+   "props": {
+    "id": "CirclesMap-default"
+   }
+  },
+  {
+   "type": "CirclesFeatured",
+   "props": {
+    "heading": "Featured circles",
+    "id": "CirclesFeatured-default"
+   }
+  },
+  {
+   "type": "CirclesGrid",
+   "props": {
+    "id": "CirclesGrid-default"
+   }
+  },
+  {
+   "type": "CirclesBrowse",
+   "props": {
+    "id": "CirclesBrowse-default"
+   }
+  },
+  {
+   "type": "SpotlightHeading",
+   "props": {
+    "text": "Section heading",
+    "level": 2,
+    "tint": {
+     "text": "",
+     "bg": ""
+    },
+    "id": "SpotlightHeading-default"
+   }
+  },
+  {
+   "type": "SpotlightText",
+   "props": {
+    "text": "Say something about yourself.",
+    "tint": {
+     "text": "",
+     "bg": ""
+    },
+    "id": "SpotlightText-default"
+   }
+  },
+  {
+   "type": "LinkTree",
+   "props": {
+    "items": [
+     {
+      "label": "My website",
+      "url": "https://"
+     }
+    ],
+    "tint": {
+     "text": "",
+     "bg": ""
+    },
+    "id": "LinkTree-default"
+   }
+  },
+  {
+   "type": "SpotlightImage",
+   "props": {
+    "assetPath": "",
+    "alt": "",
+    "focusX": 50,
+    "focusY": 50,
+    "zoom": 100,
+    "id": "SpotlightImage-default"
+   }
+  },
+  {
+   "type": "SpotlightGallery",
+   "props": {
+    "items": [],
+    "id": "SpotlightGallery-default"
+   }
+  },
+  {
+   "type": "SpotlightQuote",
+   "props": {
+    "text": "A line worth sharing.",
+    "cite": "",
+    "tint": {
+     "text": "",
+     "bg": ""
+    },
+    "id": "SpotlightQuote-default"
+   }
+  },
+  {
+   "type": "SpotlightStats",
+   "props": {
+    "show": [
+     {
+      "key": "zaps"
+     },
+     {
+      "key": "streak"
+     }
+    ],
+    "id": "SpotlightStats-default"
+   }
+  },
+  {
+   "type": "SpotlightEmbed",
+   "props": {
+    "provider": "spotify",
+    "ref": "",
+    "id": "SpotlightEmbed-default"
+   }
+  },
+  {
+   "type": "SpotlightDivider",
+   "props": {
+    "tint": {
+     "text": "",
+     "bg": ""
+    },
+    "id": "SpotlightDivider-default"
+   }
+  },
+  {
+   "type": "Cover",
+   "props": {
+    "image": "",
+    "alt": "",
+    "focal": "center",
+    "height": "medium",
+    "eyebrow": "",
+    "title": "",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "Cover-default"
+   }
+  },
+  {
+   "type": "SpaceReviews",
+   "props": {
+    "eyebrow": "What members say",
+    "heading": "Reviews",
+    "limit": "4",
+    "id": "SpaceReviews-default"
+   }
+  },
+  {
+   "type": "SpaceFAQ",
+   "props": {
+    "eyebrow": "FAQ",
+    "heading": "Common questions",
+    "titleAccent": "",
+    "items": [],
+    "emphasis": {
+     "scale": "default",
+     "accent": "none"
+    },
+    "id": "SpaceFAQ-default"
+   }
+  },
+  {
+   "type": "SpaceArrangement",
+   "props": {
+    "variant": "main-side",
+    "hasHeader": "no",
+    "sideSticky": "no",
+    "header": [],
+    "main": [],
+    "side": [],
+    "col3": [],
+    "id": "SpaceArrangement-default"
+   }
+  },
+  {
+   "type": "SpaceLayout",
+   "props": {
+    "layout": "main-side",
+    "sideSticky": "no",
+    "main": [],
+    "side": [],
+    "id": "SpaceLayout-default"
+   }
+  },
+  {
+   "type": "SpaceIdentityHeader",
+   "props": {
+    "style": "header",
+    "coverOverride": "",
+    "logoOverride": "",
+    "focal": "center",
+    "height": "medium",
+    "showFollow": "yes",
+    "id": "SpaceIdentityHeader-default"
+   }
+  },
+  {
+   "type": "SpaceAbout",
+   "props": {
+    "eyebrow": "About",
+    "heading": "Our story",
+    "body": "Tell people who you are and what to expect.",
+    "id": "SpaceAbout-default"
+   }
+  },
+  {
+   "type": "SpaceHighlights",
+   "props": {
+    "id": "SpaceHighlights-default"
+   }
+  },
+  {
+   "type": "SpaceStats",
+   "props": {
+    "eyebrow": "",
+    "heading": "By the numbers",
+    "metrics": [
+     {
+      "metric": "members",
+      "label": ""
+     },
+     {
+      "metric": "offerings",
+      "label": ""
+     },
+     {
+      "metric": "sessions",
+      "label": ""
+     }
+    ],
+    "id": "SpaceStats-default"
+   }
+  },
+  {
+   "type": "SpaceQuickLinks",
+   "props": {
+    "eyebrow": "",
+    "heading": "Quick links",
+    "links": [],
+    "id": "SpaceQuickLinks-default"
+   }
+  },
+  {
+   "type": "SpaceEvents",
+   "props": {
+    "eyebrow": "On the calendar",
+    "heading": "Upcoming events",
+    "max": "5",
+    "id": "SpaceEvents-default"
+   }
+  },
+  {
+   "type": "SpacePractices",
+   "props": {
+    "eyebrow": "Start here",
+    "heading": "Practices and journeys",
+    "practicesHeading": "Practices to start",
+    "journeysHeading": "Journeys to begin",
+    "only": "",
+    "id": "SpacePractices-default"
+   }
+  },
+  {
+   "type": "SpaceCommunity",
+   "props": {
+    "eyebrow": "Join in",
+    "heading": "Circles",
+    "layout": "finder",
+    "seatNoun": "",
+    "id": "SpaceCommunity-default"
+   }
+  },
+  {
+   "type": "SpaceBooking",
+   "props": {
+    "heading": "Book a time",
+    "body": "Pick a slot that works for you and reserve it in a couple of taps.",
+    "ctaLabel": "Book a time",
+    "accent": "yes",
+    "id": "SpaceBooking-default"
+   }
+  },
+  {
+   "type": "SpaceOfferings",
+   "props": {
+    "eyebrow": "What we offer",
+    "heading": "Offerings",
+    "items": [],
+    "id": "SpaceOfferings-default"
+   }
+  },
+  {
+   "type": "SpaceContact",
+   "props": {
+    "eyebrow": "Find us",
+    "heading": "Contact",
+    "address": "",
+    "hours": "",
+    "phone": "",
+    "email": "",
+    "linkLabel": "",
+    "linkHref": "",
+    "id": "SpaceContact-default"
+   }
+  },
+  {
+   "type": "SpaceJoinList",
+   "props": {
+    "eyebrow": "Stay close",
+    "title": "Join the list",
+    "body": "Leave your email and we will let you know what is coming up.",
+    "submitLabel": "Join the list",
+    "successMessage": "You are on the list. Thank you.",
+    "id": "SpaceJoinList-default"
+   }
+  },
+  {
+   "type": "SpaceTeam",
+   "props": {
+    "eyebrow": "The people",
+    "heading": "Meet the team",
+    "memberPicks": {
+     "ids": []
+    },
+    "members": [],
+    "id": "SpaceTeam-default"
+   }
+  },
+  {
+   "type": "SpaceCTA",
+   "props": {
+    "heading": "Ready when you are",
+    "body": "",
+    "ctaLabel": "Get started",
+    "ctaHref": "",
+    "accent": "no",
+    "id": "SpaceCTA-default"
+   }
+  },
+  {
+   "type": "SpaceAction",
+   "props": {
+    "eyebrow": "",
+    "heading": "Ready when you are",
+    "body": "",
+    "ctaLabel": "",
+    "accent": "yes",
+    "id": "SpaceAction-default"
+   }
+  },
+  {
+   "type": "SpaceSectionTitle",
+   "props": {
+    "eyebrow": "",
+    "heading": "A section title",
+    "subheading": "",
+    "align": "left",
+    "id": "SpaceSectionTitle-default"
+   }
+  },
+  {
+   "type": "SpaceCallout",
+   "props": {
+    "eyebrow": "",
+    "heading": "Ready to begin?",
+    "body": "",
+    "ctaLabel": "Get started",
+    "ctaHref": "",
+    "align": "center",
+    "id": "SpaceCallout-default"
+   }
+  },
+  {
+   "type": "SpaceBusiness",
+   "props": {
+    "eyebrow": "Online",
+    "heading": "Find us online",
+    "rating": "",
+    "ratingCount": "",
+    "links": [],
+    "id": "SpaceBusiness-default"
+   }
+  },
+  {
+   "type": "PhotoHero",
+   "props": {
+    "variant": "image",
+    "image": "",
+    "alt": "",
+    "eyebrow": "Section label",
+    "title": "Your headline goes here",
+    "accentWord": "headline",
+    "subtitle": "Add a line that says what this page is about.",
+    "height": "tall",
+    "display": "overlay",
+    "scrim": "light",
+    "actionPrimaryLabel": "Button text",
+    "actionPrimaryHref": "",
+    "actionSecondaryLabel": "",
+    "actionSecondaryHref": "",
+    "note": "",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "PhotoHero-default"
+   }
+  },
+  {
+   "type": "EditorialSection",
+   "props": {
+    "eyebrow": "Section label",
+    "title": "Your heading goes here",
+    "accentWord": "heading",
+    "kicker": "",
+    "body": "lead",
+    "surface": "open",
+    "lead": "Tell your story in plain, honest sentences. Replace this with a paragraph or two about what you do.",
+    "stats": [
+     {
+      "value": "100+",
+      "label": "What you count"
+     },
+     {
+      "value": "12",
+      "label": "Another number"
+     },
+     {
+      "value": "5",
+      "label": "One more"
+     }
+    ],
+    "faqs": [
+     {
+      "q": "A question people ask you?",
+      "a": "A plain, honest answer."
+     }
+    ],
+    "tone": "surface",
+    "width": "default",
+    "align": "left",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "EditorialSection-default"
+   }
+  },
+  {
+   "type": "CardGrid",
+   "props": {
+    "eyebrow": "Section label",
+    "title": "What you offer",
+    "accentWord": "offer",
+    "role": "feature",
+    "columns": 3,
+    "cards": [
+     {
+      "icon": "◎",
+      "title": "First thing",
+      "body": "Describe one thing you offer in a sentence or two."
+     },
+     {
+      "icon": "△",
+      "title": "Second thing",
+      "body": "Describe another. Keep it plain and honest."
+     },
+     {
+      "icon": "↗",
+      "title": "Third thing",
+      "body": "One more. Add or remove cards as you need."
+     }
+    ],
+    "browseLabel": "",
+    "browseHref": "",
+    "tone": "surface",
+    "width": "default",
+    "align": "left",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "CardGrid-default"
+   }
+  },
+  {
+   "type": "Zigzag",
+   "props": {
+    "image": "",
+    "alt": "",
+    "eyebrow": "Section label",
+    "title": "The story beat",
+    "accentWord": "story",
+    "body": "lead",
+    "lead": "Tell this part of the story in plain sentences. Add a photo on the left, or flip it to the right.",
+    "items": [
+     {
+      "text": "A first list item."
+     }
+    ],
+    "quoteBy": "",
+    "ctaLabel": "Button text",
+    "ctaHref": "",
+    "mediaSide": "left",
+    "background": "canvas",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "Zigzag-default"
+   }
+  },
+  {
+   "type": "AccentBeat",
+   "props": {
+    "background": "accent-wash",
+    "mode": "cta",
+    "image": "",
+    "alt": "",
+    "eyebrow": "Section label",
+    "title": "Your call to action",
+    "accentWord": "action",
+    "body": "Add one clear line that invites the reader to take the next step.",
+    "quoteBy": "",
+    "ctaLabel": "Button text",
+    "ctaHref": "",
+    "ctaSecondaryLabel": "",
+    "ctaSecondaryHref": "",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "AccentBeat-default"
+   }
+  },
+  {
+   "type": "DisplayHeading",
+   "props": {
+    "text": "Your big heading",
+    "accentWord": "big",
+    "id": "DisplayHeading-default"
+   }
+  },
+  {
+   "type": "Prose",
+   "props": {
+    "text": "Write a paragraph of body text here. Say what you do, in plain and honest sentences.",
+    "id": "Prose-default"
+   }
+  },
+  {
+   "type": "WildheartYearJourney",
+   "props": {
+    "label": "The year",
+    "heading": "Every season has a door.",
+    "lead": "Scroll, or spin the wheel and let it coast. The needle at the top reads all four rings at once: the date, the sun's sign, the season and the moon.",
+    "year": 0,
+    "modules": [
+     {
+      "sign": "capricorn",
+      "title": "Calling",
+      "theme": "X · Capricorn"
+     },
+     {
+      "sign": "aquarius",
+      "title": "Community",
+      "theme": "XI · Aquarius"
+     },
+     {
+      "sign": "pisces",
+      "title": "Mystery",
+      "theme": "XII · Pisces"
+     },
+     {
+      "sign": "aries",
+      "title": "Self",
+      "theme": "I · Aries"
+     },
+     {
+      "sign": "taurus",
+      "title": "Values",
+      "theme": "II · Taurus"
+     },
+     {
+      "sign": "gemini",
+      "title": "Voice",
+      "theme": "III · Gemini"
+     },
+     {
+      "sign": "cancer",
+      "title": "Home",
+      "theme": "IV · Cancer"
+     },
+     {
+      "sign": "leo",
+      "title": "Pleasure",
+      "theme": "V · Leo"
+     },
+     {
+      "sign": "virgo",
+      "title": "Devotion",
+      "theme": "VI · Virgo"
+     },
+     {
+      "sign": "libra",
+      "title": "Partners",
+      "theme": "VII · Libra"
+     },
+     {
+      "sign": "scorpio",
+      "title": "Depths",
+      "theme": "VIII · Scorpio"
+     },
+     {
+      "sign": "sagittarius",
+      "title": "Meaning",
+      "theme": "IX · Sagittarius"
+     }
+    ],
+    "programStops": [],
+    "enrollHref": "",
+    "yearHref": "",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "WildheartYearJourney-default"
+   }
+  },
+  {
+   "type": "WildheartSkyMap",
+   "props": {
+    "label": "The sky this year",
+    "heading": "One wheel. The whole year.",
+    "lead": "Festivals, moons and gatherings, placed on the wheel where they fall. Come back to it whenever you need to know where you are.",
+    "year": 0,
+    "wheel": "centered",
+    "modules": [
+     {
+      "sign": "capricorn",
+      "title": "Calling",
+      "theme": "X · Capricorn"
+     },
+     {
+      "sign": "aquarius",
+      "title": "Community",
+      "theme": "XI · Aquarius"
+     },
+     {
+      "sign": "pisces",
+      "title": "Mystery",
+      "theme": "XII · Pisces"
+     },
+     {
+      "sign": "aries",
+      "title": "Self",
+      "theme": "I · Aries"
+     },
+     {
+      "sign": "taurus",
+      "title": "Values",
+      "theme": "II · Taurus"
+     },
+     {
+      "sign": "gemini",
+      "title": "Voice",
+      "theme": "III · Gemini"
+     },
+     {
+      "sign": "cancer",
+      "title": "Home",
+      "theme": "IV · Cancer"
+     },
+     {
+      "sign": "leo",
+      "title": "Pleasure",
+      "theme": "V · Leo"
+     },
+     {
+      "sign": "virgo",
+      "title": "Devotion",
+      "theme": "VI · Virgo"
+     },
+     {
+      "sign": "libra",
+      "title": "Partners",
+      "theme": "VII · Libra"
+     },
+     {
+      "sign": "scorpio",
+      "title": "Depths",
+      "theme": "VIII · Scorpio"
+     },
+     {
+      "sign": "sagittarius",
+      "title": "Meaning",
+      "theme": "IX · Sagittarius"
+     }
+    ],
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "WildheartSkyMap-default"
+   }
+  },
+  {
+   "type": "WildheartNowLine",
+   "props": {
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "WildheartNowLine-default"
+   }
+  },
+  {
+   "type": "WildheartOrnament",
+   "props": {
+    "variant": "moons",
+    "label": "",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "WildheartOrnament-default"
+   }
+  },
+  {
+   "type": "WildheartPhoto",
+   "props": {
+    "image": "",
+    "alt": "",
+    "shape": "arch",
+    "grade": "warm",
+    "height": 420,
+    "caption": "",
+    "credit": "",
+    "watermark": "",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "WildheartPhoto-default"
+   }
+  },
+  {
+   "type": "WildheartMoonPath",
+   "props": {
+    "label": "The path",
+    "heading": "Wax at your own pace.",
+    "accentWord": "",
+    "note": "New moon to full",
+    "steps": [
+     {
+      "title": "Visit",
+      "body": "Come once. Watch, or join in.",
+      "href": ""
+     },
+     {
+      "title": "Join",
+      "body": "Take a seat in a circle.",
+      "href": ""
+     },
+     {
+      "title": "Practise",
+      "body": "A short practice you can keep.",
+      "href": ""
+     },
+     {
+      "title": "Gather",
+      "body": "The festivals and every moon.",
+      "href": ""
+     },
+     {
+      "title": "Lead",
+      "body": "Hold a circle of your own.",
+      "href": ""
+     }
+    ],
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "WildheartMoonPath-default"
+   }
+  },
+  {
+   "type": "WildheartSealCards",
+   "props": {
+    "label": "The four elements",
+    "heading": "Will, feeling, breath, body.",
+    "accentWord": "",
+    "lead": "",
+    "columns": 4,
+    "cards": [
+     {
+      "glyph": "fire",
+      "title": "Fire",
+      "body": "What you want, said out loud.",
+      "note": "Will"
+     },
+     {
+      "glyph": "water",
+      "title": "Water",
+      "body": "What moves when you let it.",
+      "note": "Feeling"
+     },
+     {
+      "glyph": "air",
+      "title": "Air",
+      "body": "Breath, sound, the first loud note.",
+      "note": "Breath"
+     },
+     {
+      "glyph": "earth",
+      "title": "Earth",
+      "body": "The ground you stand on.",
+      "note": "Body"
+     }
+    ],
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "WildheartSealCards-default"
+   }
+  },
+  {
+   "type": "WildheartSeasonBand",
+   "props": {
+    "heading": "This season, we go *deeper.*",
+    "accentWord": "",
+    "label": "",
+    "image": "",
+    "alt": "",
+    "modules": [
+     {
+      "sign": "capricorn",
+      "title": "Calling",
+      "theme": "X · Capricorn"
+     },
+     {
+      "sign": "aquarius",
+      "title": "Community",
+      "theme": "XI · Aquarius"
+     },
+     {
+      "sign": "pisces",
+      "title": "Mystery",
+      "theme": "XII · Pisces"
+     },
+     {
+      "sign": "aries",
+      "title": "Self",
+      "theme": "I · Aries"
+     },
+     {
+      "sign": "taurus",
+      "title": "Values",
+      "theme": "II · Taurus"
+     },
+     {
+      "sign": "gemini",
+      "title": "Voice",
+      "theme": "III · Gemini"
+     },
+     {
+      "sign": "cancer",
+      "title": "Home",
+      "theme": "IV · Cancer"
+     },
+     {
+      "sign": "leo",
+      "title": "Pleasure",
+      "theme": "V · Leo"
+     },
+     {
+      "sign": "virgo",
+      "title": "Devotion",
+      "theme": "VI · Virgo"
+     },
+     {
+      "sign": "libra",
+      "title": "Partners",
+      "theme": "VII · Libra"
+     },
+     {
+      "sign": "scorpio",
+      "title": "Depths",
+      "theme": "VIII · Scorpio"
+     },
+     {
+      "sign": "sagittarius",
+      "title": "Meaning",
+      "theme": "IX · Sagittarius"
+     }
+    ],
+    "nowNote": "",
+    "gatheringLabel": "Gathering",
+    "gatheringNote": "",
+    "beats": [],
+    "ritualsLabel": "Next rituals",
+    "ctaLabel": "",
+    "ctaHref": "",
+    "yearLabel": "See the year →",
+    "yearHref": "",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "WildheartSeasonBand-default"
+   }
+  },
+  {
+   "type": "WildheartRetreatBand",
+   "props": {
+    "image": "",
+    "alt": "",
+    "seal": "moon",
+    "label": "A weekend away",
+    "heading": "Three nights in the *wild dark.*",
+    "accentWord": "",
+    "lead": "Everyone together, apart from the everyday. Arrive, go deep, come back.",
+    "days": [
+     {
+      "label": "Day one · Arrive",
+      "title": "The threshold",
+      "body": "Fire lit, circle cast, the first sound."
+     },
+     {
+      "label": "Day two · Deepen",
+      "title": "The long night",
+      "body": "Movement, release, and a night vigil."
+     },
+     {
+      "label": "Day three · Return",
+      "title": "The new year",
+      "body": "Rest, intentions, and joy before home."
+     }
+    ],
+    "ctaLabel": "Hold my place",
+    "ctaHref": "",
+    "secondaryLabel": "",
+    "secondaryHref": "",
+    "note": "",
+    "layout": {
+     "spaceTop": "default",
+     "spaceBottom": "default",
+     "visibility": "all"
+    },
+    "id": "WildheartRetreatBand-default"
+   }
+  }
+ ]
+}

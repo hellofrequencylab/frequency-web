@@ -552,9 +552,12 @@ jobs:
           # has no index LEADING with its column; its census matched pg_constraint against pg_index on
           # production the day it landed. SOURCE-only (reads supabase/migrations), so this array is
           # its home, beside rls-recursion and rls-deny which replay the same files.
+          # 2026-12-22: puck-document-safety joined (LIVE-4632, PROG-E0 task 4). The Puck twin of
+          # node-document-safety: pinned page documents saved, loaded and saved again through the
+          # three Puck save paths. SOURCE-only (reads its fixtures and the .tsx registry), ~1s.
           guards=(
             authz canon menu gate-parity workflows labels a11y-names help tokens phantom bridge contrast
-            node-document-safety email-blocks headers security-headers seo rls grants admin-client client-boundary migrations adr docs-links templates marketing-kit
+            node-document-safety puck-document-safety email-blocks headers security-headers seo rls grants admin-client client-boundary migrations adr docs-links templates marketing-kit
             backlog one-list schema-contract rls-recursion id-collisions rls-deny fk-indexes shipped-ids roles editor-crdt-importers block-baselines
           )
           # RUN IN PARALLEL, REPORT IN ORDER. The guards are independent node processes that only
