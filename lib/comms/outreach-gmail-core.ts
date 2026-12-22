@@ -129,6 +129,40 @@ export function outreachCapacityToday(slots: readonly OutreachMailboxSlot[], tod
   return slots.reduce((sum, s) => sum + outreachCapToday(s.warmupStartedOn, s.dailyCap, today), 0)
 }
 
+/** EMAIL-113: how many days an inbox counts as "new" for the send order: warm-up weeks 1 and 2. */
+export const OUTREACH_WARMUP_PRIORITY_DAYS = 14
+
+/** EMAIL-113: true while any inbox is in its first two warm-up weeks (ramp day 1 to 14) today. Real replies
+ *  are the strongest trust signal a new inbox can earn, so those weeks go first to the people most likely to
+ *  answer. Pure. */
+export function outreachWarmupOrderingActive(
+  slots: readonly Pick<OutreachMailboxSlot, 'warmupStartedOn'>[],
+  today: string,
+): boolean {
+  return slots.some((s) => {
+    const day = outreachRampDay(s.warmupStartedOn, today)
+    return day >= 1 && day <= OUTREACH_WARMUP_PRIORITY_DAYS
+  })
+}
+
+/** EMAIL-113: who a new inbox writes to first. 0 = opened or clicked Frequency mail before, 1 = on Daniel's
+ *  personal list (contacts.source 'import'), 2 = everyone else (FlowWeb leads, listed events). Lower goes
+ *  first. Pure. */
+export function warmupSendPriority(facts: { engaged: boolean; personalList: boolean }): 0 | 1 | 2 {
+  if (facts.engaged) return 0
+  if (facts.personalList) return 1
+  return 2
+}
+
+/** EMAIL-113: a stable re-order of due rows by warmupSendPriority, so within one tier the earlier due row
+ *  still goes first. Returns a new array. Pure. */
+export function orderByWarmupPriority<T>(rows: readonly T[], priorityOf: (row: T) => number): T[] {
+  return rows
+    .map((row, i) => ({ row, i, p: priorityOf(row) }))
+    .sort((a, b) => a.p - b.p || a.i - b.i)
+    .map((x) => x.row)
+}
+
 // ── The raw message ────────────────────────────────────────────────────────────────────────────────
 
 /** base64url (no padding), the encoding Gmail's `raw` field takes. */
