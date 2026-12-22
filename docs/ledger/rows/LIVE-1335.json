@@ -1,0 +1,13 @@
+{
+  "id": "LIVE-1335",
+  "patch": {
+    "verify": {
+      "kind": "manual",
+      "checked": "2026-12-22",
+      "evidence": "OPEN 2026-12-22: code and env complete; 2 discovery connections, none refreshed since 2026-10-27; OWN-011 open; no owner-session acceptance recorded. Closes on that owner session plus OWN-011."
+    }
+  },
+  "append": {
+    "detail": "\n\n2026-12-22 premise re-test (read-only). Unchanged, still OPEN on owner steps only. Production space_discovery_connections still holds 2 rows, last updated 2026-10-27; DISCOVERY_OAUTH_ENCRYPTION_KEY and the Bing client id and secret are still on Vercel (names only, created 2026-10-26). OWN-011 (Google OAuth verification) is still open: per the 12-08 setup the demo video and the Verification Center submit are Daniel's. No authenticated owner review acceptance is recorded. No code is owed."
+  }
+}
