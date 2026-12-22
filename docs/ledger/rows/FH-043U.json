@@ -1,0 +1,10 @@
+{
+  "id": "FH-043U",
+  "patch": {
+    "ownerAction": "waiting"
+  },
+  "append": {
+    "detail": "\n\nOWNER RULING 2026-12-22 21:21Z (card \"Mark as waiting on a partner\"): this Hunts row waits on a real pilot partner (a business, district or operator saying yes). It stays open as work but is owner-gated, not build work, until a partner is named."
+  },
+  "wave": "W7"
+}
