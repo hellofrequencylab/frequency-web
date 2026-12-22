@@ -1,0 +1,17 @@
+{
+  "id": "SCAN-1544",
+  "patch": {
+    "status": "done",
+    "closed": "2026-12-22",
+    "verify": {
+      "kind": "cmd",
+      "cmd": "node scripts/probes/scan-1544-nocturne-preview-inert.mjs",
+      "checked": "2026-12-22",
+      "evidence": "Fails on main, passes after. The Nocturne accent preview iframe is inert and aria-hidden, so keyboard focus and screen readers stay out of the scaled sample site."
+    }
+  },
+  "append": {
+    "detail": "\n\nFIXED 2026-12-22: The Nocturne accent preview iframe is inert and aria-hidden, so keyboard focus and screen readers stay out of the scaled sample site."
+  },
+  "wave": "W7"
+}
