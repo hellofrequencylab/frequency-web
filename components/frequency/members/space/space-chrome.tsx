@@ -167,7 +167,7 @@ export function FqSpaceChrome({
             <div
               className="fqs-cover-img"
               // Decorative: the Space name is the heading below, so the photo is hidden from screen
-              // readers rather than announced as an image with no name (axe role-img-alt, SCAN-1650).
+              // readers rather than announced as an image with no name (axe role-img-alt, SCAN-1656).
               aria-hidden="true"
               style={coverStyle}
             />

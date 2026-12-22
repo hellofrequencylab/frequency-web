@@ -1,4 +1,4 @@
-// SCAN-1650: three public-page controls whose accessible name did not match what a person sees
+// SCAN-1656: three public-page controls whose accessible name did not match what a person sees
 // (found by the 2026-12-22 production axe pass, SCAN-1032). Fails while any of them regresses.
 import { readFileSync } from 'node:fs'
 const bad = []
@@ -13,4 +13,4 @@ const seg = studio.match(/<button[^>]*className="cs-seg"[^>]*>/)
 if (!seg) bad.push('create-space-studio.tsx: the step segment button is gone; re-point this probe')
 else if (!/aria-label=\{`\$\{seg\.short\}/.test(seg[0])) bad.push('create-space-studio.tsx: each step segment name must start with its visible text (seg.short)')
 if (bad.length) { console.error(bad.join('\n')); process.exit(1) }
-console.log('SCAN-1650 ok: Space cover hidden, QR button and step segments named by what they show')
+console.log('SCAN-1656 ok: Space cover hidden, QR button and step segments named by what they show')

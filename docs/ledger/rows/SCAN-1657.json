@@ -1,5 +1,5 @@
 {
-  "id": "SCAN-1651",
+  "id": "SCAN-1657",
   "title": "Links in course and Discover prose show more than colour, and four public spots reach 4.5:1 contrast",
   "lane": "hygiene",
   "priority": "P3",
@@ -12,7 +12,7 @@
   "detail": "FOUND 2026-12-22 on frequencylocal.com, signed out, at 390 and 1440. (1) Links inside .dd-prose on every sampled course week page (/courses/*/week-1: launch-101, launch-102, host-foundations, co-host-apprenticeship, circle-formats, the-business-of-community-101) differ from the text around them by colour only (axe link-in-text-block, WCAG 1.4.1). (2) Serious contrast hits under the core theme: the Space join card eyebrow .fqs-join > .fqs-card-k (/spaces/hq/help, /spaces/shearkarma/contact), the Discover practice feature pills .feats > i (/discover/practices/daily-walk, act-of-service), a .rounded-xl block on /spotlight/frequency and a tag on /spaces/nutrithryv. All fixes are CSS in app/themes/frequency, which the owner rule (2026-12-10) says not to modify without his say, so this waits on Daniel. Theme-owned hits (Copper Armory, Daniel Tyack private theme, the New World theme preview, Morocco Bahja Tours body copy) are left to those themes.",
   "verify": {
     "kind": "cmd",
-    "cmd": "node scripts/probes/SCAN-1651.mjs",
+    "cmd": "node scripts/probes/SCAN-1657.mjs",
     "note": "Fails until a .dd-prose link rule draws an underline. The contrast spots are listed in the detail and need a rendered axe re-check when the owner allows the theme edit."
   },
   "wave": "W7"
