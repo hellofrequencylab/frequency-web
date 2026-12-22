@@ -3,7 +3,6 @@
 // warns when one has no build_items row (a page with no row stays closed).
 // A page here must carry LINK_ONLY_ROBOTS, call buildGate and be in PRIVATE_PAGES (lib/how/brief-events.ts);
 // it must never be in app/sitemap.ts or the site nav.
-import { chapters as ownershipChapters } from './ownership/chapters'
 import type { PrivatePage } from '@/lib/how/brief-events'
 
 export interface BuildPage {
@@ -66,13 +65,12 @@ export const BUILD_PAGES: BuildPage[] = [
   },
   {
     href: '/build/founding',
-    kicker: 'The Fifth Seat',
-    title: 'Founding plan',
-    summary: 'The invitation, the business plans, community ownership and a seasonal calculator.',
+    kicker: 'Ownership proposal',
+    title: 'The Fifth Seat',
+    summary: 'What if we owned Frequency together? One $25 seat, one vote and the fifth seat on the board, with the money each season and the launch plan.',
     image: '/brand/frequency/photos/day-meditation-circle.jpg',
     imageAlt: 'Neighbors in an outdoor meditation circle',
   },
-  ...ownershipChapters,
   {
     href: '/build/governance/coo',
     kicker: 'Held by Emily Rajcic',

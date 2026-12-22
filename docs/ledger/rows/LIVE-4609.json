@@ -1,0 +1,20 @@
+{
+  "id": "LIVE-4609",
+  "title": "The Fifth Seat is one simple library page: Founding and Ownership merged",
+  "lane": "live",
+  "priority": "P2",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "app/(brief)/build/founding/page.tsx",
+    "ref": "Owner 2026-12-22: \"combine Founding and Ownership\", \"combine and condense those\", \"Make this the simplest program possible. It's called the Fifth Seat.\""
+  },
+  "detail": "FOUND 2026-12-22: the library told the Fifth Seat twice, in the Founding plan and in four Ownership chapters (three rings, Keeper Share, Stewards, units, Commons ratchet, Community Shares), and the owner found the second telling abstract and confusing. Fix (ADR-2031): /build/founding is the one page. It opens with 'What if we owned Frequency together?', then How it works (one $25 seat, one vote, 25% owned together), the First 500 with three steps, the five board seats with the fifth chosen by seatholders and the Council's guard in two lines, the season calculator (reserve first, then 25 back in / 40 team / 25 seatholders / 10 Care), the launch timeline, questions, and the team's open decisions folded at the end. The per-share picker and the business bundle calculator are gone: one seat per person. The words live in platform_settings build_founding_v2 (v1 kept). The four Ownership routes are deleted and redirect to /build/founding; their build_items rows are removed. Print replaces the stale PDF link.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/live-4609-fifth-seat-one-page.mjs",
+    "note": "Passes once the Ownership chapters are gone and redirect to /build/founding, the page reads build_founding_v2 with five board seats, has the six sections in order and no per-share or business calculators, and the library lists the Fifth Seat once."
+  },
+  "closed": "2026-12-22",
+  "wave": "W7"
+}

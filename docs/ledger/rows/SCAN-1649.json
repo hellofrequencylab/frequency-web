@@ -6,14 +6,14 @@
   "size": "XS",
   "status": "done",
   "source": {
-    "file": "app/(brief)/build/ownership/chapters.ts",
+    "file": "app/(brief)/build/founding/page.tsx",
     "ref": "12-21 validation scan of the ChatGPT Fifth Seat pages (#6633, #6634, #6637); Daniel picked 'Neutral previews' 2026-12-21 15:04Z"
   },
-  "detail": "FOUND 2026-12-21: the four /build/ownership pages lock their bodies behind buildGate and are noindex, but their static metadata (title, description, Open Graph) still went to anyone with the link, so a pasted link unfurled lines like 'Members would own a fifth together and vote on how to use their share of profits' and 'calculate a possible refund' with none of the in-page 'Proposal' and no-guaranteed-return context. Owner ruling 2026-12-21: neutral previews. chapterMetadata now publishes 'The Fifth Seat · Frequency library' and 'A private chapter in the Frequency library. Open it with your invite.' for every chapter; pages and their images are unchanged.",
+  "detail": "FOUND 2026-12-21: the four /build/ownership pages lock their bodies behind buildGate and are noindex, but their static metadata (title, description, Open Graph) still went to anyone with the link, so a pasted link unfurled lines like 'Members would own a fifth together and vote on how to use their share of profits' and 'calculate a possible refund' with none of the in-page 'Proposal' and no-guaranteed-return context. Owner ruling 2026-12-21: neutral previews. chapterMetadata now publishes 'The Fifth Seat · Frequency library' and 'A private chapter in the Frequency library. Open it with your invite.' for every chapter; pages and their images are unchanged. RETIRED 2026-12-22 by owner ruling (ADR-2031, LIVE-4609): \"combine Founding and Ownership\" and \"combine and condense those\". The four Ownership chapters were merged into the one Fifth Seat page at /build/founding and deleted; their URLs redirect there. The original probe read files that no longer exist, so the row now checks that the retirement holds and that the surviving page keeps the neutral preview this row set.",
   "verify": {
     "kind": "cmd",
-    "cmd": "node scripts/probes/scan-1649-fifth-seat-previews.mjs",
-    "note": "Passes once chapter previews carry no chapter summary."
+    "cmd": "node scripts/probes/retired-by-ruling.mjs SCAN-1649",
+    "note": "Passes while ADR-2031 is on record and the one Fifth Seat page (/build/founding) keeps a neutral link preview: no chapter words, no amounts."
   },
   "closed": "2026-12-21",
   "wave": "W7"

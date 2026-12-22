@@ -766,6 +766,10 @@ const nextConfig: NextConfig = {
       { source: '/how', destination: '/build/how', permanent: true },
       { source: '/facilities', destination: '/build/facilities', permanent: true },
       { source: '/lab', destination: '/build/lab', permanent: true },
+      // The four Ownership chapters merged into the one Fifth Seat page (owner 2026-12-22). Temporary: the
+      // destination keeps its own invite gate.
+      { source: '/build/ownership', destination: '/build/founding', permanent: false },
+      { source: '/build/ownership/:path*', destination: '/build/founding', permanent: false },
       { source: '/feel-less-awkward-in-groups', destination: '/how-to-be-more-social', permanent: true },
       { source: '/find-like-minded-people', destination: '/friendship-as-an-adult', permanent: true },
       { source: '/host-a-recurring-gathering', destination: '/how-to-build-community', permanent: true },

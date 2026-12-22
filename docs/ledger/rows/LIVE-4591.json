@@ -1,0 +1,18 @@
+{
+  "id": "LIVE-4591",
+  "patch": {
+    "source": {
+      "file": "app/(brief)/build/founding/page.tsx",
+      "ref": "Moved 2026-12-22: the Ownership pages merged into the one Fifth Seat page (ADR-2031, LIVE-4609)."
+    },
+    "verify": {
+      "kind": "cmd",
+      "cmd": "node scripts/probes/retired-by-ruling.mjs LIVE-4591",
+      "note": "Passes while ADR-2031 is on record, the Ownership pages stay merged into /build/founding (routes gone, redirect in place) and that page keeps its invite gate and noindex."
+    }
+  },
+  "append": {
+    "detail": " MERGED 2026-12-22 (ADR-2031, LIVE-4609): the /build/ownership pages this row built were folded into the one Fifth Seat page at /build/founding on the owner's ruling, and their routes redirect there. Its grep probe read a file that no longer exists, so the row now checks that the merge holds."
+  },
+  "wave": null
+}
