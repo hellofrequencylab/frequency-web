@@ -34,7 +34,8 @@ import { envFlag } from '@/lib/env/string'
 import { log } from '@/lib/log'
 import { palette } from '@/lib/theme/palette'
 import { buildNeedsYou, type NeedsYouPerson, type NeedsYouSpaceInput, type NeedsYouTagInput } from './needs-you-core'
-import { buildTodayDigest, pickDigestRecipients, type TodayDigest } from './today-digest-core'
+import { buildTodayDigest, pickDigestRecipients, requestAnswer, type AnsweredRequest, type RequestRow, type TodayDigest } from './today-digest-core'
+import { plansPlaceHref } from '@/lib/calendar/plans-place'
 import { OPEN_TASK_STATUSES } from '@/lib/crm/tasks-core'
 
 const BASE_URL = process.env.NEXT_PUBLIC_APP_URL ?? 'https://frequencylocal.com'
@@ -78,6 +79,7 @@ type Query = PromiseLike<{ data: unknown[] | null; error: { message: string } | 
   eq: (c: string, v: string) => Query
   is: (c: string, v: null) => Query
   in: (c: string, v: readonly string[]) => Query
+  or: (f: string) => Query
   limit: (n: number) => Query
 }
 const loose = (admin: Admin) => admin as unknown as { from: (t: string) => { select: (c: string) => Query } }
@@ -165,6 +167,68 @@ async function readNoticeChunk(admin: Admin, profileIds: string[], now: Date, ta
   }
 }
 
+/**
+ * LIVE-3994: the Feature requests each recipient filed that were answered in the last NOTE_WINDOW_MS (one
+ * digest ago): accepted (with who owns it), not now, or won't do. Read in one pass over the requests these
+ * people filed. A failed read answers empty: the digest still goes, it just leaves the answers out.
+ */
+async function readAnsweredRequests(admin: Admin, profileIds: string[], now: Date, people: Record<string, NeedsYouPerson>, slugOf: Map<string, string>): Promise<Map<string, AnsweredRequest[]>> {
+  const out = new Map<string, AnsweredRequest[]>()
+  if (profileIds.length === 0) return out
+  const sinceMs = now.getTime() - NOTE_WINDOW_MS
+  const since = new Date(sinceMs).toISOString()
+  try {
+    const db = loose(admin)
+    const rows: Record<string, unknown>[] = []
+    for (let i = 0; i < profileIds.length; i += NOTICE_CHUNK) {
+      const { data, error } = await db
+        .from('space_plans')
+        .select('id, space_id, title, created_by, owner_profile_id, accepted_at, archived_at, status')
+        .eq('target_kind', 'feature')
+        .in('created_by', profileIds.slice(i, i + NOTICE_CHUNK))
+        .or(`accepted_at.gte.${since},archived_at.gte.${since}`)
+        .limit(2000)
+      if (error) {
+        log.warn('work.today_digest.requests_failed', { db_error: error.message })
+        return out
+      }
+      rows.push(...((data ?? []) as Record<string, unknown>[]))
+    }
+    // A declined request's Space may have no other work, so it is not in the run's Space list: read its slug.
+    const missing = [...new Set(rows.map((r) => String(r.space_id)).filter((id) => !slugOf.has(id)))]
+    if (missing.length) {
+      const { data } = await db.from('spaces').select('id, slug').in('id', missing.slice(0, 1000))
+      for (const sp of (data ?? []) as { id: string; slug: string }[]) slugOf.set(String(sp.id), String(sp.slug))
+    }
+    for (const r of rows) {
+      const row: RequestRow = {
+        id: String(r.id),
+        title: String(r.title ?? 'Your request'),
+        createdBy: (r.created_by as string | null) ?? null,
+        ownerProfileId: (r.owner_profile_id as string | null) ?? null,
+        acceptedAt: (r.accepted_at as string | null) ?? null,
+        archivedAt: (r.archived_at as string | null) ?? null,
+        status: (r.status as string | null) ?? null,
+      }
+      const answer = requestAnswer(row, sinceMs)
+      const slug = slugOf.get(String(r.space_id))
+      if (!answer || !row.createdBy || !slug) continue
+      const list = out.get(row.createdBy) ?? []
+      list.push({
+        planId: row.id,
+        title: row.title,
+        answer,
+        ownerName: answer === 'accepted' && row.ownerProfileId ? people[row.ownerProfileId]?.name ?? null : null,
+        href: plansPlaceHref(slug, { plan: row.id }),
+      })
+      out.set(row.createdBy, list)
+    }
+  } catch (err) {
+    log.warn('work.today_digest.requests_failed', { error: err instanceof Error ? err.message : String(err) })
+  }
+  return out
+}
+
 /** Who already has today's digest, from the send log (empty while the lifecycle cap is off, since nothing
  *  is logged then). A failed read answers empty: sendOne's own key still stops a second send. */
 async function sentToday(admin: Admin, now: Date): Promise<Set<string>> {
@@ -186,13 +250,13 @@ interface Composed {
 }
 
 /** One person's digest from the work already read, or null when there is nothing to say. Pure. */
-function composeFor(profileId: string, spaces: SpaceWork[], people: Record<string, NeedsYouPerson>, notices: { tags: NeedsYouTagInput[]; notes: number }): Composed | null {
+function composeFor(profileId: string, spaces: SpaceWork[], people: Record<string, NeedsYouPerson>, notices: { tags: NeedsYouTagInput[]; notes: number; answered: AnsweredRequest[] }): Composed | null {
   if (spaces.length === 0) return null
   const inputs = spaces.map((s) => ({ ...s.input, tags: notices.tags }))
   const model = buildNeedsYou({ spaces: inputs, people }, profileId, 'mine')
   const home = spaces.find((s) => model.sections.some((sec) => sec.rows.some((r) => r.space.id === s.input.space.id))) ?? spaces[0]
   const todayUrl = `${BASE_URL}/spaces/${home.input.space.slug}/settings/today`
-  const digest = buildTodayDigest(model, { quietNotes: notices.notes, baseUrl: BASE_URL, todayUrl })
+  const digest = buildTodayDigest(model, { quietNotes: notices.notes, baseUrl: BASE_URL, todayUrl, answeredRequests: notices.answered })
   return digest ? { digest, todayUrl } : null
 }
 
@@ -303,7 +367,8 @@ export async function runTodayDigests(
     const recipients = opts.only ? [...teamOf.keys()].filter((id) => id === opts.only) : [...teamOf.keys()]
     out.candidates = recipients.length
     const notices = await readNotices(admin, recipients, now)
-    const noticesOf = (id: string) => ({ tags: notices.tags.get(id) ?? [], notes: notices.notes.get(id) ?? 0 })
+    const answered = await readAnsweredRequests(admin, recipients, now, people, new Map(spaces.map((s) => [s.id, s.slug])))
+    const noticesOf = (id: string) => ({ tags: notices.tags.get(id) ?? [], notes: notices.notes.get(id) ?? 0, answered: answered.get(id) ?? [] })
     const spacesOf = (id: string) => [...(teamOf.get(id) ?? [])].flatMap((sid) => (bySpace.has(sid) ? [bySpace.get(sid)!] : []))
 
     // Compose everyone first (no reads: the work is already in hand), so the cap is spent only on people
