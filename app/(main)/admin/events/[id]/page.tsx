@@ -22,7 +22,7 @@ async function loadEvent(id: string) {
     .select(
       `id, title, slug, description, location, starts_at, ends_at, is_cancelled, price_cents,
        host:profiles!host_id ( id, display_name, handle ),
-       scope:circles!scope_id ( id, name )`,
+       scope:circles!scope_circle_id ( id, name )`,
     )
     .eq('id', id)
     .maybeSingle()

@@ -1,0 +1,20 @@
+{
+  "id": "LIVE-4648",
+  "title": "Every event's admin edit page said \"That admin page isn't here\"",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "app/(main)/admin/events/[id]/page.tsx",
+    "ref": "Found on the signed-in production pass of 2026-12-22 (SCAN-1032): /admin/events/<id> for a real upcoming event."
+  },
+  "detail": "BEFORE: clicking an event on /admin/events (or in the admin event search) opened /admin/events/<id>, which answered \"That admin page isn't here\" for every event. The page reads the event with the service client and embeds its circle as circles!scope_id, but events.scope_id has no foreign key in production (the typed column scope_circle_id carries events_scope_circle_id_fkey), so PostgREST refused the whole select, the read came back null and the page called notFound(). FIX: the embed follows scope_circle_id, the real foreign key, so the read returns the event and its circle name. The probe checks every embed hint in that read against the events foreign keys in lib/database.types.ts; it fails on main and passes here. Production check after deploy: open /admin/events and click an upcoming event.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-4648.mjs",
+    "note": "The admin event page's embeds all follow real foreign keys."
+  },
+  "closed": "2026-12-22",
+  "wave": "W7"
+}
