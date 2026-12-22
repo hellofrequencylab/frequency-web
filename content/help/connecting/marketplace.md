@@ -4,7 +4,7 @@ description: Shop the community Market, swap and share in Classifieds, find hous
 category: connecting
 order: 11
 published: 2026-06-06
-updated: 2026-11-18
+updated: 2026-12-22
 audience: member
 featureKeys: [marketplace]
 keywords: [market, shop, classifieds, housing, roommates, sell something, orders, message seller]
@@ -53,6 +53,7 @@ Anything you buy shows up in **Orders**, under **You** in the top menu.
 
 - If an order has items from more than one seller, you pay once and each seller's items are listed under their name. Each seller sends their own, so things can arrive separately.
 - If something has to be shipped, checkout asks for a delivery address. A Journey or a download does not ask.
+- A download you bought sits on its order in **Orders**. The link in your receipt email works for 7 days. After that, open **Orders** and tap **Download** for a fresh link. If you bought as a guest, sign in with the email you paid with and the order is there.
 - **Reviews** on a Market listing or a Journey come from people who bought it.
 
 ### Message a seller about an order
