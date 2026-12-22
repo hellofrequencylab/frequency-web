@@ -34,15 +34,8 @@ export default async function OnAirPage({
   // The session is a full-page takeover from the first screen (ADR-229 P8):
   // entering Mindless means no app chrome at all. The Focus shell only hosts
   // the empty "adopt a practice first" state.
-  if (practices.length === 0) {
-  return (
-      <>
-        {/* header-ok: Focus takeover with no app chrome; the sr-only h1 only names the page */}
-        <h1 className="sr-only">Mindless</h1>
-        <MindlessEmpty />
-      </>
-    )
-  }
+  // MindlessEmpty's MemberHead already prints the page's one h1 ("Tune out.", SCAN-1548).
+  if (practices.length === 0) return <MindlessEmpty />
   const initialId =
     defaultPracticeId ?? practices.find((p) => !p.loggedToday)?.id ?? practices[0]?.id ?? ''
   return (
