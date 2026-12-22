@@ -94,7 +94,7 @@ Yes. Only a paying account takes money. Paid tickets, paid memberships, shop che
 
 ### Can customers spend a gift card code online?
 
-Yes, in your website's shop. A gift card code your Space sold works at checkout on any product page on your Space website: the buyer taps **Have a gift card?**, types the code, and its value comes off. They pay the rest by card (at least $0.50, the smallest card payment). The value comes off the code the moment checkout starts, and goes back on it if they walk away, the payment fails, or you refund the order in full. A partial refund keeps the gift card spent. Every online spend shows on the code at the gift card desk on your Orders tab, beside the ones you take by hand. A code only works at the Space that sold it, and a gift card cannot buy another gift card. Bookings still take gift cards by hand at the desk.
+Yes, in your website's shop. A gift card code your Space sold works at checkout on any product page on your Space website: the buyer taps **Have a gift card?**, types the code, and its value comes off. They pay the rest by card, so a code can cover all but the smallest amount a card can be charged. The value comes off the code the moment checkout starts, and goes back on it if they walk away, the payment fails, or you refund the order in full. A partial refund keeps the gift card spent. Every online spend shows on the code at the gift card desk on your Orders tab, beside the ones you take by hand. A code only works at the Space that sold it, and a gift card cannot buy another gift card. Bookings still take gift cards by hand at the desk.
 
 ### Who can take tips?
 
