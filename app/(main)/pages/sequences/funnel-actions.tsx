@@ -7,6 +7,7 @@ import {
   duplicateSequenceAction,
   deleteSequenceVersionAction,
 } from './builder-actions'
+import { Button } from '@/components/ui/button'
 
 // Per-row lifecycle controls for one custom Funnel, split out so Delete can
 // confirm first and every action shows a pending state. The reads + the Edit/Preview
@@ -62,14 +63,14 @@ export function FunnelRowActions({
 
       {confirming ? (
         <span className="inline-flex items-center gap-1.5">
-          <button
+          <Button
             type="button"
             disabled={isPending}
             onClick={() => startTransition(() => deleteSequenceVersionAction(slug))}
-            className="inline-flex items-center gap-1 rounded-control bg-danger px-2.5 py-1.5 text-meta font-semibold text-on-danger transition-colors hover:opacity-90 disabled:opacity-50"
+            variant="danger" size="xs"
           >
             <Trash2 className="h-3.5 w-3.5" /> Confirm
-          </button>
+          </Button>
           <button
             type="button"
             disabled={isPending}

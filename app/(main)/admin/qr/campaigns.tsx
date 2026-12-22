@@ -125,19 +125,19 @@ function CampaignRow({ campaign, codes, trailImportOpen }: { campaign: CampaignC
           {campaign.description && <p className="text-meta text-muted mt-0.5">{campaign.description}</p>}
         </div>
         <div className="flex shrink-0 items-center gap-1">
-          <button
+          <Button
             onClick={() => setEditing((v) => !v)}
-            className="inline-flex items-center gap-1 rounded-md border border-border px-2 py-1 text-meta text-muted hover:text-text hover:bg-surface-elevated transition-colors"
+            variant="secondary" size="xs"
           >
             <Pencil className="w-3 h-3" /> {editing ? 'Close' : 'Edit'}
-          </button>
-          <button
+          </Button>
+          <Button
             onClick={remove}
             disabled={pending}
-            className="inline-flex items-center gap-1 rounded-md border border-border px-2 py-1 text-meta text-muted hover:text-danger transition-colors disabled:opacity-60"
+            variant="dangerOutline" size="xs"
           >
             <Trash2 className="w-3 h-3" /> Delete
-          </button>
+          </Button>
         </div>
       </div>
       <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-meta text-muted">

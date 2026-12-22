@@ -146,26 +146,26 @@ function MarketingRow({ card, targets, qrConfig }: { card: MarketingCard; target
             >
               <Download className="w-3 h-3" /> SVG
             </a>
-            <button
+            <Button
               onClick={copy}
-              className="inline-flex items-center gap-1 rounded-md border border-border px-2 py-1 text-meta text-muted hover:text-text hover:bg-surface-elevated transition-colors"
+              variant="secondary" size="xs"
             >
               {copied ? <Check className="w-3 h-3 text-success" /> : <Copy className="w-3 h-3" />}
               {copied ? 'Copied' : 'Link'}
-            </button>
-            <button
+            </Button>
+            <Button
               onClick={() => setEditing((v) => !v)}
-              className="inline-flex items-center gap-1 rounded-md border border-border px-2 py-1 text-meta text-muted hover:text-text hover:bg-surface-elevated transition-colors"
+              variant="secondary" size="xs"
             >
               <Pencil className="w-3 h-3" /> {editing ? 'Close' : 'Edit'}
-            </button>
-            <button
+            </Button>
+            <Button
               onClick={remove}
               disabled={pending}
-              className="ml-auto inline-flex items-center gap-1 rounded-md border border-border px-2 py-1 text-meta text-muted hover:text-danger transition-colors disabled:opacity-60"
+              variant="dangerOutline" size="xs" className="ml-auto"
             >
               <Trash2 className="w-3 h-3" /> Delete
-            </button>
+            </Button>
           </div>
         </div>
       </div>
