@@ -1,0 +1,24 @@
+{
+    "id": "LIVE-4738",
+    "title": "The page editor loads without redrawing its section list",
+    "lane": "live",
+    "priority": "P3",
+    "size": "S",
+    "status": "done",
+    "source": {
+        "file": "components/entity-blocks/space-canvas/space-canvas-editor.tsx",
+        "ref": "App walk-through on a full local database, 2026-12-22."
+    },
+    "detail": "Each block sat as a list item directly inside another list item, which is invalid, so the browser and server disagreed and the editor redrew itself on load. The section names were also cut to the letter S.",
+    "verify": {
+        "kind": "grep-present",
+        "pattern": "ul className=\"space-y-1.5\"",
+        "paths": [
+            "components/entity-blocks/space-canvas/space-canvas-editor.tsx"
+        ],
+        "evidence": "Chrome, Sample Studio page editor on the sample preview, Dec 22",
+        "checked": "2026-12-22"
+    },
+    "closed": "2026-12-22",
+    "wave": "W7"
+}

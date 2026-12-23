@@ -181,7 +181,7 @@ export function tierCurriculumViews(
 export const CURRICULUM_LIMITS = { title: 80, blurb: 300, label: 80, href: 200, minSteps: 1, maxSteps: 12 } as const
 
 /** What an operator may change on one tier. */
-export interface CurriculumEdit {
+interface CurriculumEdit {
   title: string
   blurb: string
   steps: TrainingStep[]

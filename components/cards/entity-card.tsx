@@ -45,7 +45,7 @@ export function EntityCard({
   footer,
   coverAspect = 'video',
   dimmed = false,
-  wrapTitle = false,
+  wrapTitle = true,
 }: {
   href: string
   /** Avatar / icon chip — the visual anchor (inline, beside the title). */

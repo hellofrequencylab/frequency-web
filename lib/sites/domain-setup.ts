@@ -2,7 +2,7 @@
 import { parseSiteDomain } from './domain'
 import type { DomainStatus } from './vercel-domains'
 
-export const SITE_DOMAIN_SETUP_KEY = 'siteDomainSetup'
+const SITE_DOMAIN_SETUP_KEY = 'siteDomainSetup'
 export function readSiteDomainCandidate(preferences: unknown): string | null {
   if (!preferences || typeof preferences !== 'object' || Array.isArray(preferences)) return null
   const setup = (preferences as Record<string, unknown>)[SITE_DOMAIN_SETUP_KEY]

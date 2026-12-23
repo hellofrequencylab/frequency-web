@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import { Lock, Mail, Phone, Building2, MapPin, Globe, ScanText } from 'lucide-react'
+import { safeWebsite } from '@/lib/profiles/website'
 import type { LinkedContactCard } from '@/lib/connections/matching'
 
 const SOURCE_LABEL: Record<string, string> = {
@@ -33,7 +34,7 @@ export function PrivateContactPanel({ card, memberName }: { card: LinkedContactC
       label: [card.title, card.company].filter(Boolean).join(' · '),
     },
     card.city && { Icon: MapPin, label: card.city },
-    card.website && { Icon: Globe, label: card.website, href: card.website },
+    card.website && { Icon: Globe, label: card.website, href: safeWebsite(card.website)?.href },
   ].filter(Boolean) as { Icon: typeof Mail; label: string; href?: string }[]
 
   return (

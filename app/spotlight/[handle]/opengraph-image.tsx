@@ -21,7 +21,7 @@ export default async function Image({ params }: { params: Promise<{ handle: stri
   const name = data?.profile.display_name || (data ? `@${data.profile.handle}` : 'Spotlight')
   const isFallback = !data
 
-  return stageCardResponse({
+  const card = await stageCardResponse({
     kicker: 'Spotlight',
     cta: 'View',
     title: name,
@@ -31,4 +31,9 @@ export default async function Image({ params }: { params: Promise<{ handle: stri
     logoUrl: data?.profile.avatar_url ?? null,
     initials: data ? name.replace(/^@/, '').slice(0, 2).toUpperCase() : null,
   })
+  // Every other card sits on the CDN for a day and is served stale for a week (lib/og/deliver.ts). This one
+  // carries a person's name, bio and photo and must go when they unpublish, and nothing can expire a CDN copy
+  // from the publish switch, so no shared cache keeps it. A hidden page's blank card is not kept either.
+  card.headers.set('Cache-Control', 'public, max-age=0, must-revalidate')
+  return card
 }

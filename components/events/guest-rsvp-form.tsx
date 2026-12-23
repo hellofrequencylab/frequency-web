@@ -36,15 +36,20 @@ const CONFIRMATION = {
 
 export function GuestRsvpForm({
   eventId,
+  slug,
   isFull,
   note,
+  needsApproval,
 }: {
   eventId: string
+  slug?: string
   isFull?: boolean
   /** The sentence after "No account needed." A priced RSVP-mode event passes what is paid at the
    *  door; the free path leaves it and gets "Free to join." (LIVE-314). Ignored while the room
    *  is full, because the waitlist line is the one that matters then. */
   note?: string
+  /** The host says yes to each guest, so the button asks rather than promises (LIVE-4711). */
+  needsApproval?: boolean
 }) {
   const fieldId = useId()
   const [done, setDone] = useState(false)
@@ -66,6 +71,13 @@ export function GuestRsvpForm({
             <p className="text-meta">{CONFIRMATION.body}</p>
           </div>
         </div>
+        {slug && (
+          <div className="space-y-1">
+            <a className="inline-flex min-h-11 items-center font-semibold text-primary-strong underline"
+              href={`/events/${encodeURIComponent(slug)}/event.ics`}>Save the date to your calendar</a>
+            <p className="text-meta text-muted">This reminder does not confirm a seat. Check your email for your status.</p>
+          </div>
+        )}
         {/* The funnel's one next step (LIVE-801), under the confirmation. */}
         <FunnelNextStep moment="rsvp" />
       </div>
@@ -85,7 +97,7 @@ export function GuestRsvpForm({
             email: String(data.get('email') || ''),
             name: String(data.get('name') || ''),
             company: String(data.get('company') || ''),
-          })
+          }).catch(() => ({ ok: false as const, error: 'We could not confirm your request. Check your inbox before trying again.' }))
           if (result.ok) setDone(true)
           else setError(result.error)
         })
@@ -131,11 +143,13 @@ export function GuestRsvpForm({
             disables it while keeping the label the same width, which is the one thing a pending
             state must not change (INTERACTION-STATES §4 rule 3). */}
         <Button type="submit" loading={pending}>
-          {isFull ? 'Join the waitlist' : "I'm coming"}
+          {isFull ? 'Join the waitlist' : needsApproval ? 'Ask to join' : "I'm coming"}
         </Button>
         <p className="text-meta text-muted">
           No account needed.{' '}
-          {isFull ? 'The room is full, so this holds your place in line.' : (note ?? 'Free to join.')}
+          {isFull
+            ? 'The room is full, so this holds your place in line.'
+            : [needsApproval && 'The host says yes to each guest.', note ?? 'Free to join.'].filter(Boolean).join(' ')}
         </p>
       </div>
 

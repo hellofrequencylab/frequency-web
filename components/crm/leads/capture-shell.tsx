@@ -1,3 +1,4 @@
+import Link from 'next/link'
 import { FrequencyCaptureShell } from '@/components/frequency/site/pages/funnel/capture'
 
 // The shared chrome for a PUBLIC lead-capture surface (front doors 2 to 5): the eyebrow, title, line and
@@ -18,5 +19,15 @@ export function CaptureShell({
     <FrequencyCaptureShell eyebrow={eyebrow} title={title} description={description}>
       {children}
     </FrequencyCaptureShell>
+  )
+}
+
+/** The one door off a capture link that no longer works. The title already says what went wrong; this
+ *  keeps the visitor from landing on a card with nothing to press. */
+export function DeadLinkExit() {
+  return (
+    <Link href="/discover" className="btn fq-iri-btn">
+      See what&apos;s on near you
+    </Link>
   )
 }

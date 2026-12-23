@@ -3,7 +3,7 @@
 
 const ADDRESS = /^[^\s@,;<>"()[\]\\]+@[^\s@,;<>"()[\]\\]+\.[^\s@,;<>"()[\]\\]+$/
 
-export type TestRecipient = { ok: true; to: string; own: boolean } | { ok: false; error: string }
+type TestRecipient = { ok: true; to: string; own: boolean } | { ok: false; error: string }
 
 export function parseTestRecipient(raw: string | null | undefined, ownEmail: string | null): TestRecipient {
   const typed = (raw ?? '').trim()

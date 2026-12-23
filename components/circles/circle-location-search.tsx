@@ -117,9 +117,9 @@ export function CircleLocationSearch({
           value={q}
           onChange={(e) => setQ(e.target.value)}
           onFocus={() => results.length > 0 && setOpen(true)}
-          placeholder="Search a city to find circles nearby…"
-          aria-label="Search a city to find circles nearby"
-          className="w-full rounded-control border border-border bg-surface py-2.5 pl-9 pr-9 text-body-sm text-text placeholder:text-subtle focus:border-border-strong focus:outline-none focus:ring-2 focus:ring-border-strong/30"
+          placeholder="Search a city"
+          aria-label="Search a city to see the members and Circles near it"
+          className="input py-2.5 pl-10 pr-9"
         />
         {(loading || q) && (
           <span className="absolute right-3 top-1/2 -translate-y-1/2">

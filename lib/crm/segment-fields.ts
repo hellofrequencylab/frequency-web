@@ -25,7 +25,7 @@ import type { CustomFieldEntry, ValueType } from '@/lib/crm/import/types'
 import { type ActionResult, ok, fail } from '@/lib/action-result'
 
 /** The template cap. The column's check constraint holds the same number. */
-export const MAX_TEMPLATE_FIELDS = 20
+const MAX_TEMPLATE_FIELDS = 20
 /** How many templated segments a contact card evaluates. Each one is an audience resolve. */
 const MAX_TEMPLATED_SEGMENTS = 10
 const MAX_VALUE_LEN = 500
@@ -146,7 +146,7 @@ async function editorFor(spaceId: string): Promise<string | null> {
   return caps.canEditProfile ? profileId : null
 }
 
-export interface SegmentFieldTemplate {
+interface SegmentFieldTemplate {
   id: string
   name: string
   fieldKeys: string[]
@@ -173,7 +173,7 @@ export async function listSegmentFieldTemplates(spaceId: string): Promise<Segmen
   }
 }
 
-export interface ContactTemplateField extends CustomFieldEntry {
+interface ContactTemplateField extends CustomFieldEntry {
   /** The segments whose template asks for this field, by name. */
   segments: string[]
 }

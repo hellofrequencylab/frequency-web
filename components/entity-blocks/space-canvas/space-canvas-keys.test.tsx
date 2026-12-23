@@ -48,6 +48,13 @@ async function press(target: HTMLElement, key: string, init: KeyboardEventInit =
 }
 
 describe('Space page builder rail keys', () => {
+  it('keeps each block inside its own list, never an item directly in an item (LIVE-4738)', async () => {
+    await mount()
+    const items = Array.from(container.querySelectorAll('li'))
+    expect(items.length).toBeGreaterThan(1)
+    for (const li of items) expect(['OL', 'UL']).toContain(li.parentElement?.tagName)
+  })
+
   it('gives the rail one tab stop and walks it with the arrows', async () => {
     await mount()
     expect(tiles().map((t) => t.tabIndex)).toEqual([0, -1])

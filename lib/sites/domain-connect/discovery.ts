@@ -17,7 +17,7 @@ import { loadSigningKey } from './signer'
 
 const TIMEOUT_MS = 3000
 
-export interface DomainConnectSettings {
+interface DomainConnectSettings {
   providerName: string
   urlSyncUX: string
   urlAPI: string

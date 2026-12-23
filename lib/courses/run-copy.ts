@@ -6,7 +6,7 @@
 import type { RunSession } from './course-context'
 import { HOME_TZ } from '@/lib/time/home-zone'
 
-export interface RunDate {
+interface RunDate {
   /** Three-letter month, upper case: "JAN". */
   month: string
   /** Day of the month: "7". */

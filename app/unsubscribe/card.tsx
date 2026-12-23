@@ -57,7 +57,7 @@ export function ManageLink() {
         href="/settings#notifications"
         className={buttonClasses('primary', 'md')}
       >
-        Manage all preferences →
+        Manage all preferences
       </Link>
     </div>
   )

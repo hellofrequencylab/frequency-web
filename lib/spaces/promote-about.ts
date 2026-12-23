@@ -19,7 +19,7 @@ function withoutBody(bag: Record<string, unknown>): Record<string, unknown> | un
 }
 
 /** Lift the typed body of the blocks of one type (`about` or `story`). */
-export function takeBlockBody(layout: unknown, blockType: string): { body: string | null; layout: unknown } {
+function takeBlockBody(layout: unknown, blockType: string): { body: string | null; layout: unknown } {
   let body: string | null = null
   const take = (bag: unknown): bag is Record<string, unknown> => {
     if (!isRecord(bag) || typeof bag.body !== 'string' || !bag.body.trim()) return false
