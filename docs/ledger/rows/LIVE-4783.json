@@ -1,0 +1,24 @@
+{
+    "id": "LIVE-4783",
+    "title": "Shop item form says Saved when the save was refused",
+    "lane": "live",
+    "priority": "P1",
+    "size": "S",
+    "status": "done",
+    "source": {
+        "file": "app/(main)/spaces/[slug]/settings/shop/shop-actions.ts",
+        "ref": "App walk-through on a full local database, 2026-12-22."
+    },
+    "detail": "Losing access returned silently and the form said Saved, and a price under the floor threw the whole page to an error screen. The action now returns a plain message and the form shows it and keeps the typing.",
+    "verify": {
+        "kind": "grep-present",
+        "pattern": "itemSaveError",
+        "paths": [
+            "app/(main)/spaces/[slug]/settings/shop/shop-actions.ts"
+        ],
+        "evidence": "Found in the 2026-12-22 walk of the local preview.",
+        "checked": "2026-12-22"
+    },
+    "closed": "2026-12-22",
+    "wave": "W7"
+}
