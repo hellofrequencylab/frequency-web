@@ -505,3 +505,9 @@
 [data-design="frequency"] [data-kit="members"] .fqm-inbox-tools .fqm-find{height:40px;flex-basis:auto}
 @media (max-width:720px){[data-design="frequency"] [data-kit="members"] .fqm-find{flex-basis:100%}}
 }
+
+/* The find-and-filter row's box (kit-tools.tsx). Moved here from members-b.css, which only some bodies load,
+   so Journeys, Practices and Journal no longer lay their search pill flush against the next heading. */
+[data-design="frequency"] [data-kit="members"] .fqm-tools{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:24px}
+[data-design="frequency"] [data-kit="members"] .fqm-tools .fqm-end{margin-left:auto}
+@media (max-width:720px){[data-design="frequency"] [data-kit="members"] .fqm-tools .fqm-end{margin-left:0}}

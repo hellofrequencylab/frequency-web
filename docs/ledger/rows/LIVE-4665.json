@@ -1,0 +1,20 @@
+{
+  "id": "LIVE-4665",
+  "title": "Member page titles carry the design's serif accent, plus small polish from the visual walk",
+  "lane": "live",
+  "priority": "P2",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "components/templates/page-heading.tsx",
+    "ref": "owner 2026-12-23: \"Check for old designs, awkward layout, undeveloped styles and general polish\"; \"fix them\" (the missing accent titles)"
+  },
+  "detail": "FOUND 2026-12-23 walking about 70 member pages at 1440 in the owner's staff Chrome: the kit bodies (Feed, Circles, Spaces) set the last words of the head title in the design's serif italic, as design_handoff/frequency/templates/members/*.html does (\"Events near you.\"), but about 30 pages built on the shared PageHeading (Messages, Members, Around You, Spaces you run, Your codes and more) and the Events operator title were plain. Fix: PageHeading gains accentTitle(): a string title of two or more words sets its trailing proper-noun run (\"in North County San Diego\", \"Business Spaces\") or else its last word in <span class=\"serif\">; text content is unchanged; one-word titles (Settings, Rewards) stay plain; wizards and Focus pages opt out (accent={false} by default on FocusTemplate). Polish in the same pass: the Orders loading head now matches its page; /codes and /crew/card no longer put an icon inside the h1; button labels in house casing (Create a Space, Create a Channel, New Journey, Invite member, Edit profile); the .fqm-tools bar rules move from members-b.css (loaded only by some bodies) to members-ui.css so the Journeys, Practices and Journal search bar no longer sits flush on the heading. Space website themes untouched. Before and after screenshots in /mnt/project-files/consistency-2026-12-23/.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-4665.mjs",
+    "note": "Passes once PageHeading accents titles, the wizard stays plain, Events and utility heads accent, titles hold no icons, the Orders loading head matches, labels use house casing and .fqm-tools loads with the shell."
+  },
+  "closed": "2026-12-23",
+  "wave": "W7"
+}

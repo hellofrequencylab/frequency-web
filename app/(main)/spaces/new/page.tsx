@@ -31,7 +31,7 @@ import { claimedThemeIds } from '@/lib/theme/exclusives'
 // resolves to a (type, variant) the profile shell + the console both render.
 
 export const metadata = {
-  title: 'Create a space',
+  title: 'Create a Space',
   description: 'Stand up a space for your practice, business, or organization on Frequency.',
   // An authenticated compose surface, not a content page: keep it out of the index and answer
   // engines (it only redirects a signed-out crawler to /sign-in).
@@ -112,7 +112,7 @@ export default async function NewSpacePage({
     <FocusTemplate
       title={
         <>
-          Create a <span className="serif">space</span>
+          Create a <span className="serif">Space</span>
         </>
       }
       description="A home for your practice, business, or group. A few short steps, and you can change anything later."

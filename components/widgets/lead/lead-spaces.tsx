@@ -25,7 +25,7 @@ export async function LeadSpaces(): Promise<React.ReactElement | null> {
         title="You do not run a Space yet"
         description="A Space is your own home on Frequency for a practice, business, or organization: a profile, a public site, offerings, and a CRM. Create one and it shows up here to manage."
         ctaHref="/spaces/new"
-        ctaLabel="Create a space"
+        ctaLabel="Create a Space"
       />
     )
   }
