@@ -39,6 +39,35 @@ import { cn } from '@/lib/utils'
 //   active   this control is currently narrowing the set. Same shape, tinted.
 export type SelectTone = 'default' | 'active'
 
+/**
+ * How much chrome the select draws around itself. The same split `Input` makes in ./field.tsx.
+ *
+ *   boxed     the kit default: the `.input` well, the `mu-select` wrapper and the chevron.
+ *   seamless  NO chrome at all. The select is a fragment of a control that is already a box: a
+ *             filter band with its own border, fill and arrow, or a page that wears its own
+ *             palette (the Stage app library inside the member app). The container owns the
+ *             border, the radius, the fill, the padding and the arrow; the primitive contributes
+ *             the options and the states.
+ *
+ * WHY THIS IS A VARIANT AND NOT A CLASSNAME. A boxed select always carries `.input`, and under the
+ * members kit that class sets height, padding, radius, fill, font and colour from a three-class
+ * selector. A call site cannot take a class away through `cn()` (a plain join), so a container that
+ * draws its own well could only win by out-specifying the kit rule by rule. Those selects stayed
+ * hand-rolled for the reason the borderless inputs did before `Input` learned `seamless`.
+ *
+ * WHAT SEAMLESS DOES NOT OWN: the type role, the text colour, the arrow and the focus treatment. It
+ * renders the bare element with no wrapper and no chevron, so the container's own selectors keep
+ * matching it, and it leaves focus to the global `:focus-visible` ring or to the container.
+ * `tone` is a boxed-only axis and is ignored here.
+ */
+export type SelectVariant = 'boxed' | 'seamless'
+
+// The seamless state set: the fill is the container's, and error and disabled still read. A boxed
+// select says "this is wrong" with the kit's ring; a seamless one has no well to ring, so the value
+// takes the danger tone, exactly as a seamless `Input` does.
+const selectSeamless =
+  'bg-transparent aria-[invalid=true]:text-danger disabled:opacity-50 disabled:cursor-not-allowed'
+
 export const selectClasses = 'input'
 
 function selectWithTone(tone: SelectTone): string {
@@ -80,29 +109,41 @@ export interface SelectProps extends SelectHTMLAttributes<HTMLSelectElement> {
   wrapperClassName?: string
   /** The resting palette. `active` tints a filter chip that is currently narrowing the set. */
   tone?: SelectTone
+  /** `seamless` draws no chrome: for a select inside a container that is already the box. */
+  variant?: SelectVariant
 }
 
 export const Select = forwardRef<HTMLSelectElement, SelectProps>(function Select(
-  { options, emptyLabel, className, wrapperClassName, children, tone = 'default', ...props },
+  { options, emptyLabel, className, wrapperClassName, children, tone = 'default', variant = 'boxed', ...props },
   ref,
 ) {
+  const items = (
+    <>
+      {emptyLabel !== undefined ? <option value="">{emptyLabel}</option> : null}
+      {options?.map((option) => {
+        const o = typeof option === 'string' ? { value: option, label: option } : option
+        return (
+          <option
+            key={o.value}
+            value={o.value}
+            disabled={typeof option === 'string' ? undefined : option.disabled}
+          >
+            {o.label}
+          </option>
+        )
+      })}
+      {children}
+    </>
+  )
+  // Seamless is the bare element: no wrapper and no chevron, so the container that owns the box
+  // still selects it as its own child and draws (or keeps) the arrow.
+  if (variant === 'seamless') {
+    return <select ref={ref} className={cn(selectSeamless, className)} {...props}>{items}</select>
+  }
   return (
     <span className={cn('mu-select', tone === 'active' && 'mu-active', wrapperClassName)}>
       <select ref={ref} className={cn(selectWithTone(tone), className)} {...props}>
-        {emptyLabel !== undefined ? <option value="">{emptyLabel}</option> : null}
-        {options?.map((option) => {
-          const o = typeof option === 'string' ? { value: option, label: option } : option
-          return (
-            <option
-              key={o.value}
-              value={o.value}
-              disabled={typeof option === 'string' ? undefined : option.disabled}
-            >
-              {o.label}
-            </option>
-          )
-        })}
-        {children}
+        {items}
       </select>
       {/* Decorative: the control is already named by its label, and the chevron is the arrow the
           UA would have drawn. `pointer-events-none` so the whole box still opens the picker.

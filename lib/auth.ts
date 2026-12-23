@@ -119,16 +119,26 @@ export type ViewerProfileRow = Pick<
  * crew+ reads in-region", `auth_user_id = auth.uid()`), so the session client suffices
  * and no service-role bypass is needed for the most-trafficked read in the app.
  */
-export const getCachedViewerProfile = cache(actionScoped(async (): Promise<ViewerProfileRow | null> => {
+export const getCachedViewerProfile = cache(actionScoped(async (): Promise<ViewerProfileRow | null> => (await readViewerProfile()).row))
+
+/**
+ * True when the viewer's row could not be READ, which is not the same as having none. The shell sends a
+ * member with no row to /onboarding, so a brief database error used to march an existing member into
+ * sign-up (LIVE-4811).
+ */
+export const viewerProfileUnreadable = async (): Promise<boolean> => (await readViewerProfile()).failed
+
+const readViewerProfile = cache(actionScoped(async (): Promise<{ row: ViewerProfileRow | null; failed: boolean }> => {
   const user = await getCachedUser()
-  if (!user) return null
+  if (!user) return { row: null, failed: false }
   const supabase = await createClient()
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from('profiles')
     .select(VIEWER_PROFILE_COLUMNS)
     .eq('auth_user_id', user.id)
     .maybeSingle()
-  return (data as ViewerProfileRow | null) ?? null
+  if (error) console.error('[auth] viewer profile unreadable:', error.message)
+  return { row: (data as ViewerProfileRow | null) ?? null, failed: !!error }
 }))
 
 /**

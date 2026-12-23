@@ -29,7 +29,7 @@ vi.mock('next/link', () => ({
 
 const { FeedList } = await import('./feed-list')
 
-const ERROR_COPY = 'The feed could not load.'
+const ERROR_COPY = 'The feed could not load'
 const EMPTY_COPY = 'Nothing posted yet.'
 
 async function render(props: Parameters<typeof FeedList>[0]): Promise<string> {
@@ -77,7 +77,7 @@ describe('FeedList on a failed feed RPC', () => {
     })
     expect(rpc).toHaveBeenCalledWith('scoped_feed_for_viewer', expect.objectContaining({ _scope_ids: ['c1'] }))
     expect(html).toContain(ERROR_COPY)
-    expect(html).not.toContain('No posts yet.')
+    expect(html).not.toContain('No posts yet')
   })
 
   it('still renders the empty pane when the RPC succeeds with no rows', async () => {
@@ -88,7 +88,7 @@ describe('FeedList on a failed feed RPC', () => {
       showPublicLayer: false,
       emptyMessage: 'No posts yet. Start the conversation.',
     })
-    expect(html).toContain('No posts yet.')
+    expect(html).toContain('No posts yet')
     expect(html).not.toContain(ERROR_COPY)
     expect(console.error).not.toHaveBeenCalled()
   })

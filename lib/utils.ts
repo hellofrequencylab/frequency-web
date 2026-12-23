@@ -136,3 +136,14 @@ export function eventDateBadge(iso: string): { month: string; day: number } {
     day: d.getUTCDate(),
   }
 }
+
+/** A real instant (saved at, sent at, scheduled for) in the reader's own clock: "Dec 22, 2026, 4:05 PM". Event
+ *  times are wall clock and never come through here (formatEventWhen). */
+export function formatStamp(iso: string | number | Date): string {
+  return new Date(iso).toLocaleString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' })
+}
+
+/** The day alone of a real instant: "Dec 22, 2026". */
+export function formatStampDay(iso: string | number | Date): string {
+  return new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+}
