@@ -5,6 +5,8 @@ import { AdminTemplate } from '@/components/templates'
 import { PageModules } from '@/components/widgets/page-modules'
 import { GrowthPrivatePages } from '@/components/widgets/growth/private-pages'
 
+export const metadata = { title: 'Growth · Admin' }
+
 // GROWTH, the growth engine's operator home as a single DASHBOARD (ADR-233 IA). Module-driven
 // (ADR-270/294): the page composes the AdminTemplate header, then renders <PageModules>, which lays out
 // the deal pipeline, the Manage grid (one card per

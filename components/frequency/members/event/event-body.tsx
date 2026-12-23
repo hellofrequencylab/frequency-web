@@ -1,3 +1,4 @@
+import { ChevronLeft } from 'lucide-react'
 import Link from 'next/link'
 import type { ReactNode } from 'react'
 import '@/app/themes/active/members-b'
@@ -95,8 +96,9 @@ export function FqEventBody({
   return (
     <>
       {structuredData}
-      <Link className="meta fqm-back" href="/events">
-        ← Back to Events
+      <Link className="mu-back fqm-back" href="/events">
+        <ChevronLeft aria-hidden />
+        Events
       </Link>
 
       <div className="fqm-notices">{notices}</div>

@@ -4,6 +4,8 @@ import { DashboardTemplate } from '@/components/templates'
 import { PageModules } from '@/components/widgets/page-modules'
 import { getCurrentSeason } from '@/lib/seasons'
 
+export const metadata = { title: 'Season challenges' }
+
 // Season Challenges — the season's bonus-zap challenges, grouped by difficulty above one KPI band.
 // The interior is module-driven (ADR-270/294): the season block self-fetches the viewer's challenge
 // progress and an operator can arrange it (Settings ▾ → Page → Layout). The page keeps only its auth

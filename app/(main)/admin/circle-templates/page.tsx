@@ -12,6 +12,8 @@ import { MasterSwitch } from '@/components/admin/circle-templates/master-switch'
 import { ActiveToggle, ReorderControls } from '@/components/admin/circle-templates/row-controls'
 import { PILLAR_ORDER, PILLAR_LABEL } from '@/components/admin/circle-templates/pillar-label'
 
+export const metadata = { title: 'Circle templates · Admin' }
+
 // Circle Templates — the operator catalog of the twelve Starter Circle blueprints.
 // AdminTemplate shell (PAGE-FRAMEWORK §8.1): the global master switch on top, then a
 // DataTable per Pillar (Mind / Body / Spirit / Expression order). Each row carries the

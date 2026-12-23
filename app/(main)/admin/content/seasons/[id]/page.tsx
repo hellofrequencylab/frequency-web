@@ -15,6 +15,8 @@ import { SeasonEditor } from './season-editor'
 import { AssignJourneyToSeason } from './assign-journey'
 import { StateBadge } from '../state-badge'
 
+export const metadata = { title: 'Season · Admin' }
+
 // The Season Composer — the no-SQL surface where an operator composes a whole season.
 // Detail template (PAGE-FRAMEWORK §8.1): the season as the entity, an editable identity
 // + lifecycle band up top, and the drill-down to its Journeys below (each a link out to

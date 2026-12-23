@@ -6,6 +6,8 @@ import { buttonClasses } from '@/components/ui/button'
 import { NEW_WORLD_FONT_CLASS } from '@/components/sites/new-world-fonts'
 import { NewWorldLayoutFrames } from '@/components/spotlight/new-world-layouts-acceptance'
 
+export const metadata = { title: 'New World Spotlight layouts · Admin' }
+
 export const dynamic = 'force-dynamic'
 
 // NEW WORLD SPOTLIGHT LAYOUTS (BLD-214C; the handoff's "Spotlight Layouts" acceptance screen). Staff only. The six link-page

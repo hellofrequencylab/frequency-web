@@ -38,9 +38,9 @@ const TABS = [
   ['rooms', 'Rooms'],
 ] as const
 
+// Unread is a filter above, so the order offers only what the filter cannot do.
 const SORTS = [
   ['latest', 'Latest'],
-  ['unread', 'Unread'],
   ['az', 'A to Z'],
 ] as const
 
@@ -55,7 +55,6 @@ export function InboxList({ threads, activeKey, unreadCount = 0 }: { threads: Th
       .filter((t) => tab === 'all' || (tab === 'unread' ? t.unread > 0 : tab === 'rooms' ? t.kind === 'room' : t.kind !== 'room'))
       .filter((t) => !q || `${t.name} ${t.preview}`.toLowerCase().includes(q))
     if (sort === 'az') return [...rows].sort((a, b) => a.name.localeCompare(b.name))
-    if (sort === 'unread') return [...rows].sort((a, b) => (b.unread > 0 ? 1 : 0) - (a.unread > 0 ? 1 : 0) || a.order - b.order)
     return [...rows].sort((a, b) => a.order - b.order)
   }, [threads, tab, sort, q])
 
