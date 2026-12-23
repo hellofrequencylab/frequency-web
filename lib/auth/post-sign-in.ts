@@ -40,7 +40,7 @@ import {
 //      (PROG-GD5).
 // The two landings are recoveries for a cookie-less arrival; the caller decides precedence.
 
-export interface PostSignInResult {
+interface PostSignInResult {
   /** A live event's page when a just-claimed seat is happening now, else null. */
   seatLanding: string | null
   /** The welcome of a Journey a just-claimed order enrolled in, else null. */

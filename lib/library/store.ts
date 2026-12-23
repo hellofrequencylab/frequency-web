@@ -168,7 +168,7 @@ type LibraryQuery = {
   pageSize?: number
 }
 
-export type LibraryPage = { items: LibraryGalleryItem[]; total: number }
+type LibraryPage = { items: LibraryGalleryItem[]; total: number }
 
 /** Asset ids that belong to a collection (membership lookup for the collection filter). */
 async function collectionAssetIds(collectionId: string): Promise<string[]> {

@@ -98,7 +98,7 @@ export const MEGA_THEMES: readonly MegaThemeDef[] = [
  *  already exists and never saved a theme keeps reading as Frequency (lib/theme/existing-sites-keep-their-theme.test.ts). */
 export const NEW_SPACE_THEME: MegaThemeId = 'new-world'
 
-export interface MegaThemeChoice {
+interface MegaThemeChoice {
   /** The theme the owner picked, or null when they never did. */
   theme: MegaThemeId | null
   niche: MegaNicheId | null

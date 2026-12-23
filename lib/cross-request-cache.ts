@@ -61,7 +61,7 @@ type ChromeCacheTag = (typeof CHROME_CACHE_TAGS)[keyof typeof CHROME_CACHE_TAGS]
  *  the same for every visitor and changes only when its owner saves, so it fits this seam's rule. The
  *  owner's write paths call `invalidateCacheTag(siteCacheTag(slug))` beside the write
  *  (lib/sites/site-cache.ts). Keyed on the normalized slug, the one key both site routes resolve. */
-export type SiteCacheTag = `site:${string}`
+type SiteCacheTag = `site:${string}`
 
 /** The tag a Space website's cached reads (and so its ISR pages) carry. */
 export function siteCacheTag(slug: string): SiteCacheTag {

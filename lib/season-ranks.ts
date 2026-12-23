@@ -123,7 +123,7 @@ export function rankForCompletion(journeysFinished: number): SeasonRank {
   return 'ghost'
 }
 
-export type RankDef = typeof SEASON_RANKS[number]
+type RankDef = typeof SEASON_RANKS[number]
 
 /** Progress toward the next rank from a journeys-finished count — the one
  *  calculation every "climbing to the next tier" bar reads from. `pct` is

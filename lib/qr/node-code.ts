@@ -58,7 +58,7 @@ function safeEqual(a: string, b: string): boolean {
 }
 
 /** True when `value` has the shape of a signed node code (not whether it verifies). */
-export function isSignedNodeCode(value: string | null | undefined): boolean {
+function isSignedNodeCode(value: string | null | undefined): boolean {
   return typeof value === 'string' && value.startsWith(`${VERSION}.`)
 }
 
@@ -103,7 +103,7 @@ export function verifyNodeCode(nodeId: string, code: string | null | undefined, 
 
 /** How a presented code fared: `signed` (a valid HMAC code), `legacy` (a pre-signing printed code,
  *  accepted only inside the grace window), or `refused`. */
-export type NodeCodeVerdict = 'signed' | 'legacy' | 'refused'
+type NodeCodeVerdict = 'signed' | 'legacy' | 'refused'
 
 /**
  * The capture verifier's one question about the code: may it claim this node?

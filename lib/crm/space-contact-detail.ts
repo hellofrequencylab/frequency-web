@@ -57,7 +57,7 @@ interface SpaceContactIdentity {
 
 /** One custom field on the card. A field a segment template asks for shows even before it has a value
  *  (value ''), so the operator can fill it in (LIVE-662). */
-export interface SpaceContactCustomField {
+interface SpaceContactCustomField {
   key: string
   label: string
   value: string

@@ -24,7 +24,7 @@ import { emailSurface } from '@/lib/theme/surface'
 import type { SpaceThemeId } from '@/lib/theme/space-themes'
 
 /** Where one Mega Theme reaches, surface by surface. Pure data, read by the editor, the Wizard and the library. */
-export interface MegaThemeSurfaces {
+interface MegaThemeSurfaces {
   theme: MegaThemeId
   /** The website's theme. */
   website: SiteThemeId
@@ -59,7 +59,7 @@ export function planMegaTheme(preferences: unknown, theme: MegaThemeId): Record<
   return withMegaTheme(styled, { theme })
 }
 
-export type ApplyMegaThemeResult =
+type ApplyMegaThemeResult =
   | { ok: true; surfaces: MegaThemeSurfaces; wrote: { website: true; spacePage: true; accent: boolean; spotlight: boolean } }
   | { ok: false; error: string }
 

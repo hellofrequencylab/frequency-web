@@ -11,7 +11,7 @@ import type { KeyObject } from 'node:crypto'
 import { DC_KEY_HOST, DC_PROVIDER_ID, DC_SERVICE_ID } from './constants'
 import { signQuery } from './signer'
 
-export interface ApplyUrlInput {
+interface ApplyUrlInput {
   /** The provider's synchronous UX base, from its Domain Connect settings (https, no trailing slash needed). */
   urlSyncUX: string
   /** The apex domain the template is applied to. */

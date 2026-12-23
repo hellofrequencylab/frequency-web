@@ -21,7 +21,7 @@ import type { Space } from '@/lib/spaces/types'
 // uses: the bound custom domain when there is one, else the subdomain. So a subdomain whose Space has
 // moved to its own domain points crawlers at the domain's sitemap and URLs, never its own copy.
 
-export interface HostedCrawlTarget {
+interface HostedCrawlTarget {
   /** The site's one canonical origin: `https://<bound domain>`, else `https://<slug>.frequencylocal.com`.
    *  `https://<host>` when the host serves no indexable site. */
   origin: string
