@@ -30,6 +30,7 @@ create temporary table _deny_matrix (tbl text primary key, denied text) on commi
 
 insert into _deny_matrix (tbl, denied) values
   -- money
+  ('commerce_dispute_reversals',  'select,insert,update,delete'),
   ('commerce_order_items',        'insert,update,delete'),
   ('commerce_order_transfers',    'select,insert,update,delete'),
   ('commerce_orders',             'insert,update,delete'),
@@ -60,11 +61,14 @@ insert into _deny_matrix (tbl, denied) values
   ('profiles',                    'insert,delete'),
   ('spaces',                      'insert,update,delete'),
   ('reward_grants',               'insert,update,delete'),
+  ('sale_disputes',               'select,insert,update,delete'),
   ('space_benefit_redemptions',   'select,insert,update,delete'),
   ('space_billing_agreements',    'insert,update,delete'),
   ('space_domain_purchases',      'select,insert,update,delete'),
   ('space_donations',             'select,insert,update,delete'),
+  ('space_guest_memberships',      'select,insert,update,delete'),
   ('space_memberships',           'insert,update,delete'),
+  ('space_plan_allocations',      'select,insert,update,delete'),
   ('space_subscription_items',    'insert,update,delete'),
   ('space_ticket_rsvps',          'insert,update,delete'),
   ('store_redemptions',           'insert,update,delete'),
@@ -96,8 +100,8 @@ insert into _deny_matrix (tbl, denied) values
 
 -- ── 0. Non-vacuity. A matrix that failed to load asserts nothing, loudly and greenly. ──────────
 select is(
-  (select count(*) from _deny_matrix), 61::bigint,
-  'the deny matrix loaded all 61 money / trust / Vera tables'
+  (select count(*) from _deny_matrix), 65::bigint,
+  'the deny matrix loaded all 65 money / trust / Vera tables'
 );
 
 -- ── 1. Every table in the matrix is a real, live table. ────────────────────────────────────────

@@ -80,6 +80,10 @@ profile_personas                     money      insert,update,delete
 # who can read stripe_account_id -- that is a COLUMN grant, ADR-964, and check:grants' blind spot
 # as much as this gate's. Do not read these two lines as "the Connect account is private".
 profiles                             money      insert,delete
+# Chargebacks on tickets and gifts (20270404030100): RLS on, zero policies, written by one function.
+sale_disputes                        money      select,insert,update,delete
+# Lost chargebacks a single seller gives back (20270404140000): RLS on, zero policies, service role only.
+commerce_dispute_reversals           money      select,insert,update,delete
 spaces                               money      insert,update,delete
 reward_grants                        money      insert,update,delete
 space_benefit_redemptions            money      select,insert,update,delete
@@ -87,7 +91,11 @@ space_billing_agreements             money      insert,update,delete
 # A bought domain and what was charged for it (20270346003100): RLS on, zero policies, service role only.
 space_domain_purchases               money      select,insert,update,delete
 space_donations                      money      select,insert,update,delete
+# Guest subscriptions are claimed via a verified-session RPC, never direct table access (20270350010000).
+space_guest_memberships              money      select,insert,update,delete
 space_memberships                    money      insert,update,delete
+# What a Space bought of each meter, and from which subscription (20270403010000): RLS on, zero policies, service role only.
+space_plan_allocations               money      select,insert,update,delete
 space_subscription_items             money      insert,update,delete
 space_ticket_rsvps                   money      insert,update,delete
 store_redemptions                    money      insert,update,delete
