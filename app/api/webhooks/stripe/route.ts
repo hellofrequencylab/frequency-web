@@ -59,6 +59,7 @@ import { NextResponse } from 'next/server'
 import type Stripe from 'stripe'
 import { stripe, STRIPE_WEBHOOK_SECRETS, tierForPrice } from '@/lib/billing/stripe'
 import { createAdminClient } from '@/lib/supabase/admin'
+import { boundRpc } from '@/lib/supabase/bound-rpc'
 import { routeSpaceSubscription } from '@/lib/billing/space-subscriptions'
 import { notifyTrialEnding } from '@/lib/billing/trial-ending-notify'
 import { reconcileBundleSubscription } from '@/lib/billing/bundle-seats'
@@ -172,7 +173,7 @@ export async function POST(req: Request) {
   // profile, so out-of-order Stripe delivery can't re-grant a canceled tier. It is not yet
   // in the generated Database types, so it is called through a localized method cast (repo
   // convention for not-yet-typed RPCs — see lib/gems.ts award_gems_atomic; ADR-246).
-  const applyMembershipEvent = admin.rpc.bind(admin) as unknown as (
+  const applyMembershipEvent = boundRpc<(
     name: 'apply_membership_event_atomic',
     args: {
       _profile: string
@@ -182,7 +183,7 @@ export async function POST(req: Request) {
       _is_supporter: boolean | null
       _customer_id: string | null
     },
-  ) => Promise<{ data: { applied?: boolean; reason?: string } | null; error: { message: string } | null }>
+  ) => Promise<{ data: { applied?: boolean; reason?: string } | null; error: { message: string } | null }>>(admin)
 
   // Supporter was retired as a TIER (ADR-458, rung removed from EntitlementTier 2026-08-24) and
   // maps to crew + the is_supporter PWYW badge. `tier` is a STRING here on purpose: it comes from

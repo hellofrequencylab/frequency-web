@@ -1,5 +1,6 @@
 import 'server-only'
 import { createAdminClient } from '@/lib/supabase/admin'
+import { boundRpc } from '@/lib/supabase/bound-rpc'
 import { log } from '@/lib/log'
 import { enqueue } from '@/lib/queue/outbox'
 import { routeNotification } from '@/lib/notifications/router'
@@ -77,7 +78,7 @@ async function sendOne(admin: Admin, consumer: FinaleNoticeConsumer, row: Outbox
 /** Lease and send up to `limit` finale rows per channel. Never throws: a row that errors is failed back to the outbox. */
 export async function drainFinaleNotices(limit: number, exhausted: () => boolean): Promise<SendOutcome> {
   const admin = createAdminClient()
-  const rpc = admin.rpc.bind(admin) as unknown as (fn: string, args: Record<string, unknown>) => Promise<{ data: unknown; error: { message: string } | null }>
+  const rpc = boundRpc<(fn: string, args: Record<string, unknown>) => Promise<{ data: unknown; error: { message: string } | null }>>(admin)
   const out: SendOutcome = { sent: 0, quiet: 0, failed: 0, skipped: 0 }
   for (const consumer of FINALE_NOTICE_CONSUMERS) {
     if (exhausted()) break

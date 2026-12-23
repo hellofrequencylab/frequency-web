@@ -105,10 +105,10 @@ export async function fetchMessagesSummary(): Promise<MessagesSummary> {
     // saves a full round trip; the RPC is already scoped to the caller's own memberships via
     // auth.uid(), so widening the id list cannot widen what it can see. Only the five that
     // survive the `.limit(5)` below are ever read out of the map.
-    const rpcAll = supabase.rpc.bind(supabase) as unknown as (
-      fn: string,
-      args: Record<string, unknown>,
-    ) => Promise<{ data: unknown; error: unknown }>
+    type RoomsRpc = { rpc: (fn: string, args: Record<string, unknown>) => Promise<{ data: unknown; error: unknown }> }
+    // Bound to its client (LIVE-053). Taken untyped: binding the typed method is too deep for tsc.
+    const bindRpc = (supabase: RoomsRpc) => supabase.rpc.bind(supabase)
+    const rpcAll = bindRpc(supabase as unknown as RoomsRpc)
     const [roomsRes, unreadRes] = await Promise.all([
       supabase
         .from('rooms')
