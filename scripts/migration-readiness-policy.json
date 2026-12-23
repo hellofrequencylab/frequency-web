@@ -12367,6 +12367,75 @@
         "Real local service, anon and authenticated Quest support API acceptance",
         "Always destroy dispatched staging containers and volumes"
       ]
+    },
+    {
+      "pullRequest": 6706,
+      "expiresAt": "2026-12-30T23:59:59Z",
+      "migrations": [
+        {
+          "file": "supabase/migrations/20270351000000_a_practice_can_start_without_a_pillar.sql",
+          "sha256": "25668bfb7b8cf3f15e69b2f1e091263cea6515400964b1401a7b506bc39e266f"
+        }
+      ],
+      "reviewedChanges": [
+        {
+          "file": "app/(main)/practices/actions.ts",
+          "status": "modified",
+          "sha256": "9fe0216d741e5ad676a3c57bf9118b4dccd14f62f78c7bc67f20b9351d4b834b",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "docs/PRACTICE-LIBRARY.md",
+          "status": "modified",
+          "sha256": "38f3544768286520caac0dcda831cb1251af593410da9c84a49350640327e0a6",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "docs/ledger/rows/LIVE-4799.json",
+          "status": "added",
+          "sha256": "f53d17f8709647962a050eaa357ec2822e2276995b0c1e372e90cd09609b5952",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/practices.ts",
+          "status": "modified",
+          "sha256": "ced1d1aadd9c8374415fa7efdff868bf3430d879ee269fa125f48e54ff951ec9",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "supabase/migrations/20270351000000_a_practice_can_start_without_a_pillar.sql",
+          "status": "added",
+          "sha256": "25668bfb7b8cf3f15e69b2f1e091263cea6515400964b1401a7b506bc39e266f",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "supabase/tests/practice_without_pillar.test.sql",
+          "status": "added",
+          "sha256": "0fa2a2345b5d483d94f9e9394c540823061e3fd1d907c406e1784e5bfcd6d864",
+          "baseMode": "000000",
+          "headMode": "100644"
+        }
+      ],
+      "workflowPath": ".github/workflows/db-tests.yml",
+      "workflowSha256": "c75247647a7fe4d4e032bc7afd7d5f2711747394d21d2390da5a8feb853c4fb7",
+      "apiAcceptanceStep": "Real local service, anon and authenticated room API acceptance",
+      "requiredSteps": [
+        "Start local Supabase (applies all migrations)",
+        "Run pgTAP RLS/RPC tests",
+        "Refuse an unstated permanent skip in the TAP output",
+        "Real local service, anon and authenticated room API acceptance",
+        "Real local service, anon and authenticated Launch API acceptance",
+        "Real local service, anon and authenticated calendar suite API acceptance",
+        "Real local service, anon and authenticated analytics experiment API acceptance",
+        "Real local service, anon and authenticated growth API acceptance",
+        "Real local service, anon and authenticated Quest support API acceptance",
+        "Always destroy dispatched staging containers and volumes"
+      ]
     }
   ]
 }
