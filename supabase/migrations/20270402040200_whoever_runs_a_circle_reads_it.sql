@@ -22,12 +22,12 @@
 -- are refused exactly as before.
 --
 -- Additive and idempotent: one new helper, one helper and two functions replaced with one more arm
--- each, one new permissive SELECT policy. No table, column or grant is removed. Nobody loses a read.
+-- each, one more arm in the posts SELECT policy. No table, column or grant is removed. Nobody loses a read.
 --
 -- NEEDS 20270402040000 and 20270402040100 first (it redefines holds_place_in_scope from the first
 -- and both feed readers from the second).
 --
--- ROLLBACK: drop policy "posts: whoever runs a circle reads its members-only posts" on public.posts;
+-- ROLLBACK: re-run "posts: read by visibility (crew+ or public)" from 20270346028800;
 --   re-run private.holds_place_in_scope from 20270402040000 and both feed functions from
 --   20270402040100; drop function private.runs_circle(uuid).
 
@@ -64,7 +64,9 @@ as $$
   );
 $$;
 revoke all on function private.runs_circle(uuid) from public, anon, authenticated;
-grant execute on function private.runs_circle(uuid) to authenticated;
+-- anon too: the posts SELECT policy is checked for signed-out visitors, and Postgres checks EXECUTE on
+-- every function a policy names. For anon the answer is always false.
+grant execute on function private.runs_circle(uuid) to anon, authenticated;
 
 comment on function private.runs_circle(uuid) is
   'Does the caller run this Circle: its Host, or the owner or an active editor, moderator or admin seat of the active, non-root Space that owns it. Signed out is false. Platform staff are not included.';
@@ -91,13 +93,23 @@ grant execute on function private.holds_place_in_scope(uuid) to anon, authentica
 
 -- The direct read. Permissive, beside the existing visibility policy; the restrictive policy of
 -- 20270402040100 still applies and now agrees.
-drop policy if exists "posts: whoever runs a circle reads its members-only posts" on public.posts;
-create policy "posts: whoever runs a circle reads its members-only posts" on public.posts
-  for select to authenticated
+-- One permissive SELECT policy on posts, by contract (consolidate_permissive_policies.test.sql): the
+-- new arm goes INSIDE the existing policy. Copied from 20270346028800 with one change, marked by
+-- runs_circle in the 'group' arm. ALTER keeps its roles and comment.
+alter policy "posts: read by visibility (crew+ or public)" on public.posts
   using (
-    scope_space_id is null
-    and visibility = 'group'::post_visibility
-    and private.runs_circle(scope_id)
+    (
+      scope_space_id is null
+      and (
+        ((private.get_my_role() >= 'member'::community_role) and ((visibility = 'public'::post_visibility) or ((visibility = 'region'::post_visibility) and (scope_id = private.get_my_region_id())) or ((visibility = 'group'::post_visibility) and ((scope_id = any (private.get_my_circle_ids())) or private.runs_circle(scope_id))) or ((visibility = 'cluster'::post_visibility) and ((scope_id = any (private.get_my_circle_ids())) or (exists ( select 1 from circles c where ((c.id = posts.scope_id) and (((c.hub_id is not null) and (c.hub_id = any (private.get_my_hub_ids()))) or ((c.hub_id is null) and ((c.topical_channel_id = any (private.get_my_tuned_channel_ids())) or (exists ( select 1 from circle_channels cc where ((cc.circle_id = c.id) and (cc.topical_channel_id = any (private.get_my_tuned_channel_ids()))))))))))) or private.is_member_of_circle_space(scope_id)))))
+        or (((select auth.uid()) is null) and (visibility = 'public'::post_visibility) and (parent_id is null))
+      )
+    )
+    or (
+      scope_space_id is not null
+      and visibility = 'cluster'::post_visibility
+      and private.can_read_space_wall(scope_space_id)
+    )
   );
 
 -- The two feed readers. Copied from 20270402040100 with ONE added arm each (marked).
