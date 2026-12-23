@@ -30,12 +30,3 @@ export function memberEventRewrite(
   if (RESERVED.has(m[1])) return null
   return `/events/${m[1]}/full`
 }
-
-/**
- * The address in the browser's bar for a pathname read while rendering. On the server a rewritten
- * event reads as `/events/<slug>/full`, in the browser as `/events/<slug>`. Anything that decides
- * what to draw from the pathname must ask this first, or the two draw different pages.
- */
-export function shownEventPath(pathname: string): string {
-  return pathname.replace(/^(\/events\/[^/]+)\/full$/, '$1')
-}

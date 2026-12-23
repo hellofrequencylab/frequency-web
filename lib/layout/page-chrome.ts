@@ -20,7 +20,6 @@
 // beside it now; a 'global'/'scoped' browse page renders <IndexTemplate>/
 // <StreamTemplate>/<DetailTemplate>/<DashboardTemplate> (see docs/PAGE-FRAMEWORK.md §3).
 
-import { shownEventPath } from '@/lib/nav/member-event-rewrite'
 import { cache } from 'react'
 import type { ScopeKind } from '@/lib/admin/modules/registry'
 import type { SpaceType } from '@/lib/spaces/types'
@@ -311,7 +310,7 @@ export function ownsBreadcrumb(pathname: string): boolean {
   // An event DETAIL page: exactly /events/<slug>, never /events itself and never a sub-route
   // (/manage, /edit, /settings) — those are their own pages and keep the derived trail.
   // `new` is the create flow, which has no entity and therefore no real name to render.
-  const event = shownEventPath(pathname).match(/^\/events\/([^/]+)$/)
+  const event = pathname.match(/^\/events\/([^/]+)$/)
   if (event && event[1] !== 'new') return true
   return false
 }
