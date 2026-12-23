@@ -5,7 +5,6 @@
 
 import { z } from 'zod'
 
-
 export const VERA_TURN_BODY = z.object({
   stage: z.string().max(40).default('chat'),
   text: z.string().max(4000).default(''),
