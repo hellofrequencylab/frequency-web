@@ -1,0 +1,20 @@
+{
+  "id": "SCAN-1660",
+  "title": "Season challenges show the live season, not Season 1",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "components/widgets/challenges/challenges-season.tsx",
+    "ref": "owner 2026-12-23: \"visually walk through everything else on the site\" (thread \"Make the whole site consistent and cohesive\")"
+  },
+  "detail": "FOUND 2026-12-23 on the visual walk of /crew/challenges signed in on production: the eyebrow said \"The Quest · Season 1\" and the season block pinned season = 1, so it listed Season 1's challenges and its progress card said \"Season 1 progress\", while production has Season 2 live with 3 active challenges. It also counted every completed progress row, from any season, as done. Fix: the page eyebrow and the block read getCurrentSeason() (lib/seasons.ts), falling back to 1 only when no season is active; completed counts only this season's challenges; the title is sentence case (\"Season challenges\"). No migration.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/SCAN-1660.mjs",
+    "note": "Passes once the season block and page read the live season, the card names it, and completed counts only this season's challenges."
+  },
+  "closed": "2026-12-23",
+  "wave": "W7"
+}
