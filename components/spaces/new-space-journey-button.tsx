@@ -10,7 +10,7 @@ import { buttonClasses } from '@/components/ui/button'
 export function NewSpaceJourneyButton({ slug }: { slug: string }) {
   return (
     <Link href={`/journeys/new?space=${encodeURIComponent(slug)}`} className={buttonClasses('primary', 'md')}>
-      <Plus className="h-4 w-4" /> New journey
+      <Plus className="h-4 w-4" /> New Journey
     </Link>
   )
 }

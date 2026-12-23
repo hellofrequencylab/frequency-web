@@ -14,6 +14,29 @@ import { PageAdminBar } from '@/components/layout/page-admin-bar'
 // the right and wrapping under on a phone. The design draws no rule under a head. The operator Settings
 // control still renders, on its own line.
 
+/**
+ * The kit head's serif accent (design_handoff/frequency/templates/members: "Events <span class="serif">near
+ * you.</span>", "Your <span class="serif">Circles.</span>"). A plain string title gets one: the trailing run
+ * of capitalised words when it follows a lowercase word ("Events in <serif>North County San Diego</serif>"),
+ * otherwise the last word ("Spaces you <serif>run</serif>"). One-word titles stay plain, like the design's
+ * "Settings". The words and their order never change, so the h1's text (and every test that reads it) is the
+ * same string. A title passed as JSX is the caller's own lockup and is drawn as given.
+ */
+export function accentTitle(title: React.ReactNode): React.ReactNode {
+  if (typeof title !== 'string') return title
+  const words = title.trim().split(/\s+/)
+  if (words.length < 2) return title
+  const capital = (w: string) => /^[A-Z]/.test(w)
+  let start = words.length - 1
+  while (start > 0 && capital(words[start - 1])) start--
+  const cut = start > 0 && capital(words[start]) && !capital(words[start - 1]) ? start : words.length - 1
+  return (
+    <>
+      {words.slice(0, cut).join(' ')} <span className="serif">{words.slice(cut).join(' ')}</span>
+    </>
+  )
+}
+
 export function PageHeading({
   eyebrow,
   title,
@@ -23,6 +46,7 @@ export function PageHeading({
   adminBar = true,
   headingLead,
   visualMask,
+  accent = true,
 }: {
   /** Small contextual kicker above the title (date, section, status). */
   eyebrow?: React.ReactNode
@@ -61,6 +85,9 @@ export function PageHeading({
    * operator Settings control, stays in the picture.
    */
   visualMask?: string
+  /** Give a plain string title the kit's serif accent (accentTitle). On by default for the member index,
+   *  stream and dashboard heads; Focus and Wizard pages (forms) pass false and keep a plain title. */
+  accent?: boolean
 }) {
   return (
     <>
@@ -73,7 +100,7 @@ export function PageHeading({
             </Link>
           )}
           {eyebrow && <p className="k">{eyebrow}</p>}
-          <h1 className="h1">{title}</h1>
+          <h1 className="h1">{accent ? accentTitle(title) : title}</h1>
           {description && <p className="meta">{description}</p>}
         </div>
         {actions && <div className="mu-actions">{actions}</div>}
