@@ -1,4 +1,4 @@
--- pgTAP guard for public.split_calendar_series (LIVE-534, migration 20270345008800).
+-- pgTAP guard for public.split_calendar_series (LIVE-534, migrations 20270345008800, 20270404160000 and 20270404170000).
 --
 -- The function is the ONE write behind "This date only" on a repeating calendar entry: the master
 -- gains the day in exception_dates and a new one-off row carries the edited values, together or
@@ -9,7 +9,7 @@
 -- Runs via `supabase test db` (see supabase/tests/README.md), NOT under vitest.
 
 begin;
-select plan(14);
+select plan(20);
 
 -- ── Fixture (seeded as postgres, which RLS does not bind) ───────────────────────────────────────
 insert into auth.users (id, email) values
@@ -65,10 +65,40 @@ set local role authenticated;
 select set_config('request.jwt.claims',
   json_build_object('sub', '00000000-0000-4000-a534-000000000001', 'role', 'authenticated')::text, true);
 
+select is(has_function_privilege('anon', 'public.split_calendar_series(uuid, uuid, date, jsonb, timestamptz)', 'execute'), false,
+  'anon cannot execute the versioned split');
+select is(has_function_privilege('authenticated', 'public.split_calendar_series(uuid, uuid, date, jsonb, timestamptz)', 'execute'), true,
+  'a signed-in caller can execute the versioned split');
+select is((select prosecdef from pg_proc where oid = 'public.split_calendar_series(uuid, uuid, date, jsonb, timestamptz)'::regprocedure), false,
+  'the versioned split is SECURITY INVOKER');
+
+-- All three calls must fail without a skip or replacement. A matching timestamp
+-- inside the JSON cannot substitute for the independent revision argument.
+select throws_ok($$
+  select public.split_calendar_series(
+    '00000000-0000-4000-c534-000000000001', '00000000-0000-4000-d534-000000000001', '2026-10-19',
+    jsonb_build_object('title', 'Unversioned', 'updated_at', updated_at))
+    from space_calendar_entries where id = '00000000-0000-4000-d534-000000000001'
+$$, 'FQ409', NULL, 'a legacy client cannot bypass the revision check');
+
+select throws_ok($$
+  select public.split_calendar_series(
+    '00000000-0000-4000-c534-000000000001', '00000000-0000-4000-d534-000000000001', '2026-10-19',
+    '{}'::jsonb, null)
+$$, 'FQ409', NULL, 'a null revision cannot split a series');
+
+select throws_ok($$
+  select public.split_calendar_series(
+    '00000000-0000-4000-c534-000000000001', '00000000-0000-4000-d534-000000000001', '2026-10-19',
+    '{"title":"Stale"}'::jsonb, updated_at - interval '1 microsecond')
+    from space_calendar_entries where id = '00000000-0000-4000-d534-000000000001'
+$$, 'FQ409', NULL, 'a stale revision cannot split a series');
+
 select lives_ok($$
   select public.split_calendar_series(
     '00000000-0000-4000-c534-000000000001', '00000000-0000-4000-d534-000000000001', '2026-10-12',
-    '{"title": "Craft Night (guest teacher)", "starts_at": "2026-10-12T18:00:00Z", "ends_at": "2026-10-12T20:00:00Z"}'::jsonb)
+    '{"title": "Craft Night (guest teacher)", "starts_at": "2026-10-12T18:00:00Z", "ends_at": "2026-10-12T20:00:00Z"}'::jsonb,
+    (select updated_at from public.space_calendar_entries where id = '00000000-0000-4000-d534-000000000001'))
 $$, 'the owner takes the 12th out of the series with its own details');
 
 select results_eq(
@@ -97,7 +127,8 @@ $$, $$ values (1) $$,
 select throws_ok($$
   select public.split_calendar_series(
     '00000000-0000-4000-c534-000000000001', '00000000-0000-4000-d534-000000000001', '2026-10-19',
-    '{"title": ""}'::jsonb)
+    '{"title": ""}'::jsonb,
+    (select updated_at from public.space_calendar_entries where id = '00000000-0000-4000-d534-000000000001'))
 $$, '23514', NULL, 'an override the table refuses raises');
 
 select results_eq(
@@ -116,13 +147,15 @@ $$, $$ values (0) $$,
 select throws_ok($$
   select public.split_calendar_series(
     '00000000-0000-4000-c534-000000000001', '00000000-0000-4000-d534-000000000001', '2026-10-26',
-    '{"title": "Twice"}'::jsonb)
+    '{"title": "Twice"}'::jsonb,
+    (select updated_at from public.space_calendar_entries where id = '00000000-0000-4000-d534-000000000001'))
 $$, 'P0001', NULL, 'a day the series already skips cannot be split again');
 
 select throws_ok($$
   select public.split_calendar_series(
     '00000000-0000-4000-c534-000000000001', '00000000-0000-4000-d534-000000000002', '2026-11-01',
-    '{"title": "Not a series"}'::jsonb)
+    '{"title": "Not a series"}'::jsonb,
+    (select updated_at from public.space_calendar_entries where id = '00000000-0000-4000-d534-000000000002'))
 $$, 'P0001', NULL, 'a one-off entry has no series to split');
 
 -- ── Seat 2: a signed-in stranger. RLS hides the row, so there is nothing to split. ─────────────
@@ -132,7 +165,8 @@ select set_config('request.jwt.claims',
 select throws_ok($$
   select public.split_calendar_series(
     '00000000-0000-4000-c534-000000000001', '00000000-0000-4000-d534-000000000001', '2026-11-02',
-    '{"title": "Hijack"}'::jsonb)
+    '{"title": "Hijack"}'::jsonb,
+    (select updated_at from public.space_calendar_entries where id = '00000000-0000-4000-d534-000000000001'))
 $$, 'P0001', NULL, 'a stranger cannot split a series they cannot see');
 
 reset role;
