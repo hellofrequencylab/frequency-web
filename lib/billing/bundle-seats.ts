@@ -32,6 +32,7 @@
 
 import type Stripe from 'stripe'
 import { createAdminClient } from '@/lib/supabase/admin'
+import { boundRpc } from '@/lib/supabase/bound-rpc'
 import { getHouseholdBundle } from '@/lib/pricing/settings'
 import { HOUSEHOLD_BUNDLE_DEFAULT } from '@/lib/pricing/bundle'
 import type { EntitlementTier } from '@/lib/core/entitlement'
@@ -195,7 +196,7 @@ export async function reconcileBundleSubscription(
   const customerId = typeof sub.customer === 'string' ? sub.customer : sub.customer?.id ?? null
 
   const admin = createAdminClient()
-  const rpc = admin.rpc.bind(admin) as unknown as BundleSeatingRpc
+  const rpc = boundRpc<BundleSeatingRpc>(admin)
   const { data, error } = await rpc('apply_bundle_seating_atomic', {
     _owner: ownerId,
     _event_at: new Date(eventCreated * 1000).toISOString(),

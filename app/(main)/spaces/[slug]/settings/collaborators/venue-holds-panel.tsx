@@ -1,5 +1,6 @@
 'use client'
 
+import { askConfirm } from '@/lib/ui/ask'
 import { buttonClasses } from '@/components/ui/button'
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
@@ -259,8 +260,8 @@ export function VenueHoldsPanel({
                   <button
                     type="button"
                     disabled={pending}
-                    onClick={() => {
-                      if (!window.confirm('Cancel this venue hold? The other space is notified it is off.')) return
+                    onClick={async () => {
+                      if (!(await askConfirm('Cancel this venue hold? The other space is notified it is off.'))) return
                       run(() => cancelVenueHold(h.id))
                     }}
                     className={buttonClasses('secondary', 'sm')}

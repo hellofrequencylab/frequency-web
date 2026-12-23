@@ -87,3 +87,12 @@ export function seriesWritePlan(shape: SeriesShape, scope: SeriesScope): SeriesW
 
   return { inSeries: true, ruleTarget: anchorId, ruleEditable: true, propagateForward: true, reconcile: anchorId }
 }
+
+/**
+ * PURE. The choice after a save. The save that turns repeating on makes the event a series, and the host
+ * is still setting that series up, so the choice moves to "all future dates". Left narrow, their next
+ * change to the repeat was dropped while the form said saved (LIVE-4708).
+ */
+export function scopeAfterSave(saved: { wasSeries: boolean; isSeries: boolean }, scope: SeriesScope): SeriesScope {
+  return saved.isSeries && !saved.wasSeries ? 'future' : scope
+}

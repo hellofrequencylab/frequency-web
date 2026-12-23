@@ -606,7 +606,7 @@
   [data-design="frequency"] [data-kit="members"] .fqm-tabbar{
     position:fixed;z-index:46;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom) + var(--fq-foot-lift, 0px));height:62px;
     transition:bottom 340ms var(--fq-ease-out);
-    display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:stretch;padding:0 4px;
+    display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:stretch;padding:0 var(--fq-space-3);
     border-radius:var(--fq-radius-orb);
     background:linear-gradient(160deg,color-mix(in oklab,var(--fq-surface-card) 98%,transparent),color-mix(in oklab,var(--fq-surface-card) 95%,transparent));
     backdrop-filter:blur(20px) saturate(1.4);-webkit-backdrop-filter:blur(20px) saturate(1.4);

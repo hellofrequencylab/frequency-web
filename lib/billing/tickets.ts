@@ -76,6 +76,7 @@ import { TICKETS_NOT_READY } from '@/lib/events/ticket-eligibility'
 import { effectiveOrderSource } from '@/lib/pricing/network-world'
 import { loadRootSpaceId } from '@/lib/spaces/store'
 import { createAdminClient } from '@/lib/supabase/admin'
+import { boundRpc } from '@/lib/supabase/bound-rpc'
 import { recordFinancialTransaction } from '@/lib/finance/record'
 import { resolveHostingSpaceId, resolveHostingSpaceIdFromRow } from '@/lib/events/host-space'
 import { feeBearingSpaceId } from '@/lib/events/belonging'
@@ -1137,7 +1138,7 @@ export async function createTicketCheckout(opts: {
   // pending row only if it fits. On sold-out or error, expire the session so it can't be paid
   // into a void, and refuse the URL. The pre-check above still gives a fast sold-out UX.
   const reserveDb = db()
-  const reserveRpc = reserveDb.rpc.bind(reserveDb) as unknown as (
+  const reserveRpc = boundRpc<(
     name: 'reserve_ticket_atomic',
     args: {
       _tier_id: string | null; _event_id: string; _buyer: string | null; _qty: number
@@ -1146,7 +1147,7 @@ export async function createTicketCheckout(opts: {
        *  member call is byte-identical to what it has always been. */
       _guest_email?: string
     },
-  ) => Promise<{ data: { reserved?: boolean; reason?: string } | null; error: { message: string } | null }>
+  ) => Promise<{ data: { reserved?: boolean; reason?: string } | null; error: { message: string } | null }>>(reserveDb)
 
   const { data: reservation, error: reserveErr } = await reserveRpc('reserve_ticket_atomic', {
     _tier_id: tier?.id ?? null,

@@ -28,11 +28,15 @@ export async function recordLoyaltyVisit(spaceId: string, profileId: string, day
     const program = await getLoyaltyProgram(spaceId)
     if (program.status !== 'on') return none
     const admin = createAdminClient()
-    const rpc = admin.rpc.bind(admin) as unknown as (
-      name: 'loyalty_record_visit',
-      args: { _space: string; _profile: string; _day: string; _kind: string },
-    ) => Promise<{ data: unknown; error: { message: string } | null }>
-    const { data, error } = await rpc('loyalty_record_visit', { _space: spaceId, _profile: profileId, _day: day, _kind: 'visit' })
+    // Taken untyped and called on its client: binding the typed method is too deep for tsc (TS2589).
+    type VisitRpc = {
+      rpc: (
+        name: 'loyalty_record_visit',
+        args: { _space: string; _profile: string; _day: string; _kind: string },
+      ) => Promise<{ data: unknown; error: { message: string } | null }>
+    }
+    const visits = admin as unknown as VisitRpc
+    const { data, error } = await visits.rpc('loyalty_record_visit', { _space: spaceId, _profile: profileId, _day: day, _kind: 'visit' })
     if (error) {
       console.error('[loyalty] loyalty_record_visit failed', { spaceId, message: error.message })
       return none

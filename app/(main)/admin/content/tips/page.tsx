@@ -7,6 +7,8 @@ import { EmptyState } from '@/components/ui/empty-state'
 import { listTips } from '@/lib/ai/creator-tips'
 import { GenerateTipsButton, GeneratePosterReviewsButton, TipDraftCard, FlagReviewCard } from './tips-queue'
 
+export const metadata = { title: "Vera's tips · Admin" }
+
 // Vera's creator-tips queue (janitor only). Vera drafts engagement tips for the
 // creators of top-performing member content, and poster reviews (coaching tips
 // or internal spam flags) for event posters whose pattern needs attention.

@@ -196,7 +196,7 @@
 [data-design="frequency"] [data-kit="members"] .ap-cols>.side{position:sticky;top:108px;display:flex;flex-direction:column;gap:20px}
 @media (max-width:1000px){[data-design="frequency"] [data-kit="members"] .ap-cols, [data-design="frequency"] [data-kit="members"] .ap-cols.l{grid-template-columns:1fr}
 [data-design="frequency"] [data-kit="members"] .ap-cols>.side{position:static}}
-[data-design="frequency"] [data-kit="members"] .k{font:500 11px/1 var(--fq-font-display);letter-spacing:.14em;text-transform:uppercase;color:var(--fq-text-muted)}
+[data-design="frequency"] [data-kit="members"] .k{overflow-wrap:anywhere;font:500 11px/1 var(--fq-font-display);letter-spacing:.14em;text-transform:uppercase;color:var(--fq-text-muted)}
 [data-design="frequency"] [data-kit="members"] .meta{font:400 14px/1.4 var(--fq-font-sans);color:var(--fq-text-muted)}
 [data-design="frequency"] [data-kit="members"] .h1{margin:0;font:500 clamp(32px,4vw,46px)/1.02 var(--fq-font-display);letter-spacing:-.05em;color:var(--fq-text-strong);text-wrap:balance}
 [data-design="frequency"] [data-kit="members"] .h2{margin:0;font:500 22px/1.1 var(--fq-font-display);letter-spacing:-.035em;color:var(--fq-text-strong)}
@@ -215,6 +215,8 @@
 [data-design="frequency"] [data-kit="members"] .head-meta-row>.row{flex-direction:row;align-items:center;gap:8px}
 [data-design="frequency"] [data-kit="members"] .sec{margin-top:64px}
 [data-design="frequency"] [data-kit="members"] .sec-h{display:flex;justify-content:space-between;align-items:baseline;gap:16px;margin-bottom:20px}
+/* On a phone the note beside a heading drops under it when both do not fit, so the heading stays on one line. */
+@media (max-width:600px){[data-design="frequency"] [data-kit="members"] .sec-h{flex-wrap:wrap;gap:4px 16px}}
 [data-design="frequency"] [data-kit="members"] .stack{display:flex;flex-direction:column;gap:16px}
 [data-design="frequency"] [data-kit="members"] .row{display:flex;align-items:center;gap:12px}
 [data-design="frequency"] [data-kit="members"] .wrap{flex-wrap:wrap}
