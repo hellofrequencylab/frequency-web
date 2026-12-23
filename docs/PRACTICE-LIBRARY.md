@@ -41,7 +41,7 @@ alter table practices
       to_tsvector('english',
         coalesce(title,'') || ' ' || coalesce(summary,'') || ' ' || coalesce(body,''))
     ) stored,
-  add constraint secondary_domain_distinct check (secondary_domain_id is distinct from domain_id);
+  add constraint secondary_domain_distinct check (secondary_domain_id is null or secondary_domain_id is distinct from domain_id);
 
 create index practices_search_idx on practices using gin (search_vector);
 
