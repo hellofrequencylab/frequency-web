@@ -12876,6 +12876,404 @@
         "Real local service, anon and authenticated Quest support API acceptance",
         "Always destroy dispatched staging containers and volumes"
       ]
+    },
+    {
+      "pullRequest": 6722,
+      "expiresAt": "2026-12-30T23:59:59Z",
+      "migrations": [
+        {
+          "file": "supabase/migrations/20270402110300_quest_unpaid_claims_repair.sql",
+          "sha256": "1f5a8bf7795f2f260b0a4d44c724f60d985ea2fd3d342c6a36e38ce8ce757806"
+        },
+        {
+          "file": "supabase/migrations/20270402120000_hunt_run_finish.sql",
+          "sha256": "033952b93bf13f819d7e4945c93b7a42d8a0b1053cb2330e065440031839770b"
+        },
+        {
+          "file": "supabase/migrations/20270402120100_hunt_inactive_space_closes_stops.sql",
+          "sha256": "afc1deead87b39f60b554a22a320d147a68e0dbf68ff5a9576dccf59b3fb7c01"
+        },
+        {
+          "file": "supabase/migrations/20270402130000_device_caps.sql",
+          "sha256": "bce4883d58e0e82d14d376a81733376108bdf085472a314d10c4af94492e7d69"
+        },
+        {
+          "file": "supabase/migrations/20270402130100_member_card_cap_on_switch_on.sql",
+          "sha256": "c0074b160532e9020dcf746c144e3bea859fb888576c6cea811878164344df9e"
+        },
+        {
+          "file": "supabase/migrations/20270402130200_console_card_unfinished.sql",
+          "sha256": "32b920c64b4fb65f20d8f87d8cc29f1ae7195e13cb35567e96982826fd44bbbb"
+        },
+        {
+          "file": "supabase/migrations/20270403010000_space_plan_allocations.sql",
+          "sha256": "74d24ec8d77bc86ee7d87c21261ea8f4fb9c07f105b81abcad8274da98983cb1"
+        },
+        {
+          "file": "supabase/migrations/20270403020100_space_reward_notices.sql",
+          "sha256": "a54e6d680a31e0566c5e32143a91c79e5aac006321abfa5e5412a3daedc1ed05"
+        },
+        {
+          "file": "supabase/migrations/20270403030000_mindmap_task_handoffs.sql",
+          "sha256": "ca9dd2030285828d5cfa8517494ba3a055806156f6ac2938872e5092822acbc3"
+        },
+        {
+          "file": "supabase/migrations/20270403030100_profile_handle_history.sql",
+          "sha256": "698cb4c5c24a7e268d526bdea3fd47d502c21bf467983073e5f116cd96301ecc"
+        },
+        {
+          "file": "supabase/migrations/20270404010000_booking_same_booker_once.sql",
+          "sha256": "b7e52cfe652fc97611fe9c369d1be79a193f62c20ca592ea0c6737bc5659e1f5"
+        },
+        {
+          "file": "supabase/migrations/20270404030000_space_sales_search.sql",
+          "sha256": "ccca46fb1254db9ea2c7d617e40e5745bc505a7d9e0dc3244030d5ff351f2159"
+        },
+        {
+          "file": "supabase/migrations/20270404030100_sale_disputes.sql",
+          "sha256": "588cfe516ac95009b24dbbf89e247be103a8b04fe9cdbbdc2ee829b9e5272b19"
+        },
+        {
+          "file": "supabase/migrations/20270404030200_circle_place_waits.sql",
+          "sha256": "e1cb53016050103b1ae8183d7faa3359e64471e423d1abc1c514b6d964570755"
+        },
+        {
+          "file": "supabase/migrations/20270404040000_page_media_bucket.sql",
+          "sha256": "7eeac6c456260f0c8858086361f0b6b301822f84e8a46f64d688823f16fd6bc7"
+        },
+        {
+          "file": "supabase/migrations/20270404040100_connect_listing_privacy_takedown.sql",
+          "sha256": "360fecea8302213445986c7ada0c56ef269a03c647013bbfcb7b93ccc7c0bf67"
+        },
+        {
+          "file": "supabase/migrations/20270404040200_network_cross_listing_and_withdrawal.sql",
+          "sha256": "53f3d967a680e450e221758a7c6db453ee0f71647c37d48393f650784306bb77"
+        },
+        {
+          "file": "supabase/migrations/20270404040300_listing_takedown_undo.sql",
+          "sha256": "48bd7329f6a31af8462e44c134a9659025e9e20793b62126e34a01af97701651"
+        },
+        {
+          "file": "supabase/migrations/20270404050000_housing_chart_matching.sql",
+          "sha256": "3a0e4145e5f2ec50f5cc2837bb68da2616c7f2d3d94db9be37a95c7034e89d83"
+        },
+        {
+          "file": "supabase/migrations/20270404060000_member_benefit_uses_count.sql",
+          "sha256": "c5d65795341da1a10c02f7d7816270de30668892d4ae7381ac98ec47f7a1b556"
+        },
+        {
+          "file": "supabase/migrations/20270404060100_membership_place_offers.sql",
+          "sha256": "e9cee2aed181f9ee6936f308d7b2975518021978e3d41efce8d5265372517017"
+        },
+        {
+          "file": "supabase/migrations/20270404110000_the_feed_keeps_a_members_only_space_wall_private.sql",
+          "sha256": "e625db0ff71e37ae783ab9063bdf76141d10db05a905e5dbdd3e5ef1697d09b0"
+        },
+        {
+          "file": "supabase/migrations/20270404120000_a_dispatch_reaches_its_own_audience.sql",
+          "sha256": "f3efacee3dae54279e5b3488e3da711e8166f64c6795c4525f03e6405831f661"
+        },
+        {
+          "file": "supabase/migrations/20270404130000_an_edit_to_later_dates_reaches_the_ones_not_made_yet.sql",
+          "sha256": "b44f0dc5c9dba756d81c045c452b235ebb7722a00f9a9bdba8937ded508f6546"
+        },
+        {
+          "file": "supabase/migrations/20270404140000_order_dispute_reversals.sql",
+          "sha256": "5fe54969b96693fc9f84e6f757993c0ac35f296115dd388fbc01cbc6100e694b"
+        },
+        {
+          "file": "supabase/migrations/20270404150000_contact_deletion_keeps_the_messages.sql",
+          "sha256": "9258a7201639129df80c180b821abfdc5ee0d58204cf0a49535f537242776a85"
+        },
+        {
+          "file": "supabase/migrations/20270404160000_calendar_split_revision.sql",
+          "sha256": "d4a42b2c5c35e2ebf996b125bf401a48fbf8bb012707cbcc7aff60439734a0ea"
+        },
+        {
+          "file": "supabase/migrations/20270404160100_membership_billing_reviews.sql",
+          "sha256": "8345c2090b9cd36b28ecfbd284dc72864ade7914028bf8e22e25e47e9bed5793"
+        },
+        {
+          "file": "supabase/migrations/20270404160200_airwaves_private_playback.sql",
+          "sha256": "264276f99e07f6f6971915ca35b6ce89316158a883492b3b67f530eedf446a8d"
+        }
+      ],
+      "reviewedChanges": [
+        {
+          "file": "lib/database.types.ts",
+          "status": "modified",
+          "sha256": "dbbecef9068ffc4e98e91a68a9bb6af2171c8e309e541a92b48a3acfc1c1b730",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "scripts/check-schema-contract.mjs",
+          "status": "modified",
+          "sha256": "af0f369f1d8484acf1ca2019b81c1e5879508158a420cbb6a526d0cf85a04010",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "scripts/function-grants.txt",
+          "status": "modified",
+          "sha256": "9a6a1e959c336d16eca3dc2a9aa1ffcf9922f06ffa3b51ee8d93f39c130b94e5",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "scripts/rls-deny-all.txt",
+          "status": "modified",
+          "sha256": "71a2919b04a8ad7756e600b78193714df747da3635020444bbfbdca491da94f7",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "scripts/rls-deny-surface.txt",
+          "status": "modified",
+          "sha256": "6e4e4c2185008310bcf7adbe420afc62130d62b0894faab13b7a9acb16701fb4",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "scripts/table-grants.txt",
+          "status": "modified",
+          "sha256": "d24827e026f8ead4e8c8d1263eab767bfad0f2457041b7e4a47c9f7702ec119e",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "supabase/migrations/20270402110300_quest_unpaid_claims_repair.sql",
+          "status": "added",
+          "sha256": "1f5a8bf7795f2f260b0a4d44c724f60d985ea2fd3d342c6a36e38ce8ce757806",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "supabase/migrations/20270402120000_hunt_run_finish.sql",
+          "status": "added",
+          "sha256": "033952b93bf13f819d7e4945c93b7a42d8a0b1053cb2330e065440031839770b",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "supabase/migrations/20270402120100_hunt_inactive_space_closes_stops.sql",
+          "status": "added",
+          "sha256": "afc1deead87b39f60b554a22a320d147a68e0dbf68ff5a9576dccf59b3fb7c01",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "supabase/migrations/20270402130000_device_caps.sql",
+          "status": "added",
+          "sha256": "bce4883d58e0e82d14d376a81733376108bdf085472a314d10c4af94492e7d69",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "supabase/migrations/20270402130100_member_card_cap_on_switch_on.sql",
+          "status": "added",
+          "sha256": "c0074b160532e9020dcf746c144e3bea859fb888576c6cea811878164344df9e",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "supabase/migrations/20270402130200_console_card_unfinished.sql",
+          "status": "added",
+          "sha256": "32b920c64b4fb65f20d8f87d8cc29f1ae7195e13cb35567e96982826fd44bbbb",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "supabase/migrations/20270403010000_space_plan_allocations.sql",
+          "status": "added",
+          "sha256": "74d24ec8d77bc86ee7d87c21261ea8f4fb9c07f105b81abcad8274da98983cb1",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "supabase/migrations/20270403020100_space_reward_notices.sql",
+          "status": "added",
+          "sha256": "a54e6d680a31e0566c5e32143a91c79e5aac006321abfa5e5412a3daedc1ed05",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "supabase/migrations/20270403030000_mindmap_task_handoffs.sql",
+          "status": "added",
+          "sha256": "ca9dd2030285828d5cfa8517494ba3a055806156f6ac2938872e5092822acbc3",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "supabase/migrations/20270403030100_profile_handle_history.sql",
+          "status": "added",
+          "sha256": "698cb4c5c24a7e268d526bdea3fd47d502c21bf467983073e5f116cd96301ecc",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "supabase/migrations/20270404010000_booking_same_booker_once.sql",
+          "status": "added",
+          "sha256": "b7e52cfe652fc97611fe9c369d1be79a193f62c20ca592ea0c6737bc5659e1f5",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "supabase/migrations/20270404030000_space_sales_search.sql",
+          "status": "added",
+          "sha256": "ccca46fb1254db9ea2c7d617e40e5745bc505a7d9e0dc3244030d5ff351f2159",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "supabase/migrations/20270404030100_sale_disputes.sql",
+          "status": "added",
+          "sha256": "588cfe516ac95009b24dbbf89e247be103a8b04fe9cdbbdc2ee829b9e5272b19",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "supabase/migrations/20270404030200_circle_place_waits.sql",
+          "status": "added",
+          "sha256": "e1cb53016050103b1ae8183d7faa3359e64471e423d1abc1c514b6d964570755",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "supabase/migrations/20270404040000_page_media_bucket.sql",
+          "status": "added",
+          "sha256": "7eeac6c456260f0c8858086361f0b6b301822f84e8a46f64d688823f16fd6bc7",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "supabase/migrations/20270404040100_connect_listing_privacy_takedown.sql",
+          "status": "added",
+          "sha256": "360fecea8302213445986c7ada0c56ef269a03c647013bbfcb7b93ccc7c0bf67",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "supabase/migrations/20270404040200_network_cross_listing_and_withdrawal.sql",
+          "status": "added",
+          "sha256": "53f3d967a680e450e221758a7c6db453ee0f71647c37d48393f650784306bb77",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "supabase/migrations/20270404040300_listing_takedown_undo.sql",
+          "status": "added",
+          "sha256": "48bd7329f6a31af8462e44c134a9659025e9e20793b62126e34a01af97701651",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "supabase/migrations/20270404050000_housing_chart_matching.sql",
+          "status": "added",
+          "sha256": "3a0e4145e5f2ec50f5cc2837bb68da2616c7f2d3d94db9be37a95c7034e89d83",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "supabase/migrations/20270404060000_member_benefit_uses_count.sql",
+          "status": "added",
+          "sha256": "c5d65795341da1a10c02f7d7816270de30668892d4ae7381ac98ec47f7a1b556",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "supabase/migrations/20270404060100_membership_place_offers.sql",
+          "status": "added",
+          "sha256": "e9cee2aed181f9ee6936f308d7b2975518021978e3d41efce8d5265372517017",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "supabase/migrations/20270404110000_the_feed_keeps_a_members_only_space_wall_private.sql",
+          "status": "added",
+          "sha256": "e625db0ff71e37ae783ab9063bdf76141d10db05a905e5dbdd3e5ef1697d09b0",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "supabase/migrations/20270404120000_a_dispatch_reaches_its_own_audience.sql",
+          "status": "added",
+          "sha256": "f3efacee3dae54279e5b3488e3da711e8166f64c6795c4525f03e6405831f661",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "supabase/migrations/20270404130000_an_edit_to_later_dates_reaches_the_ones_not_made_yet.sql",
+          "status": "added",
+          "sha256": "b44f0dc5c9dba756d81c045c452b235ebb7722a00f9a9bdba8937ded508f6546",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "supabase/migrations/20270404140000_order_dispute_reversals.sql",
+          "status": "added",
+          "sha256": "5fe54969b96693fc9f84e6f757993c0ac35f296115dd388fbc01cbc6100e694b",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "supabase/migrations/20270404150000_contact_deletion_keeps_the_messages.sql",
+          "status": "added",
+          "sha256": "9258a7201639129df80c180b821abfdc5ee0d58204cf0a49535f537242776a85",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "supabase/migrations/20270404160000_calendar_split_revision.sql",
+          "status": "added",
+          "sha256": "d4a42b2c5c35e2ebf996b125bf401a48fbf8bb012707cbcc7aff60439734a0ea",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "supabase/migrations/20270404160100_membership_billing_reviews.sql",
+          "status": "added",
+          "sha256": "8345c2090b9cd36b28ecfbd284dc72864ade7914028bf8e22e25e47e9bed5793",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "supabase/migrations/20270404160200_airwaves_private_playback.sql",
+          "status": "added",
+          "sha256": "264276f99e07f6f6971915ca35b6ce89316158a883492b3b67f530eedf446a8d",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "supabase/tests/money_trust_vera_policy_matrix.test.sql",
+          "status": "modified",
+          "sha256": "cb59c832f79c7f0f5c028eced985add3bcd7977fd9f5719dafd0c275d8b698a8",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "supabase/tests/space_service_hosts.test.sql",
+          "status": "modified",
+          "sha256": "3c3780160944dc894c68ebe987926f8ae7e93a6e3651709ab4d2bb9f5d383445",
+          "baseMode": "100644",
+          "headMode": "100644"
+        }
+      ],
+      "workflowPath": ".github/workflows/db-tests.yml",
+      "workflowSha256": "c75247647a7fe4d4e032bc7afd7d5f2711747394d21d2390da5a8feb853c4fb7",
+      "apiAcceptanceStep": "Real local service, anon and authenticated room API acceptance",
+      "requiredSteps": [
+        "Start local Supabase (applies all migrations)",
+        "Run pgTAP RLS/RPC tests",
+        "Refuse an unstated permanent skip in the TAP output",
+        "Real local service, anon and authenticated room API acceptance",
+        "Real local service, anon and authenticated Launch API acceptance",
+        "Real local service, anon and authenticated calendar suite API acceptance",
+        "Real local service, anon and authenticated analytics experiment API acceptance",
+        "Real local service, anon and authenticated growth API acceptance",
+        "Real local service, anon and authenticated Quest support API acceptance",
+        "Always destroy dispatched staging containers and volumes"
+      ]
     }
   ]
 }
