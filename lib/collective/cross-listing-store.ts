@@ -15,8 +15,8 @@ async function pages<T>(build:()=>PageQuery<T>, order='id'):Promise<T[]> {
   const rows:T[]=[]
   for(let offset=0;;offset+=PAGE){
     const {data,error}=await build().order(order,{ascending:true}).range(offset,offset+PAGE-1)
-    if(error) throw new Error('Collective listing inventory unavailable')
-    const page=data ?? [];rows.push(...page)
+    if(error || !data) throw new Error('Collective listing inventory unavailable')
+    const page=data;rows.push(...page)
     if(page.length<PAGE)return rows
   }
 }
@@ -60,14 +60,17 @@ export async function crossListingSubject(kind: CrossListingKind, id: string): P
   const label=kind==='journey'?subject.title:subject.name
   return typeof label==='string'?{space_id:subject.space_id,label}:null
 }
-export async function acceptedCrossListingSubjects(kind: CrossListingKind, target:string, pending=false):Promise<Record<string,unknown>[]> {
+export async function acceptedCrossListingSubjects(kind: CrossListingKind, target:string, pending=false, onError: 'empty' | 'throw' = 'empty'):Promise<Record<string,unknown>[]> {
   try {
     // One SQL snapshot joins consent, current owners, source binding and visibility.
     // Return the authorized subject itself: a later independent subject fetch could
     // race a transfer and expose the newly owned object under stale consent.
     const rows=await pages<{subject:Record<string,unknown>}>(()=>listingAdmin().rpc('read_collective_cross_listings',{p_kind:kind,p_target:target,p_pending:pending}) as unknown as PageQuery<{subject:Record<string,unknown>}>)
     return rows.map(row=>row.subject)
-  } catch { return [] }
+  } catch (error) {
+    if (onError === 'throw') throw error
+    return []
+  }
 }
 export async function crossListingManagement(spaceId: string): Promise<{subjects:CrossListingSubject[]; rows:CrossListingRow[]; targets:CrossListingSpace[]}> {
   const admin=listingAdmin()

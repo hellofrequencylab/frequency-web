@@ -1,0 +1,24 @@
+{
+    "id": "LIVE-4776",
+    "title": "Staff Store prints icon names as words",
+    "lane": "live",
+    "priority": "P2",
+    "size": "S",
+    "status": "done",
+    "source": {
+        "file": "app/(main)/admin/store/page.tsx",
+        "ref": "App walk-through on a full local database, 2026-12-22."
+    },
+    "detail": "Each item showed its stored icon name (circle, sparkles) as text beside the title. It now draws the same icon members see in the Vault.",
+    "verify": {
+        "kind": "grep-present",
+        "pattern": "STORE_ICON",
+        "paths": [
+            "app/(main)/admin/store/page.tsx"
+        ],
+        "evidence": "Seen in the 2026-12-22 walk of every staff page on the local preview.",
+        "checked": "2026-12-22"
+    },
+    "closed": "2026-12-22",
+    "wave": "W7"
+}

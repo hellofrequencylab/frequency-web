@@ -13,6 +13,8 @@ import { listOperatedSpaces } from '@/lib/spaces/operated'
 import { Detail } from './detail'
 import { resolveDetailHero } from '@/lib/layout/detail-hero'
 
+export const metadata = { title: 'Contact' }
+
 export const dynamic = 'force-dynamic'
 
 /** The member this capture was linked to, if any. `linked_profile_id` isn't on the

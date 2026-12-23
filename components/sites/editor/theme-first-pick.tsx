@@ -45,7 +45,7 @@ export function ThemeFirstPick({ themes, onTheme, accents, onAccent, register, o
   let step = 1
   async function open() {
     setBusy(true)
-    const message = await onOpen(kitShown)
+    const message = await onOpen(kitShown).catch(() => 'That kit could not be loaded. Check your connection and try again.')
     setBusy(false)
     setError(message)
   }

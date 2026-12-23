@@ -1,5 +1,6 @@
 'use client'
 
+import { askConfirm } from '@/lib/ui/ask'
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import type { Data } from '@/lib/page-editor/types'
@@ -82,9 +83,9 @@ function UnpublishButton({ slug }: { slug: string }) {
   async function handleUnpublish() {
     if (status === 'working') return
     if (
-      !window.confirm(
+      !(await askConfirm(
         'Unpublish this page? The public site will show the built-in (coded) design instead. Your editor draft is kept, so you can re-publish anytime.',
-      )
+      ))
     )
       return
     setStatus('working')

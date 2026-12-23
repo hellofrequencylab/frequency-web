@@ -1,5 +1,6 @@
 'use client'
 
+import { GROUP_SIZE_MAX } from '@/lib/events/group-size'
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { Check, Loader2 } from 'lucide-react'
@@ -59,7 +60,7 @@ function capacityToNumber(value: string): number | null {
   if (!trimmed) return 0
   if (!/^\d+$/.test(trimmed)) return null
   const n = Number(trimmed)
-  return Number.isFinite(n) && n >= 0 ? n : null
+  return n <= GROUP_SIZE_MAX ? n : null
 }
 
 export function ProgramForm({
@@ -93,7 +94,7 @@ export function ProgramForm({
     }
     const capacity = capacityToNumber(draft.capacity)
     if (capacity == null) {
-      setError('Use a whole number for capacity, or leave it blank for no limit.')
+      setError('Use a whole number up to 100,000 for capacity, or leave it blank for no limit.')
       return
     }
     if (draft.startsOn && draft.endsOn && draft.endsOn < draft.startsOn) {

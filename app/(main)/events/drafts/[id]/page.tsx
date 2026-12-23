@@ -10,6 +10,8 @@ import { posterSignedUrlMap } from '@/lib/events/poster-media'
 import { DraftEditor } from './editor'
 import { OutreachCard } from './outreach-card'
 
+export const metadata = { title: 'Event draft' }
+
 export const dynamic = 'force-dynamic'
 
 // The draft editor for a captured poster event — owner-scoped (getMyDraft reads

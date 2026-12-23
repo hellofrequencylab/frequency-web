@@ -1,5 +1,7 @@
 'use client'
 
+import { Switch } from '@/components/ui/switch'
+import { tell } from '@/lib/ui/ask'
 import { useState, useTransition } from 'react'
 import { Pencil, Trash2, X, Loader2, Check, Plus } from 'lucide-react'
 import {
@@ -48,20 +50,13 @@ export function ActiveToggle({ id, isActive }: { id: string; isActive: boolean }
   }
 
   return (
-    <button
-      onClick={handleToggle}
-      disabled={pending}
-      title={optimistic ? 'Active. Click to deactivate' : 'Inactive. Click to activate'}
-      className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-pill border-2 border-transparent transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 disabled:opacity-60 ${
-        optimistic ? 'bg-success' : 'bg-border-strong'
-      }`}
-    >
-      <span
-        className={`inline-block h-4 w-4 transform rounded-pill bg-surface shadow transition-transform ${
-          optimistic ? 'translate-x-4' : 'translate-x-0'
-        }`}
-      />
-    </button>
+    <Switch
+      size="xs"
+      checked={optimistic}
+      pending={pending}
+      onCheckedChange={handleToggle}
+      aria-label="Active"
+    />
   )
 }
 
@@ -114,7 +109,7 @@ function ItemForm({
 
       <div className="grid grid-cols-2 gap-3">
         <Field label="Icon (emoji or slug)" labelClassName={LABEL_CLASS}>
-          <Input name="icon" defaultValue={item?.icon ?? ''} placeholder="💎" />
+          <Input name="icon" defaultValue={item?.icon ?? ''} placeholder="gem" />
         </Field>
         <Field label="Sort order" labelClassName={LABEL_CLASS}>
           <Input name="sort_order" type="number" defaultValue={item?.sort_order ?? 0} />
@@ -160,7 +155,7 @@ export function NewItemButton() {
           setDone(false)
         }, 800)
       } catch (err) {
-        alert(err instanceof Error ? err.message : 'Failed to create item.')
+        await tell(err instanceof Error ? err.message : 'Failed to create item.')
       }
     })
   }
@@ -217,7 +212,7 @@ export function EditItemButton({ item }: { item: StoreItem }) {
         await updateStoreItem(item.id, fd)
         setOpen(false)
       } catch (err) {
-        alert(err instanceof Error ? err.message : 'Failed to update item.')
+        await tell(err instanceof Error ? err.message : 'Failed to update item.')
       }
     })
   }
@@ -270,7 +265,7 @@ export function DeleteItemButton({ id, name }: { id: string; name: string }) {
       try {
         await deleteStoreItem(id)
       } catch (err) {
-        alert(err instanceof Error ? err.message : 'Failed to delete item.')
+        await tell(err instanceof Error ? err.message : 'Failed to delete item.')
         setConfirming(false)
       }
     })

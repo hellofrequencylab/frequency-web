@@ -1,0 +1,24 @@
+{
+    "id": "LIVE-4752",
+    "title": "My events shows each date",
+    "lane": "live",
+    "priority": "P3",
+    "size": "S",
+    "status": "done",
+    "source": {
+        "file": "app/(main)/events/mine/page.tsx",
+        "ref": "App walk-through on a full local database, 2026-12-22."
+    },
+    "detail": "The list runs months ahead but gave only the weekday and time, so a weekly walk looked like the same line over and over.",
+    "verify": {
+        "kind": "grep-present",
+        "pattern": "The date too: this list runs months ahead",
+        "paths": [
+            "app/(main)/events/mine/page.tsx"
+        ],
+        "evidence": "Chrome, Local Member on the preview, Dec 22",
+        "checked": "2026-12-22"
+    },
+    "closed": "2026-12-22",
+    "wave": "W7"
+}

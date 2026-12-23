@@ -29,7 +29,7 @@ export function FeaturedCheckin({ spaceName }: { spaceName: string }) {
       <h2 id="featured-checkin-title" className="mt-3 text-display-h3 text-text">
         You&apos;re at {spaceName}
       </h2>
-      <p className="mt-1 text-body-sm text-muted">Check in to earn your Zaps and a stamp on your Regulars card.</p>
+      <p className="mt-1 text-body-sm text-muted">Check in to earn your Zaps and a stamp on your Regulars card. {spaceName} will see that you visited and when. Nothing is saved until you press the button.</p>
       <div className="mt-5 flex justify-center">
         <ClaimButton nodeId={nodeId} secret={params.get(CHECKIN_PARAMS.secret)} medium={params.get(CHECKIN_PARAMS.medium)} />
       </div>

@@ -1,8 +1,10 @@
+import { readdirSync } from 'node:fs'
 import { describe, it, expect } from 'vitest'
 import {
   railFor,
   leftRailFor,
   adminScopeFor,
+  NON_ENTITY_SEGMENTS,
   railArchetypeFor,
   isFullWidthEditor,
   isFullViewportEditor,
@@ -11,6 +13,7 @@ import {
   mergeChrome,
   isSafeRoute,
   MANAGED_ROUTES,
+  startsRightRailFolded,
 } from './page-chrome'
 
 // 2026-09-05 (scan2 L4-06): the catalog registered '/referral' ("Referral contest") with no page
@@ -292,6 +295,17 @@ describe('adminScopeFor — the single admin-scope resolver (LP4 step B0)', () =
     }
   })
 
+  it('returns the global scope on create and list pages beside an entity, for every such folder', () => {
+    const roots = { circle: 'circles', event: 'events', practice: 'practices', journey: 'journeys', space: 'spaces' } as const
+    for (const [kind, root] of Object.entries(roots) as [keyof typeof roots, string][]) {
+      const pages = readdirSync(`app/(main)/${root}`, { withFileTypes: true })
+        .filter((d) => d.isDirectory() && /^[a-z]/.test(d.name))
+        .map((d) => d.name)
+      expect([...(NON_ENTITY_SEGMENTS[kind] ?? [])].sort(), root).toEqual(pages.sort())
+      for (const name of pages) expect(adminScopeFor(`/${root}/${name}`), `/${root}/${name}`).toEqual({ kind: 'global' })
+    }
+  })
+
   it('returns null on the full-viewport takeovers (nothing to manage)', () => {
     for (const p of ['/on-air', '/on-air/breathe', '/scan', '/sign-in', '/print', '/print/qr']) {
       expect(adminScopeFor(p), p).toBeNull()
@@ -561,5 +575,12 @@ describe('the rebuilt Journey views keep the rails', () => {
     expect(journeyRailPlan('/journeys/library')).toMatchObject({ left: 'auto', right: 'micro', forced: false })
     expect(journeyRailPlan('/journeys/x')).toMatchObject({ left: 'micro', right: 'micro', forced: false })
     expect(journeyRailPlan('/feed')).toBeNull()
+  })
+})
+
+describe('startsRightRailFolded', () => {
+  it('folds for Journey mode and the two Mindmap Studio editors, and nowhere beside them', () => {
+    for (const path of ['/journeys/calm/learn', '/apps/mindmap-studio', '/apps/mindmap-studio/team']) expect(startsRightRailFolded(path), path).toBe(true)
+    for (const path of ['/apps', '/apps/mindmap-studio/to-dos', '/feed', '/journeys']) expect(startsRightRailFolded(path), path).toBe(false)
   })
 })

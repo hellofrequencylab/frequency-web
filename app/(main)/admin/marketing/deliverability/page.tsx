@@ -3,6 +3,8 @@ import { AdminFamilyTabs } from '@/components/frequency/admin/admin-family-tabs'
 import { AdminTemplate } from '@/components/templates'
 import { PageModules } from '@/components/widgets/page-modules'
 
+export const metadata = { title: 'Deliverability · Admin' }
+
 export const dynamic = 'force-dynamic'
 
 // Outbox deliverability + dead-letter recovery (GE6-1). The durable outbox retries with backoff and

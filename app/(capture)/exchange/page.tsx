@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import { parseLeadLink, isSafeHttpUrl } from '@/lib/crm/lead-links'
 import { loadSpaceName } from '@/lib/crm/capture-context'
-import { CaptureShell } from '@/components/crm/leads/capture-shell'
+import { CaptureShell, DeadLinkExit } from '@/components/crm/leads/capture-shell'
 import { CaptureForm } from '@/components/crm/leads/capture-form'
 import { captureExchange } from './actions'
 import { SITE_DESIGN } from '@/lib/theme/design'
@@ -26,7 +26,7 @@ export default async function ExchangePage({ searchParams }: { searchParams: Pro
         title="This link didn't work."
         description="It may have expired. Ask them to share it again."
       >
-        <span className="sr-only">Invalid exchange link.</span>
+        <DeadLinkExit />
       </CaptureShell>
     )
   }

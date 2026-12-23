@@ -5,6 +5,8 @@ import { AdminTemplate, AdminSection } from '@/components/templates'
 import { buttonClasses } from '@/components/ui/button'
 import { LinkGenerator } from './link-generator'
 
+export const metadata = { title: 'Link Generator · Admin' }
+
 export const dynamic = 'force-dynamic'
 
 // Link Generator: the unified operator tool for trackable links (BUILD-LIST P5). One

@@ -15,6 +15,8 @@ import { getFunnel, getFunnelRollup } from '@/lib/funnels/store'
 import { FunnelBuilder } from './builder-client'
 import { FunnelRollup } from './rollup'
 
+export const metadata = { title: 'Funnel · Admin' }
+
 export const dynamic = 'force-dynamic'
 
 export default async function FunnelDetailPage({ params }: { params: Promise<{ id: string }> }) {

@@ -8,18 +8,18 @@ import type { EmailEditorContext } from '@/app/(main)/admin/email-studio/actions
 // audience, and schedule instead. Every field is resolved server-side (loadEmailCampaign -> EmailEditorContext);
 // this component is pure presentation. Semantic DAWN tokens only (no hex); voice canon (no em dashes).
 
-/** Status → the legend glyph + chip tone. Uses the DAWN status legend (see docs/PRESENTATION.md). */
-const STATUS_META: Record<string, { glyph: string; label: string; tone: StatusTone }> = {
-  draft: { glyph: '✏️', label: 'Draft', tone: 'neutral' },
-  scheduled: { glyph: '⏳', label: 'Scheduled', tone: 'info' },
-  sending: { glyph: '⏳', label: 'Sending', tone: 'info' },
-  sent: { glyph: '✅', label: 'Sent', tone: 'success' },
-  paused: { glyph: '⏸️', label: 'Paused', tone: 'warning' },
-  cancelled: { glyph: '🔴', label: 'Cancelled', tone: 'danger' },
+/** Status → its label and chip tone. */
+const STATUS_META: Record<string, { label: string; tone: StatusTone }> = {
+  draft: { label: 'Draft', tone: 'neutral' },
+  scheduled: { label: 'Scheduled', tone: 'info' },
+  sending: { label: 'Sending', tone: 'info' },
+  sent: { label: 'Sent', tone: 'success' },
+  paused: { label: 'Paused', tone: 'warning' },
+  cancelled: { label: 'Cancelled', tone: 'danger' },
 }
 
 function statusMeta(status: string) {
-  return STATUS_META[status] ?? { glyph: '✏️', label: status || 'Draft', tone: 'neutral' as StatusTone }
+  return STATUS_META[status] ?? { label: status || 'Draft', tone: 'neutral' as StatusTone }
 }
 
 /** One inline fact in the bar: a small icon + text. Facts are separated by a subtle bullet. */
@@ -84,10 +84,9 @@ export function EmailContextBar({ context }: { context: EmailEditorContext }) {
         </>
       )}
 
-      {/* Status, with the DAWN status legend glyph. Pushed to the end of the bar. */}
+      {/* Status. Pushed to the end of the bar. */}
       <span className="ml-auto inline-flex items-center gap-1.5">
         <StatusChip tone={meta.tone} size="sm">
-          <span aria-hidden>{meta.glyph}</span>
           {meta.label}
         </StatusChip>
       </span>

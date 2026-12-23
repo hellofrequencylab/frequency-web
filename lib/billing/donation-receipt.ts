@@ -11,8 +11,7 @@
 // checks suppression at drain time, exactly as the guest ticket receipt does. The Space's own notice
 // always has a profile behind it: the owner.
 //
-// IDEMPOTENCY IS THE CALLER'S: the settle only reaches here for a row THIS delivery flipped
-// `pending` -> `succeeded`.
+// Each notice has a durable key. Retrying one missing side cannot enqueue the other twice.
 
 import 'server-only'
 
@@ -37,6 +36,8 @@ const ANONYMOUS_DONOR = 'Someone'
 
 /** The settled gift, as the webhook holds it. */
 interface SettledDonation {
+  strict?: boolean
+  succeededAt?: string | null
   id: string
   spaceId: string
   askId: string | null
@@ -72,7 +73,7 @@ async function fundLabel(askId: string | null): Promise<string> {
 /**
  * Tell the donor their gift went through, and tell the Space it arrived.
  *
- * BEST-EFFORT ON EVERY PATH; every failure is logged. Resolves void on every path.
+ * The checkout reconciler requests strict mode to track failures without undoing settlement.
  */
 export async function sendDonationReceipts(gift: SettledDonation): Promise<void> {
   try {
@@ -83,15 +84,18 @@ export async function sendDonationReceipts(gift: SettledDonation): Promise<void>
         donationId: gift.id,
         spaceId: gift.spaceId,
       })
+      if (gift.strict) throw new Error('Missing receipt destination')
       return
     }
     const fund = await fundLabel(gift.askId)
-    const when = receiptDate()
+    const when = receiptDate(gift.succeededAt ? new Date(gift.succeededAt) : undefined)
     const note = gift.message?.trim() || null
     const spaceUrl = `${appUrl()}/spaces/${space.slug}`
 
     // ── The donor's receipt ──────────────────────────────────────────────────────────────────
-    await sendMoneyReceipt({
+    // A missing donor address must not prevent a valid owner notice.
+    const donorQueued = await sendMoneyReceipt({
+      dedupeKey: `space-donation:${gift.id}:donor`,
       to: gift.donorEmail ?? null,
       profileId: gift.donorProfileId,
       subject: `Your gift to ${space.name}`,
@@ -124,10 +128,13 @@ export async function sendDonationReceipts(gift: SettledDonation): Promise<void>
         donationId: gift.id,
         spaceId: gift.spaceId,
       })
+      if (gift.strict) throw new Error('Missing owner for donation notice')
       return
     }
     const donorName = (await displayNameFor(gift.donorProfileId)) ?? ANONYMOUS_DONOR
     await notifyEarner({
+      strict: gift.strict,
+      dedupeKey: `space-donation:${gift.id}:owner`,
       recipientProfileId: space.ownerProfileId,
       actorProfileId: gift.donorProfileId,
       type: DONATION_RECEIVED_NOTIFICATION_TYPE,
@@ -166,7 +173,9 @@ export async function sendDonationReceipts(gift: SettledDonation): Promise<void>
       logTag: LOG,
       context: { donationId: gift.id, side: 'space' },
     })
+    if (gift.strict && !donorQueued) throw new Error('Donor receipt was not queued')
   } catch (err) {
+    if (gift.strict) throw err
     console.error(`${LOG} donation receipts failed`, { donationId: gift.id, err })
   }
 }
