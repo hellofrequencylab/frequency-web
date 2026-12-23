@@ -9,9 +9,10 @@ const read = (f) => fs.readFileSync(f, 'utf8')
 const strip = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '')
 const bad = []
 const alias = strip(read('app/themes/frequency.css'))
-const day = alias.match(/:root\[data-design="frequency"\]:not\(\.dark\)\s*\{[^}]*\}/)
+// On the member shell's skin wrapper, never :root: Space websites keep the export edges (block-contract-map.json pin).
+const day = alias.match(/:root\[data-design="frequency"\]:not\(\.dark\) \[data-skin\]:not\([^)]*\)[^{]*\{[^}]*\}/)
 if (!day || !/--fq-border-hair:\s*rgba\(30, 27, 24, \.12\)/.test(day[0]) || !/--fq-border-strong:\s*rgba\(30, 27, 24, \.26\)/.test(day[0]))
-  bad.push('the day Commons block does not firm the hairline to 12% and the strong edge to 26%')
+  bad.push('the member skin wrapper does not firm the hairline to 12% and the strong edge to 26%')
 const ui = strip(read('app/themes/frequency/members-ui.css'))
 if (!/\[data-kit="members"\] \.fqm-find\{height:44px;[^}]*background:var\(--fq-surface-raised\)/.test(ui)) bad.push('members-ui.css (loaded with the shell) does not draw the .fqm-find field')
 if (/\.fqm-find\{height:44px/.test(strip(read('app/themes/frequency/members-b.css')))) bad.push('the .fqm-find field still lives in members-b.css, which Settings never loads')

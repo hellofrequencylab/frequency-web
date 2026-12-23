@@ -191,13 +191,6 @@
   --fq-danger: #B23227;     /* export #C2362B (4.05 on its sand wash): 4.6 */
   --fq-info: #2C6886;       /* export #2F6F8F (4.2 on its sand wash): 4.6 */
   --fq-presence: #156D7E;   /* export aqua-deep #17788A (4.45 on presence-soft): 5.17 */
-  /* CRISPER EDGES (owner light pass, 2026-12-22, LIVE-4664: "improve the light theme design"). The
-     export's hairline is ink at 7% (.07), which on the white card over the near-white canvas left
-     cards, panes, fields and dividers barely drawn. 12% and 26% are the same ink, a step firmer:
-     every edge reads at a glance and nothing turns heavy. Member surfaces are always light now
-     (ADR-2033), so this is the one light look. */
-  --fq-border-hair: rgba(30, 27, 24, .12);  /* export .07 */
-  --fq-border-strong: rgba(30, 27, 24, .26); /* export .20 */
 }
 
 /* Commons at night and Stage: the export keeps the day status hues on the dark rooms (2F7F5A read
@@ -395,6 +388,16 @@
   --color-move-strong: #1F6F64; /* token-ok: palette literal, the text step of the second accent */
   --fq-bg-canvas: #F4F6F7; /* export canvas, cooled */
   --fq-bg-sunken: #E9EEF1; /* export sunken, cooled */
+}
+/* CRISPER EDGES (owner light pass, 2026-12-22, LIVE-4664: "improve the light theme design"). The
+   export's hairline is ink at 7% (.07), which on the white card over the near-white canvas left
+   cards, panes, fields and dividers barely drawn. 12% and 26% are the same ink, a step firmer:
+   every edge reads at a glance and nothing turns heavy. Scoped to the member shell's skin wrapper
+   ([data-skin], app/(main)/layout.tsx), never :root, so Space websites and the core token pin
+   (block-contract-map.json) keep the export values. Member surfaces are always light (ADR-2033). */
+:root[data-design="frequency"]:not(.dark) [data-skin]:not([data-surface="stage"], [data-surface="stage"] *, [data-time="night"], [data-time="night"] *) {
+  --fq-border-hair: rgba(30, 27, 24, .12);  /* export .07 */
+  --fq-border-strong: rgba(30, 27, 24, .26); /* export .20 */
 }
 /* The member layout rebinds aliases on its default skin wrapper. Keep the same
    daytime text step there; the brighter accent remains a fill, not small text.
