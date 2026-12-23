@@ -20,6 +20,7 @@
 // beside it now; a 'global'/'scoped' browse page renders <IndexTemplate>/
 // <StreamTemplate>/<DetailTemplate>/<DashboardTemplate> (see docs/PAGE-FRAMEWORK.md §3).
 
+import { shownEventPath } from '@/lib/nav/member-event-rewrite'
 import { cache } from 'react'
 import type { ScopeKind } from '@/lib/admin/modules/registry'
 import type { SpaceType } from '@/lib/spaces/types'
@@ -227,6 +228,12 @@ export function isJourneyMode(pathname: string): boolean {
   return JOURNEY_MODE.test(pathname)
 }
 
+/** Whether the right rail starts folded here, with its chevron opening it for this page only: Journey mode, and
+ *  Mindmap Studio, whose map draws beside the questions and needs the width (ADR-2035). */
+export function startsRightRailFolded(pathname: string): boolean {
+  return isJourneyMode(pathname) || /^\/apps\/mindmap-studio(\/team)?\/?$/.test(pathname)
+}
+
 // ── THE REBUILT JOURNEY VIEWS (JOURNEY_V3, lib/journeys/v3.ts) ──────────────────
 // The 2026-12-15 design ("Frequency Journeys", MicroRails + Tablet parts): rails are present on every
 // Journey view, and how each starts is per view. Focus is no longer a takeover there: the header and
@@ -304,7 +311,7 @@ export function ownsBreadcrumb(pathname: string): boolean {
   // An event DETAIL page: exactly /events/<slug>, never /events itself and never a sub-route
   // (/manage, /edit, /settings) — those are their own pages and keep the derived trail.
   // `new` is the create flow, which has no entity and therefore no real name to render.
-  const event = pathname.match(/^\/events\/([^/]+)$/)
+  const event = shownEventPath(pathname).match(/^\/events\/([^/]+)$/)
   if (event && event[1] !== 'new') return true
   return false
 }
@@ -394,9 +401,8 @@ const ADMIN_SCOPE_PREFIXES: readonly { prefix: RegExp; kind: ScopeKind }[] = [
   { prefix: /^\/channels\/([^/]+)/, kind: 'channel' },
   // A Journey (ADR-515 Phase 6). The 2nd segment is the slug (as for circles), so /journeys/<slug>,
   // /journeys/<slug>/learn, and /journeys/<slug>/edit all resolve to the journey scope. The bare index
-  // (/journeys) has no 2nd segment and falls through to `global`; the sibling list routes (/journeys/mine,
-  // /journeys/new) resolve to a journey scope whose module getters fail-safe to null (no plan by that
-  // slug), so they show no rail chrome. The /journeys/<slug>/edit MINI-RAIL behavior is orthogonal (a
+  // (/journeys) has no 2nd segment and falls through to `global`, and so do the sibling list routes
+  // (/journeys/mine, /journeys/new) through NON_ENTITY_SEGMENTS. The /journeys/<slug>/edit MINI-RAIL behavior is orthogonal (a
   // separate MINI_RAIL_PATTERNS concern below) and is untouched.
   { prefix: /^\/journeys\/([^/]+)/, kind: 'journey' },
   { prefix: /^\/people\/([^/]+)/, kind: 'profile' },
@@ -406,6 +412,17 @@ const ADMIN_SCOPE_PREFIXES: readonly { prefix: RegExp; kind: ScopeKind }[] = [
   { prefix: /^\/spaces\/([^/]+)/, kind: 'space' },
 ]
 
+// Create and list pages that sit beside the entity pages (/events/new, /circles/starter). Their second
+// segment is a page name, not an entity, so there is nothing to manage yet (LIVE-4696). The test reads
+// the route folders and fails when a new sibling page is missing here.
+export const NON_ENTITY_SEGMENTS: Partial<Record<ScopeKind, readonly string[]>> = {
+  circle: ['new', 'starter', 'templates'],
+  event: ['calendar', 'drafts', 'mine', 'new', 'scan'],
+  practice: ['new'],
+  journey: ['library', 'mine', 'new'],
+  space: ['directory', 'invite', 'new', 'operating'],
+}
+
 /** The admin scope for a page — one resolver, mirroring railFor. Returns an ENTITY scope
  *  `{ kind, id }` on an entity-detail route (id = the URL slug); the operator `global` scope on
  *  every other in-app content page; and `null` on a full-viewport takeover, where nothing is
@@ -413,7 +430,7 @@ const ADMIN_SCOPE_PREFIXES: readonly { prefix: RegExp; kind: ScopeKind }[] = [
 export function adminScopeFor(pathname: string): AdminScope | null {
   for (const { prefix, kind } of ADMIN_SCOPE_PREFIXES) {
     const m = pathname.match(prefix)
-    if (m) return { kind, id: m[1] }
+    if (m) return NON_ENTITY_SEGMENTS[kind]?.includes(m[1]) ? { kind: 'global' } : { kind, id: m[1] }
   }
   // Full-viewport takeovers read with zero app chrome — nothing to manage.
   const isTakeover = FULL_TAKEOVER_PREFIXES.some(

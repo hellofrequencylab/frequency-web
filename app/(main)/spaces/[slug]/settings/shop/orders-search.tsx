@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Search } from 'lucide-react'
 import { Input } from '@/components/ui/field'
@@ -10,17 +10,13 @@ import { ordersHref, type OrdersQuery } from '@/lib/commerce/orders-view'
 export function OrdersSearch({ base, query }: { base: string; query: OrdersQuery }) {
   const router = useRouter()
   const [q, setQ] = useState(query.q)
-  const first = useRef(true)
 
+  const target = ordersHref(base, query, { q: q.trim(), page: undefined })
   useEffect(() => {
-    if (first.current) {
-      first.current = false
-      return
-    }
-    const t = setTimeout(() => router.replace(ordersHref(base, query, { q: q.trim() }), { scroll: false }), 300)
+    if (q.trim() === query.q) return
+    const t = setTimeout(() => router.replace(target, { scroll: false }), 300)
     return () => clearTimeout(t)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [q])
+  }, [q, query.q, router, target])
 
   return (
     <label className="relative block min-w-0 flex-1">
@@ -30,7 +26,8 @@ export function OrdersSearch({ base, query }: { base: string; query: OrdersQuery
         type="search"
         value={q}
         onChange={(e) => setQ(e.target.value)}
-        placeholder="Search by item or buyer"
+        placeholder="Search by item, buyer or reference"
+        maxLength={80}
         className="pl-9"
         aria-label="Search orders"
       />

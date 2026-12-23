@@ -36,7 +36,7 @@ export function MembersBody({
 export function SerifTail({ text }: { text: string }) {
   const t = text.trim()
   const cut = t.lastIndexOf(' ')
-  if (cut <= 0) return <span className="serif">{t}</span>
+  if (cut <= 0) return t
   return (
     <>
       {t.slice(0, cut)} <span className="serif">{t.slice(cut + 1)}</span>

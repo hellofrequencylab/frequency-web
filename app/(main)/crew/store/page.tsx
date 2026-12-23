@@ -2,6 +2,8 @@ import { notFound } from 'next/navigation'
 import { getVaultData } from '@/lib/vault/vault-data'
 import { VaultBody } from '@/components/frequency/members/vault/vault-body'
 
+export const metadata = { title: 'The Vault' }
+
 // The Vault (ADR-270/294). Module-driven: the whole interior — standing hero, the leaderboard
 // link, Your Vault, Trophies, Awards, and the Vault Store — is arranged by the operator through the
 // page's Layout editor (Settings ▾ → Page → Layout). Each block self-fetches off the one cached

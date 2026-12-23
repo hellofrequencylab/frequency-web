@@ -84,6 +84,9 @@ export interface OpenConversationInput {
    *  types an email nobody verified. Reusing a thread there would hand whoever typed the address a
    *  capability token for someone else's existing conversation (see lib/comms/support-chat.ts). */
   forceNew?: boolean
+  /** Open a thread for someone the Space has no contact for, because its contact allowance is full: the
+   *  address alone names them. Without it an open with no contact or member is refused, as before. */
+  addressOnly?: boolean
 }
 
 /** Find the open conversation for (kind, counterpart, owner), else create one. FAIL-SAFE: null on error. */
@@ -94,7 +97,7 @@ export async function openOrGetConversation(
   if (!email || !input.ownerProfileId) return null
   // A counterparty identity is required by the table CHECK — a send recipient always has one of these.
   const subjectId = input.memberProfileId ?? input.contactId ?? null
-  if (!subjectId) return null
+  if (!subjectId && !(input.addressOnly && input.forceNew)) return null
 
   // Scope spine (ADR-827): fail-safe normalization — a bad scope falls back to unscoped rather than
   // failing the open (the paired-null CHECK is satisfied either way).
@@ -123,6 +126,9 @@ export async function openOrGetConversation(
       // this, the key is just (kind, email, owner) and a caller who supplies someone else's address
       // adopts their thread — the email is a claim, the profile id is the proven identity.
       if (input.memberProfileId) q = q.eq('member_profile_id', input.memberProfileId)
+      else q = q.is('member_profile_id', null).eq('contact_id', subjectId!)
+      // An unrelated compose must never adopt a case and close it as a human reply.
+      q = q.is('metadata->>relay_inquiry', null)
       const existing = await q.order('last_activity_at', { ascending: false }).limit(1).maybeSingle()
       if (existing?.data) {
         return { id: String(existing.data.id), ref: String(existing.data.ref), created: false }
@@ -164,6 +170,9 @@ export interface ConversationRow {
   id: string
   ref: string
   status: string
+  relayInquiry?: boolean
+  /** The Space deleted the person on this thread (LIVE-4684). Nothing new is ever added to it. */
+  contactDeleted?: boolean
   kind: string
   externalEmail: string | null
   ownerProfileId: string | null
@@ -178,13 +187,13 @@ export interface ConversationRow {
 }
 
 const CONV_ROW_COLS =
-  'id, ref, status, kind, external_email, owner_profile_id, assigned_to, member_profile_id, contact_id, space_id, subject, scope_kind, scope_id'
+  'id, ref, status, kind, external_email, owner_profile_id, assigned_to, member_profile_id, contact_id, space_id, subject, scope_kind, scope_id, metadata'
 
 /** The typed slice of a comms_conversations row that CONV_ROW_COLS selects. */
 type ConvRowSelected = Pick<
   Tables<'comms_conversations'>,
   | 'id' | 'ref' | 'status' | 'kind' | 'external_email' | 'owner_profile_id' | 'assigned_to'
-  | 'member_profile_id' | 'contact_id' | 'space_id' | 'subject' | 'scope_kind' | 'scope_id'
+  | 'member_profile_id' | 'contact_id' | 'space_id' | 'subject' | 'scope_kind' | 'scope_id' | 'metadata'
 >
 
 function toConversationRow(row: ConvRowSelected): ConversationRow {
@@ -199,6 +208,10 @@ function toConversationRow(row: ConvRowSelected): ConversationRow {
     id: String(row.id),
     ref: String(row.ref),
     status: String(row.status),
+    ...(row.metadata && typeof row.metadata === 'object' && !Array.isArray(row.metadata) &&
+      typeof row.metadata.relay_inquiry === 'string' ? { relayInquiry: true } : {}),
+    ...(row.metadata && typeof row.metadata === 'object' && !Array.isArray(row.metadata) &&
+      row.metadata.contact_deleted === true ? { contactDeleted: true } : {}),
     kind: String(row.kind),
     externalEmail: row.external_email ?? null,
     ownerProfileId: row.owner_profile_id ?? null,
@@ -268,7 +281,7 @@ interface ConversationFieldPatch {
 /** Update a conversation's status / priority / assignee (workspace triage). Stamps `resolved_at` when the
  *  status becomes resolved/closed and clears it otherwise (mirrors support `updateTicketFields`). When the
  *  assignee changes, the caller also records an assignment-audit row (see `recordAssignment`). FAIL-SAFE. */
-export async function updateConversationFields(id: string, patch: ConversationFieldPatch): Promise<boolean> {
+export async function updateConversationFields(id: string, patch: ConversationFieldPatch, expected?: { spaceId: string; assignedTo: string | null }): Promise<boolean> {
   const set: TablesUpdate<'comms_conversations'> = { updated_at: new Date().toISOString() }
   if (patch.status !== undefined) {
     set.status = patch.status
@@ -277,8 +290,13 @@ export async function updateConversationFields(id: string, patch: ConversationFi
   if (patch.priority !== undefined) set.priority = patch.priority
   if (patch.assignedTo !== undefined) set.assigned_to = patch.assignedTo
   try {
-    const res = await admin().from('comms_conversations').update(set).eq('id', id)
-    return !res?.error
+    const query = admin().from('comms_conversations').update(set).eq('id', id)
+    if (!expected) return !(await query).error
+    query.eq('space_id', expected.spaceId)
+    if (expected.assignedTo === null) query.is('assigned_to', null)
+    else query.eq('assigned_to', expected.assignedTo)
+    const { data, error } = await query.select('id').maybeSingle()
+    return !!data && !error
   } catch (err) {
     console.error('[comms] updateConversationFields failed:', err)
     return false
@@ -385,6 +403,11 @@ export async function mirrorConversationMessage(
  *  Returns `{ id }` on success, `{ duplicate: true }` on an external_message_id replay, or `null` on a
  *  transient/unknown failure (callers that only care about success still treat any non-`{id}` as a no-op). */
 export async function appendConversationMessage(input: AppendMessageInput): Promise<AppendOutcome> {
+  // A person with no contact row (the allowance was full) is marked as such: the table refuses a message
+  // that has lost its sender without saying so.
+  const metadata = input.authorKind === 'contact' && !input.authorId && !input.authorContactId
+    ? { ...(input.metadata ?? {}), sender_unlinked: true }
+    : input.metadata
   try {
     const ins = await admin()
       .from('comms_messages')
@@ -403,7 +426,7 @@ export async function appendConversationMessage(input: AppendMessageInput): Prom
         references_ids: input.referencesIds ?? null,
         ...(input.deliveryStatus ? { delivery_status: input.deliveryStatus } : {}),
         // The jsonb metadata bag stays a narrow Json cast (the one caller-defined loose shape).
-        ...(input.metadata ? { metadata: input.metadata as Json } : {}),
+        ...(metadata ? { metadata: metadata as Json } : {}),
         ...(input.occurredAt ? { created_at: input.occurredAt, occurred_at: input.occurredAt } : {}),
       })
       .select('id')

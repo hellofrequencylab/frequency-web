@@ -69,8 +69,11 @@ function seasonElapsed(startsAt: string | null | undefined, endsAt: string | nul
   return Math.max(0, Math.min(100, Math.round(((Date.now() - a) / (b - a)) * 100)))
 }
 
+/** The act in a few words. A config description also carries the reasoning behind the number, after a dash or
+ *  in brackets, for the operator who tunes it; the member's list shows only the act. */
 function earnLabel(r: ConfigRow): string {
-  return r.description?.trim() || ledgerLabel(r.action_type)
+  const act = r.description?.replace(/\s+\u2014\s.*$/, '').replace(/\s*\([^)]*\)/g, '').trim().replace(/\.$/, '')
+  return act || ledgerLabel(r.action_type)
 }
 
 export async function VaultBody() {

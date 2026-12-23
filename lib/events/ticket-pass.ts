@@ -17,6 +17,9 @@
 
 import { createHmac, timingSafeEqual } from 'crypto'
 import { signingSecret } from '@/lib/signing-secret'
+import { TICKET_TOKEN as TOKEN } from './ticket-token'
+
+export { tokenFromScan } from './ticket-token'
 
 /** Which table the seat lives in. Same names as lib/events/attendance.ts SeatRef. */
 export type PassSeatKind = 'rsvp' | 'ticket'
@@ -30,7 +33,6 @@ const LETTER_KIND: Record<string, PassSeatKind> = { r: 'rsvp', t: 'ticket' }
 const getSecret = (): string => signingSecret('ticket-pass', ['TICKET_PASS_SECRET', 'UNSUBSCRIBE_SECRET'])
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
-const TOKEN = /^([rt])([0-9a-f]{32})\.([A-Za-z0-9_-]{22})$/
 
 function mac(kind: PassSeatKind, id: string): string {
   return createHmac('sha256', getSecret())
@@ -63,18 +65,6 @@ export function verifyTicketPass(token: unknown): { kind: PassSeatKind; id: stri
 /** The ticket page path for a seat. */
 export function ticketPassPath(slug: string, token: string): string {
   return `/events/${encodeURIComponent(slug)}/ticket/${token}`
-}
-
-/**
- * Pull the token out of whatever the scanner read: the full ticket URL (any host, since a preview
- * deploy scans production passes), a bare path, or the bare token typed in by hand.
- */
-export function tokenFromScan(raw: string): string | null {
-  const text = (raw ?? '').trim()
-  if (!text) return null
-  if (TOKEN.test(text)) return text
-  const m = /\/ticket\/([rt][0-9a-f]{32}\.[A-Za-z0-9_-]{22})(?:[/?#]|$)/.exec(text)
-  return m ? m[1] : null
 }
 
 // ── WHAT THE DOOR SAYS ───────────────────────────────────────────────────────────────────────────

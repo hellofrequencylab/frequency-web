@@ -411,6 +411,8 @@ export async function recordSpaceInboxMessage(
     channel: 'email',
     metadata: { source: 'space_inbox', to: route.address },
     forceNew: true,
+    // Past the contact allowance the sender has no contact row; the thread still opens on the address.
+    addressOnly: !contact.contactId && !contact.profileId,
   })
   if (!conv) return { status: 'error' }
   const appended = await appendConversationMessage({
