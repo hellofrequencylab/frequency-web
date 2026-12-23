@@ -32,7 +32,6 @@ import { adoptPracticesForJourney, retireJourneyPracticeRows } from '@/lib/pract
 import { automaticallyAdoptsPractice, computeLegTargets, type BlockRowWithSettings } from '@/lib/journeys/leg-targets'
 import type { JourneyMeeting } from '@/lib/journeys/meeting'
 import { loadRootSpaceId } from '@/lib/spaces/store'
-import { closedJourneyIds } from '@/lib/journeys/access-boundaries'
 import { log } from '@/lib/log'
 import {
   coHostSpacesFromRows,
@@ -1802,6 +1801,11 @@ export async function getJourneyView(
   // membership lapsed the page stays put and shows the way back in (the membership line and its
   // link); the access record and the progress are untouched.
   let adopted = profileId ? await isPlanAdopted(profileId, base.plan.id) : false
-  if (adopted && profileId && (await closedJourneyIds(profileId, [base.plan.id])).has(base.plan.id)) adopted = false
+  if (adopted && profileId) {
+    // Loaded here because it brings the whole membership and automation code with it, and this file
+    // is read by public pages and the sitemap, which never ask this question.
+    const { closedJourneyIds } = await import('@/lib/journeys/access-boundaries')
+    if ((await closedJourneyIds(profileId, [base.plan.id])).has(base.plan.id)) adopted = false
+  }
   return { plan: base.plan, items: base.items, adopted }
 }
