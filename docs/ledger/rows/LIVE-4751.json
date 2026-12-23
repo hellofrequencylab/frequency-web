@@ -1,0 +1,24 @@
+{
+    "id": "LIVE-4751",
+    "title": "My events lists your events again",
+    "lane": "live",
+    "priority": "P1",
+    "size": "S",
+    "status": "done",
+    "source": {
+        "file": "lib/events/my-events.ts",
+        "ref": "App walk-through on a full local database, 2026-12-22."
+    },
+    "detail": "My events was empty for everyone, hosts included: it asked for the address column, which a member's own session may not read, so every query failed and the page said Nothing on your calendar yet.",
+    "verify": {
+        "kind": "grep-present",
+        "pattern": "Asking for it left this page empty for everyone",
+        "paths": [
+            "lib/events/my-events.ts"
+        ],
+        "evidence": "Chrome, Local Member on the preview, Dec 22",
+        "checked": "2026-12-22"
+    },
+    "closed": "2026-12-22",
+    "wave": "W7"
+}
