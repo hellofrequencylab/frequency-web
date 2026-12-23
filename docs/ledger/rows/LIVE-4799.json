@@ -1,0 +1,24 @@
+{
+    "id": "LIVE-4799",
+    "title": "No one could create a practice: a database rule refused any practice without a Pillar",
+    "lane": "live",
+    "priority": "P1",
+    "size": "S",
+    "status": "done",
+    "source": {
+        "file": "supabase/migrations/20270351000000_a_practice_can_start_without_a_pillar.sql",
+        "ref": "App walk-through on a full local database, 2026-12-22."
+    },
+    "detail": "practices_secondary_domain_distinct compared an empty second Pillar with an empty first one and refused the row. All five creates save before a Pillar is chosen, so each was refused, and the reason sat below the visible part of the page. The rule now lets through a practice with no second Pillar and still refuses the same Pillar twice. The wizard shell scrolls to a refusal, and the database reason is logged. The old rule is also in main's migrations; the live database was read on 2026-12-23 and holds it too.",
+    "verify": {
+        "kind": "grep-present",
+        "pattern": "secondary_domain_id is null or secondary_domain_id is distinct from domain_id",
+        "paths": [
+            "supabase/migrations/20270351000000_a_practice_can_start_without_a_pillar.sql"
+        ],
+        "evidence": "inserts in rolled-back transactions on the sample database; components/studio/spark/spark-shell.test.tsx",
+        "checked": "2026-12-22"
+    },
+    "closed": "2026-12-22",
+    "wave": "W7"
+}
