@@ -12,7 +12,7 @@ import { Plus } from 'lucide-react'
 // the old Crew upgrade popup on this button sold a paid tier for a free capability.
 export function NewJourneyButton({
   className,
-  label = 'New journey',
+  label = 'New Journey',
   canCreate = true,
 }: {
   className?: string

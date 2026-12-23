@@ -139,7 +139,7 @@ export function WizardShell({
           aria-label={stepLabel ? `Step ${step} of ${totalSteps}: ${stepLabel}` : `Step ${step} of ${totalSteps}`}
           className="mt-7 animate-[slideUp_0.35s_ease-out] outline-none motion-reduce:animate-none"
         >
-          <PageHeading eyebrow={eyebrow} title={title} description={description} divider={false} />
+          <PageHeading eyebrow={eyebrow} title={title} description={description} divider={false} accent={false} />
           {children}
 
           {error && <p className="mu-err mt-4">{error}</p>}

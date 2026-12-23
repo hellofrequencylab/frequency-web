@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { accentTitle } from '@/components/templates/page-heading'
 import { Radio } from '@/components/ui/radio'
 import { Suspense, type ReactNode } from 'react'
 import '@/app/themes/active/members-b'
@@ -203,7 +204,8 @@ export function FqEventsBody({
                 Events <span className="serif">near you.</span>
               </>
             ) : (
-              content.title
+              // An operator title gets the same serif accent as every other member head (accentTitle).
+              accentTitle(content.title)
             )}
           </h1>
           <p className="body">

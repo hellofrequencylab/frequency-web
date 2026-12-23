@@ -103,7 +103,7 @@ function OperatedSpaceCard({ space, then }: { space: OperatedSpace; then: string
           {spaceTypeLabel(space.type)}
         </span>
       }
-      context={space.via === 'owner' ? 'You own this space' : 'You help run this space'}
+      context={space.via === 'owner' ? 'You own this Space' : 'You help run this Space'}
       meta={
         <>
           <span className="flex items-center gap-1">
@@ -249,7 +249,7 @@ export default async function SpacesOperatingPage({
       action={
         <Link href="/spaces/new" className={buttonClasses('primary', 'md')}>
           <Building2 className="h-4 w-4" aria-hidden />
-          Create a space
+          Create a Space
         </Link>
       }
     >

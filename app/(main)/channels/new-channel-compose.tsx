@@ -73,7 +73,7 @@ export function NewChannelCompose({
         className={buttonClass}
       >
         <Plus className="w-4 h-4" />
-        Create Channel
+        Create a Channel
       </button>
 
       <CreateModal
@@ -83,7 +83,7 @@ export function NewChannelCompose({
         title="Create a Channel"
         titleIcon={Radio}
         titleIconColor="indigo"
-        submitLabel="Create Channel"
+        submitLabel="Create a Channel"
         pendingLabel="Creating…"
         submitDisabled={!name.trim()}
         isPending={isPending}

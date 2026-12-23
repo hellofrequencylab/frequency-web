@@ -64,7 +64,7 @@ export default async function ProfileSettingsPage() {
 
   return (
     <FocusTemplate
-      title="Edit Profile"
+      title="Edit profile"
       description="Update your display name, handle, photo, and personal contact info."
       back={{ href: '/settings', label: 'Settings' }}
       actions={

@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import { ChevronRight, Nfc, QrCode, ScanLine } from 'lucide-react'
+import { ChevronRight, Nfc, ScanLine } from 'lucide-react'
 import { requireProfileId, getCallerProfile } from '@/lib/auth'
 import { resolveQrStudio, type QrStudioConfig } from '@/lib/elements/qr-studio'
 import { createClient } from '@/lib/supabase/server'
@@ -79,7 +79,9 @@ export default async function CodesPage() {
   return (
     <FocusTemplate
       width="wide"
-      title={<span className="flex items-center gap-2"><QrCode className="h-5 w-5 text-primary-strong" /> Your codes</span>}
+      accent
+      eyebrow="You"
+      title="Your codes"
       description="Your personal QR codes. Share them in person or in your outreach. Design each one, and watch the scans add up."
     >
       <div className="space-y-6">

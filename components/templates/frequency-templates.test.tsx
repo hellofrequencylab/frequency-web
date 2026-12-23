@@ -9,7 +9,7 @@ vi.mock('@/lib/theme/design', async (orig) => ({ ...(await orig<object>()), SITE
 vi.mock('next/navigation', () => ({ usePathname: () => '/codes' }))
 vi.mock('@/components/layout/page-admin-context', () => ({ usePageAdmin: () => ({ role: null, staffRole: null }) }))
 
-const { PageHeading } = await import('./page-heading')
+const { PageHeading, accentTitle } = await import('./page-heading')
 const { DashboardTemplate } = await import('./dashboard-template')
 const { DetailTemplate } = await import('./detail-template')
 const { WizardShell, wizardPrimaryClass, wizardSecondaryClass } = await import('./wizard-shell')
@@ -39,6 +39,26 @@ describe('PageHeading is the kit .head', () => {
     expect(head.querySelector('a.mu-back')?.getAttribute('href')).toBe('/you')
     // No DAWN page-title role and no hairline rule under the head.
     expect(h.innerHTML).not.toMatch(/text-page-title|border-b border-border/)
+  })
+})
+
+describe('the head title carries the kit serif accent', () => {
+  const serif = (t: string) => doc(<h1>{accentTitle(t)}</h1>).querySelector('.serif')?.textContent ?? null
+  it('puts the last word in the serif and keeps the words', () => {
+    expect(serif('Spaces you run')).toBe('run')
+    expect(serif('Business Spaces')).toBe('Spaces')
+    expect(doc(<h1>{accentTitle('Messages and rooms')}</h1>).querySelector('h1')?.textContent).toBe('Messages and rooms')
+  })
+  it('takes a trailing place name whole', () => {
+    expect(serif('Events in North County San Diego')).toBe('North County San Diego')
+  })
+  it('leaves one-word and JSX titles as given', () => {
+    expect(serif('Settings')).toBeNull()
+    expect(serif('Rewards')).toBeNull()
+  })
+  it('is off on a form (Focus and Wizard pass accent false)', () => {
+    const h = doc(<PageHeading title="Add a contact" accent={false} />)
+    expect(h.querySelector('.serif')).toBeNull()
   })
 })
 
