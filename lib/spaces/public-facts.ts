@@ -18,7 +18,7 @@ import type { Space } from '@/lib/spaces/types'
 // through the service-role client with the publication gate on (published, public or unlisted, not
 // removed). No cookie client and no cookie or header read: the share root is ISR and must stay so.
 
-export type PublicSpaceEvent = {
+type PublicSpaceEvent = {
   slug: string
   title: string
   startsAt: string
@@ -49,7 +49,7 @@ const clean = (v: string | null | undefined): string | null => {
 }
 
 /** A typed website ("royaltemple.org") is a link too: give it a scheme, then keep only http(s). PURE. */
-export function publicWebsite(raw: string | null | undefined): { href: string; label: string } | null {
+function publicWebsite(raw: string | null | undefined): { href: string; label: string } | null {
   const v = clean(raw)
   if (!v) return null
   const href = safeUrl(/^[a-z][a-z0-9+.-]*:/i.test(v) ? v : `https://${v}`)
@@ -62,7 +62,7 @@ export function publicWebsite(raw: string | null | undefined): { href: string; l
 }
 
 /** The visible address lines for a Space, under the owner's precision choice. PURE. */
-export function publicAddressLines(space: Parameters<typeof spaceSchemaLocation>[0], contactAddress?: string | null): string[] {
+function publicAddressLines(space: Parameters<typeof spaceSchemaLocation>[0], contactAddress?: string | null): string[] {
   const a = spaceSchemaLocation(space, contactAddress).address
   if (!a) return []
   const town = [a.addressLocality, [a.addressRegion, a.postalCode].filter(Boolean).join(' ')].filter(Boolean).join(', ')

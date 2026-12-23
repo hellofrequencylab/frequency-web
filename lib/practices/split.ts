@@ -50,7 +50,7 @@ export interface SplitWriteInput {
   authored: boolean
 }
 
-export interface SplitWrite {
+interface SplitWrite {
   secondary_domain_id: string | null
   primary_pct: number
   /** The Focus map with the chosen secondary added, or null when the map needs no change. */

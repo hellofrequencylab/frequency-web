@@ -4,7 +4,7 @@
 // guard lib/events/host-space.ts puts on events. Pure: the caller passes the root id
 // (loadRootSpaceId in lib/spaces/store.ts).
 
-export interface CircleSpaceRef {
+interface CircleSpaceRef {
   space_id?: string | null
   space?: { slug: string; type?: string | null } | null
 }

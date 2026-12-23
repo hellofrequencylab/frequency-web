@@ -6,7 +6,7 @@ import { featureOverBudget } from './usage'
 import { withVoice } from './voice'
 import { MARKETING_ADVICE_RULES, MARKETING_ADVICE_SCHEMA, selectMessagingAdvice } from './marketing-advice-catalog'
 
-export interface GenerateMessagingInput {
+interface GenerateMessagingInput {
   goalKey: string
   goalLabel: string
   object: 'campaign' | 'funnel'

@@ -10,7 +10,7 @@ import { cache } from 'react'
 //
 // REQUEST-SAFE the way lib/spaces/active-space.ts is: one holder per request through React's cache().
 
-export interface SpotlightSiteLinks {
+interface SpotlightSiteLinks {
   /** Frequency's origin, for the cards the site cannot serve. */
   appOrigin: string
   /** The site's Book page, when it serves one. */

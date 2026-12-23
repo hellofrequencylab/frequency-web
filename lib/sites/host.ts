@@ -199,7 +199,7 @@ export const APP_HOST_PATTERN =
   '(?:(?:www\\.|(?:[^.]+\\.){2,})?frequencylocal\\.com|(?:.+\\.)?vercel\\.app|localhost|[\\d.]+)'
 
 /** The route a custom-domain site is rewritten to. */
-export const HOSTED_PREFIX = '/hosted'
+const HOSTED_PREFIX = '/hosted'
 
 /** Frequency's own origin, for links off a site into the app. */
 export function appOrigin(): string {
@@ -244,7 +244,7 @@ function urlHost(url: string | undefined): string {
   }
 }
 
-export type SiteRoute =
+type SiteRoute =
   | { kind: 'none' }
   | { kind: 'redirect'; location: string; permanent: boolean }
   | { kind: 'rewrite'; pathname: string }

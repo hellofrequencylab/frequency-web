@@ -13,10 +13,10 @@ import { detectDnsProvider } from './dns-provider'
 const API = 'https://api.vercel.com'
 
 /** Vercel's documented defaults, shown when the API gives no recommendation. */
-export const DEFAULT_APEX_A = '76.76.21.21'
+const DEFAULT_APEX_A = '76.76.21.21'
 export const DEFAULT_WWW_CNAME = 'cname.vercel-dns.com'
 
-export interface DnsRecord {
+interface DnsRecord {
   type: 'A' | 'CNAME' | 'TXT'
   /** The record's host as a registrar labels it: `@` for the domain itself, `www`, or a subdomain. */
   name: string
@@ -51,7 +51,7 @@ export interface DomainStatus {
   serving?: boolean
 }
 
-export interface VercelConfig {
+interface VercelConfig {
   token: string
   projectId: string
   teamId: string

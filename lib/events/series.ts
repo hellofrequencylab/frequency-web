@@ -471,7 +471,7 @@ export function onePerSeries<T extends SeriesRow>(
 }
 
 /** One series' dates as an operator picker lists them. `series` is false for a lone row. */
-export interface SeriesPickerGroup<T> {
+interface SeriesPickerGroup<T> {
   key: string
   /** The title the group is headed by: the anchor's when it is present, else the first row's. */
   title: string

@@ -38,7 +38,7 @@ export interface JourneySaleLine {
   }
 }
 
-export interface JourneyEarningsRow {
+interface JourneyEarningsRow {
   planId: string
   title: string
   slug: string | null
@@ -49,7 +49,7 @@ export interface JourneyEarningsRow {
   sales: number
 }
 
-export interface CollaboratorEarnings {
+interface CollaboratorEarnings {
   grossCents: number
   feeCents: number
   netCents: number

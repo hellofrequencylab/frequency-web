@@ -63,7 +63,7 @@ export interface PlacementPick {
 }
 
 /** A suggestion: a Pillar, a Sub Focus, or both. Null halves were not asked for or not clear. */
-export interface PlacementVote {
+interface PlacementVote {
   pillar: PlacementPick | null
   subFocus: PlacementPick | null
 }

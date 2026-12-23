@@ -13,7 +13,7 @@
 import { resolveMode, type ModeVariant } from './modes'
 import type { SpaceType } from './types'
 
-export type CtaKind = 'booking' | 'membership' | 'donate' | 'enroll' | 'tickets'
+type CtaKind = 'booking' | 'membership' | 'donate' | 'enroll' | 'tickets'
 
 export const CTA_KIND_BY_VARIANT: Partial<Record<ModeVariant, CtaKind>> = {
   appointments: 'booking',

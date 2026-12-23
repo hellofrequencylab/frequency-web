@@ -4,7 +4,7 @@
 // say "open your DNS settings at Cloudflare" instead of "at your registrar". PURE matcher; the lookup
 // itself is `detectDnsProvider` (server, never throws).
 
-export interface DnsProvider {
+interface DnsProvider {
   /** The provider's name as clients know it. */
   name: string
   /** The DNS is already Vercel's, so no records are needed at all. */

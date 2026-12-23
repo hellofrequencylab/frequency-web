@@ -8,8 +8,8 @@
 
 import { createAdminClient } from '@/lib/supabase/admin'
 
-export type PushPlatform = 'ios' | 'android'
-export type PushProvider = 'expo' | 'apns'
+type PushPlatform = 'ios' | 'android'
+type PushProvider = 'expo' | 'apns'
 
 export interface PushDeviceInput {
   platform: PushPlatform
