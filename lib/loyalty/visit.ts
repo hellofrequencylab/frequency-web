@@ -6,7 +6,6 @@
 // for the claim result. Best-effort: a failure here never breaks the check-in.
 
 import { createAdminClient } from '@/lib/supabase/admin'
-import { boundRpc } from '@/lib/supabase/bound-rpc'
 import { awardZapsForAction } from '@/lib/zaps'
 import { routeNotification } from '@/lib/notifications/router'
 import { readVisitReply, visitsLeft, type LoyaltyVisitOutcome } from './program'
@@ -29,11 +28,15 @@ export async function recordLoyaltyVisit(spaceId: string, profileId: string, day
     const program = await getLoyaltyProgram(spaceId)
     if (program.status !== 'on') return none
     const admin = createAdminClient()
-    const rpc = boundRpc<(
-      name: 'loyalty_record_visit',
-      args: { _space: string; _profile: string; _day: string; _kind: string },
-    ) => Promise<{ data: unknown; error: { message: string } | null }>>(admin)
-    const { data, error } = await rpc('loyalty_record_visit', { _space: spaceId, _profile: profileId, _day: day, _kind: 'visit' })
+    // Taken untyped and called on its client: binding the typed method is too deep for tsc (TS2589).
+    type VisitRpc = {
+      rpc: (
+        name: 'loyalty_record_visit',
+        args: { _space: string; _profile: string; _day: string; _kind: string },
+      ) => Promise<{ data: unknown; error: { message: string } | null }>
+    }
+    const visits = admin as unknown as VisitRpc
+    const { data, error } = await visits.rpc('loyalty_record_visit', { _space: spaceId, _profile: profileId, _day: day, _kind: 'visit' })
     if (error) {
       console.error('[loyalty] loyalty_record_visit failed', { spaceId, message: error.message })
       return none
