@@ -1,0 +1,24 @@
+{
+    "id": "LIVE-4722",
+    "title": "OneSky: the search icon covered the city field and the name was spelled Onesky",
+    "lane": "live",
+    "priority": "P3",
+    "size": "S",
+    "status": "done",
+    "source": {
+        "file": "components/onesky/report.css",
+        "ref": "App walk-through on a full local database, 2026-12-22."
+    },
+    "detail": "The form's own field padding beat the room left for the icon; the breadcrumb, a file name and three labels said Onesky.",
+    "verify": {
+        "kind": "grep-present",
+        "pattern": "input\\.pl-9",
+        "paths": [
+            "components/onesky/report.css"
+        ],
+        "evidence": "Preview, Dec 22: client report form and downloads.",
+        "checked": "2026-12-22"
+    },
+    "closed": "2026-12-22",
+    "wave": "W7"
+}

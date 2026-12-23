@@ -65,6 +65,9 @@ export function JourneyDock({
     { key: 'library' as const, label: 'Library', href: '/journeys/library', icon: () => <LibraryBig className="h-5 w-5" aria-hidden /> },
   ]
 
+  // One tab is the page you are already on: with no Journey yet there is nowhere to go.
+  if (tabs.length < 2) return null
+
   return (
     <nav
       aria-label="Journey"

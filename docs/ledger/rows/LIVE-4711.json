@@ -1,0 +1,24 @@
+{
+    "id": "LIVE-4711",
+    "title": "The guest RSVP form said I'm coming when the host approves each guest",
+    "lane": "live",
+    "priority": "P3",
+    "size": "S",
+    "status": "done",
+    "source": {
+        "file": "components/events/guest-rsvp-form.tsx",
+        "ref": "App walk-through on a full local database, 2026-12-22."
+    },
+    "detail": "The seat is written as a request and the email says so, but the button and note promised a place.",
+    "verify": {
+        "kind": "grep-present",
+        "pattern": "needsApproval",
+        "paths": [
+            "components/events/guest-rsvp-form.tsx"
+        ],
+        "evidence": "Preview, Dec 22: signed-out view of an event with approval on.",
+        "checked": "2026-12-22"
+    },
+    "closed": "2026-12-22",
+    "wave": "W7"
+}

@@ -18,6 +18,20 @@ export const POSITION_KEY_PREFIX = 'airwaves:pos:'
 /** How often (ms) we persist the current position while playing. Throttled so we don't thrash. */
 export const POSITION_WRITE_INTERVAL_MS = 5_000
 
+/** The shortest time (ms) between two automatic requests for a fresh link. A link that ends is
+ *  followed by a long stretch of playing, so two failures closer than this are not an expired link. */
+export const LINK_RECOVERY_GAP_MS = 10_000
+
+/**
+ * May the player ask the media door again by itself after the element reports a failure? Only when
+ * the file had loaded (so the failure came later, as an expired link does on a seek) and the last
+ * automatic request was at least the gap ago. A recording that never loaded, or that fails again
+ * straight after a fresh request (the door now refuses it), shows the error instead. PURE.
+ */
+export function mayRecoverLink(loaded: boolean, lastRecoveryAt: number, now: number): boolean {
+  return loaded && now - lastRecoveryAt >= LINK_RECOVERY_GAP_MS
+}
+
 /** The per-Recording resume-position storage key. Isolated + tested so a typo can't drift the key. */
 export function positionKey(recordingId: string): string {
   return `${POSITION_KEY_PREFIX}${recordingId}`

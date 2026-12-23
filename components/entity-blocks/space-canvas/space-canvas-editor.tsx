@@ -371,7 +371,8 @@ function SpaceCanvasEditorView({ model, loomScope, focusBlockId, deviceSettings 
                 {/* Section header: reorder, layout picker, remove. */}
                 <div className="flex items-center gap-1 border-b border-border px-2 py-1.5">
                   <span className={capsLabel('min-w-0 flex-1 truncate text-2xs font-semibold text-muted')}>
-                    Section {ri + 1}
+                    {/* The rail is too narrow for the word beside the layout picker, so it shows the number. */}
+                    <span className="sr-only">Section </span>{ri + 1}
                   </span>
                   <SplitPicker active={activeSplit(row.columns, row.ratio)} onChoose={(sp) => model.split(row.id, sp)} />
                   <button
@@ -424,6 +425,8 @@ function SpaceCanvasEditorView({ model, loomScope, focusBlockId, deviceSettings 
                     const endAt: LayerDropTarget = { parentId: row.id, slotKey: String(col), index: stack.length }
                     return (
                     <div key={`${row.id}-${col}`} className="space-y-1.5" {...layerDropAttrs(endKey, endAt)} {...mouseHandlers(endKey, endAt)}>
+                      {stack.length > 0 && (
+                      <ul className="space-y-1.5">
                       {stack.map((block, si) => (
                         <BlockTile
                           key={block.key}
@@ -463,6 +466,8 @@ function SpaceCanvasEditorView({ model, loomScope, focusBlockId, deviceSettings 
                           onRemove={() => onRemoveBlock(block.key)}
                         />
                       ))}
+                      </ul>
+                      )}
                       {over?.key === endKey && (over.full ? (
                         <p data-landing="full" className="rounded-control border border-danger px-2 py-1.5 text-2xs font-semibold text-danger">
                           This column is full. It holds {MAX_STACK} blocks.

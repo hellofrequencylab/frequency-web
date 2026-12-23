@@ -8,6 +8,7 @@ import { forceOnboardingStep } from '@/app/(main)/feed/onboarding-actions'
 import { SpotlightTour } from '@/components/onboarding/spotlight-tour'
 import { SPOTLIGHT_STOPS } from '@/lib/onboarding/spotlight'
 import { ProgressTrack } from '@/components/ui/progress-track'
+import { buttonClasses } from '@/components/ui/button'
 import { capsLabel } from '@/components/ui/caps-label'
 
 // Where the spotlight tour parks its progress so "Take the tour" knows whether to
@@ -19,7 +20,7 @@ type TourLocal = { status: 'completed' | 'paused' | 'skipped'; atStop: number }
 // The persistent activation guide at the top of the feed. It can be MINIMIZED to a
 // slim bar but never dismissed — the only ways out are completing the steps or the
 // obscured per-step force-complete (a deliberately low-prominence escape hatch).
-// Azure `broadcast` shades (the cool "getting set up" accent). When every step is
+// The house `primary` shades (`broadcast` turned pink with the Frequency palette, 2026-12-22). When every step is
 // done it returns null and the feed page graduates it into the JourneyBoard tracker.
 //
 // 🔴 THE ACCENT IS FOR ICONS, RINGS AND BORDERS. TEXT USES text-text / text-muted.
@@ -106,9 +107,9 @@ export function FeedOnboardingGuide({ status }: { status: OnboardingStatus }) {
           type="button"
           onClick={toggle}
           aria-label={`Expand getting-started. Next: ${current.label}`}
-          className="mb-6 flex w-full items-center gap-3 rounded-card border border-broadcast-bg bg-broadcast-bg/50 px-4 py-2.5 text-left transition-colors hover:bg-broadcast-bg/70 dark:bg-broadcast-bg/30"
+          className="mb-6 flex w-full items-center gap-3 rounded-card border border-border bg-surface px-4 py-2.5 text-left transition-colors hover:bg-surface-elevated"
         >
-          <Compass className="h-4 w-4 shrink-0 text-broadcast-strong" />
+          <Compass className="h-4 w-4 shrink-0 text-primary-strong" />
           <span className="shrink-0 text-body-sm font-semibold text-text">Getting set up</span>
           <span className="shrink-0 text-meta font-medium tabular-nums text-muted">{status.doneCount} of {status.total}</span>
           <span className="hidden min-w-0 flex-1 truncate text-meta font-medium text-muted sm:block">
@@ -117,12 +118,11 @@ export function FeedOnboardingGuide({ status }: { status: OnboardingStatus }) {
           <ProgressTrack
             value={status.pct}
             label={`${status.doneCount} of ${status.total} setup steps done`}
-            tone="broadcast"
-            track="broadcast"
+            tone="primary"
             animate
             className="flex-1 sm:hidden"
           />
-          <ChevronDown className="h-4 w-4 shrink-0 -rotate-90 text-broadcast-strong" />
+          <ChevronDown className="h-4 w-4 shrink-0 -rotate-90 text-primary-strong" />
         </button>
       </>
     )
@@ -134,14 +134,14 @@ export function FeedOnboardingGuide({ status }: { status: OnboardingStatus }) {
   return (
     <>
     {tourEl}
-    <div className="mb-6 rounded-card border border-broadcast-bg bg-broadcast-bg/40 p-4 dark:bg-broadcast-bg/20">
+    <div className="mb-6 rounded-card border border-primary-bg bg-primary-bg/40 p-4 dark:bg-primary-bg/20">
       {/* Header: progress ring + the current step's invitation + minimize */}
       <div className="flex items-start gap-3">
         <div className="relative shrink-0" aria-hidden>
           <svg width="44" height="44" viewBox="0 0 44 44" className="-rotate-90">
-            <circle cx="22" cy="22" r="16" fill="none" stroke="var(--color-broadcast-bg)" strokeWidth="4" />
+            <circle cx="22" cy="22" r="16" fill="none" stroke="var(--color-primary-bg)" strokeWidth="4" />
             <circle
-              cx="22" cy="22" r="16" fill="none" stroke="var(--color-broadcast)" strokeWidth="4" strokeLinecap="round"
+              cx="22" cy="22" r="16" fill="none" stroke="var(--color-primary)" strokeWidth="4" strokeLinecap="round"
               strokeDasharray={C} strokeDashoffset={C * (1 - status.pct / 100)}
               className="transition-all duration-700"
             />
@@ -163,7 +163,7 @@ export function FeedOnboardingGuide({ status }: { status: OnboardingStatus }) {
           type="button"
           onClick={toggle}
           aria-label="Minimize"
-          className="shrink-0 rounded-control p-1 text-broadcast-strong transition-colors hover:bg-broadcast-bg/60 hover:text-broadcast-strong"
+          className="shrink-0 rounded-control p-1 text-primary-strong transition-colors hover:bg-surface-elevated"
         >
           <ChevronDown className="h-4 w-4" />
         </button>
@@ -188,7 +188,7 @@ export function FeedOnboardingGuide({ status }: { status: OnboardingStatus }) {
           <span
             key={s.key}
             className={`h-1.5 flex-1 rounded-pill transition-all duration-500 ${
-              s.done ? 'bg-broadcast' : s.key === current.key ? 'bg-broadcast/40' : 'bg-broadcast-bg'
+              s.done ? 'bg-primary' : s.key === current.key ? 'bg-primary/40' : 'bg-primary-bg'
             }`}
           />
         ))}
@@ -203,16 +203,16 @@ export function FeedOnboardingGuide({ status }: { status: OnboardingStatus }) {
               <span
                 className={`inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-pill ${
                   step.done
-                    ? 'bg-broadcast text-on-broadcast'
+                    ? 'bg-primary-bg text-primary-strong'
                     : isCurrent
-                      ? 'bg-broadcast/15 text-broadcast-strong ring-2 ring-broadcast'
-                      : 'border border-broadcast-bg text-subtle'
+                      ? 'bg-primary/15 text-primary-strong ring-2 ring-primary'
+                      : 'border border-primary-bg text-subtle'
                 }`}
               >
                 {step.done ? <Check className="h-3 w-3" strokeWidth={3} /> : <span className="h-1.5 w-1.5 rounded-pill bg-current" />}
               </span>
               {step.done ? (
-                <span className="flex-1 text-body-sm text-subtle line-through decoration-broadcast/40">{step.label}</span>
+                <span className="flex-1 text-body-sm text-subtle line-through decoration-primary/40">{step.label}</span>
               ) : (
                 <Link
                   href={step.href}
@@ -229,7 +229,7 @@ export function FeedOnboardingGuide({ status }: { status: OnboardingStatus }) {
                     type="submit"
                     aria-label="Mark this step complete"
                     title="Mark complete"
-                    className="rounded p-0.5 text-subtle opacity-0 transition-opacity hover:text-broadcast-strong focus:opacity-60 group-hover:opacity-30"
+                    className="rounded p-0.5 text-subtle opacity-0 transition-opacity hover:text-primary-strong focus:opacity-60 group-hover:opacity-30"
                   >
                     <Check className="h-3.5 w-3.5" />
                   </button>
@@ -245,19 +245,19 @@ export function FeedOnboardingGuide({ status }: { status: OnboardingStatus }) {
         <button
           type="button"
           onClick={() => setTourOpen(true)}
-          className="inline-flex items-center gap-1.5 rounded-control bg-broadcast px-4 py-2 text-body-sm font-semibold text-on-broadcast transition-colors hover:opacity-90"
+          className={buttonClasses('primary', 'sm')}
         >
           <Route className="h-3.5 w-3.5" /> {tourLabel}
         </button>
         <Link
           href={current.href}
-          className="inline-flex items-center gap-1.5 rounded-control border border-broadcast-bg px-4 py-2 text-body-sm font-medium text-text transition-colors hover:bg-broadcast-bg/50"
+          className={buttonClasses('secondary', 'sm')}
         >
           {current.cta} <ArrowRight className="h-3.5 w-3.5" />
         </Link>
         <Link
           href="/feed?welcome=vera&v=chat"
-          className="inline-flex items-center gap-1.5 rounded-control px-3 py-2 text-body-sm font-medium text-text transition-colors hover:bg-broadcast-bg/50"
+          className={buttonClasses('ghost', 'sm')}
         >
           <Sparkles className="h-3.5 w-3.5" /> Ask Vera
         </Link>

@@ -40,6 +40,7 @@ const SEGMENT_LABELS: Record<string, string> = {
   crm: 'CRM',
   outreach: 'Outreach',
   marketing: 'Marketing',
+  onesky: 'OneSky',
 }
 
 type Crumb = { href: string; label: string }
