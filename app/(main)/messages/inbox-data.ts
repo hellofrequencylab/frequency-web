@@ -1,4 +1,5 @@
 import 'server-only'
+import { boundRpc } from '@/lib/supabase/bound-rpc'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { createClient } from '@/lib/supabase/server'
 import { isOnline } from '@/lib/presence'
@@ -198,10 +199,10 @@ export async function loadInbox(
     unread_count: number
   }
   type RoomUnread = { room_id: string; unread_count: number }
-  const rpc = supabase.rpc.bind(supabase) as unknown as (
+  const rpc = boundRpc<(
     fn: string,
     args: Record<string, unknown>,
-  ) => Promise<{ data: unknown; error: unknown }>
+  ) => Promise<{ data: unknown; error: unknown }>>(supabase)
 
   const [onlineRows, myRoomsRes, channelRoomsRes, allPartsRes, summariesRes, roomUnreadRes, pageContent] =
     await Promise.all([

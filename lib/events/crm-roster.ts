@@ -1,5 +1,6 @@
 import 'server-only'
 import { createAdminClient } from '@/lib/supabase/admin'
+import { orEmpty, readEveryRow, type AudienceReadOptions } from '@/lib/audience/read-every-row'
 import { rosterFromProfileIds } from '@/lib/people/roster-from-ids'
 import type { Facet, MemberSummary } from '@/components/people/member-viewer'
 
@@ -14,10 +15,10 @@ import type { Facet, MemberSummary } from '@/components/people/member-viewer'
 //
 // Service-role reads behind the caller's event-manage gate (the callers gate first; the detail
 // action re-checks tenancy against listEventCrmMemberIds). FAIL-SAFE: any read degrades to
-// empty — [] / an empty Set — never a throw. Capped at 1000 rows; the viewer filters client-side
+// empty — [] / an empty Set — never a throw. The roster draws 1000 rows (a send reads every one); the viewer filters client-side
 // over what it holds (plan risk note: revisit server search only if a real event exceeds the cap).
 
-/** Read cap for one event's CRM roster (plan 3.2). */
+/** How many rows one event's CRM roster draws (plan 3.2). */
 const EVENT_CRM_ROSTER_CAP = 1000
 
 /** The two RSVP standings that make someone a Message Attendees row (owner ruling). */
@@ -35,12 +36,11 @@ export const RSVP_FACET: Facet = {
 }
 
 // A permissive chainable query type for the untyped admin handle (event_rsvps rows are read with
-// runtime narrowing — ADR-246). Covers .select().eq().in().limit().
-interface Q extends Promise<{ data: Record<string, unknown>[] | null }> {
+// runtime narrowing — ADR-246). Paging is lib/audience/read-every-row.ts.
+interface Q {
   select: (c: string) => Q
   eq: (col: string, val: string) => Q
   in: (col: string, vals: string[]) => Q
-  limit: (n: number) => Q
 }
 function db(): { from: (t: string) => Q } {
   return createAdminClient() as never
@@ -75,27 +75,18 @@ export function withRsvpBadges(
   })
 }
 
-/** The raw going/maybe RSVP rows for one event, capped. FAIL-SAFE to []. */
-async function readRsvpRows(eventId: string): Promise<Record<string, unknown>[]> {
+/** Every going/maybe RSVP row for one event. FAIL-SAFE to []; `strict` throws instead. */
+async function readRsvpRows(eventId: string, options: AudienceReadOptions = {}): Promise<Record<string, unknown>[]> {
   if (!eventId) return []
-  try {
-    const { data } = await db()
-      .from('event_rsvps')
-      .select('profile_id, status')
-      .eq('event_id', eventId)
-      .in('status', ['going', 'maybe'])
-      .limit(EVENT_CRM_ROSTER_CAP)
-    return data ?? []
-  } catch {
-    return []
-  }
+  return orEmpty(readEveryRow('guest list', () =>
+    db().from('event_rsvps').select('id, profile_id, status').eq('event_id', eventId).in('status', ['going', 'maybe'])), [], options)
 }
 
 /** THE TENANCY SET for the Message Attendees surface: the profile ids the detail action may
  *  build a detail for — exactly the going/maybe RSVPs, same query as the roster. FAIL-SAFE to
- *  an empty Set (fail-closed for the tenancy check that consumes it). */
-export async function listEventCrmMemberIds(eventId: string): Promise<Set<string>> {
-  return new Set(rsvpStatusByProfileId(await readRsvpRows(eventId)).keys())
+ *  an empty Set (fail-closed for the tenancy check that consumes it); a send asks `strict`. */
+export async function listEventCrmMemberIds(eventId: string, options: AudienceReadOptions = {}): Promise<Set<string>> {
+  return new Set(rsvpStatusByProfileId(await readRsvpRows(eventId, options)).keys())
 }
 
 /** One event's Message Attendees roster as MemberSummary[] — going/maybe RSVPs through the
@@ -103,6 +94,6 @@ export async function listEventCrmMemberIds(eventId: string): Promise<Set<string
  *  row badged `rsvp:going` / `rsvp:maybe` for the RSVP facet. Caller gates event-manage first. */
 export async function loadEventCrmRoster(eventId: string): Promise<MemberSummary[]> {
   const statusById = rsvpStatusByProfileId(await readRsvpRows(eventId))
-  const summaries = await rosterFromProfileIds([...statusById.keys()])
+  const summaries = await rosterFromProfileIds([...statusById.keys()].slice(0, EVENT_CRM_ROSTER_CAP))
   return withRsvpBadges(summaries, statusById)
 }

@@ -21,6 +21,7 @@
 import { createAdminClient } from '@/lib/supabase/admin'
 import { log } from '@/lib/log'
 import type { Database } from '@/lib/database.types'
+import { AudienceReadError } from '@/lib/audience/read-every-row'
 import { parsePlaceSelector, resolvePlaceTreeProfileIds } from '@/lib/messaging/place-tree'
 import { normalizeEmailTopic } from '@/lib/spaces/email-topics'
 import type { NotificationTopic } from '@/lib/notification-preferences'
@@ -492,10 +493,17 @@ async function readSegmentFilter(spaceId: string, segmentId: string, strict = fa
 export async function resolveAudience(
   spaceId: string,
   filter: AudienceFilter = {},
+  strict = false,
 ): Promise<AudienceRecipient[]> {
   if (!spaceId) return []
 
-  return resolveFromEffective(spaceId, await effectiveFilter(spaceId, filter))
+  const effective = await effectiveFilter(spaceId, filter, strict)
+  try {
+    return await resolveFromEffective(spaceId, effective, strict)
+  } catch (error) {
+    if (strict || !(error instanceof AudienceReadError)) throw error
+    return []
+  }
 }
 
 /**
@@ -589,8 +597,8 @@ async function resolveCandidatesFromEffective(
   return chosen
 }
 
-async function resolveFromEffective(spaceId: string, effective: AudienceFilter): Promise<AudienceRecipient[]> {
-  const chosen = await resolveCandidatesFromEffective(spaceId, effective)
+async function resolveFromEffective(spaceId: string, effective: AudienceFilter, strict = false): Promise<AudienceRecipient[]> {
+  const chosen = await resolveCandidatesFromEffective(spaceId, effective, strict)
   // De-dupe by lowercased email (a Space can hold two contact rows for one address); first wins.
   const seen = new Set<string>()
   const out: AudienceRecipient[] = []
@@ -635,18 +643,27 @@ export function topicForAudience(picked: unknown, filter: AudienceFilter): Notif
  * normalizing the topic separately. That is the whole point: the two decisions cannot drift apart, and
  * a future send path cannot resolve a tier audience and then pick its own topic.
  *
- * FAIL-SAFE exactly like `resolveAudience`: no recipients on any error, never a wider send.
+ * FAIL-SAFE exactly like `resolveAudience`: no recipients on any error, never a wider send. When it was
+ * the member list that could not be read in full, `unreadable` says so, so the send stops and is tried
+ * again rather than being told nobody matched.
  */
 export async function resolveAudiencePlan(
   spaceId: string,
   filter: AudienceFilter = {},
   pickedTopic?: unknown,
-): Promise<{ recipients: AudienceRecipient[]; topic: NotificationTopic }> {
+): Promise<{ recipients: AudienceRecipient[]; topic: NotificationTopic; unreadable?: true }> {
   if (!spaceId) return { recipients: [], topic: topicForAudience(pickedTopic, filter) }
-  const effective = await effectiveFilter(spaceId, filter)
-  return {
-    recipients: await resolveFromEffective(spaceId, effective),
-    topic: topicForAudience(pickedTopic, effective),
+  // A missing or foreign saved segment must never fall back to all contacts
+  // on a delivery path. Keep the legacy non-delivery list resolver separate.
+  const effective = await effectiveFilter(spaceId, filter, true).catch(() => null)
+  if (!effective) return { recipients: [], topic: MEMBER_SEGMENT_TOPIC }
+  const topic = topicForAudience(pickedTopic, effective)
+  try {
+    return { recipients: await resolveFromEffective(spaceId, effective), topic }
+  } catch (error) {
+    if (!(error instanceof AudienceReadError)) throw error
+    log.error('spaces.audiences.member_segment_unreadable', { spaceId, error: errText(error) })
+    return { recipients: [], topic, unreadable: true }
   }
 }
 

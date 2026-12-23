@@ -8,6 +8,7 @@
 import { revalidatePath } from 'next/cache'
 import { requireAdmin } from '@/lib/admin/guard'
 import { createAdminClient } from '@/lib/supabase/admin'
+import { operatorMayEditCode } from '@/lib/qr/code-scope'
 import { parseStyle, type QrStyle } from '@/lib/qr/style'
 import { ok, fail, type ActionResult } from '@/lib/action-result'
 import type { Json } from '@/lib/database.types'
@@ -29,12 +30,12 @@ export async function updateMarketingCodeAdmin(
   id: string,
   input: { title: string; style: QrStyle },
 ): Promise<ActionResult> {
-  await requireAdmin('host', { staff: 'qr' })
+  const operator = await requireAdmin('host', { staff: 'qr' })
   const title = input.title.trim()
   if (!title) return fail('Give the code a name.')
 
   const db = createAdminClient()
-  if (!(await assertMarketing(db, id))) return fail('Not a member marketing code.')
+  if (!(await assertMarketing(db, id)) || !(await operatorMayEditCode(id, operator))) return fail('Not a member marketing code.')
 
   const { error } = await db
     .from('qr_codes')
@@ -47,9 +48,9 @@ export async function updateMarketingCodeAdmin(
 }
 
 export async function setMarketingActive(id: string, active: boolean): Promise<ActionResult> {
-  await requireAdmin('host', { staff: 'qr' })
+  const operator = await requireAdmin('host', { staff: 'qr' })
   const db = createAdminClient()
-  if (!(await assertMarketing(db, id))) return fail('Not a member marketing code.')
+  if (!(await assertMarketing(db, id)) || !(await operatorMayEditCode(id, operator))) return fail('Not a member marketing code.')
 
   const { error } = await db.from('qr_codes').update({ active }).eq('id', id)
   if (error) return fail('Could not update the code.')
@@ -59,9 +60,9 @@ export async function setMarketingActive(id: string, active: boolean): Promise<A
 }
 
 export async function deleteMarketingCodeAdmin(id: string): Promise<ActionResult> {
-  await requireAdmin('host', { staff: 'qr' })
+  const operator = await requireAdmin('host', { staff: 'qr' })
   const db = createAdminClient()
-  if (!(await assertMarketing(db, id))) return fail('Not a member marketing code.')
+  if (!(await assertMarketing(db, id)) || !(await operatorMayEditCode(id, operator))) return fail('Not a member marketing code.')
 
   const { error } = await db.from('qr_codes').delete().eq('id', id)
   if (error) return fail('Could not delete the code.')

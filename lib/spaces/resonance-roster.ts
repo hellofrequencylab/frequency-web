@@ -1,6 +1,7 @@
 import 'server-only'
 import { cache } from 'react'
 import { createAdminClient } from '@/lib/supabase/admin'
+import { AudienceReadError, orEmpty, readEveryRow, type AudienceReadOptions } from '@/lib/audience/read-every-row'
 import { completenessScore, isRealName } from '@/lib/crm/completeness'
 import { rosterFromProfileIds } from '@/lib/people/roster-from-ids'
 import type { MemberSummary } from '@/components/people/member-viewer'
@@ -19,6 +20,9 @@ import type { MemberSummary } from '@/components/people/member-viewer'
 // Dedupe: a contact stitched to a member (contacts.profile_id in the member set) is dropped so a person
 // never appears twice. A pure lead (profile_id null, or not a member) is kept as a `contact:<id>` row.
 
+/** How many members the roster screen draws. Sends read everyone (listActiveSpaceMemberIds). */
+const ROSTER_SHOWN = 1000
+
 const CONTACT_ID_PREFIX = 'contact:'
 
 // A permissive chainable query type for the untyped admin handle (space_members / contacts aren't in the
@@ -31,37 +35,27 @@ interface Q extends Promise<{ data: Record<string, unknown>[] | null }> {
   in: (col: string, vals: string[]) => Q
   order: (col: string, o: { ascending: boolean }) => Q
   limit: (n: number) => Q
-  maybeSingle: () => Promise<{ data: Record<string, unknown> | null }>
+  maybeSingle: () => Promise<{ data: Record<string, unknown> | null; error?: unknown }>
 }
 function db(): { from: (t: string) => Q } {
   return createAdminClient() as never
 }
 
 /** Every ACTIVE person of a space: the space_members rows (status='active') UNION the owner (who holds no
- *  membership row). Deduped profile-id list. FAIL-SAFE to []. */
-export async function listActiveSpaceMemberIds(spaceId: string): Promise<string[]> {
+ *  membership row). Deduped profile-id list, read past the 1,000 row response cap. FAIL-SAFE to [] for a
+ *  screen; `strict` for a send, where a read that fails throws instead of naming half the Space. */
+export async function listActiveSpaceMemberIds(spaceId: string, options: AudienceReadOptions = {}): Promise<string[]> {
   if (!spaceId) return []
+  const members = await orEmpty(readEveryRow('member list', () =>
+    db().from('space_members').select('id, profile_id, status').eq('space_id', spaceId).eq('status', 'active')), [], options)
   const ids = new Set<string>()
-  try {
-    const { data } = await db()
-      .from('space_members')
-      .select('profile_id, status')
-      .eq('space_id', spaceId)
-      .eq('status', 'active')
-    for (const r of data ?? []) {
-      const pid = r.profile_id
-      if (typeof pid === 'string' && pid) ids.add(pid)
-    }
-  } catch {
-    /* fall through */
-  }
-  try {
-    const { data } = await db().from('spaces').select('owner_profile_id').eq('id', spaceId).maybeSingle()
-    const owner = data?.owner_profile_id
-    if (typeof owner === 'string' && owner) ids.add(owner)
-  } catch {
-    /* fall through */
-  }
+  for (const r of members) if (typeof r.profile_id === 'string' && r.profile_id) ids.add(r.profile_id)
+  const owner = await orEmpty((async () => {
+    const { data, error } = await db().from('spaces').select('owner_profile_id').eq('id', spaceId).maybeSingle()
+    if (error) throw new AudienceReadError('Space owner')
+    return data?.owner_profile_id
+  })(), null, options)
+  if (typeof owner === 'string' && owner) ids.add(owner)
   return [...ids]
 }
 
@@ -69,7 +63,7 @@ export async function listActiveSpaceMemberIds(spaceId: string): Promise<string[
  *  where not — via the shared scope-neutral pipeline, so it reads identically to the admin Resonance CRM. */
 async function loadSpaceResonanceMembers(spaceId: string): Promise<MemberSummary[]> {
   const profileIds = await listActiveSpaceMemberIds(spaceId)
-  return rosterFromProfileIds(profileIds)
+  return rosterFromProfileIds(profileIds.slice(0, ROSTER_SHOWN))
 }
 
 /** The space's imported CONTACTS/leads as MemberSummary rows, id-prefixed `contact:` so they never collide

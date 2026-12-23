@@ -211,6 +211,7 @@ vi.mock('@/lib/supabase/admin', () => ({
 
 import {
   resolveAudience,
+  resolveAudiencePlan,
   audienceCount,
   resolveAudienceCandidatePlan,
   listAudienceTags,
@@ -220,6 +221,7 @@ import {
   normalizeResonanceTier,
   normalizeChurnRisk,
 } from './audiences'
+import { storedAudience } from './stored-audience'
 
 beforeEach(() => {
   contactCountOverride.value = null
@@ -588,5 +590,28 @@ describe('read-only campaign candidates', () => {
     const plan = await resolveAudienceCandidatePlan('space-A')
     expect(plan.contacts).toHaveLength(5000)
     expect(plan).toMatchObject({ cappedAt: 5000, spaceContacts: 5001 })
+  })
+})
+
+describe('recipient selection for saved sends', () => {
+  beforeEach(() => {
+    seedContact('c1', 'first@example.test')
+    seedContact('c2', 'second@example.test')
+    seedTag('vip', 'c2')
+    seedSegment('saved', { tag: 'vip' })
+    seedSegment('foreign', {}, 'space-B')
+  })
+
+  it('preserves the saved reference through scheduled delivery but strips nested references in definitions', async () => {
+    const raw = { segmentId: 'saved' }
+    expect(definitionToFilter(raw)).toEqual({})
+    const plan = await resolveAudiencePlan('space-A', storedAudience(raw))
+    expect(plan.recipients.map(person => person.contactId)).toEqual(['c2'])
+    expect(await resolveAudience('space-A', storedAudience(raw), true)).toEqual(plan.recipients)
+  })
+  it.each(['missing', 'foreign', ' '])('never silently widens a stale or malformed saved audience (%s)', async id => {
+    const filter = storedAudience({ segmentId: id })
+    expect((await resolveAudiencePlan('space-A', filter)).recipients).toEqual([])
+    await expect(resolveAudience('space-A', filter, true)).rejects.toThrow()
   })
 })

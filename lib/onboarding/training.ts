@@ -76,28 +76,26 @@ export async function setTrainingStep(profileId: string, role: CommunityRole, st
   const patch: Record<string, unknown> = { completed_steps: next }
   if (row.status === 'assigned' && next.length > 0) patch.status = 'started'
   if (!row.started_at && next.length > 0) patch.started_at = new Date().toISOString()
-  const { error } = await admin.from('training_paths').update(patch).eq('profile_id', profileId).eq('role', role)
-  return !error
+  // A late step click must never move a completed path back to started.
+  const { data: updated, error } = await admin.from('training_paths').update(patch)
+    .eq('profile_id', profileId).eq('role', role)
+    .in('status', ['assigned', 'started']).select('role').maybeSingle()
+  return !error && !!updated
 }
 
-/** Mark a role's training complete + pay the one-time reward (idempotent). */
-export async function completeTraining(profileId: string, role: CommunityRole): Promise<void> {
-  const admin = tdb()
-  const { data } = await admin
-    .from('training_paths')
-    .select('status')
-    .eq('profile_id', profileId)
-    .eq('role', role)
-    .maybeSingle()
-  const row = data as { status: string } | null
-  if (!row || row.status === 'completed') return // unknown or already done — no double-pay
-
-  await admin
+/** Claim completion atomically. Only the winning update earns the one-time reward. */
+export async function completeTraining(profileId: string, role: CommunityRole): Promise<boolean> {
+  const { data, error } = await tdb()
     .from('training_paths')
     .update({ status: 'completed', completed_at: new Date().toISOString() })
     .eq('profile_id', profileId)
     .eq('role', role)
+    .in('status', ['assigned', 'started'])
+    .select('role')
+    .maybeSingle()
+  if (error || !data) return false
 
   const reward = TRAINING[role]?.reward ?? 0
   if (reward > 0) await awardGems(profileId, 'achievement', reward, { reason: 'training_complete', role })
+  return true
 }
