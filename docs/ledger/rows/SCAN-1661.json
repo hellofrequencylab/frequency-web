@@ -1,0 +1,20 @@
+{
+  "id": "SCAN-1661",
+  "title": "A header with no cover photo shows its title and buttons in readable dark text",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "components/templates/page-hero.tsx",
+    "ref": "owner 2026-12-23: \"continue the visual pass page by page\" (thread \"Make the whole site consistent and cohesive\")"
+  },
+  "detail": "FOUND 2026-12-23 on the visual walk of /channels/movement signed in on production: a Channel with no cover renders PageHero's light placeholder gradient (primary-bg to surface-elevated to signal-bg) with the scrim off (overlayStyle none, the default since the 2026-09-17 ruling), but the lockup stayed on-ink, so the title, eyebrow chip ring and the HERO_ACTION_CLASS buttons (Start a Circle, Tuned in) drew cream on cream, about 1.1:1. Member pages went light-only on 12-22 (ADR-2033), so no dark mode hides it anymore. Fix: PageHero detects no cover, no live background, overlay none, not adaptive and no caller-owned lockup, and re-points --color-on-ink / --color-on-ink-muted at --color-text / --color-text-muted on that section only, dropping the dark photo halo. Photo heroes, scrimmed placeholders and the Space profile lockup are byte-identical. Tokens only. Before/after: /mnt/project-files/consistency-2026-12-23/channel-hero-*.png.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/SCAN-1661.mjs",
+    "note": "Passes once PageHero re-points the on-ink tokens at the page text tones on a coverless, scrim-less hero."
+  },
+  "closed": "2026-12-23",
+  "wave": "W7"
+}

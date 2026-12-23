@@ -101,3 +101,21 @@ describe('a hero that passes neither slot is unchanged', () => {
     }
   })
 })
+
+// A coverless hero with the scrim off drew cream on-ink copy and buttons on the light placeholder
+// gradient (2026-12-23 walk, a Channel with no cover). The section re-points the on-ink tokens at
+// the page text tones there, and only there.
+describe('no cover, no scrim — the lockup reads in page text tones', () => {
+  it('re-points --color-on-ink on a coverless, scrim-less hero', () => {
+    const markup = renderToStaticMarkup(<PageHero variant="identity" title="Movement" coverImage={null} overlayStyle="none" />)
+    const root = markup.slice(0, markup.indexOf('>') + 1)
+    expect(root).toContain('--color-on-ink:var(--color-text)')
+    expect(markup).not.toContain('on-image-text')
+  })
+  it('leaves a photo hero and a scrimmed placeholder on-ink', () => {
+    const photo = renderToStaticMarkup(<PageHero variant="identity" title="Movement" coverImage="/x.jpg" rawImg overlayStyle="none" />)
+    const scrim = renderToStaticMarkup(<PageHero variant="identity" title="Movement" coverImage={null} />)
+    expect(photo).not.toContain('--color-on-ink:var(--color-text)')
+    expect(scrim).not.toContain('--color-on-ink:var(--color-text)')
+  })
+})

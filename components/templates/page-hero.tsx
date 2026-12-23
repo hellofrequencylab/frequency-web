@@ -181,6 +181,13 @@ function fadeScrim(color: string): string {
  *  🔴 So do NOT "restore consistency" by copying this string back into the Space header. The fix
  *  runs the other way: migrate this constant to `buttonGeometry` and re-baseline the test that pins
  *  it. Tracked in ADR-1193. */
+/** On a coverless, scrim-less hero the on-ink tokens read the page text tones instead (see
+ *  `inkOnPlaceholder` in PageHero). Tokens only: the values are the theme's own text variables. */
+const PLACEHOLDER_INK = {
+  '--color-on-ink': 'var(--color-text)',
+  '--color-on-ink-muted': 'var(--color-text-muted)',
+} as React.CSSProperties
+
 export const HERO_ACTION_CLASS =
   'inline-flex items-center justify-center gap-1.5 rounded-control border border-on-ink/40 bg-on-ink/10 px-3 py-1.5 text-body-sm font-semibold text-on-ink backdrop-blur-sm transition-colors hover:bg-on-ink/20'
 
@@ -267,7 +274,13 @@ export function PageHero({
   // token (flipped light/dark by the HeroAdaptiveText sensor from the pixels + overlay behind
   // it), backed by the .hero-text-scrim gradient only when contrast demands it.
   const fade = oStyle === 'fade'
-  const legible = adaptiveText ? '' : oStyle === 'shadow' ? '' : fade ? ' on-fade-text' : ' on-image-text'
+  // NO COVER, NO SCRIM (2026-12-23 visual walk): the placeholder band is the light DAWN gradient, so the
+  // on-ink lockup and HERO_ACTION_CLASS buttons drew cream on cream (a coverless Channel's title and
+  // "Start a Circle" were all but invisible). With nothing dark behind the copy, the on-ink tokens are
+  // re-pointed at the page text tones for this section only, and the dark photo halo is dropped. A
+  // caller-owned `lockup` (the Space profile hero, page-theme face) keeps its own treatment.
+  const inkOnPlaceholder = !background && !coverImage && oStyle === 'none' && !adaptiveText && !lockup
+  const legible = adaptiveText || inkOnPlaceholder ? '' : oStyle === 'shadow' ? '' : fade ? ' on-fade-text' : ' on-image-text'
   const titleTone = adaptiveText ? 'text-on-media' : fade ? 'text-text' : 'text-on-ink'
 
   // ── THE IDENTITY SUBTITLE RENDERS UNDER THE IMAGE (owner ruling, 2026-09-17) ───────────────────
@@ -287,7 +300,8 @@ export function PageHero({
     <>
     <section
       className={`relative overflow-hidden ${frame ? frame.className : 'rounded-3xl'} border border-border${adaptiveText ? ' hero-adaptive-text' : ''}`}
-      style={frame?.style}
+      style={inkOnPlaceholder ? { ...frame?.style, ...PLACEHOLDER_INK } : frame?.style}
+      data-hero-placeholder-ink={inkOnPlaceholder ? '' : undefined}
     >
       {/* Cover: a LIVE media node, a real photo, or the neutral gradient placeholder when
           null/absent. The three are one layer, so the scrim, the glow and the lockup below sit on
