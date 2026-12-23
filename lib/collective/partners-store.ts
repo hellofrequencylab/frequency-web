@@ -25,14 +25,15 @@ export async function loadPartnersView(hubId: string): Promise<PartnersView | nu
   const rows = await partnershipRows('hub_space_id', [hubId], LIVE_PARTNER_STATUSES)
   const spaces = await partnerSpacesById(rows.map(row => row.partner_space_id))
   const accepted = rows.filter(row => partnershipLive(row, hub, spaces.get(row.partner_space_id)))
-  const pending = rows.filter(row => row.status === 'pending' && canBePartner(spaces.get(row.partner_space_id)))
+  const pending = rows.filter(row => row.status === 'pending' && row.invited_by === hub.owner_profile_id
+    && canBePartner(spaces.get(row.partner_space_id)) && spaces.get(row.partner_space_id)?.owner_profile_id !== hub.owner_profile_id)
   const memberIds = new Set([hub.id, ...accepted.map(row => row.partner_space_id)])
   // Each read runs through the consent RPC, which re-gates owners, visibility and both ends' standing.
   const reads: { target: string; kind: 'journey' | 'circle'; subject: Record<string, unknown> }[] = []
   const targets = [...memberIds]
   for (let offset = 0; offset < targets.length; offset += 4) {
     const batch = await Promise.all(targets.slice(offset, offset + 4).flatMap(target => (['circle', 'journey'] as const).map(async kind =>
-      (await acceptedCrossListingSubjects(kind, target)).map(subject => ({ target, kind, subject })))))
+      (await acceptedCrossListingSubjects(kind, target, false, 'throw')).map(subject => ({ target, kind, subject })))))
     reads.push(...batch.flat())
   }
   const listings = collectiveListings(reads, memberIds)
@@ -61,16 +62,16 @@ export async function loadPartnersCalendarWindow(view: Pick<PartnersView, 'listi
   const read = async (kind: 'journey' | 'circle', ids: string[]) => {
     for (let offset = 0; offset < ids.length; offset += 200) for (let from = 0; ; from += 500) {
       let query = createAdminClient().from('events').select(EVENT_COLS)
-        .eq('status', 'published').in('visibility', ['public', 'unlisted']).is('removed_at', null)
+        .eq('status', 'published').eq('visibility', 'public').is('removed_at', null)
         .gte('starts_at', `${fromDay}T00:00:00Z`).lt('starts_at', `${toDay}T00:00:00Z`)
       query = kind === 'circle' ? query.in('scope_type', ['circle', 'group']).in('scope_id', ids.slice(offset, offset + 200)) : query.in('plan_id', ids.slice(offset, offset + 200))
       const { data, error } = await query.order('starts_at').order('id').range(from, from + 499)
-      if (error) throw new Error('The shared calendar could not be loaded.')
-      const page = (data ?? []) as unknown as ListedEventRow[]
+      if (error || !data) throw new Error('The shared calendar could not be loaded.')
+      const page = data as unknown as ListedEventRow[]
       for (const row of page) {
         const subject = kind === 'circle' ? row.scope_id : row.plan_id
         if (!subject || row.space_id !== sourceOf.get(`${kind}:${subject}`)) continue
-        if (!passesCalendarPaintGate(row, `${fromDay}T00:00:00Z`)) continue
+        if (row.visibility !== 'public' || row.is_cancelled || !passesCalendarPaintGate(row, `${fromDay}T00:00:00Z`)) continue
         const day = eventDayKey(row.starts_at)
         if (day && day >= fromDay && day < toDay) rows.set(row.id, withVisibleLocation(row))
       }
@@ -91,7 +92,9 @@ export async function incomingPartnerInvites(spaceId: string): Promise<IncomingP
   return rows.flatMap(row => {
     const hub = spaces.get(row.hub_space_id)
     if (!hub || !isPartnerHub(hub) || hub.owner_profile_id !== row.invited_by) return []
-    if (row.status === 'accepted' && !partnershipLive(row, hub, spaces.get(row.partner_space_id))) return []
+    const partner = spaces.get(row.partner_space_id)
+    if (!canBePartner(partner) || partner?.owner_profile_id === hub.owner_profile_id) return []
+    if (row.status === 'accepted' && !partnershipLive(row, hub, partner)) return []
     return [{ id: row.id, status: row.status, hubName: displayName(hub), hubSlug: hub.slug }]
   }).sort((a, b) => a.hubName.localeCompare(b.hubName))
 }

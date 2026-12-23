@@ -1,5 +1,6 @@
 'use client'
 
+import { askConfirm } from '@/lib/ui/ask'
 import Image from 'next/image'
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
@@ -130,8 +131,8 @@ export function Detail({
     setTagDraft('')
     start(async () => { await addTag(contact.id, t); router.refresh() })
   }
-  function onDelete() {
-    if (!confirm(`Delete ${name}? This can’t be undone.`)) return
+  async function onDelete() {
+    if (!(await askConfirm(`Delete ${name}? This can’t be undone.`))) return
     start(async () => { await deleteProfile(contact.id); router.push('/connections') })
   }
 

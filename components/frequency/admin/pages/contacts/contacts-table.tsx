@@ -115,7 +115,7 @@ export function ContactsTable({ rows }: { rows: ContactRow[] }) {
                 <tr key={r.id}>
                   <td>
                     <span className="row">
-                      <Av url={r.avatarUrl} />
+                      <Av url={r.avatarUrl} name={r.name} />
                       <span>
                         <span className="t1 adp-block">{r.name}</span>
                         <span className="t2">{r.sub}</span>

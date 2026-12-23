@@ -251,8 +251,16 @@ export async function evaluateJourneyCompletion(
       .maybeSingle()
     const startedAt = (enrollment as { started_at: string | null } | null)?.started_at ?? null
     if (startedAt) {
-      windowStart = startedAt
-      windowEnd = addDays(startedAt, QUEST.JOURNEY_WINDOW_DAYS)
+      // practice_logs.logged_for is the member's OWN calendar day (lib/member-day.ts), so the
+      // window opens on the day they enrolled where they live. Read as a UTC date, a member west
+      // of UTC who enrols in their evening loses the practice they log that night, and a member
+      // east of UTC is credited the day before they enrolled. An unreadable start keeps the raw value.
+      const enrolled = new Date(startedAt)
+      const startDay = Number.isFinite(enrolled.getTime())
+        ? await resolveMemberDay(profileId, null, enrolled)
+        : null
+      windowStart = startDay ?? startedAt
+      windowEnd = addDays(startDay ? `${startDay}T00:00:00.000Z` : startedAt, QUEST.JOURNEY_WINDOW_DAYS)
     }
   }
 

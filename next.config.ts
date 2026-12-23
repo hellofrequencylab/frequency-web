@@ -229,7 +229,17 @@ const ROOT_CARD_FONTS = [
   './public/fonts/stage/InstrumentSerif-Italic.ttf',
 ]
 
+/** Development against a database on this machine. Production and Vercel previews are never "development". */
+const LOCAL_DATABASE =
+  process.env.NODE_ENV === "development" &&
+  /^http:\/\/(localhost|127\.0\.0\.1)(:|\/|$)/.test(process.env.NEXT_PUBLIC_SUPABASE_URL ?? "");
+
 const nextConfig: NextConfig = {
+  // The local sample shares one member page. Retain the current app and recent
+  // destinations without keeping an hour of large page bundles in memory.
+  ...(isDev && process.env.NEXT_PUBLIC_SUPABASE_URL === 'http://localhost:3000/__sample'
+    ? { onDemandEntries: { maxInactiveAge: 2 * 60 * 1000, pagesBufferLength: 3 }, devIndicators: false as const }
+    : {}),
   // SEC-025: no `x-powered-by: Next.js` on dynamic responses. It names the framework to every
   // scanner and buys nothing; the static and ISR responses never carried it.
   poweredByHeader: false,
@@ -436,6 +446,19 @@ const nextConfig: NextConfig = {
       './node_modules/**/node_modules/sharp/**',
       './node_modules/**/node_modules/@img/**',
     ],
+  },
+  // With the optimizer off there is no /_next/image route, and every photo a stylesheet asks it for was a 404 and
+  // a blank band. Answer with the file itself.
+  async rewrites() {
+    return LOCAL_DATABASE
+      ? {
+          beforeFiles: [
+            { source: "/_next/image", has: [{ type: "query", key: "url", value: "/(?<file>[^:]+)" }], destination: "/:file*" },
+          ],
+          afterFiles: [],
+          fallback: [],
+        }
+      : [];
   },
   async headers() {
     return [
@@ -891,6 +914,10 @@ const nextConfig: NextConfig = {
     ]
   },
   images: {
+    // A database on this machine (local development only) serves uploads from localhost, which the
+    // optimizer refuses, so an event photo broke its page. Show the file as it is there. Production
+    // and Vercel previews are never "development", so they keep the optimizer and the list below.
+    unoptimized: LOCAL_DATABASE,
     // Serve modern formats + responsive sizes via Next's optimizer.
     formats: ["image/avif", "image/webp"],
     // Allow optimizing images uploaded to the public Supabase Storage buckets

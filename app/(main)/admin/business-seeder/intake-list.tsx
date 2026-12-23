@@ -10,16 +10,16 @@ import { relativeTime } from '@/lib/utils'
 import type { IntakeStatus } from '@/lib/importer/intake'
 import type { IntakeListItem } from './actions'
 
-/** The one status vocabulary for an import: glyph (PRESENTATION legend) + pill tone + label. */
+/** The one status vocabulary for an import: pill tone + label. */
 export const STATUS_META: Record<
   IntakeStatus,
-  { glyph: string; tone: 'success' | 'warning' | 'danger' | 'info' | 'neutral'; label: string }
+  { tone: 'success' | 'warning' | 'danger' | 'info' | 'neutral'; label: string }
 > = {
-  intake: { glyph: '⏳', tone: 'neutral', label: 'Queued' },
-  researching: { glyph: '⏳', tone: 'info', label: 'Researching' },
-  review: { glyph: '⚠️', tone: 'warning', label: 'In review' },
-  applied: { glyph: '✅', tone: 'success', label: 'Applied' },
-  failed: { glyph: '🔴', tone: 'danger', label: 'Failed' },
+  intake: { tone: 'neutral', label: 'Queued' },
+  researching: { tone: 'info', label: 'Researching' },
+  review: { tone: 'warning', label: 'In review' },
+  applied: { tone: 'success', label: 'Applied' },
+  failed: { tone: 'danger', label: 'Failed' },
 }
 
 export function IntakeList({ imports }: { imports: IntakeListItem[] }) {
@@ -53,7 +53,7 @@ export function IntakeList({ imports }: { imports: IntakeListItem[] }) {
             meta={
               <>
                 <StatusChip tone={meta.tone} size="sm">
-                  {meta.glyph} {meta.label}
+                  {meta.label}
                 </StatusChip>
                 <span className="text-2xs text-muted">{relativeTime(it.updatedAt)}</span>
               </>

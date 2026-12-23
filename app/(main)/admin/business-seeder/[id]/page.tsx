@@ -19,6 +19,8 @@ import { STATUS_META } from '../intake-list'
 import { ReviewBoard } from './review-board'
 import { ResearchProgress } from './research-progress'
 
+export const metadata = { title: 'Business Seeder review · Admin' }
+
 export const dynamic = 'force-dynamic'
 
 export default async function BusinessImportReviewPage({ params }: { params: Promise<{ id: string }> }) {
@@ -51,7 +53,7 @@ export default async function BusinessImportReviewPage({ params }: { params: Pro
         title={review.name}
         eyebrow="Business Seeder"
         icon={Building2}
-        description={`${meta.glyph} ${meta.label}`}
+        description={meta.label}
         back={back}
         width="default"
       >

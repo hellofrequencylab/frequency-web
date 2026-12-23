@@ -267,7 +267,7 @@ export function ManualAgreementPanel({
         </label>
         <label className="block text-body-sm">
           <span className="mb-1 block text-meta font-semibold text-subtle">Amount per interval (dollars)</span>
-          <Input name="amount" type="number" min="0" step="0.01" required placeholder="490" />
+          <Input name="amount" type="number" min="0" max="1000000" step="0.01" required placeholder="490" />
         </label>
         <label className="block text-body-sm">
           <span className="mb-1 block text-meta font-semibold text-subtle">Method</span>

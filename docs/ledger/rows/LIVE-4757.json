@@ -1,0 +1,24 @@
+{
+    "id": "LIVE-4757",
+    "title": "Messages offers Unread once",
+    "lane": "live",
+    "priority": "P3",
+    "size": "S",
+    "status": "done",
+    "source": {
+        "file": "components/frequency/members/messages/inbox-list.tsx",
+        "ref": "App walk-through on a full local database, 2026-12-22."
+    },
+    "detail": "Unread was both a filter and a sort, side by side. It stays a filter.",
+    "verify": {
+        "kind": "grep-present",
+        "pattern": "Unread is a filter above",
+        "paths": [
+            "components/frequency/members/messages/inbox-list.tsx"
+        ],
+        "evidence": "Messages tests pass.",
+        "checked": "2026-12-22"
+    },
+    "closed": "2026-12-22",
+    "wave": "W7"
+}

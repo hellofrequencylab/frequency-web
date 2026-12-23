@@ -2223,6 +2223,13 @@ body {
   color: var(--color-text);
   font-family: var(--design-font-body, 'Nunito', sans-serif);
   line-height: var(--design-body-leading);
+  /* A pasted link or one very long word breaks onto the next line instead of running off the page. */
+  overflow-wrap: break-word;
+}
+
+/* What members type: also lets a chat bubble or a narrow column shrink around a long link (LIVE-4839). */
+.whitespace-pre-wrap {
+  overflow-wrap: anywhere;
 }
 
 h1, h2, h3, h4, h5, h6 {

@@ -162,10 +162,10 @@ async function attendanceFor(
     // Every seat kind on the RSVP table counts once marked: a member, a guest RSVP, a free-tier
     // guest claim. The mark is the only filter, so a seat the host later removed but had marked
     // still reads as a person who was in the room, which is what the host attested.
-    table('event_rsvps').select('event_id').not('attended_at', 'is', null).in('event_id', heldIds),
+    table('event_rsvps').select('event_id, profile_id').not('attended_at', 'is', null).in('event_id', heldIds),
     // A ticket is a person only while the payment stands: succeeded and not refunded.
     table('event_tickets')
-      .select('event_id')
+      .select('event_id, buyer_profile_id')
       .not('attended_at', 'is', null)
       .eq('status', 'succeeded')
       .is('refunded_at', null)
@@ -173,9 +173,17 @@ async function attendanceFor(
   ])) as [SeatRead, SeatRead]
 
   if (rsvps.error || !rsvps.data || tickets.error || !tickets.data) return null
+  // A member marked on both their RSVP and their ticket is one person at that gathering.
+  const members = new Set<string>()
   for (const row of [...rsvps.data, ...tickets.data]) {
     const spaceId = typeof row.event_id === 'string' ? spaceOf.get(row.event_id) : undefined
     if (!spaceId) continue
+    const member = row.profile_id ?? row.buyer_profile_id
+    if (typeof member === 'string') {
+      const key = `${row.event_id}:${member}`
+      if (members.has(key)) continue
+      members.add(key)
+    }
     out.set(spaceId, (out.get(spaceId) ?? 0) + 1)
   }
   return out

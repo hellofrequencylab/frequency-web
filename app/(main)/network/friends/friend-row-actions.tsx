@@ -1,5 +1,6 @@
 'use client'
 
+import { askConfirm } from '@/lib/ui/ask'
 import { useState, useTransition } from 'react'
 import Link from 'next/link'
 import { Check, X, Clock, UserMinus, UserPlus, HeartHandshake } from 'lucide-react'
@@ -75,8 +76,8 @@ export function CancelOutgoingButton({ addresseeId }: { addresseeId: string }) {
       <button
         type="button"
         disabled={isPending}
-        onClick={() => {
-          if (!confirm('Cancel this friend request?')) return
+        onClick={async () => {
+          if (!(await askConfirm('Cancel this friend request?'))) return
           run(() => cancelFriendRequest(addresseeId))
         }}
         className="flex items-center gap-1.5 rounded-control border border-border-strong px-3 py-1.5 text-meta font-medium text-muted hover:bg-danger-bg hover:border-danger hover:text-danger dark:hover:bg-danger-bg disabled:opacity-50 transition-colors"
@@ -140,8 +141,8 @@ export function UnfriendButton({ otherId }: { otherId: string }) {
       <button
         type="button"
         disabled={isPending}
-        onClick={() => {
-          if (!confirm('Unfriend this person?')) return
+        onClick={async () => {
+          if (!(await askConfirm('Unfriend this person?'))) return
           run(() => unfriend(otherId))
         }}
         className="p-1.5 rounded-control text-subtle hover:text-danger hover:bg-danger-bg disabled:opacity-50 transition-colors"

@@ -1,3 +1,5 @@
+import { FqIcon } from '@/components/frequency/icon'
+import { STORE_ICON } from '@/lib/store/icons'
 import { formatDateMedium } from '@/lib/format-date'
 import { Gem, ShoppingBag, Package, ToggleRight } from 'lucide-react'
 import { requireAdmin } from '@/lib/admin/guard'
@@ -9,6 +11,8 @@ import { StatusChip, type StatusTone } from '@/components/admin/status'
 import { createAdminClient } from '@/lib/supabase/admin'
 import type { Database } from '@/lib/database.types'
 import { NewItemButton, EditItemButton, DeleteItemButton, ActiveToggle } from './store-item-controls'
+
+export const metadata = { title: 'Store · Admin' }
 
 // Store — the Vault Store catalog. INDEX / TABLE (ADR-233 §3.3).
 // CATEGORY_STYLES (hardcoded hex) is retired; StatusChip tone-map takes its place.
@@ -135,8 +139,8 @@ export default async function AdminStorePage() {
         <div className="min-w-0">
           <div className="flex items-center gap-2">
             {item.icon && (
-              <span className="text-body leading-none" aria-hidden="true">
-                {item.icon}
+              <span className="text-body leading-none text-primary-strong" aria-hidden="true">
+                <FqIcon name={STORE_ICON[item.icon] ?? 'gem'} />
               </span>
             )}
             <span className="truncate text-body-sm font-medium text-text">{item.name}</span>

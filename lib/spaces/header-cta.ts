@@ -167,8 +167,11 @@ export function headerCtaFunctionHref(fn: HeaderCtaFunction, base: string): stri
       return `${base}/memberships`
     case 'book':
     case 'tickets':
-    case 'donate':
       return `${base}/book`
+    // The Book tab leads with whatever the Space mostly does, so a Donate button on a studio opened its
+    // booking calendar (LIVE-4732). `give` asks for the fund by name.
+    case 'donate':
+      return `${base}/book?give=1`
   }
 }
 

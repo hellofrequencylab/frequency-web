@@ -4,6 +4,8 @@ import { AdminTemplate } from '@/components/templates'
 import { PageModules } from '@/components/widgets/page-modules'
 import { ShowingUpBand } from '@/components/admin/showing-up-band'
 
+export const metadata = { title: 'Email stats · Admin' }
+
 export const dynamic = 'force-dynamic'
 
 // Marketing analytics (ADR-233 §3 Analytics). Module-driven (ADR-270/294): the page composes the

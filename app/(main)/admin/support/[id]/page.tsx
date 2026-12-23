@@ -13,6 +13,8 @@ import { AdminTicketControls } from '@/components/support/admin-ticket-controls'
 import { TYPE_LABELS, STATUS_LABELS } from '@/lib/support/types'
 import { STATUS_TONE } from '../support-chips'
 
+export const metadata = { title: 'Support conversation · Admin' }
+
 export const dynamic = 'force-dynamic'
 
 // Staff ticket workspace: the full thread (with internal notes), captured context +

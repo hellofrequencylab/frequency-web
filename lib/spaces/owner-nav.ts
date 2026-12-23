@@ -66,7 +66,10 @@ export function spaceCrumbs(
 
   // Segments AFTER /spaces/{slug} (tolerant of a non-space path → treat as the bare profile).
   const rest = pathname.startsWith(base) ? pathname.slice(base.length).replace(/^\/+/, '') : ''
-  const segs = rest.split('/').filter(Boolean)
+  // The server renders the profile, and a member's Show page, under /full: a rewrite the browser's path
+  // never shows. Drop it so both build the same trail, or the page redraws itself on load (LIVE-4736).
+  const all = rest.split('/').filter(Boolean)
+  const segs = all[0] === 'full' ? all.slice(1) : all
   const [a, b] = segs
 
   if (segs.length === 0) return [spaces, profile] // the profile itself
@@ -87,5 +90,5 @@ export function spaceCrumbs(
   if (a === 'crm') return [spaces, profile, manage, { href: `${base}/crm`, label: 'CRM' }]
 
   // A custom operator profile page (e.g. /spaces/{slug}/classes).
-  return [spaces, profile, { href: `${base}/${a}`, label: titleize(a) }]
+  return [spaces, profile, { href: `${base}/${a}`, label: a === 'onesky' ? 'OneSky' : titleize(a) }]
 }

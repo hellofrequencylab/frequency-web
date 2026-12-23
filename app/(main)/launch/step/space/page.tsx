@@ -2,6 +2,8 @@ import { StepScreen } from '@/components/launch/step-screen'
 import { DashboardTemplate } from '@/components/templates'
 import { loadStepScreen } from '@/lib/launch/step-screen-io'
 
+export const metadata = { title: 'Your launch: Space' }
+
 // /launch/step/space (SCAN-1211): this step's own screen. It says what the step is for and opens the real tool. Read under
 // the person's own session. Dark while LAUNCH_SYSTEM_ENABLED is off.
 export default async function LaunchStepSpacePage() {

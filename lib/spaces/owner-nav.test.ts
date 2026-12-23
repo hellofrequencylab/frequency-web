@@ -58,3 +58,15 @@ it('names the reserved Program destination without changing the old custom Progr
   expect(spaceCrumbs('/spaces/willow/-/program', 'willow', 'Willow Studio', '/spaces/willow/manage').at(-1)).toEqual({ href: '/spaces/willow/-/program', label: 'Program' })
   expect(spaceCrumbs('/spaces/willow/program', 'willow', 'Willow Studio', '/spaces/willow/manage').at(-1)).toEqual({ href: '/spaces/willow/program', label: 'Program' })
 })
+
+it('reads the /full rewrite as the profile itself (LIVE-4736)', () => {
+  expect(spaceCrumbs('/spaces/willow/full', 'willow', 'Willow Studio', '/spaces/willow/manage')).toEqual(
+    spaceCrumbs('/spaces/willow', 'willow', 'Willow Studio', '/spaces/willow/manage'),
+  )
+})
+
+it('reads a member Show page under /full like the address the browser shows (LIVE-4739)', () => {
+  const crumbs = (path: string) => spaceCrumbs(path, 'willow', 'Willow Studio', '/spaces/willow/manage')
+  expect(crumbs('/spaces/willow/full/podcasts/talks')).toEqual(crumbs('/spaces/willow/podcasts/talks'))
+  expect(crumbs('/spaces/willow/podcasts/talks').at(-1)?.label).toBe('Podcasts')
+})

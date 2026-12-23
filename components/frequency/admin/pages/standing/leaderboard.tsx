@@ -56,7 +56,7 @@ export function StandingLeaderboard({ season, allTime }: { season: StandingRow[]
                   <td className="t1">{i + 1}</td>
                   <td>
                     <span className="row">
-                      <Av url={p.avatarUrl} />
+                      <Av url={p.avatarUrl} name={p.name} />
                       <Link className="t1" href={`/people/${p.handle}`}>
                         {p.name}
                       </Link>

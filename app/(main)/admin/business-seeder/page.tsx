@@ -21,6 +21,8 @@ import { StartImportForm } from './start-import-form'
 import { IntakeList } from './intake-list'
 import { ReseedSpaceSearch } from './reseed-space-search'
 
+export const metadata = { title: 'Business Seeder · Admin' }
+
 export const dynamic = 'force-dynamic'
 
 export default async function BusinessSeederPage() {
@@ -69,11 +71,11 @@ export default async function BusinessSeederPage() {
 
       <AdminSection title="At a glance" description="Where your imports are in the pipeline.">
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-          <StatCard bordered label="⏳ Queued" value={counts.intake} detail="waiting to research" />
-          <StatCard bordered label="⏳ Researching" value={counts.researching} detail="harvest and verify" />
-          <StatCard bordered label="⚠️ In review" value={counts.review} detail="need your approval" href="#imports" />
-          <StatCard bordered label="✅ Applied" value={counts.applied} detail="seeded a Space" />
-          <StatCard bordered label="🔴 Failed" value={counts.failed} detail="recoverable" />
+          <StatCard bordered label="Queued" value={counts.intake} detail="waiting to research" />
+          <StatCard bordered label="Researching" value={counts.researching} detail="harvest and verify" />
+          <StatCard bordered label="In review" value={counts.review} detail="need your approval" href="#imports" />
+          <StatCard bordered label="Applied" value={counts.applied} detail="seeded a Space" />
+          <StatCard bordered label="Failed" value={counts.failed} detail="recoverable" />
         </div>
       </AdminSection>
 

@@ -1,0 +1,24 @@
+{
+    "id": "LIVE-4779",
+    "title": "Small labels on dark covers are too dark to read",
+    "lane": "live",
+    "priority": "P2",
+    "size": "S",
+    "status": "done",
+    "source": {
+        "file": "components/templates/page-hero.tsx",
+        "ref": "App walk-through on a full local database, 2026-12-22."
+    },
+    "detail": "The kicker above a title on a dark cover used the dark brand teal. It now follows the title's own light or dark tone.",
+    "verify": {
+        "kind": "grep-present",
+        "pattern": "eyebrowTone",
+        "paths": [
+            "components/templates/page-hero.tsx"
+        ],
+        "evidence": "Seen in the 2026-12-22 walk of the local preview.",
+        "checked": "2026-12-22"
+    },
+    "closed": "2026-12-22",
+    "wave": "W7"
+}

@@ -1,9 +1,10 @@
 'use client'
 
+import { STORE_ICON } from '@/lib/store/icons'
 import { useState, useTransition } from 'react'
 import { redeemItem, equipCosmetic } from '@/app/(main)/crew/store/actions'
 import { isError } from '@/lib/action-result'
-import { FqIcon, type FqIconName } from '@/components/frequency/icon'
+import { FqIcon } from '@/components/frequency/icon'
 import type { CosmeticType } from '@/lib/store/cosmetics'
 
 // THE VAULT STORE GRID, IN THE KIT (LIVE-1104, LIVE-938 area 4). Same items, rules and server actions as DAWN's
@@ -11,10 +12,6 @@ import type { CosmeticType } from '@/lib/store/cosmetics'
 // rank). Drawn in the members kit's own pieces (`.card`, `.ic`, `.t1`/`.t2`, `.btn`) so the Vault stops nesting
 // DAWN cards and `bg-primary` buttons that members-ui.css had to repaint.
 
-const ICON_MAP: Record<string, FqIconName> = {
-  circle: 'circle', flame: 'streak', star: 'award', crown: 'trophy', zap: 'zap', sparkles: 'award',
-  'credit-card': 'membership', award: 'award', heart: 'giveback', badge: 'award', gem: 'gem', gift: 'gem',
-}
 
 export interface FqStoreItem {
   id: string
@@ -115,7 +112,7 @@ function FqStoreCard({ item, balance }: { item: FqStoreItem; balance: number }) 
     <div className={item.owned || canAfford ? 'card stack mc-gap-12' : 'card stack mc-gap-12 mc-dim'}>
       <div className="row mc-gap-12">
         <span className={item.owned ? 'ic mc-done' : 'ic'} aria-hidden>
-          <FqIcon name={ICON_MAP[item.icon] ?? 'gem'} />
+          <FqIcon name={STORE_ICON[item.icon] ?? 'gem'} />
         </span>
         <span className="stack grow mc-gap-4">
           <span className="t1">{item.name}</span>

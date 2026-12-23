@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import { parseLeadLink } from '@/lib/crm/lead-links'
 import { loadSpaceName } from '@/lib/crm/capture-context'
-import { CaptureShell } from '@/components/crm/leads/capture-shell'
+import { CaptureShell, DeadLinkExit } from '@/components/crm/leads/capture-shell'
 import { CaptureForm } from '@/components/crm/leads/capture-form'
 import { captureCheckIn } from './actions'
 
@@ -25,7 +25,7 @@ export default async function CheckInPage({ searchParams }: { searchParams: Prom
         title="This check-in link didn't work."
         description="It may have expired. Ask a host for a fresh one."
       >
-        <span className="sr-only">Invalid check-in link.</span>
+        <DeadLinkExit />
       </CaptureShell>
     )
   }

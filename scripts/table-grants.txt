@@ -49,8 +49,10 @@ challenge_progress                   authenticated
 challenge_qr_codes                   internal
 circle_challenge_adoptions           authenticated
 circle_channels                      public
+circle_create_requests               internal
 circle_practices                     public
 circle_profiles                      authenticated
+circle_removals                       internal
 circle_templates                     public
 circle_transfer_offers               internal
 circles                              authenticated
@@ -239,6 +241,8 @@ pricing_stripe_prices                internal
 profile_personas                     authenticated
 profiles                             authenticated
 program_kit_items                    internal
+program_chapter_listings             internal
+program_enrollment                   internal
 push_devices                         authenticated
 push_subscriptions                   authenticated
 qr_codes                             authenticated
@@ -507,6 +511,20 @@ site_watch_runs  internal
 flowweb_owner_reviews  internal
 # LIVE-3880: guest memberships; service role only, the migration revokes anon and authenticated.
 space_guest_memberships  internal
+# Door scans taken offline (migration 20270402030000); service role only, the migration revokes anon and authenticated.
+door_scans  internal
+# Append-only admissions and reversals (migration 20270402030000); service role reads, only the trigger writes.
+event_admission_log  internal
+# Airwaves saved episodes (migration 20270402090000); service role only, the migration revokes anon and authenticated.
+airwaves_saved_episodes  internal
+
+# Short-lived Concierge recovery, only the capture server and queue worker.
+relay_pending_inquiries internal
+
+booking_visit_reversals  internal
+booking_vacancy_alerts  internal
+# Events create requests (migration 20270402020200); one row per keyed create so a retry returns the same events. Service role only, the migration revokes public, anon and authenticated.
+event_create_requests  internal
 # LIVE-4554: random Vera memory generations are readable only by the server.
 vera_memory_epochs  internal
 # LIVE-4599: Fifth Seat reservations and their log; service role only, every read and write goes through lib/fifth-seat/reservations.ts.

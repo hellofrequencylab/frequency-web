@@ -7,6 +7,8 @@ import { SegmentedLinks } from '@/components/ui/segmented-control'
 import { NewWorldConformanceReport } from '@/components/admin/new-world-conformance-report'
 import { newWorldConformanceReport, type ConformanceRegister } from '@/lib/theme/new-world-conformance'
 
+export const metadata = { title: 'New World checks · Admin' }
+
 export const dynamic = 'force-dynamic'
 
 // NEW WORLD CONFORMANCE (LIVE-2205; cut to the owner's Conformance acceptance screen in BLD-214D). Staff only. Runs the ten

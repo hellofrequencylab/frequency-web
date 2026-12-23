@@ -10,6 +10,8 @@ import { personalSpotlightHref } from '@/lib/launch/personal'
 import { loadStoredProfile } from '@/lib/launch/personal-io'
 import { launchStepHref } from '@/lib/launch/steps'
 
+export const metadata = { title: 'Your Spotlight' }
+
 // The personal Spotlight step (LIVE-1918): the "just my Spotlight" way through the launch. A name, one line and a link,
 // filled from the profile, saved back to it, with the real page beside the form; then the offer of a Space. It needs an
 // account because the Spotlight is the profile. Dark while LAUNCH_SYSTEM_ENABLED is off.

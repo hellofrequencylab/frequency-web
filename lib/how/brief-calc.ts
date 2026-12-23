@@ -1,9 +1,10 @@
 // The /how advisor brief's two calculators (region model + growth pace). Pure: no DOM, no IO.
 // Prices are the live list prices (lib/pricing/defaults.ts): Business $49, Collective $149,
-// Non Profit $39; network take 5% Business, 3% Collective; Vera AI add-on $20.
+// Non Profit $39; network take 5% Business, 3% Collective.
+// Vera is included with every plan and never sold (owner ruling 3A, 2026-12-22), so no add-on line is modelled.
 
 export const BRIEF_DEFAULTS = {
-  hosts: 100, pBiz: 25, pCol: 8, pNon: 5, sales: 2000, netShare: 20, addon: 10, regions: 1,
+  hosts: 100, pBiz: 25, pCol: 8, pNon: 5, sales: 2000, netShare: 20, regions: 1,
   pop: 1000000, leads: 600, fitRate: 30, joinRate: 25, activeRate: 60,
 } as const
 
@@ -32,8 +33,7 @@ export function computeBrief(input: Partial<BriefState> = {}): BriefResult {
   const paying = Math.min(st.hosts, biz + col + non)
   const plans = biz * 49 + col * 149 + non * 39
   const fees = ((biz * 0.05 + col * 0.03) * st.sales * st.netShare) / 100
-  const adds = Math.round((paying * st.addon) / 100) * 20
-  const total = plans + fees + adds
+  const total = plans + fees
   const cB = Math.min(100, st.pBiz), cC = Math.min(100, cB + st.pCol), cN = Math.min(100, cC + st.pNon)
   const target = Math.max(100, Math.round((st.pop / 10000) * 0.75))
   const fF = st.fitRate / 100, jF = (fF * st.joinRate) / 100, aF = (jF * st.activeRate) / 100
@@ -43,13 +43,13 @@ export function computeBrief(input: Partial<BriefState> = {}): BriefResult {
     st,
     v: {
       hosts: n(st.hosts), pBiz: pct(st.pBiz), pCol: pct(st.pCol), pNon: pct(st.pNon), sales: m(st.sales), netShare: pct(st.netShare),
-      addon: pct(st.addon), regions: st.regions === 1 ? '1 region' : st.regions + ' regions',
+      regions: st.regions === 1 ? '1 region' : st.regions + ' regions',
       pop: n(st.pop), leads: n(st.leads), fitRate: pct(st.fitRate), joinRate: pct(st.joinRate), activeRate: pct(st.activeRate),
     },
     o: {
-      paying: n(paying), free: n(Math.max(0, st.hosts - paying)), parts: `${m(plans)} + ${m(fees)} + ${m(adds)}`,
-      wP: String(Math.round(plans)), wF: String(Math.round(fees)), wA: String(Math.round(adds)),
-      total: m(total), plans: m(plans), fees: m(fees), adds: m(adds),
+      paying: n(paying), free: n(Math.max(0, st.hosts - paying)), parts: `${m(plans)} + ${m(fees)}`,
+      wP: String(Math.round(plans)), wF: String(Math.round(fees)),
+      total: m(total), plans: m(plans), fees: m(fees),
       cB: String(cB), cC: String(cC), cN: String(cN), regV: String(Math.round((st.regions / 20) * 100)),
       annual: m(total * 12), allAnnual: m(total * 12 * st.regions),
       target: n(target), fW: String(Math.round(Math.sqrt(fF) * 100)), jW: String(Math.round(Math.sqrt(jF) * 100)), aW: String(Math.round(Math.sqrt(aF) * 100)),

@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { join } from 'node:path'
@@ -37,7 +38,7 @@ function sourceFiles(dir: string, out: string[] = []): string[] {
   return out
 }
 
-const ROOT = new URL('../../', import.meta.url).pathname
+const ROOT = fileURLToPath(new URL('../../', import.meta.url))
 const FILES = [...sourceFiles(join(ROOT, 'components')), ...sourceFiles(join(ROOT, 'app'))]
 
 describe('px-safe never shares an element with another horizontal padding', () => {

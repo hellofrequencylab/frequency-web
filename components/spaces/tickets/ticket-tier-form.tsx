@@ -1,5 +1,6 @@
 'use client'
 
+import { GROUP_SIZE_MAX } from '@/lib/events/group-size'
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { ArrowDown, ArrowUp, Check, Loader2, Plus, Trash2 } from 'lucide-react'
@@ -42,7 +43,7 @@ function parseCapacity(capacity: string): number | null | undefined {
   if (!trimmed) return null
   if (!/^\d+$/.test(trimmed)) return undefined
   const n = Number(trimmed)
-  return Number.isFinite(n) && n >= 0 ? n : undefined
+  return n <= GROUP_SIZE_MAX ? n : undefined
 }
 
 /** Map saved tiers back to editable drafts (for the initial form state). */
@@ -118,7 +119,7 @@ export function TicketTierForm({
       }
       const capacity = parseCapacity(r.capacity)
       if (capacity === undefined) {
-        setError('Use a whole number for capacity (or leave it blank for unlimited).')
+        setError('Use a whole number up to 100,000 for capacity (or leave it blank for unlimited).')
         return
       }
       tiers.push({
