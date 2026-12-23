@@ -18,7 +18,6 @@ import {
 import { journeyGaps, type JourneyFunnel, type JourneyFunnelStep } from '@/lib/analytics/journeys'
 import {
   BUDGET_CLASS_LABEL,
-  BUDGET_STATUS_ICON,
   BUDGET_STATUS_LABEL,
   formatVital,
   MIN_SAMPLES,
@@ -181,6 +180,14 @@ function FunnelStepRow({ step }: { step: JourneyFunnelStep }) {
 
 // ── Panel 2: page speed ─────────────────────────────────────────────────────────
 
+/** The mark beside each number: the status chip's colors as a dot. */
+const STATUS_DOT: Record<BudgetStatus, string> = {
+  pass: 'bg-success',
+  watch: 'bg-warning',
+  fail: 'bg-danger',
+  unknown: 'bg-border-strong',
+}
+
 const CHIP_TONE: Record<BudgetStatus, 'success' | 'warning' | 'danger' | 'neutral'> = {
   pass: 'success',
   watch: 'warning',
@@ -211,9 +218,7 @@ async function VitalsPanel() {
         const cell = r.cells.find((c) => c.metric === metric)!
         return (
           <div className="whitespace-nowrap">
-            <span className="mr-1" aria-hidden>
-              {BUDGET_STATUS_ICON[cell.status]}
-            </span>
+            <span className={`mr-1.5 inline-block h-2 w-2 rounded-pill ${STATUS_DOT[cell.status]}`} aria-hidden />
             <span className="font-semibold tabular-nums text-text">
               {formatVital(metric, cell.p75)}
             </span>
