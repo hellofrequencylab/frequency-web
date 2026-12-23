@@ -12374,7 +12374,7 @@
       "migrations": [
         {
           "file": "supabase/migrations/20270351000000_a_practice_can_start_without_a_pillar.sql",
-          "sha256": "25668bfb7b8cf3f15e69b2f1e091263cea6515400964b1401a7b506bc39e266f"
+          "sha256": "d59921e8323519900deed0170db3547001bbb113fc40cb66464b0d0ef8507fcb"
         }
       ],
       "reviewedChanges": [
@@ -12409,7 +12409,7 @@
         {
           "file": "supabase/migrations/20270351000000_a_practice_can_start_without_a_pillar.sql",
           "status": "added",
-          "sha256": "25668bfb7b8cf3f15e69b2f1e091263cea6515400964b1401a7b506bc39e266f",
+          "sha256": "d59921e8323519900deed0170db3547001bbb113fc40cb66464b0d0ef8507fcb",
           "baseMode": "000000",
           "headMode": "100644"
         },
