@@ -188,6 +188,9 @@ as $$
   where p.parent_id is null
     and p.hidden_at is null
     and private.post_scope_discoverable(p.scope_id)
+    -- Already live (LIVE-4807): a post on a Space's wall is read only by whoever that wall admits. Kept here so
+    -- replacing this function never drops it.
+    and (p.scope_space_id is null or private.can_read_space_wall(p.scope_space_id))
     -- A members-only post in a CLOSED Circle is read by the people inside it and nobody else. This
     -- sits beside the arms below, so no arm (the open feed switch) reaches past it.
     and (p.visibility <> 'group' or private.holds_place_in_scope(p.scope_id))
