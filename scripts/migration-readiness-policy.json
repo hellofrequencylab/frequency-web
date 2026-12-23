@@ -12130,6 +12130,243 @@
         "Real local service, anon and authenticated Quest support API acceptance",
         "Always destroy dispatched staging containers and volumes"
       ]
+    },
+    {
+      "pullRequest": 6703,
+      "expiresAt": "2026-12-28T23:59:59Z",
+      "migrations": [
+        {
+          "file": "supabase/migrations/20270350900000_team_invite_by_handle.sql",
+          "sha256": "480c03b8d3abcc8ff773d63410e8164fc4255ba0c912e6c72a817b4fa014c90f"
+        }
+      ],
+      "reviewedChanges": [
+        {
+          "file": "app/(main)/circles/[slug]/(circle)/tab-facts.ts",
+          "status": "modified",
+          "sha256": "5f9238ebab80ec81d0bd2c5af979eaadc733ba7634347df298e747868d9b9ff0",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "app/(main)/nearby/page.tsx",
+          "status": "modified",
+          "sha256": "7b752fb9448a79f08f1eaa8286bda2801a5b52a9710d9b32866e5618610d777d",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "app/(marketing)/rsvp/[token]/page.tsx",
+          "status": "modified",
+          "sha256": "704215ec49be987ccc1cb20ff7517af0e81d46800af619dfe55bc9e8fa53ed53",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "components/feed/feed-list.tsx",
+          "status": "modified",
+          "sha256": "d311f7787945845aaf633eda709486d435ef2ef45495ab31e68de3dec0078021",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "components/feed/profile-feed.tsx",
+          "status": "modified",
+          "sha256": "160b123d50a142d7b046bb018a6c7026bb09a6f210a7d97af82729f596babeb7",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "components/spaces/invite-form.tsx",
+          "status": "modified",
+          "sha256": "911c33ec506d9d7de1b9a62459253d266b187fd8e3f0cec59c32dedfeca4f063",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "components/widgets/circles/circle-events.tsx",
+          "status": "modified",
+          "sha256": "a18e5b5c1be766740ab3b68022c4331cf8a3b86ab21551d93d710bafbda9b5ed",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "docs/DATABASE.md",
+          "status": "modified",
+          "sha256": "33960e52c440c2801825a86bc461de6cf749621446a301e839c660143781761a",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "docs/ledger/rows/LIVE-4725.json",
+          "status": "added",
+          "sha256": "f38ae753f904d609f8c4f58e18436b42b6bca938225955e5df79f4eb4ec15910",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "docs/ledger/rows/LIVE-4750.json",
+          "status": "added",
+          "sha256": "a9112146e76c8b5f550fbd431c18da1f7a641dc5cc7a046600e5e8bd198075bf",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "docs/ledger/rows/LIVE-4751.json",
+          "status": "added",
+          "sha256": "902924c3098b507b927899599219d0b7e9eb89bd33969bec3d4e9a1fc13d0343",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/circles/next-meetups.ts",
+          "status": "modified",
+          "sha256": "edb280205a64cc4d02d279bbf3bf56aa525cd9f8605e9de6b90514adc5b4abbc",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/collective/partners-store.ts",
+          "status": "modified",
+          "sha256": "038e2484e8f4762311e66a194941b5bf11e614aba5964ca428e2663a2c6c8cfe",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/database.types.ts",
+          "status": "modified",
+          "sha256": "7ce9392adcc6d267961267697e2c93aa5a950a4bf091d7265726bd5bed6f46ec",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/digest.ts",
+          "status": "modified",
+          "sha256": "bd683eb5a4968ee09c4e4ee518306e8965ea8109a8f0ba0a8f33f514e32d91df",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/events/follower-reminders.ts",
+          "status": "modified",
+          "sha256": "4ed28209731c789ae1e0caeae8ba3f39fcab07217f4a74f333b0f6abb090b99f",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/events/hidden-address-readers.test.ts",
+          "status": "added",
+          "sha256": "cc5e5f506addc05837f19dda930f8099f0e0e9e961dc6284c3b905123bcd48d1",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/events/my-events.test.ts",
+          "status": "added",
+          "sha256": "922e899691bd342840b3254b78ac7e344fa6a1b026228a063e49cb92510b8237",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/events/my-events.ts",
+          "status": "modified",
+          "sha256": "b48a98b130ef42746e789069082482c8ea1ed063d13807caf4bd7003554e210c",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/events/store.ts",
+          "status": "modified",
+          "sha256": "012bd7e18261ab3480851281897296f748ef871e943ce096a67d921b14420571",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/events/upcoming-series.ts",
+          "status": "modified",
+          "sha256": "df9596fa068a837c6aee2a5e9f1d24fb1d86ae8eeab074b105bcede7c823a304",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/events/visible-location.ts",
+          "status": "modified",
+          "sha256": "991feb490bca386616427fd06fa0858ae6e9d32622e3748930b564688f7e27d6",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/feed/community-board.ts",
+          "status": "modified",
+          "sha256": "cba7ce8b6007f51e54b36d48108499e80507ebe995a2cf918ce3fe4c32a72907",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/quest/next-gathering.test.ts",
+          "status": "added",
+          "sha256": "58c001b3d456da84e42b45cb8cb9bc9793a942fced04c45cf3e21046d1b38f7d",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/quest/next-gathering.ts",
+          "status": "modified",
+          "sha256": "f747850f888c802245f7e9b910060b6170b230dd97e3dac8d6136bc9254cd74a",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/spaces/invites-shared.ts",
+          "status": "modified",
+          "sha256": "de887b3da4117587d1cab0d5247ded0c816bc5c884c09309d2cb459813adb4e2",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/spaces/invites.test.ts",
+          "status": "modified",
+          "sha256": "e159331ff821da82e23e023dc0459a24f8eefab445d255c763220235aaeecca3",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/spaces/invites.ts",
+          "status": "modified",
+          "sha256": "bcdc637c2de586d9348b7f99d11f6e7fc789ec265dfb82370831845d0e0403c4",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "scripts/table-grants.txt",
+          "status": "modified",
+          "sha256": "fe01fe7a41035ba9fc18c0a46354fb81df12d337a58eb76143409bc22aaaf545",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "supabase/migrations/20270350900000_team_invite_by_handle.sql",
+          "status": "added",
+          "sha256": "480c03b8d3abcc8ff773d63410e8164fc4255ba0c912e6c72a817b4fa014c90f",
+          "baseMode": "000000",
+          "headMode": "100644"
+        }
+      ],
+      "workflowPath": ".github/workflows/db-tests.yml",
+      "workflowSha256": "c75247647a7fe4d4e032bc7afd7d5f2711747394d21d2390da5a8feb853c4fb7",
+      "apiAcceptanceStep": "Real local service, anon and authenticated room API acceptance",
+      "requiredSteps": [
+        "Start local Supabase (applies all migrations)",
+        "Run pgTAP RLS/RPC tests",
+        "Refuse an unstated permanent skip in the TAP output",
+        "Real local service, anon and authenticated room API acceptance",
+        "Real local service, anon and authenticated Launch API acceptance",
+        "Real local service, anon and authenticated calendar suite API acceptance",
+        "Real local service, anon and authenticated analytics experiment API acceptance",
+        "Real local service, anon and authenticated growth API acceptance",
+        "Real local service, anon and authenticated Quest support API acceptance",
+        "Always destroy dispatched staging containers and volumes"
+      ]
     }
   ]
 }
