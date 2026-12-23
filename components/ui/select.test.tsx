@@ -134,3 +134,57 @@ describe('Select stays a real native select', () => {
     expect(frequencyStyle('.mu-select>svg','pointer-events','none')).toBe(true)
   })
 })
+
+// ── The seamless variant ──────────────────────────────────────────────────────
+// A select inside a container that is already the box (a filter band, or a page wearing its own
+// palette). It must be the BARE element: no kit well, no wrapper and no chevron, so the container's
+// own selectors keep matching it and the members kit's `.input` rule has nothing to grab.
+describe('Select variant="seamless"', () => {
+  it('carries no kit well, no wrapper and no chevron', () => {
+    const c = mount(<Select variant="seamless" aria-label="Sort" options={['a']} />)
+    const select = c.querySelector('select')!
+    expect(select.className.split(' ')).not.toContain('input')
+    expect(c.querySelector('.mu-select')).toBeNull()
+    expect(c.querySelector('svg')).toBeNull()
+    expect(select.parentElement).toBe(c)
+  })
+
+  it('draws no border, no radius and no padding of its own, and states no voice', () => {
+    const classes = el(<Select variant="seamless" aria-label="Sort" options={['a']} />).className.split(' ')
+    expect(classes).toContain('bg-transparent')
+    expect(classes.filter((c) => /^(rounded|border|p[xytrbl]?-|text-)/.test(c))).toEqual([])
+  })
+
+  it('keeps the error and disabled states', () => {
+    const select = el(<Select variant="seamless" aria-label="Sort" options={['a']} disabled aria-invalid />)
+    expect(select.disabled).toBe(true)
+    expect(select.className).toContain('disabled:opacity-50')
+    expect(select.className).toContain('disabled:cursor-not-allowed')
+    expect(select.className).toContain('aria-[invalid=true]:text-danger')
+  })
+
+  it('leaves the focus treatment alone', () => {
+    expect(el(<Select variant="seamless" aria-label="Sort" options={['a']} />).className).not.toContain('outline-none')
+  })
+
+  it('ignores tone, which is a boxed-only axis', () => {
+    const c = mount(<Select variant="seamless" tone="active" aria-label="Sort" options={['a']} />)
+    expect(c.querySelector('select')!.className).not.toContain('mu-active')
+  })
+
+  it('still renders the empty row, the options, children and the call site class', () => {
+    const c = mount(
+      <Select variant="seamless" aria-label="Sort" emptyLabel="Any" options={['one']} className="al-pick">
+        <option value="2">two</option>
+      </Select>,
+    )
+    expect([...c.querySelectorAll('option')].map((o) => o.textContent)).toEqual(['Any', 'one', 'two'])
+    expect(c.querySelector('select')!.className).toContain('al-pick')
+  })
+
+  it('boxed is still the default, so no call site changes shape by upgrading', () => {
+    const c = mount(<Select aria-label="Sort" options={['a']} />)
+    expect(c.querySelector('select')!.className.split(' ')).toContain('input')
+    expect(c.querySelector('.mu-select')).not.toBeNull()
+  })
+})

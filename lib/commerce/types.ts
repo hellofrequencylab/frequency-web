@@ -479,14 +479,6 @@ export function formatPriceCentsOrBlank(cents: unknown, currency?: unknown): str
   return formatPriceCents(cents, typeof currency === 'string' && currency.trim() ? currency.trim() : 'usd')
 }
 
-/** Minor units plus an ISO code as one readable amount ("120.00 USD"), or '' when unpriced. The Studio
- *  review board's format for a service or product price. PURE. */
-export function formatCentsWithCode(cents: unknown, currency: unknown): string {
-  if (typeof cents !== 'number' || !Number.isFinite(cents)) return ''
-  const code = typeof currency === 'string' && currency.trim() ? currency.trim().toUpperCase() : 'USD'
-  return `${(cents / 100).toFixed(2)} ${code}`
-}
-
 /** A short, voice-compliant label for a Price ("Fixed $40", "From $20", "Choose your price", "Free",
  *  "Enquire", "Donation"). No em / en dashes. PURE. */
 export function describePrice(price: Price): string {

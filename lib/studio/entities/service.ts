@@ -28,7 +28,7 @@
 // verify:'none', by design).
 // ─────────────────────────────────────────────────────────────────────────────
 
-import { formatCentsWithCode } from '@/lib/commerce/types'
+import { formatPriceCentsOrBlank } from '@/lib/commerce/types'
 import type { EntityManifest, FieldOption } from '@/lib/studio/kernel/manifest'
 // TYPE-ONLY import, so nothing is pulled in at runtime and the manifest stays pure. It exists to
 // BIND the option values below to the real unions: add a ServicePriceModel and this file stops
@@ -124,8 +124,8 @@ export const SERVICE_MANIFEST: EntityManifest = {
   fields: [
     // ── What it is ──
     // Title is the page. Required, so the Spark asks for it regardless of placement.
-    { path: 'title', label: 'Name', kind: 'text', section: 'identity', placement: 'inline', required: true },
-    { path: 'category', label: 'Category', kind: 'text', section: 'identity', placement: 'spark', omitWhenEmpty: true },
+    { path: 'title', label: 'Name', kind: 'text', section: 'identity', placement: 'inline', required: true, maxLength: 200 },
+    { path: 'category', label: 'Category', kind: 'text', section: 'identity', placement: 'spark', omitWhenEmpty: true, maxLength: 60 },
 
     // ── Photos. Same column as a product (capped at 8 by createProduct), same gap: no service
     // editor writes it today. Never omitWhenEmpty, so "no photos" reads as a to-do.
@@ -162,7 +162,7 @@ export const SERVICE_MANIFEST: EntityManifest = {
       section: 'pricing',
       placement: 'spark',
       veraDrafts: false,
-      read: (d) => formatCentsWithCode(d.priceCents, d.currency),
+      read: (d) => formatPriceCentsOrBlank(d.priceCents, d.currency),
     },
     { path: 'currency', label: 'Currency', kind: 'select', section: 'pricing', veraDrafts: false, options: CURRENCY_OPTIONS, read: (d) => str(d.currency) || 'USD' },
     // Taken upfront to hold the slot. Stored in minor units, like the price.
@@ -173,7 +173,7 @@ export const SERVICE_MANIFEST: EntityManifest = {
       section: 'pricing',
       veraDrafts: false,
       omitWhenEmpty: true,
-      read: (d) => formatCentsWithCode(svc(d).depositCents, d.currency),
+      read: (d) => formatPriceCentsOrBlank(svc(d).depositCents, d.currency),
     },
     { path: 'metadata.service.slidingScale', label: 'Offer a sliding scale', kind: 'toggle', section: 'pricing', veraDrafts: false },
 
