@@ -1480,14 +1480,16 @@ export async function createPractice(input: {
   // 'approved' is the column default, so omitting it is equivalent + safe, and the defensive
   // fallback below can still strip it if the column isn't applied yet.
   if (input.status && input.status !== 'approved') insert.status = input.status
-  let { data } = await db().from('practices').insert(insert).select(PRACTICE_COLS).maybeSingle()
+  let { data, error } = await db().from('practices').insert(insert).select(PRACTICE_COLS).maybeSingle()
   // Defensive fallback: if the `status` column isn't applied yet, the insert above
   // errors and returns no row. Retry once without it so creation never hard-depends on
   // the migration being live (the practice simply lands at the column-less default).
   if (!data && insert.status !== undefined) {
     delete insert.status
-    ;({ data } = await db().from('practices').insert(insert).select(PRACTICE_COLS).maybeSingle())
+    ;({ data, error } = await db().from('practices').insert(insert).select(PRACTICE_COLS).maybeSingle())
   }
+  // The caller only learns that it failed, so the reason has to be kept here (LIVE-4799).
+  if (error) console.error('[practices] create refused:', error.message)
   const practice = (data as Practice | null) ?? null
 
   // Search embedding (Phase 1 hybrid retrieval, ADR-438): generate the practice's

@@ -295,7 +295,7 @@ export async function createPracticeAction(
         isPublic: gate.autoApprove,
         status: gate.autoApprove ? 'approved' : 'pending',
       })
-      if (!created) throw new Error('Could not create practice')
+      if (!created) throw new Error('That practice did not save. Try again.')
       return created
     },
   })
@@ -338,7 +338,7 @@ export async function createPracticeDraftAction(): Promise<ActionResult<{ id: st
         isPublic: false,
         status: gate.autoApprove ? 'approved' : 'draft',
       })
-      if (!created) throw new Error('Could not create practice')
+      if (!created) throw new Error('That practice did not save. Try again.')
       return created
     },
   })
