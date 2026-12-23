@@ -36,6 +36,7 @@ import { resolveSendGate } from '@/lib/comms/send-gate'
 import { isSuppressed } from '@/lib/suppression'
 import { listSpaceFollowerIds } from '@/lib/spaces/follows'
 import { sendSpaceFollowerEventReminderEmail } from '@/lib/email'
+import { withVisibleLocation } from '@/lib/events/visible-location'
 
 type AdminClient = ReturnType<typeof createAdminClient>
 
@@ -243,6 +244,9 @@ type EventRow = {
   title:        string
   starts_at:    string
   location:     string | null
+  hide_address?: boolean | null
+  city?:        string | null
+  region?:      string | null
   slug:         string
   time_zone:    string | null
   space_id:     string | null
@@ -272,7 +276,7 @@ async function processLead(
   // space, filtered at the SQL layer and re-asserted in code by followerReminderEventEligible.
   const { data: rawEvents } = await admin
     .from('events')
-    .select('id, title, starts_at, location, slug, time_zone, space_id, visibility, status, is_cancelled, host_id')
+    .select('id, title, starts_at, location, slug, time_zone, space_id, visibility, status, is_cancelled, host_id, hide_address, city, region')
     .gte('starts_at', new Date(start - MAX_TZ_OFFSET_MS).toISOString())
     .lt('starts_at', new Date(end + MAX_TZ_OFFSET_MS).toISOString())
     .eq('is_cancelled', false)
@@ -410,7 +414,7 @@ async function processLead(
         eventTitle:         ev.title,
         whenLabel:          whenLabelFor(lead),
         whenAbsolute:       formatAbsolute(ev.starts_at, ev.time_zone),
-        location:           ev.location,
+        location:           withVisibleLocation(ev).location, // a follower has not RSVP'd
         eventUrl:           `${appUrl}/events/${ev.slug}`,
       })
       sent++

@@ -1,5 +1,6 @@
 import 'server-only'
 import { createAdminClient } from '@/lib/supabase/admin'
+import { VISIBLE_LOCATION_COLUMNS, withVisibleLocation, type EventLocationFields } from './visible-location'
 
 // authz-delegated: a read-only .rpc (upcoming_event_series is a STABLE select with no write). The
 // caller passes the visibility and scope gate as arguments, as its admin-client reads did before.
@@ -44,10 +45,11 @@ export async function readUpcomingSeries<T>(q: UpcomingSeriesQuery): Promise<T[]
       p_scope_ids: q.scopeIds ? [...q.scopeIds] : null,
       p_scope_types: q.scopeTypes ? [...q.scopeTypes] : null,
     })
-    .select(q.columns)
+    .select(`${q.columns}, ${VISIBLE_LOCATION_COLUMNS}`)
   if (error) {
     console.error('[events] upcoming series read failed', { error: error.message })
     return []
   }
-  return (data ?? []) as T[]
+  // These blocks show to people who are not going, so a hidden address leaves here as the city.
+  return ((data ?? []) as EventLocationFields[]).map(withVisibleLocation) as T[]
 }

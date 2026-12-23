@@ -11,6 +11,8 @@
 
 import { createAdminClient } from '@/lib/supabase/admin'
 import { RANK_LABELS, type SeasonRank } from '@/lib/season-ranks'
+import { isAdmitted } from '@/lib/events/admission'
+import { withVisibleLocation } from '@/lib/events/visible-location'
 
 type DigestDispatch = {
   id:           string
@@ -136,18 +138,21 @@ export async function assembleDigestForProfile(profileId: string): Promise<Diges
   const weekAhead = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString()
   const { data: rsvps } = await admin
     .from('event_rsvps')
-    .select('events!event_id ( id, title, starts_at, location, slug, is_cancelled )')
+    .select('status, approval_status, events!event_id ( id, title, starts_at, location, slug, is_cancelled, hide_address, city, region )')
     .eq('profile_id', profileId)
     .eq('status', 'going')
 
   type RsvpRow = {
+    status: string
+    approval_status: string | null
     events: {
       id: string; title: string; starts_at: string; location: string | null;
-      slug: string; is_cancelled: boolean
+      slug: string; is_cancelled: boolean; hide_address: boolean | null; city: string | null; region: string | null
     } | null
   }
   const upcomingEvents: DigestEvent[] = ((rsvps ?? []) as RsvpRow[])
-    .map((r) => r.events)
+    // Still waiting on the host's approval: a hidden address stays hidden.
+    .map((r) => (r.events && !isAdmitted(r) ? withVisibleLocation(r.events) : r.events))
     .filter((e): e is NonNullable<RsvpRow['events']> => !!e && !e.is_cancelled)
     .filter((e) => e.starts_at >= new Date().toISOString() && e.starts_at <= weekAhead)
     .sort((a, b) => a.starts_at.localeCompare(b.starts_at))
@@ -176,7 +181,7 @@ export async function assembleDigestForProfile(profileId: string): Promise<Diges
         const nowIso = new Date().toISOString()
         const { data: pub } = await admin
           .from('events')
-          .select('id, title, starts_at, location, slug')
+          .select('id, title, starts_at, location, slug, hide_address, city, region')
           .in('id', ids)
           .eq('visibility', 'public')
           .eq('is_cancelled', false)
@@ -184,7 +189,8 @@ export async function assembleDigestForProfile(profileId: string): Promise<Diges
           .lte('starts_at', weekAhead)
           .order('starts_at', { ascending: true })
           .limit(3)
-        nearbyEvents = ((pub ?? []) as { id: string; title: string; starts_at: string; location: string | null; slug: string }[])
+        nearbyEvents = ((pub ?? []) as { id: string; title: string; starts_at: string; location: string | null; slug: string; hide_address: boolean | null; city: string | null; region: string | null }[])
+          .map(withVisibleLocation) // not going to these, so never a hidden address
           .map((e) => ({ id: e.id, title: e.title, startsAt: e.starts_at, location: e.location, url: `${APP_URL}/events/${e.slug}` }))
       }
     }

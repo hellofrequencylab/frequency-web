@@ -38,7 +38,7 @@ export async function loadNextMeetups(circleIds: string[], now: Date = new Date(
       try {
         const { data, error } = await admin
           .from('events')
-          .select('id, title, slug, location, starts_at, scope_id, scope_type, scope_circle_id')
+          .select('id, title, slug, starts_at, scope_id, scope_type, scope_circle_id')
           .or(filter)
           .eq('status', 'published')
           .eq('is_cancelled', false)

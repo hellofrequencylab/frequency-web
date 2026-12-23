@@ -129,9 +129,18 @@ type InviteRow = {
   invited_by: string | null
   expires_at: string
   created_at: string
+  invited_profile_id?: string | null
+  invitee?: { display_name: string | null; handle: string | null } | null
 }
 
-const INVITE_COLS = 'id, space_id, email, role, token, status, invited_by, expires_at, created_at'
+const INVITEE = 'invited_profile_id, invitee:profiles!space_invites_invited_profile_id_fkey(display_name, handle)' as const
+const INVITE_COLS = `id, space_id, email, role, token, status, invited_by, expires_at, created_at, ${INVITEE}` as const
+
+/** Who the invite is for, as the inviter may see it. Somebody picked by handle is named, never addressed. */
+function shownInvitee(r: Pick<InviteRow, 'email' | 'invited_profile_id' | 'invitee'>): Pick<SpaceInvite, 'email' | 'invitee'> {
+  if (!r.invited_profile_id) return { email: r.email, invitee: null }
+  return { email: null, invitee: { name: r.invitee?.display_name ?? null, handle: r.invitee?.handle ?? null } }
+}
 
 // The chainable query-builder surface these helpers use. `space_invites` is not in the generated DB
 // types, so `createAdminClient().from('space_invites')` would fail the typed-table overload — reach
@@ -162,7 +171,7 @@ function mapInvite(r: InviteRow): SpaceInvite | null {
   return {
     id: r.id,
     spaceId: r.space_id,
-    email: r.email,
+    ...shownInvitee(r),
     role: r.role,
     token: r.token,
     status: r.status,
@@ -189,6 +198,8 @@ export async function createInvite(
   spaceId: string,
   email: string,
   role: SpaceRole,
+  /** Set only by inviteByProfile. The browser-facing wrapper does not accept it. */
+  invitedProfileId: string | null = null,
 ): Promise<ActionResult<CreatedInvite>> {
   const profileId = await getMyProfileId()
   if (!profileId) return fail('Sign in to invite a teammate.')
@@ -277,7 +288,10 @@ export async function createInvite(
 
     if (existing) {
       const { data, error } = await invitesTable()
-        .update({ role: cleanRole, token, invited_by: profileId, expires_at: expiresAt })
+        .update({
+          role: cleanRole, token, invited_by: profileId, expires_at: expiresAt,
+          invited_profile_id: invitedProfileId ?? existing.invited_profile_id ?? null,
+        })
         .eq('id', existing.id)
         .select(INVITE_COLS)
         .maybeSingle()
@@ -298,6 +312,7 @@ export async function createInvite(
           status: 'pending',
           invited_by: profileId,
           expires_at: expiresAt,
+          invited_profile_id: invitedProfileId,
         },
       ])
       .select(INVITE_COLS)
@@ -539,5 +554,5 @@ export async function inviteByProfile(
   // Deliberately vague: whether a given profile has a usable address is not something a Space owner
   // needs to learn from a failed invite.
   if (!email) return fail('That member cannot be invited by handle yet. Invite them by email instead.')
-  return createInvite(spaceId, email, role)
+  return createInvite(spaceId, email, role, profileId)
 }

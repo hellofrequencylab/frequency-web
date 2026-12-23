@@ -293,7 +293,7 @@ space_faqs                           authenticated
 space_follower_event_reminders_sent  internal
 space_follows                        authenticated
 space_function_type_defaults         internal
-space_invites                        authenticated
+space_invites                        internal
 space_member_benefits                internal
 space_members                        authenticated
 space_membership_tiers               authenticated

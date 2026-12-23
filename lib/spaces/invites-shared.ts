@@ -20,7 +20,10 @@ export type InviteStatus = 'pending' | 'accepted' | 'revoked'
 export interface SpaceInvite {
   id: string
   spaceId: string
-  email: string
+  /** The address that was typed. Null when a member was picked by name or handle: their sign-in address is
+   *  not the inviter's to see, so `invitee` names them instead (LIVE-4725). */
+  email: string | null
+  invitee: { name: string | null; handle: string | null } | null
   role: SpaceRole
   token: string
   status: InviteStatus
@@ -47,6 +50,13 @@ export interface TeamCandidate {
   displayName: string | null
   handle: string | null
   avatarUrl: string | null
+}
+
+/** How a team list names the person invited. Pure. */
+export function inviteeLabel(invite: Pick<SpaceInvite, 'email' | 'invitee'>): string {
+  const { name = null, handle = null } = invite.invitee ?? {}
+  if (name) return handle ? `${name} (@${handle})` : name
+  return handle ? `@${handle}` : invite.email ?? 'Member'
 }
 
 /** The absolute accept link for a token. Built off SITE_URL (lib/site.ts) so it is correct in every

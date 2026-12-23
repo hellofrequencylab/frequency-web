@@ -1,6 +1,8 @@
 import 'server-only'
 import { createClient } from '@/lib/supabase/server'
 import { upcomingEventFloor } from '@/lib/events/upcoming-floor'
+import { cityLine } from '@/lib/events/visible-location'
+import { log } from '@/lib/log'
 
 // MY EVENTS (LIVE-2337): one place a member finds their own events. The owner, 2026-11-17: "make sure
 // any user or space user can easily find their events from their console." Before this a member's
@@ -42,7 +44,9 @@ interface MyEvents {
   spaces: MySpaceEvents[]
 }
 
-const COLS = 'id, slug, title, starts_at, time_zone, location, status, is_cancelled, removed_at'
+// The city, never `location`: a member's own session has no grant on that column (20270330000000), and one
+// refused column fails the whole read. Asking for it left this page empty for everyone (LIVE-4751).
+const COLS = 'id, slug, title, starts_at, time_zone, city, region, status, is_cancelled, removed_at'
 
 type Raw = {
   id: string
@@ -50,7 +54,8 @@ type Raw = {
   title: string
   starts_at: string
   time_zone: string | null
-  location: string | null
+  city: string | null
+  region: string | null
   status: string | null
   is_cancelled: boolean | null
   removed_at: string | null
@@ -63,7 +68,7 @@ function toRow(r: Raw): MyEventRow {
     title: r.title,
     startsAt: r.starts_at,
     timeZone: r.time_zone,
-    location: r.location,
+    location: cityLine(r),
     status: r.status,
     isCancelled: r.is_cancelled === true,
   }
@@ -111,6 +116,11 @@ export async function loadMyEvents(
           .then((r) => r, () => ({ data: null }))
       : Promise.resolve({ data: [] as (Raw & { space_id: string })[] }),
   ])
+
+  // An error reads as an empty list on the page, so it has to be loud here or nobody ever learns of it.
+  for (const [list, res] of [['going', goingRes], ['hosting', hostingRes], ['spaces', spaceRes]] as const) {
+    if ('error' in res && res.error) log.error('events.mine.read_failed', { list, error: res.error.message })
+  }
 
   const going = ((goingRes.data ?? []) as unknown as { event: Raw | null }[])
     .flatMap((r) => (r.event && !r.event.removed_at ? [toRow(r.event)] : []))
