@@ -28,6 +28,7 @@ import { focusFacts, phaseHeading, splitTitle } from '@/lib/journeys/lesson-mark
 import { Button, buttonClasses } from '@/components/ui/button'
 import { IconButton } from '@/components/ui/icon-button'
 import { Dialog } from '@/components/ui/dialog'
+import { formatEventWhen } from '@/lib/time/zone'
 
 interface Props {
   slug: string
@@ -471,7 +472,7 @@ export function LearnPlayer({
                                 <a key={k} href={`/events/${ev.slug}`} className="flex items-center gap-1.5 text-2xs text-primary-strong hover:underline">
                                   <CalendarClock className="h-3 w-3 shrink-0" aria-hidden />
                                   {k === 'meetup' ? 'Circle Meetup' : 'Weekend Gathering'}:{' '}
-                                  {new Date(ev.startsAt).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })}
+                                  {formatEventWhen(ev.startsAt, null, { style: 'date' })}
                                 </a>
                               )
                             })}

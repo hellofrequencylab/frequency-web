@@ -8,6 +8,7 @@ import { Textarea } from '@/components/ui/field'
 import { previewImport, stageEventsForReview } from './actions'
 import type { ClassifiedItem, ImportPreview } from '@/lib/whatsapp/types'
 import { safeUploadPreviewSrc } from '@/lib/safe-image-src'
+import { formatEventWhen } from '@/lib/time/zone'
 
 // The dry-run console. Reads the exported chat .txt plus (for a media-included export)
 // its image files, runs the read-only previewImport action, and renders what the
@@ -404,13 +405,5 @@ function Count({ label, value }: { label: string; value: number }) {
 }
 
 function formatWhen(iso: string): string {
-  const d = new Date(iso)
-  if (Number.isNaN(d.getTime())) return iso
-  return d.toLocaleString('en-US', {
-    weekday: 'short',
-    month: 'short',
-    day: 'numeric',
-    hour: 'numeric',
-    minute: '2-digit',
-  })
+  return formatEventWhen(iso, null, { withZone: false }) || iso
 }

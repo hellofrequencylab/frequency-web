@@ -98,6 +98,12 @@ export function zonedWallClockToInstant(
   return new Date(first)
 }
 
+/** A stored event timestamp as UTC parts, whether or not it carries its Z (a drafted time often does not). */
+function storedParts(storedIso: string): Date {
+  const trimmed = storedIso.trim()
+  return new Date(/(?:Z|[+-]\d{2}:?\d{2})$/i.test(trimmed) || !trimmed.includes('T') ? trimmed : `${trimmed}Z`)
+}
+
 /** A stored event timestamp (wall-clock kept as UTC parts) + the event's zone -> the
  *  TRUE UTC instant the event actually happens. Use for "is it past?" and for
  *  rendering in a DIFFERENT zone than the event's own. null on empty/invalid input. */
@@ -106,9 +112,7 @@ export function eventInstant(storedIso: string | null | undefined, timezone: str
   // Naive ISO (no Z, no offset) is UTC PARTS, never the machine's zone. `new Date('2026-08-13T19:00:00')`
   // is local in the ES5 spec, so a Pacific laptop and a UTC server disagree on the same row
   // (LIVE-377). A trailing Z keeps the digits and names the convention.
-  const trimmed = storedIso.trim()
-  const iso = /(?:Z|[+-]\d{2}:?\d{2})$/i.test(trimmed) ? trimmed : `${trimmed}Z`
-  const d = new Date(iso)
+  const d = storedParts(storedIso)
   if (Number.isNaN(d.getTime())) return null
   const tz = resolveZone(timezone)
   // The stored UTC parts ARE the intended wall-clock in `tz`.
@@ -223,7 +227,7 @@ export function formatEventWhen(
   // Which zone we render in, and which instant we format (both branches below assign).
   let renderTz: string
   let instant: Date
-  const stored = new Date(storedIso)
+  const stored = storedParts(storedIso)
   if (Number.isNaN(stored.getTime())) return ''
   if (opts.viewerTz && isValidTimeZone(opts.viewerTz) && opts.viewerTz !== eventTz) {
     // Convert to the viewer's zone: resolve the true instant, format in viewer tz.

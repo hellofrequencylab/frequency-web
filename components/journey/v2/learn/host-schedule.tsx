@@ -7,6 +7,7 @@ import { useRouter } from 'next/navigation'
 import { CalendarClock, Plus, Loader2, ArrowUpRight } from 'lucide-react'
 import { isError } from '@/lib/action-result'
 import { schedulePhaseEventAction } from '@/app/(main)/journeys/run-actions'
+import { formatEventWhen } from '@/lib/time/zone'
 
 // The Run Host's per-week scheduling panel (ADR-307 follow-up). For each week (Phase), put the
 // mid-week Circle Meetup and the weekend Gathering on the calendar as real, dated Events. The date
@@ -24,13 +25,7 @@ interface SchedPhase {
 }
 
 function whenLabel(iso: string): string {
-  return new Date(iso).toLocaleString(undefined, {
-    weekday: 'short',
-    month: 'short',
-    day: 'numeric',
-    hour: 'numeric',
-    minute: '2-digit',
-  })
+  return formatEventWhen(iso, null, { withZone: false })
 }
 
 export function HostSchedule({

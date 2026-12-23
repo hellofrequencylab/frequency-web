@@ -77,7 +77,7 @@ function shortDate(iso: string | null | undefined): string | undefined {
   if (!iso) return undefined
   const t = Date.parse(iso)
   if (Number.isNaN(t)) return undefined
-  return new Date(t).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+  return new Date(t).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' })
 }
 
 /**
