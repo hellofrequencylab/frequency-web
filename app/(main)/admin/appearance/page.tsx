@@ -12,6 +12,8 @@ import { communityDefaultGeneration } from '@/lib/theme/server/default-generatio
 import { ThemeRowActions } from './row-actions'
 import { DefaultGenerationPicker } from './default-generation'
 
+export const metadata = { title: 'Theme Studio · Admin' }
+
 export const dynamic = 'force-dynamic'
 
 // Theme Studio — the janitor-only home for data-driven themes (skins + seasonal occasions).

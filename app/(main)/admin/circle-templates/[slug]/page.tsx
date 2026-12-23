@@ -7,6 +7,8 @@ import { getTemplateBySlug } from '@/lib/circles/templates-data'
 import { TemplateEditor } from '@/components/admin/circle-templates/template-editor'
 import { PILLAR_LABEL } from '@/components/admin/circle-templates/pillar-label'
 
+export const metadata = { title: 'Circle template · Admin' }
+
 // The per-template editor — every field of one circle_templates row, in a focused form
 // (AdminTemplate, narrow). Loaded by slug via the service-role read layer so an inactive
 // template is still editable. The active toggle + reorder live on the index; this surface

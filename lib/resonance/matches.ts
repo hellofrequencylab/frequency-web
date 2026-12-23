@@ -198,6 +198,9 @@ export async function recordMatchOptIn(
  */
 export async function bothPartiesOptedIn(x: string, y: string): Promise<boolean> {
   const state = await getMatchState(x, y)
-  if (!state) return false
-  return state.aOptin && state.bOptin && state.acceptedAt != null
+  if (!state?.aOptin || !state.bOptin || !state.acceptedAt) return false
+  // A pair can predate withdrawal from matching. Recheck both current permissions
+  // at the send gate. An unavailable or missing consent row also stops the intro.
+  const [a, b] = await Promise.all([getMatchingConsent(state.aPid), getMatchingConsent(state.bPid)])
+  return a.optedIn && b.optedIn
 }

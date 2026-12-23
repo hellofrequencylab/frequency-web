@@ -1,3 +1,4 @@
+import { ChevronLeft } from 'lucide-react'
 import Link from 'next/link'
 import '@/app/themes/active/members-b'
 import '@/app/themes/active/members-community'
@@ -78,7 +79,7 @@ export function FqIndexLoading({
 export function FqCircleLoading() {
   return (
     <Busy label="Loading this Circle">
-      <span className="meta fqm-back">← Circles</span>
+      <span className="mu-back fqm-back"><ChevronLeft aria-hidden /> Circles</span>
       <Sk className="fqm-sk-hero" />
       <div className="ap-cols sec">
         <div className="fqm-sk-list">

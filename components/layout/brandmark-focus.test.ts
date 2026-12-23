@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { sourceWithoutComments } from '@/test/source-shape'
@@ -33,7 +34,7 @@ import { sourceWithoutComments } from '@/test/source-shape'
 // explicit allowlist. A new opt-out for any surface, spelled any way, fails here until someone
 // writes down why that surface still shows focus. The pixel half is the e2e a11y suite's job.
 
-const ROOT = new URL('../../', import.meta.url).pathname
+const ROOT = fileURLToPath(new URL('../../', import.meta.url))
 const read = (p: string) => readFileSync(ROOT + p, 'utf8')
 
 const GLOBALS = read('app/globals.css')

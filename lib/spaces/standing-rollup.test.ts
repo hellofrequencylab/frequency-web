@@ -318,6 +318,20 @@ describe('refreshSpaceStanding', () => {
     expect(Number(a.standing_score)).toBeGreaterThan(Number(rowFor('a')!.standing_score))
   })
 
+  it('counts a member marked on both their RSVP and their ticket once', async () => {
+    store.events = [
+      { space_id: 'a', id: 'held', starts_at: RECENT_PAST, status: 'published', is_cancelled: false, parent_event_id: null, recurrence_type: 'none', recurrence_until: null },
+    ]
+    const MARK = '2026-09-20T00:00:00.000Z'
+    store.rsvps = [{ event_id: 'held', attended_at: MARK, profile_id: 'mia' }, { event_id: 'held', attended_at: MARK, profile_id: null }]
+    store.tickets = [
+      { event_id: 'held', attended_at: MARK, status: 'succeeded', refunded_at: null, buyer_profile_id: 'mia' },
+      { event_id: 'held', attended_at: MARK, status: 'succeeded', refunded_at: null, buyer_profile_id: 'lee' },
+    ]
+    await refreshSpaceStanding()
+    expect(rowFor('a')!.attendance).toBe(3)
+  })
+
   it('leaves attendance UNMEASURED when a seat read fails, even though the held read succeeded', async () => {
     store.events = [
       { space_id: 'a', id: 'held', starts_at: RECENT_PAST, status: 'published', is_cancelled: false, parent_event_id: null, recurrence_type: 'none', recurrence_until: null },

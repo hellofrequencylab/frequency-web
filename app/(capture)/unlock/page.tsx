@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import { parseLeadLink, isSafeHttpUrl } from '@/lib/crm/lead-links'
 import { resourceReceiptEmailEnabled } from '@/lib/crm/lead-magnet-resource-policy'
 import { loadSpaceName } from '@/lib/crm/capture-context'
-import { CaptureShell } from '@/components/crm/leads/capture-shell'
+import { CaptureShell, DeadLinkExit } from '@/components/crm/leads/capture-shell'
 import { CaptureForm } from '@/components/crm/leads/capture-form'
 import { captureUnlock } from './actions'
 
@@ -26,7 +26,7 @@ export default async function UnlockPage({ searchParams }: { searchParams: Promi
         title="This link didn't work."
         description="It may have expired. Ask whoever shared it to send you a fresh one."
       >
-        <span className="sr-only">Invalid capture link.</span>
+        <DeadLinkExit />
       </CaptureShell>
     )
   }

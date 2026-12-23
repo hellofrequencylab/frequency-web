@@ -4,6 +4,8 @@ import { ConsoleDashboardTemplate } from '@/components/templates/console-templat
 import { PageModules } from '@/components/widgets/page-modules'
 import { NewPracticeButton } from '@/components/studio/practice/new-practice-button'
 
+export const metadata = { title: 'Practices · Admin' }
+
 // The practice curation workspace (ADR-438, PRACTICE-LIBRARY §7). Module-driven (ADR-270/294): the
 // page gates access + composes the shared DashboardTemplate header, then renders <PageModules>,
 // which lays out the curation blocks — the stat band, the review queue, the "needs attention"
