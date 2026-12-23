@@ -1365,7 +1365,8 @@ lib/programs/library-data.ts
 lib/push-devices.ts
 lib/push-native.ts
 lib/push.ts
-lib/qr/code-scope.ts  # reads one code's space_id so a host is kept to platform codes in the staff QR Studio (qr_codes has no member read of another Space's code); lib/spaces/spotlight-store.ts calls merge_space_spotlight (20270402050000, service role o
+# lib/qr/code-scope.ts: reads one code's space_id so a host is kept to platform codes in the staff QR Studio (qr_codes has no member read of another Space's code); lib/spaces/spotlight-store.ts calls merge_space_spotlight (20270402050000, service role o
+lib/qr/code-scope.ts
 lib/qr/marketing.ts
 lib/qr/referral.ts
 lib/qr/space-codes.ts
