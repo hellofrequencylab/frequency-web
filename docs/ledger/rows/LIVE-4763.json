@@ -1,0 +1,24 @@
+{
+    "id": "LIVE-4763",
+    "title": "Unstyled notice, stacked checkbox and jargon in member copy",
+    "lane": "live",
+    "priority": "P2",
+    "size": "S",
+    "status": "done",
+    "source": {
+        "file": "components/frequency/members/shared/system-notice.tsx",
+        "ref": "App walk-through on a full local database, 2026-12-22."
+    },
+    "detail": "The empty-section notice carries its own styles, checkboxes on public forms sit beside their words, theme pages name frequencylocal.com, and Outreach and partner copy says what it does in plain words.",
+    "verify": {
+        "kind": "grep-present",
+        "pattern": "themes/active/members-a",
+        "paths": [
+            "components/frequency/members/shared/system-notice.tsx"
+        ],
+        "evidence": "Seen in the page walk on port 3000, Dec 22; fixed and type checked.",
+        "checked": "2026-12-22"
+    },
+    "closed": "2026-12-22",
+    "wave": "W7"
+}
