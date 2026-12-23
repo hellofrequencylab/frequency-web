@@ -1,8 +1,6 @@
-import Link from 'next/link'
-import { SlidersHorizontal, ArrowLeft } from 'lucide-react'
+import { SlidersHorizontal } from 'lucide-react'
 import { requireAdmin } from '@/lib/admin/guard'
 import { AdminTemplate, AdminSection } from '@/components/templates'
-import { Button } from '@/components/ui/button'
 import { provisionableTypes } from '@/lib/spaces/profile-config'
 import { functionsForType, isSpaceType, DEFAULT_FUNCTION_ROLE } from '@/lib/spaces/functions'
 import { listSpaceFunctionTypeDefaults } from '@/lib/spaces/type-defaults'
@@ -68,15 +66,8 @@ export default async function SpaceTypeDefaultsPage() {
       eyebrow="Operations · Tenancy"
       description="Set what every new space of each type starts with: which tools are on and the lowest role that can use each one. A space owner can change these later, and a per-space operator switch beats the plan."
       width="wide"
+      back={{ href: '/admin/spaces', label: 'Spaces' }}
     >
-      <AdminSection>
-        <Button asChild variant="secondary" size="sm">
-          <Link href="/admin/spaces">
-            <ArrowLeft className="h-3.5 w-3.5" aria-hidden /> Back to Spaces
-          </Link>
-        </Button>
-      </AdminSection>
-
       <AdminSection
         title="Defaults by type"
         description="Changes save instantly and apply to spaces created from here on. Existing spaces keep their current settings."

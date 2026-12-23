@@ -18,6 +18,7 @@ import {
   listSpaceCollaborationApprovers,
   approverSideForRequest,
 } from '@/lib/spaces/collaborations'
+import { scheduleCollaboratorNotice } from '@/lib/collective/notices'
 import { cancelOpenHoldsBetween } from '@/lib/spaces/venue-holds'
 import { spaceCanHostCollaborators } from '@/lib/spaces/function-access'
 import { collaboratorHostRefusal } from '@/lib/spaces/collaborator-host-gate'
@@ -73,6 +74,7 @@ async function requestCollaboration(
 ): Promise<ActionResult> {
   const profileId = await getMyProfileId()
   if (!profileId) return fail('Sign in to manage collaborators.')
+  if (hostSide !== 'initiator' && hostSide !== 'partner') return fail('Choose the host space.')
   if (initiatingSpaceId === partnerSpaceId) return fail('A space cannot collaborate with itself.')
   if (!(await viewerApprovesSpace(initiatingSpaceId))) return fail('You do not manage this space.')
 
@@ -97,6 +99,7 @@ async function requestCollaboration(
   if (!meter.ok) return fail(meter.error)
   // One operator owning both sides can skip the approval round-trip.
   const autoAccept = await viewerApprovesSpace(partnerSpaceId)
+  if (!(await viewerApprovesSpace(initiatingSpaceId))) return fail('You do not manage this space.')
 
   const { error } = await collabTable()
     .insert([
@@ -114,6 +117,7 @@ async function requestCollaboration(
   // 23505 = an active (pending/accepted) row already exists for this pair -> treat as success (idempotent).
   if (error && error.code !== '23505') return fail('Could not send the collaboration request. Try again.')
 
+  if (!error && !autoAccept) scheduleCollaboratorNotice({ toId: partnerSpaceId, fromId: initiatingSpaceId, actorId: profileId, answer: 'request', was: 'none', asked: false })
   await revalidateSpaces(initiatingSpaceId, partnerSpaceId)
   return ok()
 }
@@ -130,7 +134,7 @@ export async function requestCollaborationBySlug(
   if (!clean) return fail('Enter the space to invite.')
   const profileId = await getMyProfileId()
   const partner = await getVisibleSpaceBySlug(clean, profileId)
-  if (!partner) return fail('Could not find that space. Check the link or slug.')
+  if (!partner) return fail('Could not find that space. Check the link.')
   return requestCollaboration(initiatingSpaceId, partner.id, hostSide)
 }
 
@@ -156,20 +160,30 @@ async function respondToRequest(collaborationId: string, next: 'accepted' | 'dec
   // FUNNEL GATE (ADR-810): re-check the HOST plan at ACCEPT time (a plan can lapse between request and
   // approval). Declining is never gated. While billing is OFF this grants (today's free behavior).
   if (next === 'accepted') {
-    const hostSpace = await getSpaceById(row.host_space_id)
+    const [hostSpace, guest] = await Promise.all([
+      getSpaceById(row.host_space_id), getSpaceById(row.collaborator_space_id),
+    ])
+    if (hostSpace?.status !== 'active' || guest?.status !== 'active') return fail('Both spaces must be active to collaborate.')
     if (!(await spaceCanHostCollaborators(hostSpace))) return fail(await collaboratorHostRefusal('space'))
     // The pending row being accepted already holds its place in the count.
     const meter = await checkHostedCollaboratorMeter(row.host_space_id, { alreadyCounted: true })
     if (!meter.ok) return fail(meter.error)
+    if (!(await viewerApprovesSpace(approverSideForRequest(row)))) return fail('You cannot respond to this request.')
   }
 
   // Guard the status in the WHERE too: the row updates only if it is STILL pending, so a concurrent
   // decline/accept (or a revoke) cannot be overwritten by a stale read (atomic transition).
-  const { error } = await collabTable()
+  const { data, error } = await collabTable()
     .update({ status: next, responded_at: new Date().toISOString(), responded_by: profileId })
     .eq('id', collaborationId)
+    .eq('host_space_id', row.host_space_id)
+    .eq('collaborator_space_id', row.collaborator_space_id)
+    .eq('invited_by_space_id', row.invited_by_space_id)
     .eq('status', 'pending')
+    .select('id').maybeSingle()
   if (error) return fail('Could not update the request. Try again.')
+  if (!data) return fail('This request changed. Refresh and try again.')
+  scheduleCollaboratorNotice({ toId: row.invited_by_space_id, fromId: approverSideForRequest(row), actorId: profileId, answer: next, was: 'pending', asked: true })
 
   await revalidateSpaces(row.host_space_id, row.collaborator_space_id)
   return ok()
@@ -193,11 +207,17 @@ export async function revokeCollaboration(collaborationId: string): Promise<Acti
 
   // Guard the status in the WHERE: only a still-live (pending/accepted) row is revoked, so a concurrent
   // decline/accept cannot be clobbered by a stale read.
-  const { error } = await collabTable()
+  const { data, error } = await collabTable()
     .update({ status: 'revoked', responded_at: new Date().toISOString(), responded_by: profileId })
     .eq('id', collaborationId)
-    .in('status', ['pending', 'accepted'])
+    .eq('host_space_id', row.host_space_id)
+    .eq('collaborator_space_id', row.collaborator_space_id)
+    .eq('status', row.status)
+    .select('id').maybeSingle()
   if (error) return fail('Could not end the collaboration. Try again.')
+  if (!data) return fail('This collaboration changed. Refresh and try again.')
+  const [fromId, toId] = managesHost ? [row.host_space_id, row.collaborator_space_id] : [row.collaborator_space_id, row.host_space_id]
+  scheduleCollaboratorNotice({ toId, fromId, actorId: profileId, answer: 'revoked', was: row.status, asked: fromId !== row.invited_by_space_id })
 
   // Cascade: cancel any open venue holds between the pair so an accepted hold never outlives the
   // relationship that authorized it (spacesHaveAcceptedCollaboration blocks NEW holds, but existing

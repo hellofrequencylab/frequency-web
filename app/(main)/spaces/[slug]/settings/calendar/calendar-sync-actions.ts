@@ -50,7 +50,7 @@ async function resolveAdmin(slug: string): Promise<{ space: { id: string; timeZo
   if (!caller?.id) return null
   const space = await getVisibleSpaceBySlug(slug, caller.id)
   if (!space) return null
-  const caps = await getSpaceCapabilities(space, caller.id)
+  const caps = await getSpaceCapabilities(space, caller.id, { freshMembership: true })
   if (!caps.isAdmin || !spaceFunctionAccess(space, 'events', caps.role)) return null
   return { space: { id: space.id, timeZone: space.timeZone ?? null }, actorId: caller.id }
 }

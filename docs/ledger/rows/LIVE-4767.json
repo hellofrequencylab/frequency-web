@@ -1,0 +1,24 @@
+{
+    "id": "LIVE-4767",
+    "title": "Cards with two lines of text were drawn as pills and questions had two arrows",
+    "lane": "live",
+    "priority": "P2",
+    "size": "S",
+    "status": "done",
+    "source": {
+        "file": "app/themes/frequency/members-ui.css",
+        "ref": "App walk-through on a full local database, 2026-12-22."
+    },
+    "detail": "The outline button rule caught multi-line cards and clipped their words on the curve; it now leaves cards alone. A question that draws its own arrow no longer gets a second one.",
+    "verify": {
+        "kind": "grep-present",
+        "pattern": "not\\(:has\\(>svg\\)\\)",
+        "paths": [
+            "app/themes/frequency/members-ui.css"
+        ],
+        "evidence": "Read off the photo walk of the Space pages.",
+        "checked": "2026-12-22"
+    },
+    "closed": "2026-12-22",
+    "wave": "W7"
+}

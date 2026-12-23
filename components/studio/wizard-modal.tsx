@@ -93,8 +93,9 @@
 // links needed `scroll={false}`, and why StudioWindow's fixed root is load-bearing.
 // ─────────────────────────────────────────────────────────────────────────────────────────────
 
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
+import { useIsClient } from '@/components/ui/use-is-client'
 import { useRouter } from 'next/navigation'
 import { buttonClasses } from '@/components/ui/button'
 import { StudioWindow } from './studio-window'
@@ -103,19 +104,6 @@ import { WizardGuardContext, type WizardDraftReport } from './wizard-guard'
 
 /** Marks a history entry this component pushed, so `popstate` can tell it apart from a real one. */
 const SENTINEL = '__frequencyWizardGuard'
-
-// True on the client, false during SSR + the first hydration pass, without a setState-in-effect
-// (which this repo's lint forbids). Same shape as components/ui/dialog.tsx, which portals for the
-// same reason: a `position: fixed` overlay anchors to the nearest transformed ancestor rather than
-// the viewport, and the app shell has several.
-const emptySubscribe = () => () => {}
-function useIsClient() {
-  return useSyncExternalStore(
-    emptySubscribe,
-    () => true,
-    () => false,
-  )
-}
 
 /** What the close dialog is currently asking. `null` is the ordinary state: no dialog at all. */
 type Ask = null | 'leave' | 'discard'
@@ -199,7 +187,26 @@ export function WizardModal({
     const first = el.querySelector<HTMLElement>(
       'input:not([type="hidden"]):not([disabled]), textarea:not([disabled]), select:not([disabled]), button:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])',
     )
-    first?.focus()
+    first?.focus({ preventScroll: true })
+  }, [])
+
+  // Open at the top. The wizard arrives by a client navigation, and the router scrolls new page
+  // content into view, which inside this window slid the title under the bar. Hold the top until the
+  // member does anything at all; from then on the scroll is theirs.
+  useEffect(() => {
+    const box = bodyRef.current?.parentElement
+    if (!box) return
+    const hold = () => {
+      if (box.scrollTop !== 0) box.scrollTop = 0
+    }
+    const acts = ['wheel', 'touchstart', 'pointerdown', 'keydown'] as const
+    const release = () => {
+      box.removeEventListener('scroll', hold)
+      acts.forEach((t) => window.removeEventListener(t, release, true))
+    }
+    box.addEventListener('scroll', hold)
+    acts.forEach((t) => window.addEventListener(t, release, true))
+    return release
   }, [])
 
   // Open at the top. The wizard arrives by a client navigation, and the router scrolls new page

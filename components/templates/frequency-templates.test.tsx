@@ -56,7 +56,7 @@ describe('the head title carries the kit serif accent', () => {
     expect(serif('Settings')).toBeNull()
     expect(serif('Rewards')).toBeNull()
   })
-  it('is off on a form (Focus and Wizard pass accent false)', () => {
+  it('stays plain when a page turns the accent off', () => {
     const h = doc(<PageHeading title="Add a contact" accent={false} />)
     expect(h.querySelector('.serif')).toBeNull()
   })

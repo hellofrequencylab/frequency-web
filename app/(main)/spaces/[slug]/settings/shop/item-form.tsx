@@ -67,6 +67,8 @@ export interface ItemFormProduct {
   priceCents: number
   productKind: ProductKind
   condition: ProductCondition | null
+  /** How many are left. Null = no limit. */
+  stock?: number | null
   service: ServiceConfig | null
   /** Resolved public image URLs (the reader resolves stored paths); reversed to paths for the uploader. */
   images: string[]
@@ -187,7 +189,9 @@ export function ItemForm({
   // LIVE-2683: a download can be one of this Space's Airwaves recordings, picked from the Loom.
   const [pickingRecording, setPickingRecording] = useState(false)
   const [priceModel, setPriceModel] = useState<ServicePriceModel>(product?.service?.priceModel ?? 'fixed')
-  const [condition, setCondition] = useState<ProductCondition>(product?.condition ?? 'used')
+  const [condition, setCondition] = useState<ProductCondition>(product ? (product.condition ?? 'used') : 'new')
+  const storedStock = product?.stock != null ? String(product.stock) : ''
+  const [stock, setStock] = useState(storedStock)
   const [title, setTitle] = useState(product?.title ?? '')
   const [description, setDescription] = useState(product?.description ?? '')
   const [images, setImages] = useState<string[]>(() => (product?.images ?? []).map(urlToStoragePath))
@@ -261,6 +265,8 @@ export function ItemForm({
   const isService = kind === 'service'
   const isProduct = kind === 'product'
   const ships = isProduct && deliveryMode === 'ship'
+  // Each variant counts its own, so the item's own count applies only without them.
+  const countsStock = ships && !variantRows.some((r) => r.name.trim())
   const delivery: ProductDelivery = {
     mode: deliveryMode,
     ...(deliveryUrl.trim() ? { url: deliveryUrl.trim() } : {}),
@@ -303,6 +309,7 @@ export function ItemForm({
     fd.set('marketPublished', marketPublished ? '1' : '')
     // Delivery is React state too; the server re-sanitizes it (lib/commerce/delivery.ts).
     fd.set('delivery', isProduct ? JSON.stringify(delivery) : '')
+    fd.set('stock', countsStock ? stock : '')
     fd.set('status', status)
     setError(null)
     startTransition(async () => {
@@ -328,6 +335,8 @@ export function ItemForm({
             productKind: toProductKind(kind, deliveryMode),
             // Condition applies to something that ships; clear it for every other kind.
             condition: ships ? condition : null,
+            // Only a count the seller changed. Sent every time, it would undo a sale made while this was open.
+            ...(countsStock && stock.trim() !== storedStock ? { stock: stock.trim() === '' ? null : Number(stock) } : {}),
             category: category || null,
             images,
             tags,
@@ -454,6 +463,7 @@ export function ItemForm({
                 name="price"
                 type="number"
                 min="0"
+                max="1000000"
                 step="0.01"
                 inputMode="decimal"
                 required
@@ -468,6 +478,25 @@ export function ItemForm({
                 </p>
               )}
             </div>
+            {countsStock && (
+              <div>
+                <label htmlFor={idFor('stock')} className={LABEL}>
+                  How many you have
+                </label>
+                <Input
+                  id={idFor('stock')}
+                  type="number"
+                  min="0"
+                  max="1000000"
+                  step="1"
+                  inputMode="numeric"
+                  placeholder="No limit"
+                  value={stock}
+                  onChange={(e) => setStock(e.target.value)}
+                />
+                <p className="mt-1 text-meta text-subtle">Goes down with each sale, and shows Sold out at 0. Leave blank for no limit.</p>
+              </div>
+            )}
             {isService && (
               <div>
                 <label htmlFor={idFor('priceModel')} className={LABEL}>
@@ -499,6 +528,7 @@ export function ItemForm({
                   name="suggested"
                   type="number"
                   min="0"
+                  max="1000000"
                   step="0.01"
                   inputMode="decimal"
                   placeholder="e.g. 60"
@@ -515,6 +545,7 @@ export function ItemForm({
                   name="min"
                   type="number"
                   min="0"
+                  max="1000000"
                   step="0.01"
                   inputMode="decimal"
                   placeholder="Optional floor"
@@ -660,6 +691,7 @@ export function ItemForm({
                     <Input
                       type="number"
                       min="0"
+                      max="1000000"
                       step="0.01"
                       inputMode="decimal"
                       aria-label={`Variant ${idx + 1} price in USD`}
@@ -670,6 +702,7 @@ export function ItemForm({
                     <Input
                       type="number"
                       min="0"
+                      max="1000000"
                       step="1"
                       inputMode="numeric"
                       aria-label={`Variant ${idx + 1} stock`}
@@ -727,6 +760,7 @@ export function ItemForm({
                   name="durationMin"
                   type="number"
                   min="0"
+                  max="10080"
                   step="1"
                   placeholder="e.g. 60"
                   defaultValue={svc?.durationMin ?? ''}
@@ -741,6 +775,7 @@ export function ItemForm({
                   name="deposit"
                   type="number"
                   min="0"
+                  max="1000000"
                   step="0.01"
                   placeholder="e.g. 10"
                   defaultValue={svc?.depositCents != null ? svc.depositCents / 100 : ''}
@@ -758,6 +793,7 @@ export function ItemForm({
                     name="cancellationWindowHours"
                     type="number"
                     min="0"
+                    max="8760"
                     step="1"
                     placeholder="e.g. 24"
                     defaultValue={svc?.cancellationWindowHours ?? ''}

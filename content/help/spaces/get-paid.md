@@ -118,7 +118,7 @@ The payout account is one of the conditions. Check the path's own setup as well:
 
 ### A member shows Payment failed. Did they leave?
 
-No. Their renewal did not go through, and they are still a member while Stripe retries the card. They see the same notice on the Space and in Settings. You can cancel them from the member list if you need the seat.
+No. Their renewal did not go through, and they are still a member while Stripe retries the card. They see the same notice on the Space and in Settings. You can cancel them from the member list if you need the seat. If the last retry fails too, the membership ends. If they pay the bill later, it comes back.
 
 ### Why do my booking page and receipts say Made with Frequency?
 

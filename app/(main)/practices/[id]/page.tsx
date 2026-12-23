@@ -152,6 +152,7 @@ export default async function PracticeDetailPage({ params }: Params) {
   return (
     <DetailTemplate
       {...hero}
+      back={{ href: '/practices', label: 'Practices' }}
       title={practice.title}
       subtitle={
         summary || authorLine ? (

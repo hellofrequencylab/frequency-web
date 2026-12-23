@@ -4,6 +4,7 @@
 // all the "analytics" the distribution view needs.
 
 import { createAdminClient } from '@/lib/supabase/admin'
+import { wholeRead } from '@/lib/analytics/whole-read'
 import { ACQUISITION_CHANNELS, CHANNEL_LABEL, channelTag, type AcquisitionChannel } from './channels'
 
 export interface ChannelRollupRow {
@@ -30,11 +31,9 @@ export async function getAcquisitionRollup(): Promise<AcquisitionRollup> {
   const since = Date.now() - 30 * 24 * 60 * 60 * 1000
   const tagKeys = ACQUISITION_CHANNELS.map(channelTag)
 
-  const { data } = await db
-    .from('member_tags')
-    .select('profile_id, tag_key, assigned_at')
-    .in('tag_key', tagKeys)
-  const rows = (data ?? []) as { profile_id: string; tag_key: string; assigned_at: string | null }[]
+  const rows = await wholeRead<{ profile_id: string; tag_key: string; assigned_at: string | null }>('member sources', (a, b) =>
+    db.from('member_tags').select('profile_id, tag_key, assigned_at').in('tag_key', tagKeys).order('id').range(a, b),
+  )
 
   const byTag = new Map<string, { members: number; last30: number }>()
   const attributedProfiles = new Set<string>()
@@ -47,8 +46,9 @@ export async function getAcquisitionRollup(): Promise<AcquisitionRollup> {
   }
 
   const attributed = attributedProfiles.size
-  const { count } = await db.from('profiles').select('id', { count: 'exact', head: true })
-  const totalMembers = count ?? attributed
+  const { count, error } = await db.from('profiles').select('id', { count: 'exact', head: true })
+  if (error || count === null) throw new Error('Could not count the members')
+  const totalMembers = count
 
   const out: ChannelRollupRow[] = ACQUISITION_CHANNELS.map((c) => {
     const e = byTag.get(channelTag(c)) ?? { members: 0, last30: 0 }

@@ -5,6 +5,7 @@ import { rankFeedPosts } from '@/lib/feed-rank'
 import { blendRank, feedNowMs } from '@/lib/feed/blend-rank'
 import { getPostInterest } from '@/lib/feed/post-interest'
 import { getViewerResonanceMap } from '@/lib/feed/viewer-resonance'
+import { keepPostsViewerMayRead } from '@/lib/circles/post-audience'
 
 // One page of the feed for /api/v1/feed (LIVE-716). The same two RPCs the web's FeedList reads
 // (components/feed/feed-list.tsx `loadPosts`), on the caller's own client so the reach model stays
@@ -60,6 +61,10 @@ export async function loadFeedPage(args: {
     sort === 'relevant' ? getViewerResonanceMap(profileId) : null,
   ])
   if (loaded.kind === 'error') return loaded
+  // feed_for_viewer lifts its reach gate while the open feed switch is on. A closed Circle's
+  // members-only posts stay with its members whatever the switch says (20270402040100 says the
+  // same in the database; this holds before it is applied).
+  loaded.items = await keepPostsViewerMayRead(supabase, loaded.items, profileId)
   if (resonance) {
     const items = loaded.items.map((p) => ({ ...p, authorId: p.author.id, distance_m: p.distance_m ?? null }))
     // LIVE-677: the content-interest term, for the posts the viewer's RLS read returned.

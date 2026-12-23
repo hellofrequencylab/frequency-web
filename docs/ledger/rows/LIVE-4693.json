@@ -1,0 +1,24 @@
+{
+    "id": "LIVE-4693",
+    "title": "A signed-in member's event page draws the same on the server and in the browser",
+    "lane": "live",
+    "priority": "P2",
+    "size": "S",
+    "status": "done",
+    "source": {
+        "file": "components/layout/page-admin-bar.tsx",
+        "ref": "Found while testing Daniel's report that an event would not save, 2026-12-22."
+    },
+    "detail": "Signed-in members get the event page through a rewrite to /events/<slug>/full. The server read that address and drew a second Settings button and a second breadcrumb trail, and the browser then removed them and redrew the page. Both checks now use the address shown in the browser.",
+    "verify": {
+        "kind": "grep-present",
+        "pattern": "export function shownEventPath(",
+        "paths": [
+            "lib/nav/member-event-rewrite.ts"
+        ],
+        "evidence": "Absent before. page-admin-bar.test.tsx draws the bar at both addresses and expects the same result.",
+        "checked": "2026-12-22"
+    },
+    "closed": "2026-12-22",
+    "wave": "W7"
+}

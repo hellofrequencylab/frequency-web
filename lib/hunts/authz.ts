@@ -85,6 +85,11 @@ export interface Actor {
   platformSupport?: boolean
 }
 
+/** A person's role on a Hunt from their live standing in the Space that owns it: its owner or an active admin, else none. */
+export function ownerSpaceRoleOf(standing: { isOwner: boolean; isAdmin: boolean } | null): 'owner' | 'admin' | null {
+  return standing?.isOwner ? 'owner' : standing?.isAdmin ? 'admin' : null
+}
+
 export interface Context {
   /** The venue Space the action happens at, for venue-scoped actions. */
   venueSpaceId?: string | null

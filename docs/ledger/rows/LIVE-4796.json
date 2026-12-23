@@ -1,0 +1,24 @@
+{
+    "id": "LIVE-4796",
+    "title": "Opening a new Circle draft gave no sign it had saved",
+    "lane": "live",
+    "priority": "P2",
+    "size": "S",
+    "status": "done",
+    "source": {
+        "file": "components/circles/builder/circle-wizard.tsx",
+        "ref": "App walk-through on a full local database, 2026-12-22."
+    },
+    "detail": "Blank Circle and Create the draft saved the Circle, then showed nothing while the editor opened, so it looked broken and a second press could make a second draft. The wizard now says it is saving, then that the draft is saved and opening, ignores a second press, and explains a dropped connection.",
+    "verify": {
+        "kind": "grep-present",
+        "pattern": "Your draft is saved",
+        "paths": [
+            "components/circles/builder/circle-wizard.tsx"
+        ],
+        "evidence": "components/circles/builder/circle-wizard.test.tsx; opened from the Create pop-up on port 3000",
+        "checked": "2026-12-22"
+    },
+    "closed": "2026-12-22",
+    "wave": "W7"
+}

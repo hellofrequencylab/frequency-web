@@ -1,0 +1,878 @@
+{
+  "decisions": [
+    [
+      "App",
+      "Team",
+      "Manage the people who work here",
+      "Invite staff, assign roles and manage collaborators in Team. Use Memberships for paying members. Internal Frequency profiles stay private."
+    ],
+    [
+      "Shared apps",
+      "Events + Circles",
+      "Work from either side of the community",
+      "Members discover events and join Circles. Space operators can host, manage check-in, run private Circles and moderate their wall."
+    ],
+    [
+      "Built in",
+      "Space essentials",
+      "Find everyday controls in one place",
+      "Space home contains setup and settings. Money covers incoming payments and payouts. Plan & billing covers your Frequency subscription. Publishing brings content and media together."
+    ],
+    [
+      "Built in",
+      "Capture + Automations",
+      "Follow a lead from first contact",
+      "Find Capture in QR Studio and Relay. Sales Flow shows the source, consent and follow-up status. Automations are available from Relay and Campaigns. Campaigns owns email design and sender settings."
+    ],
+    [
+      "Built in",
+      "Shared tools",
+      "Reach a tool from the work it supports",
+      "Calendar brings together schedules, projects, tasks and feeds. Team manages people and access. Create practices in Journeys or Programs. Find reviews under Spotlight and Insights."
+    ],
+    [
+      "App",
+      "Frequency Relay",
+      "One app opens two workspaces",
+      "Inbox handles conversations. Sales Flow handles contacts, deals and follow-ups. Each workspace keeps its own access checks."
+    ],
+    [
+      "Separate access",
+      "Cards + OneSky",
+      "Keep personal data separate",
+      "Membership Card holds your virtual QR and physical NFC card. Space cards live under Check-in & Loyalty. OneSky separates personal readings from client reports for authorized managers."
+    ],
+    [
+      "Network",
+      "Partners + Chapters",
+      "Keep shared work in scope",
+      "Eligible owners can respond to listing invitations. Partners handles joint distribution. Chapters and client websites depend on the Space and your role."
+    ]
+  ],
+  "info": [
+    [
+      "Your page",
+      "Spotlight + Websites",
+      "Shared",
+      "Give profile, hours, links, brand and visibility one recognizable entry.",
+      "space.basics",
+      "Standard menu",
+      "/spaces/[slug]/manage?section=settings",
+      "Open from Spotlight + Websites"
+    ],
+    [
+      "Page",
+      "Websites",
+      "App",
+      "Connect page layout to themes, domains and public preview.",
+      "space.layout",
+      "Standard menu",
+      "/spaces/[slug]/manage/layout",
+      "Open from Websites"
+    ],
+    [
+      "Your people",
+      "Team",
+      "App",
+      "Staff invitations, seats and roles have a different lifecycle than paid members.",
+      "space.people",
+      "Function · members",
+      "/spaces/[slug]/settings/members",
+      "Open from Team"
+    ],
+    [
+      "CRM",
+      "Relay · Sales Flow",
+      "App",
+      "People, deals, pipeline and follow-ups. Preserve the contact timeline.",
+      "space.crm",
+      "Function · crm",
+      "/spaces/[slug]/crm",
+      "Open from Relay · Sales Flow"
+    ],
+    [
+      "Conversations",
+      "Relay · Inbox",
+      "App",
+      "Show the same contact and context across the two workspaces.",
+      "space.conversations",
+      "Function · crm",
+      "/spaces/[slug]/crm/conversations",
+      "Open from Relay · Inbox"
+    ],
+    [
+      "Coach preferences",
+      "Space home",
+      "Built in",
+      "Keep Vera’s preferences beside permissions and consent.",
+      "space.coach",
+      "Standard menu",
+      "/spaces/[slug]/settings/coach",
+      "Open from Space home"
+    ],
+    [
+      "Automation",
+      "Relay + Campaigns",
+      "Built in",
+      "Expose a shared Automations entry for rules, drips, triggers and safe stopping.",
+      "space.automation",
+      "Function · crm",
+      "/spaces/[slug]/settings/automation",
+      "Open from Relay + Campaigns"
+    ],
+    [
+      "Reviews",
+      "Spotlight + Insights",
+      "Built in",
+      "Make reputation and responses easy to find from the public page.",
+      "space.reviews",
+      "Function · reviews",
+      "/spaces/[slug]/reviews",
+      "Open from Spotlight + Insights"
+    ],
+    [
+      "Lead capture",
+      "Relay · Sales Flow",
+      "Built in",
+      "Show source, permission and handoff status for each lead.",
+      "space.leads",
+      "Function · crm",
+      "/spaces/[slug]/crm/leads",
+      "Open from Relay · Sales Flow"
+    ],
+    [
+      "Capture links",
+      "Relay + QR Studio",
+      "Built in",
+      "Link warm introductions, event links, card swaps and lead magnets to the resulting contact.",
+      "space.doors",
+      "Function · crm",
+      "/spaces/[slug]/crm/doors",
+      "Open from Relay + QR Studio"
+    ],
+    [
+      "Shared with team",
+      "Relay + Team",
+      "Built in",
+      "Expose team handoffs while retaining role checks on shared contacts.",
+      "space.shared",
+      "Function · crm",
+      "/spaces/[slug]/crm/shared",
+      "Open from Relay + Team"
+    ],
+    [
+      "Collaborators",
+      "Team",
+      "App",
+      "Keep independent operators separate from staff seats and customer memberships.",
+      "space.collaborators",
+      "Function · collaborators",
+      "/spaces/[slug]/settings/collaborators",
+      "Open from Team"
+    ],
+    [
+      "Calendar",
+      "Calendar + Events",
+      "App",
+      "Include Today, project plans, tasks, deadlines and calendar subscription.",
+      "space.calendar",
+      "Function · events",
+      "/spaces/[slug]/settings/calendar",
+      "Open from Calendar + Events"
+    ],
+    [
+      "Money",
+      "Money",
+      "Built in",
+      "One place to check which paid offers are ready and what is blocking them.",
+      "space.offerings",
+      "Standard menu",
+      "/spaces/[slug]/settings/offerings",
+      "Open from Money"
+    ],
+    [
+      "Booking",
+      "Bookings",
+      "App",
+      "Connect service setup, practitioner availability, booking changes and payment.",
+      "space.booking",
+      "Function · availability",
+      "/spaces/[slug]/settings/offerings#availability",
+      "Open from Bookings"
+    ],
+    [
+      "Memberships",
+      "Memberships",
+      "App",
+      "Keep tiers, roster and benefits together. Staff and personal NFC use other controls.",
+      "space.memberships",
+      "Function · memberships",
+      "/spaces/[slug]/settings/offerings#memberships",
+      "Open from Memberships"
+    ],
+    [
+      "Donations",
+      "Giving",
+      "App",
+      "Point to fund setup and suggested contributions.",
+      "space.donations",
+      "Function · donations",
+      "/spaces/[slug]/settings/offerings#donations",
+      "Open from Giving"
+    ],
+    [
+      "Get paid",
+      "Money",
+      "Built in",
+      "Show payout setup and readiness separately from paying the Frequency subscription.",
+      "space.payments",
+      "Standard menu",
+      "/spaces/[slug]/settings/payments",
+      "Open from Money"
+    ],
+    [
+      "Content",
+      "Publishing",
+      "Built in",
+      "Use a shortcut across Programs, Journeys and Practices.",
+      "space.content",
+      "Standard menu",
+      "/spaces/[slug]/manage?section=programs",
+      "Open from Publishing"
+    ],
+    [
+      "Practices",
+      "Programs + Journeys",
+      "Built in",
+      "Surface the practice builder and timer in both authoring flows.",
+      "space.practices",
+      "Function · practices",
+      "/spaces/[slug]/practices",
+      "Open from Programs + Journeys"
+    ],
+    [
+      "Journeys",
+      "Journeys",
+      "App",
+      "Keep personal course creation and Space publishing in their respective scopes.",
+      "space.journeys",
+      "Function · journeys",
+      "/spaces/[slug]/journeys",
+      "Open from Journeys"
+    ],
+    [
+      "Circles",
+      "Circles",
+      "Shared app",
+      "Show the existing community app under Business with Space ownership and moderation controls.",
+      "space.circles",
+      "Function · circles",
+      "/spaces/[slug]/manage/circles",
+      "Open from Circles"
+    ],
+    [
+      "Community wall",
+      "Circles",
+      "Built in",
+      "Put wall moderation and community discussions beside Space Circles.",
+      "space.wall",
+      "Standard menu",
+      "/spaces/[slug]/manage/community",
+      "Open from Circles"
+    ],
+    [
+      "Program",
+      "Programs",
+      "App",
+      "Connect adopted programs to Journeys, practices and challenges.",
+      "space.program",
+      "Function · program",
+      "/spaces/[slug]/settings/program",
+      "Open from Programs"
+    ],
+    [
+      "Shop",
+      "Marketplace",
+      "App",
+      "The module named services opens the shop. Keep bookings named separately.",
+      "space.services",
+      "Function · shop",
+      "/spaces/[slug]/settings/shop",
+      "Open from Marketplace"
+    ],
+    [
+      "Check in",
+      "Check-in & Loyalty",
+      "App",
+      "Surface door tools, readers, rewards and distinct Space card management. Personal QR belongs to Membership Card.",
+      "space.scanners",
+      "Function · events",
+      "/spaces/[slug]/settings/offerings?tab=checkin",
+      "Open from Check-in & Loyalty"
+    ],
+    [
+      "Airwaves",
+      "Airwaves",
+      "App",
+      "Show publishing, shows, episodes and the listener library.",
+      "space.airwaves",
+      "Function · airwaves",
+      "/spaces/[slug]/settings/airwaves",
+      "Open from Airwaves"
+    ],
+    [
+      "Loom Studio",
+      "Publishing · Loom",
+      "Built in",
+      "Keep media selection available throughout the publishing tools.",
+      "space.loom",
+      "Function · loom",
+      "/spaces/[slug]/loom",
+      "Open from Publishing · Loom"
+    ],
+    [
+      "Reach",
+      "QR Studio",
+      "App",
+      "Business codes, destinations and campaign tracking. Keep personal profile QR separate.",
+      "space.reach",
+      "Function · qr",
+      "/spaces/[slug]/settings/qr",
+      "Open from QR Studio"
+    ],
+    [
+      "Your reach",
+      "Insights",
+      "App",
+      "Connect scan data, referrals and booking outcomes without implying unsupported attribution.",
+      "space.reachreceipt",
+      "Standard menu",
+      "/spaces/[slug]/settings/reach",
+      "Open from Insights"
+    ],
+    [
+      "Collective listings",
+      "Partners or Space home",
+      "Built in",
+      "Expose invitations and listing responses for eligible Spaces. Keep network-wide controls separate.",
+      "space.listings",
+      "Standard menu",
+      "/spaces/[slug]/settings/cross-listing",
+      "Open from Partners or Space home"
+    ],
+    [
+      "Email",
+      "Campaigns",
+      "App",
+      "Show audience segments, permission and delivery status.",
+      "space.comms",
+      "Function · email",
+      "/spaces/[slug]/settings/email",
+      "Open from Campaigns"
+    ],
+    [
+      "Email design",
+      "Campaigns",
+      "Built in",
+      "Make the email designer reachable from the same campaign workflow.",
+      "space.marketing",
+      "Function · email",
+      "/spaces/[slug]/marketing",
+      "Open from Campaigns"
+    ],
+    [
+      "Email style",
+      "Campaigns",
+      "Built in",
+      "Group brand defaults and sender setup together.",
+      "space.emailstyle",
+      "Function · email",
+      "/spaces/[slug]/settings/email-style",
+      "Open from Campaigns"
+    ],
+    [
+      "Plan and billing",
+      "Plan & billing",
+      "Built in",
+      "Subscription, eligibility and verification belong in settings.",
+      "space.billing",
+      "Function · billing",
+      "/spaces/[slug]/settings/billing",
+      "Open from Plan & billing"
+    ],
+    [
+      "Chapters",
+      "Chapters",
+      "App",
+      "Restrict chapter controls to eligible network owners.",
+      "space.chapters",
+      "Standard menu",
+      "/spaces/[slug]/settings/chapters",
+      "Open from Chapters"
+    ],
+    [
+      "Danger zone",
+      "Space settings",
+      "Settings only",
+      "Keep destructive actions out of the launcher.",
+      "space.danger",
+      "Standard menu",
+      "Nested settings",
+      "Available only in Space settings"
+    ]
+  ],
+  "fn": [
+    [
+      "crm",
+      "Relay, Capture and Automations",
+      "CRM · Conversations · Automation · Lead capture · Capture links · Shared with team"
+    ],
+    [
+      "email",
+      "Campaigns",
+      "Email · Email design · Email style"
+    ],
+    [
+      "members",
+      "Team",
+      "Your people"
+    ],
+    [
+      "qr",
+      "QR Studio",
+      "Reach"
+    ],
+    [
+      "availability",
+      "Bookings",
+      "Booking"
+    ],
+    [
+      "memberships",
+      "Memberships",
+      "Memberships"
+    ],
+    [
+      "donations",
+      "Giving",
+      "Donations"
+    ],
+    [
+      "shop",
+      "Marketplace",
+      "Shop"
+    ],
+    [
+      "billing",
+      "Plan & billing",
+      "Plan and billing"
+    ],
+    [
+      "profile",
+      "Spotlight and Websites",
+      "No direct gate on the 37 menu entries"
+    ],
+    [
+      "reviews",
+      "Spotlight and Insights",
+      "Reviews"
+    ],
+    [
+      "events",
+      "Events, Calendar and Check-in",
+      "Calendar · Check in"
+    ],
+    [
+      "airwaves",
+      "Airwaves",
+      "Airwaves"
+    ],
+    [
+      "practices",
+      "Programs and Journeys",
+      "Practices"
+    ],
+    [
+      "journeys",
+      "Journeys",
+      "Journeys"
+    ],
+    [
+      "circles",
+      "Circles",
+      "Circles"
+    ],
+    [
+      "loom",
+      "Publishing · Loom",
+      "Loom Studio"
+    ],
+    [
+      "collaborators",
+      "Team",
+      "Collaborators"
+    ],
+    [
+      "program",
+      "Programs",
+      "Program"
+    ]
+  ],
+  "screens": [
+    [
+      "-/program",
+      "Programs",
+      "Profile"
+    ],
+    [
+      "[page]",
+      "Websites",
+      "Profile"
+    ],
+    [
+      "book",
+      "Bookings",
+      "Profile"
+    ],
+    [
+      "calendar",
+      "Calendar",
+      "Profile"
+    ],
+    [
+      "circles",
+      "Circles",
+      "Profile"
+    ],
+    [
+      "collaborators",
+      "Team",
+      "Profile"
+    ],
+    [
+      "community",
+      "Circles",
+      "Profile"
+    ],
+    [
+      "contact",
+      "Spotlight",
+      "Profile"
+    ],
+    [
+      "discussion",
+      "Circles",
+      "Profile"
+    ],
+    [
+      "events",
+      "Events",
+      "Profile"
+    ],
+    [
+      "full",
+      "Websites",
+      "Profile"
+    ],
+    [
+      "memberships",
+      "Memberships",
+      "Profile"
+    ],
+    [
+      "people",
+      "Team",
+      "Profile"
+    ],
+    [
+      "profile-preview",
+      "Spotlight",
+      "Profile"
+    ],
+    [
+      "reviews",
+      "Reviews",
+      "Profile"
+    ],
+    [
+      "shop",
+      "Marketplace",
+      "Profile"
+    ],
+    [
+      "confirm-booking",
+      "Bookings",
+      "Route"
+    ],
+    [
+      "crm/conversations",
+      "Relay · Inbox",
+      "Console"
+    ],
+    [
+      "crm/deals/[id]",
+      "Relay · Sales Flow",
+      "Console"
+    ],
+    [
+      "crm/doors",
+      "Capture links",
+      "Console"
+    ],
+    [
+      "crm/leads",
+      "Lead capture",
+      "Console"
+    ],
+    [
+      "crm",
+      "Relay · Sales Flow",
+      "Console"
+    ],
+    [
+      "crm/shared",
+      "Team handoff",
+      "Console"
+    ],
+    [
+      "edit-page",
+      "Websites",
+      "Route"
+    ],
+    [
+      "full/podcasts/[showSlug]",
+      "Airwaves",
+      "Route"
+    ],
+    [
+      "journeys",
+      "Journeys",
+      "Route"
+    ],
+    [
+      "loom",
+      "Loom",
+      "Route"
+    ],
+    [
+      "manage/circles",
+      "Circles",
+      "Console"
+    ],
+    [
+      "manage/community",
+      "Community wall",
+      "Console"
+    ],
+    [
+      "manage/layout",
+      "Websites",
+      "Console"
+    ],
+    [
+      "manage/leadership",
+      "Team",
+      "Console"
+    ],
+    [
+      "manage/mode",
+      "Space home",
+      "Console"
+    ],
+    [
+      "manage/modules",
+      "Space settings",
+      "Console"
+    ],
+    [
+      "manage/offer",
+      "Money",
+      "Console"
+    ],
+    [
+      "manage",
+      "Space home",
+      "Route"
+    ],
+    [
+      "manage/spotlight",
+      "Spotlight",
+      "Console"
+    ],
+    [
+      "manage-booking",
+      "Bookings",
+      "Route"
+    ],
+    [
+      "marketing",
+      "Campaigns",
+      "Route"
+    ],
+    [
+      "network",
+      "Network",
+      "Route"
+    ],
+    [
+      "partners",
+      "Partners",
+      "Route"
+    ],
+    [
+      "podcasts",
+      "Airwaves",
+      "Route"
+    ],
+    [
+      "practices",
+      "Programs + Journeys",
+      "Route"
+    ],
+    [
+      "settings/airwaves",
+      "Airwaves",
+      "Console"
+    ],
+    [
+      "settings/automation",
+      "Automations",
+      "Console"
+    ],
+    [
+      "settings/billing",
+      "Plan & billing",
+      "Console"
+    ],
+    [
+      "settings/billing/verify",
+      "Verification",
+      "Console"
+    ],
+    [
+      "settings/calendar",
+      "Calendar",
+      "Console"
+    ],
+    [
+      "settings/chapters",
+      "Chapters",
+      "Console"
+    ],
+    [
+      "settings/coach",
+      "Vera",
+      "Console"
+    ],
+    [
+      "settings/collaborators",
+      "Team",
+      "Console"
+    ],
+    [
+      "settings/cross-listing",
+      "Partners",
+      "Console"
+    ],
+    [
+      "settings/email",
+      "Campaigns",
+      "Console"
+    ],
+    [
+      "settings/email-style",
+      "Campaigns",
+      "Console"
+    ],
+    [
+      "settings/members",
+      "Team",
+      "Console"
+    ],
+    [
+      "settings/offerings",
+      "Money",
+      "Console"
+    ],
+    [
+      "settings/payments",
+      "Payouts",
+      "Console"
+    ],
+    [
+      "settings/plans/[planId]",
+      "Calendar",
+      "Console"
+    ],
+    [
+      "settings/plans",
+      "Calendar",
+      "Console"
+    ],
+    [
+      "settings/program",
+      "Programs",
+      "Console"
+    ],
+    [
+      "settings/qr",
+      "QR Studio",
+      "Console"
+    ],
+    [
+      "settings/reach",
+      "Insights",
+      "Console"
+    ],
+    [
+      "settings/services/new",
+      "Bookings",
+      "Console"
+    ],
+    [
+      "settings/shop/items/[id]",
+      "Marketplace",
+      "Console"
+    ],
+    [
+      "settings/shop/items/new",
+      "Marketplace",
+      "Console"
+    ],
+    [
+      "settings/shop",
+      "Marketplace",
+      "Console"
+    ],
+    [
+      "settings/today",
+      "Calendar",
+      "Console"
+    ],
+    [
+      "settings/todos",
+      "Calendar",
+      "Console"
+    ],
+    [
+      "settings/websites",
+      "Websites",
+      "Console"
+    ],
+    [
+      "setup",
+      "Setup",
+      "Route"
+    ],
+    [
+      "welcome",
+      "Setup",
+      "Route"
+    ],
+    [
+      "onesky",
+      "OneSky · Client reports",
+      "New"
+    ]
+  ]
+}

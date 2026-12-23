@@ -10,6 +10,7 @@
 // Payments-style safety: a real send resolves the live audience, then takes TWO explicit confirms before it
 // goes out. There is no undo. Voice canon: no em dashes.
 
+import { askConfirm } from '@/lib/ui/ask'
 import { useState, useTransition } from 'react'
 import { Send } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -49,7 +50,7 @@ export function SpaceSendPanel({
   const [note, setNote] = useState<string | null>(null)
   const [pending, start] = useTransition()
 
-  function sendNow() {
+  async function sendNow() {
     setError(null)
     setNote(null)
     if (count === 0) {
@@ -58,8 +59,8 @@ export function SpaceSendPanel({
     }
     const size = count ?? 0
     // Two-step confirm: the count first, then an explicit final go. A mass send cannot be undone.
-    if (!window.confirm(`Send this email now to ${size.toLocaleString()} ${size === 1 ? 'person' : 'people'}? This cannot be undone.`)) return
-    if (!window.confirm(`Really send to ${size.toLocaleString()} ${size === 1 ? 'person' : 'people'} right now? There is no undo once it goes out.`)) return
+    if (!(await askConfirm(`Send this email now to ${size.toLocaleString()} ${size === 1 ? 'person' : 'people'}? This cannot be undone.`))) return
+    if (!(await askConfirm(`Really send to ${size.toLocaleString()} ${size === 1 ? 'person' : 'people'} right now? There is no undo once it goes out.`))) return
     start(async () => {
       const res = await sendSpaceEmailDraft(spaceId, campaignId, filter)
       if (isError(res)) {

@@ -42,6 +42,7 @@ export function RsvpPaymentFlow({
   status,
   plusOnes,
   isFull,
+  needsApproval,
   initialNote,
   membershipDialog,
   membership,
@@ -59,6 +60,8 @@ export function RsvpPaymentFlow({
   status: 'going' | 'maybe' | 'waitlist' | 'not_going' | null
   plusOnes: number
   isFull: boolean
+  /** The host says yes to each guest: the signed-out form asks rather than promises. */
+  needsApproval?: boolean
   initialNote: string
   /** THE MEMBERSHIP PAGE ITSELF, as a node, shown in a dialog when the membership rate is pressed
    *  (owner spec 2026-09-16: "a pop up with the options from the membership page").
@@ -190,8 +193,12 @@ export function RsvpPaymentFlow({
     warmStripeBrowser()
     setError(null)
     startTransition(async () => {
-      await setRsvpStatus(eventId, 'going', { slug })
-      if (!paymentsReady || !selected || selected.kind !== 'general') return
+      const rsvp = await setRsvpStatus(eventId, 'going', { slug })
+      if (!paymentsReady || !selected || selected.kind !== 'general') {
+        // No checkout follows, so this answer was the whole press.
+        if (rsvp && isError(rsvp)) setError(rsvp.error)
+        return
+      }
       trackClient('commerce.checkout_started', { kind: 'ticket' })
       const r = await startTicket(eventId, {
         qty: 1,
@@ -265,7 +272,7 @@ export function RsvpPaymentFlow({
            the free path serves here too. The booking window gates it the same way the free path
            is gated: the SQL behind the form refuses outside it. */
         rsvpWindowOpen ? (
-          <GuestRsvpForm eventId={eventId} isFull={isFull} note={guestRsvpNote} />
+          <GuestRsvpForm slug={slug} eventId={eventId} isFull={isFull} note={guestRsvpNote} needsApproval={needsApproval} />
         ) : (
           <p className="text-body-sm text-muted">{rsvpWindowLine}</p>
         )

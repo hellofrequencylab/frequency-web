@@ -1,0 +1,24 @@
+{
+    "id": "LIVE-4708",
+    "title": "Changing a repeat right after turning it on was dropped while the form said saved",
+    "lane": "live",
+    "priority": "P2",
+    "size": "S",
+    "status": "done",
+    "source": {
+        "file": "components/admin/modules/event-settings-module.tsx",
+        "ref": "App walk-through on a full local database, 2026-12-22."
+    },
+    "detail": "Found walking the preview. Turning repeating on made the event a series, but the settings form kept reading the row it loaded, so the choice between this date and all future dates stayed away until a reload and later changes to the repeat were ignored by the server.",
+    "verify": {
+        "kind": "grep-present",
+        "pattern": "scopeAfterSave",
+        "paths": [
+            "components/admin/modules/event-settings-module.tsx"
+        ],
+        "evidence": "Preview, Dec 22: weekly turned on, then the time moved from 8 to 9, only the first date moved and no choice was shown.",
+        "checked": "2026-12-22"
+    },
+    "closed": "2026-12-22",
+    "wave": "W7"
+}

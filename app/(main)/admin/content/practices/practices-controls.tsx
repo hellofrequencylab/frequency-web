@@ -7,6 +7,7 @@
 // the page stays server-rendered and a filtered view is a shareable link. Selection + the bulk
 // bar live in practices-table.tsx; this file owns the filter/sort surface only.
 
+import { askText } from '@/lib/ui/ask'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useRouter, usePathname, useSearchParams } from 'next/navigation'
 import { ArrowDownWideNarrow, ArrowUpNarrowWide, Bookmark, ChevronDown, Search, Trash2, X } from 'lucide-react'
@@ -263,8 +264,8 @@ export function PracticeSavedViews() {
     return params.toString()
   }, [sp])
 
-  function save() {
-    const name = window.prompt('Name this view')?.trim()
+  async function save() {
+    const name = (await askText('Name this view'))?.trim()
     if (!name) return
     const next = [...views.filter((v) => v.name !== name), { name, query: currentQuery }]
     setViews(next)

@@ -18,7 +18,7 @@ const SURFACE_NOTE: Record<TempleSurface, { ready: string; soon: string }> = {
   space: { ready: 'Frequency keeps its frame. The page wears your fonts, your accent and your offers.', soon: 'Frequency keeps its frame, and the page will wear your fonts and accent. On the way.' },
   email: { ready: 'Your list hears from you, and it looks like you.', soon: 'Your list hears from you, and it looks like you. On the way.' },
 }
-const URL_BAR: Record<'site' | 'space', string> = { site: 'yourtemple.org', space: 'frequency.com/spaces/yourtemple' }
+const URL_BAR: Record<'site' | 'space', string> = { site: 'yourtemple.org', space: 'frequencylocal.com/spaces/yourtemple' }
 
 function vars(v: Record<string, string | number>): React.CSSProperties {
   return v as React.CSSProperties

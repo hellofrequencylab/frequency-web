@@ -1,0 +1,13 @@
+{
+  "id": "SCAN-530",
+  "patch": {
+    "verify": {
+      "kind": "cmd",
+      "cmd": "node -e 'const fs=require(\"fs\");const path=require(\"path\");const rd=f=>{try{return fs.readFileSync(f,\"utf8\")}catch{return null}};const h=(f,s)=>{const t=rd(f);return t!==null&&t.includes(s)};const r=(f,re)=>{const t=rd(f);return t!==null&&re.test(t)};const walk=d=>{let o=[];let es=[];try{es=fs.readdirSync(d,{withFileTypes:true})}catch{return o}for(const e of es){const q=path.join(d,e.name);if(e.isDirectory())o=o.concat(walk(q));else if(e.name.endsWith(\".tsx\"))o.push(q)}return o};const F=\"app/q/[slug]/route.ts\",C=\"app/(main)/scan/confirm/[slug]/actions.ts\";const q=String.fromCharCode(39);process.exit(h(F,\"confirmPath(slug, medium)\")&&h(C,\"await setRsvpStatus(ask.eventId, \"+q+\"going\"+q+\")\")&&!h(F,\"event_rsvps\")&&!h(C,\"event_rsvps\")?0:1)'",
+      "note": "2026-09-07 (HYG-062): rewritten from a grep pipeline to a node -e body that reads the same files for the same strings, so the probe reports its own cost; verdict checked identical before and after the rewrite."
+    }
+  },
+  "append": {
+    "detail": "2026-12-22 (owner approved the probe rewrite 12-22): checking in needs a yes since 2026-12-21, so the scan writes nothing and the governed RSVP runs from /scan/confirm. The probe reads both files and still refuses a raw event_rsvps write in either."
+  }
+}

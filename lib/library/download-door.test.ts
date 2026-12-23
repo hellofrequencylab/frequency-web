@@ -295,3 +295,32 @@ describe('openLibraryDownload: a font or document in library-files (LIVE-692)', 
     expect(out.ok).toBe(true)
   })
 })
+
+describe('openLibraryDownload: a recording in the private recordings bucket', () => {
+  const recording = () =>
+    asset({
+      kind: 'audio',
+      slug: 'night-session',
+      url: 'https://project.supabase.co/storage/v1/object/public/recordings-media/studio/night.mp3',
+      mime: 'audio/mpeg',
+      storage_bucket: 'recordings-media',
+      storage_path: 'studio/night.mp3',
+    })
+
+  it('left on the default, it is for staff: a member and a signed-out visitor get no link', async () => {
+    state.asset = recording()
+    expect(await openLibraryDownload(ID, null)).toEqual({ ok: false, refusal: 'members' })
+    expect(await openLibraryDownload(ID, { id: 'p-member' } as never)).toEqual({ ok: false, refusal: 'staff' })
+    expect(state.signed).toEqual([])
+  })
+
+  it('staff get a one-minute signed attachment, never the stored public address', async () => {
+    state.asset = recording()
+    const out = await openLibraryDownload(ID, { id: 'p-staff' } as never)
+    if (!out.ok) throw new Error('expected a download')
+    expect(out.location).not.toContain('/object/public/')
+    expect(state.signed).toEqual([
+      { bucket: 'recordings-media', path: 'studio/night.mp3', ttl: 60, opts: { download: expect.stringMatching(/^night-session\./) } },
+    ])
+  })
+})

@@ -28,13 +28,14 @@ import { Field, Input } from '@/components/ui/field'
 import { Select } from '@/components/ui/select'
 import { getCallerProfile } from '@/lib/auth'
 import { getVisibleSpaceBySlug } from '@/lib/spaces/store'
-import { resolveSpaceManageAccess, getSpaceCapabilities } from '@/lib/spaces/entitlements'
-import { spaceFunctionAccessLive } from '@/lib/spaces/function-access'
+import { resolveSpaceManageAccess } from '@/lib/spaces/entitlements'
+import { mayRunProgram } from '@/lib/programs/program-access'
 import { UpsellTease } from '@/components/upsell/upsell-tease'
 import { resolveSpaceTeaseGate } from '@/lib/pricing/tease-gate'
 import { programTeaseBody, programTeaseCta, programWallHref } from '@/lib/spaces/program-wall'
 import { listCirclesForSpace } from '@/lib/circles/store'
-import { listSpacePrograms, listChapters } from '@/lib/channels/programs'
+import { readSpacePrograms, readChapters } from '@/lib/channels/programs'
+import { ProgramUnreadState } from './program-screen'
 import { getSpacePlan } from '@/lib/calendar/plans-store'
 import {
   createSpaceProgramAction,
@@ -72,8 +73,10 @@ export default async function SpaceProgramPage({
   if (!canManage && !staffViewing) notFound()
 
   const brandName = space.brandName ?? space.name
-  const caps = await getSpaceCapabilities(space, viewerProfileId)
-  const featureLocked = !staffViewing && !(await spaceFunctionAccessLive(space, 'program', caps.role))
+  // PATH A BOUNDARY: the seat and the `program` entitlement (lib/programs/program-access.ts), the
+  // same question the actions and the Chapters and Enrollment screens ask, so the page can never
+  // show a form its own action would refuse.
+  const featureLocked = !staffViewing && !(await mayRunProgram(space, viewerProfileId))
 
   if (featureLocked) {
     return (
@@ -91,9 +94,27 @@ export default async function SpaceProgramPage({
     )
   }
 
-  const programs = await listSpacePrograms(space.id)
+  // A read that FAILED is not a Space with no Program (round 5). Without this the page would
+  // offer "create your Program" to a Space that already runs one. Say so, offer another try
+  // (keeping the Plan this was opened from), and show no form.
+  const programsRead = await readSpacePrograms(space.id)
+  if (!programsRead.ok) {
+    return (
+      <ConsoleFocusTemplate
+        eyebrow={brandName}
+        title="Program"
+        description="Your Program, its Channel, and the Chapters running your model."
+        back={consoleBack(slug, 'programs')}
+      >
+        <ProgramUnreadState
+          retryHref={`/spaces/${slug}/settings/program${planId ? `?plan=${encodeURIComponent(planId)}` : ''}`}
+        />
+      </ConsoleFocusTemplate>
+    )
+  }
+  const programs = programsRead.programs
   const chaptersByProgram = Object.fromEntries(
-    await Promise.all(programs.map(async (p) => [p.id, await listChapters(p.id)] as const)),
+    await Promise.all(programs.map(async (p) => [p.id, await readChapters(p.id)] as const)),
   )
   // The blueprint candidates: this Space's own live circles (drafts and archived never qualify).
   const liveCircles = (await listCirclesForSpace(space.id)).filter(
@@ -130,6 +151,11 @@ export default async function SpaceProgramPage({
       back={consoleBack(slug, 'programs')}
     >
       <div className="space-y-6">
+        {canManage && !staffViewing && (
+          <Link href={`/academy?space=${encodeURIComponent(space.slug)}#programs`} className="inline-flex text-body-sm font-semibold text-primary-strong hover:underline">
+            Choose a Frequency Starter in Academy
+          </Link>
+        )}
         {programTease && (
           <UpsellTease
             target="space-program"
@@ -170,7 +196,10 @@ export default async function SpaceProgramPage({
         {programs.length > 0 ? (
           <>
             {programs.map((program) => {
-              const chapters = chaptersByProgram[program.id] ?? []
+              const chaptersRead = chaptersByProgram[program.id]
+              // A count that could not be read is said as that, never as "No Chapters yet".
+              const chaptersUnread = !chaptersRead?.ok
+              const chapters = chaptersRead?.ok ? chaptersRead.chapters : []
               return (
                 <div key={program.id} className="space-y-6">
                   <section className="rounded-card border border-border bg-surface p-6">
@@ -193,7 +222,9 @@ export default async function SpaceProgramPage({
                     <div className="mt-4 space-y-3 text-body-sm">
                       <p className="flex items-center gap-2 text-text">
                         <UsersRound className="h-4 w-4 shrink-0 text-subtle" aria-hidden />
-                        {chapters.length === 0
+                        {chaptersUnread
+                          ? 'Could not load your Chapters just now. Reload this page to try again.'
+                          : chapters.length === 0
                           ? 'No Chapters yet. The first one starts when a member runs your blueprint.'
                           : chapters.length === 1
                             ? '1 Chapter is running your model.'
@@ -267,6 +298,14 @@ export default async function SpaceProgramPage({
                 </div>
               )
             })}
+            <nav aria-label="Program screens" className="flex flex-wrap gap-3">
+              <Link href={`/spaces/${slug}/settings/program/chapters`} className={buttonClasses('secondary', 'sm')}>
+                Manage Chapters
+              </Link>
+              <Link href={`/spaces/${slug}/settings/program/enrollment`} className={buttonClasses('secondary', 'sm')}>
+                Manage enrollment
+              </Link>
+            </nav>
             <p className="text-meta text-subtle">Deleting a Program goes through the crew. Everything else here is yours.</p>
           </>
         ) : liveCircles.length === 0 ? (

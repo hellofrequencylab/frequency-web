@@ -7,13 +7,14 @@ import { isError } from '@/lib/action-result'
 import { promoteMembership } from '@/lib/spaces/memberships-actions'
 import { SITE_DESIGN } from '@/lib/theme/design'
 
-// PROMOTE (ADR-824): flip a waitlist spot to an active membership. Space-admin gated server-side;
+// PROMOTE (ADR-824): flip a waitlist spot to an active membership, or on a paid tier offer the place to be paid for. Space-admin gated server-side;
 // the action re-checks capacity so a promotion can't overfill the tier. Under Frequency the button is the
 // kit's small text button; DAWN markup is unchanged.
 
 export function MembershipPromoteButton({ membershipId }: { membershipId: string }) {
   const router = useRouter()
   const [error, setError] = useState<string | null>(null)
+  const [offered, setOffered] = useState(false)
   const [pending, start] = useTransition()
 
   function promote() {
@@ -24,8 +25,17 @@ export function MembershipPromoteButton({ membershipId }: { membershipId: string
         setError(result.error)
         return
       }
+      setOffered(result.data.offered)
       router.refresh()
     })
+  }
+
+  if (offered) {
+    return (
+      <span role="status" className="text-meta text-muted">
+        Place offered. They join when they pay.
+      </span>
+    )
   }
 
   return (

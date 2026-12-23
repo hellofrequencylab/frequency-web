@@ -25,7 +25,10 @@ const MEDIA_MAX_BYTES = 500 * 1024 * 1024
 /** The image bucket (unchanged). */
 export const LIBRARY_MEDIA_BUCKET = 'library-media' as const
 /** The A/V bucket (Airwaves P0). */
-const RECORDINGS_MEDIA_BUCKET = 'recordings-media' as const
+export const RECORDINGS_MEDIA_BUCKET = 'recordings-media' as const
+/** The PUBLIC bucket for audio and video placed on a page (20270404040000). Recordings are private
+ *  (20270404170100), so a page's own media cannot share their bucket. */
+const PAGE_MEDIA_BUCKET = 'page-media' as const
 /** The PRIVATE font + document bucket (LIVE-692, 20270346001700). Its rows carry no url and are
  *  served signed (signedLibraryAssetUrl). */
 export const LIBRARY_FILES_BUCKET = 'library-files' as const
@@ -73,6 +76,16 @@ export function classifyLoomUpload(
   if (FONT_MIMES.has(m)) return { kind: 'font', bucket: LIBRARY_FILES_BUCKET, maxBytes: FILE_MAX_BYTES }
   if (DOCUMENT_MIMES.has(m)) return { kind: 'document', bucket: LIBRARY_FILES_BUCKET, maxBytes: FILE_MAX_BYTES }
   return null
+}
+
+/**
+ * classifyLoomUpload for a file placed ON A PAGE. The page stores the file's address and signed-out
+ * visitors read it, so audio and video go to the public page bucket and never the private recordings
+ * one. Images are unchanged. PURE.
+ */
+export function classifyPageUpload(mime: string | null | undefined): LoomUploadTarget | null {
+  const target = classifyLoomUpload(mime)
+  return target?.bucket === RECORDINGS_MEDIA_BUCKET ? { ...target, bucket: PAGE_MEDIA_BUCKET } : target
 }
 
 // Image extensions we accept, mapped to their canonical MIME. Some browsers/OSes report an EMPTY or

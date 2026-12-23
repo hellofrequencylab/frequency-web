@@ -10,21 +10,36 @@ import { originalFromCardUrl } from '@/lib/events/card-photo'
 // mount for any image that already failed before this script ran. Renders nothing.
 
 function restore(img: HTMLImageElement) {
-  const full = originalFromCardUrl(img.currentSrc || img.src)
+  const full = originalFromCardUrl(img.src)
+  // A missing thumbnail falls back to the original, then to a local subject photo.
+  // If that image or a host logo also fails, leave the artwork underneath visible.
+  const fallback = img.dataset.fallback
   if (full && img.src !== full) img.src = full
+  else if (fallback && img.getAttribute('src') !== fallback) {
+    img.src = fallback
+    img.style.objectPosition = 'center'
+  } else img.hidden = true
 }
 
 export function CardPhotoFallback() {
   useEffect(() => {
     const onError = (event: Event) => {
       const el = event.target
-      if (el instanceof HTMLImageElement && el.classList.contains('ev-ph')) restore(el)
+      if (el instanceof HTMLImageElement && el.matches('img.ev-ph, img.ev-host-mark')) restore(el)
     }
+    const onLoad = (event: Event) => {
+      const el = event.target
+      if (el instanceof HTMLImageElement && el.hidden && el.matches('img.ev-ph, img.ev-host-mark')) el.hidden = false
+    }
+    document.addEventListener('load', onLoad, true)
     document.addEventListener('error', onError, true)
-    document.querySelectorAll<HTMLImageElement>('img.ev-ph').forEach((img) => {
+    document.querySelectorAll<HTMLImageElement>('img.ev-ph, img.ev-host-mark').forEach((img) => {
       if (img.complete && img.naturalWidth === 0) restore(img)
     })
-    return () => document.removeEventListener('error', onError, true)
+    return () => {
+      document.removeEventListener('load', onLoad, true)
+      document.removeEventListener('error', onError, true)
+    }
   }, [])
   return null
 }

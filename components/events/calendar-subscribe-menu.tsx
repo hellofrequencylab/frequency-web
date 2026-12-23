@@ -1,8 +1,9 @@
 'use client'
 
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { CalendarPlus, Check, Copy } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { useEscapeClose } from '@/components/ui/use-escape-close'
 
 // Client menu for "Subscribe to calendar" (Events B-4 personal feed + EC2 public space feed). Pure
 // presentation over a feed URL (resolved server-side) — a button that opens a small panel with copy +
@@ -19,6 +20,7 @@ export function CalendarSubscribeMenu({
   title = PERSONAL_TITLE,
   description = PERSONAL_DESCRIPTION,
   buttonClassName,
+  align = 'end',
 }: {
   httpsUrl: string
   webcalUrl: string
@@ -29,9 +31,13 @@ export function CalendarSubscribeMenu({
   description?: string
   /** The trigger's class, for a design that draws its own button (the Frequency kit's `.btn`). */
   buttonClassName?: string
+  /** Which edge of the button the panel lines up with. 'start' where the button sits at the left of a box. */
+  align?: 'start' | 'end'
 }) {
   const [open, setOpen] = useState(false)
   const [copied, setCopied] = useState(false)
+  const triggerRef = useRef<HTMLButtonElement>(null)
+  useEscapeClose(open, () => setOpen(false), triggerRef)
 
   // Google Calendar's "add by URL" endpoint takes the https feed directly.
   const googleUrl = `https://calendar.google.com/calendar/r?cid=${encodeURIComponent(httpsUrl)}`
@@ -49,6 +55,7 @@ export function CalendarSubscribeMenu({
   return (
     <div className="relative">
       <button
+        ref={triggerRef}
         type="button"
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
@@ -62,7 +69,11 @@ export function CalendarSubscribeMenu({
         <>
           {/* Click-away backdrop. */}
           <div className="fixed inset-0 z-10" onClick={() => setOpen(false)} aria-hidden />
-          <div className="absolute right-0 z-20 mt-2 w-80 max-w-[calc(100vw-2rem)] rounded-card border border-border bg-surface p-4 shadow-pop">
+          <div
+            // Inside a scrolling dialog the panel can open below the fold, so bring it into view.
+            ref={(el) => el?.scrollIntoView?.({ block: 'nearest' })}
+            className={`absolute ${align === 'start' ? 'left-0' : 'right-0'} z-20 mt-2 w-80 max-w-[calc(100vw-2rem)] rounded-card border border-border bg-surface p-4 shadow-pop`}
+          >
             <p className="text-body-sm font-semibold text-text">{title}</p>
             <p className="mt-1 text-2xs leading-relaxed text-muted">{description}</p>
 

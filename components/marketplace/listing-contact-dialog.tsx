@@ -13,7 +13,7 @@
 // bg-surface p-4/6, DAWN semantic tokens only (no hex). Voice (CONTENT-VOICE §10): plain labels, no
 // narrated feelings, no em/en dashes.
 
-import { useState, useTransition } from 'react'
+import { useRef, useState, useTransition } from 'react'
 import Link from 'next/link'
 import { MessageCircle, Check, Tag } from 'lucide-react'
 import { Dialog } from '@/components/ui/dialog'
@@ -24,6 +24,8 @@ import { Input, Textarea } from '@/components/ui/field'
 import { capsLabel } from '@/components/ui/caps-label'
 import { useViewer } from '@/components/layout/viewer-chrome'
 import { Button, buttonClasses } from '@/components/ui/button'
+import { tellConnectionLost } from '@/components/studio/spark/lost-connection'
+import { PAID_PRICE_MAX_CENTS } from '@/lib/billing/paid-price-floor'
 
 // Cents to a plain USD label, e.g. 29900 -> "$299", 29950 -> "$299.50". Whole dollars drop the cents.
 // Rendered through the ONE house formatter (lib/commerce/types.ts formatPriceCents, imported above),
@@ -32,9 +34,7 @@ import { Button, buttonClasses } from '@/components/ui/button'
 
 /** Parse a free-typed dollar amount ("$1,299.50", "299") to whole cents, or null when blank/invalid. */
 function dollarsToCents(raw: string): number | null {
-  const cleaned = raw.replace(/[^0-9.]/g, '')
-  if (!cleaned) return null
-  const dollars = Number.parseFloat(cleaned)
+  const dollars = Number(raw.replace(/[$,\s]/g, '') || NaN)
   if (!Number.isFinite(dollars) || dollars <= 0) return null
   return Math.round(dollars * 100)
 }
@@ -58,7 +58,7 @@ export function ListingContactDialog({
   viewerSignedIn: boolean
   /** The message box starts with this (design §4: "Hi <First name>, is this still available?"). */
   prefill?: string
-  /** False when the viewer is the owner or the listing has no reachable seller — hides the offer field. */
+  /** Whether this kind of listing takes offers. The page is cached for everyone, so it cannot know the viewer (LIVE-4841). */
   canOffer: boolean
   highestOfferCents: number | null
   revalidatePath: string
@@ -74,6 +74,8 @@ export function ListingContactDialog({
   const [error, setError] = useState<string | null>(null)
   const [sent, setSent] = useState<{ conversationId: string } | null>(null)
   const [pending, startTransition] = useTransition()
+  // One id per draft: a retry of the same words and price is the same attempt, a changed draft is not.
+  const attempt = useRef<{ draft: string; id: string } | null>(null)
 
   function close() {
     setOpen(false)
@@ -89,6 +91,13 @@ export function ListingContactDialog({
       return
     }
     const offerCents = canOffer ? dollarsToCents(offer) : null
+    if (canOffer && offer.trim() && (offerCents === null || offerCents > PAID_PRICE_MAX_CENTS)) {
+      setError('Write your offer as a dollar amount, like 40, or leave it blank.')
+      return
+    }
+    const draft = `${trimmed}|${offerCents ?? ''}`
+    if (attempt.current?.draft !== draft) attempt.current = { draft, id: crypto.randomUUID() }
+    const attemptId = attempt.current.id
     startTransition(async () => {
       const result = await submitListingContact({
         targetKind,
@@ -96,11 +105,14 @@ export function ListingContactDialog({
         message: trimmed,
         offerCents,
         revalidate: revalidatePath,
-      })
+        attemptId,
+      }).catch(tellConnectionLost(setError))
+      if (!result) return
       if ('error' in result) {
         setError(result.error)
         return
       }
+      attempt.current = null
       setSent({ conversationId: result.conversationId })
     })
   }

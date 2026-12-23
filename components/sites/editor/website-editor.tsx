@@ -27,15 +27,21 @@ export function ConnectedWebsiteEditor({ builder, tokenRequestsOpen = false, ver
     const existing = sourceRequests.current.get(key)
     if (existing) return existing
     const request = (async () => {
-      const result = await loadWebsiteFeatureSource(host, source)
-      if (result.ok) {
-        setFeatures((previous) => ({ ...previous, [key]: result.items }))
-        setSourceError(null)
-      } else {
-        sourceRequests.current.delete(key)
-        setSourceError(result.error)
+      try {
+        const result = await loadWebsiteFeatureSource(host, source)
+        if (result.ok) {
+          setFeatures((previous) => ({ ...previous, [key]: result.items }))
+          setSourceError(null)
+        } else {
+          setSourceError(result.error)
+        }
+      } catch {
+        setSourceError('Could not load this content. Try selecting its source again.')
       }
-    })()
+    })().finally(() => {
+      // Share only in-flight requests. Reselecting the source must read the latest rows.
+      sourceRequests.current.delete(key)
+    })
     sourceRequests.current.set(key, request)
     return request
   }, [host])

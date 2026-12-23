@@ -128,7 +128,7 @@ export function FrequencyNetwork() {
       qual: 'Profile',
       surface: 'space',
       body: 'Your page on Frequency, where people looking for their people find you. Frequency keeps its frame; the page wears your fonts, your accent and your offers.',
-      lives: 'frequency.com/spaces/yournetwork',
+      lives: 'frequencylocal.com/spaces/yournetwork',
       wears: 'Frequency, with your fonts and accent',
       changes: 'You are found by people already looking.',
     },
@@ -221,7 +221,7 @@ export function FrequencyNetwork() {
                   ) : p.surface === 'site' ? (
                     <NetworkBrowser src={shotFor(p.surface)} alt={`Network: ${p.name.toLowerCase()}`} url="yournetwork.org" width={1280} height={800} sizes="(max-width: 900px) 92vw, 640px" />
                   ) : p.surface === 'space' ? (
-                    <NetworkBrowser src={shotFor(p.surface)} alt="Network: space" url="frequency.com/spaces/yournetwork" width={1280} height={770} sizes="(max-width: 900px) 92vw, 640px" />
+                    <NetworkBrowser src={shotFor(p.surface)} alt="Network: space" url="frequencylocal.com/spaces/yournetwork" width={1280} height={770} sizes="(max-width: 900px) 92vw, 640px" />
                   ) : (
                     <NetworkMail src={shotFor(p.surface)} alt="Network: email" sizes="(max-width: 900px) 70vw, 380px" />
                   )}

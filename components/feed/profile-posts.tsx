@@ -3,6 +3,7 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { EmptyState } from '@/components/ui/empty-state'
 import { PostCard, type FeedPost, type RawPost } from './post-card'
 import { buildScopeContextResolver } from '@/lib/feed/post-origin'
+import { keepPostsViewerMayRead } from '@/lib/circles/post-audience'
 
 // The same column shape the profile feed selects, so the post-card has every
 // field it needs. Kept local rather than exported from profile-feed to avoid a
@@ -41,7 +42,9 @@ export async function ProfilePosts({
     .is('hidden_at', null)
     .order('created_at', { ascending: false })
 
-  const posts = (data ?? []) as unknown as RawPost[]
+  // This read is on the service role, so the Circle's rule is applied by hand: a members-only post
+  // from a closed Circle shows here only to a viewer who holds a place in that Circle.
+  const posts = await keepPostsViewerMayRead(admin, (data ?? []) as unknown as RawPost[], myProfileId)
 
   if (posts.length === 0) {
     return (

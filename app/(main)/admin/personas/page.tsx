@@ -24,6 +24,8 @@ import {
 import { getGlobalTrustScores } from '@/lib/trust'
 import { PersonaControls } from './persona-controls'
 
+export const metadata = { title: 'Personas · Admin' }
+
 export const dynamic = 'force-dynamic'
 
 // State + binding tone → the shared StatusChip vocabulary (one status language across admin).
@@ -54,7 +56,7 @@ function PersonaRow({ row, trust }: { row: PersonaQueueRow; trust?: number }) {
         <div className="min-w-0">
           <p className="truncate text-body-sm font-semibold text-text">{row.displayName}</p>
           <p className="truncate text-meta text-subtle">
-            {meta.emoji} {meta.label}
+            {meta.label}
             {row.handle ? ` · @${row.handle}` : ''}
           </p>
         </div>

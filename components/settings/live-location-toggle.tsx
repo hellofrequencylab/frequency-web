@@ -1,5 +1,6 @@
 'use client'
 
+import { LocalTime } from '@/components/ui/local-time'
 import { useState, useTransition } from 'react'
 import { Radio, Check, TriangleAlert, ShieldCheck } from 'lucide-react'
 import { setLiveLocation } from '@/lib/connections/connection-settings-actions'
@@ -85,7 +86,7 @@ export function LiveLocationToggle({
             misses it (HYG-121). The span, not the min-h status line around it: the other three
             messages in that line are fixed copy. */}
         {live && !pending && !error && liveUpdatedAt && (
-          <span data-visual-mask="settings-live-location-stamp" className="text-subtle">Live · last updated {new Date(liveUpdatedAt).toLocaleString()}</span>
+          <span data-visual-mask="settings-live-location-stamp" className="text-subtle">Live · last updated <LocalTime iso={liveUpdatedAt} /></span>
         )}
       </div>
 

@@ -18,6 +18,7 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { requestNow } from '@/lib/ops/request-now'
 import { HOME_TZ } from '@/lib/time/home-zone'
 import { dayInZone } from '@/lib/time/zone'
+import { wholeRead } from '@/lib/analytics/whole-read'
 import { CHANNEL_LABEL, isChannel } from '@/lib/attribution/channels'
 import { addDays, dayStart, funnelSteps, type FunnelStep } from './core'
 import { readGaTraffic } from './ga'
@@ -57,12 +58,12 @@ export async function readFunnel(now: Date = requestNow()): Promise<FunnelReadin
 
   let joined: Array<{ id: string; created_at: string | null; last_seen_at: string | null }> | null = null
   try {
-    const [{ data, error }, people] = await Promise.all([
-      db.from('profiles').select('id, created_at, last_seen_at').gte('created_at', from).lt('created_at', to).limit(5000),
+    const [profiles, people] = await Promise.all([
+      wholeRead<{ id: string; created_at: string | null; last_seen_at: string | null }>('profiles', (a, b) =>
+        db.from('profiles').select('id, created_at, last_seen_at').gte('created_at', from).lt('created_at', to).order('id').range(a, b)),
       loadPeopleClasses(),
     ])
-    if (error) throw new Error(error.message)
-    joined = (data ?? []).filter((p) => people.byProfile.get(p.id) === 'real')
+    joined = profiles.filter((p) => people.byProfile.get(p.id) === 'real')
   } catch {
     joined = null
   }
@@ -75,11 +76,11 @@ export async function readFunnel(now: Date = requestNow()): Promise<FunnelReadin
       const reached = new Set<string>()
       for (const part of chunks(ids)) {
         const [rsvps, spaces] = await Promise.all([
-          db.from('event_rsvps').select('profile_id').in('profile_id', part).eq('status', 'going'),
+          wholeRead<{ profile_id: string | null }>('RSVPs', (a, b) => db.from('event_rsvps').select('profile_id').in('profile_id', part).eq('status', 'going').order('id').range(a, b)),
           db.from('spaces').select('owner_profile_id').in('owner_profile_id', part),
         ])
-        if (rsvps.error || spaces.error) throw new Error('read failed')
-        for (const r of rsvps.data ?? []) if (r.profile_id) reached.add(r.profile_id)
+        if (spaces.error) throw new Error('read failed')
+        for (const r of rsvps) if (r.profile_id) reached.add(r.profile_id)
         for (const s of spaces.data ?? []) if (s.owner_profile_id) reached.add(s.owner_profile_id)
       }
       return reached.size
@@ -99,13 +100,13 @@ export async function readFunnel(now: Date = requestNow()): Promise<FunnelReadin
       const payers = new Set<string>()
       for (const part of chunks(ids)) {
         const [tickets, purchases, plans] = await Promise.all([
-          db.from('event_tickets').select('buyer_profile_id').in('buyer_profile_id', part).eq('status', 'succeeded'),
-          db.from('engagement_events').select('actor_profile_id').in('actor_profile_id', part).eq('event_type', 'commerce.purchase'),
+          wholeRead<{ buyer_profile_id: string | null }>('tickets', (a, b) => db.from('event_tickets').select('buyer_profile_id').in('buyer_profile_id', part).eq('status', 'succeeded').order('id').range(a, b)),
+          wholeRead<{ actor_profile_id: string | null }>('purchases', (a, b) => db.from('engagement_events').select('actor_profile_id').in('actor_profile_id', part).eq('event_type', 'commerce.purchase').order('id').range(a, b)),
           db.from('spaces').select('owner_profile_id').in('owner_profile_id', part).not('stripe_subscription_id', 'is', null),
         ])
-        if (tickets.error || purchases.error || plans.error) throw new Error('read failed')
-        for (const t of tickets.data ?? []) if (t.buyer_profile_id) payers.add(t.buyer_profile_id)
-        for (const e of purchases.data ?? []) if (e.actor_profile_id) payers.add(e.actor_profile_id)
+        if (plans.error) throw new Error('read failed')
+        for (const t of tickets) if (t.buyer_profile_id) payers.add(t.buyer_profile_id)
+        for (const e of purchases) if (e.actor_profile_id) payers.add(e.actor_profile_id)
         for (const s of plans.data ?? []) if (s.owner_profile_id) payers.add(s.owner_profile_id)
       }
       return payers.size

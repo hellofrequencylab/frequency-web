@@ -1,5 +1,7 @@
 import { permanentRedirect } from 'next/navigation'
 
+export const metadata = { title: 'Event drafts' }
+
 // ─────────────────────────────────────────────────────────────────────────────
 // MOVED TO /drafts (owner ruling 2026-08-12, "fold /events/drafts into /drafts as a third row
 // kind, and add the NAMING.md entry defining Drafts as the one surface").

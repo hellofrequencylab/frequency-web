@@ -62,13 +62,13 @@ export default async function TeamProfilePage({ searchParams }: { searchParams: 
     getCachedViewerProfile(),
     getMyMatchPrefs(profileId),
     loadTeamBoard(),
-    readTeamBirth(profileId),
+    readTeamBirth(profileId, profileId),
     readMyCheckIn(profileId),
   ])
   const teammates = board.cards.filter((c) => c.id !== profileId)
   const name = me?.display_name?.trim() || 'You'
   const birthDate = prefs.birthData?.date ?? null
-  const reading = prefs.astrologyOptIn
+  const reading = birth.optIn && prefs.astrologyOptIn
     ? (skyChartReading(prefs.birthSky, birthDate) ?? dateChartReading(prefs.natalChart, birthDate))
     : { badges: [], lines: [], hasHouses: false }
   const done = answeredCount(answers)
@@ -77,7 +77,7 @@ export default async function TeamProfilePage({ searchParams }: { searchParams: 
     <FocusTemplate
       eyebrow="Team"
       title="Your team profile"
-      description="Your chart writes most of it. Six quick answers finish it. Your teammates see this, and it shows beside every ask that comes your way."
+      description="Tell teammates how you work with six quick answers. Chart sharing is optional."
       width="wide"
     >
       {sp.saved && <p role="status" className="mb-4 rounded-card bg-success-bg p-3 text-body-sm text-text">Saved. This is what your team sees.</p>}
@@ -93,6 +93,9 @@ export default async function TeamProfilePage({ searchParams }: { searchParams: 
           chartEmpty={<AddBirthDetailsLink />}
         />
         <p className="mt-2 text-meta text-muted">
+          <Link href={'/team/people/' + encodeURIComponent(profileId)} className="mb-2 block font-semibold text-primary underline">
+            Preview your profile as teammates see it
+          </Link>
           {done} of {QUESTION_COUNT} answered
           {updatedAt ? `, last saved ${new Date(updatedAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}` : ''}.
           {reading.lines.length > 0 && !reading.hasHouses ? ' Add your birth time and city in Your birth chart below for Human Design, your houses and your Midheaven.' : ''}

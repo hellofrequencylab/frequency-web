@@ -44,7 +44,7 @@ export function ClientSitesEditor({ networkId, networkOwnerId, billed, sites, mo
           <ul className="space-y-3">{sites.map((site) => (
             <li key={site.id} className="flex flex-wrap items-center justify-between gap-3 rounded-card border border-border bg-surface px-4 py-3">
               <div className="min-w-0">
-                <Link href={`/spaces/${site.slug}/manage`} className="text-body-sm font-semibold text-link">{site.name}</Link>
+                <Link href={`/spaces/${site.slug}/manage`} className="text-body-sm font-semibold text-primary hover:underline">{site.name}</Link>
                 <p className="text-body-sm text-muted">{site.domain ?? `${site.slug}.frequencylocal.com`}</p>
               </div>
               <div className="flex flex-wrap items-center gap-2">

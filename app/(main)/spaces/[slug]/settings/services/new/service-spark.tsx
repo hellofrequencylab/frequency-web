@@ -121,20 +121,25 @@ export function ServiceSpark({
       onCreate={async (draft) => {
         const priceModel = asPriceModel(text(draft, 'metadata.service.priceModel'))
         const priceCents = num(draft, 'priceCents')
+        // Free and Contact for pricing are their own choices, so an empty price here is a missed box, and it used
+        // to list the service at $0 (LIVE-4829).
+        if (priceCents == null && (priceModel === 'fixed' || priceModel === 'from'))
+          return 'Add a price, or choose Free or Contact for pricing.'
         const fd = new FormData()
         fd.set('kind', 'service')
         fd.set('title', text(draft, 'title'))
-        // The writer requires a number it can round. A free or contact-only service quotes nothing, and
-        // the manifest does not require a price, so an unset one posts as zero rather than silently
-        // failing the create.
-        fd.set('price', String((priceCents ?? 0) / 100))
+        // The writer requires a number it can round, and a free or contact-only service quotes nothing,
+        // even when a number was typed before the choice changed.
+        fd.set('price', String((priceModel === 'fixed' || priceModel === 'from' ? (priceCents ?? 0) : 0) / 100))
         fd.set('priceModel', priceModel)
         fd.set('category', text(draft, 'category'))
         fd.set('description', text(draft, 'description'))
         fd.set('images', JSON.stringify(Array.isArray(draft.images) ? draft.images : []))
         const duration = num(draft, 'metadata.service.durationMin')
         if (duration) fd.set('durationMin', String(duration))
-        await createSpaceProductAction(slug, fd)
+        const res = await createSpaceProductAction(slug, fd)
+        // A full Shop or a role that cannot add items is refused here; leaving would look like it saved.
+        if (res && 'error' in res && res.error) return res.error
         // The action revalidates the console rather than redirecting, so the Spark takes the operator
         // back to the catalog it just added to.
         router.push(`/spaces/${slug}/settings/shop?tab=catalog`)

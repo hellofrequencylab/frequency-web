@@ -19,6 +19,7 @@ import {
   deleteWarning,
   type EventDeletePlan,
 } from '@/lib/events/delete-plan'
+import { CancelRefundNote, REINSTATE_NOTE } from '@/components/events/cancel-refund-note'
 import { DangerDelete } from '@/components/admin/danger-delete'
 import { SERIES_CANCEL_ANCHOR_ID } from '@/components/admin/modules/event-kept-dates-notice'
 import { useEntityRailRead } from './entity-rail-data'
@@ -47,7 +48,7 @@ function seriesOutcomeLines(r: SeriesCancelSummary): string[] {
   if (r.failed > 0) lines.push(`${r.failed} could not be cancelled. They are still on the calendar, so try again.`)
   if (r.needsAttention > 0) {
     lines.push(
-      `${r.needsAttention} were cancelled but their refunds did not queue. Open each date's Manage page to see what is still owed.`,
+      `${r.needsAttention} were cancelled but their refunds did not queue. We try again within the hour. Each date's Manage page shows what is still owed.`,
     )
   }
   if (r.truncated) lines.push('This series is longer than one pass. Run it again to finish the remaining dates.')
@@ -123,8 +124,8 @@ export function EventDangerZone() {
         </p>
         <p className="mt-0.5 text-meta text-muted">
           {data.is_cancelled
-            ? 'It is off the calendar. Reinstate it to bring it back.'
-            : 'Takes it off the calendar without losing it. RSVPs and check-ins stay intact.'}
+            ? `It is off the calendar. Reinstate it to bring it back. ${REINSTATE_NOTE}`
+            : 'Takes it off the calendar, tells everyone who holds a place, and refunds every paid ticket. RSVPs and check-ins are kept.'}
         </p>
         {data.is_cancelled ? (
           <Button
@@ -156,7 +157,9 @@ export function EventDangerZone() {
           </Button>
         ) : (
           <div className="mt-2.5 flex flex-wrap items-center gap-2">
-            <span className="text-meta font-medium text-danger">Cancel this event?</span>
+            <span className="text-meta font-medium text-danger">
+              Cancel this event? <CancelRefundNote eventId={data.id} />
+            </span>
             <Button
               type="button"
               disabled={pending}
@@ -220,7 +223,8 @@ export function EventDangerZone() {
           ) : (
             <div className="mt-2.5 flex flex-wrap items-center gap-2">
               <span className="text-meta font-medium text-danger">
-                Cancel all {series.cancellable} dates and refund their tickets?
+                Cancel all {series.cancellable} dates and refund their tickets?{' '}
+                <CancelRefundNote eventId={data.id} scope="series" />
               </span>
               <Button
                 type="button"

@@ -3,6 +3,8 @@ import { ConsoleFocusTemplate } from '@/components/templates/console-templates'
 import { SegmentComposer } from '../segment-composer'
 import { tagOptions, traitOptions } from '../picker-options'
 
+export const metadata = { title: 'New segment · Admin' }
+
 // Create a saved audience (P5). Focus surface (no rail) under /admin/* — the operator
 // builds a definition and sees a live member count before saving. Same gate as the index,
 // at write level (the mutation guard lives in the server action too; this gates entry).

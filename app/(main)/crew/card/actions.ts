@@ -23,5 +23,6 @@ export async function requestMemberCard(): Promise<ActionResult> {
   if (!rootId) return fail('Could not send your request. Try again in a minute.')
   if (!(await fileBadgeRequest(rootId, profileId))) return fail('Could not send your request. Try again in a minute.')
   revalidatePath('/crew/card')
+  revalidatePath('/apps/membership-card')
   return ok()
 }

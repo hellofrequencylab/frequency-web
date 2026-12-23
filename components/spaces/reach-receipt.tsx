@@ -21,6 +21,8 @@ import type { StandingLever } from '@/lib/spaces/standing'
 /** Page activity in the trailing window, alongside current audience totals. */
 export interface ReachSummary {
   windowDays: number
+  /** The dates the window covers, already worded. */
+  period?: string
   profileViews: number | null
   ctaClicks: number | null
   /** Members who follow this Space. Null when it was not measured. */
@@ -76,6 +78,7 @@ export function ReachReceipt({
       {/* ── 1. What the network sent ─────────────────────────────────────────────────────────── */}
       <section aria-labelledby="reach-sent">
         <SectionHeader id="reach-sent" title={`Your Space page, last ${reach.windowDays} days`} />
+        {reach.period && <p className="mb-2 text-meta text-subtle">{reach.period}</p>}
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           <StatCard
             bordered

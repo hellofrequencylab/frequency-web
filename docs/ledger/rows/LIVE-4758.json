@@ -1,0 +1,24 @@
+{
+    "id": "LIVE-4758",
+    "title": "The signed-out Feed has margins, and policy lists show their bullets",
+    "lane": "live",
+    "priority": "P3",
+    "size": "S",
+    "status": "done",
+    "source": {
+        "file": "app/(public)/feed-preview/page.tsx",
+        "ref": "App walk-through on a full local database, 2026-12-22."
+    },
+    "detail": "The signed-out Feed ran edge to edge because it skipped the container the signed-out Events page uses. Bulleted lists on the policy and help pages had lost their bullets.",
+    "verify": {
+        "kind": "grep-present",
+        "pattern": "fqm-public-view",
+        "paths": [
+            "app/(public)/feed-preview/page.tsx"
+        ],
+        "evidence": "Seen in the page walk on port 3000; same container as /events-public.",
+        "checked": "2026-12-22"
+    },
+    "closed": "2026-12-22",
+    "wave": "W7"
+}

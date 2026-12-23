@@ -77,7 +77,7 @@ const CARRY: { row: string; cells: (string | true)[] }[] = [
   { row: 'Offers, dates and prices', cells: [true, true, true, 'The next few'] },
   { row: 'Headline and copy', cells: [true, 'Tagline', true, 'Opening line'] },
   { row: 'Main button', cells: [true, true, true, true] },
-  { row: 'Accessible colour and controls', cells: [true, true, true, true] },
+  { row: 'Accessible color and controls', cells: [true, true, true, true] },
 ]
 
 const FAQ: [string, string][] = [
@@ -125,7 +125,7 @@ export function FrequencyDesigner() {
       qual: 'Profile',
       surface: 'space',
       body: 'Your page on Frequency, where your town finds you. Frequency keeps its frame; the page wears your fonts, your accent and your offers.',
-      lives: 'frequency.com/spaces/yourstudio',
+      lives: 'frequencylocal.com/spaces/yourstudio',
       wears: 'Frequency, with your fonts and accent',
       changes: 'You are found by people already looking.',
     },
@@ -221,7 +221,7 @@ export function FrequencyDesigner() {
                     <DesignerBrowser
                       src={shotFor(p.surface)}
                       alt={`Designer: ${p.name.toLowerCase()}`}
-                      url={p.surface === 'site' ? 'yourstudio.com' : 'frequency.com/spaces/yourstudio'}
+                      url={p.surface === 'site' ? 'yourstudio.com' : 'frequencylocal.com/spaces/yourstudio'}
                       width={1280}
                       height={p.surface === 'site' ? 800 : 770}
                       sizes="(max-width: 900px) 92vw, 640px"

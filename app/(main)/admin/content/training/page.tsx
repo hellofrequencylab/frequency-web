@@ -12,6 +12,8 @@ import { loadCurriculum } from '@/lib/onboarding/curriculum-store'
 import { staffCanNow } from '@/lib/staff'
 import { TierEditor } from './tier-editor'
 
+export const metadata = { title: 'Role training · Admin' }
+
 // Role-advancement training — authoring surface (ADR-224 §7.5). The owner/staff view
 // of the curriculum each promotion teaches: per tier (crew → host → guide → mentor),
 // the curated registry path, the reward, and the help articles currently `role`-tagged

@@ -78,8 +78,10 @@ export async function getSpaceProfileStats(spaceId: string, windowDays = 30): Pr
  * Read through the existing Space manage gate. cache collapses the card + dashboard stats reads. */
 export const getSpaceProfileEvidence = cache(async (spaceId: string, windowDays = 30): Promise<ProfileCoachingEvidence> => {
   const days = Number.isFinite(windowDays) && windowDays > 0 ? Math.max(1, Math.floor(windowDays)) : 30
-  const observedThrough = new Date().toISOString()
-  const observedFrom = new Date(Date.now() - days * 86_400_000).toISOString()
+  // One clock reading keeps all sources on the same half-open window.
+  const end = Date.now()
+  const observedThrough = new Date(end).toISOString()
+  const observedFrom = new Date(end - days * 86_400_000).toISOString()
   const empty = { windowDays: days, observedFrom, observedThrough, profileViews: null, ctaClicks: null }
   if (!spaceId) return empty
   try {

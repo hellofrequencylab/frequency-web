@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { EntryInput } from '../entries'
 import type { SuiteItem } from './adapters'
-import { agoLabel, holdSentence, lengthChoices, nextWeekCopy, offsetPhrase, planDoorStage, planItemEdit, startChoices, todoDueLine } from './details'
+import { agoLabel, holdSentence, lengthChoices, nextWeekCopy, offsetPhrase, planDoorStage, planItemEdit, reviewTimeEdit, startChoices, todoDueLine } from './details'
 
 const INPUT: EntryInput = {
   kind: 'pencil',
@@ -197,5 +197,21 @@ describe('the lists and the words', () => {
     expect(ago(60 * 30)).toBe('yesterday')
     expect(ago(60 * 24 * 3)).toBe('3 days ago')
     expect(ago(60 * 24 * 20)).toBe('Oct 1')
+  })
+})
+
+describe('reviewing a direct time edit on a series', () => {
+  it('checks later dates only when the change applies to the whole series', () => {
+    const first = item({ series: true, occurrenceDate: INPUT.startDate }, { repeat: 'FREQ=WEEKLY' })
+    const later = item({ id: 'later', date: '2026-10-28', series: true })
+    const blocked = item({ id: 'away', entryId: 'away', date: later.date, kind: 'unavailable', startMin: 20 * 60 })
+    const all = [first, later, blocked]
+    const change = { durMin: 180 }
+    const edit = planItemEdit(first, change)
+    if (edit.kind !== 'ask') throw Error('Expected a series choice')
+    expect(reviewTimeEdit(all, first, change, edit.choose('thisDate')!.call)).toEqual([])
+    expect(reviewTimeEdit(all, first, change, edit.choose('series')!.call)).toEqual([
+      { id: later.id, title: later.title, date: later.date },
+    ])
   })
 })

@@ -1,5 +1,6 @@
 'use client'
 
+import { askConfirm } from '@/lib/ui/ask'
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { UserCircle, Pencil, Trash2, Download, Palette, EyeOff, Eye, Printer } from 'lucide-react'
@@ -72,8 +73,8 @@ function MarketingCard({ code, qrConfig }: { code: MarketingCodeAdmin; qrConfig?
     })
   }
 
-  function remove() {
-    if (!confirm('Delete this member’s marketing code? Its scan history goes too.')) return
+  async function remove() {
+    if (!(await askConfirm('Delete this member’s marketing code? Its scan history goes too.'))) return
     start(async () => {
       await deleteMarketingCodeAdmin(code.id)
       router.refresh()

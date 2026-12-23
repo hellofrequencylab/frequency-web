@@ -4,10 +4,12 @@ import { getVisibleSpaceBySlug } from '@/lib/spaces/store'
 import { resolveSpaceManageAccess, getSpaceCapabilities } from '@/lib/spaces/entitlements'
 import { spaceFunctionAccess } from '@/lib/spaces/functions'
 import { listSpaceMembers, type SpaceRole, type SpaceMemberStatus } from '@/lib/spaces/membership'
-import { listInvites } from '@/lib/spaces/invites'
+import { TeamAccessPreview } from '@/components/spaces/team-access-preview'
+import { listInvitationHistory, listInvites } from '@/lib/spaces/invites'
 import { getSeatUsage } from '@/lib/spaces/seats'
 import { featureGatesLive } from '@/lib/pricing/settings'
 import { createAdminClient } from '@/lib/supabase/admin'
+import { readInBatches } from '@/lib/supabase/read-in-batches'
 import { PersonCard } from '@/components/cards/person-card'
 import { EmptyState } from '@/components/ui/empty-state'
 import { SectionHeader } from '@/components/ui/section-header'
@@ -64,7 +66,7 @@ export async function MembersBody({ slug }: { slug: string }) {
   // PER-SPACE FUNCTION GATE (per-space-roles Phase 2). Members defaults to editor (the old
   // canEditProfile threshold), so behavior is unchanged unless an operator/owner tunes it. A staff
   // janitor keeps the read-only roster preview (every write stays gated server-side).
-  const caps = await getSpaceCapabilities(space, viewerProfileId)
+  const caps = await getSpaceCapabilities(space, viewerProfileId, { freshMembership: true })
   if (!staffViewing && !spaceFunctionAccess(space, 'members', caps.role)) {
     return (
       <FeatureLockedNotice
@@ -82,7 +84,8 @@ export async function MembersBody({ slug }: { slug: string }) {
   // Space does not manage it, so they see the roster read-only without the invite controls. The
   // pending-invite list is gated the same way inside listInvites (fail-safe to []), so this only
   // decides whether to mount the section.
-  const pendingInvites = caps.canManageMembers ? await listInvites(space.id) : []
+  const [pendingInvites, history] = caps.canManageMembers && !staffViewing
+    ? await Promise.all([listInvites(space.id), listInvitationHistory(space.id)]) : [[], null]
 
   // SEAT USAGE (Phase D, ADR-465). A manager (owner / admin) sees a "X of Y operator seats used"
   // counter + an "add a seat" link to the plan and billing page. While the seat wall is not enforced
@@ -97,7 +100,8 @@ export async function MembersBody({ slug }: { slug: string }) {
   // row has no accepted seat yet, so it is excluded — it lives in the pending-invite list above). The
   // owner's effective role + status are fixed (admin / active). De-duped by profile id: an owner who
   // also carries a member row appears once, as the Owner.
-  const members = (await listSpaceMembers(space.id)).filter(
+  const unread: string[] = []
+  const members = (await listSpaceMembers(space.id, { onUnreadable: () => { unread.push(space.id) } })).filter(
     (m) => m.status === 'active' || m.status === 'suspended',
   )
   // profileId -> { role, status, isOwner } — the management facts each row needs.
@@ -113,16 +117,25 @@ export async function MembersBody({ slug }: { slug: string }) {
   // incomplete profile) is dropped so every row has a valid link. Suspended members are NOT gated on
   // is_active here — that flag is the profile's own account state, unrelated to space membership — so a
   // suspended teammate still resolves and shows in the roster.
-  const { data: profileData } = await createAdminClient()
-    .from('profiles')
-    .select('id, handle, display_name, avatar_url')
-    .in('id', profileIds.length > 0 ? profileIds : ['00000000-0000-0000-0000-000000000000'])
-    .eq('is_active', true)
+  const { rows: profileData, failed } = await readInBatches(profileIds, (batch) =>
+    createAdminClient()
+      .from('profiles')
+      .select('id, handle, display_name, avatar_url')
+      .in('id', batch)
+      .eq('is_active', true),
+  )
+  // Say when somebody is missing because a read failed, so a short list never passes for the whole team.
+  const missing =
+    unread.length > 0
+      ? 'We could not load the team just now. Refresh to try again.'
+      : failed.length > 0
+        ? `We could not load ${failed.length} of the ${profileIds.length} people on this team. Refresh to see everyone.`
+        : null
 
   // Owner first, then members in ladder order (admin -> moderator -> editor -> viewer), active before
   // suspended, so the most-privileged + active rows read at the top.
   const RANK: Record<SpaceRole, number> = { admin: 3, moderator: 2, editor: 1, viewer: 0 }
-  const rows: RosterRow[] = (profileData ?? [])
+  const rows: RosterRow[] = profileData
     .flatMap((p) => {
       const f = facts.get(p.id as string)
       if (!f || !p.handle || !p.display_name) return []
@@ -169,22 +182,28 @@ export async function MembersBody({ slug }: { slug: string }) {
         </section>
       )}
 
-      {caps.canManageMembers && (
+      {caps.canManageMembers && !staffViewing && (
         <section className="mb-10">
           <SectionHeader title="Invite a teammate" />
           <InviteForm spaceId={space.id} initialInvites={pendingInvites} />
+          <TeamAccessPreview space={space} history={history} />
         </section>
       )}
 
       <section>
         <SectionHeader title="On the team" count={rows.length} />
-        {rows.length === 0 ? (
+        {missing && (
+          <p role="alert" className="mb-4 text-body-sm text-danger">
+            {missing}
+          </p>
+        )}
+        {rows.length === 0 ? missing ? null : (
           <EmptyState
             icon={Users}
             title="No members yet."
             description="When someone accepts an invite, they show here with their role."
           />
-        ) : caps.canManageMembers ? (
+        ) : caps.canManageMembers && !staffViewing ? (
           // A manager (owner / admin) gets the full roster table: role assignment, remove, suspend /
           // reactivate, and bulk multi-select ops. Every write re-checks canManageMembers server-side.
           <RosterManager spaceId={space.id} rows={rows} />

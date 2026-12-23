@@ -1,0 +1,24 @@
+{
+  "id": "LIVE-4808",
+  "title": "Refuse to delete a Space that people are still paying",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/spaces/provision.ts",
+    "ref": "Critical audit, 2026-12-22, asked for by Daniel in the project thread."
+  },
+  "detail": "Deleting a Space removed only its row. The owner's plan and every paid membership kept renewing in Stripe with nothing left here to stop them, and paid tickets to its events lost their refund. A client website also stayed on its Network's bill. The delete now refuses and names what to end first, and a client website leaves the bill before its row goes.",
+  "verify": {
+    "kind": "grep-present",
+    "pattern": "async function spaceDeleteHold",
+    "paths": [
+      "lib/spaces/provision.ts"
+    ],
+    "evidence": "Absent before. lib/spaces/delete-space.test.ts covers each refusal, the unreadable case and the client website path.",
+    "checked": "2026-12-22"
+  },
+  "closed": "2026-12-22",
+  "wave": "W7"
+}

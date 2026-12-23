@@ -51,7 +51,7 @@ const state = vi.hoisted(() => {
 
 const stripeFake = vi.hoisted(() => ({
   checkout: { sessions: { create: vi.fn(), expire: vi.fn() } },
-  refunds: { create: vi.fn() },
+  refunds: { create: vi.fn(), list: vi.fn() },
   charges: { retrieve: vi.fn() },
 }))
 
@@ -203,7 +203,11 @@ beforeEach(() => {
   connect.payoutsLive.mockResolvedValue(true)
   stripeFake.checkout.sessions.create.mockImplementation(async () => ({ id: 'cs_1', url: 'https://stripe.test/cs_1' }))
   stripeFake.checkout.sessions.expire.mockImplementation(async () => ({}))
-  stripeFake.refunds.create.mockImplementation(async () => ({ id: 're_1' }))
+  stripeFake.refunds.list.mockResolvedValue({ data: [], has_more: false })
+  stripeFake.refunds.create.mockImplementation(async (args) => ({
+    id: 're_1', amount: args.amount ?? (args.payment_intent === 'pi_split' ? 3000 : args.payment_intent === 'pi_dest' ? 2000 : 1000),
+    payment_intent: args.payment_intent, status: 'succeeded',
+  }))
   vi.spyOn(console, 'error').mockImplementation(() => {})
 })
 

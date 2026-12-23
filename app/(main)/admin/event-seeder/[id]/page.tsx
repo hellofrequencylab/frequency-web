@@ -16,6 +16,8 @@ import { getStagedEventReview } from '../actions'
 import { STATUS_META } from '../intake-list'
 import { ReviewBoard } from './review-board'
 
+export const metadata = { title: 'Event Seeder review · Admin' }
+
 export const dynamic = 'force-dynamic'
 
 export default async function StagedEventReviewPage({ params }: { params: Promise<{ id: string }> }) {
@@ -44,7 +46,7 @@ export default async function StagedEventReviewPage({ params }: { params: Promis
       title={review.title}
       eyebrow="Event Seeder"
       icon={CalendarDays}
-      description={`${meta.glyph} ${meta.label} · ${review.source}`}
+      description={`${meta.label} · ${review.source}`}
       back={back}
       width="wide"
     >

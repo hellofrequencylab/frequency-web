@@ -11,6 +11,8 @@ const mocks = vi.hoisted(() => ({
 vi.mock('@/lib/supabase/admin', () => ({ createAdminClient: () => ({ from: mocks.from }) }))
 vi.mock('./claim-store', () => ({ loadScanPlacement: mocks.loadScanPlacement }))
 vi.mock('./run-store', () => ({ loadPublishedTrail: mocks.loadPublishedTrail }))
+const loadClosedPlacements = vi.hoisted(() => vi.fn())
+vi.mock('./live-closures', () => ({ loadClosedPlacements }))
 const finishRunIfDone = vi.hoisted(() => vi.fn())
 vi.mock('./run-finish', () => ({ finishRunIfDone }))
 vi.mock('./staff-store', () => ({ huntRpc: () => mocks.rpc, loadUniquePlacementMission: mocks.loadUniquePlacementMission }))
@@ -101,6 +103,74 @@ describe('claimAsTeamMember', () => {
   it('does not credit a stop the team has not reached', async () => {
     mocks.loadUniquePlacementMission.mockResolvedValue('stop-2')
     expect(await claimAsTeamMember('member', input)).toEqual({ ok: false, reason: 'mission_not_eligible' })
+    expect(mocks.rpc).not.toHaveBeenCalled()
+  })
+
+  // Owner decision, 21 December 2026: a stop whose venue left does not lock the stops after it.
+  it('opens the stop after a venue that left, and never skips a stop that is still open', async () => {
+    const placed = { ...trail, graph: { ...trail.graph, missions: trail.graph.missions.map((m, i) => ({ ...m, placements: [{ placement_key: `pl-${i}`, venue: `venue-${i}` }] })) } }
+    mocks.loadPublishedTrail.mockResolvedValue(placed)
+    mocks.loadUniquePlacementMission.mockResolvedValue('stop-2')
+    loadClosedPlacements.mockResolvedValue([])
+    expect(await claimAsTeamMember('member', input)).toEqual({ ok: false, reason: 'mission_not_eligible' })
+    loadClosedPlacements.mockResolvedValue(['pl-0'])
+    expect(await claimAsTeamMember('member', input)).toEqual({ ok: true, result: 'credited', replayed: false })
+    expect(loadClosedPlacements).toHaveBeenLastCalledWith('hunt-1', 'v1')
+    expect(mocks.rpc).toHaveBeenCalledTimes(1)
+    expect(mocks.rpc.mock.calls[0][1]).toMatchObject({ p_mission_key: 'stop-2' })
+  })
+
+  // While migration 20270402120100 is not installed the team door guards the venue Space itself
+  // (lib/hunts/claim-space-guard.ts), the same as the solo door.
+  describe('a venue Space that is not active', () => {
+    beforeEach(() => {
+      tables.hunt_mission_placements = [{ version_id: 'v1', mission_key: 'stop-1', placement_id: 'pl-1', venue_space_id: 'space-shop' }]
+      tables.spaces = [{ id: 'space-shop', status: 'active' }]
+      tables.hunt_runs = [{ id: 'team-run', subject_profile_id: 'captain' }]
+    })
+
+    it('suspended before the write: the team command is never called', async () => {
+      tables.spaces[0].status = 'suspended'
+      expect(await claimAsTeamMember('member', input)).toEqual({ ok: true, result: 'venue_not_active', replayed: false })
+      expect(mocks.rpc).not.toHaveBeenCalled()
+      expect(finishRunIfDone).not.toHaveBeenCalled()
+    })
+
+    it('suspended while the command runs: the member reads closed, the command\'s rule is asked as the captain, and nothing is finished on that credit', async () => {
+      mocks.rpc.mockImplementation(async (fn: string) => {
+        if (fn === 'hunt_claim_apply') return { data: { result: 'already_credited' }, error: null }
+        tables.spaces[0].status = 'suspended'
+        return { data: { result: 'credited', claim_id: 'c1' }, error: null }
+      })
+      // The void's first write must land on the credit; this stand-in has no delete, so add one that records it.
+      const removed: string[] = []
+      mocks.from.mockImplementation((table: string) => {
+        const q = fakeFrom(table) as ReturnType<typeof fakeFrom> & Record<string, unknown>
+        let wrote = false
+        const write = () => { wrote = true; return q }
+        Object.assign(q, { delete: () => { removed.push(table); return write() }, update: write, insert: write })
+        const list = q.then
+        q.then = ((resolve: Parameters<typeof list>[0]) => (wrote && table === 'hunt_progress' ? resolve({ data: [{ run_id: 'team-run' }], count: 1, error: null }) : list(resolve))) as typeof list
+        return q
+      })
+      expect(await claimAsTeamMember('member', input)).toEqual({ ok: true, result: 'venue_not_active', replayed: false })
+      expect(mocks.rpc.mock.calls.map((c) => c[0])).toEqual(['hunt_team_claim_apply', 'hunt_claim_apply'])
+      expect(mocks.rpc.mock.calls[1][1]).toMatchObject({ p_actor: 'captain', p_run_id: 'team-run', p_mission_key: 'stop-1', p_placement_id: 'pl-1' })
+      expect(removed[0]).toBe('hunt_progress')
+      expect(finishRunIfDone).not.toHaveBeenCalled()
+    })
+
+    it('active throughout: credited as before', async () => {
+      expect(await claimAsTeamMember('member', input)).toEqual({ ok: true, result: 'credited', replayed: false })
+      expect(finishRunIfDone).toHaveBeenCalledWith('team-run')
+    })
+  })
+
+  it('a code at a venue already read as closed is answered as a closed place, with no command', async () => {
+    const placed = { ...trail, graph: { ...trail.graph, missions: trail.graph.missions.map((m, i) => ({ ...m, placements: [{ placement_key: `pl-${i + 1}`, venue: `venue-${i}` }] })) } }
+    mocks.loadPublishedTrail.mockResolvedValue(placed)
+    loadClosedPlacements.mockResolvedValue(['pl-1'])
+    expect(await claimAsTeamMember('member', input)).toEqual({ ok: true, result: 'venue_not_active', replayed: false })
     expect(mocks.rpc).not.toHaveBeenCalled()
   })
 

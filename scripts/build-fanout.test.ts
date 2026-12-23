@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url'
 import { describe, it, expect, afterAll } from 'vitest'
 import { readFileSync, readdirSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { join, dirname, resolve, relative } from 'node:path'
@@ -53,7 +54,7 @@ import {
 // non-triviality first so a moved or emptied file cannot pass vacuously).
 // ─────────────────────────────────────────────────────────────────────────────────────────────
 
-const ROOT = resolve(dirname(new URL(import.meta.url).pathname), '..')
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const ROOTS = ['app', 'components', 'lib']
 
 function walk(dir: string): string[] {

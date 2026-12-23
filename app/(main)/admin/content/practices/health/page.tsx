@@ -14,6 +14,8 @@ import { ProgressTrack } from '@/components/ui/progress-track'
 import { ChartCard, TrendArea, WeekBars, RingGauge } from '@/components/admin/spark-charts'
 import { getLibraryHealth, type FunnelMetrics } from '@/lib/practices/health'
 
+export const metadata = { title: 'Practice health · Admin' }
+
 // Library health dashboard (BUILD-LIST Practice Library §4.3). A READ-ONLY operator view of the
 // practice library's vital signs: growth over time, coverage gaps by Pillar/sub-category, the
 // adoption funnel, where members' Zaps land by Pillar (LIVE-642), top/bottom performers, the
@@ -85,6 +87,7 @@ export default async function PracticeLibraryHealthPage() {
         <section className="grid gap-4 lg:grid-cols-2">
           <div>
             <SectionHeader title="Growth over time" />
+            <div>
             <ChartCard
               title="Library size"
               value={`${growth.totalPublished} practices`}
@@ -95,6 +98,7 @@ export default async function PracticeLibraryHealthPage() {
                 <TrendArea points={growth.cumulative} height={112} />
               </div>
             </ChartCard>
+            </div>
             <div className="mt-3">
               <ChartCard title="Added per week" caption={`last ${health.weeks} weeks`}>
                 <div className="h-16">

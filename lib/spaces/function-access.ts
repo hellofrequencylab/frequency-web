@@ -23,7 +23,7 @@ import type { SpaceRole } from './membership'
 import { type SpaceLike, spaceAiDepth, type AiDepthTier } from './entitlements'
 import { spaceFunctionAccess, spaceFunctionDef, type SpaceFunctionKey } from './functions'
 import { featureAllowed } from '@/lib/pricing/gates'
-import { asSpacePlan } from '@/lib/pricing/plans'
+import { asSpacePlan, planEntitlementKeys } from '@/lib/pricing/plans'
 import { featureGatesLive } from '@/lib/pricing/settings'
 import { spaceLimitsWaived } from '@/lib/pricing/space-allowance'
 
@@ -73,6 +73,18 @@ export async function spaceFunctionAccessLive(
 ): Promise<boolean> {
   // 1. The unchanged pure gate (role + universal on/off + spaceHasEntitlement). Fail-closed already.
   if (!spaceFunctionAccess(space, fn, viewerSpaceRole)) return false
+
+  // Program authoring follows the existing plan catalog. The pure check above
+  // already applied the Space switch and minimum role, even in beta. A stale
+  // billing snapshot must never extend access after a plan downgrade.
+  if (fn === 'program') {
+    if (!(await featureGatesLive())) return true
+    const raw = space?.entitlements
+    const manual = raw && typeof raw === 'object' && !Array.isArray(raw)
+      && (raw as Record<string, unknown>).program === true
+    if (manual || planEntitlementKeys(asSpacePlan(plan ?? space?.plan)).includes('program')) return true
+    return spaceLimitsWaived(space?.id)
+  }
 
   // 2. The plan-ladder gate for plan-gated functions only. Universal functions skip this entirely.
   const featureKey = featureKeyForFunction(fn)

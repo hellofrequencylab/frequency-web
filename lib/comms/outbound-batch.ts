@@ -13,10 +13,13 @@
 // returns a count, never throws, and leaves un-flushed work to be retried on the next cron pass).
 
 import { createAdminClient } from '@/lib/supabase/admin'
+import { createHash } from 'node:crypto'
+import { canEmailContact } from '@/lib/crm/contact-consent'
 import { enqueueEmail } from '@/lib/email'
 import { buildSpaceConversationReplyAddress } from '@/lib/comms/tenant-reply-alias'
 import { conversationFrom, withDisplayName } from '@/lib/comms/from-address'
 import { bodyToHtml, renderCoalescedEmail } from '@/lib/comms/email-template'
+import { readReplyThread, replyThreadHeaders } from '@/lib/comms/reply-thread'
 import { conversationManageUrl } from '@/lib/comms/manage-emails-link'
 import { palette } from '@/lib/theme/palette'
 import { resolveEmailOrigin, resolveSpaceEmailBrand } from '@/lib/comms/email-brand'
@@ -96,6 +99,9 @@ export async function queueOutboundMessage(input: {
   authorContactId?: string | null
   /** The sender's email signature, stamped on the coalesced email at flush (not on the stored message). */
   signature?: string | null
+  /** Marks one attempt, so a repeated request cannot queue the same reply twice. The flush replaces the
+   *  newest one with the id the email really carries. */
+  externalMessageId?: string | null
   mirror?: AppendMessageInput['mirror']
 }): Promise<boolean> {
   const appended = await appendConversationMessage({
@@ -107,6 +113,7 @@ export async function queueOutboundMessage(input: {
     body: input.body,
     bodyHtml: input.html,
     deliveryStatus: 'queued',
+    ...(input.externalMessageId ? { externalMessageId: input.externalMessageId } : {}),
     metadata: {
       batch_from: input.from,
       batch_to: input.to,
@@ -115,7 +122,8 @@ export async function queueOutboundMessage(input: {
     },
     mirror: input.mirror ?? null,
   })
-  return !!appended && 'id' in appended
+  // A duplicate is this same reply, already queued.
+  return !!appended && ('id' in appended || !!input.externalMessageId)
 }
 
 /** scan2 L6-05 (2026-09-05): how long a flush may hold a burst before the next run treats the claim as
@@ -301,6 +309,25 @@ export async function flushConversationBatches(
       continue
     }
 
+    // Never redirect a saved reply to a newly assigned address or override a later
+    // opt-out. Old rows without a stamped recipient still pass the current consent gate.
+    const address = conv.externalEmail.trim().toLowerCase()
+    const changedRecipient = ordered.some(row => {
+      const original = row.metadata?.batch_to
+      return original !== undefined && (typeof original !== 'string' || original.trim().toLowerCase() !== address)
+    })
+    try {
+      if (changedRecipient || (conv.spaceId && !(await canEmailContact(address, 'transactional', conv.spaceId)).allowed)) {
+        const { error } = await db.from('comms_messages').update({ delivery_status: 'failed' })
+          .in('id', ids).eq('delivery_status', 'queued').eq(`metadata->>${CLAIM_TOKEN_KEY}`, runToken)
+        if (error) throw error
+        continue
+      }
+    } catch {
+      await releaseClaimedRows(db, claimed, runToken)
+      continue
+    }
+
     const { text, html } = coalesceBodies(
       ordered.map((m) => ({ body: String(m.body ?? ''), bodyHtml: (m.body_html as string) ?? null })),
     )
@@ -334,6 +361,7 @@ export async function flushConversationBatches(
       }
     }
     const messageId = newConversationMessageId(conv.ref)
+    const thread = await readReplyThread(cid)
     try {
       await enqueueEmail({
         to: conv.externalEmail,
@@ -346,7 +374,10 @@ export async function flushConversationBatches(
         html: signedHtml,
         text: signedText,
         // No List-Unsubscribe: a 1:1 human reply is transactional, not bulk (ADR-812 deliverability).
-        headers: { 'Message-ID': messageId },
+        headers: { ...replyThreadHeaders(thread), 'Message-ID': messageId },
+      }, {
+        // A lost acknowledgment can replay an entire settled burst, even under a new claim token.
+        dedupeKey: 'relay-burst:' + createHash('sha256').update(JSON.stringify([cid, ...[...ids].sort()])).digest('hex'),
       })
     } catch (err) {
       console.error('[comms] flushConversationBatches enqueue failed:', err)

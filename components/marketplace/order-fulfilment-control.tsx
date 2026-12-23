@@ -1,6 +1,7 @@
 import { Truck } from 'lucide-react'
 import { buttonClasses } from '@/components/ui/button'
 import { Input } from '@/components/ui/field'
+import { AnswerForm, type FormAnswer } from './answer-form'
 import type { CommerceOrder } from '@/lib/commerce/orders'
 import type { FulfillmentStatus } from '@/lib/commerce/types'
 import { FULFILLMENT_LABEL, FULFILLMENT_STEP_LABEL, nextFulfillmentStep } from '@/lib/commerce/fulfilment-state'
@@ -15,7 +16,7 @@ import { FULFILLMENT_LABEL, FULFILLMENT_STEP_LABEL, nextFulfillmentStep } from '
 // share's view (its lines, its step) and, on the operator's page, a label naming whose share it is.
 
 /** A server action already bound to its surface and order: `(status, formData)`. */
-export type FulfilmentAction = (status: FulfillmentStatus, formData: FormData) => Promise<void>
+export type FulfilmentAction = (status: FulfillmentStatus, formData: FormData) => Promise<FormAnswer | void>
 
 export function OrderFulfilmentControl({
   order,
@@ -57,7 +58,7 @@ export function OrderFulfilmentControl({
         // On a phone the door is a stack, full width (LIVE-704): the two fields and the step button each
         // take the row, so "Mark shipped" is a thumb-wide target under the fields instead of a small button
         // wrapped beside a 208px input. From sm the row sits side by side as before.
-        <form action={action!.bind(null, next)} className="mt-2 flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-end">
+        <AnswerForm key={next} action={action!.bind(null, next)} className="mt-2 flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-end">
           {next === 'shipped' && (
             <>
               <label className="flex flex-col gap-1 text-meta text-muted">
@@ -79,7 +80,7 @@ export function OrderFulfilmentControl({
           <button type="submit" className={buttonClasses('secondary', 'sm', 'w-full sm:w-auto')}>
             {FULFILLMENT_STEP_LABEL[next]}
           </button>
-        </form>
+        </AnswerForm>
       )}
     </div>
   )

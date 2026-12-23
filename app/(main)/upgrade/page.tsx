@@ -4,6 +4,8 @@ import { FocusTemplate } from '@/components/templates'
 import { MembershipPlans } from '@/components/pricing/membership-plans'
 import { loadOwnedSpaceContext, loadPersonalContext, loadPricingBoxData } from '@/lib/pricing/member-pricing-load'
 
+export const metadata = { title: 'Membership' }
+
 // MEMBER UPGRADE SURFACE. The member's own place to see where they stand and change it: the pricing box
 // (components/pricing/member-pricing-box.tsx), with the personal rungs (Member, Crew) marked as the member's
 // own and the Space rungs ready to buy for the first Space they own.

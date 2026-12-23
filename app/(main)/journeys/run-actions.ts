@@ -20,6 +20,7 @@ import {
 } from '@/lib/journeys/runs'
 import { guideMayRunIn } from '@/lib/journeys/guides'
 import { resolveRunGate, journeysOfferedBySpace } from '@/lib/journeys/run-gate'
+import { checkProgramCohortMeter } from '@/lib/spaces/counted-meters'
 import { checkFreeEnrol } from '@/lib/journeys/free-enrol-gate'
 import { checkJourneyTier } from '@/lib/journeys/tier-gate'
 import { JOURNEY_FULL_MESSAGE } from '@/lib/journeys/journey-access'
@@ -81,13 +82,25 @@ export async function startJourneyRunAction(input: {
     if (!tiers.ok) return fail(tiers.error)
   }
 
+  // Active cohorts per Space (space_program_cohorts). A Circle that belongs to no Space is personal
+  // and is not counted. Runs already in progress are never touched.
+  if (gate.spaceId) {
+    const meter = await checkProgramCohortMeter(gate.spaceId)
+    if (!meter.ok) return fail(meter.error)
+  }
+
   const runId = await startRun({
     planId: input.planId,
     circleId: input.circleId,
     hostId: caller.id,
     dripIntervalDays: input.dripIntervalDays,
   })
-  if (!runId) return fail('Could not start the run.')
+  if (!runId) {
+    // startRun seats the roster under a lock; if the seats went to someone else since the check
+    // above, say so instead of the generic line.
+    const again = await rosterSeatCheck(input.planId, input.circleId)
+    return fail(again.ok ? 'Could not start the run.' : again.error)
+  }
 
   // Schedule the kickoff meetup if the host picked a date (build item §11.1 #5). Best-effort:
   // a failed kickoff event doesn't fail the run itself.

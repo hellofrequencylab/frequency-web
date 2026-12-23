@@ -1,0 +1,24 @@
+{
+    "id": "LIVE-4845",
+    "title": "The pricing page opens on the calculator",
+    "lane": "live",
+    "priority": "P1",
+    "size": "S",
+    "status": "done",
+    "source": {
+        "file": "app/(marketing)/pricing/page.tsx",
+        "ref": "App walk-through on a full local database, 2026-12-22."
+    },
+    "detail": "The approved prices page is the public /pricing page. The calculator comes first and ends in a real step, starting a Space, then the plan ladder, the facts, the feature table and the questions. Every figure on it is the list price, and it says those prices start February 1, 2027. PRICING_PAGE=classic brings the three-card page back.",
+    "verify": {
+        "kind": "grep-present",
+        "pattern": "const calculatorFirst = process\\.env\\.PRICING_PAGE !== 'classic'",
+        "paths": [
+            "app/(marketing)/pricing/page.tsx"
+        ],
+        "evidence": "local-pricing-page.test.tsx",
+        "checked": "2026-12-22"
+    },
+    "closed": "2026-12-22",
+    "wave": "W7"
+}

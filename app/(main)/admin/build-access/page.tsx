@@ -19,6 +19,8 @@ import { BUILD_PAGES } from '@/app/(brief)/build/build-pages'
 import { CopyLink } from './copy-link'
 import { grantByHandleAction, revokeGrantAction, rotateLinkAction, setRoleScopeAction } from './actions'
 
+export const metadata = { title: 'Library access · Admin' }
+
 // Only the account lookup is a GET. The named grant is a separate, admin-gated POST.
 export const dynamic = 'force-dynamic'
 

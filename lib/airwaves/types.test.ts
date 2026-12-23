@@ -7,6 +7,7 @@ import {
   asFeedVisibility,
   attachmentKey,
   attachmentKeyOf,
+  browseOnlyRecording,
   canViewRecording,
   isRecordingPublic,
   priceFromJson,
@@ -161,6 +162,20 @@ describe('effectiveRequiredEntitlement (override precedence)', () => {
 })
 
 // A tiny compile-time anchor: the canonical Recording shape sibling agents import stays stable.
+describe('browseOnlyRecording (what a browse-only page may carry)', () => {
+  it('keeps what the list shows and drops the words the player gates', () => {
+    const full = {
+      id: 'rec-1', spaceId: 'studio', showId: null, loomAssetId: 'file-1', mediaKind: 'audio', title: 'Supporter Session', slug: null,
+      description: 'Notes', transcript: 'Every word', chapters: [{ startMs: 0, title: 'Opening' }], durationSeconds: 60,
+      price: { mode: 'free' }, requiredEntitlement: 'supporters', visibility: 'space', publishedAt: null, sortOrder: 0, createdAt: '', updatedAt: '',
+    } as Recording
+    const lean = browseOnlyRecording(full)
+    expect(lean).toMatchObject({ id: 'rec-1', title: 'Supporter Session', mediaKind: 'audio', visibility: 'space' })
+    expect([lean.description, lean.transcript, lean.chapters]).toEqual([null, null, null])
+    expect(full.transcript).toBe('Every word')
+  })
+})
+
 describe('Recording type', () => {
   it('maps its columns (smoke: a fully-formed row assigns)', () => {
     const r: Recording = {

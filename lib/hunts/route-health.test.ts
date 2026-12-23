@@ -226,3 +226,78 @@ describe('live partner state and the finale broadcast (FH-032S)', () => {
     expect(JSON.stringify(view)).not.toContain('Harbor Party')
   })
 })
+
+// Owner decision, 21 December 2026: the organiser is shown that a stop's venue withdrew.
+describe('stops that left', () => {
+  it('names none while every venue is in', () => {
+    const health = buildRouteHealth(facts(base), NOW)
+    expect(health.closedStops).toEqual([])
+    expect(health.noStopOpen).toBe(false)
+  })
+  it('names the stop and the venue that withdrew, and says players can still finish', () => {
+    const health = buildRouteHealth(facts(base, { partners: [partner(CAFE, { status: 'withdrawn', revokedAt: '2026-11-15T00:00:00Z' }), partner(BOOKS)] }), NOW)
+    expect(health.closedStops).toEqual([{ title: 'The cafe', venue: 'Corner Cafe', why: 'withdrew' }])
+    expect(health.noStopOpen).toBe(false)
+  })
+  it('tells a partnership the organiser ended from one the venue left, and a pulled code from both', () => {
+    const health = buildRouteHealth(facts(base, {
+      partners: [partner(CAFE, { status: 'suspended', revokedAt: '2026-11-15T00:00:00Z' }), partner(BOOKS)],
+      placements: facts(base).placements.map((p) => (p.id === 'p-own' ? { ...p, revokedAt: '2026-11-15T00:00:00Z' } : p)),
+    }), NOW)
+    expect(health.closedStops).toEqual([{ title: 'The cafe', venue: 'Corner Cafe', why: 'ended' }, { title: 'The square', venue: 'Town Hall', why: 'code_pulled' }])
+  })
+  it('names a stop whose venue Space is not active, and why, while the partner row is still in force', () => {
+    const health = buildRouteHealth(facts(base, { inactiveSpaces: [CAFE] }), NOW)
+    expect(health.closedStops).toEqual([{ title: 'The cafe', venue: 'Corner Cafe', why: 'space_inactive' }])
+    expect(health.noStopOpen).toBe(false)
+  })
+  it('a second Space is not closed by it, and a venue that also withdrew reads as withdrawn', () => {
+    expect(buildRouteHealth(facts(base, { inactiveSpaces: ['space-elsewhere'] }), NOW).closedStops).toEqual([])
+    const health = buildRouteHealth(facts(base, { inactiveSpaces: [CAFE], partners: [partner(CAFE, { status: 'withdrawn', revokedAt: '2026-11-15T00:00:00Z' }), partner(BOOKS)] }), NOW)
+    expect(health.closedStops).toEqual([{ title: 'The cafe', venue: 'Corner Cafe', why: 'withdrew' }])
+  })
+  it('keeps a stop open while one of its placements is', () => {
+    const health = buildRouteHealth(facts(base, { placements: facts(base).placements.map((p) => (p.id === 'p-books' ? { ...p, revokedAt: '2026-11-15T00:00:00Z' } : p)) }), NOW)
+    expect(health.closedStops).toEqual([])
+  })
+  it('says so when no stop is left', () => {
+    const gone = { status: 'withdrawn' as const, revokedAt: '2026-11-15T00:00:00Z' }
+    const health = buildRouteHealth(facts(base, {
+      partners: [partner(CAFE, gone), partner(BOOKS, gone)],
+      placements: facts(base).placements.map((p) => (p.id === 'p-own' ? { ...p, revokedAt: '2026-11-15T00:00:00Z' } : p)),
+    }), NOW)
+    expect(health.closedStops).toHaveLength(3)
+    expect(health.noStopOpen).toBe(true)
+  })
+  // Owner decision, 21 December 2026: a reward that names a closed stop goes only to players who confirmed it.
+  it('names each reward that a closed stop puts out of reach, and none while every stop is open', () => {
+    const rewards = [{ title: 'Finisher stamp', missions: null }, { title: 'Cafe cup', missions: ['a'] }, { title: 'Book token', missions: ['b'] }, { title: 'Both doors', missions: ['a', 'c'] }]
+    expect(buildRouteHealth(facts(base, { rewardNeeds: rewards }), NOW).rewardsOutOfReach).toEqual([])
+    const health = buildRouteHealth(facts(base, { rewardNeeds: rewards, partners: [partner(CAFE, { status: 'suspended', revokedAt: '2026-11-15T00:00:00Z' }), partner(BOOKS)] }), NOW)
+    expect(health.rewardsOutOfReach).toEqual([
+      { title: 'Cafe cup', why: 'stop_closed', stops: ['The cafe'] },
+      { title: 'Both doors', why: 'stop_closed', stops: ['The cafe'] },
+    ])
+    expect(buildRouteHealth(facts(base, { rewardNeeds: rewards, inactiveSpaces: [BOOKS] }), NOW).rewardsOutOfReach).toEqual([{ title: 'Book token', why: 'stop_closed', stops: ['The bookshop'] }])
+  })
+  it('adds the reward for finishing only when no stop is left', () => {
+    const gone = { status: 'withdrawn' as const, revokedAt: '2026-11-15T00:00:00Z' }
+    const health = buildRouteHealth(facts(base, {
+      rewardNeeds: [{ title: 'Finisher stamp', missions: null }, { title: 'Cafe cup', missions: ['a'] }],
+      partners: [partner(CAFE, gone), partner(BOOKS, gone)],
+      placements: facts(base).placements.map((p) => (p.id === 'p-own' ? { ...p, revokedAt: '2026-11-15T00:00:00Z' } : p)),
+    }), NOW)
+    expect(health.rewardsOutOfReach).toEqual([{ title: 'Finisher stamp', why: 'no_finish', stops: [] }, { title: 'Cafe cup', why: 'stop_closed', stops: ['The cafe'] }])
+  })
+  it('reads as none when the rewards were not loaded', () => {
+    expect(buildRouteHealth(facts(base, { partners: [partner(CAFE, { status: 'withdrawn', revokedAt: '2026-11-15T00:00:00Z' }), partner(BOOKS)] }), NOW).rewardsOutOfReach).toEqual([])
+  })
+  it('a partner venue is never shown another venue\'s reward going out of reach', () => {
+    const view = partnerRouteView(facts(base, { rewardNeeds: [{ title: 'Cafe cup', missions: ['a'] }], partners: [partner(CAFE, { status: 'withdrawn', revokedAt: '2026-11-15T00:00:00Z' }), partner(BOOKS)] }), BOOKS, NOW)
+    expect(JSON.stringify(view)).not.toMatch(/Cafe cup|rewardsOutOfReach/)
+  })
+  it('a partner venue is never shown which other stops left', () => {
+    const view = partnerRouteView(facts(base, { partners: [partner(CAFE, { status: 'withdrawn', revokedAt: '2026-11-15T00:00:00Z' }), partner(BOOKS)] }), BOOKS, NOW)
+    expect(JSON.stringify(view)).not.toMatch(/Corner Cafe|closedStops|withdrew/)
+  })
+})

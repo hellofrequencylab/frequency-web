@@ -1,0 +1,24 @@
+{
+    "id": "LIVE-4705",
+    "title": "Delete event stops claiming a check failed before it ran",
+    "lane": "live",
+    "priority": "P3",
+    "size": "S",
+    "status": "done",
+    "source": {
+        "file": "app/(main)/events/[slug]/manage/event-danger-zone.tsx",
+        "ref": "App walk-through on a full local database, 2026-12-22."
+    },
+    "detail": "The danger zone on every event opened with 'We could not check whether this event is the first date of a series' while the check was still running. It now says it is checking, and keeps the failure sentence for a real failure. The delete itself still treats an unanswered check as unsafe.",
+    "verify": {
+        "kind": "grep-present",
+        "pattern": "setChecking\\(false\\)",
+        "paths": [
+            "app/(main)/events/[slug]/manage/event-danger-zone.tsx"
+        ],
+        "evidence": "Absent before. Seen in Chrome on the event settings page: the failure text showed first and was then replaced.",
+        "checked": "2026-12-22"
+    },
+    "closed": "2026-12-22",
+    "wave": "W7"
+}

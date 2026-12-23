@@ -9,7 +9,7 @@
         "file": "lib/spaces/invites.ts",
         "ref": "App walk-through on a full local database, 2026-12-22."
     },
-    "detail": "The pending list and the answer to the invite returned the address the server had looked up. An invite now remembers who was picked and names them. The table was also open to anyone who may edit the Space, so an Editor could raise a pending invite to Admin; migration 20270350900000 closes it. The search box also said nobody matched right after a successful invite.",
+    "detail": "The pending list and the history returned the address the server had looked up. An invite now remembers who was picked and names them. The table was also open to anyone who may edit the Space, so an Editor could raise a pending invite to Admin; migration 20270350900000 closes it. The search box also said nobody matched right after a successful invite.",
     "verify": {
         "kind": "grep-present",
         "pattern": "function shownInvitee",

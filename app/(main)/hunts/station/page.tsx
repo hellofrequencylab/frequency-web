@@ -21,6 +21,7 @@ export default async function StationPage() {
   return (
     <FocusTemplate
       eyebrow="Frequency Hunts"
+      back={{ href: '/apps', label: 'My apps' }}
       title="Redemption station"
       description="Enter the code a player shows you, check what it is, and hand it over once."
       width="default"

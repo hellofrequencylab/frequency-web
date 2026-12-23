@@ -40,11 +40,12 @@ import type { BenefitKind, BenefitPeriod, BenefitScope, MemberBenefit } from '@/
 import {
   BENEFIT_KIND_OPTIONS,
   BENEFIT_PERIOD_OPTIONS,
-  BENEFIT_SCOPE_OPTIONS,
   BENEFIT_VALUE_LABEL,
   draftEffectLine,
   draftsToBenefits,
   emptyDraft,
+  scopeNote,
+  scopeOptionsFor,
   toDrafts,
   type BenefitDraft,
 } from '@/lib/spaces/benefits-form'
@@ -251,10 +252,12 @@ export function MembershipBenefitsForm({
                     value={r.scope}
                     onChange={(e) => update(i, { scope: e.target.value as BenefitScope })}
                     wrapperClassName="mt-1"
-                    options={BENEFIT_SCOPE_OPTIONS}
+                    options={scopeOptionsFor(r.scope)}
                   />
                 </div>
               </div>
+
+              {scopeNote(r.scope) && <p className="text-body-sm text-muted">{scopeNote(r.scope)}</p>}
 
               {/* A caption over many checkboxes names a GROUP, not one control, so it is a <p> with
                   an id and the container carries role="group" plus aria-labelledby. A label here

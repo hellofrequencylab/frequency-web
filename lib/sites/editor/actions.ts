@@ -11,12 +11,23 @@ import { readWebsiteVeraFacts } from './vera-guide'
 import { VERA_DESIGN_SETTINGS, parseWebsiteVeraLayout, readWebsiteVeraStyleMenu, type WebsiteVeraChange, type WebsiteVeraSection } from './vera-layout'
 
 
-export async function saveWebsiteDraft(host: string, expectedRevision: number, draft0: WebsiteSnapshot, publish = false, scheduledAt?: string | null): Promise<{ ok: true; state: WebsiteEditorState } | { ok: false; error: string; conflict?: boolean }> {
-  let draft = draft0
+function fitWebsiteHistory(state: WebsiteEditorState): boolean {
+  const fits = () => new TextEncoder().encode(JSON.stringify(state)).length <= 1_500_000
+  while (!fits() && state.versions.length > 1) state.versions.pop()
+  return fits()
+}
+
+export async function saveWebsiteDraft(host: string, expectedRevision: number, draft: WebsiteSnapshot, publish = false, scheduledAt?: string | null): Promise<{ ok: true; state: WebsiteEditorState } | { ok: false; error: string; conflict?: boolean }> {
   if (!Number.isSafeInteger(expectedRevision) || expectedRevision < 0 || !validWebsiteSnapshot(draft)) return { ok: false, error: 'This draft could not be saved. Check its pages and try again.' }
   const auth = await authorizeWebsiteEditor(host)
   if (!auth) return { ok: false, error: 'Your editing session ended. Reopen the builder to sign in.' }
   if (typeof publish !== 'boolean' || (scheduledAt !== undefined && publish) || (scheduledAt != null && (typeof scheduledAt !== 'string' || !Number.isFinite(Date.parse(scheduledAt)) || Date.parse(scheduledAt) <= Date.now()))) return { ok: false, error: 'Choose a future date and time for publishing.' }
+  // A practice sandbox is preview only, from here as from Settings (LIVE-3782, LIVE-4649). Its drafts still save.
+  if (publish || scheduledAt) {
+    const { sandboxRefusal } = await import('@/lib/spaces/sandbox-guard')
+    const sandbox = await sandboxRefusal(auth.space.id)
+    if (sandbox) return { ok: false, error: sandbox }
+  }
   if (scheduledAt) {
     // A scheduled publish goes live without this session, and the live theme is written at publish time here.
     const { MEGA_THEMES } = await import('@/lib/theme/mega-theme')
@@ -27,9 +38,6 @@ export async function saveWebsiteDraft(host: string, expectedRevision: number, d
   const existing = readWebsiteEditor(auth.preferences)
   const current = existing ?? { v: 1 as const, revision: 0, draft, published: null, versions: [] }
   if (current.revision !== expectedRevision) return { ok: false, conflict: true, error: 'Someone saved a newer draft. Reload before continuing; your changes have not been overwritten.' }
-  // ONE ABOUT: publishing the website makes its typed home About the Space's own intro (share-about.ts).
-  const shared = publish ? shareWebsiteAbout(draft) : { body: null, snapshot: draft }
-  if (shared.body != null) draft = shared.snapshot
   const person = await readSiteAdminAuthor(auth.profileId)
   const authorName = person?.name.slice(0, 100) || 'You'
   const privateDraft = { ...draft, pages: draft.pages.map((page) => {
@@ -44,66 +52,78 @@ export async function saveWebsiteDraft(host: string, expectedRevision: number, d
       }
     }) }
   }) }
-  const next = nextWebsiteState(current, privateDraft, publish, authorName, new Date().toISOString(), scheduledAt === null ? null : scheduledAt ? new Date(scheduledAt).toISOString() : undefined)
-  // Bound the complete retained history, not only the incoming document.
-  while (new TextEncoder().encode(JSON.stringify(next)).length > 1_500_000 && next.versions.length > 1) next.versions.pop()
-  if (new TextEncoder().encode(JSON.stringify(next)).length > 1_500_000) return { ok: false, error: 'This website is too large to save. Reduce its section count and try again.' }
-  // RPC is deliberately service-only. It writes the full state to space_private_state and a
-  // comment-free published stub onto spaces.preferences (SCAN-827).
-  const rpc = auth.db as unknown as { rpc: (name: string, args: Record<string, unknown>) => Promise<{ data: boolean | null; error: unknown }> }
-  const result = await rpc.rpc('save_website_editor', { p_space_id: auth.space.id, p_expected_revision: expectedRevision, p_state: next, p_publish: publish })
-  if (result.error) return { ok: false, error: 'Could not save your website. Try again.' }
-  if (!result.data) return { ok: false, conflict: true, error: 'Someone saved a newer draft. Reload before continuing.' }
-  if (shared.body != null) {
-    // Untyped scoped write of the Space's own intro (the column is not in the generated types). The gate is
-    // authorizeWebsiteEditor above, the same one that just let this publish through.
-    const spaces = auth.db as unknown as { from: (t: string) => { update: (v: Record<string, unknown>) => { eq: (c: string, val: string) => Promise<{ error: unknown }> } } }
-    const { error } = await spaces.from('spaces').update({ about: shared.body }).eq('id', auth.space.id)
-    if (error) return { ok: false, error: 'Your website published, but its About could not be saved to your Space. Publish again.' }
+  // Typed About text becomes the shared intro only in the same transaction as the published pages.
+  const shared = publish ? shareWebsiteAbout(privateDraft) : { body: null, snapshot: privateDraft }
+  const next = nextWebsiteState(current, shared.snapshot, publish, authorName, new Date().toISOString(), scheduledAt === null ? null : scheduledAt ? new Date(scheduledAt).toISOString() : undefined)
+  if (!fitWebsiteHistory(next)) return { ok: false, error: 'This website is too large to save. Reduce its section count and try again.' }
+
+  const args = { p_space_id: auth.space.id, p_expected_revision: expectedRevision, p_state: next }
+  const effects = publish ? await publishDraftStyle(auth, draft, shared.body) : null
+  if (effects && !effects.ok) return effects
+  // Never fall back to separate writes on an older database. The single transaction
+  // protects the prior private revision and public pages even if the last write fails.
+  type Write = { data: boolean | null; error: { code?: string } | null }
+  const rpc = auth.db as unknown as { rpc: (name: string, args: Record<string, unknown>) => Promise<Write> }
+  let result: Write
+  try {
+    result = effects
+      ? await rpc.rpc('publish_website_editor', { ...args, p_effects: effects.value })
+      : await rpc.rpc('save_website_editor', { ...args, p_publish: false })
+  } catch {
+    return { ok: false, error: 'The connection dropped. Your changes are still here. Check the website before trying again.' }
   }
-  if (publish) {
-    // THEME DRAFTS: picking a theme in the editor changes the draft only. Publishing is when the site wears it.
-    const styled = await publishDraftStyle(auth, draft)
-    if (!styled.ok) return { ok: false, error: styled.error }
-    // ONE ACCENT (owner, 2026-11-05): the accent picked for the website becomes the Space's accent, so the Space page,
-    // the emails and a themed Spotlight (lib/spotlight/space-accent.ts) wear the same colour. A token or "theme accent"
-    // pick leaves the Space's own colour as it is.
-    const picked = resolveWebsiteBrand(draft, {}).accent?.trim()
-    if (picked && /^#[0-9a-f]{6}$/i.test(picked)) {
-      const spaces = auth.db as unknown as { from: (t: string) => { update: (v: Record<string, unknown>) => { eq: (c: string, val: string) => Promise<{ error: unknown }> } } }
-      const { error } = await spaces.from('spaces').update({ brand_accent: picked }).eq('id', auth.space.id)
-      if (error) return { ok: false, error: 'Your website published, but its accent could not be saved to your Space. Publish again.' }
-    }
-    refreshSite(auth.space.slug)
-  }
+  if (result.error?.code === 'FQ409') return { ok: false, conflict: true, error: 'The site style changed. Reload the draft before publishing again.' }
+  if (result.error) return { ok: false, error: publish ? 'Could not confirm publication. Your edits are still here. Check the website and try again.' : 'Could not save your website. Try again.' }
+  if (result.data !== true) return { ok: false, conflict: true, error: 'Someone saved a newer draft. Reload before continuing.' }
+  if (publish) refreshSite(auth.space.slug)
   return { ok: true, state: next }
 }
 
-/** Make the live site wear the theme and global styles of the draft that was just published. The pages are already
- *  saved; a theme the site already wears needs no write. A theme change goes through the one apply (applyMegaTheme),
- *  so the website, email and Space page font set follow it exactly as they do from the Wizard. */
-async function publishDraftStyle(auth: NonNullable<Awaited<ReturnType<typeof authorizeWebsiteEditor>>>, draft: WebsiteSnapshot): Promise<{ ok: true } | { ok: false; error: string }> {
-  const [{ MEGA_THEMES }, { readSiteStyle, withSiteStyle }, { draftLook, draftDials }] = await Promise.all([import('@/lib/theme/mega-theme'), import('@/lib/theme/site-style'), import('./theme-drafts')])
-  const site = MEGA_THEMES.find((m) => m.editor === draft.theme)?.site
-  if (!site) return { ok: true }
-  const prefs = auth.preferences && typeof auth.preferences === 'object' && !Array.isArray(auth.preferences) ? (auth.preferences as Record<string, unknown>) : {}
-  let base: unknown = prefs
-  if (site !== readSiteStyle(prefs).theme) {
-    const { applyMegaTheme, planMegaTheme } = await import('@/lib/theme/apply-mega-theme')
-    const applied = await applyMegaTheme(auth.space.id, site)
-    if (!applied.ok) return { ok: false, error: 'Your website published, but its theme could not be switched. Publish again.' }
-    base = planMegaTheme(prefs, site)
+/** Build the same style patch as the theme wizard, without writing anything until
+ * the editor revision is locked. Only the server can select the Space and style keys. */
+async function publishDraftStyle(
+  auth: NonNullable<Awaited<ReturnType<typeof authorizeWebsiteEditor>>>,
+  draft: WebsiteSnapshot,
+  intro: string | null,
+) {
+  const [{ MEGA_THEMES }, { mayWearTheme, readSiteStyle, withSiteStyle }, { draftLook, draftDials }] = await Promise.all([
+    import('@/lib/theme/mega-theme'), import('@/lib/theme/site-style'), import('./theme-drafts'),
+  ])
+  const prefs = auth.preferences && typeof auth.preferences === 'object' && !Array.isArray(auth.preferences)
+    ? auth.preferences as Record<string, unknown> : {}
+  const expected = { theme: prefs.theme ?? null, siteStyle: prefs.siteStyle ?? null, megaTheme: prefs.megaTheme ?? null }
+  const theme = MEGA_THEMES.find(item => item.editor === draft.theme)
+  if (!theme?.site) return { ok: false as const, error: 'This theme cannot be published yet. Choose another theme.' }
+  const current = readSiteStyle(prefs).theme
+  const switched = theme.site !== current
+  let base = prefs
+  let defaultAccent: string | null = null
+  if (switched) {
+    const { soldThemesFor } = await import('@/lib/theme/exclusives')
+    const sold = await soldThemesFor(auth.space.id)
+    if (!sold) return { ok: false as const, error: 'Could not check the theme. Keep your edits and try Publish again.' }
+    if (!mayWearTheme(theme.site, auth.space.slug, current, sold))
+      return { ok: false as const, error: 'This theme is unavailable for this Space. Choose another theme.' }
+    const { planMegaTheme, megaThemeSurfaces } = await import('@/lib/theme/apply-mega-theme')
+    base = planMegaTheme(prefs, theme.id)
+    defaultAccent = megaThemeSurfaces(theme.id).spacePage.accent
   }
   const look = draftLook(draft.look)
   const dials = draftDials(draft.look)
   const stored = readSiteStyle(base)
-  if (!look || (JSON.stringify(look) === JSON.stringify(stored.look) && JSON.stringify(dials ?? null) === JSON.stringify(stored.dials ?? null))) return { ok: true }
-  const next = withSiteStyle(base, { look: look as ReturnType<typeof readSiteStyle>['look'], dials })
-  // KEY-SCOPED (SCAN-833): the style owns exactly `theme` and `siteStyle`; every other key stays as stored.
-  const db = auth.db as unknown as { rpc: (fn: string, args: Record<string, unknown>) => Promise<{ data: unknown; error: unknown }> }
-  const result = await db.rpc('set_space_preferences', { p_space_id: auth.space.id, p_patch: { theme: next.theme ?? null, siteStyle: next.siteStyle ?? null } })
-  if (result.error || result.data !== true) return { ok: false, error: 'Your website published, but its styles could not be saved. Publish again.' }
-  return { ok: true }
+  const changed = look && (JSON.stringify(look) !== JSON.stringify(stored.look) || JSON.stringify(dials ?? null) !== JSON.stringify(stored.dials ?? null))
+  const next = changed ? withSiteStyle(base, { look: look as typeof stored.look, dials }) : base
+  const picked = resolveWebsiteBrand(draft, {}).accent?.trim()
+  return { ok: true as const, value: {
+    expected,
+    style: {
+      ...(switched ? { megaTheme: next.megaTheme ?? null } : {}),
+      ...(switched || changed ? { theme: next.theme ?? null, siteStyle: next.siteStyle ?? null } : {}),
+    },
+    ...(intro != null ? { about: intro } : {}),
+    ...(picked && /^#[0-9a-f]{6}$/i.test(picked) ? { accent: picked } : {}),
+    ...(defaultAccent && /^#[0-9a-f]{6}$/i.test(defaultAccent) ? { defaultAccent } : {}),
+  } }
 }
 
 /** Legacy action name retained for callers; the response contains reviewed coaching IDs only. */

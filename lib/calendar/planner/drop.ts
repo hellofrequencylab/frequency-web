@@ -273,7 +273,7 @@ export interface WriteDeps {
 }
 
 /** Runs one write. Resolves to the error sentence, or null when it saved. A thrown call is an error too. */
-export async function runWrite(call: WriteCall, deps: WriteDeps): Promise<string | null> {
+export async function runWrite(call: WriteCall, deps: WriteDeps, onRevision?: (revision: string) => void): Promise<string | null> {
   try {
     const res =
       call.type === 'entry'
@@ -281,7 +281,12 @@ export async function runWrite(call: WriteCall, deps: WriteDeps): Promise<string
         : call.type === 'occurrence'
           ? await deps.saveOccurrence(call.entryId, call.day, call.input)
           : await deps.moveTodo(call.id, call.due, call.startMin)
-    return 'error' in res ? res.error : null
+    if ('error' in res) return res.error
+    const data = res.data
+    if (call.type === 'entry' && data && typeof data === 'object' && 'revision' in data && typeof data.revision === 'string') {
+      onRevision?.(data.revision)
+    }
+    return null
   } catch {
     return 'Something went wrong. Try again.'
   }

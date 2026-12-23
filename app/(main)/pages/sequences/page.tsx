@@ -35,6 +35,8 @@ import { Button } from '@/components/ui/button'
 import { UnderlineTabs } from '@/components/ui/underline-tabs'
 import { DefaultFunnelTab } from './_default/default-funnel-tab'
 
+export const metadata = { title: 'Sequences' }
+
 // Funnels (ADR-068 → ADR-162 → ADR-1090): the one library for the whole sign-up
 // front door. The FIRST entry is Funnel 1 — the current LIVE default (stored slug beta-default),
 // what /join runs with no ?seq, edited on this page's Default Funnel tab (?tab=default; it was its

@@ -1,0 +1,24 @@
+{
+  "id": "LIVE-4647",
+  "title": "The last step of joining can be tried again",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "app/join/(induction)/complete/finalizer.tsx",
+    "ref": "Found in the six-area audit, 2026-12-22."
+  },
+  "detail": "After the email link, a dropped connection left a new member on a page that said it was taking them back and never did, and a failed save sent them to the start with their photo gone. A handle somebody else took in the meantime refused the account with nowhere to pick another. The page now keeps the answers and the photo and offers Try again, and a taken handle gets a number the member can change. Also here: a long-standing member with no finished flag had their handle replaced and their bio and photo blanked; they are now merged, and a profile that cannot be read stops the save.",
+  "verify": {
+    "kind": "grep-present",
+    "pattern": "export async function withFreeHandle",
+    "paths": [
+      "app/join/(induction)/free-handle.ts"
+    ],
+    "evidence": "Absent before. app/join/(induction)/complete/finalizer.test.tsx.",
+    "checked": "2026-12-22"
+  },
+  "closed": "2026-12-22",
+  "wave": "W7"
+}

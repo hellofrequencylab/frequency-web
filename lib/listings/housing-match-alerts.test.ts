@@ -195,6 +195,21 @@ describe('sendHousingMatchAlerts — claim, then send, once per pair', () => {
     expect((toSeeker.email as { subject: string }).subject).toBe('New roommate match: Maya')
   })
 
+  it('a new room is announced to the seekers who fit it, once, and opens the room', async () => {
+    const { deps, routed } = fakeDeps()
+    const rooms = readings({
+      rooms: [
+        { profileId: 'a', listingId: 'l9', score: 0.7, city: 'Asheville' },
+        { profileId: 'b', listingId: 'l9', score: 0.4, city: 'Asheville' },
+      ],
+    })
+    await sendHousingMatchAlerts(rooms, deps)
+    await sendHousingMatchAlerts(rooms, deps)
+    expect(routed.map((r) => r.profileId)).toEqual(['a'])
+    expect(routed[0].ctx).toMatchObject({ url: '/housing/l9', body: 'Maya listed a room in Asheville that fits what you are looking for.' })
+    expect((routed[0].ctx.email as { subject: string }).subject).toBe('A new room lines up with your search')
+  })
+
   it('a second save with the same matches routes nothing: the pair was claimed', async () => {
     const { deps, routed } = fakeDeps()
     await sendHousingMatchAlerts(strong, deps)

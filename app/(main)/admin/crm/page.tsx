@@ -7,6 +7,8 @@ import { CrmHealthStatRow } from '@/components/widgets/crm/cockpit-stats'
 import { ImportContactsButton } from '@/components/crm/import/import-contacts-button'
 import { CockpitMemberViewer } from './cockpit-member-viewer'
 
+export const metadata = { title: 'People and messages · Admin' }
+
 // RESONANCE CRM — the single-page master-detail home (ADR-459 · owner spec). Pick a member on the left
 // and EVERYTHING about them shows inline on the right: a compact profile (identity + all contact info +
 // roles), the compose surface, and an expandable full profile (scores, engagement rollup, what they

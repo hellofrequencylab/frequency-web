@@ -10,6 +10,7 @@
 // draft-first popup ("New email", a row's "Open"), and "Draft with Vera" stays the always-visible door to the guided
 // generator. Voice canon: no em dashes.
 
+import { askConfirm } from '@/lib/ui/ask'
 import { useCallback, useEffect, useRef, useState, useTransition } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
@@ -132,10 +133,10 @@ export function MarketingWorkspace({
     }
   }, [openCampaignId])
 
-  function handleDelete(id: string) {
+  async function handleDelete(id: string) {
     const target = campaigns.find((c) => c.id === id)
     const label = target?.name.trim() || 'this untitled draft'
-    if (!window.confirm(`Delete ${label}? This cannot be undone.`)) return
+    if (!(await askConfirm(`Delete ${label}? This cannot be undone.`))) return
     setError(null)
     setDeletingId(id)
     startTransition(async () => {

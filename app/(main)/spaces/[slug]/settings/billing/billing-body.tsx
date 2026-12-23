@@ -1,3 +1,5 @@
+import { calculatorPath, catalogPath, planPreview, previewCta } from '@/lib/apps/local-pricing'
+import { previewOffer } from '@/lib/apps/preview-copy'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { getCallerProfile } from '@/lib/auth'
 import { getVisibleSpaceBySlug } from '@/lib/spaces/store'
@@ -10,12 +12,16 @@ import { MemberPricingBox } from '@/components/pricing/member-pricing-box'
 import { loadPricingBoxData, loadPersonalContext, loadSellable } from '@/lib/pricing/member-pricing-load'
 import { asSpacePlan, SPACE_PLAN_LABEL } from '@/lib/pricing/plans'
 import { TierChip } from '@/components/pricing/tier-chip'
+import { spacePlanEndedUnpaid, UNPAID_PLAN_REFUSAL } from '@/lib/billing/unpaid-plan'
 import { activeAgreementForSpace, type AgreementMethod } from '@/lib/billing/manual-agreements'
 import { formatAgreementRate } from '@/lib/billing/manual-agreement-dates'
 import { getSpaceVerification } from '@/lib/spaces/nonprofit-verification'
 import { readCompleteSpaceEarnings } from '@/lib/commerce/orders'
 import { NetworkReceipt } from './network-receipt'
 import { ManageSubscriptionButton } from './manage-subscription'
+import { PlanMixChange } from './plan-mix-change'
+import { readSpacePlanMix } from '@/lib/billing/space-plan-mix-change'
+import { viaStripe } from '@/lib/billing/via-stripe'
 import { spaceBillingInterval } from '@/lib/billing/space-plan-checkout'
 import { loadExtraSpaceQuote } from '@/lib/collective/extra-space-billing'
 import { loadMemberSpaceManagement } from '@/lib/collective/member-spaces-store'
@@ -115,6 +121,11 @@ export async function BillingBody({ slug, initialPlan, initialPeriod }: { slug: 
   // checkout. The portal button needs a Stripe customer: a comped plan has none and would only ever error.
   const billsThroughStripe = Boolean(planRow?.stripe_subscription_id)
   const hasStripeCustomer = Boolean(planRow?.stripe_customer_id)
+  // A free Space that still has a subscription is one Stripe gave up collecting (LIVE-4673): say how to get it back.
+  const endedUnpaid = currentPlan === 'free' && billsThroughStripe && (await spacePlanEndedUnpaid(space.id))
+  // Only the owner, only on a paid mix, and nothing at all (no Stripe call) while plan mixes are off.
+  const mix = caps.isOwner && !staffViewing && billsThroughStripe
+    ? await viaStripe('spaces/billing readSpacePlanMix', () => readSpacePlanMix(space.id)) : null
 
 
   // The old "you'd have saved $X on Business" nudge is RETIRED (ADR-811): it applied the take-rate delta
@@ -132,6 +143,7 @@ export async function BillingBody({ slug, initialPlan, initialPeriod }: { slug: 
           <p className="eyebrow text-subtle">Current plan</p>
           <p className="mt-1.5"><TierChip tier={currentPlan} size="lg" /></p>
           {hasInheritedBusiness && <p className="mt-2 text-body-sm text-muted">Business tools are included through the Network this Space belongs to. It keeps its own free plan.</p>}
+          {endedUnpaid && <p role="status" className="mt-2 text-body-sm text-text">{UNPAID_PLAN_REFUSAL} Nothing you made was deleted.</p>}
         </div>
 
         {memberSpaces && <MemberSpaceEditor parentId={space.id} management={memberSpaces} quote={extraSpaceQuote} />}
@@ -177,6 +189,14 @@ export async function BillingBody({ slug, initialPlan, initialPeriod }: { slug: 
         {/* THE PRICING BOX: where this Space sits among the three plans (Network one click down), and the one
             place to compare, buy or change a plan. A free Space buys inline; a Space that already pays changes plan in the Stripe
             portal, so a second checkout can never bill it twice. Staff preview and non-owners see it read-only. */}
+        {planPreview ? <div className="rounded-card border border-border p-5">
+          <p>{previewOffer}</p>
+          <p className="mt-3 text-meta">Estimates only. Your current agreement stays in place.</p>
+          <div className="mt-3 flex gap-4 font-semibold text-primary-strong underline">
+            <Link href={calculatorPath}>{previewCta}</Link>
+            <Link href={catalogPath}>App catalog</Link>
+          </div>
+        </div> : <>
         <MemberPricingBox
           data={pricingData}
           focus="space"
@@ -220,9 +240,13 @@ export async function BillingBody({ slug, initialPlan, initialPeriod }: { slug: 
           </Link>
         </p>
 
+        </>}
+
         {/* The honest receipt (Phase 5, ADR-811 §A): the real dollars the network sourced, proving promise
             #4. Renders nothing until there is network-sourced business, so it never brags about zero. */}
         <>{earnings ? <NetworkReceipt earnings={earnings} /> : <p role="status" className="text-meta text-muted">Revenue is unavailable or incomplete. Try again before reviewing your receipt.</p>}</>
+
+        {mix && 'value' in mix && mix.value && <PlanMixChange slug={space.slug} mix={mix.value} />}
 
         {/* Already paying: the self-serve subscription control. Opens the Stripe billing portal (payment
             method, plan change/cancel). Owner action; hidden in staff

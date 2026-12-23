@@ -926,8 +926,8 @@ function CardQuickPanel({
       quick.onChanged()
     })
   }
-  const remove = () => {
-    const asked = askDeleteProject(Boolean(quick.dealByPlan[card.id]))
+  const remove = async () => {
+    const asked = await askDeleteProject(Boolean(quick.dealByPlan[card.id]))
     if (!asked) return
     run(() => deleteSpacePlan(quick.slug, card.id, asked.withDeal), onDone)
   }

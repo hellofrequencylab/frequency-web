@@ -1,0 +1,24 @@
+{
+    "id": "LIVE-4699",
+    "title": "The review step stops warning about words you typed yourself",
+    "lane": "live",
+    "priority": "P2",
+    "size": "S",
+    "status": "done",
+    "source": {
+        "file": "components/studio/commerce/commerce-spark.tsx",
+        "ref": "App walk-through on a full local database, 2026-12-22."
+    },
+    "detail": "Posting a listing, product or service by hand ended on a page that marked every line Needs a look, showed stored words like offer and active, and offered mood settings for a writer nobody asked for. The photo pencil opened a text box whose Save did nothing. The step now shows plain lines, names choices properly and sends photos to the step that edits them.",
+    "verify": {
+        "kind": "grep-present",
+        "pattern": "opensElsewhere=",
+        "paths": [
+            "components/studio/commerce/commerce-spark.tsx"
+        ],
+        "evidence": "Absent before. spark-review.test.tsx covers each of the four.",
+        "checked": "2026-12-22"
+    },
+    "closed": "2026-12-22",
+    "wave": "W7"
+}

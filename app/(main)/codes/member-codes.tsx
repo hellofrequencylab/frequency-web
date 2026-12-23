@@ -11,6 +11,7 @@ import type { QrStyle } from '@/lib/qr/style'
 import type { MemberCodePurpose } from '@/lib/qr/member-codes'
 import type { QrStudioConfig } from '@/lib/elements/qr-studio-config'
 import { Button } from '@/components/ui/button'
+import { CodeTools } from '@/modules/qr/client'
 
 export interface MemberCodeCard {
   id: string
@@ -25,7 +26,7 @@ export interface MemberCodeCard {
 
 const META: Record<MemberCodePurpose, { blurb: string; Icon: typeof Users }> = {
   connect: {
-    blurb: 'Your one personal code. Others scan it to land on your profile and connect. Anyone who joins Frequency after scanning is credited to you.',
+    blurb: 'Share this code to invite people to Frequency. Signups through your link can credit you.',
     Icon: UserPlus,
   },
   referral: {
@@ -129,7 +130,7 @@ function CodeCard({
       <p className="mt-3 text-meta text-muted">{blurb}</p>
       <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-meta text-muted">
         <span>
-          <span className="font-semibold text-text">{card.scans}</span> scan{card.scans === 1 ? '' : 's'}
+          <span className="font-semibold text-text">{card.scans}</span> open{card.scans === 1 ? '' : 's'}
         </span>
         {extra && <span>· {extra}</span>}
       </div>
@@ -171,6 +172,8 @@ function CodeCard({
           <Palette className="w-3 h-3" /> {editing ? 'Close' : 'Customize'}
         </Button>
       </div>
+
+      <CodeTools codeId={card.id} />
 
       {editing && (
         <div className="mt-3">

@@ -7,13 +7,15 @@
 import Link from 'next/link'
 import type { ReactNode } from 'react'
 import { Inbox, Lock, Paperclip, UserCheck } from 'lucide-react'
+import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/empty-state'
+import { Input } from '@/components/ui/field'
 import type { ActionResult } from '@/lib/action-result'
 import { ConversationComposer } from './conversation-composer'
 import { FollowUpButton } from './follow-up-button'
 import { ArchiveButton } from './archive-button'
 import { ConversationTriage, type TriageAgent } from './conversation-triage'
-import { LiveChatBridge } from './live-chat-bridge'
+import { LiveChatBridge, type LiveChatActions } from './live-chat-bridge'
 import { ResizableReader, ThreadResizeHandle } from './thread-resize'
 import {
   STATUS_LABELS,
@@ -34,6 +36,7 @@ import type {
 
 /** The injectable action set — the operator inbox uses the defaults; the leader inbox passes its own. */
 export interface WorkspaceActions {
+  draftScope?: string
   sendAction?: (input: { conversationId: string; body: string; isInternal?: boolean }) => Promise<ActionResult>
   draftAction?: (conversationId: string) => Promise<ActionResult<{ draft: string }>>
   /** BOOK-022: open booking times for the reply box. Only a Space inbox passes it. */
@@ -47,6 +50,8 @@ export interface WorkspaceActions {
   }) => Promise<ActionResult>
   summarizeAction?: (conversationId: string) => Promise<ActionResult<{ summary: string }>>
   aiTriageAction?: (conversationId: string) => Promise<ActionResult<{ priority: string; reason: string }>>
+  /** Site messages. A Space inbox must pass its own; without it the panel uses the staff-only pair. */
+  liveChat?: LiveChatActions
 }
 
 const SCOPES: { key: ConversationScope; label: string }[] = [
@@ -100,9 +105,16 @@ export function ConversationWorkspace({
   showScopes = true,
   readOnly = false,
   view,
+  source,
+  visitorQuestions = false,
   showStatusFilters = true,
   turnLabels = false,
   archivable = false,
+  followUp,
+  findable = false,
+  find,
+  page = 1,
+  hasOlder = false,
 }: {
   rows: ConversationListRow[]
   thread: ConversationThread | null
@@ -119,14 +131,26 @@ export function ConversationWorkspace({
   readOnly?: boolean
   /** The platform inbox's list view (`sent` = sends nobody answered), carried on every in-workspace link. */
   view?: string
+  /** Showing only the questions visitors sent through Concierge. Carried on every in-workspace link. */
+  source?: 'concierge'
+  /** Offer that filter: this Space has Concierge on its contact page. */
+  visitorQuestions?: boolean
   /** Hide the status chips (the platform inbox filters with its own tiles instead). */
   showStatusFilters?: boolean
   /** Label each row by whose turn it is (Your turn / Their turn / Done) instead of the ticket status. */
   turnLabels?: boolean
   /** Show Archive / Restore in the reader (archive = the closed status; a new message reopens it). */
   archivable?: boolean
+  /** A Space supplies its own authorized action. Only the platform inbox uses the staff action. */
+  followUp?: ReactNode
+  /** Offer a find box over every thread, not only the ones on screen. */
+  findable?: boolean
+  find?: string
+  /** Which page of threads is showing, newest first, and whether older ones follow. */
+  page?: number
+  hasOlder?: boolean
 }) {
-  const baseParams = { view, scope, status, id: thread?.id }
+  const baseParams = { view, source, scope, status, find, page: page > 1 ? String(page) : undefined, id: thread?.id }
 
   return (
     <div className="space-y-3">
@@ -137,7 +161,7 @@ export function ConversationWorkspace({
           SCOPES.map((s) => (
             <Link
               key={s.key}
-              href={hrefWith(basePath, { view, status }, { scope: s.key })}
+              href={hrefWith(basePath, { view, source, status, find }, { scope: s.key })}
               className={`rounded-control px-2.5 py-1 text-meta font-semibold transition-colors ${
                 scope === s.key ? 'bg-primary text-on-primary' : 'border border-border text-muted hover:bg-surface-elevated'
               }`}
@@ -148,7 +172,7 @@ export function ConversationWorkspace({
         {showScopes && showStatusFilters && <span className="mx-1 h-4 w-px bg-border" aria-hidden />}
         {showStatusFilters && (
         <Link
-          href={hrefWith(basePath, { view, scope }, { status: undefined })}
+          href={hrefWith(basePath, { view, source, scope, find }, { status: undefined })}
           className={`rounded-control px-2.5 py-1 text-meta font-semibold transition-colors ${
             !status ? 'bg-surface-elevated text-text' : 'text-muted hover:bg-surface-elevated'
           }`}
@@ -159,7 +183,7 @@ export function ConversationWorkspace({
         {showStatusFilters && (['open', 'waiting', 'resolved'] as const).map((st) => (
           <Link
             key={st}
-            href={hrefWith(basePath, { view, scope }, { status: st })}
+            href={hrefWith(basePath, { view, source, scope, find }, { status: st })}
             className={`rounded-control px-2.5 py-1 text-meta font-semibold transition-colors ${
               status === st ? 'bg-surface-elevated text-text' : 'text-muted hover:bg-surface-elevated'
             }`}
@@ -167,15 +191,39 @@ export function ConversationWorkspace({
             {STATUS_LABELS[st]}
           </Link>
         ))}
+        {(visitorQuestions || source) && (
+          <Link
+            href={hrefWith(basePath, { view, scope, status, find }, { source: source ? undefined : 'concierge' })}
+            aria-current={source ? 'true' : undefined}
+            className={`rounded-control px-2.5 py-1 text-meta font-semibold transition-colors ${
+              source ? 'bg-surface-elevated text-text' : 'text-muted hover:bg-surface-elevated'
+            }`}
+          >
+            Visitor questions
+          </Link>
+        )}
         </div>
       )}
 
-      {rows.length === 0 ? (
+      {findable && (
+        <form action={basePath} role="search" className="flex flex-wrap items-center gap-2">
+          {Object.entries({ view, source, scope, status }).map(([k, v]) => v && <input key={k} type="hidden" name={k} value={v} />)}
+          <Input type="search" name="find" defaultValue={find} maxLength={80} aria-label="Find a conversation" placeholder="Name, email or subject" className="!w-64 max-w-full" />
+          <Button type="submit" variant="secondary" size="sm">Find</Button>
+          {find && <Link href={hrefWith(basePath, { view, source, scope, status }, {})} className="text-meta text-muted underline">Clear</Link>}
+        </form>
+      )}
+
+      {rows.length === 0 && !thread ? (
         <EmptyState
           icon={Inbox}
-          title={view === 'sent' ? 'Every send has an answer' : view === 'waiting' ? 'You are all caught up' : view === 'archived' ? 'Nothing archived' : 'No conversations here'}
+          title={find ? 'No conversations match' : source ? 'No visitor questions here' : view === 'sent' ? 'Every send has an answer' : view === 'waiting' ? 'You are all caught up' : view === 'archived' ? 'Nothing archived' : 'No conversations here'}
           description={
-            view === 'sent'
+            find
+              ? 'Try part of a name, an email address or a word from the subject.'
+              : source
+              ? 'When a visitor asks something your published answers do not cover, it lands here with the Space owner assigned.'
+              : view === 'sent'
               ? 'Emails nobody has replied to yet wait here.'
               : view === 'waiting'
                 ? 'Nobody is waiting on a reply from you. When someone writes, they show up here.'
@@ -225,11 +273,20 @@ export function ConversationWorkspace({
                 </li>
               )
             })}
+            {(page > 1 || hasOlder) && (
+              <li className="flex justify-between gap-2 px-3 py-2 text-meta font-semibold text-primary">
+                {page > 1 ? <Link href={hrefWith(basePath, baseParams, { page: page > 2 ? String(page - 1) : undefined })}>Newer</Link> : <span />}
+                {hasOlder && <Link href={hrefWith(basePath, baseParams, { page: String(page + 1) })}>Older</Link>}
+              </li>
+            )}
           </ul>
 
           {/* Reader pane. */}
           {thread ? (
             <ThreadReader
+              key={thread.id}
+              followUp={followUp}
+              staffFollowUp={basePath === '/admin/crm/conversations'}
               thread={thread}
               agents={agents}
               actions={actions}
@@ -261,6 +318,8 @@ function ThreadReader({
   readOnly,
   chatToken,
   archiveAfterHref = null,
+  followUp,
+  staffFollowUp,
 }: {
   thread: ConversationThread
   agents: TriageAgent[]
@@ -268,6 +327,8 @@ function ThreadReader({
   readOnly?: boolean
   /** When set, the reader shows Archive / Restore and lands here afterwards. */
   archiveAfterHref?: string | null
+  followUp?: ReactNode
+  staffFollowUp: boolean
   /** For a live in-app chat: the capability token to join the visitor's Broadcast channel. */
   chatToken?: string | null
 }) {
@@ -275,7 +336,9 @@ function ThreadReader({
   // list + typing + live composer). Read-only previewers still get the static transcript.
   const liveChat = thread.channel === 'in_app' && !readOnly && !!chatToken
   return (
-    <ResizableReader className="flex min-h-[60vh] flex-col overflow-hidden rounded-control border border-border bg-surface lg:min-h-0">
+    // The reader is never shorter than its open panels: a fixed height squeezed Follow up to one line and cut
+    // Send off (LIVE-4724). Only the message list gives way, down to its own basis, and it scrolls.
+    <ResizableReader className="flex min-h-[60vh] flex-col overflow-hidden rounded-control border border-border bg-surface lg:min-h-fit">
       <div className="flex items-start justify-between gap-2 border-b border-border p-3">
         <div className="min-w-0">
           <p className="truncate text-body-sm font-medium text-text">{thread.counterpartName || 'Unknown'}</p>
@@ -287,7 +350,7 @@ function ThreadReader({
         <div className="flex shrink-0 items-center gap-2">
           {/* Ported from the retired flat inbox (ADR-820): one tap files a follow-up task on the
               contact behind this thread. Only when a CRM contact is attached and the viewer can act. */}
-          {thread.contactId && !readOnly && (
+          {staffFollowUp && thread.contactId && !readOnly && (
             <FollowUpButton contactId={thread.contactId} contactName={thread.counterpartName} />
           )}
           {archiveAfterHref !== null && !readOnly && (
@@ -302,6 +365,7 @@ function ThreadReader({
         </div>
       </div>
 
+      {!readOnly && followUp}
       <ContextBand thread={thread} />
       <AssignmentHistory thread={thread} />
 
@@ -317,7 +381,7 @@ function ThreadReader({
             summarizeAction={actions.summarizeAction}
             aiTriageAction={actions.aiTriageAction}
           />
-          <LiveChatBridge chatRef={thread.ref} token={chatToken!} />
+          <LiveChatBridge chatRef={thread.ref} token={chatToken!} conversationId={thread.id} space={actions.liveChat} />
           {/* The same pull handle ThreadStatic gets: drag (or arrow-key) the live chat taller too. */}
           <ThreadResizeHandle />
         </>
@@ -408,9 +472,13 @@ function ThreadStatic({
   actions: WorkspaceActions
   readOnly?: boolean
 }) {
+  const sourceMessageId = thread.messages.findLast(m => !m.isInternal && m.direction === 'inbound')?.id
   return (
     <>
-      <div className="min-h-0 flex-1 space-y-2.5 overflow-y-auto p-3">
+      <div className="min-h-0 flex-1 space-y-2.5 overflow-y-auto p-3 lg:basis-32">
+        {thread.earlierHidden && (
+          <p className="text-center text-2xs text-muted">Showing the latest {thread.messages.length} messages. Older ones are still saved.</p>
+        )}
         {thread.messages.length === 0 && <p className="text-body-sm text-muted">No messages yet.</p>}
         {thread.messages.map((m) =>
           m.isInternal ? (
@@ -444,10 +512,14 @@ function ThreadStatic({
             triageAction={actions.triageAction}
             summarizeAction={actions.summarizeAction}
             aiTriageAction={actions.aiTriageAction}
+            sourceMessageId={sourceMessageId}
           />
           <ConversationComposer
+            draftScope={actions.draftScope}
+            sourceMessageId={sourceMessageId}
             conversationId={thread.id}
             counterpartName={thread.counterpartName}
+            faqReference={thread.faqReference}
             sendAction={actions.sendAction}
             draftAction={actions.draftAction}
             offerTimesAction={actions.offerTimesAction}
@@ -541,10 +613,11 @@ function MessageBubble({ message: m }: { message: ConversationThreadMessage }) {
   }
 
   return (
-    <div className={`flex flex-col gap-0.5 ${outbound ? 'items-end' : 'items-start'}`}>
+    <div id={`relay-message-${m.id}`} className={`flex flex-col gap-0.5 ${outbound ? 'items-end' : 'items-start'}`}>
       {bubble}
       <p className="px-1 text-3xs text-muted">
         {m.authorName} · {channelLabel(m.channel)} · {when(m.occurredAt)}
+        {m.answerSource && <span> · Used your answer to “{m.answerSource}”</span>}
         {delivery && (
           <span className={deliveryTone}> · {delivery}</span>
         )}

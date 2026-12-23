@@ -12,6 +12,7 @@ import { getVisibleSpaceBySlug } from '@/lib/spaces/store'
 import { resolveSpaceManageAccess, getSpaceCapabilities } from '@/lib/spaces/entitlements'
 import { spaceFunctionAccess } from '@/lib/spaces/functions'
 import { listRecordingsForSpace } from '@/lib/airwaves/recordings'
+import { browseOnlyRecording } from '@/lib/airwaves/types'
 import { listShowsForSpace, getAssetMeta } from '@/lib/airwaves/shows'
 import { listAttachedRecordings } from '@/lib/airwaves/attach-actions'
 import { RecordingEngagement } from '@/components/airwaves/recording-engagement'
@@ -64,8 +65,11 @@ export default async function AirwavesConsolePage({
     )
   }
 
-  const recordings = await listRecordingsForSpace(space.id)
   const canEdit = caps.canEditProfile
+  // An editor manages every field. Anyone else on this page browses: their list carries titles only,
+  // and each player asks the playback rule for the rest (transcript, chapters, the file).
+  const everyRecording = await listRecordingsForSpace(space.id)
+  const recordings = canEdit ? everyRecording : everyRecording.map(browseOnlyRecording)
   const spaceAttachments = canEdit ? await listAttachedRecordings('space', space.id) : []
 
   // Airwaves P3 — the space's Shows (podcast feeds) for the owner-only Shows tab, plus each Show's
@@ -110,7 +114,7 @@ export default async function AirwavesConsolePage({
           : 'The audio and video recordings shared in this space.'
       }
       width="wide"
-      back={canEdit ? { href: `/spaces/${slug}/manage`, label: 'Manage' } : undefined}
+      back={canEdit ? { href: `/spaces/${slug}/manage`, label: 'Manage' } : { href: `/spaces/${slug}`, label: brandName }}
     >
       <AirwavesConsole
         slug={slug}

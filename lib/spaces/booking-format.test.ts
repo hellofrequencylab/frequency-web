@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { groupSlotsByDay, monthWeeks, openMonthRange } from '@/lib/spaces/booking-format'
+import { groupSlotsByDay, monthWeeks, openMonthRange, timezoneLabel } from '@/lib/spaces/booking-format'
 import type { OpenSlot } from '@/lib/spaces/booking'
 
 const slot = (startsAt: string): OpenSlot => ({ startsAt, slotMinutes: 30 })
@@ -33,4 +33,9 @@ describe('BOOK-013 month grid helpers', () => {
     expect(feb[0].slice(0, 2)).toEqual([null, '2027-02-01'])
     expect(feb.flat().filter(Boolean).at(-1)).toBe('2027-02-28')
   })
+})
+
+it('labels the appointment on its own side of the daylight saving boundary', () => {
+  expect(timezoneLabel('America/Los_Angeles', '2027-03-14T09:59:00Z')).toBe('PST')
+  expect(timezoneLabel('America/Los_Angeles', '2027-03-14T10:00:00Z')).toBe('PDT')
 })

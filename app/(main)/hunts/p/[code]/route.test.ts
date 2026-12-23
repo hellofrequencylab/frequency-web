@@ -172,6 +172,12 @@ describe('Hunt placement scan', () => {
     expect(response.headers.get('Location')).toBe(`${origin}${landingPath}?claim=held`)
   })
 
+  // Path B Hunts rehearsal: a venue that left, or a Trail past its dates, lands on its own answer.
+  it.each(['venue_not_active', 'outside_window', 'hunt_not_live', 'mission_closed'])('lands a %s answer on the closed message, never a credit', async (result) => {
+    claimAsPlayer.mockResolvedValue({ ok: true, result, replayed: false })
+    expect((await confirm()).headers.get('Location')).toBe(`${origin}${landingPath}?claim=${result === 'venue_not_active' ? 'place_closed' : 'trail_closed'}`)
+  })
+
   it.each(['assurance_too_low', 'stale_progress', 'version_superseded'])('lands a %s answer from the database as unavailable', async (result) => {
     claimAsPlayer.mockResolvedValue({ ok: true, result, replayed: false })
     expect((await confirm()).headers.get('Location')).toBe(`${origin}${landingPath}?claim=unavailable`)

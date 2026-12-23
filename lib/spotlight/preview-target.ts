@@ -13,9 +13,17 @@ export interface PreviewLink {
 
 /** Compare two link addresses the way a reader would: no scheme case, no trailing slash, no `www.`. */
 export function sameLinkUrl(a: string, b: string): boolean {
-  const norm = (u: string) =>
-    u.trim().toLowerCase().replace(/^https?:\/\//, '').replace(/^www\./, '').replace(/\/+$/, '')
-  return !!a && !!b && norm(a) === norm(b)
+  // Paths, invite codes and query values can be case sensitive. Fold only the host.
+  const norm = (u: string) => {
+    const raw = u.trim().replace(/^https?:\/\//i, '')
+    const parts = /^([^/?#]+)(\/[^?#]*)?([?#].*)?$/.exec(raw)
+    if (!parts) return raw
+    const [, host, path = '', suffix = ''] = parts
+    if (host.includes(':') && !/^.+:\d+$/.test(host)) return raw
+    return host.toLowerCase().replace(/^www\./, '') + path.replace(/\/+$/, '') + suffix
+  }
+  const target = norm(a)
+  return !!target && target === norm(b)
 }
 
 /** Every owner link on the page, in reading order: each placed Links block's items, with the block's node id. */

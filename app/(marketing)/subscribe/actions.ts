@@ -25,7 +25,7 @@ const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/
 // flips consent; consent moves only through the HMAC confirm link mailed to that same address.
 export async function requestSubscribe(input: { email: string; name?: string }): Promise<OptinResult> {
   const email = (input.email || '').trim().toLowerCase()
-  const name = (input.name || '').trim() || null
+  const name = (input.name || '').trim().slice(0, 80) || null
 
   if (!EMAIL_RE.test(email)) {
     return { ok: false, error: 'Please enter a valid email address.' }

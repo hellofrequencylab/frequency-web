@@ -57,6 +57,44 @@ describe('projectForPlayer', () => {
   })
 })
 
+// Owner decision, 21 December 2026: when a partner venue withdraws, the Trail stays finishable.
+describe('projectForPlayer when a venue has left', () => {
+  const two = { ...draft, stops: stops.slice(0, 2) }
+  const without = (...closed: string[]) => {
+    const g = draftToGraph(two)
+    return { ...base, content: publishRows(two).missions, graph: { ...g, missions: g.missions.map((m) => ({ ...m, placements: [{ placement_key: `p-${m.mission_key}`, venue: `v-${m.mission_key}`, ...(closed.includes(m.mission_key) ? { closed: true } : {}) }] })) } }
+  }
+  it('reads open while every venue is in', () => {
+    const p = projectForPlayer({ ...without(), credits: [] })
+    expect(p.route).toBe('open')
+    expect(p.progress).toEqual({ done: 0, total: 2, finished: false })
+  })
+  it('says the route is shorter, keeps the next stop playable and finishes on the stop that is left', () => {
+    const before = projectForPlayer({ ...without('stop-2'), credits: [] })
+    expect(before.route).toBe('shortened')
+    expect(before.nextKey).toBe('stop-1')
+    expect(before.stops[1]).toMatchObject({ key: 'stop-2', position: 2, state: 'closed', placeClosed: true })
+    expect(before.stops[1]).not.toHaveProperty('place')
+    const after = projectForPlayer({ ...without('stop-2'), credits: [{ mission_key: 'stop-1' }] })
+    expect(after.progress).toEqual({ done: 1, total: 2, finished: true })
+    expect(after.route).toBe('shortened')
+    expect(JSON.stringify(after)).not.toContain('Place 2')
+  })
+  it('shows a visited stop as visited after its venue left, with its place', () => {
+    const p = projectForPlayer({ ...without('stop-1'), credits: [{ mission_key: 'stop-1' }] })
+    expect(p.stops[0]).toMatchObject({ state: 'credited', place: 'Place 1' })
+    expect(p.route).toBe('open')
+    expect(p.nextKey).toBe('stop-2')
+  })
+  it('reads ended when no stop is left: nothing to confirm, the progress kept, not finished', () => {
+    const p = projectForPlayer({ ...without('stop-1', 'stop-2'), credits: [{ mission_key: 'stop-1' }] })
+    expect(p.route).toBe('ended')
+    expect(p.progress).toEqual({ done: 1, total: 2, finished: false })
+    expect(p.nextKey).toBeNull()
+    expect(p.canClaim).toBe(false)
+  })
+})
+
 describe('visitedPins (FH-016T)', () => {
   // A hostile source: it hands back a point for every stop, visited or not.
   const everyPoint = [1, 2, 3].map((n) => ({ missionKey: `stop-${n}`, lat: 33 + n / 100, lng: -117 - n / 100, approximate: n === 1 }))

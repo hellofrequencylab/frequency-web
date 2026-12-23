@@ -1,0 +1,24 @@
+{
+    "id": "LIVE-4788",
+    "title": "Edit profile repeats its labels and names overlay choices that are not there",
+    "lane": "live",
+    "priority": "P3",
+    "size": "S",
+    "status": "done",
+    "source": {
+        "file": "app/(main)/settings/profile/profile-form.tsx",
+        "ref": "App walk-through on a full local database, 2026-12-22."
+    },
+    "detail": "Header image and Photo each printed their label twice, the overlay help said Shadow and Fade while the buttons say Shade and Blend, the form touched the card above, and the setup cards were pink. Six labels also used British spelling.",
+    "verify": {
+        "kind": "grep-present",
+        "pattern": "Shade darkens it so text on top is easy to read",
+        "paths": [
+            "app/(main)/settings/profile/profile-form.tsx"
+        ],
+        "evidence": "Walked in Chrome on port 3000, 2026-12-22.",
+        "checked": "2026-12-22"
+    },
+    "closed": "2026-12-22",
+    "wave": "W7"
+}

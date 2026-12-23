@@ -1,5 +1,4 @@
 import 'server-only'
-import { VISIBLE_LOCATION_COLUMNS, withVisibleLocation } from '@/lib/events/visible-location'
 import { cache } from 'react'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { getCircleActivePractice, type Practice } from '@/lib/practices'
@@ -13,6 +12,7 @@ import {
   type SeriesFields,
 } from '@/lib/events/series'
 import {
+  CIRCLE_EVENT_COLUMNS,
   circleEventScopeFilter,
   circleEventVisibilities,
   selectUpcomingForCircle,
@@ -85,7 +85,7 @@ export const loadCircleUpcomingEvents = cache(
       const { data } = await admin
         .from('events')
         .select(
-          `id, title, slug, location, ${VISIBLE_LOCATION_COLUMNS}, starts_at, scope_id, scope_type, scope_circle_id, ${SERIES_COLUMNS}`,
+          `${CIRCLE_EVENT_COLUMNS}, ${SERIES_COLUMNS}`,
         )
         // Belongs to THIS Circle: created for it (scope_id) or placed on it (scope_circle_id).
         // Both are equality matches on this circle's own uuid, so the shared sentinel scope_id
@@ -100,7 +100,7 @@ export const loadCircleUpcomingEvents = cache(
         .order('starts_at', { ascending: true })
         .limit(fetchLimit)
 
-      const rows = ((data ?? []) as unknown as (CircleEventRow & SeriesFields)[]).map(withVisibleLocation)
+      const rows = (data ?? []) as unknown as (CircleEventRow & SeriesFields)[]
       const collapsed = collapseSeriesRows(rows, {
         upcomingFrom: floor,
         perSeries: TEASER_CARDS_PER_SERIES,

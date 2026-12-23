@@ -32,7 +32,7 @@ export function FocusTemplate({
   width = 'default',
   divider = true,
   adminBar,
-  accent = false,
+  accent = true,
   children,
 }: {
   eyebrow?: React.ReactNode
@@ -47,8 +47,8 @@ export function FocusTemplate({
   divider?: boolean
   /** Forwarded to PageHeading: false drops the operator Settings bar on a compose surface. */
   adminBar?: boolean
-  /** Forwarded to PageHeading. Off by default: a Focus page is usually a form, whose title stays plain.
-   *  A Focus page that is a member's own hub (Your codes, My card) turns it on. */
+  /** Forwarded to PageHeading. On by default, so a form page's title reads like every other member page's
+   *  (owner, 2026-12-22: one design across every surface). One-word titles stay plain either way. */
   accent?: boolean
   children: React.ReactNode
 }) {

@@ -2,8 +2,8 @@
 
 import { useEffect, useState, useTransition } from 'react'
 import { usePathname } from 'next/navigation'
-import { Check } from 'lucide-react'
-import { getEventPeopleData, approveEventRsvp, type EventPeopleData } from '@/app/(main)/events/admin-actions'
+import { Check, X } from 'lucide-react'
+import { getEventPeopleData, approveEventRsvp, declineEventRsvp, type EventPeopleData } from '@/app/(main)/events/admin-actions'
 import { ProgressTrack } from '@/components/ui/progress-track'
 import { Button } from '@/components/ui/button'
 import { useEntityRailRead } from './entity-rail-data'
@@ -23,7 +23,7 @@ export function EventPeopleModule() {
 
   const [data, setData] = useState<EventPeopleData | null>(null)
   const [loading, setLoading] = useState(true)
-  const [approved, setApproved] = useState<Set<string>>(new Set())
+  const [answered, setAnswered] = useState<Set<string>>(new Set())
   const [error, setError] = useState<string | null>(null)
   const [pending, startTransition] = useTransition()
 
@@ -57,20 +57,20 @@ export function EventPeopleModule() {
 
   // Tracked by RSVP row rather than profile: a guest request has no profile id, so a
   // profile-keyed optimistic set would collapse every guest into one `null` entry.
-  function handleApprove(rsvpId: string) {
+  function answer(rsvpId: string, action: typeof approveEventRsvp) {
     if (!data || pending) return
     startTransition(async () => {
-      const res = await approveEventRsvp(data!.eventId, slug!, rsvpId)
+      const res = await action(data!.eventId, slug!, rsvpId)
       if ('error' in res) {
         setError(res.error)
       } else {
         setError(null)
-        setApproved((prev) => new Set(prev).add(rsvpId))
+        setAnswered((prev) => new Set(prev).add(rsvpId))
       }
     })
   }
 
-  const stillPending = data.pending.filter((p) => !approved.has(p.rsvpId))
+  const stillPending = data.pending.filter((p) => !answered.has(p.rsvpId))
 
   return (
     <div className="@container space-y-6">
@@ -124,15 +124,21 @@ export function EventPeopleModule() {
                     {p.displayName}
                     {p.handle && <span className="text-subtle"> @{p.handle}</span>}
                   </span>
-                  <Button
-                    type="button"
-                    size="sm"
-                    onClick={() => handleApprove(p.rsvpId)}
-                    disabled={pending}
-                    className="shrink-0"
-                  >
-                    <Check className="h-3.5 w-3.5" /> Approve
-                  </Button>
+                  <span className="flex shrink-0 gap-2">
+                    <Button type="button" size="sm" onClick={() => answer(p.rsvpId, approveEventRsvp)} disabled={pending}>
+                      <Check className="h-3.5 w-3.5" /> Approve
+                    </Button>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="secondary"
+                      aria-label={`Decline ${p.displayName}`}
+                      onClick={() => answer(p.rsvpId, declineEventRsvp)}
+                      disabled={pending}
+                    >
+                      <X className="h-3.5 w-3.5" /> Decline
+                    </Button>
+                  </span>
                 </li>
               ))}
             </ul>

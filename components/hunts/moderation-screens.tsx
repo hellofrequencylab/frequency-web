@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { FocusTemplate } from '@/components/templates/focus-template'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -34,10 +35,12 @@ export function HuntPlayerSafety({ banner, reportSlug }: { banner: ReturnType<ty
 }
 
 /** `canAct` shows the pause, resume and close controls; the route sets it only when the caller was authorized. */
-export async function HuntModerationScreen({ scope, reader, canAct = false }: {
+export async function HuntModerationScreen({ scope, reader, canAct = false, listing = null }: {
   scope: HuntModerationScope | null
   reader: HuntModerationReader
   canAct?: boolean
+  /** LIVE-4806: the public list, for Frequency staff only. */
+  listing?: ReactNode
 }) {
   if (!huntSwitchOn('authoring')) return null
 
@@ -53,12 +56,14 @@ export async function HuntModerationScreen({ scope, reader, canAct = false }: {
   return (
     <FocusTemplate
       eyebrow="Frequency Hunts"
+      back={{ href: '/apps', label: 'My apps' }}
       title="Trail moderation"
       description="Review safety reports for Trails you manage."
       width="xl"
       adminBar={false}
     >
-      {!authorized ? (
+      {listing}
+      {!authorized ? listing ? null : (
         <EmptyState variant="permission" title="Access required" description="You need permission to review these Trails." />
       ) : !queue ? (
         <EmptyState variant="error" title="Reports unavailable" description="Try again in a moment." />

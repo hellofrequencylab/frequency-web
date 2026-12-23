@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { buildJourneyTree, type BlockRow } from './tree'
+import { buildJourneyTree, stepTitle, type BlockRow } from './tree'
 
 // A small program: Phase 1 (Module A: 2 lessons) · Phase 2 (1 loose lesson).
 const blocks: BlockRow[] = [
@@ -59,5 +59,14 @@ describe('journey tree read-model (ADR-252)', () => {
     expect(t.phases).toHaveLength(1)
     expect(t.lessonOrder).toEqual(['a', 'b'])
     expect(t.percent).toBe(50)
+  })
+})
+
+describe('stepTitle', () => {
+  it('names a step after its practice when it has no title of its own', () => {
+    expect(stepTitle(null, { title: 'Morning Stillness' })).toBe('Morning Stillness')
+    expect(stepTitle('  ', { title: 'Morning Stillness' })).toBe('Morning Stillness')
+    expect(stepTitle('Sit first', { title: 'Morning Stillness' })).toBe('Sit first')
+    expect(stepTitle(null, null)).toBeNull()
   })
 })

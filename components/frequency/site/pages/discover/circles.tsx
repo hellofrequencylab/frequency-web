@@ -11,6 +11,7 @@
 // head count under SMALL_COUNT_FLOOR, no "Forming" badge, and no story about Circles dividing when
 // they fill. A Circle's own page mentions meeting times only by pointing at the listing.
 
+import { aboutBesideName } from '@/lib/circles/about-line'
 import Link from 'next/link'
 import type { PublicCircle } from '@/lib/discover'
 import type { CircleKind } from '@/lib/circles/kind'
@@ -102,7 +103,7 @@ function circleGrid(circles: PublicCircle[], label: string, next?: Map<string, s
           kicker={c.channel_name}
           tags={[c.type === 'online' && 'Online']}
           title={c.name}
-          body={c.about}
+          body={aboutBesideName(c.name, c.about)}
           meta={[
             next?.get(c.id) ? `Next: ${next.get(c.id)}` : null,
             c.member_count >= SMALL_COUNT_FLOOR ? count(c.member_count, 'member', 'members') : 'Just getting started',

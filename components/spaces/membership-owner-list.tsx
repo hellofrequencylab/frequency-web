@@ -1,5 +1,7 @@
+import { grantsSpaceBenefit } from '@/lib/spaces/membership-benefit-status'
 import { Users } from 'lucide-react'
 import { listSpaceMemberships } from '@/lib/spaces/memberships'
+import { offeredMembershipIds } from '@/lib/spaces/membership-places'
 import { EmptyState } from '@/components/ui/empty-state'
 import { MembershipCancelButton } from '@/components/spaces/membership-cancel-button'
 import { MembershipPromoteButton } from '@/components/spaces/membership-promote-button'
@@ -13,6 +15,7 @@ import { isPastDueSpaceMembership, spacePastDueOwnerLabel } from '@/lib/spaces/m
 
 export async function MembershipOwnerList({ spaceId }: { spaceId: string }) {
   const members = await listSpaceMemberships(spaceId)
+  const offered = members.some((m) => m.status === 'waitlist') ? await offeredMembershipIds({ spaceId }) : new Set<string>()
 
   if (members.length === 0) {
     return (
@@ -39,12 +42,12 @@ export async function MembershipOwnerList({ spaceId }: { spaceId: string }) {
               {m.memberName}
               {m.status === 'waitlist' && (
                 <span className="rounded-pill bg-surface-elevated px-1.5 py-0.5 text-2xs font-medium text-muted">
-                  Waitlist
+                  {offered.has(m.id) ? 'Place offered, not paid yet' : 'Waitlist'}
                 </span>
               )}
               {isPastDueSpaceMembership(m.paymentStatus) && (
                 <span className="rounded-pill bg-warning-bg px-1.5 py-0.5 text-2xs font-medium text-warning">
-                  {spacePastDueOwnerLabel()}
+                  {spacePastDueOwnerLabel()}{grantsSpaceBenefit(m.status) && ' · Benefits active'}
                 </span>
               )}
             </p>
@@ -56,7 +59,7 @@ export async function MembershipOwnerList({ spaceId }: { spaceId: string }) {
             </p>
           </div>
           <span className="flex shrink-0 items-center gap-2">
-            {m.status === 'waitlist' && <MembershipPromoteButton membershipId={m.id} />}
+            {m.status === 'waitlist' && !offered.has(m.id) && <MembershipPromoteButton membershipId={m.id} />}
             <MembershipCancelButton membershipId={m.id} />
           </span>
         </li>

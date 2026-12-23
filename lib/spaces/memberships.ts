@@ -43,6 +43,7 @@ import { cache } from 'react'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { getMyProfileId, getCallerProfile } from '@/lib/auth'
 import { getSpaceById } from '@/lib/spaces/store'
+import { grantsSpaceBenefit } from './membership-benefit-status'
 import { getSpaceCapabilities } from '@/lib/spaces/entitlements'
 import { spaceFunctionAccess } from '@/lib/spaces/functions'
 import { isJanitor } from '@/lib/core/roles'
@@ -60,6 +61,9 @@ import {
   type PastDueSpaceMembership,
 } from '@/lib/spaces/membership-dunning'
 import { resolveSharedMembership } from '@/lib/collective/shared-membership'
+import { readInBatches } from '@/lib/supabase/read-in-batches'
+import { takenPlaces } from '@/lib/spaces/membership-places'
+import { notifyMembershipChange } from '@/lib/notifications/membership-notice'
 
 // ── Types ─────────────────────────────────────────────────────────────────────────────────────
 
@@ -108,7 +112,7 @@ export interface SpaceMembership {
 
 /** The viewer's OWN open membership (or null), for the join surface to show their current tier.
  *  `status` distinguishes a live membership from a waitlist spot (ADR-824). */
-interface MyMembership {
+export interface MyMembership {
   id: string
   tierId: string
   tierName: string
@@ -396,7 +400,7 @@ async function readOpenMemberships(spaceId: string): Promise<MembershipRow[]> {
         .order('id')
         .range(from, from + MEMBERSHIP_PAGE - 1)
       if (error || !data) return []
-      out.push(...data)
+      out.push(...data.filter((row) => grantsSpaceBenefit(row.status) || row.status === 'waitlist'))
       if (data.length < MEMBERSHIP_PAGE) break
     }
     return out
@@ -412,13 +416,13 @@ async function readMyOpenMembership(
   profileId: string,
 ): Promise<MembershipRow | null> {
   try {
-    const { data } = await membershipsTable()
+    const { data, error } = await membershipsTable()
       .select(MEMBERSHIP_COLS)
       .eq('space_id', spaceId)
       .eq('member_profile_id', profileId)
       .in('status', ['active', 'waitlist'])
       .maybeSingle()
-    return data
+    return !error && data && (grantsSpaceBenefit(data.status) || data.status === 'waitlist') ? data : null
   } catch {
     return null
   }
@@ -436,16 +440,28 @@ export async function countActiveMembersByTier(spaceId: string): Promise<Map<str
   return out
 }
 
-/** Batch-read display names for a set of profile ids (service-role; FAIL-SAFE to an empty map). */
+/** Whether every place on a tier is taken, counting paid website guests and places offered to people waiting. Falls
+ *  back to the plain active count when those cannot be read. */
+async function tierIsFull(spaceId: string, tierId: string, capacity: number): Promise<boolean> {
+  const taken = (await takenPlaces(spaceId, tierId)) ?? (await countActiveMembersByTier(spaceId)).get(tierId) ?? 0
+  return taken >= capacity
+}
+
+const isPaidTier = (tier: MembershipTier) => tier.priceCents > 0 || (tier.annualPriceCents ?? 0) > 0
+
+/** What the roster shows for someone whose name could not be read, so a failed read never passes for a member with no
+ *  name set. */
+export const NAME_NOT_LOADED = 'Name not loaded'
+
+/** Read display names for a set of profile ids, in batches (service-role). Someone with no name reads 'A member'; one
+ *  whose batch failed reads NAME_NOT_LOADED, and the rest of the roster still has its names. */
 async function readMemberNames(ids: string[]): Promise<Map<string, string>> {
   const out = new Map<string, string>()
-  if (ids.length === 0) return out
-  try {
-    const { data } = await createAdminClient().from('profiles').select('id, display_name').in('id', ids)
-    for (const p of data ?? []) out.set(p.id, p.display_name?.trim() || 'A member')
-  } catch {
-    // fall through to the empty map (callers default to 'A member')
-  }
+  const { rows, failed } = await readInBatches(ids, (batch) =>
+    createAdminClient().from('profiles').select('id, display_name').in('id', batch),
+  )
+  for (const p of rows) out.set(p.id, p.display_name?.trim() || 'A member')
+  for (const id of failed) out.set(id, NAME_NOT_LOADED)
   return out
 }
 
@@ -472,7 +488,7 @@ export async function setMembershipTiers(
   const space = await getSpaceById(spaceId)
   if (!space) return fail('Space not found.')
 
-  const caps = await getSpaceCapabilities(space, profileId)
+  const caps = await getSpaceCapabilities(space, profileId, { freshMembership: true })
   if (!caps.canEditProfile)
     return fail('You do not have permission to set membership tiers for this space.')
   // PER-SPACE FUNCTION GATE (per-space-roles Phase 2, defense in depth) — see lib/spaces/booking.ts.
@@ -590,7 +606,7 @@ export async function listAllMembershipTiers(spaceId: string): Promise<Membershi
   const caller = await getCallerProfile()
   const space = await getSpaceById(spaceId)
   if (!space) return []
-  const caps = await getSpaceCapabilities(space, caller?.id ?? null)
+  const caps = await getSpaceCapabilities(space, caller?.id ?? null, { freshMembership: true })
   if (!caps.canEditProfile && !isJanitor(caller?.webRole)) return []
   return readTiers(spaceId, false)
 }
@@ -605,6 +621,17 @@ export async function listAllMembershipTiers(spaceId: string): Promise<Membershi
 export async function getMyMembership(spaceId: string): Promise<MyMembership | null> {
   const profileId = await getMyProfileId()
   if (!profileId) return null
+  return getMembershipOf(spaceId, profileId)
+}
+
+/**
+ * The same read for a NAMED person. getMyMembership is this with the signed-in person, and is what
+ * a request should call. Use this form only where the profile id comes from the server's own records
+ * (a scheduled job, or a reader handed the member it reads for); never pass an id from a request.
+ * FAIL-SAFE to null.
+ */
+export async function getMembershipOf(spaceId: string, profileId: string): Promise<MyMembership | null> {
+  if (!spaceId || !profileId) return null
   try {
     const row = await readMyOpenMembership(spaceId, profileId)
     if (!row) {
@@ -720,9 +747,12 @@ export async function joinTier(
   // webhook). The join card used to make that call in the browser alone, so calling this action
   // directly handed anyone a paid tier, its linked Circle and its member benefits for free. While
   // billing is off (the beta), the display-only join stays as designed.
+  // The one thing it may do is add someone to the waitlist of a FULL paid tier: that is not a membership, carries no
+  // benefits and costs nothing. They pay when a place is offered (promoteMembership).
+  const full = tier.capacity != null && (await tierIsFull(spaceId, tierId, tier.capacity))
   const paidTier = tier.priceCents > 0 || (tier.annualPriceCents ?? 0) > 0
   if (paidTier && (await billingLive())) {
-    return fail('This tier takes payment. Use the Join button to pay and join.')
+    if (!full) return fail('This tier takes payment. Use the Join button to pay and join.')
   }
 
   // Already in? (A fast pre-check for a friendly message; the unique index is the real guard.)
@@ -738,14 +768,8 @@ export async function joinTier(
   // CAPACITY (ADR-824): a full tier takes a waitlist join when the owner turned that on, else it
   // closes with an honest message. The count is a pre-check; the insert below is the racy edge and
   // a rare over-join is corrected by the owner (promote/cancel), never a crash.
-  let waitlisted = false
-  if (tier.capacity != null) {
-    const counts = await countActiveMembersByTier(spaceId)
-    if ((counts.get(tierId) ?? 0) >= tier.capacity) {
-      if (!tier.waitlist) return fail('This tier is full.')
-      waitlisted = true
-    }
-  }
+  if (full && !tier.waitlist) return fail('This tier is full.')
+  const waitlisted = full
 
   // What this membership is actually paying (ADR-1374). Resolved from the TIER, never taken on the
   // caller's word, so the column can be trusted by anything that reads it later.
@@ -821,8 +845,11 @@ export async function joinTier(
  * cancelling someone else's membership). Re-checks capacity so a promotion can't overfill the tier;
  * stamps started_at to the promotion moment (that's when the membership actually starts) and fires
  * the member.joined automation exactly like a direct join. Fail-closed on permission.
+ *
+ * A PAID TIER IS NEVER ACTIVATED HERE while billing is live. The place is OFFERED instead ({ offered: true }): it is
+ * held against the member limit, the member is told, and they become a member when they pay through the normal join.
  */
-export async function promoteMembership(membershipId: string): Promise<ActionResult> {
+export async function promoteMembership(membershipId: string): Promise<ActionResult<{ offered: boolean }>> {
   const profileId = await getMyProfileId()
   if (!profileId) return fail('Sign in.')
 
@@ -841,17 +868,17 @@ export async function promoteMembership(membershipId: string): Promise<ActionRes
 
   const space = await getSpaceById(row.space_id)
   if (!space) return fail('Space not found.')
-  const caps = await getSpaceCapabilities(space, profileId)
+  const caps = await getSpaceCapabilities(space, profileId, { freshMembership: true })
   if (!caps.isAdmin) return fail('You do not have permission to promote members here.')
 
   // Capacity re-check: promoting must not overfill (the spot may have refilled since).
   const tiers = await readTiers(row.space_id, false)
   const tier = tiers.find((t) => t.id === row.tier_id)
-  if (tier?.capacity != null) {
-    const counts = await countActiveMembersByTier(row.space_id)
-    if ((counts.get(row.tier_id) ?? 0) >= tier.capacity) {
-      return fail('This tier is full. Open a spot (or raise the capacity) first.')
-    }
+  // Without the tier there is no telling whether it is a paid one, so nobody is let in on a guess.
+  if (!tier) return fail('We could not read the tier this person is waiting for, so nothing has changed. Refresh and try again.')
+  if (isPaidTier(tier) && (await billingLive())) return offerPlace(row, tier, space, profileId)
+  if (tier.capacity != null && (await tierIsFull(row.space_id, row.tier_id, tier.capacity))) {
+    return fail('This tier is full. Open a spot (or raise the capacity) first.')
   }
 
   try {
@@ -886,13 +913,84 @@ export async function promoteMembership(membershipId: string): Promise<ActionRes
     spaceOwnerProfileId: space.ownerProfileId,
     memberProfileId,
     channel: 'event',
-    summary: `Joined membership: ${tier?.name ?? 'Member'} (from the waitlist)`,
+    summary: `Joined membership: ${tier.name} (from the waitlist)`,
     idempotencyKey: `member_promote:${membershipId}`,
     metadata: { kind: 'membership_promote', tierId: row.tier_id },
     // Scope spine (ADR-827): first-class membership scope (the tier), dual-written.
     scope: row.tier_id ? { kind: 'membership', id: row.tier_id } : null,
   })
-  return ok()
+  return ok({ offered: false })
+}
+
+/** Hold a place on a paid tier for someone on its waitlist, and tell them it is open. Never makes them a member.
+ *  Two admins can offer the last place to two people at once, so the places are counted again after the write and an
+ *  offer that does not fit is taken back before anyone is told. */
+async function offerPlace(
+  row: MembershipRow,
+  tier: MembershipTier,
+  space: { slug: string; name: string; brandName?: string | null },
+  actorId: string,
+): Promise<ActionResult<{ offered: boolean }>> {
+  const FULL = 'This tier is full. Open a spot (or raise the capacity) first.'
+  const taken = tier.capacity == null ? 0 : await takenPlaces(row.space_id, row.tier_id, row.member_profile_id)
+  if (taken === null) return fail('We could not count the places on this tier. Try again.')
+  if (tier.capacity != null && taken >= tier.capacity) return fail(FULL)
+
+  const stamp = new Date().toISOString()
+  try {
+    const { data, error } = await membershipsTable()
+      .update({ place_offered_at: stamp })
+      .eq('id', row.id)
+      .eq('status', 'waitlist')
+      .is('place_offered_at', null)
+      .select('id')
+    if (error) return fail('Could not offer the place. Try again.')
+    if (!data?.length) return fail('This person already has a place waiting. They join as soon as they pay.')
+  } catch {
+    return fail('Could not offer the place. Try again.')
+  }
+
+  if (tier.capacity != null) {
+    const after = await takenPlaces(row.space_id, row.tier_id)
+    if (after === null || after > tier.capacity) {
+      const undo = await membershipsTable()
+        .update({ place_offered_at: null })
+        .eq('id', row.id)
+        .eq('status', 'waitlist')
+        .eq('place_offered_at', stamp)
+      if (undo.error) console.error('[promoteMembership] could not take back an offer that did not fit', undo.error)
+      return fail(after === null ? 'We could not count the places on this tier. Try again.' : FULL)
+    }
+  }
+
+  await notifyMembershipChange('place_open', {
+    recipientId: row.member_profile_id,
+    actorId,
+    spaceId: row.space_id,
+    spaceSlug: space.slug,
+    spaceName: space.brandName?.trim() || space.name,
+    tierName: tier.name,
+  })
+  return ok({ offered: true })
+}
+
+/** Cancel a subscription and say whether it is really over. A cancel whose answer was lost, or one that
+ *  was already cancelled, errors at Stripe; the re-read settles which it was. */
+async function subscriptionStopped(subscriptionId: string): Promise<boolean> {
+  if (!stripe) return false
+  try {
+    await stripe.subscriptions.cancel(subscriptionId)
+    return true
+  } catch (err) {
+    console.error('[cancelMembership] stripe subscription cancel failed', err)
+  }
+  try {
+    const { status } = await stripe.subscriptions.retrieve(subscriptionId)
+    return status === 'canceled' || status === 'incomplete_expired'
+  } catch (err) {
+    // Stripe has no such subscription, so there is nothing left to bill.
+    return (err as { code?: string } | null)?.code === 'resource_missing'
+  }
 }
 
 /**
@@ -925,21 +1023,17 @@ export async function cancelMembership(membershipId: string): Promise<ActionResu
   const space = await getSpaceById(row.space_id)
   let allowed = row.member_profile_id === profileId
   if (!allowed && space) {
-    const caps = await getSpaceCapabilities(space, profileId)
+    const caps = await getSpaceCapabilities(space, profileId, { freshMembership: true })
     allowed = caps.isAdmin
   }
   if (!allowed) return fail('You do not have permission to cancel this membership.')
 
   // BILLING GUARD (ADR-859): stop the Stripe subscription BEFORE the DB flip, immediately (no
-  // period-end grace — the member asked to cancel). Best-effort: a Stripe error logs + continues,
-  // the DB cancel below still stands. The remaining edge (Stripe cancel fails, a later webhook
-  // re-asserts active) is documented in the ADR; without this call that edge was the NORM.
-  if (row.stripe_subscription_id && stripe) {
-    try {
-      await stripe.subscriptions.cancel(row.stripe_subscription_id)
-    } catch (err) {
-      console.error('[cancelMembership] stripe subscription cancel failed', err)
-    }
+  // period-end grace: the member asked to cancel). If Stripe cannot confirm it stopped, NOTHING
+  // changes here and the caller is told to try again. Marking the membership cancelled anyway left
+  // the member paying for a membership the page said was over, until the next renewal re-made it.
+  if (row.stripe_subscription_id && stripe && !(await subscriptionStopped(row.stripe_subscription_id))) {
+    return fail('We could not stop the payments for this membership, so nothing has changed. Try again in a minute.')
   }
 
   try {
@@ -951,15 +1045,27 @@ export async function cancelMembership(membershipId: string): Promise<ActionResu
     return fail('Could not cancel the membership. Try again.')
   }
   // TIER→CIRCLE ACCESS (ADR-859): the membership ended — revoke the rows ITS tier granted (a
-  // self-joined circle row is never touched). Fire-and-forget, matching the join-side automation.
-  void syncTierCircleAccess({
+  // self-joined circle row is never touched). Awaited, so the request cannot end before the access does;
+  // it never throws, and a failed write queues its own retry.
+  await syncTierCircleAccess({
     spaceId: row.space_id,
     profileId: row.member_profile_id,
     tierId: row.tier_id,
     action: 'revoke',
-  }).catch(() => {
-    /* contractually non-throwing; insurance so a revoke error never rejects unhandled */
   })
+  // TELL THE MEMBER when somebody else ended it. Never for their own cancel, and never twice for a row already closed.
+  if (space && row.member_profile_id !== profileId && row.status !== 'cancelled') {
+    const tier = (await readTiers(row.space_id, false)).find((t) => t.id === row.tier_id)
+    await notifyMembershipChange(row.status === 'waitlist' ? 'waitlist_removed' : 'ended', {
+      recipientId: row.member_profile_id,
+      actorId: profileId,
+      spaceId: row.space_id,
+      spaceSlug: space.slug,
+      spaceName: space.brandName?.trim() || space.name,
+      tierName: tier?.name ?? 'Space',
+      paid: Boolean(row.stripe_subscription_id),
+    })
+  }
   // Log the departure onto the member's Space timeline (ADR-796): the comms center records arrivals AND
   // departures, so an operator's "where this person is" read stays true. Keyed to this membership row so
   // it logs exactly once per cancel.
@@ -988,7 +1094,7 @@ export async function listSpaceMemberships(spaceId: string): Promise<SpaceMember
   const caller = await getCallerProfile()
   const space = await getSpaceById(spaceId)
   if (!space) return []
-  const caps = await getSpaceCapabilities(space, caller?.id ?? null)
+  const caps = await getSpaceCapabilities(space, caller?.id ?? null, { freshMembership: true })
   if (!caps.canEditProfile && !isJanitor(caller?.webRole)) return []
 
   try {

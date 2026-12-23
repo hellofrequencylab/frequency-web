@@ -1,0 +1,24 @@
+{
+    "id": "LIVE-4756",
+    "title": "The Vault ledger shows the practice streak in days, not weeks",
+    "lane": "live",
+    "priority": "P2",
+    "size": "S",
+    "status": "done",
+    "source": {
+        "file": "app/(main)/crew/store/ledger/page.tsx",
+        "ref": "App walk-through on a full local database, 2026-12-22."
+    },
+    "detail": "profiles.current_streak counts days in a row, but the tile printed it with a w, so 191 days read as 191 weeks.",
+    "verify": {
+        "kind": "grep-present",
+        "pattern": "Practice streak",
+        "paths": [
+            "app/(main)/crew/store/ledger/page.tsx"
+        ],
+        "evidence": "The column is written by the daily practice streak (migration 20260612030000); the weekly cards below keep wk.",
+        "checked": "2026-12-22"
+    },
+    "closed": "2026-12-22",
+    "wave": "W7"
+}

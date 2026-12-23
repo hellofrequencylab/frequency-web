@@ -234,7 +234,7 @@ export async function loadAnalytics(
   roster: ManageGuest[],
 ): Promise<RosterAnalytics> {
   const capacity = await getCapacityInfo(eventId)
-  const goingGuests = roster.filter((g) => g.status === 'going')
+  const goingGuests = roster.filter((g) => g.status === 'going' && g.approvalStatus !== 'pending')
   const going = goingGuests.length
   const maybe = roster.filter((g) => g.status === 'maybe').length
   const waitlist = roster.filter((g) => g.status === 'waitlist').length
@@ -480,11 +480,15 @@ export async function loadRsvpBreakdown(eventId: string): Promise<RsvpBreakdown>
     total: rows.length,
   }
   for (const r of rows) {
+    // A request is stored as `going` + pending: it counts once, as a request (LIVE-4707).
+    if (r.approval_status === 'pending') {
+      breakdown.pendingApproval += 1
+      continue
+    }
     if (r.status === 'going') breakdown.going += 1
     else if (r.status === 'maybe') breakdown.interested += 1
     else if (r.status === 'waitlist') breakdown.waitlist += 1
     else if (r.status === 'not_going') breakdown.notGoing += 1
-    if (r.approval_status === 'pending') breakdown.pendingApproval += 1
   }
   return breakdown
 }

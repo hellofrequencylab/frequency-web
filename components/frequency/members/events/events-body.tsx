@@ -9,6 +9,7 @@ import { CalendarSubscribe } from '@/components/events/calendar-subscribe'
 import { FqIcon, type FqIconName } from '@/components/frequency/icon'
 import { Input } from '@/components/ui/field'
 import { HOME_TZ, dayInZone } from '@/lib/time/zone'
+import { eventLocationFilter } from '@/lib/events/location-filter'
 import { CATEGORY_OPTIONS } from '@/lib/events/options'
 import { FqClearLink, FqFacetMenu, hrefWith, type Params } from '@/components/frequency/members/shared/kit-tools'
 import { FqEventCard } from './event-card'
@@ -81,7 +82,7 @@ function lightboxParams(params: Params): Record<string, string> {
 
 export function FqEventsBody({
   data,
-  params,
+  params: requested,
 }: {
   data: EventsIndexData
   /** The page's search params, so every control keeps the others when it changes its own. */
@@ -103,6 +104,8 @@ export function FqEventsBody({
     hasHome,
     calendarEvents,
   } = data
+  const location = eventLocationFilter(requested, hasHome)
+  const params: Params = { ...requested, near: location.near, sort: location.sort }
   const view = asView(params.view)
   const today = dayInZone(nowDate, HOME_TZ)
   const base = '/events'
@@ -212,6 +215,16 @@ export function FqEventsBody({
             {content.body ||
               'Paid and free events near you, from community circles and hosts. Search, browse by category, then RSVP or grab a ticket.'}
           </p>
+          {location.needsHome && (
+            <p className="body">
+              Showing all distances.{' '}
+              {myProfileId ? (
+                <Link className="underline" href="/settings/profile">Set your home base to filter nearby events.</Link>
+              ) : (
+                'Search for a city or sign in and set your home base to filter by distance.'
+              )}
+            </p>
+          )}
           {(myProfileId || (content.ctaLabel && content.ctaHref)) && (
             <div className="ev-actions">
               {/* LIVE-2337: a signed-in member's own events are one tap from the top of Events. */}

@@ -24,6 +24,8 @@ import { isJanitor } from '@/lib/core/roles'
 import type { CommunityRole } from '@/lib/core/roles'
 import type { SeasonRank } from '@/lib/season-ranks'
 
+export const metadata = { title: 'Staff dashboard · Admin' }
+
 // Admin home (owner brief — comprehensive exec dashboard): the page is a BIRDS-EYE
 // view of the whole platform, organized by the operator console's sections in the
 // console's order and under its labels (ADR-1746): Overview (Vera's read), Community,

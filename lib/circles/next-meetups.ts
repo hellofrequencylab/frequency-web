@@ -3,6 +3,7 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { HOME_TZ, dayInZone } from '@/lib/time/zone'
 import { seriesUpcomingFloor } from '@/lib/events/series'
 import {
+  CIRCLE_EVENT_COLUMNS,
   circleEventScopeFilter,
   circleEventVisibilities,
   selectUpcomingForCircle,
@@ -38,7 +39,7 @@ export async function loadNextMeetups(circleIds: string[], now: Date = new Date(
       try {
         const { data, error } = await admin
           .from('events')
-          .select('id, title, slug, starts_at, scope_id, scope_type, scope_circle_id')
+          .select(CIRCLE_EVENT_COLUMNS)
           .or(filter)
           .eq('status', 'published')
           .eq('is_cancelled', false)

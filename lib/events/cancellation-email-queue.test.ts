@@ -15,7 +15,7 @@ vi.mock('@/lib/supabase/admin', () => ({ createAdminClient: () => ({
   from: (table: string) => {
     const rows = () => table === 'event_tickets' ? state.tickets : table === 'event_rsvps' ? state.rsvps : []
     const q = {
-      select: () => q, eq: () => q,
+      select: () => q, eq: () => q, in: () => q,
       maybeSingle: async () => ({ data: table === 'events' ? { title: 'Synthetic cancelled event', slug: 'synthetic', starts_at: '2026-10-23T19:00:00Z', time_zone: 'UTC' } : { display_name: 'Synthetic', auth_user_id: 'synthetic-auth' }, error: null }),
       then: (resolve: (value: { data: Record<string, unknown>[]; error: null }) => unknown) => Promise.resolve({ data: rows(), error: null }).then(resolve),
     }

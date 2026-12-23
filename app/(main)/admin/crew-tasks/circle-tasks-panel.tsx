@@ -1,5 +1,6 @@
 'use client'
 
+import { askConfirm } from '@/lib/ui/ask'
 import { formatDateShort } from '@/lib/format-date'
 import { Button, buttonClasses } from '@/components/ui/button'
 // Host flow for circle-task assignment (BUILD-LIST P4.7): create a task scoped
@@ -138,8 +139,8 @@ function CircleTaskRow({ task }: { task: CircleTask }) {
     })
   }
 
-  function handleDelete() {
-    if (!confirm('Remove this circle task?')) return
+  async function handleDelete() {
+    if (!(await askConfirm('Remove this circle task?'))) return
     setError(null)
     startTransition(async () => {
       const res = await deleteCircleTask(task.id)

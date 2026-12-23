@@ -11,7 +11,7 @@ import { Select } from '@/components/ui/select'
 import { RailManifestFields } from '@/components/admin/rail/rail-manifest-fields'
 import { RailManifestRepeat } from '@/components/admin/rail/rail-manifest-repeat'
 import type { RepeatRow } from '@/components/admin/rail/rail-field-value'
-import { isError } from '@/lib/action-result'
+import { fail, isError } from '@/lib/action-result'
 import { PROJECT_CATEGORIES, projectCategory, projectShape } from '@/lib/calendar/plans-place'
 import {
   CLIENT_STAGES,
@@ -554,6 +554,7 @@ export function PlanDrawer({
     setError(null)
     start(async () => {
       const res = await addPlanTodo(slug, plan.id, todoTitle, null, offsetFromForm(todoOffsetDays, todoOffsetDir))
+        .catch(() => fail('We could not confirm that was added. Try again.'))
       if (isError(res)) setError(res.error)
       else {
         setTodoTitle('')
@@ -707,9 +708,9 @@ export function PlanDrawer({
       setProposal(await veraPlanProposal(slug, plan.id))
     })
 
-  function remove() {
+  async function remove() {
     if (!plan) return
-    const asked = askDeleteProject(hasDeal)
+    const asked = await askDeleteProject(hasDeal)
     if (!asked) return
     setError(null)
     start(async () => {

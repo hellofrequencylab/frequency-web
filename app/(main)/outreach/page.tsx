@@ -7,6 +7,8 @@ import { FocusTemplate } from '@/components/templates'
 import { OutreachForm } from './outreach-form'
 import { roleUnlocked } from '@/lib/unlocks'
 
+export const metadata = { title: 'Outreach' }
+
 export const dynamic = 'force-dynamic'
 
 // The scope a steward reaches, by role: host → their circle, guide → their hub,

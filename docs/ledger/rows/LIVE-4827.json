@@ -1,0 +1,24 @@
+{
+    "id": "LIVE-4827",
+    "title": "Retrying a Space after a dropped connection said its handle was taken",
+    "lane": "live",
+    "priority": "P2",
+    "size": "S",
+    "status": "done",
+    "source": {
+        "file": "lib/spaces/provision.ts",
+        "ref": "App walk-through on a full local database, 2026-12-22."
+    },
+    "detail": "When the connection drops after the Space is saved, a second press was told the handle was taken and to try another, which makes a duplicate. If the Space at that handle is their own, the wizard now says so and links to it.",
+    "verify": {
+        "kind": "grep-present",
+        "pattern": "You already have a Space at that handle",
+        "paths": [
+            "lib/spaces/provision.ts"
+        ],
+        "evidence": "lib/spaces/provision.test.ts; a preview restart dropped the first press in Chrome",
+        "checked": "2026-12-22"
+    },
+    "closed": "2026-12-22",
+    "wave": "W7"
+}

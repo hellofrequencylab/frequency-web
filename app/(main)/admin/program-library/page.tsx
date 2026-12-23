@@ -1,9 +1,14 @@
 import Link from 'next/link'
+import { redirect } from 'next/navigation'
 import { Library } from 'lucide-react'
 import { requireAdmin } from '@/lib/admin/guard'
+import { getCallerProfile } from '@/lib/auth'
+import { libraryReaderFor } from '@/lib/programs/library-access'
 import { AdminTemplate, AdminSection } from '@/components/templates'
 import { StatusChip } from '@/components/admin/status'
 import { listLibraryPrograms } from '@/lib/programs/library-data'
+
+export const metadata = { title: 'Program Library · Admin' }
 
 // Program Library (owner 2026-12-09): the back end of every Program in one list. A Program is a Channel
 // with a Chapter blueprint (ADR-864). Each row opens that Program's kit, Chapters and to-do list.
@@ -11,7 +16,10 @@ export const dynamic = 'force-dynamic'
 
 export default async function ProgramLibraryPage() {
   await requireAdmin('host', { staff: 'community' })
-  const programs = await listLibraryPrograms()
+  // A Program a Space runs is listed only for staff and that Space's own people (library-access.ts).
+  const caller = await getCallerProfile()
+  if (!caller) redirect('/')
+  const programs = await listLibraryPrograms(await libraryReaderFor(caller))
 
   return (
     <AdminTemplate

@@ -1,18 +1,13 @@
-import type { SupabaseClient } from '@supabase/supabase-js'
-import type { Database } from '@/lib/database.types'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { safeHttpUrl } from '@/lib/safe-url'
 import { tzFromLatLng } from '@/lib/time/zone'
 
 // Event geolocation data layer (EVENTS-REWORK B1).
 //
-// Two concerns:
-//   • geocode-on-save: turn a structured address into a point and persist it on
-//     the event (events.geog) so the catalog can do real "near me".
-//   • nearby query: a typed wrapper over the hardened, RLS-respecting
-//     public.nearby_events RPC (20260625000000_event_geolocation).
+// Geocode-on-save: turn a structured address into a point and persist it on the
+// event (events.geog) so the catalog can do real "near me".
 //
-// The geo columns + the set_event_geog / nearby_events RPCs are in
+// The geo columns + the set_event_geog RPC are in
 // lib/database.types.ts now, so writes/RPC use the typed clients directly.
 
 /** A structured address as the create/edit form collects it. All optional: an
@@ -150,55 +145,4 @@ export async function saveEventLocation(
   })
   await persistTimeZone(point)
   return point
-}
-
-/** A row from public.nearby_events. */
-interface NearbyEvent {
-  id: string
-  slug: string
-  title: string
-  description: string | null
-  startsAt: string
-  endsAt: string | null
-  venueName: string | null
-  city: string | null
-  region: string | null
-  country: string | null
-  attendanceMode: AttendanceMode
-  distanceM: number
-}
-
-/**
- * Events within `radiusM` metres of (lat, lng), nearest first, via the hardened
- * public.nearby_events RPC. The RPC is SECURITY INVOKER, so the events visibility
- * RLS still applies — pass a request-scoped client (e.g. the SSR client) to honour
- * the caller's session; an admin client would bypass RLS and surface everything.
- */
-export async function nearbyEvents(
-  client: SupabaseClient<Database>,
-  args: { lat: number; lng: number; radiusM?: number; limit?: number },
-): Promise<NearbyEvent[]> {
-  const { data, error } = await client.rpc('nearby_events', {
-    _lat: args.lat,
-    _long: args.lng,
-    _radius_m: args.radiusM ?? 50_000,
-    _limit: args.limit ?? 50,
-  })
-  if (error || !data) return []
-
-  return data.map((r) => ({
-    id: r.id,
-    slug: r.slug,
-    title: r.title,
-    description: r.description,
-    startsAt: r.starts_at,
-    endsAt: r.ends_at,
-    venueName: r.venue_name,
-    city: r.city,
-    region: r.region,
-    country: r.country,
-    // attendance_mode is a free-text column at the DB layer; the app constrains it.
-    attendanceMode: r.attendance_mode as AttendanceMode,
-    distanceM: r.distance_m,
-  }))
 }

@@ -1,3 +1,4 @@
+import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { ConsoleFocusTemplate } from '@/components/templates/console-templates'
 import { getCallerProfile } from '@/lib/auth'
@@ -55,9 +56,16 @@ export default async function SpaceQrPage({
   const caps = await getSpaceCapabilities(space, viewerProfileId)
   const featureLocked = !staffViewing && !spaceFunctionAccess(space, 'qr', caps.role)
 
+  // The way back to this Space's app library, beside the back link to the console tab.
+  const libraryLink = (
+    <Link href={'/apps?space=' + encodeURIComponent(slug)} prefetch={false} className="text-body-sm font-semibold text-primary hover:underline">
+      Space apps
+    </Link>
+  )
+
   if (featureLocked) {
     return (
-      <ConsoleFocusTemplate back={consoleBack(slug, 'marketing')} eyebrow={brandName} title="QR codes" description="The codes for this space.">
+      <ConsoleFocusTemplate back={consoleBack(slug, 'marketing')} actions={libraryLink} eyebrow={brandName} title="QR codes" description="The codes for this space.">
         <QrBody slug={slug} />
       </ConsoleFocusTemplate>
     )
@@ -66,6 +74,7 @@ export default async function SpaceQrPage({
   return (
     <ConsoleFocusTemplate
       back={consoleBack(slug, 'marketing')}
+      actions={libraryLink}
       eyebrow={brandName}
       title="QR codes"
       description="Make a code that points anywhere, and change where it goes any time without a reprint. Add a splash landing when you want a scan to see a page first."

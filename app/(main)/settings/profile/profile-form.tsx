@@ -10,6 +10,8 @@ import { HeaderImageField } from '@/components/ui/header-image-field'
 import { Button, buttonClasses } from '@/components/ui/button'
 import { DEFAULT_OBJECT_POSITION } from '@/lib/images/focal-point'
 import { heroAspect } from '@/lib/spaces/hero-config'
+import { safeWebsite } from '@/lib/profiles/website'
+import { DISPLAY_NAME_MAX } from '@/lib/profile-input'
 import { choiceTileClasses } from '@/components/ui/choice-tile'
 
 type HandleStatus = 'idle' | 'checking' | 'available' | 'taken'
@@ -155,8 +157,7 @@ export function ProfileForm({
 
   const canSave =
     displayName.trim().length > 0 &&
-    handle.length >= 3 &&
-    HANDLE_RE.test(handle) &&
+    (handle === initial.handle || HANDLE_RE.test(handle)) &&
     handleStatus !== 'taken' &&
     handleStatus !== 'checking' &&
     !isPending
@@ -165,6 +166,10 @@ export function ProfileForm({
     e.preventDefault()
     setSaveError('')
     setSaved(false)
+    if (website.trim() && !safeWebsite(website)) {
+      setSaveError('That website address does not work. Try one like yoursite.com, or leave it blank.')
+      return
+    }
 
     // Avatar + header images are set directly by the shared fields (via the Loom picker, which returns a
     // public URL) or cleared to '', so their state is already the value to persist.
@@ -236,9 +241,7 @@ export function ProfileForm({
           with the same drag-to-focus preview every header uses). Scoped to your own uploads. The
           profile's "Change banner" button deep-links here (#header-image). ──────── */}
       <div id="header-image" className="scroll-mt-24">
-        {/* HeaderImageField is a composite (picker + drag-to-focus), not a labelable control, so
-            this is a heading. A <label> here would point at nothing. */}
-        <p className={lbl}>Header image</p>
+        {/* HeaderImageField prints its own label, so none is repeated here. */}
         <HeaderImageField
           value={headerUrl || null}
           onChange={(url) => {
@@ -299,7 +302,7 @@ export function ProfileForm({
           </div>
         )}
         <p className="mt-1 text-meta text-subtle">
-          None keeps a clean photo. Shadow darkens it so overlaid text pops. Fade blends it into the page.
+          None keeps a clean photo. Shade darkens it so text on top is easy to read. Blend fades it into the page.
         </p>
       </div>
 
@@ -307,7 +310,6 @@ export function ProfileForm({
           Loom picker (scoped to your uploads), with the same drag-to-focus selector on a round crop so you
           can reframe an existing photo too. ──────── */}
       <div>
-        <p className={lbl}>Photo</p>
         <HeaderImageField
           value={avatarUrl || null}
           onChange={(url) => setAvatarUrl(url ?? '')}
@@ -333,6 +335,7 @@ export function ProfileForm({
         <Input
           id="displayName"
           type="text"
+          maxLength={DISPLAY_NAME_MAX}
           value={displayName}
           onChange={e => setDisplayName(e.target.value)}
           placeholder="Jane Smith"
@@ -370,8 +373,8 @@ export function ProfileForm({
         {handleStatus === 'taken' && (
           <p className="mt-1 text-meta text-danger">This handle is already taken.</p>
         )}
-        {handle && !HANDLE_RE.test(handle) && (
-          <p className="mt-1 text-meta text-danger">Lowercase letters, numbers, and underscores only.</p>
+        {handle && handle !== initial.handle && !HANDLE_RE.test(handle) && (
+          <p className="mt-1 text-meta text-danger">Use 3 to 30 lowercase letters, numbers or underscores.</p>
         )}
       </div>
 
@@ -455,7 +458,9 @@ export function ProfileForm({
           </label>
           <Input
             id="website"
-            type="url"
+            type="text"
+            inputMode="url"
+            autoCapitalize="none"
             value={website}
             onChange={e => setWebsite(e.target.value.slice(0, 200))}
             placeholder="yoursite.com"

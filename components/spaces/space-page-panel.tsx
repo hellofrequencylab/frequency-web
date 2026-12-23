@@ -1,5 +1,6 @@
 'use client'
 
+import { askConfirm } from '@/lib/ui/ask'
 import { useState, useTransition } from 'react'
 import { useRouter, usePathname } from 'next/navigation'
 import Link from 'next/link'
@@ -354,9 +355,9 @@ function PageRow({
                 tone="danger"
                 label={`Delete ${page.label}`}
                 disabled={pending}
-                onClick={() => {
+                onClick={async () => {
                   if (
-                    window.confirm(
+                    await askConfirm(
                       `Delete the ${page.label} page? Its blocks are removed. You can build a new page anytime.`,
                     )
                   )

@@ -16,7 +16,13 @@ import { describe, it, expect, beforeEach, vi } from 'vitest'
 // ── Mock the caller identity + Space resolver + capability seam (toggled per test) ──────────────
 let currentProfileId: string | null = 'editor-0000-4000-a000-0000000edit'
 let currentWebRole: 'none' | 'admin' | 'janitor' = 'none'
+const testMail = vi.hoisted(() => ({ queued: [] as { to: string; subject: string; html: string }[] }))
+vi.mock('@/lib/email', () => ({
+  enqueueEmail: async (m: { to: string; subject: string; html: string }) => { testMail.queued.push(m) },
+}))
+vi.mock('@/lib/rate-limit', () => ({ rateLimitOk: async () => true }))
 vi.mock('@/lib/auth', () => ({
+  getCachedUser: async () => ({ id: 'user-1', email: 'owner@example.test' }),
   getMyProfileId: async () => currentProfileId,
   getCallerProfile: async () =>
     currentProfileId ? { id: currentProfileId, webRole: currentWebRole } : null,
@@ -207,6 +213,7 @@ import {
   updateSpaceCampaign,
   scheduleSpaceCampaign,
   sendSpaceCampaign,
+  sendSpaceCampaignTest,
   renderCampaignHtml,
 } from './campaigns'
 import { PLATFORM_POSTAL_LINE } from '@/lib/email-studio/postal'
@@ -484,5 +491,33 @@ describe('sendSpaceCampaign claims the row before it sends (LIVE-2329)', () => {
     const r = await sendSpaceCampaign('space-A', c.id)
     expect('error' in r).toBe(true)
     expect(c.status).toBe('draft')
+  })
+})
+
+describe('drafts and tests from the composer (LIVE-4735)', () => {
+  it('saves the chosen audience with a draft, so reopening it does not widen to everyone', async () => {
+    const made = await createSpaceCampaign('space-A', { subject: 'Hi', body: 'Text', filter: { tag: 'vip' } })
+    expect('error' in made).toBe(false)
+    expect(db.inserts[0]).toMatchObject({ status: 'draft', audience_filter: { tag: 'vip' } })
+    await updateSpaceCampaign('space-A', db.campaigns[0].id, { filter: { tag: 'new' } })
+    expect(db.updates[0]).toEqual({ audience_filter: { tag: 'new' } })
+  })
+
+  it('sends one test to the editor alone, with a working link and no campaign saved', async () => {
+    testMail.queued.length = 0
+    expect(await sendSpaceCampaignTest('space-A', { subject: 'Hi', body: 'Text' })).toEqual({ data: { to: 'owner@example.test' } })
+    expect(testMail.queued).toHaveLength(1)
+    expect(testMail.queued[0]).toMatchObject({ to: 'owner@example.test', subject: '[Test] Hi' })
+    expect(testMail.queued[0].html).toContain('/spaces/river-studio')
+    expect(testMail.queued[0].html).not.toContain('SPACE_UNSUBSCRIBE_URL')
+    expect(db.campaigns).toHaveLength(0)
+    expect(seamSends).toHaveLength(0)
+  })
+
+  it('refuses a test from someone who cannot edit the Space', async () => {
+    testMail.queued.length = 0
+    canEdit = false
+    expect('error' in (await sendSpaceCampaignTest('space-A', { subject: 'Hi', body: 'Text' }))).toBe(true)
+    expect(testMail.queued).toHaveLength(0)
   })
 })

@@ -28,7 +28,7 @@ export function spacePastDueMemberTitle(): string {
 }
 
 export function spacePastDueMemberBody(spaceName: string): string {
-  return `We could not charge your card for ${spaceName}. You are still a member. Update the card Stripe emailed you about, or leave from the Space.`
+  return `We could not charge your card for ${spaceName}. You are still a member. Update your card and Stripe will use it the next time it tries the payment.`
 }
 
 export function spacePastDueOwnerLabel(): string {

@@ -5,6 +5,8 @@ import { log } from '@/lib/log'
 import { dayKeyIn } from '@/lib/calendar/day-grid-nav'
 import { parseStoredChart } from '@/lib/astrology/chart-data'
 import { parseBirthSky } from '@/lib/astrology/sky-data'
+import { chartResonanceMembersOn } from '@/lib/resonance/chart-flag'
+import { isTeamChartVisible } from './chart-visibility'
 import {
   DEAL_KIND,
   PENDING_PREFIX,
@@ -418,6 +420,8 @@ async function loadBoard(now: Date): Promise<{ board: TeamBoard; astro: Readonly
   const roles: TeamRoleRow[] = roleRows.map((r) => ({ profileId: String(r.profile_id), role: String(r.target) }))
   const astro = new Map<string, TeamAstro>()
   for (const r of prefRows) {
+    // The query already requires personal use. The Team grant can be withdrawn independently.
+    if (!isTeamChartVisible(true, r.birth_data)) continue
     const birth = r.birth_data && typeof r.birth_data === 'object' ? str((r.birth_data as Row).date) : null
     const a = teamAstro(parseStoredChart(r.natal_chart), birth, parseBirthSky(r.birth_sky))
     if (a) astro.set(String(r.profile_id), a)
@@ -487,6 +491,8 @@ export async function findPerson(query: string): Promise<string | null> {
 
 type TeamBirthDetails = {
   optIn: boolean
+  restricted?: boolean
+  about?: boolean
   date: string
   time: string
   place: { label: string; lat: number; lng: number } | null
@@ -501,6 +507,7 @@ function birthDetailsFrom(optIn: boolean, data: unknown): TeamBirthDetails {
   const lng = typeof p?.lng === 'number' ? p.lng : null
   return {
     optIn,
+    about: b?.timeConfidence === 'about',
     date: str(b?.date) ?? '',
     time: str(b?.time) ?? '',
     place: p && str(p.label) && lat !== null && lng !== null ? { label: String(p.label), lat, lng } : null,
@@ -516,14 +523,18 @@ type PrefsDb = {
 const prefsDb = () => db() as unknown as PrefsDb
 
 /** One teammate's birth details, for the editor only. */
-export async function readTeamBirth(id: string): Promise<TeamBirthDetails> {
+export async function readTeamBirth(id: string, viewer: string): Promise<TeamBirthDetails> {
   if (id.startsWith(PENDING_PREFIX)) {
     const c = await rows('birth_pending', () => db().from('contacts').select('meta').eq('id', id.slice(PENDING_PREFIX.length)).is('profile_id', null).limit(1))
     const birth = objOrNull(teamMeta(c[0]?.meta)?.birth)
     return birth ? birthDetailsFrom(birth.astrology_opt_in !== false, birth.birth_data) : EMPTY_BIRTH
   }
   const r = await rows('birth_member', () => prefsDb().from('member_match_prefs').select('astrology_opt_in, birth_data').eq('profile_id', id).limit(1))
-  return r[0] ? birthDetailsFrom(r[0].astrology_opt_in === true, r[0].birth_data) : EMPTY_BIRTH
+  if (!r[0]) return EMPTY_BIRTH
+  const visible = isTeamChartVisible(r[0].astrology_opt_in === true, r[0].birth_data)
+  // Never serialize a private birth record into another person's form, even a Team administrator's.
+  if (id !== viewer && !visible) return { ...EMPTY_BIRTH, restricted: true }
+  return birthDetailsFrom(visible, r[0].birth_data)
 }
 
 /** Is this id on the Team: a live team tag, or a pending teammate's contact. */
@@ -536,11 +547,12 @@ export async function isTeamTarget(id: string): Promise<boolean> {
   return t.length > 0
 }
 
-/** Write one teammate's birth details. `record` null clears them (the opt-in is kept as given). */
+/** Team sharing can be withdrawn without deleting a private chart. Removing details clears all chart switches. */
 export async function writeTeamBirth(
   id: string,
   optIn: boolean,
   record: { birth_data: unknown; natal_chart: unknown; birth_sky: unknown } | null,
+  viewer: string,
 ): Promise<boolean> {
   if (id.startsWith(PENDING_PREFIX)) {
     const contactId = id.slice(PENDING_PREFIX.length)
@@ -556,17 +568,33 @@ export async function writeTeamBirth(
     if (error) log.warn('team.birth_write_failed', { db_error: error.message })
     return !error
   }
-  const patch: Row = {
+  const { data: current, error: readError } = await db().from('member_match_prefs')
+    .select('astrology_opt_in, birth_data, updated_at').eq('profile_id', id).maybeSingle()
+  if (readError) return false
+  if (viewer !== id && current && !isTeamChartVisible(current.astrology_opt_in, current.birth_data)) return false
+  const patch = {
     profile_id: id,
-    astrology_opt_in: optIn,
-    birth_data: record?.birth_data ?? null,
-    natal_chart: record?.natal_chart ?? null,
-    birth_sky: record?.birth_sky ?? null,
+    astrology_opt_in: !!record && (optIn || current?.astrology_opt_in === true),
+    birth_data: record ? { ...objOrNull(record.birth_data), teamSharing: optIn ? 'shared' : 'private' } : null,
+    natal_chart: (record?.natal_chart ?? null) as never,
+    birth_sky: (record?.birth_sky ?? null) as never,
+    ...(!record && { housing_chart_opt_in: false }),
+    ...(!record && chartResonanceMembersOn() && { chart_resonance_opt_in: false, chart_public: false }),
     updated_at: new Date().toISOString(),
   }
-  const { error } = await prefsDb().from('member_match_prefs').upsert(patch, { onConflict: 'profile_id' })
-  if (error) log.warn('team.birth_write_failed', { db_error: error.message })
-  return !error
+  if (viewer === id) {
+    const { error } = await prefsDb().from('member_match_prefs').upsert(patch, { onConflict: 'profile_id' })
+    if (error) log.warn('team.birth_write_failed', { db_error: error.message })
+    return !error
+  }
+  // An administrator cannot overwrite a withdrawal that arrived while editing.
+  const edits = { ...patch, birth_data: patch.birth_data as never }
+  const table = db().from('member_match_prefs')
+  const result = current
+    ? await table.update(edits).eq('profile_id', id).eq('updated_at', current.updated_at).select('profile_id').maybeSingle()
+    : await table.insert(edits).select('profile_id').maybeSingle()
+  if (result.error) log.warn('team.birth_write_failed', { db_error: result.error.message })
+  return !result.error && result.data?.profile_id === id
 }
 
 /** People to offer in the "Add someone" Who box as the admin types: by name, @handle or email (owner 2026-12-16).

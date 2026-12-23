@@ -9,6 +9,8 @@ import { DataTable } from '@/components/admin/data-table'
 import { EmptyState } from '@/components/ui/empty-state'
 import { formatDateMedium, formatTimeShort } from '@/lib/format-date'
 
+export const metadata = { title: 'Contact · Admin' }
+
 // THE CONTACT ROUTE: a resolver, and the person's send history (EMAIL-088).
 //
 // RESOLVER (ADR-459): the standalone member page is gone. Everything about a member shows inline on the Resonance

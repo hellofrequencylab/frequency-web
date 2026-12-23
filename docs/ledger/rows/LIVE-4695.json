@@ -1,0 +1,24 @@
+{
+    "id": "LIVE-4695",
+    "title": "The first click on Edit opens the settings panel",
+    "lane": "live",
+    "priority": "P3",
+    "size": "S",
+    "status": "done",
+    "source": {
+        "file": "components/layout/admin-bar/admin-bar.tsx",
+        "ref": "Event walk-through on the preview, 2026-12-22."
+    },
+    "detail": "The first click on Edit loads the settings panel and opens it at once. The rule that closes the panel on a page change also ran on start-up, so when start-up ran twice (development) it shut the panel and Edit looked dead. It now closes only when the page or the screen kind really changes.",
+    "verify": {
+        "kind": "grep-present",
+        "pattern": "const closedFor = useRef(",
+        "paths": [
+            "components/layout/admin-bar/admin-bar.tsx"
+        ],
+        "evidence": "Absent before. admin-bar-first-open.test.tsx opens the panel under StrictMode and checks the phone sheet still closes on a page change.",
+        "checked": "2026-12-22"
+    },
+    "closed": "2026-12-22",
+    "wave": "W7"
+}

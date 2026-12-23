@@ -31,6 +31,18 @@ export function scannerDevicesEnabled(): boolean {
  *  many Frequency-wide member cards). */
 export const SCANNER_LIMITS = { devicesPerSpace: 10, cardsPerMember: 5, labelMax: 60 } as const
 
+/** The database's own refusal of a card past the cap (trigger member_cards_hold_cap, migration
+ *  20270402130000). Counting first and inserting after lets two writers both pass the count, so the
+ *  count below is only the early, friendly answer and the trigger is the cap. */
+function capRefused(error: { code?: string; message?: string } | null): boolean {
+  return error?.code === '23514' && /member_card_cap/.test(error.message ?? '')
+}
+
+/** The same for a Space's scanners (trigger scanner_devices_hold_cap, same migration). */
+function scannerCapRefused(error: { code?: string; message?: string } | null): boolean {
+  return error?.code === '23514' && /scanner_device_cap/.test(error.message ?? '')
+}
+
 /** An authenticated device, as the routes consume it. */
 export interface ScannerDevice {
   id: string
@@ -235,6 +247,7 @@ export async function issueCardForHandle(device: ScannerDevice, handle: string):
       token_hash: sha256Hex(token),
       issued_by: device.id,
     })
+    if (capRefused(error)) return { ok: false, reason: 'too_many_cards' }
     if (error) return { ok: false, reason: 'failed' }
     return { ok: true, token, displayName: profile.display_name?.trim() || 'Member' }
   } catch {
@@ -280,8 +293,51 @@ export interface MemberCardSummary {
   memberHandle: string | null
   issuedByLabel: string | null
   active: boolean
+  /** Why an off card is off. Only 'paused_by_member' can be switched back on here
+   *  (switchMemberCardBackOn). 'paused_by_space' is a team card the Space switched off with its own
+   *  switch under Cards, where it also comes back on (switchSpaceCard in lib/member-cards/store.ts).
+   *  An off card with nothing on record reads 'revoked', which is also the answer on a database
+   *  without the mark columns (migrations 20270402060100 and 20270402060200). */
+  state: 'on' | 'paused_by_member' | 'paused_by_space' | 'revoked' | 'replaced'
   createdAt: string
   lastUsedAt: string | null
+}
+
+/** Why each of a Space's off cards is off. Read apart from the list and FAIL-SAFE to nothing, so the
+ *  list still loads on a database without the replacement or switch-back-on columns; there every off
+ *  card reads as revoked and none is offered back. */
+type OffCardState = 'paused_by_member' | 'paused_by_space' | 'replaced'
+async function offCardStates(spaceId: string): Promise<Map<string, OffCardState>> {
+  const out = new Map<string, OffCardState>()
+  try {
+    const { data, error } = await createAdminClient()
+      .from('member_cards')
+      .select('id, replaced_by, paused_by_holder_at' as never)
+      .eq('space_id', spaceId)
+      .eq('active', false)
+      .limit(200)
+    // On an error (the columns are not there yet) carry on to the next read; it stands on its own.
+    for (const r of (error ? [] : (data ?? [])) as unknown as { id: string; replaced_by: string | null; paused_by_holder_at: string | null }[]) {
+      if (r.replaced_by) out.set(r.id, 'replaced')
+      else if (r.paused_by_holder_at) out.set(r.id, 'paused_by_member')
+    }
+  } catch {
+    /* fail-safe: no card is offered back */
+  }
+  // Read apart, so a database without the Space pause column (20270402060200) keeps the answers above.
+  try {
+    const { data, error } = await createAdminClient()
+      .from('member_cards')
+      .select('id')
+      .eq('space_id', spaceId)
+      .eq('active', false)
+      .not('paused_by_space_at' as never, 'is', null)
+      .limit(200)
+    if (!error) for (const r of (data ?? []) as { id: string }[]) if (!out.has(r.id)) out.set(r.id, 'paused_by_space')
+  } catch {
+    /* fail-safe: the card reads as revoked */
+  }
+  return out
 }
 
 /** The Space's scanners, newest first. Gated read. */
@@ -321,11 +377,12 @@ export async function listMemberCards(spaceId: string): Promise<MemberCardSummar
     if (rows.length === 0) return []
     const profileIds = [...new Set(rows.map((r) => r.profile_id))]
     const deviceIds = [...new Set(rows.map((r) => r.issued_by).filter((d): d is string => !!d))]
-    const [{ data: people }, { data: devices }] = await Promise.all([
+    const [{ data: people }, { data: devices }, off] = await Promise.all([
       db.from('profiles').select('id, display_name, handle').in('id', profileIds),
       deviceIds.length
         ? db.from('scanner_devices').select('id, label').eq('space_id', spaceId).in('id', deviceIds)
         : Promise.resolve({ data: [] as { id: string; label: string }[] }),
+      rows.some((r) => !r.active) ? offCardStates(spaceId) : Promise.resolve(new Map<string, OffCardState>()),
     ])
     const names = new Map((people ?? []).map((p) => [p.id, p]))
     const labels = new Map((devices ?? []).map((d) => [d.id, d.label]))
@@ -335,6 +392,7 @@ export async function listMemberCards(spaceId: string): Promise<MemberCardSummar
       memberHandle: names.get(r.profile_id)?.handle ?? null,
       issuedByLabel: r.issued_by ? (labels.get(r.issued_by) ?? null) : null,
       active: r.active,
+      state: r.active ? ('on' as const) : (off.get(r.id) ?? ('revoked' as const)),
       createdAt: r.created_at,
       lastUsedAt: r.last_used_at,
     }))
@@ -367,6 +425,7 @@ export async function registerScannerDevice(
       .insert({ space_id: spaceId, label, secret_hash: sha256Hex(secret), created_by: gate.callerId })
       .select('id')
       .maybeSingle()
+    if (scannerCapRefused(error)) return 'limit'
     if (error || !data) return null
     return { id: data.id, secret }
   } catch {
@@ -382,7 +441,7 @@ export type ConsoleCardKind = 'member' | 'space'
 
 type ConsoleCardOutcome =
   | { ok: true; cardId: string; token: string; displayName: string; cardNumber: number; spaceId: string | null; overridden: ConsoleCardWaivable[] }
-  | { ok: false; reason: 'forbidden' | 'unknown_member' | ConsoleCardWaivable | 'no_space' | 'too_many_cards' | 'failed' }
+  | { ok: false; reason: 'forbidden' | 'unknown_member' | ConsoleCardWaivable | 'no_space' | 'too_many_cards' | 'unfinished' | 'failed' }
 
 /** The membership checks staff may override on the console (STAFF-CARD-OVERRIDE): a member card for
  *  someone not on Crew, or a Space card for someone not on that Space's team. Every override is written
@@ -439,6 +498,13 @@ export async function issueCardFromConsole(
       if (!override) return { ok: false, reason: 'not_space_staff' }
       overridden.push('not_space_staff')
     }
+    // A card this staffer started for this member and scope and never finished (a reload, a second
+    // tab) is finished or abandoned first, so the member does not end with two. Read before a number
+    // is taken; the index from migration 20270402130200 decides when two consoles ask at one moment.
+    // On a database without that migration the read errors and the card is written as before.
+    const mine = unfinishedConsoleCards(db, gate.callerId).eq('profile_id', profile.id)
+    const { data: open } = await (scope ? mine.eq('space_id', scope) : mine.is('space_id', null)).limit(1)
+    if (((open as unknown[] | null) ?? []).length > 0) return { ok: false, reason: 'unfinished' }
     const live = db.from('member_cards').select('id', { count: 'exact', head: true }).eq('profile_id', profile.id).eq('active', true)
     const { count } = await (scope ? live.eq('space_id', scope) : live.is('space_id', null))
     if ((count ?? 0) >= SCANNER_LIMITS.cardsPerMember) return { ok: false, reason: 'too_many_cards' }
@@ -448,11 +514,12 @@ export async function issueCardFromConsole(
     if (numError || !Number.isInteger(cardNumber) || cardNumber < 1) return { ok: false, reason: 'failed' }
     const token = newCardToken()
     const row = { profile_id: profile.id, space_id: scope, face_space_id: scope, card_number: cardNumber, token_hash: sha256Hex(token), issued_by: null }
-    const { data, error } = await db
-      .from('member_cards')
-      .insert(row as never)
-      .select('id')
-      .maybeSingle()
+    const write = (r: Record<string, unknown>) => db.from('member_cards').insert(r as never).select('id').maybeSingle()
+    let { data, error } = await write({ ...row, console_minted_by: gate.callerId })
+    // No console_minted_by column yet (migration 20270402130200 not applied): the card as it was.
+    if (consoleColumnMissing(error)) ({ data, error } = await write(row))
+    if (unfinishedRefused(error)) return { ok: false, reason: 'unfinished' }
+    if (capRefused(error)) return { ok: false, reason: 'too_many_cards' }
     if (error || !data) return { ok: false, reason: 'failed' }
     if (overridden.length) {
       await logAdminAction({
@@ -470,11 +537,43 @@ export async function issueCardFromConsole(
 }
 
 /** Bind the chip the console just wrote to its card, so a copy on another chip is refused at the
- *  counter. Fills an empty uid_hash only, scoped by the card's space_id (null for a member card). */
-export async function bindConsoleCard(spaceId: string | null, cardId: string, uidHash: string): Promise<boolean> {
+ *  counter. Fills an empty uid_hash only, scoped by the card's space_id (null for a member card).
+ *  True only when the card now holds this chip: an unknown card, a card in another scope or one bound
+ *  to a different chip is a failure. A resend after a lost reply finds its own chip there and is done. */
+export async function bindConsoleCard(spaceId: string | null, cardId: string, uidHash: string, linkHash: string | null = null): Promise<boolean> {
   if (!(await consoleStaffGate())) return false
   try {
-    const q = createAdminClient().from('member_cards').update({ uid_hash: uidHash }).eq('id', cardId).is('uid_hash', null)
+    const db = createAdminClient()
+    let q = db.from('member_cards').update({ uid_hash: uidHash }).eq('id', cardId).is('uid_hash', null)
+    // The link this console wrote. A console whose link was replaced (the card was taken over from
+    // another console, resumeConsoleCard) holds a chip with a dead link and locks nothing.
+    if (linkHash) q = q.eq('token_hash', linkHash)
+    const { data, error } = await (spaceId ? q.eq('space_id', spaceId) : q.is('space_id', null)).select('id')
+    if (error) return false
+    if (((data as unknown[] | null) ?? []).length > 0) return true
+    let held = db.from('member_cards').select('id').eq('id', cardId).eq('uid_hash', uidHash)
+    if (linkHash) held = held.eq('token_hash', linkHash)
+    const { data: same } = await (spaceId ? held.eq('space_id', spaceId) : held.is('space_id', null)).maybeSingle()
+    return !!same
+  } catch {
+    return false
+  }
+}
+
+/** Remove a console-minted card whose write never landed. Only an unbound, never-used, console-minted
+ *  row goes, so this can never delete a card that is out in the world. Scoped like bindConsoleCard.
+ *  With `linkHash` (the link this console wrote) a console whose link was replaced deletes nothing. */
+export async function discardConsoleCard(spaceId: string | null, cardId: string, linkHash: string | null = null): Promise<boolean> {
+  if (!(await consoleStaffGate())) return false
+  try {
+    let q = createAdminClient()
+      .from('member_cards')
+      .delete()
+      .eq('id', cardId)
+      .is('issued_by', null)
+      .is('uid_hash', null)
+      .is('last_used_at', null)
+    if (linkHash) q = q.eq('token_hash', linkHash)
     const { error } = await (spaceId ? q.eq('space_id', spaceId) : q.is('space_id', null))
     return !error
   } catch {
@@ -482,22 +581,145 @@ export async function bindConsoleCard(spaceId: string | null, cardId: string, ui
   }
 }
 
-/** Remove a console-minted card whose write never landed. Only an unbound, never-used, console-minted
- *  row goes, so this can never delete a card that is out in the world. Scoped like bindConsoleCard. */
-export async function discardConsoleCard(spaceId: string | null, cardId: string): Promise<boolean> {
+// ── A console card that was started and not finished (migration 20270402130200) ─────────────────
+// The console returns a card's link once and stores only its hash, so a page that reloads between
+// "make the card" and "lock the chip" cannot write that link again. The staffer who started the card
+// can still FINISH it (the same row gets a new link, written to the card on the reader) or ABANDON
+// it (the row is deleted). Nothing new is stored but the staffer's id on the row. Staff only, and
+// only the staffer's own card: another staffer, a locked card, a card that was ever tapped and a
+// card a counter scanner issued are never matched.
+
+const consoleColumnMissing = (error: { code?: string; message?: string } | null): boolean =>
+  (error?.code === '42703' || error?.code === 'PGRST204') && /console_minted_by/.test(error?.message ?? '')
+
+/** The database refused a second unfinished card from the same staffer for the same member and scope. */
+function unfinishedRefused(error: { code?: string; message?: string } | null): boolean {
+  return error?.code === '23505' && /member_cards_one_unfinished_console_idx/.test(error.message ?? '')
+}
+
+/** The one definition of "unfinished": live, made at a console by this staffer, no chip locked, never tapped. */
+function unfinishedConsoleCards(db: ReturnType<typeof createAdminClient>, staffId: string) {
+  return db
+    .from('member_cards')
+    .select('id, profile_id, space_id, card_number, created_at')
+    .eq('console_minted_by' as never, staffId as never)
+    .eq('active', true)
+    .is('issued_by', null)
+    .is('uid_hash', null)
+    .is('last_used_at', null)
+}
+
+interface UnfinishedConsoleCard {
+  cardId: string
+  /** The scope to hand back to finish or abandon it: null for a member card. */
+  spaceId: string | null
+  spaceName: string | null
+  memberName: string
+  memberHandle: string | null
+  cardNumber: number | null
+  startedAt: string
+}
+
+/** The calling staffer's own unfinished console cards, oldest first. Empty for anyone who is not
+ *  platform staff, on any error, and on a database without the migration. */
+export async function listUnfinishedConsoleCards(): Promise<UnfinishedConsoleCard[]> {
+  const gate = await consoleStaffGate()
+  if (!gate) return []
+  try {
+    const db = createAdminClient()
+    const { data, error } = await unfinishedConsoleCards(db, gate.callerId).order('created_at', { ascending: true }).limit(20)
+    if (error) return []
+    const rows = (data ?? []) as unknown as { id: string; profile_id: string; space_id: string | null; card_number: number | null; created_at: string }[]
+    if (rows.length === 0) return []
+    const spaceIds = [...new Set(rows.map((r) => r.space_id).filter((id): id is string => !!id))]
+    const [{ data: people }, { data: spaces }] = await Promise.all([
+      db.from('profiles').select('id, display_name, handle').in('id', [...new Set(rows.map((r) => r.profile_id))]),
+      spaceIds.length ? db.from('spaces').select('id, name, brand_name').in('id', spaceIds) : Promise.resolve({ data: [] as { id: string; name: string | null; brand_name: string | null }[] }),
+    ])
+    const names = new Map((people ?? []).map((p) => [p.id, p]))
+    const places = new Map((spaces ?? []).map((sp) => [sp.id, sp.brand_name?.trim() || sp.name?.trim() || 'Space']))
+    return rows.map((r) => ({
+      cardId: r.id,
+      spaceId: r.space_id,
+      spaceName: r.space_id ? (places.get(r.space_id) ?? 'Space') : null,
+      memberName: names.get(r.profile_id)?.display_name?.trim() || 'Member',
+      memberHandle: names.get(r.profile_id)?.handle ?? null,
+      cardNumber: r.card_number,
+      startedAt: r.created_at,
+    }))
+  } catch {
+    return []
+  }
+}
+
+type ResumeConsoleCardOutcome =
+  | { ok: true; cardId: string; token: string; displayName: string; cardNumber: number | null; spaceId: string | null }
+  | { ok: false; reason: 'forbidden' | 'gone' | 'failed' }
+
+/**
+ * Finish a card the calling staffer started: the SAME row gets a new link, returned once like a new
+ * card's, and the link from before stops working (it may be on a chip from the interrupted write).
+ * One statement, so of two consoles pressing at the same moment the later link wins and the other
+ * console's chip is never locked (bindConsoleCard checks the link). 'gone' when there is no such
+ * unfinished card of theirs in that scope: locked, tapped, switched off, abandoned or someone else's.
+ */
+export async function resumeConsoleCard(spaceId: string | null, cardId: string): Promise<ResumeConsoleCardOutcome> {
+  const gate = await consoleStaffGate()
+  if (!gate) return { ok: false, reason: 'forbidden' }
+  try {
+    const db = createAdminClient()
+    const token = newCardToken()
+    const q = db
+      .from('member_cards')
+      .update({ token_hash: sha256Hex(token) })
+      .eq('id', cardId)
+      .eq('console_minted_by' as never, gate.callerId as never)
+      .eq('active', true)
+      .is('issued_by', null)
+      .is('uid_hash', null)
+      .is('last_used_at', null)
+    const { data, error } = await (spaceId ? q.eq('space_id', spaceId) : q.is('space_id', null)).select('id, profile_id, card_number')
+    if (error) return { ok: false, reason: 'failed' }
+    const row = ((data ?? []) as unknown as { id: string; profile_id: string; card_number: number | null }[])[0]
+    if (!row) return { ok: false, reason: 'gone' }
+    const { data: profile } = await db.from('profiles').select('display_name').eq('id', row.profile_id).maybeSingle()
+    return { ok: true, cardId: row.id, token, displayName: profile?.display_name?.trim() || 'Member', cardNumber: row.card_number, spaceId }
+  } catch {
+    return { ok: false, reason: 'failed' }
+  }
+}
+
+/** Whether the card still holds this link. False once the card was taken over from another console
+ *  (or is gone). Staff only; anyone else reads false. */
+export async function consoleCardHoldsLink(cardId: string, linkHash: string): Promise<boolean> {
   if (!(await consoleStaffGate())) return false
+  try {
+    const { data } = await createAdminClient().from('member_cards').select('id').eq('id', cardId).eq('token_hash', linkHash).maybeSingle()
+    return !!data
+  } catch {
+    return false
+  }
+}
+
+/** Abandon a card the calling staffer started: the row is deleted. 'gone' when nothing matched, which
+ *  is also the answer for a second press and for a card that was locked or tapped in the meantime. */
+export async function abandonConsoleCard(spaceId: string | null, cardId: string): Promise<'ok' | 'forbidden' | 'gone' | 'failed'> {
+  const gate = await consoleStaffGate()
+  if (!gate) return 'forbidden'
   try {
     const q = createAdminClient()
       .from('member_cards')
       .delete()
       .eq('id', cardId)
+      .eq('console_minted_by' as never, gate.callerId as never)
       .is('issued_by', null)
       .is('uid_hash', null)
       .is('last_used_at', null)
-    const { error } = await (spaceId ? q.eq('space_id', spaceId) : q.is('space_id', null))
-    return !error
+    const { data, error } = await (spaceId ? q.eq('space_id', spaceId) : q.is('space_id', null)).select('id')
+    if (error) return 'failed'
+    return ((data as unknown[] | null) ?? []).length > 0 ? 'ok' : 'gone'
   } catch {
-    return false
+    return 'failed'
   }
 }
 
@@ -526,6 +748,7 @@ export async function registerScannerFromConsole(
       .insert({ space_id: spaceId, label, secret_hash: sha256Hex(secret), created_by: gate.callerId })
       .select('id')
       .maybeSingle()
+    if (scannerCapRefused(error)) return 'limit'
     if (error || !data) return null
     return { id: data.id, secret }
   } catch {
@@ -592,5 +815,35 @@ export async function revokeMemberCard(spaceId: string, cardId: string): Promise
     return !error
   } catch {
     return false
+  }
+}
+
+/** What switchMemberCardBackOn answers. Everything but 'ok' changed nothing. */
+type SwitchCardOnOutcome = 'ok' | 'forbidden' | 'not_found' | 'replaced' | 'revoked' | 'cap' | 'failed'
+
+const SWITCH_ON_ANSWERS: readonly SwitchCardOnOutcome[] = ['ok', 'not_found', 'replaced', 'revoked', 'cap']
+
+/**
+ * Switch back on one of the Space's cards that its HOLDER switched off (owner decision 6A, 21 Dec).
+ * The gate is the one revoking a card uses, read on this call: the Space's own team with the check-in
+ * role, so a staffer whose seat was removed after the page loaded changes nothing, and neither does
+ * another Space's staff, the card's holder or platform staff looking in. The database function
+ * (space_switch_member_card_on, migration 20270402060100) then does the rest in one step under a row
+ * lock: the card must be this Space's, not replaced, and switched off by its holder (a card the Space
+ * revoked stays off for good); the member's live cards here stay within SCANNER_LIMITS.cardsPerMember;
+ * the staffer is recorded on the card. A card that is already on answers 'ok', so a second press, or a
+ * second staffer at the same moment, is safe.
+ */
+export async function switchMemberCardBackOn(spaceId: string, cardId: string): Promise<SwitchCardOnOutcome> {
+  const gate = await scannerOwnerGate(spaceId, 'write')
+  if (!gate) return 'forbidden'
+  try {
+    const { data, error } = await createAdminClient().rpc('space_switch_member_card_on' as never, { p_card: cardId, p_space: spaceId, p_actor: gate.callerId } as never)
+    if (capRefused(error)) return 'cap'
+    if (error) return 'failed'
+    const answer = data as unknown as SwitchCardOnOutcome
+    return SWITCH_ON_ANSWERS.includes(answer) ? answer : 'failed'
+  } catch {
+    return 'failed'
   }
 }

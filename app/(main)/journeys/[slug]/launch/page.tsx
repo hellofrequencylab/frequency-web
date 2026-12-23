@@ -16,6 +16,8 @@ import { allowedLaunchKeys, LAUNCH_SERIES_PAID_MESSAGE } from '@/lib/journeys/la
 import { JourneyLaunch, type LaunchDraftView } from '@/components/journey/v2/journey-launch'
 import { sendJourneyBroadcastAction } from './actions'
 
+export const metadata = { title: 'Launch this Journey' }
+
 // THE LAUNCH SURFACE (ADR-840). Where a publisher lands the moment a Journey goes live: the
 // best-practice campaign series, already drafted against this Journey's own run window, laid out
 // for review, edit, and scheduling in one pass — plus the one-click funnel and a way to message

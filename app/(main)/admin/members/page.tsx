@@ -14,6 +14,8 @@ import { listSubscribers } from '@/lib/studio/contacts'
 import { readSpotlightEnabled } from '@/lib/profile/spotlight-flags'
 import { applySearchTerms } from '@/lib/search/query'
 
+export const metadata = { title: 'Members · Admin' }
+
 export const dynamic = 'force-dynamic'
 
 type TabKey = 'members' | 'subscribers'

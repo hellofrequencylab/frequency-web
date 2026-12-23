@@ -1,0 +1,24 @@
+{
+    "id": "LIVE-4719",
+    "title": "Numbers in the settings panel broke across lines and icons covered the labels",
+    "lane": "live",
+    "priority": "P3",
+    "size": "S",
+    "status": "done",
+    "source": {
+        "file": "components/layout/admin-bar/hub-rail.tsx",
+        "ref": "App walk-through on a full local database, 2026-12-22."
+    },
+    "detail": "Full-size number tiles sat in a narrow column, so 375 read as 37 over 5.",
+    "verify": {
+        "kind": "grep-absent",
+        "pattern": "icon=",
+        "paths": [
+            "components/layout/admin-bar/hub-rail.tsx"
+        ],
+        "evidence": "Preview, Dec 22: settings panel beside Membership Card.",
+        "checked": "2026-12-22"
+    },
+    "closed": "2026-12-22",
+    "wave": "W7"
+}

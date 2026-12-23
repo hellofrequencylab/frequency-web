@@ -4,6 +4,8 @@
 // in-place "add entry point" that reuses the Phase 1 EntryForm (filing under this
 // campaign), and the Phase 1 EntryRow for each entry point.
 
+import { TemplateIcon } from '@/components/admin/template-icon'
+import { askConfirm } from '@/lib/ui/ask'
 import { useState, useTransition } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
@@ -63,8 +65,8 @@ export function CampaignDetail({
     })
   }
 
-  function archive() {
-    if (!confirm('Archive this campaign? Its entry points keep working.')) return
+  async function archive() {
+    if (!(await askConfirm('Archive this campaign? Its entry points keep working.'))) return
     setError(null)
     start(async () => {
       const r = await archiveCampaign(campaign.id)
@@ -134,7 +136,7 @@ export function CampaignDetail({
                     onClick={() => setTemplate(t)}
                     className="flex items-start gap-3 rounded-card border border-border bg-canvas/40 px-4 py-3 text-left transition-colors hover:border-primary/40"
                   >
-                    <span className="text-page-title leading-none" aria-hidden>{t.emoji}</span>
+                    <TemplateIcon id={t.id} />
                     <span>
                       <span className="block text-body-sm font-bold text-text">{t.label}</span>
                       <span className="mt-0.5 block text-meta text-muted">{t.blurb}</span>

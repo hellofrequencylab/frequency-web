@@ -4,6 +4,7 @@
 // the page (and, next, the editable block layout) just renders it. Pure server read;
 // extracted verbatim from app/(main)/circles/page.tsx so behavior is unchanged.
 
+import { aboutBesideName } from '@/lib/circles/about-line'
 import { createClient } from '@/lib/supabase/server'
 import { activeBoostIds } from '@/lib/crew/boost'
 import { resolvePageContent } from '@/lib/page-content'
@@ -16,6 +17,7 @@ import { circleKind, isProgramRoom } from '@/lib/circles/kind'
 import { isListedCircle, LISTABLE_CIRCLE_STATUS } from '@/lib/circles/visibility'
 import { carriesChannel, circleChannelIds, type CircleChannelLink } from '@/lib/circles/channels'
 import { honestCircleOrder, hostFirstName } from '@/lib/circles/index-order'
+import { wholeRead } from '@/lib/analytics/whole-read'
 import { loadCirclePulse, type CirclePulse } from '@/lib/circles/index-pulse'
 import { meetupWhen } from '@/lib/circles/meetup-when'
 import { milesBetween } from '@/lib/feed/home-rank'
@@ -82,7 +84,7 @@ function toCardData(c: CircleRow, pulse?: CirclePulse, now: Date = new Date()): 
     id: c.id,
     name: c.name,
     slug: c.slug,
-    about: c.about,
+    about: aboutBesideName(c.name, c.about),
     type: c.type,
     member_count: c.member_count,
     member_cap: c.member_cap,
@@ -163,6 +165,8 @@ export interface CirclesIndexData {
   showMap: boolean
   nearlyFullCount: number
   hitFetchCap: boolean
+  /** The Circles could not be read. The page says so: an empty list here does not mean there are none (LIVE-4817). */
+  readFailed: boolean
   fetchLimit: number
   filtering: boolean
   interestChips: InterestChip[]
@@ -175,6 +179,9 @@ export interface CirclesIndexData {
 export async function getCirclesIndexData(params: CirclesIndexParams): Promise<CirclesIndexData> {
   const { type, interest, sort, q, channel } = params
   const supabase = await createClient()
+  const filtering = !!(type || interest || q?.trim() || channel)
+  // A search, a filter or a chosen order looks through every Circle, not the first page of names (LIVE-4817).
+  const readAll = filtering || !!sort
 
   // The genuinely-independent reads overlap in one Promise.all so the page's DB round-trips
   // run concurrently instead of in series — same client, same bindings, same output. Two
@@ -184,7 +191,7 @@ export async function getCirclesIndexData(params: CirclesIndexParams): Promise<C
   const [
     { title, description, body, heroImage, ctaLabel, ctaHref },
     { user, myCircleIds, home },
-    rawCircles,
+    readCircles,
     interests,
     domains,
     starterTemplates,
@@ -213,8 +220,9 @@ export async function getCirclesIndexData(params: CirclesIndexParams): Promise<C
       return { user, myCircleIds: (mems ?? []).map((m) => m.circle_id as string), home }
     })(),
     // Circles — the discovery set, demo-gated BEFORE the query runs.
-    (async (): Promise<CircleRow[]> => {
-      const circlesQuery = supabase
+    // null = the read failed, which is not the same as no Circles.
+    (async (): Promise<CircleRow[] | null> => {
+      const circlesQuery = () => supabase
         .from('circles')
         .select(
           `id, name, slug, about, type, member_count, member_cap, status, created_at,
@@ -234,9 +242,16 @@ export async function getCirclesIndexData(params: CirclesIndexParams): Promise<C
         // member's OWN turned-off circle is not shown here either: off means off.
         .in('status', [...LISTABLE_CIRCLE_STATUS])
         .order('name', { ascending: true })
-        .limit(CIRCLES_FETCH_LIMIT)
-      const { data } = await circlesQuery
-      return (data ?? []) as unknown as CircleRow[]
+        .order('id', { ascending: true })
+      try {
+        if (readAll) return await wholeRead<CircleRow>('the Circles', (from, to) => circlesQuery().range(from, to))
+        const { data, error } = await circlesQuery().limit(CIRCLES_FETCH_LIMIT)
+        if (error) throw new Error(error.message)
+        return (data ?? []) as unknown as CircleRow[]
+      } catch (e) {
+        console.error('[circles index] the Circles could not be read:', e instanceof Error ? e.message : e)
+        return null
+      }
     })(),
     // Interest browse rail (all topical channels).
     (async (): Promise<CircleInterest[]> => {
@@ -257,6 +272,8 @@ export async function getCirclesIndexData(params: CirclesIndexParams): Promise<C
       (await templatesEnabled()) ? getActiveTemplates() : [])(),
   ])
 
+  const rawCircles = readCircles ?? []
+
   // UNLISTED circles are hidden from every discovery surface below (cards, map, browse rails,
   // counts) — but a member still sees their OWN unlisted circle in the "my circles" band, and the
   // detail page resolves by direct link. So drop them up front unless the viewer belongs to one;
@@ -276,7 +293,7 @@ export async function getCirclesIndexData(params: CirclesIndexParams): Promise<C
 
   // Cap check reads the RAW fetch, not the post-filter set: dropping unlisted circles must not make
   // a truncated 500-row fetch look complete (else the "refine to see more" notice would hide).
-  const hitFetchCap = rawCircles.length === CIRCLES_FETCH_LIMIT
+  const hitFetchCap = !readAll && rawCircles.length === CIRCLES_FETCH_LIMIT
   const domainCount = new Map<string, number>()
   for (const c of all) {
     const d = c.channel?.pillar_id
@@ -324,7 +341,7 @@ export async function getCirclesIndexData(params: CirclesIndexParams): Promise<C
   // A feature or a Crew Boost (LIVE-264, LIVE-756) still lifts a Circle, inside its own group and in
   // this default order only: an explicit sort is the member saying what they want ordered by.
   const now = new Date()
-  const pulse = await loadCirclePulse('viewer', all.map((c) => c.id), now)
+  const pulse = await loadCirclePulse('viewer', filtered.map((c) => c.id), now)
   if (!sort || sort === 'nearest') {
     const boosted = await activeBoostIds('circle', filtered.map((c) => c.id))
     const byBoost = (a: CircleRow, b: CircleRow) => Number(boosted.has(b.id)) - Number(boosted.has(a.id))
@@ -389,7 +406,6 @@ export async function getCirclesIndexData(params: CirclesIndexParams): Promise<C
 
   // Members first, then the Starters to claim, then the rest of discovery.
   const cards: CircleCardData[] = [...myCircles.map(card), ...starterCards, ...discover.map(card)]
-  const filtering = !!(type || interest || qLower || channel)
 
   // Near-you data (in-person, located) from the unfiltered set.
   const locatable: CircleLocatable[] = all
@@ -470,6 +486,7 @@ export async function getCirclesIndexData(params: CirclesIndexParams): Promise<C
     showMap,
     nearlyFullCount,
     hitFetchCap,
+    readFailed: readCircles === null,
     fetchLimit: CIRCLES_FETCH_LIMIT,
     filtering,
     interestChips,

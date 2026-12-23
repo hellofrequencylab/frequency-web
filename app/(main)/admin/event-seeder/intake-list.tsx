@@ -13,18 +13,18 @@ import type { IntakeStatus } from '@/lib/events/seed/intake'
 import type { StagedEventListItem } from './actions'
 import { formatEventWhen } from '@/lib/time/zone'
 
-/** The one status vocabulary for a staged event: glyph (PRESENTATION legend) + tone + label.
+/** The one status vocabulary for a staged event: tone + label.
  *  'researching' cannot occur today (the read has already happened when a row is created), but
  *  the machine is shared with the Business Seeder, so the map stays total. */
 export const STATUS_META: Record<
   IntakeStatus,
-  { glyph: string; tone: 'success' | 'warning' | 'danger' | 'info' | 'neutral'; label: string }
+  { tone: 'success' | 'warning' | 'danger' | 'info' | 'neutral'; label: string }
 > = {
-  intake: { glyph: '⏳', tone: 'neutral', label: 'Queued' },
-  researching: { glyph: '⏳', tone: 'info', label: 'Reading' },
-  review: { glyph: '⚠️', tone: 'warning', label: 'Needs review' },
-  applied: { glyph: '✅', tone: 'success', label: 'Seeded' },
-  failed: { glyph: '🔴', tone: 'danger', label: 'Not seeded' },
+  intake: { tone: 'neutral', label: 'Queued' },
+  researching: { tone: 'info', label: 'Reading' },
+  review: { tone: 'warning', label: 'Needs review' },
+  applied: { tone: 'success', label: 'Seeded' },
+  failed: { tone: 'danger', label: 'Not seeded' },
 }
 
 /** The start, in the plain house format. Empty when the draft has no usable date. */
@@ -73,7 +73,7 @@ export function IntakeList({ items }: { items: StagedEventListItem[] }) {
             meta={
               <>
                 <StatusChip tone={meta.tone} size="sm">
-                  {meta.glyph} {meta.label}
+                  {meta.label}
                 </StatusChip>
                 <span className="text-2xs text-muted">{relativeTime(it.updatedAt)}</span>
               </>

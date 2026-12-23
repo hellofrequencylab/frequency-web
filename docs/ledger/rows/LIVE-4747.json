@@ -1,0 +1,24 @@
+{
+    "id": "LIVE-4747",
+    "title": "Opening your own used team invite again takes you to the Space",
+    "lane": "live",
+    "priority": "P3",
+    "size": "S",
+    "status": "done",
+    "source": {
+        "file": "lib/spaces/invites.ts",
+        "ref": "App walk-through on a full local database, 2026-12-22."
+    },
+    "detail": "After joining, refreshing the invite page or opening the emailed link said the invite was not available and to ask for a fresh one, though the person was already on the team.",
+    "verify": {
+        "kind": "grep-present",
+        "pattern": "The person who used it, opening it again",
+        "paths": [
+            "lib/spaces/invites.ts"
+        ],
+        "evidence": "Chrome, Omar's invite on the preview, Dec 22",
+        "checked": "2026-12-22"
+    },
+    "closed": "2026-12-22",
+    "wave": "W7"
+}

@@ -8,9 +8,11 @@ import { createProduct, setProductStatus, updateProduct, deleteProduct } from '@
 import { refundCommerceOrder } from '@/lib/commerce/checkout'
 import { retryOrderTransfer } from '@/lib/commerce/transfer-retry'
 import { setOrderFulfillment } from '@/lib/commerce/fulfilment'
-import { setReportStatus, type ReportStatus } from '@/lib/commerce/reports'
+import { putBackListing, setReportStatus, takeDownReportedListing, type ReportStatus } from '@/lib/commerce/reports'
 import { setDisputeStatus, orderForDispute } from '@/lib/commerce/disputes'
 import { hideProductReview, unhideProductReview } from '@/lib/commerce/reviews'
+import { logAdminAction } from '@/lib/admin/audit'
+import { notifyListingRestored } from '@/lib/marketplace/listing-restored-notice'
 import { setPlatformFlag } from '@/lib/platform-flags'
 import { areaFlagKey, type MarketArea } from '@/lib/marketplace/visibility'
 import type { ProductStatus, FulfillmentStatus } from '@/lib/commerce/types'
@@ -138,6 +140,41 @@ export async function moderateReportAction(id: string, status: ReportStatus): Pr
   revalidatePath('/admin/marketplace/reports')
 }
 
+function revalidateListing(listingId: string) {
+  for (const board of ['/classifieds', '/housing']) {
+    revalidatePath(board)
+    revalidatePath(`${board}/${listingId}`)
+  }
+  revalidatePath('/admin/marketplace/reports')
+}
+
+/** Close a reported Classifieds or Housing listing, settling every open report on it. The lister cannot
+ *  reopen it; staff can put it back (putBackListingAction). */
+export async function takeDownListingAction(listingId: string): Promise<void> {
+  const profile = await getCallerProfile()
+  await requireOperator()
+  const found = await takeDownReportedListing(listingId)
+  if (found) {
+    await logAdminAction({ actorId: profile?.id ?? null, action: 'marketplace.listing_taken_down', targetType: 'listing', targetId: listingId })
+  }
+  revalidateListing(listingId)
+}
+
+/** Undo a takedown. The listing returns to the status its lister left it in, so one they had closed stays
+ *  closed. `takenDownAt` is the takedown on screen: an old page cannot undo a newer one. */
+export async function putBackListingAction(listingId: string, takenDownAt: string): Promise<void> {
+  const profile = await getCallerProfile()
+  await requireOperator()
+  const outcome = await putBackListing(listingId, takenDownAt)
+  if (outcome !== 'changed' && outcome !== 'gone') {
+    await logAdminAction({ actorId: profile?.id ?? null, action: 'marketplace.listing_put_back', targetType: 'listing', targetId: listingId, detail: { status: outcome } })
+    // Only the undo that landed gets here, so the lister hears once however many times it was pressed.
+    await notifyListingRestored(listingId, outcome, profile?.id ?? null)
+  }
+  revalidateListing(listingId)
+  redirect(`/admin/marketplace/reports?undo=${outcome}`)
+}
+
 /** Advance a dispute to 'reviewing' (an operator picked it up). */
 export async function reviewDisputeAction(id: string): Promise<void> {
   await requireOperator()
@@ -198,5 +235,9 @@ export async function setAreaVisibilityAction(area: MarketArea, published: boole
   const profile = await getCallerProfile()
   await setPlatformFlag(areaFlagKey(area), published, { changedBy: profile?.id ?? null, source: 'admin' })
   revalidatePath('/admin/marketplace')
-  // The shell reads the flag per request, so nav/pages pick it up on the next navigation.
+  // The shell reads the flag per request, so nav/pages pick it up on the next navigation. The public
+  // listing pages and the sitemap are cached, so they are refreshed here.
+  if (area === 'market') revalidatePath('/classifieds/[id]', 'page')
+  if (area === 'housing') revalidatePath('/housing/[id]', 'page')
+  revalidatePath('/sitemap.xml')
 }

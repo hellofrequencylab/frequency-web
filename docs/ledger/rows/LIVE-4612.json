@@ -1,0 +1,24 @@
+{
+  "id": "LIVE-4612",
+  "title": "A trail's venue invite really reaches the steward",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "components/hunts/partner-screens.tsx",
+    "ref": "Critical audit, 2026-12-22, asked for by Daniel in the project thread."
+  },
+  "detail": "The organiser read 'Invite sent.' but nothing was sent: the invite was only a row, and the steward had to be told by hand. The named steward now gets an in-app and push notice through the notification router, and when none is queued the organiser is told so and can copy the link.",
+  "verify": {
+    "kind": "grep-present",
+    "pattern": "sendPartnerInviteNotice\\(\\{",
+    "paths": [
+      "app/(main)/hunts/partners/actions.ts"
+    ],
+    "evidence": "Absent before. lib/hunts/partner-invite-notice.test.ts (fakes only) proves who is told, that a repeated press rings once, and that a block, a muted switch or a failed queue answers not sent.",
+    "checked": "2026-12-22"
+  },
+  "closed": "2026-12-22",
+  "wave": "W7"
+}

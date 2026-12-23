@@ -1,5 +1,6 @@
 'use server'
 
+import { withFollowUpSource } from '@/lib/crm/follow-up-source'
 import { revalidatePath } from 'next/cache'
 import { getCallerProfile } from '@/lib/auth'
 import { getVisibleSpaceBySlug } from '@/lib/spaces/store'
@@ -22,6 +23,7 @@ import {
 } from '@/lib/crm/tasks'
 import { fail, ok, type ActionResult } from '@/lib/action-result'
 import { recordPlanActivity } from '@/lib/calendar/plan-activity-store'
+import { asDayKey } from '@/lib/calendar/pencil-series'
 import { shortDateLabel } from '@/lib/calendar/short-date'
 import { getSpacePlan, listPlansSharedWith, listSharedPlanIds } from '@/lib/calendar/plans-store'
 import { assigneeChoicesForPlan, listTasksWithShared } from '@/lib/calendar/shared-tasks'
@@ -52,7 +54,7 @@ async function resolveEditor(slug: string): Promise<{ spaceId: string; profileId
   if (!caller?.id) return null
   const space = await getVisibleSpaceBySlug(slug, caller.id)
   if (!space) return null
-  const caps = await getSpaceCapabilities(space, caller.id)
+  const caps = await getSpaceCapabilities(space, caller.id, { freshMembership: true })
   // Same two-part gate as plan-actions.ts: the editor role AND the `events` function switch, so a
   // Space that switched Events off cannot still write to-dos through this door (calendar suite P2).
   if (!caps.canEditProfile || !spaceFunctionAccess(space, 'events', caps.role)) return null
@@ -100,6 +102,7 @@ export async function setSpaceTaskDone(
       summary: done ? `Ticked off "${task.title}".` : `Put "${task.title}" back on the list.`,
     })
   }
+  revalidatePath(`/spaces/${slug}/settings/todos`)
   revalidatePath(`/spaces/${slug}/settings/calendar`)
   revalidatePath(`/spaces/${slug}/calendar`)
   return ok()
@@ -120,7 +123,7 @@ export async function moveSpaceTodo(
   const editor = await resolveEditor(slug)
   if (!editor) return fail('You do not have access to this Space.')
   if (typeof taskId !== 'string' || !UUID_RE.test(taskId)) return fail('That to-do no longer exists.')
-  if (day !== null && !/^\d{4}-\d{2}-\d{2}$/.test(day)) return fail('Pick a valid day for that to-do.')
+  if (day !== null && asDayKey(day) !== day) return fail('Pick a valid day for that to-do.')
   if (startMin != null && (!Number.isInteger(startMin) || startMin < 0 || startMin > 1439)) return fail('Pick a valid time for that to-do.')
   const task = await getTaskInScope(taskId, editor.spaceId)
   if (!task) return fail('That to-do could not be moved.')
@@ -135,6 +138,7 @@ export async function moveSpaceTodo(
       summary: day === null ? `Took "${task.title}" off the calendar.` : `Moved "${task.title}" to ${shortDateLabel(day)}.`,
     })
   }
+  revalidatePath(`/spaces/${slug}/settings/todos`)
   revalidatePath(`/spaces/${slug}/settings/calendar`)
   revalidatePath(`/spaces/${slug}/calendar`)
   return ok()
@@ -193,8 +197,15 @@ export async function assignPlanTodo(slug: string, taskId: string, rawProfileId:
     assignee = choice.value
     label = choice.label
   }
-  const stamped = await assignTaskInPlan(taskId, assignee, task.planId)
-  if (!stamped) return fail('That to-do could not be handed over.')
+  // A retry of a completed handoff must not create another notice or history row.
+  if (task.assigneeProfileId === assignee) return ok()
+  const stamped = await assignTaskInPlan(taskId, assignee, task.planId, task.assigneeProfileId)
+  if (!stamped) {
+    // Another client may already have made this exact handoff. Only the writer sends notices.
+    const current = await reachableTask(editor, taskId)
+    if (current?.planId === task.planId && current.assigneeProfileId === assignee) return ok()
+    return fail('That to-do could not be handed over. Refresh the plan and try again.')
+  }
   await recordPlanActivity({
     planId: task.planId,
     actorProfileId: editor.profileId,
@@ -207,8 +218,9 @@ export async function assignPlanTodo(slug: string, taskId: string, rawProfileId:
   // The person it went to hears about it through their own switches (LIVE-545).
   if (assignee) {
     const plan = (await getSpacePlan(host, task.planId)) ?? null
-    await notifyPlanMoment({ event: 'plan.assign', planId: task.planId, planTitle: plan?.title ?? 'a Plan', hostSpaceId: host, actorProfileId: editor.profileId, assigneeProfileId: assignee, todoTitle: task.title })
+    await notifyPlanMoment({ event: 'plan.assign', taskId, planId: task.planId, planTitle: plan?.title ?? 'a Plan', hostSpaceId: host, actorProfileId: editor.profileId, assigneeProfileId: assignee, todoTitle: task.title })
   }
+  revalidatePath(`/spaces/${slug}/settings/todos`)
   revalidatePath(`/spaces/${slug}/settings/calendar`)
   revalidatePath(`/spaces/${slug}/calendar`)
   return ok()
@@ -254,6 +266,7 @@ export async function setTaskPlanning(slug: string, taskId: string, rawPatch: un
       summary: `Changed the timing or estimate on "${task.title}".`,
     })
   }
+  revalidatePath(`/spaces/${slug}/settings/todos`)
   revalidatePath(`/spaces/${slug}/settings/calendar`)
   revalidatePath(`/spaces/${slug}/calendar`)
   return ok()
@@ -283,6 +296,7 @@ export async function renameSpaceTodo(slug: string, taskId: string, rawTitle: un
       summary: `Renamed "${task.title}" to "${title}".`,
     })
   }
+  revalidatePath(`/spaces/${slug}/settings/todos`)
   revalidatePath(`/spaces/${slug}/settings/calendar`)
   revalidatePath(`/spaces/${slug}/calendar`)
   return ok()
@@ -295,9 +309,10 @@ export async function describeSpaceTodo(slug: string, taskId: string, rawNotes: 
   const editor = await resolveEditor(slug)
   if (!editor) return fail('You do not have access to this Space.')
   if (typeof taskId !== 'string' || !UUID_RE.test(taskId)) return fail('That to-do no longer exists.')
-  const notes = typeof rawNotes === 'string' ? rawNotes.replace(/\r\n/g, '\n').trim().slice(0, TODO_NOTES_MAX) : ''
+  const description = typeof rawNotes === 'string' ? rawNotes.replace(/\r\n/g, '\n').trim().slice(0, TODO_NOTES_MAX) : ''
   const task = await getTaskInScope(taskId, editor.spaceId)
   if (!task) return fail('That to-do could not be saved.')
+  const notes = withFollowUpSource(task.notes, description)
   if ((task.notes ?? '') === notes) return ok()
   if (!(await setTaskNotesInScope(taskId, notes || null, editor.spaceId))) return fail('That to-do could not be saved.')
   if (task.planId) {
@@ -309,6 +324,7 @@ export async function describeSpaceTodo(slug: string, taskId: string, rawNotes: 
       summary: `Edited the details of "${task.title}".`,
     })
   }
+  revalidatePath(`/spaces/${slug}/settings/todos`)
   revalidatePath(`/spaces/${slug}/settings/calendar`)
   revalidatePath(`/spaces/${slug}/calendar`)
   return ok()
@@ -331,6 +347,7 @@ export async function deleteSpaceTodo(slug: string, taskId: string): Promise<Act
       summary: `Deleted the to-do "${task.title}".`,
     })
   }
+  revalidatePath(`/spaces/${slug}/settings/todos`)
   revalidatePath(`/spaces/${slug}/settings/calendar`)
   revalidatePath(`/spaces/${slug}/calendar`)
   return ok()

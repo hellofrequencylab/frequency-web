@@ -6,10 +6,12 @@ import { ConsoleFocusTemplate } from '@/components/templates/console-templates'
 import { getCallerProfile } from '@/lib/auth'
 import { EmptyState } from '@/components/ui/empty-state'
 import { resolveSpaceManageAccess } from '@/lib/spaces/entitlements'
-import { getSpaceBySlug } from '@/lib/spaces/store'
+import { getSpaceBySlug, getSpaceVisibility } from '@/lib/spaces/store'
 import { formatEventWhen } from '@/lib/time/zone'
 import { NETWORK_PLAN, SPACE_PLAN_LABEL, asSpacePlan } from '@/lib/pricing/plans'
+import { collectiveNetworkOpen } from '@/lib/collective/network'
 import { loadChaptersArea, networkToolsAccess } from '@/lib/collective/network-tools-store'
+import { chapterSiteRecords, localChapterSiteRecord } from '@/lib/collective/chapter-settings'
 import { ChaptersEditor } from './editor'
 
 export const metadata = { title: 'Chapters' }
@@ -22,6 +24,15 @@ export default async function ChaptersPage({ params }: { params: Promise<{ slug:
   const callerId = caller?.id ?? null
   if (!space) notFound()
   const access = await networkToolsAccess(space.id, callerId)
+  const localSite = !access && space.parentId ? await localChapterSiteRecord(space, callerId) : null
+  if (localSite) {
+    return (
+      <ConsoleFocusTemplate title="Chapter settings" description="Local choices stay in place when your Network updates its site."
+        back={{ href: `/spaces/${slug}/manage?section=settings`, label: 'Settings' }}>
+        <p className="text-body-sm text-text">{localSite}</p>
+      </ConsoleFocusTemplate>
+    )
+  }
   // The menu row (LIVE-939) opens this page on every plan, so an owner below Network reads what the plan
   // adds, and a Collective owner is sent to its member Spaces. Anyone else still finds nothing here.
   const ownerBelowNetwork = !access && !!callerId && callerId === space.ownerProfileId && !isNetworkPlan(space.plan)
@@ -47,14 +58,21 @@ export default async function ChaptersPage({ params }: { params: Promise<{ slug:
   }
   if (!access) notFound()
   const area = await loadChaptersArea(access.parent)
+  const siteRecords = await chapterSiteRecords(access.parent, area.chapters)
+  // The public Network page 404s when the Network is off-network, and visitors cannot open a private Space.
+  const homeOpen = collectiveNetworkOpen(space)
+  const publicPage = homeOpen && await getSpaceVisibility(slug) === 'network'
   return (
     <ConsoleFocusTemplate title="Chapters" description="Your chapters and their leaders, the central admins who help run every chapter, and the chapter events waiting for a yes before they go network-wide."
-      back={{ href: `/spaces/${slug}/network`, label: 'Network home' }}
+      back={homeOpen ? { href: `/spaces/${slug}/network`, label: 'Network home' } : { href: `/spaces/${slug}/manage?section=settings`, label: 'Settings' }}
       // LIVE-2607: Client websites (ADR-1816) had no door inside the console, only a button on the public
       // Network home. The owner runs them from here too; the page itself still refuses anyone else.
-      actions={access.isOwner ? <Link href={`/spaces/${slug}/settings/websites`} className={buttonClasses('secondary', 'sm')}>Client websites</Link> : undefined}>
-      <ChaptersEditor parentId={space.id} isOwner={access.isOwner} centralAdminLimit={NETWORK_PLAN.centralAdmins}
-        area={{ ...area, pending: area.pending.map(row => ({ ...row, when: formatEventWhen(row.starts_at, row.time_zone) })) }} />
+      actions={publicPage || access.isOwner ? <>
+        {publicPage && <Link href={`/spaces/${slug}/network`} className={buttonClasses('secondary', 'sm')}>Public Network page</Link>}
+        {access.isOwner && <Link href={`/spaces/${slug}/settings/websites`} className={buttonClasses('secondary', 'sm')}>Client websites</Link>}
+      </> : undefined}>
+      <ChaptersEditor siteRecords={siteRecords} parentId={space.id} isOwner={access.isOwner} centralAdminLimit={NETWORK_PLAN.centralAdmins}
+        area={{ ...area, pending: area.pending.map(row => ({ ...row, when: formatEventWhen(row.starts_at, row.time_zone) })), decided: area.decided.map(row => ({ ...row, when: formatEventWhen(row.starts_at, row.time_zone) })) }} />
     </ConsoleFocusTemplate>
   )
 }

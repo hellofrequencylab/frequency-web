@@ -12,7 +12,7 @@ import { Select } from '@/components/ui/select'
 import { LabelsField } from '@/components/work-views/labels-field'
 import { SavedViews } from '@/components/work-views/saved-views'
 import { ViewBar } from '@/components/work-views/view-bar'
-import { isError } from '@/lib/action-result'
+import { fail, isError } from '@/lib/action-result'
 import { TASK_PRIORITY_LABELS, type TaskStatus } from '@/lib/crm/tasks-core'
 import { quickAddDayLabel, readQuickAdd } from '@/lib/work-views/quick-add'
 import { savedViewHref, viewQueryFromParams } from '@/lib/work-views/saved-views'
@@ -137,7 +137,7 @@ export function TodosPlace({
     if (!reading?.title) return
     setError(null)
     start(async () => {
-      const res = await quickAddTodo(slug, text, project || null)
+      const res = await quickAddTodo(slug, text, project || null).catch(() => fail('We could not confirm that was added. Try again.'))
       if (isError(res)) {
         setError(res.error)
         return
@@ -149,7 +149,7 @@ export function TodosPlace({
   const move = (id: string, status: TaskStatus) => {
     setError(null)
     start(async () => {
-      const res = await setTodoStatus(slug, id, status)
+      const res = await setTodoStatus(slug, id, status).catch(() => fail('That did not save. Check your connection and try again.'))
       if (isError(res)) setError(res.error)
       router.refresh()
     })

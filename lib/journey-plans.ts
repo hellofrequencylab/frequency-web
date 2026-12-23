@@ -32,6 +32,7 @@ import { adoptPracticesForJourney, retireJourneyPracticeRows } from '@/lib/pract
 import { automaticallyAdoptsPractice, computeLegTargets, type BlockRowWithSettings } from '@/lib/journeys/leg-targets'
 import type { JourneyMeeting } from '@/lib/journeys/meeting'
 import { loadRootSpaceId } from '@/lib/spaces/store'
+import { closedJourneyIds } from '@/lib/journeys/access-boundaries'
 import { log } from '@/lib/log'
 import {
   coHostSpacesFromRows,
@@ -1151,6 +1152,14 @@ export async function isPlanAdopted(profileId: string, planId: string): Promise<
   return !!(data as { active: boolean } | null)?.active
 }
 
+/** Does this person hold a seat (a journey_enrollments row, solo or in a Run) in this Journey?
+ *  The lesson door asks this for a TEAM ONBOARDING TRACK only (lib/journeys/entry-door.ts), where
+ *  the seat is the assignment and no access record is written. false on a failed read. */
+export async function holdsJourneySeat(profileId: string, planId: string): Promise<boolean> {
+  const { data, error } = await db().from('journey_enrollments').select('id').eq('plan_id', planId).eq('profile_id', profileId).limit(1)
+  return !error && ((data as unknown[] | null) ?? []).length > 0
+}
+
 /** The distinct practice ids a plan's block tree carries (phase/module blocks are null). */
 async function listPlanPracticeIds(planId: string): Promise<string[]> {
   const { data: itemRows } = await db().from('journey_plan_items').select('practice_id, required, settings').eq('plan_id', planId)
@@ -1279,6 +1288,42 @@ export async function leavePlan(profileId: string, planId: string): Promise<void
   }
 }
 
+/** RESTORED ACCESS KEEPS ITS FIRST START. A refund removes the member's unfinished seat
+ *  (revoke_refunded_commerce_journeys) and a later paid order makes a new one
+ *  (grant_paid_commerce_journey), whose started_at is the restore time. Every reader counts a solo
+ *  learner's weeks from that column (the Course, the check-off action, the Library, the unlock
+ *  notices), so weeks the member had reached closed again until the calendar caught up.
+ *
+ *  The access record is never deleted, only switched off and on, so its adopted_at is still the day
+ *  the member first held this Journey. When THIS order made the seat and the access record is older
+ *  than the seat, the seat's start goes back to that day. Nothing else is touched: a seat with no
+ *  order or another order's seat (a free start, or a start-again after the member left by choice)
+ *  stays as it is, and so does a first purchase, where the two times are the same.
+ *
+ *  Safe to repeat: a second delivery finds the start already back and writes nothing. A failure
+ *  throws, like the grant beside it, so fulfilment retries and the retry repairs it. */
+async function keepFirstStartOnRestoredSeat(client: SupabaseClient, profileId: string, planId: string, orderId: string): Promise<void> {
+  const [seatRead, accessRead] = await Promise.all([
+    client.from('journey_enrollments').select('started_at, order_id').eq('profile_id', profileId).eq('plan_id', planId).is('run_id', null).maybeSingle(),
+    client.from('journey_plan_adoptions').select('adopted_at').eq('plan_id', planId).eq('profile_id', profileId).maybeSingle(),
+  ])
+  if (seatRead.error) throw seatRead.error
+  if (accessRead.error) throw accessRead.error
+  const seat = seatRead.data as { started_at: string | null; order_id: string | null } | null
+  const firstStart = (accessRead.data as { adopted_at: string | null } | null)?.adopted_at ?? null
+  if (!seat?.started_at || seat.order_id !== orderId || !firstStart) return
+  if (!(Date.parse(firstStart) < Date.parse(seat.started_at))) return
+  const { error } = await client
+    .from('journey_enrollments')
+    .update({ started_at: firstStart })
+    .eq('profile_id', profileId)
+    .eq('plan_id', planId)
+    .is('run_id', null)
+    .eq('order_id', orderId)
+    .gt('started_at', firstStart)
+  if (error) throw error
+}
+
 /** Adopt a community journey: its practices flow into the member's own
  *  member_practices (the free loop, via adoptPractice), and we record the
  *  adoption (incrementing adopt_count on first adoption only). */
@@ -1300,6 +1345,7 @@ export async function adoptPlan(profileId: string, planId: string, opts?: { stri
     })
     if (error) throw error
     if (data?.state !== 'granted') throw new Error('Paid Journey grant was refused')
+    await keepFirstStartOnRestoredSeat(client, profileId, planId, opts.paidOrderId)
     if (data.new_adoption) await noticeFreshPlanAdoption(client, profileId, planId)
     return
   }
@@ -1750,6 +1796,12 @@ export async function getJourneyView(
 ): Promise<JourneyView | null> {
   const base = await getPlan(slug)
   if (!base) return null
-  const adopted = profileId ? await isPlanAdopted(profileId, base.plan.id) : false
+  // `adopted` is what the Journey page reads as "inside": it sends an enrolled member on to the
+  // Course. The Course's door also asks whether a membership still holds the Journey open, so the
+  // page must ask the same thing or the two would send a lapsed member back and forth. With the
+  // membership lapsed the page stays put and shows the way back in (the membership line and its
+  // link); the access record and the progress are untouched.
+  let adopted = profileId ? await isPlanAdopted(profileId, base.plan.id) : false
+  if (adopted && profileId && (await closedJourneyIds(profileId, [base.plan.id])).has(base.plan.id)) adopted = false
   return { plan: base.plan, items: base.items, adopted }
 }

@@ -1,5 +1,6 @@
 'use client'
 
+import { askConfirm } from '@/lib/ui/ask'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { usePathname } from 'next/navigation'
@@ -173,10 +174,7 @@ export function AdminBar({
   // that knows about autosave + draft lives in the page body, in a different React tree from this
   // shell component (see that file for why lifting a provider would be backwards).
   //
-  // window.confirm is deliberate HERE, unlike in the chat dock: this is an operator surface inside
-  // the admin rail, not member-facing chrome, and a native dialog is the only thing that reliably
-  // interrupts a click that is already closing the panel. If this ever moves to member-facing UI it
-  // needs the house Dialog instead.
+  // It asks in the house dialog (lib/ui/ask.ts), which holds the close until it is answered.
   // The close control's LOOK, not its behaviour. hasUnpublishedWork() is a module variable read at click
   // time, which is right for the guard but cannot repaint anything; this subscription is what the flag's
   // `subscribeUnpublishedWork` export was written for and had no consumer for. Without it the operator's
@@ -184,8 +182,8 @@ export function AdminBar({
   const [unpublished, setUnpublished] = useState(false)
   useEffect(() => subscribeUnpublishedWork(setUnpublished), [])
 
-  const closeGuarded = useCallback(() => {
-    if (hasUnpublishedWork() && !window.confirm(UNPUBLISHED_WARNING)) return
+  const closeGuarded = useCallback(async () => {
+    if (hasUnpublishedWork() && !(await askConfirm(UNPUBLISHED_WARNING))) return
     setOpen(false)
   }, [setOpen])
 
@@ -243,9 +241,13 @@ export function AdminBar({
 
   // ── Mobile-only: close when the route changes (navigating away closes the sheet — mobile
   // expectation). The desktop slide-over deliberately persists across navigation. ──
+  // Compared with the last run rather than fired on every run: the first click mounts this bar and opens
+  // it at once, and a mount effect that runs again (React's development double run) would shut it.
+  const closedFor = useRef({ pathname, isDesktop })
   useEffect(() => {
-    if (isDesktop) return
-    /* eslint-disable-next-line react-hooks/set-state-in-effect */
+    const last = closedFor.current
+    closedFor.current = { pathname, isDesktop }
+    if (isDesktop || (last.pathname === pathname && last.isDesktop === isDesktop)) return
     setOpen(false)
   }, [pathname, isDesktop])
 

@@ -1,0 +1,24 @@
+{
+  "id": "LIVE-4805",
+  "title": "Let a Space own and run a trail",
+  "lane": "live",
+  "priority": "P1",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "app/(main)/hunts/new/page.tsx",
+    "ref": "Critical audit, 2026-12-22, asked for by Daniel in the project thread."
+  },
+  "detail": "A trail could only be made by a person, and the gate never read the standing of the Space that owned one, so a Space's trail would have opened for nobody. The owner or an active admin of a Space can now start a trail as that Space, and every manager of it can edit, publish and run it. Personal trails are unchanged.",
+  "verify": {
+    "kind": "grep-present",
+    "pattern": "ownerSpaceRoleNow\\(hunt\\.owner_space_id",
+    "paths": [
+      "lib/hunts/store.ts"
+    ],
+    "evidence": "Absent before. lib/hunts/space-owned.test.ts and app/(main)/hunts/create-as-space.test.ts cover the refusals, an ended seat and a suspended Space.",
+    "checked": "2026-12-22"
+  },
+  "closed": "2026-12-22",
+  "wave": "W7"
+}

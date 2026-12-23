@@ -4,6 +4,7 @@ import { StatCard } from '@/components/ui/stat-card'
 import { StatusChip } from '@/components/admin/status'
 import { DataTable, type ColumnDef } from '@/components/admin/data-table'
 import { EmptyState } from '@/components/ui/empty-state'
+import { NotRead } from './not-read'
 import {
   getOutcomeReport,
   type ChallengeOutcome,
@@ -34,7 +35,9 @@ function RateChip({ rate, started }: { rate: number | null; started: number }) {
 }
 
 export async function OutcomesTab() {
-  const { challenges, quests, circles, circleStatus } = await getOutcomeReport()
+  const report = await getOutcomeReport().catch(() => null)
+  if (!report) return <NotRead what="Outcomes" />
+  const { challenges, quests, circles, circleStatus } = report
 
   const flagged =
     challenges.filter((c) => needsAttention(c.rate, c.started)).length +

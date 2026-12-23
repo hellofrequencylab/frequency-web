@@ -10,8 +10,11 @@ import { canReadRoom, canPostToRoom, type RoomVisibility } from '@/lib/messages/
 import { RoomSearch } from '@/components/rooms/room-search'
 import { RoomSettings } from '@/components/rooms/room-settings'
 import { RoomMembers } from '@/components/rooms/room-members'
+import { THREAD_PAGE } from '@/lib/messages/older'
 import { FqIcon } from '@/components/frequency/icon'
 import { FrequencyMessages } from '@/components/frequency/members/messages/messages-body'
+
+export const metadata = { title: 'Room' }
 
 export default async function RoomPage({
   params,
@@ -59,7 +62,8 @@ export default async function RoomPage({
       .select('id, room_id, author_id, body, created_at')
       .eq('room_id', roomId)
       .order('created_at', { ascending: false })
-      .limit(100),
+      .order('id', { ascending: false })
+      .limit(THREAD_PAGE),
     // The room strip's "this week" count (DAWN room law: every number is a thing that
     // happened). Head-only count, RLS-gated like the message read — a non-member gets 0,
     // and the strip only shows the counter when the viewer can read the thread anyway.

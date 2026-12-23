@@ -29,6 +29,8 @@ import { CourseBody } from '@/components/journey/v3/course-body'
 // The rebuilt Journey parts and the quiet shell on Journey views (JOURNEY_V3).
 import '@/app/themes/active/members-journey'
 
+export const metadata = { title: 'Journey' }
+
 // THE COURSE HOME — where an enrolled member lands (ADR-252 J1b, split from the player). One of the
 // four Journey views the dock links: About (the sales page, /journeys/<slug>), Course (here), Focus
 // (the player, /journeys/<slug>/play) and Library (/journeys/library). This page answers how far

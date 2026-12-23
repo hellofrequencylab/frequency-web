@@ -47,6 +47,8 @@ Card payments run through Stripe. Your card details never touch Frequency: Strip
 
 - Once your Space is on a paid plan, select **Manage subscription** on the billing page. It opens the Stripe portal, where you can update your card, download invoices, change your plan or cancel.
 - Renewals are automatic. Your card is charged when the term rolls over, and Stripe sends the receipt.
+- If a renewal does not go through, your plan stays on while Stripe tries the card again. We email you so you can update it.
+- If the last try fails, it becomes a free Space. Nothing you made is deleted. Select **Manage subscription**, update your card and pay the open invoice, and your plan comes back.
 
 ## Pay another way
 

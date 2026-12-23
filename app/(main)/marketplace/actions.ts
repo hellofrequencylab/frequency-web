@@ -3,7 +3,12 @@
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { getMyProfileId } from '@/lib/auth'
+import { type ActionResult, fail, ok } from '@/lib/action-result'
 import { createClient } from '@/lib/supabase/server'
+import { areaOpenToCaller } from '@/lib/marketplace/listing-access'
+import { marketplaceVisibility } from '@/lib/marketplace/visibility'
+import type { HousingFormState } from '@/lib/listings/form-state'
+import { HOUSING_LIMITS, housingNumberError } from '@/lib/listings/housing-limits'
 import { proposeAndConfirmCreate } from '@/lib/ai/vera/create-entity'
 import { createListing, setListingStatus, deleteListing, listingOwnerId } from '@/lib/listings'
 import {
@@ -18,6 +23,8 @@ import {
   upsertSeekerProfile,
 } from '@/lib/listings/housing'
 import { alertHousingMatchesFor } from '@/lib/listings/housing-match-alerts'
+import { tellSeekersAboutRoom } from '@/lib/listings/room-alerts'
+import { ROOMMATE_LISTING_TYPES } from '@/lib/listings/types'
 import type { HousingType, ListingStatus, RoomType } from '@/lib/listings/types'
 import { approxCoordsForArea } from '@/lib/marketplace/area-geocode'
 
@@ -57,15 +64,19 @@ function parseImages(v: FormDataEntryValue | null): string[] {
   }
 }
 
-export async function createHousingListingAction(formData: FormData): Promise<void> {
+export async function createHousingListingAction(_prev: HousingFormState, formData: FormData): Promise<HousingFormState> {
   const profileId = await getMyProfileId()
   if (!profileId) redirect('/sign-in?next=/housing/new')
+  // The page is walled while an operator holds Housing back; the action it posts to is too.
+  if (!(await areaOpenToCaller('housing'))) redirect('/feed')
 
   const title = String(formData.get('title') ?? '').trim()
-  if (!title) return
+  if (!title) return { error: 'Give your listing a title.' }
 
   const listingType = String(formData.get('listing_type') ?? 'rental') as HousingType
-  if (!HOUSING_TYPES.includes(listingType)) return
+  if (!HOUSING_TYPES.includes(listingType)) return { error: 'Choose what kind of listing this is.' }
+  const tooBig = housingNumberError(formData)
+  if (tooBig) return { error: tooBig }
 
   const roomTypeRaw = String(formData.get('room_type') ?? '')
   const roomType = (ROOM_TYPES as readonly string[]).includes(roomTypeRaw) ? (roomTypeRaw as RoomType) : null
@@ -86,7 +97,7 @@ export async function createHousingListingAction(formData: FormData): Promise<vo
   // this is the server half of the same rule, ahead of the layer, so a hand-posted body cannot
   // walk past the input's `required`.
   const city = String(formData.get('city') ?? '').trim() || null
-  if (!city) return
+  if (!city) return { error: 'Add the city or town.' }
   const neighborhood = (formData.get('neighborhood') as string) || null
 
   // Best-effort area geocode (ADR-861): the housing form captures no coordinates, so
@@ -145,13 +156,10 @@ export async function createHousingListingAction(formData: FormData): Promise<vo
       return created
     },
   })
-  // This road returns void and has no error surface of its own: it returned silently on a failed
-  // write before this change too, and every refusal the layer can reach here (signed out, no
-  // title, no city) is already answered ahead of it. Routing did not take a message away.
-  if ('error' in governed) return
+  if ('error' in governed) return { error: governed.error }
   const listing = governed.data
 
-  await upsertHousingDetail(listing.id, {
+  const detailsSaved = await upsertHousingDetail(listing.id, {
     listingType,
     rentCents: rentDollars ? Math.round(rentDollars * 100) : null,
     depositCents: depositDollars ? Math.round(depositDollars * 100) : null,
@@ -184,33 +192,53 @@ export async function createHousingListingAction(formData: FormData): Promise<vo
     accessibility: toAccessibilityTags(formData.getAll('accessibility').map(String)),
     addressPrecision: toAddressPrecision(formData.get('address_precision')),
     addressLine: (formData.get('address_line') as string) || null,
-  })
+  }).then(() => true, () => false)
 
+  if (detailsSaved && ROOMMATE_LISTING_TYPES.includes(listingType)) await tellSeekersAboutRoom(profileId, { id: listing.id, city })
   revalidatePath('/housing')
+  // The base listing exists already. Retrying must edit that same ID, never repost it.
+  if (!detailsSaved) redirect(`/housing/${listing.id}/edit?save=partial`)
   redirect(`/housing/${listing.id}`)
 }
 
-export async function setListingStatusAction(id: string, status: ListingStatus): Promise<void> {
+async function ownHousingListing(id: string): Promise<boolean> {
   const profileId = await getMyProfileId()
-  if (!profileId || (await listingOwnerId(id)) !== profileId) return
-  await setListingStatus(id, status)
-  revalidatePath('/housing')
-  revalidatePath(`/housing/${id}`)
+  return !!profileId && (await listingOwnerId(id)) === profileId
 }
 
-export async function deleteListingAction(id: string): Promise<void> {
-  const profileId = await getMyProfileId()
-  if (!profileId || (await listingOwnerId(id)) !== profileId) return
-  await deleteListing(id)
+const LISTING_STATUSES: readonly ListingStatus[] = ['active', 'claimed', 'closed']
+
+/** The lister closes, fills or reopens their own home. A failed write says so. */
+export async function setHousingStatusAction(id: string, status: ListingStatus): Promise<ActionResult> {
+  if (!LISTING_STATUSES.includes(status) || !(await ownHousingListing(id))) return fail('Not allowed.')
+  try {
+    await setListingStatus(id, status)
+  } catch (e) {
+    return fail(e instanceof Error ? e.message : 'Could not update the listing. Try again.')
+  }
   revalidatePath('/housing')
-  redirect('/housing')
+  revalidatePath(`/housing/${id}`)
+  return ok()
+}
+
+export async function deleteHousingListingAction(id: string): Promise<ActionResult> {
+  if (!(await ownHousingListing(id))) return fail('Not allowed.')
+  try {
+    await deleteListing(id)
+  } catch (e) {
+    return fail(e instanceof Error ? e.message : 'Could not delete the listing. Try again.')
+  }
+  revalidatePath('/housing')
+  revalidatePath(`/housing/${id}`)
+  return ok()
 }
 
 /** Save the caller's roommate seeker profile (what they're looking for). The matching
  *  itself runs server-side via a consent-gated RPC; this is the seeker half. */
-export async function saveSeekerProfileAction(formData: FormData): Promise<void> {
+export async function saveSeekerProfileAction(_prev: HousingFormState, formData: FormData): Promise<HousingFormState> {
   const profileId = await getMyProfileId()
   if (!profileId) redirect('/sign-in?next=/housing/roommates')
+  if (!(await areaOpenToCaller('housing'))) redirect('/feed')
 
   const dollarsToCents = (k: string): number | null => {
     const n = Number(formData.get(k))
@@ -252,24 +280,32 @@ export async function saveSeekerProfileAction(formData: FormData): Promise<void>
   })
 
   const active = formData.get('active') !== null
-  await upsertSeekerProfile(profileId, {
+  const budgetMinCents = dollarsToCents('budget_min')
+  const budgetMaxCents = dollarsToCents('budget_max')
+  if (Math.max(budgetMinCents ?? 0, budgetMaxCents ?? 0) > HOUSING_LIMITS.rent.max * 100)
+    return { error: 'A budget can be up to $1,000,000 a month.' }
+  if (budgetMinCents != null && budgetMaxCents != null && budgetMinCents > budgetMaxCents)
+    return { error: 'Your lowest budget is higher than your highest. Swap them and save again.' }
+  const saved = await upsertSeekerProfile(profileId, {
     active,
-    budgetMinCents: dollarsToCents('budget_min'),
-    budgetMaxCents: dollarsToCents('budget_max'),
+    budgetMinCents,
+    budgetMaxCents,
     searchCity: (formData.get('city') as string)?.trim() || null,
     moveInFrom: (formData.get('move_in') as string) || null,
     searchLat: coord('search_lat'),
     searchLng: coord('search_lng'),
     searchRadiusM: radiusM,
     preferences,
-  })
+  }).then(() => true, () => false)
+  if (!saved) return { error: 'That did not save. Try again in a moment.' }
   // The alerts seam (ADR-1278): this save is the moment a NEW match can first exist, so ask the
   // two consent-gated RPCs, as this member, who now lines up with them and tell the counterparts
   // once each. Runs on the caller's authed client (the RPCs resolve auth.uid()); best-effort, the
   // save above is already committed. An inactive search enters no pool and raises no alert.
-  if (active) {
+  if (active && (await marketplaceVisibility()).housing) {
     const supabase = await createClient()
     await alertHousingMatchesFor(profileId, supabase as unknown as Parameters<typeof alertHousingMatchesFor>[1])
   }
   revalidatePath('/housing/roommates')
+  return { saved: active ? 'Saved. Your matches below are up to date.' : 'Saved. You are hidden from other people until you turn looking back on.' }
 }

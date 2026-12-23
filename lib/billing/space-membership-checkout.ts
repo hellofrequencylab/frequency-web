@@ -14,6 +14,7 @@
 // also have a Connect account that is payout-ready (mirrors tips/tickets). Server-only.
 
 import { stripe, appUrl } from './stripe'
+import { portalConfigurationId } from './portal-config'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { billingLive } from '@/lib/pricing/settings'
 import { asSpacePlan } from '@/lib/pricing/plans'
@@ -31,6 +32,7 @@ import { receiptEmailFor } from './receipt-address'
 import { checkoutReturnFields, resolveCheckoutSession, type CheckoutUi } from './checkout-ui'
 import { checkoutGaMetadata } from '@/lib/analytics/ga-client-id'
 import { routeSpaceSubscription } from './space-subscriptions'
+import { placeOnTier } from '@/lib/spaces/membership-places'
 import type { BillingInterval } from '@/lib/spaces/membership-pricing'
 
 interface SpaceMembershipCheckoutResult {
@@ -53,6 +55,9 @@ interface SpaceMembershipCheckoutResult {
     | 'free_tier'
     | 'no_annual_price'
     | 'payments_plan'
+    | 'already_subscribed'
+    /** The tier has a member limit and every place is taken. */
+    | 'tier_full'
     | 'error'
 }
 
@@ -123,7 +128,7 @@ export async function createSpaceMembershipCheckout(
     // so the row is narrowed here rather than read off the generated Row type.
     const { data: tier } = (await db
       .from('space_membership_tiers')
-      .select('id, name, price_cents, annual_price_cents, interval, is_active')
+      .select('id, name, price_cents, annual_price_cents, interval, is_active, capacity')
       .eq('id', tierId)
       .eq('space_id', spaceId)
       .maybeSingle()) as {
@@ -134,6 +139,7 @@ export async function createSpaceMembershipCheckout(
         annual_price_cents?: number | null
         interval?: string | null
         is_active?: boolean | null
+        capacity?: number | null
       } | null
     }
     if (!tier?.id || tier.is_active === false) return { reason: 'tier_not_found' }
@@ -152,6 +158,38 @@ export async function createSpaceMembershipCheckout(
     // The tier's own price. `amount`, below, is what the member is charged each period.
     const price = wantsYear ? annualAmount : monthlyAmount
     if (!Number.isFinite(price) || price <= 0) return { reason: 'free_tier' } // a $0 tier takes no charge (v1 join path)
+
+    // Only one paid membership can be active in a Space. A free row can
+    // upgrade, but an overdue subscription is still linked while it retries.
+    // Do this before creating either shape of checkout, including a hosted
+    // fallback. Never use an address supplied by a signed-in browser.
+    const receiptEmail = guestEmail ?? (await receiptEmailFor(memberId))
+    if (memberId) {
+      const current = await db.from('space_memberships')
+        .select('stripe_subscription_id').eq('space_id', space.id)
+        .eq('member_profile_id', memberId).eq('status', 'active').limit(1)
+      if (current.error || !current.data) return { reason: 'error' }
+      if (current.data.some(row => row.stripe_subscription_id)) return { reason: 'already_subscribed' }
+    }
+    if (receiptEmail) {
+      // A claimed guest row is historical. Its member record now determines
+      // access. A signed-out visitor must sign in to resolve that history.
+      const guestDb: import('@supabase/supabase-js').SupabaseClient = db
+      let guest = guestDb.from('space_guest_memberships').select('id')
+        .eq('space_id', space.id).eq('guest_email', receiptEmail.trim().toLowerCase())
+        .eq('status', 'active')
+      if (memberId) guest = guest.is('claimed_profile_id', null)
+      const pending = await guest.limit(1)
+      if (pending.error || !pending.data) return { reason: 'error' }
+      if (pending.data.length) return { reason: memberId ? 'already_subscribed' : 'error' }
+    }
+
+    // THE MEMBER LIMIT. Checked here because the join card's own check is only what the browser last saw. A place this
+    // member already holds on this tier does not count against them. Someone who pays is always recorded, so two people
+    // with checkout open for the last place can still both join; the owner sees both.
+    const place = await placeOnTier({ spaceId: space.id, tierId: tier.id, capacity: tier.capacity, memberId })
+    if (place === 'full') return { reason: 'tier_full' }
+    if (place === 'unknown') return { reason: 'error' }
 
     // Differential take-rate (ADR-811 §A): a membership the space brings itself is 0% (the hard promise);
     // one the collective sourced (referral / discovery) pays the space plan's NETWORK rate. Fail-safe:
@@ -197,7 +235,6 @@ export async function createSpaceMembershipCheckout(
     // CUSTOMER's address: it is what every invoice receipt is sent to. This session set NEITHER a
     // customer nor a customer_email, so a member who started paying monthly here was unreachable by
     // Stripe as well as by us. See ./receipt-address.ts for the whole rule.
-    const receiptEmail = guestEmail ?? (await receiptEmailFor(memberId))
     const session = await stripe.checkout.sessions.create({
       mode: 'subscription',
       line_items: [
@@ -252,7 +289,12 @@ export async function createSpaceMembershipCheckout(
           cancelUrl: `${appUrl()}/spaces/${space.slug ?? spaceId}`,
         },
       ),
-    })
+    }, memberId ? {
+      // Two signed-in tabs racing before settlement share a short retry
+      // window. A hosted fallback needs its own parameters. Never replay
+      // a guest's session secret on the strength of an unverified address.
+      idempotencyKey: `membership:${space.id}:${memberId}:${ui}:${Math.floor(Date.now() / 120000)}`,
+    } : undefined)
 
     // 🔴 TRAP 1 (docs/CHECKOUT.md §3), and it was live in this file: `!session.url` is TRUE FOR
     // EVERY ELEMENTS SESSION, so the guard that used to sit here would have failed every on-page
@@ -306,6 +348,59 @@ export async function recordMembershipFromSessionId(sessionId: string): Promise<
 
   await routeSpaceSubscription(sub)
   return true
+}
+
+/**
+ * THE MEMBER'S OWN CARD PAGE (LIVE-4801). Opens Stripe's hosted card update for ONE Space membership and returns
+ * its URL, or null when this person has no card-paid membership under that id.
+ *
+ * WHICH ACCOUNT. Dues are destination charges: the customer and the subscription live on the PLATFORM account and
+ * only the money moves to the owner's connected account. So the page opens on the platform, with no Stripe-Account
+ * header. Each membership checkout makes its own customer, so the page shows this membership's card and no other.
+ *
+ * 🔴 THE HAND-OVER. Checkout pins the first card to the SUBSCRIPTION, Stripe's card page saves the new one on the
+ * CUSTOMER, and the subscription's pin wins. Without moving the pin first a member would save a good card and
+ * Stripe would go on charging the dead one. The same card moves up to the customer before the pin is cleared, so a
+ * member who backs out of the page is still charged exactly as before.
+ *
+ * It works while billing is switched off, like the other portals. authz-delegated: the action passes the session's
+ * own profile id, and the row is read by that id.
+ */
+export async function createMembershipCardUpdate(membershipId: string, profileId: string): Promise<string | null> {
+  if (!stripe) return null
+  const { data: row, error } = await createAdminClient()
+    .from('space_memberships')
+    .select('space_id, stripe_subscription_id')
+    .eq('id', membershipId)
+    .eq('member_profile_id', profileId)
+    .eq('status', 'active')
+    .maybeSingle()
+  if (error) throw new Error(`membership unreadable: ${error.message}`)
+  if (!row?.stripe_subscription_id) return null
+
+  const sub = await stripe.subscriptions.retrieve(row.stripe_subscription_id)
+  if (sub.metadata?.kind !== 'space_membership' || sub.metadata?.space_id !== row.space_id) return null
+  if (sub.status === 'canceled' || sub.status === 'incomplete_expired') return null
+  const customer = typeof sub.customer === 'string' ? sub.customer : sub.customer?.id
+  if (!customer) return null
+
+  const pinned = typeof sub.default_payment_method === 'string' ? sub.default_payment_method : sub.default_payment_method?.id
+  if (pinned) {
+    await stripe.customers.update(customer, { invoice_settings: { default_payment_method: pinned } })
+    await stripe.subscriptions.update(sub.id, { default_payment_method: '' })
+  }
+
+  const configuration = await portalConfigurationId()
+  const session = await stripe.billingPortal.sessions.create({
+    customer,
+    ...(configuration ? { configuration } : {}),
+    return_url: `${appUrl()}/settings#memberships`,
+    flow_data: {
+      type: 'payment_method_update',
+      after_completion: { type: 'redirect', redirect: { return_url: `${appUrl()}/settings#memberships` } },
+    },
+  })
+  return session.url
 }
 
 /** Round to 2 dp (Stripe's application_fee_percent precision). Pure. */

@@ -332,6 +332,11 @@ export function SpaceSpotlightEditor({
             </section>
           )}
 
+          {tab === 'page' && !seed && (
+            <p className="rounded-card border border-border bg-surface p-4 text-body-sm text-muted">
+              You are viewing this Spotlight. Only people who manage this Space can change it. The preview shows the page as it is saved.
+            </p>
+          )}
           {tab === 'page' && seed && nodePath && (
             <NodeLinkListBuilder pageId={slug} loadRailData={loadRailData} seed={seed} paletteBlockIds={SPACE_SPOTLIGHT_BLOCK_IDS} />
           )}

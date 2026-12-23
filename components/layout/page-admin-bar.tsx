@@ -4,6 +4,7 @@ import { Settings } from 'lucide-react'
 import { usePathname } from 'next/navigation'
 import { QrShareDropdown } from '@/modules/qr/client'
 import { meetsAccess } from '@/lib/nav-areas'
+import { shownEventPath } from '@/lib/nav/member-event-rewrite'
 import { usePageAdmin } from '@/components/layout/page-admin-context'
 import { openAdminBar } from '@/components/admin/open-admin-bar'
 import { SITE_DESIGN } from '@/lib/theme/design'
@@ -63,9 +64,15 @@ function isShareable(pathname: string): boolean {
 // nothing (legacy callers that own their own divider).
 export function PageAdminBar({
   asDivider = false,
+  inHead = false,
+  controls: withControls = true,
   lead,
 }: {
   asDivider?: boolean
+  /** Draw only the controls, for the page head's own actions group. Nothing at all when there are none. */
+  inHead?: boolean
+  /** False when the head already carries the controls: the row then draws only its spacer or its lead. */
+  controls?: boolean
   /** Page-owned content that sits at the LEFT of the divider row, opposite the controls.
    *
    *  Around You uses it for its at-a-glance counts, on the owner's instruction to put that row
@@ -76,7 +83,7 @@ export function PageAdminBar({
   lead?: React.ReactNode
 } = {}) {
   const { role, staffRole } = usePageAdmin()
-  const pathname = usePathname()
+  const pathname = shownEventPath(usePathname())
 
   // ADMIN-RAIL.md Phase 4: the bar is now the site-wide settings menu — ANY signed-in viewer opens it
   // for their personal "You" settings (the personal App set makes its content non-empty everywhere).
@@ -114,18 +121,18 @@ export function PageAdminBar({
   // It still owns the GAP between the space menu and the first content block: a rule-less spacer at
   // DOUBLE the standard divider gap (the shell divider is mb-5 sm:mb-6; this is 2x), so space pages
   // breathe under the menu without reintroducing a line. Token spacing only, no hardcoded values.
-  if (isSpaceProfile) return <div className="h-10 sm:h-12" aria-hidden />
+  if (isSpaceProfile) return inHead ? null : <div className="h-10 sm:h-12" aria-hidden />
 
   // Journey pages (/journeys/<slug> and /journeys/<slug>/learn) want NO hairline rule under the header
   // at all (owner directive) — the header carries its own "QR & Share" control, so the divider's rule +
   // share link would both be redundant. Mirror the Space-profile treatment: a rule-less spacer that owns
   // the gap under the header without drawing a line. Token spacing only.
-  if (/^\/journeys\/[^/]+/.test(pathname)) return <div className="h-8 sm:h-10" aria-hidden />
+  if (/^\/journeys\/[^/]+/.test(pathname)) return inHead ? null : <div className="h-8 sm:h-10" aria-hidden />
 
   // When acting AS the page's divider, always at least draw the rule; otherwise (a
   // legacy caller that owns its divider) render nothing when there is nothing to show.
   const bareRule = asDivider && !FREQUENCY ? <div className="mb-5 border-b border-border sm:mb-6" /> : null
-  if (!authed && !shareable) return bareRule
+  if (!authed && !shareable) return inHead ? null : bareRule
 
   // The Settings trigger — opens the shell-level admin bar via the typed `open-admin-bar` event
   // (docs/ADMIN-RAIL.md Phase 1), with no pre-scoped detail so the panel resolves this page's scope
@@ -156,7 +163,10 @@ export function PageAdminBar({
   // The per-role split (manager designer vs read-only kit) lives inside it.
   const shareControl = shareable ? <QrShareDropdown manager={manager} /> : null
 
-  const controls = (
+  if (inHead) return shareControl || settingsTrigger ? <>{shareControl}{settingsTrigger}</> : null
+  if (!withControls && !lead) return null
+
+  const controls = withControls && (
     <div className="flex shrink-0 items-center gap-2">
       {shareControl}
       {settingsTrigger}

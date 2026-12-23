@@ -38,7 +38,7 @@ async function resolveProjectEditor(slug: string, planId: string) {
   if (!caller?.id) return null
   const space = await getVisibleSpaceBySlug(slug, caller.id)
   if (!space) return null
-  const caps = await getSpaceCapabilities(space, caller.id)
+  const caps = await getSpaceCapabilities(space, caller.id, { freshMembership: true })
   if (!caps.canEditProfile || !spaceFunctionAccess(space, 'events', caps.role)) return null
   const plan = await getSpacePlan(space.id, planId)
   if (!plan) return null

@@ -20,6 +20,7 @@ import 'server-only'
 import type Stripe from 'stripe'
 import { stripe } from './stripe'
 import { FOUNDING_YEAR_METADATA_KEY } from './founding-year'
+import { UNPAID_PLAN_REFUSAL } from './unpaid-plan'
 import { planChangeBasePriceId, spaceStripeSubscriptionId, subscriptionStillBills } from './space-plan-checkout'
 import { reconciledItemsFromSubscription } from './space-subscription-items'
 import { routeSpaceSubscription } from './space-subscriptions'
@@ -77,6 +78,7 @@ async function planTheChange(spaceId: string, plan: ChangeablePlan, interval: Bi
   const subId = await spaceStripeSubscriptionId(spaceId)
   if (!subId) return { error: 'This Space has no subscription to change.' }
   const sub = (await stripe.subscriptions.retrieve(subId, { expand: ['items.data.price'] })) as Stripe.Subscription
+  if (sub.status === 'unpaid') return { error: UNPAID_PLAN_REFUSAL }
   if (!subscriptionStillBills(sub.status)) return { error: 'This subscription has ended. Choose a plan to start a new one.' }
   if (sub.metadata?.[FOUNDING_YEAR_METADATA_KEY]) {
     return { error: 'Your Founder plan is set for the founding year. Book a walkthrough and we will change it with you.' }

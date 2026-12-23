@@ -22,11 +22,20 @@ const { rows, updateError, updatePatch, eqCalls, recordFinancialTransaction } = 
   recordFinancialTransaction: vi.fn(async () => {}),
 }))
 
+vi.mock('./donation-receipt', () => ({ sendDonationReceipts: vi.fn(async () => {}) }))
+vi.mock('./sale-refund-notify', () => ({ notifyDonationRefund: vi.fn(async () => {}) }))
 vi.mock('@/lib/supabase/admin', () => ({
   createAdminClient: () => ({
     from: (table: string) => {
       if (table !== 'space_donations') throw new Error(`unexpected table ${table}`)
       return {
+        select: () => {
+          const chain = {
+            eq: () => chain,
+            in: async () => ({ data: [], error: null }),
+          }
+          return chain
+        },
         update: (patch: unknown) => {
           updatePatch(patch)
           return {
@@ -34,6 +43,7 @@ vi.mock('@/lib/supabase/admin', () => ({
               eq: (c2: string, v2: unknown) => {
                 eqCalls([c1, v1], [c2, v2])
                 return {
+                  in: async () => ({ data: null, error: null }),
                   select: () => Promise.resolve({ data: rows(), error: updateError() }),
                   then: (resolve: (r: unknown) => unknown) =>
                     Promise.resolve({ data: null, error: null }).then(resolve),

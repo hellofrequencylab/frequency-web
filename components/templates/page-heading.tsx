@@ -12,8 +12,8 @@ import { PageAdminBar } from '@/components/layout/page-admin-bar'
 // The heading is the members kit's `.head` (design_handoff/frequency/templates/members/*.html open every
 // page with it): the `.k` eyebrow, the Unbounded `.h1`, the `.meta` line, the actions bottom-aligned on
 // the right and wrapping under on a phone. The design draws no rule under a head. The operator Settings
-// control still renders, on its own line.
-
+// control sits with the actions, so a page never opens with an empty row holding one small link. A page that
+// passes `headingLead` keeps the row, because its own line fills it.
 /**
  * The kit head's serif accent (design_handoff/frequency/templates/members: "Events <span class="serif">near
  * you.</span>", "Your <span class="serif">Circles.</span>"). A plain string title gets one: the trailing run
@@ -85,10 +85,11 @@ export function PageHeading({
    * operator Settings control, stays in the picture.
    */
   visualMask?: string
-  /** Give a plain string title the kit's serif accent (accentTitle). On by default for the member index,
-   *  stream and dashboard heads; Focus and Wizard pages (forms) pass false and keep a plain title. */
+  /** Give a plain string title the kit's serif accent (accentTitle). On by default, forms and
+   *  wizards included, so every member page's title reads as one design. A client's own site passes false. */
   accent?: boolean
 }) {
+  const inHead = adminBar && !headingLead
   return (
     <>
       <div className="head" data-visual-mask={visualMask}>
@@ -103,9 +104,14 @@ export function PageHeading({
           <h1 className="h1">{accent ? accentTitle(title) : title}</h1>
           {description && <p className="meta">{description}</p>}
         </div>
-        {actions && <div className="mu-actions">{actions}</div>}
+        {(actions || inHead) && (
+          <div className="mu-actions">
+            {actions}
+            {inHead && <PageAdminBar inHead />}
+          </div>
+        )}
       </div>
-      {adminBar ? <PageAdminBar asDivider lead={headingLead} /> : null}
+      {adminBar ? <PageAdminBar asDivider controls={!inHead} lead={headingLead} /> : null}
     </>
   )
 }

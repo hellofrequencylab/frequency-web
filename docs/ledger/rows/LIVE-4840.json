@@ -1,0 +1,24 @@
+{
+    "id": "LIVE-4840",
+    "title": "Shop settings, shipping rates and order steps never said whether they saved",
+    "lane": "live",
+    "priority": "P2",
+    "size": "S",
+    "status": "done",
+    "source": {
+        "file": "app/(main)/spaces/[slug]/settings/shop/shipping-profiles-section.tsx",
+        "ref": "App walk-through on a full local database, 2026-12-22."
+    },
+    "detail": "These forms looked the same whether the save landed or was refused, and a mistyped shipping rate was dropped, leaving that place with no price. Each now says Saved or gives the reason and keeps the typing.",
+    "verify": {
+        "kind": "grep-present",
+        "pattern": "<AnswerForm",
+        "paths": [
+            "app/(main)/spaces/[slug]/settings/shop/shipping-profiles-section.tsx"
+        ],
+        "evidence": "answer-form.test.tsx and shipping-rates-refusal.test.ts",
+        "checked": "2026-12-22"
+    },
+    "closed": "2026-12-22",
+    "wave": "W7"
+}

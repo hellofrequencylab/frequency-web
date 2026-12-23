@@ -4,6 +4,7 @@ import { AdminSection } from '@/components/templates'
 import { StatCard } from '@/components/ui/stat-card'
 import { DataTable, type ColumnDef } from '@/components/admin/data-table'
 import { EmptyState } from '@/components/ui/empty-state'
+import { NotRead } from './not-read'
 import { getReferralStats, type ReferrerRow } from '@/lib/referral/stats'
 
 // REFERRALS, now a section of Insights > Traffic (LIVE-4521). Moved verbatim from /admin/referrals, which
@@ -11,7 +12,8 @@ import { getReferralStats, type ReferrerRow } from '@/lib/referral/stats'
 // payouts. The on/off switch and reward amount live elsewhere; this is the read-only "is it working" view.
 // The caller (the Insights page) is staff-gated.
 export async function ReferralsSection() {
-  const stats = await getReferralStats()
+  const stats = await getReferralStats().catch(() => null)
+  if (!stats) return <AdminSection title="Referrals"><NotRead what="Referrals" /></AdminSection>
 
   const fmtWhen = (s: string | null) =>
     s ? new Date(s).toLocaleDateString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : ''

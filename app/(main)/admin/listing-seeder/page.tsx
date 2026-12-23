@@ -18,6 +18,8 @@ import { listListingIntakes } from './actions'
 import { StartImportForm } from './start-import-form'
 import { IntakeList } from './intake-list'
 
+export const metadata = { title: 'Listing Seeder · Admin' }
+
 export const dynamic = 'force-dynamic'
 
 export default async function ListingSeederPage() {
@@ -50,9 +52,9 @@ export default async function ListingSeederPage() {
 
       <AdminSection title="At a glance" description="Where your seeds are in the pipeline.">
         <div className="grid grid-cols-3 gap-3">
-          <StatCard bordered label="⚠️ In review" value={counts.review} detail="need your review" href="#seeds" />
-          <StatCard bordered label="✅ Published" value={counts.applied} detail="live and claimable" />
-          <StatCard bordered label="🔴 Failed" value={counts.failed} detail="recoverable" />
+          <StatCard bordered label="In review" value={counts.review} detail="need your review" href="#seeds" />
+          <StatCard bordered label="Published" value={counts.applied} detail="live and claimable" />
+          <StatCard bordered label="Failed" value={counts.failed} detail="recoverable" />
         </div>
       </AdminSection>
 

@@ -1,0 +1,24 @@
+{
+  "id": "LIVE-4815",
+  "title": "Insights says when a number could not be read",
+  "lane": "live",
+  "priority": "P2",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "lib/analytics/whole-read.ts",
+    "ref": "Found in the six-area audit, 2026-12-22."
+  },
+  "detail": "A failed read showed as a zero, an empty table or Nothing needs attention on Insights Overview, Traffic, Outcomes, Members intel and Site Watch, and Vera could report the site healthy without having read the findings. Referral, source and circle counts also stopped at 1,000 rows. Those readers now read every row and fail when they cannot, and each section says it could not be read.",
+  "verify": {
+    "kind": "grep-present",
+    "pattern": "export async function wholeRead",
+    "paths": [
+      "lib/analytics/whole-read.ts"
+    ],
+    "evidence": "Absent before. lib/analytics/whole-read.test.tsx.",
+    "checked": "2026-12-22"
+  },
+  "closed": "2026-12-22",
+  "wave": "W7"
+}

@@ -1,4 +1,5 @@
 import 'server-only'
+import { boundRpc } from '@/lib/supabase/bound-rpc'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { setSeatAttended } from './attendance'
 import { doorPriceCents, signTicketPass, verifyTicketPass, type DoorPriceTier, type DoorSeat, type PassSeatKind } from './ticket-pass'
@@ -56,12 +57,13 @@ type TicketRow = {
   guest_email: string | null
   status: string
   refunded_at: string | null
+  disputed_at?: string | null
   qty: number | null
   attended_at: string | null
 }
 
 const RSVP_COLS = 'id, event_id, profile_id, status, approval_status, plus_ones, guest_name, guest_email, attended_at, from_ticket_id'
-const TICKET_COLS = 'id, event_id, buyer_profile_id, guest_email, status, refunded_at, qty, attended_at'
+const TICKET_COLS = 'id, event_id, buyer_profile_id, guest_email, status, refunded_at, disputed_at, qty, attended_at'
 
 async function loadPassEvent(eventId: string): Promise<PassEvent | null> {
   const db = createAdminClient()
@@ -150,12 +152,16 @@ async function loadSeatPass(kind: PassSeatKind, id: string, token: string): Prom
         if (viaTicket) return viaTicket
       }
     }
-    const event = await loadPassEvent(r.event_id)
-    if (!event) return null
     // Paid at the door by card (LIVE-4171), or bought a ticket after making the RSVP themselves: the
     // ticket does not take over an RSVP the person made (from_ticket_id stays null, migration
-    // 20270345005100), so a live ticket held by the same person is what says this seat is paid.
-    const paidElsewhere = event.doorPriceCents > 0 && (await holdsLiveTicket(r.event_id, r.profile_id, r.guest_email))
+    // 20270345005100). It is still one person, so this pass answers as that ticket: showing one pass
+    // and then the other must not admit two people.
+    const ownTicket = await firstLiveTicketId(r.event_id, r.profile_id, r.guest_email)
+    const ownToken = ownTicket ? signTicketPass('ticket', ownTicket) : null
+    const viaOwn = ownTicket && ownToken ? await loadSeatPass('ticket', ownTicket, ownToken) : null
+    if (viaOwn) return viaOwn
+    const event = await loadPassEvent(r.event_id)
+    if (!event) return null
     return {
       token,
       seatId: r.id,
@@ -168,7 +174,7 @@ async function loadSeatPass(kind: PassSeatKind, id: string, token: string): Prom
         approvalStatus: r.approval_status,
         refunded: false,
         attendedAt: r.attended_at,
-        paidOnline: !!r.from_ticket_id || paidElsewhere,
+        paidOnline: !!r.from_ticket_id,
         admits: 1 + Math.max(0, Number(r.plus_ones) || 0),
       },
     }
@@ -188,26 +194,43 @@ async function loadSeatPass(kind: PassSeatKind, id: string, token: string): Prom
       kind,
       status: t.status,
       approvalStatus: null,
-      refunded: !!t.refunded_at,
-      attendedAt: t.attended_at,
+      // A chargeback holds the money, so the pass is refused the way a refunded one is.
+      refunded: !!(t.refunded_at || t.disputed_at),
+      attendedAt: t.attended_at ?? (await rsvpMarkFor(t)),
       paidOnline: true,
       admits: Math.max(1, Number(t.qty) || 1),
     },
   }
 }
 
-/** Does this person (a member, or a guest by address) hold a live ticket for the event? */
-async function holdsLiveTicket(eventId: string, profileId: string | null, guestEmail: string | null): Promise<boolean> {
-  if (!profileId && !guestEmail) return false
+/** The ticket that stands for this person (a member, or a guest by address): their oldest live one, which is
+ *  also the one their own ticket page shows. Any other ticket they bought is for someone else. The same rule
+ *  as private.door_ticket_for_rsvp (migration 20270402030000). */
+async function firstLiveTicketId(eventId: string, profileId: string | null, guestEmail: string | null): Promise<string | null> {
+  if (!profileId && !guestEmail) return null
   let q = createAdminClient()
     .from('event_tickets')
     .select('id')
     .eq('event_id', eventId)
     .eq('status', 'succeeded')
     .is('refunded_at', null)
-  q = profileId ? q.eq('buyer_profile_id', profileId) : q.eq('guest_email', (guestEmail ?? '').toLowerCase())
-  const { data } = await q.limit(1)
-  return ((data ?? []) as unknown[]).length > 0
+  q = profileId ? q.eq('buyer_profile_id', profileId) : q.is('buyer_profile_id', null).eq('guest_email', (guestEmail ?? '').toLowerCase())
+  const { data } = await q.order('created_at', { ascending: true }).order('id', { ascending: true }).limit(1)
+  return ((data ?? []) as { id: string }[])[0]?.id ?? null
+}
+
+/** When the host already marked this ticket's person present on their RSVP row, from the guest list. */
+async function rsvpMarkFor(t: TicketRow): Promise<string | null> {
+  if (!t.buyer_profile_id && !t.guest_email) return null
+  const q = createAdminClient().from('event_rsvps').select('attended_at, from_ticket_id').eq('event_id', t.event_id)
+  const { data } = await (t.buyer_profile_id
+    ? q.eq('profile_id', t.buyer_profile_id)
+    : q.is('profile_id', null).eq('guest_email', (t.guest_email ?? '').toLowerCase())
+  ).maybeSingle()
+  const r = data as { attended_at: string | null; from_ticket_id: string | null } | null
+  if (!r?.attended_at) return null
+  const standsFor = r.from_ticket_id ?? (await firstLiveTicketId(t.event_id, t.buyer_profile_id, t.guest_email))
+  return standsFor === t.id ? r.attended_at : null
 }
 
 /**
@@ -283,12 +306,86 @@ export async function doorCounts(eventId: string): Promise<{ in: number; total: 
   return { in: inCount, total }
 }
 
+// The door functions are newer than the generated types (migration 20270402030000).
+type DoorRpc = (name: string, args: Record<string, unknown>) => Promise<{ data: unknown; error: { code?: string; message: string } | null }>
+const doorRpc: DoorRpc = (name, args) => {
+  const db = createAdminClient()
+  return boundRpc<DoorRpc>(db)(name, args)
+}
+
 /**
- * The door's one write: the host's attendance mark on the seat (lib/events/attendance.ts), two columns
- * and nothing else. authz-delegated: the scanner action gates the caller as a manager of `eventId` first,
- * and the write is bound to that event, so a seat from another event cannot be marked here.
+ * The door's one write: the host's attendance mark on the seat, and nothing else. door_admit_seat decides
+ * and writes in one transaction, so two stations, two passes for one person, and an event cancelled a moment
+ * ago all land on one answer. authz-delegated: the scanner action gates the caller as a manager of `eventId`
+ * first, and the write is bound to that event, so a seat from another event cannot be marked here.
  */
 export async function markSeatAtDoor(eventId: string, kind: PassSeatKind, seatId: string, byProfileId: string): Promise<boolean> {
-  const res = await setSeatAttended(createAdminClient(), { eventId, seat: { kind, id: seatId }, attended: true, byProfileId })
+  const { data, error } = await doorRpc('door_admit_seat', { _event: eventId, _kind: kind, _seat: seatId, _by: byProfileId })
+  if (!error) return (data as { outcome?: string } | null)?.outcome === 'admitted'
+  // Only where the migration has not run yet: the guarded update still lets one station win a seat.
+  if (error.code !== 'PGRST202') {
+    console.error('[door] admit failed', { eventId, message: error.message })
+    return false
+  }
+  const res = await setSeatAttended(createAdminClient(), { eventId, seat: { kind, id: seatId }, attended: true, byProfileId, firstScanOnly: true })
   return res.ok
+}
+
+interface DoorDecision {
+  outcome: 'admitted' | 'duplicate' | 'review'
+  reason: string | null
+  at: string | null
+}
+
+/** Record one offline scan and decide it, once per scan id. Null when it could not be recorded, so the phone
+ *  keeps it. `hold` is set when the caller no longer runs this door: the scan is kept and admits nobody. */
+export async function recordOfflineScan(input: {
+  scanId: string
+  eventId: string
+  kind: PassSeatKind
+  seatId: string
+  scannedAt: string
+  byProfileId: string
+  hold: 'shift_revoked' | 'shift_expired' | null
+  owes: boolean
+}): Promise<DoorDecision | null> {
+  const { data, error } = await doorRpc('door_sync_scan', {
+    _scan: input.scanId, _event: input.eventId, _kind: input.kind, _seat: input.seatId,
+    _scanned_at: input.scannedAt, _by: input.byProfileId, _hold: input.hold, _owes: input.owes,
+  })
+  if (error) console.error('[door] offline scan not recorded', { eventId: input.eventId, message: error.message })
+  const r = data as { outcome?: string; reason?: string | null; at?: string | null } | null
+  if (error || (r?.outcome !== 'admitted' && r?.outcome !== 'duplicate' && r?.outcome !== 'review')) return null
+  return { outcome: r.outcome, reason: r.reason ?? null, at: r.at ?? null }
+}
+
+export interface DoorReview {
+  id: string
+  holderName: string
+  scannedBy: string
+  scannedAt: string
+  reason: string
+}
+
+/** The offline scans a manager still has to settle. Null when they could not be read, which is not "none". */
+export async function listDoorReviews(eventId: string): Promise<DoorReview[] | null> {
+  const { data, error } = await doorRpc('door_open_reviews', { _event: eventId })
+  if (error) {
+    if (error.code === 'PGRST202') return []
+    console.error('[door] reviews not read', { eventId, message: error.message })
+    return null
+  }
+  const rows = (data ?? []) as { id: string; seatKind: PassSeatKind; seatId: string; scannedAt: string; reason: string | null; scannedBy: string }[]
+  return Promise.all(rows.map(async (r) => {
+    const token = signTicketPass(r.seatKind, r.seatId)
+    const pass = token ? await loadTicketPass(token) : null
+    return { id: r.id, holderName: pass?.holderName ?? 'Guest', scannedBy: r.scannedBy, scannedAt: r.scannedAt, reason: r.reason ?? 'not_valid' }
+  }))
+}
+
+/** Settle one held scan, once. Returns the outcome word, or null when the write did not land. */
+export async function resolveDoorReview(eventId: string, scanId: string, byProfileId: string, admit: boolean): Promise<string | null> {
+  const { data, error } = await doorRpc('door_resolve_scan', { _scan: scanId, _event: eventId, _by: byProfileId, _admit: admit })
+  if (error) console.error('[door] review not settled', { eventId, message: error.message })
+  return error ? null : ((data as { outcome?: string } | null)?.outcome ?? null)
 }

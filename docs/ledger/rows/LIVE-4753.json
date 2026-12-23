@@ -1,0 +1,24 @@
+{
+    "id": "LIVE-4753",
+    "title": "The birth time choices no longer run together",
+    "lane": "live",
+    "priority": "P3",
+    "size": "S",
+    "status": "done",
+    "source": {
+        "file": "components/profile/member-chart-editor.tsx",
+        "ref": "App walk-through on a full local database, 2026-12-22."
+    },
+    "detail": "Exact, About right and I don't know it sat on one line with no gap between them.",
+    "verify": {
+        "kind": "grep-present",
+        "pattern": "mt-2 flex flex-col items-start gap-1",
+        "paths": [
+            "components/profile/member-chart-editor.tsx"
+        ],
+        "evidence": "Chrome, OneSky on the preview, Dec 22",
+        "checked": "2026-12-22"
+    },
+    "closed": "2026-12-22",
+    "wave": "W7"
+}

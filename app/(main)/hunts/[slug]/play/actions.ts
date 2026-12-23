@@ -8,6 +8,8 @@
 // A visit kept for staff review (FH-020V) answers `held` with its own words; nothing is credited.
 // A Mystery stop (FH-042S) takes the player's answer from the same form. The server judges it
 // (lib/hunts/claim-store.ts, lib/hunts/mystery.ts); only the verdict comes back, worded here.
+// A stop the database refuses because its venue left, or because the Trail or stop is outside its dates,
+// answers in those words (lib/hunts/closures.ts `closedAnswer`), never as a bare failure.
 // Dark until HUNTS_CLAIMS_ENABLED is on.
 
 import { createHash } from 'node:crypto'
@@ -15,6 +17,7 @@ import { revalidatePath } from 'next/cache'
 import { getCallerProfile } from '@/lib/auth'
 import { deferHuntEvent, reasonClass } from '@/lib/hunts/analytics'
 import { claimAsPlayer, loadScanPlacement, openClaim } from '@/lib/hunts/claim-store'
+import { closedAnswer, closedAnswerMessage } from '@/lib/hunts/closures'
 import { huntSwitchOn } from '@/lib/hunts/flags'
 import { HELD_VISIT_MESSAGE } from '@/lib/hunts/player'
 
@@ -96,6 +99,13 @@ export async function claimStopAction(_previous: ClaimStopState, formData: FormD
   // FH-020V: the stop's placement opted in to staff review, so the visit is kept, not refused. Nothing
   // is credited yet, so the page is not revalidated; a repeat gets this same answer.
   if (outcome.result === 'held') return { status: 'held', message: HELD_VISIT_MESSAGE }
+  // A venue that left the route, or a Trail or stop outside its dates: say so, and refresh the Trail so
+  // the page a player has had open since before the change shows the stop as closed.
+  const closed = closedAnswer(outcome.result)
+  if (closed) {
+    revalidatePath(`/hunts/${slug}/play`)
+    return error(closedAnswerMessage(closed))
+  }
   // FH-042T: the database refused a second branch of a fork. Same words as the app-side refusal.
   if (outcome.result === 'choice_taken') return error('This stop is not open for you yet, or it is on a path you did not take.')
   return error('This stop could not be confirmed.')

@@ -64,7 +64,7 @@ export async function loadTeamCalendarSuite(
   // WHICH READ WAS SLOW (LIVE-4064): each read is timed by name, and a slow load writes one line saying so.
   const watch = slowReadWatch(`calendar-suite ${slug}`)
   const [{ events, ownedRows, dayNotes }, plans, cancelledPlans, playbooks, pencilRead, shareRows, todos, team, teamRoomHref] = await Promise.all([
-    watch.time('calendar', loadAdminCalendar(space.id, { canManage, year: initialYear, month1: initialMonth1, now, entryWindow: horizon, watch, withPlans: false })),
+    watch.time('calendar', loadAdminCalendar(space.id, { canManage, year: initialYear, month1: initialMonth1, now, entryWindow: horizon, calendarTimeZone: space.timeZone || HOME_TZ, watch, withPlans: false })),
     watch.time('plans', canManage ? listSpacePlans(space.id) : []),
     watch.time('cancelled', canManage ? listRecentlyCancelledPlans(space.id, now) : []),
     watch.time('playbooks', canManage ? listPlaybooks(space.id) : []),

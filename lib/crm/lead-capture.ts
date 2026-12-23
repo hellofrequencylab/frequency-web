@@ -18,8 +18,8 @@
 //     original door intact. We LINK, never copy the private overlay; consent never transfers.
 //
 // CONSENT POSTURE (deliverable 6): capture != marketing consent. A default sealed lead stays
-// consent_state='unknown'. ONLY a consent-native door (lead magnet), an unlocked offer, or an accepted
-// warm intro flips a lead to mailable ('subscribed'), and only from 'unknown' — an 'unsubscribed' lead
+// consent_state='unknown'. ONLY a consent-native door (lead magnet), an accepted warm intro, or the
+// person's own tick (a form, or an offer code's question) flips a lead to mailable ('subscribed'), and only from 'unknown' — an 'unsubscribed' lead
 // is NEVER re-subscribed. Enforced in consentStateForDoor() below.
 //
 // SHAPE (mirrors lib/crm/interactions.ts + lib/crm/graduation.ts): the PURE helpers at the top have no
@@ -95,7 +95,7 @@ export type ConsentState = 'unknown' | 'subscribed' | 'unsubscribed'
 
 /** Options that can make a capture consent-native (mailable). */
 interface DoorConsentOpts {
-  /** The scanner unlocked an offer behind the code (Space QR door). */
+  /** The code opened an offer (Space QR door). Records what happened; it is not permission to send mail. */
   offerUnlocked?: boolean
   /** The warm intro was accepted (double-opt-in complete). */
   introAccepted?: boolean
@@ -106,12 +106,14 @@ interface DoorConsentOpts {
 
 /**
  * PURE: is this door a mailable (consent-native) capture? Capture != marketing consent by default;
- * only a lead magnet (download == opt-in), an unlocked offer, or an accepted warm intro make a lead
- * mailable. Deterministic; no IO.
+ * only a lead magnet (download == opt-in), an accepted warm intro, or a box the person ticked make a
+ * lead mailable. Deterministic; no IO.
  */
 export function isMailableDoor(door: LeadDoor, opts: DoorConsentOpts = {}): boolean {
   if (door === 'lead_magnet') return true
-  if (door === 'space_qr') return !!opts.offerUnlocked
+  // Scanning a code is never a yes, even when it opens an offer (LIVE-4682). saveOfferAnswer below is the only
+  // path from an offer to mail, and it needs the person's own tick.
+  if (door === 'space_qr') return !!opts.optedIn
   if (door === 'warm_intro') return !!opts.introAccepted
   // A contact form carries its OWN opt-in checkbox: writing to someone is not asking to hear from
   // them, so the tick is the only thing that makes the lead mailable.
@@ -198,7 +200,7 @@ export interface PendingLeadGrab {
   w?: string
   /** Staff/owner who captured (code owner). */
   by?: string
-  /** Offer unlocked (mailable). */
+  /** Offer opened. Cookies set before LIVE-4682 carry it; it no longer makes anyone mailable. */
   o?: boolean
   /** A short label. */
   l?: string
@@ -864,6 +866,69 @@ export async function ensureSpaceMemberContact(spaceId: string, profileId: strin
       .select(CONTACT_COLS)
       .maybeSingle()) as { data: ContactRow | null }
     return inserted?.id ?? null // e.g. a pre-migration collision with a root row — fail-safe no-op
+  } catch {
+    return null
+  }
+}
+
+/**
+ * What a person answered on an offer code (LIVE-4682). The email becomes a contact of that Space, and ONLY a tick
+ * lets the Space send it marketing: the permission record (the exact words, the page, the time) is written first,
+ * and the contact becomes mailable only when that record landed. Someone who unsubscribed or is suppressed stays
+ * that way. A signed-in member answers with their account's email, read here and never taken from the browser.
+ * FAIL-SAFE: null on any error, and never mailable without the record.
+ */
+export async function saveOfferAnswer(input: {
+  spaceId: string
+  codeId: string
+  capturedByProfileId: string | null
+  profileId: string | null
+  email: string | null
+  agreed: boolean
+  /** The exact words beside the box. */
+  wording: string
+  pagePath: string
+}): Promise<{ contactId: string; mailable: boolean } | null> {
+  try {
+    const member = input.profileId ? await findContactByProfile(input.profileId) : null
+    const email = normalizeEmail(input.profileId ? member?.email : input.email)
+    if (!email) return null
+    const captured = await captureLead({
+      spaceId: input.spaceId,
+      door: 'space_qr',
+      email,
+      displayName: member?.display_name ?? null,
+      label: 'Offer code',
+      codeId: input.codeId,
+      capturedByProfileId: input.capturedByProfileId,
+    })
+    if (!captured) return null
+    const contactId = captured.contactId
+    if (!input.agreed || (await isSuppressed(email, input.spaceId))) return { contactId, mailable: false }
+    const { data: row } = (await table('contacts')
+      .select('consent_state')
+      .eq('id', contactId)
+      .eq('space_id', input.spaceId)
+      .maybeSingle()) as { data: { consent_state: string | null } | null }
+    if (!row || (row.consent_state ?? 'unknown') !== 'unknown') return { contactId, mailable: row?.consent_state === 'subscribed' }
+    const recorded = await recordContactConsent({
+      contactId,
+      spaceId: input.spaceId,
+      source: 'qr_offer',
+      pagePath: input.pagePath,
+      formKey: 'offer_code',
+      wording: input.wording,
+    })
+    if (!recorded) return { contactId, mailable: false }
+    // Only from 'unknown', so an unsubscribe that lands in between still wins.
+    const { data: lifted } = (await table('contacts')
+      .update({ consent_state: 'subscribed', updated_at: new Date().toISOString() })
+      .eq('id', contactId)
+      .eq('space_id', input.spaceId)
+      .eq('consent_state', 'unknown')
+      .select('id')
+      .maybeSingle()) as { data: { id: string } | null }
+    return { contactId, mailable: !!lifted }
   } catch {
     return null
   }

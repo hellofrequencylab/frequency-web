@@ -134,6 +134,21 @@ export function validatePageSettings(raw: unknown): SpotlightPageSettings {
   return { configured: true, frequencyFeatures: raw.frequencyFeatures !== false, links, socials }
 }
 
+/** The first link or social the save would drop, in words for the editor, or null when every one can be kept.
+ *  A row nobody has typed in yet is not a mistake; it simply goes (LIVE-4837). */
+export function unusableAddress(page: Pick<SpotlightPageSettings, 'links' | 'socials'>): string | null {
+  const link = page.links.find((l) => !safeWebUrl(l.url) && (l.title.trim() || !/^(https?:\/\/)?$/i.test(l.url.trim())))
+  if (link) {
+    const name = link.title.trim().slice(0, 40)
+    return `${name ? `The link "${name}"` : 'One of your links'} needs a web address, like yoursite.com. Nothing was saved yet.`
+  }
+  const social = page.socials.find((s) => s.url.trim() && !(s.kind === 'email' ? safeMailto(s.url) : safeWebUrl(s.url)))
+  if (!social) return null
+  return social.kind === 'email'
+    ? 'The email under Profile does not look right. Nothing was saved yet.'
+    : 'One of your profile links under Profile needs a full web address. Nothing was saved yet.'
+}
+
 /** Read the settings off a profile's meta blob, fail-safe. */
 export function readPageSettings(meta: unknown): SpotlightPageSettings {
   return isObj(meta) && PAGE_META_KEY in meta ? validatePageSettings(meta[PAGE_META_KEY]) : EMPTY_PAGE

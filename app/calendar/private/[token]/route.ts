@@ -4,7 +4,8 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { buildVevent, renderCalendar } from '@/lib/events/ics'
-import { entryFeedFields, todoFeedFields, withSharedPlanRows, type FeedEntryRow } from '@/lib/calendar/entry-feed'
+import { bookingFeedFields, entryFeedFields, todoFeedFields, withSharedPlanRows, type FeedEntryRow } from '@/lib/calendar/entry-feed'
+import { listCalendarBookingsForSync } from '@/lib/calendar/bookings-store'
 import { listTasks, listTasksInPlans, type CrmTask } from '@/lib/crm/tasks'
 
 export const dynamic = 'force-dynamic'
@@ -117,6 +118,8 @@ export async function GET(
   // skipped day, in the entry's zone, so the subscriber's calendar draws the series and keeps the gap.
   // Every zone a series is stamped in needs a VTIMEZONE block; renderCalendar dedupes them.
   const tzids: string[] = []
+  // Booked sessions fill the team calendar, so they fill its feed too (LIVE-4727). The token is the credential.
+  const { bookings } = await listCalendarBookingsForSync(row.space_id)
   const vevents = [
     ...feedEntries.map((ev) => {
       const fields = entryFeedFields(ev, `${appUrl}/spaces`)
@@ -125,6 +128,10 @@ export async function GET(
     }),
     ...todos
       .map((t) => todoFeedFields(t, (t.planId && hostZoneByPlan.get(t.planId)) || ownZone, `${appUrl}/spaces`))
+      .filter((fields): fields is NonNullable<typeof fields> => !!fields)
+      .map((fields) => buildVevent(fields)),
+    ...bookings
+      .map((b) => bookingFeedFields(b, `${appUrl}/spaces`))
       .filter((fields): fields is NonNullable<typeof fields> => !!fields)
       .map((fields) => buildVevent(fields)),
   ]

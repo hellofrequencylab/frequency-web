@@ -22,6 +22,7 @@
 // the reader's feelings, no em dashes. The reward is SHOWN as stat chips, never pitched as "earn N".
 
 import { useEffect, useRef, useState } from 'react'
+import { isRedirectError } from 'next/dist/client/components/redirect-error'
 import { BreathVisualizer } from '@/components/on-air/visualizer'
 import { LotusIcon } from '@/components/on-air/icons'
 import { patternBySlug, breathPositionAt, bellToneBySlug } from '@/lib/on-air'
@@ -41,6 +42,7 @@ import { BotCheck } from '@/components/frequency/auth/bot-check'
 import { BOT_CHECK_FIELD } from '@/lib/auth/bot-check'
 import { safeImageSrc } from '@/lib/safe-image-src'
 import { Input } from '@/components/ui/field'
+import { checkHandle } from '@/lib/onboarding/handle-check'
 import { SITE_DESIGN } from '@/lib/theme/design'
 import { isAutomatedBrowser } from '@/lib/analytics/automated-browser'
 
@@ -441,10 +443,11 @@ function RewardStep({
   onNext: () => void
 }) {
   const [handle, setHandle] = useState(lead.handle)
-  const [check, setCheck] = useState<{ handle: string; status: 'idle' | 'checking' | 'available' | 'taken' }>({
+  const [check, setCheck] = useState<{ handle: string; status: 'idle' | 'checking' | 'available' | 'taken' | 'unchecked' }>({
     handle: '',
     status: 'idle',
   })
+  const [problem, setProblem] = useState('')
 
   // Debounced availability check (the public /api/check-handle RPC works signed-out).
   useEffect(() => {
@@ -457,13 +460,8 @@ function RewardStep({
     setCheck({ handle: h, status: 'checking' })
     let cancelled = false
     const id = setTimeout(async () => {
-      try {
-        const res = await fetch(`/api/check-handle?handle=${encodeURIComponent(h)}`)
-        const { available } = (await res.json()) as { available: boolean }
-        if (!cancelled) setCheck({ handle: h, status: available ? 'available' : 'taken' })
-      } catch {
-        if (!cancelled) setCheck({ handle: h, status: 'idle' })
-      }
+      const free = await checkHandle(h)
+      if (!cancelled) setCheck({ handle: h, status: free === null ? 'unchecked' : free ? 'available' : 'taken' })
     }, 400)
     return () => {
       cancelled = true
@@ -471,8 +469,13 @@ function RewardStep({
     }
   }, [handle])
 
+  // The next page says "You are @name", so a name that cannot be theirs stops here with the reason. A name nobody
+  // could check goes through: signing up picks a free one if it is taken.
   function proceed() {
-    onLead({ ...lead, handle: handle.trim().toLowerCase() })
+    const h = handle.trim().toLowerCase()
+    if (h && !HANDLE_RE.test(h)) return setProblem('Use at least 3 letters or numbers, or skip this for now.')
+    if (check.status === 'taken' && check.handle === h) return setProblem('That name is taken. Pick another, or skip this for now.')
+    onLead({ ...lead, handle: h })
     onNext()
   }
 
@@ -505,7 +508,10 @@ function RewardStep({
               variant="seamless"
               type="text"
               value={handle}
-              onChange={(e) => setHandle(e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, ''))}
+              onChange={(e) => {
+                setProblem('')
+                setHandle(e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, '').slice(0, 30))
+              }}
               placeholder="yourname"
               autoComplete="off"
               className="w-full py-3 text-body text-text"
@@ -518,6 +524,10 @@ function RewardStep({
             )}
           </span>
         </label>
+        {problem && <p role="alert" className="mt-1.5 text-meta text-danger">{problem}</p>}
+        {!problem && check.status === 'unchecked' && check.handle === handle.trim().toLowerCase() && (
+          <p role="status" className="mt-1.5 text-meta text-muted">We could not check that name just now. You can continue, and we will check it when you join.</p>
+        )}
       </div>
 
       <div className="mx-auto mt-6 flex max-w-sm items-center gap-3">
@@ -563,6 +573,7 @@ function JoinStep({
   onBack: () => void
 }) {
   const [signingIn, setSigningIn] = useState(false)
+  const [joinError, setJoinError] = useState('')
   // SEC-047: the invisible bot check's token for the join send.
   const [botToken, setBotToken] = useState('')
   const [avatar, setAvatar] = useState<string | null>(null)
@@ -615,7 +626,7 @@ function JoinStep({
   async function joinNow() {
     if (!emailOk || signingIn) return
     setSigningIn(true)
-    await withStash()
+    setJoinError('')
     const fd = new FormData()
     fd.set('email', lead.email.trim())
     fd.set('next', completeNext)
@@ -625,7 +636,15 @@ function JoinStep({
     // See app/sign-in/actions.ts and app/auth/callback/route.ts for the recovery this enables.
     fd.set('seq', sequence)
     if (botToken) fd.set(BOT_CHECK_FIELD, botToken)
-    await signInWithMagicLink(fd)
+    try {
+      await withStash()
+      await signInWithMagicLink(fd)
+    } catch (err) {
+      // Success leaves by a redirect, which arrives here as an error and must keep the button busy.
+      if (isRedirectError(err)) return
+      setSigningIn(false)
+      setJoinError('We could not send your link. Check your connection and try again. Everything you entered is still here.')
+    }
   }
 
   // Signed-in visitor already has an account — send them to breathe for real.
@@ -705,6 +724,7 @@ function JoinStep({
         <button type="button" onClick={joinNow} disabled={!emailOk || signingIn} className={PRIMARY_BTN}>
           {signingIn ? 'Sending your link...' : `Join now, get ${zaps} Zaps`}
         </button>
+        {joinError && <p role="alert" className="mt-2 text-body-sm text-danger">{joinError}</p>}
         <p className="mt-2 text-meta text-subtle">
           We email a sign-in link to confirm it is you. Click it and your {zaps} Zaps are yours.
         </p>

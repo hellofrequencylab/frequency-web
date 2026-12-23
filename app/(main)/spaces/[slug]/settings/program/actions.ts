@@ -19,8 +19,8 @@
 import { redirect } from 'next/navigation'
 import { getCallerProfile } from '@/lib/auth'
 import { getVisibleSpaceBySlug } from '@/lib/spaces/store'
-import { resolveSpaceManageAccess, getSpaceCapabilities } from '@/lib/spaces/entitlements'
-import { spaceFunctionAccessLive } from '@/lib/spaces/function-access'
+import { resolveSpaceManageAccess } from '@/lib/spaces/entitlements'
+import { mayRunProgram } from '@/lib/programs/program-access'
 import { listCirclesForSpace } from '@/lib/circles/store'
 import {
   createSpaceProgram,
@@ -53,8 +53,8 @@ async function requireProgramManager(slug: string): Promise<{ space: Space; prof
   if (!space) redirect(`${settingsPath(slug)}?error=denied`)
 
   const { canManage } = await resolveSpaceManageAccess(space, viewerProfileId, caller?.webRole)
-  const caps = await getSpaceCapabilities(space, viewerProfileId)
-  if (!canManage || !(await spaceFunctionAccessLive(space, 'program', caps.role))) {
+  // PATH A BOUNDARY: the seat and the `program` entitlement, read on this call (program-access.ts).
+  if (!canManage || !(await mayRunProgram(space, viewerProfileId))) {
     redirect(`${settingsPath(slug)}?error=denied`)
   }
   return { space, profileId: viewerProfileId }

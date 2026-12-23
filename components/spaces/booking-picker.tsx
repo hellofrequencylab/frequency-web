@@ -10,6 +10,8 @@ import { isError } from '@/lib/action-result'
 import {
   createBooking,
   createGuestBookingAction,
+  listGuestOpenSlotsAction,
+  listOpenSlotsForService,
   rescheduleBooking,
   startServiceDeposit,
 } from '@/lib/spaces/booking-actions'
@@ -173,9 +175,14 @@ function todayIn(zone: string): string | null {
   }
 }
 
+/** The form is taller than the message that replaces it, so the page would be left looking at what is below. */
+function showBooked(el: HTMLDivElement | null) {
+  el?.scrollIntoView?.({ block: 'center' })
+}
+
 export function BookingPicker({
   spaceId,
-  slots,
+  slots: initialSlots,
   spaceTimezone,
   serviceTypeId = null,
   questions = [],
@@ -186,7 +193,9 @@ export function BookingPicker({
   hostId = null,
   aside = null,
   policy = null,
+  visits = [],
 }: {
+  visits?: import('@/lib/spaces/booking-visits').BookingVisit[]
   /** LIVE-3887: the Space's booking policy, shown at the confirm step, above the button. Null or '' shows none. */
   policy?: string | null
   spaceId: string
@@ -213,7 +222,11 @@ export function BookingPicker({
   aside?: ReactNode
 }) {
   const router = useRouter()
+  const [fresh, setFresh] = useState<{ base: OpenSlot[]; rows: OpenSlot[] } | null>(null)
+  const slots = fresh?.base === initialSlots ? fresh.rows : initialSlots
   // BOOK-022: a link to one time opens on that time, ready to confirm. A time that has gone is said so.
+  const [visitChoice, setVisitChoice] = useState('')
+  const visitEventId = !guest && !rescheduleBookingId && visits.some(v => v.eventId === visitChoice) ? visitChoice : null
   const [selected, setSelected] = useState<OpenSlot | null>(() =>
     initialStartsAt ? (slots.find((s) => s.startsAt === initialStartsAt) ?? null) : null,
   )
@@ -272,8 +285,10 @@ export function BookingPicker({
     days[0] ??
     null
   const sessionLabel = useMemo(() => sessionLengthLabel(slots), [slots])
-  const viewerTzLabel = timezoneLabel(viewerTz)
-  const spaceTzLabel = timezoneLabel(spaceTimezone)
+  // The selected appointment can be on the other side of a daylight saving change.
+  const labelTime = booked ?? deposit?.startsAt ?? selected?.startsAt ?? day?.slots[0]?.startsAt
+  const viewerTzLabel = timezoneLabel(viewerTz, labelTime)
+  const spaceTzLabel = timezoneLabel(spaceTimezone, labelTime)
   const sameZone = viewerTz === spaceTimezone
 
   const timeFmt = new Intl.DateTimeFormat('en-US', {
@@ -289,6 +304,31 @@ export function BookingPicker({
     month: 'long',
     day: 'numeric',
   })
+
+  async function refreshTimes(conflict?: { message: string; startsAt: string }) {
+    setLinkedGone(false)
+    setSelected(null)
+    try {
+      const available = guest
+        ? await listGuestOpenSlotsAction(guest.slug, serviceTypeId, hostId)
+        : await listOpenSlotsForService(spaceId, serviceTypeId, hostId)
+      // Even a cached availability response must not immediately re-offer a rejected hold.
+      const rows = available.filter(slot => slot.startsAt !== conflict?.startsAt)
+      setFresh({ base: initialSlots, rows })
+      setError(rows.length ? conflict?.message ?? null : 'No times are open right now. Check again soon.')
+    } catch {
+      setFresh({ base: initialSlots, rows: [] })
+      setError('We could not refresh these times. Try again.')
+    }
+  }
+
+  async function handleFailure(message: string, startsAt: string) {
+    if (/^That time (was just taken|is no longer available|is too close to another booking|has already passed)\./.test(message)) {
+      await refreshTimes({ message, startsAt })
+    } else {
+      setError(message)
+    }
+  }
 
   function confirm() {
     if (!selected) return
@@ -312,64 +352,78 @@ export function BookingPicker({
     setError(null)
     const target = selected
     startBooking(async () => {
-      if (guest) {
-        const result = await createGuestBookingAction({
-          slug: guest.slug,
-          startsAtISO: target.startsAt,
-          name: guestName,
-          email: guestEmail,
-          note: note.trim() || null,
-          serviceTypeId,
-          answers,
-          optIn,
-          company,
-          timeZone: browserTimeZone(),
-          hostId,
-        })
-        if (isError(result)) {
-          setError(result.error)
-          return
-        }
-        // No refresh: the website page is cached, and the server re-checks the slot on every booking.
-        setGuestConfirmed(result.data.confirmed)
-        setBooked(target.startsAt)
-        setSelected(null)
-        setNote('')
-        setAnswers({})
-        return
+      try {
+        await reserve(target)
+      } catch {
+        setError('We could not confirm the booking. Check your email before trying again.')
       }
-      // P4: a paid service with deposits live takes the deposit ON THIS PAGE (BOOK-032), Stripe's page only when
-      // the form cannot mount; otherwise the free confirm-only / reschedule path.
-      if (depositProductId && !isReschedule) {
-        warmStripeBrowser()
-        const dep = await startServiceDeposit(spaceId, serviceTypeId!, target.startsAt, {
-          note: note.trim() || null,
-          answers,
-        })
-        if (dep.clientSecret) {
-          setDeposit({ startsAt: target.startsAt, clientSecret: dep.clientSecret, sessionId: dep.sessionId ?? null })
-          return
-        }
-        if (dep.error || !dep.url) {
-          setError(dep.error ?? 'Could not start checkout.')
-          return
-        }
-        window.location.href = dep.url
-        return
-      }
-      const result = isReschedule
-        ? await rescheduleBooking(rescheduleBookingId!, target.startsAt, serviceTypeId)
-        : await createBooking(spaceId, target.startsAt, note.trim() || undefined, serviceTypeId, answers, browserTimeZone(), hostId)
+    })
+  }
+
+  async function reserve(target: OpenSlot) {
+    if (guest) {
+      const result = await createGuestBookingAction({
+        slug: guest.slug,
+        startsAtISO: target.startsAt,
+        name: guestName,
+        email: guestEmail,
+        note: note.trim() || null,
+        serviceTypeId,
+        answers,
+        optIn,
+        company,
+        timeZone: browserTimeZone(),
+        hostId,
+      })
       if (isError(result)) {
-        setError(result.error)
+        await handleFailure(result.error, target.startsAt)
         return
       }
+      // The public website can still carry the cached time during a guest hold.
+      setFresh({ base: initialSlots, rows: slots.filter(s => s.startsAt !== target.startsAt) })
+      setGuestConfirmed(result.data.confirmed)
       setBooked(target.startsAt)
       setSelected(null)
       setNote('')
       setAnswers({})
-      router.refresh()
-    })
+      return
+    }
+    // P4: a paid service with deposits live takes the deposit ON THIS PAGE (BOOK-032), Stripe's page only when
+    // the form cannot mount; otherwise the free confirm-only / reschedule path.
+    if (depositProductId && !isReschedule) {
+      warmStripeBrowser()
+      const dep = await startServiceDeposit(spaceId, serviceTypeId!, target.startsAt, {
+        note: note.trim() || null,
+        answers,
+        hostId,
+        bookerTimeZone: browserTimeZone(),
+        ...(visitEventId ? { visitEventId } : {}),
+      })
+      if (dep.clientSecret) {
+        setDeposit({ startsAt: target.startsAt, clientSecret: dep.clientSecret, sessionId: dep.sessionId ?? null })
+        return
+      }
+      if (dep.error || !dep.url) {
+        await handleFailure(dep.error ?? 'Could not start checkout.', target.startsAt)
+        return
+      }
+      window.location.href = dep.url
+      return
+    }
+    const result = isReschedule
+      ? await rescheduleBooking(rescheduleBookingId!, target.startsAt, serviceTypeId)
+      : visitEventId
+        ? await createBooking(spaceId, target.startsAt, note.trim() || undefined, serviceTypeId, answers, browserTimeZone(), hostId, visitEventId)
+        : await createBooking(spaceId, target.startsAt, note.trim() || undefined, serviceTypeId, answers, browserTimeZone(), hostId)
+    if (isError(result)) {
+      await handleFailure(result.error, target.startsAt)
+      return
+    }
+    setBooked(target.startsAt)
+    setSelected(null)
+    setNote('')
+    setAnswers({})
+    router.refresh()
   }
 
   if (deposit) {
@@ -387,7 +441,7 @@ export function BookingPicker({
       const startsAt = deposit.startsAt
       setDeposit(null)
       startBooking(async () => {
-        const dep = await startServiceDeposit(spaceId, serviceTypeId!, startsAt, { note: note.trim() || null, answers }, { forceHosted: true })
+        const dep = await startServiceDeposit(spaceId, serviceTypeId!, startsAt, { note: note.trim() || null, answers, hostId, bookerTimeZone: browserTimeZone(), ...(visitEventId ? { visitEventId } : {}) }, { forceHosted: true })
         if (dep.url) window.location.href = dep.url
         else setError(dep.error ?? 'Could not start checkout. Please try again.')
       })
@@ -425,7 +479,11 @@ export function BookingPicker({
       hourCycle: hours === '24' ? 'h23' : 'h12',
     }).format(new Date(booked))
     return (
-      <div className="rounded-card border border-success/30 bg-success-bg px-6 py-8 text-center">
+      <div
+        ref={showBooked}
+        role="status"
+        className="scroll-mt-32 rounded-card border border-success/30 bg-success-bg px-6 py-8 text-center"
+      >
         <CalendarCheck className="mx-auto mb-3 h-8 w-8 text-success" aria-hidden />
         <p className="text-body-sm font-semibold text-text">
           {isReschedule ? 'You are rescheduled.' : isGuest && !guestConfirmed ? 'Check your email to confirm.' : 'You are booked.'}
@@ -468,12 +526,19 @@ export function BookingPicker({
 
   const backToTimes = () => {
     setSelected(null)
-    setNote('')
     setError(null)
   }
 
   return (
     <div className="@container" data-booking-picker>
+      {!selected && (error || !slots.length) && (
+        <div className="mb-4 flex flex-wrap items-center gap-3 rounded-card border border-border p-3 text-body-sm">
+          <p role="status">{error ?? 'No times are open right now.'}</p>
+          <Button type="button" disabled={pending} onClick={() => startBooking(() => refreshTimes())}>
+            {pending ? 'Checking times' : 'Refresh times'}
+          </Button>
+        </div>
+      )}
       {linkedGone && (
         <p
           className="mb-4 rounded-card border border-border bg-surface-elevated/40 px-3 py-2 text-body-sm text-text"
@@ -534,6 +599,14 @@ export function BookingPicker({
               </p>
               {!isReschedule && (
                 <>
+                  {!isGuest && visits.length > 0 && (
+                    <Field label="Follow up on a visit (optional)">
+                      <Select data-booking-visit value={visitEventId ?? ''} onChange={e => setVisitChoice(e.target.value)}>
+                        <option value="">No event</option>
+                        {visits.map(v => <option key={v.eventId} value={v.eventId}>{v.label}</option>)}
+                      </Select>
+                    </Field>
+                  )}
                   {isGuest && (
                     <>
                       <Field label="Your name">
@@ -709,6 +782,7 @@ export function BookingPicker({
                           }
                         })
                       }}
+                      disabled={pending}
                       data-booking-slot
                       variant="secondary" size="sm"
                     >
@@ -722,11 +796,6 @@ export function BookingPicker({
         )}
       </div>
 
-      {error && !selected && (
-        <p className="mt-4 rounded-card bg-danger-bg px-3 py-2 text-body-sm font-medium text-danger" role="alert">
-          {error}
-        </p>
-      )}
     </div>
   )
 }

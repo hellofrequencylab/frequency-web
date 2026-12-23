@@ -168,7 +168,7 @@ export function PracticeSettingsModule() {
         <div className="space-y-1.5">
           <span className={fieldLabel}>{PERMALINK.label}</span>
           <div className="flex items-center gap-2">
-            <span className="flex flex-1 items-center rounded-control border border-border bg-surface px-3 text-body-sm text-subtle">
+            <span className="flex min-w-0 flex-1 items-center rounded-control border border-border bg-surface px-3 text-body-sm text-subtle">
               <span className="shrink-0">/practices/</span>
               <Input
                 variant="seamless"

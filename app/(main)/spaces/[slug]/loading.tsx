@@ -1,4 +1,4 @@
-import { FqSpaceLoading } from '@/components/frequency/members/space/space-loading'
+import { SpaceWait } from '@/components/frequency/members/space/space-wait'
 
 // Instant loading state for ONE Space, and for every owner surface beneath it.
 //
@@ -45,5 +45,5 @@ import { FqSpaceLoading } from '@/components/frequency/members/space/space-loadi
 // use it (matching BrandAnchor, which is also cover-shaped), and everything else here is shape-free —
 // so the skeleton still cannot drift from the hero it mirrors.
 export default function SpaceDetailLoading() {
-  return <FqSpaceLoading />
+  return <SpaceWait />
 }

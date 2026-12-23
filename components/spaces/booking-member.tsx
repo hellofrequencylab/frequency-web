@@ -13,8 +13,10 @@ import { getVisibleSpaceBySlug } from '@/lib/spaces/store'
 import { viewerManagesSpace } from '@/lib/spaces/operator'
 import { EmptyState } from '@/components/ui/empty-state'
 import { AdminSetupPrompt } from '@/components/spaces/admin-setup-prompt'
+import { myBookingVisits } from '@/lib/spaces/booking-visits'
 import { BookingPicker } from '@/components/spaces/booking-picker'
 import { BookingServiceMember } from '@/components/spaces/booking-service-member'
+import { myVacancyAlerts } from '@/lib/spaces/booking-vacancies'
 import { BookingMine } from '@/components/spaces/booking-mine'
 
 // MEMBER BOOKING SURFACE (ENTITY-SPACES-SYSTEM §2.4 booking v1; ADR-605 booking ladder P1). The
@@ -67,9 +69,10 @@ export async function BookingMember({
   if (only) serviceId = only.serviceId
   if (!(await getMyProfileId())) return <GuestBooking spaceId={spaceId} slug={slug} serviceId={serviceId} startsAt={startsAt} only={only} />
 
-  const [slots, allServices] = await Promise.all([
+  const [slots, allServices, visits] = await Promise.all([
     listOpenSlots(spaceId),
     listBookableServices(spaceId),
+    only ? [] : myBookingVisits(spaceId),
   ])
   const services = only ? allServices.filter((s) => s.id === only.serviceId) : allServices
   if (only && services.length === 0) {
@@ -80,15 +83,18 @@ export async function BookingMember({
   if (services.length > 0) {
     // P4 (dark): deposits need canTakePayments, payoutsLive AND the payments gate on this Space (LIVE-753), so this resolves
     // false until an owner turns payments on; the picker then keeps the free confirm-only path.
-    const [timezone, depositsLive, policy] = await Promise.all([
+    const [timezone, depositsLive, policy, waitlist] = await Promise.all([
       getSpaceBookingTimezone(spaceId),
       bookingDepositsLive(spaceId),
       readSpaceBookingPolicy(spaceId),
+      only ? null : myVacancyAlerts(spaceId),
     ])
     return (
       <>
-        <BookingMine spaceId={spaceId} />
+        <BookingMine spaceId={spaceId} slug={slug} services={services} />
         <BookingServiceMember
+          waitlist={waitlist}
+          visits={visits}
           spaceId={spaceId}
           services={services}
           timezone={timezone}
@@ -107,27 +113,33 @@ export async function BookingMember({
   if (slots.length === 0) {
     if (await viewerManagesSpace({ id: spaceId, ownerProfileId })) {
       return (
-        <AdminSetupPrompt
-          icon={CalendarDays}
-          title="Your button opens booking, but your calendar is empty."
-          description="Set your weekly times so members can book you. You can also change what your button opens."
-          links={[
-            { href: `/spaces/${slug}/settings/offerings#availability`, label: 'Set up availability' },
-            {
-              href: `/spaces/${slug}/manage/mode`,
-              label: 'Change what your button opens',
-              tone: 'secondary',
-            },
-          ]}
-        />
+        <>
+          <BookingMine spaceId={spaceId} />
+          <AdminSetupPrompt
+            icon={CalendarDays}
+            title="Your button opens booking, but your calendar is empty."
+            description="Set your weekly times so members can book you. You can also change what your button opens."
+            links={[
+              { href: `/spaces/${slug}/settings/offerings#availability`, label: 'Set up availability' },
+              {
+                href: `/spaces/${slug}/manage/mode`,
+                label: 'Change what your button opens',
+                tone: 'secondary',
+              },
+            ]}
+          />
+        </>
       )
     }
     return (
-      <EmptyState
-        icon={CalendarDays}
-        title="No open times yet."
-        description="This practitioner has not posted availability. Follow this space to hear the moment new times open."
-      />
+      <>
+        <BookingMine spaceId={spaceId} />
+        <EmptyState
+          icon={CalendarDays}
+          title="No open times yet."
+          description="Check back for new times."
+        />
+      </>
     )
   }
 
@@ -135,17 +147,20 @@ export async function BookingMember({
   // member still books the legacy flat slots.
   if (await viewerManagesSpace({ id: spaceId, ownerProfileId })) {
     return (
-      <AdminSetupPrompt
-        icon={CalendarDays}
-        title="Your times are live. Add your first service."
-        description="A service (like a 30 minute session) tells members what they are booking and how long it runs."
-        links={[
-          {
-            href: `/spaces/${slug}/settings/offerings#availability`,
-            label: 'Add your first service',
-          },
-        ]}
-      />
+      <>
+        <BookingMine spaceId={spaceId} />
+        <AdminSetupPrompt
+          icon={CalendarDays}
+          title="Your times are live. Add your first service."
+          description="A service (like a 30 minute session) tells members what they are booking and how long it runs."
+          links={[
+            {
+              href: `/spaces/${slug}/settings/offerings#availability`,
+              label: 'Add your first service',
+            },
+          ]}
+        />
+      </>
     )
   }
 
@@ -155,7 +170,7 @@ export async function BookingMember({
   return (
     <>
       <BookingMine spaceId={spaceId} />
-      <BookingPicker spaceId={spaceId} slots={slots} spaceTimezone={timezone} initialStartsAt={startsAt} policy={policy} />
+      <BookingPicker visits={visits} spaceId={spaceId} slots={slots} spaceTimezone={timezone} initialStartsAt={startsAt} policy={policy} />
     </>
   )
 }

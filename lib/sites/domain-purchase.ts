@@ -352,6 +352,12 @@ export async function recordDomainPurchaseFromSession(session: Stripe.Checkout.S
   return status
 }
 
+/** Where a checkout's domain got to. Read after a settle, because the webhook may have claimed the row first. */
+export async function domainPurchaseStatus(sessionId: string): Promise<string | null> {
+  const { data } = await db().from(TABLE).select('status').eq('stripe_checkout_session_id', sessionId).maybeSingle()
+  return (data as { status?: string } | null)?.status ?? null
+}
+
 /** Webhook-independent settle: fetch the session from Stripe and settle it. Mirrors the donation one. */
 export async function recordDomainPurchaseFromSessionId(sessionId: string): Promise<string | null> {
   if (!stripe) return null

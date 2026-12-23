@@ -3,7 +3,8 @@
 import { useEffect, useMemo, useRef, useState, useTransition } from 'react'
 import Link from 'next/link'
 import { FqIcon } from '@/components/frequency/icon'
-import { setRsvpStatus } from '@/app/(main)/events/actions'
+import { answerEvent } from '@/app/(main)/events/answer-actions'
+import { notSeatedLine, saidYes, YES_LABEL, type EventAnswer } from '@/lib/events/event-answer'
 import { fqToast } from '../shared/toast'
 import { FqAvatar, phStyle } from '../shared/avatar'
 import { SystemNotice } from '../shared/system-notice'
@@ -13,7 +14,7 @@ import type { HomePlan } from '@/lib/feed/frequency-home'
 
 // UP NEXT, NEAR YOU and YOUR PEOPLE'S PLANS: one island because one piece of state drives all three
 // (the design's `going` map). Every Going / Maybe / Can't go is the real RSVP action
-// (setRsvpStatus), and a refusal rolls the button back and says so: a paid or closed event answers
+// (answerEvent, which says whether it became a seat, a waitlist place or a request), and a refusal rolls the button back and says so: a paid or closed event answers
 // on its own page, so the toast points there instead of lighting a Going nobody holds.
 
 const SLOTS: [HomeSlot, string][] = [
@@ -30,7 +31,7 @@ const NEAR_SHOWN = 3
 /** The Caught up card's "Find something for tonight" reaches in here through this event. */
 export const NEAR_EVENT = 'fq:near-tonight'
 
-type Status = 'going' | 'maybe' | 'not_going' | null
+type Status = EventAnswer | null
 
 export function FeedPlanner({
   events,
@@ -99,21 +100,23 @@ export function FeedPlanner({
     const prev = status[id] ?? null
     setStatus((s) => ({ ...s, [id]: next }))
     startTransition(async () => {
-      const res = await setRsvpStatus(id, next, { slug: e.slug })
-      if (!res || 'error' in res) {
+      const res = await answerEvent(id, next, e.slug)
+      if ('error' in res) {
         setStatus((s) => ({ ...s, [id]: prev }))
         fqToast(next === 'going' ? `${e.title} takes its RSVP on the event page.` : 'That did not save. Try again.')
         if (next === 'going') setHeroDone(false)
         return
       }
-      if (message) fqToast(message)
+      setStatus((s) => ({ ...s, [id]: res.data }))
+      const said = notSeatedLine(res.data) ?? message
+      if (said) fqToast(said)
     })
   }
 
   const toggle = (id: string) => {
     const e = byId.get(id)
     if (!e) return
-    if (status[id] === 'going') rsvp(id, 'not_going', `Removed ${e.title} from your week.`)
+    if (saidYes(status[id])) rsvp(id, 'not_going', `Removed ${e.title} from your week.`)
     else rsvp(id, 'going', `You’re going to ${e.title}.`)
   }
 
@@ -216,7 +219,7 @@ export function FeedPlanner({
               <div className="stack" style={{ gap: 12, marginTop: 4 }}>
                 <span className="fa-done">
                   <FqIcon name="checkin" />
-                  You’re going. It’s on your week.
+                  {notSeatedLine(status[hero.id] ?? 'going') ?? 'You’re going. It’s on your week.'}
                 </span>
                 <div className="row wrap" style={{ gap: 8 }}>
                   <Link href={`/events/${hero.slug}`} className="btn sm">
@@ -267,7 +270,7 @@ export function FeedPlanner({
       </div>
       <div className="list fa-near">
         {near.slice(0, NEAR_SHOWN).map((e) => {
-          const going = status[e.id] === 'going'
+          const said = status[e.id]
           return (
             <div key={e.id}>
               <Link href={`/events/${e.slug}`} className="fa-thumb ph" style={phStyle(e.coverUrl ?? eventCoverFallback(e.title))} aria-label={e.title} />
@@ -295,9 +298,9 @@ export function FeedPlanner({
                   Go
                 </a>
               ) : (
-                <button type="button" className={going ? 'btn pa' : 'btn'} aria-pressed={going} onClick={() => toggle(e.id)}>
-                  {going && <FqIcon name="checkin" />}
-                  {going ? 'Going' : 'Go'}
+                <button type="button" className={saidYes(said) ? 'btn pa' : 'btn'} aria-pressed={saidYes(said)} onClick={() => toggle(e.id)}>
+                  {saidYes(said) && <FqIcon name={said === 'going' ? 'checkin' : 'clock'} />}
+                  {saidYes(said) ? YES_LABEL[said] : 'Go'}
                 </button>
               )}
             </div>
@@ -342,7 +345,7 @@ export function FeedPlanner({
           </div>
           <div className="fa-plans">
             {plans.map((p) => {
-              const going = status[p.eventId] === 'going'
+              const said = status[p.eventId]
               return (
                 <div key={`${p.who}-${p.eventId}`} className="fa-plan">
                   <FqAvatar url={p.avatarUrl} name={p.who} />
@@ -353,8 +356,8 @@ export function FeedPlanner({
                     </Link>
                   </span>
                   <span className="grow" />
-                  {going ? (
-                    <span className="fa-in">You’re in</span>
+                  {saidYes(said) ? (
+                    <span className="fa-in">{said === 'going' ? 'You’re in' : YES_LABEL[said]}</span>
                   ) : (
                     <button type="button" className="btn sm" onClick={() => toggle(p.eventId)}>
                       Join

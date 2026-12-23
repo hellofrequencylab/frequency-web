@@ -6,7 +6,7 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { markTrainingStep } from './actions'
 
 // One step's done mark on /training (LIVE-690). Optimistic, then the server's answer wins.
-export function StepToggle({ stepId, label, done }: { stepId: string; label: string; done: boolean }) {
+export function StepToggle({ role, stepId, label, done }: { role: string; stepId: string; label: string; done: boolean }) {
   const [pending, start] = useTransition()
   const [shown, setShown] = useOptimistic(done)
   const router = useRouter()
@@ -18,7 +18,7 @@ export function StepToggle({ stepId, label, done }: { stepId: string; label: str
       onChange={() =>
         start(async () => {
           setShown(!shown)
-          const r = await markTrainingStep(stepId, !shown)
+          const r = await markTrainingStep(stepId, !shown, role)
           if (r.ok) router.refresh()
         })
       }

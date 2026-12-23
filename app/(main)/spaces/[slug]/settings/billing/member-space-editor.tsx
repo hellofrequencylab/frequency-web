@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useTransition } from 'react'
+import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { Input } from '@/components/ui/field'
 import { Select } from '@/components/ui/select'
@@ -49,11 +50,11 @@ export function MemberSpaceEditor({ parentId, management, quote = null }: { pare
     <section className="rounded-card border border-border bg-surface px-5 py-4 space-y-4">
       <h2 className="text-body-lg font-bold text-text">{net ? 'Chapters' : 'Member Spaces'}</h2>
       <p className="text-body-sm text-muted">{management.members.length} of {management.capacity} {net ? 'chapters' : 'Spaces'} attached. Each {one} keeps its own content and gets Business tools while your {group} is active.</p>
-      {management.members.length === 0 && <p className="text-body-sm text-muted">Attach a Space you own to bring it into your {group}{net ? ' as a chapter' : ''}.</p>}
+      {management.members.length === 0 && <p className="text-body-sm text-muted">Attach a Space you own to bring it into your {group}{net ? ' as a chapter' : ''}.{management.active && management.candidates.length === 0 && <> <Link href="/spaces/new" className="text-primary hover:underline">Start another Space</Link>, then come back here to attach it.</>}</p>}
       <ul className="space-y-3">
         {management.members.map(space => (
           <li key={space.id} className="flex items-center justify-between gap-4">
-            <a href={`/spaces/${space.slug}`} className="text-body-sm text-link">{space.name}</a>
+            <a href={`/spaces/${space.slug}`} className="text-body-sm text-primary hover:underline">{space.name}</a>
             <Button size="sm" variant="secondary" disabled={pending} onClick={() => change(space.id, false)} aria-label={`Detach ${space.name}`}>Detach</Button>
           </li>
         ))}
@@ -72,7 +73,7 @@ export function MemberSpaceEditor({ parentId, management, quote = null }: { pare
       )}
       {management.active && quote && (
         <div className="space-y-3 border-t border-border pt-4">
-          <label htmlFor="collective-extra-spaces" className="text-body-sm text-text">Extra {many} beyond the {net ? 'ten' : 'five'} included</label>
+          <label htmlFor="collective-extra-spaces" className="text-body-sm text-text">Extra {many} beyond the {quote.included} included</label>
           <Input id="collective-extra-spaces" type="number" min={quote.minQuantity} max={quote.maxQuantity ?? undefined} step={1} value={extra} disabled={pending}
             onChange={e => setExtra(Number(e.target.value))} />
           <p className="text-meta text-muted">{extra} extra {many} x {money(quote.unitCents)} = {money(quote.unitCents * extra)} per {quote.interval === 'year' ? 'year' : 'month'}. Changes are prorated on your next invoice.</p>

@@ -3,6 +3,7 @@
 // service-role only (scripts/table-grants.txt `internal`); every call here is scoped to the signed-in
 // member the action resolved. Reads FAIL-SAFE (null); a tap that the writer refused pays nothing.
 
+import { boundRpc } from '@/lib/supabase/bound-rpc'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { awardZapsForAction } from '@/lib/zaps'
 import { captureQrContact } from '@/lib/connections/qr-capture'
@@ -48,10 +49,10 @@ export async function tapMeetCode(code: string, profileId: string, day: string):
   try {
     const db = createAdminClient()
     // The writer is newer than the generated types (the same seam as lib/loyalty/hunts-visit.ts).
-    const rpc = db.rpc.bind(db) as unknown as (
+    const rpc = boundRpc<(
       name: 'meet_tap',
       args: { _code: string; _profile: string; _day: string },
-    ) => Promise<{ data: unknown; error: { message: string } | null }>
+    ) => Promise<{ data: unknown; error: { message: string } | null }>>(db)
     const { data, error } = await rpc('meet_tap', { _code: code, _profile: profileId, _day: day })
     if (error) return null
     const reply = readTapReply(data)

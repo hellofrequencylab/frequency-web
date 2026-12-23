@@ -30,9 +30,10 @@ export function HostPersonCredit({
 }: {
   host: HostLite
   eventId: string
-  /** False when the viewer is signed out or is the host themselves → the CTA becomes a sign-in / hidden. */
+  /** False when the viewer is signed out (the CTA becomes a sign-in) or is the host themselves (no CTA). */
   canMessage: boolean
-  signInHref: string
+  /** Null when the viewer is signed in. */
+  signInHref: string | null
 }) {
   const [open, setOpen] = useState(false)
   const [body, setBody] = useState('')
@@ -79,14 +80,14 @@ export function HostPersonCredit({
         <Button type="button" onClick={() => setOpen(true)} className="mt-3 w-full">
           Message Host
         </Button>
-      ) : (
+      ) : signInHref ? (
         <Link
           href={signInHref}
           className="mt-3 block w-full rounded-control border border-border px-3 py-2 text-center text-body-sm font-semibold text-text transition-colors hover:bg-surface-elevated"
         >
           Sign in to message the host
         </Link>
-      )}
+      ) : null}
 
       <Dialog open={open} onClose={close} ariaLabel={`Message ${host.display_name}`} className="max-w-md">
         <div className="w-full rounded-card border border-border bg-surface p-6 lift-3">

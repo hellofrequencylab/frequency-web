@@ -14,7 +14,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { publicVisibleLocation } from '@/lib/events/visible-location'
-import { buildVevent, computeFeedExdates, icsEventInstants, icsLocalWallTimes, renderCalendar, rruleForRepeat } from '@/lib/events/ics'
+import { buildVevent, computeFeedExdates, icsEventInstants, icsLocalWallTimes, movedStarts, renderCalendar, rruleForRepeat } from '@/lib/events/ics'
 import { eventInstant, resolveZone } from '@/lib/time/zone'
 
 export const dynamic = 'force-dynamic'
@@ -53,11 +53,12 @@ export async function GET(
 
   const { data: rawEvent } = await admin
     .from('events')
-    .select('id, title, description, location, hide_address, venue_name, street, city, region, starts_at, ends_at, slug, is_cancelled, status, visibility, time_zone, recurrence_type, recurrence_until, recurrence_rule, parent_event_id')
+    .select('id, title, description, location, hide_address, venue_name, street, city, region, starts_at, ends_at, slug, is_cancelled, status, visibility, time_zone, recurrence_type, recurrence_until, recurrence_rule, parent_event_id, removed_at')
     .eq('slug', slug)
     .maybeSingle()
 
-  if (!rawEvent) {
+  // A removed event's page is gone, so its file is too.
+  if (!rawEvent || rawEvent.removed_at) {
     return new NextResponse('Event not found', { status: 404 })
   }
   const ev = rawEvent as unknown as EventRow
@@ -101,24 +102,23 @@ export async function GET(
   // deleted occurrences so "add to calendar" from the event page never resurrects a date the member
   // removed. Without this the per-event export re-generates every occurrence from the bare RRULE.
   let exdates: Date[] = []
+  let moved: EventRow[] = []
   if (rrule) {
     const { data: childRows } = await admin
       .from('events')
-      .select('starts_at')
+      .select('id, title, description, location, hide_address, venue_name, street, city, region, starts_at, ends_at, slug, is_cancelled, status, visibility, time_zone, removed_at')
       .eq('parent_event_id', ev.id)
       .eq('is_cancelled', false)
-    const present = [
+    const children = ((childRows as unknown as (EventRow & { removed_at: string | null })[] | null) ?? [])
+      .filter((c) => !c.removed_at)
+    const off = new Set(movedStarts(ev, children.map((c) => c.starts_at)))
+    // A date the host moved keeps its own entry, as it does in the feeds, when anyone may see it.
+    moved = children.filter((c) => off.has(c.starts_at) && (c.status ?? 'published') === 'published'
+      && (c.visibility === 'public' || c.visibility === 'unlisted'))
+    exdates = computeFeedExdates(ev, [
       ev.starts_at,
-      ...(((childRows as { starts_at: string }[] | null) ?? []).map((c) => c.starts_at)),
-    ]
-    exdates = computeFeedExdates(
-      {
-        starts_at: ev.starts_at,
-        recurrence_type: ev.recurrence_type,
-        recurrence_until: ev.recurrence_until,
-      },
-      present,
-    )
+      ...children.map((c) => c.starts_at).filter((s) => !off.has(s)),
+    ])
   }
 
   const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? 'https://frequencylocal.com'
@@ -149,6 +149,14 @@ export async function GET(
         exdates,
         cancelled: ev.is_cancelled,
       }),
+      ...moved.map((c) => buildVevent({
+        uid: c.id,
+        ...icsEventInstants(c.starts_at, c.ends_at, c.time_zone),
+        summary: c.title,
+        url: `${appUrl}/events/${c.slug}`,
+        location: publicVisibleLocation(c),
+        description: c.description,
+      })),
     ],
   })
 

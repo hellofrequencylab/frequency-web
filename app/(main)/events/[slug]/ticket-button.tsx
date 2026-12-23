@@ -1,5 +1,6 @@
 'use client'
 
+import { askConfirm } from '@/lib/ui/ask'
 import { useEffect, useState, useTransition } from 'react'
 import { Ticket, Loader2, Lock, Check, ChevronUp } from 'lucide-react'
 import { startTicket, refundTicketAction, settleTicketAction } from './ticket-actions'
@@ -698,8 +699,8 @@ export function RefundTicketButton({
   const [error, setError] = useState<string | null>(null)
   const [done, setDone] = useState(false)
 
-  function refund() {
-    if (!confirm(`Refund this ${amountLabel} ticket? The buyer is refunded in full and the spot is freed.`)) return
+  async function refund() {
+    if (!(await askConfirm(`Refund this ${amountLabel} ticket? The buyer is refunded in full and the spot is freed.`))) return
     setError(null)
     startTransition(async () => {
       const r = await refundTicketAction(ticketId, eventId, slug)

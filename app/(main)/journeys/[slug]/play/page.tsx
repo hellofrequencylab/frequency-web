@@ -11,6 +11,7 @@ import { parseVideoEmbed } from '@/lib/video-embed'
 import { JourneyDock } from '@/components/journey/nav/journey-dock'
 import { upNext } from '@/components/journey/v2/learn/course-home'
 import { phaseLockStates } from '@/lib/journeys/schedule'
+import { withholdLockedLessons } from '@/lib/journeys/locked-content'
 import { getCachedViewerProfile } from '@/lib/auth'
 import { TEAM_ONBOARDING_CATEGORY } from '@/lib/team/onboarding/contract'
 import { loadLessonTasks, loadTaskPerson } from '@/lib/team/onboarding/task-context'
@@ -119,14 +120,14 @@ export default async function JourneyPlayPage({
   // quotes: LessonProse), handed to the player as a node map like the practice detail above. A
   // week that has not opened sends nothing: its words stay on the server until its day.
   const bodyById: Record<string, ReactNode> = {}
-  const lessonsById = { ...r.lessonsById }
+  // A locked week's media, check answers and coaching stay on the server with its words.
+  const lessonsById = withholdLockedLessons(tree, locks, r.lessonsById)
   tree.phases.forEach((p, i) => {
+    if (locks[i]?.locked) return
     for (const m of p.modules)
       for (const l of m.lessons) {
         const content = lessonsById[l.id]
-        if (!content?.body) continue
-        if (locks[i]?.locked) lessonsById[l.id] = { ...content, body: null }
-        else if (!parseVideoEmbed(content.body)) bodyById[l.id] = <LessonProse>{content.body}</LessonProse>
+        if (content?.body && !parseVideoEmbed(content.body)) bodyById[l.id] = <LessonProse>{content.body}</LessonProse>
       }
   })
 

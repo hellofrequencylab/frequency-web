@@ -1,10 +1,11 @@
 import { createAdminClient } from '@/lib/supabase/admin'
 import { refundTicket } from '@/lib/billing/tickets'
-import { sendEventCancelledEmail, sendGuestEventCancelledEmail } from '@/lib/email'
+import { sendEventCancelledEmail, sendEventReinstatedEmail, sendGuestEventCancelledEmail } from '@/lib/email'
+import { AudienceReadError, readEveryRow, readRowsForIds } from '@/lib/audience/read-every-row'
 import { resolveSendGate } from '@/lib/comms/send-gate'
 import { enqueue, type JobHandler } from '@/lib/queue/outbox'
 import { HOME_TZ, dayInZone, formatEventWhen, isEventPast } from '@/lib/time/zone'
-import { cancelAudit } from './event-lifecycle'
+import { cancelAudit, reinstateAudit } from './event-lifecycle'
 import { isSeriesCadence, seriesKey, type SeriesRow } from './series'
 
 // ── The refund is a QUEUED job, not an inline call (scan2 L6-04, LIVE-158) ─────────────────────
@@ -57,8 +58,102 @@ export async function countRefundsOwed(eventId: string): Promise<number> {
   return count ?? 0
 }
 
+/** One response carries at most this many rows, whatever is asked for, and says nothing about the rest. */
+const ROW_CAP = 1000
+
+/** Every row of a filtered read. A first response under the cap is the whole answer; a full one may not be, so the
+ *  read starts again and walks every page. `query` makes a fresh one each time and must select `id`. Throws. */
+async function everyRow(what: string, query: () => PromiseLike<{ data: unknown[] | null; error?: unknown }>): Promise<Record<string, unknown>[]> {
+  const { data, error } = await query()
+  if (error) throw new AudienceReadError(what)
+  return (data ?? []).length < ROW_CAP ? ((data ?? []) as Record<string, unknown>[]) : readEveryRow(what, query)
+}
+
+/** How many tickets a cancel would refund, for the sentence shown before it is confirmed: paid, not already refunded,
+ *  and not held by a dispute. NULL when it could not be read, so the confirm never shows an invented zero. */
+export async function countTicketsToRefund(eventIds: readonly string[]): Promise<number | null> {
+  try {
+    const admin = createAdminClient()
+    let total = 0
+    for (let i = 0; i < eventIds.length; i += 200) {
+      const part = eventIds.slice(i, i + 200)
+      const rows = await readEveryRow('paid tickets', () =>
+        admin.from('event_tickets').select('id, qty').in('event_id', part).eq('status', 'succeeded').gt('amount_cents', 0).is('disputed_at', null),
+      )
+      for (const r of rows) total += typeof r.qty === 'number' ? r.qty : 1
+    }
+    return total
+  } catch (err) {
+    console.error('[cancelEvent] tickets to refund could not be counted', err)
+    return null
+  }
+}
+
+/** The refund jobs these tickets already have, as ticket id to the state of its jobs. Throws on a failed read. */
+async function refundJobStates(ticketIds: readonly string[]): Promise<Map<string, string[]>> {
+  const states = new Map<string, string[]>()
+  const jobs = await readRowsForIds('refund jobs', ticketIds, (part) =>
+    createAdminClient().from('notification_queue').select('payload, status').eq('kind', TICKET_REFUND_KIND).in('payload->>ticketId', part),
+  )
+  for (const job of jobs) {
+    const ticketId = (job.payload as { ticketId?: unknown } | null)?.ticketId
+    if (typeof ticketId === 'string') states.set(ticketId, [...(states.get(ticketId) ?? []), String(job.status)])
+  }
+  return states
+}
+
+/** A cancel queues its own refunds within moments. The sweep leaves it this long before stepping in. */
+const SWEEP_AFTER_MS = 15 * 60_000
+/** And it only steps in on a recent cancel. An older one may have been settled by hand, outside this app, so moving
+ *  that money is a person's decision: those tickets are counted in the log and left alone. */
+const SWEEP_WITHIN_MS = 7 * 24 * 60 * 60_000
+
+/**
+ * THE BACKSTOP (LIVE-4623). A cancel that could not read its tickets, or died part way, left them paid with no refund
+ * queued and no second chance, because a cancelled event cannot be cancelled again. This finds every paid ticket on an
+ * event cancelled in the last week with no refund job at all and queues one. It is keyed by ticket, so two passes queue it once. A
+ * ticket whose job ran out of tries keeps that job, for a person to look at. Rides the reconcile-transfers cron.
+ */
+export async function queueMissingTicketRefunds(opts: { limit: number; exhausted?: () => boolean }): Promise<{ queued: number; failed: number }> {
+  const before = Date.now() - SWEEP_AFTER_MS
+  const rows = (await readEveryRow('tickets on cancelled events', () =>
+    createAdminClient()
+      .from('event_tickets')
+      .select('id, event_id, events!inner ( is_cancelled, cancelled_at )')
+      .eq('status', 'succeeded')
+      .gt('amount_cents', 0)
+      .is('disputed_at', null)
+      .not('stripe_payment_intent_id', 'is', null)
+      .eq('events.is_cancelled', true),
+  )) as unknown as { id: string; event_id: string; events: { cancelled_at: string | null } }[]
+  const settled = rows.filter((r) => !r.events.cancelled_at || Date.parse(r.events.cancelled_at) < before)
+  const known = await refundJobStates(settled.map((r) => r.id))
+  const since = Date.now() - SWEEP_WITHIN_MS
+  const owed = settled.filter((r) => r.events.cancelled_at && Date.parse(r.events.cancelled_at) >= since)
+  const old = settled.filter((r) => !owed.includes(r) && !known.has(r.id)).length
+  if (old) console.warn('[ticket refunds] older cancelled events hold paid tickets with no refund queued; a person decides', { tickets: old })
+
+  let queued = 0
+  let failed = 0
+  for (const ticket of owed) {
+    if (known.has(ticket.id)) continue
+    if (queued + failed >= opts.limit || opts.exhausted?.()) break
+    try {
+      await enqueue(TICKET_REFUND_KIND, { ticketId: ticket.id, eventId: ticket.event_id }, { dedupeKey: `ticket_refund:${ticket.id}` })
+      queued += 1
+    } catch (err) {
+      failed += 1
+      console.error('[ticket refunds] missing refund not queued', { ticketId: ticket.id, eventId: ticket.event_id, err })
+    }
+  }
+  if (queued || failed) console.warn('[ticket refunds] queued refunds a cancel had missed', { queued, failed })
+  return { queued, failed }
+}
+
 interface CancelTicketRow {
   id: string
+  /** 0 on a comp: a ticket the host gave away, with nothing to refund. */
+  amount_cents?: number | null
   buyer_profile_id: string | null
   /** Set on a GUEST ticket (#2556): a card and an address, no account. Null on a member's ticket. */
   guest_email: string | null
@@ -73,7 +168,7 @@ interface CancelEventMeta {
 
 /** Resolve a profile's email + display name (email lives on the auth user, not the
  *  profile). Returns null when there's no deliverable address. */
-async function resolveRecipient(
+export async function resolveRecipient(
   admin: ReturnType<typeof createAdminClient>,
   profileId: string,
 ): Promise<{ email: string; name: string } | null> {
@@ -133,16 +228,20 @@ export async function refundAndNotifyForCancelledEvent(eventId: string): Promise
   // LIVE-315: `guest_email` is read beside the buyer. A guest ticket has a null buyer, so before
   // this read carried the address it was enqueued for refund (identity-blind, so that worked) and
   // then fell out of every notify leg. The refund ran; the email never sent.
-  const { data: ticketData, error: ticketErr } = await (admin)
-    .from('event_tickets')
-    .select('id, buyer_profile_id, guest_email')
-    .eq('event_id', eventId)
-    .eq('status', 'succeeded')
-  if (ticketErr) console.error('[cancelEvent] ticket read failed', { eventId, error: ticketErr.message })
-  // Through `unknown`, like the RSVP rows below: lib/database.types.ts is GENERATED and has not
-  // learned `guest_email` yet (the column is live, migration 20270345003400), so the typed builder
-  // infers a SelectQueryError for the row. check:schema-contract carries the dated allowlist entry.
-  const tickets = (ticketData ?? []) as unknown as CancelTicketRow[]
+  // LIVE-4623: every page is read, and a read that fails leaves the refunds to queueMissingTicketRefunds.
+  const allTickets = (await everyRow('tickets of a cancelled event', () =>
+    admin
+      .from('event_tickets')
+      .select('id, buyer_profile_id, guest_email, amount_cents')
+      .eq('event_id', eventId)
+      .eq('status', 'succeeded'),
+  ).catch((err) => {
+    // Anything but a refused read still reaches the caller, which a series cancel reports by date.
+    if (!(err instanceof AudienceReadError)) throw err
+    console.error('[cancelEvent] ticket read failed; the refund sweep will queue these', { eventId, err })
+    return []
+  })) as unknown as CancelTicketRow[]
+  const tickets = allTickets.filter((t) => t.amount_cents !== 0)
 
   const refundedBuyerIds = new Set<string>()
   /** Guest ticket addresses whose refund was queued, lower-cased so one address held two ways
@@ -218,23 +317,35 @@ export async function refundAndNotifyForCancelledEvent(eventId: string): Promise
 
   // ── 3. Notify free RSVP'd attendees (no money — just "the event was cancelled").
   // Skip anyone we already emailed as a refunded buyer to avoid a duplicate note.
-  const { data: rsvpData } = await admin
-    .from('event_rsvps')
-    .select('profile_id, guest_email, guest_name')
-    .eq('event_id', eventId)
-    .eq('status', 'going')
+  const rsvpData = await everyRow('RSVPs of a cancelled event', () =>
+    admin
+      .from('event_rsvps')
+      .select('id, profile_id, guest_email, guest_name')
+      .eq('event_id', eventId)
+      // The waitlist too: every waitlist email promises "we'll let you know", and until now a
+      // cancelled event told them nothing.
+      .in('status', ['going', 'waitlist']),
+  ).catch((err) => {
+    console.error('[cancelEvent] RSVP read failed; these people were not told', { eventId, err })
+    return []
+  })
 
   // Two identities, two legs. `profile_id` is nullable since 20270303000000 and this cast used to
   // claim `string`, so a guest's NULL was passed straight into shouldSend() and resolveRecipient(),
   // both typed for a real id. The practical effect was worse than the type lie: a guest holding a
   // confirmed seat was NEVER TOLD the event was cancelled, even though we hold their address and it
   // is the only way to reach them. They would have turned up.
-  const rsvpRows = (rsvpData ?? []) as unknown as {
+  const rsvpRows = rsvpData as unknown as {
     profile_id: string | null; guest_email: string | null; guest_name: string | null
   }[]
-  const rsvpProfileIds = rsvpRows
-    .map((r) => r.profile_id)
-    .filter((id): id is string => typeof id === 'string')
+  // Somebody holding a ticket the host gave them is told too, with no word of a refund.
+  for (const t of allTickets) {
+    if (t.amount_cents === 0) rsvpRows.push({ profile_id: t.buyer_profile_id, guest_email: t.buyer_profile_id ? null : t.guest_email, guest_name: null })
+  }
+  const rsvpProfileIds = new Set(
+    rsvpRows.map((r) => r.profile_id).filter((id): id is string => typeof id === 'string'),
+  )
+  const toldGuests = new Set(refundedGuestEmails)
 
   for (const profileId of rsvpProfileIds) {
     if (refundedBuyerIds.has(profileId)) continue
@@ -265,7 +376,8 @@ export async function refundAndNotifyForCancelledEvent(eventId: string): Promise
   for (const row of rsvpRows) {
     const guestEmail = row.guest_email
     if (!guestEmail) continue
-    if (refundedGuestEmails.has(guestEmail.trim().toLowerCase())) continue
+    if (toldGuests.has(guestEmail.trim().toLowerCase())) continue
+    toldGuests.add(guestEmail.trim().toLowerCase())
     try {
       await sendGuestEventCancelledEmail({
         to: guestEmail,
@@ -276,6 +388,95 @@ export async function refundAndNotifyForCancelledEvent(eventId: string): Promise
       })
     } catch (err) {
       console.error('[cancelEvent] notify (guest) failed', { eventId, err })
+    }
+  }
+}
+
+/**
+ * Put a cancelled event back on, and tell the people who were told it was off (LIVE-4624). Every reinstate path calls
+ * this. The write only lands on a cancelled event, so a second press tells nobody twice. Refunds already queued are not
+ * stopped: the money was promised, so a buyer whose refund is going through hears that they need a new ticket.
+ * AUTHORIZATION: the caller has already checked that this person may edit the event.
+ */
+export async function reinstateCancelledEvent(eventId: string): Promise<{ error?: string }> {
+  const admin = createAdminClient()
+  const refused = { error: 'Could not reinstate the event. Try again.' }
+  // Read before the write, which clears when it was cancelled.
+  const { data: event, error: readError } = await admin
+    .from('events')
+    .select('title, slug, starts_at, ends_at, time_zone, cancelled_at')
+    .eq('id', eventId)
+    .maybeSingle()
+  if (readError || !event) return refused
+  const { data: flipped, error } = await admin
+    .from('events')
+    .update(reinstateAudit())
+    .eq('id', eventId)
+    .eq('is_cancelled', true)
+    .select('id')
+  if (error) return refused
+  if (!flipped?.length || isEventPast(event.starts_at, event.ends_at, event.time_zone)) return {}
+  try {
+    await tellPeopleItIsBackOn(eventId, { ...event, starts_at: event.starts_at ?? '' })
+  } catch (err) {
+    console.error('[reinstateEvent] back on, but not everybody was told', { eventId, err })
+  }
+  return {}
+}
+
+async function tellPeopleItIsBackOn(eventId: string, event: CancelEventMeta & { cancelled_at: string | null }): Promise<void> {
+  const admin = createAdminClient()
+  const [ticketRows, rsvpRows] = await Promise.all([
+    readEveryRow('tickets of a reinstated event', () =>
+      admin.from('event_tickets').select('id, buyer_profile_id, guest_email, amount_cents, status, refunded_at').eq('event_id', eventId).in('status', ['succeeded', 'refunded']),
+    ),
+    readEveryRow('RSVPs of a reinstated event', () =>
+      admin.from('event_rsvps').select('id, profile_id, guest_email, guest_name').eq('event_id', eventId).in('status', ['going', 'waitlist']),
+    ),
+  ])
+  const tickets = ticketRows as unknown as (CancelTicketRow & { status: string; refunded_at: string | null })[]
+  const held = tickets.filter((t) => t.status === 'succeeded')
+  const jobs = await refundJobStates(held.filter((t) => t.amount_cents !== 0).map((t) => t.id))
+  /** Its refund is still to come: a job that ran out of tries is not going to send one. */
+  const refundOnItsWay = (id: string) => (jobs.get(id) ?? []).some((state) => state !== 'failed')
+
+  interface Person { profileId: string | null; email: string | null; name: string | null; refunded: boolean }
+  const people = new Map<string, Person>()
+  const add = (p: Person) => {
+    const key = p.profileId ?? p.email?.trim().toLowerCase()
+    // First word wins, and refunded tickets go in first: that person most needs to hear about the ticket.
+    if (key && !people.has(key)) people.set(key, p)
+  }
+  const holder = (t: CancelTicketRow, refunded: boolean): Person => ({
+    profileId: t.buyer_profile_id, email: t.buyer_profile_id ? null : t.guest_email, name: null, refunded,
+  })
+  for (const t of tickets) {
+    // Refunded by this cancel, not weeks before it for some other reason.
+    const byThisCancel = t.status === 'refunded' && !!event.cancelled_at && !!t.refunded_at && Date.parse(t.refunded_at) >= Date.parse(event.cancelled_at)
+    if (byThisCancel || (t.status === 'succeeded' && refundOnItsWay(t.id))) add(holder(t, true))
+  }
+  for (const t of held) add(holder(t, false))
+  for (const r of rsvpRows as unknown as { profile_id: string | null; guest_email: string | null; guest_name: string | null }[]) {
+    add({ profileId: r.profile_id, email: r.profile_id ? null : r.guest_email, name: r.guest_name, refunded: false })
+  }
+
+  const eventUrl = `${process.env.NEXT_PUBLIC_APP_URL ?? 'https://frequencylocal.com'}/events/${event.slug}`
+  const whenAbsolute = formatEventWhen(event.starts_at, event.time_zone)
+  for (const person of people.values()) {
+    try {
+      let to = person.email
+      let name = person.name
+      if (person.profileId) {
+        const recipient = await resolveRecipient(admin, person.profileId)
+        if (!recipient) continue
+        if (!(await resolveSendGate(person.profileId, 'email', 'events', { email: recipient.email })).allowed) continue
+        to = recipient.email
+        name = recipient.name
+      }
+      if (!to) continue
+      await sendEventReinstatedEmail({ to, recipientName: name, recipientProfileId: person.profileId, eventTitle: event.title, whenAbsolute, eventUrl, refunded: person.refunded })
+    } catch (err) {
+      console.error('[reinstateEvent] notify failed', { eventId, err })
     }
   }
 }
@@ -364,9 +565,9 @@ export interface SeriesCancelResult {
   unauthorized: string[]
   /** The flip itself was refused. Nothing was cancelled and no money moved. */
   failed: { id: string; error: string }[]
-  /** 🔴 Cancelled, but the refund/notify fan-out threw. Money is NOT queued for these and the
-   *  transition guard means re-running will not retry them; countRefundsOwed on the event's Manage
-   *  page is what still shows the outstanding refunds. Never empty silently — it is logged too. */
+  /** 🔴 Cancelled, but the refund/notify fan-out threw. Re-running will not retry these, because of
+   *  the transition guard; queueMissingTicketRefunds queues their refunds on its next pass, and
+   *  countRefundsOwed on the event's Manage page shows what is outstanding meanwhile. Logged too. */
   fanoutFailed: string[]
   truncated: boolean
 }

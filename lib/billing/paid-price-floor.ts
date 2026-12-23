@@ -20,6 +20,10 @@ import { MIN_PAID_TIER_PRICE_CENTS } from './membership-tier-price'
 /** The least a paid ticket or product may charge, in cents ($3). */
 export const PAID_PRICE_MIN_CENTS = MIN_PAID_TIER_PRICE_CENTS
 
+/** The most a ticket or product may charge, in cents ($1,000,000). A slip of the keyboard past this used to
+ *  reach the database, which refused it without saying why (LIVE-4830). */
+export const PAID_PRICE_MAX_CENTS = 100_000_000
+
 /**
  * May a seller set this price? Free (0) or at least $3, or unchanged from what is stored. A null
  * price (no price of its own, such as a variant that takes its product's) is always allowed. PURE.
@@ -32,7 +36,7 @@ export function isAllowedSellingPrice(
   if (!Number.isFinite(cents)) return false
   const c = Math.round(cents)
   if (c < 0) return false
-  if (c === 0 || c >= PAID_PRICE_MIN_CENTS) return true
+  if (c === 0 || (c >= PAID_PRICE_MIN_CENTS && c <= PAID_PRICE_MAX_CENTS)) return true
   return previousCents != null && Number.isFinite(previousCents) && Math.round(previousCents) === c
 }
 
@@ -44,11 +48,18 @@ export function paidPriceFloorSentence(what: 'ticket' | 'item' = 'item'): string
     : `A paid item starts at $${dollars}. Set it to $${dollars} or more.`
 }
 
+const PRICE_TOO_HIGH = `The highest price is $${(PAID_PRICE_MAX_CENTS / 100).toLocaleString('en-US')}.`
+
+/** Is this thrown message one of the price sentences, written for the seller to read? PURE. */
+export const isPriceRefusal = (message: string) => message === PRICE_TOO_HIGH || message === paidPriceFloorSentence('item')
+
 /** The refusal sentence, or null when the price is fine. */
 export function sellingPriceError(
   cents: number | null | undefined,
   what: 'ticket' | 'item' = 'item',
   previousCents?: number | null,
 ): string | null {
-  return isAllowedSellingPrice(cents, previousCents) ? null : paidPriceFloorSentence(what)
+  if (isAllowedSellingPrice(cents, previousCents)) return null
+  if (cents != null && cents > PAID_PRICE_MAX_CENTS) return PRICE_TOO_HIGH
+  return paidPriceFloorSentence(what)
 }

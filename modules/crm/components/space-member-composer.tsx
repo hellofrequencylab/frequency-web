@@ -21,7 +21,7 @@ import { Loader2, Mail, Plus, Search, Send, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/field'
 import { Banner } from '@/components/admin/status'
-import { EmailEditorPane } from '@/modules/email-design/client'
+import { EmailEditorPane, SpaceEmailImages } from '@/modules/email-design/client'
 import {
   createSpaceEmailDraft,
   loadSpaceEmailDraft,
@@ -344,13 +344,15 @@ export function SpaceMemberComposer({
 
       {/* BODY — the SAME on-canvas WYSIWYG editor the space Marketing tab uses, painted in the Space palette. */}
       {campaign && colors ? (
-        <EmailEditorPane
-          campaign={campaign}
-          arrangement="canvas"
-          saveCampaign={saveCampaign}
-          sendTest={sendTest}
-          colors={colors}
-        />
+        <SpaceEmailImages spaceId={spaceId}>
+          <EmailEditorPane
+            campaign={campaign}
+            arrangement="canvas"
+            saveCampaign={saveCampaign}
+            sendTest={sendTest}
+            colors={colors}
+          />
+        </SpaceEmailImages>
       ) : (
         <div className="flex min-h-[200px] items-center justify-center rounded-card border border-border">
           <Loader2 className="h-5 w-5 animate-spin text-subtle" aria-hidden />

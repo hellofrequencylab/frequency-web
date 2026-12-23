@@ -32,6 +32,11 @@ export type BenefitKind = 'included' | 'percent' | 'amount_off' | 'fixed_price'
  *  Space (the lane Royal Temple releases to guest hosts). */
 export type BenefitScope = 'space_events' | 'guest_events' | 'stays' | 'products' | 'all'
 
+/** The scopes a NEW benefit may use, because a checkout reads them. The ticket checkout
+ *  (lib/billing/tickets.ts) is the only reader, and it prices the Space's own events. A saved benefit with
+ *  another scope stays readable and editable. Add a scope here only when its checkout applies it. */
+export const APPLIED_BENEFIT_SCOPES: readonly BenefitScope[] = ['space_events']
+
 /** The window a `maxUses` cap counts over. null = the cap is a lifetime total (or absent). */
 export type BenefitPeriod = 'month' | 'year' | null
 
@@ -164,6 +169,30 @@ export function normalizeBenefit(raw: unknown, spaceId: string): MemberBenefit |
     isActive: r.isActive !== false,
     tierIds,
   }
+}
+
+// ── PURE: the period key ────────────────────────────────────────────────────────────────────────
+
+/**
+ * The bucket a redemption counts against, matching `space_benefit_redemptions.period_key`:
+ * 'YYYY-MM' for a monthly cap, 'YYYY' for a yearly one, 'lifetime' when the benefit's cap is a
+ * total (period null). Computed in UTC so the same instant always lands in the same bucket
+ * regardless of where the server happens to run.
+ *
+ * FAIL-CLOSED on an unreadable clock: an unparseable timestamp collapses to 'lifetime', the
+ * NARROWEST window there is (a lifetime bucket never resets). A broken clock can therefore only
+ * ever tighten a cap, never hand out a free redemption. `countRedemptions` and the
+ * hold a checkout takes (lib/spaces/benefit-uses.ts) both derive their key here, so the read and the write can never disagree about which bucket
+ * they mean. Pure.
+ */
+export function periodKeyFor(period: BenefitPeriod, nowIso: string): string {
+  if (period !== 'month' && period !== 'year') return 'lifetime'
+  const ms = Date.parse(nowIso)
+  if (!Number.isFinite(ms)) return 'lifetime'
+  const d = new Date(ms)
+  const year = String(d.getUTCFullYear()).padStart(4, '0')
+  if (period === 'year') return year
+  return `${year}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`
 }
 
 // ── PURE: the resolver ─────────────────────────────────────────────────────────────────────────

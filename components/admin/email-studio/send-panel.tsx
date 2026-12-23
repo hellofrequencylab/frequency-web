@@ -11,6 +11,8 @@
 // NO Phase-2 workspace files. The coordinator slots it into the workspace. Voice canon: no
 // em dashes in any copy.
 
+import { formatStamp } from '@/lib/utils'
+import { askConfirm } from '@/lib/ui/ask'
 import { useState, useTransition } from 'react'
 import { Send, Clock, Users, Pause, Ban } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -149,7 +151,7 @@ export function SendPanel({ campaignId, status, segment, segments = DEFAULT_SEGM
       }
       setCurrent('scheduled')
       setCount(r.data.count)
-      setNote(`Scheduled for ${new Date(r.data.scheduledFor).toLocaleString()} to ${r.data.count.toLocaleString()} recipients.`)
+      setNote(`Scheduled for ${formatStamp(r.data.scheduledFor)} to ${r.data.count.toLocaleString()} recipients.`)
     })
   }
 
@@ -179,11 +181,11 @@ export function SendPanel({ campaignId, status, segment, segments = DEFAULT_SEGM
       const voiceNote = voice.warnings.length
         ? `\n\nVoice check:\n${voice.warnings.map((w) => `- ${w}`).join('\n')}\n\nYou can still send.`
         : ''
-      const okToSend = window.confirm(
+      const okToSend = await askConfirm(
         `Send this campaign now to ${size.toLocaleString()} recipients? This cannot be undone.${limitNote ? `\n\n${limitNote}` : ''}${voiceNote}`,
       )
       if (!okToSend) return
-      const reallySend = window.confirm(
+      const reallySend = await askConfirm(
         `Really send to ${size.toLocaleString()} recipients right now? There is no undo once it goes out.`,
       )
       if (!reallySend) return
@@ -284,8 +286,8 @@ export function SendPanel({ campaignId, status, segment, segments = DEFAULT_SEGM
                 size="sm"
                 variant="dangerOutline"
                 disabled={pending}
-                onClick={() => {
-                  if (!window.confirm('Cancel this campaign? This cannot be undone.')) return
+                onClick={async () => {
+                  if (!(await askConfirm('Cancel this campaign? This cannot be undone.'))) return
                   run(() => cancelAction(campaignId), (d) => setCurrent((d as { status: CampaignStatus }).status))
                 }}
               >

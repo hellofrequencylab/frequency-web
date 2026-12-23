@@ -4,6 +4,7 @@
 // Zaps when a hunt finished, and returns the progress list for the claim result. Best-effort: a failure
 // here never breaks the check-in.
 
+import { boundRpc } from '@/lib/supabase/bound-rpc'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { awardZapsForAction } from '@/lib/zaps'
 import { readHuntReply, type HuntProgress } from './hunts'
@@ -18,10 +19,10 @@ export async function recordHuntProgress(spaceId: string, profileId: string, day
   if (!day) return none
   try {
     const admin = createAdminClient()
-    const rpc = admin.rpc.bind(admin) as unknown as (
+    const rpc = boundRpc<(
       name: 'loyalty_hunt_progress',
       args: { _space: string; _profile: string; _day: string },
-    ) => Promise<{ data: unknown; error: { message: string } | null }>
+    ) => Promise<{ data: unknown; error: { message: string } | null }>>(admin)
     const { data, error } = await rpc('loyalty_hunt_progress', { _space: spaceId, _profile: profileId, _day: day })
     if (error) {
       console.error('[loyalty] loyalty_hunt_progress failed', { spaceId, message: error.message })

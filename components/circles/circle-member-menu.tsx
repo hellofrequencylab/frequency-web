@@ -1,7 +1,10 @@
 'use client'
 
-import { useState, useEffect, useRef } from 'react'
+import { askConfirm } from '@/lib/ui/ask'
+import { useState, useEffect, useRef, useTransition } from 'react'
+import { useRouter } from 'next/navigation'
 import { MoreHorizontal, LogOut } from 'lucide-react'
+import { isError, type ActionResult } from '@/lib/action-result'
 
 // ── LEAVING A CIRCLE IS A SETTING, NOT AN ACTION (owner ruling, 2026-09-17) ─────────────────────
 //
@@ -26,9 +29,28 @@ import { MoreHorizontal, LogOut } from 'lucide-react'
 // is a two-item menu on a chrome row, and mounting a dialog implementation here to ask one question
 // would be the heavier thing.
 
-export function CircleMemberMenu({ leaveAction }: { leaveAction: () => void }) {
+export function CircleMemberMenu({ leaveAction }: { leaveAction: () => Promise<ActionResult> }) {
   const [open, setOpen] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [pending, start] = useTransition()
+  const router = useRouter()
   const ref = useRef<HTMLDivElement>(null)
+
+  async function leave() {
+    setOpen(false)
+    if (!(await askConfirm('Leave this circle? You will stop seeing its posts and events.'))) return
+    setError(null)
+    start(async () => {
+      try {
+        const res = await leaveAction()
+        if (isError(res)) setError(res.error)
+        else router.push('/circles')
+      } catch (err) {
+        console.error('[CircleMemberMenu]', err)
+        setError('Could not leave the circle. Try again.')
+      }
+    })
+  }
 
   useEffect(() => {
     function handleOutside(e: MouseEvent) {
@@ -44,6 +66,7 @@ export function CircleMemberMenu({ leaveAction }: { leaveAction: () => void }) {
         type="button"
         onClick={() => setOpen((v) => !v)}
         aria-label="Circle options"
+        disabled={pending}
         aria-expanded={open}
         aria-haspopup="menu"
         className="tap-target inline-flex items-center justify-center rounded-control px-2 py-1.5 text-muted transition-colors hover:bg-surface-elevated hover:text-text"
@@ -56,18 +79,10 @@ export function CircleMemberMenu({ leaveAction }: { leaveAction: () => void }) {
           role="menu"
           className="absolute right-0 top-full z-50 mt-2 w-56 rounded-card border border-border bg-surface py-1 lift-3"
         >
-          <form
-            action={leaveAction}
-            onSubmit={(e) => {
-              if (!window.confirm('Leave this circle? You will stop seeing its posts and events.')) {
-                e.preventDefault()
-              }
-              setOpen(false)
-            }}
-          >
             <button
-              type="submit"
+              type="button"
               role="menuitem"
+              onClick={leave}
               className="flex w-full items-start gap-2.5 px-3 py-2 text-left transition-colors hover:bg-surface-elevated"
             >
               <LogOut className="mt-0.5 h-4 w-4 shrink-0 text-subtle" aria-hidden />
@@ -78,8 +93,12 @@ export function CircleMemberMenu({ leaveAction }: { leaveAction: () => void }) {
                 </span>
               </span>
             </button>
-          </form>
         </div>
+      )}
+      {error && (
+        <p role="alert" className="absolute right-0 top-full z-50 mt-2 w-56 rounded-card border border-border bg-surface p-3 text-meta text-danger lift-3">
+          {error}
+        </p>
       )}
     </div>
   )

@@ -26,21 +26,28 @@ const INK = 'var(--color-text)'
 const MUTED = 'var(--color-text-muted)'
 const LINE = 'var(--color-border)'
 
-export function BirthWheel({ art, name }: { art: WheelArt; name: string }) {
-  const [picked, setPicked] = useState<WheelPlanet['key'] | null>(null)
+type Planet = WheelPlanet['key']
+export function BirthWheel({ art, name, selection }: {
+  art: WheelArt
+  name: string
+  selection?: { active: Planet | null; change: (key: Planet | null) => void }
+}) {
+  const [local, setLocal] = useState<Planet | null>(null)
+  const picked = selection ? selection.active : local
+  const setPicked = selection?.change ?? setLocal
   const { size, cx, rings } = art
   const active = art.planets.find((p) => p.key === picked) ?? null
   const shown = picked ? art.aspects.filter((a) => a.a === picked || a.b === picked) : art.aspects.filter((a) => a.tight)
   const lit = new Set(shown.flatMap((a) => [a.a, a.b]))
-  const toggle = (key: WheelPlanet['key']) => setPicked((k) => (k === key ? null : key))
+  const toggle = (key: Planet) => setPicked(picked === key ? null : key)
 
   return (
     <figure className="flex flex-col items-center gap-3">
       <svg
         viewBox={`0 0 ${size} ${size}`}
         className="h-auto w-full max-w-[34rem]"
-        role="img"
-        aria-label={`${name}'s birth chart wheel. Tap a planet to see its aspects.`}
+        role="group"
+        aria-label={`${name === 'You' ? 'Your' : name + "'s"} birth chart wheel. Select a planet to see its aspects.`}
       >
         <circle cx={cx} cy={cx} r={rings.outer + 4} style={{ fill: 'none', stroke: 'var(--color-border-strong)' }} strokeWidth={1.5} />
         {art.signs.map((s) => (
@@ -115,7 +122,7 @@ export function BirthWheel({ art, name }: { art: WheelArt; name: string }) {
                   toggle(p.key)
                 }
               }}
-              className="cursor-pointer outline-none"
+              className="cursor-pointer focus-visible:outline-2 focus-visible:outline-primary"
               opacity={faded ? 0.35 : 1}
             >
               <line x1={p.tick[0]} y1={p.tick[1]} x2={p.tick[2]} y2={p.tick[3]} style={{ stroke: INK }} strokeWidth={2} />
@@ -168,7 +175,7 @@ export function BirthWheel({ art, name }: { art: WheelArt; name: string }) {
           </>
         ) : (
           <p className="text-muted">
-            Tap a planet to see what it says about {name} at work. Lines show the tightest pulls: green lines flow, clay lines push, gold lines blend.
+            Select a planet to see its aspects and work themes. Green lines show flow, clay lines show tension and gold lines show conjunctions.
             {art.timed ? '' : ' No birth time yet, so Rising and the houses are left off.'}
           </p>
         )}

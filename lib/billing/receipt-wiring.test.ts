@@ -44,7 +44,7 @@ vi.mock('@/lib/supabase/admin', () => {
     // scripted result for its table. That keeps the fake honest about ORDER (which is what these
     // tests are about) without modelling PostgREST.
     const b: Record<string, unknown> = {}
-    for (const k of ['select', 'eq', 'in', 'order', 'limit', 'maybeSingle', 'single', 'update', 'insert', 'upsert', 'delete']) {
+    for (const k of ['select', 'eq', 'is', 'in', 'order', 'limit', 'maybeSingle', 'single', 'update', 'insert', 'upsert', 'delete']) {
       b[k] = () => b
     }
     b.then = (res: (v: Result) => unknown, rej?: (e: unknown) => unknown) =>
@@ -175,11 +175,23 @@ describe('the Space membership lane sends only on the first payment', () => {
       { data: null, error: null }, // the insert lands
       { data: [], error: null }, // second delivery: still no active row read back
       { data: null, error: { code: '23505', message: 'duplicate' } }, // and its insert loses the race
+      { data: [{ id: 'winner', tier_id: 'tier-1', stripe_subscription_id: 'sub_1' }], error: null }, // verify the winner before skipping
     )
     await reconcileSpaceMembershipSubscription(sub('active'))
     await reconcileSpaceMembershipSubscription(sub('active'))
     expect(receipts.membership).toHaveBeenCalledTimes(1)
     expect(receipts.membership.mock.calls[0][0]).toMatchObject({ spaceId: 's-1', memberProfileId: 'm-1', tierId: 'tier-1' })
+  })
+
+  it('requires a winner read after a conflict and never receipts on a failed read', async () => {
+    state.push(
+      'space_memberships',
+      { data: [], error: null },
+      { data: null, error: { code: '23505', message: 'duplicate' } },
+      { data: null, error: { code: '42501', message: 'denied' } },
+    )
+    await expect(reconcileSpaceMembershipSubscription(sub('active'))).rejects.toThrow(/verify membership/)
+    expect(receipts.membership).not.toHaveBeenCalled()
   })
 
   it('an UPDATE to an existing membership is a tier switch or a card recovery, not a new member', async () => {
@@ -226,7 +238,7 @@ describe('the guest membership lane welcomes only on the insert that recorded it
 
   it('a later event on the recorded row (a renewal, a failed card, a cancel) welcomes nobody', async () => {
     for (const status of ['active', 'past_due', 'canceled']) {
-      state.push('space_guest_memberships', { data: { id: 'g-1', claimed_profile_id: null }, error: null }, { data: null, error: null })
+      state.push('space_guest_memberships', { data: { id: 'g-1', claimed_profile_id: null }, error: null }, { data: [{ id: 'g-1' }], error: null })
       await reconcileSpaceMembershipSubscription(sub(status))
     }
     expect(receipts.guestMembership).not.toHaveBeenCalled()

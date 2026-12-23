@@ -4,7 +4,7 @@ description: The optional signals that shape who we suggest, and how being open 
 category: connecting
 order: 10
 published: 2026-06-26
-updated: 2026-12-17
+updated: 2026-12-22
 audience: member
 featureKeys: [connections, resonance]
 keywords: [dating, zodiac, birth chart, star sign, human design, rising sign, chinese zodiac, birth time, suggestions, open to romance, resonance, opt in]
@@ -28,6 +28,7 @@ Suggestions can then carry a quiet note like "your signs click", but only next t
 - **Your chart is worked out, never shown.** Frequency builds a private birth chart from your birth details: your astrology chart, your Chinese zodiac year and, if you added a time and city, your Human Design. It uses them to spot overlaps. Nobody sees your birth details or your chart.
 - **Not sure of your birth time?** Leave it blank. A guessed time can give the wrong Human Design, so Frequency only works it out from a time you enter.
 - **Both sides choose it.** You only see the note next to someone who also turned it on.
+- **Roommates have their own switch.** Turning this on does not add your chart to roommate matches. That switch is on the Roommate matches page in [Housing](/help/connecting/marketplace).
 
 ## Say you are open to romance
 

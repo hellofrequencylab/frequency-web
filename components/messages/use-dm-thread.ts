@@ -5,6 +5,8 @@ import { createClient } from '@/lib/supabase/client'
 import { markConversationRead, sendMessage } from '@/app/(main)/messages/actions'
 import { useTypingIndicator } from '@/lib/realtime/use-typing'
 import { useStickToBottom } from '@/components/ui/use-stick-to-bottom'
+import { useOlderMessages } from '@/components/messages/load-older'
+import { loadOlderDmMessages } from '@/app/(main)/messages/older-actions'
 import type { Message } from '@/components/messages/thread'
 
 /**
@@ -18,6 +20,7 @@ import type { Message } from '@/components/messages/thread'
  *    count it as new (the dock used to skip this, so a DM read in the dock stayed unread);
  *  - the typing broadcast;
  *  - the scroller pinned to the newest message without scrolling the page behind it;
+ *  - older messages, a page at a time, with the reader kept where they were;
  *  - the optimistic send, rolled back with the words handed back on a refused send.
  *
  * The view owns only its draft box and how it words a failure.
@@ -40,7 +43,8 @@ export function useDmThread({
     userId: myProfileId,
     displayName: myDisplayName,
   })
-  const { ref: listRef, stickNow } = useStickToBottom<HTMLDivElement>([messages.length, typingNames.length])
+  const { ref: listRef, stickNow, unpin } = useStickToBottom<HTMLDivElement>([messages.length, typingNames.length])
+  const older = useOlderMessages({ messages, setMessages, listRef, unpin, load: (before) => loadOlderDmMessages(conversationId, before) })
 
   useEffect(() => {
     const supabase = createClient()
@@ -102,5 +106,5 @@ export function useDmThread({
     return true
   }
 
-  return { messages, pending, typingNames, notifyTyping, listRef, send }
+  return { messages, pending, typingNames, notifyTyping, listRef, send, older }
 }

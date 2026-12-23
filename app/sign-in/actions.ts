@@ -107,8 +107,14 @@ const WINDOW = '10 m' as const
 const OPEN_WHEN_UNSET = { whenUnconfigured: 'allow' } as const
 
 async function stashNext(next: string) {
-  if (!next) return
-  ;(await cookies()).set(POST_LOGIN_COOKIE, next, {
+  const jar = await cookies()
+  // Nothing asked for this time, so an earlier ask must not decide: "Forgot password" leaves the new-password
+  // form here for an hour, and the next ordinary sign-in used to land on it.
+  if (!next) {
+    jar.delete(POST_LOGIN_COOKIE)
+    return
+  }
+  jar.set(POST_LOGIN_COOKIE, next, {
     httpOnly: true,
     secure: SECURE_COOKIE,
     sameSite: 'lax',
@@ -518,9 +524,11 @@ export async function setNewPassword(formData: FormData) {
     if (error.code === 'weak_password') bounce(back, 'weak')
     if (error.code === 'same_password') bounce(back, 'same')
     if (error.code === 'reauthentication_needed') bounce('/sign-in?step=forgot', 'reset')
+    // Someone with an authenticator proves it first: Supabase refuses a new password from a one-step session.
+    if (error.code === 'insufficient_aal') redirect(`/sign-in?step=mfa&next=${encodeURIComponent(back)}`)
     if (isProviderThrottle(error)) bounce(back, 'rate')
     console.error('[sign-in] set password failed:', error.code ?? error.message)
-    bounce(back, 'send')
+    bounce(back, 'save')
   }
   // A new password ends every OTHER session: whoever knew the old one is signed out everywhere.
   await supabase.auth.signOut({ scope: 'others' }).catch(() => {})

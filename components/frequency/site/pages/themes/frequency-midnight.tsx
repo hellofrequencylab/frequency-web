@@ -99,7 +99,7 @@ function Device({ kit, surface, priority, sizes }: { kit: NocturneKit; surface: 
           <i />
           <i />
           <i />
-          <u>{shot === 'site' ? 'yourbusiness.com' : 'frequency.com/spaces/yourbusiness'}</u>
+          <u>{shot === 'site' ? 'yourbusiness.com' : 'frequencylocal.com/spaces/yourbusiness'}</u>
         </div>
       ) : null}
       <div className="nf-scr">
@@ -137,7 +137,7 @@ const CASCADE: {
     surface: 'spacedesk',
     tag: 'Space (Profile)',
     body: 'Your page on Frequency, where your town finds you. Frequency keeps its frame; the page wears your fonts, your accent and your offers.',
-    lives: 'frequency.com/spaces/yourbusiness',
+    lives: 'frequencylocal.com/spaces/yourbusiness',
     wears: 'Frequency, with your fonts and accent',
     changes: 'You are found by people already looking.',
     button: 'Preview Space',
@@ -341,7 +341,7 @@ export function FrequencyMidnight({ spotlightHref = null }: { spotlightHref?: st
           <div className="nf-split">
             <div className="nf-top">
               <div className="label">
-                <b>Theme</b>Nocturne · by Frequency
+                <b>Theme Kit</b>Nocturne · by Frequency
               </div>
               <h1 className="nf-h1 nf-name">Nocturne</h1>
               <p className="nf-aft">A Frequency Theme</p>

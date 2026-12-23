@@ -196,6 +196,11 @@ export const PRICING_FLAG_KEYS = [
   // as Coming soon until an operator turns this on, which waits on Vercel confirming that buying
   // domains for customers is allowed. Sells only with billing_live too (domainPurchaseEnabled).
   'domain_purchase_enabled',
+  // A purchased plan mix (Path B pricing answers 1 and 4): a Space plan priced on the planner, with its
+  // quantities written to the space_plan_allocations ledger when the subscription settles. Default OFF:
+  // the planner stays an estimate and no mix checkout opens until an operator turns this on. Sells only
+  // with billing_live too (planMixSellable, lib/billing/space-plan-mix-checkout.ts).
+  'plan_mix_enabled',
 ] as const
 
 export type PricingFlagKey = (typeof PRICING_FLAG_KEYS)[number]
@@ -214,6 +219,7 @@ const FLAG_DEFAULTS: Record<PricingFlagKey, boolean> = {
   gamification_full_crew: true,
   bundle_household_enabled: false,
   domain_purchase_enabled: false,
+  plan_mix_enabled: false,
 }
 
 /** Read all pricing flags as a key -> boolean map, merged over the safe defaults. REQUEST-CACHED;
@@ -386,6 +392,18 @@ export async function domainPurchaseEnabled(): Promise<boolean> {
     if (!(await billingLive())) return false
     const flags = await loadPricingFlags()
     return flags.domain_purchase_enabled === true
+  } catch {
+    return false
+  }
+}
+
+/** May a Space buy a plan mix right now? billingLive() AND the `plan_mix_enabled` switch. FAIL-SAFE
+ *  FALSE: on any doubt the planner stays an estimate and no mix checkout opens. */
+export async function planMixSellable(): Promise<boolean> {
+  try {
+    if (!(await billingLive())) return false
+    const flags = await loadPricingFlags()
+    return flags.plan_mix_enabled === true
   } catch {
     return false
   }

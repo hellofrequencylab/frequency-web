@@ -1,0 +1,24 @@
+{
+  "id": "LIVE-4627",
+  "title": "Move waitlisted people up when an event gets bigger",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "app/(main)/events/admin-actions.ts",
+    "ref": "Critical audit, 2026-12-22, asked for by Daniel in the project thread."
+  },
+  "detail": "Raising an event's size never moved anyone off the waitlist, so people stayed waiting for seats that were free. Raising the size, or removing the limit, now moves people up in order until the event or the host's plan is full, on every date the edit reached, and tells each one once.",
+  "verify": {
+    "kind": "grep-present",
+    "pattern": "fillWaitlistsLater\\(admin, id,",
+    "paths": [
+      "app/(main)/events/admin-actions.ts"
+    ],
+    "evidence": "Absent before. waitlist-fill.test.ts covers order, two runs at once, newcomers, the plan limit, pending requests, ticketed and finished events, and a series.",
+    "checked": "2026-12-22"
+  },
+  "closed": "2026-12-22",
+  "wave": "W7"
+}

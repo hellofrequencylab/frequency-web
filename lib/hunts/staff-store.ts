@@ -11,8 +11,7 @@
  */
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { createAdminClient } from '@/lib/supabase/admin'
-import { getSpaceById } from '@/lib/spaces/store'
-import { getSpaceCapabilities } from '@/lib/spaces/entitlements'
+import { ownerSpaceRoleNow, venueStandingNow } from './venue-standing'
 import type { PartnerRow, RoleGrant } from './authz'
 import type { StaffFacts } from './staff-review'
 
@@ -58,7 +57,7 @@ export async function loadStaffFacts(staffId: string, scope: Scope): Promise<(St
   } | null
   if (error || !h?.current_version_id) return null
 
-  const [roles, partners, placement, bound, run, space] = await Promise.all([
+  const [roles, partners, placement, bound, run, standing] = await Promise.all([
     client.from('hunt_roles').select('hunt_id, profile_id, role, expires_at, revoked_at').eq('hunt_id', scope.huntId),
     client.from('hunt_partners').select('hunt_id, space_id, status, effective_at, revoked_at, permitted_roles').eq('hunt_id', scope.huntId),
     client.from('hunt_placements').select('id, revoked_at').eq('id', scope.placementId).eq('hunt_id', scope.huntId).maybeSingle(),
@@ -78,9 +77,10 @@ export async function loadStaffFacts(staffId: string, scope: Scope): Promise<(St
       // FH-050S: staff may credit a stop on a run that has finished.
       .in('state', ['active', 'completed'])
       .maybeSingle(),
-    getSpaceById(scope.venueSpaceId),
+    // The venue Space must be active and the staff member's seat in it direct and active, read now.
+    venueStandingNow(scope.venueSpaceId, staffId),
   ])
-  if (roles.error || partners.error || placement.error || bound.error || run.error || !space) return null
+  if (roles.error || partners.error || placement.error || bound.error || run.error) return null
 
   // A v1 code signs a placement, venue and run. Only a single binding can identify its mission.
   const bindings = bound.data as { mission_key: string }[] | null
@@ -103,7 +103,6 @@ export async function loadStaffFacts(staffId: string, scope: Scope): Promise<(St
     permittedRoles: p.permitted_roles ?? [],
   }))
 
-  const caps = await getSpaceCapabilities(space, staffId)
   const placementRow = placement.data as { id: string; revoked_at: string | null } | null
   const placementActive = !!placementRow && placementRow.revoked_at === null
 
@@ -111,8 +110,9 @@ export async function loadStaffFacts(staffId: string, scope: Scope): Promise<(St
     hunt: { id: h.id, visibility: h.visibility, ownerProfileId: h.owner_profile_id, ownerSpaceId: h.owner_space_id },
     grants,
     partners: partnerRows,
-    actor: { profileId: staffId },
-    staffVenueSpaceIds: caps.canEditProfile ? [scope.venueSpaceId] : [],
+    // LIVE-4805: a manager of the Space that owns the Hunt may credit a stop at its door.
+    actor: { profileId: staffId, ownerSpaceRole: await ownerSpaceRoleNow(h.owner_space_id, staffId) },
+    staffVenueSpaceIds: standing?.canEditProfile ? [scope.venueSpaceId] : [],
     placementActive,
     runSubjectId,
     missionKey: bindings[0].mission_key,

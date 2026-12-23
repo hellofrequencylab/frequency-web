@@ -7,6 +7,7 @@ import { DetailTemplate } from '@/components/templates/detail-template'
 import { Button, buttonClasses } from '@/components/ui/button'
 import { getMyProfileId } from '@/lib/auth'
 import { loadScanPlacement, openClaim } from '@/lib/hunts/claim-store'
+import { closedAnswerMessage } from '@/lib/hunts/closures'
 import { huntSwitchOn } from '@/lib/hunts/flags'
 import { isCrawler } from '@/lib/hunts/placement'
 import { HELD_VISIT_MESSAGE } from '@/lib/hunts/player'
@@ -67,6 +68,8 @@ function claimFeedback(result: string | string[] | undefined): string | undefine
     case 'team_not_locked': return teamMessage('roster_not_locked')
     case 'answer': return 'This stop asks a question. Open the Trail to answer it with the code.'
     case 'answer_locked': return 'That was the last try for this question. The stop that stands in for it still counts.'
+    case 'place_closed':
+    case 'trail_closed': return closedAnswerMessage(result)
     case 'unavailable': return 'This stop could not be confirmed.'
   }
 }

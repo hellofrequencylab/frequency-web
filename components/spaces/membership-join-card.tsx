@@ -119,7 +119,10 @@ export function MembershipJoinCard({
       ? annualSavingLabel(tier.priceCents, tier.annualPriceCents)
       : null
   const free = price.free
-  const full = spotsLeft != null && spotsLeft <= 0
+  // The server has the last word: a card that loaded with a place left, or on a page that does not pass the count,
+  // turns into the full card when checkout says so.
+  const [foundFull, setFoundFull] = useState(false)
+  const full = foundFull || (spotsLeft != null && spotsLeft <= 0)
   // Join-and-return (ADR-823): an event page's "join their membership" pointer carries
   // ?return_to=/events/<slug>, so after joining the member lands back on the ticket they came
   // for. SAFETY: only a same-origin absolute path is honored (a leading single slash) — anything
@@ -150,6 +153,11 @@ export function MembershipJoinCard({
         { forceHosted: true },
       )
       if (!isError(r) && r.data.url) window.location.href = r.data.url
+      else if (isError(r) && r.error === 'tier_full') {
+        setFoundFull(true)
+        setOpen(false)
+        setError('This tier has just filled up and you have not been charged.')
+      }
       else setError('Could not start checkout. Please try again.')
     })
   }
@@ -194,6 +202,10 @@ export function MembershipJoinCard({
             return
           }
         }
+        if (isError(checkout) && checkout.error === 'already_subscribed') {
+          setError('You already have a subscription here. Check your current membership before starting another.')
+          return
+        }
         // 🔴 NOT EVERY NO-OP IS A FALLBACK (LIVE-233). `no_owner_payouts` means the space owner has
         // no onboarded Stripe account, and falling through to joinTier handed the member a PAID tier
         // FOR FREE, silently, with the operator never learning their tier was being given away.
@@ -207,10 +219,24 @@ export function MembershipJoinCard({
           setError(PAYMENTS_BUYER_REFUSAL)
           return
         }
+        // Every place went before this member pressed Join. No payment was started.
+        if (isError(checkout) && checkout.error === 'tier_full') {
+          setFoundFull(true)
+          setError(
+            tier.waitlist
+              ? 'This tier has just filled up and you have not been charged. You can join the waitlist instead.'
+              : 'This tier is full and you have not been charged. Pick another tier to join today.',
+          )
+          return
+        }
         // 🔴 NOR IS A MISSING YEARLY PRICE (ADR-1374). Falling through would record a membership for
         // a cadence this tier does not sell, so it says so and stops.
         if (isError(checkout) && checkout.error === 'no_annual_price') {
           setError('This tier is monthly only. Switch the toggle to monthly to join it.')
+          return
+        }
+        if (!isError(checkout) || (checkout.error !== 'billing_off' && checkout.error !== 'free_tier')) {
+          setError('We could not confirm your membership. Refresh before trying again.')
           return
         }
       }
@@ -352,7 +378,9 @@ export function MembershipJoinCard({
     <>
       {full && tier.waitlist && (
         <p className="mt-2 text-2xs text-muted">
-          This tier is full. Joining adds you to the waitlist; you become a member when a spot opens.
+          {!free && billingOn
+            ? 'This tier is full. Joining the waitlist is free. When a place opens we tell you, and you pay then to join.'
+            : 'This tier is full. Joining adds you to the waitlist; you become a member when a spot opens.'}
         </p>
       )}
       {!free && !full && (
@@ -370,7 +398,7 @@ export function MembershipJoinCard({
     </>
   )
 
-  const spotsLine = spotsLeft != null && spotsLeft > 0 && (
+  const spotsLine = !full && spotsLeft != null && spotsLeft > 0 && (
     <p className="text-2xs text-muted">
       {spotsLeft} {spotsLeft === 1 ? 'spot' : 'spots'} left
     </p>

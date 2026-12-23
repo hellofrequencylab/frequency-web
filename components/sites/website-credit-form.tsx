@@ -4,6 +4,7 @@ import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
 import { isError } from '@/lib/action-result'
+import { NOT_SENT } from '@/lib/ui/not-sent'
 import type { FooterBadgeMode } from '@/lib/sites/site-badge'
 import { setSiteBadge } from '@/app/(main)/spaces/[slug]/manage/layout/actions'
 
@@ -27,7 +28,8 @@ export function WebsiteCreditForm({ slug, initial, removalHeld }: { slug: string
     if (next === mode) return
     setError(null)
     start(async () => {
-      const result = await setSiteBadge(slug, next)
+      const result = await setSiteBadge(slug, next).catch(() => null)
+      if (!result) return setError(NOT_SENT)
       if (isError(result)) return setError(result.error)
       setMode(next)
       router.refresh()
@@ -50,7 +52,7 @@ export function WebsiteCreditForm({ slug, initial, removalHeld }: { slug: string
         {OPTIONS.find((o) => o.id === mode)?.hint}
         {!removalHeld && ' Removing the credit is a paid option: ask your Network, or move to Independent.'}
       </p>
-      {error && <p className="text-body-sm text-danger">{error}</p>}
+      {error && <p role="alert" className="text-body-sm text-danger">{error}</p>}
     </div>
   )
 }

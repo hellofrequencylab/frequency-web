@@ -1,0 +1,12 @@
+{
+  "id": "LIVE-926",
+  "patch": {
+    "verify": {
+      "kind": "cmd",
+      "cmd": "node -e \"const fs=require('fs');const r=(p)=>fs.existsSync(p)?fs.readFileSync(p,'utf8'):'';const bad=[];if(!/fq [?] 'btn sm ink'/.test(r('components/spaces/membership-cancel-button.tsx')))bad.push('the renewals Confirm is not the kit ink button under Frequency');if(!/'btn sm txt'/.test(r('components/spaces/membership-promote-button.tsx')))bad.push('Promote is not a kit button under Frequency');for(const f of ['contacts/contacts-table','memberships/membership-table','economy/economy-body','moderation/report-queue','standing/leaderboard']){const s=r('components/frequency/admin/pages/'+f+'.tsx');const all=(s.match(/className=\\\"panel tbl-wrap\\\"[^>]*>/g)||[]);if(all.length===0||all.some((t)=>!/tabIndex=[{]0[}]/.test(t)||!/aria-label=/.test(t)))bad.push(f+' has a table a keyboard cannot reach');}if(bad.length){console.error('LIVE-926: '+bad.join('; '));process.exit(1)}\""
+    }
+  },
+  "append": {
+    "detail": "2026-12-22 (owner approved the probe rewrite 12-22): the members table moved to its own file, memberships/membership-table.tsx. The keyboard rule is the same."
+  }
+}

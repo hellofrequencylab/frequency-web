@@ -2,6 +2,7 @@
 
 import Link from 'next/link'
 import { useState, type ReactNode } from 'react'
+import { MeetingTodosPanel } from '@/app/(main)/spaces/[slug]/settings/calendar/meeting-todos-panel'
 import { SeriesDeleteDialog, SeriesSaveDialog } from '@/app/(main)/spaces/[slug]/settings/calendar/series-choice-dialog'
 import { FqIcon } from '@/components/frequency/icon'
 import { Avatar } from '@/components/ui/avatar'
@@ -20,6 +21,9 @@ import {
   offsetPhrase,
   planDoorStage,
   planItemEdit,
+  reviewTimeEdit,
+  timeEditWindow,
+  type EditWrite,
   startChoices,
   type EditOutcome,
   type ItemEdit,
@@ -32,6 +36,8 @@ import { planEntryDelete } from '@/lib/calendar/series-choice'
 import { productionDoorHref } from '@/lib/calendar/stage-timeline'
 import type { DetailsActions, RecordSubject } from './suite-details-actions'
 import { ChoiceField, DateField, Row, TextField, TimeField, TodoCheck, useRun } from './suite-details-fields'
+import { STALE_ENTRY } from '@/lib/calendar/entries'
+import { MoveConflictDialog } from './move-conflict-dialog'
 import { CohostBlock } from './suite-cohost'
 import { SuiteRecord, useRecord } from './suite-record'
 import type { SuiteContext, SuiteSelection } from './suite-types'
@@ -96,6 +102,8 @@ interface PanelProps {
   say: (line: string, tone: 'success' | 'danger' | 'neutral') => void
   /** Where the one Plan drawer opens a Plan (SCAN-1404). Absent, the card shows no Open Plan door. */
   planHref?: (planId: string) => string
+  /** The Space, for turning a saved meeting's notes into to-dos (LIVE-2533). Absent, that is not offered. */
+  slug?: string
 }
 
 export function SuiteDetails({ sel, ...panel }: PanelProps & { sel: SuiteSelection }) {
@@ -197,10 +205,18 @@ function PlanCard({
 
 // ── A DATE ──────────────────────────────────────────────────────────────────────────────────────
 
-function ItemBody({ item, data, ctx, actions, onSelect, onClose, say }: PanelProps & { item: SuiteItem }) {
+function ItemBody({ item, data, ctx, actions, onSelect, onClose, say, slug }: PanelProps & { item: SuiteItem }) {
   const canEdit = !!ctx.canEdit
   const { error, busy, run, fail } = useRun()
-  const [saveAsk, setSaveAsk] = useState<Extract<EditOutcome, { kind: 'ask' }> | null>(null)
+  const [saveAsk, setSaveAsk] = useState<(Extract<EditOutcome, { kind: 'ask' }> & { change: ItemEdit }) | null>(null)
+  const [review, setReview] = useState<{
+    write: EditWrite
+    change: ItemEdit
+    conflicts: ReturnType<typeof reviewTimeEdit>
+    items: SuiteContext['itemById']
+  } | null>(null)
+  const [retry, setRetry] = useState<{ change: ItemEdit; revision?: string } | null>(null)
+  const [resetTime, setResetTime] = useState(0)
   const [deleting, setDeleting] = useState(false)
   const input = item.entryInput
   const editable = canEdit && !!item.entryId && !!input && !item.shared && !item.hostLabel
@@ -212,16 +228,47 @@ function ItemBody({ item, data, ctx, actions, onSelect, onClose, say }: PanelPro
     ctx.clashes.has(item.id) ? data.items.filter((b) => b.kind === 'unavailable' && overlapsUnavailable(item, b)).map((b) => b.title) : []
   const deletePlan = input ? planEntryDelete({ kind: input.kind, repeat: input.repeat, occurrenceDate: item.occurrenceDate ?? item.date }) : null
 
-  const write = async (w: { call: WriteCall; date: string }) => {
-    if (await run(() => runCall(actions, w.call))) {
-      if (w.date !== item.date) onSelect({ kind: 'item', id: item.id.replace(/\d{4}-\d{2}-\d{2}$/, w.date) })
+  const write = async (w: EditWrite, change: ItemEdit) => {
+    const saved = await run(async () => {
+      const result = await runCall(actions, w.call)
+      if ('error' in result && result.error === STALE_ENTRY) {
+        // Retain only the attempted change. A retry must start from the refreshed entry.
+        setRetry({ change, revision: input?.revision })
+        setResetTime(n => n + 1)
+      }
+      return result
+    })
+    if (saved && w.date !== item.date) onSelect({ kind: 'item', id: item.id.replace(/\d{4}-\d{2}-\d{2}$/, w.date) })
+  }
+  const reviewEdit = async (w: EditWrite, change: ItemEdit) => {
+    const items = [...ctx.itemById.values()]
+    const { reviewDates } = actions
+    const entryId = item.entryId
+    const range = timeEditWindow(items, item, change, w.call)
+    let conflicts = reviewTimeEdit(items, item, change, w.call)
+    if (range && entryId && reviewDates) {
+      const checked = await run(async () => {
+        const result = await reviewDates(entryId, range.from, range.through)
+        if ('error' in result) return result
+        conflicts = reviewTimeEdit(items, item, change, w.call, result.data)
+        return { data: undefined }
+      })
+      if (!checked) {
+        setRetry({ change })
+        setResetTime(n => n + 1)
+        return
+      }
     }
+    if (conflicts.length) setReview({ write: w, change, conflicts, items: ctx.itemById })
+    else await write(w, change)
   }
   const edit = async (change: ItemEdit) => {
+    setRetry(null)
+    fail(null)
     const out = planItemEdit(item, change)
     if (out.kind === 'refused') fail(out.line)
-    else if (out.kind === 'ask') setSaveAsk(out)
-    else if (out.kind === 'write') await write(out.write)
+    else if (out.kind === 'ask') setSaveAsk({ ...out, change })
+    else if (out.kind === 'write') await reviewEdit(out.write, change)
   }
   const copy = async () => {
     const made = nextWeekCopy(item)
@@ -270,7 +317,7 @@ function ItemBody({ item, data, ctx, actions, onSelect, onClose, say }: PanelPro
           Overlaps {blockers.join(', ')}. Move it, or move the busy time.
         </p>
       ) : null}
-      <dl className="cal-dl">
+      <dl className="cal-dl" key={resetTime}>
         <Row label="Date">
           {editable && !item.end ? (
             <DateField label="Date" value={item.date} disabled={busy} onCommit={(date) => date && void edit({ date })} />
@@ -331,6 +378,10 @@ function ItemBody({ item, data, ctx, actions, onSelect, onClose, say }: PanelPro
       ) : item.notes ? (
         <p className="cal-notes">{item.notes}</p>
       ) : null}
+      {slug && editable && item.entryId && entryKind(input?.kind ?? '')?.isMeeting ? (
+        // It went with the old month grid (SCAN-1345); the notes field above is what Vera reads.
+        <MeetingTodosPanel slug={slug} entryId={item.entryId} />
+      ) : null}
       {isPencilDate ? (
         // An event on its way carries its public description here, and Go live hands it to the
         // event form (LIVE-379). Notes stay with the team; this is what people will read.
@@ -347,6 +398,32 @@ function ItemBody({ item, data, ctx, actions, onSelect, onClose, say }: PanelPro
         </div>
       ) : null}
       <Problem line={error} />
+      {editable && retry && (
+        <div className="cal-notice">
+          <p className="break-words">Your unsaved change: {retry.change.title ?? retry.change.notes ?? retry.change.description
+            ?? retry.change.date ?? retry.change.stage ?? (retry.change.durMin ? lengthLabel(retry.change.durMin)
+              : retry.change.startMin == null ? 'All day' : clockLabel(retry.change.startMin))}</p>
+          <Button type="button" size="sm" variant="secondary"
+            disabled={busy || !input?.revision || input.revision === retry.revision}
+            onClick={() => void edit(retry.change)}>
+            Retry on latest version
+          </Button>
+        </div>
+      )}
+      {review && editable && (
+        <MoveConflictDialog
+          conflicts={review.conflicts}
+          onCancel={() => {
+            setReview(null)
+            setResetTime(n => n + 1)
+          }}
+          onConfirm={() => {
+            setReview(null)
+            if (review.items !== ctx.itemById) return void edit(review.change)
+            void write(review.write, review.change)
+          }}
+        />
+      )}
       <div className="cal-actions">
         {goLive ? (
           <Link className={buttonClasses('primary', 'sm')} href={goLive}>
@@ -414,7 +491,8 @@ function ItemBody({ item, data, ctx, actions, onSelect, onClose, say }: PanelPro
             const ask = saveAsk
             setSaveAsk(null)
             const w = ask.choose(choice)
-            if (w) void write(w)
+            if (w) void reviewEdit(w, ask.change)
+            else setResetTime(n => n + 1)
           }}
         />
       ) : null}

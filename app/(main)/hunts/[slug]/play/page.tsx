@@ -15,13 +15,14 @@ import { VisitedStops } from '@/components/hunts/visited-stops'
 import { VisitedStopsMap } from '@/components/hunts/visited-stops-map'
 import { FocusTemplate } from '@/components/templates'
 import { buttonClasses } from '@/components/ui/button'
-import { CLOSED_STOP_MESSAGE } from '@/lib/hunts/closures'
+import { CLOSED_STOP_MESSAGE, ROUTE_ENDED_MESSAGE, ROUTE_SHORTENED_MESSAGE } from '@/lib/hunts/closures'
 import { findEarlierRunId, loadRunRecord, readOldGrants } from '@/lib/hunts/edition-store'
 import { huntSwitchOn } from '@/lib/hunts/flags'
 import { projectForPlayer, visitedPins } from '@/lib/hunts/player'
 import { loadRallyFinale } from '@/lib/hunts/rally-finale-store'
 import { creditFinaleAtDoor } from '@/lib/hunts/finale-credit'
 import { loadRunRewards } from '@/lib/hunts/reward-list'
+import { playerRewardNote } from '@/lib/hunts/reward-reach'
 import { finishRunIfDone } from '@/lib/hunts/run-finish'
 import { loadLockedMysteries, loadPlayerRun, loadPublishedTrail, loadRunCredits, loadVisitedStopPoints, startOrResumeRun } from '@/lib/hunts/run-store'
 import { myTeamPanel } from '@/lib/hunts/team-store'
@@ -42,6 +43,9 @@ export const dynamic = 'force-dynamic'
 // its own edition's rules (loadRunRecord), and the rewards they earned before the current one. Counts
 // and reward titles only. A failed read shows no block.
 // A stop whose place is closed right now (FH-030S: a revoked code, a venue that left) says so plainly.
+// Owner decision, 21 December 2026: the Trail goes on without that stop. One line above the stops says
+// the route is shorter, or that no stop is left; a finished player reads neither. A reward that names
+// a stop the player never confirmed, now closed, reads as out of reach with the stop's number.
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
@@ -94,7 +98,16 @@ export default async function PlayPage({ params, searchParams }: {
   const finaleCredit = run && finale ? await creditFinaleAtDoor({ runId: run.runId, profileId }, finale).catch(() => null) : null
   // FH-031U: the run's rewards and a Claim button for each one that is ready. Null while rewards are off
   // or when a read failed, and then no panel shows.
-  const rewards = run ? await loadRunRewards(run.runId, profileId).catch(() => null) : null
+  // A reward that names a stop goes only to players who confirmed it (owner decision, 21 December 2026).
+  // The stops that have left this run's route go with the read, so a reward one of them puts out of
+  // reach says so here, before the player finishes.
+  const runRoute = { withdrawnStops: view.stops.filter((s) => s.placeClosed).map((s) => s.key), ended: view.route === 'ended' }
+  const stopNumbers = new Map(view.stops.map((s) => [s.key, s.position]))
+  const rewards = run
+    ? await loadRunRewards(run.runId, profileId, runRoute)
+        .then((list) => list?.map((r) => ({ ...r, note: playerRewardNote(r, stopNumbers) ?? undefined })) ?? null)
+        .catch(() => null)
+    : null
   const [earlierRecord, oldGrants] = await Promise.all([
     findEarlierRunId(profileId, trail.huntId, trail.versionId).then((id) => (id ? loadRunRecord(profileId, id) : null)).catch(() => null),
     readOldGrants(profileId, trail.huntId).catch(() => []),
@@ -113,12 +126,18 @@ export default async function PlayPage({ params, searchParams }: {
   return (
     <FocusTemplate
       eyebrow="Trail"
+      back={{ href: '/apps', label: 'My apps' }}
       title={trail.title}
       description={`${view.progress.done} of ${view.progress.total} stops${view.progress.finished ? '. You finished.' : '.'}`}
       width="default"
     >
       <div className="space-y-4">
         <HuntPlayerSafety banner={view.banner} reportSlug={slug} />
+        {view.route !== 'open' && !view.progress.finished && view.banner === 'none' ? (
+          <p role="status" className="rounded-card border border-border bg-surface p-4 text-body-sm text-muted">
+            {view.route === 'ended' ? ROUTE_ENDED_MESSAGE : ROUTE_SHORTENED_MESSAGE}
+          </p>
+        ) : null}
         <ol className="space-y-2">
           {view.stops.map((s) => (
             <li key={s.key} className="flex items-start gap-3 rounded-card border border-border bg-surface px-4 py-3">

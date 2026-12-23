@@ -158,6 +158,18 @@ describe('OrderShareNote: a seller sees their share and where it stands', () => 
     expect(out).toContain('retrying')
   })
 
+  it('says staff handle the refund and links to support, until there is nothing left to refund', () => {
+    const share = { grossCents: 4000, feeCents: 400, netCents: 3600, reversedCents: 0, transferStatus: 'created' as const }
+    const out = html(<OrderShareNote order={order({ id: 'o-7', fundsFlow: 'separate', sellerCount: 2, share })} />)
+    expect(out).toContain('Frequency staff handle refunds on this order')
+    expect(out).toContain('href="/support"')
+    expect(out).toContain('o-7')
+    expect(out).not.toMatch(/[–—]/)
+    const refunded = html(<OrderShareNote order={order({ status: 'refunded', fundsFlow: 'separate', sellerCount: 2, share })} />)
+    expect(refunded).toContain('Your share')
+    expect(refunded).not.toContain('/support')
+  })
+
   it('renders nothing on a destination order', () => {
     expect(html(<OrderShareNote order={order()} />)).toBe('')
   })

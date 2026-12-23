@@ -3,6 +3,7 @@
 import { useState, useTransition } from 'react'
 import Link from 'next/link'
 import { buttonClasses } from '@/components/ui/button'
+import { tellConnectionLost } from '@/components/studio/spark/lost-connection'
 import { Select } from '@/components/ui/select'
 import { type FqIconName } from '@/components/frequency/icon'
 import { isError } from '@/lib/action-result'
@@ -197,7 +198,9 @@ function ActiveWizard({
         action: picked.action,
         feel: picked.feel,
         site: picked.site,
-      }).finally(sync.unfreeze)
+      })
+        .finally(sync.unfreeze)
+        .catch(tellConnectionLost(setError))
       if (result && isError(result)) {
         setError(result.error)
         setErrorHref('href' in result ? result.href : null)
@@ -342,13 +345,17 @@ function ActiveWizard({
       onIndexChange={setIndex}
       kit={kitLabel ? { label: kitLabel, changeStepId: 'look' } : null}
       busy={pending}
-      error={error}
-      footerNote={
+      error={
         error && errorHref ? (
-          <Link href={errorHref} className="font-semibold text-text underline underline-offset-2">
-            See {ENTITLEMENT_LABEL.crew}
-          </Link>
-        ) : undefined
+          <>
+            {error}{' '}
+            <Link href={errorHref} className="font-semibold text-text underline underline-offset-2">
+              {errorHref.startsWith('/spaces/') ? 'Open your Space' : `See ${ENTITLEMENT_LABEL.crew}`}
+            </Link>
+          </>
+        ) : (
+          error
+        )
       }
       recap={[goalsLine, choice?.label, lookLabel, plan === 'free' ? newSpacePlanLine() : WIZARD_PLAN_COPY[plan].label].filter(Boolean).join(' · ')}
       summary={

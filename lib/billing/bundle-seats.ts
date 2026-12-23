@@ -30,6 +30,7 @@
 // The PURE decisions (which kind, which action, which roster) live here so they are unit-testable
 // without Stripe or a database; the IO wrapper applies them. Server-only.
 
+import { boundRpc } from '@/lib/supabase/bound-rpc'
 import type Stripe from 'stripe'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { getHouseholdBundle } from '@/lib/pricing/settings'
@@ -195,7 +196,7 @@ export async function reconcileBundleSubscription(
   const customerId = typeof sub.customer === 'string' ? sub.customer : sub.customer?.id ?? null
 
   const admin = createAdminClient()
-  const rpc = admin.rpc.bind(admin) as unknown as BundleSeatingRpc
+  const rpc = boundRpc<BundleSeatingRpc>(admin)
   const { data, error } = await rpc('apply_bundle_seating_atomic', {
     _owner: ownerId,
     _event_at: new Date(eventCreated * 1000).toISOString(),

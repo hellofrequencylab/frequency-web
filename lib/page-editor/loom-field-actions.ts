@@ -8,7 +8,7 @@ import { insertSpaceLibraryImage, findLibraryAssetBySha256 } from '@/lib/library
 import { ingestImageBytes } from '@/lib/library/ingest'
 import { loomAdmits } from '@/lib/library/quota'
 import { readImageDescriptor } from '@/lib/library/image-describe'
-import { classifyLoomUpload, fallbackExtFor, fallbackMimeFor } from '@/lib/library/upload-kinds'
+import { classifyLoomUpload, classifyPageUpload, fallbackExtFor, fallbackMimeFor, RECORDINGS_MEDIA_BUCKET } from '@/lib/library/upload-kinds'
 import { createRecording } from '@/lib/airwaves/recordings'
 import type { Recording } from '@/lib/airwaves/types'
 
@@ -58,8 +58,9 @@ async function authorizeSpaceEditor(slug: string | null | undefined): Promise<st
  *
  *  Airwaves P0 (ADR-608) widens the ACCEPTED types beyond images: an image still routes to
  *  library-media at kind='image' with the 20 MB ceiling BYTE-IDENTICALLY, while audio/video route to
- *  the recordings-media bucket at kind='audio'|'video' with the 500 MB ceiling. classifyLoomUpload is
- *  the single place that mapping lives. A non-image/audio/video file is still rejected. */
+ *  the PUBLIC page-media bucket at kind='audio'|'video' with the 500 MB ceiling (recordings-media is
+ *  private, so an address in it does not play on a page). classifyPageUpload is the single place that
+ *  mapping lives. A non-image/audio/video file is still rejected. */
 export async function uploadToLoom(
   slug: string,
   formData: FormData,
@@ -69,7 +70,7 @@ export async function uploadToLoom(
 
   const file = formData.get('file')
   if (!(file instanceof File) || file.size === 0) return { error: 'No file chosen.' }
-  const target = classifyLoomUpload(file.type)
+  const target = classifyPageUpload(file.type)
   if (!target) return { error: 'Choose an image, audio, or video file.' }
   if (file.size > target.maxBytes) {
     const limitMb = Math.round(target.maxBytes / 1024 / 1024)
@@ -86,7 +87,8 @@ export async function uploadToLoom(
   // `ingestImageBytes` too, where the strip is a no-op and the checksum still earns its dedupe.
   const ingested = ingestImageBytes(new Uint8Array(await file.arrayBuffer()), file.type)
   const duplicate = await findLibraryAssetBySha256(spaceId, ingested.sha256)
-  if (duplicate?.url) return { url: duplicate.url, id: duplicate.id }
+  // A copy filed as a recording sits in the private bucket: its address does not play on a page.
+  if (duplicate?.url && !duplicate.url.includes(`/${RECORDINGS_MEDIA_BUCKET}/`)) return { url: duplicate.url, id: duplicate.id }
 
   // BUDGET (LIVE-629, ADR-1602): the same gate as the picker's upload door (loomAdmits, ADR-1585).
   // After the dedupe (a duplicate stores nothing) and BEFORE storage. Every kind counts: an audio or

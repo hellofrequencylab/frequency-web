@@ -6,6 +6,8 @@ import { resolveElement } from '@/lib/elements/store'
 import { resolveElementConfig } from '@/lib/elements/config'
 import { ElementEditor } from './elements-editor'
 
+export const metadata = { title: 'Elements · Admin' }
+
 // The shared Elements console (docs/EMBEDDABLE-ELEMENTS.md). Lists every registered embeddable element
 // (the Loom picker today; QR Studio / Email editor / CRM board as they adopt the framework) and edits
 // each one's PLATFORM MASTER settings + per-feature role gates. Edit here, and every occurrence of the

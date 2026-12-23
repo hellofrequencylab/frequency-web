@@ -10,11 +10,12 @@ import type { NeedsYouModel, NeedsYouTodo } from '@/lib/work/needs-you-core'
 // back. A refused write takes it off the grid again, and a person who can only read cannot pick one up.
 
 const move = vi.fn()
+const tick = vi.fn(async (): Promise<unknown> => ({ ok: true }))
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: () => {} }) }))
 vi.mock('@/app/(main)/spaces/[slug]/settings/calendar/task-actions', () => ({
   moveSpaceTodo: (...args: unknown[]) => move(...args),
   assignPlanTodo: async () => ({ ok: true }),
-  setSpaceTaskDone: async () => ({ ok: true }),
+  setSpaceTaskDone: () => tick(),
 }))
 vi.mock('@/app/(main)/spaces/[slug]/settings/calendar/pencil-actions', () => ({ addQuickItem: async () => ({ ok: true }) }))
 vi.mock('@/app/(main)/inbox/actions', () => ({ archiveNotice: async () => {} }))
@@ -134,5 +135,16 @@ describe('drag from Today onto the Week', () => {
     expect(document.querySelector('[data-today-week]')).not.toBeNull()
     expect(item().getAttribute('draggable')).toBeNull()
     expect(document.querySelector('[aria-label^="Move:"]')).toBeNull()
+  })
+
+  it('unticks a to-do and says so when the connection drops', async () => {
+    tick.mockRejectedValueOnce(new Error('An unexpected response was received from the server.'))
+    await mount()
+    const box = () => host!.querySelector<HTMLInputElement>('input[type=checkbox]')!
+    await act(async () => {
+      box().click()
+    })
+    expect(box().checked).toBe(false)
+    expect(host!.textContent).toContain('That did not save. Check your connection and try again.')
   })
 })

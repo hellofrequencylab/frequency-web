@@ -1,0 +1,24 @@
+{
+    "id": "LIVE-4737",
+    "title": "A reward code used twice shows a warning",
+    "lane": "live",
+    "priority": "P3",
+    "size": "S",
+    "status": "done",
+    "source": {
+        "file": "components/spaces/loyalty/handout-roster.tsx",
+        "ref": "App walk-through on a full local database, 2026-12-22."
+    },
+    "detail": "Entering a reward code that was already handed out showed the refusal in the same green box as a success, so a busy counter could give the item twice.",
+    "verify": {
+        "kind": "grep-present",
+        "pattern": "Do not give it again",
+        "paths": [
+            "components/spaces/loyalty/handout-roster.tsx"
+        ],
+        "evidence": "Chrome, Sample Studio check-in settings on the sample preview, Dec 22",
+        "checked": "2026-12-22"
+    },
+    "closed": "2026-12-22",
+    "wave": "W7"
+}

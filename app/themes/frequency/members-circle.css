@@ -63,7 +63,7 @@
 [data-design="frequency"] [data-kit="members"] .fqc-soft-row{display:flex;gap:8px}
 [data-design="frequency"] [data-kit="members"] .fqc-soft{flex:1;height:38px;background:color-mix(in oklab,var(--fq-ink) 4%,transparent);box-shadow:none}
 [data-design="frequency"] [data-kit="members"] .fqc-soft-ic{flex:none;width:38px;padding:0}
-[data-design="frequency"] [data-kit="members"] .fqc-tabs{contain:inline-size;position:sticky;top:88px;z-index:20;margin-top:28px;display:flex;gap:4px;padding:6px;border-radius:999px;overflow-x:auto;scrollbar-width:none;background:var(--fq-glass-panel);box-shadow:var(--fq-glass-panel-shadow);backdrop-filter:blur(16px) saturate(1.3);-webkit-backdrop-filter:blur(16px) saturate(1.3)}
+[data-design="frequency"] [data-kit="members"] .fqc-tabs{contain:inline-size;position:sticky;top:88px;z-index:20;margin-top:28px;display:flex;gap:4px;padding:6px;border-radius:999px;overflow-x:auto;scrollbar-width:none;background:var(--fq-glass-panel),color-mix(in oklab,var(--fq-bg-canvas) 92%,transparent);box-shadow:var(--fq-glass-panel-shadow);backdrop-filter:blur(16px) saturate(1.3);-webkit-backdrop-filter:blur(16px) saturate(1.3)}
 [data-design="frequency"] [data-kit="members"] .fqc-tabs::-webkit-scrollbar{display:none}
 [data-design="frequency"] [data-kit="members"] .fqc-tab{flex:1 0 auto;display:inline-flex;align-items:center;justify-content:center;gap:10px;height:52px;padding:0 20px;border-radius:999px;font:500 16px/1 var(--fq-font-sans);letter-spacing:-.01em;color:var(--fq-text-body);transition:background var(--fq-dur-fast),color var(--fq-dur-fast)}
 [data-design="frequency"] [data-kit="members"] .fqc-tab .fq-icon{width:18px;height:18px;color:var(--fq-text-muted);flex:none}
@@ -100,8 +100,10 @@
    "Needs the mindless background with the logo over it fully in screen"). The art is its own band: the picture
    fills it and the owning Space's logo sits over it whole (contain, never cropped). The badge and the Space pill
    ride on the band. The name, facts and buttons sit below on the kit's glass panel in the kit's ink, so no
-   picture or logo ever sits under the words. One primary action leads; QR, Edit and Manage share a row. */
-[data-design="frequency"] [data-kit="members"] .fqc-cover{min-height:0;justify-content:flex-start;margin-top:12px;border-radius:24px;background:var(--fq-glass-panel);box-shadow:var(--fq-glass-panel-shadow)}
+   picture or logo ever sits under the words. One primary action leads; QR, Edit and Manage share a row.
+   The cover and title rules name both classes: members-b.css can load again after this file on a page change,
+   and at equal weight its white title and tall cover won, on a pale panel (LIVE-4710). */
+[data-design="frequency"] [data-kit="members"] .fqm-cl-hero.fqc-cover{min-height:0;justify-content:flex-start;align-items:stretch;margin-top:12px;border-radius:24px;background:var(--fq-glass-panel);box-shadow:var(--fq-glass-panel-shadow)}
 [data-design="frequency"] [data-kit="members"] .fqc-cover::before{display:none}
 [data-design="frequency"] [data-kit="members"] .fqc-cover-art{position:relative;inset:auto;flex:none;aspect-ratio:16/9;max-height:280px;width:100%;background-color:var(--fq-bg-sunken);background-image:linear-gradient(135deg,var(--fq-pa-soft),var(--fq-bg-sunken))}
 [data-design="frequency"] [data-kit="members"] .fqc-cover-art[style]{background-image:var(--fqc-art)}
@@ -112,6 +114,7 @@
 [data-design="frequency"] [data-kit="members"] .fqc-badge,[data-design="frequency"] [data-kit="members"] .fqc-space-pill{box-shadow:0 2px 10px -4px color-mix(in oklab,var(--fq-ink) 35%,transparent)}
 [data-design="frequency"] [data-kit="members"] .fqc-cover .fqm-cl-in{flex-direction:column;flex-wrap:nowrap;align-items:stretch;gap:18px;padding:16px 16px 18px}
 [data-design="frequency"] [data-kit="members"] .fqc-cover .fqm-cl-in>.stack{gap:10px}
+[data-design="frequency"] [data-kit="members"] .fqm-cl-hero.fqc-cover .h1{color:var(--fq-text-strong)}
 [data-design="frequency"] [data-kit="members"] .fqc-cover .h1{color:var(--fq-text-strong);font-size:clamp(26px,3cqi,34px);line-height:1.1;letter-spacing:-.035em;text-shadow:none}
 [data-design="frequency"] [data-kit="members"] .fqc-tags li{background:color-mix(in oklab,var(--fq-ink) 5%,transparent);border-color:transparent;color:var(--fq-text-body);backdrop-filter:none;-webkit-backdrop-filter:none}
 [data-design="frequency"] [data-kit="members"] .fqc-facts{flex-direction:column;row-gap:4px;font:400 14px/1.4 var(--fq-font-sans);color:var(--fq-text-muted)}

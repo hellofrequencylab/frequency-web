@@ -14,7 +14,9 @@
 //
 // CATCH-UP RULE: a member who enrolls late (or a runner that was down) may owe several phases at
 // once. We notify only the NEWEST due phase and record the earlier ones as 'skipped' ledger rows,
-// so nobody gets a stack of stale unlock notices and nothing is re-scanned forever.
+// so nobody gets a stack of stale unlock notices and nothing is re-scanned forever. The same rule
+// covers a seat that comes back (a refunded seat bought again, a lapsed membership renewed): see
+// drip-sends-restored-seat.test.ts.
 //
 // LIVE: the journey_drip_sends ledger (migration 20261229000000) was applied to production
 // 2026-07-27 (the migration file records it), so the runner delivers for real. Every ledger
@@ -26,6 +28,7 @@ import { unlockedPhaseCount } from '@/lib/journeys/schedule'
 import { sendPushToProfile } from '@/lib/push'
 import { log, briefError } from '@/lib/log'
 import { resolveSendGate } from '@/lib/comms/send-gate'
+import { closedJourneyIds } from '@/lib/journeys/access-boundaries'
 
 // ── PURE: due-step selection (unit-tested, no IO) ────────────────────────────────────────────────
 
@@ -238,6 +241,13 @@ export async function runDueJourneyDripSends(limit = 200): Promise<JourneyDripRu
         now,
       })
       if (duePhases.length === 0) continue
+      // A CLOSED DOOR GETS NO NOTICE. A membership Journey whose membership lapsed (or whose Space
+      // is suspended) keeps its seat row, but the lesson door refuses it, so "Week 3 is now open"
+      // would link to a page that turns the member away. Asked only for a seat that owes a notice.
+      // NO ledger row is written: when the door opens again every missed week is still due, and the
+      // catch-up rule below turns them into ONE notice for the newest. A failed read counts as
+      // closed, so the next pass asks again.
+      if ((await closedJourneyIds(enrollment.profile_id, [enrollment.plan_id])).has(enrollment.plan_id)) continue
       due++
 
       // CLAIM: insert the ledger rows with ignore-duplicates. The NEWEST due phase is the one

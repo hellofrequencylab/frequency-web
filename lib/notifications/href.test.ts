@@ -223,4 +223,11 @@ describe('notificationHref', () => {
     // The bell stores the Space id (reference_id is a uuid column); an id is not routable, so it opens the hub.
     expect(notificationHref(notif({ type: 'booking_confirmed', reference_type: 'booking', reference_id: '868b093d-ea57-4bca-b2b3-f549248582ca' }))).toBe('/spaces/operating')
   })
+  it('opens your own memberships for a notice about one', () => {
+    expect(notificationHref(notif({ type: 'membership_place_open', reference_type: 'space_membership', reference_id: UUID }))).toBe('/settings#memberships')
+  })
+  it('opens the listing a question was asked on', () => {
+    expect(notificationHref(notif({ type: 'item_comment', reference_type: 'classified_listing', reference_id: UUID }))).toBe(`/classifieds/${UUID}`)
+    expect(notificationHref(notif({ type: 'item_comment', reference_type: 'housing_listing', reference_id: UUID }))).toBe(`/housing/${UUID}`)
+  })
 })

@@ -84,5 +84,8 @@ export function useStickToBottom<T extends HTMLElement>(deps: DependencyList) {
     if (el) el.scrollTop = el.scrollHeight
   }, [])
 
-  return { ref, stickNow }
+  /** Let go of the bottom: older messages are about to land above the reader, who asked to stay put. */
+  const unpin = useCallback(() => { pinnedRef.current = false }, [])
+
+  return { ref, stickNow, unpin }
 }

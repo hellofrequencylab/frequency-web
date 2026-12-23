@@ -1,0 +1,24 @@
+{
+    "id": "LIVE-4762",
+    "title": "One-word page titles were set three different ways",
+    "lane": "live",
+    "priority": "P2",
+    "size": "S",
+    "status": "done",
+    "source": {
+        "file": "components/frequency/members/shared/members-body.tsx",
+        "ref": "App walk-through on a full local database, 2026-12-22."
+    },
+    "detail": "A one-word title is plain, as the design draws Settings; the italic accent is for the last of two or more words. Empty covers wear the brand wash instead of beige, streak tiles keep the number on one line.",
+    "verify": {
+        "kind": "grep-present",
+        "pattern": "if \\(cut <= 0\\) return t",
+        "paths": [
+            "components/frequency/members/shared/members-body.tsx"
+        ],
+        "evidence": "Seen in the page walk on port 3000, Dec 22; fixed and type checked.",
+        "checked": "2026-12-22"
+    },
+    "closed": "2026-12-22",
+    "wave": "W7"
+}

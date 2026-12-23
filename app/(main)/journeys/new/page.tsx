@@ -11,6 +11,8 @@ import { AuthoringAccessNote } from '@/components/pricing/authoring-access-note'
 import { JOURNEY_TEMPLATES } from '@/lib/journeys/templates'
 import { getSpacePlan } from '@/lib/calendar/plans-store'
 
+export const metadata = { title: 'New Journey' }
+
 // Create a Journey (ADR-302). New Journeys open in the guided builder: Vera's short Spark wizard
 // (who · about · outcome · weeks · pace) drafts the identity, then creates the row + one weekly
 // Phase per week and drops the author into the editor. NOTHING persists until the author commits a

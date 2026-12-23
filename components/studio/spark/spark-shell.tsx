@@ -22,10 +22,11 @@
 // in-shell column. Same look, correct chrome.
 // ─────────────────────────────────────────────────────────────────────────────
 
-import { useEffect, useRef, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { usePathname } from 'next/navigation'
 import { ArrowLeft, Loader2 } from 'lucide-react'
 import { WizardProgress, wizardPrimaryClass, wizardSecondaryClass } from '@/components/templates'
+import { accentTitle } from '@/components/templates/page-heading'
 import { FieldError } from './field/field-control'
 import { SITE_DESIGN } from '@/lib/theme/design'
 
@@ -63,6 +64,9 @@ export interface SparkShellProps {
   nextDisabled?: boolean
   /** Renders the primary action busy and blocks double-submits. */
   busy?: boolean
+  /** What just happened while the next page opens ("Your draft is saved. Opening it now…"). Keeps the
+   *  buttons held, so a slow page never looks like a save that failed. */
+  progress?: string | null
   /** Replaces the standard footer entirely (the doors screen has no footer at all). */
   footer?: ReactNode
   /** A recoverable reason, shown above the footer. */
@@ -106,7 +110,8 @@ export function SparkShell({
   onNext,
   nextLabel = 'Continue',
   nextDisabled,
-  busy,
+  busy: working,
+  progress,
   footer,
   error,
   exits,
@@ -115,6 +120,19 @@ export function SparkShell({
   hideProgress,
   children,
 }: SparkShellProps) {
+  const busy = working || !!progress
+  // A create that redirects never gets to say "saved": its answer IS the next page. So a wait past two
+  // seconds says something for itself, whichever wizard it is (LIVE-4826).
+  const [slow, setSlow] = useState(false)
+  useEffect(() => {
+    if (!working) return
+    const timer = setTimeout(() => setSlow(true), 2000)
+    return () => {
+      clearTimeout(timer)
+      setSlow(false)
+    }
+  }, [working])
+  const status = progress ?? (slow && working ? 'Still working on it…' : null)
   // Move focus to the top of each step as it mounts, so keyboard and screen-reader users land on
   // the new content instead of being stranded where the previous step's button used to be.
   // Skipped on first paint, which the page itself owns.
@@ -125,8 +143,23 @@ export function SparkShell({
       firstPaint.current = false
       return
     }
-    stageRef.current?.focus()
+    // A step whose own field took the cursor (`autoFocus`) keeps it: moving focus off the box left
+    // people typing into nothing.
+    const stage = stageRef.current
+    const active = document.activeElement
+    if (stage && active && active !== stage && active.matches('input, textarea, select') && stage.contains(active)) return
+    stage?.focus()
   }, [step])
+
+  // On a first screen these lines sit under a tall list of choices, out of sight of the one pressed, so a
+  // refused save looked like a dead button (LIVE-4799). Never while someone is typing: "Still needed: Price."
+  // appears at the first letter of a name, and must not pull the page away from that box.
+  const messageRef = useRef<HTMLDivElement>(null)
+  const hasMessage = !!status || !!error
+  useEffect(() => {
+    if (!hasMessage || document.activeElement?.matches('input, textarea, select')) return
+    messageRef.current?.scrollIntoView?.({ block: 'nearest' })
+  }, [hasMessage])
 
   // Autosave, for every Spark at once (ADR-991). The shell owns it because the shell is the one
   // thing all of them compose; a wizard adds nothing and inherits it. `draftScopeKey === null`
@@ -192,9 +225,9 @@ export function SparkShell({
       >
         <p className={FREQUENCY ? 'k mb-3' : 'eyebrow mb-1.5 text-primary-strong'}>{eyebrow}</p>
         {headingLevel === 1 ? (
-          <h1 className={FREQUENCY ? 'h1' : 'text-page-title font-bold text-text'}>{title}</h1>
+          <h1 className={FREQUENCY ? 'h1' : 'text-page-title font-bold text-text'}>{FREQUENCY ? accentTitle(title) : title}</h1>
         ) : (
-          <h2 className={FREQUENCY ? 'h1' : 'text-page-title font-bold text-text'}>{title}</h2>
+          <h2 className={FREQUENCY ? 'h1' : 'text-page-title font-bold text-text'}>{FREQUENCY ? accentTitle(title) : title}</h2>
         )}
         {description && <p className={FREQUENCY ? 'meta mt-3' : 'mt-1 text-body-sm leading-relaxed text-muted'}>{description}</p>}
 
@@ -206,9 +239,14 @@ export function SparkShell({
             one keystroke from walking away believing it went through, so this is the assertive
             register. `FieldError` keeps the live region mounted whether or not there is anything
             in it, which is the half that made the difference (see its note). */}
-        <FieldError as="div" className="mt-4 text-body-sm text-warning">
-          {error}
-        </FieldError>
+        <div ref={messageRef} className="scroll-mb-8 text-body-sm">
+          <FieldError as="div" className="mt-4 text-warning">
+            {error}
+          </FieldError>
+          <div role="status" className="text-text">
+            {status && <p className="mt-4">{status}</p>}
+          </div>
+        </div>
 
         {(footer ?? standardFooter) && <div className="mt-7">{footer ?? standardFooter}</div>}
       </div>

@@ -1,3 +1,4 @@
+import { aboutBesideName } from '@/lib/circles/about-line'
 import type { CircleCardData } from '@/components/circles/circle-card'
 import type { SpaceCircleItem } from '@/lib/spaces/content-data'
 
@@ -19,7 +20,7 @@ export function spaceCircleToCardData(c: SpaceCircleItem): CircleCardData {
     id: c.id,
     name: c.name,
     slug: c.slug,
-    about: c.about,
+    about: aboutBesideName(c.name, c.about),
     type: c.type,
     member_count: c.memberCount,
     member_cap: c.memberCap,

@@ -1,5 +1,6 @@
 // The member join, as one path (SCAN-774). See joinCircleAsMember.
 
+import { randomBytes } from 'node:crypto'
 import { routeNotification } from '@/lib/notifications/router'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { isPlatformStaff } from '@/lib/auth'
@@ -9,6 +10,7 @@ import { processGamificationEvent } from '@/lib/achievements'
 import { awardGems } from '@/lib/gems'
 import { track } from '@/lib/analytics/track'
 import { type ActionResult, ok, fail } from '@/lib/action-result'
+import { isCircleRemovedRaise } from '@/lib/circles/removal'
 
 /**
  * Join a circle as `myProfileId`. The body of the member-facing join, shared by the joinCircle
@@ -175,6 +177,8 @@ export async function joinCircleAsMember(
     if (error.code === 'P0001' && (error.message ?? '').includes('circle_full')) {
       return fail('This circle is full.')
     }
+    // Removed from this Circle (20270402040000). The same words a missing Circle gets, as above.
+    if (isCircleRemovedRaise(error)) return fail('This circle is no longer available.')
 
     // UNIQUE(profile_id, circle_id): a row for this pair ALREADY EXISTS, so "please try again" was
     // advice that could never work — every retry hits the same constraint, forever. The commonest
@@ -190,6 +194,7 @@ export async function joinCircleAsMember(
 
     const settled = await settleExistingMembership(admin, circleId, myProfileId)
     if (settled === 'full') return fail('This circle is full.')
+    if (settled === 'removed') return fail('This circle is no longer available.')
     if (settled === 'error') return fail('Could not join this circle. Please try again.')
     if (settled === 'already_active') {
       // They are already in. Nothing was joined, so nothing is awarded, tracked, or credited a
@@ -218,7 +223,7 @@ export async function joinCircleAsMember(
 }
 
 /** What the row that beat joinCircle's insert turned out to be, once it was read. */
-type MembershipConflict = 'already_active' | 'reactivated' | 'full' | 'error'
+type MembershipConflict = 'already_active' | 'reactivated' | 'full' | 'removed' | 'error'
 
 /**
  * Settle a UNIQUE(profile_id, circle_id) conflict on the join path. Mirrors grantCircleRow
@@ -280,6 +285,7 @@ async function settleExistingMembership(
     // The DB guard now fires on this update too (20270345000500): a lost race arrives as the same
     // typed raise the insert path names.
     if (updateError.code === 'P0001' && (updateError.message ?? '').includes('circle_full')) return 'full'
+    if (isCircleRemovedRaise(updateError)) return 'removed'
     console.error('[joinCircle] membership reactivate failed', {
       code: updateError.code, message: updateError.message, circleId, profileId,
     })
@@ -305,4 +311,39 @@ export async function leaveCircleAsMember(myProfileId: string, circleId: string)
     return fail('Could not leave the circle. Try again.')
   }
   return ok()
+}
+
+/**
+ * The Circle's working invite link, made only when there is none. Every "Invite link" press used to retire
+ * the last one, so copying the link again broke the ones already sent. `replace` retires them on purpose, for
+ * a link that got out.
+ *
+ * authz-delegated: every caller has already resolved `circle.editSettings` on this Circle.
+ */
+export async function circleInviteToken(circleId: string, createdBy: string, opts: { replace?: boolean } = {}): Promise<string | null> {
+  const admin = createAdminClient()
+  if (opts.replace) {
+    const { error } = await admin.from('invite_links').update({ is_active: false }).eq('circle_id', circleId).eq('is_active', true)
+    if (error) {
+      console.error('[circles] old invite links not retired', { code: error.code, message: error.message, circleId })
+      return null
+    }
+  } else {
+    const { data } = await admin
+      .from('invite_links')
+      .select('token, max_uses, used_count, expires_at')
+      .eq('circle_id', circleId)
+      .eq('is_active', true)
+      .order('created_at', { ascending: false })
+      .limit(20)
+    const live = (data ?? []).find((l) => (!l.expires_at || new Date(l.expires_at) > new Date()) && !(l.max_uses > 0 && l.used_count >= l.max_uses))
+    if (live) return live.token
+  }
+  const token = randomBytes(12).toString('base64url')
+  const { error } = await admin.from('invite_links').insert({ token, circle_id: circleId, created_by: createdBy })
+  if (error) {
+    console.error('[circles] invite link insert failed', { code: error.code, message: error.message, circleId, profileId: createdBy })
+    return null
+  }
+  return token
 }

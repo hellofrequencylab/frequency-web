@@ -8,6 +8,8 @@ import { AdminFamilyTabs } from '@/components/frequency/admin/admin-family-tabs'
 import { listPendingVerifications, formatEin } from '@/lib/spaces/nonprofit-verification'
 import { ReviewConsole } from './review-console'
 
+export const metadata = { title: 'Nonprofit verification · Admin' }
+
 // NON PROFIT (501(c)(3)) VERIFICATION REVIEW (ADR-552, AUDIT #6). The operator queue for Space owners who
 // requested the discounted Non Profit plan: each pending row shows the org legal name + EIN + who
 // submitted it, one console to approve (unlocks the Non Profit checkout) or reject with a

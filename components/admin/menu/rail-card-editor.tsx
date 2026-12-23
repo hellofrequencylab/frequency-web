@@ -1,5 +1,6 @@
 'use client'
 
+import { askConfirm } from '@/lib/ui/ask'
 import { useState, useTransition } from 'react'
 import { ChevronDown, ChevronRight, Trash2 } from 'lucide-react'
 import { Select } from '@/components/ui/select'
@@ -52,8 +53,8 @@ export function RailCardEditor({
     })
   }
 
-  function remove() {
-    if (!confirm(`Delete the rail card "${card.title}"? This cannot be undone.`)) return
+  async function remove() {
+    if (!(await askConfirm(`Delete the rail card "${card.title}"? This cannot be undone.`))) return
     setError(null)
     onStatus('Deleting rail card')
     startTransition(async () => {

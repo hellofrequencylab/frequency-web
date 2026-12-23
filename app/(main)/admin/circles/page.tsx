@@ -5,6 +5,8 @@ import { AdminTemplate, AdminSection } from '@/components/templates'
 import { CirclesClient } from './circles-client'
 import { NewCircleCompose } from '@/components/compose/new-circle-compose'
 
+export const metadata = { title: 'Circles · Admin' }
+
 export default async function AdminCirclesPage({
   searchParams,
 }: {

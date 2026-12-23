@@ -44,6 +44,7 @@ describe('resolvePublicJoinDoor', () => {
 
   it('passes a full room through so the form offers the waitlist', () => {
     expect(resolvePublicJoinDoor({ ...base, isFull: true })).toEqual({ kind: 'rsvp', isFull: true })
+    expect(resolvePublicJoinDoor({ ...base, needsApproval: true })).toEqual({ kind: 'rsvp', isFull: false, needsApproval: true })
   })
 
   it('gives a ticketed event the guest ticket form with the tiers a guest can buy', () => {

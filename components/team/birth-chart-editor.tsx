@@ -3,14 +3,16 @@
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { Check, Lock } from 'lucide-react'
-import { saveTeamBirthAction } from '@/app/(main)/team/birth-actions'
+import { saveTeamBirthAction, searchTeamBirthCityAction } from '@/app/(main)/team/birth-actions'
 import { isError } from '@/lib/action-result'
 import { sunSign, SIGN_INFO } from '@/lib/astrology/signs'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/field'
 import { Switch } from '@/components/ui/switch'
-import { LocationAutocomplete } from '@/components/admin/location-autocomplete'
+// The city search goes through Frequency's own server (lib/onesky/birth-city-search.ts), so a
+// teammate's birth city is never sent from the browser to an outside place index.
+import { BirthCitySearch } from '@/components/onesky/birth-city-search'
 
 type BirthPlace = { label: string; lat: number; lng: number }
 
@@ -26,10 +28,11 @@ export function BirthChartEditor({
   targetId: string
   /** null when the person edits their own; their first name when an admin edits for them. */
   subject: string | null
-  initial: { optIn: boolean; date: string; time: string; place: BirthPlace | null }
+  initial: { optIn: boolean; date: string; time: string; place: BirthPlace | null; about?: boolean }
 }) {
   const router = useRouter()
   const self = subject === null
+  const [approximate, setApproximate] = useState(initial.about === true)
   const [optIn, setOptIn] = useState(initial.optIn)
   const [date, setDate] = useState(initial.date)
   const [time, setTime] = useState(initial.time)
@@ -48,7 +51,8 @@ export function BirthChartEditor({
     start(async () => {
       const res = await saveTeamBirthAction({
         targetId,
-        astrologyOptIn: optIn,
+        astrologyOptIn: !clear && optIn,
+        approximate: !timeUnknown && approximate,
         birthDate: clear ? '' : date,
         birthTime: clear || timeUnknown ? '' : time,
         birthPlace: clear ? null : place,
@@ -58,12 +62,14 @@ export function BirthChartEditor({
         return
       }
       if (clear) {
+        setOptIn(false)
+        setApproximate(false)
         setDate('')
         setTime('')
         setTimeUnknown(false)
         setPlace(null)
       }
-      setSaved(clear ? 'Birth details removed.' : 'Saved. The chart is updated.')
+      setSaved(clear ? 'Birth details removed.' : optIn ? 'Saved. The chart is shared with the Team.' : 'Saved. Team chart sharing is off.')
       router.refresh()
     })
   }
@@ -119,16 +125,13 @@ export function BirthChartEditor({
             checked={timeUnknown}
             onChange={(e) => setTimeUnknown(e.target.checked)}
           />
+          {!timeUnknown && time ? <Checkbox className="mt-2" label="Approximate time" checked={approximate}
+            onChange={e => setApproximate(e.target.checked)} /> : null}
         </div>
         <div className="min-w-0">
           <p className="text-meta font-medium text-text">Birth city</p>
           <div className="mt-1.5">
-            <LocationAutocomplete
-              key={place?.label ?? 'no-place'}
-              value={place?.label ?? ''}
-              placeholder="Search the city or town"
-              onPick={(p) => setPlace(p)}
-            />
+            <BirthCitySearch key={place?.label ?? 'no-place'} value={place?.label ?? ''} search={searchTeamBirthCityAction} onPick={(p) => setPlace(p)} />
           </div>
           {place ? (
             <button type="button" onClick={() => setPlace(null)} className="mt-1 text-meta text-muted underline-offset-2 hover:underline">
@@ -145,7 +148,8 @@ export function BirthChartEditor({
       <p className="mt-4 flex items-start gap-2 text-meta text-muted">
         <Lock className="mt-0.5 size-3.5 shrink-0" aria-hidden />
         <span>
-          Private. Only {self ? 'you' : subject} and Team admins see {whose} birth details. Teammates see the reading and the birthday, never the year, time or place.
+          {optIn ? <>Only {self ? 'you' : subject} and Team admins see {whose} full birth details. Team admins can edit them. Teammates see the birthday without the year, chart drawings, support notes and Work match.</>
+            : <>When saved, the chart and birthday stay hidden from the Team. Member profile and matching preferences are separate.</>}
         </span>
       </p>
 
@@ -154,9 +158,11 @@ export function BirthChartEditor({
           Save birth chart
         </Button>
         {initial.date ? (
-          <Button type="button" variant="ghost" onClick={() => save(true)} disabled={pending}>
-            Remove birth details
-          </Button>
+          <details>
+            <summary className="cursor-pointer text-body-sm font-semibold text-danger">Remove birth details</summary>
+            <p className="mt-2 text-body-sm text-muted">This clears the saved charts and birth details across Team, Energy Matrix and OneSky. To keep the chart private, turn off Team sharing instead.</p>
+            <Button type="button" variant="danger" onClick={() => save(true)} disabled={pending}>Confirm removal</Button>
+          </details>
         ) : null}
         <span aria-live="polite" className="text-meta">
           {error ? (

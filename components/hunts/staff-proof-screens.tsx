@@ -9,6 +9,7 @@ export function HuntStaffScanScreen({ venueName, controls }: { venueName: string
   return (
     <FocusTemplate
       eyebrow="Frequency Hunts"
+      back={{ href: '/apps', label: 'My apps' }}
       title="Check a player’s proof"
       description={`Verify a player’s visit at ${venueName}.`}
       adminBar={false}
@@ -41,6 +42,7 @@ export function HuntHeldClaimsScreen({ claims }: { claims: readonly HeldClaim[] 
   return (
     <StreamTemplate
       eyebrow="Frequency Hunts"
+      back={{ href: '/hunts/staff', label: 'Check a proof' }}
       title="Review held claims"
       description="Check claims that need a staff decision."
     >

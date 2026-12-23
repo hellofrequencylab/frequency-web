@@ -1,0 +1,24 @@
+{
+    "id": "LIVE-4795",
+    "title": "Posting an event looked stuck, and Vera's questions ended in a dead end",
+    "lane": "live",
+    "priority": "P1",
+    "size": "S",
+    "status": "done",
+    "source": {
+        "file": "app/(main)/events/new/event-form.tsx",
+        "ref": "App walk-through on a full local database, 2026-12-22."
+    },
+    "detail": "The event saved, but the button stayed on Creating until the event page opened. With Vera off, four answers led to an error line. Each wizard step also took the cursor out of its own question box. The form now says the event is posted, opens with the answers when Vera is off, explains a dropped connection, and every wizard keeps the cursor in the question.",
+    "verify": {
+        "kind": "grep-present",
+        "pattern": "Your event is posted",
+        "paths": [
+            "app/(main)/events/new/event-form.tsx"
+        ],
+        "evidence": "app/(main)/events/event-post.test.tsx and components/studio/spark/spark-shell.test.tsx; posted from Chrome on port 3000",
+        "checked": "2026-12-22"
+    },
+    "closed": "2026-12-22",
+    "wave": "W7"
+}

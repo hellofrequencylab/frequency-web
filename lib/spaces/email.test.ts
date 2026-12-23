@@ -94,8 +94,12 @@ vi.mock('@/lib/queue/outbox', async (orig) => ({
   enqueue: async (
     kind: string,
     payload: Record<string, unknown>,
-    opts?: { lane?: string; runAfter?: Date },
+    opts?: { lane?: string; runAfter?: Date; dedupeKey?: string },
   ) => {
+    if (opts?.dedupeKey) {
+      if (queuedKeys.has(opts.dedupeKey)) return { enqueued: false }
+      if (!throwOnSend) queuedKeys.add(opts.dedupeKey)
+    }
     sends.push({
       ...(payload as { to: string; subject: string; html?: string; from?: string; headers?: Record<string, string> }),
       __kind: kind,
@@ -103,12 +107,15 @@ vi.mock('@/lib/queue/outbox', async (orig) => ({
       __runAfter: opts?.runAfter,
     })
     if (throwOnSend) throw new Error('provider boom')
+    return { enqueued: true }
   },
 }))
 
 // The provider seam, now reached only by the DRAIN half (runSpaceCampaignEmail). Returns the fake
 // Resend id (`nextSendId`; null models sending-disabled/suppressed) and throws on `throwOnSend` so
 // the handler's retry posture can be asserted.
+const queuedKeys = new Set<string>()
+beforeEach(() => queuedKeys.clear())
 const rawSends: { to: string; subject: string; from?: string; replyTo?: string; headers?: Record<string, string> }[] = []
 vi.mock('@/lib/email', () => ({
   sendRawEmail: async (payload: {
@@ -292,7 +299,7 @@ function outreachBuilder() {
     maybeSingle() {
       // The drain's ledger lookup for a job queued before LIVE-727 (no spaceId in its payload).
       const row = db.outreach.find((r) => r.id === filters.id)
-      return Promise.resolve({ data: row ? { space_id: row.space_id } : null, error: null })
+      return Promise.resolve({ data: row ? { space_id: row.space_id, status: row.status, email: row.email } : null, error: null })
     },
     neq(col: string, val: string) {
       if (col === 'status') filters.neqStatus = val
@@ -784,6 +791,7 @@ describe('sendSpaceCampaign: daily cap', () => {
     const r = await sendSpaceCampaign('space-A', { subject: 'Hi', html: '<p>x</p>', recipients: recips('a@b.com', 'c@d.com') })
     expect('error' in r).toBe(false)
     if (!('error' in r)) expect(r.data.sent).toBe(1) // only one slot left
+    if (!('error' in r)) expect(r.data.notReached).toBe(1) // and the other person is not forgotten (LIVE-4644)
     expect(sends).toHaveLength(1)
   })
 
@@ -1015,6 +1023,19 @@ describe('sendSpaceCampaign: cross-space isolation of writes', () => {
 // kind carrying its ledger row id, and the handler writes the provider id back.
 
 describe('deliverSpaceCampaign ⇄ runSpaceCampaignEmail: the ledger linkage', () => {
+  it('deduplicates retries and rechecks opt-outs after queueing in a regular Space', async () => {
+    const payload = { campaignId: 'regular', subject: 'Hi', html: '<p>x</p>', recipients: recips('a@b.com') }
+    await sendSpaceCampaign('space-A', payload)
+    await sendSpaceCampaign('space-A', { ...payload, recipients: recips(' A@B.com ') })
+    expect(sends).toHaveLength(1)
+    expect(db.outreach).toHaveLength(1)
+    expect([...queuedKeys][0]).not.toContain('a@b.com')
+    contactConsent.set('a@b.com', 'unsubscribed')
+    await runSpaceCampaignEmail(sends[0] as unknown as Record<string, unknown>)
+    expect(rawSends).toHaveLength(0)
+    expect(db.outreach[0]?.status).toBe('failed')
+  })
+
   it('enqueues the dedicated kind, with outreachSendId equal to the ledger row id', async () => {
     await sendSpaceCampaign('space-A', { subject: 'Hi', html: '<p>x</p>', recipients: recips('a@b.com') })
     expect(sends).toHaveLength(1)
@@ -1187,3 +1208,64 @@ describe('runSpaceCampaignEmail: the drain cancels a queued job whose Space was 
     expect(db.outreach.find((o) => o.id === 'gone-1')?.status).toBe('failed')
   })
 })
+
+it('keeps preview, delayed opt-outs, the delivery ledger and Relay attributions aligned on replay', async () => {
+  const { summarizeAudienceEligibility } = await import('./audience-eligibility')
+  const { threadContext } = await import('@/lib/crm/thread-context')
+  const recipients = ['yes', 'optout', 'duplicate', 'suppressed'].map((id) => ({
+    contactId: id, email: (id === 'duplicate' ? 'yes' : id) + '@example.test',
+  }))
+  const blocked = 'suppressed@example.test'
+  globalSuppressed.add(blocked)
+  const preview = summarizeAudienceEligibility(
+    recipients.map(r => ({ email: r.email, consentState: 'subscribed' })), 'marketing', globalSuppressed, new Set(),
+  )
+  expect(preview).toMatchObject({ matched: 4, eligible: 2, excluded: { duplicate: 1, suppressed: 1 } })
+  await sendSpaceCampaign('space-A', { campaignId: 'launch', subject: 'Local', html: '<p>Hello</p>', recipients })
+  expect(sends).toHaveLength(2)
+  contactConsent.set('optout@example.test', 'unsubscribed')
+  for (const job of [...sends, ...sends]) await runSpaceCampaignEmail({ ...job })
+  expect(rawSends.map(s => s.to)).toEqual(['yes@example.test'])
+  const seen = await threadContext('space-A', 'yes', 'launch', true)
+  expect(seen?.campaigns).toMatchObject([{ id: 'launch', related: true }])
+  for (const [space, contact] of [['space-A','optout'],['space-A','suppressed'],['space-B','yes']]) {
+    expect((await threadContext(space, contact, 'launch', true))?.campaigns).toEqual([])
+  }
+  expect((await threadContext('space-A', 'yes', 'launch', false))?.campaigns).toBeUndefined()
+})
+
+it('stops jobs when email is disabled after queueing and refuses jobs with a mismatched ledger identity', async () => {
+  const row = seedQueuedRow('guarded')
+  db.outreach.push(row)
+  const job = { spaceId: 'space-A', to: row.email, subject: 'Local', outreachSendId: row.id }
+  await expect(runSpaceCampaignEmail({ ...job, spaceId: 'space-B' })).rejects.toThrow(/ledger/)
+  await expect(runSpaceCampaignEmail({ ...job, to: 'other@example.test' })).rejects.toThrow(/ledger/)
+  expect(row.status).toBe('queued')
+  db.enabled.set('space-A', false)
+  await runSpaceCampaignEmail(job)
+  expect(rawSends).toHaveLength(0)
+  expect(row.status).toBe('failed')
+})
+
+// Same sender ledger read by Relay through the operator's ordinary client.
+vi.mock('@/lib/supabase/server', () => ({
+  createClient: async () => ({
+    from(table: string) {
+      const rows: Record<string, unknown>[] = table === 'outreach_sends' ? db.outreach
+        : table === 'campaigns' ? [{ id: 'launch', space_id: 'space-A', subject: 'Local' }]
+        : ['space-A', 'space-B'].flatMap(space_id => ['yes','optout','suppressed'].map(id =>
+          ({ id, space_id, consent_state: contactConsent.get(id+'@example.test') ?? 'subscribed' })))
+      let data = rows
+      const query = {
+        select: () => query,
+        eq: (key: string, value: unknown) => { data = data.filter(r => r[key] === value); return query },
+        in: (key: string, values: unknown[]) => { data = data.filter(r => values.includes(r[key])); return query },
+        order: () => query,
+        maybeSingle: async () => ({ data: data[0] ?? null }),
+        limit: async (n: number) => ({ data: data.slice(0, n) }),
+        then: (resolve: (result: unknown) => void) => resolve({ data }),
+      }
+      return query
+    },
+  }),
+}))

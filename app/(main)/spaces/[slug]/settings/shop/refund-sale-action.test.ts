@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 // can run the Shop and still cannot send money back.
 const H = vi.hoisted(() => ({
   role: 'admin' as string,
+  retry: vi.fn(async () => true),
   refund: vi.fn(async (_spaceId: string, _kind: string, _id: string) => ({ ok: true }) as { ok: true } | { error: string }),
 }))
 
@@ -15,24 +16,33 @@ vi.mock('@/lib/spaces/store', () => ({
 }))
 vi.mock('@/lib/spaces/entitlements', () => ({
   resolveSpaceManageAccess: async () => ({ canManage: true }),
-  getSpaceCapabilities: async () => ({ role: H.role }),
+  getSpaceCapabilities: async () => ({ role: H.role, canEditProfile: H.role !== 'revoked' }),
 }))
 vi.mock('@/lib/spaces/functions', () => ({ spaceFunctionAccess: () => true }))
 vi.mock('@/lib/spaces/types', () => ({ isConsoleSpaceType: () => true }))
 vi.mock('@/lib/supabase/admin', () => ({ createAdminClient: () => ({}) }))
 vi.mock('@/lib/commerce/space-refunds', () => ({ refundSpaceSale: H.refund }))
 
-import { refundSpaceSaleAction } from './shop-actions'
+vi.mock('@/lib/billing/space-donation-checkout', () => ({ retryDonationReceipt: H.retry }))
+
+import { refundSpaceSaleAction, retryDonationReceiptAction } from './shop-actions'
 
 describe('refundSpaceSaleAction (LIVE-2550)', () => {
   beforeEach(() => {
     H.role = 'admin'
     H.refund.mockClear()
+    H.retry.mockClear()
   })
 
   it('refunds for the owner or an admin, scoped to the Space the slug resolves to', async () => {
     expect(await refundSpaceSaleAction('hearts', 'ticket', 't1')).toEqual({ ok: true })
     expect(H.refund).toHaveBeenCalledWith('space-1', 'ticket', 't1')
+  })
+
+  it('refuses an editor whose membership was revoked after the console opened', async () => {
+    H.role = 'revoked'
+    expect(await refundSpaceSaleAction('hearts', 'order', 'o1')).toHaveProperty('error')
+    expect(H.refund).not.toHaveBeenCalled()
   })
 
   it('refuses an editor before any money path runs', async () => {
@@ -45,4 +55,13 @@ describe('refundSpaceSaleAction (LIVE-2550)', () => {
     expect(await refundSpaceSaleAction('hearts', 'tip' as never, 'x')).toHaveProperty('error')
     expect(H.refund).not.toHaveBeenCalled()
   })
+})
+
+it('restricts donation retries to a current admin and resolves the Space server-side', async () => {
+  H.role = 'editor'
+  expect(await retryDonationReceiptAction('hearts', 'gift')).toHaveProperty('error')
+  expect(H.retry).not.toHaveBeenCalled()
+  H.role = 'admin'
+  expect(await retryDonationReceiptAction('hearts', 'gift')).toEqual({ ok: true })
+  expect(H.retry).toHaveBeenCalledWith('space-1', 'gift')
 })

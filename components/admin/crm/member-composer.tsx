@@ -15,6 +15,7 @@
 // the email-studio actions). It never imports a server-only module (the admin client, resolveSegment) into
 // its graph. Semantic DAWN tokens only, no hex. Voice canon: no em dashes.
 
+import { askConfirm } from '@/lib/ui/ask'
 import { useCallback, useEffect, useRef, useState, useTransition } from 'react'
 import { Loader2, Mail, Plus, Search, Send, Users, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -226,7 +227,7 @@ export function MemberComposer({
         return
       }
       const people = pre.data.count === 1 ? '1 person' : `${pre.data.count.toLocaleString()} people`
-      if (!window.confirm(`Send this message now to ${people}? This cannot be undone.`)) return
+      if (!(await askConfirm(`Send this message now to ${people}? This cannot be undone.`))) return
 
       const res = await (sendAction ?? sendMemberMessageAction)(campaign.id, keys)
       if (isError(res)) {

@@ -1,0 +1,33 @@
+.space-audit .audit-controls{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:16px}
+.space-audit .audit-controls .al-tabs{flex-wrap:wrap;margin:0;border:0;gap:4px 20px}
+.space-audit .al-search{max-width:300px}
+.space-audit .audit-decisions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:32px clamp(30px,6vw,84px);margin-block:28px}
+.space-audit small,.space-audit [role=status],.space-audit footer{display:block;color:var(--muted);font-size:14px;margin:12px 0}
+.space-audit :is(h2,strong){color:var(--strong);font-weight:660}
+.space-audit h2{font-size:clamp(19px,2vw,23px);line-height:1.23;margin-bottom:10px}
+.space-audit section p{max-width:59ch;margin:6px 0 12px;line-height:1.6}
+.space-audit :is(section,footer) a{color:var(--aqua);display:inline-flex;align-items:center;gap:5px}
+.space-audit .audit-list section{display:grid;grid-template-columns:1fr 1.5fr;gap:20px;padding-block:20px;overflow-wrap:anywhere}
+.space-audit .audit-list code{font-size:14px;color:var(--wing-lift)}
+.space-audit footer{padding-block:28px}
+@media(max-width:720px){.space-audit .audit-decisions,.space-audit .audit-list section{grid-template-columns:minmax(0,1fr);gap:14px}.space-audit .audit-controls .al-tabs{gap:4px 12px}.space-audit .al-search{max-width:none;width:100%}}
+
+.space-audit {scroll-margin-top:90px}
+.space-audit .audit-controls .al-tabs {align-items:center;gap:6px}
+.space-audit .audit-controls .al-tabs button {padding:10px 14px;border:0;border-radius:14px;min-height:44px}
+.space-audit .audit-controls .al-tabs button[aria-pressed=true] {background:color-mix(in srgb,var(--al-accent) 13%,transparent);color:var(--al-accent)}
+.space-audit .al-search {border:0;min-height:48px;background:color-mix(in srgb,var(--strong) 6%,var(--void))}
+.space-audit .al-search:focus-within {outline:2px solid var(--aqua)}
+.space-audit .audit-list section {padding:20px clamp(12px,2vw,24px);border-radius:16px;gap:6px 24px}
+.space-audit .audit-list section:nth-child(odd) {background:color-mix(in srgb,var(--strong) 4%,transparent)}
+.space-audit .audit-list section :is(small,p) {margin:5px 0}
+.space-audit .audit-decisions small {color:var(--al-accent);font-weight:650}
+.space-audit :is(.audit-return,section a) {display:inline-flex;align-items:center;gap:6px;min-height:44px;font-weight:650;color:var(--aqua)}
+.space-audit .audit-return {margin-top:24px}
+.space-audit :is(.audit-return,section a):hover {text-decoration:underline;text-underline-offset:4px}
+@media(max-width:720px){
+ .space-audit .audit-controls .al-tabs {width:100%;display:grid;grid-template-columns:1fr 1fr;gap:4px}
+ .space-audit .audit-controls .al-tabs button {font-size:15px;padding:6px}
+ .space-audit .al-hero .al-signal {display:none}
+ .space-audit .al-hero>div {max-width:100%}
+}

@@ -4,7 +4,7 @@ import { describe, it, expect, beforeEach, vi } from 'vitest'
 // auth, capability gate, and the email sender are mocked, mirroring the repo's action tests):
 //   1. A host (circle.editSettings) inviting an email creates a fresh invite link AND enqueues the
 //      invite email with the /join/<token> link, in the Circle context.
-//   2. FAIL-SAFE: a mail hiccup (the sender throws) does NOT fail invite creation.
+//   2. HONEST: when the sender throws, the Host is told, and the link that was made still works.
 //   3. GATED: a caller who does not manage the Circle is refused and no email is sent.
 //   4. VALIDATION: junk email is refused before any write / send.
 
@@ -51,9 +51,10 @@ vi.mock('@/lib/supabase/admin', () => ({
         // invite_links: no live link yet (SCAN-693 reuses one when it exists), so a row is minted.
         return { data: null, error: null }
       }
-      // The invite_links read chains .eq().eq().order().limit().maybeSingle(); the others .eq().maybeSingle().
+      // The invite_links read chains .eq().eq().order().limit(); the others .eq().maybeSingle().
       const chain: Record<string, unknown> = { maybeSingle }
-      for (const k of ['eq', 'order', 'limit']) chain[k] = () => chain
+      for (const k of ['eq', 'order']) chain[k] = () => chain
+      chain.limit = async () => ({ data: [], error: null })
       return {
       select: () => chain,
       insert: (row: Record<string, unknown>) => {
@@ -95,10 +96,11 @@ describe('inviteByEmail — enqueues the Circle invite email with the join link'
     )
   })
 
-  it('a mail hiccup does NOT fail invite creation (fail-safe)', async () => {
+  it('a mail failure is reported, and the invite link still exists to share', async () => {
     sendInviteEmail.mockRejectedValueOnce(new Error('queue down'))
     const res = await inviteByEmail('circle-1', 'friend@example.com')
-    expect(res.ok).toBe(true) // the link was created; the email is best-effort
+    expect(res.ok).toBe(false)
+    expect(res.error).toContain('copy the invite link')
     expect(inviteInserts).toHaveLength(1)
   })
 

@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 // LIVE-2563: a refunded shop order or donation tells whoever paid (email) and whoever was paid (bell
 // and email), once per sale.
 const m = vi.hoisted(() => ({
-  insert: vi.fn(async (_row: Record<string, unknown>) => ({ error: null })),
+  insert: vi.fn(async (_row: Record<string, unknown>): Promise<{error: null | {code: string}}> => ({ error: null })),
   enqueueEmail: vi.fn(async (_p: Record<string, unknown>, _o?: Record<string, unknown>) => {}),
   suppressed: false,
   rows: new Map<string, Record<string, unknown> | null>(),
@@ -22,11 +22,19 @@ vi.mock('@/lib/supabase/admin', () => ({
     from: (table: string) =>
       table === 'notifications'
         ? { insert: (row: Record<string, unknown>) => m.insert(row) }
-        : { select: () => ({ eq: (_c: string, id: string) => ({ maybeSingle: async () => ({ data: m.rows.get(`${table}:${id}`) ?? null, error: null }) }) }) },
+        : { update: (changes: Record<string, unknown>) => {
+          let id = ''
+          const where = { eq(key: string, value: string) {
+            if (key === 'id') id = value
+            if (key === 'refund_notice_due') Object.assign(m.rows.get(table + ':' + id)!, changes)
+            return where
+          } }
+          return where
+        }, select: () => ({ eq: (_c: string, id: string) => ({ maybeSingle: async () => ({ data: m.rows.get(`${table}:${id}`) ?? null, error: null }) }) }) },
   }),
 }))
 
-import { notifyDonationRefund, notifyOrderRefund, payerRefundSentence, SALE_REFUND_NOTIFICATION_TYPE, sellerRefundSentence } from './sale-refund-notify'
+import { runOrderRefundNotice, notifyDonationRefund, notifyOrderRefund, payerRefundSentence, SALE_REFUND_NOTIFICATION_TYPE, sellerRefundSentence } from './sale-refund-notify'
 
 const mails = () => m.enqueueEmail.mock.calls.map((c) => ({ ...(c[0] as { to: string; subject: string; text: string }), key: (c[1] as { dedupeKey: string }).dedupeKey }))
 
@@ -35,7 +43,7 @@ beforeEach(() => {
   m.suppressed = false
   m.rows.clear()
   m.rows.set('commerce_orders:o1', {
-    id: 'o1',
+    id: 'o1', status: 'refunded', refund_notice_due: true,
     owner_kind: 'space',
     owner_profile_id: null,
     owner_space_id: 's1',
@@ -85,6 +93,29 @@ describe('notifyOrderRefund', () => {
     m.rows.set('commerce_orders:o1', { ...m.rows.get('commerce_orders:o1'), owner_kind: 'platform', owner_space_id: null })
     await notifyOrderRefund('o1')
     expect(mails().map((s) => s.to)).toEqual(['guest@example.com'])
+    expect(m.insert).not.toHaveBeenCalled()
+  })
+
+  it('recovers an interrupted notice with stable keys, then discharges the marker', async () => {
+    m.enqueueEmail.mockRejectedValueOnce(Error('offline'))
+    await notifyOrderRefund('o1')
+    expect(m.rows.get('commerce_orders:o1')?.refund_notice_due).toBe(true)
+    const duplicatedBell = { error: { code: '23505' } }
+    m.insert.mockResolvedValueOnce(duplicatedBell)
+    await runOrderRefundNotice({ orderId: 'o1' })
+    expect(m.rows.get('commerce_orders:o1')?.refund_notice_due).toBe(false)
+    await runOrderRefundNotice({ orderId: 'o1' })
+    expect(mails().map(x => x.key)).toEqual(['sale-refund-payer:order:o1', 'sale-refund-seller:order:o1',
+      'sale-refund-payer:order:o1', 'sale-refund-seller:order:o1'])
+    expect(m.insert.mock.calls.map(([row]) => row.dedupe_key)).toEqual(['sale-refund-bell:order:o1','sale-refund-bell:order:o1'])
+  })
+
+  it('leaves suppressed dispute and partial records quiet on replay', async () => {
+    for (const row of [{ status:'paid', refund_notice_due:true }, {status:'refunded', refund_notice_due:false}]) {
+      m.rows.set('commerce_orders:o1', { id:'o1', ...row })
+      await runOrderRefundNotice({ orderId:'o1' })
+    }
+    expect(m.enqueueEmail).not.toHaveBeenCalled()
     expect(m.insert).not.toHaveBeenCalled()
   })
 

@@ -196,7 +196,9 @@ export const circlesComponents: Record<string, ComponentConfig> = {
             </p>
           )}
 
-          {d.cards.length === 0 ? (
+          {d.readFailed ? (
+            <EmptyState variant="error" title="Circles did not load" description="This does not mean there are none. Reload the page to try again." />
+          ) : d.cards.length === 0 ? (
             <EmptyState
               icon={Users}
               title={d.filtering ? 'No circles match these filters' : 'No circles yet'}

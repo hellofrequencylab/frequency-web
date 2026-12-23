@@ -13,6 +13,8 @@ import { chartChip, chipLine, type StableUnderWindow, type TimeConfidence } from
 export interface BirthData {
   /** 'YYYY-MM-DD'. The only field the sun-sign engine needs. */
   date: string
+  /** New personal saves opt in to Team visibility separately from personal use. */
+  teamSharing?: 'private' | 'shared'
   /** Optional local birth time 'HH:MM' (24h). With a place, it unlocks Human Design and the
    *  Ascendant (ADR-2020). */
   time?: string | null
@@ -42,6 +44,8 @@ export interface MatchPrefs {
   birthSky: BirthSky | null
   /** Birth Chart Resonance (LIVE-4402 column, LIVE-4403): the chart counts in member matching. Off by default. */
   chartResonanceOptIn: boolean
+  /** The chart counts in Housing roommate matches, when both people said yes. Off by default. */
+  housingChartOptIn: boolean
   /** The profile chart chip (Sun, Moon, Rising, Human Design type only). Off by default. */
   chartPublic: boolean
 }
@@ -54,6 +58,7 @@ const DEFAULT_MATCH_PREFS: MatchPrefs = {
   natalChart: null,
   birthSky: null,
   chartResonanceOptIn: false,
+  housingChartOptIn: false,
   chartPublic: false,
 }
 
@@ -66,6 +71,7 @@ interface RawPrefRow {
   natal_chart?: unknown
   birth_sky?: unknown
   chart_resonance_opt_in?: boolean | null
+  housing_chart_opt_in?: boolean | null
   chart_public?: boolean | null
 }
 
@@ -79,6 +85,7 @@ function toPrefs(r: RawPrefRow | null): MatchPrefs {
     natalChart: parseStoredChart(r.natal_chart),
     birthSky: parseBirthSky(r.birth_sky),
     chartResonanceOptIn: r.chart_resonance_opt_in === true,
+    housingChartOptIn: r.housing_chart_opt_in === true,
     chartPublic: r.chart_public === true,
   }
 }

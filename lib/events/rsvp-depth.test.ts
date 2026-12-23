@@ -61,6 +61,8 @@ describe('approveRsvpById (L5-10)', () => {
     expect(state.eqs).toEqual([
       ['event_id', 'event-1'],
       ['id', 'rsvp-1'],
+      // Only a request still waiting, so a second tap is not a second admission.
+      ['approval_status', 'pending'],
     ])
   })
 

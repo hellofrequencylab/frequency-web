@@ -103,7 +103,7 @@
 
 /* ── The breathing timer's frame (the visualizer draws itself) ── */
 [data-design="frequency"] [data-kit="site"] .fn-timer{display:flex;flex-direction:column;align-items:center;gap:18px;text-align:center}
-[data-design="frequency"] [data-kit="site"] .fn-timer .fn-vis{width:100%;max-width:320px;aspect-ratio:1}
+[data-design="frequency"] [data-kit="site"] .fn-timer .fn-vis{width:100%;max-width:320px}
 [data-design="frequency"] [data-kit="site"] .fn-timer .fn-clock{margin:0;font:600 var(--fq-text-display-l)/1 var(--fq-font-display);letter-spacing:-0.04em;font-variant-numeric:tabular-nums;color:var(--fq-text-strong)}
 [data-design="frequency"] [data-kit="site"] .fn-timer .ctas{justify-content:center}
 

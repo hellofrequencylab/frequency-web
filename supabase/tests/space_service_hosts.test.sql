@@ -43,7 +43,7 @@ insert into public.space_bookings (space_id, starts_at, ends_at, status, guest_n
 
 select lives_ok(
   $$ insert into public.space_bookings (space_id, starts_at, ends_at, status, guest_name, guest_email, host_profile_id) values
-     ('00000000-0000-4000-b019-00000000000a', '2030-02-05 18:00+00', '2030-02-05 19:00+00', 'confirmed', 'Guest', 'guest@example.com',
+     ('00000000-0000-4000-b019-00000000000a', '2030-02-05 18:00+00', '2030-02-05 19:00+00', 'confirmed', 'Guest', 'second-guest@example.com',
       '00000000-0000-4000-b019-0000000000a2') $$,
   'two hosts can each be booked at the same time'
 );

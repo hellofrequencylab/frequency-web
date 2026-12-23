@@ -102,6 +102,25 @@ describe('claimStopAction', () => {
     expect(mocks.revalidatePath).not.toHaveBeenCalled()
   })
 
+  // Path B Hunts rehearsal: a player mid-route reads what happened, not a bare refusal.
+  it('tells a player the place is closed when its venue left the route, and refreshes the Trail', async () => {
+    mocks.claimAsPlayer.mockResolvedValue({ ok: true, result: 'venue_not_active', replayed: false })
+    const out = await claimStopAction(idle, form(good))
+    expect(out).toEqual({ status: 'error', message: 'This place is closed for now, so this stop cannot be visited. Your other stops still count.' })
+    // The Trail page marks the stop closed on its next render, so nobody walks back to a shut door.
+    expect(mocks.revalidatePath).toHaveBeenCalledWith('/hunts/coast-trail/play')
+  })
+
+  it.each(['outside_window', 'hunt_not_live', 'mission_closed'])('tells a player the Trail or stop has closed: %s', async (result) => {
+    mocks.claimAsPlayer.mockResolvedValue({ ok: true, result, replayed: false })
+    const out = await claimStopAction(idle, form(good))
+    expect(out.status).toBe('error')
+    expect(out.message).toMatch(/closed|not open/)
+    expect(out.message).toContain('still count')
+    expect(out.message).not.toMatch(/could not be confirmed|—|window|mission|version/)
+    expect(mocks.revalidatePath).toHaveBeenCalledWith('/hunts/coast-trail/play')
+  })
+
   it('rejects malformed input before any lookup', async () => {
     for (const fields of [{ slug: 'coast-trail', code: '!!' }, { slug: '../x', code: 'stop-code-1' }, { code: 'stop-code-1' }] as Record<string, string>[]) {
       expect((await claimStopAction(idle, form(fields))).status).toBe('error')

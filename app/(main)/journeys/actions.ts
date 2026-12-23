@@ -39,6 +39,7 @@ import {
 } from '@/lib/journey-plans'
 import { getSeasonalQuests } from '@/lib/quests'
 import { checkJourneyPublish } from '@/lib/journeys/publish-gate'
+import { takeJourneyPublishSlot, takeJourneySeats } from '@/lib/journeys/capacity'
 import { checkJourneyReadyToPublish } from '@/lib/journeys/publish-ready'
 import { canEditJourney } from '@/lib/journeys/authoring'
 import { normalizeJourneyCoverFocus } from '@/lib/journeys/header'
@@ -94,6 +95,9 @@ export async function adoptPlanAction(formData: FormData) {
   // endpoint is here.
   const gate = await checkFreeEnrol(planId, profileId, { isOwner: meta.author_id === profileId })
   if (!gate.ok) return
+  // The last seat goes to one request: counted and written under one lock when the function is
+  // installed (lib/journeys/capacity.ts). adoptPlan then finds the seat and writes the rest.
+  if (!(await takeJourneySeats(planId, [profileId])).ok) return
   await adoptPlan(profileId, planId)
   // LIVE-2590: the one question on a Space's free Journey. Only a tick the person made, and only after
   // the join landed; the helper re-reads the Space and the enrolment rather than trusting the form.
@@ -117,6 +121,8 @@ export async function adoptJourney(planId: string): Promise<ActionResult> {
   // The same gate as the FormData twin: one rule, both doors (ADR-1397). This one can say why.
   const gate = await checkFreeEnrol(planId, profileId, { isOwner: meta.author_id === profileId })
   if (!gate.ok) return fail(gate.error)
+  const seat = await takeJourneySeats(planId, [profileId])
+  if (!seat.ok) return fail(seat.error)
   await adoptPlan(profileId, planId)
   revalidatePath('/journeys', 'layout')
   return ok()
@@ -559,6 +565,11 @@ export async function setJourneyVisibility(
   if (visibility !== 'private') {
     const ready = await checkJourneyReadyToPublish(createAdminClient(), planId)
     if (!ready.ok) return fail(ready.error)
+    // The check above counted and answered; two publishers can both be told yes. This takes the
+    // place and makes the Journey live in one locked call, so the last place goes to one of them
+    // (lib/journeys/capacity.ts). Last of the checks, so a Journey that is not ready takes no place.
+    const slot = await takeJourneyPublishSlot(planId, visibility)
+    if (!slot.ok) return fail(slot.message)
   }
 
   if (visibility === 'public') {

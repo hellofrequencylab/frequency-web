@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url'
 import { describe, it, expect, afterAll } from 'vitest'
 import { execFileSync } from 'node:child_process'
 import {
@@ -55,7 +56,7 @@ import { invokedDirectly } from './lib/invoked-directly.mjs'
 // proof itself. Resolving the root is what makes the plain path genuinely plain.
 // ─────────────────────────────────────────────────────────────────────────────────────────────────
 
-const ROOT = resolve(dirname(new URL(import.meta.url).pathname), '..')
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const SCRIPTS = join(ROOT, 'scripts')
 
 /** Source lines with the comment-only ones dropped. The bug's own documentation quotes the broken

@@ -31,7 +31,7 @@ async function resolveEditor(slug: string): Promise<{ spaceId: string; profileId
   if (!caller?.id) return null
   const space = await getVisibleSpaceBySlug(slug, caller.id)
   if (!space) return null
-  const caps = await getSpaceCapabilities(space, caller.id)
+  const caps = await getSpaceCapabilities(space, caller.id, { freshMembership: true })
   if (!caps.canEditProfile || !spaceFunctionAccess(space, 'events', caps.role)) return null
   return { spaceId: space.id, profileId: caller.id, zone: resolveZone(space.timeZone) }
 }
@@ -126,8 +126,8 @@ type QuickMade = { kind: 'plan'; id: string } | { kind: 'entry'; id: string } | 
 
 /**
  * Add one thing from a day, a time, or the command bar. A Pencil starts its own Plan (through
- * `pencilItIn`, with no playbook and a week's hold when the day is not tomorrow or sooner); a private
- * or unavailable date is one entry; a to-do is one crm task, undated when no day was said.
+ * `pencilItIn`, with no playbook and a week's hold when the day is not tomorrow or sooner); a team
+ * meeting, a private or an unavailable date is one entry; a to-do is one crm task, undated when no day was said.
  */
 export async function addQuickItem(slug: string, rawInput: unknown): Promise<ActionResult<QuickMade & { line: string }>> {
   const editor = await resolveEditor(slug)
@@ -163,6 +163,7 @@ export async function addQuickItem(slug: string, rawInput: unknown): Promise<Act
   const saved = await insertCalendarEntries(editor.spaceId, [parsed.data], editor.profileId)
   if ('error' in saved) return fail(saved.error)
   revalidate(slug)
+  if (q.kind === 'meeting') return ok({ kind: 'entry', id: saved.data[0].id, line: 'Team meeting added.' })
   return ok({ kind: 'entry', id: saved.data[0].id, line: q.kind === 'private' ? (q.onlyMe ? 'Added. Only you can see it.' : 'Private time added.') : 'Marked unavailable.' })
 }
 

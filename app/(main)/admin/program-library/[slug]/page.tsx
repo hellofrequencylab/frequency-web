@@ -1,7 +1,9 @@
 import Link from 'next/link'
-import { notFound } from 'next/navigation'
+import { notFound, redirect } from 'next/navigation'
 import { Library } from 'lucide-react'
 import { requireAdmin } from '@/lib/admin/guard'
+import { getCallerProfile } from '@/lib/auth'
+import { libraryReaderFor } from '@/lib/programs/library-access'
 import { AdminTemplate, AdminSection } from '@/components/templates'
 import { StatusChip } from '@/components/admin/status'
 import { getLibraryProgram } from '@/lib/programs/library-data'
@@ -11,6 +13,8 @@ import { HOME_TZ } from '@/lib/time/home-zone'
 import { KitSlotForm, StartPlanButton } from '@/components/admin/program-library/kit-slot-form'
 import { isOpenTask } from '@/lib/crm/tasks-core'
 
+export const metadata = { title: 'Program · Admin' }
+
 // One Program's back end: its kit (every slot of the shared template, filler until written), its
 // blueprint, its Chapters and its to-do list (the linked Space Plan).
 export const dynamic = 'force-dynamic'
@@ -18,7 +22,10 @@ export const dynamic = 'force-dynamic'
 export default async function ProgramLibraryDetailPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params
   await requireAdmin('host', { staff: 'community' })
-  const program = await getLibraryProgram(slug)
+  // Another Space's Program answers exactly like a slug that does not exist (library-access.ts).
+  const caller = await getCallerProfile()
+  if (!caller) redirect('/')
+  const program = await getLibraryProgram(slug, await libraryReaderFor(caller))
   if (!program) notFound()
 
   const groups = kitView(program.name, program.kitRows)

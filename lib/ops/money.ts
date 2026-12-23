@@ -247,9 +247,9 @@ async function readMoney(now: Date): Promise<MoneyView> {
     read('Crew memberships', () =>
       db.from('profiles').select('id, display_name, handle, membership_tier, membership_payment_status, last_stripe_event_at, household_bundle_id, stripe_customer_id')
         .or('membership_payment_status.not.is.null,last_stripe_event_at.not.is.null,household_bundle_id.not.is.null').limit(10000)),
-    read('Tickets', () => db.from('event_tickets').select('id, amount_cents, platform_fee_cents, succeeded_at, refunded_at, stripe_payment_intent_id').not('succeeded_at', 'is', null).or(inWindow('succeeded_at')).limit(10000)),
+    read('Tickets', () => db.from('event_tickets').select('id, amount_cents, platform_fee_cents, succeeded_at, refunded_at, disputed_at, stripe_payment_intent_id').not('succeeded_at', 'is', null).or(inWindow('succeeded_at')).limit(10000)),
     read('Orders', () => db.from('commerce_orders').select('id, amount_cents, platform_fee_cents, paid_at, refunded_at, funds_flow, metadata, stripe_payment_intent_id, commerce_order_items(product_id)').not('paid_at', 'is', null).or(inWindow('paid_at')).limit(10000)),
-    read('Donations', () => db.from('space_donations').select('id, amount_cents, platform_fee_cents, succeeded_at, refunded_at, stripe_payment_intent_id').not('succeeded_at', 'is', null).or(inWindow('succeeded_at')).limit(10000)),
+    read('Donations', () => db.from('space_donations').select('id, amount_cents, platform_fee_cents, succeeded_at, refunded_at, disputed_at, stripe_payment_intent_id').not('succeeded_at', 'is', null).or(inWindow('succeeded_at')).limit(10000)),
     read('Tips', () => db.from('tips').select('id, amount_cents, platform_fee_cents, succeeded_at, refunded_at, stripe_payment_intent_id').not('succeeded_at', 'is', null).or(inWindow('succeeded_at')).limit(10000)),
     read('Domains', () => db.from('space_domain_purchases').select('id, space_id, domain, price_cents, paid_at, refunded_at, stripe_payment_intent_id').not('paid_at', 'is', null).or(inWindow('paid_at')).limit(5000)),
     read('Payment events', () => db.from('stripe_webhook_events').select('type, received_at').gte('received_at', ninetyAgo).in('type', [...FAILED_PAYMENT_TYPES, DISPUTE_TYPE]).limit(5000)),
@@ -310,7 +310,8 @@ async function readMoney(now: Date): Promise<MoneyView> {
   if (stripeRead) {
     for (const sub of stripeRead.subscriptions) {
       const status = str(sub.status)
-      if (status !== 'active' && status !== 'trialing' && status !== 'past_due' && status !== 'unpaid') continue
+      // `unpaid` is a plan Stripe gave up collecting: it has ended, so it is not income (ADR-2038).
+      if (status !== 'active' && status !== 'trialing' && status !== 'past_due') continue
       const owner = subscriptionOwner(sub)
       if (owner === 'space_membership') continue // a member paying a Space: the Space's money
       const meta = rec(sub.metadata)
@@ -457,8 +458,10 @@ async function readMoney(now: Date): Promise<MoneyView> {
     const at = str(r[atCol])
     if (!at) return
     addCard(at, amount)
-    if (Date.parse(at) >= sinceMs) addSale(label, amount, fee, !!str(r.refunded_at))
-    if (fee && fee > 0) entries.push({ id, at, kind: 'fees', cents: fee, method: 'card', refundedAt: str(r.refunded_at), label: `Fee on ${label.toLowerCase()}` })
+    // A bank holding the money in a chargeback has taken it back, until the sale wins.
+    const goneAt = str(r.refunded_at) ?? str(r.disputed_at)
+    if (Date.parse(at) >= sinceMs) addSale(label, amount, fee, !!goneAt)
+    if (fee && fee > 0) entries.push({ id, at, kind: 'fees', cents: fee, method: 'card', refundedAt: goneAt, label: `Fee on ${label.toLowerCase()}` })
   }
   for (const t of tickets ?? []) spaceSale(`ticket:${t.id}`, 'Tickets', t, 'succeeded_at')
   for (const d of donations ?? []) spaceSale(`donation:${d.id}`, 'Donations', d, 'succeeded_at')

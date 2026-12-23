@@ -1,0 +1,24 @@
+{
+  "id": "LIVE-4682",
+  "title": "An offer code asks before anyone joins a mailing list",
+  "lane": "live",
+  "priority": "P1",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "lib/crm/lead-capture.ts",
+    "ref": "Owner decision, 2026-12-22 (ADR-2039)."
+  },
+  "detail": "Scanning a Space's offer code counted as a yes to its marketing email, for a signed-in member straight away and for a visitor when they later signed up. The scan now stops once at /unlock/offer/<slug>, with an email field for a visitor and a separate box that starts empty. The offer opens whatever the answer. Only a tick makes the contact mailable, and only after the exact words, the page and the time are stored. An older cookie that promised mail is ignored, and nobody who unsubscribed is brought back. Two assertions in lib/crm/lead-capture.test.ts still state the old rule.",
+  "verify": {
+    "kind": "grep-present",
+    "pattern": "await saveOfferAnswer({",
+    "paths": [
+      "app/(capture)/unlock/offer/[slug]/actions.ts"
+    ],
+    "evidence": "Absent before. app/q/offer-ask.test.ts runs the resolver, the answer and the lead engine together.",
+    "checked": "2026-12-22"
+  },
+  "closed": "2026-12-22",
+  "wave": "W7"
+}

@@ -16,6 +16,7 @@ import {
 } from '@/lib/marketplace'
 import type { CommerceProduct } from '@/lib/commerce/types'
 import { resolveAddressDisplay } from '@/lib/listings/housing'
+import { coarseCoords } from '@/lib/listings-shared/coarse-coords'
 import type { HousingDetail, Listing } from '@/lib/listings/types'
 import type { ProductReviewInput } from '@/lib/jsonld'
 
@@ -54,6 +55,8 @@ export interface ListingDetailView {
   galleryImages: string[]
   /** The full money line for the info line under the hero (e.g. "$299, open to reasonable offers"). */
   priceLabel: string | null
+  /** What the price line says when the seller gave no price: Free, To lend, Looking for. */
+  priceFallback?: string
   /** The SHORT price for the hero badge (top-left corner), e.g. "$299" — parsed from priceLabel, or a
    *  plain word ("Free"). Null when there is no numeric price. */
   priceShort: string | null
@@ -152,11 +155,16 @@ export function listingDetailFromMarket(
       : { kind: 'none', label: '', href: '' }
 
   const precise = listing.pickup_precision === 'exact'
+  // The exact spot leaves the server only when the seller chose to show it.
+  const spot =
+    precise && listing.latitude != null && listing.longitude != null
+      ? { lat: listing.latitude, lng: listing.longitude }
+      : coarseCoords(listing.latitude, listing.longitude)
   const pickup: ListingPickup | null =
-    listing.latitude != null && listing.longitude != null
+    spot
       ? {
-          lat: listing.latitude,
-          lng: listing.longitude,
+          lat: spot.lat,
+          lng: spot.lng,
           areaLabel: place,
           precise,
           exactAddress: precise ? listing.pickup_address?.trim() || null : null,
@@ -173,6 +181,7 @@ export function listingDetailFromMarket(
     primaryImage: images[0] ?? null,
     galleryImages: images.slice(1),
     priceLabel: listing.price_note?.trim() || null,
+    priceFallback: listing.kind === 'offer' ? 'Ask for the price' : KIND_LABEL[listing.kind],
     priceShort: shortPrice(listing.price_note),
     terms: null,
     categoryLabel: listing.category?.trim() || KIND_LABEL[listing.kind] || listing.kind,

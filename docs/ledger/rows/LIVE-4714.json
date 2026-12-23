@@ -1,0 +1,24 @@
+{
+    "id": "LIVE-4714",
+    "title": "Maybe looked chosen on an event before the guest answered",
+    "lane": "live",
+    "priority": "P3",
+    "size": "S",
+    "status": "done",
+    "source": {
+        "file": "components/events/rsvp-controls.tsx",
+        "ref": "App walk-through on a full local database, 2026-12-22."
+    },
+    "detail": "The Maybe segment used the boxed choice style, so it alone had a filled background while unselected.",
+    "verify": {
+        "kind": "grep-absent",
+        "pattern": "choiceTileClasses\\(Boolean\\(isMaybe\\)",
+        "paths": [
+            "components/events/rsvp-controls.tsx"
+        ],
+        "evidence": "Preview, Dec 22: First light walk as Maya.",
+        "checked": "2026-12-22"
+    },
+    "closed": "2026-12-22",
+    "wave": "W7"
+}

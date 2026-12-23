@@ -16,8 +16,10 @@ import type {
   CalloutAnchor,
 } from './templates'
 import type { CircleSparkDraft } from '@/lib/ai/circle-spark'
+import { circleCapCeiling } from './caps'
 import { stampCircleSpaceId } from './store'
 import { ensureHostOnOwnership } from './remix'
+import { CircleCapacityError, createCircleDraftWithinCap, spaceCircleCap } from './capacity'
 
 // Untyped admin handle — the repo-wide service-role convention (ADR-246).
 // circle_profiles is now in the generated types; can move to the typed client
@@ -155,10 +157,6 @@ export async function getCircleDraft(circleId: string): Promise<CircleDraft | nu
   }
 }
 
-/** The member_cap ceiling the circles_cap_check constraint enforces for each type
- *  (supabase/migrations/20270346029700_retire_space_circle_column.sql). */
-const CIRCLE_CAP_BY_TYPE = { 'in-person': 50, online: 100 } as const
-
 /** What a failed draft write says to the host. The builder's catch and the Vera rail show it. */
 export const CIRCLE_DRAFT_SAVE_ERROR = "Couldn't save that change. Try again."
 
@@ -193,7 +191,7 @@ export async function saveCircleDraft(circleId: string, patch: CircleDraftPatch)
     if (error) throw new Error(CIRCLE_DRAFT_SAVE_ERROR)
     const current = (row ?? {}) as { type?: string | null; member_cap?: number | null }
     const resultingType = (circleUpdate.type as string | undefined) ?? (current.type === 'online' ? 'online' : 'in-person')
-    const ceiling = CIRCLE_CAP_BY_TYPE[resultingType as 'in-person' | 'online']
+    const ceiling = circleCapCeiling(resultingType)
     const requested = Number((circleUpdate.member_cap as number | undefined) ?? current.member_cap ?? 12)
     const cap = Math.min(ceiling, Math.max(2, Number.isFinite(requested) ? Math.round(requested) : 12))
     if ('memberCap' in patch || (current.member_cap ?? 0) > ceiling) circleUpdate.member_cap = cap
@@ -249,6 +247,11 @@ export async function createBlankCircleDraft(input: {
   /** The Space this Circle belongs to (ADR-842). Omitted = the root space, so every existing
    *  member-facing create flow behaves exactly as before. */
   spaceId?: string | null
+  /** A Space's Circle only: one key per press of Create, so a retry returns the first Circle. */
+  requestKey?: string | null
+  /** The caller's own count already found the Space full. Only a replay of an earlier request may
+   *  still answer; no new row is written by any path. */
+  spaceFull?: boolean
 }): Promise<{ circleId: string; slug: string }> {
   const admin = createAdminClient()
   const spark = input.spark
@@ -261,30 +264,57 @@ export async function createBlankCircleDraft(input: {
   // primary_pillar are newer than the generated DB types, so cast the payload
   // (ADR-246), exactly like remixTemplate. No origin_template_id (built fresh).
   const about = spark ? (spark.oneLiner || spark.identity || null) : null
-  const { data: circle, error } = await admin
-    .from('circles')
-    .insert({
-      name,
-      about,
-      type: 'in-person',
-      member_cap: capFromSize(spark?.sizeLabel),
-      status: 'draft',
-      slug,
-      host_id: input.profileId,
-      member_count: 0,
-      ...(spark?.primaryPillar ? { primary_pillar: spark.primaryPillar } : {}),
-      ...(spaceId ? { space_id: spaceId } : {}),
-    } as never)
-    .select('id')
-    .single()
-  if (error) throw new Error(error.message)
-  const circleId = String((circle as { id: string }).id)
+  const row = {
+    name,
+    about,
+    type: 'in-person',
+    member_cap: capFromSize(spark?.sizeLabel),
+    slug,
+    ...(spark?.primaryPillar ? { primary_pillar: spark.primaryPillar } : {}),
+  }
+
+  // A Circle made FOR a Space counts against that Space's Circles. When a cap applies, the count and
+  // the insert are one locked call (lib/circles/capacity.ts), so two people on the team cannot both
+  // take the last place, and the same request sent twice gets the first Circle back.
+  let circleId = ''
+  let replayed = false
+  const cap = input.spaceId ? await spaceCircleCap(input.spaceId) : null
+  if (input.spaceId && cap !== null) {
+    const locked = await createCircleDraftWithinCap(admin, {
+      spaceId: input.spaceId, hostId: input.profileId, cap, circle: row, requestKey: input.requestKey,
+    })
+    if (locked.status === 'over_cap') throw new CircleCapacityError()
+    if (locked.status === 'failed' || locked.status === 'slug_taken') throw new Error('Could not create this Circle. Try again.')
+    if (locked.status === 'created' || locked.status === 'replayed') {
+      circleId = locked.id
+      replayed = locked.status === 'replayed'
+    }
+    // not_installed: the earlier insert below, unchanged.
+  }
+  if (!circleId) {
+    if (input.spaceFull) throw new CircleCapacityError()
+    const { data: circle, error } = await admin
+      .from('circles')
+      .insert({
+        ...row,
+        status: 'draft',
+        host_id: input.profileId,
+        member_count: 0,
+        ...(spaceId ? { space_id: spaceId } : {}),
+      } as never)
+      .select('id')
+      .single()
+    if (error) throw new Error(error.message)
+    circleId = String((circle as { id: string }).id)
+  }
 
   // The rich content travels into the 1:1 profile. From the spark's fields when
   // given (the spark's meetup/gathering/thread/format are plain strings; reshape
   // the two rhythm beats into { text }), else empty defaults. circle_profiles is
   // a net-new table, absent from the generated types (untyped handle, ADR-246).
-  await db().from('circle_profiles').insert({
+  // On a retry of the same request this never overwrites: it repairs a missing profile and
+  // leaves one the team has edited since exactly as it is.
+  const profile = {
     circle_id: circleId,
     pillars_inside: spark?.pillarsInside ?? {},
     meetup: spark?.meetup ? { text: spark.meetup } : { text: '' },
@@ -296,7 +326,14 @@ export async function createBlankCircleDraft(input: {
     recommended_journey_pillar: null,
     remix_options: spark?.remixOptions ?? [],
     editor_notes: [],
-  })
+  }
+  if (replayed) await db().from('circle_profiles').upsert(profile, { onConflict: 'circle_id', ignoreDuplicates: true })
+  else await db().from('circle_profiles').insert(profile)
+  if (replayed) {
+    const { data: first } = await admin.from('circles').select('slug').eq('id', circleId).maybeSingle()
+    const firstSlug = (first as { slug?: string } | null)?.slug
+    if (firstSlug) return { circleId, slug: firstSlug }
+  }
 
   // The caller is a member of their own draft, as host.
   await admin

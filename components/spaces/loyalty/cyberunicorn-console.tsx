@@ -8,12 +8,16 @@ import { Input } from '@/components/ui/field'
 import { Select } from '@/components/ui/select'
 import { isError } from '@/lib/action-result'
 import {
+  type UnfinishedCardRow,
+  abandonUnfinishedCard,
   cancelConsoleCard,
   finishConsoleCard,
   provisionConsoleScanner,
   readConsoleScanner,
+  resumeUnfinishedCard,
   retireConsoleScanner,
   startConsoleCard,
+  unfinishedConsoleCards,
 } from '@/lib/devices/actions'
 import { dismissBadgeRequest, lookupConsoleSpace } from '@/lib/devices/badge-actions'
 import { CARD_OVERRIDE_PREFIX } from '@/lib/devices/card-override'
@@ -29,6 +33,8 @@ import type { FirmwareRelease } from '@/lib/devices/firmware'
 import { RpcClient, DeviceError } from '@/lib/device/client'
 import { openWebSerial, pickConsolePort, pickPort, rememberedConsolePorts, rememberedPort, usbDeviceOf, webSerialAvailable, type SerialPortLike, type UsbDevice } from '@/lib/device/web-serial'
 import { forwardScan, scanReasonText, type RelayAnswer } from '@/lib/device/cable-scan'
+import { cardAfterWrite, checkWritten } from '@/lib/device/tag-write'
+import { usbRefusal } from '@/lib/device/browser-support'
 import { ScreenMirror, SCREEN_H, SCREEN_W } from '@/lib/device/screen-mirror'
 import { openRelayTransport } from '@/lib/device/relay-transport'
 import { flashApp } from '@/lib/device/flasher'
@@ -336,9 +342,23 @@ function tagProblem(e: unknown): string {
   }
 }
 
+/** A tag whose read-back is not the link that was sent, and a write the board did not read back. */
+const MISMATCH = 'The board read the tag back and it does not hold the link that was sent. Nothing was recorded. Hold the tag still on the reader and write it again.'
+const NO_READ_BACK = 'The board did not read the tag back. Use Read the tag back to check it before it goes up.'
+
 /** Errors where the card may or may not have been written: keep the mint rather than kill a real card. */
 function outcomeUnknown(e: unknown): boolean {
   return e instanceof DeviceError && (e.code === 'disconnected' || (e.code === 'timeout' && !/no card/i.test(e.detail)))
+}
+
+/** The question the console asks before it writes to a chip. Nothing is minted or sent until the yes. */
+type WriteAsk = { title: string; body: string; yes: string; run: () => void }
+/** A card minted for a write that did not end cleanly (cable pulled, no reply, or a read-back that was
+ *  another link). Its link may be on a chip, so it is not deleted: the next write for the same member
+ *  and scope writes this same card again. It lives in this page only; a reload forgets it. */
+type PendingCard = { key: string; cardId: string; spaceId: string | null; url: string; memberName: string; printed: string; overridden: string[] }
+function cardKey(kind: 'member' | 'space', spaceId: string | null, handle: string): string {
+  return `${kind}:${spaceId ?? ''}:${handle.trim().replace(/^@/, '').toLowerCase()}`
 }
 
 type Target = { spaceId: string; spaceName: string }
@@ -361,7 +381,9 @@ type LogLine = { dir: string; text: string }
 /** A tag just written, waiting for its phone tap. `since` is when the write started. A Space's door
  *  placard carries its check-in `nodeId`; a page tag carries its `/q/` code instead, and `spaceName`
  *  then names the page it opens. */
-type Placard = { nodeId: string | null; codeId: string | null; since: string; label: string; chip: string; spaceName: string }
+type Placard = { nodeId: string | null; codeId: string | null; since: string; label: string; chip: string; spaceName: string; url: string }
+/** How the phone test stands: still waiting, or stopped after VERIFY_MAX_MS with no tap. */
+type VerifyEnd = null | 'timeout'
 /** What a placard-mode tag opens: the chosen Space's door check-in, or any page. */
 type TagFor = 'checkin' | 'page'
 /** Which card the Cards job writes (LIVE-1282): a Frequency-wide member card (Crew only, checks in at
@@ -408,6 +430,12 @@ export function CyberUnicornConsole({
     () => webSerialAvailable(),
     () => true,
   )
+  // Only for the words an unsupported browser reads; `supported` above decides what is offered.
+  const userAgent = useSyncExternalStore(
+    () => () => undefined,
+    () => navigator.userAgent,
+    () => '',
+  )
   const clientRef = useRef<RpcClient | null>(null)
   const [client, setClient] = useState<RpcClient | null>(null)
   const [phase, setPhase] = useState<Phase>('idle')
@@ -435,6 +463,35 @@ export function CyberUnicornConsole({
   const [problem, setProblem] = useState<string | null>(null)
   // A card refusal staff may override (STAFF-CARD-OVERRIDE): the reason, shown with "Write it anyway".
   const [overrideAsk, setOverrideAsk] = useState<string | null>(null)
+  const [ask, setAsk] = useState<WriteAsk | null>(null)
+  const pendingCard = useRef<PendingCard | null>(null)
+  // Who the kept card is for, as state, so the page can say so and ask before it is left: a reload
+  // forgets the kept card's link (only its hash is stored), and the next write would be a second card.
+  const [unfinishedFor, setUnfinishedFor] = useState<string | null>(null)
+  // Cards this staffer started and never locked to a chip, read from the server: what is left after a
+  // reload or in another tab. Each can be finished (the same card, a new link) or abandoned. No link is
+  // kept in the browser; the server holds only its hash.
+  const [leftovers, setLeftovers] = useState<UnfinishedCardRow[]>([])
+  const [leftoverBusy, setLeftoverBusy] = useState<string | null>(null)
+  const loadLeftovers = useCallback(async () => {
+    try {
+      const out = await unfinishedConsoleCards()
+      if (!isError(out)) setLeftovers(out.data.cards)
+    } catch {
+      /* the list is a convenience; the write buttons do not depend on it */
+    }
+  }, [])
+  useEffect(() => {
+    let live = true
+    unfinishedConsoleCards()
+      .then((out) => {
+        if (live && !isError(out)) setLeftovers(out.data.cards)
+      })
+      .catch(() => {})
+    return () => {
+      live = false
+    }
+  }, [])
   const [done, setDone] = useState<Done | null>(null)
   const [tapStarted, setTapStarted] = useState<number | null>(null)
   const [now, setNow] = useState(0)
@@ -466,6 +523,13 @@ export function CyberUnicornConsole({
   const [notice, setNotice] = useState<string | null>(null)
   const [placardLabel, setPlacardLabel] = useState('')
   const [placard, setPlacard] = useState<Placard | null>(null)
+  // The phone test (the saved link check): whether it stopped, what went wrong asking, a board read-back
+  // of the tag against the link that was saved, and a counter that starts the wait again.
+  const [verifyEnd, setVerifyEnd] = useState<VerifyEnd>(null)
+  const [verifyNote, setVerifyNote] = useState<string | null>(null)
+  const [readBack, setReadBack] = useState(false)
+  const [verifyRun, setVerifyRun] = useState(0)
+  const verifying = useRef(false)
   const [tagFor, setTagFor] = useState<TagFor>('checkin')
   const [cardKind, setCardKind] = useState<CardKind>('member')
   const [pageQuery, setPageQuery] = useState('')
@@ -510,12 +574,14 @@ export function CyberUnicornConsole({
   const flashing = flash?.stage === 'download' || flash?.stage === 'write'
 
   // Leaving mid-install leaves the board without a working OS until an install finishes, so ask first.
+  // The same for a card whose write did not finish: only this page can write that same card again.
+  const holdPage = flashing || unfinishedFor !== null
   useEffect(() => {
-    if (!flashing) return
+    if (!holdPage) return
     const hold = (e: BeforeUnloadEvent) => e.preventDefault()
     window.addEventListener('beforeunload', hold)
     return () => window.removeEventListener('beforeunload', hold)
-  }, [flashing])
+  }, [holdPage])
 
   // The countdown under "TAP THE CARD", and the boot bar while the board restarts.
   useEffect(() => {
@@ -532,6 +598,7 @@ export function CyberUnicornConsole({
     clientRef.current = null
     setClient(null)
     setPhase('idle')
+    setAsk(null)
     setStatus(null)
     setHat(null)
     setTapStarted(null)
@@ -587,19 +654,40 @@ export function CyberUnicornConsole({
 
   // "Tap it with your phone": ask every few seconds whether a check-in landed on the Space's door link
   // since the write started. The first one is the phone test passing.
+  // The wait ends three ways: a tap lands, the person skips it, or five minutes pass (the screen then says
+  // so and offers to keep waiting). A poll the server refuses, or one that never reaches it, is said on
+  // the screen while the next one is still tried, so a lost connection is not read as "no tap yet".
   useEffect(() => {
-    if (phase !== 'verify' || !placard) return
+    verifying.current = phase === 'verify' && placard !== null
+  }, [phase, placard])
+  useEffect(() => {
+    if (phase !== 'verify' || !placard || verifyEnd) return
     let live = true
     const started = Date.now()
+    /** True when the poll answered without a problem. Says what went wrong otherwise. */
+    const asked = (out: { error: string } | { data: unknown }): boolean => {
+      if (!live) return false
+      if (isError(out)) {
+        setVerifyNote(`Could not check for the tap: ${out.error} Still trying.`)
+        return false
+      }
+      setVerifyNote(null)
+      return true
+    }
+    const unreachable = () => {
+      if (live) setVerifyNote('Could not reach Frequency to check for the tap. Check this computer’s connection. Still trying.')
+    }
     const id = setInterval(() => {
       if (Date.now() - started > VERIFY_MAX_MS) {
         clearInterval(id)
+        setVerifyNote(null)
+        setVerifyEnd('timeout')
         return
       }
       if (!placard.nodeId) {
         if (!placard.codeId) return
         void checkTagScan(placard.codeId, placard.since).then((out) => {
-          if (!live || isError(out) || !out.data) return
+          if (!asked(out) || isError(out) || !out.data) return
           clearInterval(id)
           setDone({
             title: 'IT WORKS',
@@ -611,11 +699,11 @@ export function CyberUnicornConsole({
             note: `A phone just opened ${placard.spaceName} from the tag. Every tap counts in that page's scan activity, apart from its printed QR.`,
           })
           setPhase('done')
-        })
+        }, unreachable)
         return
       }
       void checkPlacardTap(placard.nodeId, placard.since).then((out) => {
-        if (!live || isError(out) || !out.data) return
+        if (!asked(out) || isError(out) || !out.data) return
         clearInterval(id)
         const hit = out.data
         setDone({
@@ -629,13 +717,13 @@ export function CyberUnicornConsole({
           note: `${hit.name} just checked in at ${placard.spaceName} from the placard. Every member who taps it gets the same check-in and a stamp on their Regulars card.`,
         })
         setPhase('done')
-      })
+      }, unreachable)
     }, VERIFY_POLL_MS)
     return () => {
       live = false
       clearInterval(id)
     }
-  }, [phase, placard])
+  }, [phase, placard, verifyEnd, verifyRun])
 
   function logLine(l: LogLine) {
     setLog((prev) => [...prev.slice(-149), `${l.dir === 'out' ? '>' : l.dir === 'in' ? '<' : '#'} ${l.text}`])
@@ -706,11 +794,14 @@ export function CyberUnicornConsole({
         clientRef.current = null
         setClient(null)
         setPhase('idle')
+        setAsk(null)
         setStatus(null)
         setHat(null)
         setTapStarted(null)
         setMirror(false)
-        setProblem(flipper ? `${reason} Open Apps, NFC, Frequency on the Flipper and connect again.` : `${reason} Plug the CyberUnicorn back in and connect.`)
+        // The phone test needs no board: a tag that was already written and saved stays written and saved.
+        const saved = verifying.current ? ' The tag was written and saved before the cable came out. It still works: tap it with a phone to test it.' : ''
+        setProblem((flipper ? `${reason} Open Apps, NFC, Frequency on the Flipper and connect again.` : `${reason} Plug the CyberUnicorn back in and connect.`) + saved)
       })
 
       // Opening the port reboots the board (measured: the CH340 driver on macOS pulses EN however the page
@@ -1109,6 +1200,18 @@ export function CyberUnicornConsole({
 
   // THE PLACARD: get the Space's signed door link, write it to the sticker, list it, then wait for a
   // phone to tap it. A failed write leaves nothing behind: the link is the Space's, not minted per tag.
+  /** Ask before a tag write: the Space's door placard, or a page tag. */
+  function askTag() {
+    if (tagFor === 'page' ? !pageTarget : !target) return
+    setProblem(null)
+    setAsk({
+      title: tagFor === 'page' ? `Write the link for ${pageTarget!.label} to the tag?` : `Write ${target!.spaceName}’s check-in link to the tag?`,
+      body: 'Whatever the tag holds now is replaced. Use a blank NTAG sticker, or one you mean to overwrite.',
+      yes: 'Write tag',
+      run: () => void (tagFor === 'page' ? writePageTag() : writePlacard()),
+    })
+  }
+
   async function writePlacard() {
     const c = clientRef.current
     if (!c || !target) return
@@ -1126,11 +1229,12 @@ export function CyberUnicornConsole({
       return
     }
     // A minute of slack under the browser clock, so a server a little behind still counts the tap.
-    const since = new Date(Date.now() - 60000).toISOString()
+    const since = new Date(wallClock() - 60000).toISOString()
     setPhase('tap')
-    setTapStarted(Date.now())
-    setNow(Date.now())
+    setTapStarted(wallClock())
+    setNow(wallClock())
     let tag: TagWritten
+    let sent = link.data.url
     const write = (url: string) =>
       c.call<TagWritten>(
         'frequency.write_tag',
@@ -1139,12 +1243,13 @@ export function CyberUnicornConsole({
       )
     try {
       try {
-        tag = await write(link.data.url)
+        tag = await write(sent)
       } catch (e) {
         // CyberUnicorn OS 0.1.0 refuses `m=` on a /n/ link before it waits for a tag. Write the bare
         // signed link instead: the check-in is the same, only Scan stats miss the "placard" tag.
         if (!(e instanceof DeviceError) || !/\?m= is for/.test(e.message)) throw e
-        tag = await write(link.data.url.replace(/[?&]m=nfc$/, ''))
+        sent = sent.replace(/[?&]m=nfc$/, '')
+        tag = await write(sent)
       }
     } catch (e) {
       setTapStarted(null)
@@ -1153,10 +1258,18 @@ export function CyberUnicornConsole({
       return
     }
     setTapStarted(null)
+    // The board read the tag back: only the link that was sent counts as written.
+    const check = checkWritten(sent, tag)
+    if (check === 'mismatch') {
+      setProblem(MISMATCH)
+      setPhase('ready')
+      return
+    }
     const listed = await finishSpaceTag(spaceId, link.data.nodeId, tag.uid ?? null, tag.type ?? null, label)
     if (isError(listed)) setNotice(listed.error)
-    setPlacard({ nodeId: link.data.nodeId, codeId: null, since, label: label || 'Check-in placard', chip: chipText(tag), spaceName })
-    setPhase('verify')
+    else if (check === 'unverified') setNotice(NO_READ_BACK)
+    setPlacard({ nodeId: link.data.nodeId, codeId: null, since, label: label || 'Check-in placard', chip: chipText(tag), spaceName, url: sent })
+    startVerify()
     void loadTags(spaceId)
   }
 
@@ -1195,10 +1308,10 @@ export function CyberUnicornConsole({
       setPhase('ready')
       return
     }
-    const since = new Date(Date.now() - 60000).toISOString()
+    const since = new Date(wallClock() - 60000).toISOString()
     setPhase('tap')
-    setTapStarted(Date.now())
-    setNow(Date.now())
+    setTapStarted(wallClock())
+    setNow(wallClock())
     let tag: TagWritten
     try {
       tag = await c.call<TagWritten>(
@@ -1213,8 +1326,64 @@ export function CyberUnicornConsole({
       return
     }
     setTapStarted(null)
-    setPlacard({ nodeId: null, codeId: link.data.codeId, since, label: label || 'Tag', chip: chipText(tag), spaceName: pageTarget.label })
+    const check = checkWritten(link.data.url, tag)
+    if (check === 'mismatch') {
+      setProblem(MISMATCH)
+      setPhase('ready')
+      return
+    }
+    if (check === 'unverified') setNotice(NO_READ_BACK)
+    setPlacard({ nodeId: null, codeId: link.data.codeId, since, label: label || 'Tag', chip: chipText(tag), spaceName: pageTarget.label, url: link.data.url })
+    startVerify()
+  }
+
+  /** Open the phone test for the tag just written, from a clean start. */
+  function startVerify() {
+    setVerifyEnd(null)
+    setVerifyNote(null)
+    setReadBack(false)
     setPhase('verify')
+  }
+
+  /** Five minutes passed with no tap: wait again. */
+  function keepWaiting() {
+    setVerifyEnd(null)
+    setVerifyNote(null)
+    setVerifyRun((n) => n + 1)
+  }
+
+  /**
+   * The saved link check on the board itself: read the tag on the reader and compare it with the link
+   * that was written and saved for it. A match is said on the phone test screen; anything else is a
+   * problem line. It writes nothing, lists nothing, and comes back to the phone test either way.
+   */
+  async function readTagBack() {
+    const c = clientRef.current
+    if (!c || !placard) return
+    setProblem(null)
+    setReadBack(false)
+    setPhase('checking')
+    setTapStarted(Date.now())
+    setNow(Date.now())
+    try {
+      const tag = await c.call<TagRead>('frequency.read_tag', { timeout_ms: TAP_MS }, { timeoutMs: TAP_REPLY_MS })
+      const check = checkWritten(placard.url, { uri: tag.uri })
+      if (check === 'verified') setReadBack(true)
+      else
+        setProblem(
+          check === 'mismatch'
+            ? 'That tag does not hold the saved link. If it is the tag you just wrote, write it again. If it is another tag, put the right one on the reader.'
+            : 'That tag is blank. If it is the tag you just wrote, the write did not take: write it again.',
+        )
+    } catch (e) {
+      setProblem(tagProblem(e))
+    }
+    setTapStarted(null)
+    // Unplugged mid-read: the close handler already put the page back to the start.
+    if (clientRef.current) {
+      setVerifyEnd(null)
+      setPhase('verify')
+    }
   }
 
   function skipVerify() {
@@ -1233,45 +1402,149 @@ export function CyberUnicornConsole({
     setPhase('done')
   }
 
-  async function program(override = false) {
+  /** Ask before a card write. A card left over from an interrupted write for this member is finished,
+   *  not replaced by a new one. */
+  function askProgram() {
+    if (!handle.trim() || (cardKind === 'space' && !target)) return
+    const who = handle.trim()
+    const again = pendingCard.current?.key === cardKey(cardKind, cardKind === 'space' ? target!.spaceId : null, handle)
+    setProblem(null)
+    setOverrideAsk(null)
+    setAsk({
+      title: again ? `Finish the card for ${who}?` : `Write a ${cardKind === 'space' ? 'Space card' : 'member card'} for ${who}?`,
+      body: again
+        ? 'The last write did not finish, so this writes the same card again. Whatever the card on the reader holds now is replaced.'
+        : 'Whatever the card holds now is replaced. Use a blank NTAG card, or one you mean to overwrite.',
+      yes: 'Write card',
+      run: () => void program(),
+    })
+  }
+
+  /** Ask before finishing a card from the unfinished list (after a reload, or started in another tab). */
+  function askFinishLeftover(row: UnfinishedCardRow) {
+    const who = row.memberHandle ? `@${row.memberHandle}` : row.memberName
+    setProblem(null)
+    setOverrideAsk(null)
+    setAsk({
+      title: `Finish the card for ${who}?`,
+      body: 'This writes the same card again with a new link. Put the card you started on the reader: whatever it holds now is replaced, and a card written with the link from before stops working.',
+      yes: 'Write card',
+      run: () => void program(false, row),
+    })
+  }
+
+  /** Abandon a card from the unfinished list: it is deleted on the server. */
+  async function abandonLeftover(row: UnfinishedCardRow) {
+    setProblem(null)
+    setLeftoverBusy(row.cardId)
+    const out = await abandonUnfinishedCard(row.spaceId, row.cardId)
+    setLeftoverBusy(null)
+    if (isError(out)) setProblem(out.error)
+    else {
+      if (pendingCard.current?.cardId === row.cardId) {
+        pendingCard.current = null
+        setUnfinishedFor(null)
+      }
+      setNotice(`The unfinished card for ${row.memberHandle ? `@${row.memberHandle}` : row.memberName} is abandoned. If it was written to a card, that card no longer works.`)
+    }
+    await loadLeftovers()
+  }
+
+  /** Write a card. `leftover` finishes a card from the unfinished list instead of making a new one. */
+  async function program(override = false, leftover: UnfinishedCardRow | null = null) {
     const c = clientRef.current
-    if (!c || (cardKind === 'space' && !target)) return
-    const kind = cardKind
-    const spaceName = target?.spaceName ?? null
+    if (!c || (!leftover && cardKind === 'space' && !target)) return
+    const kind = leftover ? (leftover.spaceId ? 'space' : 'member') : cardKind
+    const spaceName = leftover ? leftover.spaceName : (target?.spaceName ?? null)
+    const who = leftover ? (leftover.memberHandle ? `@${leftover.memberHandle}` : leftover.memberName) : handle.trim()
+    const tagName = leftover ? (leftover.memberHandle ?? 'card') : handle.replace(/^@/, '')
     setProblem(null)
     setOverrideAsk(null)
     setDone(null)
-    setPhase('minting')
-    const minted = await startConsoleCard(kind, kind === 'space' ? (target?.spaceId ?? null) : null, handle, override)
-    if (isError(minted)) {
-      if (minted.error.startsWith(CARD_OVERRIDE_PREFIX)) setOverrideAsk(minted.error.slice(CARD_OVERRIDE_PREFIX.length))
-      else setProblem(minted.error)
-      setPhase('ready')
-      return
+    setNotice(null)
+    const key = leftover
+      ? cardKey(kind, leftover.spaceId, leftover.memberHandle ?? leftover.cardId)
+      : cardKey(kind, kind === 'space' ? (target?.spaceId ?? null) : null, handle)
+    let held = !leftover && pendingCard.current?.key === key ? pendingCard.current : null
+    // An earlier attempt with this same card may have reached a chip. Always so for a leftover card.
+    const uncertainBefore = held !== null || leftover !== null
+    if (leftover) {
+      setPhase('minting')
+      const again = await resumeUnfinishedCard(leftover.spaceId, leftover.cardId)
+      if (isError(again)) {
+        setProblem(again.error)
+        setPhase('ready')
+        void loadLeftovers()
+        return
+      }
+      held = { key, ...again.data }
+      // The link from before is dead now, so a card this page kept for the same row is this one.
+      pendingCard.current = held
+      setUnfinishedFor(who)
+    } else if (!held) {
+      setPhase('minting')
+      const minted = await startConsoleCard(kind, kind === 'space' ? (target?.spaceId ?? null) : null, handle, override)
+      if (isError(minted)) {
+        if (minted.error.startsWith(CARD_OVERRIDE_PREFIX)) setOverrideAsk(minted.error.slice(CARD_OVERRIDE_PREFIX.length))
+        else setProblem(minted.error)
+        setPhase('ready')
+        // The refusal may be "you already started this card": show it in the unfinished list.
+        void loadLeftovers()
+        return
+      }
+      held = { key, ...minted.data }
     }
-    const { cardId, spaceId, url, memberName, printed, overridden } = minted.data
+    if (!held) return
+    const { cardId, spaceId, url, memberName, printed, overridden } = held
     setCardFor(memberName)
     setPhase('tap')
-    setTapStarted(Date.now())
-    setNow(Date.now())
+    setTapStarted(wallClock())
+    setNow(wallClock())
     let tag: TagWritten
     try {
       tag = await c.call<TagWritten>(
         'frequency.write_tag',
-        { url, label: `member ${handle.replace(/^@/, '')}`, timeout_ms: TAP_MS },
+        { url, label: `member ${tagName}`, timeout_ms: TAP_MS },
         { timeoutMs: TAP_REPLY_MS },
       )
     } catch (e) {
       setTapStarted(null)
-      // A definite failure means nothing is on the card, so the mint goes. An unknown outcome keeps it:
-      // the card may be good, and its first tap at the counter binds the chip.
-      if (!outcomeUnknown(e)) await cancelConsoleCard(spaceId, cardId)
-      setProblem(tagProblem(e))
+      // A definite failure on a first attempt means nothing is on any card, so the mint goes. An unknown
+      // outcome keeps it, now or on an earlier attempt: the card may be good, and writing it again (or its
+      // first tap at the counter) finishes it.
+      if (cardAfterWrite({ end: outcomeUnknown(e) ? 'unknown' : 'failed' }, uncertainBefore) === 'discard') {
+        await cancelConsoleCard(spaceId, cardId, url)
+        if (pendingCard.current?.cardId === cardId) {
+          pendingCard.current = null
+          setUnfinishedFor(null)
+        }
+        setProblem(tagProblem(e))
+      } else {
+        pendingCard.current = held
+        setUnfinishedFor(who)
+        setProblem(`${tagProblem(e)} The card for ${who} may or may not be written. Program it again to finish the same card.`)
+      }
       if (clientRef.current) setPhase('ready')
+      void loadLeftovers()
       return
     }
     setTapStarted(null)
-    const bound = await finishConsoleCard(spaceId, cardId, tag.uid)
+    // The board read the card back. A chip that holds another link is never locked to this card.
+    const check = checkWritten(url, tag)
+    if (cardAfterWrite({ end: 'answered', check }, uncertainBefore) === 'keep') {
+      pendingCard.current = held
+      setUnfinishedFor(who)
+      setProblem('The board read the card back and it does not hold this member’s link. Nothing was locked to the chip. Hold the card still on the reader and program it again.')
+      setPhase('ready')
+      void loadLeftovers()
+      return
+    }
+    if (pendingCard.current?.cardId === cardId) {
+      pendingCard.current = null
+      setUnfinishedFor(null)
+    }
+    const bound = await finishConsoleCard(spaceId, cardId, tag.uid, url)
+    void loadLeftovers()
     setDone({
       title: 'NAILED IT',
       lines: [
@@ -1279,6 +1552,7 @@ export function CyberUnicornConsole({
         { label: 'Card', value: printed, tone: 'ok' },
         { label: kind === 'space' ? 'Opens' : 'Works at', value: kind === 'space' ? (spaceName ?? 'This Space') : 'Every Space' },
         { label: 'Chip', value: chipText(tag) },
+        { label: 'Read back', value: check === 'verified' ? 'Matches the link' : 'Not confirmed by the board', tone: check === 'verified' ? ('ok' as const) : ('attention' as const) },
         { label: 'Link', value: tag.written ?? url.replace(/^https?:\/\//, '').replace(/\/c\/.*/, '/c/...'), tone: 'secondary' },
         ...(overridden.length ? [{ label: 'Override', value: 'Staff override, logged', tone: 'secondary' as const }] : []),
       ],
@@ -1340,7 +1614,8 @@ export function CyberUnicornConsole({
   const remaining = tapStarted === null ? 0 : Math.max(0, 1 - (now - tapStarted) / TAP_MS)
   // The Flipper has no screen feed: its own screen says what it is doing.
   const canMirror = client?.canMirror === true && !flipper
-  const showModes = phase === 'idle' || phase === 'ready'
+  const asking = phase === 'ready' && ask !== null
+  const showModes = (phase === 'idle' || phase === 'ready') && !asking
 
 
   function selectMode(next: Mode) {
@@ -1367,7 +1642,7 @@ export function CyberUnicornConsole({
   const installed = link === 'usb' ? status?.version : undefined
   const firmwareScreen = !supported ? (
     <Screen icon="rfid" title="USE CHROME OR EDGE">
-      <p>Updating the CyberUnicorn needs a USB port. Open this page in Chrome or Edge on a computer.</p>
+      <p>Updating the CyberUnicorn needs a USB port. {usbRefusal(userAgent)}</p>
     </Screen>
   ) : flashing && flash ? (
     <Screen icon="frequency" title="UPDATING THE UNICORN" big>
@@ -1683,7 +1958,8 @@ export function CyberUnicornConsole({
           remoteList
         ) : !supported && link === 'usb' ? (
           <Screen icon="rfid" title="USE CHROME OR EDGE">
-            <p>This browser cannot open a USB port. Open this page in Chrome or Edge on a computer.</p>
+            <p>{usbRefusal(userAgent)}</p>
+            <p className="text-[var(--cu-muted)]">The Wi-Fi remote still works in this browser. It cannot write a tag or a card.</p>
           </Screen>
         ) : phase === 'idle' ? (
           <Screen icon="rfid" title="PLUG IN THE UNICORN">
@@ -1719,24 +1995,51 @@ export function CyberUnicornConsole({
                     : `This card is for ${cardFor ?? 'this member'}. Hold it flat ${readerSpot} and keep it still ${readerDone}.`
                   : phase === 'scanning'
                     ? 'Hold a member card on the reader to check them in.'
-                    : 'Hold any card or tag on the reader to see what it holds.'}
+                    : placard
+                      ? 'Hold the tag you just wrote on the reader. The board reads it and the page checks it against the saved link.'
+                      : 'Hold any card or tag on the reader to see what it holds.'}
             </p>
             {phase !== 'minting' && <RainbowBar value={remaining} label="Time left to tap" />}
           </Screen>
+        ) : asking && ask ? (
+          <WriteQuestion
+            ask={ask}
+            onYes={() => {
+              setAsk(null)
+              ask.run()
+            }}
+            onNo={() => setAsk(null)}
+          />
         ) : phase === 'verify' && placard ? (
-          <Screen icon="frequency" title="NOW TAP IT WITH A PHONE" big>
-            <p>
-              {placard.nodeId
-                ? `The placard is written. Tap it with a phone that is signed in to Frequency. The check-in for ${placard.spaceName} opens, and it shows up here the moment it lands.`
-                : `The tag is written. Tap it with any phone. ${placard.spaceName} opens, and the tap shows up here the moment it lands.`}
-            </p>
-            <WaitingBar />
+          <Screen icon="frequency" title={verifyEnd === 'timeout' ? 'NO TAP YET' : 'NOW TAP IT WITH A PHONE'} big>
+            {verifyEnd === 'timeout' ? (
+              <p>
+                No phone tap landed in 5 minutes. The {placard.nodeId ? 'placard' : 'tag'} is written and saved either way.{' '}
+                {placard.nodeId ? 'A phone that already checked in here today does not count again, so try another phone, or ' : 'Try again, or '}
+                read the tag back on the board to check what it holds.
+              </p>
+            ) : (
+              <p>
+                {placard.nodeId
+                  ? `The placard is written. Tap it with a phone that is signed in to Frequency. The check-in for ${placard.spaceName} opens, and it shows up here the moment it lands.`
+                  : `The tag is written. Tap it with any phone. ${placard.spaceName} opens, and the tap shows up here the moment it lands.`}
+              </p>
+            )}
+            {verifyEnd !== 'timeout' && <WaitingBar />}
             <dl className="space-y-1">
               <Row label={placard.nodeId ? 'Placard' : 'Tag'} value={placard.label} tone="secondary" />
               <Row label="Chip" value={placard.chip} />
+              {readBack && <Row label="Read back" value="Matches the saved link" tone="ok" />}
             </dl>
-            {placard.nodeId && <p className="text-[var(--cu-dim)]">A phone that already checked in here today will not count again until tomorrow.</p>}
+            {verifyNote && <p className="text-[var(--cu-attention)]">{verifyNote}</p>}
+            {placard.nodeId && verifyEnd !== 'timeout' && <p className="text-[var(--cu-dim)]">A phone that already checked in here today will not count again until tomorrow.</p>}
             <div className="flex flex-wrap gap-3">
+              {verifyEnd === 'timeout' && <CuButton onClick={keepWaiting}>Keep waiting</CuButton>}
+              {link === 'usb' && readerOk && (
+                <CuButton tone="secondary" onClick={() => void readTagBack()}>
+                  Read the tag back
+                </CuButton>
+              )}
               <CuButton tone="secondary" onClick={skipVerify}>
                 Skip the phone test
               </CuButton>
@@ -1765,6 +2068,43 @@ export function CyberUnicornConsole({
         ) : null}
 
         {notice && !problem && <p className="border border-[var(--cu-ok)] px-3 py-2 text-[var(--cu-ok)]">{notice}</p>}
+
+        {unfinishedFor && (
+          <p className="border border-[var(--cu-attention)] px-3 py-2 text-[var(--cu-attention)]">
+            The card for {unfinishedFor} is not finished. Program it again before you reload or leave this page. After a reload it is listed under Unfinished cards, where you can finish it with a new link or abandon it.
+          </p>
+        )}
+
+        {leftovers.length > 0 && (phase === 'idle' || phase === 'ready') && !asking && (
+          <section aria-label="Unfinished cards" className="space-y-2 border border-[var(--cu-attention)] px-3 py-2">
+            <h3 className="font-[family-name:var(--cu-font-display)] text-[length:var(--cu-type-1)] uppercase text-[var(--cu-attention)]">Unfinished cards</h3>
+            <p className="text-[var(--cu-muted)]">
+              You started {leftovers.length === 1 ? 'this card' : 'these cards'} and no chip was locked to {leftovers.length === 1 ? 'it' : 'them'}. Finish writes the same card again with a new link. Abandon deletes it. A new
+              card for the same member waits until you choose.
+            </p>
+            <ul className="divide-y divide-[var(--cu-panel)]">
+              {leftovers.map((row) => (
+                <li key={row.cardId} className="flex flex-wrap items-center justify-between gap-2 py-2">
+                  <span>
+                    <span className="text-[var(--cu-text)]">{row.memberHandle ? `@${row.memberHandle}` : row.memberName}</span>{' '}
+                    <span className="text-[var(--cu-muted)]">
+                      {row.spaceId ? `Space card, ${row.spaceName ?? 'a Space'}` : 'Member card'} · {row.printed}
+                    </span>
+                  </span>
+                  <span className="flex flex-wrap gap-2">
+                    <CuButton onClick={() => askFinishLeftover(row)} disabled={!ready || link === 'wifi' || !readerOk || leftoverBusy !== null}>
+                      Finish
+                    </CuButton>
+                    <CuButton tone="secondary" onClick={() => void abandonLeftover(row)} disabled={leftoverBusy !== null}>
+                      {leftoverBusy === row.cardId ? 'Abandoning' : 'Abandon'}
+                    </CuButton>
+                  </span>
+                </li>
+              ))}
+            </ul>
+            {(!ready || link === 'wifi' || !readerOk) && <p className="text-[var(--cu-muted)]">To finish a card, connect the CyberUnicorn over USB with its reader on. Abandon works without it.</p>}
+          </section>
+        )}
 
         {problem && (
           <p role="alert" className="border border-[var(--cu-attention)] px-3 py-2 text-[var(--cu-attention)]">
@@ -1866,9 +2206,7 @@ export function CyberUnicornConsole({
                 onSubmit={(e) => {
                   e.preventDefault()
                   if (!ready || !readerOk) return
-                  if (tagFor === 'page') {
-                    if (pageTarget) void writePageTag()
-                  } else if (target) void writePlacard()
+                  askTag()
                 }}
               >
                 <label className="flex-1 space-y-1">
@@ -1912,7 +2250,7 @@ export function CyberUnicornConsole({
                 className="flex flex-col gap-3 sm:flex-row sm:items-end"
                 onSubmit={(e) => {
                   e.preventDefault()
-                  if (handle.trim() && readerOk && (cardKind === 'member' || target) && ready) void program()
+                  if (handle.trim() && readerOk && (cardKind === 'member' || target) && ready) askProgram()
                 }}
               >
                 <label className="flex-1 space-y-1">
@@ -2084,6 +2422,35 @@ function FeatureTab({ Icon, label, count, on, onClick }: { Icon: LucideIcon; lab
       {label}
       {count ? <span className="tabular-nums text-[var(--cu-warn)]">{count}</span> : null}
     </button>
+  )
+}
+
+/** The question before a write. The yes takes focus, so Enter confirms and Escape backs out. */
+function WriteQuestion({ ask, onYes, onNo }: { ask: WriteAsk; onYes: () => void; onNo: () => void }) {
+  const box = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    box.current?.querySelector('button')?.focus()
+  }, [])
+  return (
+    <div
+      ref={box}
+      role="group"
+      aria-label={ask.title}
+      onKeyDown={(e) => {
+        if (e.key === 'Escape') onNo()
+      }}
+    >
+      <Screen icon="frequency" title="WRITE THIS?" big>
+        <p>{ask.title}</p>
+        <p className="text-[var(--cu-muted)]">{ask.body}</p>
+        <div className="flex flex-wrap gap-3">
+          <CuButton onClick={onYes}>{ask.yes}</CuButton>
+          <CuButton tone="secondary" onClick={onNo}>
+            Cancel
+          </CuButton>
+        </div>
+      </Screen>
+    </div>
   )
 }
 

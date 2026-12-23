@@ -4,6 +4,8 @@ import { AdminPage } from '@/components/admin/admin-page'
 import { getConnectionSettings } from '@/lib/connections/connection-settings'
 import { ConnectionSettingsAdmin } from '@/components/admin/connection-settings-admin'
 
+export const metadata = { title: 'Connections · Admin' }
+
 export const dynamic = 'force-dynamic'
 
 // Platform operator control panel for the connection layer (ADR-186). Master switches

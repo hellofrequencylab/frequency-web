@@ -3,12 +3,14 @@ import { getMyProfileId } from '@/lib/auth'
 import { getListing } from '@/lib/marketplace'
 import { ListingBuilder } from '@/components/studio/market/listing-builder'
 
+export const metadata = { title: 'Edit listing' }
+
 export const dynamic = 'force-dynamic'
 
 export default async function EditListingPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
   const profileId = await getMyProfileId()
-  if (!profileId) redirect(`/sign-in?next=/market/${id}/edit`)
+  if (!profileId) redirect(`/sign-in?next=/classifieds/${id}/edit`)
 
   const listing = await getListing(id)
   if (!listing) notFound()

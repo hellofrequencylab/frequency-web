@@ -5,6 +5,8 @@
 // the regression dc47b89 fixed and `check:shell-weight` guards. Still ONE source of quantities
 // (ADR-837): feature-meters.ts re-exports both symbols, so every existing import site is unchanged.
 
+import { planPreview } from '@/lib/apps/local-pricing'
+
 /** The sentinel for an UNLIMITED allowance (a tier with no cap on this dimension). PURE data, so the
  *  ladder + `withinAllowance` treat `null` as "never blocked". */
 export type Allowance = number | null // a numeric cap, or null = unlimited
@@ -54,7 +56,7 @@ export const PLACEHOLDER_METER_LIMITS: Record<string, Record<string, Allowance>>
   space_tickets: { free: 50, business: null, collective: null },
   // QR codes (owner ruling 2026-10-06, after the ladder report): a free Space gets its stock QR code,
   // downloadable and not editable, and no managed (dynamic) codes. Business 3. Collective and Non
-  // Profit 5 per entity: per Space, so each member Space of a Collective carries its own 5.
+  // Profit 5 per entity: per Space. These rise on February 1, 2027 (FEBRUARY_NUMBERS below).
   space_qr: { free: 0, business: 3, collective: 5, nonprofit: 5, nonprofit_collective: 5 },
   space_automation: { free: 100, business: 2_000, collective: 10_000 },
   // Operator seats: the three rungs OWN-033 settled (owner 2026-10-06, pinned by its probe). Network's
@@ -84,6 +86,46 @@ export const PLACEHOLDER_METER_LIMITS: Record<string, Record<string, Allowance>>
   space_campaigns_month: { free: 2, business: null, collective: null },
   space_funnels: { free: 0, business: 5, collective: null },
   space_automations_active: { free: 1, business: 10, collective: null },
+  // ── The five planner meters (Path B decisions 2026-12-21, answer 3). PROPOSALS for the owner: the
+  // Business number of each is where the plan slider starts (lib/apps/plan-preview.ts reads this map), and
+  // nothing here bites before featureGatesLive(). The larger numbers that start with the new prices on
+  // February 1, 2027 are in FEBRUARY_NUMBERS below.
+  //
+  // Check-in stations open at once on a Space's events. A station is a person running the door, not a
+  // device licence. Free 1, because a free Space runs its own door today. Business 1.
+  // Collective 3.
+  // NOT ENFORCED YET: a door station is a signed pass with no stored row, so there is nothing to count
+  // (lib/spaces/counted-meters.ts says what enforcement needs).
+  space_checkin_stations: { free: 1, business: 1, collective: 3 },
+  // Scheduled redirects still waiting to switch (qr_codes.switch_at in the future). Free 0, the same as
+  // its managed codes (space_qr free 0: a free Space has only its stock code, which cannot be edited,
+  // so it has no schedule to lose). Business 1 (planner floor). Collective 3.
+  space_qr_scheduled_redirects: { free: 0, business: 1, collective: 3 },
+  // Active cohorts: Runs in progress on the Space's Circles (journey_runs.status 'active'). Free 1,
+  // because a free Space can start a Run on its Space Circle today and keeps that. Business 1 (planner
+  // floor). Collective 3.
+  space_program_cohorts: { free: 1, business: 1, collective: 3 },
+  // Live loyalty campaigns: Regulars hunts this Space hosts that are live. The Regulars stamp card
+  // itself is not a campaign and is never counted. Free 0: Regulars is already a Business feature
+  // (lib/loyalty/store.ts loyaltyEligibility), so a free Space cannot take a hunt live today.
+  // Business 1 (planner floor). Collective 3.
+  space_loyalty_campaigns: { free: 0, business: 1, collective: 3 },
+  // Reward notices accepted for sending in a calendar month (the "one stamp away" push today). Free 0
+  // for the same reason as campaigns: only a Space running Regulars sends one. Business 100 (planner
+  // floor). Collective 500.
+  space_reward_notices: { free: 0, business: 100, collective: 500 },
+  // ── Add-on meters (answer 5). RESERVED keys: neither add-on is on sale, and no rung changes what a
+  // Space has today.
+  //
+  // Client reports prepared by a Space's authorised report operators (lib/onesky/report-access.ts).
+  // A member's own chart is personal and never counts here. No plan includes it: it is a paid
+  // add-on, so every rung is 0 and an allocation in the purchased-allowance ledger is what opens it.
+  // Nobody is refused while the add-on cannot be bought (lib/onesky/report-addon.ts).
+  onesky_client_reports: { free: 0, business: 0, collective: 0 },
+  // Saved mindmaps. Every rung is the standard 12 (with 8 versions kept per map). The expanded 24 maps
+  // and 16 versions apply only when the meter seam answers 24 or more for a Space the member owns,
+  // which today nothing does (lib/mindmap-studio/private-maps.ts, mapCapacity).
+  mindmap_expanded: { free: 12, business: 12, collective: 12 },
   vera_unlimited: { free: 10, crew: null },
   // FIRST ONE FREE — the personal leadership allowances. A free Member leads at one of each; Crew gets
   // the host kit (ADR-1709): 5 Circles, 10 Events, 5 Journeys, 50 people per Journey. Nothing here is
@@ -125,3 +167,25 @@ const SIBLING_METER_LIMITS: Record<string, Record<string, Allowance>> = {
 for (const [feature, own] of Object.entries(SIBLING_METER_LIMITS)) {
   PLACEHOLDER_METER_LIMITS[feature] = { ...(PLACEHOLDER_METER_LIMITS[feature] ?? {}), ...own }
 }
+
+/** THE NUMBERS THAT START WITH THE NEW PRICES (owner rulings 1A, 2A and 4A, 2026-12-22). Until then the live
+ *  site shows and counts the map above. Business gets at least what the standalone apps give (25 codes,
+ *  5 stations). Collective is where the Business slider can end, so moving up never loses anything. */
+const FEBRUARY_NUMBERS: Record<string, Record<string, Allowance>> = {
+  space_qr: { business: 25, collective: 100, nonprofit: 25, nonprofit_collective: 100 },
+  space_checkin_stations: { business: 5, collective: 5 },
+  space_qr_scheduled_redirects: { collective: 25 },
+  space_program_cohorts: { collective: 20 },
+  space_loyalty_campaigns: { collective: 10 },
+  space_reward_notices: { collective: 1_500 },
+}
+/** Midnight in California, the same moment the Founding Year closes. */
+export const FEBRUARY_NUMBERS_START = Date.parse('2027-02-01T08:00:00Z')
+export const februaryNumbersLive = (now: number) => now >= FEBRUARY_NUMBERS_START
+
+/** The whole map as it stands from February 1, 2027. The plan calculator and the plan mix sell from this. */
+export const FEBRUARY_METER_LIMITS: Record<string, Record<string, Allowance>> = Object.fromEntries(
+  Object.entries(PLACEHOLDER_METER_LIMITS).map(([key, row]) => [key, { ...row, ...FEBRUARY_NUMBERS[key] }]),
+)
+// The local preview shows February's numbers now. Everywhere else they arrive on the day.
+if (planPreview || februaryNumbersLive(Date.now())) Object.assign(PLACEHOLDER_METER_LIMITS, FEBRUARY_METER_LIMITS)

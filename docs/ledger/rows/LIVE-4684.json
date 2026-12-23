@@ -1,0 +1,24 @@
+{
+  "id": "LIVE-4684",
+  "title": "Delete a contact who wrote in and keep their messages without them",
+  "lane": "live",
+  "priority": "P1",
+  "size": "L",
+  "status": "done",
+  "source": {
+    "file": "modules/crm/components/space-contact-detail.tsx",
+    "ref": "Owner decision, 2026-12-22 (ADR-2039)."
+  },
+  "detail": "A Space could not delete a contact who had written in, because a message needs a sender. A team member who may manage contacts can now delete one from the contact page, after a step that says the messages are kept without the name or email. The thread shows Deleted contact. One transaction, inside one Space, removes the person from the thread, the words and the hidden details, and keeps an opt-out so the address is still never emailed. If they answer an old email or write again, a new thread starts.",
+  "verify": {
+    "kind": "grep-present",
+    "pattern": "delete_space_contact",
+    "paths": [
+      "lib/crm/delete-contact.ts"
+    ],
+    "evidence": "Absent before. test/local-db/delete_contact_who_wrote.py proves it on PostgreSQL, including two people deleting at once and a fault part way.",
+    "checked": "2026-12-22"
+  },
+  "closed": "2026-12-22",
+  "wave": "W7"
+}

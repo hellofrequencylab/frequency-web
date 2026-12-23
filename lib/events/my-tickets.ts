@@ -15,6 +15,8 @@ export interface MyTicket {
   amountCents: number
   currency: string
   refunded: boolean
+  /** A bank holds the payment in an open chargeback, so the ticket does not open the door. */
+  onHold: boolean
   paidAt: string
   event: { title: string; slug: string; startsAt: string } | null
 }
@@ -24,7 +26,7 @@ export async function listMyEventTickets(profileId: string): Promise<MyTicket[]>
     const supabase = await createClient()
     const { data, error } = await supabase
       .from('event_tickets')
-      .select('id, qty, amount_cents, currency, refunded_at, succeeded_at, events(title, slug, starts_at)')
+      .select('id, qty, amount_cents, currency, refunded_at, disputed_at, succeeded_at, events(title, slug, starts_at)')
       .eq('buyer_profile_id', profileId)
       .not('succeeded_at', 'is', null)
       .order('succeeded_at', { ascending: false })
@@ -36,6 +38,7 @@ export async function listMyEventTickets(profileId: string): Promise<MyTicket[]>
       amount_cents: number | null
       currency: string | null
       refunded_at: string | null
+      disputed_at?: string | null
       succeeded_at: string
       events: { title: string; slug: string; starts_at: string } | null
     }[]).map((r) => ({
@@ -44,6 +47,7 @@ export async function listMyEventTickets(profileId: string): Promise<MyTicket[]>
       amountCents: r.amount_cents ?? 0,
       currency: (r.currency ?? 'usd').toUpperCase(),
       refunded: !!r.refunded_at,
+      onHold: !r.refunded_at && !!r.disputed_at,
       paidAt: r.succeeded_at,
       event: r.events ? { title: r.events.title, slug: r.events.slug, startsAt: r.events.starts_at } : null,
     }))

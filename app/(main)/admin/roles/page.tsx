@@ -24,6 +24,8 @@ import {
   type StaffRole,
 } from '@/lib/core/staff-roles'
 
+export const metadata = { title: 'Roles and permissions · Admin' }
+
 export const dynamic = 'force-dynamic'
 
 export default async function AdminRolesPage() {

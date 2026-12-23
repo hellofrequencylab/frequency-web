@@ -11,6 +11,7 @@ import type { Blocker, Chapter, HuntGraph } from '@/lib/hunts/graph'
 import { BENEFIT_CODE } from '@/lib/hunts/pass-binding'
 import { challengeProblems, stopLayers, stopPlay, type Challenge, type ChallengeView } from '@/lib/hunts/challenges'
 import { slugify } from '@/lib/utils'
+import { rewardsDraftField, rewardsReady, type DraftReward } from '@/lib/hunts/reward-draft'
 import { applyFinalePolicy, finaleContent, finaleDraftField } from '@/lib/hunts/finale-draft'
 
 export type Stop = {
@@ -67,6 +68,8 @@ export type TrailDraft = {
   permissionConfirmed: boolean
   /** What a paid pass for this trail includes. Absent on a trail that sells nothing, which is most of them. */
   benefits?: DraftBenefit[]
+  /** LIVE-4741: what everyone who finishes gets. Absent on a trail that promises nothing. */
+  rewards?: DraftReward[]
   /** FH-020Y: partner venues named per stop. Absent when none is, which keeps older drafts unchanged. */
   venues?: StopVenue[]
   /**
@@ -158,6 +161,7 @@ export function parseTrailDraft(input: unknown): TrailDraft {
     // FH-030S: present only on a Passport, so every Trail is stored exactly as before.
     ...(finishCount !== null ? { finishCount } : {}),
     ...(regions.length > 0 ? { regions } : {}),
+    ...rewardsDraftField(o.rewards),
     ...finaleDraftField(o.finaleEventId),
   }
 }
@@ -319,7 +323,7 @@ export function publishChecklist(draft: TrailDraft, revision: number, opts: { ve
   })
   draft.stops.forEach((s, i) => {
     items.push({ code: 'stop_text', ok: s.place.trim() !== '' && s.clue.trim() !== '', stop: i, message: 'This stop needs a place name and a clue.' })
-    items.push({ code: 'stop_placement', ok: s.placementReady, stop: i, message: 'Print or place a code at this stop so people can prove they were here.' })
+    items.push({ code: 'stop_placement', ok: s.placementReady, stop: i, message: 'Say a code will go up here, so people can prove they came. You print it after you publish.' })
     if (s.staffConfirmed === true) {
       // FH-020Y: a partner venue named for the stop also has staff who can confirm a visit there.
       items.push({ code: 'stop_staff_venue', ok: opts.venue === true || stopVenue(draft, i) !== null, stop: i, message: 'Staff can confirm visits only where a venue runs the stop. Pick a partner venue for this stop, or turn off staff confirming.' })
@@ -332,6 +336,9 @@ export function publishChecklist(draft: TrailDraft, revision: number, opts: { ve
   items.push({ code: 'title', ok: draft.title.trim() !== '', message: 'Give the trail a title.' })
   if (draft.benefits?.length) {
     items.push({ code: 'benefits', ok: benefitsReady(draft.benefits), message: 'Each pass benefit needs a name and its own short code.' })
+  }
+  if (draft.rewards?.length) {
+    items.push({ code: 'rewards', ok: rewardsReady(draft.rewards), message: 'Say what each reward is, or remove it.' })
   }
   items.push({ code: 'route_test', ok: draft.routeTestedAtRevision === revision, message: 'Walk it once in preview before you publish.' })
   items.push({ code: 'permission', ok: draft.permissionConfirmed, message: 'Confirm you may place a code at each place.' })
@@ -493,6 +500,7 @@ export function canonicalContent(draft: TrailDraft, challenges: readonly Challen
     groups: rows.groups,
     // Only when the trail has any, so a trail with none hashes exactly as it did before benefits existed.
     ...(benefits.length > 0 ? { benefits } : {}),
+    ...(draft.rewards?.length ? { rewards: draft.rewards.map((r) => ({ title: r.title.trim(), stock: r.stock })) } : {}),
     // Only when a stop opts in, so every Trail published before FH-020V keeps its hash.
     ...(draft.stops.some((stop) => stop.holdForReview === true)
       ? { review_holds: draft.stops.flatMap((stop, i) => (stop.holdForReview === true ? [stopKey(i)] : [])) }

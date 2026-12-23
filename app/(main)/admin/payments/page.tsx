@@ -1,3 +1,5 @@
+import { pendingMembershipReviews } from '@/lib/billing/membership-billing-review'
+import { recheckMembershipReviewAction } from './review-actions'
 import { CreditCard } from 'lucide-react'
 import { requireAdmin } from '@/lib/admin/guard'
 import { AdminTemplate, AdminSection } from '@/components/templates'
@@ -13,6 +15,8 @@ import { formatPriceCents } from '@/lib/commerce/types'
 import { HOME_TZ } from '@/lib/time/home-zone'
 import { Input } from '@/components/ui/field'
 import { buttonClasses } from '@/components/ui/button'
+
+export const metadata = { title: 'Payments · Admin' }
 
 export const dynamic = 'force-dynamic'
 
@@ -39,7 +43,7 @@ function PaymentRow({ p }: { p: FoundPayment }) {
       <div className="min-w-0 grow">
         <p className="truncate text-body-sm font-medium text-text">{p.title}</p>
         <p className="truncate text-meta text-muted">
-          {KIND[p.kind]} · {p.buyer ?? 'Guest'} · {p.spaceName ?? 'No Space'} · {when} · {p.status === 'refunded' ? 'Refunded' : 'Paid'}
+          {KIND[p.kind]} · {p.buyer ?? 'Guest'} · {p.spaceName ?? 'No Space'} · {when} · {p.status === 'refunded' ? 'Refunded' : p.status === 'disputed' ? 'On hold: chargeback open' : 'Paid'}
         </p>
         {p.stripePaymentIntentId && <p className="truncate text-2xs text-muted">{p.stripePaymentIntentId}</p>}
       </div>
@@ -71,6 +75,7 @@ function PaymentRow({ p }: { p: FoundPayment }) {
 export default async function AdminPaymentsPage({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
   await requireAdmin('janitor')
   const q = ((await searchParams).q ?? '').trim()
+  const reviews = await pendingMembershipReviews()
   const found = await findPayments(q, { limit: 50 })
   const [enabled, stripeConfigured] = [await hostPayoutsEnabledFlag(), billingEnabled()]
 
@@ -96,6 +101,17 @@ export default async function AdminPaymentsPage({ searchParams }: { searchParams
         </FormSection>
       </AdminSection>
 
+      {reviews === null ? <Banner tone="warning" title="Membership checks unavailable">Reload before concluding there are no duplicate subscriptions.</Banner> :
+        reviews.length > 0 && <AdminSection title="Check for duplicate memberships">
+          <p className="text-body-sm text-muted">Showing up to 50 oldest cases. Compare both subscriptions and any charges in Stripe. After checking refunds and cancelling the extra subscription, recheck here. This only reads Stripe. Unconfirmed cases stay open.</p>
+          <ul className="divide-y divide-border">
+            {reviews.map(row => <li key={row.dedupe_key} className="break-words py-3 text-body-sm">
+              <p>Linked {row.linked_subscription} · Check {row.other_subscription}</p>
+              <p className="text-meta text-muted">Space {row.space_id} · {row.created_at.slice(0,10)}</p>
+              <form action={recheckMembershipReviewAction}><button className={buttonClasses('ghost','sm')} type="submit" name="review" value={row.dedupe_key}>Recheck {row.other_subscription}</button></form>
+            </li>)}
+          </ul>
+        </AdminSection>}
       <AdminSection title="Find a payment">
         <form action="/admin/payments" method="get" className="mb-3 flex flex-wrap items-center gap-2">
           <Input

@@ -25,6 +25,8 @@ import { getSpaceCapabilities } from '@/lib/spaces/entitlements'
 import { spaceAutomationAllowed } from '@/lib/spaces/automation-access'
 import { checkActiveAutomationMeter } from '@/lib/spaces/counted-meters'
 import { type ActionResult, ok, fail } from '@/lib/action-result'
+import { createHash } from 'node:crypto'
+import { storedAudience } from './stored-audience'
 import { definitionToFilter, resolveAudience } from '@/lib/spaces/audiences'
 import { enrollContactsInSequence } from '@/lib/spaces/drip-enroll'
 import { fixHeldDripEmail, skipHeldDripEmail, type HeldDripEmail } from '@/lib/spaces/drip-held'
@@ -268,7 +270,7 @@ async function requireSpaceEditor(spaceId: string): Promise<{ ok: true } | Actio
   if (!profileId) return fail('Sign in to manage automation.')
   const space = await getSpaceById(spaceId)
   if (!space) return fail('Space not found.')
-  const caps = await getSpaceCapabilities(space, profileId)
+  const caps = await getSpaceCapabilities(space, profileId, { freshMembership: true })
   if (!caps.canEditProfile)
     return fail('You do not have permission to manage automation for this space.')
   return { ok: true }
@@ -282,7 +284,7 @@ async function requireAutomationEditor(spaceId: string): Promise<{ ok: true } | 
   if (!profileId) return fail('Sign in to manage automation.')
   const space = await getSpaceById(spaceId)
   if (!space) return fail('Space not found.')
-  const caps = await getSpaceCapabilities(space, profileId)
+  const caps = await getSpaceCapabilities(space, profileId, { freshMembership: true })
   if (!caps.canEditProfile)
     return fail('You do not have permission to manage automation for this space.')
   if (!(await spaceAutomationAllowed(space)))
@@ -426,7 +428,7 @@ export async function listSpaceSequences(spaceId: string): Promise<SpaceDripSequ
     return seqRows.map((r) => ({
       id: String(r.id),
       name: String(r.name ?? ''),
-      audience: definitionToFilter(r.audience),
+      audience: storedAudience(r.audience),
       enabled: r.enabled !== false,
       steps: stepsBySeq.get(String(r.id)) ?? [],
       createdAt: (r.created_at as string) ?? null,
@@ -464,7 +466,12 @@ export async function createSpaceSequence(
 
   const name = normalizeName(input.name)
   if (!name) return fail('Give your sequence a name.')
-  const audience = definitionToFilter(input.audience)
+  const audience = storedAudience(input.audience)
+  if (audience.segmentId) {
+    const segment = await Promise.resolve(table('space_segments').select('id').eq('space_id', spaceId)
+      .eq('id', audience.segmentId).maybeSingle()).catch(() => null)
+    if (!segment?.data || segment.error) return fail('Choose a saved segment from this Space.')
+  }
   const settings = validateSequenceSettings(input)
   if ('error' in settings) return fail(settings.error)
 
@@ -635,6 +642,44 @@ export async function setSpaceSequenceEnabled(
   return ok()
 }
 
+async function sequenceSnapshot(spaceId: string, sequenceId: string) {
+  const { data: seq, error } = await table('space_drip_sequences').select(SEQ_COLS_PERSONAL)
+    .eq('id', sequenceId).eq('space_id', spaceId).maybeSingle()
+  if (error || !seq?.enabled) throw new Error('Sequence not available')
+  const [recipients, steps] = await Promise.all([
+    resolveAudience(spaceId, storedAudience(seq.audience), true),
+    table('space_drip_steps').select(STEP_COLS_PERSONAL).eq('space_id', spaceId)
+      .eq('sequence_id', sequenceId).order('step_order', { ascending: true }),
+  ])
+  if (steps.error || !steps.data || steps.data.length >= 1000) throw new Error('Steps not available')
+  const active = steps.data.map(mapStep).filter(step => step.enabled)
+  if (!active.length) throw new Error('No active steps')
+  // A stale review must fail even when one contact replaces another at the same count.
+  const ids = recipients.map(r => JSON.stringify([r.contactId, r.email])).sort()
+  const revision = createHash('sha256').update(JSON.stringify([spaceId, sequenceId, seq, active, ids])).digest('hex')
+  return {
+    recipients,
+    review: {
+      revision, count: recipients.length, audience: storedAudience(seq.audience),
+      mode: normalizeDripMode(seq.mode), cap: normalizeDailyCap(seq.daily_cap),
+      steps: active.map(({ subject, delayHours }) => ({ subject, delayHours })),
+    },
+  }
+}
+
+export type SequenceReview = Awaited<ReturnType<typeof sequenceSnapshot>>['review']
+const NO_REVIEW = 'Could not verify the audience and steps. Check the sequence and try again.'
+
+export async function previewSequenceAudience(spaceId: string, sequenceId: string): Promise<ActionResult<SequenceReview>> {
+  const gate = await requireAutomationEditor(spaceId)
+  if ('error' in gate) return gate
+  try {
+    return ok((await sequenceSnapshot(spaceId, sequenceId)).review)
+  } catch {
+    return fail(NO_REVIEW)
+  }
+}
+
 /**
  * START a drip sequence over its saved audience: enroll every contact the sequence's audience resolves
  * to into the sequence, at its first step. This is the operator's manual RUNNER lever (the trigger path
@@ -646,6 +691,7 @@ export async function setSpaceSequenceEnabled(
 export async function startSequenceForAudience(
   spaceId: string,
   sequenceId: string,
+  revision?: string,
 ): Promise<ActionResult<{ enrolled: number }>> {
   const gate = await requireAutomationEditor(spaceId)
   if ('error' in gate) return gate
@@ -654,10 +700,15 @@ export async function startSequenceForAudience(
   if (!seq) return fail('Sequence not found.')
   if (seq.enabled === false) return fail('Turn the sequence on before starting it.')
 
-  const audience = definitionToFilter(seq.audience)
   let recipients: { contactId: string; email: string }[]
   try {
-    recipients = await resolveAudience(spaceId, audience)
+    if (revision !== undefined) {
+      const current = await sequenceSnapshot(spaceId, sequenceId)
+      if (current.review.revision !== revision) return fail('The audience or steps changed. Review them again before starting.')
+      recipients = current.recipients
+    } else {
+      recipients = await resolveAudience(spaceId, storedAudience(seq.audience), true)
+    }
   } catch {
     return fail('Could not resolve the audience. Try again.')
   }

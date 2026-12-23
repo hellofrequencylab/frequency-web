@@ -1,3 +1,5 @@
+import { listPricing } from '@/lib/apps/preview-pricing'
+import { LocalPricing, localAnswers } from '@/components/frequency/site/pages/pricing/local-pricing-page'
 import type { Metadata } from 'next'
 import { JsonLd } from '@/components/json-ld'
 import { breadcrumbSchema, faqSchema, productSchema } from '@/lib/jsonld'
@@ -5,7 +7,7 @@ import { getPricingValues } from '@/lib/pricing/settings'
 import { catalogConfigByKey, loadCatalogConfig } from '@/lib/pricing/catalog-config'
 import { COLLECTIVE_FOUNDING_ENDS_AT, COLLECTIVE_FOUNDING_ENDS_LABEL, isBetaPricingActive } from '@/lib/pricing/beta'
 import { loadFeatureGateOverrides } from '@/lib/pricing/gates'
-import { annualDiscountNote } from '@/lib/pricing/display'
+import { annualDiscountNote, trialNote } from '@/lib/pricing/display'
 import {
   memberOfferings,
   pricingCompareGrid,
@@ -43,6 +45,10 @@ import { shareCardImages, twitterCardImages } from '@/lib/og/share-card-url'
 // pre-rebuild wiring, now scoped across the two DAWN 2 plan bands.
 export const revalidate = 3600
 
+/** The page that opens on the calculator (owner 2026-12-23: "put the calculator at the top", then "Everything is
+ *  approved. Get it live"). Setting PRICING_PAGE=classic brings the three-card page back without a release. */
+const calculatorFirst = process.env.PRICING_PAGE !== 'classic'
+
 /** Resolve the whole pricing model from the operator-editable config. One place, so the metadata, the
  *  JSON-LD, the cards, and the grid can never quote different numbers.
  *
@@ -60,12 +66,15 @@ async function pricingInput(): Promise<PricingGridInput> {
     loadCatalogConfig(),
     loadFeatureGateOverrides(),
   ])
-  return {
+  const input = {
     values,
     catalog: catalogConfigByKey(catalog),
     betaActive: isBetaPricingActive(),
     gateOverrides,
   }
+  // The calculator page shows the list price of every plan and says when those prices start, so its table,
+  // questions, description and price schema all read the same list prices.
+  return calculatorFirst ? listPricing(input) : input
 }
 
 /** The three plans the page opens on (owner 2026-12-02), in card order, from the same offerings the cards
@@ -209,7 +218,9 @@ export default async function PricingPage() {
     )
   }
 
-  const faq = pricingFaqFront(input)
+  const faq = calculatorFirst
+    ? localAnswers(pricingFaqFront(input), members.find((o) => o.id === 'crew')?.monthly ?? 'pay what you want')
+    : pricingFaqFront(input)
   // The Crew amounts on the Member card's Crew side (owner 2026-12-14), read from the stored catalog.pwyw, never typed.
   const { pwyw } = await loadCatalogConfig()
   const crewAmounts = { cents: pwyw.presetCents, suggested: pwyw.suggestedCents, minCents: pwyw.minCents }
@@ -240,17 +251,29 @@ export default async function PricingPage() {
           ...priceSchema,
         ]}
       />
-      <FrequencyPricing
-        members={members}
-        spaces={spaces}
-        grid={pricingCompareGrid(input)}
-        faq={faq}
-        yearlyNote={annualDiscountNote(input.values)}
-        addOns={pricingAddOns(input)}
-        founding={founding}
-        beta={beta}
-        crewAmounts={crewAmounts}
-      />
+      {calculatorFirst ? (
+        <LocalPricing
+          members={members}
+          spaces={spaces}
+          grid={pricingCompareGrid(input)}
+          faq={faq}
+          domain={pricingAddOns(input).paid.find((row) => row.key === 'custom_domain') ?? null}
+          trial={trialNote(input.values)}
+          foundingYear={foundingYearOpen()}
+        />
+      ) : (
+        <FrequencyPricing
+          members={members}
+          spaces={spaces}
+          grid={pricingCompareGrid(input)}
+          faq={faq}
+          yearlyNote={annualDiscountNote(input.values)}
+          addOns={pricingAddOns(input)}
+          founding={founding}
+          beta={beta}
+          crewAmounts={crewAmounts}
+        />
+      )}
     </>
   )
 }

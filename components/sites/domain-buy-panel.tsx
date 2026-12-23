@@ -62,6 +62,17 @@ const CONTACT_FIELDS: { key: keyof Contact; label: string; placeholder?: string;
   { key: 'country', label: 'Country code', placeholder: 'US', autoComplete: 'country' },
 ]
 
+/** What the buyer reads once the card is charged. The name can still be lost to somebody else in between. */
+export function domainOutcome(domain: string, status: string | null): { title: string; body: string } {
+  if (status === 'refunded') {
+    return { title: 'We could not register that domain.', body: `${domain} was not registered, and your payment is being refunded. Search for another name to try again.` }
+  }
+  if (status === 'failed') {
+    return { title: 'We could not register that domain.', body: `${domain} was not registered, and your refund needs a person to finish it. Our team has the details. Please do not pay again for this name.` }
+  }
+  return { title: 'Your domain is on its way.', body: `We are registering ${domain} and connecting it to your website. It usually goes live within an hour, and a receipt is on its way to your email.` }
+}
+
 export function DomainBuyPanel({ slug }: { slug: string }) {
   const [query, setQuery] = useState('')
   const [result, setResult] = useState<DomainSearch | null>(null)
@@ -70,6 +81,7 @@ export function DomainBuyPanel({ slug }: { slug: string }) {
   const [error, setError] = useState<string | null>(null)
   const [clientSecret, setClientSecret] = useState<string | null>(null)
   const [sessionId, setSessionId] = useState<string | null>(null)
+  const [outcome, setOutcome] = useState<string | null>(null)
   const [pending, start] = useTransition()
 
   const offer = result?.available ? result : null
@@ -226,10 +238,17 @@ export function DomainBuyPanel({ slug }: { slug: string }) {
                   onFellBack={fallBackToHosted}
                   // Settle from our own success handler: the on-page card path never navigates, so
                   // the webhook would otherwise be the only thing that buys the domain.
-                  onPaid={sessionId ? () => settleDomainPurchaseAction(sessionId) : undefined}
+                  onPaid={
+                    sessionId
+                      ? async () => {
+                          const r = await settleDomainPurchaseAction(sessionId)
+                          if (!isError(r)) setOutcome(r.data.status)
+                        }
+                      : undefined
+                  }
                   onClose={() => window.location.reload()}
-                  doneTitle="Your domain is on its way."
-                  doneBody={`We are registering ${offer.domain} and connecting it to your website. It usually goes live within an hour, and a receipt is on its way to your email.`}
+                  doneTitle={domainOutcome(offer.domain, outcome).title}
+                  doneBody={domainOutcome(offer.domain, outcome).body}
                 />
               )}
               <PaymentMarks />

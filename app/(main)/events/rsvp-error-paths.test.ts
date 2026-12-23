@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest'
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { readFileSync } from 'node:fs'
 
 // ── RSVP writes that the DB refuses must not fire the "you're in" side-effects ─────────────────
@@ -27,6 +27,8 @@ const state = vi.hoisted(() => ({
   stored: null as string | null,
   /** The error every session-client event_rsvps write resolves with. */
   writeError: null as { code?: string; message: string } | null,
+  /** True when another request already changed the row, so a conditional update matches nothing. */
+  alreadyMoved: false,
   /** events.rsvp_requires_approval, or an error on that read. */
   requiresApproval: false,
   approvalReadError: null as { message: string } | null,
@@ -34,6 +36,9 @@ const state = vi.hoisted(() => ({
   checkInWindowOpen: true,
   /** Whether the member holds a succeeded event_tickets row for the event (LIVE-317). */
   ownsTicket: false,
+  /** Extra columns on the events row (a members-only gathering), and the viewer's own Circle row. */
+  eventPatch: {} as Row,
+  circleMembership: null as Row | null,
 }))
 
 const fx = vi.hoisted(() => ({
@@ -65,6 +70,7 @@ vi.mock('@/lib/supabase/server', () => ({
     from: (table: string) => {
       const b: Row = {}
       const chain = () => b
+      let updating = false
       for (const m of ['select', 'eq', 'neq', 'is', 'in', 'order', 'limit']) b[m] = chain
       b.insert = (payload: Row) => {
         if (table === 'event_rsvps') fx.sessionWrites.push({ op: 'insert', payload })
@@ -72,11 +78,18 @@ vi.mock('@/lib/supabase/server', () => ({
       }
       b.update = (payload: Row) => {
         if (table === 'event_rsvps') fx.sessionWrites.push({ op: 'update', payload })
+        updating = true
         return b
       }
-      b.maybeSingle = async () => ({ data: null, error: null })
-      b.then = (resolve: (v: unknown) => unknown) =>
-        resolve({ data: null, error: table === 'event_rsvps' ? state.writeError : null })
+      b.maybeSingle = async () => ({
+        data: table === 'event_rsvps' && state.alreadyMoved ? { status: 'not_going', approval_status: 'none' } : null,
+        error: null,
+      })
+      b.then = (resolve: (v: unknown) => unknown) => {
+        const error = table === 'event_rsvps' ? state.writeError : null
+        const landed = updating && !error && !state.alreadyMoved
+        return resolve({ data: updating && !error ? (landed ? [{ id: 'rsvp-1' }] : []) : null, error })
+      }
       return b
     },
   }),
@@ -107,6 +120,7 @@ vi.mock('@/lib/supabase/admin', () => ({
               time_zone: null, details: null, host_id: 'profile-host', title: 'Sunrise breathwork',
               location: null, slug: 'sunrise', description: null, scope_id: null, scope_type: null,
               host: { display_name: 'Host' }, space_id: null, host_space_id: null, theme: null,
+              ...state.eventPatch,
             },
             error: null,
           }
@@ -121,6 +135,7 @@ vi.mock('@/lib/supabase/admin', () => ({
         if (table === 'profiles') {
           return { data: { display_name: 'Mia', auth_user_id: 'auth-1', home_timezone: null }, error: null }
         }
+        if (table === 'memberships') return { data: state.circleMembership, error: null }
         if (table === 'event_tickets') {
           return { data: state.ownsTicket ? { id: 'ticket-1' } : null, error: null }
         }
@@ -213,8 +228,26 @@ vi.mock('@/components/events/add-to-calendar', () => ({ buildGoogleCalendarUrl: 
 vi.mock('@/lib/ai/events-ai', () => ({ draftEventSpark: async () => null }))
 vi.mock('@/lib/studio/steer-store', () => ({ saveSteer: async () => undefined }))
 vi.mock('@/lib/events/host-space', () => ({ resolveHostingSpaceIdFromRow: async () => 'space-1' }))
+// The guest allowance (round 5). Defaults are today's answers: the meter grants and no limit applies,
+// so every test above runs the plain write exactly as before.
+const guests = vi.hoisted(() => ({
+  meterOk: true,
+  limit: null as number | null,
+  yes: vi.fn(async (..._a: unknown[]) => ({ status: 'going' }) as { status: string; error?: { code?: string; message: string } }),
+}))
+vi.mock('@/lib/spaces/counted-meters', () => ({
+  checkEventGuestMeter: async () => (guests.meterOk ? { ok: true } : { ok: false, error: 'full' }),
+  checkSpaceEventMeter: async () => ({ ok: true }),
+}))
+vi.mock('@/lib/events/locked-allowance', () => ({
+  eventGuestLimit: async () => guests.limit,
+  sayYesWithinGuestAllowance: (...a: unknown[]) => guests.yes(...a),
+  eventCreateLimit: async () => null,
+  eventCreateRequestKey: () => null,
+  createEventWithinAllowance: async () => ({ status: 'unavailable' }),
+}))
 
-import { setRsvpStatus, toggleRSVP, checkInEvent } from './actions'
+import { setRsvpStatus, setRsvpPlusOnes, toggleRSVP, checkInEvent } from './actions'
 
 // The side-effects are fire-and-forget (`void (async () => …)()` and un-awaited promises), so a
 // resolved action does not mean they have run. Drain the microtask queue a few times before
@@ -232,6 +265,7 @@ beforeEach(() => {
   state.existing = null
   state.stored = null
   state.writeError = null
+  state.alreadyMoved = false
   state.requiresApproval = false
   state.approvalReadError = null
   state.checkInWindowOpen = true
@@ -249,6 +283,10 @@ beforeEach(() => {
   fx.getMyProfileId.mockResolvedValue(ME)
   fx.trackCalls.length = 0
   fx.ledger.clear()
+  guests.meterOk = true
+  guests.limit = null
+  guests.yes.mockReset()
+  guests.yes.mockResolvedValue({ status: 'going' })
   vi.spyOn(console, 'error').mockImplementation(() => {})
 })
 
@@ -361,6 +399,22 @@ describe('L5-02: the promoted waitlist seat is handed to the notifier', () => {
     fx.promoteFromWaitlist.mockResolvedValue(seat)
     await setRsvpStatus(EVENT, 'maybe')
     expect(fx.notifyPromotedSeat).toHaveBeenCalledWith(seat, EVENT)
+  })
+
+  it('a repeated cancellation that changed nothing promotes and notifies nobody', async () => {
+    state.existing = { id: 'rsvp-1', status: 'going', approval_status: 'none' }
+    state.alreadyMoved = true
+    expect(await setRsvpStatus(EVENT, 'not_going')).toEqual({ data: undefined })
+    await toggleRSVP(EVENT)
+    expect(fx.promoteFromWaitlist).not.toHaveBeenCalled()
+    expect(fx.notifyPromotedSeat).not.toHaveBeenCalled()
+  })
+
+  it('withdrawing a request the host never approved frees no seat', async () => {
+    state.existing = { id: 'rsvp-1', status: 'going', approval_status: 'pending' }
+    await setRsvpStatus(EVENT, 'not_going')
+    expect(fx.sessionWrites).toHaveLength(1)
+    expect(fx.promoteFromWaitlist).not.toHaveBeenCalled()
   })
 
   it('nobody to promote → the notifier is never called', async () => {
@@ -585,5 +639,157 @@ describe('source shape', () => {
 
   it('both promotions hand the seat to the notifier', () => {
     expect((code.match(/if \(promoted\) await notifyPromotedSeat\(promoted, eventId\)/g) ?? []).length).toBe(2)
+  })
+})
+
+// A members-only gathering answers to the Circle, even from a tab opened before the removal.
+describe('a circle_only event after the viewer left or was removed from the Circle', () => {
+  beforeEach(() => {
+    fx.sessionWrites.length = 0
+    state.writeError = null
+    state.stored = null
+    state.existing = null
+    state.circleMembership = null
+    state.eventPatch = { visibility: 'circle_only', scope_type: 'circle', scope_id: 'circle-1' }
+  })
+  afterEach(() => { state.eventPatch = {}; state.circleMembership = null; state.existing = null })
+
+  it.each(['going', 'maybe'] as const)('setRsvpStatus(%s) writes nothing', async (intent) => {
+    const res = await setRsvpStatus(EVENT, intent)
+    expect(res).toEqual({ error: 'This one is for members of its Circle.' })
+    expect(fx.sessionWrites).toHaveLength(0)
+  })
+
+  it('toggleRSVP cannot take a seat, new or returning', async () => {
+    await toggleRSVP(EVENT)
+    state.existing = { id: 'r-1', status: 'not_going', approval_status: 'none' }
+    await toggleRSVP(EVENT)
+    expect(fx.sessionWrites).toHaveLength(0)
+  })
+
+  it('plus-ones cannot grow on a seat they still hold', async () => {
+    state.existing = { id: 'r-1', status: 'going', plus_ones: 0 }
+    await setRsvpPlusOnes(EVENT, 2)
+    expect(fx.sessionWrites).toHaveLength(0)
+  })
+
+  it('withdrawing still works', async () => {
+    state.existing = { id: 'r-1', status: 'going', approval_status: 'none' }
+    await setRsvpStatus(EVENT, 'not_going')
+    expect(fx.sessionWrites).toHaveLength(1)
+  })
+
+  it('a current member is unaffected', async () => {
+    state.circleMembership = { id: 'm-1' }
+    state.stored = 'going'
+    await setRsvpStatus(EVENT, 'going')
+    expect(fx.sessionWrites).toHaveLength(1)
+  })
+})
+
+describe('the guest allowance: past it a yes joins the waitlist, and the last place is written under the lock', () => {
+  it('setRsvpStatus(going): guest 101 on a full allowance is written as waitlist, with no gems', async () => {
+    guests.meterOk = false
+    state.stored = 'waitlist'
+    const res = await setRsvpStatus(EVENT, 'going')
+    await flush()
+    expect(res).toEqual({ data: undefined })
+    expect(fx.sessionWrites).toEqual([{ op: 'insert', payload: expect.objectContaining({ status: 'waitlist' }) }])
+    expect(guests.yes).not.toHaveBeenCalled()
+    expect(fx.awardGems).not.toHaveBeenCalled()
+  })
+
+  it('toggleRSVP first yes: guest 101 is written as waitlist', async () => {
+    guests.meterOk = false
+    state.stored = 'waitlist'
+    await toggleRSVP(EVENT)
+    await flush()
+    expect(fx.sessionWrites[0]?.payload).toMatchObject({ status: 'waitlist' })
+    expect(fx.awardGems).not.toHaveBeenCalled()
+  })
+
+  it('toggleRSVP re-join: someone who stepped back and returns past the allowance waits too', async () => {
+    guests.meterOk = false
+    state.existing = { id: 'rsvp-1', status: 'not_going', approval_status: 'none' }
+    state.stored = 'waitlist'
+    await toggleRSVP(EVENT)
+    await flush()
+    expect(fx.sessionWrites).toEqual([{ op: 'update', payload: { status: 'waitlist' } }])
+  })
+
+  it('no limit applies (gates not live): the plain write runs and the database function is never called', async () => {
+    state.stored = 'going'
+    await setRsvpStatus(EVENT, 'going')
+    await toggleRSVP('event-2')
+    await flush()
+    expect(guests.yes).not.toHaveBeenCalled()
+    expect(fx.sessionWrites.map((w) => w.op)).toEqual(['insert', 'insert'])
+  })
+
+  it('a limit applies: the yes goes through the locked function on the member session, with the limit and the approval flag', async () => {
+    guests.limit = 100
+    state.requiresApproval = true
+    state.stored = 'going'
+    const res = await setRsvpStatus(EVENT, 'going')
+    await flush()
+    expect(res).toEqual({ data: undefined })
+    expect(guests.yes).toHaveBeenCalledTimes(1)
+    expect(guests.yes.mock.calls[0]?.[1]).toEqual({ eventId: EVENT, limit: 100, pending: true })
+    expect(typeof (guests.yes.mock.calls[0]?.[0] as { from?: unknown }).from).toBe('function')
+    expect(fx.sessionWrites).toHaveLength(0)
+  })
+
+  it('the lock stored waitlist for the loser of the last place: no gems, the waitlist note only', async () => {
+    guests.limit = 100
+    guests.yes.mockResolvedValue({ status: 'waitlist' })
+    state.stored = 'waitlist'
+    await setRsvpStatus(EVENT, 'going')
+    await flush()
+    expect(fx.sessionWrites).toHaveLength(0)
+    expect(fx.awardGems).not.toHaveBeenCalled()
+    expect((fx.sendEmail.mock.calls[0] as unknown[])[0]).toMatchObject({ status: 'waitlist' })
+  })
+
+  it('the function is not installed: today\'s write runs instead, once', async () => {
+    guests.limit = 100
+    guests.yes.mockResolvedValue({ status: 'unavailable' })
+    state.stored = 'going'
+    await setRsvpStatus(EVENT, 'going')
+    state.existing = { id: 'rsvp-1', status: 'maybe', approval_status: 'none' }
+    await toggleRSVP(EVENT)
+    await flush()
+    expect(fx.sessionWrites.map((w) => w.op)).toEqual(['insert', 'update'])
+  })
+
+  it('the locked write is refused (a suspended member): the same refusal as before, and nothing fires', async () => {
+    guests.limit = 100
+    guests.yes.mockResolvedValue({ status: 'failed', error: SUSPENDED })
+    const res = await setRsvpStatus(EVENT, 'going')
+    await flush()
+    expect(res).toEqual({ error: 'Your account is suspended, so you cannot RSVP right now.' })
+    expect(fx.sessionWrites).toHaveLength(0)
+    expectNoSeatSideEffects()
+  })
+
+  it('an existing maybe that says yes, and a toggled re-join, both use the locked function when a limit applies', async () => {
+    guests.limit = 30
+    state.existing = { id: 'rsvp-1', status: 'maybe', approval_status: 'none' }
+    state.stored = 'going'
+    await setRsvpStatus(EVENT, 'going')
+    state.existing = { id: 'rsvp-1', status: 'not_going', approval_status: 'none' }
+    await toggleRSVP(EVENT)
+    await flush()
+    expect(guests.yes).toHaveBeenCalledTimes(2)
+    expect(fx.sessionWrites).toHaveLength(0)
+  })
+
+  it('a full room is still written as waitlist by the app, without asking the function', async () => {
+    guests.limit = 100
+    guests.meterOk = false
+    state.stored = 'waitlist'
+    await setRsvpStatus(EVENT, 'going')
+    await flush()
+    expect(guests.yes).not.toHaveBeenCalled()
+    expect(fx.sessionWrites[0]?.payload).toMatchObject({ status: 'waitlist' })
   })
 })

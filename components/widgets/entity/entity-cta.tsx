@@ -79,7 +79,16 @@ import { createSpaceCtaClickToken } from '@/lib/spaces/cta-click-token'
 // `hasBookableServices`) leads with booking whatever its Focus says (`bookPageKind`), on both sides.
 
 /** `serviceId` (BOOK-013) is the Book page's `?service=<id>`, handed to the booking surface to preselect. */
-export async function EntityCta({ serviceId = null, startsAt = null }: { serviceId?: string | null; startsAt?: string | null } = {}) {
+export async function EntityCta({
+  serviceId = null,
+  startsAt = null,
+  give = false,
+}: {
+  serviceId?: string | null
+  startsAt?: string | null
+  /** `?give=1`: open the Space's fund whatever its Focus leads with (LIVE-4732). */
+  give?: boolean
+} = {}) {
   const space = getActiveSpace()
   if (!space) return null
   const ctaLabel = defaultPrimaryCtaLabel(space.type)
@@ -91,11 +100,13 @@ export async function EntityCta({ serviceId = null, startsAt = null }: { service
   // says, so Book now never opens an empty membership page on a Space that takes bookings. One read
   // (readPublicBookingSetup), skipped when the Focus already leads with booking. The Space is already
   // resolved as visible to this viewer, and only the two counts are used here.
-  const setup = focusKind === 'booking' ? null : await readPublicBookingSetup(space.id)
-  const ctaKind = bookPageKind(
-    focusKind,
-    setup !== null && hasBookableServices({ serviceCount: setup.services.length, windowCount: setup.windowCount }),
-  )
+  const setup = give || focusKind === 'booking' ? null : await readPublicBookingSetup(space.id)
+  const ctaKind = give
+    ? 'donate'
+    : bookPageKind(
+        focusKind,
+        setup !== null && hasBookableServices({ serviceCount: setup.services.length, windowCount: setup.windowCount }),
+      )
 
   // The appointments Focus leads with real 1:1 booking (the "Book" CTA).
   if (ctaKind === 'booking') {
@@ -163,10 +174,10 @@ export async function EntityCta({ serviceId = null, startsAt = null }: { service
     )
   }
 
-  // The donations Focus leads with the Donate surface (owner-configured ask). v1 takes no money.
+  // The donations Focus leads with the Donate surface (owner-configured ask).
   if (ctaKind === 'donate') {
     return (
-      <ModuleCard title={ctaLabel} tile>
+      <ModuleCard title={give ? 'Donate' : ctaLabel} tile>
         <Suspense fallback={<MembershipSkeleton />}>
           <DonateMember spaceId={space.id} slug={space.slug} ownerProfileId={space.ownerProfileId} />
         </Suspense>

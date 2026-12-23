@@ -26,6 +26,8 @@ import { HelpGapsTab } from '@/components/admin/vera-ai/help-gaps-tab'
 import { AiControlsTab } from '@/components/admin/vera-ai/ai-controls-tab'
 import { StudioTab } from '@/components/admin/vera-ai/studio-tab'
 
+export const metadata = { title: 'Vera AI · Admin' }
+
 // Vera AI — the assistant and the intelligence behind it, as ONE operator DASHBOARD
 // (mirrors the Programs domain home): KPI areas up top — the assistant + AI usage, then
 // the help/intelligence read — then a Manage grid, one card per surface, each a click from

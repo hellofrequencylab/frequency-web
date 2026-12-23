@@ -40,7 +40,7 @@ export default async function ManageBookingPage({
   const view = await readGuestManagedBooking(token, space.id)
 
   return (
-    <FocusTemplate width="narrow" title="Your booking" description="Cancel it, or move it to another open time.">
+    <FocusTemplate accent={false} width="narrow" title="Your booking" description="Cancel it, or move it to another open time.">
       <GuestManageBooking
         token={token}
         spaceId={space.id}

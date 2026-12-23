@@ -16,6 +16,8 @@ import { publishedView, stepFromSlug } from '@/lib/launch/published'
 import { launchStepHref } from '@/lib/launch/steps'
 import { getActiveLaunch } from '@/lib/launch/store'
 
+export const metadata = { title: 'Your launch' }
+
 // /launch/step/<step>/published (VLS-09): where a step lands once it has made its real thing. Read under the person's
 // own session, so it only ever shows their own launch. A step that is not published sends them back to the step. Dark
 // while LAUNCH_SYSTEM_ENABLED is off.

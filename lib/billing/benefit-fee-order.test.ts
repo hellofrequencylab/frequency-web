@@ -49,7 +49,8 @@ const H = vi.hoisted(() => ({
   reserved: true,
 }))
 
-vi.mock('@/lib/spaces/benefits-store', () => ({
+vi.mock('@/lib/spaces/benefits-store', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/spaces/benefits-store')>()),
   listBenefitsForTier: (_spaceId: string, _tierId: string) => Promise.resolve(H.benefits),
   usesForMember: () => Promise.resolve(H.uses),
   recordRedemption: () => Promise.resolve(),

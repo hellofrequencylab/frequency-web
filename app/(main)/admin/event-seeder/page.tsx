@@ -53,9 +53,9 @@ export default async function EventSeederPage() {
       <AdminFamilyTabs page="/admin/event-seeder" />
       <AdminSection title="At a glance" description="Where your staged events stand.">
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-          <StatCard bordered label="⚠️ Needs review" value={counts.review} detail="waiting on you" href="#staged" />
-          <StatCard bordered label="✅ Seeded" value={counts.applied} detail="unlisted drafts" />
-          <StatCard bordered label="🔴 Set aside" value={counts.aside} detail="not seeded" />
+          <StatCard bordered label="Needs review" value={counts.review} detail="waiting on you" href="#staged" />
+          <StatCard bordered label="Seeded" value={counts.applied} detail="unlisted drafts" />
+          <StatCard bordered label="Set aside" value={counts.aside} detail="not seeded" />
         </div>
       </AdminSection>
 

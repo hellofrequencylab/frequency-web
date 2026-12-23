@@ -8,6 +8,7 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { atLeastRole, asWebRole, isStaff, type CommunityRole, type WebRole } from '@/lib/core/roles'
 import { assertCanCreate } from '@/lib/core/load-capabilities'
 import { startChapter } from '@/lib/channels/programs'
+import { refusalLine } from '@/lib/programs/refusal'
 
 async function getMyProfile(): Promise<{
   id: string
@@ -102,9 +103,17 @@ export async function tuneOutChannel(channelId: string) {
 // Crew is free during the beta). A Chapter IS a Circle the caller hosts, so it
 // takes the same gate creating one does — ADR-891 closed the hole where this
 // path skipped it. The caller routes into the draft builder, same as Remix.
+//
+// A REFUSAL IS DATA (round 5). When the Program itself says no (enrollment closed, paused, no
+// blueprint) the answer comes back as `{ refused }` carrying the Program's own line, and the
+// button shows it. It is not thrown, because a production build replaces a thrown action
+// message with a generic one. Only a ProgramRefusal is turned into data: any other failure
+// still throws, so no database text reaches a member.
+export type StartChapterResult = { circleId: string; slug: string } | { refused: string }
+
 export async function startChapterAction(
   channelId: string,
-): Promise<{ circleId: string; slug: string }> {
+): Promise<StartChapterResult> {
   const supabase = await createClient()
   const {
     data: { user },
@@ -122,7 +131,16 @@ export async function startChapterAction(
 
   await assertCanCreate('circle.create')
 
-  const res = await startChapter({ channelId, profileId: me.id })
+  let res: { circleId: string; slug: string }
+  try {
+    res = await startChapter({ channelId, profileId: me.id })
+  } catch (err) {
+    const refused = refusalLine(err)
+    if (refused === null) throw err
+    // The page may still be offering the button from before the Program closed: show it again.
+    revalidatePath(`/channels/${channelId}`)
+    return { refused }
+  }
   revalidatePath('/circles')
   revalidatePath('/lead')
   return res

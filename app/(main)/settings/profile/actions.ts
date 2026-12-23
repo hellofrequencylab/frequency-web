@@ -6,6 +6,7 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { mergeProfileMeta, mergeProfileMetaPath, removeProfileMetaKeys } from '@/lib/profiles/meta'
 import type { Database } from '@/lib/database.types'
 import { sanitizeProfileInput } from '@/lib/profile-input'
+import { safeWebsite } from '@/lib/profiles/website'
 import { uploadProfileImage } from '@/lib/storage/profile-images'
 import { readSpotlightEnabled } from '@/lib/profile/spotlight-flags'
 import { writeProfileHeaderFocus, writeProfileAvatarFocus, writeProfileOverlay } from '@/lib/profile/header-focus'
@@ -33,7 +34,8 @@ export async function setSpotlightPublished(published: boolean): Promise<void> {
   if (!me) throw new Error('Profile not found')
 
   const meta = (me as { meta?: unknown }).meta
-  if (!readSpotlightEnabled(meta)) {
+  // Turning on is what needs the setup switch; taking a page down never does.
+  if (published === true && !readSpotlightEnabled(meta)) {
     throw new Error('Your Spotlight page is not turned on yet.')
   }
 
@@ -41,7 +43,7 @@ export async function setSpotlightPublished(published: boolean): Promise<void> {
   // field INSIDE the `spotlight` key server-side (merge_profile_meta_path checks auth.uid() owns the
   // row, so the session client keeps its self-scoping). A janitor reset or a theme save landing in
   // the same second is never carried back stale.
-  const { error } = await mergeProfileMetaPath(supabase, (me as { id: string }).id, ['spotlight'], { published })
+  const { error } = await mergeProfileMetaPath(supabase, (me as { id: string }).id, ['spotlight'], { published: published === true })
   if (error) throw new Error(error)
 
   revalidatePath('/settings/profile')
@@ -157,7 +159,10 @@ export async function setProfileAvatarFocus(focus: string): Promise<void> {
 
   revalidatePath('/settings/profile')
   const handle = (me as { handle?: string }).handle
-  if (handle) revalidatePath(`/people/${handle}`)
+  if (handle) {
+    revalidatePath(`/people/${handle}`)
+    revalidatePath(`/spotlight/${handle}`) // the public Spotlight draws the same photo, and is cached
+  }
 }
 
 // Avatar/header upload runs on the server (not the browser client) because the
@@ -200,19 +205,24 @@ export async function updateProfile(data: {
   /** A picked city also sets the member's home location (powers "near you"). */
   home?: { lat: number; lng: number; label: string } | null
 }) {
+  const phone = (data.phone ?? '').trim().slice(0, 40)
+  const city = (data.city ?? '').trim().slice(0, 120)
+  // Only an address that can be a link is kept (LIVE-4836); the form says so before it gets here.
+  const typedWebsite = (data.website ?? '').trim().slice(0, 200)
+  const website = safeWebsite(typedWebsite) ? typedWebsite : ''
+
+  const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) throw new Error('Unauthorized')
+
+  // The address the public Spotlight is cached under now, before a handle change moves it.
+  const { data: before } = await supabase.from('profiles').select('handle').eq('auth_user_id', user.id).maybeSingle()
   const { displayName, handle, bio, avatarUrl } = sanitizeProfileInput({
     displayName: data.displayName,
     handle: data.handle,
     bio: data.bio,
     avatarUrl: data.avatarUrl ?? undefined,
-  })
-  const phone = (data.phone ?? '').trim().slice(0, 40)
-  const city = (data.city ?? '').trim().slice(0, 120)
-  const website = (data.website ?? '').trim().slice(0, 200)
-
-  const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
-  if (!user) throw new Error('Unauthorized')
+  }, before?.handle)
 
   // Handle-uniqueness check spans rows the caller can't see under RLS, so it
   // needs the service role. The actual UPDATE runs under the user's session
@@ -330,5 +340,12 @@ export async function updateProfile(data: {
   revalidatePath('/feed')
   revalidatePath('/people')
   revalidatePath(`/people/${handle}`) // the member's own public profile, so a new avatar/header shows at once
+  // The public Spotlight draws the name, photo and bio and is cached for an hour. After a handle change the
+  // page at the old address goes too, so it never keeps showing the member under a handle they gave up.
+  revalidatePath(`/spotlight/${handle}`)
+  if (before?.handle && before.handle !== handle) {
+    revalidatePath(`/people/${before.handle}`)
+    revalidatePath(`/spotlight/${before.handle}`)
+  }
   revalidatePath('/admin/growth') // contact edits reflect in the CRM tab
 }

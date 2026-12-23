@@ -5,6 +5,8 @@ import { StatCard } from '@/components/ui/stat-card'
 import { StatusChip, type StatusTone } from '@/components/admin/status'
 import { FreshnessNote } from '@/components/admin/freshness-note'
 
+export const metadata = { title: 'Market read · Admin' }
+
 export const dynamic = 'force-dynamic'
 
 // "The Market Read" — the AI marketing operator's outbound-acquisition wedge.

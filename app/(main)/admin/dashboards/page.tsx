@@ -17,6 +17,8 @@ import {
   setCardsAction, unpinPersonAction, updateDashboardAction,
 } from './actions'
 
+export const metadata = { title: 'Dashboards · Admin' }
+
 // Dashboards (LIVE-3730, owner 2026-12-14): the role dashboards on console Today, managed here. A person
 // lands on a dashboard by their pin, else their staff role, else the default. Each dashboard is a named,
 // ordered list of cards from the catalog (lib/dashboards/cards.ts).

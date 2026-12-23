@@ -19,12 +19,13 @@ import { describe, it, expect, beforeEach, vi } from 'vitest'
 // for that decision here; the rule itself is pinned in lib/spaces/member-segment-audience.test.ts.
 let audience: { contactId: string; email: string }[] = [{ contactId: 'c1', email: 'a@x.com' }]
 let plannedTopic = 'marketing'
+let duringSend: (() => void) | undefined
 vi.mock('./audiences', () => ({
   resolveAudiencePlan: async () => ({ recipients: audience, topic: plannedTopic }),
   definitionToFilter: (raw: unknown) => (raw && typeof raw === 'object' ? raw : {}),
 }))
 
-let sendResult: { data: { sent: number; suppressed: number; failed: number } } | { error: string } = {
+let sendResult: { data: { sent: number; suppressed: number; failed: number; notReached?: number } } | { error: string } = {
   data: { sent: 1, suppressed: 0, failed: 0 },
 }
 const sendCalls: string[] = []
@@ -37,6 +38,7 @@ vi.mock('./email', () => ({
     spaceId: string,
     input: { recipients: { contactId: string; email: string }[]; topic?: string; html: string },
   ) => {
+    duringSend?.()
     sendCalls.push(spaceId)
     sentHtml.push(input.html)
     sentRecipients.push(input.recipients)
@@ -92,6 +94,8 @@ function campaignsBuilder() {
   const matches = (r: Row) =>
     r.id === eqs.id &&
     (eqs.status === undefined || r.status === eqs.status) &&
+    (eqs.space_id === undefined || eqs.space_id === r.space_id) &&
+    (eqs.sending_started_at === undefined || eqs.sending_started_at === r.sending_started_at) &&
     Object.entries(lts).every(([col, val]) => {
       const cur = (r as unknown as Record<string, string | null | undefined>)[col]
       return typeof cur === 'string' && cur < val
@@ -211,6 +215,7 @@ const STALE = new Date(Date.now() - SENDING_LEASE_MS - 60_000).toISOString()
 const FRESH = new Date(Date.now() - 60_000).toISOString()
 
 beforeEach(() => {
+  duringSend = undefined
   store.rows = []
   store.ledger = []
   store.ledgerError = false
@@ -248,6 +253,17 @@ describe('sendDueCampaigns', () => {
     expect(res.sent).toBe(1)
     expect(sendCalls).toEqual(['space-A'])
     expect(row.status).toBe('sent')
+  })
+
+  it('writes the people a sending limit left out on the campaign, and nothing when everyone was tried (LIVE-4644)', async () => {
+    const whole = seed()
+    await sendDueCampaigns()
+    expect(whole.send_error ?? null).toBeNull()
+    sendResult = { data: { sent: 1, suppressed: 0, failed: 0, notReached: 40 } }
+    const short = seed({ id: 'cmp-2' })
+    await sendDueCampaigns()
+    expect(short.status).toBe('sent')
+    expect(short.send_error).toContain('40 more were not emailed')
   })
 
   it('the scheduled send carries the platform postal address under its unsubscribe line (CAN-SPAM, LIVE-728)', async () => {
@@ -418,4 +434,17 @@ describe('sendDueCampaigns', () => {
     expect(res.sent).toBe(1)
     expect(row.status).toBe('sent')
   })
+})
+
+it('deduplicates a regular audience and leaves a newer lease intact', async () => {
+  const row = seed()
+  audience = [
+    { contactId: 'c1', email: 'a@x.test' },
+    { contactId: 'c1', email: 'b@x.test' },
+    { contactId: 'c2', email: ' A@x.test ' },
+  ]
+  duringSend = () => { row.sending_started_at = '2030-01-01T00:00:00Z' }
+  await sendDueCampaigns()
+  expect(sentRecipients).toEqual([[audience[0]]])
+  expect(row.status).toBe('sending')
 })

@@ -1,6 +1,6 @@
 'use server'
 
-import { randomBytes } from 'crypto'
+import { aboutBesideName } from '@/lib/circles/about-line'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { revalidatePath } from 'next/cache'
 import { after } from 'next/server'
@@ -14,8 +14,8 @@ import { slugify } from '@/lib/utils'
 import { recordEngagementEvent } from '@/lib/engagement/events'
 import { awardZapsForAction } from '@/lib/zaps'
 import { processGamificationEvent } from '@/lib/achievements'
-import { cancelAudit, reinstateAudit } from '@/lib/events/event-lifecycle'
-import { cancelSeries, refundAndNotifyForCancelledEvent } from '@/lib/events/cancellation'
+import { cancelAudit } from '@/lib/events/event-lifecycle'
+import { cancelSeries, refundAndNotifyForCancelledEvent, reinstateCancelledEvent } from '@/lib/events/cancellation'
 import { asWebRole, isStaff, isJanitor, isJanitorOnly, isGrantableCommunityRole, STAFF_ROLE_HINT } from '@/lib/core/roles'
 import { coerceTierZaps } from '@/lib/practices/tiers'
 import { stampCircleSpaceId } from '@/lib/circles/store'
@@ -25,6 +25,8 @@ import { markWalkthroughPending } from '@/lib/walkthroughs/progress'
 import { promotionStepsCrossed, ROLE_PROMOTION_SLUG } from '@/lib/walkthroughs/role-promotion'
 import { authorizeAction } from '@/lib/admin/guard'
 import { logAdminAction } from '@/lib/admin/audit'
+import { CIRCLE_REMOVED_MESSAGE, isCircleRemovedRaise } from '@/lib/circles/removal'
+import { circleInviteToken } from '@/lib/circles/join'
 import { getStaffMember } from '@/lib/staff'
 import { assertCanBroadcastTo } from '@/lib/messaging/broadcast-scope'
 import { staffCan, type StaffDomain } from '@/lib/core/staff-roles'
@@ -341,9 +343,10 @@ export async function createCircle(fd: FormData) {
   // channel's followers if the circle has no hub). Cluster visibility resolves
   // that audience at read time; scope_id stays the circle so it also shows on
   // the circle page and in the host's own feed.
+  const opening = aboutBesideName(name, about)
   await admin.from('posts').insert({
     author_id:  host_id,
-    body:       about ? `Started a new circle: ${name}.\n\n${about}` : `Started a new circle: ${name}.`,
+    body:       opening ? `Started a new circle: ${name}.\n\n${opening}` : `Started a new circle: ${name}.`,
     scope_id:   circle.id,
     visibility: 'cluster',
     post_type:  'announcement',
@@ -413,59 +416,46 @@ export async function setCircleFeaturedAction(id: string, on: boolean): Promise<
 
 // ── Invite links ─────────────────────────────────────────────────────────────
 
-export async function createInviteLink(circleId: string): Promise<{ token: string }> {
+export async function createInviteLink(circleId: string): Promise<ActionResult<{ token: string }>> {
   // Scoped, not the global host rung (SCAN-750): a link is a key into a private or paid
   // circle, so only someone who manages THIS circle (or a platform operator) may mint one.
   const caps = await getCircleCapabilities(circleId)
   const caller = await requireScopedManage(await getCallerProfile(), caps.has('circle.editSettings'), 'community')
 
-  const token = randomBytes(12).toString('base64url')
-  const admin = createAdminClient()
-
-  // Deactivate any previous active link for this circle
-  await admin
-    .from('invite_links')
-    .update({ is_active: false })
-    .eq('circle_id', circleId)
-    .eq('is_active', true)
-
-  const { error } = await admin.from('invite_links').insert({
-    token,
-    circle_id:  circleId,
-    created_by: caller.id,
-  })
-  if (error) throw new Error(error.message)
+  const token = await circleInviteToken(circleId, caller.id)
+  if (!token) return fail('Could not create an invite link. Try again in a moment.')
 
   revalidatePath('/admin/circles')
-  return { token }
+  return ok({ token })
 }
 
 // Public action. No role check, but validates token
-export async function joinViaInviteLink(token: string): Promise<{ circleId: string }> {
+export async function joinViaInviteLink(token: string): Promise<ActionResult<{ circleId: string; slug: string | null }>> {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
-  if (!user) throw new Error('Not authenticated')
+  if (!user) return fail('Sign in to join this Circle.')
 
   const admin = createAdminClient()
 
   // Fetch and validate link
-  const { data: link } = await admin
+  const { data: link, error: linkError } = await admin
     .from('invite_links')
     .select('id, circle_id, created_by, max_uses, used_count, expires_at, is_active')
     .eq('token', token)
     .maybeSingle()
 
-  if (!link || !link.is_active) throw new Error('Invite link is invalid or no longer active')
-  if (link.expires_at && new Date(link.expires_at) < new Date()) throw new Error('Invite link has expired')
-  if (link.max_uses > 0 && link.used_count >= link.max_uses) throw new Error('Invite link has reached its maximum uses')
+  if (linkError) return fail('Could not check that invite. Try again in a moment.')
+  if (!link || !link.is_active) return fail('This invite link no longer works. Ask the Host for a new one.')
+  if (link.expires_at && new Date(link.expires_at) < new Date()) return fail('This invite link has expired. Ask the Host for a new one.')
+  if (link.max_uses > 0 && link.used_count >= link.max_uses) return fail('This invite link has been used up. Ask the Host for a new one.')
 
   // An archived circle takes no new members, whatever its links say (SCAN-750).
   const { data: circle } = await admin
     .from('circles')
-    .select('status')
+    .select('status, slug')
     .eq('id', link.circle_id)
     .maybeSingle()
-  if (!circle || circle.status === 'archived') throw new Error('This circle is no longer accepting members')
+  if (!circle || circle.status === 'archived') return fail('This Circle is no longer taking members.')
 
   // Get caller profile
   const { data: profile } = await admin
@@ -473,7 +463,7 @@ export async function joinViaInviteLink(token: string): Promise<{ circleId: stri
     .select('id')
     .eq('auth_user_id', user.id)
     .maybeSingle()
-  if (!profile) throw new Error('Profile not found')
+  if (!profile) return fail('Finish setting up your profile first, then open the invite again.')
 
   // SCAN-744: only an ACTIVE row is "already a member". A pending or inactive row is a dormant
   // seat, and redeeming the link wakes it up (the same reactivation UPDATE joinCircle uses), so
@@ -489,10 +479,12 @@ export async function joinViaInviteLink(token: string): Promise<{ circleId: stri
     const joined = existing
       ? await reactivateInviteMembership(admin, existing.id)
       : await insertInviteMembership(admin, link.circle_id, profile.id)
-    if (joined === 'full') throw new Error('This circle is full.')
+    if (joined === 'full') return fail('This circle is full.')
+    // Removed from this Circle: the link still works for everyone else, never for them.
+    if (joined === 'removed') return fail(CIRCLE_REMOVED_MESSAGE)
     if (joined === 'already_active') {
       revalidatePath('/circles')
-      return { circleId: link.circle_id }
+      return ok({ circleId: link.circle_id, slug: circle.slug ?? null })
     }
 
     // Count the redemption. A compare-and-set on the value we read makes two redemptions landing
@@ -526,11 +518,11 @@ export async function joinViaInviteLink(token: string): Promise<{ circleId: stri
 
   revalidatePath('/circles')
   revalidatePath('/feed')
-  return { circleId: link.circle_id }
+  return ok({ circleId: link.circle_id, slug: circle.slug ?? null })
 }
 
 /** What an invite-link redemption did to the membership row. */
-type InviteJoinOutcome = 'joined' | 'already_active' | 'full'
+type InviteJoinOutcome = 'joined' | 'already_active' | 'full' | 'removed'
 
 function isCircleFullRaise(error: { code?: string; message?: string } | null): boolean {
   return error?.code === 'P0001' && (error.message ?? '').includes('circle_full')
@@ -548,6 +540,7 @@ async function insertInviteMembership(
   })
   if (!error) return 'joined'
   if (isCircleFullRaise(error)) return 'full'
+  if (isCircleRemovedRaise(error)) return 'removed'
   if (error.code !== '23505') throw new Error(error.message)
 
   // UNIQUE(profile_id, circle_id): a row landed between our read and this insert. Read it and
@@ -575,6 +568,7 @@ async function reactivateInviteMembership(
     .eq('id', membershipId)
   if (!error) return 'joined'
   if (isCircleFullRaise(error)) return 'full'
+  if (isCircleRemovedRaise(error)) return 'removed'
   throw new Error(error.message)
 }
 
@@ -953,8 +947,8 @@ export async function toggleCancelEvent(id: string, cancel: boolean) {
       await refundAndNotifyForCancelledEvent(id)
     }
   } else {
-    const { error } = await admin.from('events').update(reinstateAudit()).eq('id', id)
-    if (error) throw new Error(error.message)
+    const { error } = await reinstateCancelledEvent(id)
+    if (error) throw new Error(error)
   }
   revalidatePath('/admin/events')
   revalidatePath('/events')

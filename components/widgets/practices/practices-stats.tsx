@@ -62,13 +62,13 @@ export async function PracticesStats() {
           />
           <StatCard
             label="Current streak"
-            value={streak ? `${streak.current} ${streak.current === 1 ? 'day' : 'days'}` : '0 days'}
+            value={<Days n={streak?.current ?? 0} />}
             detail={streakDetail}
             href="#practices-activity"
           />
           <StatCard
             label="Longest streak"
-            value={streak ? `${streak.longest} ${streak.longest === 1 ? 'day' : 'days'}` : '0 days'}
+            value={<Days n={streak?.longest ?? 0} />}
           />
         </>
       )}
@@ -78,5 +78,14 @@ export async function PracticesStats() {
         href="#practices-library"
       />
     </div>
+  )
+}
+
+/** A count of days with its unit set small beside it, so the number keeps one line in a narrow tile. */
+function Days({ n }: { n: number }) {
+  return (
+    <span className="whitespace-nowrap">
+      {n} <span className="text-meta font-medium text-subtle">{n === 1 ? 'day' : 'days'}</span>
+    </span>
   )
 }

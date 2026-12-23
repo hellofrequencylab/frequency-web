@@ -193,7 +193,7 @@ describe('Trail player hint reveal', () => {
   it('shows the run\'s rewards with a Claim button for one that is ready, and no panel when the read fails (FH-031U)', async () => {
     rewardList.loadRunRewards.mockResolvedValue([{ key: 'finisher', title: 'Finisher pin', state: 'ready' }, { key: 'early', title: 'Early bird', state: 'locked' }])
     const html = await render()
-    expect(rewardList.loadRunRewards).toHaveBeenCalledWith('run-1', 'player-1')
+    expect(rewardList.loadRunRewards).toHaveBeenCalledWith('run-1', 'player-1', { withdrawnStops: [], ended: false })
     expect(html).toContain('Claim Finisher pin')
     expect(html).toContain('Not unlocked yet.')
     expect(html).not.toContain('Claim Early bird')
@@ -405,5 +405,74 @@ describe('FH-044T: a run from before the current edition', () => {
     const html = await render()
     expect(html).not.toContain('From before this edition')
     expect(html).toContain('Stop 1')
+  })
+})
+
+// Owner decision, 21 December 2026: when a partner venue withdraws, the Trail stays finishable.
+describe('the player page when a venue has left', () => {
+  const two = { ...draft, stops: draft.stops.slice(0, 2) }
+  const without = (...closed: string[]) => {
+    const g = draftToGraph(two)
+    return { ...trail, content: publishRows(two).missions, graph: { ...g, missions: g.missions.map((m) => ({ ...m, placements: [{ placement_key: `p-${m.mission_key}`, venue: `v-${m.mission_key}`, ...(closed.includes(m.mission_key) ? { closed: true } : {}) }] })) } }
+  }
+  it('says the route is shorter and still offers the stop that is left', async () => {
+    store.loadPublishedTrail.mockResolvedValue(without('stop-2'))
+    const html = await render()
+    expect(html).toContain('A place on this Trail has closed. You can still finish on the stops that are left')
+    expect(html).toContain('This place is closed for now')
+    expect(html).toContain('Clue 1')
+    expect(html).not.toContain('Place 2')
+    expect(finish.finishRunIfDone).not.toHaveBeenCalled()
+  })
+  it('finishes the run on the stop that is left, and a finished player reads no closure notice', async () => {
+    store.loadPublishedTrail.mockResolvedValue(without('stop-2'))
+    store.loadRunCredits.mockResolvedValue([{ mission_key: 'stop-1' }])
+    const html = await render()
+    expect(finish.finishRunIfDone).toHaveBeenCalledWith('run-1')
+    expect(html).not.toContain('A place on this Trail has closed.')
+  })
+  it('says no stop is left, offers nothing to confirm and finishes nothing', async () => {
+    store.loadPublishedTrail.mockResolvedValue(without('stop-1', 'stop-2'))
+    store.loadRunCredits.mockResolvedValue([{ mission_key: 'stop-1' }])
+    const html = await render()
+    expect(html).toContain('Every place on this Trail has closed, so there is no stop left to visit. The stops you confirmed still count.')
+    expect(html).toContain('Place 1')
+    expect(html).not.toContain('Scan the code at this stop')
+    expect(finish.finishRunIfDone).not.toHaveBeenCalled()
+  })
+  it('says nothing about closures while every venue is in', async () => {
+    store.loadPublishedTrail.mockResolvedValue(without())
+    expect(await render()).not.toMatch(/has closed/)
+  })
+  // A reward that names a withdrawn stop goes only to players who confirmed it: said before the finish.
+  it('tells the player, before they finish, that a reward naming the closed stop is out of reach, by stop number and with no button', async () => {
+    store.loadPublishedTrail.mockResolvedValue(without('stop-2'))
+    rewardList.loadRunRewards.mockResolvedValue([
+      { key: 'poster', title: 'Print Shop poster', state: 'out_of_reach', why: 'stop_closed', closedStops: ['stop-2'] },
+      { key: 'finisher', title: 'Finisher pin', state: 'locked' },
+    ])
+    const html = await render()
+    expect(rewardList.loadRunRewards).toHaveBeenCalledWith('run-1', 'player-1', { withdrawnStops: ['stop-2'], ended: false })
+    expect(html).toContain('This reward needs Stop 2, which has closed. You had not confirmed it, so the reward cannot be unlocked for now.')
+    expect(html).not.toContain('Claim Print Shop poster')
+    expect(html).not.toContain('Place 2')
+    expect(html).toContain('Not unlocked yet.')
+  })
+  it('does not count a closed stop the player already confirmed as withdrawn, so their reward stays theirs to claim', async () => {
+    store.loadPublishedTrail.mockResolvedValue(without('stop-2'))
+    store.loadRunCredits.mockResolvedValue([{ mission_key: 'stop-2' }])
+    rewardList.loadRunRewards.mockResolvedValue([{ key: 'poster', title: 'Print Shop poster', state: 'ready' }])
+    const html = await render()
+    expect(rewardList.loadRunRewards).toHaveBeenCalledWith('run-1', 'player-1', { withdrawnStops: [], ended: false })
+    expect(html).toContain('Claim Print Shop poster')
+    expect(html).not.toContain('cannot be unlocked')
+  })
+  it('says the reward for finishing is out of reach when no stop is left', async () => {
+    store.loadPublishedTrail.mockResolvedValue(without('stop-1', 'stop-2'))
+    rewardList.loadRunRewards.mockResolvedValue([{ key: 'finisher', title: 'Finisher pin', state: 'out_of_reach', why: 'no_finish' }])
+    const html = await render()
+    expect(rewardList.loadRunRewards).toHaveBeenCalledWith('run-1', 'player-1', { withdrawnStops: ['stop-1', 'stop-2'], ended: true })
+    expect(html).toContain('This reward is for finishing, and no stop is left to visit. It cannot be unlocked for now.')
+    expect(html).not.toContain('Claim Finisher pin')
   })
 })

@@ -7,6 +7,7 @@
 // only adds the entry point. Nothing sends on its own: the owner picks the people, chooses the kind, and
 // confirms twice, and there is no undo. Voice canon: no em dashes.
 
+import { askConfirm } from '@/lib/ui/ask'
 import { useEffect, useState, useTransition } from 'react'
 import { Loader2, Plus, Search, Send, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -72,7 +73,7 @@ export function SpaceSendToPeople({
   const keyOf = (p: SpaceRecipientOption) => p.email.trim().toLowerCase()
   const picked = new Set(people.map(keyOf))
 
-  function send() {
+  async function send() {
     setError(null)
     setNote(null)
     if (people.length === 0) {
@@ -82,8 +83,8 @@ export function SpaceSendToPeople({
     const n = people.length
     const who = `${n.toLocaleString()} ${n === 1 ? 'person' : 'people'}`
     const how = kind === 'conversation' ? 'as 1:1 conversations' : 'as an email'
-    if (!window.confirm(`Send this now to ${who} ${how}? This cannot be undone.`)) return
-    if (!window.confirm(`Really send to ${who} right now? There is no undo once it goes out.`)) return
+    if (!(await askConfirm(`Send this now to ${who} ${how}? This cannot be undone.`))) return
+    if (!(await askConfirm(`Really send to ${who} right now? There is no undo once it goes out.`))) return
     const recipients: SpaceRecipient[] = people.map((p) => ({ contactId: p.contactId, email: p.email }))
     start(async () => {
       const res =

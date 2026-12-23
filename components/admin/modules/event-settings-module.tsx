@@ -10,7 +10,7 @@ import { RailManifestFields, type RailManifestFieldsProps } from '@/components/a
 import { RailManifestRepeat } from '@/components/admin/rail/rail-manifest-repeat'
 import { Radio } from '@/components/ui/radio'
 import { Button } from '@/components/ui/button'
-import { seriesWritePlan, type SeriesScope } from '@/lib/events/series-scope'
+import { scopeAfterSave, seriesWritePlan, type SeriesScope } from '@/lib/events/series-scope'
 import { ticketSellerVerdict } from '@/lib/events/ticket-eligibility'
 import { createClient } from '@/lib/supabase/client'
 import {
@@ -217,9 +217,15 @@ function EventSettingsRail({ data, engage }: { data: EventData; engage: EventCor
   // ── "THIS EVENT, OR THE WHOLE SERIES?" (ADR-1307) ──────────────────────────────────────────────
   // Asked only when the row belongs to a series, and defaulted to the NARROW answer: the wide one
   // rewrites dates the host cannot see, so it is the one they choose rather than the one they get.
-  // `isAnchor` is read from the row as it stands, so a standalone event turning its first repeat on
-  // is not asked a question about a series it is not in yet.
+  // `isAnchor` is what is saved, so a standalone event turning its first repeat on is not asked a
+  // question about a series it is not in yet.
   const [scope, setScope] = useState<SeriesScope>('this')
+  // Turning the first repeat on makes this row a series the moment it saves, so the question has to
+  // follow the save: read from the loaded row alone, it stayed away until a reload (LIVE-4708).
+  const [isAnchor, setIsAnchor] = useState(
+    (data.parent_event_id ?? null) === null && (data.recurrence_type ?? 'none') !== 'none',
+  )
+  const anchorRef = useRef(isAnchor)
   const scopeRef = useRef(scope)
   const pickScope = useCallback((next: SeriesScope) => {
     scopeRef.current = next
@@ -229,7 +235,7 @@ function EventSettingsRail({ data, engage }: { data: EventData; engage: EventCor
     {
       id: eventId,
       parentEventId: data.parent_event_id ?? null,
-      isAnchor: (data.parent_event_id ?? null) === null && (data.recurrence_type ?? 'none') !== 'none',
+      isAnchor,
     },
     scope,
   )
@@ -241,12 +247,18 @@ function EventSettingsRail({ data, engage }: { data: EventData; engage: EventCor
   // line beside the save cue while it is above zero, and gone the moment a save reports none.
   const [occurrencesKept, setOccurrencesKept] = useState(0)
   const saveSettings = async () => {
+    const repeats = !data.parent_event_id && valuesRef.current.recurrenceRule !== ''
     const result = await updateEventSettings(
       eventId,
       eventSlug,
       eventSettingsFormData(valuesRef.current, pinRef.current, repeatsRef.current, scopeRef.current),
     )
     setOccurrencesKept(result?.occurrencesKept ?? 0)
+    if (!data.parent_event_id && !result?.error) {
+      pickScope(scopeAfterSave({ wasSeries: anchorRef.current, isSeries: repeats }, scopeRef.current))
+      anchorRef.current = repeats
+      setIsAnchor(repeats)
+    }
     return result
   }
 
@@ -522,7 +534,7 @@ function EventSettingsRail({ data, engage }: { data: EventData; engage: EventCor
         <div className="space-y-1.5">
           <span className={fieldLabel}>{PERMALINK.label}</span>
           <div className="flex items-center gap-2">
-            <span className="flex flex-1 items-center rounded-control border border-border bg-surface px-3 text-body-sm text-subtle">
+            <span className="flex min-w-0 flex-1 items-center rounded-control border border-border bg-surface px-3 text-body-sm text-subtle">
               <span className="shrink-0">/events/</span>
               <Input
                 variant="seamless"

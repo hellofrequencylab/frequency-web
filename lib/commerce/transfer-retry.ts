@@ -27,7 +27,7 @@ import { executePlannedTransfers, MAX_TRANSFER_ATTEMPTS, type TransferStatus } f
 const TABLE = 'commerce_order_transfers'
 const OPEN: TransferStatus[] = ['planned', 'failed']
 
-export type RetryTransferResult =
+type RetryTransferResult =
   | { ok: true; status: TransferStatus; lastError: string | null }
   | { ok: false; error: string }
 

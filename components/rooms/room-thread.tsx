@@ -6,6 +6,8 @@ import dynamic from 'next/dynamic'
 import Image from 'next/image'
 import { PenLine, X } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
+import { LoadOlder, useOlderMessages } from '@/components/messages/load-older'
+import { loadOlderRoomMessages } from '@/app/(main)/messages/older-actions'
 import { sendRoomMessage, markRoomRead } from '@/app/(main)/messages/rooms/actions'
 import { getInitials } from '@/lib/utils'
 import { avatarSrc, avatarFocusStyle } from '@/lib/images/avatar-focus'
@@ -100,7 +102,8 @@ export function RoomThread({
 
   // Pin the transcript to its newest message by setting scrollTop on the LIST — never
   // `scrollIntoView`, which walks up to the document and scrolls the page behind the dock.
-  const { ref: listRef, stickNow } = useStickToBottom<HTMLDivElement>([messages.length, typingNames.length])
+  const { ref: listRef, stickNow, unpin } = useStickToBottom<HTMLDivElement>([messages.length, typingNames.length])
+  const older = useOlderMessages({ messages, setMessages, listRef, unpin, load: before => loadOlderRoomMessages(roomId, before) })
 
   // Realtime subscription
   useEffect(() => {
@@ -165,6 +168,7 @@ export function RoomThread({
     <div className="flex-1 min-w-0 flex flex-col">
       {/* Messages */}
       <div ref={listRef} className="fqd-scroll flex-1 overflow-y-auto overscroll-contain px-5 py-4 space-y-3">
+        <LoadOlder {...older} />
         {messages.length === 0 ? (
           <div className="h-full flex items-center justify-center">
             <p className="text-body-sm text-subtle">No messages yet. Start the conversation.</p>

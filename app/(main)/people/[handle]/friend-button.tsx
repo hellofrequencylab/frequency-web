@@ -1,5 +1,6 @@
 'use client'
 
+import { askConfirm } from '@/lib/ui/ask'
 import { buttonClasses } from '@/components/ui/button'
 import { useState, useTransition } from 'react'
 import { UserPlus, Check, Clock, X, UserMinus, UserCheck } from 'lucide-react'
@@ -68,8 +69,8 @@ export function FriendButton({
       <button
         type="button"
         disabled={isPending}
-        onClick={() => {
-          if (!confirm('Cancel this friend request?')) return
+        onClick={async () => {
+          if (!(await askConfirm('Cancel this friend request?'))) return
           run(() => cancelFriendRequest(targetProfileId))
         }}
         className={neutralClass}
@@ -108,8 +109,8 @@ export function FriendButton({
       <button
         type="button"
         disabled={isPending}
-        onClick={() => {
-          if (!confirm('Unfriend this person?')) return
+        onClick={async () => {
+          if (!(await askConfirm('Unfriend this person?'))) return
           run(() => unfriend(targetProfileId))
         }}
         className={`group ${onMedia ? neutralClass : 'flex items-center gap-1.5 rounded-control border border-success bg-success-bg/30 px-3 py-1.5 text-body-sm font-medium text-success disabled:opacity-50 transition-colors'} hover:border-danger hover:bg-danger-bg hover:text-danger dark:hover:bg-danger-bg dark:hover:text-danger`}

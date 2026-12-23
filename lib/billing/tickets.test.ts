@@ -34,6 +34,10 @@ describe('spaceMembershipGateError', () => {
   const membersOnly = { space_members_only: true, space_tier_id: null }
   const tierOnly = { space_members_only: true, space_tier_id: 'mt-1' }
 
+  it.each(['cancelled', 'waitlist', 'expired', 'pending'])('rejects a matching but %s membership', (status) => {
+    expect(spaceMembershipGateError(tierOnly, { tier_id: 'mt-1', status }, 'Space')).toContain('Join')
+  })
+
   it('never blocks an ungated tier, member or not', () => {
     expect(spaceMembershipGateError(open, null, 'Royal Temple')).toBeNull()
     expect(spaceMembershipGateError(open, { tier_id: 'mt-1' }, 'Royal Temple')).toBeNull()

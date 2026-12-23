@@ -1,0 +1,24 @@
+{
+  "id": "LIVE-4631",
+  "title": "Circle invites and leaving a Circle do what they say",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "app/(main)/circles/actions.ts",
+    "ref": "Second audit, 2026-12-22, asked for by Daniel in the project thread."
+  },
+  "detail": "Copying the invite link again broke every link already sent. A refused join showed no reason in production and a successful one landed on the Circles list. A member of a closed Circle copied an invite that lets nobody in. Leaving a Circle and emailing an invite both reported success when they failed.",
+  "verify": {
+    "kind": "grep-present",
+    "pattern": "export async function circleInviteToken",
+    "paths": [
+      "lib/circles/join.ts"
+    ],
+    "evidence": "Absent before. host-invite-link, invite-by-email, invite-link-join and circle-member-menu tests cover it.",
+    "checked": "2026-12-22"
+  },
+  "closed": "2026-12-22",
+  "wave": "W7"
+}

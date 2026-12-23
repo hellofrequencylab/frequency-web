@@ -24,6 +24,7 @@
 // conversion. v1 keeps ONE timezone per Space and displays slots in that labeled timezone.
 
 import { randomBytes } from 'node:crypto'
+import { readBookingReferral } from './booking-referral'
 import { isCallableNumber } from '@/lib/spaces/booking-format'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { getMyProfileId, getCallerProfile } from '@/lib/auth'
@@ -35,7 +36,8 @@ import { canTakePayments } from '@/lib/commerce/selling'
 import { spaceCanTakePayments } from '@/lib/pricing/payments-gate'
 import { payoutsLive } from '@/lib/billing/connect'
 import { rateLimitOk } from '@/lib/rate-limit'
-import { recordSpaceMemberActivity } from '@/lib/crm/interactions'
+import { recordContactInteraction, recordSpaceMemberActivity } from '@/lib/crm/interactions'
+import { escapeLike } from '@/lib/search-sanitize'
 import { CREATOR_CALL_SERVICE_ID, walkthroughServiceId } from '@/lib/events/creator-call'
 import { type ActionResult, ok, fail } from '@/lib/action-result'
 import { checkSpaceBookingMeter, checkSpaceServicesMeter } from '@/lib/spaces/counted-meters'
@@ -121,6 +123,8 @@ export interface ServiceType {
   meetingProvider?: 'zoom' | null
   /** LIVE-3912: the group this service sits under on the Book page ("Color Design", "Scalp Spa"). Null = none. */
   category?: string | null
+  /** Private Space-scoped name for a single shared room. */
+  roomKey?: string | null
 }
 
 /** LIVE-2849: one host a booker may pick, as the booking page names them. */
@@ -622,6 +626,7 @@ type AvailabilityRow = {
   service_type_id?: string | null
 }
 type ServiceTypeRow = {
+  room_key?: string | null
   id: string
   space_id: string
   name: string
@@ -639,6 +644,8 @@ type ServiceTypeRow = {
   meeting_provider?: string | null
 }
 type BookingRow = {
+  order_id?: string | null
+  room_key?: string | null
   id: string
   space_id: string
   /** Null for a guest booking from the Space's website (LIVE-835); guest_name + guest_email name them. */
@@ -672,6 +679,7 @@ type AvailabilityQuery = {
   ) => Promise<unknown>
 }
 type BookingQuery = {
+  is: (col: string, val: null) => BookingQuery
   select: (cols: string) => BookingQuery
   eq: (col: string, val: string) => BookingQuery
   in: (col: string, vals: string[]) => BookingQuery
@@ -761,6 +769,8 @@ function overridesTable(): OverrideQuery {
 
 const AVAILABILITY_COLS = 'id, space_id, weekday, start_minute, end_minute, slot_minutes, timezone'
 const AVAILABILITY_COLS_P1 = `${AVAILABILITY_COLS}, service_type_id`
+const ALREADY_YOURS = 'You already have this time. Check your bookings.'
+const HOLD_IN_PROGRESS = 'Payment for this time may be in progress. Check your bookings before trying again.'
 const BOOKING_COLS = 'id, space_id, member_profile_id, starts_at, ends_at, status, note'
 const BOOKING_COLS_P3 = `${BOOKING_COLS}, answers, service_type_id`
 // LIVE-835: the guest booker columns. Read first, with the P3 and base reads as fallbacks, so a database
@@ -895,6 +905,7 @@ function mapServiceTypeRow(r: ServiceTypeRow): ServiceType {
     questions: parseQuestions(r.questions),
     productId: typeof r.product_id === 'string' && r.product_id ? r.product_id : null,
     location: cleanServiceLocation(r.location_kind, r.location_value),
+    roomKey: r.room_key,
     minNoticeMinutes: optionalInt(r.min_notice_minutes, 0, 43200),
     bookingWindowDays: optionalInt(r.booking_window_days, 1, 365),
     meetingProvider: r.meeting_provider === 'zoom' ? 'zoom' : null,
@@ -950,7 +961,7 @@ async function readServiceTypes(
     const mapped = await withPriceModes(spaceId, data.map(mapServiceTypeRow))
     return opts.activeOnly ? mapped.filter((s) => s.active) : mapped
   }
-  for (const cols of [SERVICE_TYPE_COLS_MEETING, SERVICE_TYPE_COLS_RULES, SERVICE_TYPE_COLS_LOC, SERVICE_TYPE_COLS_P3]) {
+  for (const cols of [`${SERVICE_TYPE_COLS_MEETING}, room_key`, SERVICE_TYPE_COLS_MEETING, SERVICE_TYPE_COLS_RULES, SERVICE_TYPE_COLS_LOC, SERVICE_TYPE_COLS_P3]) {
     try {
       const ext = await serviceTypesTable()
         .select(cols)
@@ -1028,10 +1039,42 @@ async function readAllServiceHosts(spaceId: string): Promise<Map<string, Service
   return out
 }
 
-/** One service's hosts, or null when it has none. */
+/**
+ * Of these people, who can still host: the Space's owner and active editors and above, the same rule the
+ * database applies when a booking lands. Null when it cannot be read; the database still refuses.
+ */
+async function readWorkingHosts(spaceId: string, profileIds: string[]): Promise<Set<string> | null> {
+  try {
+    const space = await getSpaceById(spaceId)
+    const { data, error } = await createAdminClient().from('space_members').select('profile_id, role')
+      .eq('space_id', spaceId).eq('status', 'active').in('profile_id', profileIds)
+    if (error || !data) return null
+    const working = new Set(data.filter((m) => ['editor', 'moderator', 'admin'].includes(m.role)).map((m) => m.profile_id))
+    if (space?.ownerProfileId) working.add(space.ownerProfileId)
+    return working
+  } catch {
+    return null
+  }
+}
+
+/**
+ * One service's hosts, or null when it has none. Someone who left the team or was suspended takes no new
+ * bookings: by turns, the others carry on; together, everyone is needed. An empty list (noneWorking) = no one
+ * can take it, so it has no open times until the owner edits its hosts.
+ */
 async function readServiceHosts(spaceId: string, serviceTypeId: string | null | undefined): Promise<ServiceHosts | null> {
   if (!serviceTypeId) return null
-  return (await readAllServiceHosts(spaceId)).get(serviceTypeId) ?? null
+  const hosts = (await readAllServiceHosts(spaceId)).get(serviceTypeId) ?? null
+  const working = hosts && await readWorkingHosts(spaceId, hosts.hostIds)
+  if (!hosts || !working) return hosts
+  const hostIds = hosts.hostIds.filter((id) => working.has(id))
+  const short = hosts.mode === 'together' && hostIds.length < hosts.hostIds.length
+  return { mode: hosts.mode, hostIds: short ? [] : hostIds }
+}
+
+/** True when a service has hosts on its list and none of them can take it right now. */
+function noneWorking(hosts: ServiceHosts | null): boolean {
+  return hosts !== null && hosts.hostIds.length === 0
 }
 
 /**
@@ -1067,12 +1110,13 @@ async function withReps(spaceId: string, services: ServiceType[]): Promise<Servi
       from: (t: string) => { select: (c: string) => { in: (k: string, v: string[]) => Promise<{ data: { id: string; display_name: string | null }[] | null }> } }
     }
     const { data } = await db.from('profiles').select('id, display_name').in('id', ids)
+    const working = await readWorkingHosts(spaceId, ids)
     const names = new Map((data ?? []).map((p) => [p.id, (p.display_name ?? '').trim()]))
     return services.map((s) => {
       const h = all.get(s.id)
       if (!h || !bookedByTurns(h) || h.hostIds.length < 2) return s
-      const reps = h.hostIds.map((id) => ({ id, name: names.get(id) || 'Team member' }))
-      return { ...s, reps }
+      const reps = h.hostIds.filter((id) => !working || working.has(id)).map((id) => ({ id, name: names.get(id) || 'Team member' }))
+      return reps.length > 1 ? { ...s, reps } : s
     })
   } catch {
     return services
@@ -1080,12 +1124,21 @@ async function withReps(spaceId: string, services: ServiceType[]): Promise<Servi
 }
 
 /** Live bookings and calendar blocks as host-aware ranges (a calendar block has no host: it keeps everyone busy). */
-function hostedRanges(booked: BookingRow[], calendarBlocks: ReadonlyArray<{ startMs: number; endMs: number }>): HostedRange[] {
+function hostedRanges(
+  booked: BookingRow[],
+  calendarBlocks: ReadonlyArray<{ startMs: number; endMs: number }>,
+  roomKey?: string | null,
+): HostedRange[] {
   return [
     ...booked.map((b) => ({
       startMs: new Date(b.starts_at).getTime(),
       endMs: new Date(b.ends_at).getTime(),
       hostId: b.host_profile_id ?? null,
+    })),
+    // A room reservation blocks every practitioner of a service requiring this room.
+    // Keep the original host range as well for fair turn counts.
+    ...booked.filter(b => roomKey && b.room_key === roomKey).map(b => ({
+      startMs: Date.parse(b.starts_at), endMs: Date.parse(b.ends_at), hostId: null,
     })),
     ...calendarBlocks.map((c) => ({ ...c, hostId: null })),
   ]
@@ -1368,7 +1421,7 @@ async function readBlockingBookings(spaceId: string, nowISO: string): Promise<Bo
   const fromISO = new Date((Number.isFinite(nowMs) ? nowMs : Date.now()) - MAX_BUFFER_MINUTES * 60000).toISOString()
   // SCAN-834: a website guest's hold blocks its slot only until it expires. Read the hold columns first
   // so an expired, not-yet-released hold drops out here; pre-migration the base read blocks as before.
-  for (const cols of [BOOKING_COLS_HOST, BOOKING_COLS_HOLD, BOOKING_COLS]) {
+  for (const cols of [`${BOOKING_COLS_HOST}, room_key`, BOOKING_COLS_HOST, BOOKING_COLS_HOLD, BOOKING_COLS]) {
     try {
       const { data, error } = await bookingsTable()
         .select(cols)
@@ -1514,7 +1567,7 @@ export async function setSpaceAvailability(
   const space = await getSpaceById(spaceId)
   if (!space) return fail('Space not found.')
 
-  const caps = await getSpaceCapabilities(space, profileId)
+  const caps = await getSpaceCapabilities(space, profileId, { freshMembership: true })
   if (!caps.canEditProfile)
     return fail('You do not have permission to set availability for this space.')
   // PER-SPACE FUNCTION GATE (per-space-roles Phase 2, defense in depth). The page already gates the
@@ -1592,7 +1645,7 @@ export async function listSpaceAvailability(spaceId: string): Promise<Availabili
   const caller = await getCallerProfile()
   const space = await getSpaceById(spaceId)
   if (!space) return []
-  const caps = await getSpaceCapabilities(space, caller?.id ?? null)
+  const caps = await getSpaceCapabilities(space, caller?.id ?? null, { freshMembership: true })
   if (!caps.canEditProfile && !isJanitor(caller?.webRole)) return []
   return readWindows(spaceId)
 }
@@ -1671,9 +1724,12 @@ async function readOpenSlots(spaceId: string, serviceTypeId?: string | null, hos
     // replace both the exact-start set and the one shared list.
     // LIVE-2849: a booker who picked one host sees only that host's times, and each host's own calendar counts.
     const hosts = onlyHost(await readServiceHosts(spaceId, service?.id), hostId)
+    if (noneWorking(hosts)) return []
+    // A picked host who is not (or no longer) on the service leaves the list as it was: refuse, never swap.
+    if (hostId && (!bookedByTurns(hosts) || !hosts.hostIds.includes(hostId))) return []
     const hostBlocks = await readHostOwnBlocks(spaceId, hosts, now.toISOString())
     const perHost = bookedByTurns(hosts)
-      ? hosts.hostIds.map((h) => rangesForHost([...hostedRanges(booked, calendarBlocks), ...hostBlocks], h))
+      ? hosts.hostIds.map((h) => rangesForHost([...hostedRanges(booked, calendarBlocks, service?.roomKey), ...hostBlocks], h))
       : undefined
     const ctx = buildSlotContext(scoped, context.schedule, context.overrides, service, bookedRanges, [...bookedMs], perHost)
     return generateOpenSlots(ctx.windows, perHost ? new Set<number>() : bookedMs, now, ctx.horizonDays, ctx.opts)
@@ -1722,7 +1778,10 @@ export async function listBookableServices(spaceId: string): Promise<ServiceType
 /** BOOK-010: a service as a booker sees it before booking. A meeting link stays out of the page and goes
  *  out in the confirmation, so it reaches only people who booked. Pure. */
 function publicService(s: ServiceType): ServiceType {
-  return s.location?.kind === 'video' ? { ...s, location: { kind: 'video', value: '' } } : s
+  const visible = { ...s }
+  delete visible.roomKey
+  if (visible.location?.kind === 'video') visible.location = { kind: 'video', value: '' }
+  return visible
 }
 
 /** What a Space website's Book page needs (LIVE-835), read with NO caller check: the Space's active
@@ -1754,7 +1813,7 @@ export async function listSpaceServiceTypes(spaceId: string): Promise<ServiceTyp
   const caller = await getCallerProfile()
   const space = await getSpaceById(spaceId)
   if (!space) return []
-  const caps = await getSpaceCapabilities(space, caller?.id ?? null)
+  const caps = await getSpaceCapabilities(space, caller?.id ?? null, { freshMembership: true })
   if (!caps.canEditProfile && !isJanitor(caller?.webRole)) return []
   return readServiceTypes(spaceId, { activeOnly: false })
 }
@@ -1783,6 +1842,8 @@ export interface ServiceTypeInput {
   meetingProvider?: 'zoom' | null
   /** LIVE-3912: the Book page group. Null or blank clears it; omitted = unchanged. */
   category?: string | null
+  /** Private Space-scoped name for a single shared room. */
+  roomKey?: string | null
 }
 
 /** Coerce raw booking questions to a clean, stable list (each gets an id; blank labels dropped). */
@@ -1820,6 +1881,7 @@ function cleanServiceInput(raw: ServiceTypeInput, index: number): {
   meeting_provider: 'zoom' | null | undefined
   /** undefined = the caller did not say, so a saved value is kept. */
   category: string | null | undefined
+  room_key: string | null | undefined
 } | null {
   const name = typeof raw.name === 'string' ? raw.name.trim().slice(0, 120) : ''
   if (!name) return null
@@ -1840,6 +1902,7 @@ function cleanServiceInput(raw: ServiceTypeInput, index: number): {
     description,
     duration_minutes: duration,
     price_cents: price,
+    room_key: raw.roomKey === undefined ? undefined : (raw.roomKey?.trim().toLowerCase().replace(/ +/g, ' ') || null),
     price_mode: raw.priceMode === undefined ? undefined : cleanServicePriceMode(raw.priceMode),
     active: raw.active !== false,
     sort_order: Number.isInteger(raw.sortOrder) ? (raw.sortOrder as number) : index,
@@ -1869,11 +1932,16 @@ export async function setSpaceServiceTypes(
   const space = await getSpaceById(spaceId)
   if (!space) return fail('Space not found.')
 
-  const caps = await getSpaceCapabilities(space, profileId)
+  const caps = await getSpaceCapabilities(space, profileId, { freshMembership: true })
   if (!caps.canEditProfile)
     return fail('You do not have permission to set services for this space.')
   if (!spaceFunctionAccess(space, 'availability', caps.role))
     return fail('Availability is not turned on for this space, or your role cannot use it.')
+
+  if (Array.isArray(services) && services.some(s => s?.roomKey != null && (
+    typeof s.roomKey !== 'string' || s.roomKey.length > 60 ||
+    (s.roomKey.trim() && !/^[a-zA-Z0-9][a-zA-Z0-9 ._-]*$/.test(s.roomKey.trim()))
+  ))) return fail('Use a room name up to 60 characters. Start with a letter or number and use spaces, periods, underscores or hyphens.')
 
   const MAX_SERVICES = 40
   const clean = (Array.isArray(services) ? services : [])
@@ -1901,6 +1969,13 @@ export async function setSpaceServiceTypes(
     // is absent pre-migration (the write below then no-ops with a friendly message rather than crash).
     const existing = await readServiceTypes(spaceId, { activeOnly: false })
     const existingIds = new Set(existing.map((s) => s.id))
+    if (clean.some(row => row.id && !existingIds.has(row.id))) {
+      return fail('A service changed. Refresh the list and try again.')
+    }
+    const missingColumn = (error: unknown) => {
+      const code = (error as { code?: string })?.code
+      return code === '42703' || code === 'PGRST204'
+    }
     const keptIds = new Set<string>()
 
     for (const row of clean) {
@@ -1933,16 +2008,22 @@ export async function setSpaceServiceTypes(
         ...withRules,
         meeting_provider: row.meeting_provider === undefined ? (before?.meetingProvider ?? null) : row.meeting_provider,
       }
-      const shapes = [withMeeting, withRules, withLocation, withQuestions, base]
+      // Never silently discard an assigned room to work around an older schema.
+      // An editor with no change to this field may continue using older service columns.
+      const roomChanged = row.room_key !== undefined && row.room_key !== (before?.roomKey ?? null)
+      const shapes = roomChanged
+        ? [{ ...withMeeting, room_key: row.room_key }]
+        : [withMeeting, withRules, withLocation, withQuestions, base]
       let saved = false
       if (row.id && existingIds.has(row.id)) {
         keptIds.add(row.id)
         for (const shape of shapes) {
-          const res = (await serviceTypesTable().update(shape).eq('id', row.id)) as unknown as { error?: unknown }
+          const res = await serviceTypesTable().update(shape).eq('space_id', spaceId).eq('id', row.id).select('id')
           if (!res.error) {
-            saved = true
+            saved = res.data?.length === 1
             break
           }
+          if (!missingColumn(res.error)) break
         }
       } else {
         for (const shape of shapes) {
@@ -1951,6 +2032,7 @@ export async function setSpaceServiceTypes(
             saved = true
             break
           }
+          if (!missingColumn(res.error)) break
         }
       }
       if (!saved) return fail('Could not save your services. Try again.')
@@ -1961,6 +2043,7 @@ export async function setSpaceServiceTypes(
     if (toDelete.length > 0) {
       const { error } = (await serviceTypesTable()
         .delete()
+        .eq('space_id', spaceId)
         .in('id', toDelete)) as unknown as { error?: unknown }
       if (error) return fail('Could not save your services. Try again.')
     }
@@ -2030,7 +2113,7 @@ export async function getServiceHostsForEditor(spaceId: string): Promise<Service
   const caller = await getCallerProfile()
   const space = await getSpaceById(spaceId)
   if (!space) return empty
-  const caps = await getSpaceCapabilities(space, caller?.id ?? null)
+  const caps = await getSpaceCapabilities(space, caller?.id ?? null, { freshMembership: true })
   if (!caps.canEditProfile && !isJanitor(caller?.webRole)) return empty
   const [team, hosts] = await Promise.all([
     readSpaceTeam(space.id, space.ownerProfileId ?? null),
@@ -2056,7 +2139,7 @@ export async function setServiceHosts(
   const space = await getSpaceById(spaceId)
   if (!space) return fail('Space not found.')
 
-  const caps = await getSpaceCapabilities(space, profileId)
+  const caps = await getSpaceCapabilities(space, profileId, { freshMembership: true })
   if (!caps.canEditProfile) return fail('You do not have permission to set services for this space.')
   if (!spaceFunctionAccess(space, 'availability', caps.role))
     return fail('Availability is not turned on for this space, or your role cannot use it.')
@@ -2067,6 +2150,8 @@ export async function setServiceHosts(
 
   const team = await readSpaceTeam(space.id, space.ownerProfileId ?? null)
   const hostIds = cleanHostIds(input?.hostIds, new Set(team.map((t) => t.id)))
+  if (!Array.isArray(input?.hostIds) || hostIds.length !== new Set(input.hostIds).size)
+    return fail('The team changed. Refresh the list and pick the hosts again.')
   const mode = hostIds.length > 0 ? (cleanHostMode(input?.mode) ?? 'turns') : null
   const failed = (r: unknown) => Boolean((r as { error?: unknown }).error)
 
@@ -2102,7 +2187,7 @@ export async function getSpaceSchedule(spaceId: string): Promise<ScheduleForEdit
   const caller = await getCallerProfile()
   const space = await getSpaceById(spaceId)
   if (!space) return { settings: DEFAULT_SCHEDULE, overrides: [] }
-  const caps = await getSpaceCapabilities(space, caller?.id ?? null)
+  const caps = await getSpaceCapabilities(space, caller?.id ?? null, { freshMembership: true })
   if (!caps.canEditProfile && !isJanitor(caller?.webRole))
     return { settings: DEFAULT_SCHEDULE, overrides: [] }
   const { schedule, overrides } = await readScheduleContext(spaceId)
@@ -2163,7 +2248,7 @@ export async function setSpaceSchedule(spaceId: string, input: ScheduleInput): P
   const space = await getSpaceById(spaceId)
   if (!space) return fail('Space not found.')
 
-  const caps = await getSpaceCapabilities(space, profileId)
+  const caps = await getSpaceCapabilities(space, profileId, { freshMembership: true })
   if (!caps.canEditProfile)
     return fail('You do not have permission to set scheduling rules for this space.')
   if (!spaceFunctionAccess(space, 'availability', caps.role))
@@ -2231,7 +2316,7 @@ export async function setBookingFollowUp(spaceId: string, input: { enabled: bool
   const space = await getSpaceById(spaceId)
   if (!space) return fail('Space not found.')
 
-  const caps = await getSpaceCapabilities(space, profileId)
+  const caps = await getSpaceCapabilities(space, profileId, { freshMembership: true })
   if (!caps.canEditProfile) return fail('You do not have permission to change the follow-up for this space.')
   if (!spaceFunctionAccess(space, 'availability', caps.role))
     return fail('Availability is not turned on for this space, or your role cannot use it.')
@@ -2252,7 +2337,7 @@ export async function setBookingPolicy(spaceId: string, policy: string): Promise
   const space = await getSpaceById(spaceId)
   if (!space) return fail('Space not found.')
 
-  const caps = await getSpaceCapabilities(space, profileId)
+  const caps = await getSpaceCapabilities(space, profileId, { freshMembership: true })
   if (!caps.canEditProfile) return fail('You do not have permission to change the booking policy for this space.')
   if (!spaceFunctionAccess(space, 'availability', caps.role))
     return fail('Availability is not turned on for this space, or your role cannot use it.')
@@ -2279,6 +2364,7 @@ export async function createBooking(
   answers?: Record<string, string> | null,
   bookerTimeZone?: string | null,
   hostId?: string | null,
+  visitEventId?: string | null,
 ): Promise<ActionResult> {
   const profileId = await getMyProfileId()
   if (!profileId) return fail('Sign in to book a time.')
@@ -2304,13 +2390,16 @@ export async function createBooking(
     serviceTypeId: serviceTypeId ?? null,
     answers: answers ?? null,
     rescheduledFrom: null,
+    visitEventId,
     bookerTimeZone: bookerTimeZone ?? null,
     hostId: hostId ?? null,
   })
   if (!placed.ok) return fail(placed.error)
 
   // Best-effort side effects: never block or roll back the booking on a mail hiccup.
-  await afterBookingPlaced(space, placed)
+  // Only the member's own initial confirmation has a relevant first-touch cookie.
+  // Reschedules and payment callbacks must never capture an operator's attribution.
+  await afterBookingPlaced(space, placed, await readBookingReferral(space.id))
   return ok()
 }
 
@@ -2685,7 +2774,7 @@ export function cleanBookerTimeZone(tz: string | null | undefined): string | nul
  * enforces the exact-instant + buffer conflict, then inserts a CONFIRMED booking (or a 'pending' hold:
  * a website guest's, SCAN-834, or a paid deposit hold, BOOK-006). The partial unique index is the final
  * race guard. Captures the service's booking questions into `answers` (required ones
- * must be filled). Fail-soft on the P3 columns (answers / rescheduled_from) when unapplied.
+ * must be filled). Never downgrade a reservation by dropping the service or answers.
  */
 export async function validateAndPlaceBooking(params: {
   space: { id: string; slug: string }
@@ -2695,6 +2784,8 @@ export async function validateAndPlaceBooking(params: {
   serviceTypeId: string | null
   answers: Record<string, string> | null
   rescheduledFrom: string | null
+  /** Optional attendance link. Only a signed-in member can request it. */
+  visitEventId?: string | null
   /** SCAN-834: place a website guest's HOLD (status pending, with its confirm token and expiry) instead
    *  of a confirmed booking. Null for every member path. */
   guestHold?: { token: string; expiresAt: string; optIn: boolean } | null
@@ -2705,10 +2796,15 @@ export async function validateAndPlaceBooking(params: {
   /** BOOK-009: the zone the booker's browser reported. Stored for the booker's emails; a reschedule
    *  without one inherits the old booking's (a database trigger). Ignored when not a real IANA zone. */
   bookerTimeZone?: string | null
-  /** LIVE-2849: the host the booker picked on a by-turns service. Null or unknown = any free host. */
+  /** LIVE-2849: the host the booker picked on a by-turns service. Null = any free host. A stale selection is refused. */
   hostId?: string | null
 }): Promise<PlacedBooking | { ok: false; error: string }> {
   const { space, booker, startsAtISO, serviceTypeId, rescheduledFrom } = params
+  const visit = params.visitEventId
+  if (visit != null && (typeof visit !== 'string' || !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(visit)
+    || !('profileId' in booker) || rescheduledFrom)) {
+    return { ok: false, error: 'Choose an attended event or continue without linking a visit.' }
+  }
   const guestHold = params.guestHold ?? null
   const paidHold = guestHold ? null : (params.paidHold ?? null)
   const spaceId = space.id
@@ -2739,6 +2835,13 @@ export async function validateAndPlaceBooking(params: {
   // BOOK-017: a reschedule never conflicts with the booking it replaces (that row is cancelled once the
   // new one lands). The unique index still refuses moving to the identical start, which is no move anyway.
   const booked = rescheduledFrom ? blocking.filter((b) => b.id !== rescheduledFrom) : blocking
+  // The same person asking twice for the same service and time is a retry, never a second booking. By turns,
+  // a free second host would otherwise take it. The database refuses the same thing when two arrive together.
+  const own = 'profileId' in booker
+    ? booked.find((b) => b.member_profile_id === booker.profileId && (b.service_type_id ?? null) === serviceTypeId &&
+        new Date(b.starts_at).getTime() === startsAt.getTime())
+    : undefined
+  if (own) return { ok: false, error: own.status === 'pending' ? HOLD_IN_PROGRESS : ALREADY_YOURS }
   const bookedRanges = [
     ...booked.map((b) => ({
       startMs: new Date(b.starts_at).getTime(),
@@ -2748,7 +2851,11 @@ export async function validateAndPlaceBooking(params: {
   ]
   // BOOK-019: a service booked by turns is judged host by host; anything else is judged as one calendar.
   const hosts = onlyHost(await readServiceHosts(spaceId, service?.id), params.hostId)
-  const hosted = [...hostedRanges(booked, calendarBlocks), ...(await readHostOwnBlocks(spaceId, hosts, now.toISOString()))]
+  if (noneWorking(hosts)) return { ok: false, error: 'This service has no one available right now. Pick another service.' }
+  if (params.hostId && (!bookedByTurns(hosts) || !hosts.hostIds.includes(params.hostId))) {
+    return { ok: false, error: 'That time is no longer available. Pick another.' }
+  }
+  const hosted = [...hostedRanges(booked, calendarBlocks, service?.roomKey), ...(await readHostOwnBlocks(spaceId, hosts, now.toISOString()))]
   const ctx = buildSlotContext(
     scoped,
     context.schedule,
@@ -2791,6 +2898,7 @@ export async function validateAndPlaceBooking(params: {
   const baseRow: Record<string, unknown> = {
     space_id: spaceId,
     member_profile_id: bookerCols.member_profile_id,
+    ...(visit ? { visit_event_id: visit } : {}),
     ...('profileId' in booker ? {} : { guest_name: bookerCols.guest_name, guest_email: bookerCols.guest_email }),
     starts_at: startsAt.toISOString(),
     ends_at: endsAt.toISOString(),
@@ -2808,13 +2916,12 @@ export async function validateAndPlaceBooking(params: {
         }
       : {}),
   }
-  // Include the P3 columns only when they carry a value, so a pre-migration insert (no such column)
-  // is not attempted for the common case; if a bound insert errors on the missing column, retry base.
+  // Never strip the service, answers or reschedule chain on retry. A service-less
+  // retry can bypass the shared room lock after a real exclusion failure.
   const optional: Record<string, unknown> = {}
   if (cleanAnswers && cleanAnswers.length > 0) optional.answers = cleanAnswers
   if (rescheduledFrom) optional.rescheduled_from = rescheduledFrom
   if (serviceTypeId) optional.service_type_id = serviceTypeId
-  const hasOptional = Object.keys(optional).length > 0
   // BOOK-009: the booker's zone rides apart from the P3 columns, so a database without the column drops
   // only the zone, never the service, the answers or the reschedule link.
   const zone = cleanBookerTimeZone(params.bookerTimeZone)
@@ -2836,12 +2943,24 @@ export async function validateAndPlaceBooking(params: {
         .insert([{ ...row, ...optional, ...(zone ? { booker_time_zone: zone } : {}) }])
         .select(BOOKING_COLS)
         .maybeSingle()
-      if (res.error && zone) {
+      const failure = res.error as { code?: string; message?: string } | null
+      if (zone && (failure?.code === '42703' || failure?.code === 'PGRST204') &&
+          failure.message?.includes('booker_time_zone')) {
         res = await bookingsTable().insert([{ ...row, ...optional }]).select(BOOKING_COLS).maybeSingle()
       }
-      if (res.error && hasOptional) {
-        // Likely a missing P3 column (or a duplicate; a duplicate retry fails again -> friendly message).
-        res = await bookingsTable().insert([row]).select(BOOKING_COLS).maybeSingle()
+      const issue = res.error as { code?: string; message?: string } | null
+      if (issue?.code === 'FQ410') {
+        return { ok: false, error: rescheduledFrom ? 'This booking changed. Reload your bookings.' : 'This visit changed. Reload your visits or choose no event.' }
+      }
+      // Never offer the next host to the same person: they already have this time.
+      if (issue?.message?.includes('space_bookings_same_booker')) {
+        return { ok: false, error: 'profileId' in booker ? ALREADY_YOURS : 'That time was just taken. Pick another.' }
+      }
+      if (visit && issue?.message?.includes('space_bookings_one_follow_up')) {
+        return { ok: false, error: 'A follow-up for this visit is already booked or held. Check your bookings.' }
+      }
+      if (visit && issue && issue.code !== '23505' && issue.code !== '23P01') {
+        return { ok: false, error: 'We could not link this visit. Check your bookings before retrying.' }
       }
       if (res.error || !res.data) continue
       return {
@@ -2917,6 +3036,7 @@ export async function afterBookingPlaced(
     domain?: string | null
   },
   placed: PlacedBooking,
+  referral: Awaited<ReturnType<typeof readBookingReferral>> = null,
 ): Promise<void> {
   const { notifyBookingConfirmed, scheduleBookingReminder, scheduleBookingFollowUp } = await import('@/lib/spaces/booking-notify')
   const booker = placed.booker
@@ -2971,7 +3091,7 @@ export async function afterBookingPlaced(
     channel: 'event',
     summary: placed.serviceName ? `Booked: ${placed.serviceName}` : 'Booked a time',
     idempotencyKey: `booking:${placed.bookingId}`,
-    metadata: { kind: 'booking', bookingId: placed.bookingId, serviceName: placed.serviceName, startsAt: placed.startsAt },
+    metadata: { kind: 'booking', bookingId: placed.bookingId, serviceName: placed.serviceName, startsAt: placed.startsAt, referral },
     // Scope spine (ADR-827): first-class booking scope, dual-written next to the legacy metadata.
     scope: { kind: 'booking', id: placed.bookingId },
   })
@@ -3038,7 +3158,7 @@ export async function rescheduleBooking(
   if (!space) return fail('Space not found.')
 
   // The booker may reschedule their own; otherwise an admin.
-  const caps = await getSpaceCapabilities(space, profileId)
+  const caps = await getSpaceCapabilities(space, profileId, { freshMembership: true })
   const isBooker = old.member_profile_id === profileId
   if (!isBooker && !caps.isAdmin)
     return fail('You do not have permission to reschedule this booking.')
@@ -3052,8 +3172,11 @@ export async function rescheduleBooking(
   }
 
   // Acquire the NEW slot first (as the original booker), re-validated + guarded by the unique index.
-  // Carry the original service forward unless the caller overrides it.
-  const carryService = serviceTypeId ?? old.service_type_id ?? null
+  // A move cannot convert a free or cheaper reservation into a different service.
+  if (serviceTypeId != null && serviceTypeId !== old.service_type_id) {
+    return fail('Choose a new time for the same service.')
+  }
+  const carryService = old.service_type_id ?? null
   // Carry the original booking's ANSWERS forward. The reschedule picker hides the question inputs (it is a
   // move, not a re-answer), so passing null made validateAndPlaceBooking reject any service with a REQUIRED
   // question ("Answer the required questions to book.") and silently dropped answers for the rest. Rebuild
@@ -3074,16 +3197,29 @@ export async function rescheduleBooking(
   })
   if (!placed.ok) return fail(placed.error)
 
-  // New slot held: release the old one (fail-soft; the new booking already stands).
-  try {
-    await bookingsTable()
-      .update({ status: 'cancelled', cancelled_at: new Date().toISOString() })
-      .eq('id', old.id)
-  } catch {
+  if (old.member_profile_id) {
+    // The member replacement trigger retires the original in the same transaction.
+    // Do not announce success on a stale schema, or undo a committed move on a read failure.
+    const previous = await readBookingById(old.id)
+    if (previous?.status !== 'cancelled') {
+      if (previous?.status === 'confirmed') {
+        try {
+          const rollback = await bookingsTable().update({ status: 'cancelled', cancelled_at: new Date().toISOString() })
+            .eq('id', placed.bookingId).eq('space_id', old.space_id).eq('member_profile_id', old.member_profile_id)
+            .eq('rescheduled_from', old.id).eq('status', 'confirmed').select('id').maybeSingle()
+          if (!rollback.error && rollback.data?.id === placed.bookingId) return fail('The move failed. Your original booking is unchanged.')
+        } catch { /* Unconfirmed rollback: ask the member to check before any retry. */ }
+      }
+      return fail('We could not verify the move. Check your bookings before retrying.')
+    }
+  } else {
+    // Guest bookings still use their existing separate lifecycle.
     try {
-      await bookingsTable().update({ status: 'cancelled' }).eq('id', old.id)
+      await bookingsTable().update({ status: 'cancelled', cancelled_at: new Date().toISOString() }).eq('id', old.id)
     } catch {
-      /* fail-soft: the old row stays confirmed only if both updates fail; rare, self-heals on retry */
+      try {
+        await bookingsTable().update({ status: 'cancelled' }).eq('id', old.id)
+      } catch { /* best effort on the legacy guest path */ }
     }
   }
 
@@ -3119,34 +3255,24 @@ async function readBookingById(bookingId: string): Promise<BookingRow | null> {
   }
 }
 
-/** Refund the paid order behind a booking that was just cancelled. A booking with no order (a free
- *  one) is a no-op. The cancel has already happened, so a refund that does not go through is logged
- *  loudly and reported to the caller instead of undoing it. */
-async function refundCancelledBooking(bookingId: string, sellerCancelled: boolean): Promise<{ error?: string }> {
-  let orderId: string | null = null
-  try {
-    // order_id arrived with the paid-booking migration (20261102000000); a database without it, or a
-    // free booking, has nothing to refund.
-    const res = (await (bookingsTable() as unknown as {
-      select: (c: string) => { eq: (c: string, v: string) => { maybeSingle: () => Promise<{ data: { order_id?: string | null } | null; error?: unknown }> } }
-    })
-      .select('order_id')
-      .eq('id', bookingId)
-      .maybeSingle())
-    orderId = res.error ? null : res.data?.order_id ?? null
-  } catch {
-    return {}
-  }
+// The cancellation has already written its durable job. Attempt it immediately
+// for the buyer. A process crash or a lost reply still leaves a scheduled retry.
+async function refundCancelledBooking(bookingId: string, orderId: string | null, sellerCancelled: boolean): Promise<{ error?: string }> {
   if (!orderId) return {}
   try {
-    const { refundCommerceOrder } = await import('@/lib/commerce/checkout')
-    const res = await refundCommerceOrder(orderId, { ignorePolicy: sellerCancelled })
-    if (!res.error) return {}
-    console.error('[booking] CANCELLED BUT NOT REFUNDED. Refund this order by hand.', { bookingId, orderId, error: res.error })
-  } catch (err) {
-    console.error('[booking] CANCELLED BUT NOT REFUNDED. Refund this order by hand.', { bookingId, orderId, err })
+    const { settleBookingRefund } = await import('@/lib/commerce/booking-refund')
+    await settleBookingRefund(bookingId, orderId, sellerCancelled)
+    return {}
+  } catch (error) {
+    const { TerminalQueueError } = await import('@/lib/queue/terminal-error')
+    if (error instanceof TerminalQueueError) {
+      const { holdRefund } = await import('@/lib/commerce/refund-recovery')
+      await holdRefund('booking_refund:' + bookingId)
+      return { error: 'The booking is cancelled. Your refund needs a review by Frequency support.' }
+    }
+    console.error('[booking] Refund awaiting reconciliation', { bookingId, orderId })
+    return { error: 'The booking is cancelled. We could not confirm your refund yet. We’ll check it automatically.' }
   }
-  return { error: 'The booking is cancelled, but the refund did not go through. Ask Frequency support to refund it.' }
 }
 
 /**
@@ -3160,7 +3286,7 @@ async function refundCancelledBooking(bookingId: string, sellerCancelled: boolea
  * hold was never confirmed, so no notice window applies and no cancellation notice or timeline entry is
  * sent. Anything already cancelled stays an idempotent ok().
  */
-export async function cancelBooking(bookingId: string, reason?: string): Promise<ActionResult> {
+export async function cancelBooking(bookingId: string, reason?: string): Promise<ActionResult & { cancelled?: true }> {
   const profileId = await getMyProfileId()
   if (!profileId) return fail('Sign in to cancel a booking.')
 
@@ -3174,7 +3300,7 @@ export async function cancelBooking(bookingId: string, reason?: string): Promise
   const isBooker = row.member_profile_id === profileId
   let isAdmin = false
   if (space) {
-    const caps = await getSpaceCapabilities(space, profileId)
+    const caps = await getSpaceCapabilities(space, profileId, { freshMembership: true })
     isAdmin = caps.isAdmin
   }
   if (!isBooker && !isAdmin) return fail('You do not have permission to cancel this booking.')
@@ -3187,26 +3313,47 @@ export async function cancelBooking(bookingId: string, reason?: string): Promise
 
   const cleanReason = typeof reason === 'string' && reason.trim() ? reason.trim().slice(0, 500) : null
 
+  let orderId: string | null
   try {
-    // Stamp cancelled_at + cancel_reason (P3); fall back to a plain status flip when those columns are
-    // absent pre-migration (fail-soft).
-    // Compare-and-set on the status read above, so a hold that settled in the meantime is not dropped.
-    let res = (await bookingsTable()
-      .update({ status: 'cancelled', cancelled_at: new Date().toISOString(), cancel_reason: cleanReason })
-      .eq('status', row.status)
-      .eq('id', bookingId)) as unknown as { error?: unknown }
-    if (res.error) {
-      res = (await bookingsTable()
-        .update({ status: 'cancelled' })
-        .eq('status', row.status)
-        .eq('id', bookingId)) as unknown as { error?: unknown }
-      if (res.error) return fail('Could not cancel the booking. Try again.')
+    if (isHold) {
+      const link = await bookingsTable().select('order_id').eq('id', bookingId).eq('status', 'pending').maybeSingle()
+      if (link.error || !link.data) return fail('The booking changed. Refresh and check its status.')
+      if (link.data.order_id) {
+        const { closePendingBookingCheckout } = await import('@/lib/commerce/checkout')
+        if (!await closePendingBookingCheckout(link.data.order_id)) {
+          return fail('Payment may be in progress. Refresh and check your booking.')
+        }
+        const latest = await readBookingById(bookingId)
+        return latest?.status === 'cancelled' ? ok() : fail('The booking changed. Refresh and check its status.')
+      }
     }
+    // Only the writer that changed the original state may issue a refund or
+    // announce the cancellation. A new checkout link wins over an unlinked cancel.
+    const update = bookingsTable()
+      .update({ status: 'cancelled', cancelled_at: new Date().toISOString(), cancel_reason: cleanReason,
+        ...(!isHold ? { refund_by_space: !isBooker || isAdmin } : {}),
+      })
+      .eq('status', isHold ? 'pending' : 'confirmed').eq('id', bookingId).eq('space_id', row.space_id)
+    if (isHold) update.is('order_id', null)
+    const result = await update.select('id, order_id').maybeSingle()
+    if (result.error) return fail('Could not cancel the booking. Try again.')
+    if (!result.data) {
+      const latest = await readBookingById(bookingId)
+      return latest?.status === 'cancelled' ? ok() : fail('The booking changed. Refresh and check its status.')
+    }
+    orderId = result.data.order_id ?? null
   } catch {
     return fail('Could not cancel the booking. Try again.')
   }
-  // A hold was never confirmed: there is no confirmation to take back and nothing on a timeline.
   if (isHold) return ok()
+  // Resolve money before best-effort notifications. The update returned the order
+  // in the same statement, so a failed second read cannot silently lose a refund.
+  const refund = await refundCancelledBooking(bookingId, orderId, !isBooker || isAdmin)
+  if (row.service_type_id) {
+    await import('./booking-vacancies').then(m => m.offerReleasedTime(row)).catch(() => {
+      console.error('[booking] Waitlist unavailable after cancellation')
+    })
+  }
   // BOOK-024: the booking's Zoom meeting goes with it. Best-effort.
   await import('@/lib/spaces/booking-meeting')
     .then((m) => m.releaseBookingMeeting(bookingId))
@@ -3234,6 +3381,7 @@ export async function cancelBooking(bookingId: string, reason?: string): Promise
               : null,
           startsAt: row.starts_at,
           serviceName: null,
+          cancelledBy: profileId,
         },
         cleanReason,
       )
@@ -3257,53 +3405,110 @@ export async function cancelBooking(bookingId: string, reason?: string): Promise
       scope: { kind: 'booking', id: bookingId },
     })
   }
-  // THE MONEY GOES BACK WITH THE APPOINTMENT (LIVE-2567). A paid booking used to cancel and keep the
-  // deposit: the slot reopened, both sides were told, and the charge stayed until someone refunded
-  // the order by hand. The buyer who cancels gets what the service's cancellation policy leaves
-  // them; a cancel by the Space refunds in full.
-  const sellerCancelled = !(isBooker && !isAdmin)
-  const refund = await refundCancelledBooking(bookingId, sellerCancelled)
-  if (refund.error) return fail(refund.error)
+  if (refund.error) return { cancelled: true, error: refund.error }
+  return ok()
+}
+
+/** The booking and Space behind a no-show mark or its undo, or why this caller may not touch it. Space admins only
+ *  (the owner is always one), the same gate as cancelBooking's admin path. */
+async function noShowBooking(
+  bookingId: string,
+): Promise<{ row: BookingRow; space: NonNullable<Awaited<ReturnType<typeof getSpaceById>>> } | { error: string }> {
+  const profileId = await getMyProfileId()
+  if (!profileId) return { error: 'Sign in to mark a no-show.' }
+  const row = await readBookingById(bookingId)
+  if (!row || row.status !== 'confirmed') return { error: 'Booking not found.' }
+  const space = await getSpaceById(row.space_id)
+  if (!space) return { error: 'Booking not found.' }
+  const caps = await getSpaceCapabilities(space, profileId, { freshMembership: true })
+  if (!caps.isAdmin) return { error: 'You do not have permission to mark this booking.' }
+  if (new Date(row.starts_at).getTime() > Date.now()) return { error: 'This booking has not started yet.' }
+  return { row, space }
+}
+
+/** The Space's own contact for a website guest, by the address they booked with. Null when there is none. */
+async function guestContactId(spaceId: string, email: string): Promise<string | null> {
+  try {
+    const { data } = await createAdminClient()
+      .from('contacts')
+      .select('id')
+      .eq('space_id', spaceId)
+      .ilike('email', escapeLike(email.trim()))
+      .maybeSingle()
+    return data?.id ?? null
+  } catch {
+    return null
+  }
+}
+
+/**
+ * BOOK-012: the owner marks a past booking as a no-show. The booking row stays confirmed (its status check has no
+ * no_show); the mark is a timeline entry on the person's Space record (kind booking_no_show), keyed per booking so it
+ * lands once. It is the signal contact-risk's recentNoShow is meant to read. A member's mark sits on their profile; a
+ * website guest's (LIVE-4803) sits on the contact made when they confirmed. NO MONEY MOVES: a Space's no-show fee is
+ * worked out when a paid booking is cancelled or refunded (lib/commerce/cancellation.ts), never here.
+ */
+export async function markBookingNoShow(bookingId: string): Promise<ActionResult> {
+  const found = await noShowBooking(bookingId)
+  if ('error' in found) return fail(found.error)
+  const { row, space } = found
+
+  const mark = {
+    channel: 'event' as const,
+    summary: 'Missed a booking',
+    idempotencyKey: noShowKey(bookingId),
+    metadata: { kind: 'booking_no_show', bookingId, startsAt: row.starts_at },
+    scope: { kind: 'booking' as const, id: bookingId },
+  }
+  if (row.member_profile_id) {
+    await recordSpaceMemberActivity({
+      ...mark,
+      spaceId: space.id,
+      spaceOwnerProfileId: space.ownerProfileId,
+      memberProfileId: row.member_profile_id,
+    })
+  } else {
+    const contactId = row.guest_email ? await guestContactId(space.id, row.guest_email) : null
+    if (!contactId) return fail('This guest is not in your contacts. Add them with the email they booked with, then mark the no-show.')
+    if (space.ownerProfileId) {
+      await recordContactInteraction(
+        { ...mark, ownerProfileId: space.ownerProfileId, subjectKind: 'contact', subjectId: contactId, direction: 'inbound', source: 'engagement' },
+        space.id,
+      )
+    }
+  }
+  // Both writers swallow a failure, so the mark is read back before anyone is told it stands.
+  if (!(await readNoShowMarks(space.id, [bookingId])).has(bookingId)) return fail('We could not save the no-show. Try again.')
+
+  // LIVE-2938: a missed walkthrough gets a same-day note with the link to pick another time (switch-gated).
+  if (walkthroughServiceId(row.service_type_id) === CREATOR_CALL_SERVICE_ID) {
+    const { scheduleWalkthroughMissed } = await import('@/lib/crm/walkthrough-followups')
+    await scheduleWalkthroughMissed(bookingId)
+  }
   return ok()
 }
 
 /**
- * BOOK-012: the owner marks a past booking as a no-show. Space admins only (the owner is always one), the
- * same gate as cancelBooking's admin path. The booking row stays confirmed (its status check has no
- * no_show); the mark is a timeline entry on the member's Space record (kind booking_no_show), keyed per
- * booking so it lands once. It is the signal contact-risk's recentNoShow is meant to read. A website guest
- * has no member record, so only a member's booking can be marked.
+ * Take a no-show mark back (LIVE-4803). It removes the timeline entry, which is all the owner's list, the calendar and
+ * the follow-up email read, and stops a missed note that has not gone out yet. It moves no money, because the mark
+ * moved none, and it cannot recall an email already sent. Undoing a mark that is already gone is a clean yes.
  */
-export async function markBookingNoShow(bookingId: string): Promise<ActionResult> {
-  const profileId = await getMyProfileId()
-  if (!profileId) return fail('Sign in to mark a no-show.')
-
-  const row = await readBookingById(bookingId)
-  if (!row || row.status !== 'confirmed') return fail('Booking not found.')
-  const space = await getSpaceById(row.space_id)
-  if (!space) return fail('Booking not found.')
-  const caps = await getSpaceCapabilities(space, profileId)
-  if (!caps.isAdmin) return fail('You do not have permission to mark this booking.')
-  if (new Date(row.starts_at).getTime() > Date.now()) return fail('This booking has not started yet.')
-  if (!row.member_profile_id) return fail('A website guest booking cannot be marked as a no-show yet.')
-
-  await recordSpaceMemberActivity({
-    spaceId: space.id,
-    spaceOwnerProfileId: space.ownerProfileId,
-    memberProfileId: row.member_profile_id,
-    channel: 'event',
-    summary: 'Missed a booking',
-    idempotencyKey: noShowKey(bookingId),
-    metadata: { kind: 'booking_no_show', bookingId, startsAt: row.starts_at },
-    scope: { kind: 'booking', id: bookingId },
-  })
-  // LIVE-2938: a missed walkthrough gets a same-day note with the link to pick another time (switch-gated).
-  if (row.service_type_id) {
-    const { CREATOR_CALL_SERVICE_ID, walkthroughServiceId: asWalkthrough } = await import('@/lib/events/creator-call')
-    if (asWalkthrough(row.service_type_id) === CREATOR_CALL_SERVICE_ID) {
-      const { scheduleWalkthroughMissed } = await import('@/lib/crm/walkthrough-followups')
-      await scheduleWalkthroughMissed(bookingId)
-    }
+export async function undoBookingNoShow(bookingId: string): Promise<ActionResult> {
+  const found = await noShowBooking(bookingId)
+  if ('error' in found) return fail(found.error)
+  try {
+    const { error } = await createAdminClient()
+      .from('contact_interactions')
+      .delete()
+      .eq('space_id', found.space.id)
+      .eq('idempotency_key', noShowKey(bookingId))
+    if (error) return fail('We could not undo the no-show. Try again.')
+  } catch {
+    return fail('We could not undo the no-show. Try again.')
+  }
+  if (walkthroughServiceId(found.row.service_type_id) === CREATOR_CALL_SERVICE_ID) {
+    const { cancelWalkthroughMissed } = await import('@/lib/crm/walkthrough-followups')
+    await cancelWalkthroughMissed(bookingId)
   }
   return ok()
 }
@@ -3396,7 +3601,7 @@ export async function startServiceDeposit(
   spaceId: string,
   serviceTypeId: string,
   startsAtISO: string,
-  details?: { note?: string | null; answers?: Record<string, string> | null },
+  details?: { note?: string | null; answers?: Record<string, string> | null; hostId?: string | null; bookerTimeZone?: string | null; visitEventId?: string | null },
   /** BOOK-032: the deposit is taken ON THE PAGE (the same card form as a ticket or a shop item) whenever the
    *  browser can mount it. `forceHosted` is the panel's fallback after a failed mount: without it the retry
    *  would ask for another on-page session and dead-end the buyer. */
@@ -3404,6 +3609,9 @@ export async function startServiceDeposit(
 ): Promise<DepositCheckoutStart> {
   const profileId = await getMyProfileId()
   if (!profileId) return { error: 'Sign in to book.' }
+
+  // A visit can back only one hold, so its deposit always goes to Stripe's page.
+  if (details?.visitEventId) opts = { ...opts, forceHosted: true }
 
   // DOUBLE GATE (dark): both must hold or this no-ops back to the free path.
   if (!(await bookingDepositsLive(spaceId))) return { error: 'Payments are not turned on yet.' }
@@ -3424,6 +3632,9 @@ export async function startServiceDeposit(
     serviceTypeId: service.id,
     note: details?.note ?? null,
     answers: details?.answers ?? null,
+    hostId: details?.hostId ?? null,
+    bookerTimeZone: details?.bookerTimeZone ?? null,
+    visitEventId: details?.visitEventId,
   })
   if ('error' in hold) return { error: hold.error }
 
@@ -3444,7 +3655,10 @@ export async function startServiceDeposit(
       await releasePendingHold(hold.bookingId)
       return { error: checkout.error ?? 'Could not start checkout.' }
     }
-    await linkBookingToOrder(hold.bookingId, checkout.orderId)
+    if (!await linkBookingToOrder(hold.bookingId, checkout.orderId)) {
+      await releasePendingHold(hold.bookingId)
+      return { error: 'We could not verify your reservation. Check your bookings before retrying.' }
+    }
     return depositHandOff(checkout)
   } catch {
     await releasePendingHold(hold.bookingId)
@@ -3462,7 +3676,7 @@ export async function startServiceDeposit(
  */
 export async function releasePendingHold(bookingId: string): Promise<void> {
   try {
-    await bookingsTable().update({ status: 'cancelled' }).eq('id', bookingId).eq('status', 'pending')
+    await bookingsTable().update({ status: 'cancelled' }).eq('id', bookingId).eq('status', 'pending').is('order_id', null)
   } catch {
     /* fail-soft: a lingering hold self-heals on the next checkout-expired webhook if an order was linked */
   }
@@ -3473,6 +3687,37 @@ export async function releasePendingHold(bookingId: string): Promise<void> {
 // is applied only when payments are enabled. They run ONLY in the paid service-booking path (gated
 // behind commerce checkout, which is OFF until payouts are live), never in the free createBooking path
 // above. All are FAIL-SOFT so a normal product-order settle/refund is never blocked pre-migration.
+
+/**
+ * A buyer retrying a deposit still holds the time from their first try. Close that checkout and free it, so the
+ * retry gets the same time back. A checkout that may still take payment is never replaced: false means it is open.
+ */
+async function releaseOwnHold(spaceId: string, memberProfileId: string, startsAtISO: string, productId: string): Promise<boolean> {
+  const startMs = Date.parse(startsAtISO)
+  if (Number.isNaN(startMs)) return true
+  try {
+    const { data, error } = await (bookingsTable()
+      .select('id, starts_at, product_id, order_id')
+      .eq('space_id', spaceId)
+      .eq('member_profile_id', memberProfileId)
+      .eq('status', 'pending') as unknown as Promise<{
+        data: { id: string; starts_at: string; product_id: string | null; order_id: string | null }[] | null
+        error: unknown
+      }>)
+    if (error || !data) return true // The placement below still refuses a taken time.
+    for (const hold of data.filter((h) => h.product_id === productId && Date.parse(h.starts_at) === startMs)) {
+      if (!hold.order_id) {
+        await releasePendingHold(hold.id)
+        continue
+      }
+      const { closePendingBookingCheckout } = await import('@/lib/commerce/checkout')
+      if (!(await closePendingBookingCheckout(hold.order_id))) return false
+    }
+    return true
+  } catch {
+    return false
+  }
+}
 
 /**
  * Place a HOLD (a 'pending' booking) on an open slot for a paid service, before its deposit settles.
@@ -3493,6 +3738,9 @@ export async function holdSlotForBooking(
   productId: string,
   details?: {
     serviceTypeId?: string | null
+    hostId?: string | null
+    visitEventId?: string | null
+    bookerTimeZone?: string | null
     note?: string | null
     answers?: Record<string, string> | null
   },
@@ -3504,6 +3752,7 @@ export async function holdSlotForBooking(
     const services = await readServiceTypes(space.id, { activeOnly: true })
     serviceTypeId = services.find((s) => s.productId === productId)?.id ?? null
   }
+  if (!(await releaseOwnHold(space.id, memberProfileId, startsAtISO, productId))) return { error: HOLD_IN_PROGRESS }
   const placed = await validateAndPlaceBooking({
     space,
     booker: { profileId: memberProfileId },
@@ -3511,6 +3760,9 @@ export async function holdSlotForBooking(
     note: details?.note ?? null,
     serviceTypeId,
     answers: details?.answers ?? null,
+    hostId: details?.hostId ?? null,
+    bookerTimeZone: details?.bookerTimeZone ?? null,
+    visitEventId: details?.visitEventId,
     rescheduledFrom: null,
     paidHold: { productId },
   })
@@ -3518,13 +3770,21 @@ export async function holdSlotForBooking(
   return { bookingId: placed.bookingId, endsAt: placed.endsAt }
 }
 
-/** Stamp the commerce order that will pay for a held booking onto it (after checkout creates the
- *  order). FAIL-SOFT. */
-export async function linkBookingToOrder(bookingId: string, orderId: string): Promise<void> {
+/** Never overwrite a linked order. Resolve a lost response or a retry by reading
+ * back the exact pending link before releasing a checkout URL or client secret. */
+export async function linkBookingToOrder(bookingId: string, orderId: string): Promise<boolean> {
+  if (!bookingId || !orderId) return false
   try {
-    await bookingsTable().update({ order_id: orderId }).eq('id', bookingId)
+    const { data, error } = await bookingsTable().update({ order_id: orderId })
+      .eq('id', bookingId).eq('status', 'pending').is('order_id', null).select('id').maybeSingle()
+    if (!error && data?.id === bookingId) return true
+  } catch { /* The write may already have committed. */ }
+  try {
+    const { data, error } = await bookingsTable().select('id').eq('id', bookingId)
+      .eq('status', 'pending').eq('order_id', orderId).maybeSingle()
+    return !error && data?.id === bookingId
   } catch {
-    /* fail-soft */
+    return false
   }
 }
 
@@ -3617,16 +3877,18 @@ export async function confirmBookingByOrder(orderId: string, opts?: { strict?: b
 }
 
 /** Release the refunded/cancelled order slot; strict recovery callers propagate database failures. */
-export async function cancelBookingByOrder(orderId: string, opts?: { strict?: boolean }): Promise<void> {
+export async function cancelBookingByOrder(orderId: string, opts?: { strict?: boolean; pendingOnly?: boolean }): Promise<void> {
   if (!orderId) return
   try {
-    const { error } = await bookingsTable().update({ status: 'cancelled' }).eq('order_id', orderId)
+    const update = bookingsTable().update({ status: 'cancelled' }).eq('order_id', orderId)
+    if (opts?.pendingOnly) update.eq('status', 'pending')
+    const { error } = await update
     if (error && opts?.strict) {
       const message = typeof error === 'object' && 'message' in error ? String(error.message) : String(error)
       throw new Error(`[booking] cancel failed: ${message}`)
     }
     // BOOK-024: a cancelled paid booking's Zoom meeting goes too. Best-effort.
-    if (!error) {
+    if (!error && !opts?.pendingOnly) {
       await import('@/lib/spaces/booking-meeting')
         .then((m) => m.releaseOrderMeetings(orderId))
         .catch(() => {})
@@ -3647,9 +3909,26 @@ export async function listSpaceBookings(spaceId: string): Promise<SpaceBooking[]
   const caller = await getCallerProfile()
   const space = await getSpaceById(spaceId)
   if (!space) return []
-  const caps = await getSpaceCapabilities(space, caller?.id ?? null)
+  const caps = await getSpaceCapabilities(space, caller?.id ?? null, { freshMembership: true })
   if (!caps.canEditProfile && !isJanitor(caller?.webRole)) return []
   return readSpaceBookingRows(spaceId)
+}
+
+/** How many bookings still ahead these people host here. NO caller check: getTeamHandover gates it.
+ *  Null when it cannot be read, never zero. */
+export async function countHostedBookings(spaceId: string, profileIds: string[]): Promise<number | null> {
+  try {
+    const { count, error } = await createAdminClient()
+      .from('space_bookings')
+      .select('id', { count: 'exact', head: true })
+      .eq('space_id', spaceId)
+      .in('host_profile_id', profileIds)
+      .in('status', ['confirmed', 'pending'])
+      .gt('ends_at', new Date().toISOString())
+    return error ? null : count
+  } catch {
+    return null
+  }
 }
 
 /** The same bookings with NO caller check, for the background calendar sync (SCAN-1473), which has no

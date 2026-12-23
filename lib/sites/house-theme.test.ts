@@ -191,6 +191,13 @@ describe('prices and links', () => {
       email: 'hi@example.com',
     }
 
+    it('skips broken URL escapes while keeping valid encoded pages on the website', () => {
+      expect(siteLocalHref('/spaces/%/events/retreat', m)).toBeNull()
+      expect(siteLocalHref('/spaces/%ff/book', m)).toBeNull()
+      expect(siteLocalHref('/spaces/danieltyack/retreats%', m)).toBeNull()
+      expect(siteLocalHref('/spaces/danieltyack/%72etreats', m)).toEqual({ href: '/retreats', external: false })
+    })
+
     it('sends Book to the Book page when the site takes bookings', () => {
       expect(siteLocalHref('/spaces/danieltyack/book', { ...m, bookHref: '/book' })).toEqual({ href: '/book', external: false })
       expect(siteLocalHref('/spaces/danieltyack/contact', { ...m, bookHref: '/book' })).toEqual({ href: '/contact', external: false })

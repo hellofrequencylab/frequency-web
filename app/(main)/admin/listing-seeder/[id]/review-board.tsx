@@ -36,7 +36,6 @@ import {
   type ListingDraftPatch,
 } from '../actions'
 import {
-  PROVENANCE_GLYPH,
   PROVENANCE_LABEL,
   type ListingReviewField,
   type ListingReviewModel,
@@ -135,8 +134,8 @@ export function ReviewBoard({
       {/* Roll-up + publish */}
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-card border border-border bg-surface p-4">
         <div className="flex flex-wrap items-center gap-2 text-body-sm">
-          <StatusChip tone="success" size="sm">✅ {s.facts} from the paste</StatusChip>
-          <StatusChip tone="warning" size="sm">⚠️ {s.inferred} inferred</StatusChip>
+          <StatusChip tone="success" size="sm">{s.facts} from the paste</StatusChip>
+          <StatusChip tone="warning" size="sm">{s.inferred} inferred</StatusChip>
           <StatusChip tone="info" size="sm">✨ {s.generated} AI copy</StatusChip>
           {s.empty > 0 && <span className="text-meta text-muted">{s.empty} field{s.empty === 1 ? '' : 's'} still empty</span>}
         </div>
@@ -310,7 +309,7 @@ function FieldRow({
           <div className="flex flex-wrap items-center gap-2">
             {field.provenanceKind ? (
               <StatusChip tone={badgeTone} size="sm">
-                {PROVENANCE_GLYPH[field.provenanceKind]} {PROVENANCE_LABEL[field.provenanceKind]}
+                {PROVENANCE_LABEL[field.provenanceKind]}
               </StatusChip>
             ) : (
               <StatusChip tone="neutral" size="sm">Not set</StatusChip>

@@ -9,6 +9,8 @@ import { SeasonMap } from '@/components/quest/season-map'
 import { StateBadge } from '../../state-badge'
 import { loadSeasonPreview } from '../preview-data'
 
+export const metadata = { title: 'Season preview · Admin' }
+
 // Preview as a member — the Season Composer's read-only mirror of /crew. It renders the
 // SELECTED season's three Pillar Journeys through the real member-facing SeasonMap, at
 // neutral zero progress (a fresh-start member's read), so an operator can see exactly how

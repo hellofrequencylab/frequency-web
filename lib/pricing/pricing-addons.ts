@@ -120,7 +120,7 @@ export function pricingAddOns(input: PricingGridInput): AddOnGroups {
       key: 'qr',
       name: 'QR codes',
       price: 'Included',
-      unit: `Crew ${count(qr.free)} managed, Business ${count(qr.business)}, Collective and Non Profit ${count(qr.collective)}`,
+      unit: `Crew ${count(qr.free)} managed, Business ${count(qr.business)}, Collective ${count(qr.collective)}, Non Profit ${count(qr.nonprofit)}`,
       who: 'Every Space',
       detail: 'A Space on Crew gets a downloadable stock code. Each Space in a Collective carries its own set.',
     },

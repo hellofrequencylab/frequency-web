@@ -20,7 +20,7 @@ it('actual bell ordering guard rejects pre-load marking and lost failed-read ret
   expect(bellReadOrdering(source.replace("if (res.kind === 'error') { setFailed(true); return }", "if (res.kind === 'error') { setFailed(true) }"))).toBe(false)
 })
 it.each([true, false])('actual classified card shows Unclaimed only for seeded unclaimed=%s', unclaimed => {
-  const html = renderToStaticMarkup(<FqClassifiedsBody listings={[{ id: 'listing', title: 'Test listing', kind: 'free', priceNote: null, image: null, seller: 'Pat', place: null, description: null, lat: null, lng: null, unclaimed }]} activeKind={null} signedIn subtitle="Nearby" stats={{ total: 1, free: 1, lend: 0, request: 0 }} intro={{ body: null, ctaLabel: null, ctaHref: null }} />)
+  const html = renderToStaticMarkup(<FqClassifiedsBody listings={[{ id: 'listing', title: 'Test listing', kind: 'free', priceNote: null, image: null, seller: 'Pat', place: null, description: null, lat: null, lng: null, category: null, createdAt: '2026-12-01T00:00:00Z', unclaimed }]} activeKind={null} savedIds={[]} savedOnly={false} moreHref={null} signedIn subtitle="Nearby" stats={{ total: 1, free: 1, lend: 0, request: 0 }} intro={{ body: null, ctaLabel: null, ctaHref: null }} />)
   expect(html.includes('Unclaimed')).toBe(unclaimed)
   expect(html).toContain('Test listing')
 })

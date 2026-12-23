@@ -1,0 +1,24 @@
+{
+    "id": "LIVE-4748",
+    "title": "The Network page opens again, reading what is next in two parts",
+    "lane": "live",
+    "priority": "P1",
+    "size": "S",
+    "status": "done",
+    "source": {
+        "file": "app/(main)/spaces/[slug]/network/page.tsx",
+        "ref": "App walk-through on a full local database, 2026-12-22."
+    },
+    "detail": "LIVE-4746 asked the event loader for more than the 62 days one read allows, so every Network page showed Spaces didn't load. Its test used a stand-in loader without that limit; the test now holds the page to it.",
+    "verify": {
+        "kind": "grep-present",
+        "pattern": "Two reads that meet, because one read is capped at 62 days",
+        "paths": [
+            "app/(main)/spaces/[slug]/network/page.tsx"
+        ],
+        "evidence": "Chrome, sample Network on the preview, Dec 22",
+        "checked": "2026-12-22"
+    },
+    "closed": "2026-12-22",
+    "wave": "W7"
+}

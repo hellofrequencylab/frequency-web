@@ -4,6 +4,8 @@ import { buildGate } from '@/app/(brief)/build/_library/gate'
 import SystemMapPage, { dynamic, metadata } from '@/app/(marketing)/build/system-map/page'
 import graph from './graph.json'
 import { mapDocument } from './map-document'
+import { createMapIndex } from './map-catalog'
+import { appIds, appSlug, allBuiltIns, toolSlug } from '@/lib/apps/products'
 import { BUILD_PAGES } from '@/app/(brief)/build/build-pages'
 import { PRIVATE_PAGES } from '@/lib/how/brief-events'
 
@@ -21,6 +23,29 @@ describe('Frequency system map', () => {
     expect(PRIVATE_PAGES).toContain('/build/system-map')
   })
 
+  it('keeps every app and built-in tool reachable, with one canonical library link each',async()=>{
+    const links={ library:'/build/apps', pricing:'/build/app-catalog', overview:true }
+    const map=createMapIndex(links)
+    const paths=Object.values(map.meta).map(row=>row.path).filter(Boolean)
+    const expected=[...appIds.map(appSlug),...allBuiltIns.map(toolSlug)].map(slug=>'#'+slug)
+    expect(paths.sort()).toEqual(expected.sort())
+    expect(map.meta.appmessages.workspace).toBe('#frequency-relay/sales-flow')
+    expect(map.nodes.appsales).toBeUndefined()
+    expect(map.nodes.apptime.name).toBe('Calendar')
+    expect(map.nodes.appstaff.name).toBe('Team')
+    expect(map.prices).toEqual([49,79,99,149])
+    expect(map.groups).toHaveLength(6)
+    expect(map.groups[4].limits[0]).toEqual(['Published Journeys','10','25','35','Unlimited'])
+    expect(map.copy.network).toContain('$476')
+    const all=new Set(Object.keys(map.nodes))
+    for(const [id,row] of Object.entries(map.nodes)){
+      if(id!=='suite') expect(map.nodes[row.parent].children).toContain(id)
+      for(const ref of row.links) expect(all.has(ref) || Object.hasOwn(graph.nodes,ref),ref).toBe(true)
+    }
+    for(const [,,path] of map.flow) for(const step of path.split(' ')) expect(all.has('app'+step),step).toBe(true)
+    expect(await mapDocument(links)).toContain('27 apps · 21 built in')
+    expect(await mapDocument()).not.toContain('27 apps · 21 built in')
+  })
   it('links every node and keeps every branch reachable in both directions', () => {
     const nodes: Record<string, { parent?: string; children: string[]; links: string[]; href: string; destination: string }> =
       graph.nodes

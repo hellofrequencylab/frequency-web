@@ -2,10 +2,10 @@ import 'server-only'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { authorizeAction } from '@/lib/admin/guard'
 import type { getCallerProfile } from '@/lib/auth'
-import { signedLibraryAssetUrl } from './asset-urls'
+import { signedLibraryAssetUrl, studioMediaUrl } from './asset-urls'
 import { extForMime } from './export-svg'
 import { LIBRARY_DOWNLOAD_POLICIES, isLibraryAssetExpired, type LibraryDownloadPolicy } from './types'
-import { LIBRARY_FILES_BUCKET } from './upload-kinds'
+import { LIBRARY_FILES_BUCKET, RECORDINGS_MEDIA_BUCKET } from './upload-kinds'
 
 // THE LOOM DOWNLOAD DOOR (LIVE-578, ADR-1596; child 3 of PROG-D6 under ADR-1562).
 //
@@ -86,7 +86,8 @@ export function effectiveDownloadPolicy(
   // staff-only by default. The bucket exists because a font licence usually forbids a public link
   // and a document is often internal, so `open` (the column default nobody chose) reads as `staff`
   // there, the same rule as a protected master. An operator who picks `members` keeps that pick.
-  if (asset.isProtected || asset.storageBucket === LIBRARY_FILES_BUCKET) return 'staff'
+  // Recordings are private too (20270404170100), and some are sold: the same default holds for them.
+  if (asset.isProtected || asset.storageBucket === LIBRARY_FILES_BUCKET || asset.storageBucket === RECORDINGS_MEDIA_BUCKET) return 'staff'
   return 'open'
 }
 
@@ -178,7 +179,9 @@ export async function openLibraryDownload(
   if (refusal) return { ok: false, refusal }
 
   const filename = downloadFilename(asset)
-  const location = asset.url
+  const location = asset.storageBucket === RECORDINGS_MEDIA_BUCKET
+    ? await studioMediaUrl(asset, LIBRARY_DOWNLOAD_TTL_SECONDS, { download: filename })
+    : asset.url
     ? publicDownloadUrl(asset.url, filename)
     : await signedLibraryAssetUrl(asset, LIBRARY_DOWNLOAD_TTL_SECONDS, { download: filename })
   if (!location) return { ok: false, refusal: 'unavailable' }

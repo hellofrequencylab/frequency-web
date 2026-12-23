@@ -1,0 +1,24 @@
+{
+    "id": "LIVE-4833",
+    "title": "A refused Shop delete or copy looked like it worked",
+    "lane": "live",
+    "priority": "P2",
+    "size": "S",
+    "status": "done",
+    "source": {
+        "file": "app/(main)/spaces/[slug]/settings/shop/items/[id]/item-more-menu.tsx",
+        "ref": "App walk-through on a full local database, 2026-12-22."
+    },
+    "detail": "Deleting or copying an item left for the Shop whether or not it happened. Both now stay and say why, and the Shop editor shows the highest price sentence.",
+    "verify": {
+        "kind": "grep-present",
+        "pattern": "tellConnectionLost",
+        "paths": [
+            "app/(main)/spaces/[slug]/settings/shop/items/[id]/item-more-menu.tsx"
+        ],
+        "evidence": "item-more-menu.test.tsx",
+        "checked": "2026-12-22"
+    },
+    "closed": "2026-12-22",
+    "wave": "W7"
+}

@@ -43,7 +43,7 @@ import {
 } from '@/lib/events/crm-access'
 import { EventCoreStatsCards } from '@/components/events/event-core-stats'
 import { TICKETING_ENABLED } from '@/lib/events/ticketing'
-import { ApproveButton } from './approve-button'
+import { ApproveButton, DeclineButton } from './approve-button'
 import { AttendedButton } from './attended-button'
 import { CsvExportButton } from './csv-export-button'
 import { QuestionEditor } from './question-editor'
@@ -201,7 +201,8 @@ export async function RosterSection({ eventId, slug }: { eventId: string; slug: 
           return []
         }) : Promise.resolve([]),
   ])
-  const going = roster.filter((g) => g.status === 'going')
+  // People still waiting on the host are in the approval queue below, not on this list (LIVE-4707).
+  const going = roster.filter((g) => g.status === 'going' && g.approvalStatus !== 'pending')
   const maybe = roster.filter((g) => g.status === 'maybe')
   const waitlist = roster.filter((g) => g.status === 'waitlist')
   // A comp takes a seat on one of the event's ticket types (LIVE-2571).
@@ -295,6 +296,7 @@ export async function ApprovalsSection({ eventId, slug }: { eventId: string; slu
             <span className="text-meta text-subtle">requested {fmtDate(p.createdAt)}</span>
           </div>
           <ApproveButton eventId={eventId} slug={slug} rsvpId={p.rsvpId} />
+          <DeclineButton eventId={eventId} slug={slug} rsvpId={p.rsvpId} name={p.displayName} />
         </li>
       ))}
     </ul>

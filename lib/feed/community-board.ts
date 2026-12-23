@@ -1,8 +1,8 @@
 import 'server-only'
-import { VISIBLE_LOCATION_COLUMNS, withVisibleLocation } from '@/lib/events/visible-location'
 import { cache } from 'react'
 import { createClient } from '@/lib/supabase/server'
 import { circleEventVisibilities } from '@/lib/events/circle-upcoming'
+import { cityLine } from '@/lib/events/visible-location'
 import { seriesUpcomingFloor } from '@/lib/events/series'
 import { readFeedRpc } from '@/lib/feed/load-feed'
 import { HOME_TZ, dayInZone } from '@/lib/time/zone'
@@ -130,9 +130,11 @@ async function nextGathering(db: Db, circleIds: string[]): Promise<BoardGatherin
   // and tonight's 7pm gathering drops off the board. Same floor the rail's EventsPanel uses.
   const floor = seriesUpcomingFloor(dayInZone(new Date(), HOME_TZ))
   try {
+    // The city, never `location`: a member's own client has no grant on that column, and asking
+    // for it refuses the whole read, which this fail-safe then hides as "nothing coming up".
     const { data } = await db
       .from('events')
-      .select(`id, title, slug, location, ${VISIBLE_LOCATION_COLUMNS}, starts_at, scope_id`)
+      .select('id, title, slug, city, region, starts_at, scope_id')
       .in('scope_id', circleIds)
       .in('scope_type', ['circle', 'group'])
       .eq('status', 'published')
@@ -143,7 +145,7 @@ async function nextGathering(db: Db, circleIds: string[]): Promise<BoardGatherin
       .order('starts_at', { ascending: true })
       .limit(1)
     const row = (data ?? [])[0] as
-      | { id: string; title: string; slug: string; location: string | null; hide_address: boolean | null; city: string | null; region: string | null; starts_at: string; scope_id: string | null }
+      | { id: string; title: string; slug: string; city: string | null; region: string | null; starts_at: string; scope_id: string | null }
       | undefined
     if (!row) return null
 
@@ -160,7 +162,7 @@ async function nextGathering(db: Db, circleIds: string[]): Promise<BoardGatherin
       title: row.title,
       slug: row.slug,
       startsAt: row.starts_at,
-      location: withVisibleLocation(row).location,
+      location: cityLine(row),
       circleName,
       circleSlug,
     }

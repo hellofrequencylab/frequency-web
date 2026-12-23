@@ -1,0 +1,24 @@
+{
+    "id": "LIVE-4700",
+    "title": "Edit windows cover the whole screen again",
+    "lane": "live",
+    "priority": "P2",
+    "size": "S",
+    "status": "done",
+    "source": {
+        "file": "components/studio/studio-window.tsx",
+        "ref": "App walk-through on a full local database, 2026-12-22."
+    },
+    "detail": "The shared edit window opened inside the page column on pages that animate in, so its title and close button sat under the site header. It now attaches to the page body like every other dialog and keeps the Space's colours.",
+    "verify": {
+        "kind": "grep-present",
+        "pattern": "createPortal(",
+        "paths": [
+            "components/studio/studio-window.tsx"
+        ],
+        "evidence": "Absent before. studio-window.test.tsx opens it inside a transformed parent.",
+        "checked": "2026-12-22"
+    },
+    "closed": "2026-12-22",
+    "wave": "W7"
+}

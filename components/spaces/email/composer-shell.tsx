@@ -2,17 +2,20 @@
 
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
-import { Check, Clock, Loader2, Send } from 'lucide-react'
+import { Check, Clock, Loader2, MailCheck, Save, Send } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input, Label, Textarea } from '@/components/ui/field'
 import { Select } from '@/components/ui/select'
 import { isError } from '@/lib/action-result'
+import { notReachedNote } from '@/lib/spaces/send-limit-note'
 import {
   createSpaceCampaign,
   updateSpaceCampaign,
   scheduleSpaceCampaign,
   sendSpaceCampaign,
+  sendSpaceCampaignTest,
 } from '@/lib/spaces/campaigns-actions'
+import { unfilledBlank } from '@/lib/spaces/email-starter-templates'
 import type { AudienceFilter } from '@/lib/spaces/audiences'
 import { AudiencePicker } from '@/components/spaces/email/audience-picker'
 import { TemplatePicker } from '@/components/spaces/email/template-picker'
@@ -49,6 +52,8 @@ export function ComposerShell({
   templates = [],
   canSend,
   readOnly = false,
+  initial,
+  unavailable = false,
 }: {
   spaceId: string
   slug: string
@@ -64,12 +69,16 @@ export function ComposerShell({
   canSend: boolean
   /** A staff preview renders the whole composer read-only. */
   readOnly?: boolean
+  /** A saved draft or failed campaign to reopen, with the audience it was saved with. */
+  initial?: { id: string; subject: string; body: string; topic: NotificationTopic; filter: AudienceFilter }
+  /** The owner asked to reopen a campaign that can no longer be edited. Said once, on opening. */
+  unavailable?: boolean
 }) {
   const router = useRouter()
-  const [subject, setSubject] = useState('')
-  const [body, setBody] = useState('')
-  const [topic, setTopic] = useState<NotificationTopic>(DEFAULT_EMAIL_TOPIC)
-  const [filter, setFilter] = useState<AudienceFilter>({ tag: null })
+  const [subject, setSubject] = useState(initial?.subject ?? '')
+  const [body, setBody] = useState(initial?.body ?? '')
+  const [topic, setTopic] = useState<NotificationTopic>(initial?.topic ?? DEFAULT_EMAIL_TOPIC)
+  const [filter, setFilter] = useState<AudienceFilter>(initial?.filter ?? { tag: null })
   const [count, setCount] = useState<number>(0)
   const [when, setWhen] = useState('')
   const [error, setError] = useState<string | null>(null)
@@ -77,11 +86,15 @@ export function ComposerShell({
   // SCAN-703: ONE draft row per composition. Every click used to create a fresh campaign row, so a
   // second Send now after a success (the form stayed filled) sent the whole campaign again under a
   // new id, past the server's already-gone-out check and the per-recipient idempotency key.
-  const [draftId, setDraftId] = useState<string | null>(null)
+  const [draftId, setDraftId] = useState<string | null>(initial?.id ?? null)
   const [pending, start] = useTransition()
+  // Kept from the first render: sending a reopened campaign must not turn into this message.
+  const [missed] = useState(unavailable)
 
   const ready = subject.trim().length > 0 && body.trim().length > 0
   const disabled = readOnly || pending
+  // A starter template's blanks ("[Your name]") never go out to a list. A draft or a test may still hold them.
+  const blank = unfilledBlank(subject, body)
 
   // A member audience is pinned to Marketing at the resolver, so the control shows that instead of
   // offering a choice the send would overrule. `effectiveTopic` is what the server will actually use.
@@ -92,14 +105,14 @@ export function ComposerShell({
   async function ensureDraft(): Promise<string | null> {
     if (draftId) {
       // A retry (a failed send, a second click) edits the row it already has instead of minting one.
-      const upd = await updateSpaceCampaign(spaceId, slug, draftId, { subject, body, topic: effectiveTopic })
+      const upd = await updateSpaceCampaign(spaceId, slug, draftId, { subject, body, topic: effectiveTopic, filter })
       if (isError(upd)) {
         setError(upd.error)
         return null
       }
       return draftId
     }
-    const res = await createSpaceCampaign(spaceId, slug, { subject, body, topic: effectiveTopic })
+    const res = await createSpaceCampaign(spaceId, slug, { subject, body, topic: effectiveTopic, filter })
     if (isError(res)) {
       setError(res.error)
       return null
@@ -109,8 +122,30 @@ export function ComposerShell({
   }
 
 
-  function handleSend() {
+  function handleSaveDraft() {
+    if (!subject.trim() || disabled) return
+    setError(null)
+    setNotice(null)
+    start(async () => {
+      if (!(await ensureDraft())) return
+      setNotice('Draft saved. It is under Campaigns below.')
+      router.refresh()
+    })
+  }
+
+  function handleTest() {
     if (!ready || disabled) return
+    setError(null)
+    setNotice(null)
+    start(async () => {
+      const res = await sendSpaceCampaignTest(spaceId, { subject, body })
+      if (isError(res)) setError(res.error)
+      else setNotice(`Test on its way to ${res.data.to}.`)
+    })
+  }
+
+  function handleSend() {
+    if (!ready || disabled || blank) return
     setError(null)
     setNotice(null)
     start(async () => {
@@ -124,7 +159,7 @@ export function ComposerShell({
       // SCAN-704: say what actually happened. The server refuses a zero-delivered send, so a success
       // here always carries a real count.
       const n = res.data.recipientCount
-      setNotice(`Sent to ${n.toLocaleString()} ${n === 1 ? 'person' : 'people'}.`)
+      setNotice(`Sent to ${n.toLocaleString()} ${n === 1 ? 'person' : 'people'}.${notReachedNote(res.data.notReached)}`)
       // The campaign is out of the composer's hands: clear it, and the draft id with it, so the next
       // click cannot resend (SCAN-703).
       setSubject('')
@@ -136,7 +171,7 @@ export function ComposerShell({
   }
 
   function handleSchedule() {
-    if (!ready || disabled || !when) return
+    if (!ready || disabled || blank || !when) return
     setError(null)
     setNotice(null)
     start(async () => {
@@ -177,6 +212,11 @@ export function ComposerShell({
   return (
     <fieldset disabled={disabled} className="contents">
       <div className="space-y-6">
+        {missed && (
+          <p className="text-body-sm text-muted" role="status">
+            That campaign can no longer be edited. Start a new one here.
+          </p>
+        )}
         <TemplatePicker
           spaceId={spaceId}
           slug={slug}
@@ -267,13 +307,24 @@ export function ComposerShell({
         )}
 
         <div className="space-y-3 rounded-card border border-border bg-surface p-5 lift-1">
-          <p className="text-body-sm font-semibold text-text">Send</p>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <p className="text-body-sm font-semibold text-text">Send</p>
+            <div className="flex flex-wrap gap-2">
+              <Button type="button" size="sm" variant="ghost" onClick={handleSaveDraft} disabled={!subject.trim() || disabled}>
+                <Save className="h-4 w-4" aria-hidden /> Save draft
+              </Button>
+              <Button type="button" size="sm" variant="secondary" onClick={handleTest} disabled={!ready || disabled}>
+                <MailCheck className="h-4 w-4" aria-hidden /> Send me a test
+              </Button>
+            </div>
+          </div>
+          {blank && <p className="text-body-sm text-muted">Fill in {blank} before you send this to your list.</p>}
 
           <div className="flex flex-wrap items-end gap-3">
             <Button
               type="button"
               onClick={handleSend}
-              disabled={!ready || disabled || !canSend || count === 0}
+              disabled={!ready || disabled || !canSend || !!blank || count === 0}
             >
               {pending ? (
                 <>
@@ -304,7 +355,7 @@ export function ComposerShell({
               type="button"
               variant="secondary"
               onClick={handleSchedule}
-              disabled={!ready || disabled || !canSend || !when || count === 0}
+              disabled={!ready || disabled || !canSend || !!blank || !when || count === 0}
             >
               <Clock className="h-4 w-4" aria-hidden /> Schedule
             </Button>

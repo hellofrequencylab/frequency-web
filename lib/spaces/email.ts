@@ -34,6 +34,7 @@ import { getSpaceById } from '@/lib/spaces/store'
 import { getSpaceCapabilities } from '@/lib/spaces/entitlements'
 import { spaceFunctionAccess, spaceFunctionAvailable } from '@/lib/spaces/functions'
 import { sendRawEmail, listUnsubscribeHeaders } from '@/lib/email'
+import { TerminalQueueError } from '@/lib/queue/terminal-error'
 import { bulkRunAfter, enqueue, type JobHandler } from '@/lib/queue/outbox'
 import { suppress } from '@/lib/suppression'
 import { buildSpaceUnsubscribeUrl } from '@/lib/unsubscribe-tokens'
@@ -47,7 +48,7 @@ import { recordContactInteraction } from '@/lib/crm/interactions'
 import { mapResendEventToInteraction, resendIdempotencyKey, type ResendTimelineEventType } from './email-timeline'
 import { encodeSendToken, injectTracking } from './email-tracking'
 import { personalizeFor } from '@/lib/email-studio/personalize'
-import { randomUUID } from 'crypto'
+import { createHash, randomUUID } from 'crypto'
 import { briefError, log } from '@/lib/log'
 import { envString } from '@/lib/env/string'
 import { resolveSpaceEmailDefaultIdentity } from './email-domain-onboarding'
@@ -136,6 +137,9 @@ interface SendSpaceCampaignResult {
   sent: number
   suppressed: number
   failed: number
+  /** People never tried, because the day's or the month's limit was reached first, or the list was longer
+   *  than one send may carry. Present only when there are any, and every caller says so (LIVE-4644). */
+  notReached?: number
 }
 
 // ── PURE helpers (no IO, unit-testable) ──────────────────────────────────────────────────────────
@@ -150,7 +154,7 @@ export function normalizeEmail(email: string): string {
 /** Clean a raw recipient list: normalize each email, drop blank / malformed addresses, de-dupe by
  *  address (first wins, so a contactId is kept), and cap the batch. Pure + fail-closed: a bad entry
  *  is DROPPED, never sent to. */
-export function normalizeRecipients(raw: SpaceRecipient[] | null | undefined): SpaceRecipient[] {
+export function normalizeRecipients(raw: SpaceRecipient[] | null | undefined, max = MAX_RECIPIENTS_PER_CALL): SpaceRecipient[] {
   if (!Array.isArray(raw)) return []
   const seen = new Set<string>()
   const out: SpaceRecipient[] = []
@@ -163,7 +167,7 @@ export function normalizeRecipients(raw: SpaceRecipient[] | null | undefined): S
     if (typeof r.firstName === 'string' && r.firstName.trim()) rec.firstName = r.firstName.trim()
     if (typeof r.lastName === 'string' && r.lastName.trim()) rec.lastName = r.lastName.trim()
     out.push(rec)
-    if (out.length >= MAX_RECIPIENTS_PER_CALL) break
+    if (out.length >= max) break
   }
   return out
 }
@@ -377,7 +381,7 @@ export async function setSpaceEmailEnabled(
   const space = await getSpaceById(spaceId)
   if (!space) return fail('Space not found.')
 
-  const caps = await getSpaceCapabilities(space, profileId)
+  const caps = await getSpaceCapabilities(space, profileId, { freshMembership: true })
   if (!caps.canEditProfile)
     return fail('You do not have permission to manage email for this space.')
   // PER-SPACE FUNCTION GATE (per-space-roles Phase 2, defense in depth). Email is PLAN-GATED with an
@@ -427,7 +431,7 @@ export async function sendSpaceCampaign(
   const space = await getSpaceById(spaceId)
   if (!space) return fail('Space not found.')
 
-  const caps = await getSpaceCapabilities(space, profileId)
+  const caps = await getSpaceCapabilities(space, profileId, { freshMembership: true })
   if (!caps.canEditProfile)
     return fail('You do not have permission to send email for this space.')
   // PER-SPACE FUNCTION GATE (per-space-roles Phase 2, defense in depth) — see setSpaceEmailEnabled above.
@@ -508,7 +512,8 @@ async function deliverSpaceCampaign(
     return fail('Add a subject and a message before sending.')
   }
 
-  const recipients = normalizeRecipients(input?.recipients)
+  const everyone = normalizeRecipients(input?.recipients, Infinity)
+  const recipients = everyone.slice(0, MAX_RECIPIENTS_PER_CALL)
   if (recipients.length === 0) {
     return fail('Add at least one valid recipient before sending.')
   }
@@ -668,7 +673,12 @@ async function deliverSpaceCampaign(
       // The BULK lane, dripped: a campaign is mail nobody is sitting and waiting for, so it must
       // never spend the quota a welcome email is queued behind. bulkRunAfter staggers when each
       // job becomes DUE, because the claim is ordered by run_after and knows nothing about lanes.
-      await enqueue(
+      // A crash between enqueue and the ledger write must not create another job on retry.
+      // Scope to this Space and campaign, with no recipient address in queue identifiers.
+      const dedupeKey = input.campaignId
+        ? `space-campaign:${spaceId}:${input.campaignId}:${createHash('sha256').update(rec.email).digest('hex')}`
+        : undefined
+      const queued = await enqueue(
         SPACE_CAMPAIGN_EMAIL_KIND,
         {
           to: rec.email,
@@ -685,9 +695,16 @@ async function deliverSpaceCampaign(
           outreachSendId: sendId,
           // The Space the drain re-checks is still active right before the provider call (LIVE-727).
           spaceId,
+          topic: sendTopic,
+          lane: input.lane,
         },
-        { lane: 'bulk', runAfter: bulkRunAfter(sent, fanOutStartedAt) },
+        { lane: 'bulk', runAfter: bulkRunAfter(sent, fanOutStartedAt), dedupeKey },
       )
+      if (queued?.enqueued === false) {
+        // The existing job owns its own tracking token and ledger row.
+        sent++
+        continue
+      }
       // The row is QUEUED, not sent — the send happens in the drain (runSpaceCampaignEmail moves
       // the row to 'sent' + resend_id when Resend accepts) and the delivery webhook moves it on
       // from there. The ledger id still equals the tracking token's send id, so opens and clicks
@@ -751,6 +768,11 @@ async function deliverSpaceCampaign(
     }
   }
 
+  const notReached = everyone.length - sent - suppressed - failed
+  if (notReached > 0) {
+    log.warn('space_email.stopped_at_limit', { spaceId, campaignId: input.campaignId ?? null, notReached })
+    return ok({ sent, suppressed, failed, notReached })
+  }
   return ok({ sent, suppressed, failed })
 }
 
@@ -778,43 +800,39 @@ async function deliverSpaceCampaign(
 // a blip. A job whose Space cannot be identified at all is cancelled the same way (fail-closed).
 export const SPACE_CAMPAIGN_EMAIL_KIND = 'space-campaign-email'
 
-/** Which Space a queued campaign job belongs to: the payload's spaceId (every job queued since
- *  LIVE-727) or, for a job queued before, its outreach_sends row's space_id. Null when neither
- *  resolves. Throws on a read error, so the caller's job retries rather than guessing. */
-async function jobSpaceId(p: Record<string, unknown>): Promise<string | null> {
-  if (typeof p.spaceId === 'string' && p.spaceId) return p.spaceId
-  const db = createAdminClient() as unknown as {
-    from: (t: string) => {
-      select: (c: string) => {
-        eq: (c: string, v: string) => {
-          maybeSingle: () => Promise<{ data: { space_id?: string | null } | null; error: unknown }>
-        }
-      }
-    }
-  }
-  const { data, error } = await db
-    .from('outreach_sends')
-    .select('space_id')
-    .eq('id', p.outreachSendId as string)
-    .maybeSingle()
+// A delayed job can arrive after an earlier drain already sent the message or a
+// webhook moved the ledger on. The payload alone cannot authorize a second send.
+async function queuedCampaignSpace(sendId: string, to: string, space: unknown): Promise<string | null> {
+  const { data, error } = await createAdminClient().from('outreach_sends')
+    .select('space_id,email,status').eq('id', sendId).maybeSingle()
   if (error) throw new Error(`space-campaign-email could not read its ledger row: ${briefError(error)}`)
-  return typeof data?.space_id === 'string' && data.space_id ? data.space_id : null
+  if (!data) {
+    // A new job can race the insert that follows enqueue. Let the queue retry it.
+    if (space) throw new Error('Campaign ledger row not yet available')
+    return null
+  }
+  if (data.status !== 'queued') return null
+  if (!data.space_id || (space != null && space !== data.space_id) ||
+      !data.email || data.email.trim().toLowerCase() !== to.trim().toLowerCase()) {
+    throw new TerminalQueueError('Campaign recipient or Space does not match the ledger')
+  }
+  return data.space_id
 }
 
 /** A Space's lifecycle status (spaces.status), or null when the Space is gone. Throws on a read error. */
-async function readSpaceStatus(spaceId: string): Promise<string | null> {
+async function readSpaceStatus(spaceId: string) {
   const db = createAdminClient() as unknown as {
     from: (t: string) => {
       select: (c: string) => {
         eq: (c: string, v: string) => {
-          maybeSingle: () => Promise<{ data: { status?: string | null } | null; error: unknown }>
+          maybeSingle: () => Promise<{ data: { status?: string | null; email_enabled?: boolean } | null; error: unknown }>
         }
       }
     }
   }
-  const { data, error } = await db.from('spaces').select('status').eq('id', spaceId).maybeSingle()
+  const { data, error } = await db.from('spaces').select('status,email_enabled').eq('id', spaceId).maybeSingle()
   if (error) throw new Error(`space-campaign-email could not read its space status: ${briefError(error)}`)
-  return typeof data?.status === 'string' ? data.status : null
+  return data
 }
 
 /** Cancel a queued campaign row the drain refused to send: 'queued' -> 'failed' with the note. Only a
@@ -836,14 +854,16 @@ async function cancelQueuedSend(outreachSendId: string, note: string): Promise<v
 
 export const runSpaceCampaignEmail: JobHandler = async (p, context) => {
   // Malformed jobs surface as dead-letters for inspection (the push handler's posture).
-  if (!p.to || !p.subject || typeof p.outreachSendId !== 'string') {
+  if (typeof p.to !== 'string' || !p.to.trim() || !p.subject || typeof p.outreachSendId !== 'string') {
     throw new Error('space-campaign-email job missing to, subject, or outreachSendId')
   }
   // (LIVE-727) The Space must still be active at the moment of sending. See the block comment above.
   const accepted = context?.queueJobId && (providerAcceptanceEnabled() || context.providerAcceptanceRequired)
     ? await readAcceptedEmailForJob(context.queueJobId) : null
-  const spaceId = await jobSpaceId(p)
-  const hold = accepted ? null : spaceEmailHold(spaceId ? await readSpaceStatus(spaceId) : null)
+  const spaceId = await queuedCampaignSpace(p.outreachSendId, p.to, p.spaceId)
+  if (!spaceId) return
+  const current = accepted ? null : await readSpaceStatus(spaceId)
+  const hold = accepted ? null : spaceEmailHold(current?.status)
   if (hold) {
     log.warn('space_email.drain_skipped_space_not_active', {
       spaceId,
@@ -851,6 +871,10 @@ export const runSpaceCampaignEmail: JobHandler = async (p, context) => {
       reason: spaceId ? hold : 'space_unresolved',
     })
     await cancelQueuedSend(p.outreachSendId, SPACE_NOT_ACTIVE_DRAIN_NOTE)
+    return
+  }
+  if (!accepted && current?.email_enabled !== true) {
+    await cancelQueuedSend(p.outreachSendId, 'Email was disabled before delivery.')
     return
   }
   // SCAN-828: a job that was queued under a custom Space identity resolves it AGAIN right here, against
@@ -876,6 +900,18 @@ export const runSpaceCampaignEmail: JobHandler = async (p, context) => {
   if (!to) {
     await cancelQueuedSend(p.outreachSendId, 'Practice sandbox: its owner has no address on file, so nothing was sent.')
     return
+  }
+  // Preferences can change during the bulk drip. Re-evaluate the original recipient,
+  // even for a practice Space. A provider receipt is replayed without another send.
+  if (!accepted && spaceId) {
+    const topic = normalizeEmailTopic(p.topic)
+    const purpose = consentPurposeForLane(p.lane === 'event_host' ? 'event_host' : undefined, topic)
+    const email = p.to as string
+    const consent = await canEmailContact(email, purpose, spaceId)
+    if (!consent.allowed || await isContactTopicMuted({ email, spaceId, topic })) {
+      await cancelQueuedSend(p.outreachSendId, 'Not sent because email preferences no longer allow this message.')
+      return
+    }
   }
   const { id } = accepted ?? await sendRawEmail({
     deliveryContext: readEmailDeliveryContext(p.deliveryContext),

@@ -11,6 +11,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { getCallerProfile } from '@/lib/auth'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { generateSlug } from '@/lib/qr/codes'
+import { isPersonalScope } from '@/lib/qr/code-scope'
 import { STYLE_PRESETS, DEFAULT_STYLE, parseStyle } from '@/lib/qr/style'
 import { recordEngagementEvent } from '@/lib/engagement/events'
 import { awardZapsForAction } from '@/lib/zaps'
@@ -135,11 +136,12 @@ export async function createEntryPoint(input: EntryPointInput): Promise<ActionRe
 
 // A member can manage an entry point they OWN or CREATED — the latter covers codes
 // made in the older QR flow that never got an `owner_profile_id`/`template_id`. The
-// first edit claims them (sets owner + template), so they become proper entry points.
+// first edit claims them (sets owner + template), so they become proper entry points. A Space's code is
+// never one, whoever made it: it answers to that Space's own role check (lib/qr/code-scope.ts).
 async function ownEntryPoint(db: SupabaseClient, id: string, ownerId: string): Promise<boolean> {
-  const { data } = await db.from('qr_codes').select('owner_profile_id, created_by').eq('id', id).maybeSingle()
-  const row = data as { owner_profile_id: string | null; created_by: string | null } | null
-  return !!row && (row.owner_profile_id === ownerId || row.created_by === ownerId)
+  const { data } = await db.from('qr_codes').select('owner_profile_id, created_by, space_id').eq('id', id).maybeSingle()
+  const row = data as { owner_profile_id: string | null; created_by: string | null; space_id: string | null } | null
+  return !!row && (row.owner_profile_id === ownerId || row.created_by === ownerId) && (await isPersonalScope(row.space_id))
 }
 
 export async function updateEntryPoint(id: string, input: EntryPointInput): Promise<ActionResult> {

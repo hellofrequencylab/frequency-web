@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useOptimistic, useState, useTransition, type ReactNode } from 'react'
+import { useCallback, useOptimistic, useRef, useState, useTransition, type KeyboardEvent, type ReactNode } from 'react'
 import { FqIcon } from '@/components/frequency/icon'
 import { Input, Textarea } from '@/components/ui/field'
 import { Select } from '@/components/ui/select'
@@ -51,8 +51,24 @@ function TextFieldInner({
   disabled = false,
 }: TextFieldProps) {
   const [text, setText] = useState(value)
+  const discarding = useRef(false)
   const commit = () => {
-    if (text.trim() !== value.trim()) onCommit(text)
+    if (!discarding.current && text.trim() !== value.trim()) onCommit(text)
+  }
+  const onKeyDown = (event: KeyboardEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+    if (event.nativeEvent.isComposing) return
+    if (event.key === 'Escape') {
+      event.preventDefault()
+      event.stopPropagation()
+      // blur dispatches before React commits the restored value. Ignore only this blur.
+      discarding.current = true
+      setText(value)
+      event.currentTarget.blur()
+      discarding.current = false
+    } else if (!multiline && event.key === 'Enter') {
+      event.preventDefault()
+      event.currentTarget.blur()
+    }
   }
   if (heading) {
     return (
@@ -65,15 +81,7 @@ function TextFieldInner({
         disabled={disabled}
         onChange={(e) => setText(e.target.value.replace(/\n/g, ' '))}
         onBlur={commit}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter') {
-            e.preventDefault()
-            e.currentTarget.blur()
-          } else if (e.key === 'Escape') {
-            setText(value)
-            e.currentTarget.blur()
-          }
-        }}
+        onKeyDown={onKeyDown}
       />
     )
   }
@@ -88,6 +96,7 @@ function TextFieldInner({
         disabled={disabled}
         onChange={(e) => setText(e.target.value)}
         onBlur={commit}
+        onKeyDown={onKeyDown}
       />
     )
   }
@@ -100,13 +109,7 @@ function TextFieldInner({
       disabled={disabled}
       onChange={(e) => setText(e.target.value)}
       onBlur={commit}
-      onKeyDown={(e) => {
-        if (e.key === 'Enter') e.currentTarget.blur()
-        else if (e.key === 'Escape') {
-          setText(value)
-          e.currentTarget.blur()
-        }
-      }}
+      onKeyDown={onKeyDown}
     />
   )
 }

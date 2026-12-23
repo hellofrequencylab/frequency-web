@@ -1,0 +1,24 @@
+{
+  "id": "LIVE-4814",
+  "title": "The website editor keeps every save and publish it is asked for",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "components/sites/editor/shell.tsx",
+    "ref": "Found in the six-area audit, 2026-12-22."
+  },
+  "detail": "While one save was on its way, the editor dropped any other. Publish pressed then did nothing and said nothing, and an edit made during a slow save was not kept until the next edit. What is asked for now waits its turn and goes out with the newest edits; an autosave never replaces a waiting publish, and a failed save drops what waits so the error is read first. The new builder is fixed the same way.",
+  "verify": {
+    "kind": "grep-present",
+    "pattern": "NONE FORGOTTEN",
+    "paths": [
+      "components/sites/editor/shell.tsx"
+    ],
+    "evidence": "Absent before. components/sites/editor/shell.save-queue.test.tsx and components/builder/shell/builder-shell.save-queue.test.tsx.",
+    "checked": "2026-12-22"
+  },
+  "closed": "2026-12-22",
+  "wave": "W7"
+}

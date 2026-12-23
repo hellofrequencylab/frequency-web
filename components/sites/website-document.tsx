@@ -51,6 +51,15 @@ export function WebsiteDocument({ doc, theme, config, metadata, live, links, ori
       const hasSourceAlias = ['offerings', 'events', 'memberships', 'tickets'].some((source) => Object.prototype.hasOwnProperty.call(featureMap, JSON.stringify([source, props.id])))
       const features = featureMap[JSON.stringify([props.source, props.id])] ?? (hasSourceAlias ? [] : featureMap[props.id])
       if (Array.isArray(features)) props.items = features.map((item: { href?: string }) => ({ ...item, href: siteLocalHref(item.href, links)?.href ?? '' }))
+      else if (metadata?.websiteFeatures) props.items = [] // A changed source is still loading. Hide the old cards.
+    } else if (block.type === 'FeatureGrid' && Array.isArray(props.items)) {
+      // The editor accepts ~/ links. Resolve them on the same host as live cards, without rewriting the draft.
+      props.items = props.items.map((item: { href?: unknown }) => {
+        const path = typeof item?.href === 'string' ? item.href.trim() : ''
+        if (!path.startsWith('~/') && !path.startsWith(`/spaces/${links.slug}/`) && !/^\/(events|shop|journal|join)\//.test(path)) return item
+        const own = path.startsWith('~/') ? `/spaces/${links.slug}/${path.slice(2)}` : path
+        return { ...item, href: siteLocalHref(own, links)?.href ?? '' }
+      })
     }
     if (block.type === 'SpaceFAQ') {
       const faqs = Array.isArray(props.faqs) && props.faqs.length > 0 ? props.faqs

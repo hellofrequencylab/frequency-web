@@ -5,6 +5,8 @@ import { getSegment } from '@/lib/traits/segments'
 import { SegmentComposer } from '../../segment-composer'
 import { tagOptions, traitOptions } from '../../picker-options'
 
+export const metadata = { title: 'Edit segment · Admin' }
+
 // Edit a saved audience (P5). Focus surface; same write gate as create. System segments are
 // not editable (they're seed-managed) — bounce back to the index. The mutation guard +
 // system refusal are re-enforced in the server action too; this just keeps the operator out

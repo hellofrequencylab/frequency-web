@@ -9,6 +9,8 @@ import { loadRootSpaceId } from '@/lib/spaces/store'
 import { DealsBoard } from '../pipeline-board'
 import { createDeal, moveDeal } from '../actions'
 
+export const metadata = { title: 'Pipeline · Admin' }
+
 // The platform Pipeline (renamed from Deals). ONE operator pipeline for the platform team's own growth
 // motion: upselling members onto a Business Space, and turning members into donors. The board keeps the
 // stage-column kanban; a deal's lane rides `crm_deals.source` so the board can filter by lane. Gated

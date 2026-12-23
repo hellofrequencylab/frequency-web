@@ -1,0 +1,24 @@
+{
+    "id": "LIVE-4773",
+    "title": "Automations asks staff to pick raw event names",
+    "lane": "live",
+    "priority": "P2",
+    "size": "S",
+    "status": "done",
+    "source": {
+        "file": "app/(main)/admin/marketing/automations/rule-form.tsx",
+        "ref": "App walk-through on a full local database, 2026-12-22."
+    },
+    "detail": "The trigger menu listed practice.verified and event_attend. Each trigger now reads as what the member does, and the page says plainly what an automation is.",
+    "verify": {
+        "kind": "grep-present",
+        "pattern": "triggerLabel",
+        "paths": [
+            "app/(main)/admin/marketing/automations/rule-form.tsx"
+        ],
+        "evidence": "Seen in the 2026-12-22 walk of every page on the local preview.",
+        "checked": "2026-12-22"
+    },
+    "closed": "2026-12-22",
+    "wave": "W7"
+}

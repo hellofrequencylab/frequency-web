@@ -8,6 +8,8 @@ import { spaceFunctionAccess } from '@/lib/spaces/functions'
 import { fail, ok, type ActionResult } from '@/lib/action-result'
 import {
   candidateWrites,
+  STALE_ENTRY,
+  entryToInput,
   MAX_CANDIDATE_DATES,
   occurrenceWrite,
   parseEntryInput,
@@ -23,13 +25,18 @@ import {
   getCalendarEntryRow,
   insertCalendarEntries,
   keepPencilDateRow,
+  listStaffCalendarItems,
   setEntryExceptionDates,
   splitCalendarSeriesRow,
   updateCalendarEntryRow,
 } from '@/lib/calendar/entries-store'
 import { patchSpacePreferences, writeSpaceTimeZone } from '@/lib/spaces/store'
 import { isValidTimeZone } from '@/lib/time/zone'
-import { entryStage } from '@/lib/calendar/registry'
+import { adaptCalendar } from '@/lib/calendar/planner/adapters'
+import { addDays, diffDays } from '@/lib/calendar/planner/days'
+import type { PlannerItem } from '@/lib/calendar/planner/types'
+import { listBookingCalendarItems } from '@/lib/calendar/bookings-store'
+import { entryKind, entryStage } from '@/lib/calendar/registry'
 import { recordPlanActivity } from '@/lib/calendar/plan-activity-store'
 import { shortDateLabel } from '@/lib/calendar/short-date'
 import { reanchorPlanTodos, transitionPlanStage } from './plan-actions'
@@ -48,9 +55,45 @@ async function resolveEditor(slug: string): Promise<{ spaceId: string; profileId
   if (!caller?.id) return null
   const space = await getVisibleSpaceBySlug(slug, caller.id)
   if (!space) return null
-  const caps = await getSpaceCapabilities(space, caller.id)
+  const caps = await getSpaceCapabilities(space, caller.id, { freshMembership: true })
   if (!caps.canEditProfile || !spaceFunctionAccess(space, 'events', caps.role)) return null
   return { spaceId: space.id, profileId: caller.id }
+}
+
+/** A typed date can be outside the displayed months. Return only the times the
+ * caller may compare, never staff notes, guest details or private titles. */
+export async function reviewCalendarDates(
+  slug: string,
+  entryId: string,
+  from: string,
+  through: string,
+): Promise<ActionResult<PlannerItem[]>> {
+  const editor = await resolveEditor(slug)
+  if (!editor) return fail('You do not have access to this calendar.')
+  if (!UUID_RE.test(entryId)) return fail('That date no longer exists.')
+  if (!from || !through || asDayKey(from) !== from || asDayKey(through) !== through || through < from || diffDays(from, through) > 366) {
+    return fail('Choose a valid date range within one year.')
+  }
+  const current = await getCalendarEntryRow(editor.spaceId, entryId)
+  if (!current || current.published_event_id) return fail('That date no longer exists.')
+  const closing = current.kind === 'unavailable'
+  // A meeting also competes with bookings and other meetings, not only with closed time (LIVE-4734).
+  const meets = !closing && entryKind(current.kind)?.layer === 'private'
+  const until = addDays(through, 1)
+  try {
+    const [staff, booked] = await Promise.all([
+      listStaffCalendarItems(editor.spaceId, from, until, { editable: true, requireComplete: true }),
+      closing || meets ? listBookingCalendarItems(editor.spaceId, from, until, current.time_zone) : [],
+    ])
+    const { items } = adaptCalendar({ ownSpaceId: editor.spaceId, events: [...staff, ...booked], plans: [], todos: [] })
+    return ok(items
+      .filter(row => row.entryId !== entryId && row.kind !== 'cancelled' && ((row.kind === 'unavailable') !== closing || (meets && row.kind === 'private')))
+      .map(({ id, kind, date, end, startMin, durMin }) => ({
+        id, kind, date, end, startMin, durMin, title: kind === 'unavailable' ? 'Unavailable' : 'Scheduled time',
+      })))
+  } catch {
+    return fail('Could not check the new date. Your original time is unchanged. Try again.')
+  }
 }
 
 /** The sentence a standalone date's record keeps for one save: the first thing that changed. */
@@ -114,7 +157,7 @@ export async function saveCalendarEntry(
   slug: string,
   entryId: string | null,
   input: EntryInput,
-): Promise<ActionResult<void>> {
+): Promise<ActionResult<void | { revision: string }>> {
   const editor = await resolveEditor(slug)
   if (!editor) return fail('You do not have access to this calendar.')
   if (entryId !== null && !UUID_RE.test(entryId)) return fail('That date no longer exists.')
@@ -125,7 +168,7 @@ export async function saveCalendarEntry(
   const extra = w.stage === 'pencil' ? candidateWrites(w, input.candidateDates) : []
   if ('error' in extra) return fail(extra.error)
 
-  let res: { data: unknown } | { error: string }
+  let res: { data: unknown; revision?: string } | { error: string }
   /** Set when a Plan-linked date actually changed day, so its anchored to-dos follow it. */
   let movedPlanId: string | null = null
   /** What a standalone date's edit says in its own record (it has no Plan to speak through). */
@@ -135,6 +178,10 @@ export async function saveCalendarEntry(
   } else {
     const current = await getCalendarEntryRow(editor.spaceId, entryId)
     if (!current) return fail('That date no longer exists.')
+    if (!current.updated_at || current.updated_at !== input.revision || current.published_event_id) {
+      revalidate(slug)
+      return fail(STALE_ENTRY)
+    }
     const inGroup = current.option_group ? await countOptionGroup(editor.spaceId, current.option_group) : 1
     // A date that is one of several must be settled before it moves on, or the other dates would be
     // left behind as stray Pencils of something that is already Planning.
@@ -143,14 +190,19 @@ export async function saveCalendarEntry(
     if (inGroup + extra.length > MAX_CANDIDATE_DATES) return fail(`A Pencil can carry ${MAX_CANDIDATE_DATES} dates at most.`)
     if (current.plan_id && w.stage && w.stage !== current.stage) {
       const planStage = w.stage === 'planning' ? 'plan' : w.stage
-      const moved = await transitionPlanStage(slug, current.plan_id, planStage)
-      if ('error' in moved) return moved
+      // The stage RPC updates every linked Pencil and advances each revision. Never
+      // replay an old form over that change or quietly drop an unrelated edit.
+      const stageOnly = parseEntryInput({ ...entryToInput(current), stage: w.stage })
+      if ('error' in stageOnly || extra.length || JSON.stringify(stageOnly.data) !== JSON.stringify(w)) {
+        return fail('Save your other changes before changing the project stage.')
+      }
+      return transitionPlanStage(slug, current.plan_id, planStage)
     }
     if (extra.length === 0) {
-      res = await updateCalendarEntryRow(editor.spaceId, entryId, w)
+      res = await updateCalendarEntryRow(editor.spaceId, entryId, w, current.updated_at)
     } else {
       const group = current.option_group ?? crypto.randomUUID()
-      res = await updateCalendarEntryRow(editor.spaceId, entryId, w, group)
+      res = await updateCalendarEntryRow(editor.spaceId, entryId, w, current.updated_at, group)
       if (!('error' in res)) res = await insertCalendarEntries(editor.spaceId, extra, editor.profileId, group)
     }
     // MOVE THE DATE, MOVE THE PREP LIST (ADR-1386 P5). The one mechanic that makes an attached
@@ -161,7 +213,10 @@ export async function saveCalendarEntry(
     }
     if (!('error' in res) && !current.plan_id) entryNote = standaloneChangeWords(current, w)
   }
-  if ('error' in res) return fail(res.error)
+  if ('error' in res) {
+    if (res.error === STALE_ENTRY) revalidate(slug)
+    return fail(res.error)
+  }
   if (entryId && entryNote) {
     await recordPlanActivity({
       entryId,
@@ -202,7 +257,7 @@ export async function saveCalendarEntry(
     }
   }
   revalidate(slug)
-  return ok()
+  return res.revision ? ok({ revision: res.revision }) : ok()
 }
 
 export async function deleteCalendarEntry(slug: string, entryId: string): Promise<ActionResult<void>> {
@@ -231,8 +286,13 @@ export async function skipPencilDate(slug: string, entryId: string, dayKey: stri
   const current = await getCalendarEntryRow(editor.spaceId, entryId)
   if (!current) return fail('That date no longer exists.')
   if (!seriesRule(current)) return fail('This date does not repeat, so there is nothing to skip. Delete it instead.')
-  const res = await setEntryExceptionDates(editor.spaceId, entryId, withExceptionDate(current.exception_dates, day))
-  if ('error' in res) return fail(res.error)
+  // A simultaneous split can add another skipped day after this read. Never erase it.
+  if (!current.updated_at || current.published_event_id) return fail(STALE_ENTRY)
+  const res = await setEntryExceptionDates(editor.spaceId, entryId, withExceptionDate(current.exception_dates, day), current.updated_at)
+  if ('error' in res) {
+    if (res.error === STALE_ENTRY) revalidate(slug)
+    return fail(res.error)
+  }
   revalidate(slug)
   return ok()
 }
@@ -267,13 +327,20 @@ export async function saveCalendarEntryOccurrence(
   if ('error' in parsed) return fail(parsed.error)
   const current = await getCalendarEntryRow(editor.spaceId, entryId)
   if (!current) return fail('That date no longer exists.')
+  if (!current.updated_at || current.updated_at !== input.revision || current.published_event_id) {
+    revalidate(slug)
+    return fail(STALE_ENTRY)
+  }
   if (!seriesRule(current)) return fail('This date does not repeat, so there is no series to take it out of. Save it instead.')
   if (current.option_group && (await countOptionGroup(editor.spaceId, current.option_group)) > 1) {
     return fail('This is one of several possible dates. Keep one date before you change one of its dates.')
   }
   if (!seriesLandsOn(current, day)) return fail('That day is not one of the dates this series lands on.')
-  const res = await splitCalendarSeriesRow(editor.spaceId, entryId, day, occurrenceWrite(current, day, parsed.data))
-  if ('error' in res) return fail(res.error)
+  const res = await splitCalendarSeriesRow(editor.spaceId, entryId, day, occurrenceWrite(current, day, parsed.data), current.updated_at)
+  if ('error' in res) {
+    if (res.error === STALE_ENTRY) revalidate(slug)
+    return fail(res.error)
+  }
   revalidate(slug)
   return ok()
 }

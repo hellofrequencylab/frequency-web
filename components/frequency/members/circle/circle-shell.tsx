@@ -1,3 +1,4 @@
+import { ChevronLeft } from 'lucide-react'
 import Link from 'next/link'
 import { SMALL_COUNT_FLOOR } from '@/lib/circles/index-order'
 import { richParagraphs } from '@/lib/page-editor/richtext'
@@ -57,6 +58,7 @@ export function FqCircleShell({
   hostPanel = null,
   spaceLink = null,
   coverLogo = null,
+  libraryLink = false,
   children,
 }: {
   notices: ReactNode
@@ -102,6 +104,8 @@ export function FqCircleShell({
   coverLogo?: { src: string; alt: string } | null
   /** The Space that owns this Circle: a small "Part of" pill over the cover, linking to the Space. */
   spaceLink?: { href: string; name: string } | null
+  /** Signed-in viewers get a second way back, to their app library. A visitor has no library. */
+  libraryLink?: boolean
   children: ReactNode
 }) {
   const open = Math.max(0, memberCap - memberCount)
@@ -110,9 +114,18 @@ export function FqCircleShell({
   const hasTools = !!tabTools
   return (
     <div className="fqc">
-      <Link className="meta fqm-back" href="/circles">
-        ← Circles
-      </Link>
+      <div className="row wrap">
+        <Link className="mu-back fqm-back" href="/circles">
+          <ChevronLeft aria-hidden />
+          Circles
+        </Link>
+        {libraryLink && (
+          <Link className="mu-back fqm-back" href="/apps">
+            <ChevronLeft aria-hidden />
+            My apps
+          </Link>
+        )}
+      </div>
       <div className="fqm-notices">{notices}</div>
 
       {/* The cover: the art (the Circle's photo, or its Space's header) sits behind the text on a wide

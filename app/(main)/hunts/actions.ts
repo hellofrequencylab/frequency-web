@@ -10,8 +10,11 @@ import { fail, ok, type ActionResult } from '@/lib/action-result'
 import { proposeAndConfirmCreate } from '@/lib/ai/vera/create-entity'
 import { huntSwitchOn } from '@/lib/hunts/flags'
 import { parseTrailDraft, saveDraft, type ChecklistItem, type TrailDraft } from '@/lib/hunts/draft'
+import { getCurrentTeamAccess } from '@/lib/spaces/team-access'
 import { createTrailDraft, markRouteTested, publishTrail, trailStoreFor, type PublishVisibility } from '@/lib/hunts/store'
 
+const UUID = /^[0-9a-f-]{36}$/i
+const NOT_YOUR_SPACE = 'Only the owner or an admin of that Space can start a trail for it.'
 const OFF = 'Trails are not open yet.'
 
 async function authorizeAuthoring(): Promise<{ profileId: string } | { error: string }> {
@@ -21,18 +24,29 @@ async function authorizeAuthoring(): Promise<{ profileId: string } | { error: st
   return { profileId: caller.id }
 }
 
-/** Step 1, "Name it": the governed create. A row exists only once the resident taps Continue here. */
-export async function createTrailAction(input: { title: string; hook?: string; area?: string; audience?: string }): Promise<ActionResult<{ huntId: string }>> {
+/** LIVE-4805: the signed-in person owns this Space or holds an active admin seat in it, read now. */
+const managesSpace = async (spaceId: string) => (await getCurrentTeamAccess(spaceId))?.isAdmin === true
+
+/**
+ * Step 1, "Name it": the governed create. A row exists only once the resident taps Continue here. With a
+ * `spaceId` the Space owns the Trail, and only its owner or an admin may start one: asked before the
+ * proposal and again right before the write.
+ */
+export async function createTrailAction(input: { title: string; hook?: string; area?: string; audience?: string; spaceId?: string | null }): Promise<ActionResult<{ huntId: string }>> {
   const gate = await authorizeAuthoring()
   if ('error' in gate) return fail(gate.error)
   const draft: TrailDraft = parseTrailDraft({ title: input.title, hook: input.hook, area: input.area, audience: input.audience, stops: [] })
   if (!draft.title.trim()) return fail('Give the trail a title.')
+  const spaceId = input.spaceId || null
+  if (spaceId !== null && (typeof spaceId !== 'string' || !UUID.test(spaceId) || !(await managesSpace(spaceId)))) return fail(NOT_YOUR_SPACE)
   return proposeAndConfirmCreate<{ huntId: string }>({
     entity: 'hunt',
+    spaceId,
     draft: { title: draft.title, hook: draft.hook, area: draft.area, audience: draft.audience },
     rationale: 'A resident named a new trail.',
     commit: async ({ actorProfileId }) => {
-      const made = await createTrailDraft({ ownerProfileId: actorProfileId, draft })
+      if (spaceId && !(await managesSpace(spaceId))) throw new Error(NOT_YOUR_SPACE)
+      const made = await createTrailDraft({ ownerProfileId: actorProfileId, ...(spaceId ? { ownerSpaceId: spaceId } : {}), draft })
       return { huntId: made.huntId }
     },
   })

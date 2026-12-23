@@ -1,0 +1,24 @@
+{
+    "id": "LIVE-4844",
+    "title": "Removing a question from a listing never said when it failed",
+    "lane": "live",
+    "priority": "P3",
+    "size": "S",
+    "status": "done",
+    "source": {
+        "file": "lib/marketplace/listing-qna-actions.ts",
+        "ref": "App walk-through on a full local database, 2026-12-22."
+    },
+    "detail": "A refused or failed delete was ignored, so the question just stayed there. The button now says why, including when the connection drops.",
+    "verify": {
+        "kind": "grep-present",
+        "pattern": "That did not come off. Try again.",
+        "paths": [
+            "lib/marketplace/listing-qna-actions.ts"
+        ],
+        "evidence": "listing-viewer-controls.test.tsx",
+        "checked": "2026-12-22"
+    },
+    "closed": "2026-12-22",
+    "wave": "W7"
+}

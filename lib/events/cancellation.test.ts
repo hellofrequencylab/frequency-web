@@ -110,7 +110,9 @@ vi.mock('@/lib/supabase/admin', () => ({
         }
       }
       if (table === 'event_rsvps') {
-        return { select: () => ({ eq: () => ({ eq: async () => ({ data: m.rsvps, error: null }) }) }) }
+        return { select: () => ({ eq: () => ({ in: async (_c: string, v: string[]) => ({
+          data: m.rsvps.filter((r) => v.includes(String(r.status ?? 'going'))), error: null,
+        }) }) }) }
       }
       if (table === 'profiles') {
         return {
@@ -155,6 +157,19 @@ beforeEach(() => {
 })
 
 describe('refundAndNotifyForCancelledEvent', () => {
+  it('tells the waitlist too, member and guest, and nobody who had already left', async () => {
+    m.tickets = []
+    m.rsvps = [
+      { profile_id: 'p-going', guest_email: null, status: 'going' },
+      { profile_id: 'p-waiting', guest_email: null, status: 'waitlist' },
+      { profile_id: null, guest_email: 'waiting@example.test', guest_name: 'Sample Guest', status: 'waitlist' },
+      { profile_id: 'p-left', guest_email: null, status: 'not_going' },
+    ]
+    await refundAndNotifyForCancelledEvent(EVENT)
+    expect(m.sendEventCancelledEmail.mock.calls.map(([p]) => p.recipientProfileId)).toEqual(['p-going', 'p-waiting'])
+    expect(m.sendGuestEventCancelledEmail.mock.calls.map(([p]) => p.to)).toEqual(['waiting@example.test'])
+  })
+
   it('enqueues one ticket_refund job per succeeded ticket and issues NO refund inline', async () => {
     await refundAndNotifyForCancelledEvent(EVENT)
     const refundJobs = m.enqueue.mock.calls.filter(([kind]) => kind === TICKET_REFUND_KIND)

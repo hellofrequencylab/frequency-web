@@ -1,5 +1,6 @@
 'use client'
 
+import { askConfirm } from '@/lib/ui/ask'
 import { Button, buttonClasses } from '@/components/ui/button'
 import { useEffect, useMemo, useRef, useState, useTransition } from 'react'
 import { FolderPlus, Plus, Trash2 } from 'lucide-react'
@@ -268,11 +269,11 @@ export function MenuGroupsEditor({
     })
   }
 
-  function removeCategory(catId: string, label?: string) {
+  async function removeCategory(catId: string, label?: string) {
     if (
-      !confirm(
+      !(await askConfirm(
         `Delete the group "${label || 'Untitled'}"? Its sub-groups and links are removed too. This cannot be undone.`,
-      )
+      ))
     )
       return
     const snapshot = menu.categories

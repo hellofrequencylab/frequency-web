@@ -1,0 +1,24 @@
+{
+  "id": "LIVE-4816",
+  "title": "An edit to all future dates reaches the ones not made yet",
+  "lane": "live",
+  "priority": "P1",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "lib/event-recurrence.ts",
+    "ref": "Left open by the last audit, fixed 2026-12-22."
+  },
+  "detail": "Saving 'this and all future dates' from a date partway through a series changed the dates that existed. The nightly run went on making newer ones from the first date, with its old time, place and price. Each such edit is now kept with the day it starts from, and newer dates are made from it. Dates before it, and 'this event' edits, are untouched. When the edits cannot be read no date is made until the next run. Needs migration 20270404130000 applied; until then new dates follow the first date as before.",
+  "verify": {
+    "kind": "grep-present",
+    "pattern": "await readSeriesEdits",
+    "paths": [
+      "lib/event-recurrence.ts"
+    ],
+    "evidence": "Absent before. lib/events/series-edits.test.ts and test/local-db/event_series_edits.py.",
+    "checked": "2026-12-22"
+  },
+  "closed": "2026-12-22",
+  "wave": "W7"
+}

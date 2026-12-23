@@ -1,6 +1,8 @@
 'use client'
 
-import { useState } from 'react'
+import { useRef, useState } from 'react'
+import { useRelayDraft } from '@/lib/comms/use-relay-draft'
+import { VisitorQuestions, type AnswerSource, type PublicAnswer } from './visitor-questions'
 import { Check } from 'lucide-react'
 import { Field, Input, Textarea, labelClasses } from '@/components/ui/field'
 import { buttonClasses } from '@/components/ui/button'
@@ -30,6 +32,10 @@ export interface ContactFormBlockProps {
   eyebrow?: string
   title?: string
   body?: string
+  /** Plain text from the current Space's public FAQ only. */
+  answers?: PublicAnswer[]
+  /** Who published those answers and the page they are on. */
+  answerSource?: AnswerSource
   showPhone?: boolean
   showMessage?: boolean
   messageLabel?: string
@@ -43,11 +49,17 @@ export interface ContactFormBlockProps {
   next?: { label: string; href: string } | null
 }
 
-export function ContactFormBlock({
+export function ContactFormBlock(props: ContactFormBlockProps) {
+  return <ContactForm key={`${props.slug}:${!!props.answers?.length}`} {...props} />
+}
+
+function ContactForm({
   slug,
   eyebrow,
   title,
   body,
+  answers,
+  answerSource,
   showPhone = false,
   showMessage = true,
   messageLabel,
@@ -59,10 +71,16 @@ export function ContactFormBlock({
 }: ContactFormBlockProps) {
   const house = variant === 'house'
   const frame = house ? 'hs-card' : 'rounded-card border border-border bg-surface p-6 sm:p-8'
+  const messageBox = useRef<HTMLTextAreaElement>(null)
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [phone, setPhone] = useState('')
-  const [message, setMessage] = useState('')
+  const draftKey = slug && showMessage && answers?.length ? `concierge:${slug}` : undefined
+  const [message, setMessage, clearMessage] = useRelayDraft(draftKey && `${draftKey}:message`)
+  const [query, setQuery, clearQuery] = useRelayDraft(draftKey && `${draftKey}:question`)
+  // One id per question. Changed words are a new question, or the server would refuse the retry.
+  const inquiry = useRef<{ id: string; message: string } | null>(null)
+  const [asked, setAsked] = useState(false)
   const [optIn, setOptIn] = useState(false) // NEVER pre-ticked. See the block's field schema.
   const [company, setCompany] = useState('') // honeypot
   const [status, setStatus] = useState<'idle' | 'loading' | 'done'>('idle')
@@ -81,8 +99,12 @@ export function ContactFormBlock({
     setError(null)
     setStatus('loading')
     try {
-      const res = await submitContactForm({ slug, name, email, phone, message, optIn, company })
+      if (draftKey && inquiry.current?.message !== message) inquiry.current = { id: crypto.randomUUID(), message }
+      const res = await submitContactForm({ slug, name, email, phone, message, optIn, company, inquiryId: inquiry.current?.id })
       if (res.ok) {
+        setAsked(!!draftKey && !!message.trim())
+        clearMessage()
+        clearQuery()
         setStatus('done')
       } else {
         setError(res.error)
@@ -102,6 +124,11 @@ export function ContactFormBlock({
           <Check className="h-6 w-6" strokeWidth={2.5} aria-hidden />
         </div>
         <p className="text-body text-text">{thanks}</p>
+        {asked && (
+          <p className="mt-2 text-body-sm text-muted">
+            Your question went to the people who run {answerSource?.name ?? 'this Space'}. A person will reply by email.
+          </p>
+        )}
         {next && (
           <a
             href={next.href}
@@ -128,6 +155,12 @@ export function ContactFormBlock({
       )}
       {!house && body?.trim() && <p className="mt-3 text-body-sm leading-relaxed text-muted">{body}</p>}
 
+      {!preview && showMessage && !!answers?.length && (
+        <VisitorQuestions savedQuery={query} onQuery={setQuery} answers={answers} source={answerSource} disabled={status==='loading'} onAsk={question=>{
+          setMessage(current=>current.trim() ? current : question)
+          messageBox.current?.focus()
+        }} hasDraft={!!message.trim()}/>
+      )}
       <form onSubmit={onSubmit} className={house ? 'space-y-4' : 'mt-6 space-y-4'}>
         {/* Field wraps exactly one control each (ADR-966 / `pnpm check:labels`), so every input is
             named by its own label rather than by a heading that happens to sit above it. */}
@@ -166,6 +199,7 @@ export function ContactFormBlock({
         {showMessage && (
           <Field label={messageWords}>
             <Textarea
+              ref={messageBox}
               className="w-full"
               rows={4}
               value={message}

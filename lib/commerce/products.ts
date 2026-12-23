@@ -3,6 +3,7 @@
 // Server-only (admin client behind app-code authz, like lib/marketplace.ts).
 
 import type { SupabaseClient } from '@supabase/supabase-js'
+import { refreshSpaceWebsites } from '@/lib/sites/source-refresh'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { listReadFailClosed } from '@/lib/discover'
 import { ENTITY_ID } from '@/lib/finance/record'
@@ -382,8 +383,11 @@ export async function updateProduct(id: string, patch: ProductPatch): Promise<vo
 }
 
 export async function deleteProduct(id: string): Promise<void> {
-  const { error } = await db().from('commerce_products').delete().eq('id', id)
+  const { data, error } = await db().from('commerce_products').delete().eq('id', id).select('owner_space_id, booking_space_id').maybeSingle()
   if (error) throw new Error(error.message)
+  // The row is gone, so the five-minute website job cannot find it: refresh its Space's website now.
+  const gone = data as { owner_space_id: string | null; booking_space_id: string | null } | null
+  if (gone) await refreshSpaceWebsites(createAdminClient(), [gone.owner_space_id, gone.booking_space_id])
 }
 
 /** Copy an existing product into a NEW draft (the Catalog "Duplicate" action, Phase 1). Carries over

@@ -22,7 +22,7 @@ import {
   sendBookingCancelledEmail,
   sendBookingConfirmationEmail,
   sendDispatchNotificationEmail,
-  sendEventCancelledEmail,
+  sendEventCancelledEmail, sendEventDateChangedEmail, sendEventReinstatedEmail, sendEventRequestDeclinedEmail,
   sendEventClaimInviteEmail,
   sendEventClaimedReceiptEmail,
   sendFounderWelcomeEmail,
@@ -63,6 +63,7 @@ import { briefHtml, briefText, ownerBriefEmailHtml } from '@/lib/ai/vera/owner-b
 import type { TodayCard } from '@/lib/ai/vera/today'
 import { buildRenewalNoticeEmail } from '@/lib/billing/renewal-notice-email'
 import { buildTrialEndingEmail } from '@/lib/billing/trial-ending-email'
+import { buildPlanPaymentFailedEmail } from '@/lib/billing/plan-payment-failed'
 import { saleEmailHtml, saleEmailText } from '@/lib/billing/ticket-sale-notify'
 import { tipEmailHtml, tipEmailText } from '@/lib/billing/tips-notify'
 import { shippedNoticeContent } from '@/lib/commerce/shipped-notice'
@@ -457,6 +458,9 @@ export const SAMPLE_SPECS: readonly SampleSpec[] = [
   { id: 'event-update', group: 'Events', run: () => sendEventUpdateEmail({ to: TO, recipientName: 'Maya', recipientProfileId: PROFILE, eventTitle: 'Sunrise sound bath', updateTitle: 'We moved to the north end', body: 'The south lot is closed for repaving, so meet us by the lifeguard tower at the north end. Same time.', eventUrl: EVENT_URL }) },
   { id: 'guest-event-update', group: 'Events', run: () => sendGuestEventUpdateEmail({ to: TO, eventTitle: 'Sunrise sound bath', updateTitle: 'We moved to the north end', body: 'The south lot is closed for repaving, so meet us by the lifeguard tower at the north end. Same time.', eventUrl: EVENT_URL }) },
   { id: 'event-cancelled', group: 'Events', run: () => sendEventCancelledEmail({ to: TO, recipientName: 'Maya', recipientProfileId: PROFILE, eventTitle: 'Sunrise sound bath', whenAbsolute: WHEN, eventUrl: EVENT_URL, refunded: true }) },
+  { id: 'event-date-changed', group: 'Events', run: () => sendEventDateChangedEmail({ to: TO, recipientName: 'Maya', recipientProfileId: PROFILE, eventTitle: 'Sunrise sound bath', was: 'Sat, Mar 13 at 7:00 AM', now: WHEN, eventUrl: EVENT_URL, icsUrl: `${EVENT_URL}/event.ics` }) },
+  { id: 'event-request-declined', group: 'Events', run: () => sendEventRequestDeclinedEmail({ to: TO, recipientName: 'Maya', recipientProfileId: PROFILE, eventTitle: 'Sunrise sound bath', whenAbsolute: WHEN, eventUrl: EVENT_URL }) },
+  { id: 'event-reinstated', group: 'Events', run: () => sendEventReinstatedEmail({ to: TO, recipientName: 'Maya', recipientProfileId: PROFILE, eventTitle: 'Sunrise sound bath', whenAbsolute: WHEN, eventUrl: EVENT_URL, refunded: true }) },
   { id: 'guest-event-cancelled', group: 'Events', run: () => sendGuestEventCancelledEmail({ to: TO, guestName: 'Maya', eventTitle: 'Sunrise sound bath', whenAbsolute: WHEN, eventUrl: EVENT_URL, refunded: false }) },
   { id: 'made-it', group: 'Events', run: () => sendMadeItEmail({ to: TO, name: 'Maya', eventTitle: 'Sunrise sound bath', eventUrl: EVENT_URL, madeItUrl: `${EVENT_URL}/made-it`, next: { title: 'Full moon swim', whenAbsolute: 'Friday, November 20, 6:30 PM PT', url: `${SITE}/events/full-moon-swim`, shareUrl: `${SITE}/events/full-moon-swim?share=1` }, joinUrl: `${SITE}/sign-up`, unsubscribeUrl: `${SITE}/unsubscribe/t`, dedupeKey: 'sample' }) },
   { id: 'event-replay', group: 'Events', run: () => sendEventReplayEmail({ to: TO, eventTitle: 'The Business of Community · Live series · Week 1 · The Engine', eventUrl: EVENT_URL, replayUrl: 'https://example.com/replay', next: { title: 'Week 2 · The Container', whenAbsolute: 'Thursday, February 11, 10:00 AM PT', url: `${SITE}/events/week-2` }, unsubscribeUrl: `${SITE}/unsubscribe/t`, dedupeKey: 'sample' }) },
@@ -526,6 +530,7 @@ export const SAMPLE_SPECS: readonly SampleSpec[] = [
   { id: 'tip-received', group: 'Owner notices', run: () => { const p = { recipientName: 'Jordan', tipperName: 'Maya', amount: '$10', note: 'Thank you for the extra time after class.' }; return { to: TO, subject: 'Maya sent you a $10 tip', html: tipEmailHtml(p), text: tipEmailText(p) } } },
   { id: 'renewal-reminder', group: 'Owner notices', run: () => buildRenewalNoticeEmail({ to: TO, touch: 'reminder_30', planLabel: 'Collective', spaceName: SAMPLE_SPACE_NAME, dateLabel: 'November 19, 2026', rateLabel: '$99 a month', greetingName: 'Jordan', billingUrl: `${SITE}/spaces/north-light/settings/billing` }) },
   { id: 'trial-ending', group: 'Owner notices', run: () => buildTrialEndingEmail({ to: TO, planLabel: 'Business', spaceName: SAMPLE_SPACE_NAME, trialEndLabel: 'November 19, 2026', amountLabel: '$49 a month', greetingName: 'Jordan', billingUrl: `${SITE}/spaces/north-light/settings/billing` }) },
+  { id: 'plan-payment-failed', group: 'Owner notices', run: () => buildPlanPaymentFailedEmail({ to: TO, planLabel: 'Business', spaceName: SAMPLE_SPACE_NAME, greetingName: 'Jordan', billingUrl: `${SITE}/spaces/north-light/settings/billing` }) },
   { id: 'renewal-overdue', group: 'Owner notices', run: () => buildRenewalNoticeEmail({ to: TO, touch: 'overdue', planLabel: 'Collective', spaceName: SAMPLE_SPACE_NAME, dateLabel: 'October 19, 2026', rateLabel: '$99 a month', greetingName: null, billingUrl: `${SITE}/spaces/north-light/settings/billing` }) },
   { id: 'owner-brief', group: 'Owner notices', run: () => { const intro = 'Two people are worth a note today, and the rest can wait.'; return { to: TO, subject: 'Your Frequency brief: 2 moves today', html: ownerBriefEmailHtml(briefHtml(intro, BRIEF_CARDS, 3), UNSUB), text: briefText(intro, BRIEF_CARDS, 3) + `\nUnsubscribe or manage emails: ${UNSUB}\n` } } },
 

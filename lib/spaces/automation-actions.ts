@@ -20,6 +20,7 @@ import {
   deleteSequenceStep as deleteSequenceStepImpl,
   setSpaceSequenceEnabled as setSpaceSequenceEnabledImpl,
   deleteSpaceSequence as deleteSpaceSequenceImpl,
+  previewSequenceAudience as previewSequenceAudienceImpl,
   startSequenceForAudience as startSequenceForAudienceImpl,
   dealEnrollQueue as dealEnrollQueueImpl,
   enrollDealsInSequence as enrollDealsInSequenceImpl,
@@ -189,6 +190,10 @@ export async function deleteSpaceSequence(
   return res
 }
 
+export async function previewSequenceAudience(spaceId: string, sequenceId: string) {
+  return previewSequenceAudienceImpl(spaceId, sequenceId)
+}
+
 /** START a sequence over its saved audience (the operator's manual RUNNER lever): enroll every matching
  *  contact at step one. Gated on canEditProfile AND the `crm.space.automation` entitlement (see the
  *  implementation, requireAutomationEditor). */
@@ -196,8 +201,10 @@ export async function startSequenceForAudience(
   spaceId: string,
   slug: string,
   sequenceId: string,
+  revision: string,
 ): Promise<ActionResult<{ enrolled: number }>> {
-  const res = await startSequenceForAudienceImpl(spaceId, sequenceId)
+  if (!revision || typeof revision !== 'string') return { error: 'Review this sequence before starting.' }
+  const res = await startSequenceForAudienceImpl(spaceId, sequenceId, revision)
   if (!('error' in res)) revalidateAutomation(slug)
   return res
 }

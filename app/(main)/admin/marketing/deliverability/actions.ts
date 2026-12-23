@@ -34,7 +34,7 @@ export interface DiscardResult {
 // Recover dead-lettered outbox jobs (GE6-1). Re-gated server-side: the admin client
 // bypasses RLS, so this re-runs the same marketing-domain staff check the page uses
 // before reviving anything. `kind` narrows the recovery to one job type (e.g. only
-// 'email' after a Resend outage); omit it to requeue every dead-letter.
+// 'email' after a Resend outage); omit it to requeue failed deliveries only.
 export async function requeueDeadLetters(kind?: string): Promise<RequeueResult> {
   if (!(await staffCanNow('marketing'))) {
     return { ok: false, error: 'Marketer access required.' }
@@ -50,7 +50,7 @@ export async function requeueDeadLetters(kind?: string): Promise<RequeueResult> 
 
 // Discard dead-lettered jobs an operator has consciously abandoned (a poison payload that will never
 // succeed on retry). Same marketing-domain staff gate as requeue. `kind` narrows it to one job type;
-// omit it to discard every dead-letter. Terminal: the row moves out of the recovery queue and the drain.
+// omit it to discard failed deliveries only. Terminal: the row moves out of the recovery queue and the drain.
 export async function discardDeadLetters(kind?: string): Promise<DiscardResult> {
   if (!(await staffCanNow('marketing'))) {
     return { ok: false, error: 'Marketer access required.' }
@@ -77,7 +77,7 @@ export async function drainQueueNow(): Promise<DrainResult> {
     return { ok: false, error: 'Marketer access required.' }
   }
   try {
-    const r = await processQueue(queueHandlers, 100)
+    const r = await processQueue(queueHandlers, 100, 'delivery')
     revalidatePath('/admin/marketing/deliverability')
     return {
       ok: true,

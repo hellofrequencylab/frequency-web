@@ -16,6 +16,8 @@ const sideColor = (side: GateSide) => (side === 'design' ? DESIGN : INK)
 export function Bodygraph({ art, name }: { art: BodygraphArt; name: string }) {
   const [picked, setPicked] = useState<CenterId | null>(null)
   const active = art.centers.find((c) => c.id === picked) ?? null
+  const status = (c: BodygraphArt['centers'][number]) =>
+    c.defined ? 'defined' : art.gates.some(g => g.center === c.id) ? 'undefined' : 'open'
   const toggle = (id: CenterId) => setPicked((k) => (k === id ? null : id))
 
   return (
@@ -23,8 +25,8 @@ export function Bodygraph({ art, name }: { art: BodygraphArt; name: string }) {
       <svg
         viewBox={`0 0 ${art.width} ${art.height}`}
         className="h-auto w-full max-w-[26rem]"
-        role="img"
-        aria-label={`${name}'s Human Design bodygraph. Tap a center to see what it means at work.`}
+        role="group"
+        aria-label={`${name === 'You' ? 'Your' : name + "'s"} Human Design bodygraph. Select a center to explore it.`}
       >
         {art.rails.map((r, i) => (
           <line key={i} x1={r[0]} y1={r[1]} x2={r[2]} y2={r[3]} style={{ stroke: 'var(--color-border)' }} strokeWidth={2.2} strokeLinecap="round" />
@@ -46,7 +48,7 @@ export function Bodygraph({ art, name }: { art: BodygraphArt; name: string }) {
               key={c.id}
               role="button"
               tabIndex={0}
-              aria-label={`${c.name}, ${c.defined ? 'defined' : 'open'}`}
+              aria-label={`${c.name}, ${status(c)}`}
               aria-pressed={on}
               onClick={() => toggle(c.id)}
               onKeyDown={(e) => {
@@ -55,7 +57,7 @@ export function Bodygraph({ art, name }: { art: BodygraphArt; name: string }) {
                   toggle(c.id)
                 }
               }}
-              className="cursor-pointer outline-none"
+              className="cursor-pointer focus-visible:outline-2 focus-visible:outline-primary"
             >
               <path
                 d={c.path}
@@ -95,14 +97,14 @@ export function Bodygraph({ art, name }: { art: BodygraphArt; name: string }) {
         {active ? (
           <>
             <p className="font-semibold text-text">
-              {active.name}, {active.defined ? 'defined' : 'open'}
+              {active.name}, {status(active)}
             </p>
             <p className="text-muted">{active.meaning}</p>
+            <p className="mt-1 text-meta text-muted">Active gates · {art.gates.filter(g => g.center === active.id).map(g => g.gate).sort((a, b) => a - b).join(', ') || 'None'}</p>
           </>
         ) : (
           <p className="text-muted">
-            Colored centers are steady in {name}. White ones take in the people around them. Dark gates come from the birth moment, clay ones
-            from about three months before. Tap a center for what it means at work.
+            A colored center has a complete channel. Clay marks show Design gates and ink marks show Personality gates. Select a center for its active gates and work themes.
           </p>
         )}
       </figcaption>

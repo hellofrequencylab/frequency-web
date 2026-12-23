@@ -26,6 +26,12 @@ export function leafTitle(title: string | null | undefined, type: string): strin
   return t || LEAF_LABEL[type] || 'Lesson'
 }
 
+/** A step's own title, else the name of the practice it holds. A practice added to a Journey stores no title
+ *  of its own, so every reader that names steps goes through this (LIVE-4720). */
+export function stepTitle(title: string | null | undefined, practice: { title?: string | null } | null | undefined): string | null {
+  return title?.trim() || practice?.title?.trim() || null
+}
+
 /** A raw block row (subset of journey_plan_items the tree needs). */
 export interface BlockRow {
   id: string

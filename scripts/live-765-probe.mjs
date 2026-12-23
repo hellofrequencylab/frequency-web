@@ -4,11 +4,11 @@ import {resolve,dirname} from 'node:path'
 import ts from 'typescript'
 // Only transport boundaries are replaced. The shipped store, public reader and
 // owner actions execute here; real SQL transfer/consent tests live alongside068.
-const state={tables:{},subjects:[],failPage:false,ranges:[],caller:'owner',writeFailure:false,writes:[]}
+const state={tables:{},subjects:[],failPage:false,ranges:[],caller:'owner',writeFailure:false,writes:[],notices:[]}
 function query(input,rpc=false){let rows=[...input],first=0,last=999;const sort=[]
  const q={select:()=>q,eq:(k,v)=>{rows=rows.filter(r=>r[k]===v);return q},neq:(k,v)=>{rows=rows.filter(r=>r[k]!==v);return q},in:(k,v)=>{rows=rows.filter(r=>v.includes(r[k]));return q},or:()=>q,order:(k,o={ascending:true})=>{sort.push([k,o.ascending]);return q},range:(a,b)=>{first=a;last=b;if(rpc)state.ranges.push(a);return q},limit:n=>{last=n-1;return q},maybeSingle:async()=>({data:rows[0]??null,error:null}),insert:async patch=>{state.writes.push(patch);return {error:state.writeFailure?Error('stale database binding'):null}},update:patch=>{state.writes.push(patch);return q},then:done=>Promise.resolve({data:rows.sort((a,b)=>{for(const [key,asc] of sort){const cmp=String(a[key]??'').localeCompare(String(b[key]??''));if(cmp)return asc?cmp:-cmp}return 0}).slice(first,last+1),error:state.writeFailure||state.failPage&&first>=500?Error('unavailable'):null}).then(done)};return q}
 const admin=()=>({from:table=>query(state.tables[table]??[]),rpc:()=>query(state.subjects,true)})
-const transports=new Map([['server-only',{}],['react',{cache:fn=>fn}],['next/cache',{revalidatePath:()=>{}}],['@/lib/supabase/admin',{createAdminClient:admin}],['@/lib/auth',{getCallerProfile:async()=>state.caller?{id:state.caller}:null,getMyProfileId:async()=>null,isPlatformStaff:async()=>false}],['@/lib/spaces/store',{loadRootSpaceId:async()=>null,getSpaceById:async id=>({id,ownerProfileId:state.tables.spaces?.find(s=>s.id===id)?.owner_profile_id})}],['@/lib/spaces/functions',{spaceFunctionAccess:()=>true}]])
+const transports=new Map([['server-only',{}],['react',{cache:fn=>fn}],['next/cache',{revalidatePath:()=>{}}],['@/lib/supabase/admin',{createAdminClient:admin}],['@/lib/auth',{getCallerProfile:async()=>state.caller?{id:state.caller}:null,getMyProfileId:async()=>null,isPlatformStaff:async()=>false}],['@/lib/spaces/store',{loadRootSpaceId:async()=>null,getSpaceById:async id=>({id,ownerProfileId:state.tables.spaces?.find(s=>s.id===id)?.owner_profile_id})}],['@/lib/spaces/functions',{spaceFunctionAccess:()=>true}],['./notices',{scheduleListingRequestNotice:n=>state.notices.push(['request',n.targetId]),scheduleListingAnswerNotice:()=>state.notices.push(['answer'])}]])
 const live=new Set(['lib/collective/cross-listing-store.ts','lib/collective/partners-live-store.ts','lib/collective/partners.ts','lib/collective/member-spaces.ts','lib/collective/cross-listing.ts','lib/collective/cross-listing-actions.ts','lib/circles/store.ts','lib/circles/visibility.ts','lib/journey-plans.ts','lib/journeys/space-shares.ts','lib/action-result.ts'])
 const modules=new Map()
 function load(file){file=resolve(file);if(modules.has(file))return modules.get(file).exports
@@ -32,7 +32,7 @@ assert.equal((await store.crossListingManagement('own')).targets.length,1201)
 state.tables={spaces:[space('source'),space('target')],journey_plans:[{id:'journey',space_id:'source',title:'Journey',visibility:'public',status:'approved'}]};state.writes=[]
 const actions=load('lib/collective/cross-listing-actions.ts')
 assert.equal('error' in await actions.requestCollectiveCrossListing('journey','journey','target'),false)
-assert.equal(state.writes[0].status,'pending');state.caller=null;state.writes=[]
+assert.equal(state.writes[0].status,'pending');assert.deepEqual(state.notices,[['request','target']]);state.notices=[];state.caller=null;state.writes=[]
 assert.equal('error' in await actions.requestCollectiveCrossListing('journey','journey','target'),true);assert.equal(state.writes.length,0)
 state.caller='stranger';state.writes=[]
 assert.equal('error' in await actions.requestCollectiveCrossListing('journey','journey','target'),true);assert.equal(state.writes.length,0)
@@ -41,6 +41,8 @@ state.tables.collective_cross_listings=[{id:'listing',kind:'journey',subject_id:
 assert.equal('error' in await actions.respondCollectiveCrossListing('listing','accepted'),true);assert.equal(state.writes.length,0)
 state.caller='receiver';assert.equal('error' in await actions.respondCollectiveCrossListing('listing','accepted'),false)
 assert.equal(state.writes[0].status,'accepted');state.writes=[]
+assert.deepEqual(state.notices,[['answer']]);state.notices=[]
 state.caller='owner';state.writeFailure=true
 assert.equal('error' in await actions.requestCollectiveCrossListing('journey','journey','target'),true)
+assert.deepEqual(state.notices,[],'A refused write tells nobody')
 console.log('ok: LIVE765 shipped listing stores/readers/actions exhaust1201, retain source/access, withdraw safely and surface atomic write refusals')

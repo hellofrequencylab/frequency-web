@@ -44,7 +44,7 @@ export function PublicJoinDoorBox({
   let body: React.ReactNode
   switch (door.kind) {
     case 'rsvp':
-      body = <GuestRsvpForm eventId={eventId} isFull={door.isFull} note={door.note} />
+      body = <GuestRsvpForm slug={onSite ? undefined : slug} eventId={eventId} isFull={door.isFull} note={door.note} needsApproval={door.needsApproval} />
       break
     case 'tickets':
       body = (

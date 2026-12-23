@@ -63,7 +63,7 @@ export async function CrmBody({
   // calm chrome-free notice here (the panel header's "Open full page" opens the full LockedCrm with the
   // upgrade options + meter). The standalone page renders its own DashboardTemplate-framed LockedCrm, so it
   // never reaches this branch.
-  const caps = await getSpaceCapabilities(space, viewerProfileId)
+  const caps = await getSpaceCapabilities(space, viewerProfileId, { freshMembership: true })
   const canUseCrm = await spaceFunctionAccessLive(space, 'crm', caps.role, space.plan)
   if (!canUseCrm) {
     const hasCrm = spaceHasEntitlement(space, 'crm')
@@ -89,7 +89,7 @@ export async function CrmBody({
   // LIVE-897: the door to the Conversations console, for the viewer who may open it. Same gate as
   // app/(main)/spaces/[slug]/crm/conversations/page.tsx: a manager (canEditProfile, which is what
   // resolveSpaceManageAccess reads as canManage) of a console Space. Staff preview is not a door.
-  const conversationsHref = crmConversationsHref(space.slug, space.type, caps.canEditProfile)
+  const conversationsHref = crmConversationsHref(space.slug, space.type, caps.canEditProfile && await spaceFunctionAccessLive(space, 'inbox', caps.role, space.plan))
 
   return (
     <>

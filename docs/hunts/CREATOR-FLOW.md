@@ -10,7 +10,7 @@ A resident describes a clue trail, adds three stops, previews it as a player wou
 
 ## Who owns it
 
-The owner is the resident (`hunts.owner_profile_id`). A Space is never required. A Space can be attached later, and only a Space the resident already runs. Moving ownership to a Space uses the D2 transfer (start, accept, audit).
+The owner is the resident (`hunts.owner_profile_id`). A Space is never required. Someone who owns a Space or is an active admin of it may start a Trail as that Space instead (`hunts.owner_space_id`, LIVE-4805); its owner and admins then all draft, publish and run it. A Space can be attached later, and only a Space the resident already runs. Moving ownership to a Space uses the D2 transfer (start, accept, audit).
 
 ## Five steps
 
@@ -50,7 +50,7 @@ Short and kind. Empty states use `docs/PRESENTATION.md` (lead with the next step
 | Missing clue | "This stop needs a clue. What would a stranger notice first?" |
 | Route test needed | "Walk it once in preview before you publish." |
 | Cycle blocker | "Two stops send people in a circle. Reorder them so the trail ends." |
-| Placement missing | "Print or place a code at this stop so people can prove they were here." |
+| Placement missing | "Say a code will go up here, so people can prove they came. You print it after you publish." |
 | Awaiting review | "Thanks. A person will look at this before it goes on the public list. Your link already works." |
 | Published | "Your trail is live. Share the link." |
 

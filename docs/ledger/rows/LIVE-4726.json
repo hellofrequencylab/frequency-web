@@ -1,0 +1,24 @@
+{
+    "id": "LIVE-4726",
+    "title": "Calendar put Relay follow-ups on the wrong day and gave no warning for a double-booked meeting",
+    "lane": "live",
+    "priority": "P2",
+    "size": "S",
+    "status": "done",
+    "source": {
+        "file": "lib/calendar/planner/clash.ts",
+        "ref": "App walk-through on a full local database, 2026-12-22."
+    },
+    "detail": "A follow-up saved after 4pm in California was stored as the time of the press two days on, so the calendar showed it a day late. A to-do due today counted as late from 4am. Moving a team meeting onto a booked session said nothing.",
+    "verify": {
+        "kind": "grep-present",
+        "pattern": "A team meeting moved onto a booked session",
+        "paths": [
+            "lib/calendar/planner/clash.ts"
+        ],
+        "evidence": "Preview, Dec 22: a follow-up due Dec 24 showed on Dec 25, and a meeting moved onto a 2 PM booking without a word.",
+        "checked": "2026-12-22"
+    },
+    "closed": "2026-12-22",
+    "wave": "W7"
+}

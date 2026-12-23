@@ -1,0 +1,24 @@
+{
+  "id": "LIVE-4670",
+  "title": "Finishing or signing in on the longer join says why it failed",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "app/join/(induction)/induction.tsx",
+    "ref": "Left open by the last audit, fixed 2026-12-22."
+  },
+  "detail": "On the longer join, a dropped connection at the last step left both sign-in buttons on One sec with no message. A finished join could flash its own redirect as an error, and a real refusal, such as a handle taken a moment earlier, was replaced in production by a technical notice. Each now gives the button back with a plain reason. A handle check nobody answered was either shown as taken or left Continue disabled without a word; it now says so and lets the person go on. A typed handle stops at 30 characters, as the server requires.",
+  "verify": {
+    "kind": "grep-present",
+    "pattern": "We could not sign you in just now",
+    "paths": [
+      "app/join/(induction)/induction.tsx"
+    ],
+    "evidence": "Absent before. app/join/(induction)/induction.failures.test.tsx.",
+    "checked": "2026-12-22"
+  },
+  "closed": "2026-12-22",
+  "wave": "W7"
+}

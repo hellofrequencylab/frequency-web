@@ -1,0 +1,24 @@
+{
+    "id": "LIVE-4701",
+    "title": "Roommate matches shows its area tabs once",
+    "lane": "live",
+    "priority": "P3",
+    "size": "S",
+    "status": "done",
+    "source": {
+        "file": "app/(main)/(marketplace)/housing/roommates/page.tsx",
+        "ref": "App walk-through on a full local database, 2026-12-22."
+    },
+    "detail": "The page drew the Classifieds, Housing, Market row a second time under its title, because the shared row above every marketplace page already shows it. The page now leaves its own row out and gains a link back to Housing.",
+    "verify": {
+        "kind": "grep-absent",
+        "pattern": "MarketplaceFacets",
+        "paths": [
+            "app/(main)/(marketplace)/housing/roommates/page.tsx"
+        ],
+        "evidence": "Absent before: two rows in the live page at the top of /housing/roommates.",
+        "checked": "2026-12-22"
+    },
+    "closed": "2026-12-22",
+    "wave": "W7"
+}

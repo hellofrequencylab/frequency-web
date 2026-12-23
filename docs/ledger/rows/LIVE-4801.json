@@ -1,0 +1,24 @@
+{
+  "id": "LIVE-4801",
+  "title": "Let a member update the card on a Space membership whose payment failed",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "app/(main)/settings/memberships/section.tsx",
+    "ref": "Features audit M5, 2026-12-22, asked for by Daniel in the project thread."
+  },
+  "detail": "A failed Space membership payment showed a notice that pointed at an email from Stripe. Nothing in the app opened a page to change the card.",
+  "verify": {
+    "kind": "grep-present",
+    "pattern": "export async function openMembershipCardUpdate",
+    "paths": [
+      "lib/spaces/memberships-actions.ts"
+    ],
+    "evidence": "Absent before. lib/billing/membership-card-update.test.ts covers the owner-of-the-membership rule and that the new card is the one Stripe charges.",
+    "checked": "2026-12-22"
+  },
+  "closed": "2026-12-22",
+  "wave": "W7"
+}

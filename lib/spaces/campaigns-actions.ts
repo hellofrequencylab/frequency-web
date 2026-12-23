@@ -20,7 +20,9 @@ import {
   createSpaceCampaign as createSpaceCampaignImpl,
   updateSpaceCampaign as updateSpaceCampaignImpl,
   scheduleSpaceCampaign as scheduleSpaceCampaignImpl,
+  cancelScheduledSpaceCampaign as cancelScheduledSpaceCampaignImpl,
   sendSpaceCampaign as sendSpaceCampaignImpl,
+  sendSpaceCampaignTest as sendSpaceCampaignTestImpl,
   type CampaignInput,
 } from '@/lib/spaces/campaigns'
 import { setSpaceEmailEnabled as setSpaceEmailEnabledImpl } from '@/lib/spaces/email-toggle'
@@ -77,6 +79,21 @@ export async function scheduleSpaceCampaign(
   return res
 }
 
+/** Cancel a scheduled send; the campaign goes back to a draft. Gated on canEditProfile (see the implementation). */
+export async function cancelScheduledSpaceCampaign(spaceId: string, slug: string, id: string): Promise<ActionResult> {
+  const res = await cancelScheduledSpaceCampaignImpl(spaceId, id)
+  revalidateEmail(slug)
+  return res
+}
+
+/** Send the editor one copy at their own address. Gated on canEditProfile (see the implementation). */
+export async function sendSpaceCampaignTest(
+  spaceId: string,
+  input: Pick<CampaignInput, 'subject' | 'body'>,
+): Promise<ActionResult<{ to: string }>> {
+  return sendSpaceCampaignTestImpl(spaceId, input)
+}
+
 /** Send a campaign now to a resolved audience. Gated on canEditProfile; the implementation resolves
  *  the audience and hands it to the send backbone (@/lib/spaces/email), then revalidates the surface. */
 export async function sendSpaceCampaign(
@@ -84,7 +101,7 @@ export async function sendSpaceCampaign(
   slug: string,
   id: string,
   filter: AudienceFilter,
-): Promise<ActionResult<{ recipientCount: number }>> {
+): Promise<ActionResult<{ recipientCount: number; notReached?: number }>> {
   const res = await sendSpaceCampaignImpl(spaceId, id, filter)
   if (!('error' in res)) revalidateEmail(slug)
   return res

@@ -1,0 +1,24 @@
+{
+    "id": "LIVE-4698",
+    "title": "A seller can edit from their own listing page",
+    "lane": "live",
+    "priority": "P2",
+    "size": "S",
+    "status": "done",
+    "source": {
+        "file": "components/frequency/members/marketplace/listing-detail.tsx",
+        "ref": "App walk-through on a full local database, 2026-12-22."
+    },
+    "detail": "Listing pages are cached for everyone, so a seller saw a button to message themselves and no way to edit. The page now swaps in Edit listing once it knows who is looking, on Classifieds, Housing and Market. A free or borrowed item also says so instead of Free to ask, and the share button no longer covers the category line.",
+    "verify": {
+        "kind": "grep-present",
+        "pattern": "<ViewerOwnerSwap sellerHandle=",
+        "paths": [
+            "components/frequency/members/marketplace/listing-detail.tsx"
+        ],
+        "evidence": "Absent before. viewer-owner-swap.test.tsx covers the seller, another member and a visitor.",
+        "checked": "2026-12-22"
+    },
+    "closed": "2026-12-22",
+    "wave": "W7"
+}

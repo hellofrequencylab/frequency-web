@@ -1,5 +1,6 @@
 'use client'
 
+import { askConfirm } from '@/lib/ui/ask'
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { Check, X, UserPlus, Loader2 } from 'lucide-react'
@@ -63,11 +64,11 @@ export function RevokeControl({ collaborationId, label = 'Remove' }: { collabora
       <button
         type="button"
         disabled={pending}
-        onClick={() => {
+        onClick={async () => {
           if (
-            !window.confirm(
+            !(await askConfirm(
               'End this collaboration? They stop showing as a collaborator, their events leave your shared calendar, and any open venue holds between you are cancelled.',
-            )
+            ))
           )
             return
           start(async () => {
@@ -150,15 +151,15 @@ export function InviteCollaborator({ spaceId }: { spaceId: string }) {
     <div className="rounded-card border border-border bg-surface p-5 lift-1">
       <p className="text-body-sm font-semibold text-text">Invite a collaborator</p>
       <p className="mt-1 text-meta text-subtle">
-        Paste the other business space&rsquo;s link or slug. They run inside your space but keep their own
+        Paste the link to the other business&rsquo;s Space. They run inside your space but keep their own
         business. They approve the invite from their own Collaborators page.
       </p>
       <div className="mt-3 flex flex-wrap items-end gap-2">
-        <Field label="Their Space link or slug" className="min-w-0 flex-1">
+        <Field label="Their Space link" className="min-w-0 flex-1">
           <Input
             value={value}
             onChange={(e) => setValue(e.target.value)}
-            placeholder="royal-temple  or  frequencylocal.com/spaces/royal-temple"
+            placeholder="frequencylocal.com/spaces/their-space"
             onKeyDown={(e) => {
               if (e.key === 'Enter') submit()
             }}

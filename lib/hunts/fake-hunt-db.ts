@@ -43,6 +43,14 @@ export function createFakeHuntDb(): FakeHuntDb {
   }
 
   const fns: Record<string, (a: Row) => unknown> = {
+    // Only a fully settled fixture can replay. A wrong amount, session, intent or
+    // currency never crosses into the benefit projection.
+    claim_commerce_settlement: a => ({
+      state: rows('commerce_orders').some(row => row.id === a._order && row.status === 'paid' &&
+        row.stripe_checkout_session_id === a._session && row.stripe_payment_intent_id === a._payment_intent &&
+        row.amount_cents === a._amount && row.currency === a._currency && row.settlement_complete === true)
+        ? 'complete' : 'refused',
+    }),
     hunt_entitlement_project(a) {
       const existing = entitlementsOf(a.p_source_type, a.p_source_id, a.p_unit_key).find((e) => e.benefit_code === a.p_benefit_code)
       if (!existing) {

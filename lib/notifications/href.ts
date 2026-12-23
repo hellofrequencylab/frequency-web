@@ -21,6 +21,17 @@ import type { NotificationItem } from '@/lib/notifications-map'
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
+/** The Space screens a notice can open. Each is slug-addressed while the row carries only an id, so the
+ *  "Spaces you run" hub resolves it on arrival (lib/spaces/notice-href.ts), as it does for a Plan. */
+const SPACE_NOTICE_SCREENS = ['space_listings', 'space_partners', 'space_chapters', 'space_console', 'space_collaborators', 'team_invite', 'network_event'] as const
+export type SpaceNoticeScreen = (typeof SPACE_NOTICE_SCREENS)[number]
+export function isSpaceNoticeScreen(value: unknown): value is SpaceNoticeScreen {
+  return (SPACE_NOTICE_SCREENS as readonly unknown[]).includes(value)
+}
+export function spaceNoticePath(screen: SpaceNoticeScreen, id: string | null): string {
+  return id && UUID_RE.test(id) ? `/spaces/operating?notice=${screen}&ref=${id}` : '/spaces/operating'
+}
+
 /** The surface a notice falls back to when nothing more specific is addressable. */
 export const NOTIFICATION_FALLBACK_HREF = '/feed'
 
@@ -50,10 +61,13 @@ export function notificationHref(n: NotificationItem): string {
   // A Hunt finish (FH-031V) is the member's own news: it opens their profile, where the badge shows.
   if (n.type === 'hunt_finished') return '/profile'
 
+  if (isSpaceNoticeScreen(n.reference_type)) return spaceNoticePath(n.reference_type, id)
+
   switch (n.reference_type) {
-    // A post has no permalink of its own, so the feed carries a per-card anchor
-    // (components/feed/post-card) and the notice deep-links to it.
+    // The post's own page (LIVE-4613), which opens a reply inside its thread. That page takes a real post
+    // id only, so anything else keeps the feed's per-card anchor (components/feed/post-card).
     case 'post':
+      if (id && UUID_RE.test(id)) return `/posts/${id}`
       return id ? `/feed#post-${id}` : NOTIFICATION_FALLBACK_HREF
 
     // A profile row references a person by id, and /people is handle-addressed. Every site
@@ -84,8 +98,21 @@ export function notificationHref(n: NotificationItem): string {
       if (!id) return '/settings/profile'
       return UUID_RE.test(id) ? '/profile#guestbook' : `/people/${id}#guestbook`
 
+    // A Trail asked this person's Space to host a stop (LIVE-4612). The row carries the Trail, and the
+    // page there finds which of their Spaces was named.
+    case 'hunt_partner':
+      return id && UUID_RE.test(id) ? `/hunts/partners/${id}` : NOTIFICATION_FALLBACK_HREF
+
     case 'dispatch':
       return id ? `/nearby/${id}` : '/nearby'
+
+    // A question or an answer on a listing (lib/marketplace/listing-qna-actions.ts), by its id.
+    case 'classified_listing':
+      return id ? `/classifieds/${id}` : '/classifieds'
+    case 'product_listing':
+      return id ? `/market/${id}` : '/market'
+    case 'housing_listing':
+      return id ? `/housing/${id}` : '/housing'
 
     case 'support_ticket':
       return id ? `/support/${id}` : '/support'
@@ -150,9 +177,16 @@ export function notificationHref(n: NotificationItem): string {
     case 'membership':
       return '/circles'
 
+    // The person's own membership of a Space. The row carries only the Space id, so it opens their list of
+    // memberships in Settings, which links to the Space.
+    case 'space_membership':
+      return '/settings#memberships'
+
     // A booking told to its owner or host (BOOK-026). reference_id is a uuid column, so the row
     // carries the Space ID, which is not routable: it lands on the Spaces-you-run hub. A legacy slug
     // (never stored, the insert failed) still opens that Space's bookings list.
+    case 'booking_vacancy':
+      return id && UUID_RE.test(id) ? '/book/openings/' + id : '/spaces/directory'
     case 'booking':
       return id && !UUID_RE.test(id) ? `/spaces/${id}/settings/offerings?tab=bookings` : '/spaces/operating'
 

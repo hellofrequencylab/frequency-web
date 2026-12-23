@@ -3,6 +3,7 @@ import { QrCode, UserCheck, UserPlus, Gift, CalendarDays, CalendarCheck, Handsha
 import type { LucideIcon } from 'lucide-react'
 import { SectionHeader } from '@/components/ui/section-header'
 import { EmptyState } from '@/components/ui/empty-state'
+import type { LeadActivity } from '@/lib/crm/lead-activity'
 import type { SpaceLead, LeadDoor } from '@/lib/crm/lead-capture'
 
 // LEAD CAPTURE / ENTRY POINTS — the Space CRM surface for captured leads (CRM Phase 3). Presentational
@@ -127,25 +128,26 @@ function ClaimBadge({ claimed }: { claimed: boolean }) {
   )
 }
 
-function LeadRow({ lead, boardHref }: { lead: SpaceLead; boardHref: string }) {
+function LeadRow({ lead, boardHref, activity }: { lead: SpaceLead; boardHref: string; activity?: LeadActivity }) {
   const m = doorMeta(lead.door)
   const name = lead.displayName || lead.email || 'Someone you met'
   return (
     <li>
       <Link
         href={`${boardHref}?contact=${lead.contactId}`}
-        className="flex items-center gap-3 rounded-control border border-border/60 bg-surface p-3 transition-colors hover:border-primary/40"
+        className="flex flex-wrap items-center gap-3 rounded-control border border-border/60 bg-surface p-3 transition-colors hover:border-primary/40"
       >
         <m.Icon className="h-4 w-4 shrink-0 text-primary" aria-hidden />
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 flex-[1_1_12rem]">
           <p className="truncate text-body-sm font-semibold text-text">{name}</p>
           <p className="truncate text-meta text-muted">
             {m.label}
             {lead.where ? ` · ${lead.where}` : ''}
             {lead.email && lead.displayName ? ` · ${lead.email}` : ''}
           </p>
+          {activity && <p className="text-meta text-muted">Follow-up · {activity}</p>}
         </div>
-        <div className="flex shrink-0 items-center gap-2">
+        <div className="flex shrink-0 flex-wrap items-center gap-2">
           <ConsentBadge state={lead.consentState} />
           <ClaimBadge claimed={lead.claimed} />
         </div>
@@ -155,10 +157,12 @@ function LeadRow({ lead, boardHref }: { lead: SpaceLead; boardHref: string }) {
 }
 
 export function LeadsView({
+  activity,
   leads,
   boardHref,
   codesHref,
 }: {
+  activity?: Record<string, LeadActivity>
   leads: SpaceLead[]
   /** The CRM board href (a lead row opens ?contact= on it). */
   boardHref: string
@@ -188,7 +192,7 @@ export function LeadsView({
         ) : (
           <ul className="space-y-2">
             {leads.map((lead) => (
-              <LeadRow key={lead.contactId} lead={lead} boardHref={boardHref} />
+              <LeadRow key={lead.contactId} activity={activity?.[lead.contactId]} lead={lead} boardHref={boardHref} />
             ))}
           </ul>
         )}

@@ -1,4 +1,4 @@
-import { formatEventWhen, resolveZone, zoneOffsetMinutes } from '@/lib/time/zone'
+import { resolveZone, zoneOffsetMinutes } from '@/lib/time/zone'
 import type { CalendarEvent } from './item'
 
 // BOOKED SESSIONS ON THE SPACE CALENDAR (BOOK-011). One adapter: a row of space_bookings to a
@@ -36,14 +36,22 @@ export function bookingToCalendarItem(booking: CalendarBooking, timeZone: string
   if (!start) return null
   const dayKey = start.slice(0, 10)
   const sameDay = !!end && end.slice(0, 10) === dayKey
+  // These are true instants. Never parse a zone-less wall time in the server's local zone.
+  // Formatting the original instant also distinguishes the two 1:30s when clocks fall back.
+  const clock = new Intl.DateTimeFormat('en-US', { timeZone: zone, hour: 'numeric', minute: '2-digit' })
+  const full = new Intl.DateTimeFormat('en-US', {
+    timeZone: zone, weekday: 'short', month: 'short', day: 'numeric',
+    hour: 'numeric', minute: '2-digit', timeZoneName: 'short',
+  })
+  const begins = new Date(booking.startsAt)
   return {
     slug: `booking-${booking.id}`,
     title: `${booking.serviceName?.trim() || 'Booking'}: ${booking.who.trim() || 'A guest'}`,
     dayKey,
-    timeLabel: formatEventWhen(start, zone, { style: 'time', withZone: false }),
-    endTimeLabel: sameDay ? formatEventWhen(end, zone, { style: 'time', withZone: false }) : null,
-    whenLabel: formatEventWhen(start, zone, { style: 'full' }),
-    startInstantIso: new Date(Date.parse(booking.startsAt)).toISOString(),
+    timeLabel: clock.format(begins),
+    endTimeLabel: sameDay ? clock.format(new Date(booking.endsAt)) : null,
+    whenLabel: full.format(begins),
+    startInstantIso: begins.toISOString(),
     location: null,
     goingCount: 0,
     coverUrl: null,

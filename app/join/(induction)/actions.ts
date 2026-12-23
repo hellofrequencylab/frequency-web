@@ -8,8 +8,9 @@
 // completeOnboarding (which blind-overwrites meta on a fresh '{}'), these MERGE
 // so an earlier stamp and the completion stamp don't clobber each other.
 
-import { redirect } from 'next/navigation'
+import { redirect, unstable_rethrow } from 'next/navigation'
 import { cookies } from 'next/headers'
+import { briefError, log } from '@/lib/log'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { mergeProfileMeta } from '@/lib/profiles/meta'
@@ -30,6 +31,8 @@ import {
   clearPendingInduction,
   type InductionData,
 } from './pending-induction'
+import { finishProblem, HANDLE_TAKEN, withFreeHandle } from './free-handle'
+import { hasEffectivelyOnboarded } from '@/lib/onboarding/onboarded'
 import { resolveFunnel } from '@/lib/funnels/resolve'
 import { funnelGrant } from '@/lib/funnels/definitions'
 import { adoptPractice } from '@/lib/practices'
@@ -374,7 +377,7 @@ async function writeInduction(data: InductionData): Promise<void> {
   if (error) {
     // 23505 = unique_violation: handle claimed between the live check and submit.
     if (error.code === '23505') {
-      throw new Error('That handle was just taken. Go back and choose another.')
+      throw new Error(HANDLE_TAKEN)
     }
     throw new Error(error.message)
   }
@@ -523,8 +526,14 @@ async function writeInduction(data: InductionData): Promise<void> {
  * Authed path: a signed-in, not-yet-completed member who lands on the induction.
  * Writes, then hands off to Vera's onboarding lightbox over the feed.
  */
-export async function completeInduction(data: InductionData, destination?: FunnelDestination) {
-  await writeInduction(data)
+export async function completeInduction(data: InductionData, destination?: FunnelDestination): Promise<{ error: string }> {
+  try {
+    await writeInduction(data)
+  } catch (err) {
+    unstable_rethrow(err)
+    log.error('join.complete_failed', { error: briefError(err) })
+    return { error: finishProblem(err) }
+  }
   // The induction is finished, so the resume cookie has nothing left to resume. Cleared BEFORE the
   // redirect below, which throws. See the PENDING_INDUCTION_COOKIE header: this is the signed-in
   // completion path, and it is the one that used to leave the stash behind.
@@ -574,17 +583,20 @@ export async function stashPendingInduction(data: Omit<InductionData, 'avatarUrl
   })
 }
 
-/** Has the signed-in caller already completed onboarding? Decides write vs merge. */
+/** Has the signed-in caller already completed onboarding? Decides write vs merge. The same question /join
+ *  asks (LIVE-4647): by the flag alone, a long-standing member who never got it had their handle replaced
+ *  and their bio and photo blanked. A failed read throws, because "new" is the answer that overwrites. */
 async function callerAlreadyOnboarded(): Promise<boolean> {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return false
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from('profiles')
-    .select('meta')
+    .select('meta, current_season_zaps, lifetime_gems')
     .eq('auth_user_id', user.id)
     .maybeSingle()
-  return !!(data?.meta as { onboarding_completed?: boolean } | null)?.onboarding_completed
+  if (error) throw new Error('We could not read your profile just now. Your answers are saved.')
+  return hasEffectivelyOnboarded({ meta: data?.meta, currentSeasonZaps: data?.current_season_zaps, lifetimeGems: data?.lifetime_gems })
 }
 
 /** Union two comma-separated lists: existing order kept, new ones appended,
@@ -792,7 +804,7 @@ async function clearPendingInductionFlag(): Promise<void> {
 export async function finalizePendingInduction(
   avatarUrl: string | null,
   destinationUrl?: string,
-): Promise<{ ok: boolean; error?: string; merged?: boolean; target?: string }> {
+): Promise<{ ok: boolean; error?: string; startOver?: boolean; merged?: boolean; target?: string }> {
   const store = await cookies()
   const raw = store.get(PENDING_INDUCTION_COOKIE)?.value
   const { data: { user: caller } } = await (await createClient()).auth.getUser()
@@ -803,14 +815,14 @@ export async function finalizePendingInduction(
     // ANOTHER BROWSER (SCAN-1363): the link was opened where the cookie is not. The entry saved the same
     // name, handle and town on the lead row as it went (captureLead / updateLead), so finish from that.
     const fromLead = await inductionFromLead(caller.email)
-    if (!fromLead) return { ok: false, error: 'No pending induction.' }
+    if (!fromLead) return { ok: false, startOver: true, error: 'We could not find your answers.' }
     data = fromLead
   } else {
     try {
       data = JSON.parse(raw) as InductionData
     } catch {
       store.delete(PENDING_INDUCTION_COOKIE)
-      return { ok: false, error: 'Could not read your answers.' }
+      return { ok: false, startOver: true, error: 'We could not read your answers.' }
     }
   }
 
@@ -822,7 +834,7 @@ export async function finalizePendingInduction(
       await mergeInduction(payload)
       merged = true
     } else {
-      await writeInduction(payload)
+      await withFreeHandle(payload.handle, (handle) => writeInduction({ ...payload, handle }))
     }
   } catch (err) {
     return { ok: false, error: err instanceof Error ? err.message : 'Something went wrong.' }

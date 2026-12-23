@@ -1,8 +1,11 @@
+import { PageLayoutTabs } from '../page-layout-tabs'
 import { Globe, Info } from 'lucide-react'
 import { requireAdmin } from '@/lib/admin/guard'
 import { AdminTemplate, AdminSection } from '@/components/templates'
 import { PageContentModule } from '@/components/admin/modules/page-content-module'
 import { SITE_SCOPE, CONTENT_EDIT_ROUTES } from '@/lib/layout/editable-content'
+
+export const metadata = { title: 'Site copy · Admin' }
 
 export const dynamic = 'force-dynamic'
 
@@ -33,6 +36,7 @@ export default async function SiteCopyAdminPage() {
       description="Set the intro copy, hero image, and call-to-action every page starts from. A section or a page that sets its own field wins over this; leave a field blank here and pages use their built-in copy."
       width="default"
     >
+      <PageLayoutTabs />
       <AdminSection>
         <div className="flex items-start gap-3 rounded-card border border-border bg-surface p-4 text-body-sm text-muted">
           <Info className="mt-0.5 h-4 w-4 shrink-0 text-subtle" aria-hidden />

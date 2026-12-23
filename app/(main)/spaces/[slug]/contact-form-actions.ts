@@ -1,7 +1,10 @@
 'use server'
 
 import { headers } from 'next/headers'
-import { getVisibleSpaceBySlug } from '@/lib/spaces/store'
+import { randomUUID } from 'node:crypto'
+import { assignConciergeQuestion, assignGuestQuestion } from '@/lib/comms/relay-recovery'
+import { conciergeAvailable } from '@/lib/concierge/published-questions'
+import { getPublicSpaceBySlugOrThrow } from '@/lib/spaces/store'
 import { captureLead } from '@/lib/crm/lead-capture'
 import { createDealForCapturedLead } from '@/lib/crm/lead-deal'
 import { notifyOwnerOfContactLead } from '@/lib/crm/lead-notify'
@@ -24,7 +27,7 @@ import { rateLimitOk } from '@/lib/rate-limit'
 //
 // WHAT ACTUALLY GUARDS IT, in the order it runs:
 //   1. The SPACE IS RESOLVED SERVER-SIDE FROM THE SLUG, never taken as an id. The client sends a
-//      slug; `getVisibleSpaceBySlug(slug, null)` resolves it with an ANONYMOUS viewer, so a private
+//      slug; `getPublicSpaceBySlugOrThrow(slug)` resolves it with an ANONYMOUS viewer, so a private
 //      or non-existent Space returns null and the write never happens. That is the same fail-closed
 //      resolve the public Space page itself uses. A caller cannot name a Space by id at all.
 //   2. The HONEYPOT returns the identical success and writes nothing.
@@ -59,6 +62,7 @@ export interface ContactFormInput {
   optIn: boolean
   /** Honeypot — bots fill it, humans never see it. */
   company: string
+  inquiryId?: string
 }
 
 function clip(v: string | null | undefined, max: number): string {
@@ -84,7 +88,14 @@ export async function submitContactForm(input: ContactFormInput): Promise<Contac
   if (!slug) return done
 
   // ANONYMOUS resolve: a private Space is walled off here, and this never confirms one exists.
-  const space = await getVisibleSpaceBySlug(slug, null)
+  // A read that FAILED is not a missing Space: the message went nowhere, so the sender keeps it and retries.
+  let space: Awaited<ReturnType<typeof getPublicSpaceBySlugOrThrow>>
+  try {
+    space = await getPublicSpaceBySlugOrThrow(slug)
+  } catch (e) {
+    console.error('[contact-form] space read failed', e instanceof Error ? e.message : e)
+    return { ok: false, error: 'Your message did not send. Please try again in a moment.' }
+  }
   if (!space) return done
 
   const h = await headers()
@@ -121,6 +132,24 @@ export async function submitContactForm(input: ContactFormInput): Promise<Contac
   // failed. The sender still sees success (the house anti-enumeration rule), and the owner is still
   // emailed the message with the reason, so no message is dropped once the meters go live on
   // 2026-12-01 (beta_grace). Only the CRM rows (the deal and the bell) need the contact.
+  // A question the allowance kept out of the contacts still goes to Relay, with no contact (LIVE-4683).
+  const concierge = conciergeAvailable(space)
+  if (message && (captured ? concierge : space.ownerProfileId)) {
+    // The browser retry key can identify only this submission, never an existing
+    // contact or Space. The public form has no read access to the returned thread.
+    const inquiryId = typeof input.inquiryId === 'string' &&
+      /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(input.inquiryId)
+      ? input.inquiryId : randomUUID()
+    if (captured) {
+      await assignConciergeQuestion({
+        spaceId: space.id, contactId: captured.contactId, email, question: message, inquiryId,
+      })
+    } else {
+      await assignGuestQuestion({
+        spaceId: space.id, source: concierge ? 'concierge' : 'contact_form', email, name: name || null, question: message, inquiryId,
+      })
+    }
+  }
   if (captured && !signup) {
     // Best-effort from here: the lead is sealed, and neither the deal nor the notification may undo it.
     await createDealForCapturedLead({

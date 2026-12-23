@@ -1,0 +1,24 @@
+{
+    "id": "LIVE-4834",
+    "title": "The event form skipped the 3 dollar ticket minimum",
+    "lane": "live",
+    "priority": "P2",
+    "size": "S",
+    "status": "done",
+    "source": {
+        "file": "app/(main)/events/actions.ts",
+        "ref": "App walk-through on a full local database, 2026-12-22."
+    },
+    "detail": "Ticket types and staff edits held the owner's 3 dollar minimum but creating or editing an event did not. A stored lower price still keeps selling. Roommate budgets and ticket quantities gained limits.",
+    "verify": {
+        "kind": "grep-present",
+        "pattern": "sellingPriceError\\(priceCents, 'ticket', previousCents\\)",
+        "paths": [
+            "app/(main)/events/actions.ts"
+        ],
+        "evidence": "create-event-locked.test.ts",
+        "checked": "2026-12-22"
+    },
+    "closed": "2026-12-22",
+    "wave": "W7"
+}

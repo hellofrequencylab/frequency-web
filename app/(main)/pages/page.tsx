@@ -3,6 +3,8 @@ import { requireAdmin } from '@/lib/admin/guard'
 import { AdminTemplate } from '@/components/templates'
 import { PageModules } from '@/components/widgets/page-modules'
 
+export const metadata = { title: 'Pages' }
+
 export const dynamic = 'force-dynamic'
 
 // The Pages workspace — the page index: every page the platform serves, most important first, with

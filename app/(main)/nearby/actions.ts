@@ -27,6 +27,13 @@ async function getCallerProfileId(): Promise<string | null> {
   return p?.id ?? null
 }
 
+/** Only someone who can open the Dispatch may like, comment or vote on it (LIVE-4640). */
+async function assertCanOpenDispatch(dispatchId: string, profileId: string): Promise<void> {
+  // Loaded only here: publishing a Dispatch never needs it.
+  const { viewerMayOpenDispatch } = await import('@/lib/events/dispatch-audience')
+  if (!(await viewerMayOpenDispatch(dispatchId, profileId))) throw new Error('This Dispatch is not available to you.')
+}
+
 function makeExcerpt(body: string): string {
   return body.replace(/[#*_`[\]]/g, '').replace(/\s+/g, ' ').trim().slice(0, 200)
 }
@@ -172,6 +179,7 @@ export async function createAndPublishDispatch(fd: FormData) {
 export async function toggleDispatchLike(dispatchId: string) {
   const profileId = await getCallerProfileId()
   if (!profileId) throw new Error('Unauthorized')
+  await assertCanOpenDispatch(dispatchId, profileId)
 
   const admin = createAdminClient()
 
@@ -212,6 +220,7 @@ export async function addDispatchComment(dispatchId: string, body: string): Prom
 
   const trimmed = body.trim()
   if (!trimmed || trimmed.length > 2000) throw new Error('Invalid comment')
+  await assertCanOpenDispatch(dispatchId, profileId)
 
   const admin = createAdminClient()
   const { data, error } = await admin.from('dispatch_comments').insert({
@@ -245,6 +254,7 @@ export async function deleteDispatchComment(commentId: string, dispatchId: strin
 export async function castVote(optionId: string, dispatchId: string) {
   const profileId = await getCallerProfileId()
   if (!profileId) throw new Error('Unauthorized')
+  await assertCanOpenDispatch(dispatchId, profileId)
 
   const admin = createAdminClient()
 

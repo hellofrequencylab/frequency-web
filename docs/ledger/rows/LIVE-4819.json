@@ -1,0 +1,27 @@
+{
+  "id": "LIVE-4819",
+  "title": "Date-change notices, Studio audiences and the funnel read every row",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/events/date-change.ts",
+    "ref": "Left open by the last audit, fixed 2026-12-22."
+  },
+  "detail": "The notice that a date changed was read in one request, so past 1,000 guests the rest were never told. A Studio send to an event's guests went out to whoever had loaded when part of the list failed, and one to hand-picked contacts or quiet members stopped at 1,000 or reached nobody on a long list. The Insights funnel asked for 5,000 new members and was given at most 1,000. An event broadcast matched guests to contacts in one request too long to answer, so none of them were matched. Each now reads every row in parts, and a send whose list cannot be read in full stops.",
+  "verify": {
+    "kind": "grep-present",
+    "pattern": "readEveryRow\\('guest list'|wholeRead<|inChunks\\(|readRowsForIds\\(",
+    "paths": [
+      "lib/events/date-change.ts",
+      "lib/metrics/funnel.ts",
+      "lib/studio/campaigns.ts",
+      "app/(main)/events/[slug]/manage/broadcast-actions.ts"
+    ],
+    "evidence": "Absent before. lib/audience/long-lists.test.ts and app/(main)/events/[slug]/manage/broadcast-actions.test.ts.",
+    "checked": "2026-12-22"
+  },
+  "closed": "2026-12-22",
+  "wave": "W7"
+}

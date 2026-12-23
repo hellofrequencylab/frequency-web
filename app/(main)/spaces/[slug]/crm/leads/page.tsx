@@ -11,6 +11,8 @@ import { getSpaceCapabilities, spaceHasEntitlement } from '@/lib/spaces/entitlem
 import { spaceFunctionAccessLive } from '@/lib/spaces/function-access'
 import { spaceManageHref } from '@/lib/spaces/types'
 import { listSpaceLeads, spaceLeadStats } from '@/lib/crm/lead-capture'
+import { createClient } from '@/lib/supabase/server'
+import { summarizeLeadActivity } from '@/lib/crm/lead-activity'
 import { LeadsView } from '@/components/crm/leads/leads-view'
 import { consoleBack } from '@/lib/spaces/console-back'
 
@@ -117,7 +119,24 @@ async function LeadsSection({
   codesHref: string
 }) {
   const leads = await listSpaceLeads(spaceId)
-  return <LeadsView leads={leads} boardHref={boardHref} codesHref={codesHref} />
+  const activity = await leadActivity(spaceId, [...new Set(leads.map(lead=>lead.contactId))])
+  return <LeadsView activity={activity} leads={leads} boardHref={boardHref} codesHref={codesHref} />
+}
+
+// Read through the signed-in client after the CRM gate. Withhold a status on incomplete results.
+async function leadActivity(spaceId:string, contactIds:string[]) {
+  if (!spaceId || !contactIds.length) return
+  try {
+    const client = await createClient()
+    const {data,error,count} = await client.from('crm_tasks')
+      .select('contact_id, status, assignee_profile_id', {count:'exact'})
+      .eq('space_id',spaceId).is('plan_id',null).in('contact_id',contactIds)
+      .in('status',['open','doing','done']).limit(1000)
+    if (error || !data || data.length !== count) return
+    return summarizeLeadActivity(contactIds,data)
+  } catch {
+    return
+  }
 }
 
 function StatsSkeleton() {

@@ -28,10 +28,10 @@ export async function recordLoyaltyVisit(spaceId: string, profileId: string, day
     const program = await getLoyaltyProgram(spaceId)
     if (program.status !== 'on') return none
     const admin = createAdminClient()
-    const rpc = admin.rpc.bind(admin) as unknown as (
+    const rpc = (admin as unknown as { rpc: (
       name: 'loyalty_record_visit',
       args: { _space: string; _profile: string; _day: string; _kind: string },
-    ) => Promise<{ data: unknown; error: { message: string } | null }>
+    ) => Promise<{ data: unknown; error: { message: string } | null }> }).rpc.bind(admin)
     const { data, error } = await rpc('loyalty_record_visit', { _space: spaceId, _profile: profileId, _day: day, _kind: 'visit' })
     if (error) {
       console.error('[loyalty] loyalty_record_visit failed', { spaceId, message: error.message })
@@ -44,7 +44,7 @@ export async function recordLoyaltyVisit(spaceId: string, profileId: string, day
     if (stamped) {
       const award = await awardZapsForAction(profileId, 'space_checkin')
       zapsAwarded = award.awarded ? award.amount : 0
-      if (!outcome.earnedCode && visitsLeft(outcome.stamps, outcome.required) === 1) await nudgeOneAway(spaceId, profileId, outcome.rewardTitle)
+      if (!outcome.earnedCode && visitsLeft(outcome.stamps, outcome.required) === 1) await nudgeOneAway(spaceId, profileId, outcome.rewardTitle, day)
     }
     return { outcome, zapsAwarded }
   } catch (e) {
@@ -58,12 +58,20 @@ export async function recordLoyaltyVisit(spaceId: string, profileId: string, day
  * one push through the notification router ('loyalty.nudge', the member's own lifecycle switch and
  * suppression decide). Sent once per card by construction: the card passes required-1 once. Best-effort.
  */
-async function nudgeOneAway(spaceId: string, profileId: string, rewardTitle: string): Promise<void> {
+async function nudgeOneAway(spaceId: string, profileId: string, rewardTitle: string, day: string): Promise<void> {
+  // Reward notices a month (space_reward_notices). The identity is the visit that caused the nudge, so
+  // a retried check-in asks with the same key: it is never sent twice and never counted twice. A full
+  // month sends nothing and changes nothing else: the stamp above is already written.
+  // Loaded only when a notice is due, so an ordinary stamp does not carry the plan meters.
+  const { acceptRewardNotice } = await import('@/lib/spaces/counted-meters')
+  const notice = await acceptRewardNotice(spaceId, `loyalty.nudge:${profileId}:${day}`)
+  if (!notice.send) return
+  let sent = false
   try {
     const { data: space } = await createAdminClient().from('spaces').select('slug, name, brand_name').eq('id', spaceId).maybeSingle()
     const sp = space as { slug: string; name: string; brand_name: string | null } | null
     if (!sp) return
-    await routeNotification(
+    const routed = await routeNotification(
       'loyalty.nudge',
       { profileId, subject: { subjectType: 'space', subjectId: spaceId } },
       {
@@ -73,7 +81,11 @@ async function nudgeOneAway(spaceId: string, profileId: string, rewardTitle: str
         tag: `loyalty-nudge-${spaceId}`,
       },
     )
+    sent = routed.enqueuedCount > 0
   } catch (e) {
     console.error('[loyalty] nudge failed', { spaceId, message: e instanceof Error ? e.message : String(e) })
+  } finally {
+    // A notice that reached nobody (push switched off, or the send failed) gives its place back.
+    if (!sent) await notice.release()
   }
 }

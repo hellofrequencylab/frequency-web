@@ -56,12 +56,12 @@ export function sessionLengthLabel(slots: OpenSlot[]): string | null {
 }
 
 /** A short, friendly timezone label, e.g. "EDT" or the IANA name if no short form. */
-export function timezoneLabel(timezone: string): string {
+export function timezoneLabel(timezone: string, startsAt?: string): string {
   try {
     const parts = new Intl.DateTimeFormat('en-US', {
       timeZone: timezone,
       timeZoneName: 'short',
-    }).formatToParts(new Date())
+    }).formatToParts(startsAt ? new Date(startsAt) : new Date())
     return parts.find((p) => p.type === 'timeZoneName')?.value ?? timezone
   } catch {
     return timezone

@@ -1,5 +1,6 @@
 'use client'
 
+import { askConfirm } from '@/lib/ui/ask'
 import { useState, useTransition } from 'react'
 import { Columns3, RotateCcw } from 'lucide-react'
 import type { ResolvedMenu } from '@/lib/menus/types'
@@ -74,12 +75,12 @@ export function MenuLayoutPanel({
     })
   }
 
-  function seed() {
+  async function seed() {
     const verb = isDefault ? 'Seed' : 'Reset'
     if (
-      !confirm(
+      !(await askConfirm(
         `${verb} "${surfaceLabel}" from the site defaults? This replaces every category, link, and rail card on this surface with today's nav. This cannot be undone.`,
-      )
+      ))
     )
       return
     setError(null)

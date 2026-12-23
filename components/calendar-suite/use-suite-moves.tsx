@@ -4,6 +4,9 @@ import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, 
 import { Check, TriangleAlert } from 'lucide-react'
 import { SeriesSaveDialog } from '@/app/(main)/spaces/[slug]/settings/calendar/series-choice-dialog'
 import { Button } from '@/components/ui/button'
+import type { DetailsActions } from './suite-details-actions'
+import { MoveConflictDialog } from './move-conflict-dialog'
+import { nearbyTimes, reviewMove } from '@/lib/calendar/planner/clash'
 import { Toast } from '@/components/ui/toast'
 import type { AdaptedCalendar } from '@/lib/calendar/planner/adapters'
 import { addDays } from '@/lib/calendar/planner/days'
@@ -23,7 +26,7 @@ import {
 } from '@/lib/calendar/planner/drop'
 import { STAGES } from '@/lib/calendar/planner/board'
 import { overlayPlans, planStageDrop, runStageWrite, type StageDeps, type StageTarget } from '@/lib/calendar/planner/stage-drop'
-import type { PlanStage } from '@/lib/calendar/planner/types'
+import type { PlanStage, PlannerItem } from '@/lib/calendar/planner/types'
 import { SNAP_MINUTES } from '@/lib/calendar/planner/week-layout'
 import { useSuiteDnd, type DragSource, type SuiteDnd } from './use-suite-dnd'
 
@@ -35,7 +38,7 @@ import { useSuiteDnd, type DragSource, type SuiteDnd } from './use-suite-dnd'
 // page reloads with the truth, and drops the overlay then.
 
 /** The writes a drop makes: a date or a to-do moving, and a Plan changing stage (absent on a page that cannot restage). */
-export type SuiteActions = WriteDeps & Partial<StageDeps>
+export type SuiteActions = WriteDeps & Partial<StageDeps> & Pick<DetailsActions, 'reviewDates'>
 
 const NONE = { items: {}, todos: {}, plans: {} } as const
 interface Overlay {
@@ -63,6 +66,7 @@ export interface SuiteMoves {
   restore: (planId: string) => void
   /** The series question and the toast, to render once inside the calendar. */
   layer: ReactNode
+  history: ReactNode
   /** Say one line in the toast, with an Undo when there is something to take back. */
   say: (line: string, tone: 'success' | 'danger' | 'neutral', undo?: (() => void) | null) => void
 }
@@ -80,10 +84,24 @@ export function useSuiteMoves({
   ownSpaceId?: string
 }): SuiteMoves {
   const [overlay, setOverlay] = useState<Overlay>(NONE)
+  const [review, setReview] = useState<{
+    plan: MovePlan
+    conflicts: ReturnType<typeof reviewMove>
+    calendar: AdaptedCalendar
+    choices?: number[]
+  } | null>(null)
+  const [recent, setRecent] = useState<{ id: string; line: string; undo: () => void }[]>([])
+  const [context, setContext] = useState({ ownSpaceId, canEdit })
+  if (context.ownSpaceId !== ownSpaceId || context.canEdit !== canEdit) {
+    setContext({ ownSpaceId, canEdit })
+    setRecent([])
+    setReview(null)
+  }
   const [seen, setSeen] = useState(base)
   // The page came back with the truth: the overlay has done its job.
   if (seen !== base) {
     setSeen(base)
+    setReview(null)
     setOverlay(NONE)
   }
   const [toast, setToast] = useState<ToastState | null>(null)
@@ -143,7 +161,7 @@ export function useSuiteMoves({
   // write that restores the snapshot; the view shows it back at once and goes forward again if the
   // server says no.
   const land = useCallback(
-    async (m: { apply: () => void; revert: () => void; write: () => Promise<string | null>; undo: (() => Promise<string | null>) | null; line: string }) => {
+    async (m: { historyKey?: string; apply: () => void; revert: () => void; write: () => Promise<string | null>; undo: (() => Promise<string | null>) | null; line: string }) => {
       m.apply()
       const error = await m.write()
       if (error) {
@@ -152,35 +170,45 @@ export function useSuiteMoves({
         return
       }
       const undo = m.undo
-      say(
-        m.line,
-        'success',
-        undo
-          ? async () => {
-              m.revert()
-              const failed = await undo()
-              if (failed) {
-                m.apply()
-                say(`Could not undo that. ${failed}`, 'danger')
-              } else {
-                say('Put it back.', 'neutral')
-              }
-            }
-          : null,
-      )
+      let used = false
+      const reverse = undo ? async () => {
+        if (used) return
+        used = true
+        if (m.historyKey) setRecent(rows => rows.filter(row => row.undo !== reverse))
+        m.revert()
+        const failed = await undo()
+        if (failed) {
+          m.apply()
+          say(`Could not undo that. ${failed}`, 'danger')
+        } else {
+          say('Put it back.', 'neutral')
+        }
+      } : null
+      const id = m.historyKey
+      if (id && reverse) setRecent(rows => [{ id, line: m.line, undo: reverse }, ...rows.filter(row => row.id !== id)].slice(0, 5))
+      say(m.line, 'success', reverse)
     },
     [say],
   )
 
   const commit = useCallback(
-    (plan: MovePlan) =>
-      land({
+    (plan: MovePlan) => {
+      // Undo may only reverse this move. Never take a newer revision from a refreshed grid.
+      let savedRevision = false
+      let undo = plan.undo
+      return land({
+        // Only retain moves whose inverse is bound to the exact version saved.
+        get historyKey() { return undo?.type === 'entry' && savedRevision ? undo.entryId : undefined },
         apply: () => show(planAfter(plan)),
         revert: () => hide(plan),
-        write: () => runWrite(plan.write, actionsRef.current),
-        undo: plan.undo ? () => runWrite(plan.undo as NonNullable<MovePlan['undo']>, actionsRef.current) : null,
+        write: () => runWrite(plan.write, actionsRef.current, revision => {
+          savedRevision = true
+          if (undo?.type === 'entry') undo = { ...undo, input: { ...undo.input, revision } }
+        }),
+        undo: undo ? () => runWrite(undo!, actionsRef.current) : null,
         line: plan.line,
-      }),
+      })
+    },
     [hide, land, show],
   )
 
@@ -217,6 +245,43 @@ export function useSuiteMoves({
     [canEdit, restage],
   )
 
+  // A keyboard move can cross a window edge. A whole series can do that even
+  // when the dragged card lands inside this week. Check the full shifted span.
+  const reviewId = useRef(0)
+  useEffect(() => () => { reviewId.current += 1 }, [canEdit, ownSpaceId])
+  const reviewOrCommit = useCallback(async (plan: MovePlan) => {
+    if (!canEdit) return
+    const id = ++reviewId.current
+    const calendar = latest.current
+    const { reviewDates } = actionsRef.current
+    const { write } = plan
+    let checked: readonly PlannerItem[] = calendar.items
+    if (write.type !== 'todo' && plan.items.length && reviewDates) {
+      const dates = plan.items.flatMap(({ after }) => [after.date, after.end ?? after.date]).sort()
+      try {
+        const result = await reviewDates(write.entryId, dates[0], dates[dates.length - 1])
+        if (id !== reviewId.current) return
+        if (calendar !== latest.current) return say('The calendar changed. Please move the entry again.', 'neutral')
+        if ('error' in result) return say(result.error, 'danger')
+        const combined = new Map<string, PlannerItem>(calendar.items.map(row => [row.id, row]))
+        for (const row of result.data) combined.set(row.id, { ...row, title: combined.get(row.id)?.title ?? row.title })
+        checked = [...combined.values()]
+      } catch {
+        if (id === reviewId.current) say('Could not check availability. Nothing moved. Try again.', 'danger')
+        return
+      }
+    }
+    const conflicts = reviewMove(checked, plan.items)
+    if (conflicts.length) {
+      const change = plan.items.length === 1 ? plan.items[0] : undefined
+      const item = change && calendar.items.find(row => row.id === change.id)
+      const choices = change && item && !item.series && !item.entryInput?.repeat && change.after.startMin != null && !change.after.end
+        ? nearbyTimes(checked, item, change.after) : undefined
+      setReview({ plan, conflicts, calendar, choices })
+    }
+    else await commit(plan)
+  }, [canEdit, commit, say])
+
   const onDrop = useCallback(
     (src: DragSource, target: DropTarget | StageTarget) => {
       if (!canEdit) return
@@ -237,9 +302,9 @@ export function useSuiteMoves({
       if (!outcome || outcome.kind === 'noop') return
       if (outcome.kind === 'refused') say(outcome.line, 'neutral')
       else if (outcome.kind === 'ask') setAsk(outcome)
-      else void commit(outcome.plan)
+      else void reviewOrCommit(outcome.plan)
     },
-    [canEdit, commit, restage, say],
+    [canEdit, reviewOrCommit, restage, say],
   )
 
   // The keyboard is the equal path: Shift with an arrow moves the focused date. Left and Right a day,
@@ -278,15 +343,33 @@ export function useSuiteMoves({
       const pending = ask
       setAsk(null)
       const plan = pending?.choose(choice) ?? null
-      if (plan) void commit(plan)
+      if (plan) void reviewOrCommit(plan)
     },
-    [ask, commit],
+    [ask, reviewOrCommit],
   )
   const dismiss = useCallback(() => setToast(null), [])
 
   const layer = (
     <>
       {ask ? <SeriesSaveDialog open title={ask.title} plan={ask.series} onChoose={onChoose} /> : null}
+      {review && canEdit && (
+        <MoveConflictDialog
+          conflicts={review.conflicts}
+          choices={review.choices}
+          onChoose={time => {
+            setReview(null)
+            if (review.calendar !== data) return say('The calendar changed. Please move the entry again.', 'neutral')
+            const change = review.plan.items[0]
+            onDrop({ kind: 'item', id: change.id, grabPx: 0 }, { zone: 'time', day: change.after.date, startMin: time })
+          }}
+          onCancel={() => setReview(null)}
+          onConfirm={() => {
+            setReview(null)
+            if (review.calendar !== data) return say('The calendar changed. Please move the entry again.', 'neutral')
+            void commit(review.plan)
+          }}
+        />
+      )}
       {toast ? (
         <div className="cal-toast" key={toast.id}>
           <Toast
@@ -296,7 +379,7 @@ export function useSuiteMoves({
             duration={TOAST_MS}
             onDismiss={dismiss}
             footer={
-              toast.undo ? (
+              canEdit && toast.undo ? (
                 <Button
                   type="button"
                   variant="secondary"
@@ -317,5 +400,13 @@ export function useSuiteMoves({
     </>
   )
 
-  return { data, dnd, layer, say, restore }
+  const history = canEdit && recent.length > 0 ? <details className="shrink-0 border-b border-border bg-surface px-4 text-body-sm text-text">
+    <summary className="cursor-pointer py-3 font-semibold">Recent moves · {recent.length}</summary>
+    <ul className="max-h-44 divide-y divide-border overflow-auto">{recent.map(row =>
+      <li className="flex items-center justify-between gap-2 py-2" key={row.id}>
+        <span className="min-w-0 break-words">{row.line}</span>
+        <Button type="button" variant="secondary" size="sm" onClick={row.undo}>Undo move</Button>
+      </li>)}</ul>
+  </details> : null
+  return { data, dnd, layer, history, say, restore }
 }

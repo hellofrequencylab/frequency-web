@@ -45,7 +45,14 @@ async function readCalendarBookings(
 }
 
 /** Booked sessions whose day sits in [fromDay, toDay), as calendar items. Team calendar only. */
-export async function listBookingCalendarItems(spaceId: string, fromDay: string, toDay: string): Promise<CalendarEvent[]> {
+export async function listBookingCalendarItems(
+  spaceId: string,
+  fromDay: string,
+  toDay: string,
+  calendarTimeZone?: string,
+): Promise<CalendarEvent[]> {
   const { bookings, timeZone } = await listCalendarBookings(spaceId)
-  return bookingsInWindow(bookings, timeZone, fromDay, toDay)
+  // Project the true instant into the grid's clock before filtering. A late Los Angeles booking
+  // can belong to tomorrow, even next month, on a New York team's calendar.
+  return bookingsInWindow(bookings, calendarTimeZone || timeZone, fromDay, toDay)
 }

@@ -14,7 +14,8 @@ import { type ActionResult, ok, fail } from '@/lib/action-result'
 import { computeBirthSky, computeNatalChart } from '@/lib/astrology/chart'
 import { localBirthToUtc } from '@/lib/astrology/sky-data'
 import { tzFromLatLng } from '@/lib/time/zone'
-import type { BirthData } from '@/lib/match/prefs'
+import { getMyMatchPrefs, type BirthData } from '@/lib/match/prefs'
+import { chartResonanceMembersOn } from '@/lib/resonance/chart-flag'
 
 // What a member may declare they're open to. 'community' (the platonic default) and
 // 'romance'. Kept to a known set so the column can never carry junk.
@@ -23,6 +24,8 @@ const KNOWN_INTENTS = new Set(['community', 'romance'])
 export interface SaveMatchPrefsInput {
   romanceMode?: boolean
   astrologyOptIn?: boolean
+  /** Let the birth chart count in Housing roommate matches. Its own switch: it turns no other chart feature on. */
+  housingChartOptIn?: boolean
   connectIntent?: string[]
   /** Birth date 'YYYY-MM-DD' (the sun-sign input); empty string clears it. */
   birthDate?: string
@@ -56,15 +59,31 @@ export async function saveMatchPrefsAction(input: SaveMatchPrefsInput): Promise<
 
   if (typeof input.romanceMode === 'boolean') patch.romance_mode = input.romanceMode
   if (typeof input.astrologyOptIn === 'boolean') patch.astrology_opt_in = input.astrologyOptIn
+  if (typeof input.housingChartOptIn === 'boolean') patch.housing_chart_opt_in = input.housingChartOptIn
 
   if (input.connectIntent !== undefined) {
     const clean = input.connectIntent.filter((i) => KNOWN_INTENTS.has(i))
     patch.connect_intent = clean.length ? Array.from(new Set(clean)) : ['community']
   }
 
+  if (input.birthDate !== undefined && typeof input.birthDate !== 'string') return fail('Enter a birth date.')
+  if (input.astrologyOptIn === false || input.birthDate?.trim() === '') {
+    if (chartResonanceMembersOn()) {
+      patch.chart_resonance_opt_in = false
+      patch.chart_public = false
+    }
+  }
+
+  // The Housing switch means nothing without a birth date, so it never reads as on when it cannot count.
+  if (input.housingChartOptIn === true && !input.birthDate?.trim()) {
+    if (!(await getMyMatchPrefs(me)).birthData?.date) return fail('Add your birth date first.')
+  }
+
   if (input.birthDate !== undefined) {
     const d = input.birthDate.trim()
     if (d === '') {
+      patch.astrology_opt_in = false
+      patch.housing_chart_opt_in = false
       patch.birth_data = null
       patch.natal_chart = null
       patch.birth_sky = null
@@ -75,7 +94,8 @@ export async function saveMatchPrefsAction(input: SaveMatchPrefsInput): Promise<
       const extra = cleanTimeAndPlace(input.birthTime, input.birthPlace)
       if (extra.error) return fail(extra.error)
       const tz = extra.place ? tzFromLatLng(extra.place.lat, extra.place.lng) : null
-      const birth: BirthData = { date: d, time: extra.time, place: extra.place, tz }
+      // This legacy form collects no Team approval. Never convert a private chart back to legacy visibility.
+      const birth: BirthData = { date: d, time: extra.time, place: extra.place, tz, teamSharing: 'private' }
       patch.birth_data = birth
       // Derived, stored, recomputable (ADR-1138). Deterministic per date, so re-saving is
       // idempotent; null (unparseable/ephemeris failure) falls back to the sun-sign signal.
@@ -106,5 +126,14 @@ export async function saveMatchPrefsAction(input: SaveMatchPrefsInput): Promise<
   revalidatePath('/settings/connections')
   revalidatePath('/settings') // the section now renders on the unified Settings page
   revalidatePath('/feed')
+  revalidatePath('/housing/roommates')
+  if (input.birthDate !== undefined || input.astrologyOptIn !== undefined) {
+    revalidatePath('/profile/chart')
+    revalidatePath('/apps/onesky')
+    revalidatePath('/team')
+    revalidatePath('/team/people/' + encodeURIComponent(me))
+    revalidatePath('/admin/team/person/' + encodeURIComponent(me))
+    revalidatePath('/admin/team')
+  }
   return ok()
 }

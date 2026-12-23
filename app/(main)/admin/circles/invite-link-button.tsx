@@ -3,16 +3,23 @@
 import { useState, useTransition } from 'react'
 import { Link2, Check, Loader2 } from 'lucide-react'
 import { createInviteLink } from '../actions'
+import { isError } from '@/lib/action-result'
 import { buttonClasses } from '@/components/ui/button'
 
 export function InviteLinkButton({ circleId }: { circleId: string }) {
   const [copied, setCopied]     = useState(false)
+  const [error, setError]       = useState<string | null>(null)
   const [isPending, startTransition] = useTransition()
 
   function handleClick() {
+    setError(null)
     startTransition(async () => {
-      const { token } = await createInviteLink(circleId)
-      const url = `${window.location.origin}/join/${token}`
+      const res = await createInviteLink(circleId).catch(() => null)
+      if (!res || isError(res)) {
+        setError(res ? res.error : 'Could not create an invite link. Try again in a moment.')
+        return
+      }
+      const url = `${window.location.origin}/join/${res.data.token}`
       try {
         await navigator.clipboard.writeText(url)
       } catch {
@@ -30,6 +37,7 @@ export function InviteLinkButton({ circleId }: { circleId: string }) {
   }
 
   return (
+    <>
     <button
       onClick={handleClick}
       disabled={isPending}
@@ -45,5 +53,7 @@ export function InviteLinkButton({ circleId }: { circleId: string }) {
         <Link2 className="w-3.5 h-3.5" />
       )}
     </button>
+    {error && <span role="alert" className="text-meta text-danger">{error}</span>}
+    </>
   )
 }

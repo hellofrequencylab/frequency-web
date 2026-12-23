@@ -1,3 +1,4 @@
+import { planPreview } from '@/lib/apps/local-pricing'
 import { HOME_TZ } from '@/lib/time/home-zone'
 import { redirect } from 'next/navigation'
 import { FocusTemplate } from '@/components/templates'
@@ -25,6 +26,7 @@ export const metadata = {
 export default async function OfferPage({ searchParams }: { searchParams: Promise<{ space?: string }> }) {
   const caller = await getCallerProfile()
   if (!caller) redirect('/sign-in?next=/offer')
+  if (planPreview) redirect('/pricing')
 
   const { space: requested } = await searchParams
   const db = await createClient()

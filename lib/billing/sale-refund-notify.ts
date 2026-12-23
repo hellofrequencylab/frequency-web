@@ -14,8 +14,10 @@
 // FULL REFUNDS ONLY. A partial refund (a booking policy, a goodwill amount from the Stripe dashboard)
 // does not flip the row, so it is not announced from here.
 //
-// Never throws: the money has already gone back. Server-only. No em or en dashes.
+// Inline notifications never throw. The separate order notice job retries failed
+// delivery preparation using one stable key for each email and the seller bell.
 import 'server-only'
+import type { SupabaseClient } from '@supabase/supabase-js'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { enqueueEmail, emailShell, EMAIL_INK, EMAIL_MUTED, EMAIL_P } from '@/lib/email'
 import { resolveSendGate } from '@/lib/comms/send-gate'
@@ -85,11 +87,13 @@ async function tell(admin: Admin, sale: RefundedSale): Promise<void> {
   const tag = `${sale.kind}:${sale.id}`
 
   // ── Whoever paid ─────────────────────────────────────────────────────────────────────────────
+  let incomplete = false
   const payerName = await nameOf(admin, sale.payerProfileId)
   try {
     let to: string | null = null
     if (sale.payerProfileId) {
       const email = await profileAccountEmail(sale.payerProfileId)
+      if (!email) incomplete = true
       if (email && (await resolveSendGate(sale.payerProfileId, 'email', 'transactional', { email })).allowed) to = email
     } else if (sale.guestEmail && !(await isSuppressed(sale.guestEmail))) {
       to = sale.guestEmail
@@ -106,49 +110,71 @@ async function tell(admin: Admin, sale: RefundedSale): Promise<void> {
       console.error('[refunds] refund notice: no address to tell the payer at', { sale: tag })
     }
   } catch (err) {
-    console.error('[refunds] refund notice: payer email failed', { sale: tag, err })
+    if (sale.kind === 'order') incomplete = true
+    else console.error('[refunds] refund notice: payer email failed', { sale: tag, err })
   }
 
   // ── Whoever was paid ─────────────────────────────────────────────────────────────────────────
-  if (!sale.sellerProfileId) return
+  if (!sale.sellerProfileId) {
+    if (sale.kind === 'order' && incomplete) throw Error('Payer notice unavailable')
+    return
+  }
   const line = sellerRefundSentence({ kind: sale.kind, payerName, title: sale.title, amountLabel: sale.amountLabel })
   const { error: bellErr } = await admin.from('notifications').insert({
     recipient_id: sale.sellerProfileId,
     actor_id: null,
+    ...(sale.kind === 'order' ? { dedupe_key: 'sale-refund-bell:' + tag } : {}),
     type: SALE_REFUND_NOTIFICATION_TYPE,
     reference_type: sale.spaceSlug ? 'space' : 'order',
     reference_id: sale.spaceSlug ?? sale.id,
     body: line,
   })
-  if (bellErr) console.error('[refunds] refund notice: bell insert failed', { sale: tag, error: bellErr.message })
+  if (sale.kind === 'order' && bellErr && bellErr.code !== '23505') incomplete = true
+  if (sale.kind === 'donation' && bellErr) console.error('[refunds] refund notice: bell insert failed', { sale: tag, error: bellErr.message })
   try {
     const email = await profileAccountEmail(sale.sellerProfileId)
-    if (!email) return
-    if (!(await resolveSendGate(sale.sellerProfileId, 'email', 'transactional', { email })).allowed) return
-    const sellerName = (await nameOf(admin, sale.sellerProfileId)) ?? 'there'
-    const body = mail(
-      [{ text: `Hi ${sellerName},` }, { text: `${line}. The amount comes out of your payout account.` }],
-      sale.spaceSlug
-        ? { href: `${appUrl}/spaces/${sale.spaceSlug}/settings/shop?tab=orders`, label: 'See it in your orders' }
-        : { href: `${appUrl}/orders`, label: 'See your orders' },
-    )
-    await enqueueEmail({ to: email, subject: `Refund sent for ${sale.title}`, ...body }, { dedupeKey: `sale-refund-seller:${tag}` })
+    if (!email && sale.kind === 'order') throw Error('Missing seller address')
+    if (email && (await resolveSendGate(sale.sellerProfileId, 'email', 'transactional', { email })).allowed) {
+      const sellerName = (await nameOf(admin, sale.sellerProfileId)) ?? 'there'
+      const body = mail(
+        [{ text: `Hi ${sellerName},` }, { text: `${line}. The amount comes out of your payout account.` }],
+        sale.spaceSlug
+          ? { href: `${appUrl}/spaces/${sale.spaceSlug}/settings/shop?tab=orders`, label: 'See it in your orders' }
+          : { href: `${appUrl}/orders`, label: 'See your orders' },
+      )
+      await enqueueEmail({ to: email, subject: `Refund sent for ${sale.title}`, ...body }, { dedupeKey: `sale-refund-seller:${tag}` })
+    }
   } catch (err) {
-    console.error('[refunds] refund notice: seller email failed', { sale: tag, err })
+    if (sale.kind === 'order') incomplete = true
+    else console.error('[refunds] refund notice: seller email failed', { sale: tag, err })
   }
+  if (sale.kind === 'order' && incomplete) throw Error('Refund notification incomplete')
 }
 
 /** Tell the buyer and the seller that a shop order was refunded in full. Called once per flipped row. */
 export async function notifyOrderRefund(orderId: string): Promise<void> {
   try {
+    await runOrderRefundNotice({ orderId })
+  } catch {
+    console.error('[refunds] Notice awaiting retry', { orderId })
+  }
+}
+
+/** Only the service-written marker allows a dispatch. This worker has no payment client. */
+export async function runOrderRefundNotice(payload: Record<string, unknown>): Promise<void> {
+  const { orderId } = payload
+  if (typeof orderId !== 'string' || !orderId) throw Error('Missing refund notice reference')
+  try {
     const admin = createAdminClient()
     const { data, error } = await admin
       .from('commerce_orders')
-      .select('id, owner_kind, owner_profile_id, owner_space_id, buyer_profile_id, guest_email, amount_cents, currency, commerce_order_items ( title )')
+      .select('id, status, refund_notice_due, owner_kind, owner_profile_id, owner_space_id, buyer_profile_id, guest_email, amount_cents, currency, commerce_order_items ( title )')
       .eq('id', orderId)
       .maybeSingle()
     const o = data as unknown as {
       id: string
+      status: string
+      refund_notice_due: boolean
       owner_kind: string | null
       owner_profile_id: string | null
       owner_space_id: string | null
@@ -158,13 +184,13 @@ export async function notifyOrderRefund(orderId: string): Promise<void> {
       currency: string | null
       commerce_order_items: { title: string | null }[] | null
     } | null
-    if (error || !o) {
-      console.error('[refunds] refund notice: order unreadable; nobody was told about a refund', { orderId, error: error?.message })
-      return
-    }
+    if (error || !o || o.id !== orderId) throw Error('Order unavailable')
+    if (o.status !== 'refunded' || o.refund_notice_due !== true) return
     const items = o.commerce_order_items ?? []
     const first = items[0]?.title ?? 'your order'
     const space = await spaceOf(admin, o.owner_space_id)
+    if (o.owner_kind === 'space' && !space.owner) throw Error('Seller unavailable')
+    if (!o.buyer_profile_id && !o.guest_email) throw Error('Buyer unavailable')
     await tell(admin, {
       kind: 'order',
       id: o.id,
@@ -176,8 +202,12 @@ export async function notifyOrderRefund(orderId: string): Promise<void> {
       sellerProfileId: o.owner_kind === 'platform' ? null : o.owner_space_id ? space.owner : o.owner_profile_id,
       spaceSlug: space.slug,
     })
-  } catch (err) {
-    console.error('[refunds] order refund notice failed', { orderId, err })
+    const orders: SupabaseClient = admin
+    const result = await orders.from('commerce_orders').update({ refund_notice_due: false })
+      .eq('id', orderId).eq('status', 'refunded').eq('refund_notice_due', true)
+    if (result.error) throw Error('Notice marker unavailable')
+  } catch {
+    throw Error('Order refund notice still pending')
   }
 }
 

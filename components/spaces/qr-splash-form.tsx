@@ -4,6 +4,7 @@ import { useState, useTransition } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { Check, Loader2, Plus, QrCode, Trash2, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { CodeLibrary, CodeTools } from '@/modules/qr/client'
 import { Input, Label, Textarea, Field, labelClasses } from '@/components/ui/field'
 import { EmptyState } from '@/components/ui/empty-state'
 import { isError } from '@/lib/action-result'
@@ -47,6 +48,7 @@ function toSplashDraft(splash: Splash | null): {
 }
 
 export function QrSplashForm({
+  viewerId,
   spaceId,
   slug,
   codes,
@@ -54,6 +56,7 @@ export function QrSplashForm({
   codeCap,
   readOnly = false,
 }: {
+  viewerId?: string
   spaceId: string
   slug: string
   codes: SpaceCode[]
@@ -70,7 +73,7 @@ export function QrSplashForm({
         <section>
           {capReached ? (
             <p className="rounded-card border border-dashed border-border bg-surface/50 px-4 py-3 text-body-sm text-muted">
-              Your plan allows {codeCap} codes. Remove one to add another, or upgrade for more.
+              Your plan allows {codeCap} codes. You can update existing links below or upgrade for more codes.
             </p>
           ) : (
             <CreateCodeForm spaceId={spaceId} />
@@ -79,13 +82,18 @@ export function QrSplashForm({
       )}
 
       <section>
+        {!readOnly && viewerId && (
+          <CodeLibrary key={viewerId + ':' + spaceId} spaceId={spaceId} viewerId={viewerId} codes={codes} slots={Math.max(0, codeCap - codes.length)}>
+            {code => <CodeRow code={code} slug={slug} readOnly={false} />}
+          </CodeLibrary>
+        )}
         {codes.length === 0 ? (
           <EmptyState
             icon={QrCode}
             title="No codes yet."
             description="Add a code above to share a link that you can retarget any time without a reprint."
           />
-        ) : (
+        ) : (readOnly || !viewerId) && (
           <ul className="space-y-3">
             {codes.map((code) => (
               <CodeRow key={code.id} code={code} slug={slug} readOnly={readOnly} />
@@ -236,6 +244,7 @@ function CodeRow({ code, slug, readOnly }: { code: SpaceCode; slug: string; read
         )}
       </div>
 
+      {!readOnly && <div className="px-4 pb-2"><CodeTools key={String(code.hasSplash)} codeId={code.id} space /></div>}
       {open && !readOnly && <SplashEditor code={code} slug={slug} onDone={() => setOpen(false)} />}
     </li>
   )

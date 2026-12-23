@@ -20,6 +20,8 @@
 // match a Circle (different uuid AND scope_type 'public'). `belongsToCircle` re-checks the
 // same rule in JS after the read, so an over-broad query could not leak the sentinel either.
 
+import { publicVisibleLocation, type EventLocationFields } from './visible-location'
+
 /** Rows the Circle block lists before it points at the full Events index. */
 export const CIRCLE_UPCOMING_LIMIT = 5
 
@@ -29,12 +31,18 @@ export const CIRCLE_SCOPE_TYPES = ['circle', 'group'] as const
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
+/** What every Circle list selects. It carries the host's hidden-address flag and the city line, so the
+ *  rows below can never print an address the host switched off (LIVE-4717). */
+export const CIRCLE_EVENT_COLUMNS =
+  'id, title, slug, location, venue_name, street, city, region, hide_address, starts_at, scope_id, scope_type, scope_circle_id'
+
 /** The event columns the block reads and reasons about. */
-export interface CircleEventRow {
+export interface CircleEventRow extends EventLocationFields {
   id: string
   title: string
   slug: string
   location: string | null
+  hide_address: boolean | null
   starts_at: string | null
   scope_id: string | null
   scope_type: string | null
@@ -46,6 +54,7 @@ export interface CircleUpcomingEvent {
   id: string
   title: string
   slug: string
+  /** The line anyone on the page may read: the city only when the host hid the address. */
   location: string | null
   starts_at: string
 }
@@ -114,7 +123,7 @@ export function selectUpcomingForCircle(
         id: row.id,
         title: row.title,
         slug: row.slug,
-        location: row.location,
+        location: publicVisibleLocation(row),
         starts_at: row.starts_at,
       },
     })

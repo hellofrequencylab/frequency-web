@@ -831,7 +831,7 @@ export async function getSpaceCalendarSummary(slug: string): Promise<{ count: nu
 
 /** "N codes" — the QR codes this Space has made. Gated on manage access + the `qr` function, and
  *  listSpaceCodes re-gates on canEditProfile itself and fails safe to []. Returns the Space plan `tier`
- *  too, so the card can place the count against the space_qr allowance (3 free, 500 on Business). */
+ *  too, so the card can place the count against the space_qr allowance (lib/pricing/meter-limits.ts). */
 export async function getSpaceQrSummary(slug: string): Promise<{ count: number; tier: string } | null> {
   const space = await resolveSummarySpace(slug, 'qr')
   if (!space) return null

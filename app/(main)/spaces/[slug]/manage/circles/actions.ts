@@ -22,6 +22,7 @@ import { listManagedSpaces } from '@/lib/spaces/managed'
 import type { RunEndState } from '@/lib/journeys/runs'
 import { startJourneyRunAction, endJourneyRunAction } from '@/app/(main)/journeys/run-actions'
 import { checkSpaceCircleMeter } from '@/lib/spaces/counted-meters'
+import { CircleCapacityError, SPACE_CIRCLES_FULL_MESSAGE } from '@/lib/circles/capacity'
 
 /** Every surface a change here shows up on. The console is the one being edited; the PUBLIC Circles
  *  tab lists the same circles to visitors AND, since LIVE-523, leads with the Space Circle's feed,
@@ -60,6 +61,9 @@ async function requireSpaceEditor(
 export async function createSpaceCircleAction(
   slug: string,
   name: string,
+  /** One key per press of Create (the console makes it). The same key sent again, after a lost
+   *  answer or a double tap, returns the Circle the first attempt made. */
+  requestKey?: string,
 ): Promise<ActionResult<{ circleSlug: string }>> {
   const gate = await requireSpaceEditor(slug)
   if (typeof gate === 'string') return fail(gate)
@@ -68,9 +72,14 @@ export async function createSpaceCircleAction(
   if (!clean) return fail('Give the circle a name first.')
   if (clean.length > 120) return fail('That name is too long. Keep it under 120 characters.')
 
-  // Circles per Space (space_circles, LIVE-750). The Space Circle is one of them.
+  // Circles per Space (space_circles, LIVE-750). The Space Circle is one of them. This is the early,
+  // plain refusal. The count that DECIDES is taken again under the Space's lock, in the same
+  // database call as the insert (lib/circles/capacity.ts), so two people cannot take the last place.
+  // A full Space still lets a keyed request through to that call, where a retry of a request that
+  // already took its place gets its Circle back and anything new is refused.
+  const key = typeof requestKey === 'string' && /^[A-Za-z0-9-]{8,80}$/.test(requestKey) ? `space-circle:${gate.spaceId}:${requestKey}` : null
   const meter = await checkSpaceCircleMeter(gate.spaceId)
-  if (!meter.ok) return fail(meter.error)
+  if (!meter.ok && !key) return fail(meter.error)
 
   // THE GOVERNED WRITE (ADR-988, ADR-1249). The team named the Circle and tapped Create, so one
   // call proposes, claims and commits, and the audit row is written. The writer and its input are
@@ -83,8 +92,12 @@ export async function createSpaceCircleAction(
     rationale: 'Space Circles console: the team named a Circle and tapped Create.',
     commit: async () => {
       try {
-        return await createBlankCircleDraft({ profileId: gate.profileId, name: clean, spaceId: gate.spaceId })
-      } catch {
+        return await createBlankCircleDraft({ profileId: gate.profileId, name: clean, spaceId: gate.spaceId, requestKey: key, spaceFull: !meter.ok })
+      } catch (err) {
+        if (err instanceof CircleCapacityError) {
+          const full = meter.ok ? await checkSpaceCircleMeter(gate.spaceId) : meter
+          throw new Error(full.ok ? SPACE_CIRCLES_FULL_MESSAGE : full.error)
+        }
         throw new Error('Could not create that circle. Please try again.')
       }
     },

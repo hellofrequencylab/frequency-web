@@ -23,6 +23,7 @@ import { MemberDetailCard } from './member-detail-card'
 import { CrmMemberDetailPane } from './crm-member-detail'
 import { WelcomeBanner, WelcomeDialog, WelcomeGlowMark } from './welcome-glow'
 import type { CrmMemberDetail, ListView, MemberViewerProps, SortOption } from './types'
+import { Dialog } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/field'
 import { choiceTileClasses } from '@/components/ui/choice-tile'
 import { SegmentedControl } from '@/components/ui/segmented-control'
@@ -61,6 +62,9 @@ function initialSortKey(options: SortOption[], sort: SortSpec | undefined): stri
   }
   return options[0].key
 }
+
+/** Below lg the list has no room for the detail pane, so a chosen person opens over it. */
+const onPhone = () => window.matchMedia?.('(max-width: 1023px)').matches ?? true
 
 export function MemberViewer({
   members,
@@ -262,7 +266,7 @@ export function MemberViewer({
         select(prev.id)
       } else if (e.key === 'Enter' && effectiveSelectedId) {
         e.preventDefault()
-        setOverlayOpen(true) // opens the mobile overlay; on desktop the pane already shows
+        setOverlayOpen(onPhone()) // below lg only; on desktop the pane already shows
       }
     },
     [visible, effectiveSelectedId, select],
@@ -270,7 +274,7 @@ export function MemberViewer({
 
   function chooseRow(id: string) {
     select(id)
-    setOverlayOpen(true)
+    setOverlayOpen(onPhone())
   }
 
   const empty =
@@ -530,7 +534,8 @@ export function MemberViewer({
 
       {/* MOBILE overlay */}
       {overlayOpen && selectedMember && (
-        <div className="fixed inset-0 z-50 flex flex-col bg-canvas lg:hidden">
+        <Dialog open onClose={() => setOverlayOpen(false)} ariaLabel="Member details" align="sheet" className="max-w-2xl">
+        <div className="flex h-full flex-col bg-canvas sm:max-h-[90vh] sm:rounded-card">
           <div className="flex items-center gap-2 border-b border-border bg-surface px-4 py-3">
             <button
               type="button"
@@ -543,6 +548,7 @@ export function MemberViewer({
           </div>
           <div className="flex-1 overflow-y-auto p-5">{detailPane}</div>
         </div>
+        </Dialog>
       )}
       {welcomeFor && <WelcomeDialog member={welcomeFor} onClose={closeWelcome} onWelcomed={markWelcomedNow} />}
     </div>

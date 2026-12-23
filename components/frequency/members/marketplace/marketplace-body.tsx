@@ -13,11 +13,11 @@ import { FqItemGrid, type FqGridItem, type FqGridSection } from './item-grid'
 import { FqHiddenAreaNote, EVENTS_DOOR_HREF } from './areas'
 import { FqAreaTip } from './area-nav'
 import { marketCard } from './market-card'
-import { HousingFilters } from './housing-filters'
+import { HousingFilters, type HousingFilterValues } from './housing-filters'
 import { HubLinks } from '@/components/frequency/members/shared/hub-links'
 import { hubLinks, type FqMenuViewer } from '@/components/frequency/members/shell/nav'
 import { AREA_PREFIX } from '@/lib/marketplace/visibility'
-import { PROPERTY_TYPES } from '@/lib/listings/types'
+import { HOUSING_KINDS, PROPERTY_TYPES } from '@/lib/listings/types'
 import { SaveListingButton } from '@/components/marketplace/save-listing-button'
 import { MarketFacetForm } from '@/components/marketplace/market-facet-form'
 import { hasMarketFacets, marketHref, NO_MARKET_FACETS, type MarketFacets } from '@/lib/commerce/market-facets'
@@ -45,6 +45,8 @@ type FqClassified = {
   description: string | null
   lat: number | null
   lng: number | null
+  category: string | null
+  createdAt: string
   unclaimed: boolean
 }
 
@@ -74,6 +76,24 @@ function Intro({ body, ctaLabel, ctaHref }: { body: string | null; ctaLabel: str
 const AREA_HREFS: readonly string[] = Object.values(AREA_PREFIX)
 const marketplaceHubLinks = (v: FqMenuViewer) => hubLinks('/marketplace', v).filter((l) => !AREA_HREFS.includes(l.href))
 
+/** Loads the next step of a board under what is already on screen. */
+function ShowMore({ href }: { href: string | null }) {
+  if (!href) return null
+  return (
+    <div className="mk-chips">
+      <Link className="btn sm" href={href} scroll={false}>
+        Show more
+      </Link>
+    </div>
+  )
+}
+
+/** Lister-typed categories, folded so "furniture" and "Furniture " are one filter. */
+function tidyCategory(raw: string | null): string | null {
+  const c = raw?.trim().replace(/\s+/g, ' ').toLowerCase()
+  return c ? c[0].toUpperCase() + c.slice(1) : null
+}
+
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`
 
 export function FqClassifiedsBody({
@@ -82,6 +102,9 @@ export function FqClassifiedsBody({
   signedIn,
   stats,
   intro,
+  savedIds,
+  savedOnly,
+  moreHref,
 }: {
   listings: FqClassified[]
   activeKind: ListingKind | null
@@ -91,7 +114,11 @@ export function FqClassifiedsBody({
   /** The whole board's counts (one unfiltered read), for the meta line. */
   stats: { total: number; free: number; lend: number; request: number }
   intro: { body: string | null; ctaLabel: string | null; ctaHref: string | null }
+  savedIds: string[]
+  savedOnly: boolean
+  moreHref: string | null
 }) {
+  const saved = new Set(savedIds)
   const meta = [
     'Meet up to swap. No in-app payment.',
     plural(stats.total, 'listing'),
@@ -108,7 +135,10 @@ export function FqClassifiedsBody({
     price: classifiedPrice(l),
     sub: null,
     image: l.image,
-    text: `${l.title} ${l.description ?? ''} ${l.seller ?? ''}`,
+    text: `${l.title} ${l.description ?? ''} ${l.seller ?? ''} ${l.category ?? ''}`,
+    category: tidyCategory(l.category),
+    at: l.createdAt,
+    corner: <SaveListingButton board="classifieds" listingId={l.id} initialSaved={saved.has(l.id)} signedIn={signedIn} signInNext="/classifieds" market />,
     cta: l.unclaimed ? 'Claim' : 'Message',
     tone: 'out',
     tag: l.unclaimed ? 'Unclaimed' : KIND_CHIP[l.kind],
@@ -120,7 +150,7 @@ export function FqClassifiedsBody({
 
   const chips = (
     <nav className="mk-chips" aria-label="Kind">
-      <Link href="/classifieds" className={activeKind ? 'chip' : 'chip on'} aria-current={activeKind ? undefined : 'page'}>
+      <Link href="/classifieds" className={activeKind || savedOnly ? 'chip' : 'chip on'} aria-current={activeKind || savedOnly ? undefined : 'page'}>
         All
       </Link>
       {LISTING_KINDS.map((k) => (
@@ -133,6 +163,11 @@ export function FqClassifiedsBody({
           {KIND_CHIP[k.key]}
         </Link>
       ))}
+      {signedIn && (
+        <Link href={savedOnly ? '/classifieds' : '/classifieds?saved=1'} className={savedOnly ? 'chip on' : 'chip'} aria-current={savedOnly ? 'page' : undefined}>
+          Saved
+        </Link>
+      )}
     </nav>
   )
 
@@ -159,9 +194,11 @@ export function FqClassifiedsBody({
         <>
           <div className="mk-tools">{chips}</div>
           <EmptyState
-            title={activeKind ? 'Nothing here yet' : 'Classifieds is just getting started'}
+            title={savedOnly ? 'Nothing saved yet' : activeKind ? 'Nothing here yet' : 'Classifieds is just getting started'}
             description={
-              signedIn
+              savedOnly
+                ? 'Tap the plus on a listing to keep it here.'
+                : signedIn
                 ? 'Post the first listing. Offer something, give it away, or ask for what you need.'
                 : 'Sign in to post and respond to listings.'
             }
@@ -175,6 +212,7 @@ export function FqClassifiedsBody({
           nearMe={listings.some((l) => l.lat != null)}
         />
       )}
+      <ShowMore href={moreHref} />
       <Suspense fallback={null}>
         <HubLinks title="Marketplace" links={marketplaceHubLinks} />
       </Suspense>
@@ -286,7 +324,12 @@ export function FqMarketBody({
         <>
           <div className="mk-tools">{chips}</div>
           {filtered ? (
-            <EmptyState title="Nothing matches those filters." description="Try a wider price range, another category, or clear the filters." />
+            <EmptyState
+              variant="no-results"
+              title="Nothing matches those filters."
+              description="Try a wider price range or clear the filters to start again."
+              action={<Link className="btn sm" href={marketHref(group)}>Clear filters</Link>}
+            />
           ) : (
             <EmptyState
               title={group ? `No ${GROUP_LABEL[group].toLowerCase()} yet.` : 'Nothing in the Market yet.'}
@@ -354,17 +397,16 @@ export function FqHousingBody({
   savedIds,
   selectedType,
   savedOnly,
-  max,
-  amenities,
+  filters,
+  moreHref,
   hasFacets,
 }: {
   homes: FqHome[]
   savedIds: string[]
   selectedType: string
   savedOnly: boolean
-  min?: string
-  max: string
-  amenities: string[]
+  filters: HousingFilterValues
+  moreHref: string | null
   hasFacets: boolean
 }) {
   const saved = new Set(savedIds)
@@ -412,7 +454,7 @@ export function FqHousingBody({
       <MemberHead
         kicker="Housing"
         title={<>Find a place <span className="serif">near your people.</span></>}
-        meta={<>Arranged directly with the lister. Nothing is paid through Frequency. · {plural(homes.length, 'place')}</>}
+        meta={<>Arranged directly with the lister. Nothing is paid through Frequency. · {moreHref ? `${homes.length} places so far` : plural(homes.length, 'place')}</>}
         actions={
           <div className="row wrap">
             <Link className="btn pa sm" href="/housing/new">
@@ -427,14 +469,14 @@ export function FqHousingBody({
       />
       <FqAreaTip area="housing" />
 
-      {!savedOnly && <HousingFilters type={selectedType} max={max} amenities={amenities} active={hasFacets} />}
+      {!savedOnly && <HousingFilters values={filters} kinds={HOUSING_KINDS.map(({ key, label }) => ({ key, label }))} active={hasFacets} />}
 
       {items.length === 0 ? (
         <>
           <div className="mk-tools">{chips}</div>
           {hasFacets ? (
             <div className="mk-empty">
-              <p>No places match. Try a higher rent or fewer must-haves.</p>
+              <p>No places match. Try a higher rent, a later date or fewer must-haves.</p>
               <Link className="chip" href="/housing">
                 Clear filters
               </Link>
@@ -453,6 +495,7 @@ export function FqHousingBody({
       ) : (
         <FqItemGrid sections={[{ items }]} placeholder="Search housing" before={chips} nearMe={homes.some((h) => h.lat != null)} categories={false} />
       )}
+      <ShowMore href={moreHref} />
     </>
   )
 }

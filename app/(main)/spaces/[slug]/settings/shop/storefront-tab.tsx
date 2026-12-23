@@ -1,6 +1,7 @@
 import { Suspense } from 'react'
 import { buttonClasses } from '@/components/ui/button'
 import { SpacePayoutSetupPromptById } from '@/components/billing/payout-setup-prompt'
+import { AnswerForm } from '@/components/marketplace/answer-form'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/field'
 import { readStorefrontConfig } from '@/lib/spaces/storefront'
@@ -29,7 +30,8 @@ export function StorefrontTab({
 
   return (
     <div className="mt-4 space-y-6">
-      <form action={saveStorefrontSettingsAction.bind(null, slug)} className="space-y-4 rounded-card border border-border bg-surface p-5">
+      <div className="rounded-card border border-border bg-surface p-5">
+      <AnswerForm action={saveStorefrontSettingsAction.bind(null, slug)} className="space-y-4">
         <div>
           <label htmlFor="tabLabel" className={LABEL}>
             Shop tab name
@@ -73,7 +75,8 @@ export function StorefrontTab({
             </button>
           </div>
         )}
-      </form>
+      </AnswerForm>
+      </div>
 
       {/* THE ONE CONNECT PROMPT (LIVE-233). This card used to be a hand-written "Getting paid" panel
           whose only action was a LINK to /settings/billing, one of four such panels in the repo, each

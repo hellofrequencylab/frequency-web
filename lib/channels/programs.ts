@@ -27,6 +27,8 @@ import {
   withoutChannel,
 } from '@/lib/circles/channels'
 import { readCircleChannelIds, secondaryCircleIds, writeCircleChannels } from '@/lib/circles/channel-carriers'
+import { chapterListingState, orderChapters, readChapterListings, readProgramEnrollment } from '@/lib/programs/chapter-listings'
+import { NOT_TAKING_CHAPTERS, ProgramRefusal } from '@/lib/programs/refusal'
 
 // Untyped admin handle — the repo-wide service-role convention (ADR-246),
 // mirroring lib/circles/templates-data.ts.
@@ -110,33 +112,77 @@ export async function getProgram(idOrSlug: string): Promise<ProgramChannel | nul
   return rowToProgram(row)
 }
 
-/** Programs a Space runs (owner_space_id = spaceId). */
+/** What reading a Space's Programs came back with. `ok: false` is a read that FAILED, which is
+ *  not the same thing as a Space with no Program: a screen must say so and offer another try,
+ *  never "No Program yet" (round 5). */
+type SpaceProgramsRead = { ok: true; programs: ProgramChannel[] } | { ok: false }
+
+/** Programs a Space runs (owner_space_id = spaceId), telling a failed read from an empty list.
+ *  Every screen that decides between "create your Program" and "here is your Program" reads
+ *  through this. Never throws. */
+export async function readSpacePrograms(spaceId: string): Promise<SpaceProgramsRead> {
+  try {
+    const { data, error } = await db()
+      .from('topical_channels')
+      .select(CHANNEL_COLS)
+      .eq('owner_space_id', spaceId)
+      .order('display_order')
+    if (error) {
+      console.error('[programs.readSpacePrograms] read failed', error.message)
+      return { ok: false }
+    }
+    return {
+      ok: true,
+      programs: ((data ?? []) as Record<string, unknown>[])
+        .filter((row) => isProgram(row as { template_id?: string | null }))
+        .map(rowToProgram),
+    }
+  } catch (err) {
+    console.error('[programs.readSpacePrograms] read threw', err instanceof Error ? err.message : err)
+    return { ok: false }
+  }
+}
+
+/** Programs a Space runs, as a plain list. A FAILED read comes back empty here, so use this only
+ *  where empty and unknown may be treated alike. A screen, and anything that decides what to
+ *  write, uses readSpacePrograms. */
 export async function listSpacePrograms(spaceId: string): Promise<ProgramChannel[]> {
-  const admin = db()
-  const { data } = await admin
-    .from('topical_channels')
-    .select(CHANNEL_COLS)
-    .eq('owner_space_id', spaceId)
-    .order('display_order')
-  return ((data ?? []) as Record<string, unknown>[])
-    .filter((row) => isProgram(row as { template_id?: string | null }))
-    .map(rowToProgram)
+  const read = await readSpacePrograms(spaceId)
+  return read.ok ? read.programs : []
 }
 
 /** Chapters of a Program: the circles in the channel, status
  *  forming|active, biggest rooms first. distanceKm stays null here; callers
  *  with a viewer location run the result through rankChaptersNear. */
 export async function listChapters(channelId: string): Promise<ChapterSummary[]> {
+  const read = await readChapters(channelId)
+  return read.ok ? read.chapters : []
+}
+
+/** The same list, telling a read that FAILED from a Program with no Chapters, so a screen can
+ *  say "could not load" and offer another try instead of "No Chapters yet" (round 5). Never throws. */
+export async function readChapters(channelId: string): Promise<{ ok: true; chapters: ChapterSummary[] } | { ok: false }> {
+  try {
+    return { ok: true, chapters: await loadChapters(channelId) }
+  } catch (err) {
+    console.error('[programs.readChapters] read failed', err instanceof Error ? err.message : err)
+    return { ok: false }
+  }
+}
+
+/** Throws when the Circles cannot be read. */
+async function loadChapters(channelId: string): Promise<ChapterSummary[]> {
   const admin = db()
   // A Chapter is a Circle carrying the Program's Channel in ANY of its three places (LIVE-666).
   const secondary = await secondaryCircleIds(admin, channelId)
-  const { data } = await admin
+  const { data, error } = await admin
     .from('circles')
     .select('id, name, slug, type, status, city, neighborhood, latitude, longitude, member_count, member_cap')
     .or(anyChannelFilter(channelId, secondary))
     .in('status', ['forming', 'active'])
     .order('member_count', { ascending: false })
-  return ((data ?? []) as Record<string, unknown>[]).map((row) => ({
+  if (error) throw new Error(error.message)
+  const chapters: ChapterSummary[] = ((data ?? []) as Record<string, unknown>[]).map((row) => ({
     id: String(row.id),
     name: String(row.name),
     slug: String(row.slug),
@@ -150,6 +196,16 @@ export async function listChapters(channelId: string): Promise<ChapterSummary[]>
     memberCap: typeof row.member_cap === 'number' ? row.member_cap : 0,
     distanceKm: null,
   }))
+  // What the Space that runs the Program decided (round 4): its own order first, and a Chapter
+  // it hid, or one still waiting while enrollment is closed, is left off. Both reads are
+  // fail-soft, so with no decision on file (or before the tables exist) this is the list above.
+  const [listings, enrollment] = await Promise.all([readChapterListings(channelId), readProgramEnrollment(channelId)])
+  if (!listings.available) return chapters
+  const rowOf = new Map(listings.rows.map((r) => [r.circleId, r]))
+  return orderChapters(
+    chapters.filter((c) => chapterListingState(rowOf.get(c.id), enrollment.enrollment.isOpen) === 'listed'),
+    listings.rows,
+  )
 }
 
 /** PURE "find one near you": fill distanceKm (lib/distance Haversine) and sort
@@ -173,7 +229,13 @@ export function rankChaptersNear(chapters: ChapterSummary[], lat: number, lng: n
 /** Start a Chapter: remix the Program's blueprint into a private draft the
  *  starter owns, stamped into the Program's channel so it lands there when
  *  published. Throws when the channel is not a Program. */
-export async function startChapter(input: { channelId: string; profileId: string }): Promise<{ circleId: string; slug: string }> {
+export async function startChapter(input: {
+  channelId: string
+  profileId: string
+  /** True only from the Space console, after its manager gate: the team that runs the Program
+   *  may start a Chapter while enrollment is closed to everyone else. */
+  asProgramTeam?: boolean
+}): Promise<{ circleId: string; slug: string }> {
   const admin = db()
   const { data } = await admin
     .from('topical_channels')
@@ -181,13 +243,24 @@ export async function startChapter(input: { channelId: string; profileId: string
     .eq('id', input.channelId)
     .maybeSingle()
   const channel = data as { id: string; template_id: string | null; is_active: boolean } | null
-  if (!channel) throw new Error('That Channel is not available.')
+  // Every "no" below is a ProgramRefusal: the action layer hands its line to the page as data,
+  // because a thrown message does not survive a production build (lib/programs/refusal.ts).
+  if (!channel) throw new ProgramRefusal('That Channel is not available.')
   // is_active is the retire switch: the page 404s an inactive channel, but this
   // action is directly callable, so the switch must hold here too (review fix,
   // ADR-865): a retired Program takes no new Chapters.
-  if (!channel.is_active) throw new Error('This Program is not taking new Chapters right now.')
+  if (!channel.is_active) throw new ProgramRefusal(NOT_TAKING_CHAPTERS)
   if (!channel.template_id) {
-    throw new Error('This Channel does not run a Program yet, so there is no Chapter blueprint to start from.')
+    throw new ProgramRefusal('This Channel does not run a Program yet, so there is no Chapter blueprint to start from.')
+  }
+
+  // Enrollment is the Space's own switch (round 4): closed means no NEW Chapters, while the
+  // Channel page and every Chapter already running stay as they are. Like is_active above it
+  // must hold here, because this is directly callable. Read fail-soft: no decision on file
+  // (or no table yet) is open, which is what this did before.
+  if (!input.asProgramTeam) {
+    const { enrollment } = await readProgramEnrollment(input.channelId)
+    if (!enrollment.isOpen) throw new ProgramRefusal(enrollment.note || NOT_TAKING_CHAPTERS)
   }
 
   const draft = await remixTemplate({ templateId: channel.template_id, profileId: input.profileId })
@@ -364,8 +437,11 @@ export async function createSpaceProgram(input: {
   // unique partial index on topical_channels(owner_space_id), so a double
   // submit cannot mint two public channels; this pre-check just gives the
   // second click a sentence instead of a constraint error.
-  const existing = await listSpacePrograms(input.spaceId)
-  if (existing.length > 0) {
+  // A pre-check that could not be read is not "no Program": stop, so the caller reports a
+  // failure and nothing is created on a guess (round 5).
+  const existing = await readSpacePrograms(input.spaceId)
+  if (!existing.ok) throw new Error('Could not check whether this Space already runs a Program. Try again.')
+  if (existing.programs.length > 0) {
     throw new Error('This Space already runs a Program. Edit the one you have instead.')
   }
 

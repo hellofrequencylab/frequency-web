@@ -27,10 +27,13 @@ export const metadata = {
 
 export default async function SpaceEmailPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ slug: string }>
+  searchParams?: Promise<{ edit?: string | string[] }>
 }) {
   const { slug } = await params
+  const edit = (await searchParams)?.edit
   const caller = await getCallerProfile()
   const viewerProfileId = caller?.id ?? null
 
@@ -75,7 +78,7 @@ export default async function SpaceEmailPage({
       width="wide"
     >
       <SpaceEmailTabs slug={slug} />
-      <EmailBody slug={slug} />
+      <EmailBody slug={slug} editId={typeof edit === 'string' ? edit : undefined} />
     </ConsoleFocusTemplate>
   )
 }

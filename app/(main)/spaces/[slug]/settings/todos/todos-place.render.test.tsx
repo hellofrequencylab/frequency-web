@@ -79,6 +79,20 @@ describe('To-dos for a Collaborator', () => {
     expect(actions.quickAddTodo).toHaveBeenCalledWith('meld', 'Print signs @emily', 'p1')
   })
 
+  it('keeps the line and says so when the reply never arrives', async () => {
+    draw(true)
+    const box = host.querySelector('input[aria-label="Add a to-do"]') as HTMLInputElement
+    const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!
+    await act(async () => {
+      setter.call(box, 'Print signs')
+      box.dispatchEvent(new Event('input', { bubbles: true }))
+    })
+    actions.quickAddTodo.mockRejectedValueOnce(new Error('offline'))
+    await act(async () => (host.querySelector('[data-quick-add]') as HTMLFormElement).requestSubmit())
+    expect(host.textContent).toContain('We could not confirm that was added. Try again.')
+    expect(box.value).toBe('Print signs')
+  })
+
   it('links the to-do to the page of its project', async () => {
     draw(true)
     await act(async () => (host.querySelector('.plan-todo-open') as HTMLButtonElement).click())

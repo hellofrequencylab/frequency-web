@@ -1,3 +1,4 @@
+import { formatStamp } from '@/lib/utils'
 import { summarizeDeadLettered, listDeadLettered } from '@/lib/queue/outbox'
 import { AdminSection } from '@/components/templates'
 import { EmptyState } from '@/components/ui/empty-state'
@@ -40,7 +41,7 @@ export async function MarketingDeliverabilityDeadLetters() {
     kind: j.kind,
     attempts: `${j.attempts}/${j.maxAttempts}`,
     lastError: j.lastError,
-    updatedAt: new Date(j.updatedAt).toLocaleString(),
+    updatedAt: formatStamp(j.updatedAt),
   }))
 
   const columns: ColumnDef<DeadRow>[] = [

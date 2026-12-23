@@ -215,11 +215,12 @@ async function notifyTeam(db: Db, alert: Finding[], total: number): Promise<numb
 /** Vera's "site_health" answer: the open findings, worst first, in plain lines. */
 export async function siteHealthSummary(db: Db = createAdminClient()): Promise<string> {
   const client = db as unknown as { from: (t: string) => { select: (c: string) => { in: (c: string, v: string[]) => { order: (c: string, o: { ascending: boolean }) => { limit: (n: number) => PromiseLike<{ data: Array<{ severity: string; title: string; status: string; last_seen_at: string }> | null; error: unknown }> } } } } }
-  const runs = db as unknown as { from: (t: string) => { select: (c: string) => { order: (c: string, o: { ascending: boolean }) => { limit: (n: number) => PromiseLike<{ data: Array<{ ran_at: string; sources: Record<string, string> }> | null }> } } } }
-  const [{ data }, { data: lastRun }] = await Promise.all([
+  const runs = db as unknown as { from: (t: string) => { select: (c: string) => { order: (c: string, o: { ascending: boolean }) => { limit: (n: number) => PromiseLike<{ data: Array<{ ran_at: string; sources: Record<string, string> }> | null; error?: unknown }> } } } }
+  const [{ data, error }, { data: lastRun, error: runError }] = await Promise.all([
     client.from.bind(client)('site_watch_findings').select('severity, title, status, last_seen_at').in('status', ['open', 'fixed']).order('last_seen_at', { ascending: false }).limit(40),
     runs.from.bind(runs)('site_watch_runs').select('ran_at, sources').order('ran_at', { ascending: false }).limit(1),
   ])
+  if (error || runError) return 'Site Watch could not be read just now, so nothing is known about the site either way. Try again in a minute.'
   const run = lastRun?.[0]
   if (!run) return 'Site Watch has not run yet. It runs every morning at 4:30 AM Pacific.'
   const rank: Record<string, number> = { critical: 0, warn: 1, info: 2 }
@@ -237,13 +238,15 @@ export interface SiteWatchFindingView { fingerprint: string; kind: string; sever
 export async function readSiteWatch(db: Db = createAdminClient()): Promise<{ findings: SiteWatchFindingView[]; lastRun: { ran_at: string; sources: Record<string, string>; fixes: Array<{ action: string; ok: boolean }> } | null }> {
   const c = db as unknown as { from: (t: string) => any } // eslint-disable-line @typescript-eslint/no-explicit-any
   const from = c.from.bind(c)
-  const [{ data: rows }, { data: runs }] = await Promise.all([
+  // A failed read throws (LIVE-4815): an empty list here is shown as "nothing needs attention".
+  const [found, ran] = await Promise.all([
     from('site_watch_findings').select('fingerprint, kind, severity, title, detail, status, first_seen_at, last_seen_at, seen_count, fix').in('status', ['open', 'fixed']).order('last_seen_at', { ascending: false }).limit(200),
     from('site_watch_runs').select('ran_at, sources, fixes').order('ran_at', { ascending: false }).limit(1),
   ])
   const rank: Record<string, number> = { critical: 0, warn: 1, info: 2 }
-  const findings = ((rows ?? []) as SiteWatchFindingView[]).sort((a, b) => (rank[a.severity] ?? 3) - (rank[b.severity] ?? 3))
-  return { findings, lastRun: (runs ?? [])[0] ?? null }
+  if (found.error || ran.error) throw new Error(`Could not read Site Watch: ${(found.error ?? ran.error).message}`)
+  const findings = ((found.data ?? []) as SiteWatchFindingView[]).sort((a, b) => (rank[a.severity] ?? 3) - (rank[b.severity] ?? 3))
+  return { findings, lastRun: (ran.data ?? [])[0] ?? null }
 }
 
 /** HYG-264: close a guidance.review finding as soon as staff mark the page reviewed (the next run would too). */

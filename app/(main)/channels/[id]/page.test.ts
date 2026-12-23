@@ -80,6 +80,29 @@ describe('channel page (source shape): a Channel renders as a focus-area home', 
     expect(src).toContain('<NewCircleCompose')
   })
 
+  it('reads the Program\'s enrollment and shows its line in place of Start a Chapter while it is closed (round 5)', () => {
+    // The page makes its own read, for Programs only, and decides with the one pure rule.
+    expect(src).toContain('isProgramChannel ? readProgramEnrollment(channel.id) : Promise.resolve(null)')
+    expect(src).toContain('const closedLine = closedToNewChaptersLine(enrollment)')
+    // BOTH places the button is offered (the cover band and the empty directory) are behind the
+    // closed line: no Start a Chapter button is rendered without that check in front of it.
+    const offered = src.split('<StartChapterButton').length - 1
+    expect(offered).toBe(2)
+    expect(src.match(/closedLine \? \(\s*<ChaptersClosedLine line=\{closedLine\}[^>]*\/>\s*\) : \(\s*<StartChapterButton/g)).toHaveLength(2)
+    // The empty directory stops inviting a first Chapter while closed.
+    expect(src).toContain('has no Chapters listed yet.')
+  })
+
+  it('a Chapter list that could not be read shows a recovery state with a way to try again, never "No Chapters yet" (round 5)', () => {
+    expect(src).toContain('isProgramChannel ? readChapters(channel.id)')
+    expect(src).toContain('const chaptersUnread = !chaptersRead.ok')
+    // The directory's empty slot is decided by the failed read FIRST.
+    expect(src).toMatch(/const emptyDirectory = chaptersUnread \? \(\s*<EmptyState\s+variant="error"\s+title="Could not load Chapters"/)
+    expect(src).toMatch(/<Link href=\{groupsHref\}[^>]*>\s*Try again\s*<\/Link>/)
+    // The page no longer reads through the list that turns a failure into an empty array.
+    expect(src).not.toContain('listChapters(')
+  })
+
   it('fills the Detail `sidebar` slot with the Channel column, and the route stays GLOBAL', () => {
     expect(src).toContain('<ChannelRail')
     expect(src).toContain('sidebar={')

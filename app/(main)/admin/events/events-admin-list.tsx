@@ -3,6 +3,7 @@
 import { formatDateWeekday, formatTimeShort } from '@/lib/format-date'
 import { useState, useTransition } from 'react'
 import Link from 'next/link'
+import { eventDateBadge } from '@/lib/utils'
 import { useRouter } from 'next/navigation'
 import { CalendarDays, MapPin, Pencil, Star } from 'lucide-react'
 import { CancelToggle } from './events-client'
@@ -102,10 +103,10 @@ function EventRow({ event }: { event: AdminEvent }) {
       {/* Date chip */}
       <div className="flex w-10 shrink-0 flex-col items-center rounded-control bg-surface-elevated py-1.5 text-center">
         <span className="text-meta font-semibold uppercase leading-none text-subtle">
-          {new Date(event.starts_at).toLocaleDateString('en-US', { month: 'short' })}
+          {eventDateBadge(event.starts_at).month}
         </span>
         <span className="mt-0.5 text-body-lg font-black leading-none text-text">
-          {new Date(event.starts_at).getDate()}
+          {eventDateBadge(event.starts_at).day}
         </span>
       </div>
 

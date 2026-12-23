@@ -13,6 +13,8 @@ import { entryDestinationGroups } from '@/lib/entry-points/destinations'
 import type { EntryCard } from '@/app/(main)/entry-points/entry-points-client'
 import { CampaignDetail } from './detail-client'
 
+export const metadata = { title: 'Flyer campaign · Admin' }
+
 export const dynamic = 'force-dynamic'
 
 export default async function CampaignPage({ params }: { params: Promise<{ id: string }> }) {

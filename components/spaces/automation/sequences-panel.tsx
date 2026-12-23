@@ -10,6 +10,7 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { Input, Label, Textarea } from '@/components/ui/field'
 import { EmptyState } from '@/components/ui/empty-state'
 import { isError } from '@/lib/action-result'
+import type { SequenceReview } from '@/lib/spaces/automation'
 import type { AudienceFilter } from '@/lib/spaces/audiences'
 import type { SpaceDripSequence, SpaceDripStep } from '@/lib/spaces/automation-types'
 import { DRIP_MERGE_FIELDS } from '@/lib/spaces/drip-merge'
@@ -21,6 +22,7 @@ import {
   deleteSequenceStep,
   setSpaceSequenceEnabled,
   deleteSpaceSequence,
+  previewSequenceAudience,
   startSequenceForAudience,
   sendSequenceStepTest,
   loadFounderSequences,
@@ -153,6 +155,24 @@ export function SequencesPanel({
   const [error, setError] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
 
+  const [review, setReview] = useState<{ id: string; plan: SequenceReview } | null>(null)
+
+  function onReview(id: string) {
+    if (readOnly || pending) return
+    setReview(null)
+    setError(null)
+    setNotice(null)
+    start(async () => {
+      try {
+        const res = await previewSequenceAudience(spaceId, id)
+        if (isError(res)) setError(res.error)
+        else setReview({ id, plan: res.data })
+      } catch {
+        setError('Could not check this audience. Try again.')
+      }
+    })
+  }
+
   // New-sequence form.
   const [showForm, setShowForm] = useState(false)
   const [name, setName] = useState('')
@@ -195,6 +215,7 @@ export function SequencesPanel({
 
   function onToggle(id: string, enabled: boolean) {
     if (readOnly || pending) return
+    setReview(null)
     start(async () => {
       const res = await setSpaceSequenceEnabled(spaceId, slug, id, enabled)
       if (isError(res)) setError(res.error)
@@ -214,11 +235,14 @@ export function SequencesPanel({
   // START a sequence over its saved audience: enroll every matching contact at step one. The runner cron
   // then drips each step on schedule. Gated server-side on the automation entitlement + editor role.
   function onStart(id: string) {
-    if (readOnly || pending) return
+    if (readOnly || pending || review?.id !== id || !review.plan.count) return
+    const revision = review.plan.revision
+    setReview(null)
     setError(null)
     setNotice(null)
     start(async () => {
-      const res = await startSequenceForAudience(spaceId, slug, id)
+      const res = await startSequenceForAudience(spaceId, slug, id, revision)
+        .catch(() => ({ error: 'Could not confirm enrollment. Check the sequence before trying again.' }))
       if (isError(res)) {
         setError(res.error)
         return
@@ -226,7 +250,7 @@ export function SequencesPanel({
       const { enrolled } = res.data
       setNotice(
         enrolled === 0
-          ? 'No new contacts to enroll (everyone matching is already in this sequence).'
+          ? 'No new enrollments confirmed. Check existing enrollments and the sequence settings.'
           : `Started. Enrolled ${enrolled} ${enrolled === 1 ? 'contact' : 'contacts'}.`,
       )
       router.refresh()
@@ -279,7 +303,7 @@ export function SequencesPanel({
               key={seq.id}
               className="space-y-3 rounded-card border border-border bg-surface p-4 lift-1"
             >
-              <div className="flex items-center justify-between gap-4">
+              <div className="flex flex-wrap items-center justify-between gap-4">
                 <div className="min-w-0">
                   <p className="truncate text-body-sm font-semibold text-text">{seq.name}</p>
                   <p className="truncate text-meta text-muted">
@@ -292,7 +316,7 @@ export function SequencesPanel({
                     </p>
                   )}
                 </div>
-                <div className="flex shrink-0 items-center gap-3">
+                <div className="flex flex-wrap items-center gap-3">
                   {!readOnly && (
                     <button
                       type="button"
@@ -319,12 +343,13 @@ export function SequencesPanel({
                   {!readOnly && seq.enabled && seq.steps.length > 0 && (
                     <button
                       type="button"
-                      onClick={() => onStart(seq.id)}
+                      onClick={() => onReview(seq.id)}
                       disabled={pending}
-                      className="inline-flex items-center gap-1 text-meta font-medium text-muted transition-colors hover:text-text disabled:opacity-50"
-                      aria-label="Start sequence for its audience"
+                      className="tap-target inline-flex items-center gap-1 text-meta font-medium text-primary-strong transition-colors hover:text-text disabled:opacity-50"
+                      aria-expanded={review?.id === seq.id}
+                      aria-label={`Review audience for ${seq.name}`}
                     >
-                      <Play className="h-3.5 w-3.5" /> Start
+                      <Play className="h-3.5 w-3.5" /> Review
                     </button>
                   )}
                   <Switch
@@ -338,14 +363,41 @@ export function SequencesPanel({
                       type="button"
                       onClick={() => onDeleteSequence(seq.id)}
                       disabled={pending}
-                      className="text-muted transition-colors hover:text-danger disabled:opacity-50"
-                      aria-label="Delete sequence"
+                      className="tap-target px-2 text-muted transition-colors hover:text-danger disabled:opacity-50"
+                      aria-label={`Delete sequence ${seq.name}`}
                     >
                       <Trash2 className="h-4 w-4" />
                     </button>
                   )}
                 </div>
               </div>
+
+              {!readOnly && seq.enabled && review?.id === seq.id && (
+                <section aria-label="Check enrollment" className="space-y-2 rounded-card bg-surface-elevated p-3 text-body-sm">
+                  <p role="status" className="font-semibold break-words">
+                    {audienceLabel(review.plan.audience, segments)} · {review.plan.count.toLocaleString()} matching
+                    {review.plan.count === 1 ? ' address' : ' addresses'}
+                  </p>
+                  <p className="text-muted">
+                    {review.plan.count ? 'Only new contacts enroll. Consent and delivery checks can reduce sends.' : 'No contacts match. Check your audience before starting.'}
+                  </p>
+                  <ol className="list-inside list-decimal space-y-1">
+                    {review.plan.steps.map((step, index) => (
+                      <li key={index} className="break-words">
+                        {delayLabel(step.delayHours)} · {step.subject}
+                      </li>
+                    ))}
+                  </ol>
+                  <p className="text-meta text-muted">
+                    Each wait starts after the previous step or enrollment.
+                    {review.plan.mode === 'personal' && ` Personal delivery allows up to ${review.plan.cap} per day.`}
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    <Button type="button" size="sm" onClick={() => onStart(seq.id)} disabled={!review.plan.count || pending}>Confirm enrollment</Button>
+                    <Button type="button" size="sm" variant="ghost" onClick={() => setReview(null)} disabled={pending}>Cancel</Button>
+                  </div>
+                </section>
+              )}
 
               {editing?.id === seq.id && (
                 <div className="space-y-3 rounded-card border border-border bg-surface-elevated/30 p-3">
@@ -381,8 +433,8 @@ export function SequencesPanel({
         </ul>
       )}
 
-      {error && <p className="text-body-sm text-danger">{error}</p>}
-      {notice && <p className="text-body-sm text-muted">{notice}</p>}
+      {error && <p role="alert" className="text-body-sm text-danger">{error}</p>}
+      {notice && <p role="status" className="text-body-sm text-muted">{notice}</p>}
 
       {!readOnly &&
         (showForm ? (
@@ -626,19 +678,19 @@ function StepList({
         <ol className="space-y-1">
           {sequence.steps.map((step, i) => (
             <li key={step.id} className="space-y-2 rounded-card bg-surface-elevated/50 px-3 py-2">
-              <div className="flex items-center justify-between gap-3">
-                <div className="flex min-w-0 items-center gap-2 text-body-sm">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex min-w-0 flex-wrap items-center gap-2 text-body-sm">
                   <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-pill bg-surface text-meta font-semibold text-muted">
                     {i + 1}
                   </span>
                   <span className="inline-flex items-center gap-1 text-meta text-muted">
                     <Clock className="h-3 w-3" /> {delayLabel(step.delayHours)}
                   </span>
-                  <span className="truncate text-text">{step.subject}</span>
+                  <span className="min-w-0 break-words text-text">{step.subject}</span>
                   {personal && step.replyInThread && <span className="shrink-0 text-meta text-muted">in thread</span>}
                 </div>
                 {!readOnly && (
-                  <div className="flex shrink-0 items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     <Button
                       size="xs"
                       variant="ghost"
@@ -664,8 +716,8 @@ function StepList({
                       type="button"
                       onClick={() => onDeleteStep(step.id)}
                       disabled={pending}
-                      className="shrink-0 text-muted transition-colors hover:text-danger disabled:opacity-50"
-                      aria-label="Delete step"
+                      className="tap-target shrink-0 px-2 text-muted transition-colors hover:text-danger disabled:opacity-50"
+                      aria-label={`Delete step ${i + 1}`}
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </button>

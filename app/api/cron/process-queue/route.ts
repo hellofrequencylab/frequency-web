@@ -19,6 +19,7 @@ import { CRON_SLO_BREACH_HEADER, withCronHeartbeat } from '@/lib/observability/c
 import { cronBudget } from '@/lib/cron/budget'
 import { log } from '@/lib/log'
 import { processQueueFor, queueHealth, queueHealthBreaches, QUEUE_LAG_SLO_ID } from '@/lib/queue/outbox'
+import { restoreInquiries } from '@/lib/comms/relay-receipts'
 import { queueHandlers } from '@/lib/queue/handlers'
 
 export const dynamic = 'force-dynamic'
@@ -33,6 +34,7 @@ async function handler(req: NextRequest) {
   try {
     // 100 s of a 120 s cadence: runs never overlap, and a slow tail still leaves room to report.
     const budget = cronBudget(25, { timeMs: DRAIN_TIME_BUDGET_MS })
+    const recovered = await restoreInquiries()
     const result = await processQueueFor(queueHandlers, { batch: budget.items, exhausted: budget.exhausted })
     const summary = budget.summary(result.processed)
     // Surface dead-letters in the cron's own logs so a backlog of dropped
@@ -45,6 +47,7 @@ async function handler(req: NextRequest) {
     // drain report what it processed; it arrives as `measured: false`, which is itself a breach.
     const health = await queueHealth()
     const breaches = queueHealthBreaches(health)
+    if (!recovered) breaches.push('Concierge recovery is unavailable')
     log.info('queue.health', {
       job: JOB,
       pending: health.pending,

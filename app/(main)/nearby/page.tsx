@@ -1,9 +1,9 @@
-import { formatDateWeekday } from '@/lib/format-date'
 import { notFound } from 'next/navigation'
 import { buttonClasses } from '@/components/ui/button'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
-import { relativeTime } from '@/lib/utils'
+import { eventDateBadge, formatEventDate, relativeTime } from '@/lib/utils'
+import { dayInZone } from '@/lib/time/zone'
 import { BroadcastCompose } from './broadcast-compose'
 import { StreamTemplate, PageIntro } from '@/components/templates'
 import { resolvePageContent, pageContentMetadata } from '@/lib/page-content'
@@ -22,6 +22,7 @@ import { pickNewMembers, type NewMemberRow } from '@/lib/nearby/new-members'
 import { DIRECTORY_VISIBILITY_COLUMNS } from '@/lib/connections/directory-visibility'
 import { scopeDirectoryQuery } from '@/lib/connections/directory-page'
 import { pickCirclesForming } from '@/lib/nearby/circles-forming'
+import { memberEventDispatchIds } from '@/lib/events/dispatch-audience'
 import { DispatchMarquee } from '@/components/nearby/dispatch-marquee'
 import { AroundYouBoard, parseBoardTab } from '@/components/nearby/around-you-board'
 import { loadNearbyMapPins } from '@/lib/nearby/map-pins'
@@ -73,16 +74,16 @@ const HERO_EYEBROW = 'Community'
 type CircleRow = { id: string; name: string; slug: string; city: string | null; member_count: number; created_at: string }
 
 function eventDate(iso: string): string {
-  return formatDateWeekday(iso)
+  return formatEventDate(iso)
 }
 
 /** The date chip's two lines. Split out so the Coming up card reads as markup rather than as two
  *  inline `toLocaleDateString` calls with different option bags. */
 function eventMonth(iso: string): string {
-  return new Date(iso).toLocaleDateString('en-US', { month: 'short' })
+  return new Date(iso).toLocaleDateString('en-US', { month: 'short', timeZone: 'UTC' })
 }
 function eventDay(iso: string): string {
-  return String(new Date(iso).getDate())
+  return String(eventDateBadge(iso).day)
 }
 
 // Coded defaults for the operator-editable content (ADR-180) — shared by the
@@ -151,9 +152,12 @@ export default async function NearbyPage({
 
   const promises: ReturnType<typeof baseQuery>[] = [
     baseQuery().eq('author_id', profile.id),
-    // Global (staff/janitor) dispatches reach everyone (Phase D).
-    baseQuery().eq('audience_scope', 'global'),
+    // Global (staff/janitor) dispatches reach everyone (Phase D). An event update is stored as
+    // 'global' too, but only that event's people get it, so it comes in by event (LIVE-4640).
+    baseQuery().eq('audience_scope', 'global').neq('dispatch_type', 'event'),
   ]
+  const eventDispatchIds = await memberEventDispatchIds(profile.id, circleIds)
+  if (eventDispatchIds.length > 0) promises.push(baseQuery().in('id', eventDispatchIds))
   if (circleIds.length > 0) promises.push(baseQuery().eq('audience_scope', 'circle').in('audience_id', circleIds))
   if (hubIds.length > 0) promises.push(baseQuery().eq('audience_scope', 'hub').in('audience_id', hubIds))
   if (nexusIds.length > 0) promises.push(baseQuery().eq('audience_scope', 'nexus').in('audience_id', nexusIds))
@@ -403,8 +407,9 @@ export default async function NearbyPage({
 /** "Today" / "Tomorrow" for an event in the next two days, else nothing. Local to the server's
  *  clock, which is the same clock the dates beside it are formatted with. */
 function dayBadge(iso: string, now: Date): string | null {
-  const start = new Date(iso)
-  const days = Math.floor((new Date(start.toDateString()).getTime() - new Date(now.toDateString()).getTime()) / 864e5)
+  // An event's time is stored as the clock on the wall (lib/utils.ts), so its day is the date it carries;
+  // only "today" is read in the community's zone.
+  const days = Math.round((Date.parse(iso.slice(0, 10)) - Date.parse(dayInZone(now))) / 864e5)
   if (days === 0) return 'Today'
   if (days === 1) return 'Tomorrow'
   return null

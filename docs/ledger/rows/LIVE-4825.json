@@ -1,0 +1,24 @@
+{
+  "id": "LIVE-4825",
+  "title": "Reach every Relay conversation and every order, not only the newest",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "app/(main)/spaces/[slug]/crm/conversations/page.tsx",
+    "ref": "Critical audit, 2026-12-22, asked for by Daniel in the project thread."
+  },
+  "detail": "The Relay inbox stopped at the newest 300 threads with no search and no older link. A buyer saw only their latest 50 orders, and the page gave that as the total.",
+  "verify": {
+    "kind": "grep-present",
+    "pattern": "async function findClause",
+    "paths": [
+      "lib/comms/workspace.ts"
+    ],
+    "evidence": "Absent before. lib/comms/workspace-latest.test.ts covers the find staying inside the Space and the page window.",
+    "checked": "2026-12-22"
+  },
+  "closed": "2026-12-22",
+  "wave": "W7"
+}

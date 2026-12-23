@@ -3,6 +3,8 @@ import { requireAdmin } from '@/lib/admin/guard'
 import { AdminTemplate } from '@/components/templates'
 import { PageModules } from '@/components/widgets/page-modules'
 
+export const metadata = { title: 'Audit log · Admin' }
+
 // AUDIT LOG, the append-only security trail for sensitive platform actions (ADR-233 §3.3). Module-driven
 // (ADR-270/294): the page composes the AdminTemplate header, then renders <PageModules>, which lays out
 // the recent-actions trail. The single block is a self-fetching, fail-safe RSC in

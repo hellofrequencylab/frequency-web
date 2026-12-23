@@ -12,6 +12,7 @@
 // to the row shape the migration's RETURNS TABLE declares. That declaration is the contract
 // the migration and this file hold between them.
 
+import { boundRpc } from '@/lib/supabase/bound-rpc'
 import { createAdminClient } from '@/lib/supabase/admin'
 import {
   JOURNEYS,
@@ -49,7 +50,7 @@ type UntypedRpc = (fn: string, args: Record<string, unknown>) => Promise<{ data:
 /** The admin client stays typed; only its `rpc` method is widened. */
 function rpc(): UntypedRpc {
   const db = createAdminClient()
-  return db.rpc.bind(db) as unknown as UntypedRpc
+  return boundRpc<UntypedRpc>(db)
 }
 
 async function readOne(journey: Journey, windowDays: number): Promise<JourneyFunnel> {

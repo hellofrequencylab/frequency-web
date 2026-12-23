@@ -17,6 +17,7 @@ import { asMembershipView } from '@/lib/spaces/offerings'
 import { MembershipOwnerList } from '@/components/spaces/membership-owner-list'
 import { MembershipEventAccess } from '@/components/spaces/membership-event-access'
 import { MembershipCircleAccess } from '@/components/spaces/membership-circle-access'
+import { MembershipTierPreview } from '@/components/spaces/membership-tier-preview'
 import { MembershipBenefitsForm } from '@/components/spaces/membership-benefits-form'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { listCirclesForSpace } from '@/lib/circles/store'
@@ -27,6 +28,7 @@ import { GateNotice } from '@/components/ui/gate-notice'
 import { SectionHeader } from '@/components/ui/section-header'
 import type { Space } from '@/lib/spaces/types'
 import type { UpgradeMomentSetup } from '@/components/pricing/upgrade-moment'
+import { billingLive } from '@/lib/pricing/settings'
 import { loadUpgradeOffer } from '@/lib/pricing/business-offer'
 import { FqMembershipsBody } from '@/components/frequency/admin/pages/memberships/memberships-body'
 
@@ -83,7 +85,7 @@ export async function MembershipsSection({
     )
   }
 
-  const tiers = await listAllMembershipTiers(space.id)
+  const [tiers, billingOn] = await Promise.all([listAllMembershipTiers(space.id), billingLive()])
 
   // Staff keep their read-only preview of the editor whatever the plan; every write re-gates.
   // ADR-1709 (LIVE-753): CHARGING members is the payments gate (space_payments + the space_memberships
@@ -110,7 +112,7 @@ export async function MembershipsSection({
           usage={tiers.length}
           upgradeHref={`/spaces/${space.slug}/settings/billing`}
         />
-        <MembershipTierForm spaceId={space.id} slug={space.slug} initialTiers={tiers} upgrade={upgrade} />
+        <MembershipTierForm spaceId={space.id} slug={space.slug} initialTiers={tiers} upgrade={upgrade} billingOn={billingOn} />
         <section>
           <SectionHeader title="Members" />
           <Suspense fallback={<MembersSkeleton />}>
@@ -143,7 +145,7 @@ export async function MembershipsSection({
       {/* A disabled fieldset renders the editor READ-ONLY for a staff preview (it natively disables
           every nested control in the form). `display: contents` keeps it out of the layout box. */}
       <fieldset disabled={staffViewing} className="contents">
-        <MembershipTierForm spaceId={space.id} slug={space.slug} initialTiers={tiers} />
+        <MembershipTierForm spaceId={space.id} slug={space.slug} initialTiers={tiers} billingOn={billingOn} />
       </fieldset>
     </div>
   )
@@ -284,12 +286,13 @@ async function BenefitsLoader({
   staffViewing,
 }: {
   space: Space
-  tiers: { id?: string; name: string }[]
+  tiers: { id?: string; name: string; isActive: boolean }[]
   staffViewing: boolean
 }) {
   const benefits = await listSpaceBenefits(space.id)
   return (
     <fieldset disabled={staffViewing} className="contents">
+      <MembershipTierPreview spaceId={space.id} tiers={tiers} benefits={benefits} now={new Date().toISOString()} />
       <MembershipBenefitsForm
         spaceId={space.id}
         tiers={tiers.filter((t) => t.id).map((t) => ({ id: t.id!, name: t.name }))}

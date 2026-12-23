@@ -25,7 +25,7 @@ vi.mock('@/lib/supabase/admin', () => ({ createAdminClient: () => ({ from: () =>
 // Cut the checkout/booking import chain (Stripe et al.) — not exercised by the enquiry path.
 vi.mock('@/lib/commerce/checkout', () => ({ createCommerceCheckout: vi.fn() }))
 vi.mock('@/lib/spaces/booking', () => ({
-  createBooking: vi.fn(), holdSlotForBooking: vi.fn(), linkBookingToOrder: vi.fn(), releasePendingHold: vi.fn(),
+  createBooking: vi.fn(), holdSlotForBooking: vi.fn(), linkBookingToOrder: vi.fn(async () => true), releasePendingHold: vi.fn(),
   BOOKING_CHECKOUT_SECONDS: 1800,
   depositHandOff: (c: { url?: string; clientSecret?: string; sessionId?: string }) =>
     c.clientSecret ? { clientSecret: c.clientSecret, sessionId: c.sessionId } : c.url ? { url: c.url } : { error: 'Could not start checkout.' },
@@ -160,6 +160,12 @@ describe('bookServiceAction — the deposit is paid on the page', () => {
     expect(res).toEqual({ clientSecret: 'cs_secret', sessionId: 'cs_1' })
     expect(booking.releasePendingHold).not.toHaveBeenCalled()
     expect(booking.linkBookingToOrder).toHaveBeenCalledWith('hold-1', 'ord-1')
+
+    vi.mocked(booking.linkBookingToOrder).mockResolvedValueOnce(false)
+    const unlinked = await bookServiceAction('prod-1', '2099-01-01T10:00:00.000Z')
+    expect(unlinked.error).toMatch(/could not verify/)
+    expect(unlinked).not.toHaveProperty('clientSecret')
+    expect(booking.releasePendingHold).toHaveBeenCalledWith('hold-1')
   })
 
   it('asks for Stripe’s page when the on-page form already failed', async () => {

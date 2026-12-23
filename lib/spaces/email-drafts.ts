@@ -90,7 +90,7 @@ import type {
 
 // ── The typed `campaigns` seam (space_id/block_json are in the generated types; ADR-246 closed) ─────────────
 
-const DRAFT_COLS = 'id, subject, preheader, block_json, status, space_id, created_at'
+const DRAFT_COLS = 'id, subject, preheader, block_json, status, space_id, created_at, sending_started_at'
 
 type DraftRow = {
   id: string
@@ -100,6 +100,7 @@ type DraftRow = {
   status: string | null
   space_id: string | null
   created_at: string
+  sending_started_at?: string | null
 }
 
 function campaignsTable() {
@@ -172,6 +173,54 @@ const SENDABLE_STATUSES = ['draft', 'scheduled', 'failed']
 function sendableOrStaleFilter(nowMs: number = Date.now()): string {
   const staleBefore = new Date(nowMs - SENDING_LEASE_MS).toISOString()
   return `status.in.(${SENDABLE_STATUSES.join(',')}),and(status.eq.sending,sending_started_at.lt.${staleBefore})`
+}
+
+/** Claim a designed email for a campaign send. A sendable row is taken as before. A row left 'sending' by a
+ *  send that died (its lease is older than SENDING_LEASE_MS) can be taken again by a person pressing Send,
+ *  and then it RESUMES: whoever the ledger already holds for this email is left out, so nobody gets it
+ *  twice. An unreadable ledger sends nothing and leaves the
+ *  row exactly as stalled as it was, so the next press checks the ledger again. */
+async function claimDraftSend(
+  id: string,
+  spaceId: string,
+  row: DraftRow,
+  recipients: SpaceRecipient[],
+): Promise<{ recipients: SpaceRecipient[]; alreadySent: number } | { error: string }> {
+  const patch = { status: 'sending', sending_started_at: new Date().toISOString() }
+  const started = Date.parse(row.sending_started_at ?? '')
+  const stalled = row.status === 'sending' && Number.isFinite(started) && Date.now() - started > SENDING_LEASE_MS
+  const base = campaignsTable().update(patch).eq('id', id).eq('space_id', spaceId)
+  const claim = await settleClaim(
+    id,
+    (stalled
+      ? base.eq('status', 'sending').lt('sending_started_at', new Date(Date.now() - SENDING_LEASE_MS).toISOString())
+      : base.in('status', SENDABLE_STATUSES)
+    )
+      .select('id')
+      .maybeSingle(),
+  )
+  if (claim !== 'claimed') return { error: claimRefusal(claim) }
+  if (!stalled) return { recipients, alreadySent: 0 }
+
+  const { readLedgerRecipients } = await import('@/lib/spaces/campaigns-send-due')
+  const ledger = await readLedgerRecipients(createAdminClient(), id).catch(() => null)
+  if (!ledger) {
+    await settleClaim(
+      id,
+      campaignsTable()
+        .update({ sending_started_at: row.sending_started_at })
+        .eq('id', id)
+        .eq('space_id', spaceId)
+        .eq('status', 'sending')
+        .select('id')
+        .maybeSingle(),
+    )
+    return { error: 'We could not check who already got this email, so nothing was sent. Try again in a moment.' }
+  }
+  const rest = recipients.filter(
+    (r) => !(r.contactId && ledger.contactIds.has(r.contactId)) && !ledger.emails.has(r.email.trim().toLowerCase()),
+  )
+  return { recipients: rest, alreadySent: recipients.length - rest.length }
 }
 
 /** Settle a conditional 'sending' claim: 'claimed' when this caller got the row back, 'taken' when another
@@ -618,25 +667,18 @@ export async function sendSpaceEmailDraft(
   // LIVE-2329: CLAIM the row before a single email goes out. The status read above is not a lock: two
   // tabs, a double press, or Send now racing the scheduled-send cron all pass it. Only the caller this
   // conditional update hands the row back to sends; the other is refused.
-  const claim = await settleClaim(
-    id,
-    campaignsTable()
-      .update({ status: 'sending', sending_started_at: new Date().toISOString() })
-      .eq('id', id)
-      .eq('space_id', spaceId)
-      .in('status', SENDABLE_STATUSES)
-      .select('id')
-      .maybeSingle(),
-  )
-  if (claim !== 'claimed') return fail(claimRefusal(claim))
+  const claim = await claimDraftSend(id, spaceId, row, recipients)
+  if ('error' in claim) return fail(claim.error)
+  // The send that died had already reached everyone; only its final stamp was lost.
+  if (claim.recipients.length === 0) return stampSent(id, spaceId, claim.alreadySent)
 
   const res = await sendUnderClaim(id, spaceId, row.status ?? 'draft', () =>
-    sendViaSeam(spaceId, { campaignId: id, subject, html, recipients, mergeTags: true }),
+    sendViaSeam(spaceId, { campaignId: id, subject, html, recipients: claim.recipients, mergeTags: true }),
   )
   if (isError(res)) return res
   // SCAN-704's rule, as the plain send has it: every recipient suppressed means nothing went out.
-  if (!res.data.sent) return fail('Nobody on this list has opted in to email yet, so nothing was sent.')
-  const stamped = await stampSent(id, spaceId, res.data.sent)
+  if (!res.data.sent && !claim.alreadySent) return fail('Nobody on this list has opted in to email yet, so nothing was sent.')
+  const stamped = await stampSent(id, spaceId, res.data.sent + claim.alreadySent)
   scheduleSpaceEvent('space.campaign_sent', { spaceId, recipientCount: res.data.sent }) // LIVE-2335
   return stamped
 }
@@ -686,25 +728,17 @@ export async function sendSpaceEmailDraftToRecipients(
   const named = await withRecipientNames(spaceId, recipients)
 
   // LIVE-2329: the same claim as sendSpaceEmailDraft, so a double press sends once.
-  const claim = await settleClaim(
-    id,
-    campaignsTable()
-      .update({ status: 'sending', sending_started_at: new Date().toISOString() })
-      .eq('id', id)
-      .eq('space_id', spaceId)
-      .in('status', SENDABLE_STATUSES)
-      .select('id')
-      .maybeSingle(),
-  )
-  if (claim !== 'claimed') return fail(claimRefusal(claim))
+  const claim = await claimDraftSend(id, spaceId, row, named)
+  if ('error' in claim) return fail(claim.error)
+  if (claim.recipients.length === 0) return stampSent(id, spaceId, claim.alreadySent)
 
   const res = await sendUnderClaim(id, spaceId, row.status ?? 'draft', () =>
-    sendViaSeam(spaceId, { campaignId: id, subject, html, recipients: named, mergeTags: true }),
+    sendViaSeam(spaceId, { campaignId: id, subject, html, recipients: claim.recipients, mergeTags: true }),
   )
   if (isError(res)) return res
   // SCAN-704's rule, as the plain send has it: every recipient suppressed means nothing went out.
-  if (!res.data.sent) return fail('Nobody on this list has opted in to email yet, so nothing was sent.')
-  return stampSent(id, spaceId, res.data.sent)
+  if (!res.data.sent && !claim.alreadySent) return fail('Nobody on this list has opted in to email yet, so nothing was sent.')
+  return stampSent(id, spaceId, res.data.sent + claim.alreadySent)
 }
 
 /**

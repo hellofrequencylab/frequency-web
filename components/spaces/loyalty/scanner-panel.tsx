@@ -2,18 +2,26 @@
 
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
-import { Copy, CreditCard, Nfc, Plus, X } from 'lucide-react'
+import { Copy, CreditCard, Nfc, Plus, Power, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input, Label } from '@/components/ui/field'
 import { EmptyState } from '@/components/ui/empty-state'
 import { isError } from '@/lib/action-result'
 import { relativeTime } from '@/lib/utils'
-import { registerScanner, revokeCard, revokeScanner } from '@/lib/devices/actions'
+import { registerScanner, revokeCard, revokeScanner, switchCardBackOn } from '@/lib/devices/actions'
 import type { MemberCardSummary, ScannerDeviceSummary } from '@/lib/devices/store'
 
 // COUNTER SCANNERS, the owner panel (LIVE-1125, docs/LOYALTY.md "Counter scanners"). Register a scanner
 // (its key is shown once, here, and never again), revoke one, and revoke a member card the scanners
-// issued. Every write is an owner-gated action in lib/devices/actions.ts. No em dashes.
+// issued. A card its HOLDER switched off (their lost-card switch) can be switched back on here, by this
+// Space's team only; a card this Space revoked, or one staff replaced, stays off and has no button.
+// A team card the Space switched off with its own switch under Cards says so, comes back on there, and
+// can still be revoked here for good.
+// Every write is an owner-gated action in lib/devices/actions.ts, and a write that never answers (a
+// dropped connection) says so and leaves the button ready for another try. No em dashes.
+
+const LOST_REPLY = 'Could not confirm the change. Check your connection and try again.'
+const OFF_REASON = { paused_by_member: 'Switched off by the member', paused_by_space: 'Switched off under Cards', revoked: 'Revoked', replaced: 'Replaced by a new card' } as const
 
 export function ScannerPanel({
   spaceId,
@@ -30,6 +38,8 @@ export function ScannerPanel({
   const [copied, setCopied] = useState(false)
   const [message, setMessage] = useState<string | null>(null)
   const [pending, start] = useTransition()
+  /** The card being switched back on, so its own button shows the wait. */
+  const [switching, setSwitching] = useState<string | null>(null)
 
   function register() {
     setMessage(null)
@@ -52,9 +62,30 @@ export function ScannerPanel({
     if (!window.confirm(ask)) return
     setMessage(null)
     start(async () => {
-      const result = kind === 'device' ? await revokeScanner(spaceId, id) : await revokeCard(spaceId, id)
-      if (isError(result)) setMessage(result.error)
-      else router.refresh()
+      try {
+        const result = kind === 'device' ? await revokeScanner(spaceId, id) : await revokeCard(spaceId, id)
+        if (isError(result)) setMessage(result.error)
+        else router.refresh()
+      } catch {
+        setMessage(LOST_REPLY)
+      }
+    })
+  }
+
+  function switchOn(id: string) {
+    if (pending) return
+    setMessage(null)
+    setSwitching(id)
+    start(async () => {
+      try {
+        const result = await switchCardBackOn(spaceId, id)
+        if (isError(result)) setMessage(result.error)
+        else router.refresh()
+      } catch {
+        setMessage(LOST_REPLY)
+      } finally {
+        setSwitching(null)
+      }
     })
   }
 
@@ -165,15 +196,22 @@ export function ScannerPanel({
                       {c.memberHandle ? <span className="font-normal text-muted"> @{c.memberHandle}</span> : null}
                     </p>
                     <p className="text-meta text-muted">
-                      {c.active ? (c.lastUsedAt ? `Last tapped ${relativeTime(c.lastUsedAt)}` : 'Not tapped yet') : 'Revoked'}
+                      {c.active ? (c.lastUsedAt ? `Last tapped ${relativeTime(c.lastUsedAt)}` : 'Not tapped yet') : OFF_REASON[c.state === 'on' ? 'revoked' : c.state]}
                       {c.issuedByLabel ? ` · from ${c.issuedByLabel}` : ''}
                     </p>
                   </div>
                 </div>
-                {c.active && (
-                  <Button type="button" variant="secondary" size="sm" disabled={pending} onClick={() => revoke('card', c.id)}>
-                    <X className="h-4 w-4" aria-hidden /> Revoke
-                  </Button>
+                {(c.active || c.state === 'paused_by_member' || c.state === 'paused_by_space') && (
+                  <div className="flex shrink-0 flex-wrap justify-end gap-2">
+                    {c.state === 'paused_by_member' && (
+                      <Button type="button" variant="secondary" size="sm" disabled={pending} onClick={() => switchOn(c.id)}>
+                        <Power className="h-4 w-4" aria-hidden /> {switching === c.id ? 'Switching on…' : 'Switch back on'}
+                      </Button>
+                    )}
+                    <Button type="button" variant="secondary" size="sm" disabled={pending} onClick={() => revoke('card', c.id)}>
+                      <X className="h-4 w-4" aria-hidden /> Revoke
+                    </Button>
+                  </div>
                 )}
               </li>
             ))}

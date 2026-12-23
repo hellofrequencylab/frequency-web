@@ -14,8 +14,10 @@ import { avatarSrc, avatarFocusStyle } from '@/lib/images/avatar-focus'
 import { prepareImageForUpload } from '@/lib/library/image-shrink'
 import { safeUploadPreviewSrc } from '@/lib/safe-image-src'
 import { Textarea } from '@/components/ui/field'
+import { isStaff } from '@/lib/core/roles'
 import { Button } from '@/components/ui/button'
 import { IconButton } from '@/components/ui/icon-button'
+import { tellConnectionLost } from '@/components/studio/spark/lost-connection'
 import { useViewer } from '@/components/layout/viewer-chrome'
 
 const MAX_IMAGE_BYTES = 10 * 1024 * 1024 // 10 MB (post-prep; HEIC is converted and big photos shrink first)
@@ -43,7 +45,8 @@ export function ListingQna({
   canPost,
   canModerate,
   myProfileId,
-  isOwner,
+  isOwner: isOwnerGiven,
+  ownerHandle,
   bare = false,
 }: {
   targetKind: ListingCommentTargetKind
@@ -58,12 +61,17 @@ export function ListingQna({
   myProfileId: string | null
   /** Viewer owns this listing — changes the composer placeholder to an "answer" voice. */
   isOwner: boolean
+  /** The seller's handle, for a page cached for everyone: the viewer's own is matched here (LIVE-4841). */
+  ownerHandle?: string | null
   /** Drawn inside a section that already says "Questions" (the listing page): drop the own heading. */
   bare?: boolean
 }) {
   // An ISR listing passes canPost={false}; the viewer chrome hydrates sign-in (postListingComment is the wall).
   const viewer = useViewer()
   const allowPost = canPost || viewer.signedIn
+  const myHandle = viewer.profile?.handle || null
+  const isOwner = isOwnerGiven || (!!myHandle && myHandle === ownerHandle)
+  const mayModerate = canModerate || isOwner || isStaff(viewer.webRole)
   const [body, setBody] = useState('')
   const [imageFile, setImageFile] = useState<File | null>(null)
   const [imagePreview, setImagePreview] = useState<string | null>(null)
@@ -252,7 +260,7 @@ export function ListingQna({
         <ul className="space-y-3">
           {comments.map((c) => {
             const a = c.author
-            const canDelete = canModerate || (myProfileId != null && a?.id === myProfileId)
+            const canDelete = mayModerate || (myProfileId != null && a?.id === myProfileId) || (!!myHandle && a?.handle === myHandle)
             return (
               <li key={c.id} className="flex gap-3">
                 {a?.avatarUrl ? (
@@ -309,15 +317,25 @@ export function ListingQna({
 
 function DeleteCommentButton({ commentId, revalidatePath }: { commentId: string; revalidatePath: string }) {
   const [pending, startTransition] = useTransition()
+  const [error, setError] = useState<string | null>(null)
+  const remove = () =>
+    startTransition(async () => {
+      setError(null)
+      const res = await deleteListingComment(commentId, revalidatePath).catch(tellConnectionLost(setError))
+      if (res && 'error' in res) setError(res.error)
+    })
   return (
-    <button
-      type="button"
-      onClick={() => startTransition(() => deleteListingComment(commentId, revalidatePath))}
-      disabled={pending}
-      aria-label="Delete comment"
-      className="shrink-0 rounded-control p-1 text-subtle transition-colors hover:text-danger disabled:opacity-40"
-    >
-      <Trash2 className="h-3.5 w-3.5" />
-    </button>
+    <span className="flex shrink-0 items-center gap-1.5">
+      {error && <span role="alert" className="text-meta text-danger">{error}</span>}
+      <button
+        type="button"
+        onClick={remove}
+        disabled={pending}
+        aria-label="Delete comment"
+        className="shrink-0 rounded-control p-1 text-subtle transition-colors hover:text-danger disabled:opacity-40"
+      >
+        <Trash2 className="h-3.5 w-3.5" />
+      </button>
+    </span>
   )
 }

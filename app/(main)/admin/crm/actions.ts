@@ -7,8 +7,8 @@ import { getCallerProfile } from '@/lib/auth'
 import { authorizeAction } from '@/lib/admin/guard'
 import { loadRootSpaceId } from '@/lib/spaces/store'
 import { listSpaceTeam } from '@/lib/spaces/membership'
-import { type ActionResult, ok, fail } from '@/lib/action-result'
-import { markDealWon } from '@/lib/crm/deal-won'
+import { type ActionResult, ok, fail, isError } from '@/lib/action-result'
+import { DEAL_MOVED, moveDealFromStage } from '@/lib/crm/deal-move'
 import { createCalendarEntryForDealMeeting } from '@/lib/crm/deal-meeting'
 import { getDeal, getStages, getVeraHolder } from '@/lib/crm/pipeline'
 import { listInteractionsForPerson } from '@/lib/crm/interactions'
@@ -94,38 +94,27 @@ export async function createDeal(input: {
   return ok({ id: (data as { id: string }).id })
 }
 
-export async function moveDeal(dealId: string, stageId: string): Promise<ActionResult> {
+/** Move a deal on the Console board or deal page. `fromStageId` is the stage on screen (null for none), so
+ *  an old page never undoes a teammate's move (lib/crm/deal-move.ts, the rule a Space's board follows). */
+export async function moveDeal(dealId: string, stageId: string, fromStageId: string | null): Promise<ActionResult> {
   const me = await requireCrm()
-  const kind = await stageKind(stageId)
-  // Won goes through the one place a deal is won (SCAN-1387), the same path a payment takes, so
-  // whatever follows a won deal runs for a click too. False means it was already won (a move between
-  // two won stages), which falls through to the plain move below.
-  if (kind === 'won' && (await markDealWon(dealId, { stageId, by: me }))) {
-    revalidatePath('/admin/growth')
-    revalidatePath(`/admin/crm/pipeline/${dealId}`)
-    return ok()
-  }
-  const { error } = await db()
-    .from('crm_deals')
-    .update({
-      stage_id: stageId,
-      status: kind,
-      closed_at: kind === 'open' ? null : new Date().toISOString(),
-      updated_at: new Date().toISOString(),
-    })
-    .eq('id', dealId)
-  if (error) return fail(error.message)
+  if (!dealId || !stageId || fromStageId === undefined) return fail('Pick a deal and a stage.')
+  const moved = await moveDealFromStage(db(), { dealId, stageId, kind: await stageKind(stageId), by: me, fromStageId })
+  if (isError(moved)) return moved
   revalidatePath('/admin/growth')
+  revalidatePath('/admin/crm/pipeline')
   revalidatePath(`/admin/crm/pipeline/${dealId}`)
   return ok()
 }
 
 /** The host's Held or No-show on a creator deal (LIVE-2720): moves the stage and leaves the next to-do. */
-export async function markCreatorCall(dealId: string, outcome: 'held' | 'no_show'): Promise<ActionResult> {
+export async function markCreatorCall(dealId: string, outcome: 'held' | 'no_show', fromStageId?: string | null): Promise<ActionResult> {
   const me = await requireCrm()
   if (outcome !== 'held' && outcome !== 'no_show') return fail('Pick Held or No-show.')
   const { recordCreatorCallOutcome } = await import('@/lib/crm/creator-deal')
-  if (!(await recordCreatorCallOutcome(dealId, outcome, me))) return fail('That deal could not be updated. Try again.')
+  const recorded = await recordCreatorCallOutcome(dealId, outcome, me, new Date(), fromStageId)
+  if (recorded === 'moved') return fail(DEAL_MOVED)
+  if (!recorded) return fail('That deal could not be updated. Try again.')
   revalidatePath('/admin/crm/pipeline')
   revalidatePath(`/admin/crm/pipeline/${dealId}`)
   return ok()

@@ -1,0 +1,24 @@
+{
+    "id": "LIVE-4721",
+    "title": "A new private Journey was labeled Published in the editor",
+    "lane": "live",
+    "priority": "P2",
+    "size": "S",
+    "status": "done",
+    "source": {
+        "file": "components/journey/v2/journey-builder.tsx",
+        "ref": "App walk-through on a full local database, 2026-12-22."
+    },
+    "detail": "The label read an old review field that defaults to approved, not whether the Journey is live.",
+    "verify": {
+        "kind": "grep-present",
+        "pattern": "isPublishedVisibility\\(visibility\\)",
+        "paths": [
+            "components/journey/v2/journey-builder.tsx"
+        ],
+        "evidence": "Preview, Dec 22: Weekend Intensive draft.",
+        "checked": "2026-12-22"
+    },
+    "closed": "2026-12-22",
+    "wave": "W7"
+}

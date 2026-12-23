@@ -195,6 +195,15 @@ export function isRecordingPublic(
   return Number.isFinite(at) && at <= now.getTime()
 }
 
+/** A Recording as a browse-only member's page may carry it: what the list shows (title, kind, who
+ *  can play it) and nothing the player is meant to gate. PURE. The transcript, description and
+ *  chapters are dropped, because a page sends its props to the browser whether or not the player
+ *  goes on to open: a member who has not paid for a Recording must not receive its words. They
+ *  arrive with the player payload instead, after the playback rule has passed. */
+export function browseOnlyRecording(recording: Recording): Recording {
+  return { ...recording, description: null, transcript: null, chapters: null }
+}
+
 // ── Pure helpers: price mapping ──────────────────────────────────────────────────────────────────
 
 /** Read a raw stored jsonb price into a clean Price. A null / absent / garbage blob reads as free
@@ -224,4 +233,51 @@ export function effectiveRequiredEntitlement(
   if (attach) return attach
   const own = (recordingEntitlement ?? '').trim()
   return own || null
+}
+
+// ── Pure helpers: the playback door ──────────────────────────────────────────────────────────────
+//
+// A feed enclosure, a player and a saved episode never carry the file's storage address. They carry
+// the door (app/api/airwaves/media/[id]/[file]/route.ts), which rechecks the listener's access on
+// every request and only then redirects to a short-lived link. A withdrawn, expired or refunded
+// item therefore stops at the address people already hold.
+
+/** A Recording that needs paid or entitled access: any price other than free, or an entitlement key. PURE. */
+export function isRecordingRestricted(recording: Pick<Recording, 'price' | 'requiredEntitlement'>): boolean {
+  return recording.price.mode !== 'free' || !!(recording.requiredEntitlement ?? '').trim()
+}
+
+const MEDIA_EXTENSIONS: Record<string, string> = {
+  'audio/mpeg': 'mp3',
+  'audio/mp3': 'mp3',
+  'audio/mp4': 'm4a',
+  'audio/x-m4a': 'm4a',
+  'audio/aac': 'aac',
+  'audio/wav': 'wav',
+  'audio/ogg': 'ogg',
+  'audio/webm': 'webm',
+  'video/mp4': 'mp4',
+  'video/quicktime': 'mov',
+  'video/webm': 'webm',
+}
+
+/** The door path for one Recording. The file name is for podcast apps that read the extension; the
+ *  door ignores it and authorizes on the id alone. PURE. */
+export function mediaDoorPath(recordingId: string, mime?: string | null): string {
+  const type = (mime ?? '').toLowerCase().split(';')[0].trim()
+  const ext = MEDIA_EXTENSIONS[type] ?? (type.startsWith('video/') ? 'mp4' : 'mp3')
+  return `/api/airwaves/media/${encodeURIComponent(recordingId)}/${type.startsWith('video/') ? 'video' : 'audio'}.${ext}`
+}
+
+/** The shortest and longest life of the link the door redirects to. */
+export const MEDIA_LINK_MIN_SECONDS = 10 * 60
+export const MEDIA_LINK_MAX_SECONDS = 4 * 60 * 60
+
+/** How long the door's redirect link lives: twice the running time plus ten minutes (so a listener
+ *  can pause and seek), never under ten minutes or over four hours. Unknown length reads as the
+ *  longest. An open player loses a withdrawn item within this window; a new request loses it at once. PURE. */
+export function mediaLinkTtlSeconds(durationSeconds: number | null | undefined): number {
+  if (durationSeconds == null || !Number.isFinite(durationSeconds) || durationSeconds <= 0) return MEDIA_LINK_MAX_SECONDS
+  const wanted = Math.round(durationSeconds * 2) + MEDIA_LINK_MIN_SECONDS
+  return Math.min(MEDIA_LINK_MAX_SECONDS, Math.max(MEDIA_LINK_MIN_SECONDS, wanted))
 }

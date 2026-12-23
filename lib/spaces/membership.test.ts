@@ -28,7 +28,7 @@ const store: { rows: Record<string, Record<string, MemberRow>> } = { rows: {} }
 const eqCalls: Array<[string, unknown]> = []
 
 function builder() {
-  const filters: { space_id?: string; profile_id?: string } = {}
+  const filters: Partial<MemberRow> = {}
   let pendingUpdate: Record<string, unknown> | null = null
   const api = {
     select() {
@@ -36,8 +36,7 @@ function builder() {
     },
     eq(col: string, val: unknown) {
       eqCalls.push([col, val])
-      if (col === 'space_id') filters.space_id = val as string
-      if (col === 'profile_id') filters.profile_id = val as string
+      filters[col as keyof MemberRow] = val as string
       return api
     },
     order() {
@@ -49,7 +48,11 @@ function builder() {
     },
     async maybeSingle() {
       const tenant = store.rows[filters.space_id ?? ''] ?? {}
-      return { data: tenant[filters.profile_id ?? ''] ?? null, error: null }
+      const target = tenant[filters.profile_id ?? '']
+      if (!target || !Object.entries(filters).every(([key, value]) => target[key as keyof MemberRow] === value))
+        return { data: null, error: null }
+      if (pendingUpdate) Object.assign(target, pendingUpdate)
+      return { data: target, error: null }
     },
     // listSpaceMembers awaits the builder after .order(); an update is awaited after .eq() — both
     // resolve via the thenable. A pending update patches the targeted row in place first.
@@ -69,6 +72,7 @@ function builder() {
   return api
 }
 
+vi.mock('./team-room', () => ({ ensureSpaceTeamRoom: async () => {} }))
 vi.mock('@/lib/supabase/admin', () => ({
   createAdminClient: () => ({ from: () => builder() }),
 }))
@@ -79,8 +83,10 @@ import {
   atLeastSpaceRole,
   isSpaceRole,
   getSpaceMembership,
+  addSpaceMember,
   listSpaceMembers,
   setSpaceMemberStatus,
+  updateSpaceMemberRole,
 } from './membership'
 
 beforeEach(() => {
@@ -159,6 +165,20 @@ describe('setSpaceMemberStatus (server seam)', () => {
     expect(eqCalls).toContainEqual(['profile_id', ALICE])
   })
 
+  it('cannot activate or edit a replaced seat after the manager checked its role', async () => {
+    const row = { id: 'm1', space_id: SPACE_A, profile_id: ALICE, role: 'viewer', status: 'suspended', invited_by: null, created_at: '2026-01-01T00:00:00Z' }
+    store.rows[SPACE_A] = { [ALICE]: row }
+    const prior = await getSpaceMembership(SPACE_A, ALICE)
+    if (!prior) throw new Error('Missing test membership')
+    row.role = 'admin'
+    expect(await setSpaceMemberStatus(SPACE_A, ALICE, 'active', prior)).toBe(false)
+    expect(row.status).toBe('suspended')
+    row.role = 'viewer'
+    row.id = 'replacement'
+    expect(await updateSpaceMemberRole(SPACE_A, ALICE, 'admin', prior)).toBe(false)
+    expect(row.role).toBe('viewer')
+  })
+
   it('FAIL-CLOSED: an unknown status is rejected before any write', async () => {
     store.rows[SPACE_A] = {
       [ALICE]: { id: 'm1', space_id: SPACE_A, profile_id: ALICE, role: 'editor', status: 'active', invited_by: null, created_at: '2026-01-01T00:00:00Z' },
@@ -179,5 +199,31 @@ describe('CROSS-SPACE ISOLATION: a member of space A is not a member of space B'
     expect(await getSpaceMembership(SPACE_B, ALICE)).toBeNull()
     // And B's member list never includes A's rows.
     expect(await listSpaceMembers(SPACE_B)).toEqual([])
+  })
+})
+
+describe('invite write observes the same membership revision', () => {
+  it('rejects a suspended, replaced or removed seat and preserves a concurrent demotion', async () => {
+    const row = { id: 'seat', space_id: SPACE_A, profile_id: ALICE, role: 'editor', status: 'active', invited_by: null, created_at: '2026-01-01T00:00:00Z' }
+    store.rows[SPACE_A] = { [ALICE]: row }
+    const expected = await getSpaceMembership(SPACE_A, ALICE)
+    expect(expected).toBeTruthy()
+    const promote = () => addSpaceMember({ spaceId: SPACE_A, profileId: ALICE, expected, role: 'admin' })
+    row.status = 'suspended'
+    expect(await promote()).toBeNull()
+    expect(row.status).toBe('suspended')
+    row.status = 'active'
+    row.role = 'viewer'
+    expect(await promote()).toBeNull()
+    expect(row.role).toBe('viewer')
+    row.role = 'editor'
+    row.id = 'replacement'
+    expect(await promote()).toBeNull()
+    delete store.rows[SPACE_A][ALICE]
+    expect(await promote()).toBeNull()
+    expect(store.rows[SPACE_A]).toEqual({})
+    row.id = 'seat'
+    store.rows[SPACE_A][ALICE] = row
+    expect(await promote()).toMatchObject({ profileId: ALICE, role: 'admin' })
   })
 })

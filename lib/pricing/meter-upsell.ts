@@ -402,6 +402,41 @@ export const METER_UPSELL_SURFACES: Record<string, MeterUpsellSurface> = {
     kind: 'ladder',
     note: 'Guests are counted per personal event at RSVP; the upgrade page carries the ladder (LIVE-750).',
   },
+  space_checkin_stations: {
+    mount: 'lib/pricing/member-pricing.ts',
+    kind: 'ladder',
+    note: 'Stations are opened at the door of a live event, where a plan prompt has no place; the plan ladder carries it.',
+  },
+  space_qr_scheduled_redirects: {
+    mount: 'lib/pricing/member-pricing.ts',
+    kind: 'ladder',
+    note: 'A schedule is set in the platform QR studio by staff today, so the Space sees the number on its plan ladder.',
+  },
+  space_program_cohorts: {
+    mount: 'lib/pricing/member-pricing.ts',
+    kind: 'ladder',
+    note: 'A Run starts from a Circle page that carries no Space usage count; the plan ladder carries it.',
+  },
+  space_loyalty_campaigns: {
+    mount: 'lib/pricing/member-pricing.ts',
+    kind: 'ladder',
+    note: 'Live hunts are counted when one goes live; the plan ladder carries the number until Regulars has its own usage line.',
+  },
+  space_reward_notices: {
+    mount: 'lib/pricing/member-pricing.ts',
+    kind: 'ladder',
+    note: 'Notices are sent by a check-in, not by the owner, so there is no authoring surface; the plan ladder carries it.',
+  },
+  onesky_client_reports: {
+    mount: 'lib/pricing/member-pricing.ts',
+    kind: 'ladder',
+    note: 'A reserved add-on key with no stored count yet; the plan ladder is its only honest surface.',
+  },
+  mindmap_expanded: {
+    mount: 'lib/pricing/member-pricing.ts',
+    kind: 'ladder',
+    note: 'A reserved add-on key; the mindmap page states its own limit when a save meets it, and the plan ladder carries the row.',
+  },
   spotlight_blocks: {
     mount: 'lib/pricing/member-pricing.ts',
     kind: 'ladder',

@@ -66,6 +66,12 @@ describe('buildTaskInsert', () => {
 })
 
 describe('isOverdue', () => {
+  it('a to-do due on a day is late only after that day', () => {
+    const due = { status: 'open' as const, dueAt: '2026-12-23T12:00:00.000Z' }
+    expect(isOverdue(due, Date.parse('2026-12-23T17:00:00Z'))).toBe(false) // 9am in California
+    expect(isOverdue(due, Date.parse('2026-12-24T07:30:00Z'))).toBe(false) // 11:30pm the same day
+    expect(isOverdue(due, Date.parse('2026-12-24T09:00:00Z'))).toBe(true)
+  })
   it('is true for an open task past its due date', () => {
     expect(isOverdue({ status: 'open', dueAt: '2026-07-16T00:00:00.000Z' }, NOW)).toBe(true)
   })

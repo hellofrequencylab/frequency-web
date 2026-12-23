@@ -41,6 +41,7 @@ vi.mock('@/lib/spaces/memberships', () => ({
   listAllMembershipTiers: async () => state.tiers,
 }))
 vi.mock('@/lib/pricing/settings', () => ({
+  billingLive: async () => false,
   featureGatesLive: async () => state.gatesLive,
   getPricingValues: async () => ({ take_rate: {} }),
 }))

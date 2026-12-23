@@ -55,7 +55,7 @@ export interface FundsFlowLine {
 /** The lines of one seller, summed. `firstLine` is the index, in the lines the plan was handed, of
  *  this seller's first line, so the builder can find its own row for the seller (a product row, with
  *  the entity and currency the seam does not read) without a cast or a second lookup. */
-export interface FundsFlowGroup {
+interface FundsFlowGroup {
   key: string
   seller: FundsFlowSeller
   grossCents: number
@@ -64,7 +64,7 @@ export interface FundsFlowGroup {
 
 /** A plan names its groups in both modes (one group for a destination plan), so the builder walks
  *  the same list either way and branches on `mode` only where the money differs. */
-export type FundsFlowPlan =
+type FundsFlowPlan =
   | { mode: 'destination'; currency: string; grossCents: number; seller: FundsFlowSeller; groups: [FundsFlowGroup] }
   | { mode: 'separate'; currency: string; grossCents: number; groups: FundsFlowGroup[] }
   | { refused: FundsFlowRefusal }
@@ -82,7 +82,7 @@ export interface SellerSplit {
 
 /** Why the seam refused a cart, as a code. The seam decides; the checkout door owns the sentence a
  *  buyer reads, beside every other refusal it words (ADR-1500's currency sentence stays at the door). */
-export type FundsFlowRefusal = 'empty' | 'mixed_currency' | 'store_with_others'
+type FundsFlowRefusal = 'empty' | 'mixed_currency' | 'store_with_others'
 
 /** The identity of a seller, as the refusal at the old door keyed it: kind plus both owner ids. */
 export function sellerKey(s: FundsFlowSeller): string {

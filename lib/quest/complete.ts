@@ -29,6 +29,7 @@ import { grantJourneyBadgeOnCompletion, grantStoreItem } from '@/lib/awards/cosm
 import { QUEST } from '@/lib/gamification'
 import { celebrateInCircleFeed } from '@/lib/circles/social-fuel'
 import { grantJourneyCompletionGems } from '@/lib/journeys/grants'
+import { questRecoveryCandidates, repairUnpaidQuestClaims, settleJourneyFinishPurse, settleJourneyTrophy } from '@/lib/quest/settle'
 
 export interface CompleteJourneyResult {
   completed: boolean
@@ -133,6 +134,199 @@ async function grantZapsOnce(
   return true
 }
 
+/** The live finish purse: amount, daily cap and whether it is switched on, read from zap_config
+ *  the way awardZapsForAction reads them. No row means the default purse, switched on. */
+async function readFinishPurseConfig(
+  admin: ReturnType<typeof createAdminClient>,
+): Promise<{ active: boolean; amount: number; dailyCap: number | null }> {
+  const { data: cfg } = await admin
+    .from('zap_config')
+    .select('zaps_amount, daily_cap, is_active')
+    .eq('action_type', 'journey_finished')
+    .maybeSingle()
+  const config = cfg as { zaps_amount: number | null; daily_cap: number | null; is_active: boolean | null } | null
+  const amount = Math.floor(Number(config?.zaps_amount ?? QUEST.JOURNEY_FINISH_ZAPS))
+  return { active: config?.is_active !== false, amount: Number.isFinite(amount) ? amount : 0, dailyCap: config?.daily_cap ?? null }
+}
+
+/**
+ * The finish purse, claim and Zaps in ONE transaction when settle_journey_finish_purse is
+ * installed (round 4): a request that stops part way writes neither, so the next call pays, and
+ * two calls at once pay one. The amount and the daily cap are the live zap_config values, read
+ * the way awardZapsForAction reads them. Not installed: the claim-then-pay above, as before.
+ */
+async function payFinishPurse(
+  admin: ReturnType<typeof createAdminClient>,
+  ruleKey: string,
+  profileId: string,
+  journeyId: string,
+  season: number,
+): Promise<boolean> {
+  const config = await readFinishPurseConfig(admin)
+  if (!config.active) return false // switched off: pays nothing, claims nothing
+  {
+    const settled = await settleJourneyFinishPurse(admin, {
+      profileId,
+      journeyId,
+      season,
+      amount: config.amount,
+      dailyCap: config.dailyCap,
+      nominal: QUEST.JOURNEY_FINISH_ZAPS,
+    })
+    if (settled.status === 'ok') return settled.data.paid
+    if (settled.status === 'failed') return false
+  }
+  return grantZapsOnce(admin, ruleKey, profileId, 'journey_finished', QUEST.JOURNEY_FINISH_ZAPS, 'Journey finished')
+}
+
+/**
+ * Rank = journeys finished this season. Advance the member's current rank and bump the monotonic
+ * lifetime peak. Service-role bypasses prevent_economy_self_edit, so a plain profiles update is
+ * allowed. Safe to repeat: it only ever raises.
+ */
+async function raiseSeasonRank(
+  admin: ReturnType<typeof createAdminClient>,
+  profileId: string,
+): Promise<{ newRank: SeasonRank; currentSeason: SeasonRank; raisedSeason: SeasonRank }> {
+  const count = await journeysFinishedThisSeason(profileId)
+  const newRank = rankForCompletion(count)
+
+  const { data: profile } = await admin
+    .from('profiles')
+    .select('current_season_rank, lifetime_rank')
+    .eq('id', profileId)
+    .maybeSingle()
+  const prof = profile as { current_season_rank: SeasonRank | null; lifetime_rank: SeasonRank | null } | null
+  const currentSeason = prof?.current_season_rank ?? 'ghost'
+  const currentLifetime = prof?.lifetime_rank ?? 'ghost'
+
+  // NON-LOWERING write: the season-finished count is read non-atomically, so a
+  // concurrent completion can momentarily observe a STALE (lower) count and compute a
+  // lower rank than one already written. Only ever RAISE current_season_rank — never
+  // overwrite a higher rank with a lower one. lifetime_rank is already the monotonic
+  // peak via higherRank. Skip the write entirely when neither would change.
+  const raisedSeason = higherRank(currentSeason, newRank)
+  const raisedLifetime = higherRank(currentLifetime, newRank)
+  if (raisedSeason !== currentSeason || raisedLifetime !== currentLifetime) {
+    await admin
+      .from('profiles')
+      .update({ current_season_rank: raisedSeason, lifetime_rank: raisedLifetime })
+      .eq('id', profileId)
+  }
+  return { newRank, currentSeason, raisedSeason }
+}
+
+/**
+ * Finish the rewards of a completion that is ALREADY recorded. This is the retry and the recovery
+ * step: it never writes a completion, and every part of it is safe to repeat and safe beside a
+ * sibling request, so it finishes exactly what the first request left undone.
+ */
+async function settleRecordedCompletion(
+  admin: ReturnType<typeof createAdminClient>,
+  profileId: string,
+  journeyId: string,
+  season: number,
+): Promise<CompleteJourneyResult> {
+  const zapPurseKey = `journey.finish.zaps:${profileId}:${journeyId}:${season}`
+  const pursePaidNow = await payFinishPurse(admin, zapPurseKey, profileId, journeyId, season)
+  // The Trophy badge of a completion that stopped before it (round 4). grant_store_item_once
+  // holds each cosmetic once under a lock, so this is safe on every retry and beside a
+  // sibling request. When that function is not installed the badge is NOT repeated here:
+  // store_redemptions has no unique key, so the old read-then-insert could add a second copy.
+  await settleJourneyTrophy(admin, profileId, journeyId)
+  // A purse that was still unpaid means the call that wrote the completion row stopped before
+  // it reached its rewards. The purse is paid before the rank is settled and before the
+  // Journey's own Gems and the Certificate, so finish those here too: without this the member
+  // keeps a completion with a lower rank and no Gems until they finish another Journey. Each
+  // step is safe to repeat (the rank only rises; the Gems and the Certificate carry their own
+  // one-time claim), so a sibling request still in flight cannot be paid twice.
+  // The result reports what THIS call paid, so the request that lands a reward can say so.
+  if (pursePaidNow) {
+    await raiseSeasonRank(admin, profileId)
+    const gems = await grantJourneyCompletionGems(profileId, journeyId)
+    const certificate = await grantCertificate(admin, profileId, season)
+    return { completed: false, alreadyDone: true, zaps: QUEST.JOURNEY_FINISH_ZAPS, gems, certificate }
+  }
+  return { completed: false, alreadyDone: true }
+}
+
+/**
+ * The recovery pass for one member: settle every completion they have recorded this season, then
+ * pay anything they claimed and were never paid. A completion whose request stopped before its
+ * purse or its Trophy is finished here, once. A claim the old write order left with no ledger row
+ * behind it (Journey finish purse or Expression purse) is paid here, once, when
+ * repair_unpaid_quest_claims is installed; without it such a claim still reads as paid.
+ * Returns how many rewards were paid on this pass. Never throws. Scheduled through
+ * lib/quest/recovery.ts; a later practice log reaches the settle step through tryCompleteJourney.
+ */
+export async function recoverJourneyRewards(profileId: string): Promise<number> {
+  try {
+    const season = (await getCurrentSeason())?.season_number
+    if (season == null) return 0
+    const admin = createAdminClient()
+    const { data } = await admin.from('journey_completions').select('journey_id').eq('profile_id', profileId).eq('season', season)
+    let repaired = 0
+    for (const row of (data ?? []) as { journey_id: string }[]) {
+      const res = await settleRecordedCompletion(admin, profileId, row.journey_id, season)
+      if (res.zaps) repaired += 1
+    }
+    const purse = await readFinishPurseConfig(admin)
+    const unpaid = await repairUnpaidQuestClaims(admin, {
+      profileId,
+      finishAmount: purse.active ? purse.amount : 0,
+      dailyCap: purse.dailyCap,
+    })
+    if (unpaid.status === 'ok') repaired += unpaid.data.finish + unpaid.data.expression_zaps + unpaid.data.expression_gems
+    return repaired
+  } catch (err) {
+    console.error('[recoverJourneyRewards]', err instanceof Error ? err.message : err)
+    return 0
+  }
+}
+
+/** A completion or claim younger than this may belong to a request that is still paying. */
+const RECOVERY_WAIT_MINUTES = 10
+
+/**
+ * Who the scheduled recovery pass should settle (lib/quest/recovery.ts), at most `limit` members.
+ * Reads only. `function`: quest_reward_recovery_candidates answered (migration 20270402110300).
+ * `scan`: that function is not installed, so this season's newest completions with no finish
+ * purse claim after the wait are used instead. `none`: no season, or the function failed, or the
+ * read threw; the caller does nothing and the next run asks again.
+ */
+export async function listRewardRecoveryMembers(
+  limit: number,
+  nowMs: number = Date.now(),
+): Promise<{ source: 'function' | 'scan' | 'none'; members: string[] }> {
+  try {
+    const season = (await getCurrentSeason())?.season_number
+    if (season == null) return { source: 'none', members: [] }
+    const admin = createAdminClient()
+    const asked = await questRecoveryCandidates(admin, season, limit)
+    if (asked.status === 'failed') return { source: 'none', members: [] }
+    if (asked.status === 'ok') return { source: 'function', members: asked.data }
+
+    const before = new Date(nowMs - RECOVERY_WAIT_MINUTES * 60_000).toISOString()
+    const { data } = await admin
+      .from('journey_completions')
+      .select('profile_id, journey_id')
+      .eq('season', season)
+      .lte('completed_at', before)
+      .order('completed_at', { ascending: false })
+      .limit(limit * 4)
+    const rows = (data ?? []) as { profile_id: string; journey_id: string }[]
+    if (rows.length === 0) return { source: 'scan', members: [] }
+    const keyOf = (r: { profile_id: string; journey_id: string }) => `journey.finish.zaps:${r.profile_id}:${r.journey_id}:${season}`
+    const { data: claims, error } = await admin.from('reward_grants').select('rule_key').in('rule_key', rows.map(keyOf))
+    if (error) return { source: 'scan', members: [] } // cannot tell who is claimed: look at nobody this run
+    const claimed = new Set(((claims ?? []) as { rule_key: string }[]).map((c) => c.rule_key))
+    return { source: 'scan', members: [...new Set(rows.filter((r) => !claimed.has(keyOf(r))).map((r) => r.profile_id))].slice(0, limit) }
+  } catch (err) {
+    console.error('[listRewardRecoveryMembers]', err instanceof Error ? err.message : err)
+    return { source: 'none', members: [] }
+  }
+}
+
 /**
  * Try to complete a Journey for a member. Re-checks eligibility, writes the
  * journey_completions row exactly once, advances rank, and pays the Zap purse +
@@ -209,43 +403,16 @@ export async function tryCompleteJourney(
     // re-attempt it here: it re-pays a claimed-but-unlanded purse and is a cheap unique-conflict
     // no-op once already paid. The OTHER finish rewards stay gated on the fresh insert below.
     if (!inserted || inserted.length === 0) {
-      await grantZapsOnce(admin, zapPurseKey, profileId, 'journey_finished', QUEST.JOURNEY_FINISH_ZAPS, 'Journey finished')
-      return { completed: false, alreadyDone: true }
+      return settleRecordedCompletion(admin, profileId, journeyId, season)
     }
 
-    // Rank = journeys finished this season (now includes this one). Advance the
-    // member's current rank and bump the monotonic lifetime peak. Service-role
-    // bypasses prevent_economy_self_edit, so a plain profiles update is allowed.
-    const count = await journeysFinishedThisSeason(profileId)
-    const newRank = rankForCompletion(count)
-
-    const { data: profile } = await admin
-      .from('profiles')
-      .select('current_season_rank, lifetime_rank')
-      .eq('id', profileId)
-      .maybeSingle()
-    const prof = profile as { current_season_rank: SeasonRank | null; lifetime_rank: SeasonRank | null } | null
-    const currentSeason = prof?.current_season_rank ?? 'ghost'
-    const currentLifetime = prof?.lifetime_rank ?? 'ghost'
-
-    // NON-LOWERING write: the season-finished count is read non-atomically, so a
-    // concurrent completion can momentarily observe a STALE (lower) count and compute a
-    // lower rank than one already written. Only ever RAISE current_season_rank — never
-    // overwrite a higher rank with a lower one. lifetime_rank is already the monotonic
-    // peak via higherRank. Skip the write entirely when neither would change.
-    const raisedSeason = higherRank(currentSeason, newRank)
-    const raisedLifetime = higherRank(currentLifetime, newRank)
-    if (raisedSeason !== currentSeason || raisedLifetime !== currentLifetime) {
-      await admin
-        .from('profiles')
-        .update({ current_season_rank: raisedSeason, lifetime_rank: raisedLifetime })
-        .eq('id', profileId)
-    }
+    // Rank = journeys finished this season (now includes this one).
+    const { newRank, currentSeason, raisedSeason } = await raiseSeasonRank(admin, profileId)
 
     // +75 Zaps (the finish purse). Claim-then-pay through reward_grants (C5) so the purse
     // survives a redelivery/crash between the completion row and the award. Reads the live
     // amount from zap_config; the grant row records the canonical purse for the Vault log.
-    await grantZapsOnce(admin, zapPurseKey, profileId, 'journey_finished', QUEST.JOURNEY_FINISH_ZAPS, 'Journey finished')
+    await payFinishPurse(admin, zapPurseKey, profileId, journeyId, season)
 
     // The Journey's own completion Gems (LIVE-2367): the number its author set and its card
     // promises, paid once per member per Journey (its own reward_grants claim, so a re-take in a
@@ -255,7 +422,9 @@ export async function tryCompleteJourney(
     // The Trophy cosmetic: finishing a Journey mints its Pillar (Mind/Body/Spirit) badge
     // (REWARDS-ECONOMY.md §7), and the Full Spectrum banner once all four are held.
     // Idempotent + best-effort — granted directly here so the Trophy lands with the finish.
-    await grantJourneyBadgeOnCompletion(profileId, journeyId).catch(() => false)
+    // Through the locked grant when it is installed, so this and a recovering retry hold one.
+    const trophy = await settleJourneyTrophy(admin, profileId, journeyId)
+    if (trophy.status === 'missing') await grantJourneyBadgeOnCompletion(profileId, journeyId).catch(() => false)
 
     // The Certificate (season capstone): finishing the THIRD Journey this season = Master. Granted
     // race-proof by the claim_season_certificate RPC (migration 20260826000000, BUG-8): it counts the

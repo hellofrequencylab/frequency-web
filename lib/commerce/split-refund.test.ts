@@ -144,6 +144,7 @@ vi.mock('@/lib/supabase/admin', () => ({
           return b
         },
         eq: (k: string, v: unknown) => where((r) => r[k] === v),
+        neq: (k: string, v: unknown) => where((r) => r[k] !== v),
         in: (k: string, v: unknown[]) => where((r) => v.includes(r[k])),
         is: (k: string, v: unknown) => where((r) => (r[k] ?? null) === v),
         lt: (k: string, v: number | string) => where((r) => (r[k] as number | string) < v),
@@ -868,4 +869,111 @@ describe('a destination-flow order is untouched', () => {
     expect(await reverseSplitRefundForPaymentIntent('pi_ticket', 500)).toBeNull()
     expect(await reverseSplitRefundForPaymentIntent(null, 500)).toBeNull()
   })
+})
+
+describe('the two Spaces reconcile the same refund as the transfer provider', () => {
+  it('keeps one cent with one seller across redelivery, a changed row order and a full top-up', async () => {
+    const { spaceEarningsSummary } = await import('./orders')
+    const split = SPLIT.map(s => ({ ...s, owner_profile_id: 'operator', gross_cents: 1500, platform_fee_cents: 75, processing_fee_cents: 25 }))
+    const order = seedOrder({ metadata: { split } })
+    await settleSplitOrderTransfers('o-split')
+    refundInPart(order)
+    order.metadata = { split, refund: { kind: 'partial', refunded_cents: 3 } }
+    await reverseSplitTransfers('o-split', 3)
+    const paidBack = stripeState.reversals.map(row => ({ ...row }))
+    expect(paidBack).toHaveLength(1)
+    db.rows('commerce_order_transfers').reverse()
+    stripeState.byKey.clear()
+    await reverseSplitRefundForPaymentIntent('pi_1', 3)
+    expect(stripeState.reversals).toEqual(paidBack)
+    const statements = await Promise.all(split.map(s => spaceEarningsSummary(s.owner_space_id)))
+    expect(statements.map(s => s.refundedCents)).toEqual([2, 1])
+    for (const [index, account] of ['acct_a', 'acct_b'].entries()) {
+      const statement = statements[index]
+      expect(statement.netCents).toBe(1400 - reversedAt(account))
+      expect(statement.grossCents).toBe(statement.netCents + statement.feeCents + (statement.cardFeeCents ?? 0))
+    }
+    refundInFull(order)
+    await reverseSplitTransfers('o-split', 3000)
+    await reverseSplitRefundForPaymentIntent('pi_1', 3000)
+    for (const s of split) {
+      expect(reversedAt(s.stripe_account_id)).toBe(1400)
+      expect(await spaceEarningsSummary(s.owner_space_id)).toMatchObject({ netCents: 0, refundedCents: 1500 })
+    }
+  })
+
+  it('preserves a previously committed tied cent when checkout order would now prefer the other seller', async () => {
+    const split = SPLIT.map(s => ({ ...s, gross_cents: 1500, platform_fee_cents: 75 }))
+    const order = seedOrder({ metadata: { split } })
+    await settleSplitOrderTransfers('o-split')
+    refundInPart(order)
+    order.metadata = { split, refund: { kind: 'partial', refunded_cents: 3 } }
+    bySpace('sp-b').refund_reversal_cents = 1
+    await reverseSplitRefundForPaymentIntent('pi_1', 3)
+    expect(reversedAt('acct_b')).toBe(1)
+    expect(reversedAt('acct_a')).toBe(0)
+    const { spaceEarningsSummary } = await import('./orders')
+    expect(await spaceEarningsSummary('sp-a')).toMatchObject({ netCents: 1425, refundedCents: 1 })
+    expect(await spaceEarningsSummary('sp-b')).toMatchObject({ netCents: 1424, refundedCents: 2 })
+  })
+
+  it('reconciles remaining fees with the exact cents the seller owes even during a failed reversal', async () => {
+    const { spaceEarningsSummary } = await import('./orders')
+    const order = seedOrder()
+    await settleSplitOrderTransfers('o-split')
+    refundInPart(order)
+    order.metadata = { split: SPLIT, refund: { kind: 'partial', refunded_cents: 1000 } }
+    stripeState.plan.failReversalFor.add('acct_b')
+    await reverseSplitTransfers('o-split', 1000)
+    expect(reversedAt('acct_b')).toBe(0)
+    expect(bySpace('sp-b').reversal_owed_cents).toBe(633)
+    const a = await spaceEarningsSummary('sp-a')
+    const b = await spaceEarningsSummary('sp-b')
+    expect([a.netCents, b.netCents]).toEqual([634, 1267])
+    expect(a.refundedCents + b.refundedCents).toBe(1000)
+    stripeState.plan.failReversalFor.clear()
+    later()
+    await reconcile()
+    expect(reversedAt('acct_a') + reversedAt('acct_b')).toBe(949)
+    expect((await spaceEarningsSummary('sp-b')).netCents).toBe(1900 - reversedAt('acct_b'))
+  })
+})
+
+it('does not reverse five cents for a four-cent refund after a three-cent refund on three sellers', async () => {
+  const { spaceEarningsSummary } = await import('./orders')
+  const split = ['a', 'b', 'c'].map((k, i) => ({
+    ...SPLIT[0],
+    owner_space_id: 'sp-' + k,
+    stripe_account_id: 'acct_' + k,
+    gross_cents: i === 0 ? 600 : 1800,
+    platform_fee_cents: 0,
+  }))
+  const order = seedOrder({ metadata: { split }, amount_cents: 4200, platform_fee_cents: 0 })
+  await settleSplitOrderTransfers('o-split')
+  refundInPart(order)
+  for (const amount of [3, 4, 4, 5, 6, 2001, 4199]) {
+    order.metadata = { split, refund: { kind: 'partial', refunded_cents: amount } }
+    await reverseSplitTransfers('o-split', amount)
+    const statements = await Promise.all(split.map((s) => spaceEarningsSummary(s.owner_space_id)))
+    expect(split.reduce((n, s) => n + reversedAt(s.stripe_account_id), 0)).toBe(amount)
+    expect(statements.map((s) => s.refundedCents)).toEqual(split.map((s) => reversedAt(s.stripe_account_id)))
+  }
+})
+
+it('honors earlier awards in five-way refunds when reserved cents exceed the new remainder', () => {
+  const splits = [100, 100, 100, 900, 900].map((grossCents, i) => ({
+    key: String(i),
+    grossCents,
+    transferCents: grossCents,
+    priorTargetCents: 0,
+  }))
+  for (let amount = 1; amount <= 2100; amount++) {
+    const parts = proportionRefund(amount, splits)
+    if (parts.reduce((n, p) => n + p.refundCents, 0) !== amount) throw Error('Refund mismatch at ' + amount)
+    parts.forEach((part, i) => {
+      if (part.reversalCents < splits[i].priorTargetCents) throw Error('Falling target at ' + amount)
+      splits[i].priorTargetCents = part.reversalCents
+    })
+  }
+  expect(splits.map((s) => s.priorTargetCents)).toEqual([100, 100, 100, 900, 900])
 })

@@ -142,7 +142,7 @@ export function StyleEditor({
               {value.eyeColor && (
                 <input
                   type="color"
-                  aria-label="Eye colour"
+                  aria-label="Eye color"
                   value={value.eyeColor}
                   onChange={(e) => set('eyeColor', e.target.value)}
                   className="h-5 w-6 rounded-control border border-border bg-transparent p-0"

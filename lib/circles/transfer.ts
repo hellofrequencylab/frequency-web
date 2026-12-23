@@ -3,6 +3,8 @@ import { isPlatformStaff } from '@/lib/auth'
 import { getSpaceById, loadRootSpaceId } from '@/lib/spaces/store'
 import { getSpaceCapabilities } from '@/lib/spaces/entitlements'
 import { tierLinksForCircle } from '@/lib/spaces/tier-circle'
+import { checkSpaceCircleMeter } from '@/lib/spaces/counted-meters'
+import { attachCircleWithinCap, spaceCircleCap, spaceCirclesFullMessage } from './capacity'
 
 // CIRCLE OWNERSHIP TRANSFER (ADR-843): move a Circle between Spaces, or out of a Space to a
 // person. A Circle's ownership is two fields, and a transfer is a coherent move of both:
@@ -129,7 +131,7 @@ export async function transferCircle(
     const admin = createAdminClient()
     const { data: circle } = await admin
       .from('circles')
-      .select('id, slug, host_id, space_id')
+      .select('id, slug, host_id, space_id, status')
       .eq('id', circleId)
       .maybeSingle()
     if (!circle) return { ok: false, reason: 'Circle not found.', slug: null }
@@ -193,10 +195,39 @@ export async function transferCircle(
         ? { space_id: target.spaceId }
         : { space_id: root, host_id: target.profileId }
 
-    const { error } = await admin.from('circles').update(patch).eq('id', circleId)
-    if (error) {
-      console.error('[circle-transfer] write failed', { code: error.code, circleId, target })
-      return { ok: false, reason: 'Could not move that circle. Please try again.', slug: circle.slug }
+    // A Circle moved INTO a Space counts against that Space's Circles (space_circles), the same
+    // as one created there. When a cap applies, the count and the move are one locked call that
+    // takes the lock a create takes for that Space (lib/circles/capacity.ts, 20270402040500), so a
+    // transfer and a create cannot both take the last place. A move to a person is not counted.
+    const GENERIC = 'Could not move that circle. Please try again.'
+    let moved = false
+    if (target.kind === 'space') {
+      const cap = await spaceCircleCap(target.spaceId)
+      if (cap !== null) {
+        const locked = await attachCircleWithinCap(admin, {
+          circleId, spaceId: target.spaceId, fromSpaceId: circle.space_id ?? null, cap,
+        })
+        if (locked.status === 'over_cap') {
+          return { ok: false, reason: await spaceCirclesFullMessage(target.spaceId), slug: circle.slug }
+        }
+        if (locked.status === 'attached' || locked.status === 'replayed') moved = true
+        else if (locked.status === 'not_installed') {
+          // Not applied yet: the count this request can take itself, then the earlier write. An
+          // archived Circle is not counted by the meter, so it is not asked.
+          const counted = ['draft', 'forming', 'active'].includes(String((circle as { status?: string | null }).status ?? ''))
+          const meter = counted ? await checkSpaceCircleMeter(target.spaceId) : { ok: true as const }
+          if (!meter.ok) return { ok: false, reason: meter.error, slug: circle.slug }
+        } else {
+          return { ok: false, reason: GENERIC, slug: circle.slug }
+        }
+      }
+    }
+    if (!moved) {
+      const { error } = await admin.from('circles').update(patch).eq('id', circleId)
+      if (error) {
+        console.error('[circle-transfer] write failed', { code: error.code, circleId, target })
+        return { ok: false, reason: GENERIC, slug: circle.slug }
+      }
     }
 
     // The circle's EVENTS travel with it (ADR-857): every circle-scoped event carries

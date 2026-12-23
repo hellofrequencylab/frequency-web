@@ -49,7 +49,15 @@ vi.mock('@/lib/billing/tickets', () => ({
     if (t?.status === 'succeeded' && (c.amount_refunded ?? 0) >= (c.amount ?? 0)) Object.assign(t, { status: 'refunded', refunded_at: '2026-11-16T00:00:00Z' })
   },
   abandonTicketFromSession: async () => {},
+  // A chargeback (lib/billing/sale-disputes.ts): a lost one is recorded through the refund record.
+  writeSaleDispute: async (d: { paymentIntentId: string; outcome: string }) =>
+    one('event_tickets', 'stripe_payment_intent_id', d.paymentIntentId) ? d.outcome : 'none',
+  recordTicketRefund: async (pi: string | null) => {
+    const t = one('event_tickets', 'stripe_payment_intent_id', pi)
+    if (t?.status === 'succeeded') Object.assign(t, { status: 'refunded', refunded_at: '2026-11-16T00:00:00Z' })
+  },
 }))
+vi.mock('@/lib/billing/space-donation-checkout', async (orig) => ({ ...(await orig<object>()), recordLostSpaceDonation: async () => {} }))
 // The canonical store path: pending -> paid, paid -> refunded on a full refund or a lost dispute.
 vi.mock('@/lib/commerce/checkout', () => ({
   recordCommerceOrderFromSession: async (s: Session) => {
@@ -65,6 +73,8 @@ vi.mock('@/lib/commerce/checkout', () => ({
     if (o?.status === 'paid' && d.status === 'lost') o.status = 'refunded'
   },
   abandonCommerceOrderFromSession: async () => {},
+  // The seller's share of a lost ticket (LIVE-4674) is proven in lib/commerce; this matrix is about benefits.
+  takeBackLostSale: async () => {},
 }))
 
 import { POST } from '@/app/api/webhooks/stripe/route'

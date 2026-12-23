@@ -1,5 +1,6 @@
 'use client'
 
+import { LocalTime } from '@/components/ui/local-time'
 import { DataTable, type ColumnDef } from '@/components/admin/data-table'
 import { StatusChip, type StatusTone } from '@/components/admin/status'
 
@@ -48,9 +49,25 @@ const KIND_TONE: Record<string, StatusTone> = {
 const kind = (a: string) => a.split('.')[0]
 const kindTone = (a: string): StatusTone => KIND_TONE[kind(a)] ?? 'neutral'
 
-function detailText(detail: Record<string, unknown>): string {
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+/** A logged value in words: a list by its items, an id by its first eight characters. */
+function valueText(v: unknown): string {
+  if (v === null || v === undefined || v === '') return 'none'
+  if (typeof v === 'boolean') return v ? 'yes' : 'no'
+  if (Array.isArray(v)) return v.length ? v.map(valueText).join(', ') : 'none'
+  if (typeof v === 'object')
+    return Object.entries(v).map(([k, x]) => `${keyText(k)} ${valueText(x)}`).join(', ') || 'none'
+  const s = String(v)
+  return UUID.test(s) ? s.slice(0, 8) : s
+}
+
+/** `profileId` and `profile_id` → `profile id`. */
+const keyText = (k: string) => k.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/_/g, ' ').toLowerCase()
+
+export function detailText(detail: Record<string, unknown>): string {
   return Object.entries(detail)
-    .map(([k, v]) => `${k}: ${typeof v === 'object' ? JSON.stringify(v) : String(v)}`)
+    .map(([k, v]) => `${keyText(k)}: ${valueText(v)}`)
     .join(' · ')
 }
 
@@ -97,7 +114,7 @@ export function AuditTable({ rows }: { rows: AuditRowData[] }) {
       header: 'When',
       type: 'date',
       align: 'right',
-      render: (r) => <span className="text-subtle">{new Date(r.createdAt).toLocaleString()}</span>,
+      render: (r) => <span className="text-subtle"><LocalTime iso={r.createdAt} /></span>,
     },
   ]
 

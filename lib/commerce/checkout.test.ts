@@ -52,9 +52,10 @@ const stripeFake = vi.hoisted(() => ({
     sessions: {
       create: vi.fn(),
       expire: vi.fn(),
+      retrieve: vi.fn(),
     },
   },
-  refunds: { create: vi.fn() },
+  refunds: { create: vi.fn(), list: vi.fn() },
 }))
 
 const ledger = vi.hoisted(() => ({ recordFinancialTransaction: vi.fn(async (_row: Record<string, unknown>) => {}) }))
@@ -154,8 +155,11 @@ vi.mock('./cart-store', () => cartStore)
 import {
   createCommerceCheckout,
   recordCommerceOrderFromSession,
+  recordCommerceOrderFromSessionId,
   abandonCommerceOrderFromSession,
+  closePendingBookingCheckout,
   refundCommerceOrder,
+  runOrderRefund,
   recordCommerceRefund,
   recordCommerceRefundFromCharge,
 } from './checkout'
@@ -173,6 +177,12 @@ const PRODUCT = {
   status: 'active',
 }
 
+// Supply just the provider fields consumed by the offline deposit scenarios.
+function depositSession(fields: Pick<Stripe.Checkout.Session, 'id' | 'payment_status' | 'metadata'> &
+  Partial<Stripe.Checkout.Session>): Stripe.Checkout.Session {
+  return fields as Stripe.Checkout.Session
+}
+
 function firstCall(pred: (c: Call) => boolean): Call | undefined {
   return state.calls.find(pred)
 }
@@ -186,7 +196,11 @@ beforeEach(() => {
   tierGate.checkJourneyTier.mockResolvedValue({ ok: true })
   stripeFake.checkout.sessions.create.mockImplementation(async () => ({ id: 'cs_1', url: 'https://stripe.test/cs_1' }))
   stripeFake.checkout.sessions.expire.mockImplementation(async () => ({}))
-  stripeFake.refunds.create.mockImplementation(async () => ({ id: 're_1' }))
+  stripeFake.refunds.list.mockResolvedValue({ data: [], has_more: false })
+  stripeFake.refunds.create.mockImplementation(async (args) => ({
+    id: 're_1', amount: args.amount ?? (args.payment_intent === 'pi_split' ? 3000 : args.payment_intent === 'pi_dest' ? 2000 : 1000),
+    payment_intent: args.payment_intent, status: 'succeeded',
+  }))
   vi.spyOn(console, 'error').mockImplementation(() => {})
 })
 
@@ -301,8 +315,12 @@ const REFUND_ROW = {
 }
 
 describe('refundCommerceOrder — a policy PARTIAL refund is recorded as partial (L6-08)', () => {
-  function bookingHandler(opts: { stampRows?: unknown[]; refundedAt?: string | null } = {}) {
+  function bookingHandler(opts: { feePct?: number; stampRows?: unknown[]; refundedAt?: string | null } = {}) {
     state.setHandler((c) => {
+      if (c.table === 'notification_queue' && c.op === 'select') {
+        const queued = state.calls.find(call => call.table === 'notification_queue' && call.op === 'insert')
+        return { data: { status: 'processing', ...(queued?.payload as object) } }
+      }
       if (c.table === 'commerce_orders' && c.op === 'select' && hasFilter(c, 'eq', 'id', 'o1')) {
         return { data: { ...PAID_ORDER, ...REFUND_ROW, refunded_at: opts.refundedAt ?? null } }
       }
@@ -314,12 +332,72 @@ describe('refundCommerceOrder — a policy PARTIAL refund is recorded as partial
         return { data: { starts_at: new Date(Date.now() + 3_600_000).toISOString(), product_id: 'svc-1' } }
       }
       if (c.table === 'commerce_products') {
-        return { data: { product_kind: 'service', metadata: { service: { noShowFeePct: 50, cancellationWindowHours: 24 } } } }
+        return { data: { product_kind: 'service', metadata: { service: { noShowFeePct: opts.feePct ?? 50, cancellationWindowHours: 24 } } } }
       }
       if (c.table === 'commerce_orders' && c.op === 'update') return { data: opts.stampRows ?? [{ id: 'o1' }] }
       return {}
     })
   }
+
+  it('does not attempt a zero-value refund under a 100 percent late fee', async () => {
+    bookingHandler({ feePct: 100 })
+    expect(await refundCommerceOrder('o1')).toEqual({ ok: true })
+    expect(stripeFake.refunds.create).not.toHaveBeenCalled()
+    expect(ledger.recordFinancialTransaction).not.toHaveBeenCalled()
+  })
+
+  it('sends back the part a seller chose, not the policy amount, and leaves the booking standing (LIVE-4730)', async () => {
+    bookingHandler()
+    stripeFake.refunds.create.mockResolvedValueOnce({ amount: 200, status: 'succeeded', payment_intent: 'pi_1' } as never)
+    expect(await refundCommerceOrder('o1', { part: { amountCents: 200, remainingCents: 1000 } })).toEqual({ ok: true })
+    expect(stripeFake.refunds.create).toHaveBeenCalledWith(expect.objectContaining({ amount: 200 }), expect.anything())
+    const stamp = state.calls.find((c) => c.table === 'commerce_orders' && c.op === 'update')
+    expect(stamp?.payload).toMatchObject({ metadata: { refund: { kind: 'partial', refunded_cents: 200, release_booking: false } } })
+  })
+
+  it.each([
+    { amountCents: 0, remainingCents: 1000 },
+    { amountCents: 1001, remainingCents: 1000 },
+    { amountCents: 1.5, remainingCents: 1000 },
+    { amountCents: Number.NaN, remainingCents: 1000 },
+    { amountCents: 200, remainingCents: 800 },
+  ])('refuses a part that is not on this order, or was chosen on a stale page: %o', async (part) => {
+    bookingHandler()
+    expect(await refundCommerceOrder('o1', { part })).toHaveProperty('error')
+    expect(stripeFake.refunds.create).not.toHaveBeenCalled()
+  })
+
+  it('reuses the refund key after losing the response to a partial refund', async () => {
+    bookingHandler()
+    stripeFake.refunds.create.mockRejectedValueOnce(new Error('lost response'))
+    expect(await refundCommerceOrder('o1')).toHaveProperty('error')
+    expect(await refundCommerceOrder('o1')).toEqual({ ok: true })
+    expect(stripeFake.refunds.create.mock.calls.map(args => args[1]?.idempotencyKey)).toEqual([
+      'commerce-refund:o1:0:500', 'commerce-refund:o1:0:500',
+    ])
+  })
+
+  it('replays the queued policy amount after a lost response, without requesting more money', async () => {
+    bookingHandler()
+    stripeFake.refunds.create.mockRejectedValueOnce(Error('lost response'))
+    expect(await refundCommerceOrder('o1')).toHaveProperty('error')
+    const queued = state.calls.find(c => c.table === 'notification_queue' && c.op === 'insert')
+    const job = queued?.payload as { payload: Record<string, unknown> }
+    expect(job).toMatchObject({ kind: 'commerce_order_refund', payload: { target: 500, prior: 0, orderId: 'o1' } })
+    stripeFake.refunds.list.mockResolvedValueOnce({ data: [{ payment_intent: 'pi_1', amount: 500, status: 'succeeded' }], has_more: false })
+    await runOrderRefund(job.payload)
+    expect(stripeFake.refunds.create).toHaveBeenCalledTimes(1)
+    expect(ledger.recordFinancialTransaction).toHaveBeenCalledWith(expect.objectContaining({ amountCents: -500 }))
+    await expect(runOrderRefund({ ...job.payload, space: 'different' })).rejects.toThrow(/review/)
+  })
+
+  it('keeps unconfirmed processor results out of the refund ledger', async () => {
+    bookingHandler()
+    stripeFake.refunds.create.mockResolvedValueOnce({ payment_intent: 'pi_1', amount: 500, status: 'pending' })
+    expect(await refundCommerceOrder('o1')).toHaveProperty('error')
+    expect(ledger.recordFinancialTransaction).not.toHaveBeenCalled()
+    expect(booking.cancelBookingByOrder).not.toHaveBeenCalled()
+  })
 
   it('sends the partial amount to Stripe, keeps the status, stamps refunded_at once, reverses only the refunded share', async () => {
     bookingHandler()
@@ -348,7 +426,7 @@ describe('refundCommerceOrder — a policy PARTIAL refund is recorded as partial
       idempotencyKey: 'commerce_order-refund:o1:partial:500',
     })
     // The policy cancel releases the slot.
-    expect(booking.cancelBookingByOrder).toHaveBeenCalledWith('o1')
+    expect(booking.cancelBookingByOrder).toHaveBeenCalledWith('o1', { strict: true })
   })
 
   it('a second call on the partially refunded order is a no-op (refunded_at is the guard), never a second Stripe refund', async () => {
@@ -362,6 +440,7 @@ describe('refundCommerceOrder — a policy PARTIAL refund is recorded as partial
   // SCAN-714: a partial on record is money still owed, not a finished refund. A dispute approved after
   // a $5 goodwill partial used to close as "Approved and refunded" with no Stripe call.
   it('a full refund AFTER a recorded partial sends the remainder to Stripe and completes the refund', async () => {
+    stripeFake.refunds.list.mockResolvedValueOnce({ data: [{ payment_intent: 'pi_1', amount: 500, status: 'succeeded' }], has_more: false })
     const partial = { kind: 'partial', refunded_cents: 500, retained_cents: 500, revenue_reversed_cents: 500, recorded_at: '2026-09-05T00:00:00.000Z' }
     state.setHandler((c) => {
       if (c.table === 'commerce_orders' && c.op === 'select' && hasFilter(c, 'eq', 'id', 'o1')) {
@@ -396,6 +475,32 @@ describe('refundCommerceOrder — a policy PARTIAL refund is recorded as partial
     // ...and with zero rows stamped, no ledger row and no booking release.
     expect(ledger.recordFinancialTransaction).not.toHaveBeenCalled()
     expect(booking.cancelBookingByOrder).not.toHaveBeenCalled()
+  })
+
+  it('re-reads a racing stock marker and retries a failed partial ledger entry with the same key', async () => {
+    let metadata: Record<string, unknown> = {}
+    let writes = 0
+    state.setHandler(c => {
+      if (c.table !== 'commerce_orders') return {}
+      if (c.op === 'select') return { data: { ...PAID_ORDER, ...REFUND_ROW, metadata } }
+      if (++writes === 1) {
+        expect(hasFilter(c, 'is', 'metadata->>inventory_decremented', null)).toBe(true)
+        metadata = { inventory_decremented: true }
+        return { data: [] }
+      }
+      expect(hasFilter(c, 'eq', 'metadata->>inventory_decremented', 'true')).toBe(true)
+      metadata = (c.payload as { metadata: Record<string, unknown> }).metadata
+      return { data: [{ id: 'o1' }] }
+    })
+    ledger.recordFinancialTransaction.mockRejectedValueOnce(new Error('ledger outage'))
+    await expect(recordCommerceRefund('pi_1', { refundedCents: 500 })).rejects.toThrow('ledger outage')
+    await recordCommerceRefund('pi_1', { refundedCents: 500 })
+    expect(metadata).toMatchObject({ inventory_decremented: true, refund: { refunded_cents: 500 } })
+    expect(writes).toBe(2)
+    expect(ledger.recordFinancialTransaction.mock.calls.map(([row]) => row.idempotencyKey)).toEqual([
+      'commerce_order-refund:o1:partial:500', 'commerce_order-refund:o1:partial:500',
+    ])
+    expect(firstCall(c => c.table === 'rpc:restore_commerce_stock_atomic')).toBeUndefined()
   })
 
   it('a later FULL refund reverses only the revenue the partial did not already reverse', async () => {
@@ -749,6 +854,16 @@ describe('commerce_orders status flips surface the update error (SCAN-710)', () 
     ).rejects.toThrow(/does not match the pending order.*cs_mismatch/)
   })
 
+  it('does not acknowledge a paid session when the pending-order lookup failed', async () => {
+    state.setHandler(c => hasFilter(c, 'eq', 'status', 'pending') && c.op === 'select'
+      ? { error: { message: 'read unavailable' } } : { data: [] })
+    await expect(recordCommerceOrderFromSession(depositSession({
+      id: 'cs_order', payment_intent: 'pi_1', metadata: { kind: 'commerce_order' },
+      payment_status: 'paid', amount_total: 1000, currency: 'usd',
+    }))).rejects.toThrow('read unavailable')
+    expect(booking.confirmBookingByOrder).not.toHaveBeenCalled()
+  })
+
   it('the expired-session cancel throws on a database error', async () => {
     state.setHandler(failing)
     await expect(
@@ -759,6 +874,69 @@ describe('commerce_orders status flips surface the update error (SCAN-710)', () 
     ).rejects.toThrow(/cs_err.*pooler blip/)
     expect(booking.cancelBookingByOrder).not.toHaveBeenCalled()
   })
+})
+
+describe('deposit checkout expiration and recovery', () => {
+  const expired = depositSession({ id: 'cs_hold', metadata: { kind: 'commerce_order' }, status: 'expired', payment_status: 'unpaid' })
+  function order(initial = 'pending') {
+    let status = initial
+    state.setHandler(c => {
+      if (c.table !== 'commerce_orders') return {}
+      if (c.single && hasFilter(c, 'eq', 'id', 'held') && hasFilter(c, 'eq', 'status', status)) {
+        return { data: { stripe_checkout_session_id: expired.id } }
+      }
+      if (!hasFilter(c, 'eq', 'stripe_checkout_session_id', expired.id) || !hasFilter(c, 'eq', 'status', status)) return { data: [] }
+      if (c.op === 'update') status = (c.payload as { status: string }).status
+      return { data: [{ id: 'held' }] }
+    })
+    return () => status
+  }
+
+  it('does not tell a buyer a stale paid session settled after a refund', async () => {
+    const status = order('refunded')
+    stripeFake.checkout.sessions.retrieve.mockResolvedValueOnce({
+      ...expired, status: 'complete', payment_status: 'paid', amount_total: 1000, currency: 'usd', payment_intent: 'pi_old',
+    })
+    expect(await recordCommerceOrderFromSessionId(expired.id)).toBe(false)
+    expect(status()).toBe('refunded')
+    expect(booking.confirmBookingByOrder).not.toHaveBeenCalled()
+  })
+
+  it('recovers if the order was cancelled but the booking release failed', async () => {
+    const status = order()
+    booking.cancelBookingByOrder.mockRejectedValueOnce(new Error('booking store busy'))
+    await expect(abandonCommerceOrderFromSession(expired)).rejects.toThrow('booking store busy')
+    expect(status()).toBe('cancelled')
+    await abandonCommerceOrderFromSession(expired)
+    expect(booking.cancelBookingByOrder).toHaveBeenCalledTimes(2)
+    expect(booking.cancelBookingByOrder).toHaveBeenLastCalledWith('held', { strict: true, pendingOnly: true })
+  })
+
+  it('cannot release a paid order on an outdated expiry event', async () => {
+    const status = order('paid')
+    await abandonCommerceOrderFromSession(expired)
+    expect(status()).toBe('paid')
+    expect(booking.cancelBookingByOrder).not.toHaveBeenCalled()
+  })
+
+  it('checks the exact unpaid session again after a lost expiration response', async () => {
+    const status = order()
+    stripeFake.checkout.sessions.expire.mockRejectedValueOnce(new Error('reply lost'))
+    stripeFake.checkout.sessions.retrieve.mockResolvedValueOnce(expired)
+    expect(await closePendingBookingCheckout('held')).toBe(true)
+    expect(stripeFake.checkout.sessions.retrieve).toHaveBeenCalledWith(expired.id)
+    expect(status()).toBe('cancelled')
+    expect(booking.cancelBookingByOrder).toHaveBeenCalledTimes(1)
+  })
+
+  it.each([{ id: 'other' }, { status: 'complete' }, { payment_status: 'paid' }, { metadata: {} }])(
+    'keeps the booking pending when the checkout cannot be verified (%o)', async changed => {
+      const status = order()
+      stripeFake.checkout.sessions.expire.mockResolvedValueOnce({ ...expired, ...changed })
+      expect(await closePendingBookingCheckout('held')).toBe(false)
+      expect(status()).toBe('pending')
+      expect(booking.cancelBookingByOrder).not.toHaveBeenCalled()
+    })
 })
 
 // ── THE GUEST DOOR (LIVE-396) ────────────────────────────────────────────────────────────────────

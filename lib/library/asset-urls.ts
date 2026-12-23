@@ -1,7 +1,7 @@
 import 'server-only'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { LIBRARY_PRIVATE_BUCKET } from './protect-move'
-import { LIBRARY_FILES_BUCKET } from './upload-kinds'
+import { LIBRARY_FILES_BUCKET, RECORDINGS_MEDIA_BUCKET } from './upload-kinds'
 import { renditionUrl } from './rendition-url'
 import type { LoomPickAsset } from './store'
 import { libraryProofPath, writeLibraryProof } from './proof-object'
@@ -71,6 +71,28 @@ export async function signedLibraryAssetUrl(
   try {
     const { data } = await createAdminClient()
       .storage.from(bucket)
+      .createSignedUrl(asset.storagePath, ttlSeconds, opts?.download ? { download: opts.download } : undefined)
+    return data?.signedUrl ?? null
+  } catch {
+    return null
+  }
+}
+
+/**
+ * The address the STUDIO previews an audio or video asset from. Recordings are private
+ * (20270404170100), so a row filed there gets a signed link for this view only; anything else keeps
+ * its stored url. Call it behind the Studio gate or the download door's own policy and nowhere else: it
+ * asks nothing about who paid.
+ */
+export async function studioMediaUrl(
+  asset: Pick<SignableLibraryAsset, 'url' | 'storagePath'>,
+  ttlSeconds: number = LIBRARY_SIGNED_URL_TTL_SECONDS,
+  opts?: { download?: string },
+): Promise<string | null> {
+  if (!asset.url?.includes(`/object/public/${RECORDINGS_MEDIA_BUCKET}/`) || !asset.storagePath) return asset.url
+  try {
+    const { data } = await createAdminClient()
+      .storage.from(RECORDINGS_MEDIA_BUCKET)
       .createSignedUrl(asset.storagePath, ttlSeconds, opts?.download ? { download: opts.download } : undefined)
     return data?.signedUrl ?? null
   } catch {

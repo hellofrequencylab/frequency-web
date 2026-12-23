@@ -1,16 +1,19 @@
 'use client'
 
-import { useMemo, useState, useTransition } from 'react'
+import { useEffect, useMemo, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import Image from 'next/image'
 import { Loader2, Trash2, UserMinus, UserCheck } from 'lucide-react'
+import { Dialog } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/field'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Select } from '@/components/ui/select'
 import { getInitials } from '@/lib/utils'
 import { avatarSrc, avatarFocusStyle } from '@/lib/images/avatar-focus'
-import { isError } from '@/lib/action-result'
+import { fail, isError } from '@/lib/action-result'
+import { getTeamHandover, type TeamHandover } from '@/lib/spaces/roster-handover-actions'
 import {
   setMemberRole,
   removeMember,
@@ -84,6 +87,42 @@ function Avatar({ row }: { row: RosterRow }) {
   )
 }
 
+/** The reply never came, so the change may or may not have landed. */
+const lost = () => fail('We could not confirm that change. Refresh the team before trying again.')
+
+const many = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`
+
+/** What the people under review still hold, read when the dialog opens. A count that cannot be read says so. */
+function Handover({ spaceId, ids }: { spaceId: string; ids: string[] }) {
+  const [held, setHeld] = useState<TeamHandover | 'checking' | 'unknown'>('checking')
+  const key = ids.join(' ')
+  useEffect(() => {
+    let live = true
+    getTeamHandover(spaceId, key.split(' ')).then(
+      (r) => { if (live) setHeld(isError(r) ? 'unknown' : r.data) },
+      () => { if (live) setHeld('unknown') },
+    )
+    return () => { live = false }
+  }, [spaceId, key])
+  if (held === 'checking') return <p role="status" className="text-muted">Checking their to-dos and bookings.</p>
+  if (held === 'unknown' || held.openTodos === null || held.upcomingBookings === null) {
+    return <p role="status" className="text-warning">We could not count their to-dos and bookings. Check both before you continue.</p>
+  }
+  const link = 'font-medium text-primary-strong underline-offset-2 hover:underline'
+  const base = `/spaces/${held.slug}/settings`
+  return (
+    <div role="status" className="space-y-2">
+      {held.openTodos + held.upcomingBookings === 0 ? <p>No open to-dos or hosted bookings to hand over.</p> : (
+        <ul className="list-disc space-y-1 pl-5">
+          {held.openTodos > 0 && <li><Link className={link} href={`${base}/todos`}>{many(held.openTodos, 'open to-do')}</Link> will stay in their name. Give each one to someone else.</li>}
+          {held.upcomingBookings > 0 && <li><Link className={link} href={`${base}/offerings?tab=bookings`}>{many(held.upcomingBookings, 'upcoming booking')}</Link> will stay booked with them. Move or cancel each one.</li>}
+        </ul>
+      )}
+      {held.calendarLink !== false && <p>If they saved the team’s private calendar link, it keeps working. Make a new one in <Link className={link} href={`${base}/calendar`}>Calendar settings</Link>.</p>}
+    </div>
+  )
+}
+
 export function RosterManager({
   spaceId,
   rows,
@@ -101,11 +140,16 @@ export function RosterManager({
   const [rowPending, startRow] = useTransition()
   const [bulkPending, startBulk] = useTransition()
 
-  // The members an owner / admin may select (everyone except the Space owner row).
-  const selectableIds = useMemo(
-    () => rows.filter((r) => !r.isOwner).map((r) => r.profileId),
-    [rows],
-  )
+  const [review, setReview] = useState<{ kind: 'remove' | 'suspend'; ids: string[]; bulk?: boolean } | null>(null)
+  const [search, setSearch] = useState('')
+  const query = search.trim().toLowerCase()
+  const visible = useMemo(() => query ? rows.filter((row) => {
+    const role = row.isOwner ? 'Owner' : ROLE_LABEL[row.role]
+    return [row.displayName, `@${row.handle}`, role, row.status].some(value => value.toLowerCase().includes(query))
+  }) : rows, [rows, query])
+  // Even if the roster refreshes mid-selection, never send hidden rows to a bulk action.
+  const selectableIds = visible.filter((r) => !r.isOwner).map((r) => r.profileId)
+  const selectedIds = selectableIds.filter(id => selected.has(id))
   const allSelected = selectableIds.length > 0 && selectableIds.every((id) => selected.has(id))
 
   function toggle(profileId: string) {
@@ -132,7 +176,7 @@ export function RosterManager({
     setNotice(null)
     setBusyId(profileId)
     startRow(async () => {
-      const result = await setMemberRole(spaceId, profileId, role)
+      const result = await setMemberRole(spaceId, profileId, role).catch(lost)
       setBusyId(null)
       if (isError(result)) {
         setError(result.error)
@@ -151,7 +195,7 @@ export function RosterManager({
     setNotice(null)
     setBusyId(profileId)
     startRow(async () => {
-      const result = await action(spaceId, profileId)
+      const result = await action(spaceId, profileId).catch(lost)
       setBusyId(null)
       if (isError(result)) {
         setError(result.error)
@@ -169,13 +213,13 @@ export function RosterManager({
   function onBulk(op: Parameters<typeof bulkRosterOp>[2], label: string) {
     setError(null)
     setNotice(null)
-    const ids = [...selected]
+    const ids = selectedIds
     if (ids.length === 0) {
       setError('Select at least one member first.')
       return
     }
     startBulk(async () => {
-      const result = await bulkRosterOp(spaceId, ids, op)
+      const result = await bulkRosterOp(spaceId, ids, op).catch(lost)
       if (isError(result)) {
         setError(result.error)
         return
@@ -194,11 +238,51 @@ export function RosterManager({
 
   return (
     <div className="space-y-4">
+      {review && <Dialog open onClose={() => setReview(null)} ariaLabelledBy="team-access-review" className="max-w-md">
+        <div className="space-y-4 rounded-card bg-surface p-5 text-body-sm text-text">
+          <h2 id="team-access-review" className="text-body font-bold">{review.kind === 'remove' ? 'Remove from the team?' : 'Suspend team access?'}</h2>
+          <ul className="max-h-40 overflow-auto break-words">{rows.filter(row => review.ids.includes(row.profileId)).map(row =>
+            <li key={row.profileId}>{row.displayName} · {ROLE_LABEL[row.role]}</li>)}</ul>
+          <p>{review.kind === 'remove' ? 'They will need a new invitation to return.' : 'You can reactivate their access later.'}</p>
+          <Handover spaceId={spaceId} ids={review.ids} />
+          <div className="flex flex-wrap gap-2">
+            <Button type="button" variant="secondary" onClick={() => setReview(null)}>Keep access</Button>
+            <Button type="button" disabled={anyPending} onClick={() => {
+              setReview(null)
+              if (review.ids.some(id => !selectableIds.includes(id)) || (review.bulk && selectedIds.length !== review.ids.length)) {
+                setError('The team changed. Review the selection again.')
+                return
+              }
+              if (review.bulk) onBulk({ kind: review.kind }, review.kind === 'remove' ? 'Remove' : 'Suspend')
+              else if (review.kind === 'remove') onRowAction(review.ids[0], removeMember, 'Member removed.')
+              else onRowAction(review.ids[0], suspendMember, 'Member suspended.')
+            }}>{review.kind === 'remove' ? 'Confirm removal' : 'Confirm suspension'}</Button>
+          </div>
+        </div>
+      </Dialog>}
+      {(rows.length > 1 || search) && (
+        <div className="space-y-1">
+          <Input
+            type="search"
+            aria-label="Search team"
+            placeholder="Search name, handle, role or status"
+            value={search}
+            disabled={anyPending}
+            onChange={(event) => {
+              setSearch(event.currentTarget.value)
+              setSelected(new Set())
+            }}
+          />
+          <p className="text-meta text-muted" role="status">
+            {query && (visible.length ? `${visible.length} of ${rows.length} shown` : 'No teammates match your search.')}
+          </p>
+        </div>
+      )}
       {/* Bulk action bar — appears once members are selected. */}
-      {selected.size > 0 && (
+      {selectedIds.length > 0 && (
         <div className="flex flex-wrap items-center gap-3 rounded-card border border-border bg-surface-elevated p-3 lift-1">
           <span className="text-body-sm font-medium text-text">
-            {selected.size} selected
+            {selectedIds.length} selected
           </span>
           <div className="flex items-center gap-2">
             <Select
@@ -225,7 +309,7 @@ export function RosterManager({
             variant="secondary"
             size="sm"
             disabled={bulkPending}
-            onClick={() => onBulk({ kind: 'suspend' }, 'Suspend')}
+            onClick={() => setReview({ kind: 'suspend', ids: selectedIds, bulk: true })}
           >
             <UserMinus className="h-3.5 w-3.5" aria-hidden /> Suspend
           </Button>
@@ -243,7 +327,7 @@ export function RosterManager({
             variant="dangerOutline"
             size="sm"
             disabled={bulkPending}
-            onClick={() => onBulk({ kind: 'remove' }, 'Remove')}
+            onClick={() => setReview({ kind: 'remove', ids: selectedIds, bulk: true })}
           >
             {bulkPending ? (
               <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />
@@ -270,13 +354,13 @@ export function RosterManager({
         {/* Select-all header (only when there are selectable members). */}
         {selectableIds.length > 0 && (
           <div className="flex items-center gap-3 border-b border-border px-4 py-2.5 text-meta font-medium text-muted">
-            <Checkbox checked={allSelected} onChange={toggleAll} aria-label="Select all members" />
-            <span>Select all</span>
+            <Checkbox checked={allSelected} onChange={toggleAll} disabled={anyPending} aria-label={query ? "Select matching members" : "Select all members"} />
+            <span>{query ? 'Select matching members' : 'Select all'}</span>
           </div>
         )}
 
         <ul className="divide-y divide-border">
-          {rows.map((row) => {
+          {visible.map((row) => {
             const suspended = row.status === 'suspended'
             const rowBusy = busyId === row.profileId && rowPending
             return (
@@ -349,7 +433,7 @@ export function RosterManager({
                         tone="warning"
                         label={`Suspend ${row.displayName}`}
                         onClick={() =>
-                          onRowAction(row.profileId, suspendMember, 'Member suspended.')
+                          setReview({ kind: 'suspend', ids: [row.profileId] })
                         }
                         disabled={anyPending}
                       >
@@ -361,7 +445,7 @@ export function RosterManager({
                       variant="bordered"
                       tone="danger"
                       label={`Remove ${row.displayName}`}
-                      onClick={() => onRowAction(row.profileId, removeMember, 'Member removed.')}
+                      onClick={() => setReview({ kind: 'remove', ids: [row.profileId] })}
                       disabled={anyPending}
                     >
                       {rowBusy ? (
@@ -379,9 +463,9 @@ export function RosterManager({
       </div>
 
       <p className="text-meta text-subtle">
-        Roles climb a ladder: Collaborator, Editor, Moderator, Admin. Collaborators work on the projects they
-        are added to, Editors can shape the space, Moderators can invite, Admins can manage the team. Suspending a member keeps their history but pauses their
-        access until you reactivate them. {ROLE_LABEL.admin}s and the Owner manage members.
+        Collaborators work on assigned projects. Editors can update the Space. Moderators also
+        look after the wall and chat. Owners and {ROLE_LABEL.admin}s can invite people and manage
+        the team. Suspending a member pauses their access and keeps their history.
       </p>
     </div>
   )
