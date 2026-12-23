@@ -389,6 +389,16 @@
   --fq-bg-canvas: #F4F6F7; /* export canvas, cooled */
   --fq-bg-sunken: #E9EEF1; /* export sunken, cooled */
 }
+/* CRISPER EDGES (owner light pass, 2026-12-22, LIVE-4664: "improve the light theme design"). The
+   export's hairline is ink at 7% (.07), which on the white card over the near-white canvas left
+   cards, panes, fields and dividers barely drawn. 12% and 26% are the same ink, a step firmer:
+   every edge reads at a glance and nothing turns heavy. Scoped to the member shell's skin wrapper
+   ([data-skin], app/(main)/layout.tsx), never :root, so Space websites and the core token pin
+   (block-contract-map.json) keep the export values. Member surfaces are always light (ADR-2033). */
+:root[data-design="frequency"]:not(.dark) [data-skin]:not([data-surface="stage"], [data-surface="stage"] *, [data-time="night"], [data-time="night"] *) {
+  --fq-border-hair: rgba(30, 27, 24, .12);  /* export .07 */
+  --fq-border-strong: rgba(30, 27, 24, .26); /* export .20 */
+}
 /* The member layout rebinds aliases on its default skin wrapper. Keep the same
    daytime text step there; the brighter accent remains a fill, not small text.
    Stage and explicit night surfaces keep their own high-contrast accent. */

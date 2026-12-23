@@ -1,0 +1,19 @@
+{
+  "id": "SCAN-1659",
+  "title": "Four public spots under the core theme reach 4.5:1 contrast (Space join card eyebrow, Discover practice pills, two others)",
+  "lane": "hygiene",
+  "priority": "P3",
+  "size": "S",
+  "status": "open",
+  "source": {
+    "file": "app/themes/frequency/space-page.css",
+    "ref": "split from SCAN-1657 on 2026-12-22 (LIVE-4664), from the 2026-12-22 production axe pass of 127 public pages (SCAN-1032)"
+  },
+  "detail": "FOUND 2026-12-22 on frequencylocal.com, signed out, at 390 and 1440: serious contrast hits under the core theme: the Space join card eyebrow .fqs-join > .fqs-card-k (/spaces/hq/help, /spaces/shearkarma/contact), the Discover practice feature pills .feats > i (/discover/practices/daily-walk, act-of-service), a .rounded-xl block on /spotlight/frequency and a tag on /spaces/nutrithryv. The owner's 2026-12-22 light ruling (ADR-2033) lifts the hold on core-theme CSS for this. Fix with a rendered axe re-check of each page.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/SCAN-1659.mjs",
+    "note": "Fails until the join card eyebrow reads the body ink. The other three spots need a rendered axe re-check before this row closes."
+  },
+  "wave": "W7"
+}

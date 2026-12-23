@@ -84,10 +84,6 @@
 /* The find-and-filter row (components/frequency/members/shared/kit-tools.tsx): a white find pill, then
    each facet as a chip that opens a frosted menu. Native <details>, so it works without a script. */
 [data-design="frequency"] [data-kit="members"] .fqm-tools{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:24px}
-[data-design="frequency"] [data-kit="members"] .fqm-find{height:44px;flex:1 1 260px;min-width:0;display:flex;align-items:center;gap:10px;padding:0 18px;border-radius:var(--fq-radius-orb);background:var(--fq-surface-raised);box-shadow:var(--fq-glass-panel-shadow),0 0 0 1px var(--fq-border-hair)}
-[data-design="frequency"] [data-kit="members"] .fqm-find .fq-icon{width:18px;height:18px;color:var(--fq-text-muted);flex:none}
-[data-design="frequency"] [data-kit="members"] .fqm-find input{flex:1;min-width:0;border:none;outline:none;background:none;font:500 15px/1 var(--fq-font-sans);color:var(--fq-text-strong)}
-[data-design="frequency"] [data-kit="members"] .fqm-find:focus-within{box-shadow:var(--fq-glass-panel-shadow),0 0 0 2px var(--fq-focus-ring)}
 [data-design="frequency"] [data-kit="members"] .fqm-menu{position:relative}
 [data-design="frequency"] [data-kit="members"] .fqm-menu>summary{list-style:none}
 [data-design="frequency"] [data-kit="members"] .fqm-menu>summary::-webkit-details-marker{display:none}
@@ -100,8 +96,7 @@
 [data-design="frequency"] [data-kit="members"] .fqm-menu-p a.on{color:var(--fq-text-strong);font-weight:600}
 [data-design="frequency"] [data-kit="members"] .fqm-menu-p a.on::after{content:"";margin-left:auto;padding-left:16px;width:7px;height:7px;border-radius:50%;background:var(--fq-pa);flex:none}
 [data-design="frequency"] [data-kit="members"] .fqm-tools .fqm-end{margin-left:auto}
-@media (max-width:720px){[data-design="frequency"] [data-kit="members"] .fqm-find{flex-basis:100%}
-[data-design="frequency"] [data-kit="members"] .fqm-tools .fqm-end{margin-left:0}}
+@media (max-width:720px){[data-design="frequency"] [data-kit="members"] .fqm-tools .fqm-end{margin-left:0}}
 
 /* A segmented List / Map switch, the kit's chip track. */
 [data-design="frequency"] [data-kit="members"] .fqm-sort{display:inline-flex;gap:2px;padding:4px;border-radius:var(--fq-radius-orb);background:var(--fqm-ink-3)}
@@ -136,7 +131,6 @@
 [data-design="frequency"] [data-kit="members"] .fqm-pre{white-space:pre-wrap}
 /* Messages: the inbox find field and sort switch, presence on a DM photo, the day line, rooms to join. */
 [data-design="frequency"] [data-kit="members"] .fqm-inbox-tools{margin-top:4px}
-[data-design="frequency"] [data-kit="members"] .fqm-inbox-tools .fqm-find{height:40px;flex-basis:auto}
 [data-design="frequency"] [data-kit="members"] .fqm-ic-round{width:48px;height:48px;border-radius:50%}
 [data-design="frequency"] [data-kit="members"] .fqm-presence{position:relative;flex:none;display:inline-flex}
 [data-design="frequency"] [data-kit="members"] .fqm-presence i{position:absolute;right:1px;bottom:1px;width:11px;height:11px;border-radius:50%;background:var(--fq-presence);box-shadow:0 0 0 2px var(--fq-surface-card)}
@@ -169,7 +163,6 @@
    carries `placeholder:text-subtle`. A utility beats the components layer whatever the specificity, so
    the kit's fainter placeholder sits in the UTILITIES layer, where this scoped selector outranks it. */
 @layer utilities {
-[data-design="frequency"] [data-kit="members"] .fqm-find input::placeholder{color:var(--fq-text-faint)}
 }
 
 /* ── The public event page (owner, 2026-10-14: "a killer best practice event design with Frequency vibes") ──

@@ -1,0 +1,20 @@
+{
+  "id": "LIVE-4664",
+  "title": "The light member look reads crisper: firmer edges, a real search field in Settings, underlined prose links",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "app/themes/frequency.css",
+    "ref": "owner 2026-12-22: \"I want all apps and pages on the member surfaces to be light theme ... Be sure to improve the light theme design.\" (thread \"Make member surfaces light theme\", ADR-2033)"
+  },
+  "detail": "FOUND 2026-12-22 walking /feed, /events, /settings, /messages, /admin and /spaces/hq signed in on production: the light look is white cards on a near-white canvas held apart by a hairline of ink at 7%, so panes, fields, chips and dividers were barely drawn; the Settings search was a bare line of placeholder text with no field, because its .fqm-find rules lived in members-b.css, which only the Marketplace listing imports; and links inside course and Discover prose (.dd-prose) differed from the words around them by colour alone (SCAN-1657 part 1, WCAG 1.4.1). Fix, CSS only, light member surfaces only: the day Commons block in app/themes/frequency.css firms --fq-border-hair to 12% and --fq-border-strong to 26% (same ink); the .fqm-find field rules move to members-ui.css, which the root layout loads, in the same components layer; .dd-prose links get a 1px underline offset 3px in the strong edge colour, full colour on hover. The generated export sheets (core.css, kit-*.css) are not edited. Marketing (Stage) and night values are untouched. Before and after screenshots of Settings and Events were shown to the owner before merge (/mnt/project-files/light-theme-2026-12-22/).",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-4664.mjs",
+    "note": "Passes once the day Commons block sets the hairline to 12% and the strong edge to 26%, members-ui.css draws the .fqm-find field and members-b.css no longer holds it, and .dd-prose links carry an underline."
+  },
+  "closed": "2026-12-22",
+  "wave": "W7"
+}

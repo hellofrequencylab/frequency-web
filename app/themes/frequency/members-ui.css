@@ -491,3 +491,17 @@
   [data-design="frequency"] [data-kit="members"] .lr-draw .lr-arc,
   [data-design="frequency"] [data-kit="members"] .lr-draw .lr-tick { animation: none }
 }
+
+/* THE SEARCH FIELD (.fqm-find), every member page (owner light pass, 2026-12-22, LIVE-4664). It lived in
+   members-b.css, which only the Marketplace listing loads, so Settings and Messages drew a bare input with
+   no field around it. Here it loads with the shell, so every search box reads as a field. Same layer it had
+   there, so a call site's utilities (grow, margins) still win. */
+@layer components {
+[data-design="frequency"] [data-kit="members"] .fqm-find{height:44px;flex:1 1 260px;min-width:0;display:flex;align-items:center;gap:10px;padding:0 18px;border-radius:var(--fq-radius-orb);background:var(--fq-surface-raised);box-shadow:var(--fq-glass-panel-shadow),0 0 0 1px var(--fq-border-hair)}
+[data-design="frequency"] [data-kit="members"] .fqm-find .fq-icon{width:18px;height:18px;color:var(--fq-text-muted);flex:none}
+[data-design="frequency"] [data-kit="members"] .fqm-find input{flex:1;min-width:0;border:none;outline:none;background:none;font:500 15px/1 var(--fq-font-sans);color:var(--fq-text-strong)}
+[data-design="frequency"] [data-kit="members"] .fqm-find:focus-within{box-shadow:var(--fq-glass-panel-shadow),0 0 0 2px var(--fq-focus-ring)}
+[data-design="frequency"] [data-kit="members"] .fqm-find input::placeholder{color:var(--fq-text-faint)}
+[data-design="frequency"] [data-kit="members"] .fqm-inbox-tools .fqm-find{height:40px;flex-basis:auto}
+@media (max-width:720px){[data-design="frequency"] [data-kit="members"] .fqm-find{flex-basis:100%}}
+}
