@@ -177,7 +177,7 @@
 [data-design="frequency"] [data-kit="members"] .mk-thumb.on{box-shadow:0 0 0 2px var(--fq-sand-50),0 0 0 4px var(--fq-ink-2)}
 [data-design="frequency"] [data-kit="members"] .mk-ph{display:flex;flex-direction:column;gap:12px}
 /* token-ok: 12px is the design's label minimum (kickers and tags only) */
-[data-design="frequency"] [data-kit="members"] .mk-ph .mk-k{font:500 12px/1.2 var(--fq-font-display);letter-spacing:.14em;text-transform:uppercase;color:var(--fq-text-muted)}
+[data-design="frequency"] [data-kit="members"] .mk-ph .mk-k{overflow-wrap:anywhere;font:500 12px/1.2 var(--fq-font-display);letter-spacing:.14em;text-transform:uppercase;color:var(--fq-text-muted)}
 [data-design="frequency"] [data-kit="members"] .mk-ltitle{margin:0;font:500 clamp(27px,3.3vw,38px)/1.08 var(--fq-font-display);letter-spacing:-.045em;color:var(--fq-text-strong);text-wrap:balance;overflow-wrap:anywhere}
 [data-design="frequency"] [data-kit="members"] .mk-rating{font:400 15px/1.3 var(--fq-font-sans);color:var(--fq-text-muted)}
 [data-design="frequency"] [data-kit="members"] .mk-lprice{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
@@ -254,7 +254,7 @@
 [data-design="frequency"] [data-kit="members"] .ap-main>.fqm-market{animation-fill-mode:backwards}
 /* Share (and a status pill) sit beside the title, top right of the panel head. */
 [data-design="frequency"] [data-kit="members"] .mk-lpanel .mk-ph{position:relative}
-[data-design="frequency"] [data-kit="members"] .mk-lpanel .mk-ph:has(.mk-headrow) .mk-k,[data-design="frequency"] [data-kit="members"] .mk-lpanel .mk-ph:has(.mk-headrow) .mk-ltitle{padding-right:88px}
+[data-design="frequency"] [data-kit="members"] .mk-lpanel .mk-ph:has(.mk-headrow) .mk-k{min-height:28px;padding-right:136px}
 [data-design="frequency"] [data-kit="members"] .mk-money+.mk-sellerrow{border-top:0;padding-top:0}
 [data-design="frequency"] [data-kit="members"] .mk-lpanel .mk-headrow{position:absolute;top:-8px;right:0}
 /* The checkout layer (CheckoutLayer.dc.html): the on-page Stripe form in a glass panel under the buy button. */
@@ -351,3 +351,19 @@
 [data-design="frequency"] [data-kit="members"] .mk-shop-banner{position:relative;height:220px;margin:0 0 40px;overflow:hidden;border-radius:28px;background:var(--fq-sand-100)}
 [data-design="frequency"] [data-kit="members"] .mk-shop-banner img{object-fit:cover}
 @media (max-width:760px){[data-design="frequency"] [data-kit="members"] .mk-shop-banner{height:140px;margin-bottom:28px}}
+
+/* My orders and Giving share the member kit. The Market's warm day inks
+   otherwise survive on dark cards, while its buttons inherit pale text. */
+.dark[data-design="frequency"] [data-kit="members"]:has(.fqm-market.mk-history) {
+  background:var(--fq-bg-canvas);
+}
+.dark[data-design="frequency"] [data-kit="members"] .fqm-market.mk-history {
+  --fq-text-strong:inherit;
+  --fq-text-body:inherit;
+  --fq-text-muted:inherit;
+  --fq-text-faint:inherit;
+}
+.dark[data-design="frequency"] [data-kit="members"] .mk-history .mk-pill:is(.muted,.sand,.accent) {
+  background:var(--fq-surface-card);
+  color:var(--fq-text-strong);
+}

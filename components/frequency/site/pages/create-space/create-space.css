@@ -88,6 +88,8 @@
 /* The builder kicker chip (SCAN-1629): every builder, Launch Your Business included, opens on the same chip, so the
    family reads as one. Shared here because feature-studio.tsx loads this sheet too. */
 .fb-kicker{display:inline-flex;align-items:center;gap:8px;height:32px;padding:0 6px 0 12px;border-radius:999px;background:var(--fq-surface-glass);box-shadow:inset 0 0 0 1px var(--fq-border-hair);font:600 12px/1 var(--fq-font-display);letter-spacing:.12em;text-transform:uppercase;color:var(--fq-text-strong)}
+/* .cs-top is a column, which would stretch the chip across the page. */
+.cs-top>.fb-kicker{align-self:flex-start}
 .fb-kicker b{height:22px;padding:0 9px;border-radius:999px;display:inline-flex;align-items:center;background:color-mix(in oklab,var(--fq-accent-2) 18%,transparent);color:var(--fq-text-strong);font-weight:700;letter-spacing:.08em}
 @media (max-width:900px){.fb-kicker{height:auto;min-height:32px;flex-wrap:wrap;row-gap:5px;padding:5px 6px 5px 12px;border-radius:18px;font-size:11px;letter-spacing:.08em}}
 .cs-eyebrow{font:600 12px/1 var(--fq-font-display);letter-spacing:.14em;text-transform:uppercase;color:var(--fq-accent-2);display:flex;align-items:center;gap:10px}

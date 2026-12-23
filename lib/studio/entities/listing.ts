@@ -96,7 +96,7 @@ export const LISTING_MANIFEST: EntityManifest = {
   fields: [
     // ── What it is ──
     // Title is the page. Required, so the Spark asks for it regardless of placement.
-    { path: 'title', label: 'Headline', kind: 'text', section: 'identity', placement: 'inline', required: true },
+    { path: 'title', label: 'Headline', kind: 'text', section: 'identity', placement: 'inline', required: true, maxLength: 120 },
     // LISTING_KINDS: offer / free / lend / request. Defaults to 'offer' when unset, matching
     // createListing.
     {
@@ -108,7 +108,7 @@ export const LISTING_MANIFEST: EntityManifest = {
       options: LISTING_KIND_OPTIONS,
       read: (d) => str(d.kind) || 'offer',
     },
-    { path: 'category', label: 'Category', kind: 'text', section: 'identity', placement: 'spark', omitWhenEmpty: true },
+    { path: 'category', label: 'Category', kind: 'text', section: 'identity', placement: 'spark', omitWhenEmpty: true, maxLength: 40 },
 
     // ── Photos. The gap this manifest exists to close: stored as a string[] (capped at 6 by
     // cleanImages) and collected today as URLs in a textarea. Never omitWhenEmpty, so "no photos"
@@ -123,16 +123,16 @@ export const LISTING_MANIFEST: EntityManifest = {
     { path: 'images', label: 'Photos', kind: 'images', section: 'photos', placement: 'spark', veraDrafts: false, read: (d) => photoCount(d.images) },
 
     // ── Details (prose: Vera can draft it, the member owns it) ──
-    { path: 'description', label: 'Details', kind: 'longtext', section: 'details', placement: 'spark', prose: true, veraDrafts: true },
+    { path: 'description', label: 'Details', kind: 'longtext', section: 'details', placement: 'spark', prose: true, veraDrafts: true, maxLength: 2000 },
 
     // ── Price or terms. FREE TEXT on purpose: a trade, a favour, and "make me an offer" are all
     // valid answers on the peer board, so this is not an amount. ──
-    { path: 'priceNote', label: 'Price or terms', kind: 'text', section: 'terms', placement: 'spark', veraDrafts: false, omitWhenEmpty: true },
+    { path: 'priceNote', label: 'Price or terms', kind: 'text', section: 'terms', placement: 'spark', veraDrafts: false, omitWhenEmpty: true, maxLength: 80 },
 
     // ── Where it is. Neighborhood and city are typed; the pin is optional and only ever powers
     // "near me" sorting, never an exact address on the card. ──
-    { path: 'neighborhood', label: 'Neighborhood', kind: 'text', section: 'place', placement: 'spark', omitWhenEmpty: true },
-    { path: 'city', label: 'City', kind: 'text', section: 'place', placement: 'spark', omitWhenEmpty: true },
+    { path: 'neighborhood', label: 'Neighborhood', kind: 'text', section: 'place', placement: 'spark', omitWhenEmpty: true, maxLength: 80 },
+    { path: 'city', label: 'City', kind: 'text', section: 'place', placement: 'spark', omitWhenEmpty: true, maxLength: 80 },
     // ONE map control writes the lat/lng PAIR, so the pair is declared at the latitude path (the
     // real persisted column the ledger keys by) and composed for display. `longitude` is written
     // by the same control and is deliberately not a second row.

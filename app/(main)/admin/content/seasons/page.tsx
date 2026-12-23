@@ -12,6 +12,8 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { SeasonCreateLauncher } from './season-create'
 import { StateBadge } from './state-badge'
 
+export const metadata = { title: 'Seasons · Admin' }
+
 // The season calendar. Entity-Detail template (ADR-233 §3.4): the active (Live) season
 // as the entity context band, all seasons in a DataTable below — each row drilling into
 // the Season Composer (/[id]). The lifecycle vocabulary (Draft / Scheduled / Live /

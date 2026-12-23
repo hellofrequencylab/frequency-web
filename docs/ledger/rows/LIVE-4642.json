@@ -1,0 +1,24 @@
+{
+  "id": "LIVE-4642",
+  "title": "Each date of a series keeps its own booking window, recording and approval rule",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/events/series-details.ts",
+    "ref": "Found in the six-area audit, 2026-12-22."
+  },
+  "detail": "Every date a series made was given the first date's fixed RSVP opening and closing moments and its replay link, so RSVPs were shut on dates still to come and the follow-up email could send another week's recording. The rule that the host approves each person was not carried at all, so later dates let anyone in. The window now keeps its distance from each start, a replay link stays with its own date, and the approval rule travels. Dates already made are put right the next time the host edits the series with all future dates chosen.",
+  "verify": {
+    "kind": "grep-present",
+    "pattern": "rsvpWindow: Number.isNaN",
+    "paths": [
+      "lib/events/series-details.ts"
+    ],
+    "evidence": "Absent before. lib/events/series-details.test.ts.",
+    "checked": "2026-12-22"
+  },
+  "closed": "2026-12-22",
+  "wave": "W7"
+}
