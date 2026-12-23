@@ -5,6 +5,7 @@
 // action and refreshes the route; errors surface inline and revert the
 // optimistic state.
 
+import { Switch } from '@/components/ui/switch'
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { Star, Check, X, Trash2 } from 'lucide-react'
@@ -50,21 +51,9 @@ function ToggleSwitch({
   }
 
   return (
-    <button
-      type="button"
-      onClick={toggle}
-      disabled={pending}
-      title={optimistic ? titleOn : titleOff}
-      className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-pill border-2 border-transparent transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 disabled:opacity-60 ${
-        optimistic ? 'bg-success' : 'bg-border-strong'
-      }`}
-    >
-      <span
-        className={`inline-block h-4 w-4 transform rounded-pill bg-surface shadow transition-transform ${
-          optimistic ? 'translate-x-4' : 'translate-x-0'
-        }`}
-      />
-    </button>
+    <span title={optimistic ? titleOn : titleOff}>
+      <Switch size="xs" checked={optimistic} pending={pending} onCheckedChange={toggle} aria-label={optimistic ? titleOn : titleOff} />
+    </span>
   )
 }
 
@@ -255,25 +244,16 @@ export function JourneyOfficialControl({
 
   return (
     <span className="inline-flex items-center gap-2">
-      <button
-        type="button"
-        onClick={() => {
-          const next = !optimisticOfficial
+      <Switch
+        size="xs"
+        checked={optimisticOfficial}
+        pending={pending}
+        onCheckedChange={(next) => {
           setOptimisticOfficial(next)
           save(next, selectedQuest)
         }}
-        disabled={pending}
-        title={optimisticOfficial ? 'Official. Click to remove' : 'Not official. Click to mark official'}
-        className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-pill border-2 border-transparent transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 disabled:opacity-60 ${
-          optimisticOfficial ? 'bg-success' : 'bg-border-strong'
-        }`}
-      >
-        <span
-          className={`inline-block h-4 w-4 transform rounded-pill bg-surface shadow transition-transform ${
-            optimisticOfficial ? 'translate-x-4' : 'translate-x-0'
-          }`}
-        />
-      </button>
+        aria-label="Official"
+      />
       {/* `title` describes what the choice DOES; it is not a name. The aria-label is, so the
           control announces as "Quest" rather than reading the whole sentence. */}
       {optimisticOfficial && quests.length > 0 && (

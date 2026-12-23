@@ -4,6 +4,8 @@ import { AdminTemplate } from '@/components/templates'
 import { PageModules } from '@/components/widgets/page-modules'
 import { NewHubCompose } from '@/components/compose/new-hub-compose'
 
+export const metadata = { title: 'Hubs · Admin' }
+
 // HUBS — the editable network roster, module-driven (ADR-270/294): the page owns the AdminTemplate
 // header + the "New hub" compose action, then renders <PageModules>, which lays out the hub roster as
 // one self-fetching, fail-safe RSC (components/widgets/admin/admin-hubs-roster.tsx). The ?edit=<id>

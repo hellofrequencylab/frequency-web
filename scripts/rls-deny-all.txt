@@ -43,6 +43,7 @@ entry_point_conversions
 entry_point_variants
 entry_template_settings
 event_blurb_cache
+event_create_requests
 event_embeddings
 event_host_transfers
 event_intake
@@ -286,6 +287,9 @@ space_slug_history
 outreach_mailboxes
 # Program Library kit: what staff wrote into each Program kit slot; service-only, read and written by the requireAdmin Program Library pages.
 program_kit_items
+# Programs round 4 (proposal 20270402110200): how a Program lists each Chapter, and whether it takes new ones; service-only, read and written by the Space console after its Program manager gate.
+program_chapter_listings
+program_enrollment
 # HYG-260 Site Watch: findings and run log; service role only (daily cron, requireAdmin('admin') page, staff-only Vera lookup).
 site_watch_findings
 site_watch_runs
@@ -302,6 +306,23 @@ space_guest_memberships
 seo_competitors
 seo_keywords
 seo_rank_checks
+# Path B Circles: who was removed from a Circle; service role only (the Members tab actions and the membership trigger).
+circle_removals
+# Path B Circles (20270402040300): the request keys of 'create a Circle in this Space', so a retry returns the first Circle. Service role only.
+circle_create_requests
+# Path B admission records (20270402030000). Customer roles cannot read or write either table.
+# Service resolves offline scan disputes. The admission log permits service reads and trigger writes only.
+door_scans
+event_admission_log
+# Airwaves saved episodes (Listen bookmarks across devices). Deny-all like recordings: the server
+# action resolves the signed-in profile and reads or writes only that profile's rows.
+airwaves_saved_episodes
+
+# Concierge recovery holds a private question until its queue receipt is durable.
+relay_pending_inquiries
+
+booking_visit_reversals
+booking_vacancy_alerts
 space_rental_rooms
 space_room_members
 space_room_reservations

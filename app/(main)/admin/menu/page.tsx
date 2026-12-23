@@ -6,6 +6,8 @@ import { PageModules } from '@/components/widgets/page-modules'
 import { buttonClasses } from '@/components/ui/button'
 import { resolvePageContent } from '@/lib/page-content'
 
+export const metadata = { title: 'Menu manager · Admin' }
+
 export const dynamic = 'force-dynamic'
 
 // Coded fallback for the operator-editable header subtitle (ADR-180/359). The Settings → Subtitle

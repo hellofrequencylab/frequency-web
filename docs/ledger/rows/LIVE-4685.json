@@ -1,0 +1,24 @@
+{
+  "id": "LIVE-4685",
+  "title": "Mail to a Space's own address lands when its contact allowance is full",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/comms/space-inbox-address.ts",
+    "ref": "Found while building LIVE-4683 (ADR-2039)."
+  },
+  "detail": "Past the contact allowance, a new sender's mail to a Space address was meant to land with no contact. The conversation writer refused a thread with no contact, and the table refused a message with no sender, so the mail failed and the provider kept sending it again. The thread now opens on the address and the message is marked as having no contact.",
+  "verify": {
+    "kind": "grep-present",
+    "pattern": "addressOnly: !contact.contactId",
+    "paths": [
+      "lib/comms/space-inbox-address.ts"
+    ],
+    "evidence": "Absent before. lib/comms/thread-without-contact.test.ts runs the real landing code with the real conversation writer.",
+    "checked": "2026-12-22"
+  },
+  "closed": "2026-12-22",
+  "wave": "W7"
+}

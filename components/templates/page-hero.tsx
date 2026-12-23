@@ -282,6 +282,8 @@ export function PageHero({
   const inkOnPlaceholder = !background && !coverImage && oStyle === 'none' && !adaptiveText && !lockup
   const legible = adaptiveText || inkOnPlaceholder ? '' : oStyle === 'shadow' ? '' : fade ? ' on-fade-text' : ' on-image-text'
   const titleTone = adaptiveText ? 'text-on-media' : fade ? 'text-text' : 'text-on-ink'
+  // The brand color is a dark teal in the light theme, so on the ink scrim the eyebrow follows the title.
+  const eyebrowTone = adaptiveText ? 'text-on-media/85' : fade ? 'text-primary-strong' : 'text-on-ink/85'
 
   // ── THE IDENTITY SUBTITLE RENDERS UNDER THE IMAGE (owner ruling, 2026-09-17) ───────────────────
   //
@@ -380,7 +382,7 @@ export function PageHero({
               {leading && <span className="shrink-0">{leading}</span>}
               <div className={`min-w-0${adaptiveText ? ' hero-zone' : ''}`} {...zoneProps('lockup', adaptiveText, initialZoneTones)}>
                 {eyebrow && (
-                  <div className="mb-1.5 flex flex-wrap items-center gap-2 text-meta font-bold uppercase tracking-eyebrow text-primary">{eyebrow}</div>
+                  <div className={`mb-1.5 flex flex-wrap items-center gap-2 text-meta font-bold uppercase tracking-eyebrow ${eyebrowTone}`}>{eyebrow}</div>
                 )}
                 <h1 className={`font-display uppercase leading-none text-balance ${titleTone} text-[clamp(1.25rem,3vw,2rem)] break-words`}>
                   {title}
@@ -428,7 +430,7 @@ export function PageHero({
               would render `text-on-media` that nothing ever resolves. */}
           <div className={adaptiveText ? 'hero-zone' : undefined} {...zoneProps('lockup', adaptiveText, initialZoneTones)}>
             {eyebrow && (
-              <p className="mb-3 eyebrow text-primary sm:mb-4">{eyebrow}</p>
+              <p className={`mb-3 eyebrow ${eyebrowTone} sm:mb-4`}>{eyebrow}</p>
             )}
             <h1 className={`font-display uppercase leading-display text-balance ${titleTone} text-[clamp(1.75rem,6vw,3.75rem)]`}>
               {title}

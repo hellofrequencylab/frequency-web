@@ -4,6 +4,8 @@ import { AdminTemplate } from '@/components/templates'
 import { PageModules } from '@/components/widgets/page-modules'
 import { resolveFilter } from './resolve-filter'
 
+export const metadata = { title: 'Members · Admin' }
+
 // The Resonance CRM member roster (ADR-459), module-driven (ADR-270/294): the page owns the
 // requireAdmin gate + the AdminTemplate header, then renders <PageModules>, which lays out the one
 // self-fetching, fail-safe roster block (components/widgets/crm/members-roster.tsx).

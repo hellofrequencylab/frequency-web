@@ -82,8 +82,8 @@ export async function FqEconomyBody({
     <AdminPageBody>
       {staffViewing && <StaffPreviewBanner spaceName={space.brandName ?? space.name} />}
       <AdminHead
-        kicker="Zaps, Gems and payouts"
-        title="Economy"
+        kicker="Money"
+        title="Earnings and payouts"
         meta={`${month} · next payout ${nextPayout ? payoutDay.format(new Date(nextPayout.arrivesOn)) : EMPTY}`}
         actions={<StatementButton rows={statement} filename={`${space.slug}-revenue-by-week.csv`} />}
       />

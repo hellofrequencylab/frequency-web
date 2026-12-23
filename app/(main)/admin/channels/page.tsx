@@ -8,6 +8,7 @@ import { NewChannelCompose } from '@/app/(main)/channels/new-channel-compose'
 import { getChannelsAdminData } from './load-channels'
 import { ChannelsAdminList } from './channels-admin-list'
 
+export const metadata = { title: 'Channels · Admin' }
 
 export default async function AdminChannelsPage() {
   await requireAdmin('host', { staff: 'community' })

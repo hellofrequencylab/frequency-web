@@ -19,6 +19,13 @@ describe('orders view', () => {
     expect(applyOrdersQuery(rows, id, { view: 'all', q: 'dana gift' }).map((r) => r.title)).toEqual(['Gift card'])
   })
 
+  it('finds names and titles across accents and apostrophe styles, preserving order references', () => {
+    const mug = { ...rows[0], title: 'Café mug', buyer: 'Élodie O’Neill', reference: 'abc123' }
+    const sales = [mug, ...rows]
+    expect(applyOrdersQuery(sales, id, { view: 'ship', q: "elodie o'neill cafe #ABC" })).toEqual([mug])
+    expect(applyOrdersQuery(sales, id, { view: 'ship', q: 'café #def' })).toEqual([])
+  })
+
   it('reads and writes the URL, keeping the tab', () => {
     const q = readOrdersQuery({ view: 'ship', q: ' ring ' })
     expect(q).toEqual({ view: 'ship', q: 'ring' })

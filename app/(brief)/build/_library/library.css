@@ -80,3 +80,5 @@
 @media (prefers-reduced-motion:reduce){.bl-card,.bl-iri{transition:none}.bl-iri:hover{transform:none}}
 .bl-bare{min-height:0;padding:clamp(72px,10vw,120px) 0 clamp(24px,4vw,48px)}
 .bl-bare .bl-panel{margin:0}
+/* The marketing shell already reserves space for the fixed navigation. */
+.fq-main .bl-bare:has(> .bl-wrap > :is(.apps-library,.fq-plans)){padding-top:clamp(6px,1vw,16px)}

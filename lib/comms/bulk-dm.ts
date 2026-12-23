@@ -6,6 +6,7 @@
 // resolution runs before this), and the empty-audience refusal (its wording names the surface's
 // audience rule).
 
+import { readRowsForIds } from '@/lib/audience/read-every-row'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { rateLimitOk } from '@/lib/rate-limit'
 import { isBlockedBetween } from '@/lib/blocking'
@@ -23,18 +24,16 @@ export interface BulkDmRecipient {
 }
 
 /** display name + auth email per recipient (the Event Dispatch email lane's shape: profiles ->
- *  auth record, lib/events/dispatch.ts fanOutEventEmail). Best-effort per row. */
+ *  auth record, lib/events/dispatch.ts fanOutEventEmail). Best-effort per row's address, but a profile
+ *  read that fails throws AudienceReadError: those people would otherwise be skipped without a word. */
 export async function resolveDmRecipients(
   profileIds: string[],
 ): Promise<Map<string, BulkDmRecipient>> {
   const out = new Map<string, BulkDmRecipient>()
   if (profileIds.length === 0) return out
   const admin = createAdminClient()
-  const { data } = await admin
-    .from('profiles')
-    .select('id, display_name, auth_user_id')
-    .in('id', profileIds)
-  const rows = (data ?? []) as { id: string; display_name: string | null; auth_user_id: string | null }[]
+  const rows = (await readRowsForIds('recipient list', profileIds, (part) =>
+    admin.from('profiles').select('id, display_name, auth_user_id').in('id', part))) as unknown as { id: string; display_name: string | null; auth_user_id: string | null }[]
   for (const p of rows) {
     let email: string | null = null
     if (p.auth_user_id) {
@@ -116,7 +115,12 @@ export async function sendBulkDm(input: BulkDmInput): Promise<BulkDmResult> {
     return { sent: 0, skipped: 0, detail: 'Slow down a little. Try again in a minute.' }
   }
 
-  const recipients = input.recipients ?? (await resolveDmRecipients(eligible))
+  let recipients: Map<string, BulkDmRecipient>
+  try {
+    recipients = input.recipients ?? (await resolveDmRecipients(eligible))
+  } catch {
+    return { sent: 0, skipped: 0, detail: 'We could not read the whole list, so nothing was sent. Try again in a moment.' }
+  }
   const scope = input.scope ?? null
   let sent = 0
   let skipped = input.presetSkipped ?? 0

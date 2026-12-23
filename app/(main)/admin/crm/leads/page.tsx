@@ -17,6 +17,8 @@ import { requireAdmin } from '@/lib/admin/guard'
 import { listAbandonedSignupLeads, countByStep } from '@/lib/crm/signup-leads'
 import { LeadsTable, ExportLeadsButton } from './leads-table'
 
+export const metadata = { title: 'Signup leads · Admin' }
+
 export const dynamic = 'force-dynamic'
 
 const WINDOWS = [7, 30, 90] as const

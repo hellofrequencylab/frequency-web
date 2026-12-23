@@ -1,8 +1,8 @@
 import 'server-only'
 import type { ReactNode } from 'react'
 import { getBuildViewer } from '@/lib/build-access/store'
+import { BuildLocked } from '@/components/frequency/site/shell/library-chrome'
 import { isStandardItem } from '@/lib/build-access/access'
-import { BuildLocked } from './library-chrome'
 
 // All pages and downloads use the same request-scoped, server-side decision.
 export async function buildGate(itemSlug: string, opts: { bare?: boolean } = {}): Promise<ReactNode | null> {

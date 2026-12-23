@@ -4,6 +4,7 @@ import { CalendarCheck, CalendarDays, CalendarPlus } from 'lucide-react'
 import { IndexTemplate } from '@/components/templates'
 import { EmptyState } from '@/components/ui/empty-state'
 import { buttonClasses } from '@/components/ui/button'
+import { cn } from '@/lib/utils'
 import { getMyProfileId } from '@/lib/auth'
 import { listOperatedSpaces } from '@/lib/spaces/operated'
 import { loadMyEvents, SPACE_EVENTS_SHOWN, type MyEventRow } from '@/lib/events/my-events'
@@ -21,20 +22,21 @@ export const metadata = { title: 'My events' }
 function EventLine({ e, manage }: { e: MyEventRow; manage?: boolean }) {
   const draft = e.status === 'draft'
   return (
-    <li className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-card border border-border bg-surface px-4 py-3">
+    <li className="flex items-center justify-between gap-3 rounded-card border border-border bg-surface px-4 py-3">
       <div className="min-w-0">
         <Link href={draft ? `/events/drafts/${e.id}` : `/events/${e.slug}`} className="text-body font-semibold text-text hover:underline">
           {e.title}
         </Link>
         <p className="mt-0.5 text-body-sm text-muted">
-          {formatEventWhen(e.startsAt, e.timeZone, { style: 'dayTime' })}
+          {/* The date too: this list runs months ahead, where a weekday alone makes every Friday look the same. */}
+          {formatEventWhen(e.startsAt, e.timeZone, { style: 'full' })}
           {e.location ? ` · ${e.location}` : null}
           {draft ? ' · Draft' : null}
           {e.isCancelled ? ' · Cancelled' : null}
         </p>
       </div>
       {manage && !draft && (
-        <Link href={`/events/${e.slug}/manage`} className={buttonClasses('secondary', 'sm')}>
+        <Link href={`/events/${e.slug}/manage`} className={cn(buttonClasses('secondary', 'sm'), 'shrink-0')}>
           Manage
         </Link>
       )}

@@ -4,6 +4,8 @@ import { PageModules } from '@/components/widgets/page-modules'
 import { FqFindField } from '@/components/frequency/members/shared/kit-tools'
 import { FqFocusPage } from '@/components/frequency/members/shared/focus-page'
 
+export const metadata = { title: 'Your Journal' }
+
 export const dynamic = 'force-dynamic'
 
 // Your Journal — the daily-log face of Capture (§6 Phase 3, ADR-155/156). The feed is the

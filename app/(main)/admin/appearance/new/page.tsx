@@ -1,6 +1,8 @@
 import { requireAdmin } from '@/lib/admin/guard'
 import { ThemeEditor } from '@/components/admin/theme-studio/theme-editor'
 
+export const metadata = { title: 'New theme · Admin' }
+
 export const dynamic = 'force-dynamic'
 
 // The "new theme" route (janitor-gated). Opens the editor on an empty draft; Create persists it

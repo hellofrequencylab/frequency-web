@@ -4,6 +4,8 @@ import { AdminTemplate } from '@/components/templates'
 import { getOnboardingControlsData } from './load'
 import { OnboardingControlsView } from './onboarding-controls-view'
 
+export const metadata = { title: 'Onboarding and referral controls · Admin' }
+
 export const dynamic = 'force-dynamic'
 
 // Operator switches for the activation chrome (Next Steps prompts, auto-launching

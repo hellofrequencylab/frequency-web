@@ -30,6 +30,8 @@ type MySpaceMembership = {
   status: 'active' | 'waitlist'
   billingInterval: string
   startedAt: string
+  /** Paid by card through Stripe, so there is a card to update (LIVE-4801). */
+  paysByCard: boolean
 }
 
 type MembershipRow = {
@@ -40,6 +42,7 @@ type MembershipRow = {
   status: string
   billing_interval: string | null
   started_at: string
+  stripe_subscription_id?: string | null
 }
 
 type SpaceRow = {
@@ -96,6 +99,7 @@ export function foldMySpaceMemberships(
       status,
       billingInterval: row.billing_interval ?? 'month',
       startedAt: row.started_at,
+      paysByCard: status === 'active' && Boolean(row.stripe_subscription_id),
     })
     if (out.length >= MY_MEMBERSHIPS_CAP) break
   }
@@ -115,7 +119,7 @@ export async function listMySpaceMemberships(): Promise<MySpaceMembership[]> {
     const admin = createAdminClient()
     const { data, error } = await admin
       .from('space_memberships')
-      .select('id, space_id, member_profile_id, tier_id, status, billing_interval, started_at')
+      .select('id, space_id, member_profile_id, tier_id, status, billing_interval, started_at, stripe_subscription_id')
       .eq('member_profile_id', profileId)
       .in('status', ['active', 'waitlist'])
       .order('started_at', { ascending: false })

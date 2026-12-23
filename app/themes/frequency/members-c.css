@@ -97,7 +97,7 @@
   [data-design="frequency"] [data-kit="members"] .mc-id-about{padding:0 var(--fq-space-4)}
 }
 [data-design="frequency"] [data-kit="members"] .mc-photo{box-shadow:0 0 0 4px var(--fq-ig-hole),0 20px 50px -24px var(--fq-ig-halo)}
-[data-design="frequency"] [data-kit="members"] .mc-initials{display:flex;align-items:center;justify-content:center;background:var(--fq-pa-soft);font:500 40px/1 var(--fq-font-display);letter-spacing:-.04em;color:var(--fq-text-strong)}
+[data-design="frequency"] [data-kit="members"] .av.mc-initials{display:flex;align-items:center;justify-content:center;background:var(--fq-pa-soft);font:500 40px/1 var(--fq-font-display);letter-spacing:-.04em;color:var(--fq-text-strong)}
 [data-design="frequency"] [data-kit="members"] .g4.mc-stats{margin-top:44px}
 [data-design="frequency"] [data-kit="members"] .mc-gap-24{gap:24px}
 

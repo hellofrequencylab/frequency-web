@@ -28,7 +28,7 @@ import { Banner, StatusChip } from '@/components/admin/status'
 import { cn } from '@/lib/utils'
 import { updateImportField, approveBusinessImport, reseedBusinessImport, reresearchWithInfo, setBusinessListed, type FieldAction } from '../actions'
 import { type SeedMood } from '@/lib/importer/moods'
-import { SIGNAL_GLYPH, type ReviewField, type ReviewModel, type ReviewSignal } from '../review-model'
+import type { ReviewField, ReviewModel, ReviewSignal } from '../review-model'
 import { SeederImages } from './seeder-images'
 
 const SIGNAL_TONE: Record<ReviewSignal, 'success' | 'warning' | 'danger'> = {
@@ -173,9 +173,9 @@ export function ReviewBoard({
       {/* Roll-up legend + approve */}
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-card border border-border bg-surface p-4">
         <div className="flex flex-wrap items-center gap-2 text-body-sm">
-          <StatusChip tone="success" size="sm">✅ {s.green} verified</StatusChip>
-          <StatusChip tone="warning" size="sm">⚠️ {s.amber} to review</StatusChip>
-          {s.red > 0 && <StatusChip tone="danger" size="sm">🔴 {s.red} contradicted</StatusChip>}
+          <StatusChip tone="success" size="sm">{s.green} verified</StatusChip>
+          <StatusChip tone="warning" size="sm">{s.amber} to review</StatusChip>
+          {s.red > 0 && <StatusChip tone="danger" size="sm">{s.red} contradicted</StatusChip>}
           {s.withheld > 0 && (
             <span className="text-meta text-muted">
               {s.withheld} commercial fact{s.withheld === 1 ? '' : 's'} withheld until cleared
@@ -374,7 +374,7 @@ function FieldRow({
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
             <StatusChip tone={tone} size="sm">
-              {SIGNAL_GLYPH[field.signal]} {SIGNAL_LABEL[field.signal]}
+              {SIGNAL_LABEL[field.signal]}
             </StatusChip>
             <span className="text-meta font-semibold text-text">{field.label}</span>
             {field.generated && (

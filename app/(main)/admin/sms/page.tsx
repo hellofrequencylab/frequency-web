@@ -10,6 +10,8 @@ import { isSmsProvisioned, isSmsConsentTableReady, smsSenderRegistration } from 
 import { SmsToggle } from './sms-toggle'
 import { envFlag } from '@/lib/env/string'
 
+export const metadata = { title: 'Text messages · Admin' }
+
 // The operator console for the SMS channel ("text the group", ADR-256) — the single
 // hardest-gated channel we run. SMS only ever sends when BOTH are true: the A2P 10DLC
 // legal registration is set (env secrets, off this page by design) AND the platform

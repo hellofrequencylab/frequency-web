@@ -404,7 +404,7 @@ function BlockedList({ members }: { members: BlockedMember[] }) {
             <tr key={m.id}>
               <td>
                 <span className="row">
-                  <Av url={m.avatarUrl} />
+                  <Av url={m.avatarUrl} name={m.name} />
                   <Link className="t1" href={`/people/${m.handle}`}>
                     {m.name}
                   </Link>

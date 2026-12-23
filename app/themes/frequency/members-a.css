@@ -222,6 +222,8 @@
 
 /* Messages */
 [data-design="frequency"] [data-kit="members"] .fa-msg{grid-template-columns:340px minmax(0,1fr);gap:24px}
+/* The shell narrows every left column to 220px on a laptop, which cut the names in this list. */
+@media (min-width:1001px){[data-design="frequency"] [data-kit="members"] .fa-msg.ap-cols.l{grid-template-columns:minmax(280px,320px) minmax(0,1fr);gap:28px}}
 [data-design="frequency"] [data-kit="members"] .fa-msg>.side{top:100px;gap:12px}
 [data-design="frequency"] [data-kit="members"] .fa-threads{gap:2px}
 [data-design="frequency"] [data-kit="members"] .fa-threads>a{display:flex;gap:12px;align-items:center;width:100%;padding:14px;border-radius:18px;text-align:left}
