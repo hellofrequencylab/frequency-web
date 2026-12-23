@@ -16,7 +16,8 @@ import { computeQualityScore } from '@/lib/practices/quality'
 import { aiAvailable, featureOverBudget } from './usage'
 import { completeText, AiUnavailableError } from './complete'
 import { withVoice } from './voice'
-import { noteList, parseModelJson, z } from './schema'
+import { z } from 'zod'
+import { noteList, parseModelJson } from './schema'
 
 const FEATURE = 'practice-publish-screen'
 

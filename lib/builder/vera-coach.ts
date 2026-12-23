@@ -21,7 +21,8 @@
 
 import type Anthropic from '@anthropic-ai/sdk'
 import { COACHING_QUESTION_CATALOG, COACHING_QUESTION_IDS } from '@/lib/ai/coaching-question-catalog'
-import { validateModelValue, z } from '@/lib/ai/schema'
+import { z } from 'zod'
+import { validateModelValue } from '@/lib/ai/schema'
 import type { FieldDef } from '@/lib/entity-blocks/block-content'
 
 /** A field Vera may ask about: one the owner fills with their own words. */

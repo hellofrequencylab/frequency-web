@@ -12,7 +12,8 @@
 // only replace a field with a cited rewrite, and goes through the same enforceCites. PURE: its only imports are pure
 // too (the facts check, and lib/ai/schema.ts for reading the polish reply), by relative path so node can load it.
 
-import { lenientList, validateModelValue, z } from '../ai/schema.ts'
+import { z } from 'zod'
+import { lenientList, validateModelValue } from '../ai/schema.ts'
 import { checkFact, type ShelfFact } from './facts.ts'
 import type { SpotlightAnswers } from './spotlight-step.ts'
 

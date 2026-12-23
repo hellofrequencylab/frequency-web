@@ -11,7 +11,7 @@ import { hasConsent } from '@/lib/consent/consent'
 import { log } from '@/lib/log'
 import { createAdminClient } from '@/lib/supabase/admin'
 import type { Database } from '@/lib/database.types'
-import { aiEnabled } from './enabled'
+import { aiEnabled } from './client'
 import { dailyCapFor, spaceDailyCapFor, GLOBAL_DAILY_CAP_USD, promptTokensOf, type TokenUsage } from './budget'
 
 /** Env switch AND the operator switch (platform_flags.ai_enabled). Both must pass.

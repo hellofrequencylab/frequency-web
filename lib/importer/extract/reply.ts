@@ -9,7 +9,8 @@
 // that file has no runtime imports, and the probes that load it on its own rely on that.
 // ─────────────────────────────────────────────────────────────────────────────
 
-import { citedField, lenientList, validateModelValue, z } from '@/lib/ai/schema'
+import { z } from 'zod'
+import { citedField, lenientList, validateModelValue } from '@/lib/ai/schema'
 import type { RawExtraction } from './coerce'
 
 const text = z.string().optional().catch(undefined)

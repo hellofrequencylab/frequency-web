@@ -27,7 +27,8 @@ import { aiAvailable, featureOverBudget } from './usage'
 import { completeText, AiUnavailableError } from './complete'
 import { withVoice } from './voice'
 import { getPosterQuality, type PosterQuality } from '@/lib/events/poster-quality'
-import { parseModelJson, shortText, z } from './schema'
+import { z } from 'zod'
+import { parseModelJson, shortText } from './schema'
 
 function db(): SupabaseClient {
   return createAdminClient()
