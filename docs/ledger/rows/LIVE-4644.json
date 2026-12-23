@@ -1,0 +1,24 @@
+{
+  "id": "LIVE-4644",
+  "title": "A send that stops at a limit says who was not emailed",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/spaces/send-limit-note.ts",
+    "ref": "Found in the six-area audit, 2026-12-22."
+  },
+  "detail": "An event broadcast, a campaign or a Journey email to more people than the Space's daily or monthly limit stopped part way and reported only the people it reached. The rest were never emailed and nobody was told. Every one of those senders now says how many were left out, and a scheduled campaign keeps the line on its row. Also here: an event broadcast looked for mail already marked sent to log on each guest's timeline, and mail is still queued at that moment, so nothing was ever logged.",
+  "verify": {
+    "kind": "grep-present",
+    "pattern": "export function notReachedNote",
+    "paths": [
+      "lib/spaces/send-limit-note.ts"
+    ],
+    "evidence": "Absent before. lib/spaces/email.test.ts, campaigns-send-due.test.ts and send-limit-note.test.ts.",
+    "checked": "2026-12-22"
+  },
+  "closed": "2026-12-22",
+  "wave": "W7"
+}

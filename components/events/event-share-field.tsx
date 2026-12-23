@@ -1,5 +1,6 @@
 'use client'
 
+import { askConfirm } from '@/lib/ui/ask'
 import { useState, useEffect, useTransition, useRef, useCallback, type KeyboardEvent as ReactKeyboardEvent } from 'react'
 import Image from 'next/image'
 import { Share2, Check, Clock } from 'lucide-react'
@@ -165,12 +166,12 @@ export function EventShareField({ eventId, slug }: { eventId: string; slug: stri
               ) : (
                 <Button
                   type="button"
-                  onClick={() => {
+                  onClick={async () => {
                     // Confirm only the destructive case: removing a live Collaborator takes the
                     // event off their calendar. Cancelling your own pending request is low stakes.
                     if (
                       s.status === 'accepted' &&
-                      !window.confirm(`Remove ${s.space.name} as a collaborator? The event leaves their calendar.`)
+                      !(await askConfirm(`Remove ${s.space.name} as a collaborator? The event leaves their calendar.`))
                     )
                       return
                     run(revokeEventShare(s.id))
