@@ -17,6 +17,7 @@ import { Select } from '@/components/ui/select'
 import { attachEventToCircleAction } from './events-actions'
 import { upcomingEventFloor } from '@/lib/events/upcoming-floor'
 import { groupBySeries, type SeriesFields } from '@/lib/events/series'
+import { formatEventWhen } from '@/lib/time/zone'
 
 // The circle Manage hub's EVENTS area (the Channel hub's sections.tsx pattern, ADR-870): an async
 // Server Component that fetches its own slice so the page streams it behind <Suspense>
@@ -49,13 +50,7 @@ function untyped(): SupabaseClient {
 }
 
 function fmtWhen(iso: string): string {
-  return new Date(iso).toLocaleDateString('en-US', {
-    weekday: 'short',
-    month: 'short',
-    day: 'numeric',
-    hour: 'numeric',
-    minute: '2-digit',
-  })
+  return formatEventWhen(iso, null, { withZone: false })
 }
 
 /** True for a live, still-upcoming event (the only kind worth listing or attaching). */

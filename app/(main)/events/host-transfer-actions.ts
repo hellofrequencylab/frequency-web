@@ -1,5 +1,6 @@
 'use server'
 
+import { isEventPast } from '@/lib/time/zone'
 import { revalidatePath } from 'next/cache'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { notifyEventPeople } from '@/lib/notifications/event-notice'
@@ -71,7 +72,7 @@ interface EventMoneyState {
 async function loadEventMoneyState(admin: SupabaseClient, eventId: string): Promise<EventMoneyState | null> {
   const { data: ev } = await admin
     .from('events')
-    .select('title, slug, host_space_id, starts_at, ends_at')
+    .select('title, slug, host_space_id, starts_at, ends_at, time_zone')
     .eq('id', eventId)
     .maybeSingle()
   const row = ev as {
@@ -80,6 +81,7 @@ async function loadEventMoneyState(admin: SupabaseClient, eventId: string): Prom
     host_space_id: string | null
     starts_at: string | null
     ends_at: string | null
+    time_zone: string | null
   } | null
   if (!row?.slug) return null
 
@@ -93,13 +95,12 @@ async function loadEventMoneyState(admin: SupabaseClient, eventId: string): Prom
     .is('refunded_at', null)
     .limit(1)
 
-  const endsAt = row.ends_at ?? row.starts_at
   return {
     title: row.title ?? 'this event',
     slug: row.slug,
     hostSpaceId: row.host_space_id,
     hasSettledTickets: ((tickets as unknown[] | null) ?? []).length > 0,
-    eventIsOver: endsAt ? new Date(endsAt).getTime() < Date.now() : false,
+    eventIsOver: isEventPast(row.starts_at, row.ends_at, row.time_zone),
   }
 }
 

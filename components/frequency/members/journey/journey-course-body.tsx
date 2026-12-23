@@ -6,7 +6,7 @@ import { upNext, playHref, type OngoingCycle } from '@/components/journey/v2/lea
 import { unlockLine, type PhaseLockState } from '@/lib/journeys/schedule'
 import { focusFacts, splitTitle } from '@/lib/journeys/lesson-markdown'
 import type { JourneyTree, Lesson, Phase } from '@/lib/journeys/tree'
-import { HOME_TZ } from '@/lib/time/zone'
+import { formatEventWhen } from '@/lib/time/zone'
 
 // THE COURSE HOME under Frequency (design_handoff/frequency/templates/members/Journey.html). The
 // reference IS the enrolled member's view ("Week 2 of 4 · Lesson 6 next", Continue lesson, the week's
@@ -63,7 +63,7 @@ function lessonSub(l: Lesson, done: boolean, pillar: string | undefined, anchor:
 }
 
 function when(iso: string): string {
-  return new Date(iso).toLocaleString('en-US', { timeZone: HOME_TZ, weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })
+  return formatEventWhen(iso, null, { withZone: false })
 }
 
 type PhaseEvents = Record<

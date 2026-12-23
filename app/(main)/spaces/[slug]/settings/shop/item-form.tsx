@@ -318,7 +318,7 @@ export function ItemForm({
         return
       } else if (product) {
         const priceDollars = Number(fd.get('price'))
-        await updateProductAction(
+        const res = await updateProductAction(
           slug,
           product.id,
           {
@@ -338,8 +338,16 @@ export function ItemForm({
           // A product replaces its variant set; a service/ticket clears any variants ([]).
           kind === 'product' ? buildVariants() : [],
         )
+        if ('error' in res) {
+          setError(res.error)
+          return
+        }
         if (status !== (initialStatus === 'sold_out' ? 'active' : initialStatus)) {
-          await setSpaceProductStatusAction(slug, product.id, status)
+          const moved = await setSpaceProductStatusAction(slug, product.id, status)
+          if ('error' in moved) {
+            setError(moved.error)
+            return
+          }
         }
         setDirty(false)
         setSaved('Saved.')

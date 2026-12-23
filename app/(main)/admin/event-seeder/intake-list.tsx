@@ -11,6 +11,7 @@ import { StatusChip } from '@/components/admin/status'
 import { relativeTime } from '@/lib/utils'
 import type { IntakeStatus } from '@/lib/events/seed/intake'
 import type { StagedEventListItem } from './actions'
+import { formatEventWhen } from '@/lib/time/zone'
 
 /** The one status vocabulary for a staged event: glyph (PRESENTATION legend) + tone + label.
  *  'researching' cannot occur today (the read has already happened when a row is created), but
@@ -28,16 +29,7 @@ export const STATUS_META: Record<
 
 /** The start, in the plain house format. Empty when the draft has no usable date. */
 function whenLine(iso: string): string {
-  if (!iso) return 'No date yet'
-  const d = new Date(iso)
-  if (Number.isNaN(d.getTime())) return 'No date yet'
-  return d.toLocaleString('en-US', {
-    weekday: 'short',
-    month: 'short',
-    day: 'numeric',
-    hour: 'numeric',
-    minute: '2-digit',
-  })
+  return formatEventWhen(iso, null, { withZone: false }) || 'No date yet'
 }
 
 export function IntakeList({ items }: { items: StagedEventListItem[] }) {

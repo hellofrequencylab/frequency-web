@@ -1,0 +1,24 @@
+{
+    "id": "LIVE-4791",
+    "title": "Staff event saves move the event by the server's time zone",
+    "lane": "live",
+    "priority": "P1",
+    "size": "S",
+    "status": "done",
+    "source": {
+        "file": "app/(main)/admin/events/actions.ts",
+        "ref": "App walk-through on a full local database, 2026-12-22."
+    },
+    "detail": "The staff event editor showed a 7 AM walk as 11 PM the night before, and saving read the picked time in the server's zone, so on the live server each save moved the event by the viewer's offset. The poster wizard shifted an edited start the same way, the handoff check called an event over eight hours early (which would let a host with sold tickets hand it away before it ran), and a new Circle's first two events depended on the server's zone. All now keep the event's own wall clock.",
+    "verify": {
+        "kind": "grep-present",
+        "pattern": "function eventTimes(",
+        "paths": [
+            "app/(main)/admin/events/actions.ts"
+        ],
+        "evidence": "Seen in Chrome on 2026-12-22; app/(main)/admin/events/event-times.test.ts pins three server zones.",
+        "checked": "2026-12-22"
+    },
+    "closed": "2026-12-22",
+    "wave": "W7"
+}

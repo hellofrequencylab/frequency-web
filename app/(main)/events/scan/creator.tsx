@@ -35,6 +35,7 @@ import {
   mapBoxThroughHomography, type DeskewResult,
 } from './image-tools'
 import { Button } from '@/components/ui/button'
+import { formatEventWhen } from '@/lib/time/zone'
 
 const BUCKET = 'network-contacts'
 
@@ -437,9 +438,7 @@ export function Creator({ userId, canSeed = false }: { userId: string; canSeed?:
             {extraction.startsAt && (
               <p className="flex items-center gap-1.5">
                 <CalendarDays className="h-3.5 w-3.5 shrink-0 text-subtle" />
-                {new Date(extraction.startsAt).toLocaleString('en-US', {
-                  weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit',
-                })}
+                {formatEventWhen(extraction.startsAt, null, { withZone: false })}
               </p>
             )}
             {extraction.location && (

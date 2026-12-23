@@ -1,5 +1,6 @@
 'use server'
 
+import { wallClockToIso } from '@/lib/events/datetime'
 import { revalidatePath } from 'next/cache'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { getCallerProfile } from '@/lib/auth'
@@ -117,6 +118,17 @@ async function requireEventEditor(eventId: string) {
   throw new Error('Unauthorized')
 }
 
+/** The picked start and end, kept as the event's own wall clock (lib/events/datetime.ts). Reading
+ *  them with `new Date()` used the server's zone, so a staff save moved the event (LIVE-4791). */
+function eventTimes(startsAt: string, endsAt: string | null): { startsIso: string; endsIso: string | null } {
+  const startsIso = wallClockToIso(startsAt)
+  if (!startsIso) throw new Error('That start time did not read as a valid date.')
+  const endsIso = endsAt ? wallClockToIso(endsAt) : null
+  if (endsAt && !endsIso) throw new Error('That end time did not read as a valid date.')
+  if (endsIso && endsIso < startsIso) throw new Error('The end time must be after the start.')
+  return { startsIso, endsIso }
+}
+
 // ── Create ─────────────────────────────────────────────────────────────────────
 // Admin-side create: identical to the member-facing action but explicitly gated
 // with community host+ (no gamification awards — admin ops shouldn't game zaps).
@@ -133,6 +145,7 @@ export async function createEvent(fd: FormData) {
   const endsAt      = (fd.get('ends_at') as string) || null
 
   if (!title || !scopeId || !startsAt) throw new Error('title, scope_id, and starts_at are required')
+  const { startsIso, endsIso } = eventTimes(startsAt, endsAt)
 
   const base = slugify(title) + '-' + startsAt.slice(0, 10)
   let slug   = base
@@ -147,8 +160,8 @@ export async function createEvent(fd: FormData) {
     location,
     scope_id:   scopeId,
     scope_type: 'circle',
-    starts_at:  new Date(startsAt).toISOString(),
-    ends_at:    endsAt ? new Date(endsAt).toISOString() : null,
+    starts_at:  startsIso,
+    ends_at:    endsIso,
     host_id:    caller.id,
     slug,
     ...(circleSpaceId ? { space_id: circleSpaceId } : {}),
@@ -170,6 +183,7 @@ export async function updateEvent(id: string, fd: FormData) {
   const admin   = createAdminClient()
   const startsAt = fd.get('starts_at') as string
   const endsAt   = fd.get('ends_at') as string
+  const times    = startsAt ? eventTimes(startsAt, endsAt) : null
 
   // Ticket price in dollars → cents (ADR-177). Blank/0 = free (no ticket, RSVP only).
   const priceRaw = (fd.get('price') as string)?.trim()
@@ -189,8 +203,8 @@ export async function updateEvent(id: string, fd: FormData) {
     title:       (fd.get('title') as string).trim(),
     description: (fd.get('description') as string)?.trim() || null,
     location,
-    starts_at:   startsAt ? new Date(startsAt).toISOString() : undefined,
-    ends_at:     endsAt   ? new Date(endsAt).toISOString()   : null,
+    starts_at:   times?.startsIso,
+    ends_at:     times ? times.endsIso : undefined,
     price_cents: priceCents,
   }).eq('id', id)
   if (error) throw new Error(error.message)

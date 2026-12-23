@@ -323,4 +323,22 @@ describe('the window itself', () => {
     expect(document.activeElement).toBe(trigger)
     trigger.remove()
   })
+
+  it('stays at its top until the member acts, then lets them scroll', () => {
+    mount(
+      <WizardModal eyebrow="Studio · Circle">
+        <FakeSpark />
+      </WizardModal>,
+    )
+    const box = document.querySelector('[data-wizard-modal-body]')!.parentElement!
+    const scrollTo = (top: number) => {
+      box.scrollTop = top
+      box.dispatchEvent(new Event('scroll'))
+    }
+    scrollTo(97)
+    expect(box.scrollTop).toBe(0)
+    window.dispatchEvent(new Event('wheel'))
+    scrollTo(97)
+    expect(box.scrollTop).toBe(97)
+  })
 })
