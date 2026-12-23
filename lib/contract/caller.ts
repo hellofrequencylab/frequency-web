@@ -39,9 +39,9 @@ import type { ContractErrorCode, MeView } from '@/lib/contract'
 //   4. View-as never applies to a bearer caller. It is a web cookie and a downgrade-only preview;
 //      a bearer caller gets their real role.
 
-export type AuthVia = 'bearer' | 'cookie'
+type AuthVia = 'bearer' | 'cookie'
 
-export interface ApiCaller {
+interface ApiCaller {
   ok: true
   via: AuthVia
   /** The same object getCallerProfile() returns on the web for this person. */
@@ -52,7 +52,7 @@ export interface ApiCaller {
   identity?: BearerIdentity
 }
 
-export interface ApiAuthFailure {
+interface ApiAuthFailure {
   ok: false
   code: ContractErrorCode
   message: string
@@ -78,7 +78,7 @@ export function readBearer(header: string | null): { token: string | null } | nu
 }
 
 /** Is this cookie-session request from our own origin? (Rule 3.) */
-export function sameOrigin(request: Request): boolean {
+function sameOrigin(request: Request): boolean {
   const origin = request.headers.get('origin')
   if (!origin) return false
   const host = request.headers.get('x-forwarded-host') ?? request.headers.get('host') ?? new URL(request.url).host

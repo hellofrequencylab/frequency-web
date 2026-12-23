@@ -20,7 +20,7 @@
 import { approximatePoint } from '@/lib/maps/approximate'
 import type { Space } from './types'
 
-export type SpaceSchemaLocation = {
+type SpaceSchemaLocation = {
   address: {
     streetAddress?: string
     addressLocality?: string

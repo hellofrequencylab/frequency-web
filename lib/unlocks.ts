@@ -30,7 +30,7 @@ function stageIndexOf(stage: StageKey): number {
   return STAGE_ORDER.indexOf(stage)
 }
 
-export interface UnlockDef {
+interface UnlockDef {
   /** What the member gets, in plain words. */
   label: string
   /** Where it shows. */
@@ -95,7 +95,7 @@ export const UNLOCKS = {
   },
 } as const satisfies Record<string, UnlockDef>
 
-export type UnlockFeature = keyof typeof UNLOCKS
+type UnlockFeature = keyof typeof UNLOCKS
 
 function def(feature: UnlockFeature): UnlockDef {
   return UNLOCKS[feature]

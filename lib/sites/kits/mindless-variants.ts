@@ -89,7 +89,7 @@ export const MINDLESS_KIT_SPECS = SPECS
 
 /** The design's picture for a kit's accent: the paint hero is treated once per accent. */
 /** The design's colourful blob pattern, the main graphic behind every Mindless hero (owner, 2026-11-16). Decorative, so no alt. */
-export const MINDLESS_BLOB = '/sites/mindless/blob.jpg'
+const MINDLESS_BLOB = '/sites/mindless/blob.jpg'
 const slot = (key: string, sample: string) => `{{${key}|${sample}}}`
 const star = (c: { title: string; em: string }) => (c.em ? `${c.title} *${c.em}*` : c.title)
 const copy = (_s: Spec, k: Section): SectionCopy => COPY[k]

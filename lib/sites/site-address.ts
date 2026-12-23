@@ -5,9 +5,9 @@
 
 import { siteSubdomainHost } from './host.ts'
 
-export type SiteAddressState = 'live' | 'finishing'
+type SiteAddressState = 'live' | 'finishing'
 
-export interface SiteAddressDeps {
+interface SiteAddressDeps {
   fetchImpl?: typeof fetch
   /** Give up on one look at the address after this many milliseconds. */
   timeoutMs?: number
@@ -69,7 +69,7 @@ export function forgetServedAddresses(): void {
   served.clear()
 }
 
-export type SiteAddressAttach = (host: string) => Promise<{ ok: true } | { ok: false; error: string }>
+type SiteAddressAttach = (host: string) => Promise<{ ok: true } | { ok: false; error: string }>
 
 /** Ask Vercel to attach `<slug>.frequencylocal.com`. Best effort: it never throws, and the result says
  *  whether the request landed so the caller can log a miss (every fail-safe needs a gate that notices it

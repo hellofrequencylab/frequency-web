@@ -208,7 +208,7 @@ export async function listOffersOfPartner(partnerId: string): Promise<OwnedOffer
   }))
 }
 
-export interface QuestSponsorReward {
+interface QuestSponsorReward {
   offerId: string
   title: string
   description: string | null

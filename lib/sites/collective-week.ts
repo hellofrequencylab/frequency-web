@@ -5,7 +5,7 @@ export type PracticeEditor = Practitioner & {
   rules?: RoomRules; hours: Hours; mine: boolean; linked: boolean; sync: boolean; handle: string | null
 }
 export type Editors = { manager: boolean; practices: PracticeEditor[]; rooms?: string[] }
-export type PracticeTimes = { starts: number[]; rooms: Record<number, string[]> }
+type PracticeTimes = { starts: number[]; rooms: Record<number, string[]> }
 export const lengths = [15, 30, 40, 45, 60, 75, 90, 120, 180]
 export const weekdays = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
 export function businessHours(): Hours {
@@ -75,7 +75,7 @@ export const practices = [
   {name:'Intuitive massage', durations:[60,75,90]},
   {name:'Movement & sound', durations:[60,90,120]},
 ]
-export type RoomRules = string[][]
+type RoomRules = string[][]
 export type Choice = { key: string; room: string; alternate: boolean }
 export type PracticeDay = { keys:string[]; starts:Record<number, Choice[]>; cents:number|null }
 

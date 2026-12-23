@@ -18,7 +18,7 @@ import {
 // so a code change to the default path is never silently beaten by a stale row. Resetting a tier
 // removes its key from the JSON; it never deletes the row.
 
-export const CURRICULUM_KEY = 'training_curriculum'
+const CURRICULUM_KEY = 'training_curriculum'
 
 const loadOverrides = cache(async (): Promise<CurriculumOverrides> => {
   try {

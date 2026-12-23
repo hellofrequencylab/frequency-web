@@ -14,7 +14,7 @@ import { VISIBLE_LOCATION_COLUMNS, withVisibleLocation, type EventLocationFields
 // scope list. The caller still runs collapseSeriesRows over the result, which is the identity on a
 // list that is already one row per series, so the JS fold stays the authority.
 
-export interface UpcomingSeriesQuery {
+interface UpcomingSeriesQuery {
   /** Earliest start, the block's upcoming floor (seriesUpcomingFloor). */
   from: string
   /** How many series the block shows. */

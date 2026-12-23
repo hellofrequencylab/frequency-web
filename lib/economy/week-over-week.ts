@@ -28,7 +28,7 @@ export interface ZapWeeks {
 }
 
 /** The StatCard delta shape (components/ui/stat-card.tsx `StatDelta`), minus the red arm. */
-export interface WeekDelta {
+interface WeekDelta {
   label: string
   /** 'up' when this week is ahead; 'flat' otherwise. Never 'down'. */
   trend: 'up' | 'flat'

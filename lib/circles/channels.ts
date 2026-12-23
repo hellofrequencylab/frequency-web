@@ -16,7 +16,7 @@
 export const CIRCLE_MAX_CHANNELS = 3
 
 /** Refusal copy, member facing (docs/CONTENT-VOICE.md). */
-export const TOO_MANY_CHANNELS = 'A Circle can carry up to three Channels.'
+const TOO_MANY_CHANNELS = 'A Circle can carry up to three Channels.'
 
 /**
  * Check a pick before it is written. Trims, drops blanks and repeats (the first mention keeps its

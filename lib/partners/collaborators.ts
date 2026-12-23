@@ -5,7 +5,7 @@
 import { createAdminClient } from '@/lib/supabase/admin'
 
 /** One piece of public work on a collaborator's card. */
-export interface CollaboratorWork {
+interface CollaboratorWork {
   kind: 'journey' | 'practice'
   title: string
   href: string

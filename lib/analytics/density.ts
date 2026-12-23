@@ -51,7 +51,7 @@ interface DensityTotals {
   listings: number
 }
 
-export interface DensitySignal {
+interface DensitySignal {
   /** Every city, ranked by readiness score (desc). */
   places: DensityPlace[]
   /** The cities that have crossed the Lab threshold (stage === 'ready'). */

@@ -31,12 +31,12 @@ export const PREFETCH_FUSE = {
   windowMs: 60_000,
 } as const
 
-export interface FuseClock {
+interface FuseClock {
   now: () => number
   hidden: () => boolean
 }
 
-export interface PrefetchFuse {
+interface PrefetchFuse {
   /** True when this prefetch may go to the network; false when the fuse answers it locally. */
   admit: (routeKey: string) => boolean
 }
@@ -96,7 +96,7 @@ export function prefetchRouteKey(input: RequestInfo | URL, init?: RequestInit): 
 }
 
 /** A local answer the router treats as a failed prefetch (it retries on its own backoff). */
-export function blockedPrefetchResponse(): Response {
+function blockedPrefetchResponse(): Response {
   return new Response(null, { status: 429, statusText: 'Prefetch budget spent' })
 }
 
