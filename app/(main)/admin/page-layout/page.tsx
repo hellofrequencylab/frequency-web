@@ -1,3 +1,4 @@
+import { PageLayoutTabs } from './page-layout-tabs'
 import { Info, LayoutPanelLeft } from 'lucide-react'
 import { requireAdmin } from '@/lib/admin/guard'
 import { AdminTemplate, AdminSection } from '@/components/templates'
@@ -12,6 +13,8 @@ import { RouteChromeRow } from '@/components/admin/page-layout/route-chrome-row'
 import { RenderPathToggle } from '@/components/admin/page-layout/render-path-toggle'
 import { RENDER_PATH_SURFACES } from '@/lib/render-path'
 import { renderPathEnabled } from '@/lib/platform-flags'
+
+export const metadata = { title: 'Page layout · Admin' }
 
 export const dynamic = 'force-dynamic'
 
@@ -55,6 +58,7 @@ export default async function PageLayoutAdminPage() {
       description="Frame each route's shell chrome: which right rail (if any) wraps it. Global is the community rail, Scoped is an in-body scope rail, and No rail is a full-width Focus surface. Override the built-in default per route, or reset to follow the code."
       width="default"
     >
+      <PageLayoutTabs />
       <AdminSection>
         <div className="flex items-start gap-3 rounded-card border border-border bg-surface p-4 text-body-sm text-muted">
           <Info className="mt-0.5 h-4 w-4 shrink-0 text-subtle" aria-hidden />
@@ -79,7 +83,7 @@ export default async function PageLayoutAdminPage() {
       >
         <div className="space-y-3">
           {renderPaths.map(({ surface, enabled }) => (
-            <RenderPathToggle key={surface} surface={surface} label={surface.replace('_', ' ')} enabled={enabled} />
+            <RenderPathToggle key={surface} surface={surface} label={(surface.charAt(0).toUpperCase() + surface.slice(1)).replace('_', ' ')} enabled={enabled} />
           ))}
         </div>
       </AdminSection>
