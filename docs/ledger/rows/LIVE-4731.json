@@ -1,0 +1,24 @@
+{
+    "id": "LIVE-4731",
+    "title": "A shop item had nowhere to enter how many there are",
+    "lane": "live",
+    "priority": "P2",
+    "size": "S",
+    "status": "done",
+    "source": {
+        "file": "app/(main)/spaces/[slug]/settings/shop/item-form.tsx",
+        "ref": "App walk-through on a full local database, 2026-12-22."
+    },
+    "detail": "Cart, checkout and the Sold out card all follow an item's stock, but only variants had a field for it. A shipped item now has How many you have, sent only when changed so a sale made meanwhile is kept. New items also start as New, not Used.",
+    "verify": {
+        "kind": "grep-present",
+        "pattern": "How many you have",
+        "paths": [
+            "app/(main)/spaces/[slug]/settings/shop/item-form.tsx"
+        ],
+        "evidence": "Preview, Dec 22: added a yoga block and found no stock field, and Condition preset to Used.",
+        "checked": "2026-12-22"
+    },
+    "closed": "2026-12-22",
+    "wave": "W7"
+}

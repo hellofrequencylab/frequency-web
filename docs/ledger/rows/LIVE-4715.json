@@ -1,0 +1,24 @@
+{
+    "id": "LIVE-4715",
+    "title": "An event's own host was told to sign in to message the host",
+    "lane": "live",
+    "priority": "P3",
+    "size": "S",
+    "status": "done",
+    "source": {
+        "file": "components/widgets/events/event-host.tsx",
+        "ref": "App walk-through on a full local database, 2026-12-22."
+    },
+    "detail": "The card treated the host like a signed-out visitor, because both cannot message.",
+    "verify": {
+        "kind": "grep-present",
+        "pattern": "ctx.myProfileId \\? null : ctx.facts.signInHref",
+        "paths": [
+            "components/widgets/events/event-host.tsx"
+        ],
+        "evidence": "Preview, Dec 22: First light walk as its host.",
+        "checked": "2026-12-22"
+    },
+    "closed": "2026-12-22",
+    "wave": "W7"
+}

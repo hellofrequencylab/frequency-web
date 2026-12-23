@@ -3,8 +3,7 @@
 // Today only the Space OWNER is auto-seated (spaces.owner_profile_id) and there is no way to add a
 // second person. This module is the missing seam: a Space OWNER (or admin) creates a PENDING invite
 // for an email at a role; the invitee accepts via a tokened link (/spaces/invite/<token>), which
-// seats them in space_members via addSpaceMember (lib/spaces/membership.ts) and marks the invite
-// accepted.
+// seats them and consumes the link together in accept_space_team_invite.
 //
 // SHAPE (mirrors lib/spaces/memberships.ts): the PURE helpers (email/role validation, token
 // generation, expiry) have no Supabase/Next imports, so they are fully unit-testable
@@ -23,11 +22,11 @@
 
 import { createAdminClient } from '@/lib/supabase/admin'
 import { sendInviteEmail } from '@/lib/email'
-import { getMyProfileId } from '@/lib/auth'
+import { getMyProfileId, getCachedUser } from '@/lib/auth'
 import { rateLimitOk } from '@/lib/rate-limit'
 import { getSpaceById } from '@/lib/spaces/store'
 import { getSpaceCapabilities } from '@/lib/spaces/entitlements'
-import { addSpaceMember, getSpaceMembership, isSpaceRole, listSpaceMembers, spaceRoleRank, type SpaceMembership, type SpaceRole } from '@/lib/spaces/membership'
+import { syncSpaceTeamRooms, readSpaceMembershipFresh, isSpaceRole, listSpaceMembers, spaceRoleRank, type SpaceMembership, type SpaceRole } from '@/lib/spaces/membership'
 import { checkSeatForOperatorInvite, operatorRoleConsumesSeat } from '@/lib/spaces/seats'
 import { type ActionResult, ok, fail } from '@/lib/action-result'
 import {
@@ -142,26 +141,37 @@ function shownInvitee(r: Pick<InviteRow, 'email' | 'invited_profile_id' | 'invit
   return { email: null, invitee: { name: r.invitee?.display_name ?? null, handle: r.invitee?.handle ?? null } }
 }
 
-// The chainable query-builder surface these helpers use. `space_invites` is not in the generated DB
-// types, so `createAdminClient().from('space_invites')` would fail the typed-table overload — reach
-// the table through an untyped `from` accessor (ADR-246) and type the builder loosely here. Mirrors
-// the shape in lib/spaces/membership.ts.
-type InvitesQuery = {
-  select: (cols: string) => InvitesQuery
-  eq: (col: string, val: string) => InvitesQuery
-  order: (col: string, opts: { ascending: boolean }) => InvitesQuery
-  insert: (rows: Record<string, unknown>[]) => InvitesQuery
-  update: (patch: Record<string, unknown>) => InvitesQuery
-  maybeSingle: () => Promise<{ data: InviteRow | null; error: unknown }>
-  then: (
-    resolve: (r: { data: InviteRow[] | null; error: unknown }) => unknown,
-  ) => Promise<unknown>
+function invitesTable() {
+  return createAdminClient().from('space_invites')
 }
 
-/** The untyped `space_invites` query builder (the table isn't in the generated types yet, ADR-246). */
-function invitesTable(): InvitesQuery {
-  const db = createAdminClient() as unknown as { from: (table: string) => InvitesQuery }
-  return db.from('space_invites')
+/** The waiting team invite this person was sent, by its id. The link IS the invite, so only the person it
+ *  names is ever given it. `profileId` is the signed-in reader (lib/spaces/notice-href.ts). */
+export async function ownInviteHref(inviteId: string, profileId: string): Promise<string | null> {
+  const { data } = await invitesTable().select('token')
+    .eq('id', inviteId).eq('invited_profile_id', profileId).eq('status', 'pending').maybeSingle()
+  return data?.token ? `/spaces/invite/${encodeURIComponent(data.token)}` : null
+}
+
+// A deleted seat cannot block acceptance, so withdraw outstanding links first.
+export async function withdrawRosterInvites(spaceId: string, profileId: string): Promise<boolean> {
+  try {
+    const caller = await getMyProfileId()
+    if (!caller || !profileId || !spaceId) return false
+    const space = await getSpaceById(spaceId)
+    if (space?.status !== 'active' || space.id !== spaceId || space.ownerProfileId === profileId) return false
+    const caps = await getSpaceCapabilities(space, caller, { freshMembership: true })
+    if (!caps.canManageMembers) return false
+    const { profileAccountEmail } = await import('@/lib/profiles/account-email')
+    const address = (await profileAccountEmail(profileId))?.trim().toLowerCase()
+    if (!address) return false
+    const { error } = await invitesTable()
+      .update({ status: 'revoked' })
+      .eq('space_id', spaceId).eq('status', 'pending').eq('email', address)
+    return !error
+  } catch {
+    return false
+  }
 }
 
 /** Map a raw row to a typed SpaceInvite, fail-closed: an unknown role/status drops the row (returns
@@ -209,9 +219,9 @@ export async function createInvite(
   const cleanRole = normalizeInviteRole(role)
 
   const space = await getSpaceById(spaceId)
-  if (!space) return fail('Space not found.')
+  if (!space || space.status !== 'active') return fail('Space not found.')
 
-  const caps = await getSpaceCapabilities(space, profileId)
+  const caps = await getSpaceCapabilities(space, profileId, { freshMembership: true })
   if (!caps.canManageMembers)
     return fail('You do not have permission to invite teammates to this space.')
 
@@ -256,7 +266,17 @@ export async function createInvite(
   // resends the current link, which is intended. Suppression is enforced at the outbox
   // drain (sendRawEmail); an invitee is a stranger with no profileId/consent to weigh, so
   // this is transactional/relationship mail, exactly like the Circle + claim invites.
-  const deliverInvite = async (acceptToken: string) => {
+  const deliverInvite = async (acceptToken: string, inviteId: string) => {
+    // Somebody picked by name is already here, so the invite also reaches their Inbox. An address is
+    // never matched to an account for the inviter, so an email invite stays email only.
+    if (invitedProfileId) {
+      try {
+        const { scheduleTeamInviteNotice } = await import('@/lib/collective/notices')
+        scheduleTeamInviteNotice({ spaceId, inviteId, profileId: invitedProfileId, actorId: profileId })
+      } catch (e) {
+        console.error('[createInvite] invite notice failed', e)
+      }
+    }
     try {
       await sendInviteEmail({
         to: normalizedEmail,
@@ -293,12 +313,14 @@ export async function createInvite(
           invited_profile_id: invitedProfileId ?? existing.invited_profile_id ?? null,
         })
         .eq('id', existing.id)
+        .eq('token', existing.token)
+        .eq('status', 'pending')
         .select(INVITE_COLS)
         .maybeSingle()
       if (error || !data) return fail('Could not create the invite. Try again.')
       const invite = mapInvite(data)
       if (!invite) return fail('Could not create the invite. Try again.')
-      await deliverInvite(invite.token)
+      await deliverInvite(invite.token, invite.id)
       return ok({ invite, acceptUrl: inviteAcceptUrl(invite.token) })
     }
 
@@ -320,7 +342,7 @@ export async function createInvite(
     if (error || !data) return fail('Could not create the invite. Try again.')
     const invite = mapInvite(data)
     if (!invite) return fail('Could not create the invite. Try again.')
-    await deliverInvite(invite.token)
+    await deliverInvite(invite.token, invite.id)
     return ok({ invite, acceptUrl: inviteAcceptUrl(invite.token) })
   } catch {
     return fail('Could not create the invite. Try again.')
@@ -336,8 +358,8 @@ export async function listInvites(spaceId: string): Promise<SpaceInvite[]> {
   const profileId = await getMyProfileId()
   if (!profileId) return []
   const space = await getSpaceById(spaceId)
-  if (!space) return []
-  const caps = await getSpaceCapabilities(space, profileId)
+  if (!space || space.id !== spaceId || space.status !== 'active') return []
+  const caps = await getSpaceCapabilities(space, profileId, { freshMembership: true })
   if (!caps.canManageMembers) return []
 
   try {
@@ -375,14 +397,16 @@ export async function revokeInvite(inviteId: string): Promise<ActionResult> {
   if (!row) return fail('Invite not found.')
 
   const space = await getSpaceById(row.space_id)
-  if (!space) return fail('Space not found.')
-  const caps = await getSpaceCapabilities(space, profileId)
+  if (!space || space.status !== 'active') return fail('Space not found.')
+  const caps = await getSpaceCapabilities(space, profileId, { freshMembership: true })
   if (!caps.canManageMembers)
     return fail('You do not have permission to manage invites for this space.')
 
   try {
-    const { error } = await invitesTable().update({ status: 'revoked' }).eq('id', inviteId)
-    if (error) return fail('Could not revoke the invite. Try again.')
+    const { data, error } = await invitesTable().update({ status: 'revoked' })
+      .eq('id', inviteId).eq('status', 'pending').eq('token', row.token)
+      .select(INVITE_COLS).maybeSingle()
+    if (!data || error) return fail('Could not revoke the invite. Try again.')
   } catch {
     return fail('Could not revoke the invite. Try again.')
   }
@@ -392,13 +416,12 @@ export async function revokeInvite(inviteId: string): Promise<ActionResult> {
 /**
  * Accept an invite by its token, for the AUTHENTICATED invitee. Validates that the token resolves to
  * a PENDING, NOT-EXPIRED invite, then seats the caller in space_members at the invite's role
- * (addSpaceMember, status 'active') and marks the invite accepted. Returns the Space slug on success
+ * and consumes the invitation in the same transaction. Returns the Space slug on success
  * so the route can redirect into the Space. Fail-closed: an unknown / expired / already-used token,
  * or an anonymous caller, never seats anyone.
  *
- * The invite is matched to a person on LOGIN, not by email equality: whoever is signed in when they
- * open the link is seated. The token is the single-use secret, so possession of the link is the
- * grant (the standard "accept on login" flow); the email on the invite is who it was addressed to.
+ * A copied link still requires the verified account it was addressed to. A revoked issuer or
+ * suspended recipient cannot recover access by opening an older invitation.
  */
 export async function acceptInvite(
   token: string,
@@ -418,11 +441,26 @@ export async function acceptInvite(
   }
   const invite = row ? mapInvite(row) : null
   if (!invite) return fail('This invite link is not valid.')
-  if (invite.status !== 'pending') return fail('This invite has already been used.')
+  if (invite.status !== 'pending') {
+    // The person who used it, opening it again (a refresh, the email link after the bell): they are on the
+    // team, so it takes them there. Nothing is written, and anyone else still hears that it was used.
+    if (invite.status === 'accepted' && (await readSpaceMembershipFresh(invite.spaceId, profileId))?.status === 'active') {
+      const joined = await getSpaceById(invite.spaceId)
+      if (joined?.status === 'active') return ok({ spaceSlug: joined.slug })
+    }
+    return fail('This invite has already been used.')
+  }
   if (isExpired(invite.expiresAt)) return fail('This invite has expired. Ask for a new one.')
 
+  // Compared with the stored row: `invite.email` is what the INVITER may see, and is null for anyone picked by handle.
+  const recipient = await getCachedUser()
+  const address = normalizeEmail(recipient?.email)
+  if (!address || !recipient?.id || !recipient.email_confirmed_at || address !== normalizeEmail(row?.email)) {
+    return fail('Sign in with the verified email address that received this invite.')
+  }
   const space = await getSpaceById(invite.spaceId)
-  if (!space) return fail('That space is no longer available.')
+  if (!space || space.id !== invite.spaceId || space.status !== 'active')
+    return fail('That space is no longer available.')
 
   // SEAT-LIMIT ENFORCEMENT at the moment the seat is actually taken (Phase D, ADR-465). An invite can
   // sit pending while other operators fill the licensed seats, so re-check here, not only at create.
@@ -430,35 +468,57 @@ export async function acceptInvite(
   // operator member at THIS Space (re-accepting an idempotent invite, or accepting a fresh invite that
   // does not raise their seat-consuming status), so a no-op re-accept never falsely trips the wall: in
   // that case accepting consumes no NEW seat. Only a person who is NOT yet a counted operator is gated.
-  const existingMembership = await getSpaceMembership(invite.spaceId, profileId)
+  const existingMembership = await readSpaceMembershipFresh(invite.spaceId, profileId)
+  if (existingMembership?.status === 'suspended') return fail('Ask the space owner to restore your access.')
   const alreadyCountedOperator =
     existingMembership?.status === 'active' && operatorRoleConsumesSeat(existingMembership.role)
+  let seatLimit: number | null = null
   if (!alreadyCountedOperator) {
     const seatCheck = await checkSeatForOperatorInvite(invite.spaceId, invite.role)
+    seatLimit = seatCheck.enforcedLimit ?? null
     if (!seatCheck.allowed)
       return fail(seatCheck.reason ?? 'This space has no operator seats left. Ask the owner to add a seat.')
   }
 
-  // Seat the invitee. addSpaceMember upserts on (space_id, profile_id), so accepting is idempotent.
-  // A person already active at a HIGHER role keeps it (acceptedInviteRole): an invite never demotes.
-  const seated = await addSpaceMember({
-    spaceId: invite.spaceId,
-    profileId,
-    role: acceptedInviteRole(existingMembership, invite.role),
-    status: 'active',
-    invitedBy: invite.invitedBy,
-  })
-  if (!seated) return fail('Could not add you to the space. Try again.')
-
-  // Mark the invite accepted (best-effort: the seat is the real outcome; a failed status update
-  // leaves a stale pending row, harmlessly re-acceptable, but does not block the seated member).
-  try {
-    await invitesTable()
-      .update({ status: 'accepted', accepted_at: new Date().toISOString() })
-      .eq('id', invite.id)
-  } catch {
-    // Ignore: the member is seated; the pending row is cosmetic at this point.
+  // Check the issuer independently of the recipient's session. A platform preview must
+  // never make another person's withdrawn grant valid.
+  if (!invite.invitedBy) return fail('Ask the space owner for a new invite.')
+  if (space.ownerProfileId !== invite.invitedBy) {
+    const issuer = await readSpaceMembershipFresh(invite.spaceId, invite.invitedBy)
+    if (issuer?.status !== 'active' || issuer.role !== 'admin') {
+      const { networkCentralAdminReach } = await import('@/lib/collective/network-tools-store')
+      if (!(await networkCentralAdminReach(invite.spaceId, invite.invitedBy)))
+        return fail('Ask the space owner for a new invite.')
+    }
   }
+
+  // Never fall back to separate writes: a crash after consuming the link used to strand
+  // the invitee. This typed boundary is local until schema types are regenerated.
+  const grant = {
+    role: acceptedInviteRole(existingMembership, invite.role),
+    expected: existingMembership && {
+      id: existingMembership.id, role: existingMembership.role, status: existingMembership.status,
+    },
+  }
+  const args = {
+    p_space_id: invite.spaceId, p_invite_id: invite.id, p_token: clean,
+    p_profile_id: profileId, p_auth_user_id: recipient.id, p_verified_email: address,
+    p_expected: grant.expected, p_role: grant.role, p_seat_limit: seatLimit,
+  }
+  try {
+    const db = createAdminClient() as unknown as {
+      rpc(name: 'accept_space_team_invite', input: typeof args): Promise<{ data: string | null; error: unknown }>
+    }
+    const { data, error } = await db.rpc('accept_space_team_invite', args)
+    if (error) return fail('Could not confirm your membership. Check your spaces and try again.')
+    if (data === 'full') return fail('This space has no operator seats left. Ask the owner to add a seat.')
+    if (data !== 'accepted') return fail('This invite is no longer available. Ask for a new one.')
+  } catch {
+    return fail('Could not confirm your membership. Check your spaces and try again.')
+  }
+  // Team-room reconciliation also runs on the management surface. It must never
+  // convert a committed membership into a failed one if that refresh is interrupted.
+  try { await syncSpaceTeamRooms([invite.spaceId]) } catch { /* next render reconciles */ }
 
   return ok({ spaceSlug: space.slug })
 }
@@ -499,8 +559,8 @@ export async function searchTeamCandidates(spaceId: string, q: string): Promise<
   if (term.length < 2) return []
 
   const space = await getSpaceById(spaceId)
-  if (!space) return []
-  const caps = await getSpaceCapabilities(space, profileId)
+  if (!space || space.id !== spaceId || space.status !== 'active') return []
+  const caps = await getSpaceCapabilities(space, profileId, { freshMembership: true })
   if (!caps.canManageMembers) return []
 
   const admin = createAdminClient()
@@ -555,4 +615,27 @@ export async function inviteByProfile(
   // needs to learn from a failed invite.
   if (!email) return fail('That member cannot be invited by handle yet. Invite them by email instead.')
   return createInvite(spaceId, email, role, profileId)
+}
+
+// History is read-only. No invite token or inviter profile ever crosses this seam.
+export async function listInvitationHistory(spaceId: string) {
+  try {
+    const caller = await getMyProfileId()
+    if (!caller) return null
+    const space = await getSpaceById(spaceId)
+    if (!space || space.id !== spaceId || space.status !== 'active') return null
+    const caps = await getSpaceCapabilities(space, caller, { freshMembership: true })
+    if (!caps.canManageMembers) return null
+    const { data, error } = await invitesTable()
+      .select(`id,email,role,status,created_at,expires_at,${INVITEE}`)
+      .eq('space_id', spaceId).order('created_at', { ascending: false }).limit(20)
+    if (error || !data) return null
+    return data.flatMap(row => {
+      if (!isSpaceRole(row.role) || !isInviteStatus(row.status)) return []
+      const state = row.status === 'pending' && isExpired(row.expires_at) ? 'expired' : row.status
+      return [{ id: row.id, ...shownInvitee(row), role: row.role, createdAt: row.created_at, state }]
+    })
+  } catch {
+    return null
+  }
 }

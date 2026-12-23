@@ -18,6 +18,8 @@ import {
   isValidTargetUrl,
   type DestinationType,
 } from '@/lib/qr/codes'
+import { operatorMayEditCode } from '@/lib/qr/code-scope'
+import { checkScheduledRedirectMeter } from '@/lib/spaces/counted-meters'
 import { parseStyle, type QrStyle } from '@/lib/qr/style'
 import { summarizePageScans, type ScanRow } from '@/lib/qr/analytics'
 import type { Json } from '@/lib/database.types'
@@ -115,6 +117,7 @@ function clean(input: LinkInput): CleanLink | string {
 }
 
 const UNIQUE_VIOLATION = '23505'
+const NOT_YOURS = 'You cannot change this code here. If it belongs to a Space, open that Space’s QR codes.'
 
 export async function createLink(input: LinkInput): Promise<ActionResult<{ id: string; slug: string }>> {
   const { profileId } = await requireAdmin('host', { staff: 'qr' })
@@ -151,11 +154,25 @@ export async function createLink(input: LinkInput): Promise<ActionResult<{ id: s
 }
 
 export async function updateLink(id: string, input: LinkInput): Promise<ActionResult> {
-  await requireAdmin('host', { staff: 'qr' })
+  const operator = await requireAdmin('host', { staff: 'qr' })
+  if (!(await operatorMayEditCode(id, operator))) return fail(NOT_YOURS)
   const row = clean(input)
   if (typeof row === 'string') return fail(row)
 
   const db = createAdminClient()
+
+  // Scheduled redirects per Space (space_qr_scheduled_redirects). This studio is the one place a
+  // schedule is set today, and staff can set one on a Space's code from here. Only a NEW waiting
+  // schedule asks: clearing one, editing a code that already carries a waiting one, and every code
+  // outside a Space (platform codes are filed under the root hub, which is never metered) pass.
+  if (row.switch_at && row.alt_target_url && new Date(row.switch_at).getTime() > Date.now()) {
+    const { data: current } = await db.from('qr_codes').select('space_id, switch_at, alt_target_url').eq('id', id).maybeSingle()
+    if (current?.space_id) {
+      const waiting = !!current.switch_at && !!current.alt_target_url && new Date(current.switch_at).getTime() > Date.now()
+      const meter = await checkScheduledRedirectMeter(current.space_id, { alreadyCounted: waiting })
+      if (!meter.ok) return fail(meter.error)
+    }
+  }
 
   let slugPatch: { slug?: string } = {}
   if (input.slug) {
@@ -173,7 +190,8 @@ export async function updateLink(id: string, input: LinkInput): Promise<ActionRe
 }
 
 export async function setLinkActive(id: string, active: boolean): Promise<ActionResult> {
-  await requireAdmin('host', { staff: 'qr' })
+  const operator = await requireAdmin('host', { staff: 'qr' })
+  if (!(await operatorMayEditCode(id, operator))) return fail(NOT_YOURS)
   const db = createAdminClient()
   const { error } = await db.from('qr_codes').update({ active }).eq('id', id)
   if (error) return fail('Could not update the code status.')
@@ -298,7 +316,8 @@ export async function getPageQrScanStats(pagePath: string): Promise<ActionResult
 
 /** Delete a page-filed code. Gated host+ OR staff 'qr'. */
 export async function deletePageQr(id: string): Promise<ActionResult> {
-  await requireAdmin('host', { staff: 'qr' })
+  const operator = await requireAdmin('host', { staff: 'qr' })
+  if (!(await operatorMayEditCode(id, operator))) return fail(NOT_YOURS)
   const db = createAdminClient()
   const { error } = await db.from('qr_codes').delete().eq('id', id)
   if (error) return fail('Could not delete the code.')

@@ -3,6 +3,9 @@ import { Users } from 'lucide-react'
 import { EntityCard } from '@/components/cards/entity-card'
 import { EmptyState } from '@/components/ui/empty-state'
 import { MembershipCancelButton } from '@/components/spaces/membership-cancel-button'
+import { MembershipCardButton } from '@/components/spaces/membership-card-button'
+import { offeredMembershipIds } from '@/lib/spaces/membership-places'
+import { getMyProfileId } from '@/lib/auth'
 import {
   listMySpaceMemberships,
   membershipCadenceLabel,
@@ -34,6 +37,9 @@ export async function MyMembershipsSection() {
     )
   }
 
+  const profileId = rows.some((row) => row.status === 'waitlist') ? await getMyProfileId() : null
+  const offered = profileId ? await offeredMembershipIds({ profileId }) : new Set<string>()
+
   // The list, not the EmptyState above it: every row is a space_memberships read with a live
   // tier and cadence label (HYG-121). A membership added or removed is a height the mask
   // cannot hold; that is an accepted recapture.
@@ -42,14 +48,17 @@ export async function MyMembershipsSection() {
       {rows.map((row) => (
         <li key={row.id}>
           <EntityCard
-            href={`/spaces/${row.spaceSlug}`}
+            href={offered.has(row.id) ? `/spaces/${row.spaceSlug}/memberships` : `/spaces/${row.spaceSlug}`}
             title={row.spaceName}
-            context={`${row.tierName} · ${membershipCadenceLabel(row.billingInterval, row.status)}`}
+            context={`${row.tierName} · ${offered.has(row.id) ? 'A place is open for you. Open the Space to pay and join' : membershipCadenceLabel(row.billingInterval, row.status)}`}
             action={
-              <MembershipCancelButton
-                membershipId={row.id}
-                label={row.status === 'waitlist' ? 'Leave the waitlist' : 'Cancel membership'}
-              />
+              <span className="flex shrink-0 flex-wrap items-center justify-end gap-2">
+                {row.paysByCard ? <MembershipCardButton membershipId={row.id} /> : null}
+                <MembershipCancelButton
+                  membershipId={row.id}
+                  label={row.status === 'waitlist' ? 'Leave the waitlist' : 'Cancel membership'}
+                />
+              </span>
             }
           />
         </li>

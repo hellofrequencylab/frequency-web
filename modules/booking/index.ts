@@ -14,3 +14,5 @@ export { BookingOwnerList } from '@/components/spaces/booking-owner-list'
 export { BookingMember } from '@/components/spaces/booking-member'
 export { BookingZoomConnect } from '@/components/spaces/booking-zoom-connect'
 export { BookingFocus } from '@/components/spaces/booking-focus'
+
+export { BookingRefundHistory } from '@/components/spaces/booking-refund-history'

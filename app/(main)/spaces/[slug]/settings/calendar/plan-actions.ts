@@ -94,7 +94,7 @@ async function resolveEditor(slug: string): Promise<{ spaceId: string; profileId
   if (!caller?.id) return null
   const space = await getVisibleSpaceBySlug(slug, caller.id)
   if (!space) return null
-  const caps = await getSpaceCapabilities(space, caller.id)
+  const caps = await getSpaceCapabilities(space, caller.id, { freshMembership: true })
   if (!caps.canEditProfile || !spaceFunctionAccess(space, 'events', caps.role)) return null
   return { spaceId: space.id, profileId: caller.id }
 }
@@ -323,7 +323,7 @@ export async function deleteSpacePlan(slug: string, planId: string, withDeal = f
   // Narrower than editing (project-delete-guard.ts): the owner, the starter, or a Space admin.
   const plan = await getSpacePlan(editor.spaceId, planId)
   const space = await getVisibleSpaceBySlug(slug, editor.profileId)
-  const caps = space ? await getSpaceCapabilities(space, editor.profileId) : null
+  const caps = space ? await getSpaceCapabilities(space, editor.profileId, { freshMembership: true }) : null
   if (!plan || !mayDeleteProject(plan, editor.profileId, caps?.isAdmin === true)) return fail(DELETE_PROJECT_REFUSED)
   const dealId = withDeal === true ? ((await dealIdsByPlan(editor.spaceId, { includeArchived: true }))[planId] ?? null) : null
   const res = await deleteSpacePlanRows(editor.spaceId, planId)
@@ -374,11 +374,12 @@ export async function addPlanTodo(
       dueAt: resolvedDueAt,
       planId,
       dueOffsetDays: offset,
+      once: true,
     },
     editor.spaceId,
   )
   if (!created) return fail('That to-do could not be saved.')
-  await recordPlanActivity({ planId, actorProfileId: editor.profileId, actorSpaceId: editor.spaceId, kind: 'todo_added', summary: `Added the to-do "${title.trim()}".` })
+  if (!created.repeated) await recordPlanActivity({ planId, actorProfileId: editor.profileId, actorSpaceId: editor.spaceId, kind: 'todo_added', summary: `Added the to-do "${title.trim()}".` })
   revalidate(slug)
   return ok()
 }
@@ -809,11 +810,13 @@ export async function rotatePrivateCalendarFeed(slug: string): Promise<ActionRes
   crypto.getRandomValues(bytes)
   const token = [...bytes].map((b) => b.toString(16).padStart(2, '0')).join('')
   const db = await createClient()
-  await db
+  const retired = await db
     .from('space_calendar_private_feeds')
     .update({ revoked_at: new Date().toISOString() })
     .eq('space_id', editor.spaceId)
     .is('revoked_at', null)
+  // Never hand out a new link while saying the old one stopped when it did not.
+  if (retired.error) return fail('The old link could not be turned off. Try again.')
   const { error } = await db.from('space_calendar_private_feeds').insert({
     space_id: editor.spaceId,
     token,

@@ -30,6 +30,7 @@ import {
 import { listShopProducts, listMarketListings } from "@/lib/commerce/products";
 import { listHousingListings } from "@/lib/listings/housing";
 import { listListings as listClassifieds } from "@/lib/marketplace";
+import { switchedOffAreas, type MarketArea } from "@/lib/marketplace/visibility";
 import { listPublicShowsBySpace } from "@/lib/airwaves/shows";
 import { DIRECTORY_TYPES } from "@/components/spaces/space-type";
 import { createPublicClient } from "@/lib/supabase/public";
@@ -178,6 +179,11 @@ async function walkCommercePages<T extends { id: string }>(
     }
   }
   return all;
+}
+
+/** A marketplace area an operator is holding back has no public listing pages, so none are advertised. */
+async function heldBack<T>(area: MarketArea, read: () => Promise<T[]>): Promise<T[]> {
+  return (await switchedOffAreas()).has(area) ? [] : read();
 }
 
 // ── A failed section read TELLS, and a transport failure KEEPS the last good copy (LIVE-329) ──
@@ -570,9 +576,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       // (listMarketListings gates on both), so an unpublished item stays out.
       sectionRead("market listings", walkCommercePages("market listings", "listMarketListings", listMarketListings)),
       // Housing listings (/housing/[id]) — active only.
-      sectionRead("housing listings", walkCommercePages("housing listings", "listHousingListings", listHousingListings)),
+      sectionRead("housing listings", heldBack("housing", () => walkCommercePages("housing listings", "listHousingListings", listHousingListings))),
       // Classifieds (/classifieds/[id]) — active market_listings only.
-      sectionRead("classifieds", walkCommercePages("classifieds", "listListings", listClassifieds)),
+      sectionRead("classifieds", heldBack("market", () => walkCommercePages("classifieds", "listListings", listClassifieds))),
     ]);
 
     // ⚠️ Four reads above are CAPPED but were not wrapped in atCap(), so they dropped URLs

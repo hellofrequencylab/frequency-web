@@ -29,6 +29,7 @@ import { getSpaceCapabilities } from '@/lib/spaces/entitlements'
 import { canManageSpaceLoom } from '@/lib/library/space-loom-access'
 import { normalizeAssetMeta } from '@/lib/library/asset-meta'
 import { findLibraryAssetUsage } from '@/lib/library/usage'
+import { ownImagePlacements } from './own-image-placements'
 import { listOperatedSpaces } from '@/lib/spaces/operated'
 import {
   listLoomScopeImages,
@@ -389,17 +390,19 @@ export async function updateSpaceLoomImageMeta(
 
 /** How many pages place ONE image of a Space's Loom (LIVE-568): the count the Studio shows next to
  *  Remove, so a refused delete is never the first a person hears of it. Same door as the delete, and
- *  only for this Space's own rows. Counts only: the places themselves can sit in other Spaces. A
+ *  only for this Space's own rows. Only local page names can leave this action. A
  *  failed read is `ok: false`, which the Studio says as "could not check", never as zero. */
 export async function spaceLoomImageUsage(
   spaceKey: string,
   assetId: string,
-): Promise<{ ok: true; pages: number } | { ok: false }> {
+): Promise<{ ok: true; pages: number; localPages?: { name: string; live: boolean }[] } | { ok: false }> {
   const caller = await getCallerProfile()
   if (!caller || !assetId) return { ok: false }
   const ctx = await loomSpaceAndRole(caller.id, spaceKey)
   if (!ctx || !canManageSpaceLoom(ctx.space, ctx.role)) return { ok: false }
   if (!(await spaceHoldsAsset(ctx.space.id, assetId))) return { ok: false }
   const usage = await findLibraryAssetUsage(assetId)
-  return usage.ok ? { ok: true, pages: usage.pages } : { ok: false }
+  if (!usage.ok) return { ok: false }
+  const localPages = ownImagePlacements(ctx.space.id, usage)
+  return { ok: true, pages: usage.pages, ...(localPages.length ? { localPages } : {}) }
 }

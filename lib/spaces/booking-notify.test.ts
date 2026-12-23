@@ -274,6 +274,51 @@ describe('notifyBookingCancelled', () => {
   })
 })
 
+// A booking told to the owner and host (BOOK-019, BOOK-026) was taken back by email to the owner alone.
+describe('a cancellation reaches everyone who was told about the booking', () => {
+  const cancelled = {
+    spaceId: 'space-1',
+    spaceSlug: 'river',
+    spaceName: 'River Yoga',
+    ownerProfileId: 'owner-1',
+    memberProfileId: 'member-1',
+    memberName: null,
+    startsAt: '2030-01-01T10:00:00.000Z',
+    serviceName: null,
+  }
+  beforeEach(() => {
+    tables.profiles.push(
+      { id: 'owner-1', display_name: 'Olu', auth_user_id: 'auth-2' },
+      { id: 'host-1', display_name: 'Hana', auth_user_id: 'auth-3' },
+    )
+    tables.space_bookings = [
+      {
+        id: 'b1',
+        space_id: 'space-1',
+        starts_at: cancelled.startsAt,
+        ends_at: '2030-01-01T11:00:00.000Z',
+        status: 'cancelled',
+        member_profile_id: 'member-1',
+        host_profile_id: 'host-1',
+        service_type_id: 'svc-1',
+      },
+    ]
+  })
+
+  it('emails the booker, the owner and the host, and rings the bell for the two who work there', async () => {
+    await notifyBookingCancelled({ ...cancelled, cancelledBy: 'member-1' }, null)
+    expect(emails()).toHaveLength(3)
+    expect(routed).toHaveLength(2)
+    expect(routed[0]).toMatchObject({ kind: 'cancelled', actorId: 'member-1' })
+  })
+
+  it('leaves the bell of whoever cancelled quiet, and does not blame the booker', async () => {
+    await notifyBookingCancelled({ ...cancelled, cancelledBy: 'owner-1' }, null)
+    expect(routed).toHaveLength(1)
+    expect(routed[0]).toMatchObject({ kind: 'cancelled', actorId: 'owner-1', who: null })
+  })
+})
+
 describe('scheduleBookingReminder', () => {
   const NOW = new Date('2030-01-01T00:00:00.000Z')
   const at = (hours: number) => new Date(NOW.getTime() + hours * 3600000).toISOString()

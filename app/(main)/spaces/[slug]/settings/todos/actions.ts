@@ -33,7 +33,7 @@ async function resolveEditor(slug: string) {
   if (!caller?.id) return null
   const space = await getVisibleSpaceBySlug(slug, caller.id)
   if (!space) return null
-  const caps = await getSpaceCapabilities(space, caller.id)
+  const caps = await getSpaceCapabilities(space, caller.id, { freshMembership: true })
   if (!caps.canEditProfile || !spaceFunctionAccess(space, 'events', caps.role)) return null
   return { spaceId: space.id, profileId: caller.id, timeZone: space.timeZone }
 }
@@ -47,7 +47,7 @@ async function resolveWorker(slug: string): Promise<{ spaceId: string; profileId
   if (!caller?.id) return null
   const space = await getVisibleSpaceBySlug(slug, caller.id)
   if (!space) return null
-  const caps = await getSpaceCapabilities(space, caller.id)
+  const caps = await getSpaceCapabilities(space, caller.id, { freshMembership: true })
   const seat = workSeat(caps)
   if (!seat || !spaceFunctionAccess(space, 'events', seat === 'collaborator' ? 'admin' : caps.role)) return null
   return { spaceId: space.id, profileId: caller.id, timeZone: space.timeZone, seat }
@@ -89,11 +89,12 @@ export async function quickAddTodo(slug: string, rawText: unknown, rawPlanId?: u
       dueAt: read.dueDay ? `${read.dueDay}T12:00:00.000Z` : null,
       priority: read.priority,
       planId,
+      once: true,
     },
     editor.spaceId,
   )
   if (!created) return fail('That to-do could not be saved.')
-  if (planId) {
+  if (planId && !created.repeated) {
     if (read.assignee) await addCollaboratorAssignee(editor.spaceId, planId, read.assignee.id, editor.profileId)
     await recordPlanActivity({ planId, actorProfileId: editor.profileId, actorSpaceId: editor.spaceId, kind: 'todo_added', summary: `Added the to-do "${read.title}".` })
   }

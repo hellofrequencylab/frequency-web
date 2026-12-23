@@ -12,6 +12,7 @@ import { APPROX_SPACE_NOTE } from '@/lib/maps/approximate'
 import { evaluate, type Instant } from './graph'
 import type { Credit, HuntGraph, MissionState } from './graph'
 import { placementsAllClosed } from './closures'
+import { routeStanding } from './graph/withdrawn'
 import { playerView } from './moderation'
 
 /** What a player reads when a visit is kept for staff to check (FH-020V). Plain and warm, no blame. */
@@ -46,6 +47,11 @@ type Projection = {
   nextKey: string | null
   banner: 'none' | 'paused' | 'closed'
   canClaim: boolean
+  /**
+   * Whether a place has left the Trail for this player (lib/hunts/graph/withdrawn.ts). `shortened`: a stop
+   * they had not confirmed is closed and the Trail goes on without it. `ended`: no stop is left to visit.
+   */
+  route: 'open' | 'shortened' | 'ended'
 }
 
 export function projectForPlayer(input: {
@@ -89,6 +95,7 @@ export function projectForPlayer(input: {
     nextKey,
     banner: view.banner,
     canClaim: view.canClaim && nextKey !== null,
+    route: routeStanding(input.graph, ev.credited).state,
   }
 }
 

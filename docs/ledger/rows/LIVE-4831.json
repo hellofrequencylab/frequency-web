@@ -1,0 +1,24 @@
+{
+    "id": "LIVE-4831",
+    "title": "A huge group size failed the event with a retry message that could not work",
+    "lane": "live",
+    "priority": "P2",
+    "size": "S",
+    "status": "done",
+    "source": {
+        "file": "lib/events/group-size.ts",
+        "ref": "App walk-through on a full local database, 2026-12-22."
+    },
+    "detail": "A group size past the database limit was refused by the database and shown as Please try again. Create, edit and staff save now share one rule that names the limit, and ticket types and programs say it too.",
+    "verify": {
+        "kind": "grep-present",
+        "pattern": "GROUP_SIZE_MAX",
+        "paths": [
+            "lib/events/group-size.ts"
+        ],
+        "evidence": "group-size.test.ts",
+        "checked": "2026-12-22"
+    },
+    "closed": "2026-12-22",
+    "wave": "W7"
+}

@@ -5,7 +5,7 @@ import { createRoot, type Root } from 'react-dom/client'
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }))
 vi.mock('@/lib/loom/picker-actions', () => ({ uploadLoomImage: vi.fn() }))
 vi.mock('@/lib/library/image-shrink', () => ({ prepareImageForUpload: vi.fn(), SERVER_MAX_BYTES: 1000 }))
-vi.mock('@/lib/studio/kernel/review-kernel', () => ({ sparkFields: () => [{ path: 'title', label: 'Name', kind: 'short', required: true }, { path: 'description', label: 'Description', kind: 'long' }], buildFieldModel: () => ({}) }))
+vi.mock('@/lib/studio/kernel/review-kernel', () => ({ sparkFields: () => [{ path: 'title', label: 'Name', kind: 'short', required: true }, { path: 'description', label: 'Description', kind: 'long' }], buildFieldModel: () => ({ sections: [] }) }))
 vi.mock('@/components/studio/spark', () => ({
   SparkShell: ({ children, onNext, nextLabel }: { children: ReactNode; onNext?: () => void; nextLabel?: string }) => <div>{children}{onNext && <button onClick={onNext}>{nextLabel}</button>}</div>,
   SparkDoors: ({ onVera }: { onVera: () => void }) => <button onClick={onVera}>Plan with Vera</button>,

@@ -1,0 +1,24 @@
+{
+    "id": "LIVE-4694",
+    "title": "Answers typed for Vera carry into the full event form",
+    "lane": "live",
+    "priority": "P2",
+    "size": "S",
+    "status": "done",
+    "source": {
+        "file": "app/(main)/events/event-spark.tsx",
+        "ref": "Daniel's report, 2026-12-22: Vera did not work while creating an event."
+    },
+    "detail": "When Vera was off, a person who had answered four questions was sent to an empty form. The title, place, details and pasted write-up now fill the form. The typed time is shown as a reminder, because the form needs an exact date and nothing is guessed.",
+    "verify": {
+        "kind": "grep-present",
+        "pattern": "export function carryAnswers(",
+        "paths": [
+            "lib/events/carry-answers.ts"
+        ],
+        "evidence": "Absent before. carry-answers.test.ts covers each answer, long first lines, online events and empty answers.",
+        "checked": "2026-12-22"
+    },
+    "closed": "2026-12-22",
+    "wave": "W7"
+}

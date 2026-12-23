@@ -3,6 +3,7 @@
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { Ban } from 'lucide-react'
+import { CancelRefundNote } from '@/components/events/cancel-refund-note'
 import { DangerModal } from '@/components/admin/danger-modal'
 import { cancelEvent } from '@/app/(main)/events/actions'
 
@@ -52,7 +53,8 @@ export function CancelEventButton({ eventId, slug, title }: { eventId: string; s
         body={
           <>
             This marks <span className="font-semibold text-text">{title}</span> as cancelled for
-            everyone. You can&apos;t undo this from here.
+            everyone and tells everyone who holds a place. You can&apos;t undo this from here.
+            {open && <CancelRefundNote eventId={eventId} />}
           </>
         }
         confirmLabel="Cancel event"

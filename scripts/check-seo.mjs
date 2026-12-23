@@ -100,6 +100,9 @@ const INTENTIONALLY_EXCLUDED = new Map([
   ['/build/facilities', 'robots noindex: link-only third-spaces vision for partners, listed on the /build index (lib/seo/link-only.ts)'],
   ['/build/lab', 'robots noindex: link-only Lab plan for partners, listed on the /build index (lib/seo/link-only.ts)'],
   ['/build/system-map', 'Role-gated library page with LINK_ONLY_ROBOTS and buildGate, listed only in /build for approved viewers'],
+  ['/build/apps', 'Private app library under buildGate with LINK_ONLY_ROBOTS. Only approved Build viewers can open it.'],
+  ['/build/app-catalog', 'Private pricing preview under buildGate with LINK_ONLY_ROBOTS. Only approved Build viewers can open it.'],
+  ['/build/apps/spaces-audit', 'Internal audit table inside the private app library. Its page.tsx sets LINK_ONLY_ROBOTS (noindex, nofollow) and returns buildGate before rendering, the same wall as /build/apps.'],
   ['/subscribe', 'robots noindex (SCAN-1017): the newsletter form is reached from the footer, not from search; the index keeps the 24 pages that earn a visit'],
   ['/fifth-seat', 'robots noindex, nofollow (LIVE-4600): the Fifth Seat reservation page is opened from a personal link, never from search, a menu or the sitemap; closed, it answers not found'],
   // PARKED, not live: next.config.ts answers /stories with a temporary 302 to /the-community before the

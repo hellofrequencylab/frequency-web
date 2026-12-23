@@ -1,0 +1,24 @@
+{
+    "id": "LIVE-4729",
+    "title": "The plan editor said payments were coming later even when they are on",
+    "lane": "live",
+    "priority": "P2",
+    "size": "S",
+    "status": "done",
+    "source": {
+        "file": "components/spaces/membership-tier-form.tsx",
+        "ref": "App walk-through on a full local database, 2026-12-22."
+    },
+    "detail": "The price hint denied that a member is charged as they join, which is false once billing is live. It now reads the billing switch. New plan opened the first existing plan, so it now opens a blank one, and the cancel confirmation says what it does.",
+    "verify": {
+        "kind": "grep-present",
+        "pattern": "billingOn",
+        "paths": [
+            "components/spaces/membership-tier-form.tsx"
+        ],
+        "evidence": "Preview, Dec 22: New plan landed on Tier 1; the cancel button's second press read only Confirm.",
+        "checked": "2026-12-22"
+    },
+    "closed": "2026-12-22",
+    "wave": "W7"
+}

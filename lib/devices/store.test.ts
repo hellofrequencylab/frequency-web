@@ -13,12 +13,26 @@ let crew = true
 let staff = true
 let space: { id: string; ownerProfileId: string | null } | null
 let membership: { status: string; role: string } | null
+/** What the database answers a card insert with (the cap trigger refuses with 23514 member_card_cap). */
+let insertError: { code: string; message: string } | null = null
+/** The rows a chip-binding update changed, and whether the card already holds that same chip. */
+let boundRows: { id: string }[] = [{ id: 'card-1' }]
+let alreadySameChip = false
+/** A Space's live scanners, and what the database answers a scanner insert with. */
+let scannerCount = 0
+let scannerInsertError: { code: string; message: string } | null = null
 const rpc = vi.fn(async (_fn: string) => ({ data: 42 as unknown, error: null as unknown }))
 
 function result(call: Call) {
   const has = (op: string) => call.ops.some(([o]) => o === op)
   if (call.table === 'profiles') return { data: profile, error: null }
-  if (call.table === 'member_cards' && has('insert')) return { data: { id: 'card-1' }, error: null }
+  if (call.table === 'scanner_devices' && has('insert')) return scannerInsertError ? { data: null, error: scannerInsertError } : { data: { id: 'dev-1' }, error: null }
+  if (call.table === 'scanner_devices') return { data: null, count: scannerCount, error: null }
+  if (call.table === 'member_cards' && has('insert')) return insertError ? { data: null, error: insertError } : { data: { id: 'card-1' }, error: null }
+  if (call.table === 'member_cards' && has('update')) return { data: boundRows, error: null }
+  if (call.table === 'member_cards' && has('select') && call.ops.some(([o, a]) => o === 'eq' && a[0] === 'uid_hash')) {
+    return { data: alreadySameChip ? { id: 'card-1' } : null, error: null }
+  }
   if (call.table === 'member_cards' && has('select')) return { data: null, count: liveCount, error: null }
   return { data: null, error: null }
 }
@@ -54,7 +68,7 @@ vi.mock('@/lib/member-cards/store', () => ({ isCrewMember: async () => crew }))
 const logAdminAction = vi.fn(async (_entry: unknown) => {})
 vi.mock('@/lib/admin/audit', () => ({ logAdminAction: (entry: unknown) => logAdminAction(entry) }))
 
-const { issueCardFromConsole, bindConsoleCard, discardConsoleCard, SCANNER_LIMITS } = await import('./store')
+const { issueCardFromConsole, issueCardForHandle, bindConsoleCard, discardConsoleCard, registerScannerFromConsole, SCANNER_LIMITS } = await import('./store')
 
 const inserted = () => calls.find((c) => c.table === 'member_cards' && c.ops.some(([o]) => o === 'insert'))?.ops.find(([o]) => o === 'insert')?.[1][0]
 const countCall = () => calls.find((c) => c.table === 'member_cards' && c.ops.some(([o, a]) => o === 'select' && (a[1] as { head?: boolean })?.head))
@@ -67,6 +81,11 @@ beforeEach(() => {
   staff = true
   space = { id: 's-1', ownerProfileId: 'owner-1' }
   membership = { status: 'active', role: 'moderator' }
+  insertError = null
+  boundRows = [{ id: 'card-1' }]
+  alreadySameChip = false
+  scannerCount = 0
+  scannerInsertError = null
   rpc.mockClear()
   logAdminAction.mockClear()
   rpc.mockResolvedValue({ data: 42, error: null })
@@ -170,5 +189,74 @@ describe('bind and discard', () => {
     expect(await discardConsoleCard('s-1', 'card-1')).toBe(true)
     expect(calls.at(-1)?.ops).toContainEqual(['eq', ['space_id', 's-1']])
     expect(calls.at(-1)?.ops).toContainEqual(['is', ['uid_hash', null]])
+  })
+})
+
+// Membership Card's report (2026-12-21): three writes here answered "done" for work that did not happen.
+describe('a chip binding that changed no card', () => {
+  it('is a failure, so the console never says a card is locked to a chip when it is not', async () => {
+    boundRows = []
+    expect(await bindConsoleCard(null, 'no-such-card', 'h')).toBe(false)
+    expect(await bindConsoleCard('s-1', 'card-of-another-space', 'h')).toBe(false)
+  })
+
+  it('answers done again when the same chip is already bound (the first reply was lost)', async () => {
+    boundRows = []
+    alreadySameChip = true
+    expect(await bindConsoleCard(null, 'card-1', 'h')).toBe(true)
+    // The second look is for this card, this chip and this scope, nothing wider.
+    const look = calls.at(-1)!
+    expect(look.ops).toContainEqual(['eq', ['id', 'card-1']])
+    expect(look.ops).toContainEqual(['eq', ['uid_hash', 'h']])
+    expect(look.ops).toContainEqual(['is', ['space_id', null]])
+  })
+})
+
+describe('the card cap when two writers pass the count together', () => {
+  // The count is only the friendly early answer. The database holds the cap (migration
+  // 20270402130000, proven with two real clients in test/local-db/device_card_cap.py) and refuses the
+  // sixth insert; this proves the refusal reads as the cap, not as a broken write.
+  const CAP = { code: '23514', message: 'member_card_cap' }
+
+  it('reads the database refusal as too_many_cards on the console', async () => {
+    insertError = CAP
+    expect(await issueCardFromConsole('member', null, 'maya')).toEqual({ ok: false, reason: 'too_many_cards' })
+    expect(logAdminAction).not.toHaveBeenCalled()
+  })
+
+  it('reads it as too_many_cards on a counter scanner too', async () => {
+    insertError = CAP
+    expect(await issueCardForHandle({ id: 'd-1', spaceId: 's-1', label: 'Front counter' }, 'maya')).toEqual({ ok: false, reason: 'too_many_cards' })
+  })
+
+  it('keeps any other insert error a plain failure', async () => {
+    insertError = { code: '23505', message: 'duplicate key value violates unique constraint "member_cards_token_idx"' }
+    expect(await issueCardFromConsole('member', null, 'maya')).toEqual({ ok: false, reason: 'failed' })
+    expect(await issueCardForHandle({ id: 'd-1', spaceId: 's-1', label: 'Front counter' }, 'maya')).toEqual({ ok: false, reason: 'failed' })
+  })
+})
+
+describe('the scanner cap for one Space', () => {
+  // Same shape as the card cap: the count is the early answer, the database (trigger
+  // scanner_devices_hold_cap, migration 20270402130000) is the cap. The owner path shares the code
+  // below the gate; its gate is proven in ./console-gate.test.ts.
+  it('registers below the cap and answers limit at it, before any insert', async () => {
+    scannerCount = SCANNER_LIMITS.devicesPerSpace - 1
+    expect(await registerScannerFromConsole('s-1', 'Front counter')).toMatchObject({ id: 'dev-1' })
+    calls = []
+    scannerCount = SCANNER_LIMITS.devicesPerSpace
+    expect(await registerScannerFromConsole('s-1', 'Front counter')).toBe('limit')
+    expect(calls.some((c) => c.ops.some(([o]) => o === 'insert'))).toBe(false)
+  })
+
+  it('reads the database refusal as limit when two registrations pass the count together', async () => {
+    scannerCount = SCANNER_LIMITS.devicesPerSpace - 1
+    scannerInsertError = { code: '23514', message: 'scanner_device_cap' }
+    expect(await registerScannerFromConsole('s-1', 'Front counter')).toBe('limit')
+  })
+
+  it('keeps any other insert error a plain failure', async () => {
+    scannerInsertError = { code: '23503', message: 'insert or update on table "scanner_devices" violates foreign key constraint' }
+    expect(await registerScannerFromConsole('s-1', 'Front counter')).toBeNull()
   })
 })

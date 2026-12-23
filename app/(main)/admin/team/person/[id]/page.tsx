@@ -1,3 +1,4 @@
+import { safeWebsite } from '@/lib/profiles/website'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { Cake, CheckCircle2, FileText, Clock, FolderKanban, Globe, Handshake, ListTodo, Mail, MapPin, Phone, Sparkles, TriangleAlert } from 'lucide-react'
@@ -61,7 +62,7 @@ export default async function TeamPersonPage({ params, searchParams }: { params:
     loadTeamPerson(id, now),
     loadTeamDetails(id, now),
     readTeamNotes(id, viewer, noteRank(webRole)),
-    readTeamBirth(id),
+    readTeamBirth(id, viewer),
     id.startsWith(PENDING_PREFIX) ? Promise.resolve([]) : readPersonCheckIns(id),
   ])
   if (!person) notFound()
@@ -88,7 +89,7 @@ export default async function TeamPersonPage({ params, searchParams }: { params:
     ...(details.city ? [{ icon: MapPin, label: 'Based in', text: details.city }] : []),
     ...(theirTime ? [{ icon: Clock, label: 'Their time', text: theirTime }] : []),
     ...(birthday ? [{ icon: Cake, label: 'Birthday', text: toBirthday !== null && toBirthday <= 30 ? `${birthday} (${toBirthday === 0 ? 'today' : `in ${toBirthday} days`})` : birthday }] : []),
-    ...(details.website ? [{ icon: Globe, label: 'Website', text: details.website.replace(/^https?:\/\//, ''), href: details.website }] : []),
+    ...(details.website ? [{ icon: Globe, label: 'Website', text: details.website.replace(/^https?:\/\//, ''), href: safeWebsite(details.website)?.href }] : []),
     ...(details.resume ? [{ icon: FileText, label: 'Resume', text: details.resume.name, href: details.resume.url }] : []),
   ]
   const since = [monthYear(details.joinedAt) && `Joined ${monthYear(details.joinedAt)}`, lastSeen(card.lastSeenAt, now), card.pending ? 'No account yet' : null].filter(Boolean).join(' · ')
@@ -325,7 +326,9 @@ export default async function TeamPersonPage({ params, searchParams }: { params:
       </section>
 
       <div className="mb-10">
-        <BirthChartEditor targetId={card.id} subject={self ? null : first} initial={birth} />
+        {birth.restricted ? (
+          <p className="text-body-sm text-muted">This teammate keeps their chart private. Only they can enable Team sharing.</p>
+        ) : <BirthChartEditor targetId={card.id} subject={self ? null : first} initial={birth} />}
       </div>
 
       {deep ? (
@@ -338,7 +341,7 @@ export default async function TeamPersonPage({ params, searchParams }: { params:
           <EmptyState
             icon={Sparkles}
             title="No chart yet"
-            description={self ? 'Add your birth date, time and city in Your birth chart above.' : `Add ${first}'s birth date, time and city in the birth chart box above, or they add their own on their team profile.`}
+            description={birth.restricted ? 'Chart sharing is off.' : self ? 'Add your birth date, time and city in Your birth chart above.' : `Add ${first}'s birth date, time and city in the birth chart box above, or they add their own on their team profile.`}
           />
         </div>
       )}

@@ -22,6 +22,9 @@ type Row = {
 let rows: Row[] = []
 const sent: { to: string; from?: string; text: string; messageId: string }[] = []
 const warnings: string[] = []
+const consent = vi.hoisted(() => vi.fn())
+vi.mock('@/lib/crm/contact-consent', () => ({ canEmailContact: consent }))
+const keys: string[] = []
 
 /** A tiny PostgREST-shaped fake: filters accumulate, the operation runs when the chain is awaited. */
 function from(table: string) {
@@ -91,7 +94,8 @@ function from(table: string) {
 
 vi.mock('@/lib/supabase/admin', () => ({ createAdminClient: () => ({ from: (t: string) => from(t) }) }))
 vi.mock('@/lib/email', () => ({
-  enqueueEmail: async (p: { to: string; from?: string; text: string; headers?: Record<string, string> }) => {
+  enqueueEmail: async (p: { to: string; from?: string; text: string; headers?: Record<string, string> }, options?: { dedupeKey: string }) => {
+    if (options?.dedupeKey) keys.push(options.dedupeKey)
     sent.push({ to: p.to, from: p.from, text: p.text, messageId: p.headers?.['Message-ID'] ?? '' })
   },
 }))
@@ -145,6 +149,8 @@ function queued(id: string, body: string, occurredMinutesAgo: number, metadata: 
 beforeEach(() => {
   rows = []
   sent.length = 0
+  consent.mockReset().mockResolvedValue({ allowed: true })
+  keys.length = 0
   warnings.length = 0
   aliasCalls.length = 0
   aliasFails = false
@@ -273,4 +279,30 @@ describe('atomic bridge intents (SCAN-816)', () => {
     expect(sent[0].text).not.toContain('already queued')
     expect(rows.find((r) => r.id === 'm1')?.delivery_status).toBe('queued')
   })
+})
+
+it('holds an opted-out reply and never redirects a stale reply to a different customer', async () => {
+  consent.mockResolvedValueOnce({ allowed: false })
+  rows = [queued('m1', 'held', 8, { batch_to: 'contact@example.com' })]
+  await flushConversationBatches()
+  expect(consent).toHaveBeenCalledWith('contact@example.com', 'transactional', 'space-1')
+  expect(rows[0].delivery_status).toEqual('failed')
+  rows = [queued('m2', 'other', 8, { batch_to: 'another@example.test' })]
+  await flushConversationBatches()
+  expect(rows[0].delivery_status).toEqual('failed')
+  expect(sent).toHaveLength(0)
+})
+
+it('retains a failed preference read and uses the same opaque outbox key after a lost reply', async () => {
+  consent.mockRejectedValueOnce(new Error('offline'))
+  rows = [queued('m1', 'question', 8)]
+  await flushConversationBatches()
+  expect(sent).toHaveLength(0)
+  expect(rows[0].delivery_status).toBe('queued')
+  await flushConversationBatches()
+  rows = [queued('m1', 'question', 8)]
+  await flushConversationBatches()
+  expect(keys).toHaveLength(2)
+  expect(keys[0]).toMatch(/^relay-burst:[a-f0-9]{64}$/)
+  expect(keys[0]).toEqual(keys[1])
 })

@@ -1,0 +1,12 @@
+{
+  "id": "SCAN-814",
+  "patch": {
+    "verify": {
+      "kind": "cmd",
+      "cmd": "node -e \"const fs=require('fs');const r=(p)=>fs.existsSync(p)?fs.readFileSync(p,'utf8'):'';const miss=[];const act=r('app/(main)/spaces/[slug]/contact-form-actions.ts');if(/if \\\\(!captured\\\\) return done/.test(act)||!/contactId: captured\\\\?\\\\.contactId \\\\?\\\\? null/.test(act)||!/contactId: string \\\\| null/.test(r('lib/crm/lead-notify.ts')))miss.push('a contact message the CRM allowance refuses never reaches the owner');if(!/try \\\\{[^}]*[}]?[^}]*const res = await submitContactForm[\\\\s\\\\S]{0,500}?catch \\\\{[\\\\s\\\\S]{0,260}?setStatus\\\\('idle'\\\\)/.test(r('components/spaces/contact-form-block.tsx')))miss.push('a failed contact send leaves the button stuck on Sending');if(!/spaceNetworkBps\\\\(space\\\\.plan, space\\\\.id/.test(r('app/(main)/spaces/[slug]/settings/payments/payments-body.tsx')))miss.push('Get paid shows a Founding Business the unbought rate');const panel=r('app/(main)/events/[slug]/manage/ticket-tiers-panel.tsx');if(!/<UpgradeMoment/.test(panel)||!/isPaymentsRefusal\\\\(error\\\\)/.test(panel)||!/loadTicketTierUpgrade\\\\(/.test(r('app/(main)/events/[slug]/manage/sections.tsx')))miss.push('the ticket tier editor shows the payments refusal with no upgrade moment');if(!/spacePaymentsVerdict\\\\(space\\\\.id, \\\\{ plan: space\\\\.plan \\\\?\\\\? null, also: 'space_memberships' \\\\}\\\\)/.test(r('lib/billing/space-membership-checkout.ts')))miss.push('membership checkout skips the space_memberships floor the tier write checks');if(/\\\\d+-day trial/.test(r('lib/pricing/payments-copy.ts')))miss.push('the refusal copy types a trial length');if(!/Selling takes a Space on Business/.test(r('content/help/connecting/marketplace.md'))||!/once your Space is on Business/.test(r('content/help/spaces/teaching-across-studios.md'))||!/needs to be on Business/.test(r('content/help/groups/events.md')))miss.push('help still implies selling without Business');if(miss.length){console.error('SCAN-814: '+miss.join('; '));process.exit(1)}\""
+    }
+  },
+  "append": {
+    "detail": "2026-12-22 (owner approved the probe rewrite 12-22): the send now also keeps the inquiry id inside the try, so the arm reads the try, the send and the catch that frees the button."
+  }
+}

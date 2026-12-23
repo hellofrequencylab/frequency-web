@@ -149,7 +149,7 @@ export function FrequencyThemeFeature({ theme }: { theme: ThemeFeatureId }) {
           <div className="nwf-split">
             <div className="nwf-top">
               <div className="label">
-                <b>Theme</b>{name} · by Frequency
+                <b>Theme Kit</b>{name} · by Frequency
               </div>
               <h1 className="nwf-h1 nwf-name" style={vars({ '--nwf-chars': name.length })}>
                 {name}

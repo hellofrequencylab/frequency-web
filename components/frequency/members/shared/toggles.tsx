@@ -2,15 +2,17 @@
 
 import { useState, useTransition } from 'react'
 import { FqIcon } from '@/components/frequency/icon'
-import { setRsvpStatus } from '@/app/(main)/events/actions'
+import { answerEvent } from '@/app/(main)/events/answer-actions'
+import { notSeatedLine, saidYes, YES_LABEL, type EventAnswer } from '@/lib/events/event-answer'
 import { sendFriendRequest } from '@/app/(main)/people/friend-actions'
 import { fqToast } from './toast'
 
 // The design's data-swap buttons (Go|Going, Add|Added) as real actions: the RSVP and the friend
 // request. A refused write rolls the label back and says so.
 
-export function GoToggle({ eventId, slug, title, initial }: { eventId: string; slug: string; title: string; initial: boolean }) {
-  const [going, setGoing] = useState(initial)
+export function GoToggle({ eventId, slug, title, initial }: { eventId: string; slug: string; title: string; initial: EventAnswer | null }) {
+  const [said, setSaid] = useState(initial)
+  const going = saidYes(said)
   const [pending, start] = useTransition()
   return (
     <button
@@ -20,20 +22,21 @@ export function GoToggle({ eventId, slug, title, initial }: { eventId: string; s
       disabled={pending}
       onClick={() => {
         const next = !going
-        setGoing(next)
+        setSaid(next ? 'going' : null)
         start(async () => {
-          const res = await setRsvpStatus(eventId, next ? 'going' : 'not_going', { slug })
-          if (!res || 'error' in res) {
-            setGoing(!next)
+          const res = await answerEvent(eventId, next ? 'going' : 'not_going', slug)
+          if ('error' in res) {
+            setSaid(initial)
             fqToast(next ? `${title} takes its RSVP on the event page.` : 'That did not save. Try again.')
             return
           }
-          fqToast(next ? `You’re going to ${title}.` : `Removed ${title} from your week.`)
+          setSaid(res.data)
+          fqToast(next ? notSeatedLine(res.data) ?? `You’re going to ${title}.` : `Removed ${title} from your week.`)
         })
       }}
     >
       {going && <FqIcon name="checkin" />}
-      {going ? 'Going' : 'Go'}
+      {saidYes(said) ? YES_LABEL[said] : 'Go'}
     </button>
   )
 }

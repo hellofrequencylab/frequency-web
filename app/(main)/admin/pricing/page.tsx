@@ -4,6 +4,8 @@ import { AdminTemplate } from '@/components/templates'
 import { getPricingConsoleData } from './load'
 import { PricingConsole } from './pricing-console'
 
+export const metadata = { title: 'Pricing · Admin' }
+
 export const dynamic = 'force-dynamic'
 
 // The PRICING console (ADR-362, docs/PRICING.md). Operator-owned plans, prices, feature gates, and

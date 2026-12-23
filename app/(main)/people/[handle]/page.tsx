@@ -1,5 +1,7 @@
+import type { Metadata } from 'next'
 import { Suspense } from 'react'
-import { notFound } from 'next/navigation'
+import { notFound, redirect } from 'next/navigation'
+import { currentHandleForOldHandle, movedHandlePath } from '@/lib/profiles/public-profile'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
@@ -68,6 +70,12 @@ import {
 import { FqIcon } from '@/components/frequency/icon'
 import { getInPersonCounts, getCircleTenure, getPracticeCounts, sinceLabel } from '@/lib/profile/in-person'
 import { getMemberJourneyProgress } from '@/lib/journeys/progress'
+import { profilePostCount } from '@/lib/circles/post-audience'
+
+/** The handle from the address, not a lookup: the tab must not name someone this viewer may not see. */
+export async function generateMetadata({ params }: { params: Promise<{ handle: string }> }): Promise<Metadata> {
+  return { title: `@${decodeURIComponent((await params).handle)}` }
+}
 
 export default async function ProfilePage({
   params,
@@ -129,7 +137,13 @@ export default async function ProfilePage({
     .eq('is_active', true)
     .maybeSingle()
 
-  if (!profile) notFound()
+  if (!profile) {
+    // An @mention or an old link may still carry a handle the member has since changed. While the old
+    // handle is held for them it forwards to their profile under the new one (temporary, as the hold is).
+    const moved = await currentHandleForOldHandle(handle)
+    if (moved) redirect(movedHandlePath('/people', moved))
+    notFound()
+  }
 
   // The system voice gets her own page (ADR-238) — no member stats, no friend
   // chrome; the branch also skips every member-shaped query below.
@@ -230,7 +244,8 @@ export default async function ProfilePage({
     // (profiles.lifetime_zaps, read off the row below) — they are not the same metric.
     journeysFinishedThisSeason(profileId),
     admin.from('crew_completions').select('id', { count: 'exact', head: true }).eq('profile_id', profileId),
-    admin.from('posts').select('id', { count: 'exact', head: true }).eq('author_id', profileId).is('parent_id', null).is('hidden_at', null),
+    // The number beside "Posts", already narrowed to what THIS viewer may read (lib/circles/post-audience.ts).
+    profilePostCount(admin, profileId, myProfileId),
     // Circle memberships — the ONLY thing this still feeds is the `Circle Up` achievement chip,
     // which is public. It therefore carries the listing gate (ADR-895): the extra columns are read
     // so the rows can be narrowed below to circles a stranger could find by browsing. Before this,
@@ -282,7 +297,9 @@ export default async function ProfilePage({
   }
 
   const tasksCompleted = completionsCountResult.count ?? 0
-  const postCount = postsCountResult.count ?? 0
+  // The count is read on the service role. Members-only posts from a closed Circle this viewer is
+  // outside are left out, so the number matches the Posts tab and says nothing about them.
+  const postCount = postsCountResult
   const currentStreak = (profile.current_streak as number | null) ?? 0
   const gems = (profile.lifetime_gems as number | null) ?? 0
   // Lifetime Zaps shown on the standing card + the Spark milestone — the authoritative

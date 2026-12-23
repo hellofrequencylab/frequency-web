@@ -77,6 +77,10 @@ Not to take free bookings. A free Space and Crew come with a monthly booking all
 
 Yes. Add it under **Scheduling rules** as a day off and nobody can book it.
 
+### What if someone doesn't show up?
+
+Open **Past 30 days** in your bookings and press **No-show**. It works for members and for guests who booked on your website. The mark goes on their record in your contacts and stops the thank-you email if it hasn't gone out. It doesn't charge anyone. Marked the wrong person? Press **Undo**. That doesn't charge or refund anything either, and an email already sent stays sent.
+
 ### Where do my bookings show up?
 
 Under **Upcoming bookings** on the Booking page. You can cancel one from there, and the person is told.

@@ -1,3 +1,5 @@
+import Link from 'next/link'
+import { sampleQrBudget } from '@/lib/apps/sample-plan-store'
 import { Suspense } from 'react'
 import { ScanLine, Users, Nfc } from 'lucide-react'
 import { getCallerProfile } from '@/lib/auth'
@@ -75,7 +77,8 @@ export async function QrBody({ slug }: { slug: string }) {
   const codes = await listSpaceCodes(space.id)
   // The per-plan cap drives whether the create form shows. The plan rides the untyped Space read in
   // space-codes.ts; here we just need the cap number for the form's note + gate.
-  const codeCap = await spaceCodeCap({ plan: spacePlan, ownerProfileId: space.ownerProfileId })
+  const preview=sampleQrBudget(space.id,viewerProfileId)
+  const codeCap = preview?.available ?? await spaceCodeCap({ plan: spacePlan, ownerProfileId: space.ownerProfileId })
   const capReached = codes.length >= codeCap
 
   return (
@@ -99,14 +102,18 @@ export async function QrBody({ slug }: { slug: string }) {
           {/* Phase 4 (docs/VALUE-LADDER.md): the space_qr meter's in-context prompt. The real count is
               already in scope, so it names the codes this Space built and what the next plan changes,
               at 80% of the allowance. Renders nothing below that, and it blocks nothing ever. */}
-          <MeterUpsell
+          {preview ? <p className="mb-4 text-body-sm">
+            Sample Studio · {codes.length} saved{preview.reserved ? ' + '+preview.reserved+' simulated' : ''} of {preview.included} codes.{' '}
+            <Link className="underline" prefetch={false} href="/apps#plans">Adjust test plan</Link>
+          </p> : <MeterUpsell
             featureKey="space_qr"
             currentTier={spacePlan}
             usage={codes.length}
             upgradeHref={`/spaces/${space.slug}/settings/billing`}
             className="mb-4"
-          />
+          />}
           <QrSplashForm
+            viewerId={viewerProfileId ?? undefined}
             spaceId={space.id}
             slug={space.slug}
             codes={codes}
@@ -124,6 +131,7 @@ export async function QrBody({ slug }: { slug: string }) {
 // paints before the scan rollup resolves (PAGE-FRAMEWORK §5).
 async function SpaceScanStats({ spaceId }: { spaceId: string }) {
   const scans = await listSpaceScanRows(spaceId)
+  if (!scans) return <p role="status" className="text-body-sm text-muted">Scan totals are unavailable. Refresh to try again.</p>
   const summary = summarizeScans(scans)
   return (
     <div className="grid grid-cols-2 gap-3 @lg:grid-cols-3">

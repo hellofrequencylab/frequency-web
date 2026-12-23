@@ -14,6 +14,8 @@ import { requireAdmin } from '@/lib/admin/guard'
 import { getControlPanel, type TouchStatus } from '@/lib/messaging/control-panel'
 import { MessagingControlPanel } from '@/components/admin/messaging/control-panel'
 
+export const metadata = { title: 'Message control panel · Admin' }
+
 export const dynamic = 'force-dynamic'
 
 /** Coerce a raw query-param value to a single trimmed string, or null. */

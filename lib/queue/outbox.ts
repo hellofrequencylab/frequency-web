@@ -25,6 +25,41 @@ interface QueueJob {
 interface EmailJobContext { queueJobId: string; providerAcceptanceRequired?: boolean }
 export type JobHandler = (payload: Record<string, unknown>, context?: EmailJobContext) => Promise<void>
 
+// Positive list. Newly registered payment and workflow handlers remain cron-only.
+const DELIVERY_KINDS = ['email', 'space-campaign-email', 'push', 'sms', 'inapp'] as const
+function deliveryKind(kind: unknown): boolean {
+  return DELIVERY_KINDS.some(allowed => allowed === kind)
+}
+
+// Server-only. Callers supply a single session-visible page of paid, cancelled bookings.
+// Queue payloads and payment identifiers are never exposed to callers.
+export async function bookingRefundStates(bookingIds: readonly string[]): Promise<Map<string,string>> {
+  if (!bookingIds.length) return new Map()
+  if (bookingIds.length > 25 || bookingIds.some(id => !id)) throw Error('Invalid booking history page')
+  const keys = bookingIds.map(id => 'booking_refund:' + id)
+  const { data, error } = await createAdminClient().from('notification_queue')
+    .select('dedupe_key, status').eq('kind','booking_refund').in('dedupe_key', keys)
+  if (error || !data) throw Error('Refund status unavailable')
+  const states = new Map<string,string>()
+  for (const row of data) {
+    if (row.dedupe_key && keys.includes(row.dedupe_key)) states.set(row.dedupe_key,row.status)
+  }
+  return states
+}
+
+// Prevent a later automatic attempt after a definite mismatch on the
+// interactive path. Never persist raw payment errors in the staff queue.
+export async function holdPendingRefund(kind: 'commerce_order_refund' | 'booking_refund', key: string): Promise<void> {
+  try {
+    const { error } = await createAdminClient().from('notification_queue')
+      .update({ status: 'failed', last_error: 'Check the original payment before retrying.', updated_at: new Date().toISOString() })
+      .eq('kind', kind).eq('dedupe_key', key).eq('status', 'pending')
+    if (error) throw Error()
+  } catch {
+    console.error('[commerce] Could not mark refund for review', { kind })
+  }
+}
+
 export interface ProcessResult {
   processed: number
   done: number
@@ -481,6 +516,7 @@ export async function processQueueFor(
 export async function processQueue(
   handlers: Record<string, JobHandler>,
   limit = 25,
+  scope: 'all' | 'delivery' = 'all',
 ): Promise<ProcessResult> {
   const client = db()
   const persistStatus = async (id: string, patch: Database['public']['Tables']['notification_queue']['Update']): Promise<void> => {
@@ -497,7 +533,7 @@ export async function processQueue(
       fn: string,
       args: Record<string, unknown>,
     ) => Promise<{ data: QueueJob[] | null; error: { message: string } | null }>
-  }).rpc('claim_outbox_jobs', { _limit: limit })
+  }).rpc(scope === 'delivery' ? 'claim_delivery_jobs' : 'claim_outbox_jobs', { _limit: limit })
 
   // A failed claim is not an empty queue — surface it instead of silently
   // reporting "0 processed" while the backlog grows unworked.
@@ -507,6 +543,9 @@ export async function processQueue(
   }
 
   const claimed = (jobs ?? []) as QueueJob[]
+  if (scope === 'delivery' && claimed.some(job => !deliveryKind(job.kind))) {
+    throw new Error('Delivery claim returned an unrelated job. Stopping before dispatch.')
+  }
   // Transactional first, bulk after, original order preserved inside each lane (the claim already
   // sorted by run_after, and this must not reshuffle a lane's own fairness).
   const list = [
@@ -663,6 +702,7 @@ export async function listDeadLettered(limit = 100): Promise<DeadLetteredJob[]> 
     .from('notification_queue')
     .select('id, kind, attempts, max_attempts, last_error, updated_at')
     .eq('status', DEAD_LETTER_STATUS)
+    .in('kind', DELIVERY_KINDS)
     .order('updated_at', { ascending: false })
     .limit(limit)
   if (error) {
@@ -685,6 +725,7 @@ export async function summarizeDeadLettered(): Promise<DeadLetterSummary[]> {
     .from('notification_queue')
     .select('kind')
     .eq('status', DEAD_LETTER_STATUS)
+    .in('kind', DELIVERY_KINDS)
   if (error) {
     console.error(`[outbox] summarizeDeadLettered failed: ${error.message}`)
     return []
@@ -767,21 +808,19 @@ const minutesBetween = (fromIso: string | null | undefined, now: Date): number |
  * Three reads on the service role, in parallel. Never throws: a failed read logs and leaves
  * `measured: false`, so the drain that asked can still return what it processed.
  */
-export async function queueHealth(now: Date = new Date()): Promise<QueueHealth> {
+export async function queueHealth(now: Date = new Date(), deliveryOnly = false): Promise<QueueHealth> {
   const health: QueueHealth = { pending: 0, deadLettered: 0, lagMin: 0, oldestDueAgeMin: null, measured: true }
   try {
     const client = db()
+    const scope = <T extends { in: (column: 'kind', values: typeof DELIVERY_KINDS) => unknown }>(query: T) =>
+      deliveryOnly ? query.in('kind', DELIVERY_KINDS) as T : query
     const [pendingRes, deadRes, oldestRes] = await Promise.all([
-      client.from('notification_queue').select('id', { count: 'exact', head: true }).eq('status', 'pending'),
-      client
-        .from('notification_queue')
-        .select('id', { count: 'exact', head: true })
+      scope(client.from('notification_queue').select('id', { count: 'exact', head: true })).eq('status', 'pending'),
+      scope(client.from('notification_queue').select('id', { count: 'exact', head: true }))
         .eq('status', DEAD_LETTER_STATUS),
       // The oldest job the drain OWES: pending and already due. Ordered by run_after so the lag is the
       // time since the worker should have picked it up, not the time since it was enqueued.
-      client
-        .from('notification_queue')
-        .select('created_at, run_after')
+      scope(client.from('notification_queue').select('created_at, run_after'))
         .eq('status', 'pending')
         .lte('run_after', now.toISOString())
         .order('run_after', { ascending: true })
@@ -833,12 +872,13 @@ export function queueHealthBreaches(health: QueueHealth): string[] {
 export async function requeueDeadLettered(
   opts?: { kind?: string; limit?: number },
 ): Promise<number> {
+  if (opts?.kind !== undefined && !deliveryKind(opts.kind)) throw new Error('Only delivery jobs can be managed here.')
   const client = db()
   let select = client
     .from('notification_queue')
     .select('id')
     .eq('status', DEAD_LETTER_STATUS)
-  if (opts?.kind) select = select.eq('kind', opts.kind)
+  select = select.in('kind', opts?.kind ? [opts.kind] : DELIVERY_KINDS)
   select = select.order('updated_at', { ascending: true }).limit(opts?.limit ?? 100)
 
   const { data: rows, error: selErr } = await select
@@ -849,7 +889,7 @@ export async function requeueDeadLettered(
   const ids = (rows ?? []).map((r) => (r as { id: string }).id)
   if (ids.length === 0) return 0
 
-  const { error: updErr } = await client
+  const { data: changed, error: updErr } = await client
     .from('notification_queue')
     .update({
       status: 'pending',
@@ -859,14 +899,17 @@ export async function requeueDeadLettered(
       updated_at: new Date().toISOString(),
     })
     .in('id', ids)
+    .eq('status', DEAD_LETTER_STATUS)
+    .in('kind', opts?.kind ? [opts.kind] : DELIVERY_KINDS)
+    .select('id')
   if (updErr) {
     console.error(`[outbox] requeueDeadLettered update failed: ${updErr.message}`)
     return 0
   }
   // Log the count only, never the caller-supplied `kind` (a client-reachable value → log-injection
   // sink, CodeQL). The scoped kind is already reflected in the returned count + the deliverability UI.
-  console.warn(`[outbox] requeued ${ids.length} dead-lettered job(s)`)
-  return ids.length
+  console.warn(`[outbox] requeued ${changed?.length ?? 0} dead-lettered job(s)`)
+  return changed?.length ?? 0
 }
 
 /** A terminal status for a dead-letter an operator has consciously abandoned. Distinct from 'failed'
@@ -882,9 +925,10 @@ export const DISCARDED_STATUS = 'discarded' as const
  * server action, exactly like requeueDeadLettered. Returns the number discarded.
  */
 export async function discardDeadLettered(opts?: { kind?: string; limit?: number }): Promise<number> {
+  if (opts?.kind !== undefined && !deliveryKind(opts.kind)) throw new Error('Only delivery jobs can be managed here.')
   const client = db()
   let select = client.from('notification_queue').select('id').eq('status', DEAD_LETTER_STATUS)
-  if (opts?.kind) select = select.eq('kind', opts.kind)
+  select = select.in('kind', opts?.kind ? [opts.kind] : DELIVERY_KINDS)
   select = select.order('updated_at', { ascending: true }).limit(opts?.limit ?? 500)
 
   const { data: rows, error: selErr } = await select
@@ -895,15 +939,18 @@ export async function discardDeadLettered(opts?: { kind?: string; limit?: number
   const ids = (rows ?? []).map((r) => (r as { id: string }).id)
   if (ids.length === 0) return 0
 
-  const { error: updErr } = await client
+  const { data: changed, error: updErr } = await client
     .from('notification_queue')
     .update({ status: DISCARDED_STATUS, updated_at: new Date().toISOString() })
     .in('id', ids)
+    .eq('status', DEAD_LETTER_STATUS)
+    .in('kind', opts?.kind ? [opts.kind] : DELIVERY_KINDS)
+    .select('id')
   if (updErr) {
     console.error(`[outbox] discardDeadLettered update failed: ${updErr.message}`)
     return 0
   }
   // Count only, never the caller-supplied `kind` (log-injection sink, CodeQL).
-  console.warn(`[outbox] discarded ${ids.length} dead-lettered job(s)`)
-  return ids.length
+  console.warn(`[outbox] discarded ${changed?.length ?? 0} dead-lettered job(s)`)
+  return changed?.length ?? 0
 }

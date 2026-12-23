@@ -13,7 +13,7 @@
 // binds every Space read to the space_id it was handed.
 
 import { createAdminClient } from '@/lib/supabase/admin'
-import { buildTodayCards, type TodayCard } from '@/lib/ai/vera/today'
+import type { TodayCard } from '@/lib/ai/vera/today'
 import type { ResonanceTier } from '@/lib/traits/compute'
 
 // ── Types ───────────────────────────────────────────────────────────────────
@@ -262,32 +262,6 @@ export interface WorklistRow {
   /** The playbook name + autonomy tier (the operator-facing badge). */
   playbookName: string
   autonomyTier: TodayCard['autonomyTier']
-}
-
-/** Map a Today card to a worklist row (the same ranked set Today shows, projected for the cockpit). */
-function toWorklistRow(card: TodayCard): WorklistRow {
-  return {
-    contactId: card.contactId,
-    name: card.name,
-    context: card.context,
-    whyNow: card.whyNow,
-    playbookName: card.playbookName,
-    autonomyTier: card.autonomyTier,
-  }
-}
-
-/**
- * The who-needs-attention worklist for a scope, reusing buildTodayCards so it agrees with Vera Today
- * by construction (same ranker, same scoping). Pass a `spaceId` for the Space scope, or omit it for
- * the platform scope. FAIL-SAFE: buildTodayCards never throws (empty list on any error). Returns the
- * rows plus the count still owed on the Later shelf (the "how many more" tail).
- */
-export async function getWorklist(opts: { spaceId?: string | null } = {}): Promise<{
-  rows: WorklistRow[]
-  laterCount: number
-}> {
-  const { cards, laterCount } = await buildTodayCards(opts)
-  return { rows: cards.map(toWorklistRow), laterCount }
 }
 
 // ── Rising members (the "about to resonate" card · Altitude 1) ────────────────

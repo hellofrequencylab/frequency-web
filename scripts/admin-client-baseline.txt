@@ -383,6 +383,15 @@
 # No member session exists for this worker. It uses period-bound compare-and-set claims, preserves
 # uncertain payment/order attempts for review, and rechecks Stripe refund history before recovery.
 # The cron authorizes CRON_SECRET before calling it; no registrant contact details leave the worker.
+# lib/pricing/allocations.ts, lib/billing/space-plan-allocations.ts, lib/billing/space-plan-mix-checkout.ts
+# (added 2026-12-21, Path B pricing answers 1, 4 and 7): the purchased-allowance ledger. space_plan_allocations
+# is RLS on with ZERO policies and both client roles revoked, so no session client can read or write it.
+# allocations.ts is its one reader, called only by the meter seam (lib/pricing/space-allowance.ts, itself here),
+# and returns quantities, never rows, to a caller. space-plan-allocations.ts is its one writer: it runs from the
+# Stripe webhook (no member session), through the service-only apply_space_plan_allocation function, scoped to
+# the subscription's own space_id. space-plan-mix-checkout.ts reads the Space owner and their Stripe customer id
+# to open a checkout, exactly as lib/billing/space-plan-checkout.ts does; it is off unless plan_mix_enabled and
+# billing_live are both on, and nothing calls it yet.
 # lib/sites/domain-purchase.ts (added 2026-10-06, LIVE-781): settles a paid domain purchase. It writes
 # space_domain_purchases, which is RLS on with ZERO policies and both client roles revoked because the row
 # holds the registrant's contact details until the Vercel order is placed. Its callers are the Stripe
@@ -502,13 +511,52 @@
 # EMAIL-107/108: lib/comms/outreach-mailboxes.ts reads and counts the Google Workspace outreach inboxes (outreach_mailboxes, no policies, service role only) for the drip runner and the outreach-replies cron, both crons with no session; it also finds the conversation a Gmail reply belongs to by the Gmail thread id on comms_messages. It never returns a row to a member.
 # LIVE-3271: lib/lifecycle/member-comeback-io.ts runs from the lifecycle-triggers cron (no session): it reads new members' profiles and their own Going RSVPs, claims cron_run_markers (service role only) and mails through the one send gate, as lib/this-week-reads.ts does for the Thursday list. It never returns a row to a member.
 # Program Library (owner 2026-12-09): lib/programs/library-data.ts is the requireAdmin staff back end for every Program, cross-Space by design (Programs, their Chapters, kit rows in the service-only program_kit_items, and each Program's Plan and tasks on the Space that runs it).
+# Programs round 4 (Path B, 2026-12-21): lib/programs/chapter-listings.ts reads and writes the service-only program_chapter_listings and program_enrollment (no policies, proposal 20270402110200), and lib/programs/chapters.ts reads a Program's Chapters across Spaces for the Space that runs it (a Chapter is any Host's Circle carrying the Channel, so a per-Space session read cannot see them). Both are called only after the Space console's Program manager gate, re-read on every write.
 # HYG-260 Site Watch: the daily cron reads platform-wide counts (email_events, stripe_webhook_events, interaction_events, profiles, qr_scans) and writes the service-role-only site_watch tables; staff-only admin page and Vera's staff lookup read them.
 # LIVE-3782: lib/spaces/sandbox-guard.ts reads one Space's is_sandbox flag and owner (and, for a sandbox, the owner's own account address) so a send, a checkout or an outside service can refuse a practice sandbox. Callers include crons and webhooks with no session, and it never returns a row to a member.
 # LIVE-3783: lib/spaces/sandbox-maker.ts and lib/spaces/sandbox-seed.ts make a teammate's own practice sandbox (caller re-checked: team member tag or staff, the slug is theirs and is_sandbox) and seed it with example.test fakes from the system profile, writes no member session may make across tables; the seed's 90-day archive runs from the onboarding-throughput cron with no session. Neither returns another member's row.
 # LIVE-4170: lib/events/ticket-pass-store.ts reads one seat (event_rsvps / event_tickets) and its event for the ticket page, only after the URL token's HMAC verifies (a guest seat has no session), and returns the holder's name, admits and state with no venue, host or other guest. Its one write, markSeatAtDoor, is the host's attendance mark (lib/events/attendance.ts), called only by the door scanner action after the event.editSettings gate.
+# Path B milestone 1 (added 2026-12-21). Four helpers that reach objects no browser role can:
+# lib/qr/code-quota.ts calls qr_codes_create_within_cap (proposed migration 20270402010000, service role only) after
+# its callers checked who may write; lib/qr/code-scope.ts reads one code's space_id so a host is kept to platform
+# codes in the staff QR Studio (qr_codes has no member read of another Space's code); lib/spaces/spotlight-store.ts
+# calls merge_space_spotlight (20270402050000, service role only) behind the Spotlight console's canManage gate;
+# lib/devices/queued-scan.ts reads one engagement_events key for a counter scanner, which has no member session and
+# is pinned to its own Space by the device credential.
+# Path B milestone 2 (added 2026-12-21). lib/airwaves/bookmarks.ts reads and writes airwaves_saved_episodes and calls
+# airwaves_save_episode (proposed migration 20270402090000, service role only, like every Airwaves table). Its one caller,
+# lib/airwaves/bookmark-actions.ts, resolves the signed-in profile itself and every statement is scoped to that id.
+# Local Path A and B review (2026-12-21). Each service-role use is server-side.
+# app/(main)/admin/money/refund-review.tsx — Finance read gate, cross-Space reconciliation only. Bounded list or one validated reference. No payment actions.
+# app/(main)/spaces/[slug]/settings/reach/scan-outcomes.tsx — Active Space owner with QR enabled. Internal scan and loyalty rows scoped to the Space and time window. Bookings stay under session policies.
+# lib/airwaves/entitlement.ts — Service-only airwaves_listener_grant checks Space, recording and signed-in listener. Refuse a missing file, expired grant or read failure.
+# lib/billing/membership-billing-review.ts — Webhook conflict capture and janitor-gated cross-Space review. Service-only records, provider verification of both subscription identities before closure.
+# lib/commerce/booking-refund.ts — Worker or immediate settlement. Internal queue instruction must match cancellation, order, buyer, host Space, intent, times and amount.
+# lib/comms/campaign-responses.ts — After email and inbox checks, aggregate scoped replies across assignees. No message bodies. Same-Space sends use session permissions.
+# lib/comms/relay-inquiry.ts — Service-only intake_relay_inquiry verifies active Space and captured contact identity for trusted submission and replay.
+# lib/comms/relay-receipts.ts — Private intake receipts support authenticated cron recovery. Release binds Space, contact and submission. No member table grants.
+# lib/crm/relay-history.ts — Inbox and CRM operator history spans assignees. Same Space and contact only. Five summaries at most, no notes or message text.
+# lib/events/door-access.ts — Nonpublic event host and Space lookup for the signed-in scanner. Require host, accepted cohost or fresh active Events permission.
+# lib/hunts/live-closures.ts — Server evaluates withdrawn placements across venue Spaces using internal Hunt placement and partner records. Returns closure IDs scoped to Hunt and edition.
+# lib/mindmap-studio/private-maps.ts — Private library storage denies direct member access. Verified account paths, a signed-in viewer with a current revocable link matching the saved map, or a current Team member of a Space the owner shared the map with. A team save needs the owner's edit permission, rereads both seats, and writes only the next revision in the owner's folder.
+# lib/qr/scan-ask.ts — Approved by Daniel 2026-12-21. Reads the code row, its Hunts and whether this scan already counted, so a member is asked before a scan is recorded. qr_codes has no client read policy. The profile id comes from the session.
+# lib/spaces/booking-referral.ts — Consented booking attribution can precede sign-in. Verify QR code, Space, landing, validity and campaign. No booking or payment rights.
+# lib/spaces/booking-vacancies.ts — Private watches pin self-service to the caller. Release worker rechecks Space, service and watcher before sending an in-app offer.
+# lib/spaces/booking-visits.ts — Service-only booking_visit_choices checks the session member and host Space. Returns event labels and IDs only. Confirmation rechecks admission.
+# FH joint build: components/feed/profile-members-only.test.tsx and lib/mindmap-studio/private-maps.test.ts are tests that replace the client with a fake.
+# FH joint build: lib/events/locked-allowance.ts and lib/journeys/capacity.ts call the count-and-write database functions (20270402020200, 20270402070000), which only the service role may execute; the caller's action authorizes first, and the function re-reads the Space or Journey it writes.
+# FH joint build: lib/mindmap-studio/capacity.ts resolves the signed-in account's own profile and the active Spaces it owns, to read one purchased allowance; it returns which size limit applies, never a row, and writes nothing.
+# FH joint build: the two test files below only replace the client with a fake; no test opens a real one.
+# FH joint build: app/(main)/marketplace/report-actions.ts and lib/marketplace/my-listings.ts read a listing whose private columns browsers can no longer select (20270404040100); the first only checks it exists and its area is open to the signed-in caller, the second is filtered by the caller's own profile id.
+# FH joint build: app/api/on-air/ambient/[slug]/route.ts signs a link to one of three fixed timer tracks for a signed-in member; the path never comes from the request.
+# FH joint build: lib/comms/reply-thread.ts reads the messages of one conversation the caller already matched to the Space and the operator, to thread and de-duplicate a reply; it writes nothing.
+# FH joint build: lib/sites/source-refresh.ts and lib/events/date-change.ts run from the queue and the five-minute website job, where nobody is signed in. The first reads Space ids and slugs to refresh a cache; the second is queued after a host saves a new date, reads the people holding a place at that event and their addresses to email them after checking their email settings, and writes only the queue row.
+# FH joint build: lib/spaces/roster-handover-actions.ts counts a teammate's open to-dos and hosted bookings after a fresh canManageMembers check; it returns counts, never rows.
+# FH joint build: lib/crm/import/undo-contacts.ts moves an import's undo out of the actions that already held this client. It removes only the contacts of one import batch the caller was checked for, and reports by name the ones the database keeps.
 # LIVE-4599: lib/fifth-seat/reservations.ts is the one reader and writer of fifth_seats and fifth_seat_events (service role only, RLS on, no policy). The reserve page passes the signed-in person's own profile id from the session; the Console reads sit behind requireAdmin. It returns names, handles and avatars as the profiles show them, and never an email address. For the Console it also reads counts of the fifthseat.* events and keeps a frozen read in platform_settings (one key, staff only).
 # lib/comms/campaign-responses.ts: After email and inbox checks, aggregate scoped replies across assignees. No message bodies. Same-Space sends use session permissions.
 # lib/qr/code-scope.ts: reads one code's space_id so a host is kept to platform codes in the staff QR Studio; qr_codes has no member read of another Space's code. It writes nothing and never returns a row to a member.
+# LIVE-4684: lib/crm/delete-contact.ts calls delete_space_contact (service role only) after the viewer's own seat is re-read and may edit contacts in this Space; the function matches the contact on that Space, and the platform's own Space is refused.
 app/(main)/(marketplace)/market/service-actions.ts
 app/(main)/admin/actions.ts
 app/(main)/admin/ai/load-ai.ts
@@ -563,6 +611,7 @@ app/(main)/admin/marketing/nurture/actions.ts
 app/(main)/admin/members/economy-actions.ts
 app/(main)/admin/members/page.tsx
 app/(main)/admin/members/spotlight-actions.ts
+app/(main)/admin/money/refund-review.tsx
 app/(main)/admin/nexuses/page.tsx
 app/(main)/admin/onboarding-controls/actions.ts
 app/(main)/admin/onboarding-controls/load.ts
@@ -665,6 +714,7 @@ app/(main)/journeys/run-actions.ts
 app/(main)/lead/inbox/actions.ts
 app/(main)/lead/load-led-circles.ts
 app/(main)/library/actions.ts
+app/(main)/marketplace/report-actions.ts
 app/(main)/messages/actions.ts
 app/(main)/messages/inbox-data.ts
 app/(main)/messages/r/[roomId]/page.tsx
@@ -714,6 +764,7 @@ app/(main)/spaces/[slug]/settings/billing/billing-body.tsx
 app/(main)/spaces/[slug]/settings/members/members-body.tsx
 app/(main)/spaces/[slug]/settings/memberships/section.tsx
 app/(main)/spaces/[slug]/settings/profile/actions.ts
+app/(main)/spaces/[slug]/settings/reach/scan-outcomes.tsx
 app/(main)/spaces/[slug]/venue-actions.ts
 app/(main)/timezone-actions.ts
 app/(main)/upgrade/actions.ts
@@ -738,6 +789,7 @@ app/api/cron/this-week/route.ts
 app/api/cron/weekly-digest/route.ts
 app/api/events/made-it/route.ts
 app/api/observe/route.ts
+app/api/on-air/ambient/[slug]/route.ts
 app/api/qr/route.ts
 app/api/search-handles/route.ts
 app/api/search-scopes/route.ts
@@ -782,6 +834,7 @@ components/dashboards/cards/reads.ts
 components/events/event-belonging.tsx
 components/feed/feed-list.tsx
 components/feed/profile-feed.tsx
+components/feed/profile-members-only.test.tsx
 components/feed/profile-posts.tsx
 components/feed/system-line.tsx
 components/frequency/admin/admin-console.tsx
@@ -875,6 +928,8 @@ lib/ai/vera/read-tools.ts
 lib/ai/vera/today.ts
 lib/ai/vera/usage-gate.ts
 lib/airwaves/asset-usage.ts
+lib/airwaves/bookmarks.ts
+lib/airwaves/entitlement.ts
 lib/airwaves/playback.ts
 lib/airwaves/recordings.ts
 lib/airwaves/reviews.ts
@@ -912,6 +967,7 @@ lib/billing/founder-seats.ts
 lib/billing/founding-month-record.ts
 lib/billing/founding-year-record.ts
 lib/billing/manual-agreements.ts
+lib/billing/membership-billing-review.ts
 lib/billing/partner-split.ts
 lib/billing/payout-prompt-resolve.ts
 lib/billing/pricing-prices.ts
@@ -921,7 +977,9 @@ lib/billing/sales-reconcile.ts
 lib/billing/space-beta-grant.ts
 lib/billing/space-donation-checkout.ts
 lib/billing/space-membership-checkout.ts
+lib/billing/space-plan-allocations.ts
 lib/billing/space-plan-checkout.ts
+lib/billing/space-plan-mix-checkout.ts
 lib/billing/space-subscription-items.ts
 lib/billing/space-subscriptions.ts
 lib/billing/startup-split.ts
@@ -974,6 +1032,7 @@ lib/collective/partners-actions.ts
 lib/collective/partners-live-store.ts
 lib/collective/partners-store.ts
 lib/collective/shared-membership.ts
+lib/commerce/booking-refund.ts
 lib/commerce/cart-store.ts
 lib/commerce/checkout.ts
 lib/commerce/disputes.ts
@@ -1004,6 +1063,9 @@ lib/comms/inbound.ts
 lib/comms/leader-send.ts
 lib/comms/outbound-batch.ts
 lib/comms/outreach-mailboxes.ts
+lib/comms/relay-inquiry.ts
+lib/comms/relay-receipts.ts
+lib/comms/reply-thread.ts
 lib/comms/signature.ts
 lib/comms/sms.ts
 lib/comms/space-inbox-address.ts
@@ -1044,6 +1106,7 @@ lib/crm/deal-drafts.ts
 lib/crm/deal-email.ts
 lib/crm/deal-enroll.ts
 lib/crm/deals-pace.ts
+lib/crm/delete-contact.ts
 lib/crm/engagement-stats.ts
 lib/crm/frameworks.ts
 lib/crm/free-program-consent.ts
@@ -1051,6 +1114,7 @@ lib/crm/graduation.ts
 lib/crm/import/commit.ts
 lib/crm/import/preview.ts
 lib/crm/import/store.ts
+lib/crm/import/undo-contacts.ts
 lib/crm/inbox.ts
 lib/crm/interactions.ts
 lib/crm/lead-capture.ts
@@ -1066,6 +1130,7 @@ lib/crm/people-search.ts
 lib/crm/person.ts
 lib/crm/pipeline.ts
 lib/crm/relationships.ts
+lib/crm/relay-history.ts
 lib/crm/segment-fields.ts
 lib/crm/signup-lead-recovery.ts
 lib/crm/signup-leads.ts
@@ -1081,6 +1146,7 @@ lib/cron/calendar-sync.ts
 lib/dashboard/scores.ts
 lib/dashboards/store.ts
 lib/devices/badges.ts
+lib/devices/queued-scan.ts
 lib/devices/relay-store.ts
 lib/devices/space-tags.ts
 lib/devices/store.ts
@@ -1116,9 +1182,11 @@ lib/events/cohosts.ts
 lib/events/connectors.ts
 lib/events/crm-access.ts
 lib/events/crm-roster.ts
+lib/events/date-change.ts
 lib/events/deletion.ts
 lib/events/dispatch-audience.ts
 lib/events/dispatch.ts
+lib/events/door-access.ts
 lib/events/door-code.ts
 lib/events/embeddings.ts
 lib/events/event-drafts.ts
@@ -1134,6 +1202,7 @@ lib/events/guest-ticket-email.ts
 lib/events/guests.ts
 lib/events/host-gate.ts
 lib/events/host-person.ts
+lib/events/locked-allowance.ts
 lib/events/matching.ts
 lib/events/member-ticket-email.ts
 lib/events/membership-included.ts
@@ -1194,6 +1263,7 @@ lib/hunts/claim-store.ts
 lib/hunts/commerce-store.ts
 lib/hunts/edition-store.ts
 lib/hunts/finale-send.ts
+lib/hunts/live-closures.ts
 lib/hunts/moderation-store.ts
 lib/hunts/redemption-store.ts
 lib/hunts/run-store.ts
@@ -1207,6 +1277,7 @@ lib/importer/materialize.ts
 lib/importer/store.ts
 lib/integrations/zoom/store.ts
 lib/journey-plans.ts
+lib/journeys/capacity.ts
 lib/journeys/cohost-shares.ts
 lib/journeys/compose.ts
 lib/journeys/current-leg.ts
@@ -1267,6 +1338,7 @@ lib/marketplace.ts
 lib/marketplace/listing-comments.ts
 lib/marketplace/listing-offers.ts
 lib/marketplace/listing-qna-actions.ts
+lib/marketplace/my-listings.ts
 lib/marketplace/visibility.ts
 lib/match/prefs.ts
 lib/match/romance.ts
@@ -1286,6 +1358,9 @@ lib/messaging/place-tree.ts
 lib/metrics/funnel.ts
 lib/metrics/people.ts
 lib/metrics/scoreboard.ts
+lib/mindmap-studio/capacity.ts
+lib/mindmap-studio/private-maps.test.ts
+lib/mindmap-studio/private-maps.ts
 lib/nearby/map-pins.ts
 lib/notification-preferences.ts
 lib/notifications/inapp.ts
@@ -1347,6 +1422,7 @@ lib/practices/health.ts
 lib/practices/lifecycle.ts
 lib/practices/lineage.ts
 lib/practices/suggest.ts
+lib/pricing/allocations.ts
 lib/pricing/crew-space-sync.ts
 lib/pricing/dunning.ts
 lib/pricing/gamification-access.ts
@@ -1364,13 +1440,17 @@ lib/profile/in-person.ts
 lib/profile/profile-theme-actions.ts
 lib/profiles/account-email.ts
 lib/profiles/public-profile.ts
+lib/programs/chapter-listings.ts
+lib/programs/chapters.ts
 lib/programs/library-data.ts
 lib/push-devices.ts
 lib/push-native.ts
 lib/push.ts
+lib/qr/code-quota.ts
 lib/qr/code-scope.ts
 lib/qr/marketing.ts
 lib/qr/referral.ts
+lib/qr/scan-ask.ts
 lib/qr/space-codes.ts
 lib/quest/celebration.ts
 lib/quest/complete.ts
@@ -1408,6 +1488,7 @@ lib/sites/editor/authorization.ts
 lib/sites/menswork-data.ts
 lib/sites/room-reservations.ts
 lib/sites/site-admin.ts
+lib/sites/source-refresh.ts
 lib/spaces/ai-usage.ts
 lib/spaces/analytics.ts
 lib/spaces/audience-readiness.ts
@@ -1417,6 +1498,9 @@ lib/spaces/benefits-store.ts
 lib/spaces/booking-guest-manage.ts
 lib/spaces/booking-meeting.ts
 lib/spaces/booking-notify.ts
+lib/spaces/booking-referral.ts
+lib/spaces/booking-vacancies.ts
+lib/spaces/booking-visits.ts
 lib/spaces/booking.ts
 lib/spaces/broadcast-audience.ts
 lib/spaces/campaigns-send-due.ts
@@ -1461,6 +1545,7 @@ lib/spaces/profile-draft-write.ts
 lib/spaces/profile-settings.ts
 lib/spaces/provision.ts
 lib/spaces/resonance-roster.ts
+lib/spaces/roster-handover-actions.ts
 lib/spaces/sandbox-guard.ts
 lib/spaces/sandbox-maker.ts
 lib/spaces/sandbox-seed.ts
@@ -1470,6 +1555,7 @@ lib/spaces/service-product-sync.ts
 lib/spaces/slug-history.ts
 lib/spaces/space-image-store.ts
 lib/spaces/spotlight-clicks.ts
+lib/spaces/spotlight-store.ts
 lib/spaces/standing-rollup.ts
 lib/spaces/store.ts
 lib/spaces/tagline.ts

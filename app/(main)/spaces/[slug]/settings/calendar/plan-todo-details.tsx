@@ -4,6 +4,7 @@ import { useState, useTransition } from 'react'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/field'
 import { isError } from '@/lib/action-result'
+import { followUpSource, withFollowUpSource } from '@/lib/crm/follow-up-source'
 import { todoDetails } from '@/lib/calendar/todo-details'
 import { TodoLinkPills } from './plan-todo-links'
 import { describeSpaceTodo } from './task-actions'
@@ -28,7 +29,8 @@ export function PlanTodoDetails({
   onSaved?: (notes: string | null) => void
 }) {
   const [editing, setEditing] = useState(false)
-  const [draft, setDraft] = useState(notes ?? '')
+  const source = followUpSource(notes)
+  const [draft, setDraft] = useState(source?.description ?? notes ?? '')
   const [error, setError] = useState<string | null>(null)
   const [pending, start] = useTransition()
   const details = todoDetails(notes)
@@ -43,7 +45,7 @@ export function PlanTodoDetails({
         return
       }
       setEditing(false)
-      onSaved?.(draft.trim() || null)
+      onSaved?.(withFollowUpSource(notes, draft.trim()) || null)
     })
   }
 
@@ -54,10 +56,11 @@ export function PlanTodoDetails({
           aria-label={`Description and links for "${title}"`}
           rows={5}
           value={draft}
-          maxLength={4000}
+          maxLength={source ? 3999 - source.href.length : 4000}
           onChange={(e) => setDraft(e.target.value)}
           placeholder={'What this to-do asks for.\nSales page: https://...'}
         />
+        {source && <p className="text-meta text-muted">The conversation stays linked when you save.</p>}
         <p className="text-meta text-muted">A line with a name and a web address becomes a link to tap.</p>
         {error ? <p className="text-meta text-danger" role="alert">{error}</p> : null}
         <div className="flex gap-2">
@@ -70,7 +73,7 @@ export function PlanTodoDetails({
             variant="ghost"
             disabled={pending}
             onClick={() => {
-              setDraft(notes ?? '')
+              setDraft(source?.description ?? notes ?? '')
               setError(null)
               setEditing(false)
             }}

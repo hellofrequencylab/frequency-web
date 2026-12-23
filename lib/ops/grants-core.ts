@@ -30,7 +30,8 @@
 //
 // Client-safe: no server imports.
 
-import { z } from '@/lib/validation'
+import { z } from 'zod'
+
 import { isDay, isSafeLink } from './goals-core'
 
 export const GRANTS_HREF = '/admin/grants'

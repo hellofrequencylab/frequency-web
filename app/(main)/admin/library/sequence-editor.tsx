@@ -1,5 +1,7 @@
 'use client'
 
+import { formatStamp } from '@/lib/utils'
+import { askConfirm, askText } from '@/lib/ui/ask'
 import { useState, useTransition } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
@@ -231,8 +233,8 @@ export function SequenceEditor({
     })
   }
 
-  function rollback(versionId: string) {
-    if (!window.confirm('Restore this version? The current flow is snapshotted first, so this is reversible.')) return
+  async function rollback(versionId: string) {
+    if (!(await askConfirm('Restore this version? The current flow is snapshotted first, so this is reversible.'))) return
     start(async () => {
       const res = await rollbackAssetVersion(id, versionId)
       if ('error' in res) {
@@ -468,7 +470,7 @@ export function SequenceEditor({
                     {v.isCurrent && <span className="ml-2 text-meta font-normal text-primary-strong">current</span>}
                   </p>
                   <p className="truncate text-meta text-subtle">
-                    {v.note ?? 'Edit'} · {v.createdAt ? new Date(v.createdAt).toLocaleString() : ''}
+                    {v.note ?? 'Edit'} · {v.createdAt ? formatStamp(v.createdAt) : ''}
                   </p>
                 </div>
                 {!v.isCurrent && (
@@ -498,8 +500,8 @@ export function NewSequenceButton() {
   const [pending, start] = useTransition()
   const [error, setError] = useState<string | null>(null)
 
-  function create() {
-    const title = window.prompt('Name the onboarding flow')
+  async function create() {
+    const title = await askText('Name the onboarding flow')
     if (!title || !title.trim()) return
     setError(null)
     start(async () => {

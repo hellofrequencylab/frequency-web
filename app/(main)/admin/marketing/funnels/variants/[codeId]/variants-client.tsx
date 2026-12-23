@@ -2,6 +2,7 @@
 
 // Entry-point A/B manager (ADR-136): define destination variants + read results.
 
+import { askConfirm } from '@/lib/ui/ask'
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { Plus, Trash2, Trophy } from 'lucide-react'
@@ -95,8 +96,8 @@ function VariantRow({ codeId, v, groups, isWinner }: { codeId: string; v: Varian
       if ('error' in res) { setError(res.error); return }
       router.refresh()
     })
-  const remove = () => {
-    if (!confirm('Delete this variant?')) return
+  const remove = async () => {
+    if (!(await askConfirm('Delete this variant?'))) return
     start(async () => {
       setError(null)
       const res = await deleteVariant(codeId, v.id)

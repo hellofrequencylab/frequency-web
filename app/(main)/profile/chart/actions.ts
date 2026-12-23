@@ -6,6 +6,7 @@
 
 import { revalidatePath } from 'next/cache'
 import { getMyProfileId } from '@/lib/auth'
+import { isOnTeam } from '@/lib/team/profile'
 import { createClient } from '@/lib/supabase/server'
 import { type ActionResult, ok, fail } from '@/lib/action-result'
 import { buildBirthRecord } from '@/lib/astrology/birth-input'
@@ -25,10 +26,17 @@ export interface SaveMyChartInput {
   resonance: boolean
   /** The profile chip: Sun, Moon, Rising and Human Design type only. */
   chartPublic: boolean
+  /** Only live Frequency Team members can choose the Team-specific reading. */
+  teamSharing?: boolean
 }
 
-function done() {
+function done(me: string) {
+  revalidatePath('/team')
+  revalidatePath('/admin/team')
+  revalidatePath('/team/people/' + encodeURIComponent(me))
+  revalidatePath('/admin/team/person/' + encodeURIComponent(me))
   revalidatePath('/profile/chart')
+  revalidatePath('/apps/onesky')
   revalidatePath('/settings/connections')
   revalidatePath('/settings')
 }
@@ -37,7 +45,7 @@ export async function saveMyChartAction(input: SaveMyChartInput): Promise<Action
   if (!chartResonanceMembersOn()) return fail('Your chart is not open yet.')
   const me = await getMyProfileId()
   if (!me) return fail('Sign in to save your chart.')
-  const date = (input.birthDate ?? '').trim()
+  const date = typeof input?.birthDate === 'string' ? input.birthDate.trim() : ''
   if (!date) return fail('Add your birth date first.')
   const built = buildBirthRecord({
     date,
@@ -48,6 +56,9 @@ export async function saveMyChartAction(input: SaveMyChartInput): Promise<Action
   if ('error' in built) return fail(built.error)
 
   const useChart = input.useChart === true
+  const share = useChart && input.teamSharing === true
+  if (share && !(await isOnTeam(me))) return fail('Only a current teammate can share with the Team.')
+  built.record.birth_data.teamSharing = share ? 'shared' : 'private'
   const supabase = await createClient()
   const { error } = await supabase.from('member_match_prefs').upsert(
     {
@@ -64,7 +75,7 @@ export async function saveMyChartAction(input: SaveMyChartInput): Promise<Action
     { onConflict: 'profile_id' },
   )
   if (error) return fail('That did not save. Try again in a moment.')
-  done()
+  done(me)
   return ok()
 }
 
@@ -74,7 +85,7 @@ export async function removeMyBirthDetailsAction(): Promise<ActionResult> {
   const me = await getMyProfileId()
   if (!me) return fail('Sign in first.')
   const supabase = await createClient()
-  const { error } = await supabase
+  const { data, error } = await supabase
     .from('member_match_prefs')
     .update({
       birth_data: null,
@@ -82,11 +93,14 @@ export async function removeMyBirthDetailsAction(): Promise<ActionResult> {
       birth_sky: null,
       astrology_opt_in: false,
       chart_resonance_opt_in: false,
+      housing_chart_opt_in: false,
       chart_public: false,
       updated_at: new Date().toISOString(),
     })
     .eq('profile_id', me)
-  if (error) return fail('That did not go through. Try again in a moment.')
-  done()
+    .select('profile_id')
+    .maybeSingle()
+  if (error || data?.profile_id !== me) return fail('That did not go through. Try again in a moment.')
+  done(me)
   return ok()
 }

@@ -10,6 +10,8 @@ import { listDueReminders } from '@/lib/connections/store'
 import { getCurrentSeason } from '@/lib/seasons'
 import { zapAmountForAction } from '@/lib/zaps'
 import { HOME_TZ, dayInZone } from '@/lib/time/zone'
+import { isAdmitted } from '@/lib/events/admission'
+import { answerFromRow } from '@/lib/events/event-answer'
 import { STREAK_MILESTONES } from '@/lib/streak'
 import { listListings } from '@/lib/marketplace'
 import {
@@ -147,10 +149,10 @@ export async function loadHomeEvents(args: {
   const [counts, friendRsvpR, myRsvpR] = await Promise.all([
     goingCountsByEvent(ids),
     ids.length > 0 && friendIds.length > 0
-      ? admin.from('event_rsvps').select('event_id, profile_id').in('event_id', ids).in('profile_id', friendIds.slice(0, 200)).eq('status', 'going')
+      ? admin.from('event_rsvps').select('event_id, profile_id').in('event_id', ids).in('profile_id', friendIds.slice(0, 200)).eq('status', 'going').neq('approval_status', 'pending')
       : Promise.resolve({ data: [], error: null }),
     ids.length > 0
-      ? admin.from('event_rsvps').select('event_id, status').in('event_id', ids).eq('profile_id', profileId)
+      ? admin.from('event_rsvps').select('event_id, status, approval_status').in('event_id', ids).eq('profile_id', profileId)
       : Promise.resolve({ data: [], error: null }),
   ])
   note('friend RSVPs', friendRsvpR.error)
@@ -169,17 +171,18 @@ export async function loadHomeEvents(args: {
   for (const list of friendsByEvent.values()) list.sort((a, b) => (orbitRank.get(a.id) ?? 0) - (orbitRank.get(b.id) ?? 0))
 
   const myStatus = new Map<string, HomeEventInput['myStatus']>()
-  for (const r of (myRsvpR.data ?? []) as { event_id: string; status: string }[]) {
-    if (r.status === 'going' || r.status === 'waitlist') myStatus.set(r.event_id, 'going')
-    else if (r.status === 'maybe') myStatus.set(r.event_id, 'maybe')
-    else if (r.status === 'not_going') myStatus.set(r.event_id, 'not_going')
+  // Who may read a hidden address is the event page's own rule: never somebody the host has not answered.
+  const admitted = new Set<string>()
+  for (const r of (myRsvpR.data ?? []) as { event_id: string; status: string; approval_status: string | null }[]) {
+    myStatus.set(r.event_id, answerFromRow(r))
+    if (isAdmitted(r)) admitted.add(r.event_id)
   }
 
   const inputs: HomeEventInput[] = rows.map((e) => {
     // A hidden address stays hidden until the member is going (or hosting): the line drops to the
     // city and no distance is worked out from the exact point (SCAN-859, lib/events/visible-location.ts).
     const status = myStatus.get(e.id) ?? null
-    const seesExact = e.hide_address !== true || status === 'going' || e.host_id === profileId
+    const seesExact = e.hide_address !== true || admitted.has(e.id) || e.host_id === profileId
     const pt = seesExact ? pointFromGeog(e.geog) : null
     const coverUrl = e.cover_image_path ? admin.storage.from('event-media').getPublicUrl(e.cover_image_path).data.publicUrl : null
     return {

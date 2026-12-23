@@ -4,6 +4,8 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { getCircleDraft } from '@/lib/circles/draft'
 import { CircleBuilder } from '@/components/circles/builder/circle-builder'
 
+export const metadata = { title: 'Edit Circle' }
+
 // The Starter Circle builder route (Stage 4). Server component: resolve the circle
 // id from the slug, load the editable draft, and host-gate it (only the draft's Host
 // may edit; anyone else is bounced to the public Circle page). The client builder

@@ -5,9 +5,12 @@ import { getMyProfileId, isPlatformStaff } from '@/lib/auth'
 import { type ActionResult, ok, fail } from '@/lib/action-result'
 import { draftListingCopy, type ListingCopy } from '@/lib/ai/listing-copy'
 import { safeWritingQuestions } from '@/lib/ai/writing-coach'
+import { approxCoordsForArea } from '@/lib/marketplace/area-geocode'
+import { areaOpenToCaller } from '@/lib/marketplace/listing-access'
 import { proposeAndConfirmCreate } from '@/lib/ai/vera/create-entity'
 import {
-  createListing, updateListing, setListingStatus, deleteListing, listingAuthorId,
+  createListing, updateListing, setListingStatus, deleteListing, listingAuthorId, getListing,
+  setClassifiedSaved, listSavedClassifiedIds,
   type ListingInput, type ListingPatch, type ListingStatus,
 } from '@/lib/marketplace'
 
@@ -30,10 +33,20 @@ async function assertOwnerOrStaff(id: string): Promise<boolean> {
   return await isPlatformStaff()
 }
 
+/** The approximate point for a neighborhood and city, so a post shows up under Near me. Never blocks a save. */
+async function areaPoint(neighborhood?: string | null, city?: string | null) {
+  const area = [neighborhood, city].map((s) => s?.trim()).filter(Boolean).join(', ')
+  const at = area ? await approxCoordsForArea(area).catch(() => null) : null
+  return at ? { latitude: at.lat, longitude: at.lng } : null
+}
+
 export async function createListingAction(input: ListingInput): Promise<ActionResult<{ id: string }>> {
   const profileId = await getMyProfileId()
   if (!profileId) return fail('Sign in to post a listing.')
   if (!input.title?.trim()) return fail('Give your listing a title.')
+  // The page is walled while an operator holds the board back; the action it posts to is too.
+  if (!(await areaOpenToCaller('market'))) return fail('Classifieds is not open yet.')
+  const placed = input.latitude != null ? input : { ...input, ...(await areaPoint(input.neighborhood, input.city)) }
   // THE GOVERNED WRITE (ADR-988, ADR-1249): the member wrote the listing and tapped Post, so one
   // call proposes, claims and commits through the same writer, and the audit row is written. The
   // board's gate is scoped (signed in is the whole of it), which the layer records and leaves here.
@@ -51,7 +64,7 @@ export async function createListingAction(input: ListingInput): Promise<ActionRe
     },
     rationale: 'Classifieds spark: the member wrote the listing and tapped Post.',
     commit: async () => {
-      const listing = await createListing(profileId, input)
+      const listing = await createListing(profileId, placed)
       if (!listing) throw new Error('Could not post the listing. Try again.')
       return listing
     },
@@ -97,7 +110,19 @@ export async function draftBoardListingCopyAction(input: {
 export async function updateListingAction(id: string, patch: ListingPatch): Promise<ActionResult> {
   if (!(await assertOwner(id))) return fail('Not allowed.')
   try {
-    await updateListing(id, patch)
+    // A new city or neighborhood moves the point with it, or Near me keeps sorting by the old place.
+    let next = patch
+    if ((patch.city !== undefined || patch.neighborhood !== undefined) && patch.latitude === undefined) {
+      const now = await getListing(id)
+      next = {
+        ...patch,
+        ...(await areaPoint(
+          patch.neighborhood !== undefined ? patch.neighborhood : now?.neighborhood,
+          patch.city !== undefined ? patch.city : now?.city,
+        )),
+      }
+    }
+    await updateListing(id, next)
   } catch (e) {
     return fail(e instanceof Error ? e.message : 'Could not update the listing.')
   }
@@ -128,4 +153,18 @@ export async function deleteListingAction(id: string): Promise<ActionResult> {
   revalidatePath('/classifieds')
   revalidatePath(`/classifieds/${id}`)
   return ok()
+}
+
+/** Save or unsave a listing for the caller. Throws on a failed write so the button flips back. */
+export async function setClassifiedSavedAction(id: string, saved: boolean): Promise<void> {
+  const profileId = await getMyProfileId()
+  if (!profileId) return
+  await setClassifiedSaved(profileId, id, saved)
+  revalidatePath('/classifieds')
+}
+
+/** Has the caller saved this listing? The public page is cached for everyone, so its button asks. */
+export async function isClassifiedSavedAction(id: string): Promise<boolean> {
+  const profileId = await getMyProfileId()
+  return !!profileId && (await listSavedClassifiedIds(profileId, [id])).has(id)
 }

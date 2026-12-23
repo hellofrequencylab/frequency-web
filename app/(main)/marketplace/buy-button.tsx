@@ -157,7 +157,8 @@ export function BuyButton({
             onChange={(e) => setEmail(e.target.value)}
           />
           {/* Honeypot: hidden from sight, the accessibility tree and tab order. */}
-          <input
+          <Input
+            variant="seamless"
             type="text"
             name="company"
             tabIndex={-1}

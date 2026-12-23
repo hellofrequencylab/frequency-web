@@ -25,6 +25,8 @@ import { EmailBestPractices } from '@/components/admin/crm/email-best-practices'
 import { ApprovalQueue, loadApprovalQueue } from '@/components/admin/crm/approval-queue'
 import { HeldOutreachNotice } from '@/components/admin/crm/held-outreach-notice'
 
+export const metadata = { title: 'Marketing · Admin' }
+
 export const dynamic = 'force-dynamic'
 
 async function heldOutreachCount(): Promise<number> {

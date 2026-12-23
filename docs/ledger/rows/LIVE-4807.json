@@ -1,0 +1,24 @@
+{
+  "id": "LIVE-4807",
+  "title": "The main feed keeps a members-only Space wall private",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "supabase/migrations/20270404110000_the_feed_keeps_a_members_only_space_wall_private.sql",
+    "ref": "Found while building the post page (LIVE-4613), 2026-12-22."
+  },
+  "detail": "With the open feed switch on, which is its default, feed_for_viewer returned posts from a Space wall set to members only, or from a private Space, to every signed-in member. The function now asks the wall's own rule. Needs migration 20270404110000 applied; the live feed keeps the gap until then. Also here: 20270402040100 and 20270402040200, never applied, still named posts.is_demo, which 20270347200000 dropped, so both would have failed on the live database. They and their test fixture now match the live table.",
+  "verify": {
+    "kind": "grep-present",
+    "pattern": "p.scope_space_id is null or private.can_read_space_wall",
+    "paths": [
+      "supabase/migrations/20270404110000_the_feed_keeps_a_members_only_space_wall_private.sql"
+    ],
+    "evidence": "Absent before. test/local-db/feed_space_wall.py shows the defect and the fix on a real PostgreSQL.",
+    "checked": "2026-12-22"
+  },
+  "closed": "2026-12-22",
+  "wave": "W7"
+}

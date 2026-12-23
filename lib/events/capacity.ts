@@ -97,15 +97,24 @@ export async function promoteFromWaitlist(eventId: string): Promise<PromotedSeat
     // straight into a confirmed seat by someone else's cancellation — approval granted by timing
     // rather than by the host. Skipping pending rows means the next APPROVED person moves up, and a
     // pending one waits for the host either way.
-    const { data: nextRaw } = await admin
-      .from('event_rsvps')
-      .select('id, profile_id, guest_email')
-      .eq('event_id', eventId)
-      .eq('status', 'waitlist')
-      .neq('approval_status', 'pending')
-      .order('created_at', { ascending: true })
-      .limit(1)
-      .maybeSingle()
+    // OLDEST IN THE QUEUE, not oldest row: `waitlisted_at` (20270402020000) is when this person last
+    // joined it, so giving a seat back and rejoining does not jump the people still waiting. Where
+    // the column does not exist yet (42703) the order is created_at, as it was.
+    const oldest = (queueColumn: 'waitlisted_at' | 'created_at') =>
+      admin
+        .from('event_rsvps')
+        .select('id, profile_id, guest_email')
+        .eq('event_id', eventId)
+        .eq('status', 'waitlist')
+        .neq('approval_status', 'pending')
+        .order(queueColumn, { ascending: true })
+        .order('created_at', { ascending: true })
+        .limit(1)
+        .maybeSingle()
+    let { data: nextRaw, error: readError } = await oldest('waitlisted_at')
+    if (readError?.code === '42703') ({ data: nextRaw, error: readError } = await oldest('created_at'))
+    // A failed read is not an empty waitlist: say so, and the caller logs it.
+    if (readError) throw new Error(`waitlist read failed: ${readError.message}`)
     const next = nextRaw as unknown as {
       id: string; profile_id: string | null; guest_email: string | null
     } | null

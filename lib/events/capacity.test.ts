@@ -13,9 +13,11 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 // never in the arithmetic — it was in which rows the query asked for.
 // ─────────────────────────────────────────────────────────────────────────────
 
-interface Call { table: string; filters: [string, unknown][]; nots: [string, string, unknown][] }
+interface Call { table: string; filters: [string, unknown][]; nots: [string, string, unknown][]; orders: string[] }
 const calls: Call[] = []
 let countResult = 0
+/** The error a waitlist read ordered by this column answers with. */
+let readErrors: Record<string, { code: string; message: string }> = {}
 let waitlistRow: Record<string, unknown> | null = null
 let eventRow: Record<string, unknown> | null = { capacity: 10 }
 
@@ -25,7 +27,7 @@ let eventRow: Record<string, unknown> | null = { capacity: 10 }
 let updateResults: (Record<string, unknown> | null | undefined)[] = []
 
 function builder(table: string) {
-  const call: Call = { table, filters: [], nots: [] }
+  const call: Call = { table, filters: [], nots: [], orders: [] }
   calls.push(call)
   const b: Record<string, unknown> = {}
   let patch: Record<string, unknown> | null = null
@@ -34,7 +36,7 @@ function builder(table: string) {
     update: (p: Record<string, unknown>) => ((patch = p), b),
     eq: (c: string, v: unknown) => (call.filters.push([c, v]), b),
     neq: (c: string, v: unknown) => (call.nots.push(['neq', c, v]), b),
-    order: () => b,
+    order: (c: string) => (call.orders.push(c), b),
     limit: () => b,
     maybeSingle: () => {
       if (patch) {
@@ -42,6 +44,8 @@ function builder(table: string) {
         const data = scripted === undefined ? { ...(waitlistRow ?? {}), ...patch } : scripted
         return Promise.resolve({ data, count: countResult, error: null })
       }
+      const refused = readErrors[call.orders[0] ?? '']
+      if (refused) return Promise.resolve({ data: null, count: null, error: refused })
       return Promise.resolve({
         data: table === 'events' ? eventRow : waitlistRow,
         count: countResult,
@@ -64,6 +68,7 @@ beforeEach(() => {
   waitlistRow = null
   eventRow = { capacity: 10 }
   updateResults = []
+  readErrors = {}
 })
 
 const rsvpCall = () => calls.find((c) => c.table === 'event_rsvps')
@@ -164,5 +169,27 @@ describe('promoteFromWaitlist — two concurrent withdrawals promote two people,
     waitlistRow = { id: 'r-1', profile_id: 'p-1', guest_email: null }
     updateResults = [{ id: 'r-1', status: 'waitlist' }]
     expect(await promoteFromWaitlist('ev-1')).toBeNull()
+  })
+})
+
+describe('promoteFromWaitlist: who is next', () => {
+  it('takes whoever has waited longest, not whoever has the oldest row', async () => {
+    countResult = 1
+    waitlistRow = { id: 'r-1', profile_id: 'p-1', guest_email: null }
+    await promoteFromWaitlist('ev-1')
+    expect(calls.find((c) => c.orders.length)?.orders).toEqual(['waitlisted_at', 'created_at'])
+  })
+
+  it('still promotes by created_at where the waitlisted_at column does not exist yet', async () => {
+    countResult = 1
+    waitlistRow = { id: 'r-1', profile_id: 'p-1', guest_email: null }
+    readErrors = { waitlisted_at: { code: '42703', message: 'column does not exist' } }
+    expect((await promoteFromWaitlist('ev-1'))?.rsvpId).toBe('r-1')
+  })
+
+  it('a failed read is an error, never "nobody is waiting"', async () => {
+    countResult = 1
+    readErrors = { waitlisted_at: { code: '57014', message: 'timeout' } }
+    await expect(promoteFromWaitlist('ev-1')).rejects.toThrow('timeout')
   })
 })

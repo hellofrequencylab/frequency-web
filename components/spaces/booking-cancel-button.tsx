@@ -13,6 +13,7 @@ import { cancelBooking } from '@/lib/spaces/booking-actions'
 
 export function BookingCancelButton({ bookingId }: { bookingId: string }) {
   const router = useRouter()
+  const [notice, setNotice] = useState<string | null>(null)
   const [confirming, setConfirming] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [pending, start] = useTransition()
@@ -26,9 +27,12 @@ export function BookingCancelButton({ bookingId }: { bookingId: string }) {
         setConfirming(false)
         return
       }
+      setNotice(result.data?.refundNotice ?? 'Booking cancelled.')
       router.refresh()
     })
   }
+
+  if (notice) return <span role="status" className="text-body-sm text-text">{notice}</span>
 
   if (confirming) {
     return (

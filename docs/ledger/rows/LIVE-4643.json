@@ -1,0 +1,24 @@
+{
+  "id": "LIVE-4643",
+  "title": "A new time reaches all future dates when the host asks for it",
+  "lane": "live",
+  "priority": "P1",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "lib/events/series-times.ts",
+    "ref": "Found in the six-area audit, 2026-12-22."
+  },
+  "detail": "Choosing This event and all future dates carried the title, place and price to the later dates and left their time alone, with nothing said. A later date that still had the old time now takes the new one on its own day, and its guests get the usual notice. A date the host gave its own time keeps it. When the later dates cannot be read or written the host is told to check them.",
+  "verify": {
+    "kind": "grep-present",
+    "pattern": "export async function carryTimesForward",
+    "paths": [
+      "lib/events/series-times.ts"
+    ],
+    "evidence": "Absent before. lib/events/series-times.test.ts covers the move, the dates left alone and the refusals.",
+    "checked": "2026-12-22"
+  },
+  "closed": "2026-12-22",
+  "wave": "W7"
+}

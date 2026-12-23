@@ -1,0 +1,24 @@
+{
+    "id": "LIVE-4713",
+    "title": "The Circle tab bar let the page text show through it while scrolling",
+    "lane": "live",
+    "priority": "P3",
+    "size": "S",
+    "status": "done",
+    "source": {
+        "file": "app/themes/frequency/members-circle.css",
+        "ref": "App walk-through on a full local database, 2026-12-22."
+    },
+    "detail": "The sticky pill used a see-through panel color and the blur did not apply, so names and headings read through the tabs. The builder also still called a published Circle a private draft.",
+    "verify": {
+        "kind": "grep-present",
+        "pattern": "color-mix\\(in oklab,var\\(--fq-bg-canvas\\) 92%,transparent\\)",
+        "paths": [
+            "app/themes/frequency/members-circle.css"
+        ],
+        "evidence": "Preview, Dec 22: Dawn beach walks members page, scrolled.",
+        "checked": "2026-12-22"
+    },
+    "closed": "2026-12-22",
+    "wave": "W7"
+}

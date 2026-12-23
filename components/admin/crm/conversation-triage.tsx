@@ -39,6 +39,7 @@ export function ConversationTriage({
   triageAction = setConversationTriage,
   summarizeAction,
   aiTriageAction,
+  sourceMessageId,
 }: {
   conversationId: string
   status: string
@@ -48,6 +49,8 @@ export function ConversationTriage({
   triageAction?: TriageAction
   summarizeAction?: SummarizeAction
   aiTriageAction?: AiTriageAction
+  /** The latest message from the other person: what a suggestion was read from. */
+  sourceMessageId?: string
 }) {
   const router = useRouter()
   const [open, setOpen] = useState(false)
@@ -55,6 +58,9 @@ export function ConversationTriage({
   const [aiPending, startAi] = useTransition()
   const [error, setError] = useState<string | null>(null)
   const [note, setNote] = useState<string | null>(null)
+  // A suggestion belongs to the message it was read from. A newer one retires it.
+  const [suggestion, setSuggestion] = useState<{ priority: string; reason: string; source?: string } | null>(null)
+  const suggested = suggestion && suggestion.source === sourceMessageId ? suggestion : null
   const [handoff, setHandoff] = useState('')
   const [tradeTo, setTradeTo] = useState<string | null | undefined>(undefined)
 
@@ -80,6 +86,7 @@ export function ConversationTriage({
       }
       setTradeTo(undefined)
       setHandoff('')
+      if (p.priority) setSuggestion(null)
       router.refresh()
     })
   }
@@ -112,8 +119,7 @@ export function ConversationTriage({
         return setError('Could not suggest a priority right now. Try again in a moment.')
       }
       if (isError(r)) return setError(r.error)
-      setNote(`Priority set to ${r.data.priority}. ${r.data.reason}`)
-      router.refresh()
+      setSuggestion({ ...r.data, source: sourceMessageId })
     })
   }
 
@@ -201,7 +207,7 @@ export function ConversationTriage({
             className={buttonClasses('primary', 'xs')}
           >
             {pending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
-            {tradeTo ? 'Trade' : 'Unassign'}
+            {tradeTo ? 'Hand off' : 'Unassign'}
           </button>
         </div>
       )}
@@ -219,6 +225,29 @@ export function ConversationTriage({
             </button>
           )}
           {note && <span className="text-2xs text-muted">{note}</span>}
+        </div>
+      )}
+      {suggested && (
+        <div role="status" className="space-y-1.5 rounded-control bg-surface-elevated px-3 py-2 text-meta">
+          <p>
+            <span className="font-semibold text-text">
+              Suggested priority: {PRIORITY_LABELS[suggested.priority as keyof typeof PRIORITY_LABELS] ?? suggested.priority}
+            </span>
+            <span className="text-muted"> {suggested.reason}</span>
+          </p>
+          <div className="flex flex-wrap items-center gap-2">
+            {suggested.priority === priority ? (
+              <span className="text-muted">This thread already has that priority.</span>
+            ) : (
+              <button type="button" disabled={pending} onClick={() => patch({ priority: suggested.priority })} className={buttonClasses('primary', 'xs')}>
+                Use this priority
+              </button>
+            )}
+            <button type="button" disabled={pending} onClick={() => setSuggestion(null)} className={buttonClasses('secondary', 'xs')}>
+              Dismiss
+            </button>
+            {sourceMessageId && <a href={`#relay-message-${sourceMessageId}`} className="underline">Review source message</a>}
+          </div>
         </div>
       )}
       {error && (

@@ -295,6 +295,7 @@ export const FQ_WORK_GROUP_ICON: Readonly<Record<string, FqIconName>> = {
 /** The avatar menu, at most eight with Sign out (drawn after these). View profile is the menu's head. */
 export const FQ_ACCOUNT_MENU: readonly FqMenuRow[] = [
   { group: 'Account', label: 'View profile', href: '{profile}', icon: 'user' },
+  { group: 'Account', label: 'Apps', href: '/apps', icon: 'program', gate: 'member' },
   { group: 'Account', label: 'Settings', href: '/settings', icon: 'settings' },
   { group: 'Account', label: 'Drafts', href: '/drafts', icon: 'edit', gate: 'member' },
   { group: 'Account', label: 'Help & support', href: '/help', icon: 'help' },

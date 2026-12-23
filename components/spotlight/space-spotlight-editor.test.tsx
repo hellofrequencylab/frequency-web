@@ -75,4 +75,14 @@ describe('SpaceSpotlightEditor', () => {
     expect(container.querySelector('section[aria-label="Theme"]')).toBeNull()
     expect(container.textContent).toContain("Your Spotlight wears your Space's theme")
   })
+
+  // A staff previewer gets no builder seed (the page reads it for managers only). The Page tab was blank.
+  it('says why there is no builder when the page is opened read-only, and still shows the preview', async () => {
+    await act(async () => {
+      root.render(<SpaceSpotlightEditor slug="acme" seed={null} initialPublished readOnly />)
+    })
+    expect(container.querySelector('button[aria-label="Edit Links"]')).toBeNull()
+    expect(container.textContent).toContain('You are viewing this Spotlight. Only people who manage this Space can change it.')
+    expect(container.querySelector('section[aria-label="Preview"]')).not.toBeNull()
+  })
 })

@@ -34,7 +34,11 @@ import { isProvisionableType, DEFAULT_SPACE_SKIN } from '@/lib/spaces/profile-co
 import { addSpaceMember } from '@/lib/spaces/membership'
 import { spaceBirthConfig, finishSpaceBirth } from '@/lib/spaces/provision-core'
 import { isSafeSlug } from '@/lib/theme/validate'
-import { type ActionResult, fail, ok } from '@/lib/action-result'
+import { type ActionResult, fail, isError, ok } from '@/lib/action-result'
+import { countSpaceTicketsHoldingMoney } from '@/lib/events/deletion'
+import { readEveryRow } from '@/lib/audience/read-every-row'
+import { hidePostsOfClosedCircles, showPostsAgain } from '@/lib/circles/post-audience'
+import { releaseClientSiteForDelete, restoreClientSite } from '@/lib/collective/client-site-billing'
 import { proposeAndConfirmCreate } from '@/lib/ai/vera/create-entity'
 import { featureGatesLive } from '@/lib/pricing/settings'
 import { isPaidSpacePlan, newSpaceNeedsCrew, spaceCreationBlock, type SpaceCreateRefusal } from '@/lib/pricing/space-limits'
@@ -156,6 +160,16 @@ async function slugTaken(slug: string): Promise<boolean> {
   }
 }
 
+/** Whether the Space at this handle is the caller's own. An unreadable row is not. */
+async function ownsSpaceAt(slug: string, profileId: string): Promise<boolean> {
+  try {
+    const { data } = await spacesTable().select('owner_profile_id').eq('slug', slug).maybeSingle()
+    return data?.owner_profile_id === profileId
+  } catch {
+    return false
+  }
+}
+
 /** The root Space's entity_id (the platform money partition), resolved at runtime. Null when the
  *  root row is missing (pre-migration) — provisioning fails cleanly rather than guessing a uuid. */
 async function rootEntityId(): Promise<string | null> {
@@ -223,6 +237,9 @@ export async function createSpace(input: CreateSpaceInput): Promise<ActionResult
     return fail('Use a short handle with lowercase letters, numbers, and hyphens only.')
   }
   if (await slugTaken(slug)) {
+    // Their own Space at that handle is usually this same form, saved just before the connection dropped. "Try
+    // another" would have them make it twice (LIVE-4827).
+    if (await ownsSpaceAt(slug, profileId)) return { error: 'You already have a Space at that handle.', href: `/spaces/${slug}` }
     return fail('That handle is already taken. Try another.')
   }
 
@@ -450,6 +467,29 @@ export async function createSpace(input: CreateSpaceInput): Promise<ActionResult
   redirect(postCreateLanding(type, slug))
 }
 
+/** Why this Space may not be deleted yet, in one plain paragraph, or null. A read that fails refuses. */
+async function spaceDeleteHold(space: { id: string; planSubscriptionId: string | null }): Promise<string | null> {
+  const db = createAdminClient()
+  const [members, guests, tickets] = await Promise.all([
+    db.from('space_memberships').select('id', { count: 'exact', head: true })
+      .eq('space_id', space.id).neq('status', 'cancelled').not('stripe_subscription_id', 'is', null),
+    db.from('space_guest_memberships').select('id', { count: 'exact', head: true })
+      .eq('space_id', space.id).eq('status', 'active').is('claimed_profile_id', null),
+    countSpaceTicketsHoldingMoney(space.id),
+  ])
+  if (members.error || members.count === null || guests.error || guests.count === null || tickets === null) {
+    return 'We could not check whether anyone is still paying this Space, so nothing was deleted. Try again in a moment.'
+  }
+  const first: string[] = []
+  if (space.planSubscriptionId) first.push('Cancel this Space\'s plan in Plan and billing, and wait for it to end.')
+  if (members.count > 0) first.push(`End ${members.count === 1 ? 'the 1 paid membership' : `the ${members.count} paid memberships`} in Members.`)
+  if (guests.count > 0) {
+    first.push(`${guests.count === 1 ? '1 person pays' : `${guests.count} people pay`} for a membership bought on your website. Ask them to sign in with the same email and cancel it.`)
+  }
+  if (tickets > 0) first.push(`Cancel the events with paid tickets, which refunds ${tickets === 1 ? 'the 1 ticket' : `all ${tickets} tickets`}, and wait for the refunds to finish.`)
+  return first.length ? `This Space cannot be deleted while people are still paying. ${first.join(' ')}` : null
+}
+
 /**
  * Permanently delete a Space AND everything it owns. The server is the authority on BOTH the gate
  * and the cascade:
@@ -461,6 +501,8 @@ export async function createSpace(input: CreateSpaceInput): Promise<ActionResult
  *      (events.space_id → spaces, CASCADE) goes with it, and each event cascades to its RSVPs,
  *      posts, cohosts, tickets, and media — so "the space and all its events" is one atomic delete.
  *      The space's circles, pages, CRM, members, and email config cascade the same way.
+ *   4. It is REFUSED while money is still moving (LIVE-4808): a live plan, a live paid membership, or a paid
+ *      ticket to an event still to come. Nothing here cancels or refunds; the refusal names what to end first.
  *
  * Returns `{ error }` so the settings UI (DangerDelete) can surface a failure inline; on success it
  * returns `{}` and the caller redirects to /spaces (the deleted slug no longer resolves).
@@ -472,17 +514,13 @@ export async function deleteSpace(spaceId: string): Promise<{ error?: string }> 
   const caller = await getCallerProfile()
   if (!caller?.id) return { error: 'Sign in to delete a space.' }
 
-  // Load the space's owner + type for the gate (untyped table, ADR-246).
-  let space: { id?: string; type?: string; slug?: string; owner_profile_id?: string | null } | null
-  try {
-    const { data } = await spacesTable()
-      .select('id, type, slug, owner_profile_id')
-      .eq('id', id)
-      .maybeSingle()
-    space = data
-  } catch {
-    return { error: 'Could not load that space. Try again.' }
-  }
+  // Load the space's owner + type for the gate, and the two billing links the delete has to settle first.
+  const { data: space, error: loadError } = await createAdminClient()
+    .from('spaces')
+    .select('id, type, owner_profile_id, stripe_subscription_id, reseller_network_id')
+    .eq('id', id)
+    .maybeSingle()
+  if (loadError) return { error: 'Could not load that space. Try again.' }
   if (!space?.id) return { error: 'That space no longer exists.' }
 
   // The root space is the platform partition — never deletable.
@@ -494,17 +532,33 @@ export async function deleteSpace(spaceId: string): Promise<{ error?: string }> 
     return { error: 'Only the space owner can delete it.' }
   }
 
-  // One atomic delete; ON DELETE CASCADE removes the events, members, circles, pages, and CRM the
-  // space owns. The untyped builder has no typed `delete`, so reach it through a narrow cast.
-  try {
-    const db = createAdminClient() as unknown as {
-      from: (table: string) => {
-        delete: () => { eq: (col: string, val: string) => Promise<{ error: unknown }> }
-      }
+  // MONEY STILL MOVING (LIVE-4808). The rows that link this Space to its Stripe subscriptions and tickets cascade
+  // away with it, so deleting first would leave people paying for something that no longer exists.
+  const hold = await spaceDeleteHold({ id, planSubscriptionId: space.stripe_subscription_id })
+  if (hold) return { error: hold }
+
+  // The Space's Circles cascade away too, so their members-only posts are hidden first (LIVE-4622).
+  const db = createAdminClient()
+  const circles = await readEveryRow('Circles of this Space', () => db.from('circles').select('id').eq('space_id', id)).catch(() => null)
+  const hidden = circles && (await hidePostsOfClosedCircles(db, circles.map((c) => String(c.id)), caller.id))
+  if (!hidden) return { error: 'We could not keep this Space\'s private Circle posts private, so nothing was deleted. Try again in a moment.' }
+
+  // A client website is a line on its Network's bill. Take it off before the row goes.
+  const networkId = space.reseller_network_id
+  if (networkId) {
+    const released = await releaseClientSiteForDelete(networkId, id)
+    if (isError(released)) {
+      await showPostsAgain(db, hidden)
+      return { error: released.error }
     }
-    const { error } = await db.from('spaces').delete().eq('id', id)
-    if (error) return { error: 'Could not delete the space. Try again.' }
-  } catch {
+  }
+
+  // One atomic delete; ON DELETE CASCADE removes the events, members, circles, pages, and CRM the
+  // space owns.
+  const { error } = await db.from('spaces').delete().eq('id', id)
+  if (error) {
+    await showPostsAgain(db, hidden)
+    if (networkId) await restoreClientSite(networkId, id)
     return { error: 'Could not delete the space. Try again.' }
   }
 

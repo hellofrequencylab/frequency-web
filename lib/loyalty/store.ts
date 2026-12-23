@@ -4,6 +4,7 @@
 // write runs after the owner gate below. Reads FAIL-SAFE (null / []); writes FAIL-CLOSED on a gate miss.
 // No 'use server' here (it also exports types and the gate), so the actions live in ./actions.ts.
 
+import { readEveryRow } from '@/lib/audience/read-every-row'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { getCallerProfile } from '@/lib/auth'
 import { getSpaceById } from '@/lib/spaces/store'
@@ -146,13 +147,13 @@ export async function getLoyaltyProgram(spaceId: string): Promise<LoyaltyProgram
 export async function listMyLoyaltyCards(profileId: string): Promise<LoyaltyCard[]> {
   try {
     const db = createAdminClient()
-    const [{ data: stamps }, { data: rewards }] = await Promise.all([
-      db.from('loyalty_stamps').select('space_id, reward_id, kind, visit_day').eq('profile_id', profileId).limit(2000),
-      db.from('loyalty_rewards').select(REWARD_COLS).eq('profile_id', profileId).order('earned_at', { ascending: false }).limit(200),
+    const [stamps, { data: rewards }] = await Promise.all([
+      readEveryRow('stamps', () => db.from('loyalty_stamps').select('id, space_id, reward_id, kind, visit_day').eq('profile_id', profileId)),
+      db.from('loyalty_rewards').select(REWARD_COLS).eq('profile_id', profileId).is('redeemed_at', null).order('earned_at', { ascending: false }).limit(200),
     ])
     const open = new Map<string, number>()
     const visitDays = new Map<string, string[]>()
-    for (const s of (stamps ?? []) as { space_id: string; reward_id: string | null; kind: string; visit_day: string }[]) {
+    for (const s of stamps as { space_id: string; reward_id: string | null; kind: string; visit_day: string }[]) {
       if (!open.has(s.space_id)) open.set(s.space_id, 0)
       if (!s.reward_id) open.set(s.space_id, (open.get(s.space_id) ?? 0) + 1)
       if (s.kind === 'visit') visitDays.set(s.space_id, [...(visitDays.get(s.space_id) ?? []), s.visit_day])
@@ -236,21 +237,21 @@ export async function loyaltyOwnerCounts(spaceId: string): Promise<LoyaltyOwnerC
     monthStart.setUTCHours(0, 0, 0, 0)
     const monthIso = monthStart.toISOString()
     const monthDay = monthIso.slice(0, 10)
-    const [{ data: stamps }, { data: handed }, { data: stops }] = await Promise.all([
-      db.from('loyalty_stamps').select('profile_id, visit_day').eq('space_id', spaceId).eq('kind', 'visit').limit(5000),
-      db.from('loyalty_rewards').select('reward_value_cents').eq('space_id', spaceId).gte('redeemed_at', monthIso),
+    const [stamps, handed, { data: stops }] = await Promise.all([
+      readEveryRow('stamps', () => db.from('loyalty_stamps').select('id, profile_id, visit_day').eq('space_id', spaceId).eq('kind', 'visit')),
+      readEveryRow('rewards', () => db.from('loyalty_rewards').select('id, reward_value_cents').eq('space_id', spaceId).gte('redeemed_at', monthIso)),
       db.from('loyalty_hunt_stops').select('hunt_id').eq('space_id', spaceId).eq('status', 'accepted'),
     ])
     const first = new Map<string, string>()
     const thisMonth = new Set<string>()
-    for (const s of (stamps ?? []) as { profile_id: string; visit_day: string }[]) {
+    for (const s of stamps as { profile_id: string; visit_day: string }[]) {
       const prev = first.get(s.profile_id)
       if (!prev || s.visit_day < prev) first.set(s.profile_id, s.visit_day)
       if (s.visit_day >= monthDay) thisMonth.add(s.profile_id)
     }
     let newThisMonth = 0
     for (const id of thisMonth) if ((first.get(id) ?? '') >= monthDay) newThisMonth += 1
-    const handedRows = (handed ?? []) as { reward_value_cents: number }[]
+    const handedRows = handed as { reward_value_cents: number }[]
     let sentByNeighbors = 0
     const huntIds = ((stops ?? []) as { hunt_id: string }[]).map((h) => h.hunt_id)
     if (huntIds.length && first.size) {
@@ -260,8 +261,14 @@ export async function loyaltyOwnerCounts(spaceId: string): Promise<LoyaltyOwnerC
         const { data: others } = await db.from('loyalty_hunt_stops').select('hunt_id, space_id').in('hunt_id', live.map((h) => h.id)).eq('status', 'accepted').neq('space_id', spaceId)
         const otherIds = [...new Set(((others ?? []) as { space_id: string }[]).map((o) => o.space_id))]
         if (otherIds.length) {
-          const { data: theirs } = await db.from('loyalty_stamps').select('profile_id').in('space_id', otherIds).eq('kind', 'visit').in('profile_id', [...first.keys()].slice(0, 1000)).limit(5000)
-          sentByNeighbors = new Set(((theirs ?? []) as { profile_id: string }[]).map((t) => t.profile_id).filter((id) => first.has(id))).size
+          const mine = [...first.keys()]
+          const sent = new Set<string>()
+          for (let i = 0; i < mine.length; i += 200) {
+            const theirs = await readEveryRow('stamps', () =>
+              db.from('loyalty_stamps').select('id, profile_id').in('space_id', otherIds).eq('kind', 'visit').in('profile_id', mine.slice(i, i + 200)))
+            for (const t of theirs as { profile_id: string }[]) sent.add(t.profile_id)
+          }
+          sentByNeighbors = sent.size
         }
       }
     }
@@ -292,9 +299,9 @@ export async function listRegulars(spaceId: string): Promise<{ profileId: string
   try {
     const db = createAdminClient()
     const since = new Date(Date.now() - 30 * 86_400_000).toISOString().slice(0, 10)
-    const { data } = await db.from('loyalty_stamps').select('profile_id').eq('space_id', spaceId).eq('kind', 'visit').gte('visit_day', since).limit(5000)
+    const recent = await readEveryRow('stamps', () => db.from('loyalty_stamps').select('id, profile_id').eq('space_id', spaceId).eq('kind', 'visit').gte('visit_day', since))
     const visits = new Map<string, number>()
-    for (const s of (data ?? []) as { profile_id: string }[]) visits.set(s.profile_id, (visits.get(s.profile_id) ?? 0) + 1)
+    for (const s of recent as { profile_id: string }[]) visits.set(s.profile_id, (visits.get(s.profile_id) ?? 0) + 1)
     const regulars = [...visits].filter(([, n]) => n >= 3).sort((a, b) => b[1] - a[1]).slice(0, 50)
     if (regulars.length === 0) return []
     const { data: people } = await db.from('profiles').select('id, display_name').in('id', regulars.map(([id]) => id))
@@ -356,12 +363,16 @@ export async function writeRewardHandedOut(
     .maybeSingle()
   if (!row) return 'unknown'
   if ((row as { redeemed_at: string | null }).redeemed_at) return 'already'
-  const { error } = await db
+  // Two counters can both read it as open. Only the one whose update returns the row handed it out.
+  const { data: handed, error } = await db
     .from('loyalty_rewards')
     .update({ redeemed_at: new Date().toISOString(), redeemed_by: gate.callerId })
     .eq('id', (row as { id: string }).id)
     .is('redeemed_at', null)
-  return error ? null : 'done'
+    .select('id')
+    .maybeSingle()
+  if (error) return null
+  return handed ? 'done' : 'already'
 }
 
 /** Set or clear the check-in node's geofence from the Space's exact coordinate (200 m), so the capture

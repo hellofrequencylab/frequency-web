@@ -4,8 +4,9 @@ import { planEntrySave, resolveSeriesSaveChoice, type SeriesSaveChoice, type Ser
 import type { SuiteItem } from './adapters'
 import { addDays, clockLabel, dayCount, dayLabel, diffDays, lengthLabel, monthDayLabel } from './days'
 import type { WriteCall } from './drop'
+import { reviewMove } from './clash'
 import { holdRemaining, isHoldLapsed } from './hold'
-import type { PlanStage } from './types'
+import type { PlannerItem, PlanStage } from './types'
 
 // THE DETAILS PANEL'S PURE HALF. What a field edit in Details means as a write, the lists its
 // selects print, and the sentences its plan card speaks. Nothing here touches React, the network or
@@ -79,7 +80,7 @@ export interface ItemEdit {
 }
 
 /** The write an edit becomes, and the day the date stands on afterwards (to keep it selected). */
-interface EditWrite {
+export interface EditWrite {
   call: WriteCall
   /** The day the edited date stands on once saved. */
   date: string
@@ -236,4 +237,34 @@ export function agoLabel(iso: string, nowMs: number): string {
   if (days === 1) return 'yesterday'
   if (days < 7) return `${days} days ago`
   return monthDayLabel(new Date(t).toISOString().slice(0, 10))
+}
+
+/** Details uses the same overlap rules as drag and keyboard moves. A series edit
+ * shifts all loaded occurrences relative to the selected date, never its master. */
+function changedTimes(items: readonly SuiteItem[], item: SuiteItem, change: ItemEdit, call: WriteCall) {
+  if (call.type === 'todo' || (change.date === undefined && change.startMin === undefined && change.durMin === undefined)) return []
+  const delta = diffDays(item.date, change.date ?? item.date)
+  const affected = call.type === 'entry' ? items.filter(other => other.entryId === call.entryId) : [item]
+  return affected.map(other => ({
+    id: other.id,
+    after: {
+      date: addDays(other.date, delta),
+      end: other.end ? addDays(other.end, delta) : null,
+      startMin: change.startMin === undefined ? other.startMin : change.startMin,
+      durMin: change.durMin ?? (other.durMin || 60),
+    },
+  }))
+}
+
+export function timeEditWindow(items: readonly SuiteItem[], item: SuiteItem, change: ItemEdit, call: WriteCall) {
+  const dates = changedTimes(items, item, change, call).map(move => move.after.date).sort()
+  return dates.length ? { from: dates[0], through: dates[dates.length - 1] } : null
+}
+
+export function reviewTimeEdit(
+  items: readonly SuiteItem[], item: SuiteItem, change: ItemEdit, call: WriteCall, additional: readonly PlannerItem[] = [],
+) {
+  const combined = new Map<string, PlannerItem>(items.map(row => [row.id, row]))
+  for (const row of additional) combined.set(row.id, { ...row, title: combined.get(row.id)?.title ?? row.title })
+  return reviewMove([...combined.values()], changedTimes(items, item, change, call))
 }

@@ -3,7 +3,8 @@
 import { revalidatePath } from 'next/cache'
 import { requireAdmin } from '@/lib/admin/guard'
 import { setPlatformFlag } from '@/lib/platform-flags'
-import { parseInput, z } from '@/lib/validation'
+import { z } from 'zod'
+import { parseInput } from '@/lib/validation'
 
 // Open-feed switch — when ON, the main feed lifts its reach gate so every member sees
 // every member's posts; when OFF, the normal "your circles + nearby" reach model applies.

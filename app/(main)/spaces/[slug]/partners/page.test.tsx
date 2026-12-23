@@ -44,3 +44,23 @@ it('is not found on a Network or any non-Collective plan, so a Space never shows
   }
   expect(mocks.view).not.toHaveBeenCalled()
 })
+
+it('opens a shared month link on the correct calendar window', async () => {
+  const { monthGridWindow } = await import('@/lib/calendar/month-window')
+  const month = monthGridWindow(2027, 3)
+  await Page({ params: Promise.resolve({ slug: 'hub' }), searchParams: Promise.resolve({ y: '2027', m: '3' }) })
+  expect(mocks.events).toHaveBeenCalledWith(view, month.fromDay, month.toDay)
+})
+it('preserves the partner directory when a failed calendar read leaves the schedule unknown', async () => {
+  const error = vi.spyOn(console, 'error').mockImplementation(() => {})
+  try {
+    mocks.events.mockRejectedValueOnce(new Error('read unavailable'))
+    const markup = await render()
+    expect(markup).toContain('/spaces/partner-one')
+    expect(markup).toContain('Refresh the page to try again')
+    expect(markup).not.toContain('Invited Space')
+    expect(markup).not.toContain('<div>Calendar</div>')
+  } finally {
+    error.mockRestore()
+  }
+})

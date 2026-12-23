@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 // closed, the per-IP limit sits above the write, and only then does the core get the booking.
 
 const m = vi.hoisted(() => ({
+  cancel: vi.fn(),
   space: { id: 'space-1' } as { id: string } | null,
   limitOk: true,
   ip: '203.0.113.9, 10.0.0.1' as string | null,
@@ -37,7 +38,7 @@ vi.mock('@/lib/spaces/booking', () => ({
   listOpenSlots: vi.fn(),
   createBooking: vi.fn(),
   rescheduleBooking: vi.fn(),
-  cancelBooking: vi.fn(),
+  cancelBooking: m.cancel,
   startServiceDeposit: vi.fn(),
   listPublicOpenSlots: m.listPublic,
   createGuestBooking: m.createGuest,
@@ -46,6 +47,7 @@ vi.mock('@/lib/spaces/booking', () => ({
 }))
 
 import {
+  cancelBooking,
   confirmGuestBookingFormAction,
   createGuestBookingAction,
   listGuestOpenSlotsAction,
@@ -155,5 +157,17 @@ describe('confirmGuestBookingFormAction', () => {
     const res = await confirmGuestBookingFormAction({ outcome: null, when: null } as never, form('tok', 'space-1'))
     expect(m.confirmGuest).toHaveBeenCalledWith('tok', 'space-1')
     expect(res?.when).toBe('Monday, November 2 at 10:00 AM PST')
+  })
+})
+
+describe('cancelBooking', () => {
+  it('lets the UI close an already released appointment while keeping the refund notice', async () => {
+    m.cancel.mockResolvedValue({ cancelled: true, error: 'The booking is cancelled. Checking the refund.' })
+    expect(await cancelBooking('b')).toEqual({ data: { refundNotice: 'The booking is cancelled. Checking the refund.' } })
+  })
+
+  it('does not report cancellation if a permission or booking check failed', async () => {
+    m.cancel.mockResolvedValue({ error: 'This booking changed.' })
+    expect(await cancelBooking('b')).toEqual({ error: 'This booking changed.' })
   })
 })

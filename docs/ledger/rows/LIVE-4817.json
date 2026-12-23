@@ -1,0 +1,24 @@
+{
+  "id": "LIVE-4817",
+  "title": "The Circles directory says when it failed, and searches every Circle",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/circles/index-data.ts",
+    "ref": "Left open by the last audit, fixed 2026-12-22."
+  },
+  "detail": "A failed read was drawn as an empty directory, and a search, filter or chosen order looked only through the first 500 names. The page now says the Circles did not load, and those views read every Circle. The open list still stops at 500 and says so. Unlisted Circles stay out unless the reader belongs to one, as before.",
+  "verify": {
+    "kind": "grep-present",
+    "pattern": "readFailed: readCircles === null",
+    "paths": [
+      "lib/circles/index-data.ts"
+    ],
+    "evidence": "Absent before. lib/circles/index-data.test.tsx.",
+    "checked": "2026-12-22"
+  },
+  "closed": "2026-12-22",
+  "wave": "W7"
+}

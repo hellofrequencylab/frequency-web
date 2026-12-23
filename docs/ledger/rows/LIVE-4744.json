@@ -1,0 +1,24 @@
+{
+    "id": "LIVE-4744",
+    "title": "Chapters explains how to get a leader, and no two setup choices share a name",
+    "lane": "live",
+    "priority": "P2",
+    "size": "S",
+    "status": "done",
+    "source": {
+        "file": "app/(main)/spaces/[slug]/settings/chapters/editor.tsx",
+        "ref": "App walk-through on a full local database, 2026-12-22."
+    },
+    "detail": "With nobody else in the main Space, Chapters said to choose a leader but offered no one and gave no reason. The new Space form also offered two choices both called Coach, and counts read 1 chapters and 1 events.",
+    "verify": {
+        "kind": "grep-present",
+        "pattern": "A leader has to be a member of your main Space first",
+        "paths": [
+            "app/(main)/spaces/[slug]/settings/chapters/editor.tsx"
+        ],
+        "evidence": "Chrome, sample Network on the preview, Dec 22",
+        "checked": "2026-12-22"
+    },
+    "closed": "2026-12-22",
+    "wave": "W7"
+}

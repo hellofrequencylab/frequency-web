@@ -6,8 +6,8 @@ import { EmptyState } from '@/components/ui/empty-state'
 // PER-SPACE SUPPRESSION LIST (ENTITY-SPACES-BUILD §C Phase 3). A self-fetching Server Component the
 // email surface embeds: the people this Space may no longer email (unsubscribed, bounced, or marked
 // as a complaint), newest first. Reads listSpaceSuppressions, which is gated on canEditProfile and
-// fail-safe ([]), and which unions this Space's own opt-outs with the platform-wide (global) ones,
-// so an owner sees everyone they must respect, not just their own list.
+// fail-safe ([]), and which adds a platform-wide (global) opt-out only when that person is already one
+// of this Space's contacts. Everyone else who opted out of Frequency stays private.
 //
 // PRIVACY-AWARE: these are people who opted out. The copy frames the list as a boundary to honor,
 // never a re-engagement target. We show the address, the reason, and when, and label a global
@@ -62,7 +62,8 @@ export async function SuppressionList({ spaceId, limit }: { spaceId: string; lim
       <SectionHeader id="space-email-suppressions" title="Opted out" count={suppressions.length} />
       <p className="mb-3 text-meta text-muted">
         These people asked not to hear from you, or their address bounced. We keep them off every
-        send. Global opt-outs apply across all of Frequency.
+        send. A global opt-out applies across all of Frequency, and shows here only for your own
+        contacts.
       </p>
       <ul className="divide-y divide-border rounded-card border border-border bg-surface lift-1">
         {suppressions.map((s) => (

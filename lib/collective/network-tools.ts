@@ -95,6 +95,23 @@ export function pendingNetworkEvents(candidates: readonly QueueCandidate[], deci
   }).sort((a, b) => a.starts_at.localeCompare(b.starts_at) || a.id.localeCompare(b.id)).slice(0, limit)
 }
 
+export interface NetworkDecisionRow { event_id: string; status: NetworkEventDecision; decided_at: string | null }
+export interface DecidedEvent extends QueueCandidate { decision: NetworkEventDecision; decidedAt: string }
+
+/** The decisions that can still be turned around: upcoming chapter events someone already answered, newest
+ *  answer first. A past or cancelled event, or one the parent shows itself, has nothing left to change. PURE. */
+export function decidedNetworkEvents(candidates: readonly QueueCandidate[], decisions: readonly NetworkDecisionRow[],
+  fromParent: ReadonlySet<string>, nowIso: string, limit = 25): DecidedEvent[] {
+  const byEvent = new Map(decisions.map(row => [row.event_id, row]))
+  const seen = new Set<string>()
+  return candidates.flatMap(row => {
+    const decision = byEvent.get(row.id)
+    if (!decision || seen.has(row.id) || fromParent.has(row.id) || row.is_cancelled || row.starts_at < nowIso) return []
+    seen.add(row.id)
+    return [{ ...row, decision: decision.status, decidedAt: decision.decided_at ?? '' }]
+  }).sort((a, b) => b.decidedAt.localeCompare(a.decidedAt) || a.id.localeCompare(b.id)).slice(0, limit)
+}
+
 /** The fields a central admin approved an event on. When any of them changes the decision no longer stands
  *  (handoff A6, 2026-10-19): the event goes back to the queue, so an edit never carries an old yes or no. PURE. */
 type ApprovedEventFacts = { title: string | null; starts_at: string | null; ends_at: string | null; location: string | null }

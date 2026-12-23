@@ -1,0 +1,24 @@
+{
+    "id": "LIVE-4735",
+    "title": "Campaigns can save a draft and send a test to yourself",
+    "lane": "live",
+    "priority": "P2",
+    "size": "S",
+    "status": "done",
+    "source": {
+        "file": "components/spaces/email/composer-shell.tsx",
+        "ref": "App walk-through on a full local database, 2026-12-22."
+    },
+    "detail": "The campaign composer offered only Send now and Schedule. There was no way to save a draft or see the email first, a template could go out with its blanks still in it, and Deliverability was printed twice.",
+    "verify": {
+        "kind": "grep-present",
+        "pattern": "Send me a test",
+        "paths": [
+            "components/spaces/email/composer-shell.tsx"
+        ],
+        "evidence": "Chrome, Sample Studio email settings on the sample preview, Dec 22",
+        "checked": "2026-12-22"
+    },
+    "closed": "2026-12-22",
+    "wave": "W7"
+}

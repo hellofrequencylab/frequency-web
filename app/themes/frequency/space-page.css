@@ -264,7 +264,7 @@
   transform: translateY(-1px);
 }
 /* The secondary button is the kit's outline `.btn`. */
-[data-design="frequency"] [data-space-page] :where(a, button).rounded-control.border.bg-surface {
+[data-design="frequency"] [data-space-page] :where(a, button).rounded-control.border.bg-surface:not(:is(.flex-col, .text-left, .items-start, .p-1\.5, .p-2, .p-3, .p-3\.5, .p-4, .p-6)) {
   border-radius: var(--fq-radius-orb);
   border-color: transparent;
   background: transparent;

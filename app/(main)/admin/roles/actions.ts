@@ -15,7 +15,8 @@ import {
   type StaffDomain,
   type StaffRole,
 } from '@/lib/core/staff-roles'
-import { parseInput, z, uuid, requiredText } from '@/lib/validation'
+import { z } from 'zod'
+import { parseInput, uuid, requiredText } from '@/lib/validation'
 
 const staffRole = z.enum(STAFF_ROLES as [StaffRole, ...StaffRole[]])
 const navAccess = z.enum(ACCESS_LEVELS as [NavAccess, ...NavAccess[]])

@@ -29,6 +29,7 @@ interface TicketRow {
   amount_cents: number | null
   qty: number | null
   status: string
+  disputed_at?: string | null
 }
 
 /** Read the core headline stats for one event. Callers gate on event.editSettings first. */
@@ -36,7 +37,7 @@ export async function loadEventCoreStats(eventId: string): Promise<EventCoreStat
   const admin = createAdminClient()
   const [evRes, ticketsRes, rsvpsRes, checkinRes] = await Promise.all([
     admin.from('events').select('capacity, currency, price_cents').eq('id', eventId).maybeSingle(),
-    admin.from('event_tickets').select('amount_cents, qty, status').eq('event_id', eventId),
+    admin.from('event_tickets').select('amount_cents, qty, status, disputed_at').eq('event_id', eventId),
     admin.from('event_rsvps').select('status').eq('event_id', eventId),
     admin
       .from('engagement_events')
@@ -49,7 +50,8 @@ export async function loadEventCoreStats(eventId: string): Promise<EventCoreStat
   const tickets = (ticketsRes.data ?? []) as TicketRow[]
   const succeeded = tickets.filter((t) => t.status === 'succeeded')
   const sold = succeeded.reduce((sum, t) => sum + (t.qty ?? 1), 0)
-  const revenueCents = succeeded.reduce((sum, t) => sum + (t.amount_cents ?? 0), 0)
+  // A ticket a chargeback holds keeps its seat, but its money is not here.
+  const revenueCents = succeeded.reduce((sum, t) => sum + (t.disputed_at ? 0 : t.amount_cents ?? 0), 0)
 
   const rsvps = (rsvpsRes.data ?? []) as { status: string }[]
   const going = rsvps.filter((r) => r.status === 'going').length

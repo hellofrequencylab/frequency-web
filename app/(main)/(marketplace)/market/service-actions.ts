@@ -95,7 +95,10 @@ export async function bookServiceAction(
       await releasePendingHold(hold.bookingId)
       return { error: checkout.error ?? 'Could not start checkout.' }
     }
-    await linkBookingToOrder(hold.bookingId, checkout.orderId)
+    if (!await linkBookingToOrder(hold.bookingId, checkout.orderId)) {
+      await releasePendingHold(hold.bookingId)
+      return { error: 'We could not verify your reservation. Check your bookings before retrying.' }
+    }
     return depositHandOff(checkout)
   } catch {
     await releasePendingHold(hold.bookingId)

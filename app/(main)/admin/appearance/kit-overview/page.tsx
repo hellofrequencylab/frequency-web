@@ -6,6 +6,8 @@ import { KitOverviewMatrix } from '@/components/admin/theme-studio/kit-overview'
 import { NEW_WORLD_FONT_CLASS } from '@/components/sites/new-world-fonts'
 import { isKitOverviewNiche, kitOverviewKits, kitOverviewPresets, newWorldKitOverview, type KitOverviewRegister } from '@/lib/theme/new-world-kit-overview'
 
+export const metadata = { title: 'Kit overview · Admin' }
+
 export const dynamic = 'force-dynamic'
 
 // NEW WORLD KIT OVERVIEW (BLD-214A; the owner's Claude Design handoff, acceptance screen 2 of 6). Staff only. The acceptance

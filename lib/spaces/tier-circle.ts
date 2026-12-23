@@ -21,8 +21,9 @@
 //
 // FAIL-SOFT POSTURE: syncTierCircleAccess never throws. A paid membership must never fail (nor a
 // webhook enter a retry loop) because the circle write hiccuped or the circle is full — the miss
-// is visible in the returned reason + the log, and self-heals on the next lifecycle event or on a
-// re-link sweep (setTierCircle). setTierCircle is the operator action core and DOES report
+// is visible in the returned reason + the log. A failed READ or WRITE also queues a durable
+// MEMBERSHIP_ACCESS_KIND job, because a cancelled membership has no next lifecycle event to heal it:
+// without the job a member whose revoke failed kept the circle and Crew for good. setTierCircle is the operator action core and DOES report
 // failures as ActionResult, since the operator can act on them.
 
 import { createAdminClient } from '@/lib/supabase/admin'
@@ -30,6 +31,8 @@ import { syncCrewEntitlement, type CrewGrantReason } from '@/lib/billing/crew-gr
 import { getSpaceById } from '@/lib/spaces/store'
 import { getSpaceCapabilities } from '@/lib/spaces/entitlements'
 import { type ActionResult, ok, fail } from '@/lib/action-result'
+import { enqueue } from '@/lib/queue/outbox'
+import { MEMBERSHIP_ACCESS_KIND } from '@/lib/spaces/membership-access-retry'
 
 // ── Untyped admin-client seam (granted_by_tier_id / circle_id not in generated types yet,
 //    ADR-246; one loose thenable chain covers every query this module makes) ────────────────────
@@ -47,6 +50,35 @@ type Chain = {
   then: <T>(
     resolve: (r: { data: Record<string, unknown>[] | null; error: DbError }) => T,
   ) => Promise<T>
+}
+
+/**
+ * Put a member a full Circle turned away in line (wait_for_circle_place, migration 20270404030200). When a
+ * place opens the database queues the same access job for whoever has waited longest. False when the wait
+ * could not be saved, so the caller retries instead of losing them.
+ */
+async function waitForPlace(circleId: string, profileId: string, tierId: string): Promise<boolean> {
+  try {
+    const { error } = await createAdminClient().rpc('wait_for_circle_place', { _circle: circleId, _profile: profileId, _tier: tierId })
+    if (error) console.error('[tier-circle] could not save the wait for a place', error.message)
+    return !error
+  } catch (err) {
+    console.error('[tier-circle] could not save the wait for a place', err)
+    return false
+  }
+}
+
+/** Is this member still in line? They are not once they became a member by any route. */
+export async function placeWaitStands(waitId: string): Promise<boolean> {
+  const { data, error } = await table('circle_place_waits').select('id').eq('id', waitId).maybeSingle()
+  if (error) throw new Error('Could not read the wait for a place')
+  return !!data
+}
+
+/** Take a member out of line when the Circle will never add them, so the next one gets the place. */
+export async function endPlaceWait(waitId: string): Promise<void> {
+  const { error } = await createAdminClient().rpc('leave_circle_place_line', { _wait: waitId })
+  if (error) throw new Error('Could not end the wait for a place')
 }
 
 function table(name: string): Chain {
@@ -111,7 +143,7 @@ function isCircleFull(error: NonNullable<DbError>): boolean {
 
 type GrantOutcome = {
   granted: boolean
-  reason?: 'already_member' | 'circle_full' | 'error'
+  reason?: 'already_member' | 'circle_full' | 'removed' | 'error'
 }
 
 /**
@@ -167,6 +199,8 @@ async function grantCircleRow(
         .update({ status: 'active', granted_by_tier_id: tierId })
         .eq('id', String(existing.id))
       if (error) {
+        if (error.code === 'P0001' && error.message?.includes('circle_removed')) return { granted: false, reason: 'removed' }
+        if (isCircleFull(error)) return { granted: false, reason: 'circle_full' }
         console.error('[tier-circle] reactivate failed', error.message)
         return { granted: false, reason: 'error' }
       }
@@ -177,6 +211,7 @@ async function grantCircleRow(
       { circle_id: circleId, profile_id: profileId, status: 'active', granted_by_tier_id: tierId },
     ])
     if (error) {
+      if (error.code === 'P0001' && error.message?.includes('circle_removed')) return { granted: false, reason: 'removed' }
       if (isCircleFull(error)) return { granted: false, reason: 'circle_full' }
       // Lost a join race with the member's own join: their row wins, exactly like pre-existing.
       if (error.code === '23505') return { granted: false, reason: 'already_member' }
@@ -196,12 +231,13 @@ async function grantCircleRow(
  * can never match. No circle filter on purpose: it would be redundant when the link is current
  * and would strand a drifted row if the tier was re-linked between grant and revoke.
  */
-async function revokeCircleRows(profileId: string, tierId: string): Promise<void> {
+async function revokeCircleRows(profileId: string, tierId: string): Promise<boolean> {
   const { error } = await table('memberships')
     .delete()
     .eq('profile_id', profileId)
     .eq('granted_by_tier_id', tierId)
   if (error) console.error('[tier-circle] revoke delete failed', error.message)
+  return !error
 }
 
 // ── The idempotent lifecycle engine ─────────────────────────────────────────────────────────────
@@ -218,11 +254,41 @@ interface TierCircleSyncInput {
 
 interface TierCircleSyncResult {
   granted: boolean
-  reason?: 'revoked' | 'no_circle' | 'already_member' | 'circle_full' | 'error' | 'circle_moved'
+  reason?: 'revoked' | 'no_circle' | 'already_member' | 'circle_full' | 'error' | 'circle_moved' | 'not_active' | 'removed'
+  /** The Circle was full and the member's place in line could not be saved, so the sync must run again. */
+  waitNotSaved?: true
   /** Did this lifecycle event create a Crew grant? (LIVE-223 — additive, never read for pricing.) */
   crewGranted?: boolean
   /** Why the Crew grant did or did not happen. See lib/billing/crew-grants.ts. */
   crewReason?: CrewGrantReason
+}
+
+/** Is the membership this grant speaks for still active on this tier, read now? Anything that cannot
+ *  be read is 'error', which grants nothing. */
+export async function grantStillStands(input: Pick<TierCircleSyncInput, 'spaceId' | 'profileId' | 'tierId'>): Promise<'active' | 'not_active' | 'error'> {
+  try {
+    const { data, error } = await table('space_memberships')
+      .select('id').eq('space_id', input.spaceId).eq('member_profile_id', input.profileId)
+      .eq('tier_id', input.tierId).eq('status', 'active').limit(1).maybeSingle()
+    if (error) return 'error'
+    return data ? 'active' : 'not_active'
+  } catch {
+    return 'error'
+  }
+}
+
+/** Queue the convergent retry for every tier this sync touched. Never throws (the sync's contract). */
+async function settle(input: TierCircleSyncInput, result: TierCircleSyncResult, queueRetry: boolean): Promise<TierCircleSyncResult> {
+  if (!queueRetry || (result.reason !== 'error' && result.crewReason !== 'error' && !result.waitNotSaved)) return result
+  const tiers = new Set([input.tierId, ...(input.previousTierId ? [input.previousTierId] : [])])
+  for (const tierId of tiers) {
+    try {
+      await enqueue(MEMBERSHIP_ACCESS_KIND, { spaceId: input.spaceId, profileId: input.profileId, tierId }, { maxAttempts: 8 })
+    } catch (err) {
+      console.error('[tier-circle] could not queue the access retry', { ...input, tierId, err })
+    }
+  }
+  return result
 }
 
 /**
@@ -232,47 +298,51 @@ interface TierCircleSyncResult {
  *   grant  → look up the tier's circle; no link = no-op. Insert the provenance-stamped row unless
  *            an active row already exists (self-join wins). A full circle returns
  *            { granted: false, reason: 'circle_full' } — a paid membership must never fail on it;
- *            the operator sees the miss in the action result / log.
+ *            the operator sees the miss in the action result / log, and the member waits in line
+ *            (circle_place_waits) and is added when a place opens.
  *   revoke → delete ONLY the rows this tier granted (provenance rule).
  *   switch → pass action 'grant' with previousTierId: the old tier's grant is revoked first.
  */
 export async function syncTierCircleAccess(
   input: TierCircleSyncInput,
+  { queueRetry = true }: { queueRetry?: boolean } = {},
 ): Promise<TierCircleSyncResult> {
-  // ── CREW ENTITLEMENT (LIVE-223), FIRST AND UNCONDITIONALLY ────────────────────────────────────
-  // This engine is the ONE seam every membership lifecycle site already calls, which is exactly
-  // why the Crew grant rides here rather than being copied into six call sites that would then
-  // drift. It runs BEFORE the circle work and outside its early returns on purpose: the circle
-  // link is optional (every live tier today has `circle_id` null), so anything gated behind
-  // "does this tier feed a circle?" would grant Crew to nobody. Non-throwing by contract, and its
-  // outcome is reported beside the circle outcome rather than replacing it.
+  // A delayed webhook can refer to a cancelled or superseded tier. Check
+  // before granting Crew or removing the replacement tier's Circle membership.
+  // A revocation still has to work after the membership has been deleted.
+  if (input.action === 'grant') {
+    const standing = await grantStillStands(input)
+    if (standing !== 'active') return settle(input, { granted: false, reason: standing }, queueRetry)
+  }
+  // Crew applies independently of the optional Circle link.
   const crew = await syncCrewEntitlement(input)
 
   try {
     if (input.action === 'revoke') {
-      await revokeCircleRows(input.profileId, input.tierId)
-      return { granted: false, reason: 'revoked', crewGranted: false, crewReason: crew.reason }
+      const revoked = await revokeCircleRows(input.profileId, input.tierId)
+      return settle(input, { granted: false, reason: revoked ? 'revoked' : 'error', crewGranted: false, crewReason: crew.reason }, queueRetry)
     }
 
     // Tier switch: undo the previous tier's grant before granting the new tier's circle.
     if (input.previousTierId && input.previousTierId !== input.tierId) {
-      await revokeCircleRows(input.profileId, input.previousTierId)
+      if (!(await revokeCircleRows(input.profileId, input.previousTierId))) throw new Error('previous tier revoke failed')
     }
 
-    const { data: tier } = await table('space_membership_tiers')
+    const { data: tier, error: tierError } = await table('space_membership_tiers')
       .select('space_id, circle_id')
       .eq('id', input.tierId)
       .maybeSingle()
+    if (tierError) throw new Error('tier read failed')
     // Cross-space sanity: the tier must be THIS Space's tier (a mismatched call grants nothing),
     // and an unlinked tier is the normal no-op.
     const circleId = (tier?.circle_id as string | null) ?? null
     if (!tier || tier.space_id !== input.spaceId || !circleId) {
-      return {
+      return settle(input, {
         granted: false,
         reason: 'no_circle',
         crewGranted: crew.granted,
         crewReason: crew.reason,
-      }
+      }, queueRetry)
     }
 
     // TENANCY RE-CHECK, the second half of the cross-tenant guard. The check above proves the TIER
@@ -289,28 +359,30 @@ export async function syncTierCircleAccess(
     // roster. Fail-CLOSED (grant nothing) — the opposite of this module's usual fail-soft, because
     // the failure being avoided is a leak, not a miss, and a miss self-heals on the next lifecycle
     // event once the operator re-links.
-    const { data: circle } = await table('circles')
+    const { data: circle, error: circleError } = await table('circles')
       .select('id, space_id')
       .eq('id', circleId)
       .maybeSingle()
+    if (circleError) throw new Error('circle read failed')
     if (!circle || circle.space_id !== input.spaceId) {
       console.error('[tier-circle] refused a grant into a circle this space no longer owns', {
         spaceId: input.spaceId,
         tierId: input.tierId,
         circleId,
       })
-      return {
+      return settle(input, {
         granted: false,
         reason: 'circle_moved',
         crewGranted: crew.granted,
         crewReason: crew.reason,
-      }
+      }, queueRetry)
     }
     const circleOutcome = await grantCircleRow(circleId, input.profileId, input.tierId)
-    return { ...circleOutcome, crewGranted: crew.granted, crewReason: crew.reason }
+    const waitNotSaved = circleOutcome.reason === 'circle_full' && !(await waitForPlace(circleId, input.profileId, input.tierId))
+    return settle(input, { ...circleOutcome, ...(waitNotSaved ? { waitNotSaved } : {}), crewGranted: crew.granted, crewReason: crew.reason }, queueRetry)
   } catch (err) {
     console.error('[tier-circle] syncTierCircleAccess failed', input.action, err)
-    return { granted: false, reason: 'error', crewGranted: crew.granted, crewReason: crew.reason }
+    return settle(input, { granted: false, reason: 'error', crewGranted: crew.granted, crewReason: crew.reason }, queueRetry)
   }
 }
 
@@ -392,7 +464,10 @@ export async function setTierCircle(
     for (const m of members ?? []) {
       const res = await grantCircleRow(circleId, String(m.member_profile_id), tierId)
       if (res.granted) granted += 1
-      else if (res.reason === 'circle_full') full += 1
+      else if (res.reason === 'circle_full') {
+        full += 1
+        await waitForPlace(circleId, String(m.member_profile_id), tierId)
+      }
     }
     return ok({ granted, full })
   } catch (err) {

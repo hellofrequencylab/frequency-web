@@ -280,7 +280,7 @@ function ItemCard({ item, images }: { item: ClassifiedItem; images: ImageMap }) 
           {item.category}
         </span>
         {item.confidence === 'low' && (
-          <span className="text-meta text-subtle">⚠️ low confidence</span>
+          <span className="text-meta text-subtle">low confidence</span>
         )}
         <span className="ml-auto text-meta text-subtle">
           from message{item.refs.length > 1 ? 's' : ''} {item.refs.join(', ')}

@@ -166,6 +166,6 @@ async function afterItemComment(input: { commentId: string; subjectType: ItemSub
   const followers = new Set<string>([...facts.ownerIds, ...(prior ?? []).map((r) => r.author_profile_id).filter((v): v is string => !!v)])
   for (const profileId of followers) {
     if (profileId === input.authorId || tagged.includes(profileId) || !team.has(profileId)) continue
-    await routeLadder('item.comment', { profileId }, { ...base, title: `${author} wrote about ${facts.title}` })
+    await routeLadder('item.comment', { profileId }, { ...base, title: `${author} wrote about ${facts.title}`, about: facts.title })
   }
 }

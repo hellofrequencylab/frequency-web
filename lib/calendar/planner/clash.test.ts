@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { findClashes, overlapsUnavailable } from './clash'
+import { findClashes, nearbyTimes, overlapsUnavailable, reviewMove } from './clash'
 import type { PlannerItem } from './types'
 
 const it_ = (o: Partial<PlannerItem> & { id: string }): PlannerItem => ({
@@ -46,5 +46,59 @@ describe('timed against timed on one day', () => {
   })
   it('treats an all-day item as clashing on the date alone', () => {
     expect(overlapsUnavailable(it_({ id: 'all', startMin: null }), block)).toBe(true)
+  })
+})
+
+describe('review before a calendar move',()=>{
+  const away = it_({ id:'away', kind:'unavailable', startMin:600 })
+  const session = it_({ id:'session', startMin:540 })
+  it('checks timed conflicts without moving the original, and accepts adjacent times',()=>{
+    expect(reviewMove([session,away],[{id:'session',after:{...session,startMin:541}}])).toEqual([
+      {id:'session',title:'session',date:session.date},
+    ])
+    expect(session.startMin).toBe(540)
+    expect(reviewMove([session,away],[{id:'session',after:session}])).toEqual([])
+  })
+  it('also checks moving closures, ignoring cancellations and unrelated clashes',()=>{
+    const other=it_({id:'other',startMin:640})
+    const off=it_({...session,id:'off',kind:'cancelled'})
+    expect(reviewMove([session,away,off,other],[{id:'away',after:{...away,startMin:500}}]).map(x=>x.id)).toEqual(['session'])
+    expect(reviewMove([other,away],[])).toEqual([])
+  })
+  it('names the booked time a team meeting is moved onto, and stays quiet for closures and touching edges',()=>{
+    const booked=it_({id:'booked',kind:'unavailable',startMin:840})
+    const meeting=it_({id:'meeting',kind:'unavailable',startMin:900})
+    const to=(startMin:number|null)=>reviewMove([booked,meeting,repairs],[{id:'meeting',after:{...meeting,startMin}}]).map(c=>c.id)
+    expect(to(840)).toEqual(['booked'])
+    expect(to(900)).toEqual([])
+    expect(to(null)).toEqual([])
+  })
+  it('names the booking a team meeting is moved onto, the two being private time (LIVE-4734)',()=>{
+    const booking=it_({id:'booking',kind:'private',startMin:840})
+    const meeting=it_({id:'meeting',kind:'private',startMin:960})
+    const note=it_({id:'note',kind:'private',startMin:null})
+    const to=(startMin:number|null)=>reviewMove([booking,meeting,note],[{id:'meeting',after:{...meeting,startMin}}]).map(c=>c.id)
+    expect(to(870)).toEqual(['booking'])
+    expect(to(900)).toEqual([])
+    expect(to(null)).toEqual([])
+  })
+  it('checks the affected dates of a repeating entry once each',()=>{
+    const next=it_({id:'next',date:'2026-10-31'})
+    const dates=[session,next].map(row=>({id:row.id,after:{...row, date:'2026-10-28'}}))
+    expect(reviewMove([repairs,session,next,away],dates).map(c=>c.id)).toEqual(['session','next'])
+  })
+})
+
+describe('nearbyTimes', () => {
+  const item = it_({ id: 'sync', startMin: 600 })
+  const target = it_({ id: 'closed', kind: 'unavailable', startMin: 720 })
+  it('avoids visible appointments, permits touching edges and ignores cancelled entries', () => {
+    const schedule = [item, target, it_({ id: 'call', startMin: 780 }), it_({ id: 'old', kind: 'cancelled', startMin: 660 })]
+    expect(nearbyTimes(schedule, item, target)).toEqual([660, 645, 630])
+  })
+  it('respects all-day closures, midnight and repeating entries', () => {
+    expect(nearbyTimes([repairs], item, target)).toEqual([])
+    expect(nearbyTimes([], { ...item, series: true }, target)).toEqual([])
+    expect(nearbyTimes([], item, { ...target, startMin: 0 })).toEqual([15, 30, 45])
   })
 })

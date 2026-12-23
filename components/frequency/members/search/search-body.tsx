@@ -41,6 +41,7 @@ import { FqToaster } from '../shared/toast'
 import { FqRecentSearches } from './recent-searches'
 import { FqAvatar, phStyle } from '../shared/avatar'
 import { AddToggle, GoToggle } from '../shared/toggles'
+import { answerFromRow } from '@/lib/events/event-answer'
 import { Input } from '@/components/ui/field'
 
 // THE FREQUENCY SEARCH BODY (design_handoff/frequency/templates/members/Search.html): one large
@@ -121,7 +122,7 @@ export async function FrequencySearch({ query, rawTab }: { query: string; safe: 
   const eventIds = events.rows.map((e) => e.id)
   const personIds = people.rows.map((p) => p.id).filter((id) => id !== me)
   const [rsvpR, friendR, goingN, memberR] = await Promise.all([
-    me && eventIds.length ? supabase.from('event_rsvps').select('event_id, status').eq('profile_id', me).in('event_id', eventIds) : Promise.resolve({ data: [] }),
+    me && eventIds.length ? supabase.from('event_rsvps').select('event_id, status, approval_status').eq('profile_id', me).in('event_id', eventIds) : Promise.resolve({ data: [] }),
     me && personIds.length
       ? supabase.from('friendships').select('user_a_id, user_b_id, status').or(`user_a_id.eq.${me},user_b_id.eq.${me}`)
       : Promise.resolve({ data: [] }),
@@ -141,7 +142,7 @@ export async function FrequencySearch({ query, rawTab }: { query: string; safe: 
   const mineCircles = me ? circlesOf.get(me) ?? new Set<string>() : new Set<string>()
   const mutual = (id: string) => [...(circlesOf.get(id) ?? [])].filter((c) => mineCircles.has(c)).length
   const coverOf = (path: string | null | undefined) => (path ? supabase.storage.from('event-media').getPublicUrl(path).data.publicUrl : null)
-  const going = new Set(((rsvpR.data ?? []) as { event_id: string; status: string }[]).filter((r) => r.status === 'going' || r.status === 'waitlist').map((r) => r.event_id))
+  const answers = new Map(((rsvpR.data ?? []) as { event_id: string; status: string; approval_status: string | null }[]).map((r) => [r.event_id, answerFromRow(r)]))
   const edge = new Map<string, 'pending' | 'friends'>()
   for (const f of (friendR.data ?? []) as { user_a_id: string; user_b_id: string; status: string }[]) {
     const other = f.user_a_id === me ? f.user_b_id : f.user_a_id
@@ -168,7 +169,7 @@ export async function FrequencySearch({ query, rawTab }: { query: string; safe: 
         <h1 className="k">Search</h1>
         <form method="GET" action="/search" className="fa-searchbar" role="search">
           <FqIcon name="search" />
-          <Input variant="seamless" name="q" defaultValue={query} placeholder="People, Spaces, events, practices…" aria-label="Search" autoComplete="off" autoFocus />
+          <Input variant="seamless" name="q" defaultValue={query} placeholder="Search Frequency" aria-label="Search" autoComplete="off" autoFocus />
           {kind !== 'all' && <input type="hidden" name="tab" value={kind} />}
           {countLine && <span className="meta">{countLine}</span>}
         </form>
@@ -207,7 +208,7 @@ export async function FrequencySearch({ query, rawTab }: { query: string; safe: 
                       </Link>
                       <span className="t2">{[formatWhen(e.starts_at, now), e.location, eventHostLabel(e.host, e.host_space), n > 0 ? `${n} going` : null].filter(Boolean).join(' · ')}</span>
                     </span>
-                    {me && <GoToggle eventId={e.id} slug={e.slug} title={e.title} initial={going.has(e.id)} />}
+                    {me && <GoToggle eventId={e.id} slug={e.slug} title={e.title} initial={answers.get(e.id) ?? null} />}
                   </div>
                   )
                 })}
@@ -349,7 +350,7 @@ export async function FrequencySearch({ query, rawTab }: { query: string; safe: 
               </div>
               <div className="list">
                 {posts.rows.map((post) => (
-                  <Link key={post.id} href={post.author ? `/people/${post.author.handle}` : '/feed'}>
+                  <Link key={post.id} href={`/posts/${post.id}`}>
                     <FqAvatar url={post.author?.avatar_url} name={post.author?.display_name ?? 'Member'} />
                     <span className="grow">
                       <span className="t1 fqm-block">{post.author?.display_name ?? 'Member'}</span>

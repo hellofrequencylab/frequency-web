@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useTransition } from 'react'
+import { useEffect, useRef, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { ArrowDown, ArrowUp, Check, Loader2, Plus, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -98,6 +98,7 @@ export function MembershipTierForm({
   slug,
   initialTiers,
   upgrade,
+  billingOn = false,
 }: {
   spaceId: string
   slug: string
@@ -105,6 +106,8 @@ export function MembershipTierForm({
   /** Present when this Space cannot take payments (LIVE-753): a price on any tier opens the upgrade
    *  moment (LIVE-758). A free-to-join tier saves either way. */
   upgrade?: UpgradeMomentSetup
+  /** Payments are live, so the price is what a member is charged as they join. */
+  billingOn?: boolean
 }) {
   const router = useRouter()
   const [rows, setRows] = useState<TierDraft[]>(() =>
@@ -133,6 +136,25 @@ export function MembershipTierForm({
     setRows((prev) => [...prev, emptyDraft()])
     setSaved(false)
   }
+
+  // "New plan" at the top of the page links to #new-plan. It opened the first plan someone already had, so
+  // they were one keystroke from renaming it. It opens a blank one now, unless a blank one is waiting.
+  const lastRow = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    function openBlank() {
+      if (window.location.hash !== '#new-plan') return
+      window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search)
+      setRows((prev) => (prev.length > 0 && !prev[prev.length - 1]!.name.trim() ? prev : [...prev, emptyDraft()]))
+      setSaved(false)
+      requestAnimationFrame(() => {
+        lastRow.current?.scrollIntoView?.({ block: 'start' })
+        lastRow.current?.querySelector('input')?.focus({ preventScroll: true })
+      })
+    }
+    openBlank()
+    window.addEventListener('hashchange', openBlank)
+    return () => window.removeEventListener('hashchange', openBlank)
+  }, [])
 
   function removeRow(index: number) {
     setRows((prev) => prev.filter((_, i) => i !== index))
@@ -231,7 +253,8 @@ export function MembershipTierForm({
         {rows.map((r, i) => (
           <div
             key={i}
-            className="space-y-4 rounded-card border border-border bg-surface p-5 lift-1"
+            ref={i === rows.length - 1 ? lastRow : undefined}
+            className="scroll-mt-24 space-y-4 rounded-card border border-border bg-surface p-5 lift-1"
           >
             <div className="flex items-start justify-between gap-3">
               <span className="text-meta font-semibold text-subtle">Tier {i + 1}</span>
@@ -406,9 +429,11 @@ export function MembershipTierForm({
       </div>
 
       <p className="text-meta text-subtle">
-        The price is what membership will cost. We do not take a payment when someone joins yet, so
-        paid billing is coming later. Set a yearly price and members can pick monthly or yearly on
-        that same tier. Leave it blank and the tier stays monthly only.
+        {billingOn
+          ? 'Members pay this price as they join, and it renews until they cancel. A free tier takes no card.'
+          : 'The price is what membership will cost. We do not take a payment when someone joins yet, so paid billing is coming later.'}{' '}
+        Set a yearly price and members can pick monthly or yearly on that same tier. Leave it blank and
+        the tier stays monthly only.
       </p>
 
       {showUpgrade && upgrade && (

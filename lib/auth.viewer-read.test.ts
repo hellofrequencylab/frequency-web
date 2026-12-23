@@ -136,6 +136,7 @@ let getUserCalls = 0
 let profileSelects: string[] = []
 let viewAsCookie: string | null = null
 let row: Record<string, unknown> | null = null
+let readError: { message: string } | null = null
 
 vi.mock('react', async (importOriginal) => {
   const mod = await importOriginal<typeof import('react')>()
@@ -183,7 +184,7 @@ vi.mock('@/lib/supabase/server', () => ({
             eq: (col: string, v: string) => {
               expect(col).toBe('auth_user_id')
               expect(v).toBe('auth-1')
-              return { maybeSingle: async () => ({ data: row, error: null }) }
+              return { maybeSingle: async () => ({ data: row, error: readError }) }
             },
           }
         },
@@ -198,6 +199,7 @@ describe('every identity helper shares one verified user and one profiles select
     getUserCalls = 0
     profileSelects = []
     viewAsCookie = null
+    readError = null
     row = {
       id: 'p-1', display_name: 'Ada', handle: 'ada', avatar_url: null,
       community_role: 'mentor', community_level: 'mentor', web_role: 'janitor', membership_tier: 'crew',
@@ -226,6 +228,18 @@ describe('every identity helper shares one verified user and one profiles select
     expect(realWeb).toBe('janitor')
     expect(getUserCalls).toBe(1)
     expect(profileSelects).toEqual([a.VIEWER_PROFILE_COLUMNS])
+  })
+
+  it('tells a row that is missing from one that could not be read', async () => {
+    row = null
+    let a = await import('./auth')
+    expect(await a.getCachedViewerProfile()).toBeNull()
+    expect(await a.viewerProfileUnreadable()).toBe(false)
+    vi.resetModules()
+    readError = { message: 'timeout' }
+    a = await import('./auth')
+    expect(await a.getCachedViewerProfile()).toBeNull()
+    expect(await a.viewerProfileUnreadable()).toBe(true)
   })
 
   it('a view-as downgrade changes the effective role and never the real one', async () => {

@@ -1,0 +1,106 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { remixTemplate } from './remix'
+
+const m = vi.hoisted(() => ({ from: vi.fn(), templates: vi.fn() }))
+vi.mock('@/lib/supabase/admin', () => ({ createAdminClient: () => ({ from: m.from }) }))
+vi.mock('./store', () => ({ stampCircleSpaceId: async (id: string) => id }))
+vi.mock('./templates-data', () => ({ getActiveTemplates: m.templates, templatesEnabled: async () => true }))
+vi.mock('@/lib/engagement/events', () => ({}))
+vi.mock('@/lib/zaps', () => ({}))
+vi.mock('@/lib/onboarding/training', () => ({}))
+vi.mock('@/lib/pricing/member-leadership', () => ({}))
+
+type Row = Record<string, unknown>
+const circles = new Map<string, Row>()
+const profiles = new Map<string, Row>()
+const memberships = new Map<string, Row>()
+const template = { id: 'global', slug: 'wildheart', name: 'Wildheart', isActive: true, ownerSpaceId: null,
+  meetup: 'original', members: ['outsider'], contacts: ['private'], posts: ['secret'] }
+const start = (spaceId = 'north', profileId = 'owner', resumeOnly = false) => remixTemplate({
+  templateId: 'global', profileId, program: { spaceId, starterSlug: 'wildheart', resumeOnly },
+})
+let failProfile = false
+
+beforeEach(() => {
+  vi.clearAllMocks()
+  circles.clear()
+  profiles.clear()
+  memberships.clear()
+  failProfile = false
+  m.templates.mockResolvedValue([template])
+  m.from.mockImplementation((table: string) => {
+    if (table === 'circles' || table === 'profiles') {
+      const fields: Row = {}
+      const read = {
+        eq: (field: string, value: string) => { fields[field] = value; return read },
+        maybeSingle: async () => ({
+          data: table === 'profiles' ? { community_role: 'host' } :
+            [...circles.values()].find((row) => Object.keys(fields).every((f) => fields[f] === row[f])) ?? null,
+        }),
+      }
+      return {
+        select: () => read,
+        insert: (payload: Row) => ({ select: () => ({ single: async () => {
+          const slug = String(payload.slug)
+          if (circles.has(slug)) return { error: { code: '23505' } }
+          const id = String(circles.size + 1)
+          circles.set(slug, { ...payload, id })
+          return { data: { id } }
+        } }) }),
+      }
+    }
+    if (table === 'circle_profiles' || table === 'memberships') {
+      return { upsert: async (data: Row, options: { ignoreDuplicates: boolean }) => {
+        if (table === 'circle_profiles' && failProfile) return { error: { message: 'offline' } }
+        const rows = table === 'circle_profiles' ? profiles : memberships
+        const id = String(data.circle_id)
+        if (!options.ignoreDuplicates || !rows.has(id)) rows.set(id, data)
+        return { error: null }
+      } }
+    }
+    throw new Error(`Unexpected access to ${table}`)
+  })
+})
+
+describe('Space Starter retries and isolation', () => {
+  it('races safely and leaves the original Host’s subsequent edits intact', async () => {
+    const [first, second] = await Promise.all([start(), start()])
+    expect(second).toEqual(first)
+    expect(circles.size).toBe(1)
+    profiles.get(first.circleId)!.meetup = 'my revised meetup'
+    expect(await start()).toEqual(first)
+    expect(profiles.get(first.circleId)?.meetup).toBe('my revised meetup')
+    expect(memberships.size).toBe(1)
+  })
+  it('keeps each Space and each Host separate and copies no people, contacts or posts', async () => {
+    const a = await start()
+    const b = await start('south', 'editor')
+    const c = await start('south', 'second')
+    expect(circles.size).toBe(3)
+    expect(circles.get(a.slug)).toMatchObject({ host_id: 'owner', space_id: 'north', status: 'draft' })
+    expect(circles.get(b.slug)).toMatchObject({ host_id: 'editor', space_id: 'south', status: 'draft' })
+    expect(circles.get(c.slug)).toMatchObject({ host_id: 'second', space_id: 'south', status: 'draft' })
+    expect([...memberships.values()].map((r) => r.profile_id)).toEqual(['owner', 'editor', 'second'])
+    expect(JSON.stringify([...circles.values(), ...profiles.values(), ...memberships.values()])).not.toMatch(/outsider|secret|private/)
+  })
+  it('recovers an interrupted write without creating another draft', async () => {
+    failProfile = true
+    await expect(start()).rejects.toThrow('save the Starter')
+    failProfile = false
+    await start('north', 'owner', true)
+    await expect(start('south', 'owner', true)).rejects.toThrow('Check your Space')
+    expect([circles.size, profiles.size, memberships.size]).toEqual([1, 1, 1])
+  })
+  it.each([['status', 'active'], ['host_id', 'new-host'], ['space_id', 'different'], ['origin_template_id', 'private']])(
+    'refuses conflicts after a change to %s', async (field, value) => {
+      const first = await start()
+      circles.get(first.slug)![field] = value
+      await expect(start()).rejects.toThrow('Check your Space')
+    },
+  )
+  it('rechecks gallery ownership at commit time', async () => {
+    m.templates.mockResolvedValue([{ ...template, ownerSpaceId: 'north' }])
+    await expect(start()).rejects.toThrow('not available')
+    expect(circles.size).toBe(0)
+  })
+})

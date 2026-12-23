@@ -1,0 +1,24 @@
+{
+    "id": "LIVE-4749",
+    "title": "The birth city field keeps its full width beside an open side panel",
+    "lane": "live",
+    "priority": "P2",
+    "size": "S",
+    "status": "done",
+    "source": {
+        "file": "components/profile/member-chart-editor.tsx",
+        "ref": "App walk-through on a full local database, 2026-12-22."
+    },
+    "detail": "OneSky and Energy Matrix laid out date, time and city in columns set by the window, so an open side panel crushed the city field to an icon and pushed it out of its card.",
+    "verify": {
+        "kind": "grep-present",
+        "pattern": "Wraps by the card's own width",
+        "paths": [
+            "components/profile/member-chart-editor.tsx"
+        ],
+        "evidence": "Chrome, OneSky with the settings panel open, Dec 22",
+        "checked": "2026-12-22"
+    },
+    "closed": "2026-12-22",
+    "wave": "W7"
+}

@@ -3,6 +3,7 @@ import { claimOnce } from '@/lib/rate-limit'
 import { admitDevice, deviceFail, deviceJson } from '@/lib/devices/http'
 import { normalizeCardToken, normalizeUid } from '@/lib/devices/credentials'
 import { scanCard } from '@/lib/devices/scan'
+import { queuedScanAlreadyCounted } from '@/lib/devices/queued-scan'
 
 // POST /api/v1/devices/scan (LIVE-1125, docs/LOYALTY.md "Counter scanners"): a Space's counter scanner
 // read a member's NFC card. Auth is the DEVICE header (`X-Frequency-Device: <id>.<secret>`), never a
@@ -16,8 +17,9 @@ import { scanCard } from '@/lib/devices/scan'
 // inside the window, so a captured request cannot be replayed (cyberpunkunicorn-os/apps/remote/PROTOCOL.md).
 //
 // Body: { card_token, uid?, queued?, scanned_at?, nonce? }. `queued` and `scanned_at` mark a scan replayed from
-// the device's offline queue; they are accepted and ignored, because a check-in is credited on the
-// member's day as the SERVER resolves it, never a day the device claims.
+// the device's offline queue. A check-in is credited on the member's day as the SERVER resolves it, never a
+// day the device claims; the pair is read only to refuse a resend of a visit that already counted
+// (lib/devices/queued-scan.ts).
 //
 // public-endpoint: no member session calls this, so it does not run authorizeCaller. The caller is a
 // DEVICE, authenticated by admitDevice (lib/devices/http.ts) from the X-Frequency-Device header, and
@@ -54,6 +56,9 @@ export async function POST(request: Request) {
     const rawUid = body?.uid
     const uid = rawUid == null || rawUid === '' ? null : normalizeUid(rawUid)
     if (rawUid != null && rawUid !== '' && !uid) return deviceFail(400, 'invalid_input')
+    if (body?.queued === true && (await queuedScanAlreadyCounted(admitted.device, cardToken, body.scanned_at))) {
+      return deviceJson({ ok: false, reason: 'already_captured', member: null, zapsAwarded: 0, loyalty: null })
+    }
     const reply = await scanCard(admitted.device, { cardToken, uid })
     return deviceJson({ ...reply })
   } catch {

@@ -1,0 +1,24 @@
+{
+    "id": "LIVE-4793",
+    "title": "Audit details print raw data and three pages lack a way back or a name",
+    "lane": "live",
+    "priority": "P3",
+    "size": "S",
+    "status": "done",
+    "source": {
+        "file": "app/(main)/admin/audit/audit-table.tsx",
+        "ref": "App walk-through on a full local database, 2026-12-22."
+    },
+    "detail": "The staff audit log printed field names and whole ids as stored, a Support conversation had no way back to Help, the scanner page had no heading for a screen reader, and the Settings account email broke mid-word on a phone.",
+    "verify": {
+        "kind": "grep-present",
+        "pattern": "export function detailText",
+        "paths": [
+            "app/(main)/admin/audit/audit-table.tsx"
+        ],
+        "evidence": "Found on the page walks of 2026-12-22.",
+        "checked": "2026-12-22"
+    },
+    "closed": "2026-12-22",
+    "wave": "W7"
+}

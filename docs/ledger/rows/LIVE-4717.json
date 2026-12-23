@@ -1,0 +1,24 @@
+{
+    "id": "LIVE-4717",
+    "title": "A hidden event address showed on Circle pages, and in the Feed to people the host had not approved",
+    "lane": "live",
+    "priority": "P1",
+    "size": "S",
+    "status": "done",
+    "source": {
+        "file": "lib/events/circle-upcoming.ts",
+        "ref": "App walk-through on a full local database, 2026-12-22."
+    },
+    "detail": "Circle lists read the location without the hidden-address flag. The Feed counted an unanswered request as going, which opens the address.",
+    "verify": {
+        "kind": "grep-present",
+        "pattern": "location: publicVisibleLocation\\(row\\)",
+        "paths": [
+            "lib/events/circle-upcoming.ts"
+        ],
+        "evidence": "Tests in circle-upcoming.test.ts; preview check to follow.",
+        "checked": "2026-12-22"
+    },
+    "closed": "2026-12-22",
+    "wave": "W7"
+}

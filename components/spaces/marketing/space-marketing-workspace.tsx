@@ -7,6 +7,7 @@
 // admin-only concept, so the Funnels sub-tab is empty here (a Space sends campaigns, not funnels). Voice
 // canon: no em dashes.
 
+import { askConfirm } from '@/lib/ui/ask'
 import { useCallback, useMemo, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { Search, Send } from 'lucide-react'
@@ -68,10 +69,10 @@ export function SpaceMarketingWorkspace({
   const closeCompose = useCallback(() => setComposeOpen(false), [])
   const refresh = useCallback(() => router.refresh(), [router])
 
-  function handleDelete(id: string) {
+  async function handleDelete(id: string) {
     const target = campaigns.find((c) => c.id === id)
     const label = target?.name.trim() || 'this untitled draft'
-    if (!window.confirm(`Delete ${label}? This cannot be undone.`)) return
+    if (!(await askConfirm(`Delete ${label}? This cannot be undone.`))) return
     setError(null)
     setDeletingId(id)
     startTransition(async () => {

@@ -17,8 +17,11 @@ import { Button } from '@/components/ui/button'
 export function HousingSubmit({ children }: { children: React.ReactNode }) {
   const { pending } = useFormStatus()
   return (
-    <Button type="submit" variant="primary" size="md" loading={pending}>
-      {children}
-    </Button>
+    <div className="flex items-center gap-3">
+      <p role="status" className="text-body-sm text-muted">{pending ? 'Saving your listing…' : ''}</p>
+      <Button type="submit" variant="primary" size="md" loading={pending}>
+        {children}
+      </Button>
+    </div>
   )
 }

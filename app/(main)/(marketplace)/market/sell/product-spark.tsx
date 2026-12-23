@@ -62,13 +62,13 @@ export function ProductSpark({
       }}
       details={{
         title: 'The details',
-        description: 'Photos first. They are what a buyer looks at before anything else.',
+        description: 'Add a photo if you can. It is what a buyer looks at first.',
       }}
       review={{
         title: 'Have a look before it goes up',
         description: 'Change anything here, or step back to redo the photos and the price.',
         createLabel: 'List it',
-        note: 'A listing from your own account is an inquiry: buyers message you to arrange it. Taking payment comes with a Business Space.',
+        note: 'It goes live in the Market right away, marked Used. Buyers message you to arrange it. Selling new goods and taking payment come with a Business Space.',
       }}
       initialDraft={{
         title: '',
@@ -119,8 +119,8 @@ export function ProductSpark({
             surface="product"
             target={{ spaceSlug: null, canUpgrade: false }}
             offer={upgradeOffer}
-            // Keep it free: list it with no price; buyers message you. Photos and words stay.
-            onKeepFree={() => set('priceCents', null)}
+            // Keep it free: a price of 0, since an empty box reads as "Still needed: Price"; buyers message you. Photos and words stay.
+            onKeepFree={() => set('priceCents', 0)}
           />
         ) : null
       }

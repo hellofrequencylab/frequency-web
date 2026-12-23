@@ -1,0 +1,24 @@
+{
+  "id": "LIVE-4802",
+  "title": "Let a Regulars hunt be edited, withdrawn or left before it goes live, and tell a Space it was invited",
+  "lane": "live",
+  "priority": "P1",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "lib/loyalty/hunt-store.ts",
+    "ref": "Features audit 13, 2026-12-22, asked for by Daniel in the project thread."
+  },
+  "detail": "A host could not edit or delete a draft hunt, take a stop off or withdraw an invite. An invited Space could not leave after saying yes and was never told it was invited. A live hunt still keeps the stops members are collecting.",
+  "verify": {
+    "kind": "grep-present",
+    "pattern": "export async function writeHuntStopRemoval",
+    "paths": [
+      "lib/loyalty/hunt-store.ts"
+    ],
+    "evidence": "Absent before. lib/loyalty/hunt-host-edits.test.ts covers draft edits, the live refusals, leaving, the gates and the invite notice.",
+    "checked": "2026-12-22"
+  },
+  "closed": "2026-12-22",
+  "wave": "W7"
+}

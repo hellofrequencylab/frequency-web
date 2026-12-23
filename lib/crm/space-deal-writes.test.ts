@@ -24,7 +24,14 @@ vi.mock('@/lib/supabase/admin', () => ({
         update: (row: Row) => ((patch = row), c),
         delete: () => c,
         insert: (row: Row) => (h.inserts.push({ table, row }), c),
-        maybeSingle: async () => ({ data: rows[0] ?? null, error: null }),
+        maybeSingle: async () => {
+          const current = rows.find(row => Object.entries(filters).every(([k, v]) => row[k] === v))
+          if (patch && current) {
+            h.updates.push({ table, row: patch, filters })
+            Object.assign(current, patch)
+          }
+          return { data: current ?? null, error: null }
+        },
         then: (resolve: (v: { data: Row[]; error: null }) => unknown) => {
           if (patch) h.updates.push({ table, row: patch, filters })
           return resolve({ data: rows, error: null })
@@ -54,7 +61,7 @@ import { addSpaceDealActivity, updateSpaceDeal, openSpaceClientPlan, spaceDealPa
 import { startFrameworkForDeal } from '@/lib/crm/frameworks'
 
 beforeEach(() => {
-  h.tables = { crm_deals: [{ id: 'd1', space_id: 'space-1' }, { id: 'd-foreign', space_id: 'space-2' }] }
+  h.tables = { crm_deals: [{ id: 'd1', space_id: 'space-1', updated_at: '2026-12-01T00:00:00Z' }, { id: 'd-foreign', space_id: 'space-2' }] }
   h.inserts = []
   h.updates = []
   h.access = { spaceId: 'space-1', slug: 'demo' }
@@ -83,6 +90,15 @@ describe('a Space deal page (SCAN-1407)', () => {
     expect(h.inserts).toHaveLength(0)
     expect(h.updates).toHaveLength(0)
     expect(startFrameworkForDeal).not.toHaveBeenCalled()
+  })
+
+  it('allows one simultaneous edit and rejects an old page on retry', async () => {
+    const change = (title: string) => updateSpaceDeal('demo', 'd1', { title, expectedUpdatedAt: '2026-12-01T00:00:00Z' })
+    const results = await Promise.all([change('A'), change('B')])
+    expect(results.filter(result => 'error' in result)).toHaveLength(1)
+    expect(await change('stale')).toMatchObject({ error: expect.stringContaining('Refresh') })
+    expect(h.updates).toHaveLength(1)
+    expect(h.updates[0]?.filters).toMatchObject({ space_id: 'space-1', updated_at: '2026-12-01T00:00:00Z' })
   })
 
   it('only hands a deal or a to-do to someone on the team, and binds the update to the Space', async () => {

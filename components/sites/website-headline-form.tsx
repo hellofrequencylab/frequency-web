@@ -6,6 +6,7 @@ import { Loader2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Field, Input, Textarea } from '@/components/ui/field'
 import { isError } from '@/lib/action-result'
+import { NOT_SENT } from '@/lib/ui/not-sent'
 import {
   MAX_SITE_HERO_BUTTON,
   MAX_SITE_HERO_EYEBROW,
@@ -68,7 +69,8 @@ export function WebsiteHeadlineForm({ slug, initial }: { slug: string; initial: 
         tagline: d.tagline,
         action: { label: d.actionLabel, href: d.actionHref },
         secondary: { label: d.secondaryLabel, href: d.secondaryHref },
-      })
+      }).catch(() => null)
+      if (!result) return setError(NOT_SENT)
       if (isError(result)) return setError(result.error)
       setSaved0(d)
       setSaved(true)
@@ -116,7 +118,7 @@ export function WebsiteHeadlineForm({ slug, initial }: { slug: string; initial: 
           {saved && !dirty ? 'Saved.' : null}
         </span>
       </div>
-      {error && <p className="text-body-sm text-danger">{error}</p>}
+      {error && <p role="alert" className="text-body-sm text-danger">{error}</p>}
     </form>
   )
 }

@@ -57,6 +57,7 @@ import {
   useQualityCheck,
   type SparkDoor,
 } from '@/components/studio/spark'
+import { isConnectionLost, tellConnectionLost } from '@/components/studio/spark/lost-connection'
 import { InfoTip } from '@/components/ui/info-tip'
 import { choiceTileClasses } from '@/components/ui/choice-tile'
 import { isError } from '@/lib/action-result'
@@ -183,6 +184,7 @@ export function JourneySpark({
   const [qIndex, setQIndex] = useState(0)
   const [pending, start] = useTransition()
   const [error, setError] = useState<string | null>(null)
+  const [progress, setProgress] = useState<string | null>(null)
 
   const [who, setWho] = useState('')
   const [topic, setTopic] = useState('')
@@ -306,7 +308,8 @@ export function JourneySpark({
     setError(null)
     if (sourceText && !overview) setOverview(sourceText)
     start(async () => {
-      const res = await sparkJourneyAction({ who, topic, outcome, weeks, pace }, sourceText || undefined)
+      const res = await sparkJourneyAction({ who, topic, outcome, weeks, pace }, sourceText || undefined).catch(tellConnectionLost(setError))
+      if (!res) return
       if (isError(res)) {
         setError(res.error)
       } else {
@@ -321,25 +324,29 @@ export function JourneySpark({
   const create = () => {
     if (!title.trim()) return
     setError(null)
-    start(() =>
-      createJourneyFromSparkAction(
-        {
-          title,
-          promise,
-          overview,
-          answers: { who, topic, outcome, weeks, pace },
-          arc,
-          settings: settings ?? undefined,
-          meeting,
-          sourceText: source || undefined,
-          // Already a real asset in the author's Loom (ADR-987). Null when they never asked for one,
-          // which stays a first-class outcome: a Journey with no cover publishes fine.
-          coverImage: cover?.url ?? null,
-        },
-        spaceSlug,
-        spacePlan?.id ?? null,
-      ),
-    )
+    start(async () => {
+      try {
+        await createJourneyFromSparkAction(
+          {
+            title,
+            promise,
+            overview,
+            answers: { who, topic, outcome, weeks, pace },
+            arc,
+            settings: settings ?? undefined,
+            meeting,
+            sourceText: source || undefined,
+            // Already a real asset in the author's Loom (ADR-987). Null when they never asked for one,
+            // which stays a first-class outcome: a Journey with no cover publishes fine.
+            coverImage: cover?.url ?? null,
+          },
+          spaceSlug,
+          spacePlan?.id ?? null,
+        )
+      } catch (e) {
+        tellConnectionLost(setError)(e)
+      }
+    })
   }
 
   // The recommended shape: stamp the new Journey to the Master Framework (deterministic, no AI) and
@@ -348,9 +355,14 @@ export function JourneySpark({
   const framework = () => {
     setError(null)
     start(async () => {
-      const res = await createMasterFrameworkAction({ weeks, spaceSlug, spacePlanId: spacePlan?.id ?? null })
-      if (isError(res)) setError(res.error)
-      else router.push(`/journeys/${res.data.slug}/edit`)
+      const res = await createMasterFrameworkAction({ weeks, spaceSlug, spacePlanId: spacePlan?.id ?? null }).catch(tellConnectionLost(setError))
+      if (!res) return
+      if (isError(res)) {
+        setError(res.error)
+        return
+      }
+      setProgress('Your Journey is saved. Opening it now…')
+      router.push(`/journeys/${res.data.slug}/edit`)
     })
   }
 
@@ -363,7 +375,15 @@ export function JourneySpark({
       setStage('framework')
       return
     }
-    start(() => createJourneyFromTemplateAction(id, spaceSlug, spacePlan?.id ?? null))
+    setProgress('Making your Journey…')
+    start(async () => {
+      try {
+        await createJourneyFromTemplateAction(id, spaceSlug, spacePlan?.id ?? null)
+      } catch (e) {
+        if (isConnectionLost(e)) setProgress(null)
+        tellConnectionLost(setError)(e)
+      }
+    })
   }
 
   // Read a WHOLE stack of files at once (the outline plus any supporting docs). Vera extracts each
@@ -376,7 +396,11 @@ export function JourneySpark({
     const fd = new FormData()
     for (const f of files) fd.append('files', f)
     start(async () => {
-      const res = await extractOverviewFilesAction(fd)
+      const res = await extractOverviewFilesAction(fd).catch(tellConnectionLost(setError))
+      if (!res) {
+        setExtracting(false)
+        return
+      }
       if (isError(res)) setError(res.error)
       else {
         setSourceText((prev) => (prev.trim() ? `${prev}\n\n${res.data.text}` : res.data.text))
@@ -449,6 +473,7 @@ export function JourneySpark({
         step={1}
         totalSteps={3}
         stepLabel="Start"
+        progress={progress}
         error={error}
       >
         <SparkDoors
@@ -492,6 +517,7 @@ export function JourneySpark({
         step={2}
         totalSteps={3}
         stepLabel="Template"
+        progress={progress}
         error={error}
         footer={
           <button type="button" onClick={() => setStage('doors')} disabled={pending} className={`${wizardSecondaryClass} w-full`}>
@@ -569,7 +595,8 @@ export function JourneySpark({
         onNext={framework}
         nextLabel="Create Journey"
         busy={pending}
-        error={error}
+        progress={progress}
+       error={error}
       >
         <div className="space-y-4">{askField('answers.weeks')}</div>
       </SparkShell>
@@ -592,7 +619,8 @@ export function JourneySpark({
         nextLabel="Get writing questions"
         nextDisabled={!source}
         busy={pending}
-        error={error}
+        progress={progress}
+       error={error}
         exits={[
           {
             label: 'Answer the questions instead',
@@ -647,7 +675,8 @@ export function JourneySpark({
         nextLabel={last ? 'Get writing questions' : 'Continue'}
         nextDisabled={!answered}
         busy={pending}
-        error={error}
+        progress={progress}
+       error={error}
         exits={[{ label: 'Build it yourself', onSelect: () => setStage('manual') }]}
       >
         <div className="space-y-5">
@@ -680,7 +709,8 @@ export function JourneySpark({
       nextLabel="Create Journey"
       nextDisabled={!title.trim()}
       busy={pending}
-      error={error}
+      progress={progress}
+     error={error}
     >
       {drafting ? (
         <p className="flex items-center gap-2 rounded-card border border-border bg-canvas px-4 py-3 text-body-sm text-muted">

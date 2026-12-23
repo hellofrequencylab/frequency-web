@@ -7,6 +7,8 @@ import { resolveIndexHero } from '@/lib/layout/index-hero'
 import { PersonCard } from '@/components/cards/person-card'
 import { EmptyState } from '@/components/ui/empty-state'
 
+export const metadata = { title: 'Collaborators' }
+
 export const dynamic = 'force-dynamic'
 
 // Collaborator featured directory — teachers, authors, and creators in the Collaborator program

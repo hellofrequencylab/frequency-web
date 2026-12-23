@@ -3,8 +3,8 @@
 // service-role only (scripts/table-grants.txt `internal`); every call here is scoped to the signed-in
 // member the action resolved. Reads FAIL-SAFE (null); a tap that the writer refused pays nothing.
 
-import { createAdminClient } from '@/lib/supabase/admin'
 import { boundRpc } from '@/lib/supabase/bound-rpc'
+import { createAdminClient } from '@/lib/supabase/admin'
 import { awardZapsForAction } from '@/lib/zaps'
 import { captureQrContact } from '@/lib/connections/qr-capture'
 import { loyaltyEnabled } from '@/lib/loyalty/store'

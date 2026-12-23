@@ -24,7 +24,8 @@
 //
 // Client-safe: no server imports. Days are YYYY-MM-DD in the home time zone.
 
-import { z } from '@/lib/validation'
+import { z } from 'zod'
+
 import { CATEGORY_KEYS } from './budget-core'
 import { shiftDay } from './decisions-core'
 import { isDay, isSafeLink } from './goals-core'

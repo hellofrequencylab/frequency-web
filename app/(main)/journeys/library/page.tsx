@@ -7,6 +7,7 @@ import { getCachedViewerProfile, getMyProfileId } from '@/lib/auth'
 import { asWebRole } from '@/lib/core/roles'
 import { journeyV3Enabled } from '@/lib/journeys/v3'
 import { LibraryBody, libraryFilterOf } from '@/components/journey/v3/library-body'
+import { libraryResume } from '@/lib/journeys/library-resume'
 import { getMemberJourneyProgress, type MemberJourneyProgress } from '@/lib/journeys/progress'
 import { IndexTemplate } from '@/components/templates/index-template'
 import { EntityCard } from '@/components/cards/entity-card'
@@ -103,7 +104,7 @@ export default async function JourneyLibraryPage({ searchParams }: { searchParam
   // Up next, one card per Journey, what's left from the shared count, and no dock: the app's own
   // tab bar is the only bottom bar. Everything below is the switch-off view, unchanged.
   if (journeyV3Enabled(asWebRole(viewer?.web_role))) return <LibraryBody journeys={all} filter={libraryFilterOf(raw)} />
-  const resume = all.find((j) => stateOf(j) !== 'done') ?? null
+  const resume = libraryResume(all)
   const shown = filter === 'all' ? all : all.filter((j) => stateOf(j) === filter)
   const countFor = (k: FilterKey) => (k === 'all' ? all.length : all.filter((j) => stateOf(j) === k).length)
   const hero = await resolveIndexHero('/journeys/library')
@@ -115,9 +116,12 @@ export default async function JourneyLibraryPage({ searchParams }: { searchParam
       title="Your Library"
       description="Every Journey you are on, with your place kept in each one."
       action={
-        <Link href="/journeys" className={buttonClasses('secondary', 'md')}>
-          <Compass className="h-4 w-4" aria-hidden /> Find a Journey
-        </Link>
+        <div className="flex flex-wrap gap-2">
+          <Link href="/academy" className={buttonClasses('secondary', 'md')}>Academy</Link>
+          <Link href="/journeys" className={buttonClasses('secondary', 'md')}>
+            <Compass className="h-4 w-4" aria-hidden /> Find a Journey
+          </Link>
+        </div>
       }
     >
       <div className="space-y-6">
@@ -150,16 +154,18 @@ export default async function JourneyLibraryPage({ searchParams }: { searchParam
                     <p className="eyebrow text-primary-strong">{[resume.percent > 0 ? 'Continue' : 'Start here', placeLine(resume)].filter(Boolean).join(' · ')}</p>
                     <h2 className="mt-1 text-card-title font-bold text-text">{resume.title}</h2>
                     <p className="mt-1 text-body-sm text-muted">
-                      {resume.nextLesson ? <NextStep title={resume.nextLesson.title} /> : resume.ongoing && resume.complete ? `Every ${resume.unit} is done. It repeats each year.` : `Your next ${resume.unit} opens soon.`}
+                      {resume.nextLesson && !resume.opensAt ? <NextStep title={resume.nextLesson.title} /> : resume.ongoing && resume.complete ? `Every ${resume.unit} is done. It repeats each year.` : `Your next ${resume.unit} opens soon.`}
                     </p>
                     <div className="mt-3 flex items-center gap-2 text-meta text-muted">
                       <PhaseSegments j={resume} />
                       {leftLine(resume) && <span className="shrink-0 tabular-nums">{leftLine(resume)}</span>}
                     </div>
                     <div className="mt-4 flex flex-wrap gap-2">
-                      <Link href={resume.nextLesson?.href ?? `/journeys/${resume.slug}/play`} className={buttonClasses('primary', 'md')}>
-                        <Play className="h-4 w-4" aria-hidden /> {resume.percent > 0 ? 'Continue' : 'Start'}
-                      </Link>
+                      {resume.nextLesson && !resume.opensAt && (
+                        <Link href={resume.nextLesson.href} className={buttonClasses('primary', 'md')}>
+                          <Play className="h-4 w-4" aria-hidden /> {resume.percent > 0 ? 'Continue' : 'Start'}
+                        </Link>
+                      )}
                       <Link href={`/journeys/${resume.slug}/learn`} className={buttonClasses('secondary', 'md')}>
                         Course home
                       </Link>

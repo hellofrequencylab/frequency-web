@@ -95,6 +95,10 @@ export type SpaceTask = {
 
 // ── Presentation helpers ──────────────────────────────────────────────────────
 
+/** The most one deal can be worth, so a slipped key never turns a pipeline total into nonsense. */
+export const MAX_DEAL_VALUE = 1_000_000_000
+export const DEAL_VALUE_TOO_BIG = 'The most a deal can be worth is 1,000,000,000.'
+
 /** Whole-dollar currency for a deal value. Takes DOLLARS, not cents (see the note in
  *  lib/commerce/types.ts). Pure: an Intl call and nothing else. */
 export function formatMoney(value: number, currency = 'USD'): string {

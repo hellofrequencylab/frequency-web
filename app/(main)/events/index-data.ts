@@ -9,9 +9,8 @@ import { formatDateShort } from '@/lib/format-date'
 import { cardPhotoPath } from '@/lib/events/card-photo'
 import type { HostSpaceEmbed } from '@/lib/events/platform-credit'
 import { createAdminClient } from '@/lib/supabase/admin'
-import { createClient } from '@/lib/supabase/server'
 import { getCachedViewerProfile } from '@/lib/auth'
-import { nearbyEvents } from '@/lib/events/geocode'
+import { eventLocationFilter, NEAR_OPTIONS } from '@/lib/events/location-filter'
 import { posterSignedUrlMap } from '@/lib/events/poster-media'
 import { readEventCoverFocus } from '@/lib/events/cover-focus'
 import { listableOnly } from '@/lib/events/market-listing'
@@ -100,7 +99,7 @@ export type EventRow = {
   join_mode?: string | null
   host: { id: string; display_name: string; handle: string } | null
   // The hosting Space's name, so a card credits the chapter rather than the person (eventHostLabel).
-  host_space?: HostSpaceEmbed
+  host_space?: (HostSpaceEmbed & { brand_logo_url?: string | null }) | null
 }
 
 // Library taxonomy (events.category) — the discovery facet, Eventbrite-style. Read from the ONE
@@ -138,17 +137,11 @@ const SPOTS_OPTIONS: { value: string; label: string }[] = [
   { value: '1', label: 'Has open spots' },
 ]
 
-// Distance bands measured from the viewer's privacy-fuzzed home geocell (~1.1km
+// NEAR_OPTIONS in lib/events/location-filter.ts are measured from the viewer's privacy-fuzzed home geocell (~1.1km
 // grid, ADR-186 — never an exact coordinate). For standalone public events the
-// distance is viewer → EVENT's own geocoded point (the nearby_events RPC); for
+// distance is viewer → EVENT's own geocoded point (eventDistanceM); for
 // circle events it falls back to viewer → hosting circle. Only shown when the
 // viewer has a home location set.
-const NEAR_OPTIONS: { value: string; label: string }[] = [
-  { value: '10', label: 'Within 10 km' },
-  { value: '25', label: 'Within 25 km' },
-  { value: '50', label: 'Within 50 km' },
-]
-
 // Sort menu (EVENTS-DESIGN §3.2). Distance only when a home location is set;
 // Relevance only when a search is active — both gated in the page below.
 const SORT_DATE: SortOption = { value: 'date', label: 'Soonest' }
@@ -165,6 +158,22 @@ function distanceKm(lat1: number, lng1: number, lat2: number, lng2: number): num
     Math.sin(dLat / 2) ** 2 +
     Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) ** 2
   return 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a))
+}
+
+/**
+ * PURE. Metres from the viewer's home to a standalone event's own point, or null when either is unknown.
+ * Read from the row in hand: the old nearby_events call ran as the member, who may no longer read
+ * events.geog (20270330000000), so it failed on every load and no public event had a distance (LIVE-4709).
+ * A withheld address is measured from the same blurred cell its map pin uses, never the exact point.
+ */
+export function eventDistanceM(
+  e: { id: string; geog?: unknown; address_hidden?: boolean; attendance_mode?: string | null },
+  home: { lat: number; lng: number } | null,
+): number | null {
+  const point = home && e.attendance_mode !== 'online' ? pointFromGeog(e.geog) : null
+  if (!home || !point) return null
+  const from = e.address_hidden ? approximatePoint(point.lat, point.lng, e.id) : point
+  return from ? distanceKm(home.lat, home.lng, from.lat, from.lng) * 1000 : null
 }
 
 // Resolve a Date-range facet value to an inclusive [from, to] starts_at window.
@@ -334,10 +343,9 @@ export interface EventsIndexData {
 
 /** Assemble everything the /events Catalog renders, from the URL facets. */
 export async function getEventsIndexData(params: EventsIndexParams): Promise<EventsIndexData> {
-  const { q, category, format, date, price, energy, spots, near, sort } = params
+  const { q, category, format, date, price, energy, spots } = params
   const query = (q ?? '').trim()
   const admin = createAdminClient()
-  const supabase = await createClient()
 
   // The SETTINGS WAVE starts first, before anything about the viewer is known: none of its five
   // reads depends on who is looking, so it overlaps the viewer chain below instead of queueing
@@ -413,7 +421,7 @@ export async function getEventsIndexData(params: EventsIndexParams): Promise<Eve
        hide_address, city, region,
        host_id, host_space_id, join_mode,
        host:profiles!host_id ( id, display_name, handle ),
-       host_space:spaces!host_space_id ( name, brand_name, status )`
+       host_space:spaces!host_space_id ( name, brand_name, status, brand_logo_url )`
 
   // PUBLIC browse. `visibility = 'public'` is the whole rule for whether an event may be listed
   // publicly (ADR-844). A circle-scoped event used to be excluded outright, which meant a host who
@@ -489,7 +497,7 @@ export async function getEventsIndexData(params: EventsIndexParams): Promise<Eve
 
   // ── The three event sources + proximity, fetched in ONE wave ────────────────
   // (1) in-scope CIRCLE events, (2) every upcoming standalone PUBLIC event (hybrid scope,
-  // ADR-254 — proximity never gates whether a public gathering appears; the nearby_events RPC
+  // ADR-254 — proximity never gates whether a public gathering appears; its own point
   // only enriches distance for the facet/sort, it never filters), and (3) the viewer's OWN
   // hosted events (root-cause fix for "only one event shows" — a host's circle_only / unclaimed
   // / space-adjacent gathering must still land in their library, deduped below). These reads are
@@ -521,11 +529,6 @@ export async function getEventsIndexData(params: EventsIndexParams): Promise<Eve
           .then(({ data }) => (data ?? []) as unknown as EventRow[])
       })()
     : Promise.resolve([])
-
-  const distanceByIdP: Promise<Map<string, number | null>> = myGeocell
-    ? nearbyEvents(supabase, { lat: myGeocell.lat, lng: myGeocell.lng, radiusM: 50_000, limit: SERIES_WIDE_READ })
-        .then((nearby) => new Map(nearby.map((n) => [n.id, n.distanceM])))
-    : Promise.resolve(new Map<string, number | null>())
 
   const hostedEventsP: PromiseLike<EventRow[]> = myProfileId
     ? (() => {
@@ -566,10 +569,9 @@ export async function getEventsIndexData(params: EventsIndexParams): Promise<Eve
         .then(({ count }) => count ?? null, () => null)
     : Promise.resolve(0)
 
-  const [circleEvents, rawPublic, distanceById, hostedEvents, userEventCount] = await Promise.all([
+  const [circleEvents, rawPublic, hostedEvents, userEventCount] = await Promise.all([
     circleEventsP,
     rawPublicP,
-    distanceByIdP,
     hostedEventsP,
     userEventCountP,
   ])
@@ -583,7 +585,7 @@ export async function getEventsIndexData(params: EventsIndexParams): Promise<Eve
   const circleIdSet = new Set(circleEvents.map((e) => e.id))
   const publicEvents: EventRow[] = listableOnly(rawPublic)
     .filter((e) => !circleIdSet.has(e.id))
-    .map((e) => ({ ...e, distance_m: distanceById.get(e.id) ?? null, is_public_standalone: true }))
+    .map((e) => ({ ...e, is_public_standalone: true }))
 
   // De-dupe the union by id (an event can satisfy more than one source — e.g. a public event the
   // viewer also hosts). First writer wins, so circle/public provenance + distance survive.
@@ -601,6 +603,7 @@ export async function getEventsIndexData(params: EventsIndexParams): Promise<Eve
   for (const e of events) {
     e.address_hidden = e.hide_address === true || withholdsAddress(e.location)
     if (e.hide_address === true) e.location = cityLine(e)
+    if (e.is_public_standalone) e.distance_m = eventDistanceM(e, myGeocell)
   }
   const hasAnyScope = myCircleIds.length > 0 || !!myGeocell || hostedEvents.length > 0
 
@@ -727,6 +730,7 @@ export async function getEventsIndexData(params: EventsIndexParams): Promise<Eve
   // Distance: prefer the event's OWN measured distance (standalone public events,
   // from the RPC); fall back to viewer → hosting-circle for circle events. Active
   // only when a home location is set.
+  const { near, sort } = eventLocationFilter(params, !!myGeocell)
   const nearKm = near ? Number(near) : null
   const eventDistanceKm = (e: EventRow): number | null => {
     if (typeof e.distance_m === 'number') return e.distance_m / 1000

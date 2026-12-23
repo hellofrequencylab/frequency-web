@@ -1,5 +1,6 @@
 'use server'
 
+import { hidePostsOfClosedCircles, showPostsAgain } from '@/lib/circles/post-audience'
 import { revalidatePath } from 'next/cache'
 import { publishCircleAction } from '@/app/(main)/circles/remix-actions'
 import { createAdminClient } from '@/lib/supabase/admin'
@@ -19,6 +20,7 @@ import { isValidTimeZone } from '@/lib/time/zone'
 import { nominatimGeocoder } from '@/lib/events/geocode-provider'
 import { getCircleEarnedZaps } from '@/lib/circles/earned'
 import { setCircleChannels } from '@/lib/channels/programs'
+import { CIRCLE_CAP_NOTE } from '@/lib/circles/caps'
 import { circleChannelIds } from '@/lib/circles/channels'
 import { writeCircleCoverFocus, writeCircleHeroHeight } from '@/lib/circles/hero'
 import {
@@ -369,7 +371,10 @@ export async function updateCircleSettings(
       ...(fd.has('unlisted') ? { unlisted: fd.get('unlisted') === 'on' } : {}),
     })
     .eq('id', id)
-  if (error) return { error: 'Could not save that. Try again.' }
+  if (error) {
+    const overCap = error.message?.includes('circles_cap_check')
+    return { error: overCap ? CIRCLE_CAP_NOTE : 'Could not save that. Try again.' }
+  }
 
   revalidatePath(`/circles/${slug}`)
   revalidatePath('/circles')
@@ -673,20 +678,25 @@ export async function deleteCircle(id: string, slug: string): Promise<{ error?: 
 
   const admin = createAdminClient()
   const { data: circle } = await admin.from('circles').select('name').eq('id', id).maybeSingle()
-  // Unlink polymorphic references first (no FK to cascade them). Posts scoped to the
-  // circle are unlinked to the public feed; circle-scoped events keep their (now-dead)
+  const actorId = await getMyProfileId().catch(() => null)
+  // A CLOSED CIRCLE'S MEMBERS-ONLY POSTS STAY PRIVATE (LIVE-4622): hidden before the Circle goes, or it does not go.
+  const hidden = await hidePostsOfClosedCircles(admin, [id], actorId)
+  if (!hidden) return { error: 'We could not keep this Circle\'s private posts private, so it was not deleted. Try again in a moment.' }
+
+  const { error } = await admin.from('circles').delete().eq('id', id)
+  if (error) {
+    console.error('[deleteCircle]', { code: error.code, message: error.message, circleId: id })
+    await showPostsAgain(admin, hidden)
+    return { error: 'This Circle could not be deleted. Try again in a moment.' }
+  }
+
+  // Unlink polymorphic references (no FK to cascade them), once the Circle is really gone. Its remaining
+  // posts are unlinked to the public feed; circle-scoped events keep their (now-dead)
   // scope_id — harmless, they just resolve no circle context — since events.scope_id
   // is non-nullable and force-deleting them would cascade their RSVPs.
   await admin.from('posts').update({ scope_id: null }).eq('scope_id', id)
   await admin.from('stewardships').delete().eq('scope_type', 'circle').eq('scope_id', id)
 
-  const { error } = await admin.from('circles').delete().eq('id', id)
-  if (error) {
-    console.error('[deleteCircle]', { code: error.code, message: error.message, circleId: id })
-    return { error: 'This Circle could not be deleted. Try again in a moment.' }
-  }
-
-  const actorId = await getMyProfileId().catch(() => null)
   await logAdminAction({
     actorId,
     action: 'circle.delete',

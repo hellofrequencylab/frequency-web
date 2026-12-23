@@ -3,6 +3,10 @@
 import { revalidatePath } from 'next/cache'
 import { notifyEventPeople } from '@/lib/notifications/event-notice'
 import { createAdminClient } from '@/lib/supabase/admin'
+import { createClient } from '@/lib/supabase/server'
+import { promoteFromWaitlist } from '@/lib/events/capacity'
+import { notifyPromotedSeat } from '@/lib/events/waitlist-notify'
+import { leaveSeat } from '@/lib/events/leave-seat'
 import { getMyProfileId } from '@/lib/auth'
 import { type ActionResult, ok, fail, safeErrorMessage } from '@/lib/action-result'
 import { isEventCohost } from '@/lib/events/cohosts'
@@ -21,7 +25,8 @@ import { findOrCreateDirectConversation } from '@/lib/messages/direct-conversati
 import { isBlockedBetween } from '@/lib/blocking'
 import { rateLimitOk } from '@/lib/rate-limit'
 import { RASTER_IMAGE_MESSAGE, verifyRasterUpload } from '@/lib/storage/raster-image'
-import { eventOpenForRsvp, MAX_PLUS_ONES } from '@/lib/events/rsvp-gate'
+import { eventOpenForRsvp, hostRsvpLine, MAX_PLUS_ONES } from '@/lib/events/rsvp-gate'
+import { canAnswerCircleEvent } from '@/lib/circles/removal'
 import { notifyDirectMessage } from '@/lib/messages/dm-notify'
 
 // Post-event social loop (slice B-2): the event activity feed (event_posts), the
@@ -59,7 +64,9 @@ async function isOnEvent(
     .eq('event_id', eventId)
     .eq('profile_id', profileId)
     .maybeSingle()
-  return !!rsvp && ['going', 'maybe', 'waitlist'].includes(rsvp.status ?? '')
+  if (!rsvp || !['going', 'maybe', 'waitlist'].includes(rsvp.status ?? '')) return false
+  // An answer to a members-only Circle gathering counts only while they are still in the Circle.
+  return canAnswerCircleEvent(admin, eventId, profileId)
 }
 
 // True when the caller holds the event HOST's authority: the host themself, or platform
@@ -651,24 +658,32 @@ export async function setEventRsvpDepth(
   const admin = createAdminClient()
   const { data: existingRsvp } = await admin
     .from('event_rsvps')
-    .select('approval_status, status, plus_ones')
+    .select('id, approval_status, status, plus_ones')
     .eq('event_id', eventId)
     .eq('profile_id', profileId)
     .maybeSingle()
   const existingRow = existingRsvp as {
+    id: string
     approval_status: ApprovalStatus | null
     status: string | null
     plus_ones: number | null
   } | null
   const existingApproval = existingRow?.approval_status ?? null
+  // A row that is not currently in (maybe / not_going) never cleared the gate unless the host
+  // approved it, so joining from there asks again, exactly as setRsvpStatus does.
+  const isIn = existingRow?.status === 'going' || existingRow?.status === 'waitlist'
+  const joining = args.status === 'going' || args.status === 'waitlist'
   const approvalStatus: ApprovalStatus =
-    existingApproval ?? ((await eventRequiresApproval(eventId)) ? 'pending' : 'none')
+    existingApproval && (isIn || !joining || existingApproval !== 'none')
+      ? existingApproval
+      : (await eventRequiresApproval(eventId)) ? 'pending' : 'none'
 
   // SCAN-697: the same gate every other seat-taking path consults (lib/events/rsvp-gate.ts). A
   // cancelled or finished event takes nothing; a closed booking window refuses a NEW going answer
   // and any plus-one increase, and never traps someone who wants to leave.
   const gate = await eventOpenForRsvp(admin, eventId)
   if (!gate.open) return { ok: false }
+  if (args.status !== 'not_going' && !(await canAnswerCircleEvent(admin, eventId, profileId))) return { ok: false }
   const plusOneNames = (args.plusOneNames ?? [])
     .map((n) => String(n ?? '').trim().slice(0, 80))
     .filter(Boolean)
@@ -684,7 +699,19 @@ export async function setEventRsvpDepth(
   // write still fell through to revalidate + a silent success: the member watched the control
   // flip to "Going" and the host never got the RSVP. Report the outcome so the caller can keep
   // the UI honest, and only revalidate when something actually changed.
-  const saved = await setRsvp({
+  const db = await createClient()
+  let freed = false
+  if (existingRow && wasGoing && args.status !== 'going') {
+    const left = await leaveSeat(
+      db,
+      existingRow.id,
+      { status: 'going', approval_status: existingApproval },
+      { status: args.status, plus_ones: 0 },
+    )
+    if (left.error) return { ok: false }
+    freed = left.freed
+  }
+  const saved = await setRsvp(db, {
     eventId,
     profileId,
     status: args.status,
@@ -692,7 +719,22 @@ export async function setEventRsvpDepth(
     declineReason: args.declineReason,
     approvalStatus,
   })
+  // A freed seat goes to the next person even if saving the note beside it failed.
+  if (freed) {
+    const promoted = await promoteFromWaitlist(eventId).catch((e) => { console.error('[events waitlist]', e); return null })
+    if (promoted) await notifyPromotedSeat(promoted, eventId).catch((e) => console.error('[events waitlist notify]', e))
+  }
   if (!saved) return { ok: false }
+
+  // The host hears about a new request, or a new yes, once (LIVE-4810). Editing plus-ones is
+  // neither, and of two first answers sent together only the one that made the row speaks.
+  if (joining && !isIn && (existingRow || saved.created)) {
+    const kind = approvalStatus === 'pending' ? 'rsvp_request' : saved.status === 'going' ? 'rsvp_going' : null
+    const { data: ev } = kind
+      ? await admin.from('events').select('host_id, title').eq('id', eventId).maybeSingle()
+      : { data: null }
+    if (kind && ev?.host_id) await notifyEventPeople([ev.host_id], profileId, kind, eventId, hostRsvpLine(kind, ev.title))
+  }
 
   revalidateEvent(slug)
   revalidatePath('/events', 'layout')
@@ -707,7 +749,7 @@ export async function approveEventRsvp(eventId: string, slug: string, guestProfi
   if (!(await isEventHost(eventId, profileId)) && !(await isEventCohost(eventId, profileId)))
     return
 
-  await approveRsvp(eventId, guestProfileId)
+  if (!(await approveRsvp(eventId, guestProfileId))) return
   // Tell them — same reason the manage-console path does (its comment: without the notice the
   // gate is a trap). This path approves by profile, and the notice helper wants the ROW id, so
   // resolve it; best-effort, the approval itself already landed.

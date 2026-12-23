@@ -25,6 +25,15 @@
 //     has. A full meter stops the next write and nothing else: it never hides, deletes, or blocks
 //     read/export of what is already there.
 //
+// PURCHASED ALLOWANCES (Path B pricing answers 1 and 4). This seam is also the ONE read boundary for the
+// purchased-allowance ledger (`space_plan_allocations`, read through lib/pricing/allocations.ts). The cap
+// applied to a meter is the HIGHER of the plan's own cap and what the Space currently holds a paid
+// allocation for. Two grants for one meter never stack, an unlimited plan stays unlimited, and an
+// allocation counts even where the plan's row says 0 or where no plan row exists yet. A purchase can
+// only ever RAISE a cap, so the ledger read keeps rule 1: unreadable means "no allocation", and the
+// plan's cap applies exactly as it did before the ledger existed. When an allocation lapses the cap
+// returns to the plan's, and rule 3 keeps everything the Space already made.
+//
 // COST: the go-live SWITCH is resolved before the Space read, so through the whole beta grace window a
 // metered write costs one cached flag lookup and nothing else. Callers that must COUNT (contacts, the
 // month's sends) check the same switch before counting, for the same reason.
@@ -38,6 +47,8 @@ import {
   featureMeter,
   type AllowanceVerdict,
 } from '@/lib/pricing/feature-meters'
+import { isAllocationFeatureKey } from '@/lib/pricing/allocation-plan'
+import { purchasedAllowance } from '@/lib/pricing/allocations'
 
 /** A Space's verdict on one metered dimension: the pure verdict plus who it was measured for. */
 export interface SpaceAllowanceVerdict extends AllowanceVerdict {
@@ -46,6 +57,11 @@ export interface SpaceAllowanceVerdict extends AllowanceVerdict {
   plan: SpacePlan
   /** True when this Space is outside the metered model entirely (the platform root hub). */
   exempt: boolean
+  /** The quantity of this meter the Space currently holds a paid allocation for, when one was read.
+   *  Absent or null when it holds none, the read failed, or the read was not needed. */
+  purchased?: number | null
+  /** True when `allowance` is the purchased quantity because it is higher than the plan's own cap. */
+  purchasedApplies?: boolean
 }
 
 /** The Space columns a meter decision needs. `type` is not on every generated row shape (ADR-246), so
@@ -110,6 +126,34 @@ function granted(featureKey: string, plan: SpacePlan, used: number, exempt: bool
   }
 }
 
+/** The purchased quantity of one meter for a Space, or null. FAIL-SAFE to null: a ledger that cannot be
+ *  read is "no allocation", so the plan's own cap applies and nothing is refused because a read failed. */
+async function readPurchased(spaceId: string, featureKey: string): Promise<number | null> {
+  try {
+    const quantity = await purchasedAllowance(spaceId, featureKey)
+    if (typeof quantity !== 'number' || !Number.isFinite(quantity) || quantity < 0) return null
+    return Math.trunc(quantity)
+  } catch {
+    return null
+  }
+}
+
+/** The enforced verdict for a numeric cap, with the grandfather floor at the live count (rule 3). The
+ *  same arithmetic as `allowanceVerdict`, for a cap that did not come from the plan's row. PURE. */
+function cappedVerdict(allowance: number, used: number): AllowanceVerdict {
+  const u = Math.max(0, Math.trunc(Number.isFinite(used) ? used : 0))
+  const effective = Math.max(allowance, u)
+  return {
+    allowed: u < effective,
+    allowance,
+    effective,
+    used: u,
+    remaining: Math.max(0, effective - u),
+    grandfathered: effective > allowance,
+    enforced: true,
+  }
+}
+
 /**
  * May this Space add ONE more of a metered thing? THE seam every counted write calls.
  *
@@ -121,6 +165,10 @@ function granted(featureKey: string, plan: SpacePlan, used: number, exempt: bool
  *                   else rides `featureGatesLive()` so nothing new bites during the beta grace
  *                   window. Never set this to make a NEW cap bite early.
  *
+ * PURCHASED ALLOWANCES: where the Space holds a current paid allocation for this meter, the cap is the
+ * higher of that and the plan's (see the header). The verdict's `allowance` is then the purchased
+ * quantity, with `purchased` and `purchasedApplies` saying so.
+ *
  * FAIL-SAFE: any error, an unknown Space, a non-metered key, or the root hub returns GRANTED.
  */
 export async function spaceAllowanceVerdict(
@@ -131,8 +179,11 @@ export async function spaceAllowanceVerdict(
 ): Promise<SpaceAllowanceVerdict> {
   const id = (spaceId ?? '').trim()
   if (!id) return granted(featureKey, 'free', used, true)
-  // A key with no meter row has no quantity to enforce. Answer before touching the database.
-  if (!featureMeter(featureKey)) return granted(featureKey, 'free', used, true)
+  // A key with no meter row has no plan quantity to enforce. Unless it is a key a Space can BUY an
+  // allowance for, there is nothing to look up: answer before touching the database.
+  const hasPlanRow = Boolean(featureMeter(featureKey))
+  const purchasable = isAllocationFeatureKey(featureKey)
+  if (!hasPlanRow && !purchasable) return granted(featureKey, 'free', used, true)
 
   // Resolve the SWITCH before the Space read, so a meter that cannot bite costs nothing. Through the
   // whole beta grace window this is the only line that runs for contacts and sends.
@@ -160,13 +211,34 @@ export async function spaceAllowanceVerdict(
   // RULE 2: the platform root hub is never a metered tenant.
   if ((row.type ?? '') === 'root') return granted(featureKey, plan, used, true)
 
+  // A PURCHASABLE KEY WITH NO PLAN ROW YET. The plan publishes no cap for it, so nothing is enforced
+  // unless the Space bought an allowance, and then that quantity is the cap. No allocation (or an
+  // unreadable ledger) keeps the answer this seam always gave for a key with no row: granted.
+  if (!hasPlanRow) {
+    const purchased = await readPurchased(id, featureKey)
+    if (purchased === null) return granted(featureKey, plan, used, true)
+    if (await spaceLimitsWaived(id)) return { ...granted(featureKey, plan, used, false), purchased }
+    return { ...cappedVerdict(purchased, used), featureKey, plan, exempt: false, purchased, purchasedApplies: true }
+  }
+
   // RULE 3: pass the live count as the grandfather floor, so the cap governs growth from today only.
   const verdict = allowanceVerdict(featureKey, plan, used, { gatesLive, floor: used })
+  // The plan caps this meter. A current paid allocation that is HIGHER replaces the cap (never added to
+  // it). Read only here: an unlimited or unenforced verdict cannot be raised, so it costs no read.
+  let lifted: AllowanceVerdict = verdict
+  let purchased: number | null = null
+  if (verdict.enforced && verdict.allowance !== null && purchasable) {
+    purchased = await readPurchased(id, featureKey)
+    if (purchased !== null && purchased > verdict.allowance) lifted = cappedVerdict(purchased, used)
+  }
+  const purchasedApplies = lifted !== verdict
   // LIVE-822: a staff comp Space has no caps. Read only when a cap would actually apply.
-  if (verdict.enforced && (await spaceLimitsWaived(id))) {
+  if (lifted.enforced && (await spaceLimitsWaived(id))) {
     return { ...allowanceVerdict(featureKey, plan, used, { gatesLive, floor: used, limitsWaived: true }), featureKey, plan, exempt: false }
   }
-  return { ...verdict, featureKey, plan, exempt: false }
+  return purchasable
+    ? { ...lifted, featureKey, plan, exempt: false, purchased, purchasedApplies }
+    : { ...lifted, featureKey, plan, exempt: false }
 }
 
 /** How many more writes fit for this Space, or null when nothing is being enforced (unlimited plan,

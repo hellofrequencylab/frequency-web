@@ -26,8 +26,11 @@ const listedCount = (n: number) => n === 0 ? 'Nothing shared yet' : n === 1 ? '1
 
 /** The Collective Partners tab (SCAN-982): the partner directory, what partners cross-list, and the
  *  shared calendar of it. No member list across partners, no chapter tree, no control of a partner. */
-export default async function CollectivePartnersPage({ params }: { params: Promise<{ slug: string }> }) {
-  const { slug } = await params
+export default async function CollectivePartnersPage({ params, searchParams }: {
+  params: Promise<{ slug: string }>
+  searchParams?: Promise<{ y?: string | string[]; m?: string | string[] }>
+}) {
+  const [{ slug }, query] = await Promise.all([params, searchParams])
   const caller = await getCallerProfile()
   const hub = await getVisibleSpaceBySlug(slug, caller?.id ?? null)
   if (!hub || spacePlanTab(hub) !== 'partners') notFound()
@@ -39,7 +42,7 @@ export default async function CollectivePartnersPage({ params }: { params: Promi
   })
   if (!view) notFound()
   const now = new Date()
-  const { year, month1 } = openingMonth(now)
+  const { year, month1, pinned } = openingMonth(now, hub.timeZone, query)
   const window = monthGridWindow(year, month1)
   if (view === 'unavailable') {
     const hero = await resolveIndexHero(`/spaces/${hub.slug}/partners`)
@@ -52,7 +55,7 @@ export default async function CollectivePartnersPage({ params }: { params: Promi
   const [events, hero] = await Promise.all([
     loadPartnersCalendarWindow(view, window.fromDay, window.toDay).catch((error: unknown) => {
       console.error('[partners] the shared calendar could not be read', error)
-      return []
+      return null
     }),
     resolveIndexHero(`/spaces/${hub.slug}/partners`),
   ])
@@ -71,7 +74,7 @@ export default async function CollectivePartnersPage({ params }: { params: Promi
           <SectionHeader id="partners-manage" title="Invites" count={view.pending.length} />
           <PartnersManager hubId={view.hubId} slotsLeft={view.slotsLeft}
             pending={view.pending.map(p => ({ id: p.partnershipId, name: p.name, slug: p.slug }))}
-            partners={view.partners.map(p => ({ id: p.partnershipId, name: p.name, slug: p.slug }))} />
+            partners={view.partners.map(p => ({ id: p.partnershipId, name: p.name, slug: p.slug, shared: p.listings.length }))} />
         </section> : null}
         <section aria-labelledby="partners-shared">
           <SectionHeader id="partners-shared" title="Shared across partners" count={view.listings.length} />
@@ -83,7 +86,14 @@ export default async function CollectivePartnersPage({ params }: { params: Promi
         </section>
         <section aria-labelledby="partners-calendar">
           <SectionHeader id="partners-calendar" title="Shared calendar" />
-          <EventCalendar events={events} initialYear={year} initialMonth1={month1} audience="member" loadMonth={loadPartnersMonth.bind(null, slug)} />
+          {events === null ? (
+            <p className="text-body-sm text-muted" role="status">
+              We couldn’t load the shared calendar. Refresh the page to try again.
+            </p>
+          ) : (
+            <EventCalendar key={`${year}-${month1}-${JSON.stringify(view.listings)}`} events={events} initialYear={year} initialMonth1={month1}
+              monthPinned={pinned} audience="member" loadMonth={loadPartnersMonth.bind(null, slug)} />
+          )}
         </section>
       </div>
     </IndexTemplate>

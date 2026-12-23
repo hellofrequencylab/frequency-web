@@ -6,7 +6,7 @@ const m = vi.hoisted(() => ({
 }))
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }))
 vi.mock('@/lib/auth', () => ({ getMyProfileId: m.caller }))
-vi.mock('@/lib/spaces/membership', () => ({ getSpaceMembership: m.membership, addSpaceMember: m.add, updateSpaceMemberRole: m.role }))
+vi.mock('@/lib/spaces/membership', () => ({ readSpaceMembershipFresh: m.membership, addSpaceMember: m.add, updateSpaceMemberRole: m.role }))
 vi.mock('@/lib/spaces/seats', () => ({ checkSeatForOperatorInvite: m.seat, operatorRoleConsumesSeat: (r: string) => ['editor', 'moderator', 'admin'].includes(r) }))
 vi.mock('./network-tools-store', () => ({
   networkToolsAccess: m.access, readToolsSpace: m.space, chapterShowsEvent: m.shows, writeEventDecision: m.decide,
@@ -55,7 +55,7 @@ describe('chapter leaders', () => {
   it('makes a Network member an admin of that one chapter, taking a seat', async () => {
     expect(await setChapterLeader('p', 'a', 'person', true)).toEqual({ data: undefined })
     expect(m.seat).toHaveBeenCalledWith('a', 'admin')
-    expect(m.add).toHaveBeenCalledWith({ spaceId: 'a', profileId: 'person', role: 'admin', status: 'active', invitedBy: 'owner' })
+    expect(m.add).toHaveBeenCalledWith({ spaceId: 'a', profileId: 'person', role: 'admin', status: 'active', invitedBy: 'owner', expected: { role: 'viewer', status: 'active' } })
   })
   it('refuses someone outside the Network, and a full chapter', async () => {
     m.membership.mockResolvedValueOnce(null)
@@ -65,8 +65,10 @@ describe('chapter leaders', () => {
     expect(m.add).not.toHaveBeenCalled()
   })
   it('steps a leader down to member', async () => {
+    const current = { id: 'local', role: 'admin', status: 'active' }
+    m.membership.mockResolvedValueOnce(current)
     expect(await setChapterLeader('p', 'a', 'person', false)).toEqual({ data: undefined })
-    expect(m.role).toHaveBeenCalledWith('a', 'person', 'viewer')
+    expect(m.role).toHaveBeenCalledWith('a', 'person', 'viewer', current)
   })
 })
 
@@ -87,4 +89,27 @@ describe('central admins', () => {
     expect(await setCentralAdmin('p', 'person', true)).toEqual({ data: undefined })
     expect(m.add).toHaveBeenCalledWith(expect.objectContaining({ spaceId: 'p', profileId: 'person', role: 'admin' }))
   })
+})
+
+it('never reactivates a suspended seat, demotes another role or writes malformed role changes', async () => {
+  m.membership.mockResolvedValueOnce({ status: 'active', role: 'viewer' }).mockResolvedValueOnce({ status: 'suspended', role: 'admin' })
+  expect(await setChapterLeader('p', 'a', 'previous', true)).toHaveProperty('error')
+  expect(await setChapterLeader('p', 'a', 'previous', false)).toHaveProperty('error')
+  expect(await setChapterLeader('p', 'a', 'previous', 'false' as unknown as boolean)).toHaveProperty('error')
+  expect(await setCentralAdmin('p', 'previous', 'false' as unknown as boolean)).toHaveProperty('error')
+  expect(m.role).not.toHaveBeenCalled()
+  expect(m.add).not.toHaveBeenCalled()
+  expect(m.insert).not.toHaveBeenCalled()
+})
+
+it('fails a stale demotion, and a chapter leader cannot appoint or remove anyone in a sibling', async () => {
+  m.membership.mockResolvedValueOnce({ id: 'seat', status: 'active', role: 'admin' })
+  m.role.mockResolvedValueOnce(false)
+  expect(await setChapterLeader('p', 'a', 'previous', false)).toHaveProperty('error')
+  m.caller.mockResolvedValue('leader-of-a')
+  m.access.mockResolvedValue(null)
+  expect(await setChapterLeader('p', 'b', 'next', true)).toHaveProperty('error')
+  expect(await setChapterLeader('p', 'b', 'previous', false)).toHaveProperty('error')
+  expect(m.role).toHaveBeenCalledTimes(1)
+  expect(m.add).not.toHaveBeenCalled()
 })

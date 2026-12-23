@@ -153,7 +153,7 @@ beforeEach(() => {
     { id: CIRCLE_B, space_id: SPACE },
   ]
   state.circleMemberships = []
-  state.spaceMemberships = []
+  state.spaceMemberships = [{ id:'current', space_id:SPACE, member_profile_id:MEMBER, tier_id:TIER_A, status:'active' }]
   state.inserts = []
   state.updates = []
   state.deletes = []
@@ -342,6 +342,7 @@ describe('syncTierCircleAccess: revoke (the provenance rule)', () => {
   })
 
   it('(e) a tier switch revokes the OLD tier grant and grants the new circle', async () => {
+    state.spaceMemberships[0].tier_id = TIER_B
     state.circleMemberships.push({
       id: 'granted-a',
       circle_id: CIRCLE_A,
@@ -384,6 +385,7 @@ describe('setTierCircle (the operator action core)', () => {
 
   it('LINK runs the initial sweep: every current active tier member is granted', async () => {
     state.tiers = [{ id: TIER_A, space_id: SPACE, circle_id: null }]
+    state.spaceMemberships = []
     state.spaceMemberships.push(
       { id: 'sm1', space_id: SPACE, member_profile_id: 'p1', tier_id: TIER_A, status: 'active' },
       { id: 'sm2', space_id: SPACE, member_profile_id: 'p2', tier_id: TIER_A, status: 'active' },
@@ -415,6 +417,7 @@ describe('setTierCircle (the operator action core)', () => {
         granted_by_tier_id: null,
       },
     )
+    state.spaceMemberships = []
     state.spaceMemberships.push({
       id: 'sm1',
       space_id: SPACE,
@@ -474,4 +477,37 @@ describe('(h) the Crew entitlement rides the same engine (LIVE-223)', () => {
     expect(res.reason).toBe('no_circle')
     expect(res.crewReason).toBe('free_tier')
   })
+})
+
+describe('a paid tier grant after a removal, or after the membership ended', () => {
+  const grant = () => syncTierCircleAccess({ spaceId: SPACE, profileId: MEMBER, tierId: TIER_A, action: 'grant' })
+
+  it('reports a removed person as removed, not as an error', async () => {
+    state.insertError = { code: 'P0001', message: 'circle_removed' }
+    expect(await grant()).toMatchObject({ granted: false, reason: 'removed' })
+    expect(state.circleMemberships).toHaveLength(0)
+  })
+
+  it('a grant replayed after the membership was cancelled lets nobody back in', async () => {
+    state.spaceMemberships = [{ id: 'sm-1', space_id: SPACE, member_profile_id: MEMBER, tier_id: TIER_A, status: 'cancelled' }]
+    expect(await grant()).toMatchObject({ granted: false, reason: 'not_active' })
+    expect(state.circleMemberships).toHaveLength(0)
+  })
+
+  it('the same grant replayed while the membership is live leaves one row', async () => {
+    state.spaceMemberships = [{ id: 'sm-1', space_id: SPACE, member_profile_id: MEMBER, tier_id: TIER_A, status: 'active' }]
+    expect(await grant()).toMatchObject({ granted: true })
+    expect(await grant()).toMatchObject({ granted: false, reason: 'already_member' })
+    expect(state.circleMemberships).toHaveLength(1)
+  })
+})
+
+it('ignores a stale upgrade delivery before it revokes the current tier', async () => {
+  state.spaceMemberships = [{ id:'sm', space_id:SPACE, member_profile_id:MEMBER, tier_id:TIER_B, status:'active' }]
+  state.circleMemberships = [{ id:'live', profile_id:MEMBER, circle_id:CIRCLE_B, status:'active', granted_by_tier_id:TIER_B }]
+  crewCalls.length = 0
+  const result = await syncTierCircleAccess({ spaceId:SPACE, profileId:MEMBER, tierId:TIER_A, previousTierId:TIER_B, action:'grant' })
+  expect(result).toMatchObject({ granted:false, reason:'not_active' })
+  expect(state.circleMemberships.map(row => row.id)).toEqual(['live'])
+  expect(crewCalls).toHaveLength(0)
 })

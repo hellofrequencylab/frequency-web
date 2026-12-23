@@ -1,0 +1,24 @@
+{
+    "id": "LIVE-4728",
+    "title": "The teammate taking a session never heard it was cancelled, and the booking confirmation landed off screen",
+    "lane": "live",
+    "priority": "P2",
+    "size": "S",
+    "status": "done",
+    "source": {
+        "file": "lib/spaces/booking-notify.ts",
+        "ref": "App walk-through on a full local database, 2026-12-22."
+    },
+    "detail": "Host and owner are both told when a session is booked, but a cancellation only emailed the owner. Both now get the email and a bell notice, and whoever cancelled is not told what they just did. After booking, the page stayed scrolled below the You are booked message.",
+    "verify": {
+        "kind": "grep-present",
+        "pattern": "cancelledBy",
+        "paths": [
+            "lib/spaces/booking-notify.ts"
+        ],
+        "evidence": "Preview, Dec 22: booked and cancelled a session as a member; no bell notice came, and the confirmation was above the screen.",
+        "checked": "2026-12-22"
+    },
+    "closed": "2026-12-22",
+    "wave": "W7"
+}

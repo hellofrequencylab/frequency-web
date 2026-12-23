@@ -123,8 +123,8 @@ export function DonationAskForm({
 
       <p className="text-meta text-subtle">
         This sets up your ask. Supporters give through Stripe and the money lands in your payout
-        account. You need a payout account before the Give button shows on your page. Tax receipts
-        come later.
+        account. You need a payout account before the Give button shows on your page. Each supporter
+        gets a receipt by email. Tax receipts come later.
       </p>
 
       {error && (
@@ -153,10 +153,10 @@ export function DonationAskForm({
         <Button
           type="button"
           variant="ghost"
-          onClick={() => router.push(`/spaces/${slug}`)}
+          onClick={() => router.push(`/spaces/${slug}/book?give=1`)}
           disabled={pending}
         >
-          View space
+          View your donation page
         </Button>
       </div>
     </form>

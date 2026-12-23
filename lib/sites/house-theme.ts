@@ -293,6 +293,16 @@ export interface SiteLinkMap {
   formHref?: string | null
 }
 
+// A pasted URL can contain a bare percent sign or a truncated escape.
+// Ignore only that link, so the rest of a published site still renders.
+function siteSegment(raw: string): string | null {
+  try {
+    return decodeURIComponent(raw)
+  } catch {
+    return null
+  }
+}
+
 /** A link the owner set, made a link on the website. The Space's own Frequency paths turn into the site's
  *  pages: its root is Home, a page is that page, Book is the site's Book page (LIVE-835) when the Space
  *  takes bookings, and otherwise Book or Contact is the site's Contact form (the website takes the request
@@ -321,7 +331,7 @@ export function siteLocalHref(url: unknown, m: SiteLinkMap): { href: string; ext
   // (the `~/` form the editor tells them to use), and an event, journal piece or join page the same way. Those are the
   // website's item pages too, so this Space's spelling is read as the bare path the checks below keep on the site.
   const own = /^\/spaces\/([^/?#]+)(\/(?:events|shop|journal|join)\/[^?#]*(?:[?#].*)?)$/.exec(path)
-  if (own && decodeURIComponent(own[1]) === m.slug) path = own[2]
+  if (own && siteSegment(own[1]) === m.slug) path = own[2]
   // A Space event is drawn on the website itself (LIVE-3879): `/events/<slug>` stays on the site.
   const event = /^\/events\/([a-z0-9][a-z0-9-]*)\/?(?:[?#].*)?$/.exec(path)
   if (event) return { href: `${m.siteBase}/events/${event[1]}`, external: false }
@@ -335,8 +345,9 @@ export function siteLocalHref(url: unknown, m: SiteLinkMap): { href: string; ext
   const join = /^\/join\/([0-9a-f-]{36})\/?(?:[?#].*)?$/.exec(path)
   if (join) return { href: `${m.siteBase}/join/${join[1]}`, external: false }
   const match = /^\/spaces\/([^/?#]+)(?:\/([^/?#]+))?\/?(?:[?#].*)?$/.exec(path)
-  if (!match || decodeURIComponent(match[1]) !== m.slug) return null
-  const seg = match[2] ? decodeURIComponent(match[2]) : null
+  if (!match || siteSegment(match[1]) !== m.slug) return null
+  const seg = match[2] ? siteSegment(match[2]) : null
+  if (match[2] && seg === null) return null
   const page = (p: string) => ({ href: m.siteBase ? `${m.siteBase}/${p}` : `/${p}`, external: false })
   if (!seg) return { href: m.siteBase || '/', external: false }
   if (seg === SITE_BOOK_SLUG && m.bookHref) return { href: m.bookHref, external: false }

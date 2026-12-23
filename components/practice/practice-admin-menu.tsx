@@ -1,6 +1,7 @@
 'use client'
 
-import { useState, useTransition } from 'react'
+import { askConfirm } from '@/lib/ui/ask'
+import { useRef, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { MoreVertical, Pencil, Wand2, Eye, EyeOff, Trash2, Loader2 } from 'lucide-react'
@@ -9,6 +10,7 @@ import {
   setPracticeVisibilityAction,
   deletePracticeAction,
 } from '@/app/(main)/practices/actions'
+import { useEscapeClose } from '@/components/ui/use-escape-close'
 import { isError, type ActionResult } from '@/lib/action-result'
 
 // Admin curation menu for one library practice (ADR-118). Rendered only for
@@ -29,6 +31,8 @@ export function PracticeAdminMenu({
   const router = useRouter()
   const [open, setOpen] = useState(false)
   const [pending, start] = useTransition()
+  const triggerRef = useRef<HTMLButtonElement>(null)
+  useEscapeClose(open, () => setOpen(false), triggerRef)
 
   function run(fn: () => Promise<ActionResult>) {
     start(async () => {
@@ -43,6 +47,9 @@ export function PracticeAdminMenu({
   return (
     <div className="relative">
       <button
+        ref={triggerRef}
+        type="button"
+        aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
         aria-label="Admin actions"
         title="Admin actions"
@@ -67,8 +74,8 @@ export function PracticeAdminMenu({
             <button
               className={`${ITEM} text-danger`}
               disabled={pending}
-              onClick={() => {
-                if (confirm('Delete this practice for everyone? This cannot be undone.')) {
+              onClick={async () => {
+                if (await askConfirm('Delete this practice for everyone? This cannot be undone.')) {
                   run(() => deletePracticeAction(practiceId))
                 }
               }}

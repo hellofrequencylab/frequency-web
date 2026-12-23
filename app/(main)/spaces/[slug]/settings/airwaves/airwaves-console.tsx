@@ -7,7 +7,7 @@
 // reflects their results.
 
 import { useRef, useState, useTransition, type ReactNode } from 'react'
-import { Upload, Trash2, Music, Video } from 'lucide-react'
+import { Upload, Pencil, Trash2, Music, Video } from 'lucide-react'
 import { EmptyState } from '@/components/ui/empty-state'
 import { Input } from '@/components/ui/field'
 import { Select } from '@/components/ui/select'
@@ -17,6 +17,7 @@ import { RecordingAttachManager } from '@/components/airwaves/recording-attach-m
 import type { AttachedRecordingRow } from '@/lib/airwaves/attach-actions'
 import type { Recording, RecordingVisibility, Show } from '@/lib/airwaves/types'
 import { RECORDING_VISIBILITIES } from '@/lib/airwaves/types'
+import { RecordingDetailsForm } from './recording-details-form'
 import { ShowManager } from './show-manager'
 import { uploadRecordingFile } from '@/lib/airwaves/upload-recording'
 import {
@@ -66,6 +67,10 @@ export function AirwavesConsole({
   // Airwaves P3 — Recordings vs Shows. Only owners (canEdit) get the Shows tab; a browse-only member
   // stays on the flat Recordings view with no tab chrome.
   const [tab, setTab] = useState<'recordings' | 'shows'>('recordings')
+
+  const [editing, setEditing] = useState<string | null>(null)
+  // Counts saved edits per recording, so its player below reloads the new title, chapters and transcript.
+  const [edits, setEdits] = useState<Record<string, number>>({})
 
   const upload = (file: File) => {
     setError(null)
@@ -200,6 +205,16 @@ export function AirwavesConsole({
                       </Select>
                       <button
                         type="button"
+                        aria-label={`Edit ${r.title}`}
+                        aria-expanded={editing === r.id}
+                        disabled={pending}
+                        onClick={() => setEditing(editing === r.id ? null : r.id)}
+                        className="rounded p-1 text-subtle hover:bg-surface-elevated hover:text-text disabled:opacity-40"
+                      >
+                        <Pencil className="h-4 w-4" aria-hidden />
+                      </button>
+                      <button
+                        type="button"
                         aria-label={`Delete ${r.title}`}
                         disabled={pending}
                         onClick={() => remove(r.id)}
@@ -210,7 +225,19 @@ export function AirwavesConsole({
                     </div>
                   )}
                 </div>
-                <RecordingBlockEmbed recordingId={r.id} display="full" />
+                {canEdit && editing === r.id && (
+                  <RecordingDetailsForm
+                    slug={slug}
+                    recording={r}
+                    onClose={() => setEditing(null)}
+                    onSaved={(saved) => {
+                      setRecordings((prev) => prev.map((x) => (x.id === saved.id ? saved : x)))
+                      setEdits((prev) => ({ ...prev, [saved.id]: (prev[saved.id] ?? 0) + 1 }))
+                      setEditing(null)
+                    }}
+                  />
+                )}
+                <RecordingBlockEmbed key={edits[r.id] ?? 0} recordingId={r.id} display="full" />
                 {engagementByRecordingId?.[r.id]}
               </li>
             ))}

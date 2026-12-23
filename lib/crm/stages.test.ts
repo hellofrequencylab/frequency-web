@@ -119,9 +119,9 @@ beforeEach(() => {
   h.state.dealsCount = 0
   // Happy-path manager gate by default; individual tests override.
   vi.mocked(getCallerProfile).mockResolvedValue({ id: 'me', webRole: 'member' } as never)
-  vi.mocked(getVisibleSpaceBySlug).mockResolvedValue({ id: 'space-1', slug: 'demo' } as never)
+  vi.mocked(getVisibleSpaceBySlug).mockResolvedValue({ id: 'space-1', slug: 'demo', status: 'active' } as never)
   vi.mocked(resolveSpaceManageAccess).mockResolvedValue({ canManage: true, staffViewing: false })
-  vi.mocked(getSpaceCapabilities).mockResolvedValue({ role: 'admin' } as never)
+  vi.mocked(getSpaceCapabilities).mockResolvedValue({ role: 'admin', canEditProfile: true } as never)
   vi.mocked(spaceFunctionAccess).mockReturnValue(true)
 })
 
@@ -199,6 +199,11 @@ describe('isValidReorder', () => {
 describe('resolveStageManagerAccess (the shared gate)', () => {
   it('returns the space id + slug for a manager who can use crm', async () => {
     expect(await resolveStageManagerAccess('demo')).toEqual({ spaceId: 'space-1', slug: 'demo' })
+  })
+  it('rechecks stale seat permissions before editing', async () => {
+    vi.mocked(getSpaceCapabilities).mockResolvedValue({ role: null, canEditProfile: false } as never)
+    expect(await resolveStageManagerAccess('demo')).toBeNull()
+    expect(getSpaceCapabilities).toHaveBeenCalledWith(expect.anything(), 'me', { freshMembership: true })
   })
   it('returns null for a non-manager (canManage false) — the getter shows nothing', async () => {
     vi.mocked(resolveSpaceManageAccess).mockResolvedValue({ canManage: false, staffViewing: true })

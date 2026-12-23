@@ -5,6 +5,7 @@ import Link from 'next/link'
 import {
   Settings, X, Check, Loader2, Sparkles, ExternalLink, UserCog,
 } from 'lucide-react'
+import { Dialog } from '@/components/ui/dialog'
 import { Input, Textarea } from '@/components/ui/field'
 import { moderateUpdateProfile } from './actions'
 import {
@@ -46,24 +47,25 @@ export function ProfileSettingsDrawer({
   const [name, setName] = useState(initialName)
   const [bio, setBio] = useState(initialBio)
   const [spotOn, setSpotOn] = useState(spotlightEnabled)
-  const [status, setStatus] = useState<string | null>(null)
+  const [status, setStatus] = useState<{ msg: string; ok: boolean } | null>(null)
   const [pending, start] = useTransition()
 
-  function flash(msg: string) {
-    setStatus(msg)
-    setTimeout(() => setStatus(null), 2500)
+  // A refusal stays up until the next try; only good news clears itself.
+  function flash(msg: string, ok: boolean) {
+    setStatus({ msg, ok })
+    if (ok) setTimeout(() => setStatus((s) => (s?.msg === msg ? null : s)), 2500)
   }
   function run(fn: () => Promise<unknown>, ok: string) {
     start(async () => {
-      try { await fn(); flash(ok) }
-      catch (err) { flash(`Error: ${err instanceof Error ? err.message : String(err)}`) }
+      try { await fn(); flash(ok, true) }
+      catch (err) { flash(err instanceof Error ? err.message : 'Could not save', false) }
     })
   }
 
   function saveProfile() {
     start(async () => {
       const res = await moderateUpdateProfile(profileId, { displayName: name, bio })
-      flash(res.ok ? 'Profile saved' : res.error ?? 'Could not save')
+      flash(res.ok ? 'Profile saved' : res.error ?? 'Could not save', res.ok)
     })
   }
 
@@ -77,12 +79,9 @@ export function ProfileSettingsDrawer({
         <Settings className="h-3.5 w-3.5" /> Settings
       </button>
 
-      {open && (
-        <>
-          {/* The modal backdrop scrim is the INK tone at low alpha, not raw black, so the dim follows the skin. */}
-          <div className="fixed inset-0 z-[150] bg-ink/30" onClick={() => setOpen(false)} aria-hidden />
-          <aside className="fixed right-0 top-0 z-[160] flex h-full w-80 max-w-[92vw] flex-col overflow-y-auto border-l border-border bg-surface lift-3">
-            <div className="sticky top-0 flex items-center justify-between border-b border-border bg-surface px-4 py-3">
+      <Dialog open={open} onClose={() => setOpen(false)} ariaLabel="Member settings" align="drawer" className="max-w-sm">
+        <div className="flex h-full flex-col overflow-y-auto border-l border-border bg-surface lift-3">
+            <div className="sticky top-0 z-10 flex items-center justify-between border-b border-border bg-surface px-4 py-3">
               <p className="text-body-sm font-bold text-text">Member settings</p>
               <button
                 type="button"
@@ -96,7 +95,12 @@ export function ProfileSettingsDrawer({
 
             <div className="flex-1 space-y-6 p-4">
               {status && (
-                <p className="rounded-control bg-success-bg/40 px-3 py-2 text-meta font-medium text-success">{status}</p>
+                <p
+                  role={status.ok ? 'status' : 'alert'}
+                  className={`rounded-control px-3 py-2 text-meta font-medium ${status.ok ? 'bg-success-bg/40 text-success' : 'bg-danger-bg/40 text-danger'}`}
+                >
+                  {status.msg}
+                </p>
               )}
 
               {/* Profile (name + bio) — the old "Edit (mod)" */}
@@ -183,9 +187,8 @@ export function ProfileSettingsDrawer({
                 <p className="text-meta text-muted">Role, activate/deactivate, delete, Gems &amp; Zaps.</p>
               </section>
             </div>
-          </aside>
-        </>
-      )}
+        </div>
+      </Dialog>
     </>
   )
 }

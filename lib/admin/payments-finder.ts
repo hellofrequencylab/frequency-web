@@ -65,6 +65,7 @@ type TicketRow = {
   platform_fee_cents: number | null
   currency: string | null
   status: string | null
+  disputed_at?: string | null
   created_at: string
   succeeded_at: string | null
   stripe_payment_intent_id: string | null
@@ -77,6 +78,7 @@ type DonationRow = {
   platform_fee_cents: number | null
   currency: string | null
   status: string | null
+  disputed_at?: string | null
   created_at: string
   succeeded_at: string | null
   stripe_payment_intent_id: string | null
@@ -128,7 +130,7 @@ export async function findPayments(rawQuery: string | null | undefined, opts: { 
       : read<TicketRow>('event_tickets', () => {
           let q = db()
             .from('event_tickets')
-            .select('id, event_id, buyer_profile_id, guest_email, amount_cents, platform_fee_cents, currency, status, created_at, succeeded_at, stripe_payment_intent_id')
+            .select('id, event_id, buyer_profile_id, guest_email, amount_cents, platform_fee_cents, currency, status, disputed_at, created_at, succeeded_at, stripe_payment_intent_id')
             .in('status', ['succeeded', 'refunded'])
           if (query.kind === 'intent') q = q.eq('stripe_payment_intent_id', query.value)
           if (query.kind === 'email') q = q.ilike('guest_email', like(query.value))
@@ -140,7 +142,7 @@ export async function findPayments(rawQuery: string | null | undefined, opts: { 
       : read<DonationRow>('space_donations', () => {
           let q = db()
             .from('space_donations')
-            .select('id, space_id, donor_profile_id, amount_cents, platform_fee_cents, currency, status, created_at, succeeded_at, stripe_payment_intent_id')
+            .select('id, space_id, donor_profile_id, amount_cents, platform_fee_cents, currency, status, disputed_at, created_at, succeeded_at, stripe_payment_intent_id')
             .in('status', ['succeeded', 'refunded'])
           if (query.kind === 'intent') q = q.eq('stripe_payment_intent_id', query.value)
           if (query.kind === 'name') q = q.in('donor_profile_id', profileIds ?? [])
@@ -206,7 +208,7 @@ export async function findPayments(rawQuery: string | null | undefined, opts: { 
         amountCents: Number(t.amount_cents) || 0,
         feeCents: Number(t.platform_fee_cents) || 0,
         currency: t.currency ?? 'usd',
-        status: t.status === 'refunded' ? 'refunded' : 'paid',
+        status: t.status === 'refunded' ? 'refunded' : t.disputed_at ? 'disputed' : 'paid',
         at: t.succeeded_at ?? t.created_at,
         buyer: (t.buyer_profile_id && names.get(t.buyer_profile_id)) || t.guest_email || null,
         spaceName: s?.name ?? null,
@@ -223,7 +225,7 @@ export async function findPayments(rawQuery: string | null | undefined, opts: { 
         amountCents: Number(d.amount_cents) || 0,
         feeCents: Number(d.platform_fee_cents) || 0,
         currency: d.currency ?? 'usd',
-        status: d.status === 'refunded' ? 'refunded' : 'paid',
+        status: d.status === 'refunded' ? 'refunded' : d.disputed_at ? 'disputed' : 'paid',
         at: d.succeeded_at ?? d.created_at,
         buyer: (d.donor_profile_id && names.get(d.donor_profile_id)) || null,
         spaceName: s?.name ?? null,

@@ -17,6 +17,7 @@ import { resolvePrecision } from '@/lib/spaces/location'
 import { createAdminClient } from '@/lib/supabase/admin'
 import type { PartnerRow } from './authz'
 import { closedPlacements, closedVenues } from './closures'
+import { readInactiveSpaces } from './live-closures'
 import type { Chapter, Credit, HuntGraph } from './graph'
 import { MAX_ANSWER_ATTEMPTS } from './mystery'
 import { isFinaleMission } from './finale-draft'
@@ -224,9 +225,9 @@ export async function loadEditionTrail(huntId: string, versionId: string): Promi
 }
 
 /**
- * FH-030S: the graph of one version of a Hunt with today's closures, for a guard that must know whether a
- * planned closure leaves players a way to finish (lib/hunts/partner-store.ts `revokePartner`). Null when
- * any read failed, so the caller refuses instead of guessing.
+ * FH-030S: the graph of one version of a Hunt with today's closures, for working out what a planned
+ * closure changes for players before the organiser confirms it (lib/hunts/partner-store.ts
+ * `revokePartner`). Null when any read failed, so the caller refuses instead of guessing.
  */
 export async function loadVersionGraph(huntId: string, versionId: string): Promise<HuntGraph | null> {
   return (await readVersionGraph(db(), huntId, versionId, true))?.graph ?? null
@@ -267,7 +268,10 @@ async function readVersionGraph(client: SupabaseClient, huntId: string, versionI
   const revoked = new Set((placed.data as { id: unknown; revoked_at: unknown }[]).filter((p) => typeof p.id === 'string' && p.revoked_at !== null && p.revoked_at !== undefined).map((p) => p.id as string))
   const partners = (partnered.data as { space_id: string; status: PartnerRow['status']; effective_at: string | null; revoked_at: string | null }[])
     .map((p) => ({ spaceId: p.space_id, status: p.status, effectiveAt: p.effective_at, revokedAt: p.revoked_at }))
-  const closed = closedPlacements(placements, revoked, closedVenues(partners, new Date().toISOString()))
+  // A venue whose Space is not active is closed too (owner decision, 21 December 2026).
+  const inactive = withClosures ? await readInactiveSpaces(client, placements.map((p) => p.venue_space_id)) : new Set<string>()
+  if (!inactive) return null
+  const closed = closedPlacements(placements, revoked, closedVenues(partners, new Date().toISOString(), inactive))
   return assembleTrail(missions, groups, members, { placements, chapters: rawChapters as Chapter[], closed })
 }
 
@@ -404,4 +408,80 @@ export async function loadVisitedStopPoints(scope: PlayerRunScope, credits: read
     points.push({ missionKey: binding.mission_key, lat: point.lat, lng: point.lng, approximate: !exact })
   }
   return points
+}
+
+// ── Find a Trail, and carry on (LIVE-4806) ───────────────────────────────────────────────────────
+
+/** What a member may read about a Trail before opening it. No stop, place or clue. */
+export type TrailCard = { slug: string; title: string; description: string | null; area: string | null }
+type CardVersion = { id: string; hunt_id: string; trail_title: string | null; trail_hook: string | null; trail_area: string | null }
+const CARD_VERSION_COLS = 'id, hunt_id, trail_title:policy->trail->>title, trail_hook:policy->trail->>hook, trail_area:policy->trail->>area'
+const said = (v: string | null) => (typeof v === 'string' && v.trim()) || null
+const toCard = (slug: string, v: CardVersion | undefined): TrailCard => ({ slug, title: said(v?.trail_title ?? null) ?? slug, description: said(v?.trail_hook ?? null), area: said(v?.trail_area ?? null) })
+
+export type PublicTrailRow = { huntId: string; versionId: string; card: TrailCard; listing: 'waiting' | 'listed' | 'kept_off' }
+
+/**
+ * The public Trails running now, newest first, each with where its current edition stands on the public
+ * list. "Public" is the organiser's ask: a person at Frequency looks at each edition before it is listed
+ * (docs/hunts/ROLE-MATRIX.md). Their answer is the newest listing row in `hunt_audit` for that edition,
+ * so a new edition waits for its own look. Null when a read failed. Unlisted and private never appear.
+ */
+export async function readPublicTrails(): Promise<PublicTrailRow[] | null> {
+  const client = db()
+  const { data, error } = await client.from('hunts').select('id, slug, current_version_id')
+    .eq('visibility', 'public').eq('status', 'live').not('current_version_id', 'is', null)
+    .order('updated_at', { ascending: false }).limit(200)
+  if (error) return null
+  const hunts = (data ?? []) as { id: string; slug: string; current_version_id: string }[]
+  if (hunts.length === 0) return []
+  const versionIds = hunts.map((h) => h.current_version_id)
+  const [versions, looks] = await Promise.all([
+    client.from('hunt_versions').select(CARD_VERSION_COLS).in('id', versionIds).eq('status', 'published'),
+    client.from('hunt_audit').select('target_id, action').in('hunt_id', hunts.map((h) => h.id)).eq('target_kind', 'version')
+      .in('target_id', versionIds).in('action', ['listing_approved', 'listing_refused']).order('created_at', { ascending: false }),
+  ])
+  if (versions.error || looks.error) return null
+  const byId = new Map(((versions.data ?? []) as unknown as CardVersion[]).map((v) => [v.id, v]))
+  const answer = new Map<string, string>()
+  for (const l of (looks.data ?? []) as { target_id: string; action: string }[]) if (!answer.has(l.target_id)) answer.set(l.target_id, l.action)
+  return hunts.filter((h) => byId.has(h.current_version_id)).map((h) => {
+    const look = answer.get(h.current_version_id)
+    return {
+      huntId: h.id, versionId: h.current_version_id, card: toCard(h.slug, byId.get(h.current_version_id)),
+      listing: look === 'listing_approved' ? 'listed' : look === 'listing_refused' ? 'kept_off' : 'waiting',
+    }
+  })
+}
+
+/** The public list: only editions a person approved. Null when it could not be read. */
+export async function listPublicTrails(): Promise<TrailCard[] | null> {
+  return (await readPublicTrails())?.filter((t) => t.listing === 'listed').map((t) => t.card) ?? null
+}
+
+export type StartedTrail = TrailCard & { paused: boolean; finished: boolean }
+
+/**
+ * The Trails this member has started and can still open, newest first, one per Trail. Their own runs
+ * only; a Trail that went private, ended or was never published is left out. Null when a read failed.
+ */
+export async function listStartedTrails(profileId: string): Promise<StartedTrail[] | null> {
+  const client = db()
+  const runs = await client.from('hunt_runs').select('hunt_id, version_id, state').eq('subject_profile_id', profileId)
+    .in('state', ['active', 'completed']).order('last_activity_at', { ascending: false }).limit(100)
+  if (runs.error) return null
+  const newest = new Map<string, { version_id: string; state: string }>()
+  for (const r of (runs.data ?? []) as { hunt_id: string; version_id: string; state: string }[]) if (!newest.has(r.hunt_id)) newest.set(r.hunt_id, r)
+  if (newest.size === 0) return []
+  const [hunts, versions] = await Promise.all([
+    client.from('hunts').select('id, slug, status').in('id', [...newest.keys()]).in('visibility', ['public', 'unlisted']).in('status', ['live', 'paused']),
+    client.from('hunt_versions').select(CARD_VERSION_COLS).in('id', [...newest.values()].map((r) => r.version_id)),
+  ])
+  if (hunts.error || versions.error) return null
+  const huntById = new Map(((hunts.data ?? []) as { id: string; slug: string; status: string }[]).map((h) => [h.id, h]))
+  const versionById = new Map(((versions.data ?? []) as unknown as CardVersion[]).map((v) => [v.id, v]))
+  return [...newest].flatMap(([huntId, run]) => {
+    const hunt = huntById.get(huntId)
+    return hunt ? [{ ...toCard(hunt.slug, versionById.get(run.version_id)), paused: hunt.status === 'paused', finished: run.state === 'completed' }] : []
+  })
 }

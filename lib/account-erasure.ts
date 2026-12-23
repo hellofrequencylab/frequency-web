@@ -6,10 +6,15 @@
 // runs BEFORE the auth delete, so a failure still leaves a profile id and an auth user id to retry
 // by (both are in every log line below).
 //
+// Mindmap Studio: the member's saved maps and their view links go here (see MINDMAP STUDIO VIEW
+// LINKS below). A to-do they sent to a Space's Calendar is the Space's and stays; the database
+// forgets who sent it and where it came from when the profile row goes (migration 20270403030000).
+//
 // A failure here is reported (console + Sentry) and does NOT block the auth delete: a member who
 // asked to leave must be able to. The attempt is the record.
 
 import * as Sentry from '@sentry/nextjs'
+import { eraseMapLinks } from '@/lib/mindmap-studio/link-index'
 
 /** The buckets a member-keyed path is written to, read from the upload sites (never guessed).
  *  Each object lives under `{authUserId}/...`:
@@ -34,6 +39,8 @@ type BucketApi = {
     opts: { limit: number; offset: number },
   ) => Promise<{ data: StorageItem[] | null; error: { message: string } | null }>
   remove: (paths: string[]) => Promise<{ error: { message: string } | null }>
+  /** Read one object. Only used to find a Mindmap Studio view link's lookup file (below). */
+  download?: (path: string) => PromiseLike<{ data: Blob | null; error: unknown }>
 }
 type SpacesUpdate = {
   update: (patch: { stripe_customer_id: null }) => {
@@ -76,6 +83,11 @@ async function listUnder(bucket: BucketApi, prefix: string, depth = 0): Promise<
   return out
 }
 
+// ── MINDMAP STUDIO VIEW LINKS ────────────────────────────────────────────────────────────────────
+// A shared map has a sealed lookup file outside the owner's folder, named by the digest of the link so
+// the bucket alone never shows whose map it opens. eraseMapLinks (lib/mindmap-studio/link-index.ts)
+// finds them from the owner's own folder, so it has to run before that folder goes.
+
 /** Stripe answers a customer that no longer exists with resource_missing (404). A retry after a
  *  partial erase lands here, and it is success. */
 function isAlreadyGone(err: unknown): boolean {
@@ -96,10 +108,21 @@ export async function eraseExternalCopies(
 
   // An empty or malformed prefix would list the bucket ROOT, which is every member's files.
   if (UUID_RE.test(authUserId)) {
-    for (const name of MEMBER_BUCKETS) {
+    // Mindmap Studio uses one owner-only subdirectory in a shared private document bucket.
+    // Never walk its root or the unrelated team and Loom folders.
+    const targets = [
+      ...MEMBER_BUCKETS.map(name => ({ name, prefix: authUserId })),
+      { name: 'library-files', prefix: 'mindmap-studio/' + authUserId },
+    ]
+    for (const { name, prefix } of targets) {
       try {
         const bucket = deps.admin.storage.from(name)
-        const paths = await listUnder(bucket, authUserId)
+        const paths = await listUnder(bucket, prefix)
+        if (name === 'library-files') {
+          const links = await eraseMapLinks(bucket, authUserId)
+          result.removed['mindmap-studio-links'] = links.links
+          result.failures.push(...links.failures.map((f) => `storage library-files: ${f}`))
+        }
         for (let i = 0; i < paths.length; i += PAGE) {
           const { error } = await deps.admin.storage.from(name).remove(paths.slice(i, i + PAGE))
           if (error) throw new Error(error.message)

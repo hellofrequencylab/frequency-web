@@ -1,7 +1,8 @@
+import { planPreview } from '@/lib/apps/local-pricing'
 import { redirect } from 'next/navigation'
 import { headers } from 'next/headers'
 import { Suspense } from 'react'
-import { getCachedUser, getCachedViewerProfile } from '@/lib/auth'
+import { getCachedUser, getCachedViewerProfile, viewerProfileUnreadable } from '@/lib/auth'
 import { resolveSpaceForHost, activeVerticalsForSpace } from '@/lib/spaces'
 import { hasOperatedSpaces } from '@/lib/spaces/operated'
 import { VERTICALS } from '@/lib/verticals'
@@ -31,12 +32,11 @@ import { AnonJoinGate } from '@/components/frequency/members/feed/anon-join-gate
 import { isAnonShellFeed } from '@/lib/nav/anon-feed'
 import { ANON_FEED_PROFILE } from '@/lib/feed/anon-feed'
 import { DEFAULT_SKIN } from '@/lib/theme/skins'
-import type { DockData } from '@/components/sidebar/game-stats-dock'
 // The Frequency members kit and the shell's own rules. Both are scoped to
 // [data-design="frequency"] [data-kit="members"], so under DAWN they match nothing.
 import '@/app/themes/active/kit-members'
 import '@/app/themes/active/members-shell'
-import { loadGameStats } from '@/components/sidebar/right-sidebar'
+import { optionalGameStats } from '@/components/sidebar/optional-game-stats'
 import type { CommunityRole } from '@/components/sidebar/right-sidebar'
 import { getUnreadCount } from '@/app/(main)/notifications/actions'
 import { getMessagesUnreadCount } from '@/app/(main)/messages/popover-actions'
@@ -287,7 +287,9 @@ export default async function MainLayout({
     // link from a receipt, a booking request or the launch welcome on a phone (signed out there) landed on
     // the home page with no idea why, and the visitor feed's Marketplace button did the same. Sign-in
     // re-validates `next` as a same-origin path, so nothing new is trusted here.
-    redirect(currentPath ? `/sign-in?next=${encodeURIComponent(currentPath)}` : '/sign-in')
+    // The query goes along: a booking email links to `?tab=bookings`, and the path alone opened the wrong tab.
+    const asked = currentPath ? currentPath + ((await headers()).get('x-search') ?? '') : ''
+    redirect(asked ? `/sign-in?next=${encodeURIComponent(asked)}` : '/sign-in')
   }
 
   // The ONE viewer profiles read of the render (ADR-1244): the same React-cached row the
@@ -299,6 +301,8 @@ export default async function MainLayout({
   // page, which stays viewable.
   if (!profile) {
     if (isPublicView) return publicChrome()
+    // Unreadable is not missing: offer "try again" rather than send an existing member to sign up.
+    if (await viewerProfileUnreadable()) throw new Error('The viewer profile could not be read.')
     redirect('/onboarding')
   }
 
@@ -332,7 +336,7 @@ export default async function MainLayout({
   // Journey). Started here, never awaited by the layout: the shell resolves it behind Suspense, and
   // `loadGameStats` is the same request-cached read the right rail already makes, so it costs no
   // second query.
-  const fqStats = loadGameStats(profile.id).catch((): DockData | null => null)
+  const fqStats = optionalGameStats(profile.id)
 
   // The offer bar's "is it due" read, started now so it overlaps the wave below instead of running
   // after it (PERF-008). Null when the offer clock already answers; never rejects.
@@ -446,7 +450,7 @@ export default async function MainLayout({
 
   // The timed Beta offer (try-first funnel): a live countdown strip, or a one-time nudge to the offer
   // page once a new Space owner has something built. Null for everyone else, at no query.
-  const offerState = previewingDown ? null : await offerBarState(profile.id, profile.meta, operatesSpaces, offerDueP)
+  const offerState = planPreview || previewingDown ? null : await offerBarState(profile.id, profile.meta, operatesSpaces, offerDueP)
   const offerDisplayState = offerBarDisplayState(offerState)
   const offerBanner = offerDisplayState ? (
     <OfferBar

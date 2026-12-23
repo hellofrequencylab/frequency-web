@@ -1,0 +1,24 @@
+{
+  "id": "LIVE-4671",
+  "title": "A seller gives back their share of an order when the buyer wins a chargeback",
+  "lane": "live",
+  "priority": "P1",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "lib/commerce/dispute-reversal.ts",
+    "ref": "Owner ruling 2026-12-22 (Daniel), ADR-2038."
+  },
+  "detail": "When a buyer won a chargeback on an order with one seller, Frequency paid all of it and the seller kept their money. The seller now gives back what they were paid for the disputed amount, never more than earlier refunds left. Frequency returns its fee on that amount and pays Stripe's dispute fee. Nothing moves unless the dispute is lost. A reversal that fails is retried, and staff are told after 8 tries. The dispute notice says this to the seller. The migration is a local proposal and must be applied before this code ships.",
+  "verify": {
+    "kind": "grep-present",
+    "pattern": "await settleDisputeReversal",
+    "paths": [
+      "lib/commerce/checkout.ts"
+    ],
+    "evidence": "Absent before. lib/commerce/dispute-reversal.test.ts and test/local-db/order_dispute_reversals.py. Not run against Stripe.",
+    "checked": "2026-12-22"
+  },
+  "closed": "2026-12-22",
+  "wave": "W7"
+}

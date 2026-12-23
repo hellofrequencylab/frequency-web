@@ -1,0 +1,24 @@
+{
+    "id": "LIVE-4771",
+    "title": "Admin pages: overlapping chart, unreadable previews and the hidden tab fixed",
+    "lane": "live",
+    "priority": "P2",
+    "size": "S",
+    "status": "done",
+    "source": {
+        "file": "app/themes/frequency/admin-pages.css",
+        "ref": "App walk-through on a full local database, 2026-12-22."
+    },
+    "detail": "On Practice health the growth card ran over Coverage by Pillar. In Spotlight layouts the console's heading color painted the previews' titles dark on dark. The top menu now brings the page you are on into view, stacked page sections get room, chart dots stay round, and saved, sent and scheduled times read like Dec 22, 2026, 4:05 PM.",
+    "verify": {
+        "kind": "grep-present",
+        "pattern": "data-layout-frame",
+        "paths": [
+            "app/themes/frequency/admin-pages.css"
+        ],
+        "evidence": "the console's heading rules skip the framed previews",
+        "checked": "2026-12-22"
+    },
+    "closed": "2026-12-22",
+    "wave": "W7"
+}

@@ -15,8 +15,8 @@ if (!/createTicketCheckout\(\{/.test(pay) || !/ui: 'hosted'/.test(pay)) fail('th
 if (!/renderQrSvg\(res\.url/.test(pay)) fail('the checkout is not shown as a QR for the guest')
 
 const store = read('lib/events/ticket-pass-store.ts')
-if (!/paidOnline: !!r\.from_ticket_id \|\| paidElsewhere/.test(store)) fail('a paid door holder still reads as owing')
-if (!/async function holdsLiveTicket\(/.test(store)) fail('no check for a live ticket held by the RSVP holder')
+if (!/const viaOwn = ownTicket && ownToken \? await loadSeatPass\('ticket', ownTicket, ownToken\) : null\s+if \(viaOwn\) return viaOwn/.test(store) || !/paidOnline: true/.test(store)) fail('a paid door holder still reads as owing')
+if (!/async function firstLiveTicketId\([\s\S]{0,420}?\.eq\('status', 'succeeded'\)\s+\.is\('refunded_at', null\)/.test(store)) fail('no check for a live ticket held by the RSVP holder')
 
 const ui = read('components/events/door-scanner.tsx')
 for (const label of ['Pay by card', 'They paid, check in', 'Paid cash, check in']) if (!ui.includes(label)) fail(`the scanner has no "${label}" button`)

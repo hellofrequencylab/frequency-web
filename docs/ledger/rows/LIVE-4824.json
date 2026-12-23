@@ -1,0 +1,24 @@
+{
+  "id": "LIVE-4824",
+  "title": "Let a member edit their Market listing, and tell sellers about questions",
+  "lane": "live",
+  "priority": "P1",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "app/(main)/(marketplace)/market/manage/page.tsx",
+    "ref": "Critical audit, 2026-12-22, asked for by Daniel in the project thread."
+  },
+  "detail": "A personal seller could publish, hide or delete a listing but never fix a price, a photo or a typo. A question on a product told nobody. Delete had no confirmation, a refused shipping step said nothing, and the sales total counted refunds.",
+  "verify": {
+    "kind": "grep-present",
+    "pattern": "updateMyProductAction",
+    "paths": [
+      "app/(main)/marketplace/commerce-actions.ts"
+    ],
+    "evidence": "Absent before. lib/marketplace/edit-product.test.ts covers who may edit and each refusal; lib/marketplace/listing-actions.test.ts covers the seller notice for a maker and for a Space.",
+    "checked": "2026-12-22"
+  },
+  "closed": "2026-12-22",
+  "wave": "W7"
+}

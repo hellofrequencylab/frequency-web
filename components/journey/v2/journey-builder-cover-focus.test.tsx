@@ -58,6 +58,13 @@ describe('the Journey editor cover band is the Space header control (LIVE-738)',
   })
 })
 
+describe('the editor says Draft until the Journey is live (LIVE-4721)', () => {
+  it.each([['private', 'Draft'], ['unlisted', 'Published'], ['public', 'Published']] as const)('%s reads "%s"', (visibility, label) => {
+    const html = renderToStaticMarkup(<JourneyBuilder slug="sunrise" planId="plan-1" initialTitle="Sunrise" visibility={visibility} />)
+    expect(html).toMatch(new RegExp(`Studio · Journey <span[^>]*>${label}</span>`))
+  })
+})
+
 describe('the saved focus is what the Journey page crops its cover with', () => {
   it('journey_plans.cover_focus rides rung 1 into PageHero as the cover object-position', () => {
     // The Journey page passes plan.cover_image + plan.cover_focus as the entity rung

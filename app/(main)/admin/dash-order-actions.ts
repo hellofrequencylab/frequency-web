@@ -9,7 +9,8 @@ import { cookies } from 'next/headers'
 import { revalidatePath } from 'next/cache'
 import { requireAdminFloor } from '@/lib/admin/guard'
 import { dashCookie, sanitizeDashOrder, type DashScope } from './dash-sections'
-import { parseInput, z } from '@/lib/validation'
+import { z } from 'zod'
+import { parseInput } from '@/lib/validation'
 
 const orderInput = z.object({ scope: z.enum(['home', 'programs', 'community', 'growth', 'operations']), order: z.array(z.string().max(80)).max(40) })
 const YEAR = 60 * 60 * 24 * 365

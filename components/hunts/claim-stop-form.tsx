@@ -7,11 +7,14 @@ import { useActionState, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Field, Input } from '@/components/ui/field'
 import { claimStopAction, type ClaimStopState } from '@/app/(main)/hunts/[slug]/play/actions'
+import { withSignalRecovery } from './claim-signal'
 
 const INITIAL: ClaimStopState = { status: 'idle', message: '' }
+// A call that never reaches the server (no signal at the stop) becomes a state the form shows; the code stays typed.
+const claimStop = withSignalRecovery(claimStopAction)
 
 export function ClaimStopForm({ slug, askAnswer = false }: { slug: string; askAnswer?: boolean }) {
-  const [state, action, pending] = useActionState(claimStopAction, INITIAL)
+  const [state, action, pending] = useActionState(claimStop, INITIAL)
   const [code, setCode] = useState('')
   const showAnswer = askAnswer || state.askAnswer === true
   return (

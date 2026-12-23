@@ -73,6 +73,9 @@ function chipClasses(on: boolean): string {
   }`
 }
 
+/** A send whose answer never came back may still have gone out, so the words must not invite a blind retry. */
+const NO_ANSWER = 'We lost the connection before hearing back, so this may already have gone out. Check with one of your guests before you send it again.'
+
 export function BroadcastComposer({
   heading = 'Message everyone',
   segments,
@@ -173,16 +176,19 @@ export function BroadcastComposer({
         segments: [...pickedSegments],
         subject: subject.trim(),
         body: body.trim(),
-      })
+      }).catch(() => ({ error: NO_ANSWER }))
       if ('error' in res) {
         setError(res.error)
         return
       }
       setResults(res.data.results)
-      // Keep the draft when any channel came back short, so nothing is lost.
+      // Keep the draft when any channel came back short, so nothing is lost, and leave only those
+      // channels picked: pressing Send again used to email everybody a second time (LIVE-4646).
       if (res.data.results.every((r) => r.ok)) {
         setSubject('')
         setBody('')
+      } else {
+        setPicked(new Set(res.data.results.filter((r) => !r.ok).map((r) => r.channel)))
       }
     })
   }
@@ -193,7 +199,7 @@ export function BroadcastComposer({
     startTransition(async () => {
       setError('')
       setResults([])
-      const res = await sendReinvite(reinviteTarget)
+      const res = await sendReinvite(reinviteTarget).catch(() => ({ error: NO_ANSWER }))
       if ('error' in res) {
         setError(res.error)
         return

@@ -11,9 +11,11 @@ import { Toggle } from '@/components/admin/toggle'
 import { PersonalAppearanceModule } from '@/components/admin/modules/personal-appearance-module'
 import { resolveProfileSkin } from '@/lib/theme/profile-skins'
 import { LinkInBioPage } from '@/components/spotlight/link-in-bio'
+import { tellConnectionLost } from '@/components/studio/spark/lost-connection'
 import { saveSpotlightPage } from '@/app/(main)/settings/profile/spotlight-page-actions'
 import { setMySpotlightEnabled, setSpotlightPublished } from '@/app/(main)/settings/profile/actions'
 import {
+  unusableAddress,
   LINK_ICONS,
   SOCIAL_KINDS,
   SOCIAL_LABEL,
@@ -113,9 +115,15 @@ export function SpotlightPageEditor({
   }
 
   function save() {
-    // The preview already shows what saves; links with no usable address are dropped by the server.
+    // The server drops a link it cannot use, so say which one before anything is sent (LIVE-4837).
+    const problem = unusableAddress(page)
+    if (problem) {
+      setMessage({ kind: 'error', text: problem })
+      return
+    }
     start(async () => {
-      const res = await saveSpotlightPage(page)
+      const res = await saveSpotlightPage(page).catch(tellConnectionLost((text) => setMessage({ kind: 'error', text })))
+      if (!res) return
       if (res.error) setMessage({ kind: 'error', text: res.error })
       else {
         if (res.saved) setPage(res.saved)

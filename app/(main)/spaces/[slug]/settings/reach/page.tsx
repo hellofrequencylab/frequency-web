@@ -1,4 +1,5 @@
 import { Suspense } from 'react'
+import { ScanComparison, ScanOutcomes } from './scan-outcomes'
 import { CollectiveNetworkReport } from '@/components/spaces/collective-network-report'
 import { notFound } from 'next/navigation'
 import { ConsoleFocusTemplate } from '@/components/templates/console-templates'
@@ -9,6 +10,8 @@ import { getSpaceProfileEvidence } from '@/lib/spaces/analytics'
 import { listNetworkedSpaces } from '@/lib/spaces/discovery'
 import { readSpaceStanding } from '@/lib/spaces/standing-rollup'
 import { standingLevers, type StandingLever } from '@/lib/spaces/standing'
+import { REACH_WINDOWS, reachPeriod, reachWindow } from '@/lib/spaces/reach-outcomes'
+import { SegmentedLinks } from '@/components/ui/segmented-control'
 import { ReachReceipt } from '@/components/spaces/reach-receipt'
 import { isChapterParentPlan } from '@/lib/collective/member-spaces'
 import { networkToolsAccess } from '@/lib/collective/network-tools-store'
@@ -37,8 +40,15 @@ export const metadata = {
   title: 'Your reach',
 }
 
-export default async function SpaceReachPage({ params }: { params: Promise<{ slug: string }> }) {
+export default async function SpaceReachPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ slug: string }>
+  searchParams: Promise<{ days?: string | string[] }>
+}) {
   const { slug } = await params
+  const days = reachWindow((await searchParams).days)
   const caller = await getCallerProfile()
   const viewerProfileId = caller?.id ?? null
 
@@ -52,7 +62,7 @@ export default async function SpaceReachPage({ params }: { params: Promise<{ slu
   // directory itself runs, so the placement shown here is the placement a member sees, not a
   // second implementation of it.
   const [stats, stored, listing] = await Promise.all([
-    getSpaceProfileEvidence(space.id, 30),
+    getSpaceProfileEvidence(space.id, days),
     readSpaceStanding(space.id),
     listNetworkedSpaces({}),
   ])
@@ -68,6 +78,8 @@ export default async function SpaceReachPage({ params }: { params: Promise<{ slu
   const levers: StandingLever[] = detail ? standingLevers(detail) : []
 
   const brandName = space.brandName ?? space.name
+  const base = `/spaces/${slug}/settings/reach`
+  const windowHref = (n: number) => (n === 30 ? base : `${base}?days=${n}`)
 
   return (
     <ConsoleFocusTemplate
@@ -77,10 +89,18 @@ export default async function SpaceReachPage({ params }: { params: Promise<{ slu
       description="Your Space page activity and the signals behind your directory placement. Placement here is earned, never bought."
       width="wide"
     >
+      <div className="mb-6">
+        <SegmentedLinks
+          label="Period"
+          activeHref={windowHref(days)}
+          links={REACH_WINDOWS.map((n) => ({ href: windowHref(n), label: `${n} days` }))}
+        />
+      </div>
       <ReachReceipt
         spaceSlug={slug}
         reach={{
           windowDays: stats.windowDays,
+          period: reachPeriod(stats.observedFrom, stats.observedThrough)?.label,
           profileViews: stats.profileViews,
           ctaClicks: stats.ctaClicks,
           followers: entry?.followerCount ?? stored?.audience ?? null,
@@ -92,6 +112,12 @@ export default async function SpaceReachPage({ params }: { params: Promise<{ slu
         listed={index >= 0}
         computedAt={stored?.computedAt ?? null}
       />
+      {caller && caller.id === space.ownerProfileId && (
+        <Suspense key={days} fallback={<p className="mt-8 text-body-sm text-muted">Loading scan activity…</p>}>
+          <ScanComparison spaceId={space.id} from={stats.observedFrom} until={stats.observedThrough} days={days} />
+          <ScanOutcomes spaceId={space.id} from={stats.observedFrom} until={stats.observedThrough} days={days} />
+        </Suspense>
+      )}
       {caller && (caller?.id === space.ownerProfileId || (await networkToolsAccess(space.id, caller.id)) !== null) && isChapterParentPlan(space.plan) && <Suspense fallback={<p className="mt-8 text-body-sm text-muted">Loading your Collective report…</p>}><CollectiveNetworkReport spaceId={space.id} callerProfileId={caller.id} /></Suspense>}
     </ConsoleFocusTemplate>
   )

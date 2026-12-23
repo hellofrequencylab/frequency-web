@@ -63,7 +63,9 @@
 [data-design="frequency"] [data-kit="admin"] .adp-frame .head .meta{max-width:68ch}
 [data-design="frequency"] [data-kit="admin"] .adp-frame .adp-stats{margin-bottom:var(--fq-space-9)}
 [data-design="frequency"] [data-kit="admin"] .adp-frame-body{display:flex;flex-direction:column;gap:var(--fq-space-10);min-width:0}
-[data-design="frequency"] [data-kit="admin"] .adp-frame[data-measure="focus"] .adp-frame-body{max-width:760px}
+/* Page modules stacked in a slot are sections of the page, so they get section room, not card room. */
+[data-design="frequency"] [data-kit="admin"] .adp-frame-body .\@container.space-y-4>:not(:last-child){margin-block-end:var(--fq-space-8)}
+[data-design="frequency"] [data-kit="admin"] .adp-frame[data-measure="focus"] .adp-frame-body>:is(a,button):not(.w-full){align-self:flex-start}
 [data-design="frequency"] [data-kit="admin"] .adp-fsec{min-width:0}
 [data-design="frequency"] [data-kit="admin"] .adp-fsec>.sec-h{align-items:flex-end}
 
@@ -160,7 +162,7 @@
    `[data-space-page]`. DAWN never loads this sheet. */
 
 /* ── Type: the kit's scale, sentence case, no condensed caps ──────────────────────────────────────── */
-[data-design="frequency"] [data-kit="admin"] .ad-main :is(.font-display, .font-section):not(:is([data-space-theme], [data-space-page]) *) {
+[data-design="frequency"] [data-kit="admin"] .ad-main :is(.font-display, .font-section):not(:is([data-space-theme], [data-space-page], [data-layout-frame]) *) {
   font-family: var(--fq-font-display);
   font-weight: 500;
   font-style: normal;
@@ -169,39 +171,39 @@
 }
 /* A heading the body draws itself: h1 is the kit's h2 (the frame owns the page title), h2 its h3 (a
    section), h3 to h5 its `.t1` (a card or group title: sans, not a second display voice). */
-[data-design="frequency"] [data-kit="admin"] .ad-main h1:not(.h1, .h2, .h3):not(:is([data-space-theme], [data-space-page]) *) {
+[data-design="frequency"] [data-kit="admin"] .ad-main h1:not(.h1, .h2, .h3, .text-on-ink, .text-on-media):not(:is([data-space-theme], [data-space-page], [data-layout-frame]) *) {
   font: 500 clamp(24px, 3vw, var(--fq-text-h2))/var(--fq-lh-h2) var(--fq-font-display);
   letter-spacing: -0.035em;
   text-transform: none;
   color: var(--fq-text-strong);
 }
-[data-design="frequency"] [data-kit="admin"] .ad-main h2:not(.h1, .h2, .h3, .t1, .t2, .k):not(:is([data-space-theme], [data-space-page]) *) {
+[data-design="frequency"] [data-kit="admin"] .ad-main h2:not(.h1, .h2, .h3, .t1, .t2, .k, .text-on-ink, .text-on-media):not(:is([data-space-theme], [data-space-page], [data-layout-frame]) *) {
   font: 500 17px/1.2 var(--fq-font-display);
   letter-spacing: -0.025em;
   text-transform: none;
   color: var(--fq-text-strong);
 }
-[data-design="frequency"] [data-kit="admin"] .ad-main :is(h3, h4, h5):not(.h1, .h2, .h3, .t1, .t2, .k):not(:is([data-space-theme], [data-space-page]) *) {
+[data-design="frequency"] [data-kit="admin"] .ad-main :is(h3, h4, h5):not(.h1, .h2, .h3, .t1, .t2, .k, .text-on-ink, .text-on-media):not(:is([data-space-theme], [data-space-page], [data-layout-frame]) *) {
   font: 600 15px/1.3 var(--fq-font-sans);
   letter-spacing: 0;
   text-transform: none;
   color: var(--fq-text-strong);
 }
 /* A display numeral (a stat figure) keeps its size and reads as the kit's `.num`. */
-[data-design="frequency"] [data-kit="admin"] .ad-main :is(p, span, div, dd).font-display:not(:is([data-space-theme], [data-space-page]) *) {
+[data-design="frequency"] [data-kit="admin"] .ad-main :is(p, span, div, dd).font-display:not(:is([data-space-theme], [data-space-page], [data-layout-frame]) *) {
   letter-spacing: -0.05em;
   line-height: 1;
   color: var(--fq-text-strong);
 }
 /* Kickers and eyebrows are the kit's `.k`: the 11px display label in quiet ink, never an accent colour. */
-[data-design="frequency"] [data-kit="admin"] .ad-main :is(.eyebrow, .font-eyebrow):not(:is([data-space-theme], [data-space-page]) *) {
+[data-design="frequency"] [data-kit="admin"] .ad-main :is(.eyebrow, .font-eyebrow):not(:is([data-space-theme], [data-space-page], [data-layout-frame]) *) {
   font: 500 var(--fq-text-label)/1.2 var(--fq-font-display);
   letter-spacing: var(--fq-track-label);
   text-transform: uppercase;
   color: var(--fq-text-muted);
 }
 /* Any other uppercase run (a table head, a fact label, a section rubric) is sentence case in the kit. */
-[data-design="frequency"] [data-kit="admin"] .ad-main .uppercase:not(.eyebrow, .font-eyebrow, .k):not(:is([data-space-theme], [data-space-page]) *) {
+[data-design="frequency"] [data-kit="admin"] .ad-main .uppercase:not(.eyebrow, .font-eyebrow, .k):not(:is([data-space-theme], [data-space-page], [data-layout-frame]) *) {
   text-transform: none;
   letter-spacing: 0;
 }
@@ -228,32 +230,32 @@
   backdrop-filter: none;
 }
 /* The accent wash (a callout, a selected row, a recommended band) is the kit's `.soft`, not a violet tint. */
-[data-design="frequency"] [data-kit="admin"] .ad-main :is(.bg-primary-bg, .bg-primary\/5, .bg-primary\/10, .bg-primary\/15, .bg-primary\/20):not(:is([data-space-theme], [data-space-page]) *) {
+[data-design="frequency"] [data-kit="admin"] .ad-main :is(.bg-primary-bg, .bg-primary\/5, .bg-primary\/10, .bg-primary\/15, .bg-primary\/20):not(:is([data-space-theme], [data-space-page], [data-layout-frame]) *) {
   background: var(--fq-pa-soft);
 }
-[data-design="frequency"] [data-kit="admin"] .ad-main :is(.bg-primary-bg, .bg-primary\/5, .bg-primary\/10, .bg-primary\/15, .bg-primary\/20).text-primary-strong:not(:is([data-space-theme], [data-space-page]) *) {
+[data-design="frequency"] [data-kit="admin"] .ad-main :is(.bg-primary-bg, .bg-primary\/5, .bg-primary\/10, .bg-primary\/15, .bg-primary\/20).text-primary-strong:not(:is([data-space-theme], [data-space-page], [data-layout-frame]) *) {
   color: var(--fq-text-strong);
 }
 /* A selected outline reads as the kit's pick ring (Memberships' most-picked plan), not saturated violet. */
-[data-design="frequency"] [data-kit="admin"] .ad-main :is(.border-primary, .border-primary\/40, .border-primary\/50, .ring-primary):not(:is([data-space-theme], [data-space-page]) *) {
+[data-design="frequency"] [data-kit="admin"] .ad-main :is(.border-primary, .border-primary\/40, .border-primary\/50, .ring-primary):not(:is([data-space-theme], [data-space-page], [data-layout-frame]) *) {
   border-color: color-mix(in oklab, var(--fq-x-sky-neon) 45%, transparent);
   --tw-ring-color: color-mix(in oklab, var(--fq-x-sky-neon) 45%, transparent);
 }
 
 /* The same on hover: a row or tile that lights up lights with the kit's wash and ring. */
-[data-design="frequency"] [data-kit="admin"] .ad-main :is([class*="hover:bg-primary-bg"], [class*="hover:bg-primary/"]):hover:not(:is([data-space-theme], [data-space-page]) *) {
+[data-design="frequency"] [data-kit="admin"] .ad-main :is([class*="hover:bg-primary-bg"], [class*="hover:bg-primary/"]):hover:not(:is([data-space-theme], [data-space-page], [data-layout-frame]) *) {
   background: var(--fq-pa-soft);
 }
-[data-design="frequency"] [data-kit="admin"] .ad-main [class*="hover:border-primary"]:hover:not(:is([data-space-theme], [data-space-page]) *) {
+[data-design="frequency"] [data-kit="admin"] .ad-main [class*="hover:border-primary"]:hover:not(:is([data-space-theme], [data-space-page], [data-layout-frame]) *) {
   border-color: color-mix(in oklab, var(--fq-x-sky-neon) 45%, transparent);
 }
 
 /* ── Actions and selection: never a solid saturated violet ─────────────────────────────────────────── */
 /* Any primary fill that is not a switch (a dot, a progress bar, a count badge) takes the iridescent fill. */
-[data-design="frequency"] [data-kit="admin"] .ad-main .bg-primary:not([role="switch"], [role="switch"] > *):not(:is([data-space-theme], [data-space-page]) *) {
+[data-design="frequency"] [data-kit="admin"] .ad-main .bg-primary:not([role="switch"], [role="switch"] > *):not(:is([data-space-theme], [data-space-page], [data-layout-frame]) *) {
   background: var(--fq-pa);
 }
-[data-design="frequency"] [data-kit="admin"] .ad-main .bg-primary.text-on-primary:not(:is([data-space-theme], [data-space-page]) *) {
+[data-design="frequency"] [data-kit="admin"] .ad-main .bg-primary.text-on-primary:not(:is([data-space-theme], [data-space-page], [data-layout-frame]) *) {
   color: var(--fq-ink);
 }
 /* The shared Space overview also renders in the member shell. Keep this control readable above
@@ -263,20 +265,20 @@
   color: var(--fq-ink);
   background: var(--fq-x-sky-neon);
 }
-[data-design="frequency"] [data-kit="admin"] .ad-main :is(a, button, label).bg-primary.text-on-primary:not(:is([data-space-theme], [data-space-page]) *) {
+[data-design="frequency"] [data-kit="admin"] .ad-main :is(a, button, label).bg-primary.text-on-primary:not(:is([data-space-theme], [data-space-page], [data-layout-frame]) *) {
   border-radius: var(--fq-radius-orb);
   border-color: transparent;
   font-family: var(--fq-font-sans);
   box-shadow: var(--fq-pa-glow), inset 0 0 0 1px color-mix(in oklab, var(--fq-surface-card) 50%, transparent);
 }
 /* A selected tab, segment, chip or row is the kit's `.chip.on`: solid ink, not an action fill. */
-[data-design="frequency"] [data-kit="admin"] .ad-main :is([aria-pressed="true"], [aria-selected="true"], [aria-current="page"], [aria-current="true"], [data-state="active"], [data-state="on"], [data-active="true"]):is(.bg-primary, .bg-text, .bg-ink):not([role="switch"]):not(:is([data-space-theme], [data-space-page]) *) {
+[data-design="frequency"] [data-kit="admin"] .ad-main :is([aria-pressed="true"], [aria-selected="true"], [aria-current="page"], [aria-current="true"], [data-state="active"], [data-state="on"], [data-active="true"]):is(.bg-primary, .bg-text, .bg-ink):not([role="switch"]):not(:is([data-space-theme], [data-space-page], [data-layout-frame]) *) {
   background: var(--fq-text-strong);
   color: var(--fq-surface-card);
   box-shadow: none;
 }
 /* A hand-built secondary button is the kit's outline `.btn`. */
-[data-design="frequency"] [data-kit="admin"] .ad-main :is(a, button).rounded-control.border.bg-surface:not(:is([data-space-theme], [data-space-page]) *) {
+[data-design="frequency"] [data-kit="admin"] .ad-main :is(a, button).rounded-control.border.bg-surface:not(:is(.flex-col, .text-left, .items-start, .p-1\.5, .p-2, .p-3, .p-3\.5, .p-4, .p-6)):not(:is([data-space-theme], [data-space-page]) *) {
   border-radius: var(--fq-radius-orb);
   border-color: transparent;
   background: transparent;
@@ -284,14 +286,14 @@
 }
 
 /* ── Fields: a raw input is the kit's `.input` well ───────────────────────────────────────────────── */
-[data-design="frequency"] [data-kit="admin"] .ad-main :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="hidden"], [type="color"], [type="file"]), textarea, select):not(.input):not(:is([data-space-theme], [data-space-page]) *) {
+[data-design="frequency"] [data-kit="admin"] .ad-main :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="hidden"], [type="color"], [type="file"]), textarea, select):not(.input):not(:is([data-space-theme], [data-space-page], [data-layout-frame]) *) {
   border-color: transparent;
   border-radius: var(--fq-radius-m);
   background-color: color-mix(in oklab, var(--fq-text-strong) 4%, transparent);
   color: var(--fq-text-strong);
   font-family: var(--fq-font-sans);
 }
-[data-design="frequency"] [data-kit="admin"] .ad-main :is(input, textarea, select):not(.input):focus-visible:not(:is([data-space-theme], [data-space-page]) *) {
+[data-design="frequency"] [data-kit="admin"] .ad-main :is(input, textarea, select):not(.input):focus-visible:not(:is([data-space-theme], [data-space-page], [data-layout-frame]) *) {
   outline: none;
   box-shadow: 0 0 0 2px var(--fq-focus-ring);
 }
@@ -300,29 +302,29 @@
 }
 
 /* ── Tables: every page's own table reads as the kit's `.tbl` ─────────────────────────────────────── */
-[data-design="frequency"] [data-kit="admin"] .ad-main table:not(.tbl):not(:is([data-space-theme], [data-space-page]) *) {
+[data-design="frequency"] [data-kit="admin"] .ad-main table:not(.tbl):not(:is([data-space-theme], [data-space-page], [data-layout-frame]) *) {
   font-family: var(--fq-font-sans);
   font-variant-numeric: tabular-nums;
 }
-[data-design="frequency"] [data-kit="admin"] .ad-main table:not(.tbl) :is(thead, thead tr):not(:is([data-space-theme], [data-space-page]) *) {
+[data-design="frequency"] [data-kit="admin"] .ad-main table:not(.tbl) :is(thead, thead tr):not(:is([data-space-theme], [data-space-page], [data-layout-frame]) *) {
   background: transparent;
 }
-[data-design="frequency"] [data-kit="admin"] .ad-main table:not(.tbl) th:not(:is([data-space-theme], [data-space-page]) *) {
+[data-design="frequency"] [data-kit="admin"] .ad-main table:not(.tbl) th:not(:is([data-space-theme], [data-space-page], [data-layout-frame]) *) {
   font: 500 var(--fq-text-meta)/1.2 var(--fq-font-sans);
   letter-spacing: 0;
   text-transform: none;
   color: var(--fq-text-muted);
   border-bottom: 1px solid var(--fq-border-hair);
 }
-[data-design="frequency"] [data-kit="admin"] .ad-main table:not(.tbl) td:not(:is([data-space-theme], [data-space-page]) *) {
+[data-design="frequency"] [data-kit="admin"] .ad-main table:not(.tbl) td:not(:is([data-space-theme], [data-space-page], [data-layout-frame]) *) {
   border-color: var(--fq-border-hair);
 }
-[data-design="frequency"] [data-kit="admin"] .ad-main table:not(.tbl) tbody tr:hover > td:not(:is([data-space-theme], [data-space-page]) *) {
+[data-design="frequency"] [data-kit="admin"] .ad-main table:not(.tbl) tbody tr:hover > td:not(:is([data-space-theme], [data-space-page], [data-layout-frame]) *) {
   background: var(--fq-track);
 }
 
 /* ── Gradients: a DAWN brand gradient band is the kit's `.soft` ───────────────────────────────────── */
-[data-design="frequency"] [data-kit="admin"] .ad-main [class*="bg-gradient-to-"]:is([class*="from-primary"], [class*="from-signal"], [class*="from-broadcast"], [class*="from-canvas"], [class*="from-surface"]):not(:is([data-space-theme], [data-space-page]) *) {
+[data-design="frequency"] [data-kit="admin"] .ad-main [class*="bg-gradient-to-"]:is([class*="from-primary"], [class*="from-signal"], [class*="from-broadcast"], [class*="from-canvas"], [class*="from-surface"]):not(:is([data-space-theme], [data-space-page], [data-layout-frame]) *) {
   background: var(--fq-pa-soft);
 }
 

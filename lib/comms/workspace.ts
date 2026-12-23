@@ -8,6 +8,7 @@
 // batch-loaded from profiles/contacts, exactly as lib/crm/inbox.ts and lib/support/store.ts already do.
 
 import { inboundHtmlToText, looksLikeHtml } from './inbound-html'
+import { sanitizeOrTerm } from '@/lib/search-sanitize'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { cleanConversationBody } from '@/lib/comms/message-body'
 import { splitQuotedReply } from '@/lib/comms/quoted-reply'
@@ -46,6 +47,8 @@ interface ConversationListFilter {
   status?: string | null
   /** email | sms | in_app | … */
   channel?: string | null
+  /** Only questions a visitor sent through Concierge. */
+  source?: 'concierge' | null
   /** LEADER inbox scope: restrict to conversations this profile OWNS (their sender trail) or is assigned.
    *  When set, it bounds the whole list to the leader's own threads (they never see the platform queue). */
   ownedOrAssignedTo?: string | null
@@ -58,6 +61,10 @@ interface ConversationListFilter {
    *  reply moves a thread across by itself, because the inbound message stamps last_inbound_at. */
   replied?: boolean | null
   limit?: number
+  /** Skip this many of the newest threads (the Older link). */
+  offset?: number
+  /** Find by the other person's name or email, or the subject. */
+  find?: string | null
 }
 
 /** One row in the conversation list (the middle pane). */
@@ -98,6 +105,8 @@ export interface ConversationThreadMessage {
   channel: string
   deliveryStatus: string
   occurredAt: string
+  /** The published question whose current answer this reply quoted (a Concierge question only). */
+  answerSource?: string
   /** Files the sender attached (inbound email), with short-lived download links (LIVE-3146). */
   attachments: AttachmentLink[]
 }
@@ -111,6 +120,9 @@ interface ConversationContextRef {
 
 /** The full thread (the reader pane): the conversation header + its attributed messages, oldest first. */
 export interface ConversationThread {
+  /** Optional operator reference attached by the authorized Space inbox. */
+  faqReference?: import('@/lib/crm/relay-faq').FaqReference
+  campaignId?: string | null
   id: string
   ref: string
   subject: string
@@ -135,6 +147,8 @@ export interface ConversationThread {
   contextRefs: ConversationContextRef[]
   lastActivityAt: string
   messages: ConversationThreadMessage[]
+  /** The thread is longer than one read, so only its latest messages are here. */
+  earlierHidden?: boolean
   /** The assignment trail (comms_assignments), newest first. 2026-09-05 (scan2 L9-10): the first reader
    *  of that append-only table; read through the same admin client as the thread itself. */
   assignments: ConversationAssignmentEntry[]
@@ -142,8 +156,11 @@ export interface ConversationThread {
 
 const CONV_COLS =
   'id, ref, subject, status, priority, channel, kind, member_profile_id, contact_id, external_email, ' +
-  'owner_profile_id, assigned_to, space_id, support_ticket_id, context, metadata, ' +
+  'owner_profile_id, assigned_to, space_id, support_ticket_id, context, metadata, scope_kind, scope_id, ' +
   'last_activity_at, last_inbound_at, last_outbound_at, created_at'
+
+/** Messages one open thread shows. A thread at the cap says it is showing the latest ones. */
+const THREAD_MESSAGE_CAP = 500
 
 const MSG_COLS =
   'id, conversation_id, direction, author_id, author_contact_id, author_kind, body, body_html, ' +
@@ -251,12 +268,13 @@ async function resolveContextRefs(
 }
 
 /** Batch-load { name, email } for a set of contact ids (fail-safe: empty map). */
-async function loadContactIdentities(ids: string[]): Promise<Map<string, Identity>> {
+async function loadContactIdentities(ids: string[], spaceId?: string | null): Promise<Map<string, Identity>> {
   const map = new Map<string, Identity>()
   const unique = [...new Set(ids.filter(Boolean))]
   if (!unique.length) return map
   try {
-    const { data } = await db().from('contacts').select('id, display_name, email').in('id', unique)
+    const query = db().from('contacts').select('id, display_name, email').in('id', unique)
+    const { data } = await (spaceId ? query.eq('space_id', spaceId) : query)
     for (const c of (data as { id: string; display_name: string | null; email: string | null }[] | null) ?? []) {
       map.set(String(c.id), { name: c.display_name ?? null, email: c.email ?? null })
     }
@@ -266,12 +284,17 @@ async function loadContactIdentities(ids: string[]): Promise<Map<string, Identit
   return map
 }
 
-/** Resolve a conversation's counterpart identity from its member/contact/external-email fields. */
+/** What a thread shows when the Space deleted the person on it (LIVE-4684). */
+const DELETED_CONTACT = 'Deleted contact'
+
+/** Resolve a conversation's counterpart identity from its member/contact/external-email fields. A visitor
+ *  with no contact row goes by the name they typed. */
 function counterpartOf(
-  row: { member_profile_id: string | null; contact_id: string | null; external_email: string | null },
+  row: Pick<ConvRow, 'member_profile_id' | 'contact_id' | 'external_email' | 'metadata'>,
   profiles: Map<string, string>,
   contacts: Map<string, Identity>,
 ): Identity {
+  if (row.metadata?.contact_deleted === true) return { name: DELETED_CONTACT, email: null }
   if (row.member_profile_id && profiles.has(row.member_profile_id)) {
     return { name: profiles.get(row.member_profile_id) ?? null, email: row.external_email }
   }
@@ -279,7 +302,8 @@ function counterpartOf(
     const c = contacts.get(row.contact_id)!
     return { name: c.name, email: c.email ?? row.external_email }
   }
-  return { name: null, email: row.external_email }
+  const typed = !row.contact_id && !row.member_profile_id ? row.metadata?.visitor_name : null
+  return { name: typeof typed === 'string' && typed ? typed : null, email: row.external_email }
 }
 
 /** The PLATFORM-lane OR clause (space_id null OR the root space) for the F5 seal. Null root (a
@@ -288,6 +312,21 @@ async function platformLaneClause(): Promise<string> {
   const { loadRootSpaceId } = await import('@/lib/spaces/store')
   const rootId = await loadRootSpaceId()
   return rootId ? `space_id.is.null,space_id.eq.${rootId}` : 'space_id.is.null'
+}
+
+/** The `or` for a find: the subject, a typed address, or a person whose name or email matches. The people
+ *  lookups only name ids; the list's own Space filter still decides what may be shown. */
+async function findClause(term: string, spaceId?: string | null): Promise<string> {
+  const contacts = db().from('contacts').select('id').or(`display_name.ilike.%${term}%,email.ilike.%${term}%`)
+  const [c, p] = await Promise.all([
+    (spaceId ? contacts.eq('space_id', spaceId) : contacts).limit(200),
+    db().from('profiles').select('id').ilike('display_name', `%${term}%`).limit(200),
+  ])
+  const ids = (r: { data: unknown }) => ((r.data as { id: string }[] | null) ?? []).map((x) => x.id)
+  const parts = [`subject.ilike.%${term}%`, `external_email.ilike.%${term}%`]
+  if (ids(c).length) parts.push(`contact_id.in.(${ids(c).join(',')})`)
+  if (ids(p).length) parts.push(`member_profile_id.in.(${ids(p).join(',')})`)
+  return parts.join(',')
 }
 
 /**
@@ -310,8 +349,14 @@ export async function listWorkspaceConversations(filter: ConversationListFilter)
     else if (filter.platformLaneOnly) q = q.or(await platformLaneClause())
     if (filter.status) q = q.eq('status', filter.status)
     if (filter.channel) q = q.eq('channel', filter.channel)
+    if (filter.source) q = q.eq('metadata->>relay_source', filter.source)
     if (filter.replied === true) q = q.not('last_inbound_at', 'is', null)
     else if (filter.replied === false) q = q.is('last_inbound_at', null)
+
+    const term = sanitizeOrTerm(filter.find ?? '')
+    if (term) q = q.or(await findClause(term, filter.spaceId))
+    // The id settles threads that share an instant, so none sits on two pages or on neither.
+    if (filter.offset) q = q.order('id', { ascending: false }).range(filter.offset, filter.offset + limit - 1)
 
     const { data, error } = await q
     const rows = (data as ConvRow[] | null) ?? []
@@ -324,7 +369,7 @@ export async function listWorkspaceConversations(filter: ConversationListFilter)
     const spaceIds = filter.spaceId ? [] : (rows.map((r) => r.space_id).filter(Boolean) as string[])
     const [profiles, contacts, snippets, spaceNames] = await Promise.all([
       loadProfileNames(profileIds),
-      loadContactIdentities(contactIds),
+      loadContactIdentities(contactIds, filter.spaceId),
       loadLatestSnippets(rows.map((r) => r.id)),
       loadSpaceNames(spaceIds),
     ])
@@ -369,6 +414,8 @@ interface ConvRow {
   assigned_to: string | null
   space_id: string | null
   support_ticket_id: string | null
+  scope_kind: string | null
+  scope_id: string | null
   context: Record<string, unknown> | null
   metadata: Record<string, unknown> | null
   last_activity_at: string
@@ -439,14 +486,17 @@ async function loadAssignmentRows(conversationId: string): Promise<AssignmentRow
  */
 export async function getWorkspaceThread(
   conversationId: string,
-  opts: { platformLaneOnly?: boolean } = {},
+  opts: { platformLaneOnly?: boolean; spaceId?: string } = {},
 ): Promise<ConversationThread | null> {
   const id = typeof conversationId === 'string' ? conversationId.trim() : ''
   if (!id) return null
   try {
-    const { data: conv } = await db().from('comms_conversations').select(CONV_COLS).eq('id', id).maybeSingle()
+    const query = db().from('comms_conversations').select(CONV_COLS).eq('id', id)
+    const { data: conv } = await (opts.spaceId ? query.eq('space_id', opts.spaceId) : query).maybeSingle()
     if (!conv) return null
     const row = conv as ConvRow
+    // Reject a foreign thread before reading its messages or hydrating any attachments.
+    if (opts.spaceId !== undefined && (!opts.spaceId || opts.spaceId !== row.space_id)) return null
     // F5 SEAL: a tenant Space's thread never opens for a caller without the web_role lens, even by id.
     if (opts.platformLaneOnly && row.space_id) {
       const { loadRootSpaceId } = await import('@/lib/spaces/store')
@@ -459,11 +509,13 @@ export async function getWorkspaceThread(
         .from('comms_messages')
         .select(MSG_COLS)
         .eq('conversation_id', id)
-        .order('created_at', { ascending: true })
-        .limit(500),
+        // The NEWEST 500, put back in reading order below. Oldest-first hid the question waiting for an
+        // answer once a thread grew past the cap.
+        .order('created_at', { ascending: false })
+        .limit(THREAD_MESSAGE_CAP),
       loadAssignmentRows(id),
     ])
-    const msgs = (msgData as MsgRow[] | null) ?? []
+    const msgs = [...((msgData as MsgRow[] | null) ?? [])].reverse()
 
     // HEAL-ON-LOAD (best-effort): recover the bodies of inbound emails that recorded WITHOUT one
     // (the degraded-hydration path, or the pre-fix "(no message body)" rows) by re-fetching from the
@@ -518,7 +570,7 @@ export async function getWorkspaceThread(
     const contactIds = [row.contact_id, ...msgs.map((m) => m.author_contact_id)].filter(Boolean) as string[]
     const [profiles, contacts, space, contextRefs] = await Promise.all([
       loadProfileNames(profileIds),
-      loadContactIdentities(contactIds),
+      loadContactIdentities(contactIds, row.space_id),
       loadSpaceIdentity(row.space_id),
       resolveContextRefs(row.context, row.metadata),
     ])
@@ -544,6 +596,7 @@ export async function getWorkspaceThread(
         quotedTrail: visible ? split.quoted : null,
         isInternal: !!m.is_internal,
         channel: m.channel,
+        ...(typeof m.metadata?.answer_source === 'string' ? { answerSource: m.metadata.answer_source } : {}),
         deliveryStatus: m.delivery_status,
         occurredAt: m.occurred_at ?? m.created_at,
         attachments: attachmentLinks.get(String(m.id)) ?? [],
@@ -570,8 +623,11 @@ export async function getWorkspaceThread(
       spaceSlug: space?.slug ?? null,
       supportTicketId: row.support_ticket_id,
       contextRefs,
+      campaignId: row.scope_kind === 'campaign' ? row.scope_id
+        : firstStringKey({ ...row.context, ...row.metadata }, ['campaign_id', 'campaignId']),
       lastActivityAt: row.last_activity_at,
       messages,
+      ...(msgs.length >= THREAD_MESSAGE_CAP ? { earlierHidden: true } : {}),
       assignments: mapAssignmentHistory(assignmentRows, profiles),
     }
   } catch {
@@ -604,6 +660,7 @@ function authorNameFor(
   contacts: Map<string, Identity>,
   counterpartName: string | null,
 ): string {
+  if (m.author_kind === 'contact' && m.metadata?.contact_deleted === true) return DELETED_CONTACT
   if (m.author_id && profiles.get(m.author_id)) return profiles.get(m.author_id)!
   if (m.author_contact_id && contacts.get(m.author_contact_id)?.name) return contacts.get(m.author_contact_id)!.name!
   if (m.author_kind === 'vera') return 'Vera'

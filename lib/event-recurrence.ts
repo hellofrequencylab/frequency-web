@@ -9,6 +9,8 @@
 
 import { createAdminClient } from '@/lib/supabase/admin'
 import { createHash } from 'crypto'
+import { detailsForDate } from '@/lib/events/series-details'
+import { editOn, fromEdit, readSeriesEdits, type SeriesEdit } from '@/lib/events/series-edits'
 import { expandRepeat, nextRepeatOccurrence, repeatFor } from '@/lib/events/repeat-rule'
 
 function sanitizeForLog(value: unknown): string {
@@ -84,6 +86,9 @@ const INHERITED_COLUMNS = [
   'capacity',
   'venmo_handle',
   'join_mode',
+  // Whether the host approves each person. Its default is "no", so a series that asks for approval
+  // was minting dates anybody could walk straight into (LIVE-4642).
+  'rsvp_requires_approval',
   // Taxonomy + presentation.
   'category',
   'energy_tag',
@@ -158,6 +163,9 @@ export function occurrenceRow(
     if (col === 'geog' && value !== null && typeof value !== 'string') continue
     row[col] = value
   }
+
+  // Two things in the details bag belong to one date only: see series-details.ts (LIVE-4642).
+  if (row.details !== undefined) row.details = detailsForDate(anchor, start.toISOString())
 
   row.starts_at = start.toISOString()
   row.ends_at = durationMs != null ? new Date(start.getTime() + durationMs).toISOString() : null
@@ -379,6 +387,39 @@ async function mintTiersForOccurrences(anchorId: string, occurrenceIds: string[]
   return rows.length
 }
 
+type SeriesDate = { id: string; starts_at: string | null; details: unknown }
+
+/**
+ * Write `origin`'s content onto `dates`. Every column but the details bag is the same on all of them,
+ * so it is one statement; the bag is written per distinct value, because the booking window moves with
+ * each date and a date keeps its own replay link (LIVE-4642). Returns the dates written.
+ */
+async function writeSeriesContent(origin: Anchor, dates: SeriesDate[], tag: string): Promise<number> {
+  if (!dates.length) return 0
+  const admin = createAdminClient()
+  const { details, ...shared } = propagationPatch(origin)
+  const { data, error } = await admin.from('events').update(shared as never).in('id', dates.map((d) => d.id)).select('id')
+  if (error) {
+    console.error(tag, logToken(origin.id), sanitizeForLog(error.message))
+    return 0
+  }
+  if (details !== undefined) {
+    const groups = new Map<string, { details: unknown; ids: string[] }>()
+    for (const d of dates) {
+      const next = detailsForDate(origin, d.starts_at ?? origin.starts_at, d.details)
+      const key = JSON.stringify(next)
+      const group = groups.get(key) ?? { details: next, ids: [] }
+      group.ids.push(d.id)
+      groups.set(key, group)
+    }
+    for (const g of groups.values()) {
+      const { error: bagErr } = await admin.from('events').update({ details: g.details } as never).in('id', g.ids)
+      if (bagErr) console.error(tag, 'details', logToken(origin.id), sanitizeForLog(bagErr.message))
+    }
+  }
+  return (data ?? []).length
+}
+
 /**
  * Push an anchor's current details onto its UPCOMING occurrences.
  *
@@ -408,10 +449,9 @@ export async function propagateAnchorEditsToOccurrences(anchorId: string): Promi
   const anchor = anchorRow as unknown as Anchor
   const { data, error } = await admin
     .from('events')
-    .update(propagationPatch(anchor) as never)
+    .select('id, starts_at, details')
     .eq('parent_event_id', anchorId)
     .gte('starts_at', new Date().toISOString())
-    .select('id')
   // supabase-js RESOLVES with { data, error } on a DB failure rather than throwing, so read it.
   if (error) {
     // Neither value reaches the log raw. `anchorId` comes from a form field and `error.message` can
@@ -430,7 +470,7 @@ export async function propagateAnchorEditsToOccurrences(anchorId: string): Promi
     )
     return 0
   }
-  return (data ?? []).length
+  return writeSeriesContent(anchor, (data ?? []) as SeriesDate[], '[propagateAnchorEditsToOccurrences]')
 }
 
 /** True when an anchor must NOT keep spawning occurrences: cancelled, or moderator-removed.
@@ -637,11 +677,24 @@ export async function generateOccurrencesForAnchor(anchorId: string): Promise<nu
 
   // ONE row shape, built by the pure occurrenceRow above, so an occurrence inherits the anchor's
   // audience, price, venue and tenancy instead of silently falling to the column defaults.
-  const rows = dates
-    .filter((d) => !existingDays.has(d.toISOString().slice(0, 10)))
-    .map((d) => occurrenceRow(anchor, d, durationMs))
+  const missingDates = dates.filter((d) => !existingDays.has(d.toISOString().slice(0, 10)))
+  if (!missingDates.length) return 0
 
-  if (!rows.length) return 0
+  // A date after a "this and all future dates" edit is made from that edit, not from the first date
+  // (LIVE-4816). When the edits cannot be read, no date is made on a guess: the next run makes them.
+  let edits: SeriesEdit[]
+  try {
+    edits = await readSeriesEdits(admin, anchor.id)
+  } catch (e) {
+    console.error('[generateOccurrencesForAnchor]', logToken(anchor.id), sanitizeForLog((e as Error).message))
+    return 0
+  }
+  const rows = missingDates.map((d) => {
+    const edit = editOn(edits, d.toISOString().slice(0, 10))
+    if (!edit) return occurrenceRow(anchor, d, durationMs)
+    const from = fromEdit(edit, d)
+    return occurrenceRow({ ...anchor, ...from.columns }, from.start, from.durationMs)
+  })
 
   // Upsert (ignore duplicates) on the unique slug so a single pre-existing row —
   // e.g. a concurrent cron run that already materialised this day — never aborts the
@@ -808,15 +861,25 @@ function occurrenceDayKey(iso: string): string {
   return new Date(iso).toISOString().slice(0, 10)
 }
 
+/** The day the rule minted this date for: the `-YYYY-MM-DD` its slug was given (`occurrenceRow`). */
+function mintedDayKey(slug: string | null | undefined): string | null {
+  return slug?.match(/-(\d{4}-\d{2}-\d{2})$/)?.[1] ?? null
+}
+
 /**
  * PURE. The FUTURE children whose day the rule no longer produces.
+ *
+ * A date answers for the day it was MINTED for as well as the day it now falls on (LIVE-4641). A host
+ * who moves one Thursday to Friday has not changed the rule, and judging that date by Friday alone
+ * read it as leftover: the nightly run deleted it and put Thursday back on the calendar. It still goes
+ * when the rule stops producing its Thursday.
  *
  * Kept separate from the IO so the arithmetic — which is the part that decides whether a row is
  * deleted — is testable without a database, and so a caller can see what it would retire before it
  * retires anything.
  */
 export function staleOccurrenceIds(
-  children: readonly { id: string; starts_at: string | null }[],
+  children: readonly { id: string; starts_at: string | null; slug?: string | null }[],
   expected: readonly Date[],
   now: Date,
 ): string[] {
@@ -824,7 +887,7 @@ export function staleOccurrenceIds(
   const cutoff = now.getTime()
   return children
     .filter((c) => c.starts_at != null && new Date(c.starts_at).getTime() >= cutoff)
-    .filter((c) => !keep.has(occurrenceDayKey(c.starts_at as string)))
+    .filter((c) => !keep.has(occurrenceDayKey(c.starts_at as string)) && !keep.has(mintedDayKey(c.slug) ?? ''))
     .map((c) => c.id)
 }
 
@@ -892,14 +955,14 @@ export async function retireStaleOccurrences(anchorId: string): Promise<RetireRe
 
   const { data: kids, error: kidsErr } = await admin
     .from('events')
-    .select('id, starts_at')
+    .select('id, starts_at, slug')
     .eq('parent_event_id', anchorId)
     .gte('starts_at', new Date().toISOString())
   if (kidsErr) {
     console.error('[retireStaleOccurrences]', logToken(anchorId), sanitizeForLog(kidsErr.message))
     return NOTHING
   }
-  const children = (kids ?? []) as { id: string; starts_at: string | null }[]
+  const children = (kids ?? []) as { id: string; starts_at: string | null; slug: string | null }[]
   if (!children.length) return NOTHING
 
   // Expand PAST the materialisation horizon when a child sits beyond it, so a date the old rule
@@ -998,15 +1061,16 @@ export async function propagateEditsForward(fromEventId: string): Promise<number
 
   const { data, error } = await admin
     .from('events')
-    .update(propagationPatch(origin) as never)
+    .select('id, starts_at, details')
     // The series is the anchor plus its children. `.or` is the only way to say "this row or its
     // children" in one statement, and the `.gt` below is what makes it FORWARD.
     .or(`id.eq.${anchorId},parent_event_id.eq.${anchorId}`)
     .gt('starts_at', origin.starts_at)
-    .select('id')
+    // And never into the past: editing a date that has been and gone leaves the ones since as they were.
+    .gte('starts_at', new Date().toISOString())
   if (error) {
     console.error('[propagateEditsForward]', logToken(fromEventId), sanitizeForLog(error.message))
     return 0
   }
-  return (data ?? []).length
+  return writeSeriesContent(origin, (data ?? []) as SeriesDate[], '[propagateEditsForward]')
 }

@@ -14,6 +14,8 @@ import { getActiveTemplates, templatesEnabled } from '@/lib/circles/templates-da
 import { RemixButton } from '@/components/circles/builder/remix-button'
 import { houseProgramByStarter } from '@/lib/programs/house-programs'
 
+export const metadata = { title: 'Starter Circles' }
+
 // The Starter Circles gallery (Stage 4, decision #8). Any signed-in member browses
 // the staff-authored blueprints, grouped by primary Pillar; each card shows the
 // name, the Card (the hook), and the Pillar, with a "Remix" button that creates a

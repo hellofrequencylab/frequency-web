@@ -42,7 +42,7 @@ export function OutreachForm({ scope }: { scope: string }) {
         className="resize-none bg-surface-elevated px-4 py-3"
       />
       <div className="mt-3 flex items-center justify-between gap-3">
-        <p className="text-meta text-subtle">Sends through the same email + push spine as Dispatch.</p>
+        <p className="text-meta text-subtle">Goes out by email and as a notification.</p>
         <button
           type="button"
           onClick={submit}

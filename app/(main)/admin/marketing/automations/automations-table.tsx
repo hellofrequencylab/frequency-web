@@ -1,10 +1,12 @@
 'use client'
 
+import { askConfirm } from '@/lib/ui/ask'
 import { useState, useTransition } from 'react'
 import { Pencil, Trash2 } from 'lucide-react'
 import { DataTable, type ColumnDef } from '@/components/admin/data-table'
 import { Button } from '@/components/ui/button'
 import type { AutomationActionType, AutomationRule } from '@/lib/automations'
+import { triggerLabel } from '@/lib/automation-labels'
 import { toggleRule, deleteRule } from './actions'
 import { RuleForm, type EditableRule } from './rule-form'
 
@@ -47,8 +49,8 @@ function DeleteCell({ rule }: { rule: AutomationRule }) {
       <button
         type="button"
         disabled={pending}
-        onClick={() => {
-          if (!confirm(`Delete the automation "${rule.name}"? This cannot be undone.`)) return
+        onClick={async () => {
+          if (!(await askConfirm(`Delete the automation "${rule.name}"? This cannot be undone.`))) return
           setError(null)
           start(async () => {
             const res = await deleteRule(rule.id)
@@ -114,7 +116,7 @@ export function AutomationsTable({
       header: 'Trigger',
       render: (r) => (
         <span className="text-muted">
-          on <code className="rounded bg-surface-elevated px-1 py-0.5 text-meta text-text">{r.triggerEvent}</code>
+          {triggerLabel(r.triggerEvent)}
           {r.conditions.length > 0 && (
             <>
               {' '}· {r.conditions.length} condition{r.conditions.length === 1 ? '' : 's'}

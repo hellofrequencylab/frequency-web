@@ -1,5 +1,7 @@
 import { createAdminClient } from '@/lib/supabase/admin'
 import { log } from '@/lib/log'
+import { readEveryRow } from '@/lib/audience/read-every-row'
+import { isEventPast } from '@/lib/time/zone'
 import {
   LOCAL_DELETE_PLAN,
   UNKNOWN_DELETE_PLAN,
@@ -111,5 +113,69 @@ export async function loadEventDeletePlan(eventId: string): Promise<EventDeleteP
       message: err instanceof Error ? err.message : String(err),
     })
     return UNKNOWN_DELETE_PLAN
+  }
+}
+
+/** A checkout holds its seat, and can still be paid, for 30 minutes (reserve_ticket_atomic). */
+const CHECKOUT_OPEN_MS = 30 * 60_000
+
+/**
+ * How many tickets on these events a delete would strand: paid ones that have not been refunded, and ones
+ * somebody is paying for right now. The rows cascade off `events(id)`, so once they are gone nothing can
+ * refund them. A comp carries no money (amount 0) and is not counted, because Cancel could never clear it.
+ * NULL means the count could not be read, and a caller about to delete must refuse on it.
+ */
+export async function countTicketsHoldingMoney(eventIds: readonly string[]): Promise<number | null> {
+  try {
+    const admin = createAdminClient()
+    const openSince = new Date(Date.now() - CHECKOUT_OPEN_MS).toISOString()
+    let total = 0
+    for (let i = 0; i < eventIds.length; i += 200) {
+      const { count, error } = await admin
+        .from('event_tickets')
+        .select('id', { count: 'exact', head: true })
+        .in('event_id', eventIds.slice(i, i + 200))
+        .gt('amount_cents', 0)
+        .or(`status.eq.succeeded,and(status.eq.pending,payment_processing_at.not.is.null),and(status.eq.pending,created_at.gt.${openSince})`)
+      if (error || count === null) {
+        log.warn('event_delete_ticket_count_failed', { message: error?.message ?? 'no count' })
+        return null
+      }
+      total += count
+    }
+    return total
+  } catch (err) {
+    log.warn('event_delete_ticket_count_threw', { message: err instanceof Error ? err.message : String(err) })
+    return null
+  }
+}
+
+/** The same count for one Space's events: every date still to come, and any cancelled date whose refunds have
+ *  not all gone through. NULL when any part could not be read. */
+export async function countSpaceTicketsHoldingMoney(spaceId: string): Promise<number | null> {
+  try {
+    const rows = await readEveryRow('events of this Space', () =>
+      createAdminClient().from('events').select('id, starts_at, ends_at, time_zone, is_cancelled').eq('space_id', spaceId),
+    )
+    const live = rows.filter(
+      (r) => r.is_cancelled === true || !isEventPast(r.starts_at as string | null, r.ends_at as string | null, r.time_zone as string | null),
+    )
+    return await countTicketsHoldingMoney(live.map((r) => String(r.id)))
+  } catch (err) {
+    log.warn('space_delete_event_read_failed', { spaceId, message: err instanceof Error ? err.message : String(err) })
+    return null
+  }
+}
+
+/** The same count for exactly the rows one event delete takes: the event and every date that hangs off it. */
+export async function countEventTicketsHoldingMoney(eventId: string): Promise<number | null> {
+  try {
+    const dates = await readEveryRow('dates of this event', () =>
+      createAdminClient().from('events').select('id').eq('parent_event_id', eventId),
+    )
+    return await countTicketsHoldingMoney([eventId, ...dates.map((r) => String(r.id))])
+  } catch (err) {
+    log.warn('event_delete_date_read_failed', { eventId, message: err instanceof Error ? err.message : String(err) })
+    return null
   }
 }

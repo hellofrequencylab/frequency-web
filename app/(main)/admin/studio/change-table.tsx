@@ -1,5 +1,6 @@
 'use client'
 
+import { LocalTime } from '@/components/ui/local-time'
 import { DataTable, type ColumnDef } from '@/components/admin/data-table'
 import { StatusChip, type StatusTone } from '@/components/admin/status'
 import { RevertButton } from './recommendation-card'
@@ -32,7 +33,7 @@ export function StudioChangeTable({ rows }: { rows: ChangeRowData[] }) {
       header: 'Who & when',
       render: (r) => (
         <span className="text-muted">
-          {r.actor} · {new Date(r.createdAt).toLocaleString()}
+          {r.actor} · <LocalTime iso={r.createdAt} />
           {r.detail ? ` · ${r.detail}` : ''}
         </span>
       ),

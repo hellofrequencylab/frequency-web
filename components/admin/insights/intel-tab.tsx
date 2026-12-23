@@ -7,6 +7,7 @@ import { DataTable, type ColumnDef } from '@/components/admin/data-table'
 import { TableSkeleton } from '@/components/admin/table-skeleton'
 import { FreshnessNote } from '@/components/admin/freshness-note'
 import { EmptyState } from '@/components/ui/empty-state'
+import { NotRead } from './not-read'
 import { getMarketingIntel } from '@/lib/analytics/marketing-intel'
 import type { InterestDemand, GeoRow, GrowthWeek, ContentRow, LeaderRow } from '@/lib/analytics/marketing-intel'
 import { getAcquisitionRollup } from '@/lib/attribution/rollup'
@@ -36,7 +37,9 @@ export function IntelTab() {
 }
 
 async function IntelContent() {
-  const [intel, acq] = await Promise.all([getMarketingIntel(90, 30), getAcquisitionRollup()])
+  const read = await Promise.all([getMarketingIntel(90, 30), getAcquisitionRollup()]).catch(() => null)
+  if (!read) return <NotRead what="Growth, interest and sources" />
+  const [intel, acq] = read
 
   const totals = intel.growth.reduce(
     (a, w) => ({

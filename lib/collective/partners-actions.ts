@@ -5,6 +5,7 @@ import { getSpaceById } from '@/lib/spaces/store'
 import { spaceFunctionAccess } from '@/lib/spaces/functions'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { fail, ok, type ActionResult } from '@/lib/action-result'
+import { schedulePartnerAnswerNotice, schedulePartnerInviteNotice } from './notices'
 import { canBePartner, canRespondToPartnerInvite, isPartnerHub, LIVE_PARTNER_STATUSES, partnerHandle, partnerInviteRefusal, type PartnershipRow } from './partners'
 import { PARTNER_COLS, PARTNER_SPACE_COLS, partnershipRows, partnerSpacesById, type PartnerSpaceRow } from './partners-live-store'
 
@@ -32,6 +33,7 @@ export async function invitePartnerSpace(hubId: string, partnerInput: string): P
   if (refusal) return fail(refusal)
   const { error: insertError } = await admin.from('collective_partners').insert({ hub_space_id: hubId, partner_space_id: (partner as unknown as PartnerSpaceRow).id, invited_by: caller.id, status: 'pending' })
   if (insertError) return fail('This invite could not be sent. It may already be pending.')
+  schedulePartnerInviteNotice({ hubId, partnerId: (partner as unknown as PartnerSpaceRow).id, actorId: caller.id })
   revalidatePath('/spaces', 'layout')
   return ok()
 }
@@ -52,11 +54,12 @@ export async function respondPartnerInvite(id: string, next: 'accepted' | 'decli
     let spaces: Map<string, PartnerSpaceRow>
     try { spaces = await partnerSpacesById([row.hub_space_id, row.partner_space_id]) } catch { return fail('This invite could not be checked. Try again.') }
     const hub = spaces.get(row.hub_space_id), partner = spaces.get(row.partner_space_id)
-    if (!isPartnerHub(hub) || !canBePartner(partner) || hub!.owner_profile_id !== row.invited_by || hub!.owner_profile_id === partner!.owner_profile_id) return fail('This invite is no longer available.')
+    if (!isPartnerHub(hub) || !canBePartner(partner) || hub!.owner_profile_id !== row.invited_by || partner!.owner_profile_id !== caller.id || hub!.owner_profile_id === partner!.owner_profile_id) return fail('This invite is no longer available.')
   }
   const { data: updated, error: updateError } = await admin.from('collective_partners')
     .update({ status: next, responded_by: caller.id, responded_at: new Date().toISOString() }).eq('id', id).eq('status', row.status).select('id')
   if (updateError || !updated?.length) return fail('This invite has already changed.')
+  schedulePartnerAnswerNotice({ hubId: row.hub_space_id, partnerId: row.partner_space_id, actorId: caller.id, side, answer: next, was: row.status })
   revalidatePath('/spaces', 'layout')
   return ok()
 }

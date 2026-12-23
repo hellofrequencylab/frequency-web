@@ -1,0 +1,24 @@
+{
+    "id": "LIVE-4730",
+    "title": "A seller could only refund a whole order",
+    "lane": "live",
+    "priority": "P2",
+    "size": "S",
+    "status": "done",
+    "source": {
+        "file": "app/(main)/spaces/[slug]/settings/shop/refund-sale-button.tsx",
+        "ref": "App walk-through on a full local database, 2026-12-22."
+    },
+    "detail": "The refund path already records, retries and reverses a part refund, but the Orders tab only offered the full amount. A seller can now type an amount. A booking behind the order stands, and a stale page cannot send a second refund.",
+    "verify": {
+        "kind": "grep-present",
+        "pattern": "remainingCents",
+        "paths": [
+            "app/(main)/spaces/[slug]/settings/shop/refund-sale-button.tsx"
+        ],
+        "evidence": "Preview, Dec 22: Refund on a paid shop order offered only the full 34 dollars.",
+        "checked": "2026-12-22"
+    },
+    "closed": "2026-12-22",
+    "wave": "W7"
+}

@@ -10,6 +10,7 @@ import { ArrowLeft, Check, Eye, Send, Loader2, Plus, X, CalendarPlus } from 'luc
 // lib/pillars/slugs.ts is the dependency-free half it re-exports (LIVE-009).
 import type { PillarSlug } from '@/lib/pillars/slugs'
 import { PILLAR_SLUGS } from '@/lib/pillars/slugs'
+import { circleCapCeiling } from '@/lib/circles/caps'
 import type { CircleDraft, CircleDraftPatch } from '@/lib/circles/draft'
 import type { CircleComposeSection } from '@/lib/ai/circle-compose'
 import {
@@ -142,8 +143,9 @@ export function CircleBuilder({ draft }: { draft: CircleDraft }) {
           </p>
           <h1 className="text-page-title font-bold text-text">{name || 'Your circle'}</h1>
           <p className="mt-1 text-body-sm leading-relaxed text-muted">
-            A private draft only you can see. Edit every field, then publish it as a live Circle. Every change saves
-            as you go.
+            {published
+              ? 'Your Circle is live. Every change saves as you go, and members see it.'
+              : 'A private draft only you can see. Edit every field, then publish it as a live Circle. Every change saves as you go.'}
           </p>
           <div className="mt-4">{actions}</div>
         </header>
@@ -188,6 +190,8 @@ export function CircleBuilder({ draft }: { draft: CircleDraft }) {
                       aria-pressed={type === t}
                       onClick={() => {
                         setType(t)
+                        // The save lowers a cap the new kind cannot hold, so the field shows the same number.
+                        setMemberCap((cap) => String(Math.min(circleCapCeiling(t), Number(cap) || draft.memberCap)))
                         saveIfChanged('type', t, draft.type)
                       }}
                       className={choiceTileClasses(
@@ -206,11 +210,11 @@ export function CircleBuilder({ draft }: { draft: CircleDraft }) {
                 <Input
                   type="number"
                   min={2}
-                  max={50}
+                  max={circleCapCeiling(type)}
                   value={memberCap}
                   onChange={(e) => setMemberCap(e.target.value)}
                   onBlur={() => {
-                    const n = Math.min(50, Math.max(2, Number(memberCap) || draft.memberCap))
+                    const n = Math.min(circleCapCeiling(type), Math.max(2, Number(memberCap) || draft.memberCap))
                     setMemberCap(String(n))
                     saveIfChanged('memberCap', n, draft.memberCap)
                   }}

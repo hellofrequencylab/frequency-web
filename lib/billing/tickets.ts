@@ -53,6 +53,8 @@
 // they sold something, with a bell and an email, beside the buyer's receipts. Until it landed there
 // was no ticket-sold notification of any kind anywhere in the product.
 
+import { boundRpc } from '@/lib/supabase/bound-rpc'
+import { DISPUTED_REFUND } from '@/lib/commerce/orders-view'
 import { escapeLike } from '@/lib/search-sanitize'
 import { recordVerifiedLeadCapture } from '@/lib/analytics/leads'
 import { beginPassCheckout, storePassPurchase } from '@/lib/hunts/pass-checkout'
@@ -76,10 +78,10 @@ import { TICKETS_NOT_READY } from '@/lib/events/ticket-eligibility'
 import { effectiveOrderSource } from '@/lib/pricing/network-world'
 import { loadRootSpaceId } from '@/lib/spaces/store'
 import { createAdminClient } from '@/lib/supabase/admin'
-import { boundRpc } from '@/lib/supabase/bound-rpc'
 import { recordFinancialTransaction } from '@/lib/finance/record'
 import { resolveHostingSpaceId, resolveHostingSpaceIdFromRow } from '@/lib/events/host-space'
 import { feeBearingSpaceId } from '@/lib/events/belonging'
+import { grantsSpaceBenefit } from '@/lib/spaces/membership-benefit-status'
 import { holdsSharedMembership } from '@/lib/collective/shared-membership'
 import { planTicketSplit, splitMetadata } from '@/lib/events/revenue-splits'
 import { withCardFeeShares } from '@/lib/commerce/funds-flow'
@@ -93,7 +95,8 @@ import { sendMemberTicketReceipt } from '@/lib/events/member-ticket-email'
 import { notifyTicketSaleHost } from './ticket-sale-notify'
 import { notifyTicketRefund } from './ticket-refund-notify'
 import { profileAccountEmail } from '@/lib/profiles/account-email'
-import { payableCents, type MemberBenefit, type AppliedBenefit } from '@/lib/spaces/benefits'
+import { payableCents, periodKeyFor, type MemberBenefit, type AppliedBenefit } from '@/lib/spaces/benefits'
+import { holdUseForSession, releaseUseForSession, type BenefitUse } from '@/lib/spaces/benefit-uses'
 import { ticketSalesWindowError } from '@/lib/events/sales-window'
 import { eventInstant, resolveZone } from '@/lib/time/zone'
 import { checkoutGaMetadata } from '@/lib/analytics/ga-client-id'
@@ -231,6 +234,9 @@ interface TicketResult {
    *  tier id for a guest (LIVE-318, 20270345004000). The result is the same shape for both; the
    *  identity the caller holds decides which recorder it uses. */
   free?: boolean
+  /** Set with `free` when a member benefit with a use limit covered the whole ticket. Nothing is counted
+   *  yet: the caller that writes the place holds the use first (`holdUseForClaim`). */
+  benefitUse?: BenefitUse
   /** Set with `error` when the seller's plan cannot take payments (LIVE-753). The buyer is shown
    *  the neutral `error`; a host surface turns this into the upgrade moment (LIVE-758). */
   refusal?: PaymentsRefusal
@@ -288,11 +294,13 @@ const TICKET_TYPE_COLS =
  *  membership tier requires THAT tier; otherwise any active membership qualifies. */
 export function spaceMembershipGateError(
   tier: Pick<TicketTypeRow, 'space_members_only' | 'space_tier_id'>,
-  membership: { tier_id: string } | null,
+  membership: { tier_id: string; status?: string | null } | null,
   spaceName: string,
 ): string | null {
   if (!tier.space_members_only && !tier.space_tier_id) return null
-  if (!membership) return `This ticket is for ${spaceName} members. Join their membership first.`
+  if (!membership || ('status' in membership && !grantsSpaceBenefit(membership.status))) {
+    return `This ticket is for ${spaceName} members. Join their membership first.`
+  }
   if (tier.space_tier_id && membership.tier_id !== tier.space_tier_id) {
     return `This ticket is for a different ${spaceName} membership tier.`
   }
@@ -794,7 +802,19 @@ export async function createTicketCheckout(opts: {
   // Inventory nuance, inherited from that path and unchanged here: the claim is recorded as an RSVP
   // and does NOT bump the tier's `sold`, so event capacity governs a fully-covered claim rather than
   // the tier's own `quantity`. The sold-out check above still refuses a sold-out tier.
-  if (unitCents <= 0) return { free: true }
+  // A CAPPED benefit is counted: the caller that records the claim holds the use first. One purchase is one
+  // use, whatever the quantity.
+  const cappedBenefit = benefit ? benefits.find((b) => b.id === benefit.benefitId && b.maxUses != null) : undefined
+  const benefitUse: BenefitUse | null =
+    cappedBenefit && buyerProfileId
+      ? {
+          benefitId: cappedBenefit.id as string,
+          memberProfileId: buyerProfileId,
+          periodKey: periodKeyFor(cappedBenefit.period, benefitNow),
+          amountCents: ticketTotalCents(unitCents, qty),
+        }
+      : null
+  if (unitCents <= 0) return benefitUse ? { free: true, benefitUse } : { free: true }
 
   // ── MAY THIS EVENT SELL AT ALL? (ADR-1709, LIVE-753, superseding ADR-914) ────────────────
   // TWO conditions. First the PAYMENTS GATE: only a Space on Business or above takes money
@@ -931,10 +951,9 @@ export async function createTicketCheckout(opts: {
   // them ("Temple Member, 15% off"), never the internal kind, so a lower number on the Stripe page is
   // explained where they are looking rather than discovered on a receipt.
   const benefitLabel = benefit ? ` (${benefit.label})` : ''
-  // The stamp the success paths redeem against. A redemption is NOT recorded here on purpose: this
-  // is a pending session a buyer can abandon, and burning a once-a-month guest pass on a checkout
-  // nobody completed spends the benefit without selling the ticket. The id travels on the session so
-  // the completion path can record it against a payment that actually happened.
+  // Which benefit priced this sale, for anyone reading the charge at Stripe. The COUNT does not ride on it:
+  // a capped benefit is only HELD below, and the ticket turns that hold into a use when it settles, or
+  // gives it back when the checkout is abandoned or the ticket is refunded (migration 20270404060000).
   const benefitMeta: Record<string, string> = benefit
     ? {
         benefit_id: benefit.benefitId,
@@ -1131,6 +1150,17 @@ export async function createTicketCheckout(opts: {
     'tickets',
   )
 
+  // THE LIMIT, HELD BEFORE THE LINK IS HANDED OUT. Two checkouts opened together both read "one use left";
+  // only one can hold it. The other is refused and its session expired, never charged a price it was not shown.
+  if (benefitUse) {
+    const held = await holdUseForSession(benefitUse, session.id, closeCheckoutSession)
+    if (!held.ok) {
+      await closeCheckoutSession(session.id)
+      if (splitOrderId) await markSplitOrder(splitOrderId, { status: 'failed' })
+      return { error: held.error }
+    }
+  }
+
   // Reserve capacity + record the pending row ATOMICALLY (reserve_ticket_atomic, migration
   // 20260930000000). The old pre-check + separate insert oversold: concurrent buyers all passed
   // `quantity - sold` before any payment settled. The RPC re-checks committed capacity
@@ -1171,6 +1201,7 @@ export async function createTicketCheckout(opts: {
     } catch {
       // best-effort — an unexpired session simply lapses on its own; we still refuse the URL
     }
+    if (benefitUse) await releaseUseForSession(session.id)
     if (splitOrderId) await markSplitOrder(splitOrderId, { status: 'failed' })
     return {
       error: reservation?.reason === 'sold_out'
@@ -1189,6 +1220,7 @@ export async function createTicketCheckout(opts: {
     } catch {
       // best-effort, the same as the reservation refusal above
     }
+    if (benefitUse) await releaseUseForSession(session.id)
     if (splitOrderId) await markSplitOrder(splitOrderId, { status: 'failed' })
     return { error: 'Could not start checkout. Please try again.' }
   }
@@ -1250,6 +1282,22 @@ export async function createTicketCheckout(opts: {
   // lands the buyer on Stripe's page instead of a dead end. The compiler cannot help here
   // (`stripe` ships no types; `Stripe.*` is `any`), so this branch is the check.
   return resolveCheckoutSession(session, ui, 'tickets')
+}
+
+/** Close a checkout so it can never be paid. True only when Stripe says it is expired: a session that was
+ *  completed, or that cannot be read, answers false. */
+async function closeCheckoutSession(sessionId: string): Promise<boolean> {
+  if (!stripe) return false
+  try {
+    await stripe.checkout.sessions.expire(sessionId)
+    return true
+  } catch {
+    try {
+      return (await stripe.checkout.sessions.retrieve(sessionId)).status === 'expired'
+    } catch {
+      return false
+    }
+  }
 }
 
 /**
@@ -2024,6 +2072,7 @@ interface TicketForRefundRow {
   id: string
   event_id: string
   status: string
+  disputed_at?: string | null
   stripe_payment_intent_id: string | null
   amount_cents: number
 }
@@ -2043,7 +2092,7 @@ export async function refundTicket(ticketId: string, eventId: string): Promise<R
 
   const { data } = await db()
     .from('event_tickets')
-    .select('id, event_id, status, stripe_payment_intent_id, amount_cents')
+    .select('id, event_id, status, disputed_at, stripe_payment_intent_id, amount_cents')
     .eq('id', ticketId)
     // Bind the ticket to the event the caller is authorized for — without this a host could
     // refund any ticket on any event by passing their own eventId past the gate (ADR-274).
@@ -2053,6 +2102,7 @@ export async function refundTicket(ticketId: string, eventId: string): Promise<R
   if (!ticket) return { error: 'Ticket not found.' }
   if (ticket.status === 'refunded') return { ok: true } // already refunded — idempotent
   if (ticket.status !== 'succeeded') return { error: 'Only a completed purchase can be refunded.' }
+  if (ticket.disputed_at) return { error: DISPUTED_REFUND }
   if (!ticket.stripe_payment_intent_id) return { error: 'This ticket has no charge to refund.' }
 
   try {
@@ -2155,7 +2205,7 @@ async function settleSplitTicketOrder(orderId: string, session: Stripe.Checkout.
  *  Driven by the `charge.refunded` webhook and the inline reconcile in refundTicket.
  *  Keyed by the PaymentIntent id so it works from either source. Only flips a row
  *  that is currently `succeeded`, so a redelivered event decrements `sold` once. */
-export async function recordTicketRefund(paymentIntentId: string | null): Promise<void> {
+export async function recordTicketRefund(paymentIntentId: string | null, { notify = true }: { notify?: boolean } = {}): Promise<void> {
   if (!paymentIntentId) return
   // succeeded → refunded and the seat goes back to the tier in ONE statement (LIVE-161), so a
   // refunded ticket can never leave `sold` overstated because the second request never ran.
@@ -2176,9 +2226,22 @@ export async function recordTicketRefund(paymentIntentId: string | null): Promis
       idempotencyKey: `ticket-refund:${row.id}`,
     }).catch(() => {})
     // Tell the buyer and the payee (LIVE-2551). Once per flipped row, so a redelivery tells nobody
-    // twice; it never throws.
-    await notifyTicketRefund(row.id)
+    // twice; it never throws. A lost chargeback stays quiet: the bank paid the buyer, not the seller.
+    if (notify) await notifyTicketRefund(row.id)
   }
+}
+
+/** Record where one chargeback stands and hold or release the ticket or gift it is about. Any order, any
+ *  number of times (record_sale_dispute, migration 20270404030100). Throws so the webhook is redelivered. */
+export async function writeSaleDispute(d: { disputeId: string; paymentIntentId: string; outcome: 'open' | 'won' | 'lost'; amountCents: number }): Promise<string> {
+  const { data, error } = await db().rpc('record_sale_dispute', {
+    _dispute_id: d.disputeId,
+    _payment_intent_id: d.paymentIntentId,
+    _outcome: d.outcome,
+    _amount_cents: d.amountCents,
+  })
+  if (error || typeof data !== 'string') throw new Error(`record_sale_dispute failed (dispute=${d.disputeId}): ${error?.message ?? 'no answer'}`)
+  return data
 }
 
 /** Resolve the refund's PaymentIntent id from a `charge.refunded` event's Charge.

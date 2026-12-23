@@ -1,6 +1,7 @@
 'use client'
 
-import { useState, useTransition, type FormEvent } from 'react'
+import { askConfirm } from '@/lib/ui/ask'
+import { useRef, useState, useTransition, type FormEvent } from 'react'
 import Link from 'next/link'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -9,7 +10,7 @@ import { Input, labelClasses } from '@/components/ui/field'
 import { Select } from '@/components/ui/select'
 import type { SuiteTeamMember } from '@/components/calendar-suite/suite-types'
 import { isError } from '@/lib/action-result'
-import { formatMoney } from '@/lib/crm/pipeline-core'
+import { DEAL_VALUE_TOO_BIG, formatMoney, MAX_DEAL_VALUE } from '@/lib/crm/pipeline-core'
 import { dealTodoLine, type ProjectDeal } from '@/lib/crm/project-deals'
 import { shortDateLabel } from '@/lib/calendar/short-date'
 import { deleteSpaceDeal, updateSpaceDeal, toggleSpaceDealTask } from '../../crm/deal-actions'
@@ -75,6 +76,11 @@ function DealForm({
   onStartProject?: () => void
 }) {
   const [stageId, setStageId] = useState(deal.stageId ?? stages[0]?.id ?? '')
+  // The stage this person last saw or set. The server moves the deal only if it is still there, and a
+  // refresh behind the drawer never turns a teammate's move into one of ours.
+  const seenStage = useRef(deal.stageId)
+  // The version our own move replaced, so the save after it is not mistaken for a teammate's edit.
+  const movedFrom = useRef<string | null>(null)
   const [ownerId, setOwnerId] = useState(deal.ownerId ?? '')
   const [value, setValue] = useState(String(deal.value ?? 0))
   const [closeDate, setCloseDate] = useState(deal.expectedCloseDate ?? '')
@@ -97,17 +103,24 @@ function DealForm({
       setError('Value needs to be a number, 0 or more.')
       return
     }
+    if (amount > MAX_DEAL_VALUE) {
+      setError(DEAL_VALUE_TOO_BIG)
+      return
+    }
     setError(null)
     setNotice(null)
     start(async () => {
-      if (stageId && stageId !== deal.stageId) {
-        const moved = await moveSpaceDeal(slug, deal.id, stageId)
+      if (stageId && stageId !== seenStage.current) {
+        const moved = await moveSpaceDeal(slug, deal.id, stageId, seenStage.current)
         if (isError(moved)) {
           setError(moved.error)
           return
         }
+        seenStage.current = stageId
+        movedFrom.current = deal.updatedAt ?? null
       }
       const res = await updateSpaceDeal(slug, deal.id, {
+        expectedUpdatedAt: movedFrom.current === deal.updatedAt ? undefined : deal.updatedAt,
         value: amount,
         ownerId: ownerId || null,
         expectedCloseDate: closeDate || null,
@@ -123,8 +136,8 @@ function DealForm({
 
   // A deal that should not be on the board at all goes for good (owner 2026-12-01: "just delete a
   // mutafucka and make it go away forever").
-  const remove = () => {
-    if (!window.confirm('Delete this deal forever? Its notes and timeline go with it. This cannot be undone.')) return
+  const remove = async () => {
+    if (!(await askConfirm('Delete this deal forever? Its notes and timeline go with it. This cannot be undone.'))) return
     setError(null)
     setNotice(null)
     start(async () => {

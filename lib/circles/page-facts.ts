@@ -5,6 +5,7 @@ import { isoDaysAgo } from '@/lib/utils'
 import { circleChannelIds } from './channels'
 import { circleEventScopeFilter, type CircleUpcomingEvent } from '@/lib/events/circle-upcoming'
 import { meetupParts } from './meetup-when'
+import { answerFromRow, type EventAnswer } from '@/lib/events/event-answer'
 import { goingCountsByEvent } from '@/lib/events/going-counts'
 import { seriesUpcomingFloor } from '@/lib/events/series'
 import { HOME_TZ, dayInZone } from '@/lib/time/zone'
@@ -100,7 +101,11 @@ export interface MeetupPick {
   /** Up to three going people, the viewer excluded. Empty for a visitor: names are for the roster. */
   faces: MeetupFace[]
   /** The viewer's own answer, or null. */
-  mine: 'going' | 'not_going' | null
+  mine: EventAnswer | null
+  /** No seat left: a yes joins the waitlist. */
+  full: boolean
+  /** The host says yes to each guest: a yes is a request. */
+  asks: boolean
 }
 
 /** How many dates the picker offers. */
@@ -138,13 +143,13 @@ export async function loadMeetupPicks(
             .not('profile_id', 'is', null)
             .limit(400)
         : Promise.resolve({ data: [] as unknown[] }),
-      admin.from('events').select('id, description').in('id', ids),
+      admin.from('events').select('id, description, capacity, rsvp_requires_approval').in('id', ids),
     ])
     const going = (rsvpRes.data ?? []) as { event_id: string; profile_id: string }[]
     const mineRes = viewerId
-      ? await admin.from('event_rsvps').select('event_id, status').in('event_id', ids).eq('profile_id', viewerId)
+      ? await admin.from('event_rsvps').select('event_id, status, approval_status').in('event_id', ids).eq('profile_id', viewerId)
       : { data: [] as unknown[] }
-    const mine = new Map(((mineRes.data ?? []) as { event_id: string; status: string }[]).map((r) => [r.event_id, r.status]))
+    const mine = new Map(((mineRes.data ?? []) as { event_id: string; status: string; approval_status: string | null }[]).map((r) => [r.event_id, answerFromRow(r)]))
     const others = going.filter((g) => g.profile_id !== viewerId)
     const faceProfileIds = showFaces ? [...new Set(others.map((g) => g.profile_id))].slice(0, 60) : []
     const profileRes = faceProfileIds.length
@@ -153,7 +158,9 @@ export async function loadMeetupPicks(
     const profiles = new Map(
       ((profileRes.data ?? []) as { id: string; display_name: string; avatar_url: string | null }[]).map((p) => [p.id, p]),
     )
-    const desc = new Map(((descRes.data ?? []) as { id: string; description: string | null }[]).map((d) => [d.id, d.description]))
+    const facts = new Map(
+      ((descRes.data ?? []) as { id: string; description: string | null; capacity: number | null; rsvp_requires_approval: boolean | null }[]).map((d) => [d.id, d]),
+    )
     return picked.map((e) => {
       const faces: MeetupFace[] = showFaces
         ? others
@@ -164,7 +171,8 @@ export async function loadMeetupPicks(
             })
             .slice(0, 3)
         : []
-      const status = mine.get(e.id)
+      const fact = facts.get(e.id)
+      const going = counts[e.id] ?? 0
       return {
         id: e.id,
         slug: e.slug,
@@ -172,17 +180,19 @@ export async function loadMeetupPicks(
         startsAt: e.starts_at,
         ...meetupParts(e.starts_at, now),
         location: e.location,
-        note: firstLine(desc.get(e.id) ?? null),
-        going: counts[e.id] ?? 0,
+        note: firstLine(fact?.description ?? null),
+        going,
         faces,
-        mine: status === 'going' ? 'going' : status === 'not_going' ? 'not_going' : null,
+        mine: mine.get(e.id) ?? null,
+        full: fact?.capacity != null && going >= fact.capacity,
+        asks: fact?.rsvp_requires_approval === true,
       }
     })
   } catch (e) {
     console.error('[circle-meetups] read failed; the panel lists dates without answers:', e instanceof Error ? e.message : e)
     return picked.map((e) => ({
       id: e.id, slug: e.slug, title: e.title, startsAt: e.starts_at, ...meetupParts(e.starts_at, now), location: e.location,
-      note: null, going: 0, faces: [], mine: null,
+      note: null, going: 0, faces: [], mine: null, full: false, asks: false,
     }))
   }
 }

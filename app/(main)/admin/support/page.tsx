@@ -17,6 +17,8 @@ import {
   type TicketType,
 } from '@/lib/support/types'
 
+export const metadata = { title: 'Support conversations · Admin' }
+
 export const dynamic = 'force-dynamic'
 
 const STATUS_KEYS = ['open_all', 'all', ...Object.keys(STATUS_LABELS)] as const

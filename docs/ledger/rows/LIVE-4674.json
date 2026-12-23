@@ -1,0 +1,24 @@
+{
+  "id": "LIVE-4674",
+  "title": "A lost chargeback on a ticket or a gift comes out of the seller's share",
+  "lane": "live",
+  "priority": "P1",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "lib/commerce/dispute-reversal.ts",
+    "ref": "Coordinator judgement 2026-12-22 under Daniel's ruling \"Lost chargeback - best practice\", ADR-2038."
+  },
+  "detail": "A ticket and a gift are paid to the seller in one transfer, so when the buyer's bank won, Frequency carried the whole sale. The seller now gives back what they were paid for the disputed amount, our fee on it is returned, and we keep Stripe's dispute fee. It uses the ledger, the claim and the retries built for orders. Paid bookings are orders and already followed the rule. A ticket shared between Collaborator Spaces keeps its own per-seller reversal.",
+  "verify": {
+    "kind": "grep-present",
+    "pattern": "await takeBackLostSale",
+    "paths": [
+      "lib/billing/sale-disputes.ts"
+    ],
+    "evidence": "Absent before. lib/commerce/dispute-reversal.test.ts covers whole, part, earlier refund, replay, two at once and a refusal; test/local-db/order_dispute_reversals.py runs the table on PostgreSQL 17.",
+    "checked": "2026-12-22"
+  },
+  "closed": "2026-12-22",
+  "wave": "W7"
+}

@@ -31,6 +31,7 @@ import {
   draftText,
   useQualityCheck,
 } from '@/components/studio/spark'
+import { CONNECTION_LOST, isConnectionLost } from '@/components/studio/spark/lost-connection'
 import { CIRCLE_MANIFEST } from '@/lib/studio/entities/circle'
 import { sparkFields } from '@/lib/studio/kernel/review-kernel'
 import type { FieldDef } from '@/lib/studio/kernel/manifest'
@@ -122,11 +123,18 @@ function Row({ def, value, onChange }: { def: FieldDef; value: string; onChange:
   return <StudioField label={def.label}>{control}</StudioField>
 }
 
+function createProblem(e: unknown): string {
+  if (isConnectionLost(e)) return CONNECTION_LOST
+  return e instanceof Error ? e.message : 'Could not create the draft. Try again.'
+}
+
 export function CircleWizard({ starters = [] }: { starters?: WizardStarter[] }) {
   const router = useRouter()
   const [mode, setMode] = useState<Mode>('choose')
   const [pending, start] = useTransition()
   const [error, setError] = useState<string | null>(null)
+  /** What is happening right now. The draft saves first and its editor can take a while to open. */
+  const [progress, setProgress] = useState<string | null>(null)
 
   // The brief. These are QUESTIONS, not Circle fields: they steer what Vera writes and are
   // thrown away once the draft exists, so they are not in the manifest and never will be.
@@ -174,38 +182,49 @@ export function CircleWizard({ starters = [] }: { starters?: WizardStarter[] }) 
           fidelity,
         })
         if (!res) {
-          setError('Vera is offline right now. Start from scratch and write it yourself.')
+          setError(
+            sourceText.trim().length > 8000
+              ? 'Those notes are too long to read in one go. Keep them under 8,000 characters and try again.'
+              : 'Vera is offline right now. Fill in "What is it about" and your words come with you.',
+          )
           return
         }
         setSpark(res)
         setMode('review')
       } catch (e) {
-        setError(e instanceof Error ? e.message : 'Something went wrong. Try again.')
+        setError(createProblem(e))
       }
     })
   }
 
   const create = () => {
-    if (!spark) return
+    if (!spark || pending || progress) return
     setError(null)
+    setProgress('Saving your draft…')
     start(async () => {
       try {
         const res = await createDraftFromSparkAction(spark)
+        setProgress('Your draft is saved. Opening it now…')
         router.push(`/circles/${res.slug}/edit`)
       } catch (e) {
-        setError(e instanceof Error ? e.message : 'Could not create the draft. Try again.')
+        setProgress(null)
+        setError(createProblem(e))
       }
     })
   }
 
   const scratch = () => {
+    if (pending || progress) return
     setError(null)
+    setProgress('Saving your draft…')
     start(async () => {
       try {
         const res = await createBlankDraftAction()
+        setProgress('Your draft is saved. Opening it now…')
         router.push(`/circles/${res.slug}/edit`)
       } catch (e) {
-        setError(e instanceof Error ? e.message : 'Could not create the draft. Try again.')
+        setProgress(null)
+        setError(createProblem(e))
       }
     })
   }
@@ -225,6 +244,7 @@ export function CircleWizard({ starters = [] }: { starters?: WizardStarter[] }) 
         step={1}
         totalSteps={TOTAL_STEPS}
         hideProgress
+        progress={progress}
         error={error}
       >
         {tiles.length > 0 && (
@@ -271,7 +291,7 @@ export function CircleWizard({ starters = [] }: { starters?: WizardStarter[] }) 
             {tiles.length > 0 ? 'Or bring your own idea' : 'Bring your own idea'}
           </h2>
           <div className="mt-3 grid gap-3 sm:grid-cols-2">
-            <button type="button" onClick={() => setMode('questions')} disabled={pending} className={OWN_DOOR}>
+            <button type="button" onClick={() => setMode('questions')} disabled={pending || !!progress} className={OWN_DOOR}>
               <Sparkles className="mt-0.5 h-5 w-5 shrink-0 text-primary-strong" aria-hidden />
               <span className="min-w-0">
                 <span className="block text-body-sm font-semibold text-text">Describe it</span>
@@ -280,7 +300,7 @@ export function CircleWizard({ starters = [] }: { starters?: WizardStarter[] }) 
                 </span>
               </span>
             </button>
-            <button type="button" onClick={scratch} disabled={pending} className={OWN_DOOR}>
+            <button type="button" onClick={scratch} disabled={pending || !!progress} className={OWN_DOOR}>
               <PenLine className="mt-0.5 h-5 w-5 shrink-0 text-primary-strong" aria-hidden />
               <span className="min-w-0">
                 <span className="block text-body-sm font-semibold text-text">Blank Circle</span>
@@ -313,6 +333,7 @@ export function CircleWizard({ starters = [] }: { starters?: WizardStarter[] }) 
         nextLabel="Organize my Circle"
         nextDisabled={!topic.trim() && !fromOutline}
         busy={pending}
+        progress={progress}
         error={error}
         exits={[{ label: 'Open a blank Circle instead', onSelect: scratch }]}
       >
@@ -380,6 +401,7 @@ export function CircleWizard({ starters = [] }: { starters?: WizardStarter[] }) 
       nextLabel="Create the draft"
       nextDisabled={!spark?.name.trim()}
       busy={pending}
+        progress={progress}
       error={error}
     >
       {spark && (
@@ -400,8 +422,6 @@ export function CircleWizard({ starters = [] }: { starters?: WizardStarter[] }) 
 
           {/* Optional and skippable: a read before it goes out. */}
           <SparkOffers quality={qualityState.check} disabled={pending} />
-
-
         </div>
       )}
     </SparkShell>

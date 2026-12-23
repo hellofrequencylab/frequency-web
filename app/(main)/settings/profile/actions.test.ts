@@ -144,9 +144,60 @@ describe('updateProfile', () => {
     expect(mocks.updates).toHaveLength(1)
   })
 
+  it('keeps a website that can be a link and never stores one that cannot (LIVE-4836)', async () => {
+    await updateProfile({ ...base, website: 'yoursite.com' })
+    await updateProfile({ ...base, website: 'javascript:alert(1)' })
+    expect(mocks.updates.map((u) => (u as { website: unknown }).website)).toEqual(['yoursite.com', null])
+  })
+
+  it('a handle older than the rules can be kept, but not chosen (LIVE-4838)', async () => {
+    mocks.me = { ...mocks.me, handle: 'sam-old' }
+    await updateProfile({ ...base, handle: 'sam-old' })
+    expect(mocks.updates).toHaveLength(1)
+    await expect(updateProfile({ ...base, handle: 'sam-new' })).rejects.toThrow('Handle must be')
+    expect(mocks.updates).toHaveLength(1)
+  })
+
   it('does not revalidate when the meta merge did not land', async () => {
     mocks.rpc.mockResolvedValue({ data: null, error: { message: 'boom' } })
     await expect(updateProfile({ ...base, headerFocal: '30% 40%' })).rejects.toThrow('boom')
     expect(mocks.revalidatePath).not.toHaveBeenCalled()
+  })
+})
+
+// The public Spotlight is cached for an hour and draws the member's name, photo and bio.
+describe('the cached public Spotlight follows the profile', () => {
+  const save = (handle: string) => updateProfile({ displayName: 'Sam Sample', handle, bio: 'New words', avatarUrl: '' })
+
+  it('publishing twice, then unpublishing, sends the same field and expires the same address each time', async () => {
+    await setSpotlightPublished(true)
+    await setSpotlightPublished(true)
+    await setSpotlightPublished(false)
+    expect(rpcCalls().map((c) => c[1].p_patch)).toEqual([{ published: true }, { published: true }, { published: false }])
+    expect(mocks.revalidatePath.mock.calls.filter(([p]) => p === '/spotlight/sam')).toHaveLength(3)
+  })
+
+  it('a page can always be taken down, even after the Spotlight was switched off', async () => {
+    mocks.me = { ...mocks.me, meta: { spotlight: { enabled: false, published: true } } }
+    await setSpotlightPublished(false)
+    expect(rpcCalls()[0][1].p_patch).toEqual({ published: false })
+    await expect(setSpotlightPublished(true)).rejects.toThrow('not turned on')
+    expect(mocks.rpc).toHaveBeenCalledTimes(1)
+  })
+
+  it('a profile save expires the Spotlight that draws it', async () => {
+    await save('sam')
+    expect(mocks.revalidatePath).toHaveBeenCalledWith('/spotlight/sam')
+  })
+
+  it('a handle change expires the page left at the old address too', async () => {
+    await save('sam_new')
+    expect(mocks.revalidatePath).toHaveBeenCalledWith('/spotlight/sam_new')
+    expect(mocks.revalidatePath).toHaveBeenCalledWith('/spotlight/sam')
+  })
+
+  it('a new photo crop expires it', async () => {
+    await setProfileAvatarFocus('20% 30%')
+    expect(mocks.revalidatePath).toHaveBeenCalledWith('/spotlight/sam')
   })
 })

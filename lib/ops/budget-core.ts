@@ -22,7 +22,8 @@
 //
 // Client-safe: no server imports. Months are read in the home time zone, like Money.
 
-import { z } from '@/lib/validation'
+import { z } from 'zod'
+
 import { HOME_TZ } from '@/lib/time/home-zone'
 import { isDay } from './goals-core'
 import { lastMonthKeys, monthLabel } from './money-core'

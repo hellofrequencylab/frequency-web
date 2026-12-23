@@ -20,6 +20,7 @@ import { getCallerProfile } from '@/lib/auth'
 import { getVisibleSpaceBySlug, patchSpacePreferences } from '@/lib/spaces/store'
 import { resolveSpaceManageAccess } from '@/lib/spaces/entitlements'
 import { legacySpotlightWriteError, nextSpotlightPreferences, readSpaceSpotlight } from '@/lib/spaces/spotlight'
+import { mergeSpaceSpotlight, type SpaceSpotlightPatch } from '@/lib/spaces/spotlight-store'
 import { scheduleSpaceEvent } from '@/lib/spaces/space-events'
 import { hasNativeNodeStorage } from '@/lib/entity-blocks/legacy-write-guard'
 import { renderPathEnabled } from '@/lib/platform-flags'
@@ -38,14 +39,17 @@ import type { BuilderLayout } from '@/lib/entity-blocks/rows-ops'
 
 type SpotlightChange = { published?: boolean; layout?: unknown; native?: boolean; look?: SpotlightLook | null }
 
-/** The Space, when the caller may manage it. */
-async function managedSpace(slug: string): Promise<{ space: Space } | { error: string }> {
+const DENIED = 'You do not have permission to edit this space.'
+
+/** The Space, when the caller may manage it, and who the caller is (the actor the database re-checks at the write). */
+async function managedSpace(slug: string): Promise<{ space: Space; actorId: string } | { error: string }> {
   const caller = await getCallerProfile()
   const space = await getVisibleSpaceBySlug(slug, caller?.id ?? null)
   if (!space) return { error: 'Space not found.' }
   const { canManage } = await resolveSpaceManageAccess(space, caller?.id ?? null, caller?.webRole)
-  if (!canManage) return { error: 'You do not have permission to edit this space.' }
-  return { space }
+  if (!canManage) return { error: DENIED }
+  if (!caller?.id) return { error: DENIED }
+  return { space, actorId: caller.id }
 }
 
 /** Attach a host to hosting, logging a failure so the fallback firing is visible. Never throws. */
@@ -60,7 +64,18 @@ async function attachHost(host: string, slug: string): Promise<boolean> {
   }
 }
 
-async function writeSpotlight(slug: string, change0: SpotlightChange): Promise<{ error?: string }> {
+/** Only the fields this change names, in the shape the merge stores. The layout goes through the same sanitizer
+ *  and Spotlight narrowing as nextSpotlightPreferences, over an empty base, so nothing stored is sent back. */
+function spotlightPatch(change: SpotlightChange): SpaceSpotlightPatch {
+  const node = nextSpotlightPreferences({}, change).spotlight as { layout?: unknown }
+  return {
+    ...(change.published === undefined ? {} : { published: change.published }),
+    ...(change.layout === undefined ? {} : { layout: node.layout ?? null }),
+    ...(change.look === undefined ? {} : { look: change.look }),
+  }
+}
+
+async function writeSpotlight(slug: string, change0: SpotlightChange): Promise<{ error?: string; wasPublished?: boolean }> {
   let requested = change0
   const managed = await managedSpace(slug)
   if ('error' in managed) return managed
@@ -80,6 +95,16 @@ async function writeSpotlight(slug: string, change0: SpotlightChange): Promise<{
   }
   const change: SpotlightChange = { ...requested, native }
 
+  // FIELD-SCOPED WRITE. The publish switch, the layout autosave and the look picker each send only their own
+  // field, merged under the row lock, so an autosave from a second tab never undoes an unpublish.
+  // The actor goes with the write: the database reads their seat under the same lock as the Space's status, so a
+  // seat removed after the gate above writes nothing (migration 20270402050200).
+  const merged = await mergeSpaceSpotlight(space.id, spotlightPatch(change), managed.actorId)
+  if (merged.status === 'refused') return { error: DENIED }
+  if (merged.status === 'failed') return { error: 'Could not save your Spotlight. Try again.' }
+  let wasPublished = merged.status === 'written' && merged.wasPublished
+
+  // UNTIL merge_space_spotlight IS APPLIED (migration 20270402050000), the write below stands in for it.
   // KEY-SCOPED WRITE (LIVE-2334). Only the `spotlight` key goes through set_space_preferences, so a save
   // here never writes back a stale copy of any other key (websitePublished, siteStyle, the page builder's
   // nodes). The RPC merges top-level keys only, so the whole `spotlight` node is rebuilt from a fresh read
@@ -90,11 +115,14 @@ async function writeSpotlight(slug: string, change0: SpotlightChange): Promise<{
       update: (v: Record<string, unknown>) => { eq: (c: string, val: string) => Promise<{ error: unknown }> }
     }
   }
-  const fresh = await db.from('spaces').select('preferences').eq('id', space.id).maybeSingle()
-  const stored = fresh.error || !fresh.data ? space.preferences : fresh.data.preferences
-  const current = stored && typeof stored === 'object' && !Array.isArray(stored) ? (stored as Record<string, unknown>) : {}
-  const { spotlight } = nextSpotlightPreferences(current, change)
-  if (!(await patchSpacePreferences(space.id, { spotlight }))) return { error: 'Could not save your Spotlight. Try again.' }
+  if (merged.status === 'unavailable') {
+    const fresh = await db.from('spaces').select('preferences').eq('id', space.id).maybeSingle()
+    const stored = fresh.error || !fresh.data ? space.preferences : fresh.data.preferences
+    const current = stored && typeof stored === 'object' && !Array.isArray(stored) ? (stored as Record<string, unknown>) : {}
+    wasPublished = readSpaceSpotlight(current).published
+    const { spotlight } = nextSpotlightPreferences(current, change)
+    if (!(await patchSpacePreferences(space.id, { spotlight }))) return { error: 'Could not save your Spotlight. Try again.' }
+  }
   // The About body lives in its own column, written on its own (ADR-246: untyped scoped update).
   if (about?.body != null && about.body !== (space.about ?? '').trim()) {
     const { error } = await db.from('spaces').update({ about: about.body }).eq('id', space.id)
@@ -110,7 +138,13 @@ async function writeSpotlight(slug: string, change0: SpotlightChange): Promise<{
   const subdomain = change.published === true ? siteSubdomainHost(space.slug) : null
   // LIVE-3782: a practice sandbox never gets a host (its Spotlight stays on its private Space page).
   if (subdomain && !(await isSandboxSpace(space.id)) && (await spaceCanTakePayments(space.id, { plan: space.plan ?? null }))) await attachHost(subdomain, space.slug)
-  return {}
+  return { wasPublished }
+}
+
+/** The outcome a browser is told: nothing, or why it failed. */
+async function saved(write: Promise<{ error?: string }>): Promise<{ error?: string }> {
+  const { error } = await write
+  return error ? { error } : {}
 }
 
 /** Put the Spotlight on `spotlight.<domain>` for a Space whose own domain is served: attach the host. The
@@ -130,19 +164,20 @@ export async function connectSpotlightDomain(slug: string): Promise<{ error?: st
 
 /** The builder's debounced save: the working layout, narrowed to a one-column Spotlight on write. */
 export async function saveSpaceSpotlightLayout(slug: string, layout: BuilderLayout): Promise<{ error?: string }> {
-  return writeSpotlight(slug, { layout })
+  return saved(writeSpotlight(slug, { layout }))
 }
 
 /** The publish switch: puts the Spotlight on the network, or takes it off. The layout is kept either way. */
 export async function setSpaceSpotlightPublished(slug: string, published: boolean): Promise<{ error?: string }> {
-  // LIVE-2335: counted on the transition to published only. The Space read is request-cached, so this is the
-  // same row writeSpotlight reads, as it was before the write.
-  const before = published === true ? await managedSpace(slug) : null
+  // LIVE-2335: counted on the transition to published only. The write itself says whether the page was live
+  // before it, so two tabs publishing at once count one.
   const res = await writeSpotlight(slug, { published: published === true })
-  if (!res.error && before && 'space' in before && !readSpaceSpotlight(before.space.preferences).published) {
-    scheduleSpaceEvent('space.spotlight_published', { spaceId: before.space.id })
+  if (res.error) return { error: res.error }
+  if (published === true && !res.wasPublished) {
+    const managed = await managedSpace(slug)
+    if ('space' in managed) scheduleSpaceEvent('space.spotlight_published', { spaceId: managed.space.id })
   }
-  return res
+  return {}
 }
 
 /** The look picker: which of the Space theme's whole-page looks the Spotlight wears. `null` puts it back to the theme's
@@ -150,10 +185,10 @@ export async function setSpaceSpotlightPublished(slug: string, published: boolea
 export async function setSpaceSpotlightLook(slug: string, look: string | null): Promise<{ error?: string }> {
   const managed = await managedSpace(slug)
   if ('error' in managed) return managed
-  if (look === null) return writeSpotlight(slug, { look: null })
+  if (look === null) return saved(writeSpotlight(slug, { look: null }))
   const wanted = asSpotlightLook(look)
   const offered = spaceLooksFor(readSiteStyle(managed.space.preferences).theme)
   if (!wanted || !offered.some((l) => l.look === wanted)) return { error: 'That look is not part of this theme.' }
-  return writeSpotlight(slug, { look: wanted })
+  return saved(writeSpotlight(slug, { look: wanted }))
 }
 

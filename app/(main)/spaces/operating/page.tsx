@@ -24,6 +24,7 @@ import { listOperatedSpaces, type OperatedSpace } from '@/lib/spaces/operated'
 import { syncSpaceTeamRooms } from '@/lib/spaces/membership'
 import { spaceConversationHrefForViewer } from '@/lib/comms/conversations'
 import { planHrefForViewer } from '@/lib/calendar/plan-notify'
+import { spaceNoticeHrefForViewer } from '@/lib/spaces/notice-href'
 import { spaceTypeLabel } from '@/components/spaces/space-type'
 import { newSpacePlanLine } from '@/lib/core/launch-dates'
 import { readPickSpace, type PickSpace } from '@/lib/spaces/pick-space'
@@ -208,7 +209,7 @@ async function OperatedGrid({ profileId, pick }: { profileId: string | null; pic
 export default async function SpacesOperatingPage({
   searchParams,
 }: {
-  searchParams?: Promise<{ search?: string | string[]; conversation?: string | string[]; plan?: string | string[]; then?: string | string[] }>
+  searchParams?: Promise<{ search?: string | string[]; conversation?: string | string[]; plan?: string | string[]; notice?: string | string[]; ref?: string | string[]; then?: string | string[] }>
 }) {
   const sp = await searchParams
   const outcome = sp?.search
@@ -228,6 +229,12 @@ export default async function SpacesOperatingPage({
   const plan = typeof sp?.plan === 'string' && /^[0-9a-f-]{36}$/i.test(sp.plan) ? sp.plan : null
   if (plan) {
     const href = await planHrefForViewer(plan, profileId)
+    if (href) redirect(href)
+  }
+
+  // A partner, listing or chapter notice carries only an id; it opens the screen where the person can act.
+  if (sp?.notice) {
+    const href = await spaceNoticeHrefForViewer(sp.notice, sp.ref, profileId)
     if (href) redirect(href)
   }
 

@@ -11,6 +11,10 @@
 // list has the saver on THEIR list at the same score. So the people told are the COUNTERPARTS:
 // the other seeker, or the owner of a room the saver lines up with. The saver is on the page.
 //
+// THE OTHER HALF. A room that is posted or edited is the second moment a match can first exist, so the
+// lister's own client asks housing_room_seekers who fits it and those seekers hear about the room
+// (kind `room`), once per lister.
+//
 // ONCE PER PERSON. `housing_match_alerts` keys (recipient, counterpart, kind); the row is written
 // with ignore-duplicates BEFORE anything is routed and only the rows that were actually inserted
 // are sent (claim, then send: ADR-1212). A re-save, a retry, or the pair meeting again from the
@@ -18,7 +22,7 @@
 //
 // THE BAR. Only a strong match is worth interrupting someone for: HOUSING_MATCH_ALERT_MIN_SCORE
 // is 0.6 on the 0..1 blend. With every fit term at its ceiling and no resonance at all the blend
-// reads 0.65; a pair with nothing known about each other sits near 0.3. So 0.6 means an all-round
+// reads 0.6; a pair with nothing known about each other sits near 0.3. So 0.6 means an all-round
 // fit, or a partial fit carried by real member-to-member resonance.
 //
 // WHO DECIDES. The registry row `housing.match` (lib/notifications/registry.ts) names the
@@ -34,6 +38,7 @@ import {
   claimHousingMatchAlerts,
   housingMatchCounterpart,
   housingMatchRecipient,
+  matchRoomSeekers,
   matchRoommateSeekers,
   matchRoommates,
 } from './housing'
@@ -41,14 +46,14 @@ import {
 /** The 0..1 blended score a match must reach before anyone is told about it. */
 export const HOUSING_MATCH_ALERT_MIN_SCORE = 0.6
 
-type HousingMatchKind = 'seeker' | 'listing'
+type HousingMatchKind = 'seeker' | 'listing' | 'room'
 
 /** One alert to route: the recipient hears about the counterpart, once, for this kind. */
 export interface HousingMatchAlert {
   recipientProfileId: string
   counterpartProfileId: string
   kind: HousingMatchKind
-  /** The room the seeker lined up with (`listing` kind only). */
+  /** The room behind the match (`listing` and `room` kinds). */
   listingId: string | null
   score: number
   city: string | null
@@ -62,6 +67,8 @@ export interface HousingMatchReadings {
   seekers: readonly { profileId: string; score: number; city: string | null }[]
   /** housing_match_candidates: roommate listings ranked against the saver. */
   listings: readonly { ownerId: string; listingId: string; score: number; city: string | null }[]
+  /** housing_room_seekers: seekers ranked against a room the saver just posted or changed. */
+  rooms?: readonly { profileId: string; listingId: string; score: number; city: string | null }[]
 }
 
 /**
@@ -101,6 +108,16 @@ export function selectHousingMatchAlerts(
       city: l.city,
     })
   }
+  for (const r of readings.rooms ?? []) {
+    consider({
+      recipientProfileId: r.profileId,
+      counterpartProfileId: readings.profileId,
+      kind: 'room',
+      listingId: r.listingId,
+      score: r.score,
+      city: r.city,
+    })
+  }
   return [...best.values()].sort((a, b) => b.score - a.score)
 }
 
@@ -117,6 +134,12 @@ export function housingMatchPushCopy(
       body: `${counterpartName} is looking for a place${where} too, and your searches line up.`,
     }
   }
+  if (kind === 'room') {
+    return {
+      title: 'A new room lines up with your search',
+      body: `${counterpartName} listed a room${where} that fits what you are looking for.`,
+    }
+  }
   return {
     title: `${counterpartName} lines up with your room`,
     body: `${counterpartName} is looking for a room${where} and matches your listing.`,
@@ -124,8 +147,9 @@ export function housingMatchPushCopy(
 }
 
 /** Where the alert opens. A seeker opens the People tab, where the counterpart's card already
- *  ranks; a room owner opens the seeker's profile (there is no "seekers for my room" surface). */
-export function housingMatchPath(kind: HousingMatchKind, counterpartHandle: string | null): string {
+ *  ranks; a room owner opens the seeker's profile; a seeker told about a room opens the room. */
+export function housingMatchPath(kind: HousingMatchKind, counterpartHandle: string | null, listingId: string | null = null): string {
+  if (kind === 'room') return listingId ? `/housing/${listingId}` : '/housing/roommates'
   if (kind === 'seeker') return '/housing/roommates?tab=people'
   return counterpartHandle ? profileHrefFor({ handle: counterpartHandle }) : '/housing/roommates'
 }
@@ -173,7 +197,7 @@ export async function sendHousingMatchAlerts(
     try {
       const recipient = await deps.resolveRecipient(alert.recipientProfileId)
       if (!recipient) continue
-      const path = housingMatchPath(alert.kind, counterpart.handle)
+      const path = housingMatchPath(alert.kind, counterpart.handle, alert.listingId)
       const copy = housingMatchPushCopy(alert.kind, counterpart.name, alert.city)
       const email = recipient.email
         ? buildHousingMatchEmail({
@@ -232,6 +256,29 @@ export async function alertHousingMatchesFor(
     return result
   } catch (e) {
     log.warn('housing.match.alerts_failed', { profile: profileId, error: e instanceof Error ? e.message : String(e) })
+    return { candidates: 0, claimed: 0, routed: 0, enqueued: 0 }
+  }
+}
+
+/**
+ * The trigger the post and edit actions call for a room to share: ask, AS the lister, who fits it and
+ * tell them once. Empty for a rental, a sublet, or a lister who has not opted in to matching (the RPC
+ * decides). Never throws; the listing is already saved.
+ */
+export async function alertSeekersForRoom(
+  profileId: string,
+  room: { id: string; city: string | null },
+  authedClient: Parameters<typeof matchRoomSeekers>[0],
+  deps?: HousingMatchAlertDeps,
+): Promise<HousingMatchAlertResult> {
+  try {
+    const seekers = await matchRoomSeekers(authedClient, room.id, 24)
+    const rooms = seekers.map((s) => ({ profileId: s.profileId, listingId: room.id, score: s.score, city: room.city }))
+    const result = await sendHousingMatchAlerts({ profileId, seekers: [], listings: [], rooms }, deps)
+    log.info('housing.match.room_alerts', { profile: profileId, ...result })
+    return result
+  } catch (e) {
+    log.warn('housing.match.room_alerts_failed', { profile: profileId, error: e instanceof Error ? e.message : String(e) })
     return { candidates: 0, claimed: 0, routed: 0, enqueued: 0 }
   }
 }

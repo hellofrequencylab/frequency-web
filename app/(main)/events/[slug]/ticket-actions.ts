@@ -6,6 +6,7 @@ import { getMyProfileId } from '@/lib/auth'
 import { rateLimitOk } from '@/lib/rate-limit'
 import { createTicketCheckout, refundTicket, recordTicketFromSessionId } from '@/lib/billing/tickets'
 import { huntsAfterTicketSession } from '@/lib/hunts/commerce-webhook'
+import { holdUseForClaim } from '@/lib/spaces/benefit-uses'
 import { onPageCheckoutAvailable } from '@/lib/billing/stripe-browser'
 import { getEventCapabilities } from '@/lib/core/load-capabilities'
 import { setRsvpStatus } from '@/app/(main)/events/actions'
@@ -72,6 +73,12 @@ export async function startTicket(
   // for claims (event capacity governs); the inventory gate above still blocks a
   // sold-out free tier. Best-effort recording must not mask the claim from the client.
   if (r.free) {
+    // A member benefit with a limit covered this ticket: hold one use, and the guest-list row below makes it
+    // final (or the hold runs out if no place was written).
+    if (r.benefitUse) {
+      const held = await holdUseForClaim(r.benefitUse, eventId)
+      if (!held.ok) return fail(held.error)
+    }
     await setRsvpStatus(eventId, 'going')
     return ok({ free: true })
   }

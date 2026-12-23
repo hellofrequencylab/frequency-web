@@ -40,7 +40,7 @@ vi.mock('@/lib/spaces/store', async (orig) => {
   return {
     ...real,
     // The gated readers resolve the Space first; return a minimal owned Space for whichever id asked.
-    getSpaceById: async (id: string) => ({ id, slug: 'a', ownerProfileId: 'owner-A' }),
+    getSpaceById: async (id: string) => ({ id, slug: 'a', ownerProfileId: 'owner-A', status: 'active' }),
   }
 })
 vi.mock('@/lib/spaces/entitlements', async (orig) => {

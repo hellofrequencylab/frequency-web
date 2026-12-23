@@ -198,12 +198,13 @@ interface CrewGrantSyncResult {
 
 /** Delete this profile's grant from ONE tier. Provenance is the whole filter, so a grant from a
  *  DIFFERENT community — or a Crew the member pays Stripe for — can never be touched. */
-async function revokeGrantRow(profileId: string, tierId: string): Promise<void> {
+async function revokeGrantRow(profileId: string, tierId: string): Promise<boolean> {
   const { error } = await table(GRANTS_TABLE)
     .delete()
     .eq('profile_id', profileId)
     .eq('granted_by_tier_id', tierId)
   if (error) console.error('[crew-grants] revoke delete failed', error.message)
+  return !error
 }
 
 /**
@@ -220,20 +221,22 @@ export async function syncCrewEntitlement(
   input: CrewGrantSyncInput,
 ): Promise<CrewGrantSyncResult> {
   try {
+    // A delete that failed is an ERROR, never 'revoked': syncTierCircleAccess queues a retry on it.
     if (input.action === 'revoke') {
-      await revokeGrantRow(input.profileId, input.tierId)
-      return { granted: false, reason: 'revoked' }
+      const revoked = await revokeGrantRow(input.profileId, input.tierId)
+      return { granted: false, reason: revoked ? 'revoked' : 'error' }
     }
 
     // Tier switch: the old tier's grant goes first, so a switch can never leave two rows standing.
     if (input.previousTierId && input.previousTierId !== input.tierId) {
-      await revokeGrantRow(input.profileId, input.previousTierId)
+      if (!(await revokeGrantRow(input.profileId, input.previousTierId))) return { granted: false, reason: 'error' }
     }
 
-    const { data: tier } = await table('space_membership_tiers')
+    const { data: tier, error: tierError } = await table('space_membership_tiers')
       .select('id, space_id, price_cents')
       .eq('id', input.tierId)
       .maybeSingle()
+    if (tierError) return { granted: false, reason: 'error' }
     // Cross-space sanity, same shape as the circle engine's: a tier that is not THIS Space's tier
     // grants nothing.
     if (!tier || String(tier.space_id) !== input.spaceId) {
@@ -244,14 +247,14 @@ export async function syncCrewEntitlement(
     // drops from paid to free revokes here on the next lifecycle event rather than lingering.
     const priceCents = Number(tier.price_cents ?? 0)
     if (!Number.isFinite(priceCents) || priceCents <= 0) {
-      await revokeGrantRow(input.profileId, input.tierId)
-      return { granted: false, reason: 'free_tier' }
+      const revoked = await revokeGrantRow(input.profileId, input.tierId)
+      return { granted: false, reason: revoked ? 'free_tier' : 'error' }
     }
 
     // GUARD 2 — NO SELF-GRANT. A Space's own owner/admins are not grantable by their own tier.
     if (await isSpaceOperator(input.spaceId, input.profileId)) {
-      await revokeGrantRow(input.profileId, input.tierId)
-      return { granted: false, reason: 'self_grant' }
+      const revoked = await revokeGrantRow(input.profileId, input.tierId)
+      return { granted: false, reason: revoked ? 'self_grant' : 'error' }
     }
 
     const { error } = await table(GRANTS_TABLE).insert([

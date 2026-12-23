@@ -6,6 +6,7 @@ import { scanSummaryFromRpc, type QrStatsRpcPayload } from '@/lib/qr/analytics'
 import { readSearchConsole } from '@/lib/site-watch/google'
 import { readGaPlaces, readGaTraffic } from '@/lib/metrics/ga'
 import { ReferralsSection } from './referrals-section'
+import { NotRead } from './not-read'
 
 // INSIGHTS > TRAFFIC (LIVE-4521): where visits come from, in one place. It absorbed the old Google
 // Analytics tab and /admin/referrals (both redirect here), and shows the QR and NFC scan totals with a door
@@ -42,19 +43,19 @@ async function Visits() {
       <TileGrid>
         <Tile label="Channels">
           <Rows
-            empty="No visits in the last 30 days."
+            empty={ga ? 'No visits in the last 30 days.' : 'Channels could not be read just now.'}
             rows={(ga?.channels ?? []).slice(0, 8).map((c) => ({ key: c.channel, name: c.channel, value: n(c.engaged), sub: `of ${n(c.sessions)}` }))}
           />
         </Tile>
         <Tile label="Landing pages">
           <Rows
-            empty="No landing pages in the last 30 days."
+            empty={places ? 'No landing pages in the last 30 days.' : 'Landing pages could not be read just now.'}
             rows={(places?.landingPages ?? []).slice(0, 10).map((p) => ({ key: p.name, name: <span className="break-all">{p.name}</span>, value: n(p.engaged), sub: `of ${n(p.sessions)}` }))}
           />
         </Tile>
         <Tile label="Towns">
           <Rows
-            empty="No towns in the last 30 days."
+            empty={places ? 'No towns in the last 30 days.' : 'Towns could not be read just now.'}
             rows={(places?.cities ?? []).slice(0, 10).map((c) => ({ key: c.name, name: c.name, value: n(c.engaged), sub: `of ${n(c.sessions)}` }))}
           />
           {places && places.datacenterSessions > 0 && (
@@ -97,10 +98,11 @@ async function Search() {
 
 async function Scans() {
   const db = createAdminClient()
-  const [{ data: payload }, { data: codes }] = await Promise.all([
+  const [{ data: payload, error }, { data: codes }] = await Promise.all([
     db.rpc('qr_stats_summary', { p_days: 30 }),
     db.from('qr_codes').select('id, slug, title'),
   ])
+  if (error) return <NotRead what="Scans and taps" />
   const { summary } = scanSummaryFromRpc(payload as QrStatsRpcPayload | null)
   const byId = new Map((codes ?? []).map((c) => [c.id, c]))
   const top = [...summary.perCode.values()].sort((a, b) => b.total - a.total).slice(0, 6)

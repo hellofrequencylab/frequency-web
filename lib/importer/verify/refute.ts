@@ -16,7 +16,8 @@ import { completeRaw } from '@/lib/ai/complete'
 import { aiEnabled } from '@/lib/ai/client'
 
 import { featureOverBudget } from '@/lib/ai/usage'
-import { validateModelValue, z } from '@/lib/ai/schema'
+import { z } from 'zod'
+import { validateModelValue } from '@/lib/ai/schema'
 import type { HarvestedSource } from '../intake'
 import type { FieldVerdict, RefuterVerdict } from './gate'
 

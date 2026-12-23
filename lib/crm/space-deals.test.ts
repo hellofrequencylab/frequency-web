@@ -37,10 +37,10 @@ vi.mock('@/lib/supabase/admin', () => ({
 }))
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }))
 vi.mock('@/lib/auth', () => ({ getCallerProfile: vi.fn(async () => ({ id: 'me', webRole: 'member' })) }))
-vi.mock('@/lib/spaces/store', () => ({ getVisibleSpaceBySlug: vi.fn(async () => ({ id: 'space-1', slug: 'demo' })) }))
+vi.mock('@/lib/spaces/store', () => ({ getVisibleSpaceBySlug: vi.fn(async () => ({ id: 'space-1', slug: 'demo', status: 'active' })) }))
 vi.mock('@/lib/spaces/entitlements', () => ({
   resolveSpaceManageAccess: vi.fn(async () => ({ canManage: true, staffViewing: false })),
-  getSpaceCapabilities: vi.fn(async () => ({ role: 'admin' })),
+  getSpaceCapabilities: vi.fn(async () => ({ role: 'admin', canEditProfile: true })),
 }))
 vi.mock('@/lib/spaces/functions', () => ({ spaceFunctionAccess: vi.fn(() => true) }))
 vi.mock('@/lib/crm/pipeline', () => ({

@@ -1,0 +1,24 @@
+{
+  "id": "LIVE-4812",
+  "title": "Website messages and domain purchases report a failure",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "components/sites/domain-buy-panel.tsx",
+    "ref": "Second audit, 2026-12-22, asked for by Daniel in the project thread."
+  },
+  "detail": "The contact form said a message was on its way when the Space could not be read. A buyer whose domain could not be registered was told it was on its way, even when the payment was refunded.",
+  "verify": {
+    "kind": "grep-present",
+    "pattern": "export function domainOutcome",
+    "paths": [
+      "components/sites/domain-buy-panel.tsx"
+    ],
+    "evidence": "Absent before. contact-form-actions.test.ts and domain-outcome.test.ts cover both.",
+    "checked": "2026-12-22"
+  },
+  "closed": "2026-12-22",
+  "wave": "W7"
+}

@@ -211,10 +211,13 @@ export async function huntGiftTotals(askId: string): Promise<ReturnType<typeof s
   if (error) throw new Error(`hunt_donation_gifts read failed: ${error.message}`)
   const gifts = (giftData as { donation_id: string; currency: string; amount_minor: number; refunded_minor: number; status: Gift['status'] }[] | null) ?? []
   if (gifts.length === 0) return []
-  const { data: donationData } = await db().from('space_donations').select('id, status').in('id', gifts.map((g) => g.donation_id))
-  const canonical = new Map(((donationData as Pick<DonationRow, 'id' | 'status'>[] | null) ?? []).map((d) => [d.id, d.status]))
+  const { data: donationData } = await db().from('space_donations').select('id, status, disputed_at').in('id', gifts.map((g) => g.donation_id))
+  const donations = (donationData as (Pick<DonationRow, 'id' | 'status'> & { disputed_at?: string | null })[] | null) ?? []
+  const canonical = new Map(donations.map((d) => [d.id, d.status]))
+  // A gift whose money a bank holds in a chargeback is not raised, and not refunded either, until it is decided.
+  const held = new Set(donations.filter((d) => d.status === 'succeeded' && d.disputed_at).map((d) => d.id))
   return settledDonationTotals(
-    gifts.map((g) => {
+    gifts.filter((g) => !held.has(g.donation_id)).map((g) => {
       const status = canonical.get(g.donation_id)
       const now = status ? giftStatusFromDonation({ status, amountMinor: g.amount_minor, refundedMinor: g.refunded_minor }) : { status: g.status, refundedMinor: g.refunded_minor }
       return { currency: g.currency, amountMinor: g.amount_minor, refundedMinor: now.refundedMinor, status: now.status }

@@ -9,17 +9,23 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 // none); `ops` records every update/insert so a test can assert what was written.
 const { state } = vi.hoisted(() => ({
   state: {
-    activeRows: [] as { id: string }[],
+    activeRows: [] as { id: string; tier_id?: string; stripe_subscription_id: string | null }[],
+    retrieve: vi.fn(),
+    circle: vi.fn(),
+    readError: null as null | {message: string},
     ops: [] as Array<Record<string, unknown>>,
     // Seed a write error to exercise the throw-on-failure / swallow-23505 paths.
     writeError: null as { code?: string; message?: string } | null,
   },
 }))
+vi.mock('./stripe', () => ({ stripe: { subscriptions: { retrieve: state.retrieve } } }))
+vi.mock('@/lib/spaces/tier-circle', () => ({ syncTierCircleAccess: state.circle }))
+vi.mock('./subscription-receipt', () => ({ sendSpaceMembershipReceipts: vi.fn(async () => {}) }))
 vi.mock('@/lib/supabase/admin', () => {
   const makeSelect = () => {
     const chain: Record<string, unknown> = {}
     chain.eq = () => chain
-    chain.limit = () => Promise.resolve({ data: state.activeRows })
+    chain.limit = () => Promise.resolve({ data: state.activeRows, error: state.readError })
     return chain
   }
   return {
@@ -28,7 +34,12 @@ vi.mock('@/lib/supabase/admin', () => {
         select: () => makeSelect(),
         update: (v: Record<string, unknown>) => {
           state.ops.push({ op: 'update', table, v })
-          return { eq: () => Promise.resolve({ error: state.writeError }) }
+          const update = {
+            eq: () => update,
+            is: () => update,
+            select: () => Promise.resolve({ error: state.writeError, data: state.activeRows }),
+          }
+          return update
         },
         insert: (rows: Record<string, unknown>[]) => {
           state.ops.push({ op: 'insert', table, rows })
@@ -44,6 +55,7 @@ import {
   subscriptionKind,
   planForSubscription,
   reconcileSpaceMembershipSubscription,
+  routeSpaceSubscription,
 } from './space-subscriptions'
 
 describe('paymentStatusForSubscription', () => {
@@ -52,12 +64,12 @@ describe('paymentStatusForSubscription', () => {
     expect(paymentStatusForSubscription('trialing')).toBe('active')
   })
 
-  it('past_due/unpaid → past_due', () => {
+  it('past_due → past_due', () => {
     expect(paymentStatusForSubscription('past_due')).toBe('past_due')
-    expect(paymentStatusForSubscription('unpaid')).toBe('past_due')
   })
 
-  it('canceled/incomplete_expired → canceled', () => {
+  it('unpaid/canceled/incomplete_expired → canceled', () => {
+    expect(paymentStatusForSubscription('unpaid')).toBe('canceled')
     expect(paymentStatusForSubscription('canceled')).toBe('canceled')
     expect(paymentStatusForSubscription('incomplete_expired')).toBe('canceled')
   })
@@ -124,6 +136,9 @@ describe('reconcileSpaceMembershipSubscription (records a paid membership)', () 
     state.activeRows = []
     state.ops = []
     state.writeError = null
+    state.readError = null
+    state.retrieve.mockReset()
+    state.circle.mockReset()
   })
 
   it('INSERTS the membership on first payment when none exists yet', async () => {
@@ -143,7 +158,7 @@ describe('reconcileSpaceMembershipSubscription (records a paid membership)', () 
   })
 
   it('UPDATES the existing active membership instead of inserting', async () => {
-    state.activeRows = [{ id: 'mem1' }]
+    state.activeRows = [{ id: 'mem1', stripe_subscription_id: 'sub_1' }]
     await reconcileSpaceMembershipSubscription(membershipSub('past_due', { space_id: 's1', member_id: 'm1', tier_id: 't1' }))
     const upd = state.ops.find((o) => o.op === 'update') as { v: Record<string, unknown> } | undefined
     expect(upd).toBeTruthy()
@@ -158,7 +173,7 @@ describe('reconcileSpaceMembershipSubscription (records a paid membership)', () 
   })
 
   it('cancels the existing active membership on a canceled event', async () => {
-    state.activeRows = [{ id: 'mem1' }]
+    state.activeRows = [{ id: 'mem1', stripe_subscription_id: 'sub_1' }]
     await reconcileSpaceMembershipSubscription(membershipSub('canceled', { space_id: 's1', member_id: 'm1', tier_id: 't1' }))
     const upd = state.ops.find((o) => o.op === 'update') as { v: Record<string, unknown> } | undefined
     expect(upd!.v).toMatchObject({ status: 'cancelled', payment_status: 'canceled' })
@@ -191,5 +206,56 @@ describe('reconcileSpaceMembershipSubscription (records a paid membership)', () 
     await expect(
       reconcileSpaceMembershipSubscription(membershipSub('active', { space_id: 's1', member_id: 'm1', tier_id: 't1' })),
     ).resolves.toBeUndefined()
+  })
+  const meta = { kind: 'space_membership', space_id: 's1', member_id: 'm1', tier_id: 't1' }
+
+  it('keeps the original tier through failed renewal, switches on recovery and revokes on expiry', async () => {
+    await reconcileSpaceMembershipSubscription(membershipSub('trialing', meta))
+    state.activeRows = [{ id: 'm', stripe_subscription_id: 'sub_1', tier_id: 't1' }]
+    const next = { ...meta, tier_id: 't2' }
+    await reconcileSpaceMembershipSubscription(membershipSub('past_due', next))
+    expect(state.ops[1].v).not.toHaveProperty('tier_id')
+    expect(state.circle).toHaveBeenLastCalledWith(expect.objectContaining({ tierId: 't1', action: 'grant' }))
+    await reconcileSpaceMembershipSubscription(membershipSub('active', next))
+    expect(state.circle).toHaveBeenLastCalledWith(expect.objectContaining({ previousTierId: 't1', tierId: 't2', action: 'grant' }))
+    state.activeRows[0].tier_id = 't2'
+    await reconcileSpaceMembershipSubscription(membershipSub('incomplete_expired', next))
+    expect(state.circle).toHaveBeenLastCalledWith(expect.objectContaining({ tierId: 't2', action: 'revoke' }))
+  })
+
+  it.each(['sub_new', null])('does not cancel a replacement membership (%s)', async (replacement) => {
+    state.activeRows = [{ id: 'm', stripe_subscription_id: replacement, tier_id: 'new' }]
+    await routeSpaceSubscription(membershipSub('canceled', meta), { type: 'customer.subscription.deleted', created: 1 })
+    expect(state.ops).toEqual([])
+    expect(state.retrieve).not.toHaveBeenCalled()
+    expect(state.circle).not.toHaveBeenCalled()
+  })
+
+  it('resolves old paid events against the current cancellation without adding access', async () => {
+    state.retrieve.mockResolvedValue(membershipSub('canceled', meta))
+    for (let i = 0; i < 2; i++) {
+      await routeSpaceSubscription(membershipSub('active', meta), { type: 'customer.subscription.updated', created: 1 })
+    }
+    expect(state.retrieve).toHaveBeenCalledWith('sub_1')
+    expect(state.ops).toEqual([])
+    expect(state.circle).not.toHaveBeenCalled()
+  })
+
+  it('retries an unavailable or mismatched subscription and a failed membership read', async () => {
+    state.retrieve.mockRejectedValueOnce(new Error('provider unavailable'))
+      .mockResolvedValueOnce(membershipSub('active', { ...meta, space_id: 'other' }))
+    const event = () => routeSpaceSubscription(membershipSub('active', meta), { created: 1 })
+    await expect(event()).rejects.toThrow('provider unavailable')
+    await expect(event()).rejects.toThrow('identity')
+    state.readError = { message: 'read failure' }
+    await expect(reconcileSpaceMembershipSubscription(membershipSub('active', meta))).rejects.toThrow('read failure')
+    expect(state.ops).toEqual([])
+    expect(state.circle).not.toHaveBeenCalled()
+  })
+
+  it('does not grant a competing tier when a different subscription wins the insert race', async () => {
+    state.writeError = { code: '23505', message: 'duplicate key' }
+    await reconcileSpaceMembershipSubscription(membershipSub('active', meta))
+    expect(state.circle).not.toHaveBeenCalled()
   })
 })

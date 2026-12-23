@@ -56,7 +56,7 @@ export function EventDispatchCompose({
         // (ADR-256): nothing texts until SMS is enabled. Honest copy below.
         toSms,
         toEmail,
-      })
+      }).catch(() => ({ error: 'We lost the connection before hearing back. Reload the page to see whether your update was posted before you post it again.' }))
       // Surface a failure instead of clearing the box as if it sent (the host would
       // lose their text + think it posted).
       if ('error' in res) {

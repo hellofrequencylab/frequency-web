@@ -113,7 +113,7 @@ async function resolveEditor(slug: string): Promise<{ spaceId: string; profileId
   if (!caller?.id) return null
   const space = await getVisibleSpaceBySlug(slug, caller.id)
   if (!space) return null
-  const caps = await getSpaceCapabilities(space, caller.id)
+  const caps = await getSpaceCapabilities(space, caller.id, { freshMembership: true })
   if (!caps.canEditProfile || !spaceFunctionAccess(space, 'events', caps.role)) return null
   return { spaceId: space.id, profileId: caller.id }
 }
@@ -323,7 +323,7 @@ function shiftedWrite(row: EntryRow, toDay: string): EntryWrite | null {
   const to = Date.parse(`${toDay}T00:00:00Z`)
   if (!Number.isFinite(from) || !Number.isFinite(to)) return null
   const delta = Math.round((to - from) / DAY_MS) * DAY_MS
-  const { id: _id, space_id: _space, option_group: _group, published_event_id: _published, ...rest } = row
+  const { id: _id, space_id: _space, option_group: _group, published_event_id: _published, updated_at: _revision, ...rest } = row
   return {
     ...rest,
     starts_at: new Date(Date.parse(row.starts_at) + delta).toISOString(),
@@ -339,7 +339,8 @@ async function applyMove(slug: string, editor: Editor, change: Extract<VeraChang
   const fromDay = entryDaySpan(row).dayKey
   const write = shiftedWrite(row, change.toDay)
   if (!write) return { error: 'That day could not be read.' }
-  const res = await updateCalendarEntryRow(editor.spaceId, change.entryId, write)
+  if (!row.updated_at) return { error: 'Please refresh the calendar and try again.' }
+  const res = await updateCalendarEntryRow(editor.spaceId, change.entryId, write, row.updated_at)
   if ('error' in res) return { error: res.error }
   if (row.plan_id) {
     const anchored = await reanchorPlanTodos(slug, row.plan_id)

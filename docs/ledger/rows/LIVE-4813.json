@@ -1,0 +1,24 @@
+{
+  "id": "LIVE-4813",
+  "title": "An event update reaches the whole audience or says it did not",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/events/dispatch.ts",
+    "ref": "Found in the six-area audit, 2026-12-22."
+  },
+  "detail": "The people for an event update were read in one request with any error dropped. A Circle past 1,000 members lost the rest, a long guest list got no email at all, and in both cases the host read that it went to the whole event audience. The lists are now read page by page, and a list that cannot be read is reported as a send that did not go out.",
+  "verify": {
+    "kind": "grep-present",
+    "pattern": "readRowsForIds\\('guest list'",
+    "paths": [
+      "lib/events/dispatch.ts"
+    ],
+    "evidence": "Absent before. lib/events/dispatch-audience.whole.test.ts.",
+    "checked": "2026-12-22"
+  },
+  "closed": "2026-12-22",
+  "wave": "W7"
+}

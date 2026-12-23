@@ -1,0 +1,24 @@
+{
+    "id": "LIVE-4774",
+    "title": "Marketing compose and flyer campaign pages lose their menu, and campaigns has no link",
+    "lane": "live",
+    "priority": "P2",
+    "size": "S",
+    "status": "done",
+    "source": {
+        "file": "components/frequency/admin/tab-families.ts",
+        "ref": "App walk-through on a full local database, 2026-12-22."
+    },
+    "detail": "New message and flyer campaigns lit Overview and dropped the page tabs, and nothing linked to flyer campaigns. Both now sit under Marketing, and Entry points links to campaigns for staff who may open it.",
+    "verify": {
+        "kind": "grep-present",
+        "pattern": "FAMILY_SUBPAGES",
+        "paths": [
+            "components/frequency/admin/tab-families.ts"
+        ],
+        "evidence": "Seen in the 2026-12-22 walk of every page on the local preview.",
+        "checked": "2026-12-22"
+    },
+    "closed": "2026-12-22",
+    "wave": "W7"
+}

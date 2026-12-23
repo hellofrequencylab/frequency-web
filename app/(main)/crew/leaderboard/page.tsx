@@ -21,6 +21,8 @@ import { visibleModuleOrder } from '@/components/frequency/members/shared/module
 import { getRankDef } from '@/lib/season-ranks'
 import { LeaderboardConsistency } from '@/components/widgets/leaderboard/leaderboard-consistency'
 
+export const metadata = { title: 'Leaderboard' }
+
 // The Quest leaderboard — cooperative-first (ADR: cooperative leaderboard).
 //
 // Research on absolute/global boards (JMIR 2021; Festinger 1954; Apple Fitness's
@@ -161,14 +163,12 @@ async function getBoard(
     }))
 }
 
-
 // The same read as BoardSection, drawn as the members kit's rows (Frequency).
 async function FqBoardSection({ scope, track, profileId }: { scope: Scope; track: Track; profileId: string }) {
   const limit = scope === 'global' ? 50 : scope === 'hub' ? 30 : 20
   const entries = await getBoard(createAdminClient(), scope, track, profileId, limit)
   return <BoardList entries={entries} track={track === 'consistency' ? 'consistency' : 'zaps'} selfId={profileId} scope={scope} />
 }
-
 
 export default async function LeaderboardPage({
   searchParams,

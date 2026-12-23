@@ -14,6 +14,7 @@
 // pure `computeJourneyOutcomes` below.
 
 import { createAdminClient } from '@/lib/supabase/admin'
+import { answered, wholeRead } from './whole-read'
 
 export interface ChallengeOutcome {
   name: string
@@ -129,58 +130,39 @@ export function fillRate(count: number, cap: number | null): number | null {
 
 type AdminDb = ReturnType<typeof createAdminClient>
 
-const PAGE = 1000
-
-/** Every row of a keyed read, a page at a time: PostgREST caps one response at 1,000 rows,
- *  and a silently truncated read would under-count the busiest Journey. A failed page is
- *  logged and ends the read with what landed. */
-async function readAll<T>(
-  label: string,
-  page: (from: number, to: number) => PromiseLike<{ data: unknown; error: { message: string } | null }>,
-): Promise<T[]> {
-  const out: T[] = []
-  for (let from = 0; ; from += PAGE) {
-    const { data, error } = await page(from, from + PAGE - 1)
-    if (error) {
-      console.error(`[outcomes] ${label}`, error.message)
-      return out
-    }
-    const rows = (data ?? []) as T[]
-    out.push(...rows)
-    if (rows.length < PAGE) return out
-  }
-}
-
 /** Per-Journey completion read from the live take and finish tables. */
 async function readJourneyOutcomes(db: AdminDb): Promise<QuestOutcome[]> {
   const [takes, finishes] = await Promise.all([
-    readAll<JourneyTakeRow>('journey_enrollments', (a, b) =>
+    wholeRead<JourneyTakeRow>('journey_enrollments', (a, b) =>
       db.from('journey_enrollments').select('plan_id, profile_id').order('id').range(a, b),
     ),
-    readAll<JourneyFinishRow>('journey_completions', (a, b) =>
+    wholeRead<JourneyFinishRow>('journey_completions', (a, b) =>
       db.from('journey_completions').select('journey_id, profile_id').order('id').range(a, b),
     ),
   ])
   if (takes.length === 0 && finishes.length === 0) return []
   const [plans, lessonChecks] = await Promise.all([
-    readAll<{ id: string; title: string }>('journey_plans', (a, b) =>
+    wholeRead<{ id: string; title: string }>('journey_plans', (a, b) =>
       db.from('journey_plans').select('id, title').order('id').range(a, b),
     ),
-    readAll<JourneyLessonCheckRow>('journey_lesson_progress', (a, b) =>
+    wholeRead<JourneyLessonCheckRow>('journey_lesson_progress', (a, b) =>
       db.from('journey_lesson_progress').select('plan_id, profile_id').order('id').range(a, b),
     ),
   ])
   return computeJourneyOutcomes(plans, takes, finishes, lessonChecks)
 }
 
+/** Throws when any part cannot be read; every caller has a way to say so. */
 export async function getOutcomeReport(db: AdminDb = createAdminClient()): Promise<OutcomeReport> {
-  const [chRes, circlesRes, quests] = await Promise.all([
+  const [chRes, circleRows, quests] = await Promise.all([
     db.rpc('challenge_outcomes'),
-    db.from('circles').select('name, member_count, member_cap, status'),
+    wholeRead<{ name: string; member_count: number | null; member_cap: number | null; status: string | null }>('circles', (a, b) =>
+      db.from('circles').select('name, member_count, member_cap, status').order('id').range(a, b),
+    ),
     readJourneyOutcomes(db),
   ])
 
-  const challenges = ((chRes.data ?? []) as Array<{ name: string; difficulty: string | null; started: number; completed: number }>).map((r) => ({
+  const challenges = (answered<Array<{ name: string; difficulty: string | null; started: number; completed: number }> | null>('challenge outcomes', chRes) ?? []).map((r) => ({
     name: r.name,
     difficulty: r.difficulty,
     started: Number(r.started),
@@ -188,7 +170,6 @@ export async function getOutcomeReport(db: AdminDb = createAdminClient()): Promi
     rate: completionRate(Number(r.started), Number(r.completed)),
   }))
 
-  const circleRows = (circlesRes.data ?? []) as Array<{ name: string; member_count: number | null; member_cap: number | null; status: string | null }>
   const circles = circleRows
     .map((c) => ({
       name: c.name,

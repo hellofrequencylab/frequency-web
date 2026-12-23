@@ -23,6 +23,8 @@ import { buttonClasses } from '@/components/ui/button'
 import { FqFacetMenu, FqFindField } from '@/components/frequency/members/shared/kit-tools'
 import type { NetworkContactListItem } from '@/lib/connections/types'
 
+export const metadata = { title: 'My Contacts' }
+
 const SORT_OPTIONS = [
   { value: 'recent', label: 'Recently added' },
   { value: 'last_contacted', label: 'Last contacted' },

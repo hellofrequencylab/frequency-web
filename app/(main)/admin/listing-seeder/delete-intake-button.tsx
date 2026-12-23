@@ -1,5 +1,6 @@
 'use client'
 
+import { askConfirm } from '@/lib/ui/ask'
 import { useState, useTransition } from 'react'
 import { Trash2 } from 'lucide-react'
 import { deleteListingIntake } from './actions'
@@ -16,8 +17,8 @@ export function DeleteIntakeButton({ intakeId }: { intakeId: string }) {
     <span className="flex flex-col items-end gap-1">
       <button
         type="button"
-        onClick={() => {
-          if (!window.confirm('Delete this seed? Its draft and staged photos go too. This cannot be undone.')) return
+        onClick={async () => {
+          if (!(await askConfirm('Delete this seed? Its draft and staged photos go too. This cannot be undone.'))) return
           setErr(null)
           start(async () => {
             const res = await deleteListingIntake(intakeId)

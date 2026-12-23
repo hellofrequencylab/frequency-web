@@ -7,10 +7,13 @@ import { leaveConversation } from '../actions'
 import { ConversationRenameButton } from '@/components/messages/conversation-rename-button'
 import { chatDmRoutesRetiredFlag } from '@/lib/platform-flags'
 import { DOCK_DEFAULT_PATH, dockThreadPath } from '@/lib/messages/dock-open'
+import { THREAD_PAGE } from '@/lib/messages/older'
 import { FqIcon } from '@/components/frequency/icon'
 import { FqAvatar } from '@/components/frequency/members/shared/avatar'
 import { FrequencyMessages } from '@/components/frequency/members/messages/messages-body'
 import { FqDmThread } from '@/components/frequency/members/messages/dm-thread'
+
+export const metadata = { title: 'Conversation' }
 
 export default async function ConversationPage({
   params,
@@ -84,7 +87,8 @@ export default async function ConversationPage({
       .select('id, conversation_id, sender_id, body, created_at')
       .eq('conversation_id', conversationId)
       .order('created_at', { ascending: false })
-      .limit(100),
+      .order('id', { ascending: false })
+      .limit(THREAD_PAGE),
   ])
 
   // am_participant gates the conversation + my row; not a member → notFound.

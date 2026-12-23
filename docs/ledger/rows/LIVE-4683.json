@@ -1,0 +1,24 @@
+{
+  "id": "LIVE-4683",
+  "title": "A question asked when the contact allowance is full shows in Relay",
+  "lane": "live",
+  "priority": "P1",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "app/(main)/spaces/[slug]/contact-form-actions.ts",
+    "ref": "Owner decision, 2026-12-22 (ADR-2039)."
+  },
+  "detail": "A contact form or Concierge question that arrived when a Space had no room for another contact reached the owner by email only. It now also opens one Relay thread, assigned to the owner, that shows the name and address the visitor typed. No contact is made. The same submission sent twice is one thread, a failed write waits in the outbox under one key, and someone the Space already has keeps their own record.",
+  "verify": {
+    "kind": "grep-present",
+    "pattern": "await assignGuestQuestion({",
+    "paths": [
+      "app/(main)/spaces/[slug]/contact-form-actions.ts"
+    ],
+    "evidence": "Absent before. contact-form-full-allowance.test.ts covers the form and the retry; test/local-db/delete_contact_who_wrote.py proves one thread and no contact on PostgreSQL.",
+    "checked": "2026-12-22"
+  },
+  "closed": "2026-12-22",
+  "wave": "W7"
+}

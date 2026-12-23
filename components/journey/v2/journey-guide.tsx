@@ -27,6 +27,7 @@ import {
   Plus,
   Send,
 } from 'lucide-react'
+import { accentTitle } from '@/components/templates/page-heading'
 import { WizardProgress, wizardPrimaryClass, wizardSecondaryClass } from '@/components/templates'
 import { isError } from '@/lib/action-result'
 import { setJourneyVisibility } from '@/app/(main)/journeys/actions'
@@ -237,11 +238,11 @@ export function JourneyGuide({
       <WizardProgress current={meta.step} total={5} label={meta.label} />
 
       <div className="mt-7">
-        <p className="mb-1.5 eyebrow text-primary-strong">
+        <p className="k mb-3">
           New Journey · {plan.title}
         </p>
-        <h1 className="text-page-title font-bold text-text">{meta.title}</h1>
-        <p className="mt-1 text-body-sm leading-relaxed text-muted">{meta.description}</p>
+        <h1 className="h1">{accentTitle(meta.title)}</h1>
+        <p className="meta mt-3">{meta.description}</p>
 
         <div className="mt-6">
           {/* ── Phase 3 · SHAPE ─────────────────────────────────────────────── */}

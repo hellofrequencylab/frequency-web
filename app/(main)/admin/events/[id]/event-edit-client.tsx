@@ -13,6 +13,7 @@ import {
   setTicketTierActive,
 } from '../actions'
 import { describeSeriesCancel } from '../events-client'
+import { CancelRefundNote, REINSTATE_NOTE } from '@/components/events/cancel-refund-note'
 import { DangerModal } from '@/components/admin/danger-modal'
 import { Select } from '@/components/ui/select'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -147,12 +148,7 @@ export function EventEditClient({
   }
 
   function handleCancel() {
-    // Reinstating is restorative — run it directly. Cancelling notifies members, so
-    // gate it behind the danger modal (named button, safe default).
-    if (event.is_cancelled) {
-      commitCancelToggle()
-      return
-    }
+    // Both directions write to people and neither calls refunds back, so both are confirmed.
     setConfirmCancelOpen(true)
   }
 
@@ -281,9 +277,18 @@ export function EventEditClient({
         <DangerModal
           open={confirmCancelOpen}
           onClose={() => setConfirmCancelOpen(false)}
-          title="Cancel this event?"
-          body="Members are notified and will see the event as cancelled. You can reinstate it afterward."
-          confirmLabel="Cancel event"
+          title={event.is_cancelled ? 'Reinstate this event?' : 'Cancel this event?'}
+          body={
+            event.is_cancelled ? (
+              REINSTATE_NOTE
+            ) : (
+              <>
+                Members are notified and will see the event as cancelled. You can reinstate it afterward.
+                {confirmCancelOpen && <CancelRefundNote eventId={event.id} />}
+              </>
+            )
+          }
+          confirmLabel={event.is_cancelled ? 'Reinstate event' : 'Cancel event'}
           onConfirm={commitCancelToggle}
         />
         {/* The whole series (LIVE-206): offered only when there are at least two dates still to come,
@@ -309,7 +314,13 @@ export function EventEditClient({
               open={confirmSeriesOpen}
               onClose={() => setConfirmSeriesOpen(false)}
               title={`Cancel all ${series.cancellable} dates and refund their tickets?`}
-              body="Every date still to come is cancelled and its tickets refunded. Dates that have already happened are left alone. Each date can be reinstated afterward, one at a time."
+              body={
+                <>
+                  Every date still to come is cancelled and its tickets refunded. Dates that have already happened
+                  are left alone. Each date can be reinstated afterward, one at a time.
+                  {confirmSeriesOpen && <CancelRefundNote eventId={event.id} scope="series" />}
+                </>
+              }
               confirmLabel="Cancel the series"
               onConfirm={commitSeriesCancel}
             />

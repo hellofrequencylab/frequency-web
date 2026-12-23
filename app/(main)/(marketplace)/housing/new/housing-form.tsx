@@ -1,12 +1,15 @@
 'use client'
 
 import { useState } from 'react'
+import { useKeptForm } from '@/components/marketplace/use-kept-form'
 import { MultiImageUpload } from '@/components/ui/multi-image-upload'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Input, Textarea } from '@/components/ui/field'
 import { Select } from '@/components/ui/select'
 import { ACCESSIBILITY_TAGS, ADDRESS_PRECISIONS, AMENITIES, LAUNDRY_OPTIONS, PARKING_OPTIONS, PROPERTY_TYPES } from '@/lib/listings/types'
 import { createHousingListingAction } from '@/app/(main)/marketplace/actions'
+import type { HousingFormState } from '@/lib/listings/form-state'
+import { HOUSING_LIMITS } from '@/lib/listings/housing-limits'
 import { HousingSubmit } from './submit'
 
 // The listing compose form (client) — hosts the photo gallery (MultiImageUpload,
@@ -63,15 +66,16 @@ export function HousingForm({
   /** Prefill for edit mode; omitted on the compose surface. */
   initial?: HousingFormInitial
   /** A bound server action (edit mode). Defaults to the create action. */
-  action?: (formData: FormData) => Promise<void>
+  action?: (prev: HousingFormState, formData: FormData) => Promise<HousingFormState>
 } = {}) {
+  const [state, form] = useKeptForm(action ?? createHousingListingAction)
   const [images, setImages] = useState<string[]>(initial?.images ?? [])
   // The Privacy toggle: the street-address input only exists while 'exact' is picked,
   // so a coarser choice never carries a stale address in the submit.
   const [precision, setPrecision] = useState<string>(initial?.addressPrecision ?? 'city')
 
   return (
-    <form action={action ?? createHousingListingAction} className="space-y-6">
+    <form {...form} className="space-y-6">
       <div>
         <label htmlFor="title" className={LABEL}>
           Title
@@ -132,7 +136,7 @@ export function HousingForm({
             id="sqft"
             name="sqft"
             type="number"
-            min="0"
+            min="0" max={HOUSING_LIMITS.sqft.max}
             step="1"
             inputMode="numeric"
             defaultValue={initial?.sqft ?? ''}
@@ -146,13 +150,13 @@ export function HousingForm({
           <label htmlFor="rent" className={LABEL}>
             Rent (per month)
           </label>
-          <Input id="rent" name="rent" type="number" min="0" step="1" inputMode="numeric" defaultValue={initial?.rentDollars ?? ''} placeholder="e.g. 1200" />
+          <Input id="rent" name="rent" type="number" min="0" max={HOUSING_LIMITS.rent.max} step="1" inputMode="numeric" defaultValue={initial?.rentDollars ?? ''} placeholder="e.g. 1200" />
         </div>
         <div>
           <label htmlFor="deposit" className={LABEL}>
             Deposit (optional)
           </label>
-          <Input id="deposit" name="deposit" type="number" min="0" step="1" inputMode="numeric" defaultValue={initial?.depositDollars ?? ''} placeholder="e.g. 1200" />
+          <Input id="deposit" name="deposit" type="number" min="0" max={HOUSING_LIMITS.deposit.max} step="1" inputMode="numeric" defaultValue={initial?.depositDollars ?? ''} placeholder="e.g. 1200" />
         </div>
         <div>
           <label htmlFor="lease_months" className={LABEL}>
@@ -162,7 +166,7 @@ export function HousingForm({
             id="lease_months"
             name="lease_months"
             type="number"
-            min="0"
+            min="0" max={HOUSING_LIMITS.lease_months.max}
             step="1"
             inputMode="numeric"
             defaultValue={initial?.leaseMonths ?? ''}
@@ -176,13 +180,13 @@ export function HousingForm({
           <label htmlFor="bedrooms" className={LABEL}>
             Bedrooms (optional)
           </label>
-          <Input id="bedrooms" name="bedrooms" type="number" min="0" step="1" inputMode="numeric" defaultValue={initial?.bedrooms ?? ''} placeholder="e.g. 2" />
+          <Input id="bedrooms" name="bedrooms" type="number" min="0" max={HOUSING_LIMITS.bedrooms.max} step="1" inputMode="numeric" defaultValue={initial?.bedrooms ?? ''} placeholder="e.g. 2" />
         </div>
         <div>
           <label htmlFor="bathrooms" className={LABEL}>
             Bathrooms (optional)
           </label>
-          <Input id="bathrooms" name="bathrooms" type="number" min="0" step="0.5" inputMode="decimal" defaultValue={initial?.bathrooms ?? ''} placeholder="e.g. 1.5" />
+          <Input id="bathrooms" name="bathrooms" type="number" min="0" max={HOUSING_LIMITS.bathrooms.max} step="0.5" inputMode="decimal" defaultValue={initial?.bathrooms ?? ''} placeholder="e.g. 1.5" />
         </div>
         <div>
           <label htmlFor="household_size" className={LABEL}>
@@ -192,7 +196,7 @@ export function HousingForm({
             id="household_size"
             name="household_size"
             type="number"
-            min="0"
+            min="0" max={HOUSING_LIMITS.household_size.max}
             step="1"
             inputMode="numeric"
             defaultValue={initial?.householdSize ?? ''}
@@ -247,7 +251,7 @@ export function HousingForm({
             id="move_in_costs"
             name="move_in_costs"
             type="number"
-            min="0"
+            min="0" max={HOUSING_LIMITS.move_in_costs.max}
             step="1"
             inputMode="numeric"
             defaultValue={initial?.moveInCostsDollars ?? ''}
@@ -262,7 +266,7 @@ export function HousingForm({
             id="min_stay_months"
             name="min_stay_months"
             type="number"
-            min="0"
+            min="0" max={HOUSING_LIMITS.min_stay_months.max}
             step="1"
             inputMode="numeric"
             defaultValue={initial?.minStayMonths ?? ''}
@@ -277,7 +281,7 @@ export function HousingForm({
             id="max_occupants"
             name="max_occupants"
             type="number"
-            min="0"
+            min="0" max={HOUSING_LIMITS.max_occupants.max}
             step="1"
             inputMode="numeric"
             defaultValue={initial?.maxOccupants ?? ''}
@@ -291,7 +295,7 @@ export function HousingForm({
           <label htmlFor="neighborhood" className={LABEL}>
             Neighborhood (optional)
           </label>
-          <Input id="neighborhood" name="neighborhood" defaultValue={initial?.neighborhood ?? ''} placeholder="e.g. North Park" />
+          <Input id="neighborhood" name="neighborhood" maxLength={80} defaultValue={initial?.neighborhood ?? ''} placeholder="e.g. North Park" />
         </div>
         <div>
           <label htmlFor="city" className={LABEL}>
@@ -300,7 +304,7 @@ export function HousingForm({
           {/* Required (ADR-1262): the Housing manifest has always declared `city` required, and a
               listing with no city cannot be placed on the board or matched by area. Both housing
               actions enforce the same rule server-side. */}
-          <Input id="city" name="city" required defaultValue={initial?.city ?? ''} placeholder="Where is it?" />
+          <Input id="city" name="city" maxLength={80} required defaultValue={initial?.city ?? ''} placeholder="Where is it?" />
         </div>
       </div>
 
@@ -415,6 +419,8 @@ export function HousingForm({
         />
         <input type="hidden" name="images" value={JSON.stringify(images)} />
       </div>
+
+      {state?.error && <p role="alert" className="text-body-sm text-danger">{state.error}</p>}
 
       <div className="flex justify-end">
         <HousingSubmit>{initial ? 'Save changes' : 'List housing'}</HousingSubmit>

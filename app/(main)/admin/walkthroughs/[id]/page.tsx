@@ -2,6 +2,8 @@ import { requireAdmin } from '@/lib/admin/guard'
 import { getWalkthroughById, blankWalkthrough } from '@/lib/walkthroughs'
 import { WalkthroughEditor } from './editor'
 
+export const metadata = { title: 'Walkthrough · Admin' }
+
 export const dynamic = 'force-dynamic'
 
 // The Walkthrough editor route (Phase A). Marketing-gated. Best-effort load: if the

@@ -1,6 +1,10 @@
 import { getMyProfileId } from '@/lib/auth'
-import { listListings, LISTING_KINDS, type ListingKind } from '@/lib/marketplace'
+import { countListings, listListings, listSavedClassifiedIds, listSavedClassifieds, LISTING_KINDS, type ListingKind } from '@/lib/marketplace'
 import { resolvePageContent, pageContentMetadata } from '@/lib/page-content'
+import { listMyListings } from '@/lib/marketplace/my-listings'
+import { coarseCoords } from '@/lib/listings-shared/coarse-coords'
+import { showCount, showMoreHref } from '@/lib/marketplace/show-more'
+import { YourListings } from '@/components/market/your-listings'
 import { FqClassifiedsBody } from '@/components/frequency/members/marketplace/marketplace-body'
 
 // Classifieds (ADR-596) — the peer trade board (offer / free / lend / request), connect-only, no fees.
@@ -28,18 +32,28 @@ export async function generateMetadata() {
 export const dynamic = 'force-dynamic'
 
 
-export default async function ClassifiedsPage({ searchParams }: { searchParams: Promise<{ kind?: string }> }) {
-  const { kind } = await searchParams
+const STEP = 60
+
+export default async function ClassifiedsPage({ searchParams }: { searchParams: Promise<{ kind?: string; saved?: string; show?: string }> }) {
+  const { kind, saved, show: rawShow } = await searchParams
   const activeKind = LISTING_KINDS.some((k) => k.key === kind) ? (kind as ListingKind) : null
 
   const { body, ctaLabel, ctaHref } = await resolvePageContent('/classifieds', CONTENT_FALLBACK)
-  // One unfiltered read powers the stats; the grid filters to the active kind in-process. The hero
-  // search bar filters the grid instantly on the client (the Frequency item grid filters its query locally).
-  const [profileId, allListings] = await Promise.all([getMyProfileId(), listListings({})])
-  const kindCount = (k: string) => allListings.filter((l) => l.kind === k).length
-  const listings = allListings.filter((l) => (activeKind ? l.kind === activeKind : true))
+  const profileId = await getMyProfileId()
+  const savedOnly = saved === '1' && !!profileId
+  const show = showCount(rawShow, STEP)
+  // The kind narrows in the database, so a kind with few listings is never lost behind a full first page.
+  // The find pill filters what is loaded; one extra row answers "is there more".
+  const [found, stats] = await Promise.all([
+    savedOnly && profileId ? listSavedClassifieds(profileId) : listListings({ kind: activeKind, limit: show + 1 }),
+    countListings(),
+  ])
+  const listings = savedOnly ? found : found.slice(0, show)
+  const savedIds = savedOnly ? listings.map((l) => l.id) : profileId ? [...(await listSavedClassifiedIds(profileId, listings.map((l) => l.id)))] : []
+  const mine = profileId ? await listMyListings(profileId, 'classifieds') : []
 
   return (
+    <>
     <FqClassifiedsBody
       listings={listings.map((l) => ({
         id: l.id,
@@ -50,15 +64,22 @@ export default async function ClassifiedsPage({ searchParams }: { searchParams: 
         seller: l.author?.display_name ?? null,
         place: l.neighborhood ?? l.city ?? null,
         description: l.description,
-        lat: l.latitude,
-        lng: l.longitude,
+        // Rounded: a board map shows the area, never the spot (lib/listings-shared/coarse-coords.ts).
+        ...(coarseCoords(l.latitude, l.longitude) ?? { lat: null, lng: null }),
+        category: l.category,
+        createdAt: l.created_at,
         unclaimed: !!l.seededUnclaimed,
       }))}
-      activeKind={activeKind}
+      activeKind={savedOnly ? null : activeKind}
+      savedIds={savedIds}
+      savedOnly={savedOnly}
+      moreHref={savedOnly ? null : showMoreHref('/classifieds', { kind: activeKind ?? undefined }, show, STEP, found.length > show)}
       signedIn={!!profileId}
       subtitle="Meet up to swap. No in-app payment."
-      stats={{ total: allListings.length, free: kindCount('free'), lend: kindCount('lend'), request: kindCount('request') }}
+      stats={stats}
       intro={{ body: body ?? null, ctaLabel: ctaLabel ?? null, ctaHref: ctaHref ?? null }}
     />
+    <YourListings listings={mine} />
+    </>
   )
 }

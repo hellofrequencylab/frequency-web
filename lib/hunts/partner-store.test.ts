@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 type R = Record<string, unknown>
 const tables: Record<string, R[]> = {}
-const stewards: Record<string, { owner: string; admins: string[] }> = {}
+const stewards: Record<string, { owner: string; admins: string[]; status?: string; lapsed?: string[] }> = {}
 
 function query(table: string) {
   const filters: [string, unknown][] = []
@@ -39,12 +39,17 @@ function query(table: string) {
 
 vi.mock('@/lib/supabase/admin', () => ({ createAdminClient: () => ({ from: (t: string) => query(t) }) }))
 vi.mock('@/lib/spaces/store', () => ({
-  getSpaceById: async (id: string) => (stewards[id] ? { id, name: `Space ${id}`, ownerProfileId: stewards[id].owner } : null),
-  getSpaceBySlug: async (slug: string) => (stewards[slug] ? { id: slug, name: `Space ${slug}`, ownerProfileId: stewards[slug].owner } : null),
+  getSpaceById: async (id: string) => (stewards[id] ? { id, name: `Space ${id}`, ownerProfileId: stewards[id].owner, status: stewards[id].status ?? 'active' } : null),
+  getSpaceBySlug: async (slug: string) => (stewards[slug] ? { id: slug, name: `Space ${slug}`, ownerProfileId: stewards[slug].owner, status: stewards[slug].status ?? 'active' } : null),
 }))
-vi.mock('@/lib/spaces/membership', () => ({
-  getSpaceMembership: async (spaceId: string, profileId: string) =>
-    stewards[spaceId]?.admins.includes(profileId) ? { role: 'admin', status: 'active' } : profileId === 'editor' ? { role: 'editor', status: 'active' } : null,
+// The steward check reads the seat fresh (lib/hunts/venue-standing.ts); the request-cached read is the same fixture.
+const seatOf = async (spaceId: string, profileId: string) =>
+  stewards[spaceId]?.lapsed?.includes(profileId) ? { role: 'admin', status: 'suspended' }
+    : stewards[spaceId]?.admins.includes(profileId) ? { role: 'admin', status: 'active' } : profileId === 'editor' ? { role: 'editor', status: 'active' } : null
+vi.mock('@/lib/spaces/membership', async () => ({
+  ...(await vi.importActual<typeof import('@/lib/spaces/membership-core')>('@/lib/spaces/membership-core')),
+  getSpaceMembership: (spaceId: string, profileId: string) => seatOf(spaceId, profileId),
+  readSpaceMembershipFresh: (spaceId: string, profileId: string) => seatOf(spaceId, profileId),
 }))
 
 import { invitePartner, isStewardNow, listPartners, loadStewardInvite, respondAsSteward, revokePartner } from './partner-store'
@@ -56,6 +61,7 @@ const answer = (action: 'accept' | 'decline' | 'withdraw', actorId: string) =>
   respondAsSteward(action, { huntId: 'h1', spaceId: 'venue', actorId, now: NOW, terms: APPROVED })
 
 beforeEach(() => {
+  delete stewards.other
   stewards.venue = { owner: 'venue-owner', admins: ['steward', 'second-steward'] }
   stewards.home = { owner: 'organiser', admins: [] }
   tables.hunts = [{ id: 'h1', slug: 'h1', visibility: 'private', owner_profile_id: 'organiser', owner_space_id: null, status: 'draft', current_version_id: null, revision: 1 }]
@@ -74,6 +80,72 @@ describe('who is a steward', () => {
     expect(await isStewardNow('venue', 'editor')).toBe(false)
     expect(await isStewardNow('venue', 'stranger')).toBe(false)
     expect(await isStewardNow('nowhere', 'steward')).toBe(false)
+  })
+})
+
+// Venue staff of a Space that is not active cannot act for it (Round 4, second job).
+describe('a venue Space that is suspended or archived', () => {
+  it.each(['suspended', 'archived'])('has no steward while it is %s: owner and admin alike', async (status) => {
+    stewards.venue.status = status
+    expect(await isStewardNow('venue', 'venue-owner')).toBe(false)
+    expect(await isStewardNow('venue', 'steward')).toBe(false)
+  })
+
+  it('cannot accept an invite, and the screen shows nothing', async () => {
+    stewards.venue.status = 'suspended'
+    expect(await answer('accept', 'steward')).toEqual({ ok: false, reason: 'not_steward_now' })
+    expect(partner()).toMatchObject({ status: 'invited', effective_at: null })
+    expect(await loadStewardInvite('h1', 'venue', 'steward', NOW, APPROVED)).toBeNull()
+    expect(tables.hunt_audit).toHaveLength(0)
+  })
+
+  it('suspended after it accepted: its staff can no longer withdraw or read the partner screen', async () => {
+    expect(await answer('accept', 'steward')).toEqual({ ok: true, status: 'accepted' })
+    stewards.venue.status = 'suspended'
+    expect(await answer('withdraw', 'second-steward')).toEqual({ ok: false, reason: 'not_steward_now' })
+    expect(await answer('withdraw', 'venue-owner')).toEqual({ ok: false, reason: 'not_steward_now' })
+    expect(partner().status).toBe('accepted')
+    expect(await loadStewardInvite('h1', 'venue', 'second-steward', NOW, APPROVED)).toBeNull()
+    stewards.venue.status = 'active'
+    expect(await answer('withdraw', 'second-steward')).toEqual({ ok: true, status: 'withdrawn' })
+  })
+
+  it('is marked on the organiser\'s list while it is not active, and not otherwise', async () => {
+    expect((await listPartners('h1', 'organiser', NOW))?.partners[0]).not.toHaveProperty('spaceActive')
+    stewards.venue.status = 'suspended'
+    expect((await listPartners('h1', 'organiser', NOW))?.partners[0]).toMatchObject({ spaceId: 'venue', spaceActive: false })
+  })
+
+  it('cannot be invited through one of its people', async () => {
+    stewards.venue.status = 'archived'
+    tables.hunt_partners = []
+    expect(await invitePartner('h1', 'organiser', { spaceSlug: 'venue', stewardHandle: 'steward' }, NOW)).toEqual({ ok: false, reason: 'not_a_steward' })
+    expect(tables.hunt_partners).toHaveLength(0)
+  })
+})
+
+describe('a steward whose role was revoked, and a steward of a second Space', () => {
+  it('a seat suspended after the invite was sent cannot accept it', async () => {
+    stewards.venue.lapsed = ['steward']
+    expect(await answer('accept', 'steward')).toEqual({ ok: false, reason: 'not_steward_now' })
+    expect(partner().status).toBe('invited')
+  })
+
+  it('a seat removed after acceptance cannot withdraw', async () => {
+    expect(await answer('accept', 'steward')).toEqual({ ok: true, status: 'accepted' })
+    stewards.venue.admins = ['second-steward']
+    expect(await answer('withdraw', 'steward')).toEqual({ ok: false, reason: 'not_steward_now' })
+    expect(partner().status).toBe('accepted')
+  })
+
+  it('the owner and admin of a second Space cannot answer or withdraw for this one', async () => {
+    stewards.other = { owner: 'other-owner', admins: ['other-admin'] }
+    expect(await isStewardNow('other', 'other-admin')).toBe(true)
+    expect(await answer('accept', 'other-admin')).toEqual({ ok: false, reason: 'not_invitee' })
+    expect(await answer('accept', 'steward')).toEqual({ ok: true, status: 'accepted' })
+    for (const who of ['other-owner', 'other-admin']) expect(await answer('withdraw', who)).toEqual({ ok: false, reason: 'not_steward_now' })
+    expect(partner().status).toBe('accepted')
+    expect(await loadStewardInvite('h1', 'venue', 'other-admin', NOW, APPROVED)).toBeNull()
   })
 })
 

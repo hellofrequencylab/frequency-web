@@ -1,0 +1,24 @@
+{
+    "id": "LIVE-4829",
+    "title": "A service with a set price and no price typed was listed at 0 dollars",
+    "lane": "live",
+    "priority": "P2",
+    "size": "S",
+    "status": "done",
+    "source": {
+        "file": "app/(main)/spaces/[slug]/settings/services/new/service-spark.tsx",
+        "ref": "App walk-through on a full local database, 2026-12-22."
+    },
+    "detail": "Price reads as optional, and an empty box under One set price or A starting price was saved as zero, live in the Shop. The wizard now asks for the price or for Free or Contact for pricing.",
+    "verify": {
+        "kind": "grep-present",
+        "pattern": "Add a price, or choose Free or Contact for pricing",
+        "paths": [
+            "app/(main)/spaces/[slug]/settings/services/new/service-spark.tsx"
+        ],
+        "evidence": "service-spark.test.tsx",
+        "checked": "2026-12-22"
+    },
+    "closed": "2026-12-22",
+    "wave": "W7"
+}

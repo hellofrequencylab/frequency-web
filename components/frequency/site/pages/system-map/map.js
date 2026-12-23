@@ -40,13 +40,17 @@
     colors: {},
     pos: { map: {}, flows: {}, index: {}, narrow: {} },
   }
+  const catalog = typeof APP_INDEX !== 'undefined' ? APP_INDEX : null
+  // A Space's own map (Mindmap Studio). It arrives as data, has one to five areas, and is edited in the Studio.
+  // own-document.ts drops everything between the "own" marks below, so none of Frequency's content travels with it.
+  const own = typeof OWN_MAP !== 'undefined' ? OWN_MAP : null
   const seed = JSON.parse($('seed').textContent),
-    disk = 'frequency-five.' + (seed.version || '1.1')
+    disk = (catalog ? 'frequency-integrated-3.' : 'frequency-five.') + (seed.version || '1.1')
   let data = structuredClone(DATA),
     prefs = structuredClone(base),
     state
   try {
-    state = JSON.parse(localStorage.getItem(disk))
+    if (!own) state = JSON.parse(localStorage.getItem(disk))
   } catch {}
   state = state || seed
   if (state.data) {
@@ -64,13 +68,57 @@
       }
     }
   }
+  if (catalog && data.nodes.foundation) {
+    const managed = catalog.nodes
+    const previous = data.nodes.suite && !state.suiteRevision
+    const oldNames = {'Calendar & Projects': 'Calendar', 'Sites':'Websites', 'Shop':'Marketplace', 'Door Team':'Check-in & Loyalty', 'Onesky':'OneSky', 'Apps':'Overview'}
+    for (const row of Object.values(managed)) {
+      const prior = data.nodes[row.id]
+      if (prior && state.suiteRevision) continue
+      const next = structuredClone(row)
+      if (prior && previous) {
+        // Retain manual child ordering, positions and personal additions from earlier previews.
+        const custom = prior.children.filter(k=>!managed[k] && !['appsales','appteam'].includes(k))
+        const order = prior.children.filter(k=>next.children.includes(k) || custom.includes(k))
+        next.children = [...new Set([...order,...next.children])]
+        if (oldNames[prior.name]===row.name || !row.id.startsWith('app')) next.name=row.name
+        else if (prior.name!==row.name && !['appchat','appmatch','appspace','appplan','appautomation'].includes(row.id)) next.name=prior.name
+      }
+      next.links=next.links.filter(key=>managed[key] || data.nodes[key])
+      data.nodes[row.id]=next
+    }
+    if(previous){
+      for(const [oldKey,newKey] of [['appsales','appmessages'],['appteam','appstaff']]) {
+        const old = data.nodes[oldKey]
+        if(!old) continue
+        for(const child of old.children) if(data.nodes[child]&&!managed[child]){
+          data.nodes[child].parent=newKey
+          data.nodes[newKey].children.push(child)
+        }
+        for(const n of Object.values(data.nodes)) n.links=[...new Set(n.links.map(k=>k===oldKey?newKey:k))].filter(k=>k!==n.id)
+        delete data.nodes[oldKey]
+      }
+    }
+    const base = data.nodes.foundation.children
+    if (!base.includes('suite') && data.nodes.suite) base.push('suite')
+  }
   if (state.prefs) prefs = { ...base, ...state.prefs }
+  if (own?.prefs) prefs = { ...prefs, ...own.prefs }
   // Previous exports set automatic colors per tab. Keep explicit light choices.
   if (prefs.theme !== 'light') prefs.theme = 'dark'
   const exitToLibrary = document.querySelector?.('.library-back')
-  if (exitToLibrary) exitToLibrary.hidden = window.top === window.self
+  if (exitToLibrary) {
+    exitToLibrary.hidden = !catalog && window.top === window.self
+    if (catalog) {
+      exitToLibrary.href = catalog.links.library
+      exitToLibrary.title = 'Back to App library'
+      exitToLibrary.setAttribute('aria-label', 'Back to App library')
+      exitToLibrary.querySelector('span').textContent='App library'
+      document.body.classList.add('has-catalog')
+    }
+  }
   if (state.data && !state.layoutRevision && !seed.version) {
-    const prior = {
+    const prior = /*own:{}*/{
       circles: {
         desc: 'Circles are where people keep meeting. Friends, creators and businesses can start one.',
         story: 'Friends start a local Circle.',
@@ -97,12 +145,18 @@
         story: 'The Space invites them back.',
       },
       spacesL: { name: 'Visit & join' },
-    }
+    }/*:own*/
     for (const [id, row] of Object.entries(prior))
       for (const [field, v] of Object.entries(row)) if (data.nodes[id]?.[field] === v) data.nodes[id][field] = DATA.nodes[id][field]
   }
   prefs.pos.narrow ??= {}
-  let view = seed.view || 'map',
+  /** Each side's steps, in the order they were given, behind an area's plus button. */
+  function ownRoutes() {
+    return Object.fromEntries(DATA.rootIds.map((id) => [id, ['L', 'R']
+      .filter((side) => DATA.nodes[id + side].children.length)
+      .map((side) => [DATA.nodes[id + side].name, DATA.nodes[id + side].children])]))
+  }
+  let view = own?.view || seed.view || 'map',
     scope = seed.scope || '',
     open = new Set(seed.open || []),
     previous,
@@ -126,7 +180,7 @@
     walk = -1,
     lastTap = '',
     tapTime = 0
-  const routes = {
+  const routes = own ? ownRoutes() : /*own:{}*/{
     events: [
       ['From RSVP to a Circle', ['geo', 'rsvp', 'scan', 'optin', 'crm1', 'come', 'circle0']],
       ['From the calendar to the door', ['sched', 'planning3', 'discover', 'rsvp2', 'guestlist', 'door0']],
@@ -154,7 +208,7 @@
       ['An invitation back', ['sched', 'site1', 'visible', 'rsvp', 'optin', 'crm0', 'email']],
       ['A service booking', ['site0', 'booking0', 'booking1', 'appointment', 'booking3', 'crm1']],
     ],
-  }
+  }/*:own*/
   for (let id in DATA.nodes) if (DATA.nodes[id].verb && data.nodes[id]) data.nodes[id].verb ??= DATA.nodes[id].verb
   const actionLabel = (id) => get(id).verb || label(id)
   for (let id in DATA.nodes) if (DATA.nodes[id].caption && data.nodes[id]) data.nodes[id].caption ??= DATA.nodes[id].caption
@@ -166,7 +220,10 @@
     let a = routes[id][(routeIndex[id] || 0) % routes[id].length]
     return [a[0], a[1].filter((k) => !!get(k))]
   }
-  const exchangeOrder = ['events', 'market', 'circles', 'programs', 'spaces']
+  const exchangeOrder = own ? DATA.rootIds : ['events', 'market', 'circles', 'programs', 'spaces']
+  const lastArea = exchangeOrder.length - 1,
+    middle = lastArea / 2
+  const sideIcon = (sign) => own?.icons[sign < 0 ? 0 : 1] || (sign < 0 ? 'users' : 'pen-tool')
   const get = (id) => data.nodes[id],
     roots = () => data.rootIds,
     all = () => Object.values(data.nodes)
@@ -185,6 +242,7 @@
   let artColors = {},
     areaColors = {}
   const hue = (id) =>
+    (get(id)?.color && (prefs.colors[get(id).color] || areaColors[get(id).color])) ||
     prefs.colors[root(id)] ||
     areaColors[root(id)] ||
     get(root(id))?.col ||
@@ -203,8 +261,9 @@
     return key
   }
   const primary = (id) => roots().includes(id) || ['left', 'right'].includes(id)
-  const snapshot = () => JSON.stringify({ prefs, data, layoutRevision: 2, catalogRevision: 2 }),
+  const snapshot = () => JSON.stringify({ prefs, data, layoutRevision: 2, catalogRevision: 2, suiteRevision: 1 }),
     save = () => {
+      if (own) return
       try {
         localStorage.setItem(disk, snapshot())
       } catch {
@@ -221,12 +280,16 @@
     let from = next ? historyNext : historyBack,
       to = next ? historyBack : historyNext
     if (!from.length) return
-    to.push(snapshot())
-    let state = JSON.parse(from.pop())
+    // Import opens a new Orbit. Restore the matching camera on undo/redo
+    // so the user sees the removed or restored group immediately.
+    const prior = from.pop()
+    to.push(prior.camera ? { camera: storeView(), content: snapshot() } : snapshot())
+    const state = JSON.parse(prior.content ?? prior)
     prefs = state.prefs
     data = state.data
     save()
-    render(true)
+    if (prior.camera) restore(prior.camera)
+    else render(true)
     msg(next ? 'Redone' : 'Undone')
   }
   const mix = (a, b, t) =>
@@ -269,14 +332,87 @@
           market: token('x-sun-deep', '#9A6200'),
           spaces: token('x-aqua-deep', '#17788A'),
         }
+    if (own) {
+      const { events, market, circles, programs, spaces } = areaColors
+      const set = own.colors ? (night ? own.colors.dark : own.colors.light) : [events, market, circles, programs, spaces]
+      DATA.rootIds.forEach((id, i) => (areaColors[id] = set[i]))
+    }
     document.body.classList.toggle('night', night)
     document.body.classList.toggle('flat', !prefs.glow)
     document.body.dataset.view = view
     document.documentElement.style.setProperty('--label', prefs.labels / 100)
     document.documentElement.style.setProperty('--weight', prefs.weight / 100)
   }
+  const {meta: itemMeta, groups: usageGroups, flow: journeysMap} = catalog || {meta:{},groups:[],flow:[]}
+  const inApps = () => !!catalog && !!orbit && !lit && ancestors(orbit).includes('suite')
+  const originalArea = (id) => exchangeOrder.find(a=>id==='hub'+a)
+  const linkToGroup = id=>get(id)?'<button class="system-pill" data-do="orbit:'+id+'">'+ico(get(id).icon||'orbit',16)+title(id)+'</button>':''
+  const namedItem = id=>get(id)?'<button class="system-pill" data-do="find:'+id+'">'+title(id)+'</button>':''
+  const amountText = n=>'$'+n.toLocaleString('en-US')
+  /*own:const catalogMore=()=>'',nothing=()=>{},showRoutes=nothing,showJourney=nothing,capacityPanel=nothing,refreshCapacity=nothing;*/function catalogMore(id) {
+    if (!catalog || !ancestors(id).includes('suite')) return ''
+    const a=itemMeta[id], area=originalArea(id)
+    const related=journeysMap.map(([name,,sequence],i)=>[i,name,sequence.split(' ').map(k=>'app'+k).filter(get)]).filter(([,,ids])=>ids.includes(id))
+    const limit=usageGroups[a?.membership]
+    const links = [
+      area && nav('light:'+area,'network','Connections'),
+      limit ? nav('capacity:'+a.membership,'fq-chart','Included usage') : nav('capacity','fq-chart','Plans'),
+      nav('routes','route','Workflows'),
+    ].filter(Boolean).join('')
+    const detail = a?.begin ? '<details class="sy-details"><summary>Access and features</summary><p>'+esc(a.begin)+'</p><p>'+esc(a.extra || '')+'</p><p>'+esc((a.features||[]).join(' · '))+'</p></details>' : ''
+    const work = a?.workspace ? '<div class="sy-work"><a target="_top" href="'+catalog.links.library+a.path+'">Inbox</a><a target="_top" href="'+catalog.links.library+a.workspace+'">Sales Flow</a></div>' : ''
+    const development = a?.next ? '<details class="sy-details"><summary>Development review</summary>'+(a.score!=null?'<p>'+Number(a.score)+'% estimated · '+esc(a.days || '')+' days remaining</p>':'')+'<p>'+esc(a.evidence||'')+'</p><p>'+esc(a.next)+'</p></details>' : ''
+    return (a?'<div class="kicker">'+esc(a.kind)+'</div>':'')+work+
+      '<div class="sy-actions">'+links+'</div>'+detail+development+
+      (related.length?'<h3>Connected workflows</h3>'+related.map(([i,name,ids])=>entry('journey:'+i,name,ids.map(label).join(' → '),'route')).join(''):'')
+  }
+  function showRoutes(){
+    show('reader','Workflows','<p class="lead">Follow an idea across the platform. These examples show the intended handoffs, including proposed features.</p>'+
+       journeysMap.map(([name,key,path],i)=>{
+         const steps=path.split(' ').map(x=>'app'+x).filter(get)
+         return entry('journey:'+i,name,steps.map(label).join(' → '),null,hue('hub'+key))
+       }).join('')+linkToGroup('suite'))
+  }
+  function showJourney(i) {
+    const [name,key,path,summary]=journeysMap[i]
+    const steps=path.split(' ').map(x=>'app'+x).filter(get)
+    show('reader',name,nav('routes','chevron-left','All workflows')+'<p class="lead">'+esc(summary)+'</p>'+
+      '<div class="kicker">Proposed workflow · '+steps.length+' steps</div><div class="system-route">'+steps.map((id,index)=>'<button data-do="find:'+id+'" style="--routeC:'+hue(id)+'"><span>'+(index+1)+'</span><div><strong>'+title(id)+'</strong><small>'+esc(get(id).desc)+'</small></div>'+ico('chevron-right',16)+'</button>').join('')+'</div>'+
+      '<div class="sy-actions">'+linkToGroup('hub'+key)+nav('capacity','fq-chart','Plans & capacity')+'</div>')
+  }
+  let amountIndex=2, yearly=false, openUsage=-1
+  function planContent(){
+    const rates=catalog.prices,rate=rates[amountIndex]
+    return '<div class="system-budget"><div class="kicker">Proposed Space plan</div><div class="system-period">'+
+       '<button data-do="cadence:mo" aria-pressed="'+!yearly+'">Monthly</button><button data-do="cadence:yr" aria-pressed="'+yearly+'">Yearly</button></div>'+
+       '<strong>'+amountText(rate*(yearly?10:1))+' <small>/ '+(yearly?'year':'month')+'</small></strong><p>'+(yearly?'One year upfront · '+(rate*10/12).toLocaleString('en-US',{style:'currency',currency:'USD'})+'/mo equivalent · Save '+amountText(rate*2):catalog.copy.annual)+'</p>'+
+       '<div class="sy-prices">'+rates.map((v,i)=>'<button data-do="rate:'+i+'" aria-pressed="'+(amountIndex===i)+'">'+amountText(v*(yearly?10:1))+'</button>').join('')+'</div>'+
+       '<p><b>'+(rate===catalog.collective?'Collective':'Business')+'</b> · '+(rate===catalog.collective?esc(catalog.copy.partners):'Every tool in one Space: site, contacts, bookings, events and shop.')+'</p></div>'+
+       '<a class="source" href="'+catalog.links.pricing+'" target="_top">Open plan builder '+ico('arrow-up-right',16)+'</a><h3>Included usage · Balanced</h3><p class="sy-note">These are sample budgets. Open the plan builder to adjust your budget and usage. Monthly limits reset each month under both payment options.</p>'+
+       usageGroups.map(({name,apps,limits},i)=>'<details class="sy-meter" data-meter="'+i+'" '+(openUsage===i?'open':'')+'><summary>'+esc(name)+'</summary>'+limits.map(a=>'<div><span>'+esc(a[0])+'</span><b>'+esc(a[amountIndex+1])+'</b></div>').join('')+'<div class="sy-actions">'+apps.map(k=>namedItem('app'+k)).join('')+'</div></details>').join('')+
+       '<h3>Business add-ons</h3>'+Object.entries(catalog.expansions).map(([k,n])=>['app'+k,n]).map(([id,n])=>entry('find:'+id,label(id),amountText(n*(yearly?10:1))+(yearly?' upfront for 12 months':' per month'),get(id)?.icon||'orbit')).join('')+
+       '<h3>Standalone apps</h3><p>'+esc(catalog.copy.solo)+'</p>'+
+       [['appqr',catalog.direct.qr,catalog.copy.codes],['appevents',catalog.direct.events,catalog.copy.stations],['appbook',catalog.direct.book,catalog.copy.rooms]].map(([id,n,what])=>entry('find:'+id,label(id),amountText(n*(yearly?10:1))+(yearly?'/yr':'/mo')+' · '+what,get(id)?.icon||'orbit')).join('')+
+       '<h3>Outside the slider</h3><p>'+esc(catalog.copy.network)+' Taxes, hardware, processing fees and custom services are excluded. This map cannot change a subscription.</p>'+linkToGroup('hubpartners')
+  }
+  function capacityPanel(id) {
+    openUsage=id==null?-1:+id
+    show('reader','Plans & capacity','<div id="syBudget">'+planContent()+'</div>')
+    if(openUsage>=0)panel.querySelector('.sy-meter[open]')?.scrollIntoView?.({block:'nearest'})
+  }
+  function refreshCapacity(cmd,choice){
+    const active=Array.from(panel.querySelectorAll('.sy-meter[open]')).map(x=>x.dataset.meter)
+    if(cmd==='cadence'){yearly=choice==='yr'; }
+    else amountIndex=Number(choice)
+    openUsage=-1
+    $('syBudget').innerHTML=planContent()
+    for(let k of active){const meter=panel.querySelector('[data-meter="'+k+'"]');if(meter)meter.open=true}
+    panel.querySelector('[data-do="'+cmd+':'+choice+'"]')?.focus?.({preventScroll:true})
+  }/*:own*/
+
   function headerUI() {
     $('modes').innerHTML = [
+      ...(catalog && get('suite') ? [['apps', 'layers-3', 'Overview']] : []),
       ['map', 'waypoints', 'Exchange'],
       ['flows', 'orbit', 'Cycle'],
       ['around', 'focus', 'Orbit'],
@@ -284,7 +420,7 @@
     ]
       .map(
         ([id, ic, txt]) =>
-          `<button data-do="${id === 'around' ? 'orbit:' + orbitTarget() : 'view:' + id}" aria-pressed="${(orbit ? 'around' : view) === id}">${ico(ic, 17)}${txt}</button>`,
+          `<button data-do="${id === 'apps' ? 'orbit:suite' : id === 'around' ? 'orbit:' + (inApps()?'circles':orbitTarget()) : 'view:' + id}" aria-pressed="${(inApps() ? 'apps' : orbit ? 'around' : view) === id}">${ico(ic, 17)}${txt}</button>`,
       )
       .join('')
     const mode = night ? 'Light' : 'Dark'
@@ -307,7 +443,7 @@
   }
   const num = (n) => Math.round(n * 10) / 10
 
-  const pairs = [
+  const pairs = /*own:[]*/[
     [
       'circles',
       'events',
@@ -399,7 +535,7 @@
       'catalog',
       'joinspace',
     ],
-  ]
+  ]/*:own*/
   const relation = (a, b) => pairs.find(([x, y]) => (x === a && y === b) || (x === b && y === a))
   function pairInfo(a, b) {
     const [x, y, fwd, rev, ...items] = relation(a, b),
@@ -453,6 +589,7 @@
       }
   }
   function light(id) {
+    if (own) return openOrbit(id)
     if (!id || (id !== 'all' && !roots().includes(id))) return
     closePanel()
     focusMode = false
@@ -494,10 +631,11 @@
     ringFrame = null,
     ringAnimating = null
   if (!seed.view && !seed.version && get('spacesR')) {
-    view = 'flows'
-    scope = ''
-    orbit = trail = ''
-    open = new Set()
+    const overview = catalog?.links.overview && get('suite')
+    view = overview ? 'index' : 'flows'
+    scope = overview ? 'spaces' : ''
+    orbit = trail = overview ? 'suite' : ''
+    open = new Set(orbit ? [orbit] : [])
   }
   const radial = () => view === 'index' && !lit && !!orbit && !!get(orbit)
   const TAU = 2 * Math.PI
@@ -843,14 +981,15 @@
       const p = shape[id]
       if (!p) return ''
       const target = destination(id)
+      if (!target.url) return ''
       const hint = esc('Open ' + target.label + ' in a new tab')
       const disk = p.w / p.h < 1.6
       const x = p.x + p.w * (disk ? 0.33 : 0.4)
       const y = p.y - p.h * (disk ? 0.33 : 0.46)
-      return `<a class="node-jump" href="${target.url}" target="_blank" rel="noopener noreferrer" aria-label="${hint}" transform="translate(${x} ${y})"><title>${hint}</title><circle r="14" fill="${surface}" stroke="${tint(id)}" stroke-width="1.6"/><path d="M-5 5 5 -5M-4 -5H5V4" stroke="${ink}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></a>`
+      return `<a class="node-jump" href="${esc(target.url)}" target="${target.library?'_top':'_blank'}" rel="noopener noreferrer" aria-label="${hint}" transform="translate(${x} ${y})"><title>${hint}</title><circle r="14" fill="${surface}" stroke="${tint(id)}" stroke-width="1.6"/><path d="M-5 5 5 -5M-4 -5H5V4" stroke="${ink}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></a>`
     }
     const wrapNode = (id, content, style = '') =>
-      `<g data-id="${id}" data-path="${ancestors(id).join(' ')}" style="--c:${tint(id)}">${action('node:' + id, label(id) + (roots().includes(id) ? (lit === id ? ' · Return to the map' : ' · Show four connections') : get(id).desc ? ' · ' + get(id).desc : ''), content, style)}${jumpLink(id)}</g>`
+      `<g data-id="${id}" data-path="${ancestors(id).join(' ')}" style="--c:${tint(id)}">${action('node:' + id, label(id) + (roots().includes(id) && !own ? (lit === id ? ' · Return to the map' : ' · Show four connections') : get(id).desc ? ' · ' + get(id).desc : ''), content, style)}${jumpLink(id)}</g>`
     function dotNode(id, x, y, size = 19) {
       return dot(x, y, size, mix(hue(id), surface, night ? 0.78 : 0.83)) + glyph(get(id).icon, x, y, size * 1.28, textcol(id))
     }
@@ -889,7 +1028,7 @@
         l = x - w / 2,
         r = x + w / 2,
         active = deep && trail === id
-      const showPlus = !deep
+      const showPlus = !deep && routes[id].length > 0
       let content = `<rect class="tile" x="${l}" y="${y - h / 2}" width="${w}" height="${h}" rx="${rr}" stroke="${active ? c : mix(c, surface, night ? 0.36 : 0.58)}" fill="${surface}" stroke-width="${active ? 2.8 : 1.6}" filter="url(#shadow)"/>`
       content +=
         dotNode(id, l + (small ? 21 : 37), y, z) +
@@ -934,8 +1073,7 @@
       shape = Object.fromEntries(Object.entries(planned).map(([k, v]) => [k, { ...v }]))
       const hub = shape[orbit],
         r = hub.rad,
-        c = tint(orbit),
-        tc = textcol(orbit)
+        c = tint(orbit)
       bounds = ringDrag?.rect || boundsOf(small ? 10 : 24)
       vw = bounds.w
       vh = bounds.h
@@ -979,7 +1117,7 @@
       const second = points.find((p) => p.depth === 2)
       if (second && !small && roots().includes(orbit))
         wires += `<ellipse cx="0" cy="0" rx="${second.rx}" ry="${second.ry}" fill="none" stroke="${c}" opacity=".36" stroke-width="1.7" stroke-dasharray="3 6"/>`
-      if (prefs.glow) wires += dot(0, 0, r * 2.05, 'url(#haze)', 'opacity=".74"')
+      if (prefs.glow) wires += dot(0, 0, r * 1.92, 'url(#haze)', 'opacity=".43"')
       wires += dot(0, 0, r + 5, 'none', `stroke="url(#spectrum)" stroke-width="2.5" opacity=".84"`)
       const target = ringDrag?.moved ? ringDrag.id : ''
       let floating = ''
@@ -989,6 +1127,7 @@
           y = p.y,
           id = p.id,
           level = p.depth
+        const c = get(id)?.color ? hue(id) : tint(orbit), tc = get(id)?.color ? hue(id) : textcol(orbit)
         const angle = Math.atan2(y - parent.y, x - parent.x)
         const dist = Math.hypot(x - parent.x, y - parent.y)
         const bend = Math.min(small ? 17 : 36, dist * 0.16)
@@ -1012,7 +1151,7 @@
         const thick = (level === 1 ? 2.85 : 1.95) + (active ? 0.9 : 0)
         wires +=
           `<g data-edge="${id}">` +
-          path(d, linkColor, thick, active ? 0.98 : level === 1 ? 0.82 : 0.64) +
+          path(d, linkColor, thick * 0.78, active ? 0.96 : level === 1 ? 0.65 : 0.48) +
           (level === 1 ? dot(sx, sy, small ? 3.8 : 4.9, c, `stroke="${surface}" stroke-width="1.7"`) : '') +
           '</g>'
         edges.push([p.parent, id])
@@ -1024,10 +1163,10 @@
         const exp = n > 0 && open.has(id)
         const inked = active || exp,
           fill = inked ? mix(c, surface, night ? 0.82 : 0.91) : top ? surface : mix(c, surface, night ? 0.95 : 0.97)
-        let box = `<rect class="tile" x="${l}" y="${sy0}" rx="${top ? (small ? 15 : 22) : 14}" width="${p.w}" height="${p.h}" fill="${fill}" stroke="${inked ? c : mix(c, surface, night ? 0.44 : 0.52)}" stroke-width="${inked ? 2.4 : 1.45}" ${top ? 'filter="url(#shadow)"' : ''} ${child.vision ? 'stroke-dasharray="5 4"' : ''}/>`
+        let box = `<rect class="tile" x="${l}" y="${sy0}" rx="${top ? (small ? 15 : 22) : 14}" width="${p.w}" height="${p.h}" fill="${fill}" stroke="${inked ? c : 'none'}" stroke-width="${inked ? 2.4 : 1.45}" ${top ? 'filter="url(#shadow)"' : ''} ${child.vision ? 'stroke-dasharray="5 4"' : ''}/>`
         const role = top && roots().includes(orbit)
-        const symbol = role ? (id.endsWith('L') ? 'users' : 'pen-tool') : orbitIcons[id] || child.icon || 'git-branch'
-        if (!small && top) box += dot(l + 32, y, 19.8, mix(c, surface, night ? 0.73 : 0.85)) + glyph(symbol, l + 32, y, 23, tc)
+        const symbol = role ? sideIcon(id.endsWith('L') ? -1 : 1) : (!own && orbitIcons[id]) || child.icon || 'git-branch'
+        if (!small && top) box += (orbit==='suite' ? '' : dot(l + 32, y, 18, mix(c, surface, night ? 0.76 : 0.87))) + glyph(symbol, l + 32, y, 23, tc)
         const tw = p.w - (top && !small ? 65 : 13) - (n ? (small ? 29 : 42) : 13)
         if (role && !small)
           box += word(label(id.endsWith('L') ? 'left' : 'right').toUpperCase(), l + 61, y - 19, 12, 'start', tc, 'Hanken', 760)
@@ -1046,34 +1185,27 @@
         if (n) {
           const xx = x + p.w / 2 - (small ? 17 : 23)
           box +=
-            dot(xx, y, small ? 11 : 13, mix(c, surface, night ? 0.68 : 0.82)) +
-            glyph(role ? 'orbit' : exp ? 'minus' : 'plus', xx, y, small ? 14 : 17, tc)
+            (orbit==='suite' ? '' : dot(xx, y, small ? 11 : 13, mix(c, surface, night ? 0.68 : 0.82))) +
+            glyph(orbit==='suite' ? 'chevron-right' : role ? 'orbit' : exp ? 'minus' : 'plus', xx, y, small ? 14 : 17, tc)
         }
         const tile = wrapNode(id, box, 'radial-item')
         if (id === target) floating = tile
         else nodes += tile
       }
-      const core = orbitIcons[orbit] || get(orbit).icon || 'orbit'
-      let disk =
-        dot(0, 0, r + 10, 'none', `stroke="${c}" opacity=".52" stroke-width="1.6"`) +
-        dot(0, 0, r + 20, 'none', `stroke="${c}" opacity=".48" stroke-dasharray="1.5 5.5" stroke-width="1.5"`)
-      disk += `<defs><radialGradient id="ringColor" cx=".34" cy=".22" r=".88"><stop stop-color="#FFFFFF"/><stop offset=".49" stop-color="${mix(hue(orbit), '#E1F4FF', 0.78)}"/><stop offset=".84" stop-color="${mix(hue(orbit), '#91E9FF', 0.63)}"/><stop offset="1" stop-color="#A3E8D4"/></radialGradient></defs>`
+      const core = (!own && orbitIcons[orbit]) || get(orbit).icon || (own && /^a\d[LR]$/.test(orbit) ? sideIcon(orbit.endsWith('L') ? -1 : 1) : 'orbit')
+      let disk = `<defs><radialGradient id="ringColor" cx=".34" cy=".22" r=".88"><stop stop-color="#FFFFFF"/><stop offset=".49" stop-color="${mix(hue(orbit), '#E1F4FF', 0.78)}"/><stop offset=".84" stop-color="${mix(hue(orbit), '#91E9FF', 0.63)}"/><stop offset="1" stop-color="#A3E8D4"/></radialGradient></defs>`
       disk += dot(0, 0, r, 'url(#ringColor)', 'class="halo" stroke="url(#frost)" stroke-width="2.4" filter="url(#orbShadow)"')
       const cap = label(orbit),
         fsize = (small ? 14 : 21) * ls
       disk += glyph(core, 0, -r * 0.5, r * 0.33, '#14394C')
       disk += lineText(cap, 0, r * 0.02, r * 1.61, fsize, 580, '#132F42', 'Unbounded', 'middle', 1.18)
       const nc = get(orbit).children.length
-      disk += word(
-        roots().includes(orbit) ? '4 links ↗' : nc + (nc === 1 ? ' branch' : ' branches'),
-        0,
-        r * 0.56,
-        small ? 10.8 : 14.6,
-        'middle',
-        '#284B60',
-        'Hanken',
-        640,
-      )
+      const summary = orbit === 'suite' ? catalog.totals : roots().includes(orbit) && !own ? '4 links ↗' : orbit === 'whole' ? nc + (nc === 1 ? ' part' : ' parts') : own && roots().includes(orbit) ? 'Two sides' : nc + (nc === 1 ? ' branch' : ' branches')
+      const lines = small && orbit === 'suite' ? summary.split(' · ') : [summary]
+      lines.forEach((text, i) => {
+        const y = lines.length === 1 ? 0.56 : 0.36 + i * 0.23
+        disk += word(text, 0, r * y, small ? 10.8 : 14.6, 'middle', '#284B60', 'Hanken', 640)
+      })
       nodes += wrapNode(orbit, disk, 'pole ring-center') + floating
     } else if (lit) {
       const tiny = board.clientWidth < 816,
@@ -1261,11 +1393,12 @@
       vw = mobile ? 420 : wide ? 1200 : 1430
       const center = vw / 2,
         port = mobile ? 107 : wide ? 380 : 578
-      const rowH = mobile ? 207 : wide ? 154 : 146
+      const captioned = !own || exchangeOrder.some((id) => get(id + 'L').caption || get(id + 'R').caption)
+      const rowH = !captioned ? (mobile ? 142 : wide ? 128 : 124) : mobile ? 207 : wide ? 154 : 146
       const startY = mobile ? 176 : wide ? 220 : 70
       const hh = (id) => (!more.has(id) ? 0 : mobile ? 99 + routeFor(id)[1].length * 60 : 167)
       const extra = exchangeOrder.reduce((len, id) => len + hh(id), 0)
-      vh = startY + rowH * 4 + (mobile ? 145 : 90) + extra
+      vh = startY + rowH * lastArea + (mobile ? 145 : 90) + extra
       for (let sign of [-1, 1]) {
         const id = sign === -1 ? 'left' : 'right',
           rr = wide ? (mobile ? 32 : 39) : 68
@@ -1282,7 +1415,7 @@
           dot(x, y, rr + 8, 'none', `stroke="${tint(id)}" opacity=".52" stroke-dasharray="2 5" stroke-width="1.3"`)
         b +=
           dot(x, y, rr, 'url(#pearl)', 'stroke="url(#frost)" stroke-width="2.3" filter="url(#orbShadow)" class="halo"') +
-          glyph(sign === -1 ? 'users' : 'pen-tool', x, y, rr * 0.94, '#16364B')
+          glyph(sideIcon(sign), x, y, rr * 0.94, '#16364B')
         b += word(
           label(id),
           x,
@@ -1317,12 +1450,12 @@
             d =
               (i === 0 ? `M${s.x + sign * (mobile ? 35 : 46)} ${from} Q${rx} ${from} ${rx} ${from + 61}` : `M${rx} ${from}`) +
               `V${ey - bend}Q${rx} ${ey} ${rx - sign * bend} ${ey}`
-            if (i < 4) paths += path(`M${rx} ${ey - bend}V${ey}`, c, 2, 0.74)
+            if (i < lastArea) paths += path(`M${rx} ${ey - bend}V${ey}`, c, 2, 0.74)
             if (mobile) d += `H${ex}`
             else
               d += ` C${a.x + (sign * aw) / 2} ${ey} ${a.x + (sign * aw) / 2} ${a.y} ${a.x} ${a.y} S${ex + sign * 64} ${ey} ${ex} ${ey}`
           } else {
-            const angle = (i - 2) * 0.43,
+            const angle = (i - middle) * 0.43,
               sx = s.x - sign * 85 * Math.cos(angle),
               sy = s.y + 85 * Math.sin(angle)
             const endX = a.x + sign * aw * 0.5,
@@ -1436,7 +1569,9 @@
       })
     } else if (view === 'map') {
       vw = compact ? 430 : 1260
-      vh = compact ? 582 : 606
+      vh = compact ? 238 + 86 * lastArea : 126 + 120 * lastArea
+      if (own && !compact) vh = Math.max(vh, 340)
+      const firstRow = compact ? 192 : (vh - 120 * lastArea) / 2
       for (let sign of [-1, 1]) {
         const id = sign === -1 ? 'left' : 'right'
         const { x, y } = locate(
@@ -1452,7 +1587,7 @@
           dot(x, y, rr + 17, 'none', `stroke="${tint(id)}" opacity=".17" stroke-width="1.4"`) +
           dot(x, y, rr + 8, 'none', `stroke="${tint(id)}" opacity=".49" stroke-dasharray="2 5" stroke-width="1.2"`)
         b += dot(x, y, rr, 'url(#pearl)', 'stroke="url(#frost)" stroke-width="2.4" filter="url(#orbShadow)" class="halo"')
-        b += glyph(sign === -1 ? 'users' : 'pen-tool', x, y, rr * 0.91, '#16364B')
+        b += glyph(sideIcon(sign), x, y, rr * 0.91, '#16364B')
         b += word(
           label(id),
           x,
@@ -1466,7 +1601,7 @@
         nodes += wrapNode(id, b, 'pole')
       }
       exchangeOrder.forEach((id, i) => {
-        const mainY = compact ? 192 + 86 * i : 63 + 120 * i
+        const mainY = firstRow + (compact ? 86 : 120) * i
         const r = locate(id, vw / 2, mainY, compact ? 142 : 264, compact ? 52 : 78)
         const c = tint(id)
         let paths = '',
@@ -1478,7 +1613,7 @@
           let a = locate(aid, vw / 2 + sign * (compact ? 138 : 255), mainY, compact ? 114 : 211, compact ? 47 : 52)
           const ex = r.x + sign * (r.w / 2 + 5),
             ey = r.y
-          const angle = (i - 2) * 0.43
+          const angle = (i - middle) * 0.43
           const sx = s.x - sign * 82 * Math.cos(angle),
             sy = s.y + 82 * Math.sin(angle)
           const railX = s.x + sign * 90
@@ -1489,7 +1624,7 @@
             d =
               (i === 0 ? `M${s.x + sign * 37} ${from} Q${railX} ${from} ${railX} ${from + 45} ` : `M${railX} ${from} `) +
               `V${a.y - 16} Q${railX} ${a.y} ${endX} ${a.y}`
-            if (i < 4) d += `M${railX} ${a.y - 14}V${a.y}M${endX} ${a.y}`
+            if (i < lastArea) d += `M${railX} ${a.y - 14}V${a.y}M${endX} ${a.y}`
           } else {
             const dist = Math.max(24, Math.hypot(endX - sx, a.y - sy) * 0.48)
             d = `M${sx} ${sy} C${sx - sign * Math.cos(angle) * dist} ${sy + Math.sin(angle) * dist} ${endX + sign * dist * 0.57} ${a.y} ${endX} ${a.y}`
@@ -1556,16 +1691,18 @@
       let jewel = dot(cx, cy, r, 'url(#pearl)', 'stroke="url(#frost)" stroke-width="3" filter="url(#orbShadow)" class="halo"')
       if (!front)
         jewel +=
-          `<image href="${$('logo').src}" x="${cx - 89}" y="${cy - 33}" width="178" height="37"/>` +
-          word('Explore all five', cx - 10, cy + 35, 19, 'middle', '#193951', 'Hanken', 640) +
+          (own
+            ? lineText(own.name, cx, cy - 15, 184, 25, 600, '#102D46', 'Unbounded')
+            : `<image href="${$('logo').src}" x="${cx - 89}" y="${cy - 33}" width="178" height="37"/>`) +
+          word(own ? 'Walk through' : 'Explore all five', cx - 10, cy + 35, 19, 'middle', '#193951', 'Hanken', 640) +
           glyph('chevron-right', cx + 66, cy + 35, 18, '#193951')
       else
         jewel +=
-          word(walk + 1 + ' / 5', cx, cy - 58, 20, 'middle', '#31475C', 'Hanken', 700) +
+          word(walk + 1 + ' / ' + T, cx, cy - 58, 20, 'middle', '#31475C', 'Hanken', 700) +
           lineText(label(front), cx, cy - 13, 185, 24, 600, '#102D46', 'Unbounded') +
-          word(walk === 4 ? 'Finish' : 'Next', cx - 8, cy + 41, 21, 'middle', '#16364B', 'Hanken', 650) +
+          word(walk === lastArea ? 'Finish' : 'Next', cx - 8, cy + 41, 21, 'middle', '#16364B', 'Hanken', 650) +
           glyph('chevron-right', cx + 38, cy + 41, 19, '#16364B')
-      nodes += action('play', front ? 'Next step' : 'Walk through all five areas', jewel, 'cycle-core')
+      nodes += action('play', front ? 'Next step' : own ? 'Walk through ' + own.name : 'Walk through all five areas', jewel, 'cycle-core')
       for (let i = 0; i < T; i++) {
         const id = roots()[i],
           a = -Math.PI / 2 + (i * TAU) / T + offset,
@@ -1592,7 +1729,7 @@
           `<path stroke="transparent" stroke-width="42" fill="none" d="${d}"/>` +
           dot(mx, my, compact ? 26 : 20, bg, `class="tile" stroke="${c}" stroke-width="2"`) +
           arrow(mx + 5 * Math.cos(ang), my + 5 * Math.sin(ang), ang, c, compact ? 11 : 9)
-        wires += action('pair:' + id + '-' + next, label(id) + ' to ' + label(next), wire, 'cycle-path')
+        if (T > 1) wires += action((own ? 'read:' + next : 'pair:' + id + '-' + next), label(id) + ' to ' + label(next), wire, 'cycle-path')
         edges.push([id, next])
         const fill = mix(c, surface, night ? 0.89 : 0.948)
         let body = dot(
@@ -1616,7 +1753,7 @@
           word('0' + (i + 1), x, y - sz, 16, 'middle', tc, 'Hanken', 710)
         body +=
           dot(x, y - (compact ? 37 : 60), compact ? 32 : 23, mix(c, surface, night ? 0.72 : 0.8)) +
-          glyph(orbitIcons[id], x, y - (compact ? 37 : 60), compact ? 38 : 28, tc)
+          glyph(own ? get(id).icon : orbitIcons[id], x, y - (compact ? 37 : 60), compact ? 38 : 28, tc)
         body += lineText(label(id), x, y + (compact ? 20 : -13), sz * 1.75, (compact ? 33 : 24.5) * ls, 590, ink, 'Unbounded')
         if (!compact) body += lineText(get(id).story, x, y + 35, 177, 19.6 * ls, 570, sub, 'Hanken', 'middle', 1.16)
         body += glyph('arrow-up-right', x, y + (compact ? 71 : 80), compact ? 29 : 18, tc)
@@ -1630,7 +1767,7 @@
             'orbit:' + sid,
             caption,
             dot(ax, ay, compact ? 33 : 25, surface, `class="tile" stroke="${c}" stroke-width="2"`) +
-              glyph(sign < 0 ? 'users' : 'pen-tool', ax, ay, compact ? 34 : 24, tc),
+              glyph(sideIcon(sign), ax, ay, compact ? 34 : 24, tc),
             'cycle-role',
           )
         }
@@ -1768,7 +1905,7 @@
       vh = bounds.h
     }
     if (!art || art.parentNode !== board) {
-      board.innerHTML = '<svg class="mapart" xmlns="http://www.w3.org/2000/svg" aria-label="Frequency system map"></svg>'
+      board.innerHTML = '<svg class="mapart" xmlns="http://www.w3.org/2000/svg" aria-label="' + esc(own ? own.name : 'Frequency system map') + '"></svg>'
       art = board.firstChild
     }
     art.setAttribute('viewBox', `${bounds.x} ${bounds.y} ${vw} ${vh}`)
@@ -1787,7 +1924,7 @@
           ? lit === 'all'
             ? 'Ten connections between five areas'
             : label(lit) + ' and its four connections'
-          : 'Frequency system map',
+          : own ? own.name : 'Frequency system map',
     )
     transform()
   }
@@ -1825,6 +1962,7 @@
     )
   }
   function orbitPick() {
+    if (inApps()) return '<select id="orbitScope" aria-label="Overview group">'+['suite',...get('suite').children.filter(has)].map(k=>'<option value="'+k+'" '+(k===orbit?'selected':'')+'>'+title(k)+'</option>').join('')+'</select>'
     const variants = exchangeOrder.map((id) => {
       const options = [id, ...get(id).children.filter(has)]
       return (
@@ -1847,12 +1985,13 @@
       )
     })
     if (orbit && ancestors(orbit).length > 2) variants.unshift('<option selected value="' + orbit + '">' + title(orbit) + '</option>')
+    if (own) variants.unshift('<option value="whole" ' + (orbit === 'whole' ? 'selected' : '') + '>' + title('whole') + '</option>')
     return '<select id="orbitScope" aria-label="Center the map on">' + variants.join('') + '</select>'
   }
   function orbitDefault(id) {
     return new Set(roots().includes(id) ? [id, ...ringOrder(id)] : [id])
   }
-  function openOrbit(id) {
+  function openOrbit(id, expanded = []) {
     if (!get(id)) return
     if (!has(id) && get(id).parent) id = get(id).parent
     if (!has(id)) return
@@ -1869,6 +2008,7 @@
     trail = orbit
     walk = -1
     open = orbitDefault(id)
+    for (const key of expanded) if (has(key)) open.add(key)
     render()
   }
   function orbitTarget() {
@@ -1877,7 +2017,7 @@
     if (view === 'flows' && walk >= 0) return roots()[walk]
     if (trail && get(trail) && !primary(trail)) return has(trail) ? trail : get(trail).parent
     if (roots().includes(scope) && view === 'index') return scope
-    return 'circles'
+    return own ? 'whole' : 'circles'
   }
   function radialNode(id) {
     if (id === orbit) {
@@ -1885,7 +2025,7 @@
       readNode(id)
       return
     }
-    if (roots().includes(orbit) && (get(id).parent === orbit || shape[id]?.mini) && has(id)) {
+    if ((orbit==='suite' || orbit === 'whole' || roots().includes(orbit)) && (get(id).parent === orbit || shape[id]?.mini) && has(id)) {
       openOrbit(id)
       return
     }
@@ -1922,11 +2062,11 @@
       cycle = view === 'flows',
       id = roots()[walk]
     const dropdown = `<select id="scope" aria-label="Focus on an area">${['', 'left', 'right', ...roots()].map((v) => `<option value="${v}" ${scope === v ? 'selected' : ''}>${v ? title(v) : 'All areas'}</option>`).join('')}</select>`
-    const back = btn('back', 'chevron-left', 'Back one step')
+    const back = inApps() ? (orbit==='suite' ? '' : btn('orbit:suite','chevron-left','All groups')) : btn('back', 'chevron-left', 'Back one step')
     const layerTabs =
       '<div class="navgroup layers" aria-label="Exchange detail">' +
-      ['Overview', 'Actions', 'Connections']
-        .map((s, i) => `<button data-do="level:${i}" aria-pressed="${(more.size === 5 ? 2 : level) === i}">${s}</button>`)
+      ['Overview', 'Actions', own ? 'Steps' : 'Connections']
+        .map((s, i) => `<button data-do="level:${i}" aria-pressed="${(more.size === exchangeOrder.length ? 2 : level) === i}">${s}</button>`)
         .join('') +
       '</div>'
     const left = radial()
@@ -1934,22 +2074,25 @@
       : tree
         ? `<div class="navgroup">${back}${dropdown}</div>`
         : cycle
-          ? `<div class="navgroup">${btn('prev', 'chevron-left', 'Previous step')}<button data-do="play">${walk === -1 ? 'Walk through' : 'Step ' + (walk + 1) + ' of 5'}</button>${btn('next', 'chevron-right', 'Next step')}</div>`
+          ? `<div class="navgroup">${btn('prev', 'chevron-left', 'Previous step')}<button data-do="play">${walk === -1 ? 'Walk through' : 'Step ' + (walk + 1) + ' of ' + exchangeOrder.length}</button>${btn('next', 'chevron-right', 'Next step')}</div>`
           : layerTabs
-    const controls = lit
+    const controls = focusMode
+      ? nav('capture', 'file-text', 'Map your notes')
+      : lit
       ? ''
       : radial()
         ? `${nav('orbit:' + root(orbit), 'orbit', label(root(orbit)), orbit === root(orbit) ? 'hideOrbit' : '')}${nav('light:' + root(orbit), 'network', 'Links')}${nav('expand', 'expand', 'Expand all')}${nav('collapse', 'shrink', 'Collapse')}<i></i>`
         : tree
           ? `${nav('orbit:' + orbitTarget(), 'orbit', 'Orbit')}${btn('layout', narrowTree() ? 'git-fork' : 'list-tree', narrowTree() ? 'Show branching map' : 'Show list')}<i></i>${nav('expand', 'expand', 'Expand all')}${nav('collapse', 'shrink', 'Collapse')}<i></i>`
           : `${nav('light:all', 'network', 'All links', 'netAll')}<i></i>`
-    const right = `<div class="navgroup">${controls}${nav('edit', 'pencil', 'Edit', focusMode ? 'active' : '')}${btn('arrange', 'rotate-ccw', 'Reset layout')}</div>`
+    const syTools = inApps() && !focusMode ? nav('routes','route','Workflows') + nav('capacity','fq-chart','Plans') + '<i></i>' : controls
+    const right = `<div class="navgroup app-tools">${syTools}${nav('edit', 'pencil', 'Edit', focusMode ? 'active' : '')}${btn('arrange', 'rotate-ccw', 'Reset layout')}</div>`
     const netNav = lit
       ? `<div class="navgroup networkTools">${nav('unlight', 'chevron-left', linkViewName())}<i></i>${nav('light:all', 'network', 'All links', lit === 'all' ? 'active' : '')}${lit === 'all' ? '' : nav('read:' + lit, 'info', 'Details') + nav('orbit:' + lit, 'orbit', 'Orbit')}</div>`
       : ''
     $('bar').innerHTML = (lit ? netNav : left) + right
     $('bar').style.justifyContent = left ? 'space-between' : 'flex-end'
-    const countText = radial()
+    const countText = inApps() && orbit==='suite' ? 'All areas' : radial()
       ? count(orbit) + 1 + ' nodes'
       : lit
         ? lit === 'all'
@@ -1958,7 +2101,7 @@
         : tree
           ? `${scope && roots().includes(scope) ? count(scope) + 1 : all().length} nodes`
           : all().length + ' nodes'
-    const help = focusMode
+    const help = inApps() && !focusMode ? (orbit==='suite' ? 'Choose a group to explore or drag to reorder' : 'Select a tool for features, access and workflows') : focusMode
       ? 'Select a node to edit or add a branch'
       : radial()
         ? roots().includes(orbit)
@@ -1973,10 +2116,10 @@
               ? 'Select an area or a role to explore  ·  Drag to rotate'
               : get(id).story
             : tree
-              ? 'Click to expand  ·  Drag to move  ·  Double-click to edit'
+              ? own ? 'Click to expand  ·  Drag to move' : 'Click to expand  ·  Drag to move  ·  Double-click to edit'
               : more.size
                 ? 'Use the arrows to switch examples  ·  Select a step for details'
-                : 'Select an area to light its links  ·  Use + for examples'
+                : own ? 'Select an area to look inside  ·  Use + for its steps' : 'Select an area to light its links  ·  Use + for examples'
     $('foot').innerHTML =
       `<div class="inline" style="gap:5px">${btn('browse', 'list-tree', 'Browse all sections', 'metabutton', `<span>Browse · ${countText}</span>`)}<div class="navgroup" ${!historyBack.length && !historyNext.length ? 'hidden' : ''}>${btn('undo', 'undo-2', 'Undo')}${btn('redo', 'redo-2', 'Redo')}</div></div><div class="hint">${!lit && tree && trail && get(trail) && !focusMode && (!radial() || trail !== orbit) ? trailUI() : ico(focusMode ? 'pencil' : cycle ? 'orbit' : 'mouse-pointer-2', 16) + esc(help)}</div>
  <div class="zoomset">${btn('zoom:-1', 'minus', 'Zoom out')}<button class="pct" data-do="fit" title="Fit the full map">100%</button>${btn('zoom:1', 'plus', 'Zoom in')}<i></i>${btn('fit', 'scan', 'Fit map (0)')}</div>`
@@ -1992,6 +2135,7 @@
     ringDrag = null
     if (orbit && !get(orbit)) orbit = ''
     main.classList.toggle('ringed', radial())
+    main.classList.toggle('suite-active', inApps())
     theme()
     headerUI()
     main.innerHTML = `<div id="bar" class="toolrow"></div><section id="board" aria-label="Interactive mind map"></section><div class="bottom" id="foot"></div>`
@@ -2005,11 +2149,11 @@
       legend.className = 'story-key'
       legend.innerHTML =
         '<p>' +
-        ico('users', 19) +
+        ico(sideIcon(-1), 19) +
         '<strong>' +
         title('left') +
         '</strong></p><p>' +
-        ico('pen-tool', 19) +
+        ico(sideIcon(1), 19) +
         '<strong>' +
         title('right') +
         '</strong></p>'
@@ -2029,6 +2173,8 @@
     const w = board.clientWidth,
       h = board.clientHeight
     if (radial()) return
+    // A Space's map opens whole. Frequency's own opens at a reading size and scrolls.
+    if (own && multi && !more.size && !isMobile()) return
     if (!lit && (outline || multi || (view === 'index' && scale < 0.72))) {
       const ideal = outline ? Math.min(1.16, (w - 26) / vw) : multi ? Math.min((w - 26) / vw, more.size ? 1.08 : 0.8) : 0.83
       if (scale < ideal || outline) {
@@ -2040,6 +2186,8 @@
     }
   }
   function toTree(id = '', find = false) {
+    // The whole map has no branch of its own in the tree.
+    if (own && id === 'whole') id = ''
     if (view !== 'index') camCache[view] = storeView()
     remember()
     lit = ''
@@ -2056,8 +2204,7 @@
       open.add(scope + 'R')
       if (id !== scope) for (let k of ancestors(id).slice(1, -1)) open.add(k)
     } else if (!scope && !isMobile()) {
-      open.add('programsL')
-      open.add('programsR')
+      for (const id of own ? roots() : ['programs']) open.add(id + 'L').add(id + 'R')
     }
     closePanel()
     render()
@@ -2091,7 +2238,7 @@
     if (more.has(id)) more.delete(id)
     else more.add(id)
     if ((level === 2 && more.size !== 5) || (level === 0 && more.size)) level = 1
-    if (more.size === 5) level = 2
+    if (more.size === exchangeOrder.length) level = 2
     toolbar()
     draw()
     frame()
@@ -2421,7 +2568,7 @@
       ? 'https://github.com/hellofrequencylab/frequency-web/blob/777aafad0d192f7be71261ee091951c724b44316/' + s.slice(1)
       : 'https://frequencylocal.com/help/' + s
   function about() {
-    show(
+    /*own:*/show(
       'about',
       'Frequency',
       `<div class="kicker">One network, two roles</div><p>Join a Circle on Tuesday. Host your own on Saturday. The same person can be a member and a creator.</p>
@@ -2446,6 +2593,7 @@
    .join('')}
  <p class="small">Edits stay in this browser when local storage is available. Export a copy to keep or share your version.</p>`,
     )
+    /*:own*/
   }
   function search() {
     show(
@@ -2460,7 +2608,7 @@
         words = txt.split(/\s+/)
       const matches = txt
         ? all()
-            .filter((n) => words.every((w) => (n.name + ' ' + n.desc).toLowerCase().includes(w)))
+            .filter((n) => words.every((w) => (n.name + ' ' + n.desc + ' ' + (itemMeta[n.id]?.features||[]).join(' ')).toLowerCase().includes(w)))
             .sort((a, b) => Number(b.name.toLowerCase().includes(txt)) - Number(a.name.toLowerCase().includes(txt)))
         : roots().map(get)
       $('results').innerHTML =
@@ -2490,7 +2638,7 @@
     results()
     q.focus()
   }
-  const areaLinks = {
+  const areaLinks = /*own:{}*/{
     events: [
       'discover/events',
       'Find nearby events',
@@ -2524,9 +2672,13 @@
       'spaces/plans-and-pricing',
       'Plans and pricing',
     ],
-  }
+  }/*:own*/
   // Keep all links on Frequency, including when a map is restored from local storage.
   function destination(id) {
+    if (own) return { url: get(id)?.url || '', label: 'Open link' }
+    if (catalog && (itemMeta[id]?.path || id==='suite' || id.startsWith('hub') && get(id)?.parent==='suite')) {
+      return {url: catalog.links.library + (itemMeta[id]?.path || ''), label:itemMeta[id]?.path ? 'View in App library' : 'App library', library:true}
+    }
     for (const key of ancestors(id).reverse()) {
       const n = get(key)
       if (/^\/[a-z0-9][a-z0-9/-]*$/i.test(n?.href)) {
@@ -2537,8 +2689,10 @@
   }
   function visit(id, compact = false) {
     const d = destination(id)
+    if (!d.url) return ''
+    if (d.library) return `<a class="${compact ? 'quick-link' : 'source area-source'}" target="_top" href="${esc(d.url)}" aria-label="View ${title(id)} in App library">${compact ? '' : d.label}${ico('arrow-up-right', 17)}</a>`
     const text = esc('Open ' + d.label + ' in a new tab')
-    return `<a class="${compact ? 'quick-link' : 'source area-source'}" target="_blank" rel="noopener noreferrer" href="${d.url}" aria-label="${text}" title="${text}">${compact ? '' : esc(d.label)}${ico('arrow-up-right', 17)}</a>`
+    return `<a class="${compact ? 'quick-link' : 'source area-source'}" target="_blank" rel="noopener noreferrer" href="${esc(d.url)}" aria-label="${text}" title="${text}">${compact ? '' : esc(d.label)}${ico('arrow-up-right', 17)}</a>`
   }
   function branchList(ids, depth = 0) {
     return ids
@@ -2567,7 +2721,8 @@
       'reader',
       'Browse the map',
       `<p>Expand a branch to see what’s inside. Use the arrow to open its page or guide in a new tab.</p>
-    ${browserList(exchangeOrder)}<h3>People</h3>${browserList(['left', 'right'])}
+    ${nav('capture', 'file-text', 'Map your notes')}
+    ${inApps()?browserList(['suite'])+'<h3>Core areas</h3>':''}${browserList(exchangeOrder)}<h3>People</h3>${browserList(['left', 'right'])}
     <div class="inline">${nav('about', 'info', 'About the map')}${nav('search', 'search', 'Search')}</div>`,
     )
   }
@@ -2588,8 +2743,9 @@
       n.name,
       `
  <p class="lead">${esc(n.desc)}</p>
- <div class="inline"><button class="primary" data-do="orbit:${id}">${ico('orbit', 17)} Explore ${title(id)}</button>${nav('editnode:' + id, 'pencil', 'Edit')}</div>
+ <div class="inline"><button class="primary" data-do="orbit:${id}">${ico('orbit', 17)} Explore ${title(id)}</button>${nav('editnode:' + id, 'pencil', 'Edit')}${nav('capture:' + id, 'file-text', 'Map your notes')}</div>
  ${external(links[0], links[1])}
+ ${get('hub'+id)?entry('orbit:hub'+id,'Apps & functions',label('hub'+id)+' · '+get('hub'+id).children.length+' entries','layers-3'):''}
  <h3>Inside ${title(id)} · ${count(id)}</h3>
  ${browserList(n.children, 1)}
  <h3>Explore in Orbit</h3>
@@ -2608,7 +2764,7 @@
     )
   }
   function readNode(id) {
-    if (roots().includes(id)) return readArea(id)
+    if (roots().includes(id) && !own) return readArea(id)
     const n = get(id)
     if (!n) return
     const chain = ancestors(id)
@@ -2632,9 +2788,10 @@
  ${crumbs ? '<div class="breadcrumbs">' + crumbs + '</div>' : ''}
  ${n.vision ? '<div class="kicker">Proposed idea</div>' : ''}
  <p class="lead">${esc(n.desc || n.caption || '').replaceAll('\n', '<br>')}</p>
+ ${catalogMore(id)}
  ${visit(id)}
  ${diagram(id)}
- <div class="inline">${nav('locate:' + id, 'git-fork', 'View in tree')}${nav('editnode:' + id, 'pencil', 'Edit')}</div>
+ <div class="inline">${nav('locate:' + id, 'git-fork', 'View in tree')}${nav('editnode:' + id, 'pencil', 'Edit')}${n.parent ? nav('capture:' + id, 'file-text', 'Map your notes') : ''}</div>
  ${has(id) ? nav('orbit:' + id, 'orbit', 'Center in Orbit') : ''}
  ${n.children.length ? '<h3>Explore</h3>' + browserList(n.children) : ''}
  ${
@@ -2650,7 +2807,102 @@
  ${source && !source.startsWith('#') && refUrl(source) !== destination(id).url ? `<a class="source" target="_blank" rel="noopener noreferrer" href="${refUrl(source)}">${source.startsWith('#') ? 'Repository reference' : 'Related guide'}${ico('external-link', 15)}</a>` : ''}`,
     )
   }
+  // Convert pasted text to a flat, ordered list of parent indexes. Preview and
+  // commit use the same parser. No graph mutation until the user accepts it.
+  function parseNotes(raw, split) {
+    if (raw.length > 30000) return { error: 'Paste up to 30,000 characters at a time.' }
+    const nodes = [], headings = [], parents = []
+    const lines = raw.replace(/\r\n?/g, '\n').split('\n')
+    for (const line of lines) {
+      if (!line.trim()) continue
+      const heading = line.trim().match(/^(#{1,6})\s+(.+)$/)
+      const indent = line.match(/^\s*/)[0].replace(/\t/g, '    ').length
+      const item = heading ? heading[2] : line.trim().replace(/^(?:[-*+•]|\d+[.)])\s+/, '')
+      if (heading) {
+        parents.length = 0
+        while (headings.length && headings.at(-1).level >= heading[1].length) headings.pop()
+      } else {
+        while (parents.length && parents.at(-1).indent >= indent) parents.pop()
+      }
+      const parent = parents.at(-1)?.index ?? headings.at(-1)?.index ?? -1
+      const depth = parent < 0 ? 0 : nodes[parent].depth + 1
+      if (depth >= 10) return { error: 'Keep your outline within ten levels or split it into two branches.' }
+      const pieces = split && !heading ? item.split(/(?<=[.!?])\s+/u) : [item]
+      for (const piece of pieces) {
+        if (nodes.length >= 120) return { error: 'Split these notes into groups of up to 120 ideas.' }
+        if (piece.length > 1700) return { error: 'One idea exceeds 1,700 characters. Split that line before adding it.' }
+        // Keep the full text on long labels and avoid cutting surrogate pairs.
+        const short = piece.slice(0, 59).replace(/[\uD800-\uDBFF]$/, '').trimEnd()
+        const name = piece.length > 60 ? short + '…' : piece
+        const index = nodes.length
+        nodes.push({ parent, depth, name, desc: piece.length > 60 ? piece : '' })
+        if (heading) headings.push({ level: heading[1].length, index })
+      }
+      if (!heading) parents.push({ indent, index: nodes.length - 1 })
+    }
+    return { nodes }
+  }
+  function capture(id) {
+    const target = get(id)?.parent ? id : null
+    const choices = roots().includes(id) ? get(id).children : exchangeOrder.flatMap((key) => get(key).children)
+    const options = choices.map((k) => `<option value="${k}">${title(root(k))} / ${title(k)}</option>`).join('')
+    show('editor', 'Map your notes', `
+      <form id="notesForm">
+        ${target ? '<div class="treepath">' + ancestors(id).map(title).join(' / ') + '</div>' :
+          '<label class="field" for="notesParent">Add under</label><select id="notesParent" required><option value="">Choose a branch</option>' + options + '</select>'}
+        <label class="field" for="notesTitle">Center of your map</label>
+        <input id="notesTitle" type="text" maxlength="60" required placeholder="Neighborhood gathering">
+        <label class="field" for="notesText">Paste your notes</label>
+        <textarea id="notesText" rows="6" required aria-describedby="notesHelp" placeholder="Venue&#10;  Confirm capacity&#10;  Reserve tables&#10;Invitations&#10;  Ask local hosts"></textarea>
+        <p class="small" id="notesHelp">Add one idea per line. Indent related ideas or use Markdown headings and lists.</p>
+        <label class="row">Split sentences into separate ideas<input id="notesSplit" type="checkbox"></label>
+        <h3 id="notesCount" aria-live="polite">Preview</h3>
+        <div id="notesPreview"></div>
+        <p class="small">Adds proposed ideas to this browser’s copy. Anyone using this browser profile may see them. You can undo the whole import in one step.</p>
+        <button type="submit" id="notesApply" class="primary" disabled>${ico('orbit', 17)} Add and open in Orbit</button>
+      </form>`)
+    const titleInput = $('notesTitle'), notes = $('notesText'), form = $('notesForm')
+    function preview() {
+      const parent = target || $('notesParent').value
+      const name = titleInput.value.trim()
+      const { nodes, error } = parseNotes(notes.value, $('notesSplit').checked)
+      const total = nodes?.length || 0
+      $('notesCount').textContent = error || (total ? `Preview · ${total} ${total === 1 ? 'idea' : 'ideas'}` : 'Preview')
+      $('notesPreview').innerHTML = total ? '<strong>' + esc(name || 'New branch') + '</strong>' +
+        nodes.map((node) => `<div style="padding-inline-start:${(node.depth + 1) * 12}px">${ico('corner-down-right', 14)} ${esc(node.desc || node.name)}</div>`).join('') : ''
+      const ready = !!(name && name.length <= 60 && total && get(parent)?.parent)
+      $('notesApply').disabled = !ready
+      return ready ? { parent, name, nodes } : null
+    }
+    form.oninput = preview
+    form.onsubmit = (event) => {
+      event.preventDefault()
+      const draft = preview()
+      if (!draft) return
+      const ids = []
+      const prefix = 'n' + Date.now().toString(36) + '_'
+      let serial = 0
+      function addNode(parent, name, desc) {
+        let key
+        do key = prefix + serial++
+        while (get(key))
+        data.nodes[key] = { id: key, name, desc, parent, vision: true, source: '', links: [], children: [] }
+        get(parent).children.push(key)
+        return key
+      }
+      mark({ camera: storeView(), content: snapshot() })
+      const center = addNode(draft.parent, draft.name, '')
+      for (const node of draft.nodes) {
+        ids.push(addNode(node.parent < 0 ? center : ids[node.parent], node.name, node.desc))
+      }
+      openOrbit(center, ids.length <= 24 ? ids : [])
+      msg('Added ' + draft.name + '. Undo removes this group.')
+      save()
+    }
+    titleInput.focus()
+  }
   function editor(id, add = false) {
+    if (own) return readNode(id)
     const n = get(id)
     if (!n) return
     const chain = ancestors(id),
@@ -2688,6 +2940,7 @@
           ? ''
           : `
  <div class="inline" style="margin-top:6px">${!['left', 'right'].includes(id) ? nav('add:' + id, 'plus', 'Add branch') : ''}${nav('locate:' + id, 'git-fork', 'View in tree')}</div>
+ ${!['left', 'right'].includes(id) ? nav('capture:' + id, 'file-text', 'Map your notes') : ''}
  ${has(id) ? nav('orbit:' + id, 'orbit', 'Center in Orbit') : ''}
  ${n.children.length ? '<h3>Branches</h3>' + n.children.map((k) => entry('editnode:' + k, label(k), null, null, color)).join('') : ''}
  ${
@@ -2828,7 +3081,7 @@
   }
 
   function diagram(id) {
-    const path = (list) =>
+    /*own:*/const path = (list) =>
       `<div class="ig-path" style="--fq-n:${list.length}">${list.map((x) => `<div class="on"><h4>${x}</h4></div>`).join('')}</div>`
     if (['circles', 'left', 'right', 'circle'].includes(id))
       return `<div class="ig-weave" style="--fq-w:288px;aspect-ratio:2.05"><div class="c" style="--fq-x:31%;--fq-y:50%;--fq-r:49%;--fq-c:#3c9c8c"><span>Member</span></div><div class="c" style="--fq-x:69%;--fq-y:50%;--fq-r:49%;--fq-c:#5A9FD0"><span>Creator</span></div><i class="big" style="--fq-x:50%;--fq-y:50%"></i></div>`
@@ -2839,6 +3092,7 @@
     if (['after', 'crm'].includes(id)) return path(['Register', 'Attend', 'Opt in', 'Return'])
     if (['spaces', 'site', 'partners'].includes(id))
       return `<div class="ig-orbit" style="--fq-s:172px"><div class="o" style="--fq-i:1%;--fq-t:85s"><i style="--fq-a:20deg"></i><i style="--fq-a:174deg"></i><i style="--fq-a:273deg"></i></div><div class="o" style="--fq-i:15%;--fq-t:55s"><i style="--fq-a:55deg;--fq-c:#3c9c8c"></i><i style="--fq-a:210deg"></i></div><div class="core" style="--fq-ci:26%">Space</div></div>`
+    /*:own*/
     return ''
   }
 
@@ -2989,14 +3243,14 @@
           'Load a previous layout',
           'Use the positions from a saved editable HTML copy. Current labels and notes stay intact.',
           'folder-tree',
-        ),
+        ) + entry('capture', 'Map your notes', 'Preview an outline and add it to a branch.', 'file-text'),
     )
   }
   function download(type) {
     closePanel()
     let file = '',
       mime = 'text/plain',
-      name = 'Frequency-System-Map'
+      name = own ? own.name.replace(/[^\p{L}\p{N}]+/gu, '-') || 'map' : 'Frequency-System-Map'
     if (type === 'html') {
       const d = document.documentElement.cloneNode(true)
       d.querySelector('#seed').textContent = JSON.stringify({
@@ -3041,11 +3295,11 @@
       )
       file = new XMLSerializer().serializeToString(temp)
       mime = 'image/svg+xml'
-      name += '-' + (radial() ? 'Orbit-' + orbit : lit ? 'Links-' + lit : { map: 'Exchange', flows: 'Cycle', index: 'Tree' }[view])
+      name += '-' + (radial() ? 'Orbit-' + (own ? label(orbit) : orbit) : lit ? 'Links-' + lit : { map: 'Exchange', flows: 'Cycle', index: 'Tree' }[view])
     } else if (type === 'md') {
-      file = '# Frequency\n\n'
+      file = '# ' + (own ? own.name : 'Frequency') + '\n\n'
       for (let id of ['left', 'right']) file += `**${label(id)}**  ${get(id).desc}\n\n`
-      file += '## How the five areas connect\n\n'
+      if (!own) file += '## How the five areas connect\n\n'
       for (const [a, b] of pairs) {
         const q = pairInfo(a, b)
         file += '### ' + label(a) + ' ↔ ' + label(b) + (q.proposed ? ' (Proposed)' : '') + '\n\n' + q.out + ' ' + q.back + '\n\n'
@@ -3054,11 +3308,11 @@
         const n = get(id)
         file +=
           '  '.repeat(depth) +
-          '- [**' +
+          (own && !n.url ? '- **' + n.name + '** ' : '- [**' +
           n.name +
           '**](' +
           destination(n.id).url +
-          ') ' +
+          ') ') +
           (n.vision ? '(Proposed) ' : '') +
           n.desc.replace(/\n/g, ' ') +
           '\n'
@@ -3085,10 +3339,18 @@
     a.remove()
     setTimeout(() => URL.revokeObjectURL(url), 45000)
   }
+  // What a Space's own map answers to. Editing, notes and Frequency's connections stay out.
+  const OWN_ACTS = new Set(('home view row back orbit leaveOrbit layout level pathprev pathnext example read jump node fit zoom browse branch style ' +
+    'styleReset switchTheme theme export download close search find locate arrange undo redo expand collapse play next prev').split(' '))
   function act(cmd) {
     const [what, v] = cmd.split(':')
     clearTimeout(clickTimer)
+    if (own && !OWN_ACTS.has(what)) return
     switch (what) {
+      case 'routes':showRoutes();break
+      case 'journey':showJourney(+v);break
+      case 'capacity':capacityPanel(v);break
+      case 'rate':case 'cadence':refreshCapacity(what,v);break
       case 'home':
       case 'view': {
         closePanel()
@@ -3116,7 +3378,7 @@
         orbit = ''
         if (view === 'index') {
           scope = ''
-          open = new Set(narrowTree() ? [] : ['programsL', 'programsR'])
+          open = new Set(narrowTree() ? [] : own ? roots().flatMap((id) => [id + 'L', id + 'R']) : ['programsL', 'programsR'])
         }
         if (what === 'home') {
           level = 1
@@ -3274,6 +3536,7 @@
         search()
         break
       case 'find': {
+        if (itemMeta[v] && get(v)) { openOrbit(get(v).parent); trail=v; toolbar();draw();readNode(v);break }
         if ((orbit || view === 'flows') && get(v) && get(v).parent) {
           openOrbit(has(v) ? v : get(v).parent)
           if (!has(v)) {
@@ -3296,6 +3559,9 @@
         break
       case 'add':
         editor(v, true)
+        break
+      case 'capture':
+        capture(v)
         break
       case 'remove':
         remove(v, false)
@@ -3352,7 +3618,7 @@
           break
         }
         remember()
-        const prev = trail && shape[trail] ? trail : roots().includes(scope) ? scope : 'circles'
+        const prev = trail && shape[trail] ? trail : roots().includes(scope) ? scope : own ? roots()[0] : 'circles'
         open =
           what === 'expand'
             ? new Set(
@@ -3371,7 +3637,7 @@
       case 'next':
       case 'prev':
         if (view !== 'flows') return
-        walk = what === 'prev' ? (walk <= 0 ? 4 : walk - 1) : walk === 4 ? -1 : walk + 1
+        walk = what === 'prev' ? (walk <= 0 ? lastArea : walk - 1) : walk === lastArea ? -1 : walk + 1
         toolbar()
         draw()
         break
@@ -3459,6 +3725,9 @@
       if (changed || multi || outline || lit || radial()) frame()
     })
   })
+  document.body.classList.toggle('own-map', !!own)
+  // The Studio redraws after each answer. Keep the view and the look the person chose.
+  if (own) own.keep = () => ({ view, prefs })
   render()
   document.fonts.ready.then(() => {
     draw()

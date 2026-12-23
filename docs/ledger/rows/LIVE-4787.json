@@ -1,0 +1,24 @@
+{
+    "id": "LIVE-4787",
+    "title": "A broken check-in, swap, intro or unlock link leaves nothing to press",
+    "lane": "live",
+    "priority": "P3",
+    "size": "S",
+    "status": "done",
+    "source": {
+        "file": "components/crm/leads/capture-shell.tsx",
+        "ref": "App walk-through on a full local database, 2026-12-22."
+    },
+    "detail": "The four capture pages showed a card with a title and no way on when their link had expired. Each now carries one button to what is on nearby.",
+    "verify": {
+        "kind": "grep-present",
+        "pattern": "export function DeadLinkExit",
+        "paths": [
+            "components/crm/leads/capture-shell.tsx"
+        ],
+        "evidence": "Read from phone photos on 2026-12-22.",
+        "checked": "2026-12-22"
+    },
+    "closed": "2026-12-22",
+    "wave": "W7"
+}

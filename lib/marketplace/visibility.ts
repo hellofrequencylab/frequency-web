@@ -76,6 +76,17 @@ export const marketplaceVisibility = cache(async (): Promise<Record<MarketArea, 
   return out
 })
 
+/** The areas an operator has switched off, for readers that CACHE their answer (the public listing
+ *  pages and the sitemap are ISR). A read error THROWS instead of answering "hidden": a regeneration
+ *  that throws keeps the last good copy, where a guess of hidden would cache a 404 on every live
+ *  listing for an hour and a guess of visible would publish a held area. */
+export const switchedOffAreas = cache(async (): Promise<ReadonlySet<MarketArea>> => {
+  const { data, error } = await createAdminClient().from('platform_flags').select('key, value').eq('value', false)
+  if (error) throw new Error(`marketplace area switches unavailable: ${error.message}`)
+  const off = new Set(((data ?? []) as { key: string; value: boolean }[]).filter((r) => r.value === false).map((r) => r.key))
+  return new Set(MARKET_AREAS.filter((area) => off.has(areaFlagKey(area))))
+})
+
 /** Is the caller a marketplace operator (sees hidden areas + can edit)? Platform staff
  *  (web_role admin/janitor) or a staff role holding the 'platform' domain. */
 export const isMarketplaceOperator = cache(async (): Promise<boolean> => {

@@ -1,5 +1,6 @@
 'use client'
 
+import { askConfirm } from '@/lib/ui/ask'
 import { useTransition } from 'react'
 
 // The one client island in the Circles section (ADR-871): removing a circle
@@ -19,11 +20,11 @@ export function RemoveCircleButton({
   return (
     <button
       type="button"
-      onClick={() => {
+      onClick={async () => {
         if (
-          !window.confirm(
+          !(await askConfirm(
             `Remove ${circleName} from this Channel? It keeps its host, members, and events. It just stops practicing here.`,
-          )
+          ))
         ) {
           return
         }

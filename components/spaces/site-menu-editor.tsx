@@ -10,6 +10,7 @@ import { Select } from '@/components/ui/select'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Radio } from '@/components/ui/radio'
 import type { MenuEditorData, MenuEditorOption } from '@/lib/spaces/site-menu-core'
+import { NOT_SENT } from '@/lib/ui/not-sent'
 import { useSiteMenuActions } from './site-menu-actions'
 import {
   isMenuHref,
@@ -53,6 +54,7 @@ export function SiteMenuEditor({ slug, className }: { slug: string; className?: 
   const [dirty, setDirty] = useState(false)
   const [message, setMessage] = useState<{ tone: 'ok' | 'error'; text: string } | null>(null)
   const [pending, start] = useTransition()
+  const [attempt, setAttempt] = useState(0)
   const act = useSiteMenuActions(slug)
 
   useEffect(() => {
@@ -68,10 +70,26 @@ export function SiteMenuEditor({ slug, className }: { slug: string; className?: 
     return () => {
       live = false
     }
-  }, [act])
+  }, [act, attempt])
 
   if (data === undefined) return <p className="text-body-sm text-muted">Loading your menu…</p>
-  if (!data || !menu) return null
+  if (!data || !menu) {
+    return (
+      <div role="alert" className={cn('flex flex-wrap items-center gap-3', className)}>
+        <p className="text-body-sm text-muted">Your menu did not load. Nothing about it has changed.</p>
+        <Button
+          variant="secondary"
+          size="sm"
+          onClick={() => {
+            setData(undefined)
+            setAttempt((n) => n + 1)
+          }}
+        >
+          Try again
+        </Button>
+      </div>
+    )
+  }
 
   const update = (items: MenuItem[]) => {
     setMenu({ ...menu, items })
@@ -90,7 +108,7 @@ export function SiteMenuEditor({ slug, className }: { slug: string; className?: 
 
   const save = () =>
     start(async () => {
-      const r = await act.save(menu)
+      const r = await act.save(menu).catch(() => ({ error: NOT_SENT }))
       if (!('error' in r)) {
         setDirty(false)
         setData({ ...data, saved: true })
@@ -99,9 +117,9 @@ export function SiteMenuEditor({ slug, className }: { slug: string; className?: 
     })
   const reset = () =>
     start(async () => {
-      const r = await act.reset()
+      const r = await act.reset().catch(() => ({ error: NOT_SENT }))
       if ('error' in r) return setMessage({ tone: 'error', text: r.error })
-      const fresh = await act.load()
+      const fresh = await act.load().catch(() => null)
       setData(fresh)
       setMenu(fresh?.menu ?? null)
       setDirty(false)
@@ -410,26 +428,32 @@ function LogoSection({ slug, data, onSaved }: { slug: string; data: MenuEditorDa
 
   const persist = (nextMode: HeaderLogoMode, nextUrl: string | null) =>
     start(async () => {
-      const r = await act.saveLogo({ mode: nextMode, logoUrl: nextUrl })
+      const r = await act.saveLogo({ mode: nextMode, logoUrl: nextUrl }).catch(() => ({ error: NOT_SENT }))
       if (!('error' in r)) {
         onSaved({ mode: nextMode, logoUrl: nextUrl })
         setNote({ tone: 'ok', text: 'Logo saved on your Space page and website.' })
-      } else setNote({ tone: 'error', text: r.error })
+      } else {
+        setMode(data.logo.mode)
+        setNote({ tone: 'error', text: r.error })
+      }
     })
 
   const upload = (file: File) =>
     start(async () => {
       const fd = new FormData()
       fd.set('file', file)
-      const r = await act.uploadLogo(fd)
+      const r = await act.uploadLogo(fd).catch(() => ({ error: NOT_SENT }))
       if ('error' in r) return setNote({ tone: 'error', text: r.error })
       setLogoUrl(r.url)
       setMode('logo')
-      const saved = await act.saveLogo({ mode: 'logo', logoUrl: r.url })
+      const saved = await act.saveLogo({ mode: 'logo', logoUrl: r.url }).catch(() => ({ error: NOT_SENT }))
       if (!('error' in saved)) {
         onSaved({ mode: 'logo', logoUrl: r.url })
         setNote({ tone: 'ok', text: 'Logo uploaded and in use.' })
-      } else setNote({ tone: 'error', text: saved.error })
+      } else {
+        setMode(data.logo.mode)
+        setNote({ tone: 'error', text: saved.error })
+      }
     })
 
   return (

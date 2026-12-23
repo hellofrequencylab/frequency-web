@@ -116,6 +116,7 @@ export const SITE_MAP: SiteMapColumn[] = [
     area: 'You',
     links: [
       { label: 'Profile', href: '/profile' },
+      { label: 'Apps', href: '/apps', gate: MEMBER },
       { label: 'My Code', href: '/codes' },
       { label: 'Orders', href: '/orders', gate: MEMBER },
       { label: 'Team profile', href: '/team', gate: { minAccess: 'admin' } },

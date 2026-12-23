@@ -6,6 +6,7 @@ import { WeekBars } from '@/components/admin/spark-charts'
 import { ProgressTrack } from '@/components/ui/progress-track'
 import { loadActivityFeed } from '@/lib/admin/activity-feed'
 import { readSiteWatch } from '@/lib/site-watch/run'
+import { NotRead } from './not-read'
 import { changeLine } from '@/lib/metrics/core'
 import type { MetricReading } from '@/lib/metrics/scoreboard'
 import { loadScoreboard } from '@/lib/metrics/scoreboard'
@@ -114,12 +115,14 @@ async function Sources() {
 const SEVERITY_ORDER: Record<string, number> = { critical: 0, warn: 1, info: 2 }
 
 async function Attention() {
-  const { findings, lastRun } = await readSiteWatch()
+  const watch = await readSiteWatch().catch(() => null)
+  if (!watch) return <NotRead what="Site Watch" />
+  const { findings, lastRun } = watch
   const open = findings.filter((x) => x.status === 'open' && x.severity !== 'info').sort((a, b) => (SEVERITY_ORDER[a.severity] ?? 3) - (SEVERITY_ORDER[b.severity] ?? 3)).slice(0, 3)
   return (
     <TileGrid>
       <Tile span={3} caption={lastRun ? undefined : 'Site Watch has not run yet.'}>
-        {open.length === 0 ? (
+        {open.length === 0 ? (lastRun &&
           <p className="text-body-sm text-text">Nothing needs attention. Site Watch found no open problems on its last run.</p>
         ) : (
           <ul className="space-y-2 text-body-sm">

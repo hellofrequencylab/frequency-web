@@ -29,6 +29,7 @@ import {
 } from '@/lib/crm/import/actions'
 import { isError } from '@/lib/action-result'
 import { TARGET_FIELDS, type ColumnMapping, type MappingChoice, type MergeStrategy, type ParsedSource, type ValidationResult, type PreviewRow, type CommitResult, type ImportTargetKind } from '@/lib/crm/import/types'
+import type { KeptContact } from '@/lib/crm/import/undo-contacts'
 import type { ManagedSpace } from '@/lib/spaces/managed'
 import { Button } from '@/components/ui/button'
 import { choiceTileClasses } from '@/components/ui/choice-tile'
@@ -111,6 +112,7 @@ export function ImportWizard({
   const [validation, setValidation] = useState<ValidationResult | null>(null)
   const [result, setResult] = useState<CommitResult | null>(null)
   const [undone, setUndone] = useState(false)
+  const [kept, setKept] = useState<KeptContact[]>([])
   const [busy, setBusy] = useState(false)
   // The owner's confirmation that everyone on this list asked for their emails (LIVE-2312, owner ruling
   // 2026-11-16). Space imports only. Without it imported contacts stay 'unknown' and cannot be emailed.
@@ -412,6 +414,7 @@ export function ImportWizard({
     }
     setResult(res.data)
     setUndone(false)
+    setKept([])
     setStep('done')
   }
 
@@ -425,8 +428,13 @@ export function ImportWizard({
       setBanner({ kind: 'err', text: res.error })
       return
     }
-    setUndone(true)
-    setBanner({ kind: 'ok', text: `Undone. We removed ${res.data.deleted} contact${res.data.deleted === 1 ? '' : 's'} this import added.` })
+    const { deleted, kept: stayed } = res.data
+    const removed = `We removed ${deleted} contact${deleted === 1 ? '' : 's'} this import added.`
+    setKept(stayed)
+    setUndone(stayed.length === 0)
+    setBanner(stayed.length
+      ? { kind: 'err', text: `${removed} ${stayed.length} could not be removed. See why below.` }
+      : { kind: 'ok', text: `Undone. ${removed}` })
   }
 
   const steps: { key: Step; label: string }[] = [
@@ -814,10 +822,12 @@ export function ImportWizard({
       {step === 'done' && result && (
         <EmptyState
           variant="cleared"
-          title={undone ? 'Import undone' : 'Your contacts are in'}
+          title={undone ? 'Import undone' : kept.length ? 'Import partly undone' : 'Your contacts are in'}
           description={
             undone
               ? 'We removed the contacts this import added. You can import another file any time.'
+              : kept.length
+              ? 'Everyone else this import added is gone. The contacts below are still here.'
               : `Created ${result.created}, merged ${result.merged}, skipped ${result.skipped}${result.failed ? `, ${result.failed} could not be saved` : ''}.${result.overAllowance ? ` ${result.overAllowance} are waiting: this space is at its contact allowance, and everything already here stays. Move up a plan to bring them in.` : ''}${result.subscribed ? ` ${result.subscribed} can now get your emails.` : ''} You can import another file any time.`
           }
           action={
@@ -834,7 +844,7 @@ export function ImportWizard({
               )}
               <Button
                 type="button"
-                onClick={() => { setStep('upload'); setSource(null); setImportId(null); setMapping([]); setValidation(null); setResult(null); setUndone(false); setBanner(null); setFilename(''); setPasted(''); setShowPaste(false); setQueue([]); setAttested(false); }}
+                onClick={() => { setStep('upload'); setSource(null); setImportId(null); setMapping([]); setValidation(null); setResult(null); setUndone(false); setKept([]); setBanner(null); setFilename(''); setPasted(''); setShowPaste(false); setQueue([]); setAttested(false); }}
                 variant="secondary" size="sm"
               >
                 <UploadCloud className="h-4 w-4" /> Import another file
@@ -842,6 +852,15 @@ export function ImportWizard({
             </div>
           }
         />
+      )}
+
+      {step === 'done' && kept.length > 0 && (
+        <ul aria-label="Contacts we could not remove" className="space-y-1 text-body-sm text-text">
+          {kept.slice(0, 20).map((contact) => (
+            <li key={contact.id}><span className="font-semibold">{contact.name}.</span> <span className="text-muted">{contact.reason}</span></li>
+          ))}
+          {kept.length > 20 && <li className="text-muted">And {kept.length - 20} more.</li>}
+        </ul>
       )}
 
       {filename && step !== 'upload' && step !== 'done' && (

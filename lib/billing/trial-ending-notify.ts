@@ -39,38 +39,50 @@ export function trialAmountLabel(sub: Pick<Stripe.Subscription, 'items'> & { dis
   return interval ? `${dollars} a ${interval}` : dollars
 }
 
+/** Who to write to about a Space's plan, and where they manage it. Null when the owner cannot be reached. */
+export async function spacePlanOwner(
+  spaceId: string,
+  admin: SupabaseClient,
+): Promise<{ to: string; spaceName: string; greetingName: string | null; billingUrl: string } | null> {
+  const { data: spaceData } = await admin
+    .from('spaces')
+    .select('id, name, slug, owner_profile_id')
+    .eq('id', spaceId)
+    .maybeSingle()
+  const space = spaceData as { name: string | null; slug: string | null; owner_profile_id: string | null } | null
+  if (!space?.owner_profile_id) return null
+  const { data: profileData } = await admin
+    .from('profiles')
+    .select('display_name, auth_user_id')
+    .eq('id', space.owner_profile_id)
+    .maybeSingle()
+  const profile = profileData as { display_name: string | null; auth_user_id: string | null } | null
+  if (!profile?.auth_user_id) return null
+  const { data: { user } } = await admin.auth.admin.getUserById(profile.auth_user_id)
+  if (!user?.email) return null
+  const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? 'https://frequencylocal.com'
+  return {
+    to: user.email,
+    spaceName: space.name ?? 'your space',
+    greetingName: profile.display_name,
+    billingUrl: space.slug ? `${appUrl}/spaces/${space.slug}/settings/billing` : appUrl,
+  }
+}
+
 export async function notifyTrialEnding(sub: Stripe.Subscription, admin: SupabaseClient): Promise<boolean> {
   const spaceId = sub.metadata?.space_id
   if (!spaceId || !sub.trial_end) return false
   // A Founding Year is paid up front; its `trial_end` is the renewal date, not a trial (LIVE-2541).
   if (isFoundingYearMetadata(sub.metadata)) return false
   try {
-    const { data: spaceData } = await admin
-      .from('spaces')
-      .select('id, name, slug, owner_profile_id')
-      .eq('id', spaceId)
-      .maybeSingle()
-    const space = spaceData as { name: string | null; slug: string | null; owner_profile_id: string | null } | null
-    if (!space?.owner_profile_id) return false
-    const { data: profileData } = await admin
-      .from('profiles')
-      .select('display_name, auth_user_id')
-      .eq('id', space.owner_profile_id)
-      .maybeSingle()
-    const profile = profileData as { display_name: string | null; auth_user_id: string | null } | null
-    if (!profile?.auth_user_id) return false
-    const { data: { user } } = await admin.auth.admin.getUserById(profile.auth_user_id)
-    if (!user?.email) return false
-    const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? 'https://frequencylocal.com'
+    const owner = await spacePlanOwner(spaceId, admin)
+    if (!owner) return false
     await enqueueEmail(
       buildTrialEndingEmail({
-        to: user.email,
+        ...owner,
         planLabel: SPACE_PLAN_LABEL[asSpacePlan(sub.metadata?.plan)],
-        spaceName: space.name ?? 'your space',
         trialEndLabel: trialEndLabel(sub.trial_end),
         amountLabel: trialAmountLabel(sub),
-        greetingName: profile.display_name,
-        billingUrl: space.slug ? `${appUrl}/spaces/${space.slug}/settings/billing` : appUrl,
       }),
       { dedupeKey: `trial_will_end:${sub.id}` },
     )

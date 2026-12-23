@@ -18,7 +18,19 @@
 // there is no write that creates a second, so there is nothing to count until multi-pipeline exists.
 //
 // Each refusal names the next step for the thing being attempted, never the wall (CONTENT-VOICE).
+//
+// THE PLANNER METERS (Path B decisions 2026-12-21, answer 3) are at the foot of this file: scheduled
+// redirects, active cohorts, live loyalty campaigns and reward notices are counted and asked here.
+// `space_checkin_stations` is NOT here on purpose, the same way space_multi_pipeline is not: a door
+// station is a signed 12-hour pass (lib/events/door-shift.ts) and opening the scanner writes no row,
+// so there is nothing to count. Enforcing it needs a stored record of open stations with a way to
+// close one, and a refusal at the door of a live event needs the owner's wording first.
+//
+// CIRCLES, EVENTS AND JOURNEYS HOLD THEIR CAP IN THE DATABASE TOO (answer 9). The count here is the
+// early, friendly answer. The write that holds under a race is one locked database call per app:
+// lib/circles/capacity.ts, lib/events/locked-allowance.ts and lib/journeys/capacity.ts.
 
+import { boundRpc } from '@/lib/supabase/bound-rpc'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { featureGatesLive } from '@/lib/pricing/settings'
 import { spaceAllowanceHeadroom, spaceAllowanceVerdict } from '@/lib/pricing/space-allowance'
@@ -75,6 +87,18 @@ async function headCount(table: string, filter: (q: CountFilter) => CountFilter)
   } catch {
     return 0
   }
+}
+
+type LooseRpc = (
+  fn: string,
+  args: Record<string, unknown>,
+) => PromiseLike<{ data: unknown; error: { code?: string; message?: string } | null }>
+
+/** The service-role rpc handle, loose: these functions are not in the generated types until their
+ *  migrations are applied and the types regenerated. */
+function looseRpc(): LooseRpc {
+  const admin = createAdminClient()
+  return boundRpc<LooseRpc>(admin)
 }
 
 /** The first instant of the current calendar month, UTC. The bookings meter is per month. */
@@ -234,7 +258,7 @@ async function oneMore(spaceId: string, key: string, used: () => Promise<number>
 }
 
 /** May this Space add one more Circle? The Space Circle counts (it is one of the three). Archived
- *  Circles do not. */
+ *  Circles do not. The create itself is held by lib/circles/capacity.ts. */
 export async function checkSpaceCircleMeter(spaceId: string): Promise<MeterCheck> {
   return oneMore(
     spaceId,
@@ -244,7 +268,8 @@ export async function checkSpaceCircleMeter(spaceId: string): Promise<MeterCheck
   )
 }
 
-/** May this Space schedule one more upcoming event? Past, cancelled and removed events never count. */
+/** May this Space schedule one more upcoming event? Past, cancelled and removed events never count.
+ *  The create itself is held by lib/events/locked-allowance.ts. */
 export async function checkSpaceEventMeter(spaceId: string): Promise<MeterCheck> {
   return oneMore(
     spaceId,
@@ -431,5 +456,136 @@ export async function checkPersonalPracticeMeter(
       : { ok: false, error: PRACTICE_PUBLISH_CAP_MESSAGE }
   } catch {
     return OK
+  }
+}
+
+// ── The planner meters (Path B decisions 2026-12-21, answer 3) ─────────────────────────────────
+
+const REDIRECTS_FULL_MESSAGE =
+  'Your plan includes this many scheduled redirects. Every schedule already set still runs. Clear one that is waiting, or see plans for more.'
+const COHORTS_FULL_MESSAGE =
+  'Your plan includes this many active cohorts. Every Run in progress carries on. When one finishes you can start the next, or see plans for more.'
+const LOYALTY_CAMPAIGNS_FULL_MESSAGE =
+  'Your plan includes this many live loyalty campaigns. Every live one keeps running and every reward already earned is honoured. End one to take this one live, or see plans for more.'
+
+/**
+ * May this Space set one more scheduled redirect? Counts its codes whose switch is still ahead
+ * (qr_codes.switch_at in the future with somewhere to switch to). `alreadyCounted` is for editing a
+ * code that already carries a waiting schedule: it holds its place.
+ */
+export async function checkScheduledRedirectMeter(
+  spaceId: string,
+  opts: { alreadyCounted?: boolean } = {},
+): Promise<MeterCheck> {
+  return oneMore(
+    spaceId,
+    'space_qr_scheduled_redirects',
+    async () => {
+      const used = await headCount('qr_codes', (q) =>
+        q.eq('space_id', spaceId).gte('switch_at', new Date().toISOString()).not('alt_target_url', 'is', null),
+      )
+      return opts.alreadyCounted ? Math.max(0, used - 1) : used
+    },
+    REDIRECTS_FULL_MESSAGE,
+  )
+}
+
+/** Runs in progress on this Space's Circles. A Run belongs to its Circle, so this is two reads: the
+ *  Space's Circles, then their active Runs. FAIL-SAFE to 0. */
+async function countActiveCohorts(spaceId: string): Promise<number> {
+  try {
+    const { data, error } = await createAdminClient().from('circles').select('id').eq('space_id', spaceId).limit(1000)
+    if (error) return 0
+    const circleIds = ((data ?? []) as { id: string }[]).map((c) => c.id)
+    if (circleIds.length === 0) return 0
+    return headCount('journey_runs', (q) => q.in('circle_id', circleIds).eq('status', 'active'))
+  } catch {
+    return 0
+  }
+}
+
+/** May this Space start one more cohort (a Run of a Journey in one of its Circles)? Finished and
+ *  called-off Runs never count. */
+export async function checkProgramCohortMeter(spaceId: string): Promise<MeterCheck> {
+  return oneMore(spaceId, 'space_program_cohorts', () => countActiveCohorts(spaceId), COHORTS_FULL_MESSAGE)
+}
+
+/**
+ * May this Space take one more loyalty campaign live? A campaign is a Regulars hunt it hosts; live
+ * ones whose window has not ended count. The stamp card itself is never a campaign, and drafts and
+ * ended hunts never count.
+ */
+export async function checkLoyaltyCampaignMeter(spaceId: string): Promise<MeterCheck> {
+  return oneMore(
+    spaceId,
+    'space_loyalty_campaigns',
+    () =>
+      headCount('loyalty_hunts', (q) =>
+        q.eq('host_space_id', spaceId).eq('status', 'live').gte('ends_on', new Date().toISOString().slice(0, 10)),
+      ),
+    LOYALTY_CAMPAIGNS_FULL_MESSAGE,
+  )
+}
+
+// ── Reward notices a month (space_reward_notices) ──────────────────────────────────────────────
+//
+// A reward notice is a message Regulars sends a member about their card (today the "one stamp away"
+// push, lib/loyalty/visit.ts). The meter counts UNIQUE ACCEPTED sends in a calendar month, so this
+// one cannot be a plain head count: the count and the row that takes the place are written in one
+// locked database call (space_reward_notice_accept, migration 20270403020100), keyed by the event
+// that caused the notice. The same event asked twice is one row and one unit, whoever asks.
+
+/** Shown where an owner asks why a notice did not go out. The sender itself just stays quiet. */
+export const REWARD_NOTICES_FULL_MESSAGE =
+  'This Space has sent every reward notice its plan includes this month. Cards, stamps and rewards carry on as usual. Notices start again next month, or see plans for more.'
+
+type RewardNoticeDecision =
+  /** Send it. `release` gives the place back when the notice then goes to nobody (the member has that
+   *  kind of message switched off, or the send failed), so an unsent notice uses no allowance. */
+  | { send: true; release: () => Promise<void> }
+  /** Do not send. `duplicate`: this event's notice was already accepted, so a retry sends nothing and
+   *  counts nothing. `full`: the month's allowance is used. */
+  | { send: false; reason: 'duplicate' | 'full'; error: string }
+
+const SEND_UNCOUNTED: RewardNoticeDecision = { send: true, release: async () => {} }
+
+/**
+ * May this Space send the reward notice for this event, and if so take its place in the month?
+ * `eventKey` is the identity of what happened (not of the attempt): a retry passes the same key.
+ *
+ * Not live, an unlimited plan, the root hub, a waived Space and every failure all answer "send" with
+ * nothing written, which is exactly how a notice went out before this meter existed.
+ */
+export async function acceptRewardNotice(spaceId: string, eventKey: string): Promise<RewardNoticeDecision> {
+  try {
+    if (!(await gatesLive())) return SEND_UNCOUNTED
+    const period = monthStartIso().slice(0, 10)
+    const used = await headCount('space_reward_notices', (q) => q.eq('space_id', spaceId).eq('period_start', period))
+    const verdict = await spaceAllowanceVerdict(spaceId, 'space_reward_notices', used)
+    if (!verdict.enforced) return SEND_UNCOUNTED
+    const rpc = looseRpc()
+    const { data, error } = await rpc('space_reward_notice_accept', {
+      _space: spaceId,
+      _event_key: eventKey,
+      _cap: verdict.effective,
+      _period_start: period,
+    })
+    if (error) return SEND_UNCOUNTED
+    const status = (data as { status?: string } | null)?.status
+    if (status === 'replayed') return { send: false, reason: 'duplicate', error: REWARD_NOTICES_FULL_MESSAGE }
+    if (status === 'over_cap') return { send: false, reason: 'full', error: REWARD_NOTICES_FULL_MESSAGE }
+    if (status !== 'accepted') return SEND_UNCOUNTED
+    return {
+      send: true,
+      release: async () => {
+        try {
+          await rpc('space_reward_notice_release', { _space: spaceId, _event_key: eventKey })
+        } catch {
+          /* best-effort: a place not given back can only under-send, never over-send */
+        }
+      },
+    }
+  } catch {
+    return SEND_UNCOUNTED
   }
 }

@@ -51,6 +51,11 @@ export async function JournalEntries() {
   // x-search header the proxy stamps on every route. LIKE wildcards in the text are escaped.
   const q = (new URLSearchParams((await headers()).get('x-search') ?? '').get('q') ?? '').trim().slice(0, 80)
 
+  // Service role, so no policy runs here and this read is the whole rule: the viewer's OWN top-level
+  // rows and five plain columns. That is what lets a person removed from a closed Circle keep the
+  // members-only posts they wrote (the database closes those rows to them everywhere else) without
+  // a window into the Circle. Do not widen it to replies, reactions, counts or a Circle link.
+  // Proof: journal-entries.test.tsx and test/local-db/circles_runner_reads.py section 3.
   const admin = createAdminClient()
   let read = admin
     .from('posts')

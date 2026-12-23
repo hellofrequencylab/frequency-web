@@ -1,0 +1,24 @@
+{
+  "id": "LIVE-4823",
+  "title": "Finish the Housing and Classifieds boards: filters, saves, map points and the rest of the list",
+  "lane": "live",
+  "priority": "P1",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "components/frequency/members/marketplace/marketplace-body.tsx",
+    "ref": "Daniel, project thread, 2026-12-22: Classifieds and Housing should be fully built out, with astro matching for roommates."
+  },
+  "detail": "Housing had no filter for listing type, bedrooms, pets, furnished or move-in date and stopped at 40. Classifieds had no saves or category filter, new posts had no map point and the board stopped at 60. Forms now say why a save failed and keep what was typed.",
+  "verify": {
+    "kind": "grep-present",
+    "pattern": "function ShowMore",
+    "paths": [
+      "components/frequency/members/marketplace/marketplace-body.tsx"
+    ],
+    "evidence": "Absent before. lib/marketplace/show-more.test.ts covers the paging links; the board readers keep their row caps.",
+    "checked": "2026-12-22"
+  },
+  "closed": "2026-12-22",
+  "wave": "W7"
+}

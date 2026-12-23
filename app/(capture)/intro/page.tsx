@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import { parseLeadLink } from '@/lib/crm/lead-links'
 import { loadSpaceName } from '@/lib/crm/capture-context'
-import { CaptureShell } from '@/components/crm/leads/capture-shell'
+import { CaptureShell, DeadLinkExit } from '@/components/crm/leads/capture-shell'
 import { IntroAccept } from './intro-accept'
 
 // FRONT DOOR #2 — the warm-intro ACCEPT surface (the double-opt-in). Someone at a Space introduced this
@@ -25,7 +25,7 @@ export default async function IntroPage({ searchParams }: { searchParams: Promis
         title="This link didn't work."
         description="It may have expired. Ask whoever introduced you to send a fresh one."
       >
-        <span className="sr-only">Invalid introduction link.</span>
+        <DeadLinkExit />
       </CaptureShell>
     )
   }

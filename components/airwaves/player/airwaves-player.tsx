@@ -44,6 +44,7 @@ import {
   describeResume,
   positionKey,
   activeChapterIndex,
+  mayRecoverLink,
   POSITION_WRITE_INTERVAL_MS,
 } from './playback'
 import type { PlayerRecording, PlayerQueueHandlers } from './types'
@@ -178,15 +179,35 @@ export function AirwavesPlayer({
     [id],
   )
 
+  // ── A fresh link after the old one ends ─────────────────────────────────────────────────────────
+  // `src` is the media door, which redirects to a link that lives a short time (60 seconds at most for
+  // a paid Recording). The browser keeps using that link, so a seek or a later range request after it
+  // ends fails. The player then asks the door again with load(): the door checks access again and
+  // hands out a fresh link, and playback carries on from the same place. If the door refuses (access
+  // ended), the second failure shows the error state; Try again keeps the listener's place.
+  const loadedSrcRef = useRef<string | null>(null)
+  const resumeAfterLoadRef = useRef<{ src: string; at: number; play: boolean } | null>(null)
+  const lastRecoveryRef = useRef(0)
+  const wantsPlayRef = useRef(false)
+
   // ── Wire the media element's events ─────────────────────────────────────────────────────────────
   useEffect(() => {
     const el = mediaRef.current
     if (!el) return
+    // Metadata that arrived before these listeners were bound (a hydrated page) still counts.
+    if (el.readyState >= 1) loadedSrcRef.current = src
 
     const onLoadedMeta = () => {
       setReady(true)
+      loadedSrcRef.current = src
       if (Number.isFinite(el.duration)) setDuration(el.duration)
       el.playbackRate = rate
+      const pending = resumeAfterLoadRef.current
+      resumeAfterLoadRef.current = null
+      if (pending && pending.src === src) {
+        if (pending.at > 0) el.currentTime = pending.at
+        if (pending.play) play()
+      }
     }
     const onTimeUpdate = () => {
       setCurrent(el.currentTime)
@@ -217,10 +238,12 @@ export function AirwavesPlayer({
       if (Number.isFinite(el.duration)) setDuration(el.duration)
     }
     const onPlay = () => {
+      wantsPlayRef.current = true
       setPlaying(true)
       if (typeof navigator !== 'undefined' && 'mediaSession' in navigator) navigator.mediaSession.playbackState = 'playing'
     }
     const onPause = () => {
+      wantsPlayRef.current = false
       setPlaying(false)
       persistPosition(true)
       if (typeof navigator !== 'undefined' && 'mediaSession' in navigator) navigator.mediaSession.playbackState = 'paused'
@@ -236,11 +259,24 @@ export function AirwavesPlayer({
       setMuted(el.muted)
     }
     const onEnded = () => {
+      wantsPlayRef.current = false
       setPlaying(false)
       persistPosition(true)
       onNext?.()
     }
     const onError = () => {
+      const at = Number.isFinite(el.currentTime) && el.currentTime > 0 ? el.currentTime : 0
+      const now = Date.now()
+      if (mayRecoverLink(loadedSrcRef.current === src, lastRecoveryRef.current, now)) {
+        lastRecoveryRef.current = now
+        loadedSrcRef.current = null
+        resumeAfterLoadRef.current = { src, at, play: wantsPlayRef.current }
+        setWaiting(true)
+        el.load()
+        return
+      }
+      // Keep the listener's place for Try again, unless a failed fresh request already holds it.
+      if (at > 0 && resumeAfterLoadRef.current?.src !== src) resumeAfterLoadRef.current = { src, at, play: false }
       setErrored(true)
       setWaiting(false)
     }
@@ -279,7 +315,7 @@ export function AirwavesPlayer({
     }
     // Re-bind when the source changes (a new Recording) so listeners point at fresh state.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [src, persistPosition, onNext])
+  }, [src, persistPosition, onNext, play])
 
   // ── MediaSession metadata (item 7): the now-playing card on the lock screen ─────────────────────
   useEffect(() => {

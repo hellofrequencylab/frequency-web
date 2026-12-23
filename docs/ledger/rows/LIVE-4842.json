@@ -1,0 +1,24 @@
+{
+    "id": "LIVE-4842",
+    "title": "The label on the Launch your business page stretched across the whole page",
+    "lane": "live",
+    "priority": "P3",
+    "size": "S",
+    "status": "done",
+    "source": {
+        "file": "components/frequency/site/pages/create-space/create-space.css",
+        "ref": "App walk-through on a full local database, 2026-12-22."
+    },
+    "detail": "The label sits in a column that stretches its children, so the small pill was as wide as the page on /launch and /launch-your-business. It now fits its words, as on the other builder pages.",
+    "verify": {
+        "kind": "grep-present",
+        "pattern": ".cs-top>.fb-kicker{align-self:flex-start}",
+        "paths": [
+            "components/frequency/site/pages/create-space/create-space.css"
+        ],
+        "evidence": "/launch at 1440 wide",
+        "checked": "2026-12-22"
+    },
+    "closed": "2026-12-22",
+    "wave": "W7"
+}

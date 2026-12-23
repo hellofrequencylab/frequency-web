@@ -8,7 +8,8 @@
 // value by hand, and nothing here throws.
 
 import { coerceCorners, coerceQuality, foundRegion } from '@/lib/events/normalize'
-import { aliasedText, lenientList, looseEnum, noteList, rowsOrNone, textOrEmpty, unitBox, validateModelValue, z } from '@/lib/ai/schema'
+import { z } from 'zod'
+import { aliasedText, lenientList, looseEnum, noteList, rowsOrNone, textOrEmpty, unitBox, validateModelValue } from '@/lib/ai/schema'
 import { dedupeTags } from './normalize'
 import type {
   ExtractedContact,

@@ -3,6 +3,7 @@
 import { useMemo } from 'react'
 import {
   EmailStudioWorkspace,
+  SpaceEmailImages,
   type EmailWorkspaceActions,
 } from '@/modules/email-design/client'
 import type { EmailCampaignCard } from '@/app/(main)/admin/email-studio/actions'
@@ -47,11 +48,13 @@ export function SpaceEmailWorkspace({
   )
 
   return (
-    <EmailStudioWorkspace
-      initialCampaigns={initialCampaigns}
-      actions={actions}
-      arrangement="canvas"
-      colors={colors}
-    />
+    <SpaceEmailImages spaceId={spaceId}>
+      <EmailStudioWorkspace
+        initialCampaigns={initialCampaigns}
+        actions={actions}
+        arrangement="canvas"
+        colors={colors}
+      />
+    </SpaceEmailImages>
   )
 }

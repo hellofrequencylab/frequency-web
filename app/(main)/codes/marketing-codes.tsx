@@ -1,5 +1,6 @@
 'use client'
 
+import { askConfirm } from '@/lib/ui/ask'
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { Megaphone, Plus, Pencil, Trash2, Download, Copy, Check } from 'lucide-react'
@@ -13,6 +14,7 @@ import { DEFAULT_STYLE, type QrStyle } from '@/lib/qr/style'
 import { shortLinkUrl } from '@/lib/qr/links'
 import type { MarketingTarget } from '@/lib/qr/marketing'
 import { Button } from '@/components/ui/button'
+import { CodeTools } from '@/modules/qr/client'
 
 export interface MarketingCard {
   id: string
@@ -58,7 +60,7 @@ export function MarketingCodes({
             scans. {cards.length}/{limit} used.
           </p>
         </div>
-        {!creating && !atLimit && (
+        {!creating && !atLimit && targets.length > 0 && (
           <Button
             size="sm"
             onClick={() => setCreating(true)}
@@ -98,6 +100,7 @@ export function MarketingCodes({
 
 function MarketingRow({ card, targets, qrConfig }: { card: MarketingCard; targets: MarketingTarget[]; qrConfig?: QrStudioConfig }) {
   const [editing, setEditing] = useState(false)
+  const [removeError, setRemoveError] = useState('')
   const [copied, setCopied] = useState(false)
   const [pending, start] = useTransition()
   const router = useRouter()
@@ -111,11 +114,17 @@ function MarketingRow({ card, targets, qrConfig }: { card: MarketingCard; target
     })
   }
 
-  function remove() {
-    if (!confirm('Delete this marketing code? Its scans history goes too.')) return
+  async function remove() {
+    if (!(await askConfirm('Delete this code and its scan history? Printed codes and programmed tags will stop working.'))) return
     start(async () => {
-      await deleteMarketingCode(card.id)
-      router.refresh()
+      setRemoveError('')
+      try {
+        const result = await deleteMarketingCode(card.id)
+        if ('error' in result) return setRemoveError(result.error)
+        router.refresh()
+      } catch {
+        setRemoveError('Could not confirm deletion. Refresh the page before trying again.')
+      }
     })
   }
 
@@ -129,9 +138,9 @@ function MarketingRow({ card, targets, qrConfig }: { card: MarketingCard; target
         />
         <div className="min-w-0 flex-1">
           <h3 className="text-body-sm font-bold text-text truncate">{card.title}</h3>
-          <p className="text-meta text-muted truncate">→ {targetLabel}</p>
+          <p className="text-meta text-muted truncate">Opens {targetLabel}</p>
           <p className="mt-0.5 text-meta text-muted">
-            <span className="font-semibold text-text">{card.scans}</span> scan{card.scans === 1 ? '' : 's'}
+            <span className="font-semibold text-text">{card.scans}</span> open{card.scans === 1 ? '' : 's'}
           </p>
           <div className="mt-2 flex flex-wrap items-center gap-2">
             <a
@@ -169,6 +178,9 @@ function MarketingRow({ card, targets, qrConfig }: { card: MarketingCard; target
           </div>
         </div>
       </div>
+
+      {removeError && <p role="alert" className="text-meta text-danger">{removeError}</p>}
+      <CodeTools codeId={card.id} />
 
       {editing && (
         <div className="mt-3">
@@ -245,6 +257,9 @@ function MarketingForm({
               setError(null)
             }}
           >
+            {card && !targets.some(t => t.path === card.targetPath) && (
+              <option value={card.targetPath} disabled>Current destination unavailable</option>
+            )}
             {targets.map((t) => (
               <option key={t.path} value={t.path}>
                 {t.type === 'circle' ? '○ ' : '◆ '}
@@ -254,6 +269,12 @@ function MarketingForm({
           </Select>
         </label>
       </div>
+
+      {targets.some(t => t.path === form.path) && (
+        <a href={form.path} target="_blank" rel="noreferrer" className="inline-block text-body-sm text-primary-strong underline">
+          Preview destination
+        </a>
+      )}
 
       <StyleEditor
         value={form.style}
@@ -268,7 +289,7 @@ function MarketingForm({
         <Button
           size="sm"
           onClick={submit}
-          disabled={pending || targets.length === 0}
+          disabled={pending || !targets.some(t => t.path === form.path)}
         >
           <Megaphone className="w-3.5 h-3.5" />
           {pending ? 'Saving…' : card ? 'Save changes' : 'Create code'}

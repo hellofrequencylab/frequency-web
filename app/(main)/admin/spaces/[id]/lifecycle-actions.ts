@@ -10,7 +10,8 @@ import { addSpaceMember } from '@/lib/spaces/membership'
 import { syncCrewSpaceEntitlements } from '@/lib/pricing/crew-space-sync'
 import { refreshSite } from '@/lib/sites/site-cache'
 import type { SpaceStatus } from '@/lib/spaces/types'
-import { parseInput, z, uuid } from '@/lib/validation'
+import { z } from 'zod'
+import { parseInput, uuid } from '@/lib/validation'
 
 const spaceStatus = z.enum(['active', 'suspended', 'archived'])
 

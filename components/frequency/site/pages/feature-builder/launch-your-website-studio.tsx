@@ -31,7 +31,7 @@ function steps(existing: string | undefined): readonly StudioStep[] {
       id: 'kit',
       label: 'Look',
       title: <>Pick a <em>look.</em></>,
-      sub: 'Fonts, colours and layout in one tap. You can switch any time.',
+      sub: 'Fonts, colors and layout in one tap. You can switch any time.',
       fields: [{ key: 'kit', label: 'Look', kind: 'choice', options: LOOKS.map((t) => ({ value: t.id, label: t.label, hint: t.hint })) }],
     },
     {

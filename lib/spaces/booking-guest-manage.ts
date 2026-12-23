@@ -236,6 +236,11 @@ export async function cancelGuestBookingByToken(
     return fail('Could not cancel the booking. Try again.')
   }
   if (!flipped) return ok() // a second press, or the owner cancelled first
+  if (row.service_type_id) {
+    await import('./booking-vacancies').then(m => m.offerReleasedTime(row)).catch(() => {
+      console.error('[booking] Waitlist unavailable after cancellation')
+    })
+  }
   // BOOK-024: the booking's Zoom meeting goes with it. Best-effort.
   await import('@/lib/spaces/booking-meeting')
     .then((m) => m.releaseBookingMeeting(row.id))

@@ -18,7 +18,7 @@ import { planHref, type WorkSpace, type WorkTodo } from '@/lib/work/rollup-core'
 
 const INBOX_VIEWS = ['priority', 'other', 'snoozed', 'todos'] as const
 export type InboxView = (typeof INBOX_VIEWS)[number]
-type NoticeView = Exclude<InboxView, 'todos'>
+export type NoticeView = Exclude<InboxView, 'todos'>
 
 export interface InboxItem extends NotificationItem {
   snoozed_until: string | null
@@ -26,7 +26,8 @@ export interface InboxItem extends NotificationItem {
 }
 
 /** The bell types that mean "someone named you or handed you something". */
-const PRIORITY_TYPES = new Set(['mention', 'direct_message', 'plan_assign'])
+export const PRIORITY_NOTICE_TYPES = ['mention', 'direct_message', 'plan_assign', 'partner_invite', 'team_invite', 'collaborator_request', 'listing_request', 'network_event_waiting', 'chapter_leader'] as const
+const PRIORITY_TYPES: ReadonlySet<string> = new Set(PRIORITY_NOTICE_TYPES)
 
 function isPriority(n: Pick<NotificationItem, 'type'>): boolean {
   return PRIORITY_TYPES.has(n.type)
@@ -46,7 +47,8 @@ export function inboxView(items: readonly InboxItem[], view: InboxView, now: Dat
   return open.filter((n) => !isSnoozed(n, now) && isPriority(n) === (view === 'priority'))
 }
 
-/** How many unread rows each view holds, for the tab labels. Snoozed counts all of its rows. */
+/** How many unread rows each view holds. Snoozed counts all of its rows. The page counts in the database
+ *  (inbox-store.ts countInbox); this is the same rule over rows already in hand. */
 export function inboxCounts(items: readonly InboxItem[], now: Date): Record<NoticeView, number> {
   return {
     priority: inboxView(items, 'priority', now).filter((n) => !n.read_at).length,
@@ -58,6 +60,35 @@ export function inboxCounts(items: readonly InboxItem[], now: Date): Record<Noti
 export function parseInboxView(raw: unknown): InboxView {
   const v = Array.isArray(raw) ? raw[0] : raw
   return (INBOX_VIEWS as readonly string[]).includes(v as string) ? (v as InboxView) : 'priority'
+}
+
+/** How many notices one page of a view shows. */
+export const INBOX_PAGE = 50
+
+/** Where a page of a view ends: the last row's time (when it came, or when a snoozed one returns) and id. */
+export interface InboxCursor { at: string; id: string }
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+const AT_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,9})?(Z|[+-]\d{2}:\d{2})$/
+
+export function noticeId(raw: unknown): string | null {
+  return typeof raw === 'string' && UUID_RE.test(raw) ? raw : null
+}
+/** Read from a URL and written into a filter, so both halves are checked for shape. */
+export function parseInboxCursor(raw: unknown): InboxCursor | null {
+  const [at, id, extra] = typeof raw === 'string' ? raw.split('~') : []
+  return at && AT_RE.test(at) && noticeId(id) && extra === undefined ? { at, id } : null
+}
+
+/** One address for a view, a page of it, and the notice whose Done can still be undone (`unread`: it had
+ *  not been read, so Undo gives that back too). */
+export function inboxPath(at: { view: InboxView; before?: InboxCursor | null; done?: { id: string; unread: boolean } | null }): string {
+  const query = new URLSearchParams()
+  if (at.view !== 'priority') query.set('view', at.view)
+  if (at.before) query.set('before', `${at.before.at}~${at.before.id}`)
+  if (at.done) query.set('done', at.done.id)
+  if (at.done?.unread) query.set('unread', '1')
+  const text = query.toString()
+  return text ? `/inbox?${text}` : '/inbox'
 }
 
 export const SNOOZE_CHOICES = [

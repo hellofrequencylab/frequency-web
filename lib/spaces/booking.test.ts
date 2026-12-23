@@ -1,4 +1,13 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
+import { events, referrals, seats, SPACE_A, MEMBER, HOST } from '@/test/path-b-contract/fixtures'
+import { FIRST_TOUCH_COOKIE, encodeFirstTouch } from '@/lib/attribution/first-touch'
+import { CONSENT_COOKIE } from '@/lib/consent/cookie-consent'
+import { isAdmitted } from '@/lib/events/admission'
+import { attendanceCount } from '@/lib/events/attendance'
+import { eventInstant } from '@/lib/time/zone'
+
+const visitCookies = vi.hoisted(() => new Map<string, string>())
+vi.mock('next/headers', () => ({ cookies: async () => ({ get: (name: string) => ({ value: visitCookies.get(name) }) }) }))
 
 // 1:1 BOOKING (ENTITY-SPACES-SYSTEM section 2.4, booking v1). What is locked here, all network-free
 // (the supabase admin client + auth + store + capability seam are mocked):
@@ -71,6 +80,8 @@ type BookRow = {
   answers?: unknown
   service_type_id?: string | null
   host_profile_id?: string | null
+  room_key?: string | null
+  booker_time_zone?: string | null
   // SCAN-834: the website guest hold columns.
   guest_confirm_token?: string | null
   guest_confirm_expires_at?: string | null
@@ -79,8 +90,11 @@ type BookRow = {
   // Phase 4 / BOOK-006: the paid hold columns.
   product_id?: string | null
   order_id?: string | null
+  rescheduled_from?: string | null
 }
 type ServiceTypeRow = {
+  room_key?: string | null
+  host_mode?: string
   id: string
   space_id: string
   product_id?: string | null
@@ -94,11 +108,20 @@ const db = {
   availability: [] as AvailRow[],
   bookings: [] as BookRow[],
   serviceTypes: [] as ServiceTypeRow[],
+  serviceWrites: [] as Record<string, unknown>[],
+  failServiceWrite: false,
+  hosts: [] as { space_id: string; service_type_id: string; profile_id: string }[],
   profiles: [] as { id: string; display_name: string | null }[],
   inserts: [] as Record<string, unknown>[],
   deletes: [] as string[],
   // A switch to simulate the partial-unique-index rejection on a confirmed double-book.
+  /** Hosts who left the team or are suspended. Null = the team cannot be read. */
+  left: [] as string[] | null,
   failNextInsert: false,
+  insertError: null as { code: string; message: string } | null,
+  atomicMoves: true,
+  beforeCancel: null as (() => void) | null,
+  linkFailure: '' as '' | 'rejected' | 'lost-reply',
 }
 
 function availabilityBuilder() {
@@ -143,6 +166,9 @@ function bookingsBuilder() {
     id?: string
     ids?: string[]
     orderId?: string
+    onlyUnlinked?: boolean
+    member?: string
+    original?: string
     gte?: string
     gtEnds?: string
     token?: string
@@ -156,6 +182,9 @@ function bookingsBuilder() {
     (filters.statusIn === undefined || filters.statusIn.includes(b.status)) &&
     (filters.id === undefined || b.id === filters.id) &&
     (filters.ids === undefined || filters.ids.includes(b.id)) &&
+    (!filters.onlyUnlinked || b.order_id == null) &&
+    (filters.member === undefined || b.member_profile_id === filters.member) &&
+    (filters.original === undefined || b.rescheduled_from === filters.original) &&
     (filters.orderId === undefined || b.order_id === filters.orderId) &&
     (filters.token === undefined || b.guest_confirm_token === filters.token) &&
     (filters.gte === undefined || b.starts_at >= filters.gte) &&
@@ -178,12 +207,12 @@ function bookingsBuilder() {
       if (col === 'id') filters.id = val
       if (col === 'guest_confirm_token') filters.token = val
       if (col === 'order_id') filters.orderId = val
-      // an eq('id') after update() is the terminal write (the legacy single-row flip)
-      if (pendingUpdate && col === 'id') {
-        const row = db.bookings.find((b) => b.id === val)
-        if (row) Object.assign(row, pendingUpdate)
-        return Promise.resolve({ error: null })
-      }
+      if (col === 'member_profile_id') filters.member = val
+      if (col === 'rescheduled_from') filters.original = val
+      return api
+    },
+    is(col: string, value: null) {
+      if (col === 'order_id' && value === null) filters.onlyUnlinked = true
       return api
     },
     gte(col: string, val: string) {
@@ -215,19 +244,42 @@ function bookingsBuilder() {
       // A compare-and-set update (.update().eq(...).eq(...).select().maybeSingle()): flip the filtered rows,
       // answer with the first one, or null when nothing matched.
       if (pendingUpdate) {
+        if (pendingUpdate.order_id && db.linkFailure === 'rejected') return { data: null, error: { code: '42501' } }
+        if (pendingUpdate.status === 'cancelled') db.beforeCancel?.()
         const hit = db.bookings.filter(matches)
         for (const row of hit) Object.assign(row, pendingUpdate)
+        if (pendingUpdate.order_id && db.linkFailure === 'lost-reply') throw Error('response lost')
         return { data: hit[0] ?? null, error: null }
       }
       if (pendingInsert) {
+        if (db.insertError) {
+          const error = db.insertError
+          db.insertError = null
+          return { data: null, error }
+        }
         if (db.failNextInsert) {
           db.failNextInsert = false
           return { data: null, error: { code: '23505', message: 'duplicate key' } }
         }
         const row = {
-          id: `b${db.bookings.length}`,
+          id: `inserted-${db.bookings.length}`,
           ...(pendingInsert as object),
         } as BookRow
+        // Fixture copy of the visit uniqueness guard. The two-session Postgres check
+        // separately covers distinct times, rollback and moves in the same chain.
+        if (pendingInsert.visit_event_id && !row.rescheduled_from && db.inserts.some(insert =>
+          insert.visit_event_id === pendingInsert?.visit_event_id && insert.space_id === row.space_id &&
+          insert.member_profile_id === row.member_profile_id && db.bookings.some(existing =>
+            existing.member_profile_id === row.member_profile_id && existing.starts_at === insert.starts_at &&
+            existing.space_id === row.space_id && ['pending', 'confirmed'].includes(existing.status)))) {
+          return { data: null, error: { code: '23P01', message: 'Visit already linked' } }
+        }
+        if (db.atomicMoves && row.rescheduled_from && row.member_profile_id) {
+          const old = db.bookings.find(b => b.id === row.rescheduled_from && b.space_id === row.space_id &&
+            b.member_profile_id === row.member_profile_id && b.status === 'confirmed')
+          if (!old) return { data: null, error: { code: 'FQ410' } }
+          old.status = 'cancelled'
+        }
         db.bookings.push(row)
         db.inserts.push(pendingInsert)
         return { data: row, error: null }
@@ -250,20 +302,30 @@ function bookingsBuilder() {
 }
 
 function serviceTypesBuilder() {
-  const filters: { space_id?: string } = {}
+  const filters: { space_id?: string; id?: string } = {}
+  let update: Record<string, unknown> | null = null
   const api = {
+    update(shape: Record<string, unknown>) {
+      update = shape
+      return api
+    },
     select() {
       return api
     },
     eq(col: string, val: string) {
-      if (col === 'space_id') filters.space_id = val
+      if (col === 'space_id' || col === 'id') filters[col] = val
       return api
     },
     order() {
       return api
     },
-    then(resolve: (r: { data: ServiceTypeRow[] | null; error: null }) => unknown) {
-      const data = db.serviceTypes.filter((r) => r.space_id === filters.space_id)
+    then(resolve: (r: { data: ServiceTypeRow[] | null; error: unknown }) => unknown) {
+      const data = db.serviceTypes.filter((r) => r.space_id === filters.space_id && (!filters.id || r.id === filters.id))
+      if (update) {
+        db.serviceWrites.push(update)
+        if (db.failServiceWrite) return Promise.resolve(resolve({ data: null, error: { code: '42703' } }))
+        for (const row of data) Object.assign(row, update)
+      }
       return Promise.resolve(resolve({ data, error: null }))
     },
   }
@@ -393,7 +455,19 @@ const captureLeadSpy = vi.fn(async (_input: unknown) => null)
 // SEC-029: the three deposit gates, OFF by default so every existing suite keeps the dark path.
 let depositsOn = false
 const refundOrderSpy = vi.hoisted(() => vi.fn(async (_id: string, _o?: { ignorePolicy?: boolean }): Promise<{ ok?: true; error?: string }> => ({ ok: true })))
-vi.mock('@/lib/commerce/checkout', () => ({ refundCommerceOrder: refundOrderSpy }))
+const checkoutSpy = vi.hoisted(() => vi.fn())
+const expireSpy = vi.hoisted(() => vi.fn())
+vi.mock('@/lib/commerce/booking-refund', () => ({
+  settleBookingRefund: async (bookingId: string, orderId: string, bySpace: boolean) => {
+    expect(bookingId).toBe('b1')
+    expect(db.bookings.find(b => b.id === bookingId)).toMatchObject({ status: 'cancelled', refund_by_space: bySpace })
+    const result = await refundOrderSpy(orderId, { ignorePolicy: bySpace })
+    if (result.error) throw new Error(result.error)
+  },
+}))
+vi.mock('@/lib/commerce/checkout', () => ({ closePendingBookingCheckout: expireSpy, createCommerceCheckout: checkoutSpy }))
+vi.mock('@/lib/billing/stripe-browser', () => ({ onPageCheckoutAvailable: () => true }))
+vi.mock('@/lib/rate-limit', () => ({ rateLimitOk: async () => true }))
 vi.mock('@/lib/commerce/selling', async (orig) => ({
   ...(await orig<typeof import('@/lib/commerce/selling')>()),
   canTakePayments: () => depositsOn,
@@ -462,9 +536,37 @@ vi.mock('@/lib/supabase/admin', () => ({
       return { data: true, error: null }
     },
     from(table: string) {
+      if (table === 'qr_codes') {
+        const fields = new Map<string, string>()
+        const lookup = {
+          select: () => lookup,
+          eq: (name: string, value: string) => { fields.set(name, value); return lookup },
+          maybeSingle: async () => ({
+            data: fields.get('space_id') === SPACE_A && fields.get('slug') === referrals.scanned.code
+              ? { space_id: SPACE_A, slug: referrals.scanned.code, source_tag: referrals.scanned.utm?.campaign,
+                  active: true, valid_from: null, valid_until: null } : null,
+            error: null,
+          }),
+        }
+        return lookup
+      }
       if (table === 'space_availability') return availabilityBuilder()
       if (table === 'space_bookings') return bookingsBuilder()
       if (table === 'space_service_types') return serviceTypesBuilder()
+      if (table === 'space_service_type_hosts') return {
+        select: () => ({ eq: (_: string, space: string) => ({
+          order: async () => ({ data: db.hosts.filter(h => h.space_id === space), error: null }),
+        }) }),
+      }
+      if (table === 'space_members') {
+        const team = {
+          select: () => team, eq: () => team,
+          in: async (_: string, ids: string[]) => db.left === null
+            ? { data: null, error: { code: '08006' } }
+            : { data: ids.filter(id => !db.left!.includes(id)).map(profile_id => ({ profile_id, role: 'editor' })), error: null },
+        }
+        return team
+      }
       if (table === 'profiles') return profilesBuilder()
       if (table === 'space_calendar_entries') return calendarEntriesBuilder()
       if (table === 'space_availability_schedules') return schedulesBuilder()
@@ -475,6 +577,9 @@ vi.mock('@/lib/supabase/admin', () => ({
 }))
 
 import {
+  listBookableServices,
+  listSpaceServiceTypes,
+  setSpaceServiceTypes,
   cleanServiceLocation,
   cleanBookerTimeZone,
   normalizeWindow,
@@ -496,6 +601,7 @@ import {
   parseAnswers,
   bookingDepositsLive,
   startServiceDeposit,
+  linkBookingToOrder,
   listPublicOpenSlots,
   createGuestBooking,
   confirmGuestBooking,
@@ -507,6 +613,7 @@ import {
   resolveBookingZone,
   holdSlotForBooking,
   confirmBookingByOrder,
+  cancelBookingByOrder,
   releasePendingHold,
   type AvailabilityWindow,
 } from './booking'
@@ -520,10 +627,19 @@ beforeEach(() => {
   isAdmin = true
   db.availability = []
   db.bookings = []
+  db.serviceTypes = []
+  db.serviceWrites = []
+  db.failServiceWrite = false
+  db.hosts = []
   db.profiles = []
   db.inserts = []
   db.deletes = []
   db.failNextInsert = false
+  db.beforeCancel = null
+  db.atomicMoves = true
+  db.linkFailure = ''
+  db.left = []
+  checkoutSpy.mockReset()
   timeline.rows = []
   calendarDb.entries = []
   calendarDb.schedules = []
@@ -611,6 +727,24 @@ describe('generateOpenSlots (pure, the most-tested function)', () => {
       '2026-06-23T11:30:00.000Z',
     ])
     expect(todays.every((s) => s.slotMinutes === 30)).toBe(true)
+  })
+
+  it.each([
+    // The local wall time stays 9:00 AM on both sides of each change.
+    ['spring', '2027-03-06T00:00:00Z', ['2027-03-07T14:00:00.000Z', '2027-03-14T13:00:00.000Z']],
+    ['autumn', '2027-10-30T00:00:00Z', ['2027-10-31T13:00:00.000Z', '2027-11-07T14:00:00.000Z']],
+  ])('keeps a weekly 9 AM slot at 9 AM across the %s clock change', (_, now, starts) => {
+    const window = utcWindow({ weekday: 0, startMinute: 540, endMinute: 570, timezone: 'America/New_York' })
+    expect(generateOpenSlots([window], new Set(), new Date(now)).map((s) => s.startsAt)).toEqual(starts)
+  })
+
+  it('never offers one instant twice around the repeated hour, or an hour that does not exist', () => {
+    const night = utcWindow({ weekday: 0, startMinute: 60, endMinute: 240, timezone: 'America/New_York' })
+    for (const now of ['2027-03-13T12:00:00Z', '2027-11-06T12:00:00Z']) {
+      const slots = generateOpenSlots([night], new Set(), new Date(now)).map((s) => Date.parse(s.startsAt))
+      expect(new Set(slots).size).toBe(slots.length)
+      for (let i = 1; i < slots.length; i++) expect(slots[i]! - slots[i - 1]!).toBeGreaterThanOrEqual(30 * 60000)
+    }
   })
 
   it('DROPS a trailing partial slot that does not fully fit before end', () => {
@@ -986,6 +1120,162 @@ describe('createBooking (action)', () => {
     const r = await createBooking('space-1', target)
     expect('error' in r).toBe(true)
     if ('error' in r) expect(r.error).toMatch(/just taken/i)
+  })
+})
+
+describe('shared room and practitioner reservations', () => {
+  const target = '2026-06-30T10:00:00.000Z'
+  beforeEach(() => {
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date('2026-06-29T08:00:00Z'))
+    db.availability.push({ id: 'w', space_id: 'space-1', weekday: 2, start_minute: 600, end_minute: 720, slot_minutes: 30, timezone: 'UTC' })
+    db.serviceTypes.push({
+      id: 'session', space_id: 'space-1', name: 'Session', duration_minutes: 30,
+      sort_order: 0, active: true, room_key: 'east', host_mode: 'turns', product_id: 'p',
+    })
+    db.hosts = ['one', 'two'].map(profile_id => ({ space_id: 'space-1', service_type_id: 'session', profile_id }))
+  })
+  afterEach(() => vi.useRealTimers())
+
+  it('rejects invalid attendance and sends only the selected occurrence for verification at insert', async () => {
+    db.serviceTypes[0]!.product_id = null
+    const reserve = (id: string) => createBooking('space-1', target, '', 'session', null, 'UTC', 'one', id)
+    expect(await reserve('seat-1')).toHaveProperty('error')
+    expect(db.inserts).toHaveLength(0)
+    const id = '00000000-0000-4000-8000-000000000101'
+    expect(await reserve(id)).toHaveProperty('data')
+    expect(db.inserts[0]).toMatchObject({ visit_event_id: id, status: 'confirmed' })
+    expect(db.inserts[0]).not.toHaveProperty('visit_seat_id')
+  })
+
+  it('shows one private calendar visit, rechecks a revoked tab, and removes the cancelled session', async () => {
+    const { listBookingCalendarItems } = await import('@/lib/calendar/bookings-store')
+    const calendar = () => listBookingCalendarItems('space-1', '2026-06-30', '2026-07-01', 'America/Los_Angeles')
+    db.serviceTypes[0]!.product_id = null
+    const reserve = () => createBooking('space-1', target, '', 'session', null, 'America/Los_Angeles', 'one')
+    expect(await reserve()).toHaveProperty('data')
+    expect(await reserve()).toHaveProperty('error')
+    expect(db.bookings).toHaveLength(1)
+    const id = db.bookings[0]!.id
+    expect(await calendar()).toMatchObject([{
+      slug: 'booking-' + id, dayKey: '2026-06-30', startInstantIso: target, layer: 'private',
+    }])
+    canEdit = false
+    isAdmin = false
+    expect(await calendar()).toEqual([])
+    canEdit = true
+    isAdmin = true
+    expect(await cancelBooking(id)).toHaveProperty('data')
+    expect(await cancelBooking(id)).toHaveProperty('data')
+    expect(await calendar()).toEqual([])
+    expect((await listOpenSlots('space-1', 'session', 'two')).some(slot => slot.startsAt === target)).toBe(true)
+  })
+
+  it('blocks another host in that room through a pending hold, then frees it after cancellation', async () => {
+    db.bookings.push({
+      id: 'held', space_id: 'space-1', starts_at: '2026-06-30T09:45:00Z', ends_at: '2026-06-30T10:15:00Z',
+      member_profile_id: 'guest', status: 'pending', note: null, room_key: 'east', host_profile_id: 'one',
+    })
+    const open = async () => (await listOpenSlots('space-1', 'session', 'two')).some(s => s.startsAt === target)
+    expect(await open()).toBe(false)
+    expect(await createBooking('space-1', target, '', 'session', null, null, 'two')).toMatchObject({ error: expect.stringMatching(/taken/) })
+    expect(db.inserts).toHaveLength(0)
+    await releasePendingHold('held')
+    expect(await open()).toBe(true)
+    const result = await holdSlotForBooking('space-1', 'guest2', target, 'p', {
+      serviceTypeId: 'session', hostId: 'two', bookerTimeZone: 'America/Denver',
+    })
+    expect(result).toHaveProperty('bookingId')
+    expect(db.bookings[1]).toMatchObject({ host_profile_id: 'two', booker_time_zone: 'America/Denver', product_id: 'p' })
+  })
+
+  it('gives a former host no new times, and keeps the service open through the rest of the team', async () => {
+    db.serviceTypes[0]!.product_id = null
+    db.left = ['one']
+    expect(await listOpenSlots('space-1', 'session', 'one')).toEqual([])
+    expect(await createBooking('space-1', target, '', 'session', null, null, 'one')).toHaveProperty('error')
+    expect((await listBookableServices('space-1'))[0]).not.toHaveProperty('reps')
+    expect(await createBooking('space-1', target, '', 'session')).toHaveProperty('data')
+    expect(db.bookings.map(b => b.host_profile_id)).toEqual(['two'])
+  })
+
+  it.each([['turns', ['one', 'two']], ['together', ['one']]] as const)(
+    'shows no open times when a %s service cannot be staffed', async (mode, left) => {
+      db.serviceTypes[0]!.product_id = null
+      db.serviceTypes[0]!.host_mode = mode
+      expect(await listOpenSlots('space-1', 'session')).not.toEqual([])
+      db.left = [...left]
+      expect(await listOpenSlots('space-1', 'session')).toEqual([])
+      expect(await createBooking('space-1', target, '', 'session')).toEqual({ error: expect.stringMatching(/no one available/) })
+      expect(db.inserts).toHaveLength(0)
+    })
+
+  it('refuses a second host for the same person, service and time, and still books another person', async () => {
+    db.serviceTypes[0]!.product_id = null
+    db.serviceTypes[0]!.room_key = null
+    const reserve = () => createBooking('space-1', target, '', 'session')
+    expect(await reserve()).toHaveProperty('data')
+    expect(await reserve()).toEqual({ error: 'You already have this time. Check your bookings.' })
+    expect(db.bookings).toHaveLength(1)
+    currentProfileId = 'someone-else'
+    expect(await reserve()).toHaveProperty('data')
+    expect(db.bookings.map(b => b.host_profile_id)).toEqual(['one', 'two'])
+  })
+
+  it('stops at the database refusal instead of offering a double submit the next host', async () => {
+    db.serviceTypes[0]!.product_id = null
+    db.insertError = { code: '23505', message: 'space_bookings_same_booker' }
+    expect(await createBooking('space-1', target, '', 'session')).toEqual({ error: 'You already have this time. Check your bookings.' })
+    expect(db.bookings).toHaveLength(0)
+  })
+
+  it('keeps other rooms and Spaces independent without freeing a busy host', async () => {
+    const b = { space_id: 'space-1', starts_at: target, ends_at: '2026-06-30T10:30:00Z',
+      member_profile_id: 'guest', status: 'confirmed', note: null }
+    db.bookings.push({ ...b, id: 'busy', room_key: 'west', host_profile_id: 'one' },
+      { ...b, id: 'other', space_id: 'space-2', room_key: 'east', host_profile_id: 'two' })
+    expect((await listOpenSlots('space-1', 'session', 'one')).some(s => s.startsAt === target)).toBe(false)
+    expect((await listOpenSlots('space-1', 'session', 'two')).some(s => s.startsAt === target)).toBe(true)
+  })
+
+  it('never retries a database collision without the room-bound service or the chosen practitioner', async () => {
+    db.failNextInsert = true
+    expect(await createBooking('space-1', target, '', 'session', null, 'America/Denver', 'two')).toHaveProperty('error')
+    expect(db.bookings).toHaveLength(0)
+    db.hosts.pop()
+    expect(await createBooking('space-1', target, '', 'session', null, null, 'two')).toHaveProperty('error')
+    expect(db.bookings).toHaveLength(0)
+  })
+
+  it('normalizes a room, preserves it for older editors and permits explicit removal', async () => {
+    const service = { id: 'session', name: 'Session', durationMinutes: 30 }
+    expect(await setSpaceServiceTypes('space-1', [{ ...service, roomKey: ' West   3 ' }])).not.toHaveProperty('error')
+    expect(db.serviceTypes[0].room_key).toBe('west 3')
+    await setSpaceServiceTypes('space-1', [service])
+    expect(db.serviceWrites[1]).not.toHaveProperty('room_key')
+    expect(db.serviceTypes[0].room_key).toBe('west 3')
+    await setSpaceServiceTypes('space-1', [{ ...service, roomKey: ' ' }])
+    expect(db.serviceTypes[0].room_key).toBeNull()
+  })
+
+  it('rejects a stale service or invalid room and never strips the room to retry a failed save', async () => {
+    const service = { id: 'session', name: 'Session', durationMinutes: 30, roomKey: 'west' }
+    expect(await setSpaceServiceTypes('space-1', [{ ...service, id: 'elsewhere' }])).toHaveProperty('error')
+    expect(await setSpaceServiceTypes('space-1', [{ ...service, roomKey: 'a/b' }])).toHaveProperty('error')
+    expect(db.serviceWrites).toHaveLength(0)
+    db.failServiceWrite = true
+    expect(await setSpaceServiceTypes('space-1', [service])).toHaveProperty('error')
+    expect(db.serviceWrites).toHaveLength(1)
+    expect(db.serviceTypes[0].room_key).toBe('east')
+  })
+
+  it('shows private room keys to the editor only and rejects a revoked editor', async () => {
+    expect((await listSpaceServiceTypes('space-1'))[0]).toHaveProperty('roomKey', 'east')
+    expect((await listBookableServices('space-1'))[0]).not.toHaveProperty('roomKey')
+    canEdit = false
+    expect(await listSpaceServiceTypes('space-1')).toEqual([])
+    expect(await setSpaceServiceTypes('space-1', [{name: 'Session', durationMinutes: 30, roomKey: 'west'}]))
+      .toMatchObject({ error: expect.stringMatching(/permission/) })
   })
 })
 
@@ -1607,6 +1897,19 @@ describe('rescheduleBooking (action) — atomic new-then-cancel', () => {
     expect(fresh).toBeTruthy()
   })
 
+  it('withdraws a duplicate and sends no confirmation if a stale schema left both times active', async () => {
+    db.atomicMoves = false
+    expect(await rescheduleBooking('b1', '2026-06-30T10:30:00.000Z')).toHaveProperty('error')
+    expect(db.bookings.filter(b => b.status === 'confirmed').map(b => b.id)).toEqual(['b1'])
+    expect(notifySpies.confirmed).not.toHaveBeenCalled()
+  })
+
+  it('refuses to move the same original a second time', async () => {
+    expect(await rescheduleBooking('b1', '2026-06-30T10:30:00.000Z')).toHaveProperty('data')
+    expect(await rescheduleBooking('b1', '2026-06-30T11:00:00.000Z')).toHaveProperty('error')
+    expect(db.bookings.filter(b => b.status === 'confirmed')).toHaveLength(1)
+  })
+
   it('keeps the old booking when the new slot is invalid', async () => {
     const r = await rescheduleBooking('b1', '2026-06-30T10:15:00.000Z') // not a slot boundary
     expect('error' in r).toBe(true)
@@ -1872,6 +2175,19 @@ describe('cancelBooking refunds a paid booking (LIVE-2567)', () => {
     } as never)
   })
 
+  it('two simultaneous cancellations issue one refund and one cancellation activity', async () => {
+    await Promise.all([cancelBooking('b1'), cancelBooking('b1')])
+    expect(db.bookings[0]!.status).toBe('cancelled')
+    expect(refundOrderSpy).toHaveBeenCalledTimes(1)
+    expect(timeline.rows.filter(r => r.idempotency_key === 'booking_cancel:b1')).toHaveLength(1)
+  })
+
+  it('does not allow a reschedule to change the original service', async () => {
+    expect(await rescheduleBooking('b1', '2099-06-30T11:00:00.000Z', 'different')).toHaveProperty('error')
+    expect(db.inserts).toHaveLength(0)
+    expect(db.bookings[0]!.status).toBe('confirmed')
+  })
+
   it('the booker cancelling gets the refund the cancellation policy leaves them', async () => {
     isAdmin = false
     // Far enough out that the booker is inside the Space's notice window.
@@ -1900,7 +2216,7 @@ describe('cancelBooking refunds a paid booking (LIVE-2567)', () => {
     const errSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
     const r = await cancelBooking('b1')
     expect(db.bookings[0]!.status).toBe('cancelled')
-    expect('error' in r && r.error).toMatch(/refund did not go through/)
+    expect('error' in r && r.error).toMatch(/check it automatically/)
     errSpy.mockRestore()
   })
 
@@ -1930,6 +2246,33 @@ describe('cancelBooking drops a pending hold (BOOK-018)', () => {
     status: 'pending',
     note: null,
     ...over,
+  })
+
+  it('cannot claim success when settlement beats the cancel write', async () => {
+    db.bookings.push(hold())
+    db.beforeCancel = () => { db.bookings[0]!.status = 'confirmed' }
+    expect(await cancelBooking('h1')).toHaveProperty('error')
+    expect(db.bookings[0]!.status).toBe('confirmed')
+  })
+
+  it('requires proof of checkout expiration before releasing a linked hold', async () => {
+    db.bookings.push(hold({ order_id: 'pending' }))
+    expireSpy.mockResolvedValueOnce(false)
+    expect(await cancelBooking('h1')).toHaveProperty('error')
+    expect(expireSpy).toHaveBeenCalledWith('pending')
+    expect(db.bookings[0]!.status).toBe('pending')
+    expireSpy.mockImplementationOnce(async () => {
+      await cancelBookingByOrder('pending', { strict: true, pendingOnly: true })
+      return true
+    })
+    expect(await cancelBooking('h1')).toHaveProperty('data')
+    expect(db.bookings[0]!.status).toBe('cancelled')
+  })
+
+  it('an expired checkout cannot remove a confirmed appointment', async () => {
+    db.bookings.push(hold({ order_id: 'order-1', status: 'confirmed' }))
+    await cancelBookingByOrder('order-1', { strict: true, pendingOnly: true })
+    expect(db.bookings[0]!.status).toBe('confirmed')
   })
 
   it('an admin cancels a paid hold, which frees its slot', async () => {
@@ -2006,6 +2349,95 @@ describe('a paid hold uses the free booking rules and is announced on settle (BO
     ]
   })
   afterEach(() => vi.useRealTimers())
+
+  it.each(['rejected', 'lost-reply', ''] as const)('verifies the visit hold before hosted checkout, link response %s', async reason => {
+    depositsOn = true
+    try {
+      db.linkFailure = reason
+      checkoutSpy.mockResolvedValue({ orderId: 'order', url: 'https://checkout.example.test/pay' })
+      const result = await startServiceDeposit('space-1', 'svc-paid', '2026-06-30T10:00:00.000Z', {
+        visitEventId: '00000000-0000-4000-8000-000000000101', answers: { q1: 'Practice' },
+      })
+      expect(checkoutSpy).toHaveBeenCalledWith(expect.objectContaining({ ui: 'hosted' }))
+      expect(db.inserts).toHaveLength(1)
+      if (reason === 'rejected') {
+        expect(result).toEqual({ error: expect.stringMatching(/could not verify/) })
+        expect(db.bookings[0].status).toBe('cancelled')
+      } else {
+        expect(result).toEqual({ url: 'https://checkout.example.test/pay' })
+        expect(db.bookings[0]).toMatchObject({ order_id: 'order', status: 'pending' })
+        const id = db.bookings[0].id
+        expect(await linkBookingToOrder(id, 'order')).toBe(true)
+        expect(await linkBookingToOrder(id, 'other')).toBe(false)
+        await releasePendingHold(id)
+        expect(db.bookings[0]).toMatchObject({ order_id: 'order', status: 'pending' })
+        db.bookings[0].status = 'confirmed'
+        expect(await linkBookingToOrder(id, 'order')).toBe(false)
+      }
+    } finally { depositsOn = false }
+  })
+
+  describe('a buyer retries their own deposit', () => {
+    const at = '2026-06-30T10:00:00.000Z'
+    const pay = (opts?: { forceHosted?: boolean }) =>
+      startServiceDeposit('space-1', 'svc-paid', at, { answers: { q1: 'Practice' } }, opts)
+    beforeEach(() => {
+      depositsOn = true
+      expireSpy.mockReset()
+      let order = 0
+      checkoutSpy.mockImplementation(async (input: { ui: string }) => ({
+        orderId: `order-${++order}`,
+        ...(input.ui === 'hosted' ? { url: 'https://checkout.example.test/pay' } : { clientSecret: 'secret', sessionId: 'cs' }),
+      }))
+    })
+    afterEach(() => { depositsOn = false })
+
+    it('closes the first checkout and gives the same time back on the hosted page', async () => {
+      expireSpy.mockImplementation(async (orderId: string) => {
+        db.bookings.find(b => b.order_id === orderId)!.status = 'cancelled'
+        return true
+      })
+      expect(await pay()).toEqual({ clientSecret: 'secret', sessionId: 'cs' })
+      expect(await pay({ forceHosted: true })).toEqual({ url: 'https://checkout.example.test/pay' })
+      expect(expireSpy).toHaveBeenCalledExactlyOnceWith('order-1')
+      expect(db.bookings.map(b => [b.order_id, b.status])).toEqual([['order-1', 'cancelled'], ['order-2', 'pending']])
+    })
+
+    it.each(['still open', 'unreachable'])('keeps the first hold when its checkout is %s', async reason => {
+      expireSpy.mockImplementation(async () => { if (reason === 'unreachable') throw Error('no reply'); return false })
+      await pay()
+      expect(await pay({ forceHosted: true })).toEqual({
+        error: 'Payment for this time may be in progress. Check your bookings before trying again.',
+      })
+      expect(db.bookings).toHaveLength(1)
+      expect(db.bookings[0]).toMatchObject({ order_id: 'order-1', status: 'pending' })
+      expect(checkoutSpy).toHaveBeenCalledTimes(1)
+    })
+
+    it('never closes another buyer\'s checkout', async () => {
+      await pay()
+      currentProfileId = 'someone-else'
+      expect(await pay()).toEqual({ error: expect.stringMatching(/just taken|no longer available/) })
+      expect(expireSpy).not.toHaveBeenCalled()
+      expect(db.bookings[0]).toMatchObject({ order_id: 'order-1', status: 'pending' })
+    })
+
+    it('takes over an abandoned hold that never reached checkout', async () => {
+      await holdSlotForBooking('space-1', buyer, at, 'prod-1', { serviceTypeId: 'svc-paid', answers: { q1: 'Practice' } })
+      expect(await pay()).toHaveProperty('clientSecret')
+      expect(db.bookings.map(b => b.status)).toEqual(['cancelled', 'pending'])
+      expect(expireSpy).not.toHaveBeenCalled()
+    })
+  })
+
+  it('reserves the visit with a deposit without confirming it', async () => {
+    const id = '00000000-0000-4000-8000-000000000101'
+    const hold = await holdSlotForBooking('space-1', buyer, '2026-06-30T10:00:00.000Z', 'prod-1', {
+      serviceTypeId: 'svc-paid', visitEventId: id, answers: { q1: 'Practice' },
+    })
+    expect(hold).not.toHaveProperty('error')
+    expect(db.inserts[0]).toMatchObject({ visit_event_id: id, status: 'pending' })
+  })
 
   it("holds the service's own length as a pending row with the product, service, note and answers", async () => {
     const hold = await holdSlotForBooking('space-1', buyer, '2026-06-30T10:00:00.000Z', 'prod-1', {
@@ -2215,5 +2647,77 @@ describe('a service booked by turns stays open while any host is free (BOOK-019,
     // 10:00 goes to host two (busy from 10:30). At 10:30 host one is still in their buffer and host two is
     // busy, so it is gone. From 11:00 host one is clear again.
     expect(day(generateOpenSlots([utcWindow()], new Set(), NOW, 14, opts))).toEqual(['10:00', '11:00', '11:30'])
+  })
+})
+
+
+describe('first visit with the Path B occurrence and QR source', () => {
+  afterEach(() => { visitCookies.clear(); vi.useRealTimers() })
+  it.each([referrals.scanned, referrals.missing])('meets the shared follow-up booking agreement under contention', async touch => {
+    const { checkFollowUpAgreement } = await import('@/test/first-visit/follow-up-booking')
+    const { listBookingCalendarItems } = await import('@/lib/calendar/bookings-store')
+    vi.useFakeTimers().setSystemTime(new Date('2027-03-15T04:00:00Z'))
+    currentProfileId = MEMBER
+    const occurrence = events.open
+    resolvedSpace = { id: occurrence.host_space_id, slug: 'sample-studio', ownerProfileId: HOST }
+    visitCookies.set(CONSENT_COOKIE, 'granted')
+    if (touch) visitCookies.set(FIRST_TOUCH_COOKIE, encodeFirstTouch(touch))
+    db.availability.push({ id: 'visit', space_id: SPACE_A, weekday: 2, start_minute: 600, end_minute: 720, slot_minutes: 30, timezone: 'UTC' })
+    const at = '2027-03-16T10:00:00.000Z'
+    const id = await checkFollowUpAgreement({
+      createBooking: (space, start, note, service, answers, zone, host) =>
+        createBooking(space, start, note, service, answers, zone, host, occurrence.id),
+      cancelBooking,
+    }, {
+      openService: () => listOpenSlots(SPACE_A),
+      bookingIds: async () => db.bookings.filter(b => b.space_id === SPACE_A && b.member_profile_id === MEMBER &&
+        b.starts_at === at && b.status === 'confirmed').map(b => b.id),
+      calendarLayers: async bookingId => (await listBookingCalendarItems(SPACE_A, '2027-03-16', '2027-03-17', occurrence.time_zone))
+        .filter(entry => entry.slug === 'booking-' + bookingId).map(entry => entry.layer ?? 'missing'),
+      activities: async () => timeline.rows.map(row => ({
+        key: row.idempotency_key, referral: (row.metadata as {referral?: unknown} | null)?.referral,
+      })),
+    }, { spaceId: SPACE_A, startsAt: at, timeZone: occurrence.time_zone, referral: touch })
+    expect(db.inserts[0]?.visit_event_id).toBe(occurrence.id)
+    expect(await cancelBooking(id)).toHaveProperty('data')
+  })
+  it.each([referrals.scanned, referrals.missing])('preserves one authorized booking outcome and keeps unknown attribution unknown', async touch => {
+    vi.useFakeTimers()
+    const occurrence = events.open
+    const seat = seats.memberAdmitted
+    expect(isAdmitted(seats.awaitingHost)).toBe(false)
+    expect(isAdmitted(seats.guestCancelled)).toBe(false)
+    expect(isAdmitted(seat) && seat.status === 'going' && seat.event_id === occurrence.id).toBe(true)
+    expect(eventInstant(occurrence.starts_at, occurrence.time_zone)?.toISOString()).toBe('2027-03-15T01:30:00.000Z')
+    expect(attendanceCount({ rsvps: [seat], tickets: [], checkedInProfileIds: [MEMBER, MEMBER] })).toBe(1)
+    vi.setSystemTime(new Date('2027-03-15T04:00:00Z'))
+    currentProfileId = MEMBER
+    resolvedSpace = { id: occurrence.host_space_id, slug: 'sample-studio', ownerProfileId: HOST }
+    visitCookies.set(CONSENT_COOKIE, 'granted')
+    if (touch) visitCookies.set(FIRST_TOUCH_COOKIE, encodeFirstTouch(touch))
+    db.availability.push({ id: 'visit', space_id: SPACE_A, weekday: 2, start_minute: 600, end_minute: 720, slot_minutes: 30, timezone: 'UTC' })
+    const at = '2027-03-16T10:00:00.000Z'
+    for (let open = 0; open < 2; open++) expect((await listOpenSlots(SPACE_A)).some(s => s.startsAt === at)).toBe(true)
+    expect(db.bookings).toHaveLength(0)
+    const confirm = () => createBooking(SPACE_A, at, '', null, null, occurrence.time_zone, null, occurrence.id)
+    expect(await confirm()).toHaveProperty('data')
+    expect(await confirm()).toHaveProperty('error')
+    expect(db.bookings).toHaveLength(1)
+    const bookingId = db.bookings[0]!.id
+    expect(db.inserts[0]).toMatchObject({ visit_event_id: occurrence.id })
+    expect(timeline.rows).toMatchObject([{ space_id: SPACE_A, idempotency_key: 'booking:' + bookingId,
+      metadata: { bookingId, referral: touch } }])
+    const { listBookingCalendarItems } = await import('@/lib/calendar/bookings-store')
+    const calendar = () => listBookingCalendarItems(SPACE_A, '2027-03-16', '2027-03-17', occurrence.time_zone)
+    expect(await calendar()).toMatchObject([{ slug: 'booking-' + bookingId, layer: 'private' }])
+    canEdit = false
+    isAdmin = false
+    expect(await calendar()).toEqual([])
+    expect(await cancelBooking(bookingId)).toHaveProperty('data')
+    expect(await cancelBooking(bookingId)).toHaveProperty('data')
+    canEdit = true
+    isAdmin = true
+    expect(await calendar()).toEqual([])
+    expect(timeline.rows.filter(r => r.idempotency_key === 'booking:' + bookingId)).toHaveLength(1)
   })
 })

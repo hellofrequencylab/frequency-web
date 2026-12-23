@@ -14,7 +14,14 @@ const guard = route.indexOf('if (!automated) {')
 const rpc = route.indexOf(".rpc('record_qr_scan'")
 const tracked = route.indexOf("track('qr.scanned'")
 if (gate < 0 || guard < gate || rpc < guard || tracked < guard) bad.push('record_qr_scan and qr.scanned run before (or without) the machine check')
-if (!/if \(profileId && !automated\) \{\s*void recordEngagementEvent/.test(route)) bad.push('a machine still drives QR challenge progress')
+// 2026-12-21: Daniel approved this one change. A scan no longer records Hunt progress by itself; the member is
+// asked first (lib/qr/scan-ask.ts). So the route may record a member's scan only behind `mayAttribute`, which is
+// false for a machine, and may send only a person to the question.
+if (!/const mayAttribute = !automated && scanConsent\(request\.headers\)/.test(route)) bad.push('the consent gate no longer rules out a machine')
+const records = route.match(/recordMemberScan\(|recordEngagementEvent\(/g) ?? []
+if (records.length !== 1 || !/if \(profileId && mayAttribute && [^\n]*\) void recordMemberScan\(/.test(route)) bad.push('a machine still drives QR challenge progress')
+const asks = route.match(/confirmPath\(slug/g) ?? []
+if (asks.length !== 2 || !/if \(profileId && !automated && !asked && [^\n]*return to\(confirmPath\(slug, medium\)\)/.test(route) || !/automated \|\| asked \? [^\n]*: confirmPath\(slug, medium\)/.test(route)) bad.push('a machine can be sent to the check-in question')
 if ((route.match(/\.rpc\('record_qr_scan'/g) ?? []).length !== 1) bad.push('more than one scan write in the route')
 
 let mod = null

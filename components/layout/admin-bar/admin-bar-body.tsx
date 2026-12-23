@@ -381,10 +381,10 @@ export function AdminBarBody({
                     <a
                       key={link.href}
                       href={link.href}
-                      className="flex min-h-[44px] items-center gap-2 rounded-control border border-border px-3 py-2 text-body-sm font-medium text-text transition-colors hover:border-border-strong hover:bg-surface-elevated focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary motion-reduce:transition-none"
+                      className="flex min-h-[44px] items-center gap-1.5 rounded-control border border-border px-2.5 py-2 text-meta font-medium text-text transition-colors hover:border-border-strong hover:bg-surface-elevated focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary motion-reduce:transition-none"
                     >
                       <Icon className="h-4 w-4 shrink-0 text-subtle" aria-hidden />
-                      <span className="min-w-0 truncate">{link.label}</span>
+                      <span className="min-w-0 leading-tight [overflow-wrap:anywhere]">{link.label}</span>
                     </a>
                   )
                 })}

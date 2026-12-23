@@ -28,6 +28,7 @@ export type NotificationEvent =
   | 'booking.room'
   | 'booking.reminder'
   | 'booking.owner'
+  | 'booking.vacancy'
   | 'guestbook.sign'
   | 'post.mention'
   | 'post.reply'
@@ -52,6 +53,10 @@ export type NotificationEvent =
   | 'item.mention'
   | 'item.comment'
   | 'plan.bell'
+  | 'space.membership'
+  | 'space.notice'
+  | 'hunt.invite'
+  | 'listing.restored'
 
 /** The typed payload each event's `render` receives. Keyed by event, so a registry row
  *  and its call sites share one shape and a typo is a compile error, not a runtime one. */
@@ -63,11 +68,12 @@ export interface NotificationContexts {
   /** The 24h-before booking reminder (ADR-605). The caller renders the full email from the
    *  existing transactional template and hands it in, so the router only transports it. */
   'booking.reminder': { email: EmailPayload }
+  'booking.vacancy': { serviceId: string; serviceName: string }
   /** A booking reached its owner or host (BOOK-026): a website guest asked for a time and is confirming
    *  their email ('requested'), or a booking is set ('confirmed'). A member booker is the actor; a guest
    *  has no profile, so `who` names them in the sentence. `when` is already formatted in the Space's zone. */
   'booking.owner': {
-    kind: 'requested' | 'confirmed'
+    kind: 'requested' | 'confirmed' | 'cancelled'
     actorId: string | null
     who: string | null
     serviceName: string | null
@@ -144,6 +150,19 @@ export interface NotificationContexts {
   /** A comment or a hand-over on a Plan, as a bell and Inbox row (LIVE-2526). The bell prints the
    *  actor's name before `body`. */
   'plan.bell': { kind: 'plan_comment' | 'plan_assign'; actorId: string; planId: string; body: string }
+  /** The recipient's own membership of a Space changed (lib/notifications/membership-notice.ts). `lifecycle`,
+   *  in-app and push. There is no actor on the row: the news is about their membership, not about who pressed it. */
+  'space.membership': { type: string; spaceId: string; title: string; body: string; url: string; tag: string }
+  /** One Space asked another for something, or answered (lib/collective/notices.ts): a partner invite, a
+   *  Trail's venue invite (lib/hunts/partner-invite-notice.ts), a shared listing, a chapter's event or its leader. The caller authors the copy and names the screen
+   *  (`referenceType`, lib/notifications/href.ts SpaceNoticeScreen) where the recipient can act. */
+  'space.notice': { type: string; actorId: string; who: string; title: string; body: string; url: string; tag: string; referenceType: string; referenceId: string }
+  /** Another Space asked the recipient's Space to be a stop on its Regulars hunt (lib/loyalty/hunt-notice.ts).
+   *  `lifecycle`, in-app and push. `spaceId` is the INVITED Space, the one the recipient runs. */
+  'hunt.invite': { spaceId: string; title: string; body: string; url: string; tag: string }
+  /** Staff put the recipient's listing back after a takedown (lib/marketplace/listing-restored-notice.ts).
+   *  `lifecycle`, in-app and push. No actor on the row: it is the team's decision, not one person's. */
+  'listing.restored': { title: string; body: string; url: string; tag: string; referenceType: 'classified_listing' | 'housing_listing'; referenceId: string }
   /** Someone tagged the recipient with @ in a message box (LIVE-2524, hub plan 2026-11-24). The
    *  caller proves the recipient can see the item, names it in the copy, and hands in the bell's
    *  destination as a reference the href mapper understands ('plan' → `<space slug>:<plan id>`). */
@@ -151,7 +170,8 @@ export interface NotificationContexts {
   /** A new word in the team thread under an event, a deal or a contact (LIVE-2527), to the people
    *  who follow it: whoever owns the item and whoever has written in the thread. Tagged people hear
    *  through 'item.mention' instead, never twice. */
-  'item.comment': { actorId: string; title: string; body: string; url: string; tag: string; referenceType: string; referenceId: string }
+  /** `about` names the thing written on, so the bell says which listing or thread it was. */
+  'item.comment': { actorId: string; title: string; body: string; about?: string; url: string; tag: string; referenceType: string; referenceId: string }
 }
 
 /** One bell row, in the shape of a `notifications` row (the table the bell and /notifications
@@ -236,6 +256,15 @@ export const NOTIFICATION_REGISTRY: { [E in NotificationEvent]: NotificationType
     transactional: true,
     render: (ctx) => ({ email: ctx.email }),
   },
+  'booking.vacancy': {
+    event: 'booking.vacancy',
+    category: 'lifecycle',
+    channels: ['inapp'],
+    render: ctx => ({ inapp: {
+      type: 'booking_vacancy', referenceType: 'booking_vacancy', referenceId: ctx.serviceId,
+      body: `A time opened for ${ctx.serviceName}. Check availability to book.`,
+    } }),
+  },
   // A booking, told to the owner and host on the bell (BOOK-026). Under "Updates and messages" like a
   // new follower, so inapp_lifecycle decides. The confirmation email still goes on its own path.
   'booking.owner': {
@@ -247,11 +276,13 @@ export const NOTIFICATION_REGISTRY: { [E in NotificationEvent]: NotificationType
       const lead = ctx.who ? `${ctx.who} ` : ''
       return {
         inapp: {
-          type: ctx.kind === 'requested' ? 'booking_requested' : 'booking_confirmed',
+          type: `booking_${ctx.kind}`,
           body:
             ctx.kind === 'requested'
               ? `${lead}asked to book ${what} for ${ctx.when}. Waiting on them to confirm their email.`
-              : `${lead}booked ${what} for ${ctx.when}.`,
+              : ctx.kind === 'cancelled'
+                ? `${lead}cancelled ${what} for ${ctx.when}. That time is open again.`
+                : `${lead}booked ${what} for ${ctx.when}.`,
           actorId: ctx.actorId,
           referenceType: 'booking',
           // notifications.reference_id is a uuid column: the Space id, never the slug (a slug failed every insert).
@@ -322,6 +353,36 @@ export const NOTIFICATION_REGISTRY: { [E in NotificationEvent]: NotificationType
     channels: ['inapp'],
     render: (ctx) => ({
       inapp: { type: ctx.type, body: ctx.body, actorId: ctx.actorId, referenceType: 'event', referenceId: ctx.eventId },
+    }),
+  },
+  // Your own membership of a Space: a place offered from the waitlist, or an admin ending it. `lifecycle`, in-app and push.
+  'space.membership': {
+    event: 'space.membership',
+    category: 'lifecycle',
+    channels: ['inapp', 'push'],
+    render: (ctx) => ({
+      inapp: { type: ctx.type, body: ctx.body, referenceType: 'space_membership', referenceId: ctx.spaceId },
+      push: { title: ctx.title, body: ctx.body, url: ctx.url, tag: ctx.tag },
+    }),
+  },
+  // A Space you run was asked onto a Regulars hunt. The bell carries the Space id, which opens "Spaces you run".
+  'hunt.invite': {
+    event: 'hunt.invite',
+    category: 'lifecycle',
+    channels: ['inapp', 'push'],
+    render: (ctx) => ({
+      inapp: { type: 'hunt_invite', body: ctx.body, referenceType: 'space', referenceId: ctx.spaceId },
+      push: { title: ctx.title, body: ctx.body, url: ctx.url, tag: ctx.tag },
+    }),
+  },
+  // Your listing is back after a takedown. The bell opens the listing itself.
+  'listing.restored': {
+    event: 'listing.restored',
+    category: 'lifecycle',
+    channels: ['inapp', 'push'],
+    render: (ctx) => ({
+      inapp: { type: 'listing_restored', body: ctx.body, referenceType: ctx.referenceType, referenceId: ctx.referenceId },
+      push: { title: ctx.title, body: ctx.body, url: ctx.url, tag: ctx.tag },
     }),
   },
   // A reply to your post. `comments`, in-app: inapp_comments decides, as it did when the feed
@@ -425,6 +486,18 @@ export const NOTIFICATION_REGISTRY: { [E in NotificationEvent]: NotificationType
     channels: ['inapp'],
     render: (ctx) => ({
       inapp: { type: ctx.kind, body: ctx.body, actorId: ctx.actorId, referenceType: 'plan', referenceId: ctx.planId },
+    }),
+  },
+
+  // A Space's working relationships changing hands: `lifecycle`, like a shared Plan (`plan.share`), so
+  // inapp_lifecycle and push_lifecycle decide and a mute on that Space wins.
+  'space.notice': {
+    event: 'space.notice',
+    category: 'lifecycle',
+    channels: ['inapp', 'push'],
+    render: (ctx) => ({
+      inapp: { type: ctx.type, body: ctx.body, actorId: ctx.actorId, referenceType: ctx.referenceType, referenceId: ctx.referenceId },
+      push: { title: ctx.title, body: `${ctx.who} ${ctx.body}`, url: ctx.url, tag: ctx.tag },
     }),
   },
 
@@ -557,7 +630,7 @@ export const NOTIFICATION_REGISTRY: { [E in NotificationEvent]: NotificationType
     render: (ctx) => ({
       inapp: {
         type: 'item_comment',
-        body: `wrote in a thread you follow: ${ctx.body}`,
+        body: ctx.about ? `wrote about ${ctx.about}: ${ctx.body}` : `wrote in a thread you follow: ${ctx.body}`,
         actorId: ctx.actorId,
         referenceType: ctx.referenceType,
         referenceId: ctx.referenceId,

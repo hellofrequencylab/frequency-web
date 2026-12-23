@@ -1,0 +1,24 @@
+{
+    "id": "LIVE-4843",
+    "title": "Shop, deal and Journey number boxes took any number",
+    "lane": "live",
+    "priority": "P3",
+    "size": "S",
+    "status": "done",
+    "source": {
+        "file": "app/(main)/spaces/[slug]/settings/plans/deal-drawer.tsx",
+        "ref": "App walk-through on a full local database, 2026-12-22."
+    },
+    "detail": "A slipped key could save a deal worth trillions or a stock count too large to store, which failed without a reason. Shop boxes now stop at the Shop's own ceiling, and deals and Journeys name the limit.",
+    "verify": {
+        "kind": "grep-present",
+        "pattern": "setError\\(DEAL_VALUE_TOO_BIG\\)",
+        "paths": [
+            "app/(main)/spaces/[slug]/settings/plans/deal-drawer.tsx"
+        ],
+        "evidence": "deal-drawer-stage.test.tsx",
+        "checked": "2026-12-22"
+    },
+    "closed": "2026-12-22",
+    "wave": "W7"
+}

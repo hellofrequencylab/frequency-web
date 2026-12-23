@@ -28,7 +28,7 @@ export default async function HuntPartnerInvitePage({ params, searchParams }: {
   if (!view) notFound()
   const { said } = await searchParams
   return (
-    <FocusTemplate eyebrow="Frequency Hunts" title={view.huntTitle} description={`A partner invite for ${view.spaceName}.`} adminBar={false}>
+    <FocusTemplate eyebrow="Frequency Hunts" title={view.huntTitle} description={`A partner invite for ${view.spaceName}.`} back={{ href: '/apps', label: 'My apps' }} adminBar={false}>
       <HuntStewardInvite view={view} said={typeof said === 'string' ? said : null} />
     </FocusTemplate>
   )

@@ -27,6 +27,8 @@ import {
 } from '@/components/admin/spaces/beta-price-grant-panel'
 import { readSpaceBetaPriceGrant } from '@/lib/billing/space-beta-grant'
 
+export const metadata = { title: 'Space · Admin' }
+
 export const dynamic = 'force-dynamic'
 
 // The per-Space branding editor route (docs/SPACES.md). Janitor-gated. Loads the Space and

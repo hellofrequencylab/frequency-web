@@ -14,11 +14,14 @@ import { doorNoteFor, DOOR_REASONS, type DoorReason } from './door-note'
 
 const PAGE = 'app/(main)/events/[slug]/event-member-page.tsx'
 const ROUTE = 'app/q/[slug]/route.ts'
+// The yes on /scan/confirm is what checks someone in (2026-12-21), so its reasons are declared there.
+const ANSWER = 'app/(main)/scan/confirm/[slug]/actions.ts'
 const ACTIONS = 'app/(main)/events/actions.ts'
 
 // Comment- and import-free (LIVE-167): the page's needles must hit the call and the render.
 const page = sourceWithoutComments(PAGE, { imports: true })
 const route = readFileSync(ROUTE, 'utf8')
+const answer = readFileSync(ANSWER, 'utf8')
 const actions = readFileSync(ACTIONS, 'utf8')
 
 describe('every reason the door can emit has a line', () => {
@@ -37,12 +40,11 @@ describe('every reason the door can emit has a line', () => {
     const checkInReasons = [...union.slice(0, union.indexOf('export interface')).matchAll(/'([a-z_]+)'/g)].map(
       (m) => m[1],
     )
+    // `rsvp_refused` and `failed` come from the answer to the question; `guest` is the route's own.
     const doorExtras = [
-      ...route
-        .slice(route.indexOf('type DoorOutcome'))
-        .slice(0, 120)
-        .matchAll(/'([a-z_]+)'/g),
-    ].map((m) => m[1])
+      ...answer.slice(answer.indexOf('type DoorOutcome')).split('\n')[0].matchAll(/'([a-z_]+)'/g),
+      ...route.matchAll(/\?door=([a-z_]+)/g),
+    ].map((m) => m[1]).filter((reason, at, all) => all.indexOf(reason) === at)
     expect(checkInReasons.length).toBeGreaterThan(0)
     expect(doorExtras).toEqual(['rsvp_refused', 'failed', 'guest'])
     expect([...DOOR_REASONS].sort()).toEqual([...checkInReasons, ...doorExtras].sort())

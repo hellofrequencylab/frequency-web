@@ -197,7 +197,7 @@ export function FieldControl({
     <div>
       {control}
       {hint && (
-        <p id={hintId} className="mt-1.5 text-2xs text-muted">
+        <p id={hintId} className="mt-1.5 text-2xs font-normal normal-case tracking-normal text-muted">
           {hint}
         </p>
       )}
@@ -288,6 +288,7 @@ function renderControl({
           {...common}
           {...native}
           rows={5}
+          maxLength={def.maxLength}
           className="min-h-24 resize-y"
           value={asText(value)}
           onChange={(e) => onChange(e.target.value)}
@@ -452,6 +453,7 @@ function renderControl({
           {...native}
           type={NATIVE_INPUT[def.kind] ?? 'text'}
           inputMode={INPUT_MODE[def.kind]}
+          maxLength={def.maxLength}
           {...(def.kind === 'price' || def.kind === 'number' || def.kind === 'duration'
             ? { min: 0, step: def.kind === 'price' ? '0.01' : '1' }
             : {})}
@@ -500,7 +502,7 @@ function LoomImageSlot({
                   to know every storage host. */}
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={url} alt="" className="h-10 w-10 shrink-0 rounded-control border border-border object-cover" />
-              <span className="min-w-0 flex-1 truncate text-2xs text-muted">{url}</span>
+              <span className="min-w-0 flex-1 truncate text-2xs text-muted">{i === 0 ? 'Cover photo' : `Photo ${i + 1}`}</span>
               <button
                 type="button"
                 disabled={disabled}
@@ -598,7 +600,7 @@ function LoomAssetSlot({
               editor, where optimization buys nothing and the allow-list would need every host. */}
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={ref.url} alt="" className="h-10 w-10 shrink-0 rounded-control border border-border object-cover" />
-          <span className="min-w-0 flex-1 truncate text-2xs text-muted">{ref.url}</span>
+          <span className="min-w-0 flex-1 truncate text-2xs text-muted">From your Loom</span>
           <button
             type="button"
             disabled={disabled}

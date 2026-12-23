@@ -19,7 +19,7 @@ vi.mock('@/lib/supabase/admin', () => ({
   }),
 }))
 let stripeKeys = true
-vi.mock('@/lib/billing/stripe', () => ({ billingEnabled: () => stripeKeys }))
+vi.mock('@/lib/billing/enabled', () => ({ billingEnabled: () => stripeKeys }))
 
 async function load() {
   vi.resetModules()

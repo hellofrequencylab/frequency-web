@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button'
 import { chipClasses } from '@/components/ui/chip'
 import { Input, labelClasses } from '@/components/ui/field'
 import { isError } from '@/lib/action-result'
-import { formatMoney } from '@/lib/crm/pipeline-core'
+import { DEAL_VALUE_TOO_BIG, formatMoney, MAX_DEAL_VALUE } from '@/lib/crm/pipeline-core'
 import type { ProjectDeal } from '@/lib/crm/project-deals'
 import { loadProjectDeal, makeProjectADeal } from './project-deal-actions'
 import { updateSpaceDeal } from '../../crm/deal-actions'
@@ -136,7 +136,7 @@ function StageRow({
     setCurrent(stage.id)
     onError(null)
     start(async () => {
-      const res = await moveSpaceDeal(slug, deal.id, stage.id)
+      const res = await moveSpaceDeal(slug, deal.id, stage.id, was || null)
       if (isError(res)) {
         setCurrent(was)
         onError(res.error)
@@ -192,6 +192,10 @@ function DealFields({
     const amount = Number(value)
     if (!Number.isFinite(amount) || amount < 0) {
       onError('Value needs to be a number, 0 or more.')
+      return
+    }
+    if (amount > MAX_DEAL_VALUE) {
+      onError(DEAL_VALUE_TOO_BIG)
       return
     }
     onError(null)

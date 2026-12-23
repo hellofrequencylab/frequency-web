@@ -84,6 +84,8 @@ export async function loadAdminCalendar(
     year: number
     month1: number
     now: Date
+    /** The clock on the team grid can differ from the schedule used by the booking picker. */
+    calendarTimeZone?: string
     /** Wider than the visible month for List and Projects. Default is the month grid window. */
     entryWindow?: { fromDay: string; toDay: string }
     /** False when the caller reads the Space's plans itself and does not want them read again (LIVE-4099). */
@@ -111,7 +113,7 @@ export async function loadAdminCalendar(
     // The team suite reads the plans itself, so it asks this loader to leave them out (LIVE-4099): the list
     // is the slowest read on the page and was being read twice.
     time('plans', canManage && opts.withPlans !== false ? listSpacePlans(spaceId) : Promise.resolve([])),
-    time('bookings', canManage ? listBookingCalendarItems(spaceId, grid.fromDay, grid.toDay) : Promise.resolve([])),
+    time('bookings', canManage ? listBookingCalendarItems(spaceId, grid.fromDay, grid.toDay, opts.calendarTimeZone) : Promise.resolve([])),
   ])
   const ownedIds = new Set(ownedRows.map((r) => r.id))
   const sharedRows = coHostedRows.filter((r) => !ownedIds.has(r.id))

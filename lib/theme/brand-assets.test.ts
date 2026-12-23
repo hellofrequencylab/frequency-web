@@ -1,9 +1,10 @@
+import { fileURLToPath } from 'node:url'
 import { existsSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { BRAND_ASSETS, brandAssets, brandmarkMaskStyle, DEFAULT_WORDMARK_SRC } from './brand-assets'
 import { DESIGNS } from './design'
 
-const PUBLIC = new URL('../../public', import.meta.url).pathname
+const PUBLIC = fileURLToPath(new URL('../../public', import.meta.url))
 
 describe('brand assets per design (ADR-1737)', () => {
   it('has an entry for every design, each naming files that exist', () => {

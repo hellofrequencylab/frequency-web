@@ -19,6 +19,8 @@ import { getCalendarEntryRow } from '@/lib/calendar/entries-store'
 import { productionPrefill } from '@/lib/calendar/production-prefill'
 import { safeReturnPath } from '@/lib/events/return-path'
 
+export const metadata = { title: 'Start an event' }
+
 // Build a prefill from a SOURCE event for the Duplicate flow: clone every field the
 // create form sets EXCEPT the date (the new copy defaults to the active day, PART 2) and
 // the cover/gallery images (a fresh event starts without inherited media). The title gets

@@ -1,3 +1,4 @@
+import { formatStampDay } from '@/lib/utils'
 import Link from 'next/link'
 import { Inbox } from 'lucide-react'
 import { StatusChip, type StatusTone } from '@/components/admin/status'
@@ -21,25 +22,25 @@ import { Input } from '@/components/ui/field'
 
 const BASE = '/admin/marketing/messaging/control-panel'
 
-/** How each unified status reads: a tone + a glyph, following the presentation legend. */
-const STATUS_META: Record<TouchStatus, { tone: StatusTone; glyph: string; label: string }> = {
-  queued: { tone: 'info', glyph: '⏳', label: 'Queued' },
-  held: { tone: 'warning', glyph: '⏸️', label: 'Not sent' },
-  sent: { tone: 'neutral', glyph: '📤', label: 'Sent' },
-  delivered: { tone: 'success', glyph: '✅', label: 'Delivered' },
-  opened: { tone: 'success', glyph: '👁️', label: 'Opened' },
-  clicked: { tone: 'success', glyph: '🔗', label: 'Clicked' },
-  bounced: { tone: 'danger', glyph: '🔴', label: 'Bounced' },
-  skipped: { tone: 'warning', glyph: '⚠️', label: 'Skipped' },
-  suppressed: { tone: 'warning', glyph: '🚫', label: 'Suppressed' },
-  failed: { tone: 'danger', glyph: '🔴', label: 'Failed' },
+/** How each unified status reads: a tone and a plain word. */
+const STATUS_META: Record<TouchStatus, { tone: StatusTone; label: string }> = {
+  queued: { tone: 'info', label: 'Queued' },
+  held: { tone: 'warning', label: 'Not sent' },
+  sent: { tone: 'neutral', label: 'Sent' },
+  delivered: { tone: 'success', label: 'Delivered' },
+  opened: { tone: 'success', label: 'Opened' },
+  clicked: { tone: 'success', label: 'Clicked' },
+  bounced: { tone: 'danger', label: 'Bounced' },
+  skipped: { tone: 'warning', label: 'Skipped' },
+  suppressed: { tone: 'warning', label: 'Suppressed' },
+  failed: { tone: 'danger', label: 'Failed' },
 }
 
 function StatusPill({ status }: { status: TouchStatus }) {
   const meta = STATUS_META[status]
   return (
     <StatusChip tone={meta.tone} size="sm">
-      <span aria-hidden>{meta.glyph}</span> {meta.label}
+      {meta.label}
     </StatusChip>
   )
 }
@@ -55,7 +56,7 @@ function relTime(iso: string): string {
   if (hrs < 24) return `${hrs}h ago`
   const days = Math.round(hrs / 24)
   if (days < 30) return `${days}d ago`
-  return new Date(iso).toLocaleDateString()
+  return formatStampDay(iso)
 }
 
 export function MessagingControlPanel({ data }: { data: ControlPanelData }) {
@@ -79,12 +80,12 @@ export function MessagingControlPanel({ data }: { data: ControlPanelData }) {
       {/* In-flight lane */}
       {inFlight.pending + inFlight.processing > 0 && (
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 rounded-card border border-info/30 bg-info-bg/40 px-4 py-3 text-meta text-muted">
-          <span className="font-semibold text-info">⏳ In flight</span>
+          <span className="font-semibold text-info">In flight</span>
           <span>{inFlight.pending} queued</span>
           <span>{inFlight.processing} sending now</span>
           {inFlight.byKind.slice(0, 4).map((k) => (
             <span key={k.kind} className="text-subtle">
-              {k.kind}: {k.count}
+              {k.count} {k.kind.replaceAll('_', ' ')}{k.count === 1 ? '' : 's'}
             </span>
           ))}
         </div>
@@ -103,7 +104,7 @@ export function MessagingControlPanel({ data }: { data: ControlPanelData }) {
           >
             {refOptions.map((o) => (
               <option key={`${o.kind}_${o.id}`} value={o.id}>
-                {o.kind === 'dispatch' ? '📡 ' : '✉️ '}
+                {o.kind === 'dispatch' ? 'Dispatch: ' : 'Campaign: '}
                 {o.label}
               </option>
             ))}
@@ -189,7 +190,6 @@ function TouchTable({ touches }: { touches: RecipientTouch[] }) {
               <td className="px-4 py-2.5 font-medium text-text">{t.recipient}</td>
               <td className="px-4 py-2.5 text-muted">
                 <span className="inline-flex items-center gap-1.5">
-                  <span aria-hidden>{t.source === 'dispatch' ? '📡' : '✉️'}</span>
                   <span className="truncate">{t.refLabel ?? (t.source === 'dispatch' ? 'Dispatch' : 'Campaign')}</span>
                 </span>
               </td>

@@ -9,14 +9,14 @@ import { DrainQueueButton } from '@/app/(main)/admin/marketing/deliverability/re
 // numbers are the signal even at zero). The route is only reachable through the gated Deliverability
 // page (marketing staff), which stays the authority.
 //
-// The same reading process-queue logs and pages on after every drain (lib/queue/outbox queueHealth,
+// Delivery-only subset of the broader scheduled health check (lib/queue/outbox queueHealth,
 // LIVE-547): this widget is where an operator who was paged comes to look, not the only place the
 // numbers go.
 //
 // The manual drain sits here rather than with the dead-letter recovery below: this block is where an
 // operator reads "N pending" and needs to make N move. The action re-gates server-side.
 export async function MarketingDeliverabilityHealth() {
-  const health = await queueHealth()
+  const health = await queueHealth(new Date(), true)
 
   return (
     <AdminSection

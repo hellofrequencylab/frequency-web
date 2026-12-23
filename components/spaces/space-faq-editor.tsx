@@ -158,6 +158,10 @@ export function SpaceFaqEditor({
         action={readOnly ? undefined : addButton}
       />
 
+      {!readOnly && <p className="mb-3 text-meta text-muted">
+        Saved answers can appear on your public page. Confirm the details with your team and remove names,
+        contact information and private requests before saving.
+      </p>}
       {error && <FormError message={error} />}
 
       {rows.length === 0 ? (

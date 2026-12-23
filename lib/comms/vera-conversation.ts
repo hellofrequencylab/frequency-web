@@ -7,7 +7,6 @@ import 'server-only'
 // text; operational summaries and triage retain their existing human-controlled actions.
 
 import { getWorkspaceThread } from '@/lib/comms/workspace'
-import { updateConversationFields } from '@/lib/comms/conversations'
 import { completeText, AiUnavailableError } from '@/lib/ai/complete'
 import { withVoice } from '@/lib/ai/voice'
 import { aiAvailable, featureOverBudget } from '@/lib/ai/usage'
@@ -67,10 +66,10 @@ function replyChecklist(): ActionResult<{ draft: string }> {
 /** Render the thread as an oldest-first transcript for a prompt (skips internal notes). */
 function transcript(messages: { direction: string; authorName: string; body: string; isInternal: boolean }[]): string {
   return messages
-    .filter((m) => !m.isInternal)
+    .filter((m) => !m.isInternal && (m.direction === 'inbound' || m.direction === 'outbound'))
     .map((m) => `${m.direction === 'inbound' ? 'Them' : 'Us'}: ${m.body}`)
     .join('\n')
-    .slice(0, 8000)
+    .slice(-8000)
 }
 
 /** Pull a priority word + a short reason out of the model's one-line answer. Picks the priority word that
@@ -109,6 +108,9 @@ export async function veraDraftReply(conversationId: string, profileId: string):
     }
     const thread = await getWorkspaceThread(id)
     if (!thread) return fail('That conversation no longer exists.')
+    // The workspace reads the newest 500 messages. Never claim to coach a reply
+    // when earlier promises on the thread might not have been returned at all.
+    if (thread.messages.length >= 500) return fail('This thread is too long to review safely. Read the latest messages before replying.')
     reviewedThread = true
     const res = await completeText({
       accounting: { feature: 'conversation-draft', profileId },
@@ -162,8 +164,8 @@ export async function veraSummarize(conversationId: string, profileId: string): 
   }
 }
 
-/** Suggest + apply a priority (persists it, reversibly). The CALLER revalidates its own inbox path
- *  after. Fully guarded, same as the draft. */
+/** Suggest a priority. Nothing is changed here: the person applies it through the same triage control
+ *  they would use by hand, or ignores it. Fully guarded, same as the draft. */
 export async function veraSuggestTriage(
   conversationId: string,
   profileId: string,
@@ -188,9 +190,7 @@ export async function veraSuggestTriage(
       maxTokens: 60,
     })
 
-    const parsed = parseTriage(res.text)
-    await updateConversationFields(id, { priority: parsed.priority })
-    return ok(parsed)
+    return ok(parseTriage(res.text))
   } catch (err) {
     if (err instanceof AiUnavailableError) return fail('Triage is unavailable right now.')
     console.error('[vera-conversation] triage failed:', err)

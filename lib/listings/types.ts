@@ -186,3 +186,14 @@ export interface RoommateMatch {
   city: string | null
   score: number
 }
+
+/** The listing types a seeker can be matched to. Mirrors the SQL (20270404050000). */
+export const ROOMMATE_LISTING_TYPES: readonly HousingType[] = ['roommate', 'roommate_wanted']
+
+/** What a board visitor can ask for, and the listing types each choice covers. */
+export const HOUSING_KINDS: readonly { key: string; label: string; types: readonly HousingType[] }[] = [
+  { key: 'rental', label: 'Rentals', types: ['rental'] },
+  { key: 'sublet', label: 'Sublets', types: ['sublet'] },
+  { key: 'room', label: 'Rooms with roommates', types: ROOMMATE_LISTING_TYPES },
+  { key: 'wanted', label: 'People looking for a place', types: ['housing_wanted'] },
+]

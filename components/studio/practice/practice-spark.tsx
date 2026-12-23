@@ -38,6 +38,7 @@ import {
   useCoverOffer,
   useQualityCheck,
 } from '@/components/studio/spark'
+import { tellConnectionLost } from '@/components/studio/spark/lost-connection'
 import { isError } from '@/lib/action-result'
 import type { GeneratedCover } from '@/lib/loom/cover-actions'
 import { PRACTICE_MANIFEST } from '@/lib/studio/entities/practice'
@@ -142,6 +143,7 @@ export function PracticeSpark({ suggestTimer }: { suggestTimer?: SuggestTimer } 
   const [qIndex, setQIndex] = useState(0)
   const [pending, start] = useTransition()
   const [error, setError] = useState<string | null>(null)
+  const [progress, setProgress] = useState<string | null>(null)
 
   const [who, setWho] = useState('')
   const [act, setAct] = useState('')
@@ -262,7 +264,8 @@ export function PracticeSpark({ suggestTimer }: { suggestTimer?: SuggestTimer } 
   const generate = () => {
     setError(null)
     start(async () => {
-      const res = await sparkPracticeAction({ who, act, outcome, cadence, pace }, source || undefined)
+      const res = await sparkPracticeAction({ who, act, outcome, cadence, pace }, source || undefined).catch(tellConnectionLost(setError))
+      if (!res) return
       if (isError(res)) {
         setError(res.error)
       } else {
@@ -278,30 +281,41 @@ export function PracticeSpark({ suggestTimer }: { suggestTimer?: SuggestTimer } 
   const create = () => {
     if (!title.trim()) return
     setError(null)
-    start(() =>
-      createPracticeFromSparkAction({
-        title,
-        summary,
-        description,
-        body,
-        pillars,
-        cadence: draftCadence || null,
-        durationMin: timerSetup?.patch.duration_min ?? null,
-        timerSetup: timerSetup ? { id: timerSetup.id, minutes: timerSetup.patch.duration_min ?? null } : null,
-        // Already a real asset in the author's Loom (ADR-987). Null when they never asked for one:
-        // a Practice with no header image is a first-class outcome.
-        headerImage: cover?.url ?? null,
-      }),
-    )
+    start(async () => {
+      try {
+        await createPracticeFromSparkAction({
+          title,
+          summary,
+          description,
+          body,
+          pillars,
+          cadence: draftCadence || null,
+          durationMin: timerSetup?.patch.duration_min ?? null,
+          timerSetup: timerSetup ? { id: timerSetup.id, minutes: timerSetup.patch.duration_min ?? null } : null,
+          // Already a real asset in the author's Loom (ADR-987). Null when they never asked for one:
+          // a Practice with no header image is a first-class outcome.
+          headerImage: cover?.url ?? null,
+        })
+      } catch (e) {
+        tellConnectionLost(setError)(e)
+      }
+    })
   }
 
   // The manual door: a blank draft, then straight into the full editor (mirrors NewPracticeButton).
   const buildItMyself = () => {
+    if (pending || progress) return
     setError(null)
+    setProgress('Saving your draft…')
     start(async () => {
-      const r = await createPracticeDraftAction()
-      if (isError(r)) setError(r.error)
-      else router.push(`/practices/${r.data.id}/edit`)
+      const r = await createPracticeDraftAction().catch(tellConnectionLost(setError))
+      if (!r || isError(r)) {
+        setProgress(null)
+        if (r) setError(r.error)
+        return
+      }
+      setProgress('Your draft is saved. Opening it now…')
+      router.push(`/practices/${r.data.id}/edit`)
     })
   }
 
@@ -316,6 +330,7 @@ export function PracticeSpark({ suggestTimer }: { suggestTimer?: SuggestTimer } 
         step={1}
         totalSteps={QUESTIONS.length + 2}
         stepLabel="Start"
+        progress={progress}
         error={error}
       >
         <SparkDoors
@@ -370,7 +385,8 @@ export function PracticeSpark({ suggestTimer }: { suggestTimer?: SuggestTimer } 
         nextLabel={last ? 'Get coaching questions' : 'Continue'}
         nextDisabled={!answered}
         busy={pending}
-        error={error}
+        progress={progress}
+       error={error}
         exits={[{ label: 'Build it yourself', onSelect: buildItMyself }]}
       >
         <div className="space-y-5">{q.paths.map((path) => askField(path))}</div>
@@ -401,7 +417,8 @@ export function PracticeSpark({ suggestTimer }: { suggestTimer?: SuggestTimer } 
       nextLabel="Create Practice"
       nextDisabled={!title.trim()}
       busy={pending}
-      error={error}
+      progress={progress}
+     error={error}
     >
       {drafting ? (
         <p className="flex items-center gap-2 rounded-card border border-border bg-canvas px-4 py-3 text-body-sm text-muted">

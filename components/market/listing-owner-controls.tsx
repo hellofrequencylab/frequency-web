@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { Check, RotateCcw, X, Trash2, Loader2 } from 'lucide-react'
 import { isError } from '@/lib/action-result'
 import { setListingStatusAction, deleteListingAction } from '@/app/(main)/(marketplace)/classifieds/actions'
+import { setHousingStatusAction, deleteHousingListingAction } from '@/app/(main)/marketplace/actions'
 import type { ListingStatus } from '@/lib/marketplace'
 import { capsLabel } from '@/components/ui/caps-label'
 import { Button } from '@/components/ui/button'
@@ -14,9 +15,11 @@ const BTN = 'inline-flex items-center gap-1.5 rounded-control border border-bord
 export function ListingOwnerControls({
   id,
   status,
+  board = 'classifieds',
 }: {
   id: string
   status: ListingStatus
+  board?: 'classifieds' | 'housing'
 }) {
   const router = useRouter()
   const [pending, start] = useTransition()
@@ -26,7 +29,7 @@ export function ListingOwnerControls({
   const setStatus = (s: ListingStatus) =>
     start(async () => {
       setError(null)
-      const res = await setListingStatusAction(id, s)
+      const res = await (board === 'housing' ? setHousingStatusAction : setListingStatusAction)(id, s)
       if (isError(res)) setError(res.error)
       else router.refresh()
     })
@@ -34,9 +37,9 @@ export function ListingOwnerControls({
   const remove = () =>
     start(async () => {
       setError(null)
-      const res = await deleteListingAction(id)
+      const res = await (board === 'housing' ? deleteHousingListingAction : deleteListingAction)(id)
       if (isError(res)) setError(res.error)
-      else router.push('/classifieds')
+      else router.push(`/${board}`)
     })
 
   return (
@@ -45,7 +48,7 @@ export function ListingOwnerControls({
       <div className="flex flex-wrap items-center gap-2">
         {status === 'active' ? (
           <>
-            <button type="button" disabled={pending} onClick={() => setStatus('claimed')} className={BTN}><Check className="h-4 w-4" /> Mark claimed</button>
+            <button type="button" disabled={pending} onClick={() => setStatus('claimed')} className={BTN}><Check className="h-4 w-4" /> {board === 'housing' ? 'Mark filled' : 'Mark claimed'}</button>
             <button type="button" disabled={pending} onClick={() => setStatus('closed')} className={BTN}><X className="h-4 w-4" /> Close</button>
           </>
         ) : (

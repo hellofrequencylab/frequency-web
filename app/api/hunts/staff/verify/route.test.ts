@@ -2,17 +2,22 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { POST } from './route'
 import { issueChallenge } from '@/lib/hunts/staff-proof'
 
-const { caller, from, rpc, getSpaceById, getSpaceCapabilities } = vi.hoisted(() => ({
+const { caller, from, rpc, getSpaceById, seat } = vi.hoisted(() => ({
   caller: vi.fn(),
   from: vi.fn(),
   rpc: vi.fn(),
   getSpaceById: vi.fn(),
-  getSpaceCapabilities: vi.fn(),
+  seat: vi.fn(),
 }))
 vi.mock('@/lib/auth', () => ({ getCallerProfile: caller }))
 vi.mock('@/lib/supabase/admin', () => ({ createAdminClient: () => ({ from, rpc }) }))
 vi.mock('@/lib/spaces/store', () => ({ getSpaceById }))
-vi.mock('@/lib/spaces/entitlements', () => ({ getSpaceCapabilities }))
+// The door asks lib/hunts/venue-standing.ts, which reads the Space and the staff member's seat fresh.
+vi.mock('@/lib/spaces/membership', async () => ({
+  ...(await vi.importActual<typeof import('@/lib/spaces/membership-core')>('@/lib/spaces/membership-core')),
+  readSpaceMembershipFresh: seat,
+  getSpaceMembership: async () => { throw new Error('the cached membership read was used') },
+}))
 vi.mock('@/lib/signing-secret', () => ({ signingSecret: () => 'test-secret' }))
 
 const origin = 'https://frequencylocal.com'
@@ -45,8 +50,9 @@ beforeEach(() => {
   vi.stubEnv('HUNTS_ENABLED', '1')
   vi.stubEnv('HUNTS_CLAIMS_ENABLED', '1')
   caller.mockResolvedValue({ id: 'staff-1' })
-  getSpaceById.mockResolvedValue({ id: scope.venueSpaceId })
-  getSpaceCapabilities.mockResolvedValue({ canEditProfile: true })
+  getSpaceById.mockImplementation(async (id: string) => ({ id, name: 'Sample Print Shop', status: 'active', ownerProfileId: 'venue-owner' }))
+  seat.mockImplementation(async (spaceId: string, profileId: string) =>
+    (spaceId === scope.venueSpaceId && profileId === 'staff-1' ? { spaceId, profileId, role: 'editor', status: 'active' } : null))
   rpc.mockImplementation(async (method: string) => ({
     data: method === 'hunt_staff_nonce_consume' ? true : { result: 'credited' },
     error: null,
@@ -148,8 +154,45 @@ describe('Hunt staff door', () => {
     expect((await post({ token: code(-121) })).status).toBe(409)
     tables.hunt_placements[0].revoked_at = '2020-01-01T00:00:00Z'
     expect((await post({ token: code() })).status).toBe(409)
-    getSpaceCapabilities.mockResolvedValue({ canEditProfile: false })
+    seat.mockResolvedValue(null)
     expect((await post({ token: code() })).status).toBe(404)
+    expect(rpc).not.toHaveBeenCalled()
+  })
+
+  // Round 4: the venue Space and the staff member's seat are read again at every credit.
+  it.each(['suspended', 'archived'])('refuses staff of a venue Space that is %s, its owner included, and spends no nonce', async (status) => {
+    getSpaceById.mockImplementation(async (id: string) => ({ id, name: 'Sample Print Shop', status, ownerProfileId: 'venue-owner' }))
+    expect((await post({ token: code() })).status).toBe(404)
+    caller.mockResolvedValue({ id: 'venue-owner' })
+    expect((await post({ token: code() })).status).toBe(404)
+    expect(rpc).not.toHaveBeenCalled()
+  })
+
+  it('credits, then refuses the next code once the venue Space is suspended mid-route', async () => {
+    expect((await post({ token: code() })).status).toBe(200)
+    expect(rpc).toHaveBeenCalledTimes(2)
+    getSpaceById.mockImplementation(async (id: string) => ({ id, name: 'Sample Print Shop', status: 'suspended', ownerProfileId: 'venue-owner' }))
+    expect((await post({ token: code() })).status).toBe(404)
+    expect(rpc).toHaveBeenCalledTimes(2)
+  })
+
+  it.each([
+    ['suspended', { role: 'editor', status: 'suspended' }],
+    ['lowered to viewer', { role: 'viewer', status: 'active' }],
+    ['removed', null],
+  ])('refuses a staff member whose seat was %s after the code was issued', async (_label, seatNow) => {
+    const token = code()
+    seat.mockResolvedValue(seatNow)
+    expect((await post({ token })).status).toBe(404)
+    expect(rpc).not.toHaveBeenCalled()
+  })
+
+  it('refuses staff of a second Space: a seat there is asked for and counts for nothing here', async () => {
+    caller.mockResolvedValue({ id: 'staff-2' })
+    seat.mockImplementation(async (spaceId: string, profileId: string) =>
+      (spaceId === 'space-2' && profileId === 'staff-2' ? { spaceId, profileId, role: 'admin', status: 'active' } : null))
+    expect((await post({ token: code() })).status).toBe(404)
+    expect(seat).toHaveBeenCalledWith(scope.venueSpaceId, 'staff-2')
     expect(rpc).not.toHaveBeenCalled()
   })
 

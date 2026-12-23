@@ -17,7 +17,9 @@ import { saveJourneyMeta, setJourneyVisibility, adoptJourney, uploadJourneyCover
 import { createJourneyDraftAction } from '@/app/(main)/journeys/create-actions'
 import { isError } from '@/lib/action-result'
 import { readJourneyCoverFocus } from '@/lib/journeys/header'
+import { isPublishedVisibility } from '@/lib/journeys/publish-limits'
 import type { PlanVisibility } from '@/lib/journey-plans'
+import { isConnectionLost, tellConnectionLost } from '@/components/studio/spark/lost-connection'
 import { EditableText } from './editable-text'
 
 /** Quick-stats shown in the header's "Journey Details" card. */
@@ -39,8 +41,10 @@ export interface JourneyDetailsData {
 // author names the Journey. Committing a title calls createJourneyDraftAction (creates the row + the
 // standard three phases) and drops them into the live editor. No untitled drafts from a button press.
 
-function StatusPill({ status }: { status: string }) {
-  const live = status === 'published' || status === 'approved'
+/** Live or draft follows who can see it, the same rule as the publish cap. The row's `status` is an old review
+ *  field that defaults to 'approved', so it called every new draft published (LIVE-4721). */
+function StatusPill({ visibility }: { visibility: PlanVisibility }) {
+  const live = isPublishedVisibility(visibility)
   return (
     <span className={`rounded-pill px-1.5 py-0.5 text-2xs font-semibold ${live ? 'bg-primary-bg text-primary-strong' : 'bg-surface-elevated text-muted'}`}>
       {live ? 'Published' : 'Draft'}
@@ -153,7 +157,7 @@ function JourneyActions({
 // The "Journey Details" quick-stats card, top-right of the header — phases, steps, daily time,
 // completion reward, difficulty. A compact read-only snapshot so the author sees the shape of the
 // course at a glance without opening Settings.
-function JourneyDetails({ status, visibility, details }: { status: string; visibility: PlanVisibility; details: JourneyDetailsData }) {
+function JourneyDetails({ visibility, details }: { visibility: PlanVisibility; details: JourneyDetailsData }) {
   const vis = visibility === 'public' ? 'Public' : visibility === 'unlisted' ? 'Unlisted' : 'Private'
   const rows: { icon: typeof Layers; label: string; value: string }[] = [
     { icon: Layers, label: 'Phases', value: String(details.phases) },
@@ -167,7 +171,7 @@ function JourneyDetails({ status, visibility, details }: { status: string; visib
       <div className="mb-2 flex items-center justify-between gap-2">
         <span className={capsLabel('text-2xs font-semibold text-muted')}>Journey Details</span>
         <span className="inline-flex items-center gap-1 text-2xs font-medium text-muted">
-          <StatusPill status={status} /> · {vis}
+          <StatusPill visibility={visibility} /> · {vis}
         </span>
       </div>
       <dl className="grid grid-cols-2 gap-x-3 gap-y-2">
@@ -192,7 +196,6 @@ export function JourneyBuilder({
   spacePlanId = null,
   slug = null,
   planId = null,
-  status = 'draft',
   visibility = 'private',
   initialTitle = '',
   initialSummary = null,
@@ -219,7 +222,6 @@ export function JourneyBuilder({
   slug?: string | null
   /** This Journey's own id. */
   planId?: string | null
-  status?: string
   visibility?: PlanVisibility
   initialTitle?: string
   initialSummary?: string | null
@@ -317,12 +319,20 @@ export function JourneyBuilder({
   const createFromTitle = (title: string) => {
     if (!title.trim() || creating) return
     setCreating(true)
-    start(() => createJourneyDraftAction(title.trim(), spaceSlug, spacePlanId))
+    setMetaError(null)
+    start(async () => {
+      try {
+        await createJourneyDraftAction(title.trim(), spaceSlug, spacePlanId)
+      } catch (e) {
+        if (isConnectionLost(e)) setCreating(false)
+        tellConnectionLost(setMetaError)(e)
+      }
+    })
   }
 
   const eyebrow = (
     <span className="inline-flex items-center gap-2">
-      Studio · Journey {!draft && <StatusPill status={status} />}
+      Studio · Journey {!draft && <StatusPill visibility={visibility} />}
     </span>
   )
 
@@ -411,7 +421,9 @@ export function JourneyBuilder({
   )
 
   const description = draft ? (
-    <span className="block px-1 text-body-sm text-subtle">Name your Journey first, then add a one-line subtitle.</span>
+    <span role="status" className={`block px-1 text-body-sm ${creating ? 'text-text' : 'text-subtle'}`}>
+      {creating ? 'Saving your Journey and opening it…' : 'Name your Journey first, then add a one-line subtitle.'}
+    </span>
   ) : (
     <EditableText
       value={initialSummary ?? ''}
@@ -481,7 +493,7 @@ export function JourneyBuilder({
           {/* Journey Details quick-stats card stays top-right. */}
           {!draft && details && (
             <div className="w-full shrink-0 lg:w-72">
-              <JourneyDetails status={status} visibility={visibility} details={details} />
+              <JourneyDetails visibility={visibility} details={details} />
             </div>
           )}
         </header>

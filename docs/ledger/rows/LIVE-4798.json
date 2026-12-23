@@ -1,0 +1,24 @@
+{
+    "id": "LIVE-4798",
+    "title": "The first screen of the Practice and Journey wizards stayed silent while a draft opened",
+    "lane": "live",
+    "priority": "P2",
+    "size": "S",
+    "status": "done",
+    "source": {
+        "file": "components/studio/practice/practice-spark.tsx",
+        "ref": "App walk-through on a full local database, 2026-12-22."
+    },
+    "detail": "Build it yourself and the Journey templates saved a draft from the first screen, which did not carry the saved line, so nothing moved for up to 24 seconds. Every screen of these wizards now carries it, it starts at the press, and it scrolls into view. A guard test counts the screens.",
+    "verify": {
+        "kind": "grep-present",
+        "pattern": "Saving your draft",
+        "paths": [
+            "components/studio/practice/practice-spark.tsx"
+        ],
+        "evidence": "scripts/spark-progress.test.ts; pressed in Chrome on port 3000",
+        "checked": "2026-12-22"
+    },
+    "closed": "2026-12-22",
+    "wave": "W7"
+}

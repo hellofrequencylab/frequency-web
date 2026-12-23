@@ -36,6 +36,8 @@ import {
 import { gatherSpacesHealth, type SpaceWithHealth } from '@/lib/spaces/health-signals'
 import { spaceManageHref, type Space, type SpaceStatus } from '@/lib/spaces/types'
 
+export const metadata = { title: 'Spaces · Admin' }
+
 export const dynamic = 'force-dynamic'
 
 // Per-Space tenancy admin, now a HEALTH dashboard (docs/SPACES.md, ADR-249/250; ENTITY-SPACES-BUILD).
@@ -75,7 +77,7 @@ function SpaceRow({ entry, masterProfileIntakeId }: { entry: SpaceWithHealth; ma
       : 'Members unknown'
 
   return (
-    <div className="flex flex-col gap-3 rounded-card border border-border bg-surface p-4 lift-1 sm:flex-row sm:items-center sm:justify-between">
+    <div className="flex flex-col gap-3 rounded-card border border-border bg-surface p-4 lift-1">
       <div className="min-w-0">
         <div className="flex flex-wrap items-center gap-2">
           <Link
@@ -88,7 +90,7 @@ function SpaceRow({ entry, masterProfileIntakeId }: { entry: SpaceWithHealth; ma
             {modeTag(s)}
           </span>
           <StatusChip tone={STATUS_TONE[s.status]} size="sm">
-            {s.status}
+            {s.status.charAt(0).toUpperCase() + s.status.slice(1)}
           </StatusChip>
           <TierChip tier={asSpacePlan(s.plan)} />
         </div>
@@ -98,14 +100,14 @@ function SpaceRow({ entry, masterProfileIntakeId }: { entry: SpaceWithHealth; ma
             <Users className="h-3 w-3" aria-hidden /> {memberCount}
           </span>
           <span className="inline-flex items-center gap-1">
-            <Palette className="h-3 w-3" aria-hidden /> Theme: {s.skin}
+            <Palette className="h-3 w-3" aria-hidden /> Theme: {s.skin.charAt(0).toUpperCase() + s.skin.slice(1)}
           </span>
         </div>
         {health.reasons.length > 0 && (
           <p className="mt-2 text-body-sm text-muted">{health.reasons.join(' ')}</p>
         )}
       </div>
-      <div className="flex flex-wrap items-center gap-2 sm:justify-end">
+      <div className="flex flex-wrap items-center gap-2">
         <Button asChild variant="secondary" size="sm">
           <Link href={`/admin/spaces/${s.id}`}>
             <Pencil className="h-3.5 w-3.5" aria-hidden /> Edit branding

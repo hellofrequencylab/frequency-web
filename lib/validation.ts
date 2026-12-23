@@ -9,7 +9,8 @@ import { z } from 'zod'
 //
 // It throws a concise Error on bad input, preserving the throw-based action flow.
 
-export { z }
+// `z` is deliberately not re-exported: passing the namespace on makes the bundler keep all of Zod, every
+// language file included (390 KB instead of 105 KB), in each page function that shares it. Import it from 'zod'.
 
 /** Parse `input` with `schema`; throw a concise Error on failure (so existing
  *  try/catch-around-actions behaviour is preserved). Returns the parsed, typed value. */

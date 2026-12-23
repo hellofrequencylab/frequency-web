@@ -1,0 +1,24 @@
+{
+    "id": "LIVE-4770",
+    "title": "A Space page that is not open no longer says the Space is gone",
+    "lane": "live",
+    "priority": "P2",
+    "size": "S",
+    "status": "done",
+    "source": {
+        "file": "components/spaces/space-page-missing.tsx",
+        "ref": "App walk-through on a full local database, 2026-12-22."
+    },
+    "detail": "An unpublished shop, a booking link with its end cut off or a page the Space has off said 'That space is not here'. It says the page is not open and links to the Space. Also: reviews fill the width, OneSky is spelled right in the trail, the payouts page is called Earnings and payouts, and card names wrap to two lines instead of being cut.",
+    "verify": {
+        "kind": "grep-present",
+        "pattern": "That page isn't open",
+        "paths": [
+            "components/spaces/space-page-missing.tsx"
+        ],
+        "evidence": "the Space's own not-found page renders this",
+        "checked": "2026-12-22"
+    },
+    "closed": "2026-12-22",
+    "wave": "W7"
+}

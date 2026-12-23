@@ -1,5 +1,6 @@
 'use server'
 
+import { revalidatePath } from 'next/cache'
 import { getCallerProfile } from '@/lib/auth'
 import { getVisibleSpaceBySlug } from '@/lib/spaces/store'
 import { getSpaceCapabilities } from '@/lib/spaces/entitlements'
@@ -36,7 +37,7 @@ async function meetingSeat(slug: string, entryId: string): Promise<MeetingSeat |
   if (!caller?.id) return { error: 'You do not have access to this calendar.' }
   const space = await getVisibleSpaceBySlug(slug, caller.id)
   if (!space) return { error: 'You do not have access to this calendar.' }
-  const caps = await getSpaceCapabilities(space, caller.id)
+  const caps = await getSpaceCapabilities(space, caller.id, { freshMembership: true })
   if (!caps.canEditProfile || !spaceFunctionAccess(space, 'events', caps.role)) return { error: 'You do not have access to this calendar.' }
   const meeting = await getCalendarEntryRow(space.id, entryId)
   if (!meeting || !entryKind(meeting.kind)?.isMeeting) return { error: 'That meeting no longer exists.' }
@@ -76,6 +77,7 @@ export async function acceptMeetingTodos(
   const team = new Set(seat.people.map((p) => p.id))
   const lines = (Array.isArray(raw) ? raw : []).slice(0, 20)
   let added = 0
+  let filed = 0
   for (const l of lines) {
     if (!l || typeof l !== 'object') continue
     const r = l as Record<string, unknown>
@@ -86,6 +88,8 @@ export async function acceptMeetingTodos(
     const res = await createTask(
       {
         createdBy: seat.profileId,
+        // Pressed twice, or sent again after a lost reply, it files one to-do.
+        once: true,
         title,
         assigneeProfileId: assignee,
         // Noon UTC on the day, like every other day-only to-do.
@@ -96,15 +100,17 @@ export async function acceptMeetingTodos(
       seat.spaceId,
     )
     if (res) added += 1
+    if (res && !res.repeated) filed += 1
   }
   if (lines.length > 0 && added === 0) return fail('The to-dos could not be added.')
-  if (added > 0) {
+  if (added > 0) for (const path of ['settings/calendar', 'settings/todos']) revalidatePath(`/spaces/${slug}/${path}`)
+  if (filed > 0) {
     await recordPlanActivity({
       ...(seat.meeting.plan_id ? { planId: seat.meeting.plan_id } : { entryId: seat.meeting.id }),
       actorProfileId: seat.profileId,
       actorSpaceId: seat.spaceId,
       kind: 'todo_added',
-      summary: `Added ${added} ${added === 1 ? 'to-do' : 'to-dos'} from the meeting notes of "${seat.meeting.title}".`,
+      summary: `Added ${filed} ${filed === 1 ? 'to-do' : 'to-dos'} from the meeting notes of "${seat.meeting.title}".`,
     })
   }
   return ok({ added })

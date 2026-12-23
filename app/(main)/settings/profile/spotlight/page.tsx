@@ -3,6 +3,7 @@ import type { Metadata } from 'next'
 import { createClient } from '@/lib/supabase/server'
 import { FocusTemplate } from '@/components/templates'
 import { SpotlightPageEditor } from '@/components/spotlight/spotlight-page-editor'
+import { SpotlightLibraryLink } from '@/components/spotlight/library-link'
 import { SPOTLIGHT_SELECT, type SpotlightRow } from '@/lib/spotlight/privacy'
 import { readSpotlightEnabled, readSpotlightPublished, readSpotlightLayoutRaw } from '@/lib/profile/spotlight-flags'
 import { validateSpotlightLayout } from '@/lib/spotlight/blocks/validate'
@@ -59,6 +60,7 @@ export default async function EditSpotlightPage() {
       title="Edit your Spotlight"
       description="Your links, in the order you want them. Save, and your page updates."
       back={{ href: `/people/${own.handle}`, label: 'Your profile' }}
+      actions={<SpotlightLibraryLink />}
     >
       <SpotlightPageEditor
         profile={row as unknown as SpotlightRow}

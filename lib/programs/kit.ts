@@ -129,9 +129,8 @@ export function fillerFor(slot: Pick<KitSlotDef, 'filler'>, programName: string)
 /** A slot counts as written once it holds something in the field its kind uses. */
 function hasContent(def: KitSlotDef, row: KitItemRow | undefined): boolean {
   if (!row) return false
-  if (def.kind === 'image') return !!row.image_url
-  if (def.kind === 'link') return !!row.link_url
-  return !!row.body && row.body.trim().length > 0
+  const content = def.kind === 'image' ? row.image_url : def.kind === 'link' ? row.link_url : row.body
+  return !!content?.trim()
 }
 
 /** Every slot of the kit, in template order, merged with what has been written. Unknown slots are dropped. */

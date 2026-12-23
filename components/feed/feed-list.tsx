@@ -25,6 +25,7 @@ import { EmptyState } from '@/components/ui/empty-state'
 import { buttonClasses } from '@/components/ui/button'
 import { readFeedRpc, type FeedLoad } from '@/lib/feed/load-feed'
 import { capsLabel } from '@/components/ui/caps-label'
+import { keepPostsViewerMayRead } from '@/lib/circles/post-audience'
 import { withVisibleLocation } from '@/lib/events/visible-location'
 
 // Day bucketing for the Story lens (matches /journal's grouping voice).
@@ -266,7 +267,11 @@ async function loadPosts(args: {
     rpcArgs._lng = nearby.lng
     rpcArgs._radius_m = nearby.radiusM
   }
-  return readFeedRpc<RawPost>('feed_for_viewer', await supabase.rpc('feed_for_viewer', rpcArgs))
+  const loaded = readFeedRpc<RawPost>('feed_for_viewer', await supabase.rpc('feed_for_viewer', rpcArgs))
+  if (loaded.kind === 'error') return loaded
+  // feed_for_viewer lifts its reach gate while the open feed switch is on. A closed Circle's
+  // members-only posts stay with its members whatever the switch says (lib/circles/post-audience.ts).
+  return { kind: 'ok', items: await keepPostsViewerMayRead(supabase, loaded.items, myProfileId) }
 }
 
 // LIVE-677: the viewer's content-interest scores for the posts the RLS read just returned, read
@@ -644,7 +649,7 @@ function FeedError({ retryHref }: { retryHref?: string }) {
   return (
     <EmptyState
       variant="error"
-      title="The feed could not load."
+      title="The feed could not load"
       description="Try again in a moment."
       action={
         retryHref ? (

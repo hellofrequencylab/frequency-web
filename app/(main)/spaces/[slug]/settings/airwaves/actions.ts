@@ -11,10 +11,14 @@ import { getCallerProfile } from '@/lib/auth'
 import { getVisibleSpaceBySlug } from '@/lib/spaces/store'
 import { getSpaceCapabilities } from '@/lib/spaces/entitlements'
 import {
+  getRecordingById,
   updateRecording,
   deleteRecording,
   type UpdateRecordingInput,
 } from '@/lib/airwaves/recordings'
+import { readRecordingDetails, type RecordingDetailsErrors, type RecordingDetailsForm } from '@/lib/airwaves/recording-details'
+import { z } from 'zod'
+import { parseInput } from '@/lib/validation'
 import {
   createShow,
   updateShow,
@@ -49,6 +53,25 @@ async function updateRecordingAction(
   const res = await updateRecording(viewerProfileId, recordingId, fields)
   if (res.ok) revalidatePath(consolePath(slug))
   return res
+}
+
+const recordingDetailsInput = z.object({ title: z.string(), description: z.string(), transcript: z.string(), chapters: z.string() })
+
+/** Save the title, description, transcript and chapters. `fields` names what is wrong beside each one.
+ *  The same people who may upload may edit: updateRecording asks for canEditProfile afresh. */
+export async function saveRecordingDetailsAction(
+  slug: string,
+  recordingId: string,
+  form: RecordingDetailsForm,
+): Promise<{ ok: true; value: Recording } | { ok: false; error: string; fields?: RecordingDetailsErrors }> {
+  const caller = await getCallerProfile()
+  if (!caller) return { ok: false, error: 'Sign in to edit a recording.' }
+  const input = parseInput(recordingDetailsInput, form)
+  const existing = await getRecordingById(recordingId)
+  if (!existing) return { ok: false, error: 'That recording no longer exists.' }
+  const read = readRecordingDetails(input, existing)
+  if ('errors' in read) return { ok: false, error: 'Check the fields marked above.', fields: read.errors }
+  return updateRecordingAction(slug, recordingId, read.value)
 }
 
 /** Set a Recording's visibility (a focused convenience over updateRecordingAction). */

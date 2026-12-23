@@ -22,6 +22,8 @@ import {
   startConversationAction,
 } from './actions'
 
+export const metadata = { title: 'Conversations · Admin' }
+
 export const dynamic = 'force-dynamic'
 
 type Tab = 'waiting' | 'all' | 'sent' | 'archived'

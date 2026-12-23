@@ -8,6 +8,7 @@ import { PhotoHero, Statement, Section, Button } from '@/components/marketing/ma
 import { FUNNELS, getFunnel } from '@/lib/funnels/definitions'
 import { getSplashOverride } from '@/lib/funnels/overrides'
 import { JoinButton } from './join-button'
+import { CIRCLE_REMOVED_MESSAGE, isRemovedFromCircle } from '@/lib/circles/removal'
 import { OG_SITE, ROOT_OG_IMAGES } from '@/lib/site'
 import { SITE_DESIGN } from '@/lib/theme/design'
 import { SiteShell } from '@/components/frequency/site/shell/site-shell'
@@ -166,6 +167,9 @@ export default async function JoinPage({ params }: Props) {
   const { data: { user } } = await supabase.auth.getUser()
 
   let alreadyMember = false
+  // Removed from this Circle: the link still works for everyone else, so it is not a 404, but it
+  // will never let THEM in, and a Join button that can only fail is worse than saying so.
+  let removed = false
   if (user) {
     const { data: profile } = await admin
       .from('profiles')
@@ -183,6 +187,7 @@ export default async function JoinPage({ params }: Props) {
         .eq('profile_id', profile.id)
         .maybeSingle()
       alreadyMember = membership?.status === 'active'
+      removed = !alreadyMember && (await isRemovedFromCircle(admin, circle.id, profile.id))
     }
   }
 
@@ -205,7 +210,9 @@ export default async function JoinPage({ params }: Props) {
           }}
           spotsLeft={spotsLeft}
           action={
-            alreadyMember ? (
+            removed ? (
+              <p>{CIRCLE_REMOVED_MESSAGE}</p>
+            ) : alreadyMember ? (
               <>
                 <p>You’re already a member of this circle.</p>
                 <div className="ctas">
@@ -255,7 +262,9 @@ export default async function JoinPage({ params }: Props) {
 
             {/* CTA */}
             <div className="px-8 pb-8">
-              {alreadyMember ? (
+              {removed ? (
+                <p className="text-body-sm text-muted text-center">{CIRCLE_REMOVED_MESSAGE}</p>
+              ) : alreadyMember ? (
                 <div className="text-center space-y-3">
                   <p className="text-body-sm text-muted">
                     You&apos;re already a member of this circle.

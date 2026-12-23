@@ -309,6 +309,16 @@ describe('spaceEarningsSummary — Space fund gifts (LIVE-431)', () => {
     expect(e.orderCount).toBe(3)
   })
 
+  it('counts neither a gift nor a ticket while a bank holds its money, and counts it again once won', async () => {
+    const held = '2026-12-20T00:00:00Z'
+    ticketRows = [{ amount_cents: 4400, platform_fee_cents: 132, status: 'succeeded', refunded_at: null, disputed_at: held }]
+    donationRows = [{ amount_cents: 2500, platform_fee_cents: 0, status: 'succeeded', refunded_at: null, disputed_at: held, source: 'network' }]
+    expect(await spaceEarningsSummary('space-1', 30)).toMatchObject({ grossCents: 0, feeCents: 0, refundedCents: 0, networkGrossCents: 0 })
+    ticketRows[0].disputed_at = null
+    donationRows[0].disputed_at = null
+    expect(await spaceEarningsSummary('space-1', 30)).toMatchObject({ grossCents: 6900, feeCents: 132, refundedCents: 0 })
+  })
+
   it('a network-sourced gift lands in the network slice, because space_donations stores source', async () => {
     donationRows = [
       { amount_cents: 2500, platform_fee_cents: 0, status: 'succeeded', refunded_at: null, source: 'self' },

@@ -1,0 +1,24 @@
+{
+  "id": "LIVE-4624",
+  "title": "Tell people when a cancelled event is back on",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/events/cancellation.ts",
+    "ref": "Critical audit, 2026-12-22, asked for by Daniel in the project thread."
+  },
+  "detail": "Reinstating an event told nobody, so people who had been told it was cancelled stayed away, and nothing said that queued refunds still go out. Reinstate now says so first and emails everyone who was told, naming who needs a new ticket.",
+  "verify": {
+    "kind": "grep-present",
+    "pattern": "export async function reinstateCancelledEvent",
+    "paths": [
+      "lib/events/cancellation.ts"
+    ],
+    "evidence": "Absent before. cancellation-refund-sweep.test.ts covers who is told, a second press and an event that is over.",
+    "checked": "2026-12-22"
+  },
+  "closed": "2026-12-22",
+  "wave": "W7"
+}

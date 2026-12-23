@@ -71,8 +71,8 @@ export async function deleteStage(slug: string, stageId: string): Promise<Action
 /** Move a deal between this Space's stages (SCAN-1390). Gated + space-scoped. */
 // authz-ok: delegated to moveSpaceDeal in lib/crm/stages.ts (canManage + the crm function re-checked;
 // the stage and the deal are both read with the resolved space id, and the update is bound to it).
-export async function moveSpaceDeal(slug: string, dealId: string, stageId: string): Promise<ActionResult> {
-  return moveSpaceDealImpl(slug, dealId, stageId)
+export async function moveSpaceDeal(slug: string, dealId: string, stageId: string, fromStageId?: string | null): Promise<ActionResult> {
+  return moveSpaceDealImpl(slug, dealId, stageId, fromStageId)
 }
 
 /** Add a deal to this Space's pipeline (SCAN-1390). Gated + space-scoped. */

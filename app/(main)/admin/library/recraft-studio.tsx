@@ -1,5 +1,6 @@
 'use client'
 
+import { askText } from '@/lib/ui/ask'
 import { useEffect, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { Wand2, Loader2, Wand, Eraser, Shapes, History, RotateCcw, Maximize2 } from 'lucide-react'
@@ -68,8 +69,8 @@ export function RecraftEditRow({
         <button
           type="button"
           disabled={busy}
-          onClick={() => {
-            const p = window.prompt('Describe the variation (what to change)')
+          onClick={async () => {
+            const p = await askText('Describe the variation (what to change)')
             if (p && p.trim()) run('variation', p.trim())
           }}
           className={chipCls}

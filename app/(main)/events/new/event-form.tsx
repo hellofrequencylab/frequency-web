@@ -245,7 +245,14 @@ export function EventForm({
   const [isPending, startTransition] = useTransition()
   // A failed save surfaces HERE (the actions return ActionResult); the editor stays open with
   // the message instead of silently pretending success.
+  const [requestKey] = useState(
+    () =>
+      globalThis.crypto?.randomUUID?.() ??
+      `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}-${Math.random().toString(36).slice(2)}`,
+  )
   const [submitError, setSubmitError] = useState<string | null>(null)
+  /** The event is saved and its page is opening, which can take a while on a slow connection. */
+  const [saved, setSaved] = useState(false)
   const [title, setTitle] = useState(initial?.title ?? '')
   const [description, setDescription] = useState(initial?.description ?? '')
   const [location, setLocation] = useState(initial?.location ?? '')
@@ -472,15 +479,25 @@ export function EventForm({
     // stored note — mirrors the price field's "a blank never clears a set value" contract.
     if (specialInstructions.trim()) fd.set('specialInstructions', specialInstructions.trim())
 
+    // One key per open form, sent with every create from it. If the answer is lost and the same
+    // event is sent again, the server returns the event it already made instead of a second one.
+    if (!isEdit) fd.set('requestKey', requestKey)
+
     startTransition(async () => {
       setSubmitError(null)
-      const res = isEdit ? await updateEvent(eventId, fd) : await createEvent(fd)
+      const res = await (isEdit ? updateEvent(eventId, fd) : createEvent(fd)).catch(() => null)
+      if (!res) {
+        // The answer never came back. Sending again is safe: the request key finds the first one.
+        setSubmitError('We could not reach Frequency. Check your connection and try again.')
+        return
+      }
       if (isError(res)) {
         // Keep the editor open and show what went wrong — never close on a failed save. A payments
         // refusal (LIVE-753) opens the upgrade moment beside the price instead of a red line.
         setSubmitError(res.error)
         return
       }
+      setSaved(true)
       // A create started from a Space calendar goes back there (LIVE-2319); everything else opens the
       // event. Re-checked here so the form never trusts a prop it did not validate itself.
       const back = !isEdit ? safeReturnPath(returnTo) : null
@@ -1124,14 +1141,20 @@ export function EventForm({
           disabled={!title.trim() || !scopeId || !startsAt || !!recurrenceError || isPending}
           className={buttonClasses('primary', 'md')}
         >
-          {isPending ? (isEdit ? 'Saving…' : 'Creating…') : isEdit ? 'Save changes' : 'Create Event'}
+          {saved ? (isEdit ? 'Saved' : 'Posted') : isPending ? (isEdit ? 'Saving…' : 'Creating…') : isEdit ? 'Save changes' : 'Create Event'}
         </button>
-        <Link
-          href={backHref ?? '/events'}
-          className="text-body-sm text-muted transition-colors hover:text-text"
-        >
-          Cancel
-        </Link>
+        {saved ? (
+          <p role="status" className="text-body-sm text-text">
+            {isEdit ? 'Your changes are saved. Opening your event…' : 'Your event is posted. Opening it now…'}
+          </p>
+        ) : (
+          <Link
+            href={backHref ?? '/events'}
+            className="text-body-sm text-muted transition-colors hover:text-text"
+          >
+            Cancel
+          </Link>
+        )}
       </div>
     </form>
   )

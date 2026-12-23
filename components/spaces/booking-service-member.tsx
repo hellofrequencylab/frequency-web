@@ -5,6 +5,7 @@ import { ArrowLeft, Clock, Loader2, MapPin } from 'lucide-react'
 import { listGuestOpenSlotsAction, listOpenSlotsForService } from '@/lib/spaces/booking-actions'
 import type { OpenSlot, ServiceType } from '@/lib/spaces/booking'
 import { durationLabel, whereLabel } from '@/lib/spaces/booking-format'
+import { BookingWaitlist } from './booking-waitlist'
 import { BookingPicker } from '@/components/spaces/booking-picker'
 import { BookingSummary } from '@/components/spaces/booking-summary'
 import { EmptyState } from '@/components/ui/empty-state'
@@ -51,7 +52,11 @@ export function BookingServiceMember({
   lockService = false,
   initialHostName = null,
   policy = null,
+  visits = [],
+  waitlist = null,
 }: {
+  waitlist?: string[] | null
+  visits?: import('@/lib/spaces/booking-visits').BookingVisit[]
   /** LIVE-3887: the Space's booking policy, shown before the booker confirms. */
   policy?: string | null
   spaceId: string
@@ -91,7 +96,8 @@ export function BookingServiceMember({
   })
   const reps = selected?.reps ?? []
   const pickedHost = reps.some((r) => r.id === hostId) ? hostId : null
-  const [loaded, setLoaded] = useState<{ key: string; slots: OpenSlot[] } | null>(null)
+  const [attempt, setAttempt] = useState(0)
+  const [loaded, setLoaded] = useState<{ key: string; slots: OpenSlot[]; failed?: boolean } | null>(null)
   const guestSlug = guest?.slug ?? null
   const selectedKey = selected?.id ?? null
   const loadKey = selectedKey ? `${selectedKey}:${pickedHost ?? 'any'}` : null
@@ -108,12 +114,12 @@ export function BookingServiceMember({
         if (live) setLoaded({ key: loadKey, slots: open })
       })
       .catch(() => {
-        if (live) setLoaded({ key: loadKey, slots: [] })
+        if (live) setLoaded({ key: loadKey, slots: [], failed: true })
       })
     return () => {
       live = false
     }
-  }, [selectedKey, loadKey, pickedHost, guestSlug, spaceId])
+  }, [selectedKey, loadKey, pickedHost, guestSlug, spaceId, attempt])
 
   // LIVE-3917: a service picked far down the menu opens its times at the top of the booking area, not below the fold.
   const stepTop = useRef<HTMLDivElement>(null)
@@ -149,10 +155,8 @@ export function BookingServiceMember({
         />
       </div>
     ) : null
-  // Switching the person reloads the times; the last list for this service stays up meanwhile, so the picker
-  // does not blink out and back.
-  const shownSlots =
-    slots ?? (selectedKey && loaded && loaded.key.startsWith(`${selectedKey}:`) ? loaded.slots : null)
+  // A previous host's times cannot be used while the new host loads.
+  const shownSlots = slots
   const pickerReady = !!selected && !paidOnSite && !!shownSlots && shownSlots.length > 0
 
   // Step 2: a service is chosen. Show its times (or a calm empty state), plus a way back.
@@ -193,17 +197,25 @@ export function BookingServiceMember({
             <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> Loading times
           </div>
         ) : shownSlots.length === 0 ? (
-          <EmptyState
-            icon={CalendarDays}
-            title="No open times for this service yet."
-            description={
-              guest
-                ? 'Pick a different service, or check back soon for new times.'
-                : 'Follow this space to hear the moment new times open, or pick a different service.'
-            }
-          />
+          <div className="space-y-3 text-center">
+            <EmptyState
+              icon={CalendarDays}
+              title={loaded?.failed ? 'We could not load times.' : 'No open times for this service yet.'}
+              description={
+                guest
+                  ? 'Pick a different service, or check back soon for new times.'
+                  : 'Pick another service or refresh to check for new openings.'
+              }
+            />
+            <button type="button" onClick={() => { setLoaded(null); setAttempt(n => n + 1) }}
+              className="min-h-11 text-body-sm font-semibold text-primary-strong underline">
+              Refresh times
+            </button>
+          </div>
         ) : (
           <BookingPicker
+            key={loadKey}
+            visits={visits}
             spaceId={spaceId}
             slots={shownSlots}
             spaceTimezone={timezone}
@@ -222,6 +234,7 @@ export function BookingServiceMember({
             }
           />
         )}
+        {!guest && waitlist && <BookingWaitlist key={selected.id} spaceId={spaceId} serviceId={selected.id} initial={waitlist.includes(selected.id)} />}
       </div>
     )
   }

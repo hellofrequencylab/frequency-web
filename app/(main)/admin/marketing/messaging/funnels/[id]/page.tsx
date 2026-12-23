@@ -17,6 +17,8 @@ import { getFunnel, getFunnelRollup } from '@/lib/funnels/store'
 import { FunnelRollup } from '@/app/(main)/admin/growth/funnels/[id]/rollup'
 import { FunnelFlow } from '@/components/admin/messaging/funnel-flow'
 
+export const metadata = { title: 'Message funnel · Admin' }
+
 export const dynamic = 'force-dynamic'
 
 export default async function MessagingFunnelFlowPage({

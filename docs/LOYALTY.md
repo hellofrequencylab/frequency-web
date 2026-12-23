@@ -154,8 +154,9 @@ anything that is not a Supabase session). Replies are flat JSON, **not** the `/a
 ```
 
 `card_token` is required (base64url, 16 to 128 characters). `uid` is optional hex, 4 to 10 bytes,
-any case, `:` `-` or spaces allowed. `queued` and `scanned_at` are accepted and ignored: the check-in
-is credited on the member's day as the server resolves it.
+any case, `:` `-` or spaces allowed. The check-in is credited on
+the member's day as the server resolves it. `queued` and `scanned_at` never pick that day. They only let the
+server refuse a resend of a visit it already counted on an earlier day (`already_captured`).
 
 ```json
 {
@@ -217,17 +218,43 @@ it. Setting the board up as a counter scanner is below (`LIVE-1181`).
 2. Pick who. A request from the queue (below) fills in the Space and the member; otherwise staff type
    the Space's link name and the member's handle. Program and Check a card stay off until `hat.probe`
    finds the PN532, and "Look for the reader" probes again without a reconnect.
-3. Program. Staff pick **Member card (every Space)** (the default) or **Space card (opens this Space)**,
-   and `startConsoleCard(kind, spaceId, handle)` mints it (same token and hash as a scanner-issued one,
+3. Program. Staff pick **Member card (every Space)** (the default) or **Space card (opens this Space)**.
+   The console first asks ("Write a member card for @maya?"): nothing is minted or sent to the board
+   until the yes, because a write replaces whatever the card holds. Then
+   `startConsoleCard(kind, spaceId, handle)` mints it (same token and hash as a scanner-issued one,
    `issued_by` null, numbered; see "Member cards" below). The page sends
    `frequency.write_tag { url, label, timeout_ms: 30000 }`; the device emits `frequency.waiting_for_tag`,
-   writes the NDEF URI to the NTAG and reads it back.
-4. Bind or discard. On success `finishConsoleCard` binds the chip UID at once and closes the member's
-   badge request. On a definite device
-   failure (no card in time, not an NTAG, write failed) `cancelConsoleCard` deletes the mint (its number
-   is not reissued), and it
-   deletes only an unbound, never-used, console-minted row. When the outcome is unknown (cable pulled,
-   no reply) the mint is kept: the card may be good, and its first counter scan binds it.
+   writes the NDEF URI to the NTAG and reads it back. Tags and placards ask the same way.
+4. Check the read-back, then bind, keep or discard (`lib/device/tag-write.ts`). The reply's `uri` is what
+   the tag holds after the write. Only the link that was sent counts: a different link is a mismatch,
+   so the chip is not bound (and a placard is not listed). With no `uri` in the reply the result says
+   "Not confirmed by the board". On success `finishConsoleCard` binds the chip UID at once and closes the
+   member's badge request; it answers done only when the card holds that chip, and a resend after a lost
+   reply is done again. On a definite device failure on a first attempt (no card in time, not an NTAG,
+   write failed) `cancelConsoleCard` deletes the mint (its number is not reissued), and it deletes only
+   an unbound, never-used, console-minted row. When the outcome is unknown (cable pulled, no reply) or
+   the read-back disagreed, the mint is kept and the next write for the same member and scope writes
+   that same card again ("Finish the card for @maya?") instead of minting another; a kept card is never
+   discarded by a later failure, because an earlier attempt may have reached a chip. The console holds
+   the kept card in the open page only. After a reload the next write mints a new card, and the kept one
+   stays live and unbound until its first counter scan or a revoke.
+   While a card is kept the page says so ("The card for @maya is not finished...") and the browser asks
+   before the page is reloaded or left.
+5. The saved link check for a tag or placard ("NOW TAP IT WITH A PHONE"). The page asks every 3 seconds
+   whether a tap landed. A refused or unreachable ask is said on the screen while the next one is tried.
+   After 5 minutes it stops and says "NO TAP YET", with Keep waiting, Read the tag back and Skip the
+   phone test. Read the tag back sends `frequency.read_tag` and compares the tag with the link that was
+   written and saved (`checkWritten`): "Matches the saved link", or a line that says the tag holds
+   something else or is blank. It writes and lists nothing. If the cable comes out during the phone
+   test, the page says the tag was already written and saved.
+
+A browser without Web Serial (Safari, Firefox, any phone or tablet) gets the reason and where to go
+(`lib/device/browser-support.ts`); the Wi-Fi remote stays available there and writes nothing. The phone
+tag writer names the browser the same way when Web NFC is missing.
+
+The two caps (5 live cards per member in one scope, 10 live scanners per Space) are counted by the app
+and, once the drafted migration `20270402130000_device_caps.sql` is applied, held by the database under a
+lock, so two writers at the same moment cannot both take the last place.
 
 "Check a card" runs `frequency.read_tag` and shows what a tag holds. The page never logs a card token
 (the device log in the panel masks `/c/<token>`), and the firmware's write log keeps host and path only.
@@ -270,9 +297,61 @@ Crew (`isCrewMember`, the real effective tier) with "Member cards come with Crew
 first." Holding and controlling a card needs no tier, so a lapsed member can still pause theirs. A
 member holds at most 5 live Frequency-wide cards (`SCANNER_LIMITS.cardsPerMember`).
 
+**Lost and replaced.** The member's own switch (`setMyCardActive`) turns a lost card off. It turns
+back on only a Frequency-wide card: a card a Space issued can be switched off by its holder, and only
+that Space switches it back on, so a holder cannot undo a Space's revocation. A card registered to a
+Space is never the holder's to switch. Staff replace a lost card on the console ("Replace a lost
+card"): they write the new card first, then name the lost one and the new one, and
+`replace_member_card` (migration `20270402060000_member_card_replacement.sql`, a proposal until
+applied) switches the lost card off for good and moves the new one into its slot in one step. One
+live card per slot, same member and same scope only, safe to repeat. A replaced card shows "replaced"
+with no switch. None of this touches the member's profile QR, which is a `qr_codes` row with no link
+to the card tables.
+
+**Switched back on by the Space.** When the holder switches off a card a Space issued, the row keeps
+their mark (`paused_by_holder_at`). That Space's team, with the check-in role, sees "Switched off by
+the member" and a "Switch back on" button under Check in, Counter scanners, Member cards
+(`switchCardBackOn` in `lib/devices/actions.ts`, gate `scannerOwnerGate` read on every call). The
+database function `space_switch_member_card_on` (migration
+`20270402060100_member_card_space_switch_on.sql`, a proposal until applied) does it in one step and
+records the staffer in `switched_on_by`. A card the Space revoked, or one staff replaced, never comes
+back on, for anyone; a later Space revoke wipes the holder's mark. A card switched off before the
+migration has no mark and counts as revoked. Pressing twice, or two staff at once, switches the card
+on once.
+
+**The cap counts a switch-on too.** Migration `20270402130100_member_card_cap_on_switch_on.sql` (a
+proposal until applied) runs the 5 live cards check when any card goes from off to on, so a paused
+card cannot come back as a sixth. The member reads "You already have 5 cards switched on. Switch one
+off first."
+
 **Space card.** Registered to one Space: `face_space_id` and `space_id` are both that Space, so its
 taps open the Space's face and it checks in at that Space only. It goes to someone on the Space's team
 (its owner, or an active member above viewer) and needs no Crew. The cap is the per-Space one.
+
+**The Space's own switch, and a revoke.** A Space card can go off through two doors. The on/off
+switch under Check in, Cards (`switchSpaceCard`, LIVE-1297) is for a card that went missing and may
+turn up: it leaves the Space's mark (`paused_by_space_at`) and only a card with that mark comes back
+on through the switch. Revoke under Check in, Counter scanners (`revokeMemberCard`) is for good: it
+leaves no mark, so the switch answers "That card was revoked, so it stays off." and the Cards list
+shows the card as revoked with no switch. A revoke after a pause wipes the mark, and nothing can add
+the mark to a card that is already off. Migration `20270402060200_member_card_space_pause.sql` (a
+proposal until applied) adds the column and the trigger that keeps it honest; its first run marks
+team cards that are already off as paused, so no Space loses a card it only switched off. Without the
+migration the switch works both ways as before. Switching on still counts against the cap of 5, and
+a replaced card still never comes back. Proven on real PostgreSQL in
+`test/local-db/card_team_switch.py`.
+
+**When Crew ends.** Nothing is written to a card when a member's tier changes: the only code that
+touches the card tables is the card and device libraries (pinned in
+`lib/member-cards/crew-ends.test.ts`). So a lapsed member keeps every card they hold, each card keeps
+opening the last face they saved, and the digital card (the profile QR on `/apps/membership-card`)
+is a `qr_codes` row with no link to Crew. What stops is getting more: asking for a card
+(`requestMemberCard`) and the staff console's write (`issueCardFromConsole`) both read the real
+effective tier at that moment, so a request filed while on Crew is refused at the console once Crew
+has ended, unless staff use the logged override. A card that was lost, revoked or replaced stays off:
+neither losing Crew nor getting it back switches anything on. A lapsed member may still switch their
+own paused Frequency-wide card back on (holding and controlling a card needs no tier), inside the cap
+of 5. Print prices live only in `lib/member-cards/print-eligibility.ts`.
 
 **Where the editor lives.** One editor (`components/member-cards/card-face-editor.tsx`) in two places.
 A member's own card is on `/crew/card` and, for a Space manager, on the Space's Check in "Cards" view

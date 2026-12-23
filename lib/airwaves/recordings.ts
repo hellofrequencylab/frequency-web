@@ -36,7 +36,7 @@ type Result<T> = { ok: true; value: T } | { ok: false; error: string }
 // ── Gate ─────────────────────────────────────────────────────────────────────────────────────────
 
 /** Minimal Space row the capability check needs. */
-type SpaceGateRow = { id: string; owner_profile_id: string | null; entitlements: unknown }
+type SpaceGateRow = { id: string; owner_profile_id: string | null; entitlements: unknown; status: string | null }
 
 /** Load the gate-relevant Space columns (untyped seam). null on any miss. */
 async function loadSpaceGateRow(spaceId: string): Promise<SpaceGateRow | null> {
@@ -45,7 +45,7 @@ async function loadSpaceGateRow(spaceId: string): Promise<SpaceGateRow | null> {
   try {
     const { data } = await db()
       .from('spaces')
-      .select('id, owner_profile_id, entitlements')
+      .select('id, owner_profile_id, entitlements, status')
       .eq('id', id)
       .maybeSingle()
     return (data as SpaceGateRow | null) ?? null
@@ -68,16 +68,34 @@ async function authorizeSpaceEditor(
   if (!pid) return null
   const row = await loadSpaceGateRow(spaceId)
   if (!row) return null
+  // A suspended or archived Space takes no new Shows or recordings, even from its owner.
+  if (row.status !== 'active') return null
   try {
+    // Read the seat now, not from the request cache: a seat ended while the editor is open must stop the next save.
     const caps = await getSpaceCapabilities(
       { id: row.id, ownerProfileId: row.owner_profile_id, entitlements: row.entitlements },
       pid,
+      { freshMembership: true },
     )
     return caps.canEditProfile ? row.id : null
   } catch {
     return null
   }
 }
+
+/** Does this Show belong to this Space? An Episode may only join a Show of its own Space: without
+ *  this an editor of one Space could file a recording under another Space's Show by sending its id.
+ *  FAIL-SAFE to false. */
+async function showBelongsToSpace(showId: string, spaceId: string): Promise<boolean> {
+  try {
+    const { data } = await db().from('podcast_shows').select('id, space_id').eq('id', showId).maybeSingle()
+    return !!data && data.space_id === spaceId
+  } catch {
+    return false
+  }
+}
+
+const WRONG_SHOW = 'Choose a show from this space.'
 
 // ── Row mappers (raw jsonb/snake_case -> the canonical camelCase types) ───────────────────────────
 
@@ -185,6 +203,9 @@ export async function createRecording(
   const loomAssetId = (input.loomAssetId ?? '').trim()
   if (!loomAssetId) return { ok: false, error: 'The recording file is missing from the Loom.' }
 
+  const showId = input.showId?.trim() || null
+  if (showId && !(await showBelongsToSpace(showId, spaceId))) return { ok: false, error: WRONG_SHOW }
+
   const slug = input.slug?.trim() ? slugify(input.slug) : slugify(title) || null
   const price = normalizePrice(input.price ?? { mode: 'free' })
 
@@ -198,7 +219,7 @@ export async function createRecording(
         title: title.slice(0, 200),
         slug,
         description: input.description?.trim() || null,
-        show_id: input.showId?.trim() || null,
+        show_id: showId,
         transcript: input.transcript ?? null,
         chapters: asJson(input.chapters ?? null),
         duration_seconds: input.durationSeconds ?? null,
@@ -291,7 +312,11 @@ export async function updateRecording(
   }
   if (fields.slug !== undefined) patch.slug = fields.slug?.trim() ? slugify(fields.slug) : null
   if (fields.description !== undefined) patch.description = fields.description?.trim() || null
-  if (fields.showId !== undefined) patch.show_id = fields.showId?.trim() || null
+  if (fields.showId !== undefined) {
+    const showId = fields.showId?.trim() || null
+    if (showId && !(await showBelongsToSpace(showId, spaceId))) return { ok: false, error: WRONG_SHOW }
+    patch.show_id = showId
+  }
   if (fields.transcript !== undefined) patch.transcript = fields.transcript ?? null
   if (fields.chapters !== undefined) patch.chapters = asJson(fields.chapters ?? null)
   if (fields.durationSeconds !== undefined) patch.duration_seconds = fields.durationSeconds ?? null

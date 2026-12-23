@@ -27,9 +27,11 @@ import { type BillingInterval } from '@/lib/spaces/membership-pricing'
 import { getMyProfileId } from '@/lib/auth'
 import { setTierCircle as setTierCircleImpl } from '@/lib/spaces/tier-circle'
 import {
+  createMembershipCardUpdate,
   createSpaceMembershipCheckout,
   recordMembershipFromSessionId,
 } from '@/lib/billing/space-membership-checkout'
+import { viaStripe } from '@/lib/billing/via-stripe'
 import { onPageCheckoutAvailable } from '@/lib/billing/stripe-browser'
 import { rateLimitOk } from '@/lib/rate-limit'
 import { headers } from 'next/headers'
@@ -60,8 +62,20 @@ export async function cancelMembership(membershipId: string): Promise<ActionResu
   return cancelMembershipImpl(membershipId)
 }
 
-/** Promote a waitlist spot to an active membership (space admin only; ADR-824). */
-export async function promoteMembership(membershipId: string): Promise<ActionResult> {
+/** Open Stripe's own page to change the card on one of the caller's paid memberships (LIVE-4801). The member comes
+ *  from the session, so another person's membership id reads as having no card. */
+export async function openMembershipCardUpdate(membershipId: string): Promise<ActionResult<{ url: string }>> {
+  const profileId = await getMyProfileId()
+  if (!profileId) return fail('Sign in to update your card.')
+  const page = await viaStripe('memberships openMembershipCardUpdate', () => createMembershipCardUpdate(membershipId, profileId))
+  if ('error' in page) return fail('We could not open the card page. Try again in a moment.')
+  if (!page.value) return fail('There is no card to update on this membership.')
+  return ok({ url: page.value })
+}
+
+/** Promote a waitlist spot to an active membership (space admin only; ADR-824). On a paid tier the place is offered
+ *  instead ({ offered: true }) and the person joins by paying. */
+export async function promoteMembership(membershipId: string): Promise<ActionResult<{ offered: boolean }>> {
   return promoteMembershipImpl(membershipId)
 }
 
@@ -70,7 +84,8 @@ export async function promoteMembership(membershipId: string): Promise<ActionRes
  *  payable, so the caller falls back to the existing display-only joinTier path. Resolves the member
  *  from the session (the member never passes their own id). On success returns the Stripe URL.
  *  `interval` is the cadence the member picked (ADR-1374); a yearly request on a tier with no yearly
- *  price comes back as 'no_annual_price' and is NOT a fallback case. */
+ *  price comes back as 'no_annual_price', and a tier with every place taken as 'tier_full'; neither
+ *  is a fallback case. */
 export async function startSpaceMembershipCheckout(
   spaceId: string,
   tierId: string,

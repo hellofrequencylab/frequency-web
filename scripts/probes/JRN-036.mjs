@@ -13,7 +13,7 @@ if (/percent/.test(left.replace(/\/\/.*$/gm, ''))) fail('the what\'s-left count 
 
 const progress = read('lib/journeys/progress.ts')
 if (!/whatsLeft: whatsLeft\(tree\)/.test(progress)) fail('Library progress does not carry the shared what\'s-left count.')
-if (/\.in\('plan_id', planIds\)/.test(progress)) fail('Library reads every plan\'s items in one read, which PostgREST caps at 1000 rows.')
+if (/from\('(?:journey_plan_items|journey_lesson_progress)'\)[^\n]*\.in\('plan_id'/.test(progress) || !/from\('journey_plan_items'\)[^\n]*\.eq\('plan_id', planId\)/.test(progress)) fail('Library reads every plan\'s items in one read, which PostgREST caps at 1000 rows.')
 
 const v3 = read('lib/journeys/v3.ts')
 if (!/envFlag\('JOURNEY_V3'\) \|\| isStaff\(webRole\)/.test(v3)) fail('the JOURNEY_V3 switch is not staff-first through envFlag.')

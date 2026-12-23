@@ -22,7 +22,7 @@ export async function websiteLoomImages(host: string, scopeKey: string, opts: { 
   if (q) query = query.ilike('title', `%${q}%`)
   if (typeof opts.tag === 'string' && opts.tag.length <= 100) query = query.contains('tags', [opts.tag])
   const { data, error } = await query.order('created_at', { ascending: false }).limit(120)
-  if (error) return { assets: [], tags: [] }
+  if (error) throw new Error('The library could not be read.')
   const assets = ((data ?? []) as unknown as Record<string, unknown>[]).filter((row) => typeof row.url === 'string' && /^https?:\/\//.test(row.url) && row.is_protected !== true).map(toPickAsset)
   return { assets, tags: [...new Set(assets.flatMap((asset) => asset.tags))].sort() }
 }

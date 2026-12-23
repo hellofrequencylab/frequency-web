@@ -10,6 +10,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { createAdminClient } from '@/lib/supabase/admin'
 import type { CommerceVariant, VariantInput } from './types'
+import { completeEarningsRead } from './complete-read'
 import { sellingPriceError } from '@/lib/billing/paid-price-floor'
 
 function db(): SupabaseClient {
@@ -183,4 +184,35 @@ export async function deleteVariant(id: string): Promise<void> {
   if (!id) return
   const { error } = await db().from('commerce_variants').delete().eq('id', id)
   if (error) throw new Error(error.message)
+}
+
+/** Only pass the catalogue rows already scoped to the Space. A product with
+ * active variants sells their stock, even when it has its own stale count. */
+export async function lowStockWarnings(
+  products: Pick<import('./types').CommerceProduct, 'id' | 'title' | 'stock' | 'status' | 'productKind'>[],
+) {
+  const available = products.filter(p => p.productKind === 'physical' && (p.status === 'active' || p.status === 'sold_out'))
+  const warnings: { id: string; name: string; left: number }[] = []
+  try {
+    for (let start = 0; start < available.length; start += 50) {
+      const group = available.slice(start, start + 50)
+      const { data } = await completeEarningsRead(db().from('commerce_variants')
+        .select('id,product_id,name,stock').in('product_id', group.map(p => p.id)).eq('active', true))
+      const options = data as { product_id: string; stock: number | null; name: string }[]
+      for (const product of group) {
+        const variants = options.filter(row => row.product_id === product.id)
+        const lines = variants.length
+          ? variants.map(v => ({ name: product.title + ' · ' + v.name, stock: v.stock }))
+          : [{ name: product.title, stock: product.stock }]
+        for (const line of lines) {
+          if (line.stock === null) continue
+          if (!Number.isSafeInteger(line.stock) || line.stock < 0) return null
+          if (line.stock <= 3) warnings.push({ id: product.id, name: line.name, left: line.stock })
+        }
+      }
+    }
+    return warnings.sort((a, b) => a.left - b.left || a.name.localeCompare(b.name))
+  } catch {
+    return null
+  }
 }

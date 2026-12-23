@@ -1,0 +1,24 @@
+{
+    "id": "LIVE-4709",
+    "title": "The Events page never showed how far away a public event is",
+    "lane": "live",
+    "priority": "P2",
+    "size": "S",
+    "status": "done",
+    "source": {
+        "file": "app/(main)/events/index-data.ts",
+        "ref": "App walk-through on a full local database, 2026-12-22."
+    },
+    "detail": "The nearby_events call runs as the member, who lost read access to events.geog in 20270330000000, so it failed on every load. Distance labels, the Distance filter and Nearest order had nothing to use for public events.",
+    "verify": {
+        "kind": "grep-present",
+        "pattern": "eventDistanceM",
+        "paths": [
+            "app/(main)/events/index-data.ts"
+        ],
+        "evidence": "Preview database log, Dec 22: permission denied for table events on rpc/nearby_events, role authenticated.",
+        "checked": "2026-12-22"
+    },
+    "closed": "2026-12-22",
+    "wave": "W7"
+}

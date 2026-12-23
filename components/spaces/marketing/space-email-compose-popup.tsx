@@ -15,7 +15,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Loader2, Send, X } from 'lucide-react'
 import { Dialog } from '@/components/ui/dialog'
-import { EmailEditorPane } from '@/modules/email-design/client'
+import { EmailEditorPane, SpaceEmailImages } from '@/modules/email-design/client'
 import { SpaceSendPanel } from './space-send-panel'
 import {
   createSpaceEmailDraft,
@@ -178,13 +178,15 @@ function ComposeBody({
           <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
             {/* CENTER — the on-canvas WYSIWYG editor, painted in the Space palette. */}
             <div className="min-w-0 flex-1 overflow-y-auto p-5">
-              <EmailEditorPane
-                campaign={loaded}
-                arrangement="canvas"
-                saveCampaign={saveCampaign}
-                sendTest={sendTest}
-                colors={colors}
-              />
+              <SpaceEmailImages spaceId={spaceId}>
+                <EmailEditorPane
+                  campaign={loaded}
+                  arrangement="canvas"
+                  saveCampaign={saveCampaign}
+                  sendTest={sendTest}
+                  colors={colors}
+                />
+              </SpaceEmailImages>
             </div>
             {/* RIGHT — audience + send, over the Space's own contacts. */}
             <aside className="shrink-0 overflow-y-auto border-t border-border p-5 lg:w-96 lg:border-l lg:border-t-0">

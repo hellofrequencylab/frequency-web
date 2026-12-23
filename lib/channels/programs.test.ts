@@ -69,6 +69,8 @@ function rowsOf(table: string): Row[] {
   if (table === 'circle_profiles') return state.circleProfiles
   if (table === 'spaces') return state.spaces
   if (table === 'circle_channels') return state.circleChannels
+  // Round 4: what a Program decided about its Chapters. Empty here, which is "no decision on file".
+  if (table === 'program_chapter_listings' || table === 'program_enrollment') return []
   throw new Error(`unexpected table ${table}`)
 }
 

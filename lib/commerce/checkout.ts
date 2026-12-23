@@ -10,8 +10,12 @@
 //              `transfer_group`, one transfer per seller created at settle from the ledger in
 //              ./transfers.ts (LIVE-622, ADR-1614); a refund or a lost dispute reverses each
 //              seller's transfer pro rata in ./split-refund.ts (LIVE-623, ADR-1615)
+// A lost dispute on a one-seller order reverses its one transfer in ./dispute-reversal.ts (LIVE-4671).
 // Server-only. Flag-gated by payoutsLive() like every other billing path.
 
+import { enqueue } from '@/lib/queue/outbox'
+import { TerminalQueueError } from '@/lib/queue/terminal-error'
+import { confirmRefund, holdRefund, ORDER_REFUND_KIND, review } from './refund-recovery'
 import { notifyOrderRefund } from '@/lib/billing/sale-refund-notify'
 import type Stripe from 'stripe'
 import type { SupabaseClient } from '@supabase/supabase-js'
@@ -42,6 +46,7 @@ import { effectiveVariantPriceCents, effectiveVariantStock } from './types'
 import { planFundsFlow, splitCardFeeField, splitTotals, withCardFeeShares, type SellerSplit } from './funds-flow'
 import { settleSplitOrderTransfers } from './transfers'
 import { reverseSplitTransfers, reverseSplitRefundForPaymentIntent } from './split-refund'
+import { oweDisputeReversal, settleDisputeReversal, settleOwedDisputeReversals } from './dispute-reversal'
 import { receiptEmailFor } from '@/lib/billing/receipt-address'
 import { commercePaymentMethodParams } from './payment-methods'
 import { checkoutGaMetadata } from '@/lib/analytics/ga-client-id'
@@ -835,8 +840,14 @@ async function takePaidOrdersOutOfCart(rows: readonly { id: string; buyer_profil
  *  (first-party) revenue = the full amount; a destination charge's revenue = the
  *  application fee (seller gross is off-ledger). */
 export async function recordCommerceOrderFromSession(session: Stripe.Checkout.Session): Promise<void> {
-  if (session.metadata?.kind !== 'commerce_order') return
-  if (session.payment_status !== 'paid') return
+  await settleCommerceSession(session)
+}
+
+// Webhooks acknowledge a stale payment without re-granting the order. The buyer's
+// return path additionally needs to distinguish that no-op from a confirmed purchase.
+async function settleCommerceSession(session: Stripe.Checkout.Session): Promise<boolean> {
+  if (session.metadata?.kind !== 'commerce_order') return false
+  if (session.payment_status !== 'paid') return false
   const paymentIntentId =
     typeof session.payment_intent === 'string' ? session.payment_intent : session.payment_intent?.id ?? null
 
@@ -904,8 +915,9 @@ export async function recordCommerceOrderFromSession(session: Stripe.Checkout.Se
     // SCAN-823: a paid session whose amount or currency differs from its pending order matched neither
     // read above. Returning would ack the webhook and leave a charged buyer's order pending with no
     // signal. Name it loudly and throw so Stripe redelivers and the failure shows in the webhook log.
-    const { data: pending } = await db().from('commerce_orders').select('id, amount_cents, currency')
+    const { data: pending, error: pendingError } = await db().from('commerce_orders').select('id, amount_cents, currency')
       .eq('stripe_checkout_session_id', session.id).eq('status', 'pending')
+    if (pendingError) throw new Error(`[commerce] pending order verification failed: ${pendingError.message}`)
     const stuck = (pending ?? []) as { id: string; amount_cents: number; currency: string }[]
     if (stuck.length) {
       console.error('[commerce] paid session does not match its pending order', {
@@ -921,7 +933,8 @@ export async function recordCommerceOrderFromSession(session: Stripe.Checkout.Se
       _order: row.id, _session: session.id, _payment_intent: paymentIntentId,
       _amount: paidAmount, _currency: paidCurrency, _token: token,
     }) as { state: string; steps?: Record<string, unknown> }
-    if (claim.state === 'complete' || claim.state === 'refused') continue
+    if (claim.state === 'refused') return false
+    if (claim.state === 'complete') continue
     if (claim.state !== 'claimed') throw new Error('[commerce] settlement already in progress; retry')
     const steps = claim.steps ?? {}
     const runStep = async (step: string, work: () => Promise<void>) => {
@@ -997,6 +1010,7 @@ export async function recordCommerceOrderFromSession(session: Stripe.Checkout.Se
       await settlementRpc('release_commerce_settlement', { _order: row.id, _token: token })
     }
   }
+  return rows.length > 0
 }
 
 /**
@@ -1027,7 +1041,7 @@ export async function recordCommerceOrderFromSessionId(sessionId: string): Promi
     return false
   }
   if (session.metadata?.kind !== 'commerce_order' || session.payment_status !== 'paid') return false
-  await recordCommerceOrderFromSession(session)
+  if (session.id !== sessionId || !await settleCommerceSession(session)) return false
   // FH-038S: the checkout return projects the same Hunt benefits the webhook does for a bound store line.
   // Best effort and replay-safe, a no-op until HUNTS_COMMERCE_ENABLED is on; it never throws into settlement.
   await huntsAfterOrderReturn(sessionId)
@@ -1037,7 +1051,7 @@ export async function recordCommerceOrderFromSessionId(sessionId: string): Promi
 /** Abandon the pending order behind an EXPIRED or async-failed Checkout session (idempotent): mark it
  *  cancelled and release any held booking (Phase 4). No charge occurred, so there is nothing to refund;
  *  without this, an abandoned service checkout would leave its 'pending' booking hold occupying the slot
- *  forever. FAIL-SOFT booking release (no-op for a normal product order / pre-migration). */
+ *  forever. A delivery that failed after the order flip must still finish releasing the hold. */
 export async function abandonCommerceOrderFromSession(session: Stripe.Checkout.Session): Promise<void> {
   if (session.metadata?.kind !== 'commerce_order') return
   // Same contract as the paid flip (SCAN-710): a dropped error would ack the expired event and
@@ -1051,11 +1065,39 @@ export async function abandonCommerceOrderFromSession(session: Stripe.Checkout.S
   if (cancelError) {
     throw new Error(`[commerce] expired-session cancel failed (session=${session.id}): ${cancelError.message}`)
   }
-  for (const row of (updated ?? []) as { id: string; owner_space_id: string | null; metadata: Record<string, unknown> | null }[]) {
-    await cancelBookingByOrder(row.id)
-    // The buyer walked away, so the gift card's value goes back on it (SCAN-1465). Logged if it cannot.
-    await giveGiftCardBack(row.owner_space_id, giftSpendOf(row.metadata), row.id)
+  let cancelled = (updated ?? []) as { id: string; owner_space_id?: string | null; metadata?: unknown }[]
+  // The buyer walked away, so the gift card's value goes back on it (SCAN-1465). Logged if it cannot. Only on
+  // the flip itself: a redelivery finds the order already cancelled, and paying the card back twice is money.
+  for (const row of cancelled) await giveGiftCardBack(row.owner_space_id ?? null, giftSpendOf(row.metadata), row.id)
+  if (!cancelled.length) {
+    // Recover a committed cancellation with an interrupted release. Never touch a paid order.
+    const retry = await db().from('commerce_orders').select('id')
+      .eq('stripe_checkout_session_id', session.id).eq('status', 'cancelled')
+    if (retry.error) throw new Error(`[commerce] expired-session recovery failed: ${retry.error.message}`)
+    cancelled = retry.data ?? []
   }
+  for (const row of cancelled) await cancelBookingByOrder(row.id, { strict: true, pendingOnly: true })
+}
+
+/** Only called after the booking owner or manager was authorized. A buyer may
+ * have finished paying in another tab. Release only after proving the checkout
+ * can no longer collect payment, including on a lost response to expire. */
+export async function closePendingBookingCheckout(orderId: string): Promise<boolean> {
+  if (!stripe || !orderId) return false
+  const { data, error } = await db().from('commerce_orders').select('stripe_checkout_session_id')
+    .eq('id', orderId).eq('status', 'pending').maybeSingle()
+  const sessionId = data?.stripe_checkout_session_id
+  if (error || !sessionId) return false
+  let session: Stripe.Checkout.Session
+  try {
+    session = await stripe.checkout.sessions.expire(sessionId)
+  } catch {
+    session = await stripe.checkout.sessions.retrieve(sessionId)
+  }
+  if (session.id !== sessionId || session.status !== 'expired' || session.payment_status !== 'unpaid'
+    || session.metadata?.kind !== 'commerce_order') return false
+  await abandonCommerceOrderFromSession(session)
+  return true
 }
 
 /**
@@ -1114,7 +1156,7 @@ async function refundOversoldOrder(orderId: string, buyerProfileId: string | nul
   try {
     const res = await refundCommerceOrder(orderId)
     if (res.error) {
-      console.error('[commerce] oversold order refund failed; refund by hand', { orderId, error: res.error })
+      console.error('[commerce] oversold refund unconfirmed; check queue before intervention', { orderId, error: res.error })
       return
     }
     if (buyerProfileId) {
@@ -1128,7 +1170,7 @@ async function refundOversoldOrder(orderId: string, buyerProfileId: string | nul
       })
     }
   } catch (err) {
-    console.error('[commerce] oversold order refund threw; refund by hand', { orderId, err })
+    console.error('[commerce] oversold refund interrupted; check queue before intervention', { orderId, err })
   }
 }
 
@@ -1143,18 +1185,24 @@ export async function refundCommerceOrder(
      *  the SELLER made (LIVE-2567): a no-show fee is for a buyer who backs out late, never for a
      *  buyer whose appointment was cancelled on them. */
     ignorePolicy?: boolean
+    /** Send back exactly this much, the seller's own choice (LIVE-4730). A booking behind the order
+     *  stands: money back for a late start is not a cancellation. `remainingCents` is what the seller
+     *  was looking at, so a second tab cannot send a second refund on a stale figure. */
+    part?: { amountCents: number; remainingCents: number }
   } = {},
 ): Promise<{ ok?: true; error?: string }> {
   if (!stripe) return { error: 'Payments aren’t turned on yet.' }
   const { data } = await db()
     .from('commerce_orders')
-    .select('id, owner_kind, funds_flow, status, amount_cents, stripe_payment_intent_id, refunded_at, metadata')
+    .select('id, owner_kind, owner_space_id, owner_profile_id, funds_flow, status, amount_cents, stripe_payment_intent_id, refunded_at, metadata')
     .eq('id', orderId)
     .maybeSingle()
   const order = data as
     | {
         id: string
         owner_kind: string
+        owner_space_id: string | null
+        owner_profile_id: string | null
         funds_flow: string | null
         status: string
         amount_cents: number
@@ -1179,58 +1227,97 @@ export async function refundCommerceOrder(
   if (!order.stripe_payment_intent_id) return { error: 'This order has no charge to refund.' }
   const remaining = order.amount_cents - alreadyRefunded
   if (remaining <= 0) return { ok: true }
+  if (opts.part) {
+    if (opts.part.remainingCents !== remaining) return { error: 'This order changed since you opened it. Reload the page and check what is left.' }
+    if (!Number.isInteger(opts.part.amountCents) || opts.part.amountCents < 1 || opts.part.amountCents > remaining) {
+      return { error: 'Enter an amount up to what is left on this order.' }
+    }
+  }
 
   // Cancellation/no-show ENFORCEMENT (ADR-596, finding #4): a booking-backed service order with a
   // policy refunds only the computed amount (the seller keeps the fee). undefined ⇒ full refund.
   // After an earlier partial the policy has had its say: what is left goes back whole.
-  const partialAmount =
-    alreadyRefunded > 0 || opts.ignorePolicy
+  const partialAmount = opts.part
+    ? opts.part.amountCents
+    : alreadyRefunded > 0 || opts.ignorePolicy
       ? null
       : await bookingPartialRefundCents({ id: order.id, amount_cents: order.amount_cents })
   const refundCents = partialAmount != null ? partialAmount : remaining
+  // A full late fee leaves no money to return. Do not create a zero-value
+  // processor request or mark the order refunded. The appointment is already closed.
+  if (refundCents === 0) return { ok: true }
 
-  try {
-    await stripe.refunds.create({
-      payment_intent: order.stripe_payment_intent_id,
-      ...(refundCents < order.amount_cents ? { amount: refundCents } : {}),
-      // The unwind follows the FUNDS FLOW (LIVE-621). A destination charge reverses its one transfer
-      // and its application fee. A platform charge has neither. A SEPARATE order has neither ON THE
-      // CHARGE either: its money landed on the platform and its transfers are separate objects, so
-      // `reverse_transfer` here would be refused by Stripe and dead-end the refund. The transfers
-      // LIVE-622 created at settle are rows in commerce_order_transfers, and each is reversed pro
-      // rata AFTER this refund, below (LIVE-623, ./split-refund.ts): the buyer first.
-      ...(order.owner_kind === 'platform' || order.funds_flow === 'separate'
-        ? {}
-        : { reverse_transfer: true, refund_application_fee: true }),
-      metadata: { kind: 'commerce_order', order_id: order.id },
-    })
-  } catch (err) {
-    console.error('[commerce] refund failed', { orderId, err })
-    return { error: 'Refund failed at the payment processor.' }
+  const plan = {
+    orderId, intent: order.stripe_payment_intent_id, paid: order.amount_cents, prior: alreadyRefunded,
+    target: alreadyRefunded + refundCents, owner: order.owner_kind, space: order.owner_space_id ?? null,
+    profile: order.owner_profile_id ?? null, flow: order.funds_flow ?? null,
+    ...(opts.part && refundCents < remaining ? { keepBooking: true } : {}),
   }
-  // L6-08 (2026-09-05): record what was ACTUALLY refunded. Before this the partial amount went to Stripe
-  // and the recorder was then told nothing, so it flipped the order to 'refunded' and reversed the whole
-  // revenue: the ledger under-reported by the retained fee and the order read as fully refunded to
-  // buyer and seller. The partial path releases the booking slot (this IS the policy-cancel).
-  // A top-up after an earlier partial completes the refund: no options, so the order flips to refunded.
-  await recordCommerceRefund(
-    order.stripe_payment_intent_id,
-    partialAmount != null ? { refundedCents: partialAmount, releaseBooking: true } : undefined,
-  )
-  // A SPLIT ORDER'S SELLERS GIVE BACK THEIR SHARE (LIVE-623, ADR-1615): each transfer reversed pro
-  // rata to the seller's share of the gross, a transfer never made cancelled instead. The buyer has
-  // their money already, so nothing here can fail the refund: a reversal that does not land is a
-  // row the reconciler retries, and the charge.refunded webhook for this same refund runs the same
-  // idempotent call again.
-  if (order.funds_flow === 'separate') {
+  try {
+    const { enqueued } = await enqueue(ORDER_REFUND_KIND, plan, {
+      dedupeKey: `order-refund:${orderId}:${alreadyRefunded}`, maxAttempts: 9,
+      runAfter: new Date(Date.now() + 120_000),
+    })
+    if (!enqueued) return { error: 'This refund is already recorded for review. Check the order before trying again.' }
+  } catch {
+    return { error: 'We could not schedule this refund. No new request was sent. Try again.' }
+  }
+  try {
+    await settleOrderRefund(plan, true)
+    return { ok: true }
+  } catch (err) {
+    if (err instanceof TerminalQueueError) {
+      await holdRefund(`order-refund:${orderId}:${alreadyRefunded}`)
+      return { error: err.message }
+    }
+    return { error: 'We could not confirm the refund yet. We’ll check the payment automatically.' }
+  }
+}
+
+/** Retry only a previously authorized amount for the exact original seller and charge.
+ * Dispute decisions are separate and never changed by this worker. */
+export async function runOrderRefund(plan: Record<string, unknown>): Promise<void> {
+  await settleOrderRefund(plan, false)
+}
+
+async function settleOrderRefund(plan: Record<string, unknown>, interactive: boolean): Promise<void> {
+  const { orderId, intent, target, prior, paid } = plan
+  if (typeof orderId !== 'string' || typeof intent !== 'string' ||
+    typeof target !== 'number' || typeof prior !== 'number' || typeof paid !== 'number') review()
+  if (!interactive) {
+    const job = await db().from('notification_queue').select('payload, status')
+      .eq('kind', ORDER_REFUND_KIND).eq('dedupe_key', `order-refund:${orderId}:${prior}`).maybeSingle()
+    if (job.error) throw Error('Refund instruction unavailable')
+    const saved = job.data?.payload
+    if (!saved || job.data?.status !== 'processing' ||
+      ['orderId', 'intent', 'paid', 'prior', 'target', 'owner', 'space', 'profile', 'flow', 'keepBooking'].some(k => saved[k] !== plan[k])) review()
+  }
+  const { data: row, error } = await db().from('commerce_orders')
+    .select('owner_kind, owner_space_id, owner_profile_id, funds_flow, status, amount_cents, stripe_payment_intent_id, refunded_at, metadata')
+    .eq('id', orderId).maybeSingle()
+  if (error) throw Error('Order reconciliation unavailable')
+  if (!row || !['paid', 'fulfilled', 'refunded'].includes(row.status) ||
+    row.stripe_payment_intent_id !== intent || row.amount_cents !== paid || row.owner_kind !== plan.owner ||
+    (row.funds_flow ?? null) !== plan.flow || (row.owner_space_id ?? null) !== plan.space ||
+    (row.owner_profile_id ?? null) !== plan.profile) review()
+  const recorded = row.status === 'refunded' ? paid : row.metadata?.refund?.refunded_cents ?? 0
+  if (row.refunded_at && !recorded) review()
+  const returned = await confirmRefund({
+    orderId, intent, target, prior, paid,
+    destination: row.owner_kind !== 'platform' && row.funds_flow !== 'separate',
+  }, recorded)
+  await recordCommerceRefund(intent, returned < paid ? { refundedCents: returned, releaseBooking: plan.keepBooking !== true } : undefined)
+  if (row.funds_flow === 'separate') {
     try {
-      await reverseSplitTransfers(order.id, alreadyRefunded + refundCents)
-    } catch (err) {
-      console.error('[commerce] split refund reversal not recorded; the charge.refunded webhook retries it', { orderId, err })
+      await reverseSplitTransfers(orderId, returned)
+    } catch {
+      // The customer has been refunded. The durable worker remains responsible for sellers.
+      if (!interactive) throw Error('Seller reversal needs reconciliation')
+      console.error('[commerce] Seller reversal awaiting retry', { orderId })
     }
   }
-  return { ok: true }
 }
+
 
 export interface CommerceRefundOptions {
   /** Cents actually returned to the buyer. Omit for a full refund; a value >= amount_cents is full. */
@@ -1269,6 +1356,9 @@ export interface PartialRefundRecord {
   refunded_cents: number
   retained_cents: number
   revenue_reversed_cents: number
+  /** Replay the last committed increment using its existing ledger key. */
+  ledger_delta_cents?: number
+  release_booking?: boolean
   recorded_at: string
 }
 
@@ -1316,7 +1406,7 @@ export async function recordCommerceRefund(
 async function recordFullCommerceRefund(paymentIntentId: string, notify = true): Promise<void> {
   const { data: updated, error: flipError } = await db()
     .from('commerce_orders')
-    .update({ status: 'refunded', refunded_at: new Date().toISOString() })
+    .update({ status: 'refunded', refunded_at: new Date().toISOString(), refund_notice_due: notify })
     .eq('stripe_payment_intent_id', paymentIntentId)
     .in('status', ['paid', 'fulfilled'])
     .select(REFUND_ROW_COLS)
@@ -1332,17 +1422,39 @@ async function recordFullCommerceRefund(paymentIntentId: string, notify = true):
   }
   for (const row of rows) {
     await unwindFullCommerceRefund(row, paymentIntentId)
-    // The row flipped just now, so this is the one time the buyer and the seller hear of it
-    // (LIVE-2563). Never throws.
+    // The durable notice is already queued, even if the preceding ledger write
+    // interrupted this path. A successful inline dispatch clears the marker.
     if (notify) await notifyOrderRefund(row.id)
   }
+}
+
+/** The refund stamp may commit just before a ledger or booking outage. Repair
+ * that exact increment on replay or before a subsequent amount replaces it. */
+async function finishPartialRefund(row: RefundedOrderRow, paymentIntentId: string, refund: PartialRefundRecord): Promise<void> {
+  const delta = refund.ledger_delta_cents
+  if (delta == null) return // older records contain only cumulative amounts
+  if (!Number.isSafeInteger(delta) || delta < 0 || delta > recordedRevenueCents(row))
+    throw new Error('[commerce] Invalid partial refund amount')
+  await recordFinancialTransaction({
+    entityId: row.entity_id,
+    revenueType: 'refund',
+    amountCents: -delta,
+    profileId: row.buyer_profile_id,
+    currency: row.currency,
+    stripePaymentIntentId: paymentIntentId,
+    sourceTable: 'commerce_orders',
+    sourceId: row.id,
+    idempotencyKey: `commerce_order-refund:${row.id}:partial:${refund.refunded_cents}`,
+  })
+  if (refund.release_booking) await cancelBookingByOrder(row.id, { strict: true })
 }
 
 /** Replay the same idempotent unwind after the refund status has committed. */
 async function unwindFullCommerceRefund(row: RefundedOrderRow, paymentIntentId: string): Promise<void> {
   const revenue = recordedRevenueCents(row)
   // A partial refund recorded earlier already reversed part of this revenue (L6-08); reverse the rest.
-  const partial = (row.metadata?.refund ?? null) as Partial<PartialRefundRecord> | null
+  const partial = (row.metadata?.refund ?? null) as PartialRefundRecord | null
+  if (partial?.kind === 'partial') await finishPartialRefund(row, paymentIntentId, partial)
   const alreadyReversed = partial?.kind === 'partial' ? Math.max(0, Number(partial.revenue_reversed_cents) || 0) : 0
   await recordFinancialTransaction({
     entityId: row.entity_id,
@@ -1387,12 +1499,15 @@ async function recordPartialCommerceRefund(
   paymentIntentId: string,
   refundedCents: number,
   releaseBooking: boolean,
+  retries = 2,
 ): Promise<void> {
-  const { data } = await db().from('commerce_orders').select(REFUND_ROW_COLS).eq('id', orderId).maybeSingle()
+  const { data, error } = await db().from('commerce_orders').select(REFUND_ROW_COLS).eq('id', orderId).maybeSingle()
+  if (error) throw new Error(`[commerce] partial refund read failed: ${error.message}`)
   const row = data as RefundedOrderRow | null
   if (!row) return
   const refunded = Math.max(0, Math.min(row.amount_cents, Math.round(refundedCents)))
   const prior = row.metadata?.refund as PartialRefundRecord | undefined
+  if (prior?.kind === 'partial') await finishPartialRefund(row, paymentIntentId, prior)
   const priorRefunded = prior?.kind === 'partial' ? Math.max(0, prior.refunded_cents) : 0
   const priorReversed = prior?.kind === 'partial' ? Math.max(0, prior.revenue_reversed_cents) : 0
   if (refunded <= priorRefunded) return // the same or an earlier amount: already recorded (idempotent)
@@ -1406,6 +1521,8 @@ async function recordPartialCommerceRefund(
     refunded_cents: refunded,
     retained_cents: row.amount_cents - refunded,
     revenue_reversed_cents: reversed,
+    ledger_delta_cents: delta,
+    release_booking: releaseBooking,
     recorded_at: new Date().toISOString(),
   }
   // The compare-and-set is on the STORED amount: two writers racing with the same new total leave
@@ -1418,22 +1535,24 @@ async function recordPartialCommerceRefund(
   stamp = prior?.kind === 'partial'
     ? stamp.eq('metadata->refund->>refunded_cents', String(priorRefunded))
     : stamp.is('metadata->refund', null)
-  const { data: stamped } = await stamp.select('id')
-  if (!(stamped ?? []).length) return // another writer recorded it first (idempotent)
-
-  await recordFinancialTransaction({
-    entityId: row.entity_id,
-    revenueType: 'refund',
-    amountCents: -delta,
-    profileId: row.buyer_profile_id,
-    currency: row.currency,
-    stripePaymentIntentId: paymentIntentId,
-    sourceTable: 'commerce_orders',
-    sourceId: row.id,
-    idempotencyKey: `commerce_order-refund:${row.id}:partial:${refunded}`,
-  }).catch(() => {})
-
-  if (releaseBooking) await cancelBookingByOrder(row.id)
+  // Stock reservation stamps the same JSON column. A stale partial refund
+  // must never erase inventory_decremented or the later full refund loses stock.
+  const marker = row.metadata?.inventory_decremented
+  stamp = marker == null ? stamp.is('metadata->>inventory_decremented', null)
+    : stamp.eq('metadata->>inventory_decremented', String(marker))
+  const { data: stamped, error: writeError } = await stamp.select('id')
+  if (writeError) throw new Error(`[commerce] partial refund update failed: ${writeError.message}`)
+  if (!(stamped ?? []).length) {
+    const { data: latest, error: readError } = await db().from('commerce_orders').select('status, metadata').eq('id', orderId).maybeSingle()
+    if (readError) throw new Error(`[commerce] partial refund retry failed: ${readError.message}`)
+    if (!latest || latest.status === 'refunded') return
+    const metadata = latest.metadata as Record<string, unknown> | null
+    const current = metadata?.refund as PartialRefundRecord | undefined
+    if (metadata?.inventory_decremented === marker && current?.refunded_cents === prior?.refunded_cents) return
+    if (retries === 0) throw new Error('[commerce] concurrent stock or refund change, retry')
+    return recordPartialCommerceRefund(orderId, paymentIntentId, refundedCents, releaseBooking, retries - 1)
+  }
+  await finishPartialRefund(row, paymentIntentId, record)
 }
 
 /** Re-increment tracked stock for a FULLY refunded order (L6-16), in ONE statement.
@@ -1498,8 +1617,13 @@ export async function recordCommerceRefundFromCharge(charge: Stripe.Charge): Pro
  * that is not a commerce order's matches nothing. Throws on a database or Stripe read error, so the
  * webhook redelivers.
  *
- * NOT HERE: taking a DESTINATION order's one transfer back after a lost dispute (the order is recorded
- * refunded; its seller's transfer is not reversed), and disputes on tickets, tips or donations.
+ * A SINGLE-SELLER order (LIVE-4671, ADR-2038): the seller gives back their share of the disputed amount from
+ * the charge's one transfer, and Frequency gives back its fee on it (./dispute-reversal.ts). What is owed is
+ * written first, so a reversal that fails is retried by reconcileDisputeReversals. The platform's own Store
+ * has no seller to take it from.
+ *
+ * NOT HERE: disputes on tips. Tickets and gifts are recorded by lib/billing/sale-disputes.ts, which takes the
+ * seller's share back through takeBackLostSale below.
  */
 export async function recordCommerceDisputeClosed(dispute: Stripe.Dispute): Promise<void> {
   if (dispute?.status !== 'lost') return
@@ -1508,12 +1632,12 @@ export async function recordCommerceDisputeClosed(dispute: Stripe.Dispute): Prom
   if (!paymentIntentId) return
   const { data, error } = await db()
     .from('commerce_orders')
-    .select('id, amount_cents, funds_flow, owner_profile_id')
+    .select('id, amount_cents, funds_flow, owner_kind, owner_profile_id')
     .eq('stripe_payment_intent_id', paymentIntentId)
     .in('status', ['paid', 'fulfilled', 'refunded'])
     .maybeSingle()
   if (error) throw new Error(`order for disputed ${paymentIntentId} unreadable: ${error.message}`)
-  const order = data as { id: string; amount_cents: number; funds_flow: string | null; owner_profile_id: string | null } | null
+  const order = data as { id: string; amount_cents: number; funds_flow: string | null; owner_kind: OrderOwnerKind; owner_profile_id: string | null } | null
   if (!order) return
   // A lost chargeback is a trust penalty for the member who sold it (LIVE-679). Keyed on the dispute,
   // so a redelivered webhook counts it once.
@@ -1526,12 +1650,47 @@ export async function recordCommerceDisputeClosed(dispute: Stripe.Dispute): Prom
     const charge = await stripe.charges.retrieve(dispute.charge)
     refundedBefore = charge?.amount_refunded ?? 0
   }
-  const taken = Math.min(order.amount_cents, refundedBefore + Math.max(0, dispute.amount ?? 0))
+  const disputed = Math.max(0, dispute.amount ?? 0)
+  const chargeId = typeof dispute.charge === 'string' ? dispute.charge : dispute.charge?.id
+  const sellerOwes = order.funds_flow !== 'separate' && order.owner_kind !== 'platform' && disputed > 0
+  let lost = disputed
+  if (sellerOwes) {
+    if (!chargeId) throw new Error(`lost dispute ${dispute.id} names no charge`)
+    lost = await oweDisputeReversal(db(), {
+      disputeId: dispute.id, orderId: order.id, chargeId, paymentIntentId, disputedCents: disputed, currency: dispute.currency ?? 'usd',
+    })
+  }
+  const taken = Math.min(order.amount_cents, refundedBefore + lost)
   if (taken <= 0) return
 
   console.warn('[commerce] dispute lost; recording it as a refund', { orderId: order.id, disputeId: dispute.id, taken })
   await recordCommerceRefund(paymentIntentId, taken < order.amount_cents ? { refundedCents: taken, notify: false } : { notify: false })
   if (order.funds_flow === 'separate') await reverseSplitTransfers(order.id, taken)
+  if (sellerOwes) await settleDisputeReversal(db(), dispute.id)
+}
+
+/**
+ * A lost chargeback on a ticket or a gift (LIVE-4674): the seller gives back their share of it, by the same
+ * ledger, claim and retries as an order. The charge says whether there is a seller to take it from: one that
+ * carries no transfer (a ticket shared between Collaborator Spaces, whose order recorder reverses each share)
+ * owes nothing here. Throws on a database or Stripe read error, so the webhook redelivers.
+ */
+export async function takeBackLostSale(dispute: Stripe.Dispute, paymentIntentId: string): Promise<void> {
+  const disputedCents = Math.max(0, dispute.amount ?? 0)
+  if (disputedCents <= 0) return
+  if (!dispute.charge) throw new Error(`lost dispute ${dispute.id} names no charge`)
+  if (!stripe) throw new Error('payments are not configured')
+  const charge = typeof dispute.charge === 'string' ? await stripe.charges.retrieve(dispute.charge) : dispute.charge
+  if (!charge.transfer) return
+  await oweDisputeReversal(db(), {
+    disputeId: dispute.id, orderId: null, chargeId: charge.id, paymentIntentId, disputedCents, currency: dispute.currency ?? 'usd',
+  })
+  await settleDisputeReversal(db(), dispute.id)
+}
+
+/** The cron's door to the lost chargebacks a seller still owes back (LIVE-4671). */
+export async function reconcileDisputeReversals(opts: { limit: number; exhausted?: () => boolean }) {
+  return settleOwedDisputeReversals(db(), opts)
 }
 
 /**

@@ -1,5 +1,7 @@
 'use server'
 
+import { GROUP_SIZE_ERROR, parseGroupSize } from '@/lib/events/group-size'
+import { refreshSpaceWebsites } from '@/lib/sites/source-refresh'
 import { revalidatePath } from 'next/cache'
 import { createAdminClient } from '@/lib/supabase/admin'
 import type { Json } from '@/lib/database.types'
@@ -10,17 +12,21 @@ import { journeyLinkPatch, listLinkableJourneys, resolveJourneyRef } from '@/lib
 import { canEditJourney } from '@/lib/journeys/authoring'
 import { loadRootSpaceId } from '@/lib/spaces/store'
 import { getConnectStatus } from '@/lib/billing/connect'
-import { cancelAudit, reinstateAudit } from '@/lib/events/event-lifecycle'
+import { capacityRose, fillWaitlistsLater } from '@/lib/events/waitlist-fill'
+import { cancelAudit } from '@/lib/events/event-lifecycle'
 import {
   refundAndNotifyForCancelledEvent,
   cancelSeries,
+  countTicketsToRefund,
   loadSeriesCancelPlan,
+  reinstateCancelledEvent,
 } from '@/lib/events/cancellation'
-import { loadEventDeletePlan } from '@/lib/events/deletion'
+import { countEventTicketsHoldingMoney, loadEventDeletePlan } from '@/lib/events/deletion'
 import {
   UNKNOWN_DELETE_PLAN,
   deleteRefusal,
   deleteReachesOtherDates,
+  ticketDeleteRefusal,
   type EventDeletePlan,
 } from '@/lib/events/delete-plan'
 import { logAdminAction } from '@/lib/admin/audit'
@@ -52,10 +58,13 @@ import { writeEventCheckInEnabled } from '@/lib/events/checkin-enabled'
 import { pointFromGeog } from '@/lib/events/geo'
 // The poster harvest's allow-list. Used here on the EDITED keys only, never on the whole bag — see
 // the comment at its call site (ADR-1309).
+import { queueDateChangeNotice } from '@/lib/events/date-change'
+import { carryTimesForward, readEventTimes } from '@/lib/events/series-times'
+import { keepSeriesEdit } from '@/lib/events/series-edits'
 import { coerceEventDetails } from '@/lib/events/normalize'
 import { SPECIAL_INSTRUCTIONS_MAX } from '@/lib/events/special-instructions'
-import { approveRsvpById } from '@/lib/events/rsvp-depth'
-import { sendRsvpApprovedNotice } from '@/lib/events/guest-rsvp-email'
+import { approveRsvpById, declineRsvpById } from '@/lib/events/rsvp-depth'
+import { sendRsvpApprovedNotice, sendRsvpDeclinedNotice } from '@/lib/events/guest-rsvp-email'
 import {
   copyEventMediaToProfileLoom,
   resolveProfileLoomSpaceId,
@@ -316,8 +325,8 @@ export async function setEventCancelled(id: string, slug: string, cancelled: boo
       await refundAndNotifyForCancelledEvent(id)
     }
   } else {
-    const { error } = await admin.from('events').update(reinstateAudit()).eq('id', id)
-    if (error) throw new Error(error.message)
+    const { error } = await reinstateCancelledEvent(id)
+    if (error) throw new Error(error)
   }
 
   revalidatePath(`/events/${slug}`)
@@ -343,8 +352,8 @@ export interface SeriesCancelSummary {
   skipped: number
   /** Dates whose cancel was refused. Nothing moved for these; they are still live. */
   failed: number
-  /** 🔴 Cancelled, but the refund/notify fan-out failed. Refunds are NOT queued for these and a
-   *  re-run will not pick them up: the event's Manage page still shows what is owed. */
+  /** 🔴 Cancelled, but the refund/notify fan-out failed. A re-run will not pick these up; the refund
+   *  sweep does, and the event's Manage page shows what is owed until it has. */
   needsAttention: number
   /** The series was longer than one run handles; run it again to finish. */
   truncated: boolean
@@ -365,6 +374,20 @@ export async function getSeriesCancelPlan(
     // An unreadable series must not render a button that claims to know how many dates it will
     // cancel. Offering nothing is the safe direction for a bulk money action.
     return none
+  }
+}
+
+/** How many paid tickets a cancel would refund, for the sentence shown before it is confirmed (LIVE-4623). NULL when
+ *  it could not be counted or the viewer may not cancel this event. */
+export async function getCancelRefundCount(id: string, scope: EventDeleteScope = 'thisDate'): Promise<number | null> {
+  const caps = await getEventCapabilities(id)
+  if (!caps.has('event.editSettings')) return null
+  if (scope === 'thisDate') return countTicketsToRefund([id])
+  try {
+    const plan = await loadSeriesCancelPlan(id)
+    return plan.truncated ? null : await countTicketsToRefund(plan.upcoming.filter((o) => !o.isCancelled).map((o) => o.id))
+  } catch {
+    return null
   }
 }
 
@@ -426,7 +449,8 @@ export type EventSettingsSaveResult = {
   occurrencesKept: number
   /** Set when the save was REFUSED for a reason the host can fix (end before start, no title, a repeat rule that
    *  does not fit). Returned, not thrown, because a thrown server-action message is redacted in production and
-   *  the rail would say only "Could not save" (SCAN-1621). Nothing was written. */
+   *  the rail would say only "Could not save" (SCAN-1621). Nothing was written, except when it says that this date
+   *  is saved and the later ones need a look (LIVE-4643). */
   error?: string
 }
 
@@ -447,11 +471,9 @@ export async function updateEventSettings(
     return refuse('End time must be after the start time.')
   }
 
-  // Capacity: empty clears to null (unlimited); otherwise a positive integer (parseInt would let a
-  // negative through, so require > 0).
-  const capacityRaw = ((fd.get('capacity') as string) ?? '').trim()
-  const capacityParsed = capacityRaw ? parseInt(capacityRaw, 10) : NaN
-  const capacity = Number.isFinite(capacityParsed) && capacityParsed > 0 ? capacityParsed : null
+  // Empty clears to null (unlimited).
+  const capacity = parseGroupSize(fd.get('capacity'))
+  if (capacity === 'too-big') return refuse(GROUP_SIZE_ERROR)
 
   const attendanceMode = coerceAttendanceMode(fd.get('attendance_mode'))
 
@@ -484,7 +506,7 @@ export async function updateEventSettings(
   // (see below), and the answer is a column on this row.
   const { data: currentBags } = await admin
     .from('events')
-    .select('details, theme, scope_type, parent_event_id, starts_at, recurrence_type, journey_id')
+    .select('details, theme, scope_type, parent_event_id, starts_at, recurrence_type, journey_id, time_zone')
     .eq('id', id)
     .maybeSingle()
 
@@ -712,6 +734,11 @@ export async function updateEventSettings(
   }
   const nextTheme = themeTouched ? (mergedTheme as Record<string, unknown>) : null
 
+  // The size as it was, read last so the raise below is measured against what this save replaces.
+  const { data: sizeBefore } = await admin.from('events').select('capacity').eq('id', id).maybeSingle()
+  const carryTimes = plan.propagateForward && !!startsAt
+  const timesBefore = carryTimes ? await readEventTimes(admin, id) : null
+
   // Untyped update handle (ADR-246): `rsvp_requires_approval` is a live column that
   // lib/database.types.ts has not been regenerated for, so the typed Update rejects it as `never`.
   // The cast is on the CALL, not on the patch, so every other field in this object stays checked.
@@ -772,6 +799,9 @@ export async function updateEventSettings(
     })
     .eq('id', id)
   if (error) throw new Error(error.message)
+  if (startsAt || timeZone) {
+    await queueDateChangeNotice(id, { starts_at: currentBags?.starts_at ?? null, time_zone: currentBags?.time_zone ?? null })
+  }
 
   // Structured address + online link + attendance mode go through the shared geocode-on-save
   // hook (createEvent uses the same): it persists the address columns + online_url +
@@ -851,6 +881,25 @@ export async function updateEventSettings(
   // delete, best-effort by its own contract, never a throw) is what lets the rail say so. Minting the
   // new rule's dates and pushing content forward still run behind the return, exactly as before.
   let occurrencesKept = 0
+  // The new time goes to the later dates that had the old one, before the rule is read (LIVE-4643).
+  let laterDatesError: string | null = null
+  if (carryTimes) {
+    try {
+      await carryTimesForward(admin, id, timesBefore)
+    } catch (e) {
+      console.error('[updateEventSettings] later dates:', e)
+      laterDatesError = 'This date is saved, but the new time did not reach every later date. Open the later dates to check their times.'
+    }
+  }
+  // And to the dates not made yet, which the nightly run makes from here on (LIVE-4816).
+  if (plan.propagateForward) {
+    try {
+      await keepSeriesEdit(admin, id, timesBefore)
+    } catch (e) {
+      console.error('[updateEventSettings] dates not made yet:', e)
+      laterDatesError ??= 'This date is saved, but dates added to the series later may not follow it. Save again to try once more.'
+    }
+  }
   try {
     await rulePush()
     if (plan.reconcile && !seriesRuleUnchanged) {
@@ -859,14 +908,23 @@ export async function updateEventSettings(
   } catch (e) {
     console.error('[updateEventSettings] occurrence retirement:', e)
   }
+  let seriesWritten = () => {}
+  const written = new Promise<void>((resolve) => { seriesWritten = resolve })
   void (async () => {
     try {
       if (plan.reconcile && !seriesRuleUnchanged) await generateOccurrencesForAnchor(plan.reconcile)
       if (plan.propagateForward) await propagateEditsForward(id)
     } catch (e) {
       console.error('[updateEventSettings] occurrence reconciliation:', e)
+    } finally {
+      seriesWritten()
     }
   })()
+  // A bigger room is a seat opening up: the people waiting move up, on every date this edit reached.
+  if (capacityRose(sizeBefore?.capacity, capacity)) {
+    const anchorId = currentBags?.parent_event_id ?? id
+    fillWaitlistsLater(admin, id, plan.propagateForward ? { anchorId, written } : undefined)
+  }
 
   revalidatePath(`/events/${slug}`)
   // The Manage hub mounts this same settings module on its Settings tab (ADR-828) and renders the
@@ -875,6 +933,7 @@ export async function updateEventSettings(
   revalidatePath('/events')
   revalidatePath('/feed')
 
+  if (laterDatesError) return { occurrencesKept, error: laterDatesError }
   return { occurrencesKept }
 }
 
@@ -1386,7 +1445,7 @@ export async function deleteEvent(
   // cascade below it and so never needs the count: the plan short-circuits on exactly this column.
   const { data: ev } = await admin
     .from('events')
-    .select('title, parent_event_id')
+    .select('title, parent_event_id, space_id, host_space_id')
     .eq('id', eventId)
     .maybeSingle()
 
@@ -1409,8 +1468,23 @@ export async function deleteEvent(
     return { error: deleteRefusal(plan) }
   }
 
+  // PAID TICKETS (LIVE-4809). They cascade away with the event, and a ticket that is gone can never be refunded.
+  const tickets = await countEventTicketsHoldingMoney(eventId)
+  const ticketRefusal = ticketDeleteRefusal(tickets)
+  if (ticketRefusal) {
+    await logAdminAction({
+      actorId: await getMyProfileId().catch(() => null),
+      action: 'event.deleteRefused',
+      targetType: 'event',
+      targetId: eventId,
+      detail: { slug, reason: tickets === null ? 'tickets_unreadable' : 'paid_tickets', tickets },
+    })
+    return { error: ticketRefusal }
+  }
+
   const { error } = await admin.from('events').delete().eq('id', eventId)
   if (error) return { error: safeErrorMessage(error) }
+  await refreshSpaceWebsites(admin, [ev?.space_id, ev?.host_space_id])
 
   const actorId = await getMyProfileId().catch(() => null)
   await logAdminAction({
@@ -1512,6 +1586,24 @@ export async function approveEventRsvp(
   // Same notice as the Manage console's approve path — a host admitting someone from either
   // surface must produce the same outcome for the person waiting.
   await sendRsvpApprovedNotice(eventId, rsvpId).catch(() => {})
+
+  revalidatePath(`/events/${slug}`)
+  revalidatePath(`/events/${slug}/manage`)
+  return { ok: true }
+}
+
+/** Host turns down a seat waiting in the approval queue (LIVE-4626). Same gate as approving it. The
+ *  person is told kindly, and may ask again later. */
+export async function declineEventRsvp(
+  eventId: string,
+  slug: string,
+  rsvpId: string,
+): Promise<{ ok: true } | { error: string }> {
+  const caps = await getEventCapabilities(eventId)
+  if (!caps.has('event.editSettings')) return { error: 'Unauthorized' }
+  const declined = await declineRsvpById(eventId, rsvpId)
+  if (!declined.ok) return { error: declined.error }
+  if (declined.tell) await sendRsvpDeclinedNotice(eventId, rsvpId).catch(() => {})
 
   revalidatePath(`/events/${slug}`)
   revalidatePath(`/events/${slug}/manage`)

@@ -33,6 +33,7 @@
 import { createAdminClient } from '@/lib/supabase/admin'
 import { featureGatesLive } from '@/lib/pricing/settings'
 import { allowanceAt } from '@/lib/pricing/feature-meters'
+import { purchasedAllowance } from '@/lib/pricing/allocations'
 import { inheritedSpacePlan } from '@/lib/collective/member-spaces-store'
 import { asSpacePlan } from '@/lib/pricing/plans'
 import { spaceLimitsWaived } from '@/lib/pricing/space-allowance'
@@ -145,6 +146,11 @@ export async function getSpaceSeatRow(spaceId: string): Promise<{ seatQuantity: 
  *  owner's own admin row produces. So this count is correct as written and the number in
  *  PLACEHOLDER_METER_LIMITS.space_team is the whole truth: nothing here needs an owner carve-out. */
 export async function usedSeats(spaceId: string): Promise<number> {
+  return (await readUsedSeats(spaceId)) ?? 0
+}
+
+// Enforcement and the manager view must distinguish a failed read from an empty team.
+async function readUsedSeats(spaceId: string): Promise<number | null> {
   try {
     const db = createAdminClient() as unknown as {
       from: (t: string) => {
@@ -163,21 +169,26 @@ export async function usedSeats(spaceId: string): Promise<number> {
       .eq('space_id', spaceId)
       .eq('status', 'active')
       .in('role', SEAT_CONSUMING_ROLES as unknown as string[])
-    if (error || typeof count !== 'number') return 0
-    return Math.max(0, count)
+    if (error || count === null || !Number.isSafeInteger(count) || count < 0) return null
+    return count
   } catch {
-    return 0
+    return null
   }
 }
 
 /** A Space's seat picture: licensed total (base + seat_quantity), used (active operator) seats, and
  *  the remaining headroom. The shape the surfaces render ("3 of 5 seats used"). */
 export interface SeatUsage {
+  /** A failed head count is unknown, never spare capacity. */
+  unavailable?: true
   /** The owner-set licensed seat count (spaces.seat_quantity). */
   seatQuantity: number
   /** The seats the PLAN itself includes, before any licensed add-on seats (ADR-917). */
   base: number
-  /** The total licensed operator seats (base allowance + seatQuantity). */
+  /** Seats bought in the plan mix (the `space_team` allocation); absent when none is in force. A
+   *  whole-team figure, not an extra: it is compared with base + seatQuantity, never added to it. */
+  purchased?: number
+  /** The total licensed operator seats: the HIGHER of base + seatQuantity and `purchased`. */
   licensed: number
   /** Active members consuming an operator seat (admin / moderator / editor). */
   used: number
@@ -187,20 +198,28 @@ export interface SeatUsage {
   full: boolean
 }
 
-/** Resolve a Space's full seat usage in two parallel reads (the licensed count + the used count).
- *  FAIL-SAFE: a read error yields the base allowance with 0 used. Server-only. */
+/** Resolve a Space's full seat usage in parallel reads (the licensed count, the used count, and any
+ *  purchased seats). An unreadable purchase reads as none, so it can never lower the plan's own seats.
+ *  If the head count fails, report no headroom and label the measurement unavailable. Server-only. */
 export async function getSeatUsage(spaceId: string): Promise<SeatUsage> {
-  const [row, used] = await Promise.all([getSpaceSeatRow(spaceId), usedSeats(spaceId)])
+  const [row, count, purchased] = await Promise.all([
+    getSpaceSeatRow(spaceId),
+    readUsedSeats(spaceId),
+    purchasedAllowance(spaceId, 'space_team'),
+  ])
+  const used = count ?? 0
   const { seatQuantity, plan } = row
   const base = baseSeatAllowance(plan)
-  const licensed = licensedSeats(seatQuantity, plan)
+  const licensed = Math.max(licensedSeats(seatQuantity, plan), purchased ?? 0)
   return {
     seatQuantity,
     base,
+    ...(purchased === null ? {} : { purchased }),
     licensed,
     used,
-    remaining: seatsRemaining(used, licensed),
-    full: seatLimitReached(used, licensed),
+    remaining: count === null ? 0 : seatsRemaining(used, licensed),
+    full: count === null || seatLimitReached(used, licensed),
+    ...(count === null ? { unavailable: true as const } : {}),
   }
 }
 
@@ -225,6 +244,8 @@ export async function setSpaceSeatQuantity(spaceId: string, seatQuantity: number
 /** The outcome of a seat check: `allowed` true means the operator seat may be taken; false carries a
  *  clean, member-facing reason + the seat usage so the surface can say "X of Y seats used". */
 interface SeatCheck {
+  /** Present only when the live seat cap applies. Recount under the Space lock at acceptance. */
+  enforcedLimit?: number
   allowed: boolean
   /** A clean failure message when not allowed (voice rules, no em dashes). */
   reason?: string
@@ -249,6 +270,9 @@ export async function checkSeatForOperatorInvite(
   // featureGatesLive(), NOT billingLive() (ADR-874): opening checkout must not instantly cap a team
   // that grew during the beta. The wall arrives when the beta grace window ends.
   if (!(await featureGatesLive())) return { allowed: true, usage }
+  if (usage.unavailable) {
+    return { allowed: false, usage, reason: 'Could not verify available seats. Try again.' }
+  }
   if (seatLimitReached(usage.used, usage.licensed)) {
     // LIVE-822: a staff comp Space has no seat cap.
     if (await spaceLimitsWaived(spaceId)) return { allowed: true, usage }
@@ -258,5 +282,5 @@ export async function checkSeatForOperatorInvite(
       reason: `This space is using all ${usage.licensed} of its operator seats. Add a seat on the plan and billing page to invite another teammate.`,
     }
   }
-  return { allowed: true, usage }
+  return { allowed: true, usage, enforcedLimit: usage.licensed }
 }

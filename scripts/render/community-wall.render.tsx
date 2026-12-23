@@ -85,7 +85,7 @@ it('renders the Community wall states', async () => {
   const states: State[] = ['member', 'signed-out', 'closed', 'empty-manager', 'follower', 'team']
   for (const s of states) {
     state.v = s
-    const el = await mod.default({ params: Promise.resolve({ slug: 'bird-rock-yoga' }) })
+    const el = await mod.default({ params: Promise.resolve({ slug: 'bird-rock-yoga' }), searchParams: Promise.resolve({}) })
     writeFileSync(`${out}/community-${s}.html`, page(await html(el)))
   }
 })

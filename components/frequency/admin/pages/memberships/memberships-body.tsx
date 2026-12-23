@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { MembershipTable } from './membership-table'
 import { FqIcon } from '@/components/frequency/icon'
 import { MembershipCancelButton } from '@/components/spaces/membership-cancel-button'
 import { MembershipPromoteButton } from '@/components/spaces/membership-promote-button'
@@ -69,7 +70,7 @@ export async function FqMembershipsBody({
         title="Memberships"
         meta={`${n(active)} ${active === 1 ? 'member' : 'members'} · ${billing ? usd(billing.monthlyCents) : EMPTY} a month`}
         actions={
-          <a className="btn pa" href="#membership-editor">
+          <a className="btn pa" href="#new-plan">
             <FqIcon name="plus" />
             New plan
           </a>
@@ -80,7 +81,7 @@ export async function FqMembershipsBody({
         <div className="panel stack adp-mid">
           <span className="h3">No plans yet</span>
           <span className="t2">Make a plan and people can join your Space from its page. A plan can be free.</span>
-          <a className="btn sm pa self-start" href="#membership-editor">
+          <a className="btn sm pa self-start" href="#new-plan">
             <FqIcon name="plus" />
             Make a plan
           </a>
@@ -123,63 +124,42 @@ export async function FqMembershipsBody({
         <div className="sec-h">
           <span className="h2">Members</span>
           <span className="meta">
-            {n(members.length)} {members.length === 1 ? 'person' : 'people'} · renewal dates live in Stripe for now
+            {n(members.length)} {members.length === 1 ? 'person' : 'people'} · see renewal dates in Stripe
           </span>
         </div>
-        <div className="panel tbl-wrap" tabIndex={0} role="region" aria-label="Members">
-          <table className="tbl">
-            <thead>
-              <tr>
-                <th>Member</th>
-                <th>Plan</th>
-                <th>Joined</th>
-                <th>Renews</th>
-                <th>Status</th>
-                <th>
-                  <span className="sr-only">Actions</span>
-                </th>
+        <MembershipTable key={spaceId} rows={members.map((m) => ({
+          name: m.memberName,
+          plan: m.tierName,
+          status: isPastDueSpaceMembership(m.paymentStatus) ? 'past_due' : m.status,
+          row: (
+              <tr key={m.id}>
+                <td>
+                  <span className="row">
+                    <Av name={m.memberName} />
+                    <span className="t1">{m.memberName}</span>
+                  </span>
+                </td>
+                <td>{m.tierName}</td>
+                <td>{joinedFmt.format(new Date(m.startedAt))}</td>
+                <td>{EMPTY}</td>
+                <td>
+                  {isPastDueSpaceMembership(m.paymentStatus) ? (
+                    <span className="st bad">{spacePastDueOwnerLabel()}</span>
+                  ) : m.status === 'waitlist' ? (
+                    <span className="st n">Waitlist</span>
+                  ) : (
+                    <span className="st ok">Active</span>
+                  )}
+                </td>
+                <td>
+                  <span className="row wrap">
+                    {m.status === 'waitlist' && <MembershipPromoteButton membershipId={m.id} />}
+                    <MembershipCancelButton membershipId={m.id} label={m.status === 'waitlist' ? 'Remove from waitlist' : undefined} />
+                  </span>
+                </td>
               </tr>
-            </thead>
-            <tbody>
-              {members.length === 0 ? (
-                <tr>
-                  <td className="t1" colSpan={6}>
-                    No members yet. When someone joins one of your plans, they show here.
-                  </td>
-                </tr>
-              ) : (
-                members.map((m) => (
-                  <tr key={m.id}>
-                    <td>
-                      <span className="row">
-                        <Av />
-                        <span className="t1">{m.memberName}</span>
-                      </span>
-                    </td>
-                    <td>{m.tierName}</td>
-                    <td>{joinedFmt.format(new Date(m.startedAt))}</td>
-                    <td>{EMPTY}</td>
-                    <td>
-                      {isPastDueSpaceMembership(m.paymentStatus) ? (
-                        <span className="st bad">{spacePastDueOwnerLabel()}</span>
-                      ) : m.status === 'waitlist' ? (
-                        <span className="st n">Waitlist</span>
-                      ) : (
-                        <span className="st ok">Active</span>
-                      )}
-                    </td>
-                    <td>
-                      <span className="row wrap">
-                        {m.status === 'waitlist' && <MembershipPromoteButton membershipId={m.id} />}
-                        <MembershipCancelButton membershipId={m.id} />
-                      </span>
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
+          ),
+        }))} />
       </div>
 
       <div id="membership-editor" className="adp-legacy">

@@ -8,15 +8,17 @@ import { SegmentedControl } from '@/components/ui/segmented-control'
 import { clockLabel, dayLabel } from '@/lib/calendar/planner/days'
 import type { QuickKind } from '@/lib/calendar/planner/pencil-it-in'
 
-// QUICK ADD (README 1.4): a small card where you clicked, with a title, the three things you can add,
+// QUICK ADD (README 1.4): a small card where you clicked, with a title, the four things you can add,
 // and a door to the full Pencil it in sheet. Enter adds, Esc closes. It sits inside the calendar's own
 // box and is placed from the click, kept on screen; on a narrow console it is a sheet at the bottom.
 
-// Three things to add (SCAN-1454). Busy is time that is taken: a block the team reads, or the whole
+// Four things to add (SCAN-1454, LIVE-4614). A team meeting carries an agenda and notes for the team.
+// Busy is time that is taken: a block the team reads, or the whole
 // day closed. The saved kinds stay private and unavailable; the person only reads Busy.
-type AddKind = 'pencil' | 'busy' | 'todo'
+type AddKind = 'pencil' | 'meeting' | 'busy' | 'todo'
 const KINDS: { value: AddKind; label: string }[] = [
   { value: 'pencil', label: 'Pencil' },
+  { value: 'meeting', label: 'Team meeting' },
   { value: 'busy', label: 'Busy' },
   { value: 'todo', label: 'To-do' },
 ]
@@ -25,7 +27,7 @@ const CARD_H = 340
 
 export function SuiteQuick({
   day: firstDay,
-  startMin,
+  startMin: clickedMin,
   x,
   y,
   box,
@@ -54,6 +56,9 @@ export function SuiteQuick({
   const [wholeDay, setWholeDay] = useState(false)
   // "Only me" (LIVE-2560): a Busy block nobody else reads. The team sees a Busy block.
   const [onlyMe, setOnlyMe] = useState(false)
+  // A meeting is made for a time, and a click on a month day carries none, so the card asks for it.
+  const [meetingAt, setMeetingAt] = useState(clickedMin === null ? '' : `${String(Math.floor(clickedMin / 60)).padStart(2, '0')}:${String(clickedMin % 60).padStart(2, '0')}`)
+  const startMin = kind !== 'meeting' ? clickedMin : meetingAt ? Number(meetingAt.slice(0, 2)) * 60 + Number(meetingAt.slice(3, 5)) : null
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const input = useRef<HTMLInputElement>(null)
@@ -106,6 +111,12 @@ export function SuiteQuick({
         ) : null}
         <p className="cal-serif">{when}</p>
         <Input type="date" value={day} aria-label="Day" onChange={(e) => e.target.value && setDay(e.target.value)} />
+        {kind === 'meeting' ? (
+          <>
+            <Input type="time" value={meetingAt} aria-label="Start time" onChange={(e) => setMeetingAt(e.target.value)} />
+            <p className="text-meta text-muted">Only your team sees it. Open it to add an agenda and notes.</p>
+          </>
+        ) : null}
         {error ? (
           <p className="cal-form-err" role="alert">
             {error}

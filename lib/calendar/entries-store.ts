@@ -6,6 +6,7 @@ import { log } from '@/lib/log'
 import type { CalendarEvent } from './item'
 import {
   ENTRY_COLS,
+  STALE_ENTRY,
   MAX_CANDIDATE_DATES,
   entryItemsInWindow,
   personalBusyToItem,
@@ -18,7 +19,7 @@ import {
 // PRIVATE CALENDAR ENTRIES, the IO half (ADR-1385). Every staff read and write goes through the
 // CALLER'S OWN session, so the table's RLS quad (private.can_write_space_content) is the lock and no
 // admin client is involved. The one public read is the space_public_unavailable() projection, which
-// returns times and nothing else. Every reader fails safe to [].
+// returns times and nothing else. Display readers fail safe to []. Move checks request complete reads instead.
 //
 // 🔴 DELETE IS A TOMBSTONE, AND THAT MAKES `removed_at is null` A READER'S JOB (LIVE-536).
 // On 2026-09-28 an operator deleted one occurrence of a repeating Pencil ("Craft Night") and lost the
@@ -54,8 +55,8 @@ type Untyped = {
     (fn: 'keep_pencil_date', args: { p_space_id: string; p_entry_id: string }): Promise<{ data: number | null; error: unknown }>
     (
       fn: 'split_calendar_series',
-      args: { p_space_id: string; p_entry_id: string; p_day: string; p_override: Record<string, unknown> },
-    ): Promise<{ data: string | null; error: unknown }>
+      args: { p_space_id: string; p_entry_id: string; p_day: string; p_override: Record<string, unknown>; p_expected_revision: string },
+    ): Promise<{ data: string | null; error: { code?: string } | null }>
   }
 }
 type EntryQuery = PromiseLike<{ data: EntryRow[] | null; error: { message: string } | null }> & {
@@ -101,7 +102,7 @@ const entryFormatters: EntryFormatters = {
  *  before the window's end is fetched too, and lib/calendar/pencil-series.ts decides which of its
  *  landings fall inside the window. The rows come back as MASTERS, unexpanded, so a caller that
  *  wants occurrences expands them and a caller that wants the row (the drawer, a clash check) has it. */
-export async function listSpaceCalendarEntries(spaceId: string, fromDay: string, toDay: string): Promise<EntryRow[]> {
+export async function listSpaceCalendarEntries(spaceId: string, fromDay: string, toDay: string, requireComplete = false): Promise<EntryRow[]> {
   try {
     const client = await db()
     const [overlap, repeating] = await Promise.all([
@@ -126,6 +127,9 @@ export async function listSpaceCalendarEntries(spaceId: string, fromDay: string,
         .order('starts_at', { ascending: true })
         .limit(1000),
     ])
+    if (requireComplete && [overlap, repeating].some(result => result.error || !result.data || result.data.length >= 1000)) {
+      throw Error('Calendar availability is incomplete.')
+    }
     if (overlap.error || !overlap.data) return []
     // A read failure on the series half must not read as "no series": the overlap rows are still
     // right, but a repeating Pencil silently missing from March is exactly the invisible regression
@@ -142,7 +146,8 @@ export async function listSpaceCalendarEntries(spaceId: string, fromDay: string,
       merged.push(r)
     }
     return merged.sort((a, b) => (a.starts_at < b.starts_at ? -1 : a.starts_at > b.starts_at ? 1 : 0))
-  } catch {
+  } catch (error) {
+    if (requireComplete) throw error
     return []
   }
 }
@@ -153,9 +158,12 @@ export async function listStaffCalendarItems(
   spaceId: string,
   fromDay: string,
   toDay: string,
-  opts: { editable: boolean },
+  opts: { editable: boolean; requireComplete?: boolean },
 ): Promise<CalendarEvent[]> {
-  const [rows, busy] = await Promise.all([listSpaceCalendarEntries(spaceId, fromDay, toDay), listPersonalBusyRows(spaceId, fromDay, toDay)])
+  const [rows, busy] = await Promise.all([
+    listSpaceCalendarEntries(spaceId, fromDay, toDay, opts.requireComplete),
+    listPersonalBusyRows(spaceId, fromDay, toDay, opts.requireComplete),
+  ])
   const now = dayInZone(new Date())
   return [
     ...rows.flatMap((r) => entryItemsInWindow(r, entryFormatters, { ...opts, now }, { fromDay, toDay })),
@@ -171,15 +179,18 @@ export async function listPersonalBusyRows(
   spaceId: string,
   fromDay: string,
   toDay: string,
+  requireComplete = false,
 ): Promise<Pick<EntryRow, 'starts_at' | 'ends_at' | 'all_day' | 'time_zone'>[]> {
   try {
     const { data, error } = await (await db()).rpc('space_personal_busy', { p_space_id: spaceId, p_from_day: fromDay, p_to_day: toDay })
+    if (requireComplete && (error || !data || data.length >= 1000)) throw Error('Personal availability is incomplete.')
     if (error || !data) {
       log.warn('calendar.entries.personal_busy_read_failed', { space_id: spaceId })
       return []
     }
     return data
-  } catch {
+  } catch (error) {
+    if (requireComplete) throw error
     return []
   }
 }
@@ -267,20 +278,24 @@ export async function updateCalendarEntryRow(
   spaceId: string,
   entryId: string,
   row: EntryWrite,
+  revision: string,
   /** Set when dates added while editing start a candidate group around this entry. */
   optionGroup?: string,
-): Promise<{ data: true } | { error: string }> {
+): Promise<{ data: true; revision: string } | { error: string }> {
   const { data, error } = await (await db())
     .from('space_calendar_entries')
     .update(optionGroup ? { ...row, option_group: optionGroup } : row)
     .eq('space_id', spaceId)
     .eq('id', entryId)
+    .eq('updated_at', revision)
+    .is('published_event_id', null)
     // A removed date is not editable: an open drawer whose row was deleted elsewhere must fail with
     // "could not be saved" rather than quietly write fields onto a tombstone (LIVE-536).
     .is('removed_at', null)
     .select(ENTRY_COLS)
-  if (error || !data?.length) return { error: 'The entry could not be saved.' }
-  return { data: true }
+  if (error) return { error: 'The entry could not be saved.' }
+  if (!data?.[0]?.updated_at) return { error: STALE_ENTRY }
+  return { data: true, revision: data[0].updated_at }
 }
 
 /** THE PENCIL BECOMES ITS PRODUCTION (PROG-CAL3, ADR-1386). Called once, by the publish seam in
@@ -322,15 +337,19 @@ export async function setEntryExceptionDates(
   spaceId: string,
   entryId: string,
   dates: string[],
+  revision: string,
 ): Promise<{ data: true } | { error: string }> {
   const { data, error } = await (await db())
     .from('space_calendar_entries')
     .update({ exception_dates: dates })
     .eq('space_id', spaceId)
     .eq('id', entryId)
+    .eq('updated_at', revision)
+    .is('published_event_id', null)
     .is('removed_at', null)
     .select('id')
-  if (error || !data?.length) return { error: 'That date could not be skipped.' }
+  if (error) return { error: 'That date could not be skipped.' }
+  if (!data?.length) return { error: STALE_ENTRY }
   return { data: true }
 }
 
@@ -345,7 +364,9 @@ export async function splitCalendarSeriesRow(
   entryId: string,
   dayKey: string,
   override: EntryWrite,
+  revision: string,
 ): Promise<{ data: string } | { error: string }> {
+  if (!revision) return { error: STALE_ENTRY }
   const { recurrence_rule: _rule, exception_dates: _skips, ...oneOff } = override
   try {
     const { data, error } = await (await db()).rpc('split_calendar_series', {
@@ -353,7 +374,9 @@ export async function splitCalendarSeriesRow(
       p_entry_id: entryId,
       p_day: dayKey,
       p_override: oneOff,
+      p_expected_revision: revision,
     })
+    if (error?.code === 'FQ409') return { error: STALE_ENTRY }
     if (error || !data) return { error: 'That date could not be changed on its own.' }
     return { data }
   } catch {

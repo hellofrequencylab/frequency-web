@@ -7,6 +7,8 @@ import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import { CompleteFinalizer } from './finalizer'
 
+export const metadata = { title: 'Finish joining' }
+
 export const dynamic = 'force-dynamic'
 
 export default async function CompletePage() {

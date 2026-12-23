@@ -188,7 +188,7 @@ export const SPACE_MODULES: readonly SpaceModule[] = [
   // Conversations (ADR-812): the ticketed workspace over the comms_* spine, scoped to THIS space. Support,
   // outreach, and replies as one assignable, status-tracked thread with a per-thread reply address, so a
   // reply comes straight back to it. Same `crm` gate; sits beside Inbox under Resonance.
-  { id: 'space.conversations', label: 'Conversations', desc: 'One ticketed inbox for your space: assign a thread, reply as your space, and their reply comes back to the same place.', Icon: MessagesSquare, family: 'audience', hub: 'resonance', slot: 'people', gate: { kind: 'feature', fn: 'crm' }, featureKey: 'crm', render: 'link', deepLink: (s) => `${base(s)}/crm/conversations`, order: 35.6, tier: 'primary', priority: 15.6, access: 'included', parent: 'space.people' },
+  { id: 'space.conversations', label: 'Conversations', desc: 'One ticketed inbox for your space: assign a thread, reply as your space, and their reply comes back to the same place.', Icon: MessagesSquare, family: 'audience', hub: 'resonance', slot: 'people', gate: { kind: 'feature', fn: 'inbox' }, featureKey: 'inbox', render: 'link', deepLink: (s) => `${base(s)}/crm/conversations`, order: 35.6, tier: 'primary', priority: 15.6, access: 'included', parent: 'space.people' },
   // Message center (ADR-858) is RETIRED (LIVE-293, owner directive 2026-09-10: "Remove the Message
   // center all together. That is an old idea."). Its DM and Dispatch broadcast lanes were dropped on
   // purpose; its AUDIENCE PICKER moved to Email (space.comms, /settings/email), because targeting all

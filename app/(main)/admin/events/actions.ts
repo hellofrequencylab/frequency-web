@@ -10,10 +10,10 @@ import { authorizeAction } from '@/lib/admin/guard'
 import { ok, fail, type ActionResult } from '@/lib/action-result'
 import { slugify } from '@/lib/utils'
 import { spaceIdForCircle } from '@/lib/circles/store'
-import { cancelSeries, refundAndNotifyForCancelledEvent } from '@/lib/events/cancellation'
+import { cancelSeries, refundAndNotifyForCancelledEvent, reinstateCancelledEvent } from '@/lib/events/cancellation'
 import { saveEventLocation, type EventAddress, type AttendanceMode } from '@/lib/events/geocode'
 import { nominatimGeocoder } from '@/lib/events/geocode-provider'
-import { cancelAudit, reinstateAudit } from '@/lib/events/event-lifecycle'
+import { cancelAudit } from '@/lib/events/event-lifecycle'
 import {
   createEventTicketTier,
   updateEventTicketTier,
@@ -305,9 +305,8 @@ export async function cancelEventSeriesAsEditor(id: string): Promise<AdminSeries
 
 export async function reinstateEvent(id: string) {
   await requireEventEditor(id)
-  const admin = createAdminClient()
-  const { error } = await admin.from('events').update(reinstateAudit()).eq('id', id)
-  if (error) throw new Error(error.message)
+  const { error } = await reinstateCancelledEvent(id)
+  if (error) throw new Error(error)
   revalidatePath('/admin/events')
   revalidatePath('/events')
   revalidatePath('/feed')

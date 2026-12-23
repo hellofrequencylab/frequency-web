@@ -130,7 +130,7 @@ export function wheelAspects(lon: Record<SkyBody, number>): { a: SkyBody; b: Sky
       const b = WHEEL_BODIES[j].key
       const d = sep(lon[a], lon[b])
       for (const asp of ASPECTS) {
-        if (asp.angle && Math.abs(d - asp.angle) <= asp.orb) {
+        if (Math.abs(d - asp.angle) <= asp.orb) {
           out.push({ a, b, kind: asp.kind, orb: Math.round(Math.abs(d - asp.angle) * 10) / 10 })
           break
         }

@@ -1,0 +1,24 @@
+{
+  "id": "LIVE-4691",
+  "title": "Mindmap Studio asks questions and draws the map in four styles",
+  "lane": "live",
+  "priority": "P2",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "components/mindmap-studio/guide.tsx",
+    "ref": "Owner request, 2026-12-22 (ADR-2035)."
+  },
+  "detail": "The Studio opened on an empty notes box and drew plain branches. It now asks what is being mapped, who is on each side, the main parts and what happens in each, with a live map beside the questions. The result is an ordinary saved map drawn as Exchange, Cycle, Orbit or Tree. Notes and map files still work.",
+  "verify": {
+    "kind": "grep-present",
+    "pattern": "export function Guide(",
+    "paths": [
+      "components/mindmap-studio/guide.tsx"
+    ],
+    "evidence": "Absent before. components/mindmap-studio/studio.test.tsx answers every question, saves, changes an answer and opens the details.",
+    "checked": "2026-12-22"
+  },
+  "closed": "2026-12-22",
+  "wave": "W7"
+}

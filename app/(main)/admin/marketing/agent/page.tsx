@@ -7,6 +7,8 @@ import { AdminTemplate, AdminSection } from '@/components/templates'
 import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/empty-state'
 
+export const metadata = { title: 'Agent Console · Admin' }
+
 export const dynamic = 'force-dynamic'
 
 export default async function AgentPage() {
@@ -41,7 +43,7 @@ export default async function AgentPage() {
         {proposed.length === 0 ? (
           <EmptyState
             variant="cleared"
-            title="No proposals."
+            title="No proposals"
             description="Generate winbacks or content drafts above to fill the queue."
           />
         ) : (
@@ -91,12 +93,12 @@ export default async function AgentPage() {
 
       <AdminSection title="Recently executed">
         {executed.length === 0 ? (
-          <EmptyState variant="first-use" title="Nothing executed yet." description="Approved actions show up here once they run through the spine." />
+          <EmptyState variant="first-use" title="Nothing executed yet" description="Approved actions show up here once they run through the spine." />
         ) : (
-          <div className="rounded-card border border-border bg-surface lift-1 divide-y divide-border/60 max-w-2xl">
+          <div className="rounded-card border border-border bg-surface lift-1 divide-y divide-border/60">
             {executed.slice(0, 20).map((a) => (
               <div key={a.id} className="px-4 py-2.5 text-body-sm text-muted">
-                {String(a.payload.subject ?? a.kind)} → {String(a.payload.email ?? '')}
+                {[a.payload.subject ?? a.kind.replaceAll('_', ' '), a.payload.email].filter(Boolean).map(String).join(' to ')}
               </div>
             ))}
           </div>

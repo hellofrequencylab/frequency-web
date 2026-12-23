@@ -110,6 +110,8 @@ export function LoomPicker({
   const [siteIcons, setSiteIcons] = useState<SiteIcon[]>([])
   const [tags, setTags] = useState<string[]>([])
   const [loading, startLoad] = useTransition()
+  // The last look in the library failed. Said in place of the grid, so it never reads as an empty library (LIVE-4818).
+  const [notLoaded, setNotLoaded] = useState(false)
   const [uploading, setUploading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [dragging, setDragging] = useState(false)
@@ -173,10 +175,11 @@ export function LoomPicker({
             shared: 'with',
           }),
           opts.view === 'icons' ? fetchSiteIcons(opts.q, 60) : Promise.resolve([] as SiteIcon[]),
-        ])
-        setAssets(res.assets)
-        setTags(res.tags)
-        setSiteIcons(site)
+        ]).catch(() => [null, []] as const)
+        setNotLoaded(!res)
+        setAssets(res?.assets ?? [])
+        setTags(res?.tags ?? [])
+        setSiteIcons([...site])
       })
     },
     [imagesAction],
@@ -462,7 +465,14 @@ export function LoomPicker({
 
             {/* Body */}
             <div className="min-h-0 flex-1 overflow-y-auto p-3">
-              {activeView === 'tags' ? (
+              {notLoaded && !loading && tiles.length === 0 ? (
+                <div role="alert" className="flex flex-col items-center gap-3 py-10 text-center">
+                  <p className="text-body-sm text-muted">This library did not load. Your images are still there.</p>
+                  <Button variant="secondary" size="sm" onClick={() => refresh({ scope, view: activeView, tag, q: query })}>
+                    Try again
+                  </Button>
+                </div>
+              ) : activeView === 'tags' ? (
                 <div>
                   {tags.length === 0 ? (
                     <p className="py-8 text-center text-body-sm text-subtle">No tags yet in this library.</p>

@@ -19,6 +19,7 @@ let circleExists = true
 let inviteInsertError: { message: string } | null = null
 const inviteInserts: Record<string, unknown>[] = []
 const deactivated: string[] = []
+let liveLinks: { token: string; max_uses: number; used_count: number; expires_at: string | null }[] = []
 
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }))
 vi.mock('next/navigation', () => ({ redirect: vi.fn() }))
@@ -47,6 +48,8 @@ vi.mock('@/lib/supabase/admin', () => ({
     from: (table: string) => ({
       select: () => ({
         eq: () => ({
+          // The live-link read: .eq().eq().order().limit()
+          eq: () => ({ order: () => ({ limit: async () => ({ data: liveLinks, error: null }) }) }),
           maybeSingle: async () => {
             if (table === 'circles') {
               return { data: circleExists ? { id: 'circle-1' } : null, error: null }
@@ -81,6 +84,7 @@ beforeEach(() => {
   inviteInsertError = null
   inviteInserts.length = 0
   deactivated.length = 0
+  liveLinks = []
 })
 
 describe('createHostInviteLink — gated on circle.editSettings, exactly like inviteByEmail', () => {
@@ -96,8 +100,27 @@ describe('createHostInviteLink — gated on circle.editSettings, exactly like in
       circle_id: 'circle-1',
       created_by: 'admin-0000-4000-a000-0000000admin',
     })
-    // The previous active link for this circle is retired first.
+    // Links already sent keep working.
+    expect(deactivated).toEqual([])
+  })
+
+  it('hands back the link already in use, and skips one that ran out', async () => {
+    liveLinks = [
+      { token: 'spent', max_uses: 2, used_count: 2, expires_at: null },
+      { token: 'old', max_uses: 0, used_count: 0, expires_at: '2020-01-01T00:00:00Z' },
+      { token: 'good', max_uses: 0, used_count: 9, expires_at: null },
+    ]
+    const res = await createHostInviteLink('circle-1')
+    expect(isError(res) ? null : res.data.token).toBe('good')
+    expect(inviteInserts).toHaveLength(0)
+  })
+
+  it('retires every earlier link only when asked to replace it', async () => {
+    liveLinks = [{ token: 'leaked', max_uses: 0, used_count: 0, expires_at: null }]
+    const res = await createHostInviteLink('circle-1', true)
+    expect(isError(res) ? null : res.data.token).not.toBe('leaked')
     expect(deactivated).toEqual(['circle-1'])
+    expect(inviteInserts).toHaveLength(1)
   })
 
   it('the host still gets a link', async () => {

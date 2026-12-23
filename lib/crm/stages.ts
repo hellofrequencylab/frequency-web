@@ -33,8 +33,8 @@ import { getVisibleSpaceBySlug } from '@/lib/spaces/store'
 import { resolveSpaceManageAccess, getSpaceCapabilities } from '@/lib/spaces/entitlements'
 import { spaceFunctionAccess } from '@/lib/spaces/functions'
 import { getStages, type CrmStage, type StageKind } from '@/lib/crm/pipeline'
-import { type ActionResult, ok, fail } from '@/lib/action-result'
-import { markDealWon } from '@/lib/crm/deal-won'
+import { type ActionResult, ok, fail, isError } from '@/lib/action-result'
+import { moveDealFromStage } from '@/lib/crm/deal-move'
 
 /** A generous cap so a hostile write can never store an unbounded stage name; trims on write. */
 const MAX_STAGE_NAME = 60
@@ -147,8 +147,8 @@ export async function resolveStageManagerAccess(
   const { canManage } = await resolveSpaceManageAccess(space, viewerProfileId, caller?.webRole)
   if (!canManage) return null
 
-  const caps = await getSpaceCapabilities(space, viewerProfileId)
-  if (!spaceFunctionAccess(space, 'crm', caps.role)) return null
+  const caps = await getSpaceCapabilities(space, viewerProfileId, { freshMembership: true })
+  if (space.status !== 'active' || !caps.canEditProfile || !spaceFunctionAccess(space, 'crm', caps.role)) return null
 
   return { spaceId: space.id, slug: space.slug }
 }
@@ -436,10 +436,16 @@ const MAX_DEAL_TITLE = 120
 /**
  * Move one of THIS Space's deals to one of THIS Space's stages. Gated on canManage + the crm function.
  * The stage is read with the Space filter, and the deal is updated with id AND space_id, so an id from
- * another Space moves nothing. A move into a Won stage goes through markDealWon (SCAN-1387), the one
- * place a deal is won.
+ * another Space moves nothing. The write itself is moveDealFromStage (lib/crm/deal-move.ts), shared with
+ * the Console's board.
  */
-export async function moveSpaceDeal(slug: string, dealId: string, stageId: string): Promise<ActionResult> {
+export async function moveSpaceDeal(
+  slug: string,
+  dealId: string,
+  stageId: string,
+  /** The stage the person was looking at. When given, a deal a teammate has since moved stays put. */
+  fromStageId?: string | null,
+): Promise<ActionResult> {
   const auth = await resolveStageManagerAccess(slug)
   if (!auth) return fail('You do not have permission to edit this pipeline.')
   if (!dealId || !stageId) return fail('Pick a deal and a stage.')
@@ -452,29 +458,11 @@ export async function moveSpaceDeal(slug: string, dealId: string, stageId: strin
       .eq('space_id', auth.spaceId)
       .maybeSingle()
     if (!stage) return fail('That stage is not part of this pipeline.')
-    const { data: deal } = await db()
-      .from('crm_deals')
-      .select('id')
-      .eq('id', dealId)
-      .eq('space_id', auth.spaceId)
-      .maybeSingle()
-    if (!deal) return fail('That deal is not part of this pipeline.')
-
     const kind: StageKind = isStageKind(stage.kind) ? stage.kind : 'open'
     const caller = await getCallerProfile()
-    if (kind === 'won' && (await markDealWon(dealId, { stageId, by: caller?.id ?? null }))) {
-      revalidateSpace(slug)
-      return ok()
-    }
-    const now = new Date().toISOString()
-    const { error } = await db()
-      .from('crm_deals')
-      .update({ stage_id: stageId, status: kind, closed_at: kind === 'open' ? null : now, updated_at: now })
-      .eq('id', dealId)
-      .eq('space_id', auth.spaceId)
-    if (error) return fail('Could not move the deal. Try again.')
-    revalidateSpace(slug)
-    return ok()
+    const moved = await moveDealFromStage(db(), { dealId, stageId, kind, by: caller?.id ?? null, spaceId: auth.spaceId, fromStageId })
+    if (!isError(moved)) revalidateSpace(slug)
+    return moved
   } catch {
     return fail('Could not move the deal. Try again.')
   }

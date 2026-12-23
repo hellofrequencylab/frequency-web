@@ -1,0 +1,24 @@
+{
+  "id": "LIVE-4803",
+  "title": "Undo a no-show, and mark a website guest as one",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/spaces/booking.ts",
+    "ref": "Features audit B1, 2026-12-22, asked for by Daniel in the project thread."
+  },
+  "detail": "A no-show mark could not be taken back, and a guest who booked on a Space website could not be marked. The mark moves no money, so neither does the undo, and the buttons say so.",
+  "verify": {
+    "kind": "grep-present",
+    "pattern": "export async function undoBookingNoShow",
+    "paths": [
+      "lib/spaces/booking.ts"
+    ],
+    "evidence": "Absent before. lib/spaces/booking-no-show.test.ts covers the undo, the guest mark, the gates and that no order or payment is touched.",
+    "checked": "2026-12-22"
+  },
+  "closed": "2026-12-22",
+  "wave": "W7"
+}

@@ -1,0 +1,24 @@
+{
+  "id": "LIVE-4692",
+  "title": "The system map renderer draws a Space's own map without Frequency's content",
+  "lane": "live",
+  "priority": "P2",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "components/frequency/site/pages/system-map/own-document.ts",
+    "ref": "Owner request, 2026-12-22 (ADR-2035)."
+  },
+  "detail": "The renderer behind /build/system-map only drew Frequency's gated map. It now has a mode for one to five areas from any map. The passages about Frequency are cut before the file is sent, and the page runs in a sandbox with its own content policy.",
+  "verify": {
+    "kind": "grep-present",
+    "pattern": "export function forOwnMaps(",
+    "paths": [
+      "components/frequency/site/pages/system-map/own-document.ts"
+    ],
+    "evidence": "Absent before. own-document.test.ts checks that no gated description is in the page, that all four styles draw, and that typed text stays text.",
+    "checked": "2026-12-22"
+  },
+  "closed": "2026-12-22",
+  "wave": "W7"
+}

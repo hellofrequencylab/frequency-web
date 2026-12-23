@@ -191,7 +191,7 @@ export function parseTicketTierInput(
   }
 
   const qtyRaw = (fd.get('quantity') as string)?.trim()
-  const quantity = qtyRaw ? Math.max(0, Math.floor(Number(qtyRaw))) : null
+  const quantity = qtyRaw ? Math.min(1_000_000, Math.max(0, Math.floor(Number(qtyRaw)))) : null
 
   // ADR-823: a named membership tier implies the space-members gate (a tier IS a subset of the
   // members), so space_tier_id forces space_members_only true — the checkout reads both.

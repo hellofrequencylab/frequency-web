@@ -7,7 +7,7 @@
 import { type ActionResult, ok, fail } from '@/lib/action-result'
 import { getSpaceById } from '@/lib/spaces/store'
 import { normalizeHuntInput, type LoyaltyHunt } from './hunts'
-import { writeHunt, writeHuntInvite, writeHuntReply, writeHuntStatus } from './hunt-store'
+import { writeHunt, writeHuntDelete, writeHuntEdit, writeHuntInvite, writeHuntReply, writeHuntStatus, writeHuntStopRemoval } from './hunt-store'
 import { loyaltyEligibility } from './store'
 
 export async function createHunt(spaceId: string, raw: unknown): Promise<ActionResult<LoyaltyHunt>> {
@@ -21,6 +21,28 @@ export async function createHunt(spaceId: string, raw: unknown): Promise<ActionR
   return fail('Could not create the hunt.')
 }
 
+const id = (raw: unknown): string => (typeof raw === 'string' ? raw : '')
+
+/** A write's answer as the panel shows it: done, the one sentence that blocks it, or the plain fallback. */
+function answer(result: { ok: true } | { error: string } | null, fallback: string): ActionResult<void> {
+  if (!result) return fail(fallback)
+  return 'error' in result ? fail(result.error) : ok()
+}
+
+export async function editHunt(spaceId: string, huntId: string, raw: unknown): Promise<ActionResult<void>> {
+  const parsed = normalizeHuntInput(raw)
+  if ('error' in parsed) return fail(parsed.error)
+  return answer(await writeHuntEdit(spaceId, id(huntId), parsed.input), 'Could not save the hunt.')
+}
+
+export async function deleteHunt(spaceId: string, huntId: string): Promise<ActionResult<void>> {
+  return answer(await writeHuntDelete(spaceId, id(huntId)), 'Could not delete the hunt.')
+}
+
+export async function removeHuntStop(spaceId: string, huntId: string, stopSpaceId: string): Promise<ActionResult<void>> {
+  return answer(await writeHuntStopRemoval(spaceId, id(huntId), id(stopSpaceId)), 'Could not take that Space off.')
+}
+
 export async function inviteHuntStop(spaceId: string, huntId: string, stopSlug: string): Promise<ActionResult<'done' | 'already'>> {
   const result = await writeHuntInvite(spaceId, typeof huntId === 'string' ? huntId : '', typeof stopSlug === 'string' ? stopSlug : '')
   if (result === null) return fail('Could not invite that Space.')
@@ -31,8 +53,7 @@ export async function inviteHuntStop(spaceId: string, huntId: string, stopSlug: 
 }
 
 export async function answerHuntInvite(spaceId: string, huntId: string, accept: boolean): Promise<ActionResult<void>> {
-  const result = await writeHuntReply(spaceId, typeof huntId === 'string' ? huntId : '', accept === true)
-  return result ? ok() : fail('Could not answer that invite.')
+  return answer(await writeHuntReply(spaceId, id(huntId), accept === true), 'Could not answer that invite.')
 }
 
 export async function setHuntStatus(spaceId: string, huntId: string, next: 'live' | 'ended'): Promise<ActionResult<void>> {

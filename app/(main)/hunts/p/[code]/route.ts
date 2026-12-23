@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto'
 import { getCallerProfile } from '@/lib/auth'
 import { deferHuntEvent, reasonClass } from '@/lib/hunts/analytics'
 import { claimAsPlayer, loadScanPlacement } from '@/lib/hunts/claim-store'
+import { closedAnswer } from '@/lib/hunts/closures'
 import { huntSwitchOn } from '@/lib/hunts/flags'
 import { isCrawler, resolvePlacement } from '@/lib/hunts/placement'
 import { claimAsTeamMember, myTeam } from '@/lib/hunts/team-store'
@@ -128,6 +129,8 @@ export async function POST(request: Request, { params }: Context) {
     : !outcome.ok && outcome.reason === 'roster_not_locked' ? 'team_not_locked'
       // FH-042S: a Mystery stop asks its question on the Trail page, where the answer form is.
       : !outcome.ok && (outcome.reason === 'answer_required' || outcome.reason === 'answer_wrong') ? 'answer'
-        : !outcome.ok && outcome.reason === 'answer_locked' ? 'answer_locked' : 'unavailable')
+        : !outcome.ok && outcome.reason === 'answer_locked' ? 'answer_locked'
+          // A venue that left the route, or a Trail or stop outside its dates, is its own answer too.
+          : closedAnswer(result) ?? 'unavailable')
   return redirect(landing, 303)
 }

@@ -8,7 +8,8 @@ import { readFileSync } from 'node:fs'
 const src = readFileSync('app/(main)/layout.tsx', 'utf8')
 const bad = []
 const tail = src.slice(src.indexOf('const twin = await resolvePublicTwin(currentPath)'))
-if (!/redirect\(currentPath \? `\/sign-in\?next=\$\{encodeURIComponent\(currentPath\)\}`/.test(tail.slice(0, 900)))
+// The asked page carries its query (LIVE-4811), so `?tab=bookings` opens on the right tab after sign-in.
+if (!/const asked = currentPath \? currentPath \+ [^\n]*'x-search'[^\n]*\n\s*redirect\(asked \? `\/sign-in\?next=\$\{encodeURIComponent\(asked\)\}`/.test(tail.slice(0, 1200)))
   bad.push('the signed-out fallback does not send the visitor to /sign-in?next=<page>')
 if (/if \(twin\) redirect\(twin\)\s*\n\s*redirect\('\/'\)/.test(src)) bad.push('the signed-out fallback still bounces to the home page')
 if (!/tab === 'manage'/.test(src)) bad.push('/spaces/<slug>/manage still counts as a public Space tab (renders a 404 signed out)')

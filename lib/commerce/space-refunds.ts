@@ -43,7 +43,13 @@ export function eventSellsForSpace(
   return event.space_id === spaceId
 }
 
-async function refundOrder(spaceId: string, orderId: string): Promise<RefundOutcome> {
+/** Part of an order's money, and what was left on it when the seller chose (LIVE-4730). */
+export interface PartRefund {
+  amountCents: number
+  remainingCents: number
+}
+
+async function refundOrder(spaceId: string, orderId: string, part?: PartRefund): Promise<RefundOutcome> {
   const { data, error } = await db()
     .from('commerce_orders')
     .select('id, owner_space_id, funds_flow')
@@ -55,7 +61,7 @@ async function refundOrder(spaceId: string, orderId: string): Promise<RefundOutc
   if (order.funds_flow === 'separate') {
     return { error: 'This order pays more than one seller. Ask Frequency support to refund it.' }
   }
-  const res = await refundCommerceOrder(order.id)
+  const res = await (part ? refundCommerceOrder(order.id, { part }) : refundCommerceOrder(order.id))
   return res.error ? { error: res.error } : { ok: true }
 }
 
@@ -74,11 +80,12 @@ async function refundTicketSale(spaceId: string, ticketId: string): Promise<Refu
   return res.error ? { error: res.error } : { ok: true }
 }
 
-/** Refund one of a Space's own sales in full. The caller must already be cleared to manage the
+/** Refund one of a Space's own sales, in full, or for an order the part asked for. The caller must already be cleared to manage the
  *  Space's money; this pins the sale to the Space and runs the refund path for its kind. */
-export async function refundSpaceSale(spaceId: string, kind: RefundableSaleKind, id: string): Promise<RefundOutcome> {
+export async function refundSpaceSale(spaceId: string, kind: RefundableSaleKind, id: string, part?: PartRefund): Promise<RefundOutcome> {
   if (!spaceId || !id) return { error: NOT_YOURS }
-  if (kind === 'order') return refundOrder(spaceId, id)
+  if (kind === 'order') return refundOrder(spaceId, id, part)
+  if (part) return { error: 'Only a shop order can be refunded in part.' }
   if (kind === 'ticket') return refundTicketSale(spaceId, id)
   if (kind === 'donation') {
     const res = await refundSpaceDonation(id, spaceId)

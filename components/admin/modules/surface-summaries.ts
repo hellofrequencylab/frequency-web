@@ -93,7 +93,7 @@ export const SURFACE_SUMMARIES: Record<string, SurfaceSummaryEntry> = {
   },
   // The two consolidated boxes that gained a stat (ADR-846). Calendar counts what is still ahead — the one
   // thing a calendar is asked; QR codes counts the codes the space has made, which is also the metered
-  // dimension (space_qr: 3 free, 500 on Business), so its card carries the usage line too.
+  // dimension (space_qr), so its card carries the usage line too.
   'space.calendar': {
     getter: getSpaceCalendarSummary,
     format: (n) => (n.count === 1 ? '1 upcoming event' : `${n.count} upcoming events`),

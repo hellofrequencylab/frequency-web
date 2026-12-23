@@ -176,8 +176,9 @@ export const CREATE_GATES: Readonly<Record<string, CreateGate>> = {
     kind: 'scoped',
     why:
       'The HUNTS_AUTHORING_ENABLED switch (lib/hunts/flags.ts) plus a signed-in profile is the whole gate: ' +
-      'a resident owns the trail they start (docs/hunts/CREATOR-FLOW.md), no Space and no plan rung is ' +
-      'consulted, and createTrailAction (app/(main)/hunts/actions.ts) checks both before the layer runs.',
+      'a resident owns the trail they start (docs/hunts/CREATOR-FLOW.md) and no plan rung is consulted. ' +
+      'A trail started as a Space also needs that Space\'s owner or an active admin (LIVE-4805). ' +
+      'createTrailAction (app/(main)/hunts/actions.ts) checks all of it before the layer runs.',
   },
 }
 

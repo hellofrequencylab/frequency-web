@@ -1,5 +1,6 @@
 'use client'
 
+import { askConfirm } from '@/lib/ui/ask'
 import { useId, useState, useTransition } from 'react'
 import Image from 'next/image'
 import { Pencil, Trash2, Check, X, ShieldCheck, ShieldX } from 'lucide-react'
@@ -143,8 +144,8 @@ function VerificationQueue({ items }: { items: PendingVerification[] }) {
     startTransition(async () => { await approveVerification(id) })
   }
 
-  function handleReject(id: string) {
-    if (!confirm('Reject and delete this completion?')) return
+  async function handleReject(id: string) {
+    if (!(await askConfirm('Reject and delete this completion?'))) return
     startTransition(async () => { await rejectVerification(id) })
   }
 
@@ -214,8 +215,8 @@ export function CrewTasksClient({ tasks, pendingVerifications = [] }: { tasks: C
     })
   }
 
-  function handleDelete(id: string) {
-    if (!confirm('Delete this task? Any completions will remain but the task will be removed.')) return
+  async function handleDelete(id: string) {
+    if (!(await askConfirm('Delete this task? Any completions will remain but the task will be removed.'))) return
     startTransition(async () => {
       await deleteCrewTask(id)
     })

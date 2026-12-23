@@ -48,8 +48,10 @@ import {
   useQualityCheck,
   type FieldOptions,
 } from '@/components/studio/spark'
+import { tellConnectionLost } from '@/components/studio/spark/lost-connection'
 import { prepareImageForUpload, SERVER_MAX_BYTES } from '@/lib/library/image-shrink'
 import { uploadLoomImage } from '@/lib/loom/picker-actions'
+import { sellingPriceError } from '@/lib/billing/paid-price-floor'
 import { buildFieldModel, sparkFields } from '@/lib/studio/kernel/review-kernel'
 import { DEFAULT_SEED_MOOD, type SeedMood } from '@/lib/studio/kernel/moods'
 import type { ProvenanceLedger } from '@/lib/studio/kernel/ledger'
@@ -165,8 +167,10 @@ function fromControl(def: FieldDef, next: string | string[]): unknown {
   const text = Array.isArray(next) ? next.join(', ') : next
   if (def.kind === 'toggle') return text === 'true'
   if (def.kind === 'price') {
-    const dollars = Number(text)
-    return text.trim() && Number.isFinite(dollars) ? Math.round(dollars * 100) : null
+    // The review board hands back the price as it reads there ("$1,200"), so the sign and commas go first.
+    const plain = text.replace(/[$,\s]|usd/gi, '')
+    const dollars = Number(plain)
+    return plain && Number.isFinite(dollars) ? Math.round(dollars * 100) : null
   }
   if (def.kind === 'number' || def.kind === 'duration') {
     const n = Number(text)
@@ -226,7 +230,10 @@ export function CommerceSpark({
   const [mood, setMood] = useState<SeedMood>(DEFAULT_SEED_MOOD)
   const [directions, setDirections] = useState('')
   const [questions, setQuestions] = useState<string[]>([])
+  // Mood and directions steer Vera's questions, so they wait until the author has asked for Vera.
+  const [withVera, setWithVera] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [progress, setProgress] = useState<string | null>(null)
   // Whether the author has typed anything on the fields step. The "still needed" line waits for it,
   // so an untouched form is not scolded in warning colour the moment it opens.
   const [touched, setTouched] = useState(false)
@@ -243,15 +250,34 @@ export function CommerceSpark({
   const required = useMemo(() => fields.filter((f) => f.required), [fields])
   const imagesField = useMemo(() => manifest.fields.find((f) => f.kind === 'images'), [manifest])
   const byPath = useMemo(() => new Map<string, FieldDef>(manifest.fields.map((f) => [f.path, f])), [manifest])
-  const model = useMemo(() => buildFieldModel(manifest, draft, ledger), [manifest, draft, ledger])
+  const model = useMemo(() => {
+    const full = buildFieldModel(manifest, draft, ledger)
+    // Only what this flow asks for is sent on create. A line it never asked about (Status, Market,
+    // Currency) used to sit here with a pencil, and changing it did nothing (LIVE-4702).
+    const asked = new Set(sparkFields(manifest).map((f) => f.path))
+    const sections = full.sections
+      .map((section) => ({ ...section, fields: section.fields.filter((f) => asked.has(f.path)) }))
+      .filter((section) => section.fields.length > 0)
+    return { ...full, sections }
+  }, [manifest, draft, ledger])
 
   const missing = required.filter((f) => {
     const v = toControl(f, draft)
     return Array.isArray(v) ? v.length === 0 : !v.trim()
   })
 
+  // Said when someone moves on, not while they are still typing the first digit of a price.
+  const priceProblem = () => {
+    // A service that is free or by enquiry quotes nothing, so a number left in the box does not count.
+    if (['free', 'contact'].includes(String(readAt(draft, 'metadata.service.priceModel')))) return null
+    const def = fields.find((f) => f.path === 'priceCents')
+    const cents = def ? readAt(draft, def.path) : null
+    return typeof cents === 'number' ? sellingPriceError(cents) : null
+  }
+
   const setField = (def: FieldDef, next: string | string[]) => {
     setTouched(true)
+    setError(null)
     setDraft((d) => writeAt(d, def.path, fromControl(def, next)))
   }
 
@@ -294,11 +320,12 @@ export function CommerceSpark({
   }
 
   // Advice never writes draft fields, even if an older server returns content slots.
-  const enterDetails = (withVera: boolean) =>
+  const enterDetails = (askVera: boolean) =>
     start(async () => {
       setError(null)
+      setWithVera(askVera)
       const next = await absorbStaged(draft)
-      if (withVera) {
+      if (askVera) {
         const copy = await onDraftCopy({ draft: next, sourceText, mood, directions })
         setQuestions(safeWritingQuestions(copy))
       }
@@ -315,9 +342,13 @@ export function CommerceSpark({
 
   const create = () =>
     start(async () => {
-      setError(null)
-      const reason = await onCreate(draft)
+      const problem = priceProblem()
+      setError(problem)
+      if (problem) return
+      // `undefined` is a lost connection, already explained; `null` means it saved and its page is opening.
+      const reason = await onCreate(draft).catch(tellConnectionLost(setError))
       if (reason) setError(reason)
+      else if (reason === null) setProgress('Saved. Opening it now…')
     })
 
   // ── The two review-step offers (ADR-993 / ADR-995) ──
@@ -421,7 +452,11 @@ export function CommerceSpark({
         totalSteps={TOTAL_STEPS}
         stepLabel={STAGE_LABEL.details}
         onBack={() => setStage('doors')}
-        onNext={() => setStage('review')}
+        onNext={() => {
+          const problem = priceProblem()
+          setError(problem)
+          if (!problem) setStage('review')
+        }}
         nextLabel="Review it"
         nextDisabled={missing.length > 0}
         busy={pending}
@@ -460,6 +495,7 @@ export function CommerceSpark({
       onNext={create}
       nextLabel={review.createLabel}
       busy={pending}
+      progress={progress}
       error={error}
       exits={exits}
     >
@@ -469,6 +505,16 @@ export function CommerceSpark({
         cover={coverState.offer}
         quality={qualityState.check}
         disabled={pending}
+        signals={(manifest.verify ?? 'none') !== 'none'}
+        optionsFor={(path) => {
+          const def = byPath.get(path)
+          return def?.options ?? (def?.optionsFrom ? loaded?.[def.optionsFrom] : undefined)
+        }}
+        opensElsewhere={(path) => {
+          const def = byPath.get(path)
+          return !def || !BOARD_EDITABLE.includes(def.kind)
+        }}
+        onOpenElsewhere={() => setStage('details')}
         onEdit={(path, value) => {
           const def = byPath.get(path)
           // A row the board cannot round-trip (a photo list, a tag list, a toggle) is edited on the
@@ -478,7 +524,7 @@ export function CommerceSpark({
         }}
       />
 
-      {manifest.steer && (
+      {manifest.steer && withVera && (
         <div className="mt-5">
           <SparkSteer
             steer={manifest.steer}

@@ -8,7 +8,8 @@ import { requireAdmin } from '@/lib/admin/guard'
 import { GUIDANCE_SOURCES } from '@/lib/ai/discovery-guidance-watch'
 import { markGuidanceReviewed } from '@/lib/ai/discovery-guidance-store'
 import { resolveGuidanceFinding } from '@/lib/site-watch/run'
-import { parseInput, z } from '@/lib/validation'
+import { z } from 'zod'
+import { parseInput } from '@/lib/validation'
 
 const input = z.object({ id: z.enum(GUIDANCE_SOURCES.map((source) => source.id) as [string, ...string[]]) })
 

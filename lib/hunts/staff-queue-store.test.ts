@@ -21,8 +21,10 @@ function query(rows: Record<string, unknown>[]) {
 
 vi.mock('@/lib/supabase/admin', () => ({ createAdminClient: () => ({ from: (t: string) => query(tables[t] ?? []) }) }))
 vi.mock('@/lib/spaces/store', () => ({ getSpaceById: async (id: string) => ({ id, name: id === 'space-a' ? 'North Park Shop' : 'Other Shop' }) }))
-vi.mock('@/lib/spaces/entitlements', () => ({
-  getSpaceCapabilities: async (space: { id: string }, profileId: string) => ({ canEditProfile: profileId === 'staff-1' && space.id === 'space-a' }),
+// Venue standing is asked through lib/hunts/venue-standing.ts: staff-1 is staff of space-a only.
+const venue = vi.hoisted(() => ({ suspended: false }))
+vi.mock('./venue-standing', () => ({
+  venueStandingNow: async (spaceId: string, profileId: string) => (!venue.suspended && profileId === 'staff-1' && spaceId === 'space-a' ? { canEditProfile: true } : null),
 }))
 
 import { loadHeldClaims, mayReviewClaim } from './staff-queue-store'
@@ -30,6 +32,7 @@ import { loadHeldClaims, mayReviewClaim } from './staff-queue-store'
 const NOW = Math.floor(Date.parse('2026-11-14T12:00:00Z') / 1000)
 
 beforeEach(() => {
+  venue.suspended = false
   tables.hunts = [{ id: 'h1', visibility: 'public', owner_profile_id: 'owner-1', owner_space_id: null }]
   tables.hunt_roles = []
   tables.hunt_partners = [{ hunt_id: 'h1', space_id: 'space-a', status: 'accepted', effective_at: '2026-01-01T00:00:00Z', revoked_at: null, permitted_roles: ['operator'] }]
@@ -53,6 +56,13 @@ describe('held claim queue', () => {
   it('stops showing the queue once the partner is revoked', async () => {
     tables.hunt_partners = [{ ...tables.hunt_partners[0], revoked_at: '2026-02-01T00:00:00Z', status: 'revoked' }]
     expect(await loadHeldClaims('staff-1', NOW)).toEqual([])
+  })
+
+  it('shows nothing, and allows no decision, once the venue Space has no standing (suspended or archived)', async () => {
+    expect(await loadHeldClaims('staff-1', NOW)).toHaveLength(1)
+    venue.suspended = true
+    expect(await loadHeldClaims('staff-1', NOW)).toEqual([])
+    expect(await mayReviewClaim('staff-1', 'c1', NOW)).toBe(false)
   })
 
   it('lets the review action check one claim fresh', async () => {

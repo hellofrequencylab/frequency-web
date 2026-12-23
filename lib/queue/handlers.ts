@@ -1,6 +1,10 @@
 // Shared queue job handlers — used by the cron drain (/api/cron/process-queue)
 // AND by the manual "send now" Studio action, so both run identical send logic.
 
+import { RELAY_ASSIGNMENT_KIND, runRelayAssignment } from '@/lib/comms/relay-recovery'
+import { DONATION_REFUND_KIND, runDonationRefund } from '@/lib/billing/space-donation-checkout'
+import { ORDER_REFUND_KIND, safeRefundJob } from '@/lib/commerce/refund-recovery'
+import { BOOKING_REFUND_KIND, runBookingRefund } from '@/lib/commerce/booking-refund'
 import type { JobHandler } from '@/lib/queue/outbox'
 import { sendPushToProfile, type PushPayload } from '@/lib/push'
 import { sendRawEmail, type EmailAttachment } from '@/lib/email'
@@ -12,12 +16,27 @@ import { RESEARCH_JOB_KIND, researchHandler } from '@/lib/importer/queue'
 import { BOOKING_FOLLOW_UP_KIND, BOOKING_REMINDER_KIND, runBookingFollowUp, runBookingReminder } from '@/lib/spaces/booking-notify'
 import { SPACE_CAMPAIGN_EMAIL_KIND, runSpaceCampaignEmail } from '@/lib/spaces/email'
 import { TICKET_REFUND_KIND, runTicketRefund } from '@/lib/events/cancellation'
+import { EVENT_DATE_CHANGED_KIND, runEventDateChanged } from '@/lib/events/date-change'
 import { INAPP_JOB_KIND, runHubLadder, runInappNotification } from '@/lib/notifications/inapp'
 import { HUB_LADDER_KIND } from '@/lib/notifications/ladder'
 import { CONCIERGE_JOB_KIND, runCreatorConciergeStep } from '@/lib/concierge/creator-concierge'
 import { WALKTHROUGH_MISSED_KIND, WALKTHROUGH_NUDGE_KIND, runWalkthroughMissed, runWalkthroughNudge } from '@/lib/crm/walkthrough-followups'
+import { MEMBERSHIP_ACCESS_KIND, runMembershipAccessSync } from '@/lib/spaces/membership-access-retry'
 
 export const queueHandlers: Record<string, JobHandler> = {
+  [RELAY_ASSIGNMENT_KIND]: runRelayAssignment,
+  [BOOKING_REFUND_KIND]: payload => safeRefundJob(() => runBookingRefund(payload)),
+  order_refund_notice: async (payload) => {
+    const { runOrderRefundNotice } = await import('@/lib/billing/sale-refund-notify')
+    await runOrderRefundNotice(payload)
+  },
+  [ORDER_REFUND_KIND]: async (payload) => {
+    const { runOrderRefund } = await import('@/lib/commerce/checkout')
+    await safeRefundJob(() => runOrderRefund(payload))
+  },
+  [DONATION_REFUND_KIND]: runDonationRefund,
+  // A membership change whose circle or Crew write failed. Re-reads the membership and converges.
+  [MEMBERSHIP_ACCESS_KIND]: runMembershipAccessSync,
   // Space campaign send (the drain half of deliverSpaceCampaign). NOT the generic 'email' kind:
   // this one writes the provider id back onto the outreach_sends ledger row so the Space
   // bounce/complaint + engagement webhooks (which match on resend_id) can find the send.
@@ -43,6 +62,8 @@ export const queueHandlers: Record<string, JobHandler> = {
   // Idempotent on an already-refunded ticket; throws on a processor refusal so the drain retries
   // and, past the cap, dead-letters instead of leaving a buyer charged in silence.
   [TICKET_REFUND_KIND]: runTicketRefund,
+  // An event's date or time changed. payload: { eventId, startsAt, timeZone } as they were before.
+  [EVENT_DATE_CHANGED_KIND]: runEventDateChanged,
   // Bell row (the router's in-app channel). payload: { profileId, type, body, actorId?, referenceType?, referenceId? }.
   [INAPP_JOB_KIND]: runInappNotification,
   // The notice ladder's delayed push and email (EMAIL-091).

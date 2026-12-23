@@ -26,7 +26,7 @@ const stages = [
 const mocks = vi.hoisted(() => ({
   load: vi.fn(),
   make: vi.fn(),
-  move: vi.fn(async () => ({ data: null })),
+  move: vi.fn(async (): Promise<{ data: null } | { error: string }> => ({ data: null })),
   update: vi.fn(async () => ({ data: null })),
 }))
 vi.mock('./project-deal-actions', () => ({ loadProjectDeal: mocks.load, makeProjectADeal: mocks.make }))
@@ -64,9 +64,17 @@ describe('The deal on a project', () => {
     expect([...host.querySelectorAll('button')].some((b) => b.textContent === 'Save')).toBe(false)
 
     await act(async () => chip('Contacted').click())
-    expect(mocks.move).toHaveBeenCalledWith('frequency', 'd1', 's2')
+    expect(mocks.move).toHaveBeenCalledWith('frequency', 'd1', 's2', deal.stageId)
     expect(chip('Contacted').getAttribute('aria-pressed')).toBe('true')
     expect(host.textContent).toContain('Moved to Contacted.')
+  })
+
+  it('puts the stage back and says so when a teammate moved the deal first', async () => {
+    mocks.move.mockImplementationOnce(async () => ({ error: 'A teammate moved this deal.' }))
+    await act(async () => root.render(<ProjectDealSection slug="frequency" planId="p1" readOnly={false} />))
+    await act(async () => chip('Contacted').click())
+    expect(chip('Lead').getAttribute('aria-pressed')).toBe('true')
+    expect(host.querySelector('[role="alert"]')?.textContent).toBe('A teammate moved this deal.')
   })
 
   it('offers to make a project a deal when it has none', async () => {

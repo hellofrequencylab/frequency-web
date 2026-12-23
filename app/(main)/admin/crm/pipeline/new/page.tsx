@@ -4,6 +4,8 @@ import { getStages } from '@/lib/crm/pipeline'
 import { loadRootSpaceId } from '@/lib/spaces/store'
 import { DealForm } from '@/components/crm/deal-form'
 
+export const metadata = { title: 'New card · Admin' }
+
 export const dynamic = 'force-dynamic'
 
 export default async function NewPipelineCardPage() {

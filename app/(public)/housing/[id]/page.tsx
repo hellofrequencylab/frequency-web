@@ -18,6 +18,7 @@ import { ListingDetailTemplate } from '@/components/templates/listing-detail-tem
 import { listingDetailFromHousing } from '@/lib/listings-shared/detail-view'
 import { listingMetadata, type HousingSeoFacts } from '@/lib/listings-shared/listing-seo'
 import { getListingComments } from '@/lib/marketplace/listing-comments'
+import { switchedOffAreas } from '@/lib/marketplace/visibility'
 import { ViewerProvider } from '@/components/layout/viewer-chrome'
 import { ViewerListingClaim } from '@/components/marketplace/listing-claim-box'
 import { ViewerHousingAddress } from '@/components/marketplace/housing-address'
@@ -58,7 +59,7 @@ function FqTagRow({ label, items }: { label: string; items: string[] }) {
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
   const { id } = await params
   const listing = await getListingWithOwner(id)
-  if (!listing || listing.vertical !== 'housing') {
+  if (!listing || listing.vertical !== 'housing' || (await switchedOffAreas()).has('housing')) {
     return { title: 'Listing not found', robots: { index: false, follow: false } }
   }
   const detail = await getHousingDetail(id)
@@ -95,6 +96,9 @@ export default async function HousingDetailPage({
   const { id } = await params
   const listing = await getListingWithOwner(id)
   if (!listing || listing.vertical !== 'housing' || listing.status !== 'active') notFound()
+  // An area an operator is holding back has no public page either. Turning it on refreshes this route
+  // (setAreaVisibilityAction), so a cached "not found" does not outlive the hold.
+  if ((await switchedOffAreas()).has('housing')) notFound()
 
   const [detail, comments] = await Promise.all([
     getHousingDetail(id),
@@ -178,7 +182,7 @@ export default async function HousingDetailPage({
       contactNote="Housing is arranged directly with the lister. Nothing is paid through Frequency."
       report={
         <div className="mk-foot-row">
-          <SaveListingButton listingId={listing.id} initialSaved={false} signedIn={false} signInNext={`/housing/${listing.id}`} />
+          <SaveListingButton check listingId={listing.id} initialSaved={false} signedIn={false} signInNext={`/housing/${listing.id}`} />
           <ReportButton targetKind="listing" targetId={listing.id} />
         </div>
       }

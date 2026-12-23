@@ -5,6 +5,8 @@ import { AdminTemplate, AdminSection } from '@/components/templates'
 import { EmptyState } from '@/components/ui/empty-state'
 import { AutomationsTable } from './automations-table'
 
+export const metadata = { title: 'Automations · Admin' }
+
 export const dynamic = 'force-dynamic'
 
 export default async function AutomationsPage() {
@@ -14,21 +16,21 @@ export default async function AutomationsPage() {
     <AdminTemplate
       eyebrow="People & Messages"
       title="Marketing"
-      description="Rules that watch the event backbone and act. When a member triggers an event (a verified practice, a check-in, a join), the rule checks its conditions, then runs through the spine (queued, consent-checked). This is what the AI operator will later drive."
+      description="Send an email or a push when a member does something, like checking in or joining a Circle. Consent is checked before anything goes out."
       width="wide"
     >
       <AdminFamilyTabs page="/admin/marketing/automations" />
 
-      <AdminSection title="New rule">
+      <AdminSection title="New automation">
         <RuleForm triggers={AUTOMATION_TRIGGERS} />
       </AdminSection>
 
-      <AdminSection title="Rules" description={`${rules.length} rule${rules.length === 1 ? '' : 's'}.`}>
+      <AdminSection title="Your automations" description={`${rules.length} rule${rules.length === 1 ? '' : 's'}.`}>
         {rules.length === 0 ? (
           <EmptyState
             variant="first-use"
             title="No automations yet."
-            description="Add a rule above to react to events on the backbone."
+            description="Add a rule above and it starts working right away."
           />
         ) : (
           <AutomationsTable rules={rules} triggers={AUTOMATION_TRIGGERS} />

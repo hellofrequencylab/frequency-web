@@ -1,5 +1,6 @@
 'use client'
 
+import { askText } from '@/lib/ui/ask'
 import { useEffect, useRef } from 'react'
 import { useEditor, useEditorState, EditorContent, type Editor } from '@tiptap/react'
 import { BubbleMenu } from '@tiptap/react/menus'
@@ -51,12 +52,12 @@ function RichBubble({ editor }: { editor: Editor }) {
     `flex h-7 w-7 items-center justify-center rounded-md transition-colors ${
       on ? 'bg-primary text-on-primary' : 'text-muted hover:bg-surface-elevated hover:text-text'
     }`
-  const toggleLink = () => {
+  const toggleLink = async () => {
     if (state.link) {
       editor.chain().focus().extendMarkRange('link').unsetLink().run()
       return
     }
-    const url = typeof window !== 'undefined' ? window.prompt('Link to (https://, mailto:, or /path)') : null
+    const url = typeof window !== 'undefined' ? await askText('Link to (https://, mailto:, or /path)') : null
     if (url && url.trim()) {
       editor.chain().focus().extendMarkRange('link').setLink({ href: url.trim() }).run()
     }

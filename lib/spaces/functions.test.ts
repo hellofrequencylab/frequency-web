@@ -278,3 +278,18 @@ describe('seedSpaceConfigFromDefaults (Phase 2 type-defaults resolution)', () =>
     expect(spaceFunctionAccess(space, 'qr', 'admin')).toBe(false) // turned off entirely
   })
 })
+
+describe('Relay workspace permissions', () => {
+  it('separates Inbox and Sales Flow while retaining previous explicit restrictions', () => {
+    const one = { featureRoles: { inbox: 'editor', crm: 'admin' } }
+    const two = { featureRoles: { inbox: 'admin', crm: 'editor' } }
+    expect(spaceFunctionAccess(one, 'inbox', 'editor')).toBe(true)
+    expect(spaceFunctionAccess(one, 'crm', 'editor')).toBe(false)
+    expect(spaceFunctionAccess(two, 'inbox', 'editor')).toBe(false)
+    expect(spaceFunctionAccess(two, 'crm', 'editor')).toBe(true)
+    expect(spaceFunctionAccess({ featureRoles: { crm: 'admin' } }, 'inbox', 'editor')).toBe(false)
+    expect(spaceFunctionAccess({ entitlements: { crm: false } }, 'inbox', 'admin')).toBe(false)
+    expect(spaceFunctionAccess({ entitlements: { inbox: false } }, 'inbox', 'admin')).toBe(false)
+    expect(spaceFunctionAccess(one, 'inbox', null)).toBe(false)
+  })
+})

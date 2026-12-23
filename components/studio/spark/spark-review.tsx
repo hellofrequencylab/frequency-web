@@ -23,6 +23,7 @@
 import { useState } from 'react'
 import { Check, ExternalLink, Pencil, ShieldQuestion, Sparkles, X } from 'lucide-react'
 import { Input, Textarea } from '@/components/ui/field'
+import { Select } from '@/components/ui/select'
 import { SIGNAL_GLYPH, type ReviewSignal } from '@/lib/studio/kernel/ledger'
 import type { FieldModel, FieldState } from '@/lib/studio/kernel/review-kernel'
 import { SparkOffers, type SparkCoverOffer, type SparkQualityCheck } from './spark-offers'
@@ -58,17 +59,27 @@ export interface SparkReviewProps {
    * Omit on entities with no ledger, and no confirm control renders.
    */
   onConfirm?: (path: string) => Promise<void> | void
+  /**
+   * Whether the entity keeps a ledger of where facts came from. Without one there is nothing to
+   * verify, and flagging a line the author typed as "Needs a look" is noise (LIVE-4699).
+   */
+  signals?: boolean
+  /** The choices for a field picked from a list, so it reads and edits by name, not by stored key. */
+  optionsFor?: (path: string) => readonly { value: string; label: string }[] | undefined
+  /** Fields this board cannot edit as text, like photos. Their pencil opens the real control. */
+  opensElsewhere?: (path: string) => boolean
+  onOpenElsewhere?: (path: string) => void
   disabled?: boolean
 }
 
-export function SparkReview({ model, cover, quality, onEdit, onConfirm, disabled }: SparkReviewProps) {
+export function SparkReview({ model, cover, quality, onEdit, onConfirm, signals = true, optionsFor, opensElsewhere, onOpenElsewhere, disabled }: SparkReviewProps) {
   const s = model.summary
 
   return (
     <div>
       {/* The roll-up. Leads with what needs attention, not with the total, because the total is
           not a decision and "3 need a look" is. */}
-      <div className="flex flex-wrap items-center gap-2 rounded-card border border-border bg-surface px-4 py-3">
+      {signals && <div className="flex flex-wrap items-center gap-2 rounded-card border border-border bg-surface px-4 py-3">
         <Tally signal="green" n={s.green} />
         <Tally signal="amber" n={s.amber} />
         {s.red > 0 && <Tally signal="red" n={s.red} />}
@@ -77,7 +88,7 @@ export function SparkReview({ model, cover, quality, onEdit, onConfirm, disabled
             {s.withheld} held back until confirmed
           </span>
         )}
-      </div>
+      </div>}
 
       <SparkOffers cover={cover} quality={quality} disabled={disabled} className="mt-3" />
 
@@ -95,7 +106,15 @@ export function SparkReview({ model, cover, quality, onEdit, onConfirm, disabled
             <ul className="mt-2 divide-y divide-border rounded-card border border-border bg-surface">
               {section.fields.map((field) => (
                 <li key={field.path}>
-                  <Row field={field} onEdit={onEdit} onConfirm={onConfirm} disabled={disabled} />
+                  <Row
+                    field={field}
+                    onEdit={onEdit}
+                    onConfirm={onConfirm}
+                    signals={signals}
+                    options={optionsFor?.(field.path)}
+                    onOpen={opensElsewhere?.(field.path) ? onOpenElsewhere : undefined}
+                    disabled={disabled}
+                  />
                 </li>
               ))}
             </ul>
@@ -119,17 +138,24 @@ function Row({
   field,
   onEdit,
   onConfirm,
+  signals,
+  options,
+  onOpen,
   disabled,
 }: {
   field: FieldState
   onEdit: SparkReviewProps['onEdit']
   onConfirm?: SparkReviewProps['onConfirm']
+  signals: boolean
+  options?: readonly { value: string; label: string }[]
+  onOpen?: (path: string) => void
   disabled?: boolean
 }) {
   const [editing, setEditing] = useState(false)
   const [draft, setDraft] = useState(field.value)
   const [busy, setBusy] = useState(false)
   const long = field.kind === 'longtext'
+  const shown = options?.find((o) => o.value === field.value)?.label ?? field.value
 
   const commit = async () => {
     setBusy(true)
@@ -144,13 +170,13 @@ function Row({
   return (
     <div className="px-4 py-3">
       <div className="flex items-start gap-2">
-        <span
+        {signals && <span
           className={`mt-0.5 shrink-0 rounded-pill border px-1.5 py-0.5 text-3xs font-semibold ${SIGNAL_STYLE[field.signal]}`}
           title={SIGNAL_LABEL[field.signal]}
         >
           <span aria-hidden>{SIGNAL_GLYPH[field.signal]}</span>
           <span className="sr-only">{SIGNAL_LABEL[field.signal]}</span>
-        </span>
+        </span>}
 
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-1.5">
@@ -170,7 +196,13 @@ function Row({
 
           {editing ? (
             <div className="mt-1.5">
-              {long ? (
+              {options ? (
+                <Select aria-label={field.label} value={draft} onChange={(e) => setDraft(e.target.value)} disabled={busy}>
+                  {options.map((o) => (
+                    <option key={o.value} value={o.value}>{o.label}</option>
+                  ))}
+                </Select>
+              ) : long ? (
                 <Textarea rows={4} aria-label={field.label} value={draft} onChange={(e) => setDraft(e.target.value)} disabled={busy} />
               ) : (
                 <Input aria-label={field.label} value={draft} onChange={(e) => setDraft(e.target.value)} disabled={busy} />
@@ -199,7 +231,7 @@ function Row({
             </div>
           ) : (
             <p className={`mt-0.5 break-words text-body-sm ${field.value ? 'text-text' : 'text-subtle italic'}`}>
-              {field.value || 'Not set'}
+              {shown || 'Not set'}
             </p>
           )}
 
@@ -240,6 +272,7 @@ function Row({
               <button
                 type="button"
                 onClick={() => {
+                  if (onOpen) return onOpen(field.path)
                   setDraft(field.value)
                   setEditing(true)
                 }}

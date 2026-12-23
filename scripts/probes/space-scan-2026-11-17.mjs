@@ -46,7 +46,13 @@ const PROBES = {
       const src = read(file)
       const body = name ? fn(src, name) : src
       const cut = send ? body.indexOf(send) : body.length
-      if (!/status: 'sending'/.test(body.slice(0, cut))) f.push(`${file}${name ? ` ${name}` : ''} sends without first claiming the row as 'sending'`)
+      const before = body.slice(0, cut)
+      // The designed-email send takes its claim in claimDraftSend, and stops when it is refused.
+      const claimed =
+        /status: 'sending'/.test(before) ||
+        (/const claim = await claimDraftSend\(id, spaceId, row, \w+\)\s+if \('error' in claim\) return fail\(claim\.error\)/.test(before) &&
+          /async function claimDraftSend\([\s\S]{0,400}?const patch = \{ status: 'sending'/.test(src))
+      if (!claimed) f.push(`${file}${name ? ` ${name}` : ''} sends without first claiming the row as 'sending'`)
     }
     return f
   },

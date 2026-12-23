@@ -6,6 +6,7 @@ import { ListingShareButton } from '@/components/marketplace/listing-share-butto
 import { LISTING_CTA_COPY } from '@/components/marketplace/listing-marketing-cta'
 import { ListingLocationMap } from '@/components/marketplace/listing-location-map'
 import { ListingContactDialog } from '@/components/marketplace/listing-contact-dialog'
+import { ViewerOwnerSwap } from '@/components/marketplace/viewer-owner-swap'
 import { ListingClaimBox } from '@/components/marketplace/listing-claim-box'
 import { MembersBody } from '@/components/frequency/members/shared/members-body'
 import { FqIcon } from '@/components/frequency/icon'
@@ -98,7 +99,7 @@ export function FqListingDetail({
   const cta = LISTING_CTA_COPY[view.vertical]
   const place = [view.locationLabel, relativeTime(view.createdAt)].filter(Boolean).join(' · ')
   const kicker = [AREA[view.vertical], view.categoryLabel].filter(Boolean).join(' · ')
-  const price = view.priceLabel || (view.vertical === 'classifieds' ? 'Free to ask' : 'On request')
+  const price = view.priceLabel || view.priceFallback || 'On request'
 
   const sellerRow = seller
     ? seller
@@ -122,20 +123,24 @@ export function FqListingDetail({
       signInHref={`/sign-in?next=${encodeURIComponent(`${detailPath}?claim=${claimToken}`)}`}
     />
   ) : showContact ? (
-    <div className="mk-inquiry">
-      {contactNote && <FqPanelNote>{contactNote}</FqPanelNote>}
-      <ListingContactDialog
-        targetKind={view.commentTargetKind as OfferTargetKind}
-        targetId={view.id}
-        sellerName={sellerFirst}
-        triggerLabel={`Message ${sellerFirst}`}
-        viewerSignedIn={!!myProfileId}
-        canOffer={!!myProfileId && view.vertical !== 'housing'}
-        highestOfferCents={view.highestOfferCents}
-        revalidatePath={detailPath}
-        triggerClassName="btn pa lg wide"
-      />
-    </div>
+    <ViewerOwnerSwap sellerHandle={view.seller?.handle} editHref={`/${view.vertical}/${view.id}/edit`} allHref={`/${view.vertical}#your-listings`}>
+      <div className="mk-inquiry">
+        {contactNote && <FqPanelNote>{contactNote}</FqPanelNote>}
+        <ListingContactDialog
+          targetKind={view.commentTargetKind as OfferTargetKind}
+          targetId={view.id}
+          sellerName={sellerFirst}
+          triggerLabel={`Message ${sellerFirst}`}
+          viewerSignedIn={!!myProfileId}
+          // Offers stay hidden until the owner decides: nobody can withdraw or decline one yet, and the box shows the
+          // highest to every buyer.
+          canOffer={false}
+          highestOfferCents={view.highestOfferCents}
+          revalidatePath={detailPath}
+          triggerClassName="btn pa lg wide"
+        />
+      </div>
+    </ViewerOwnerSwap>
   ) : contactNote ? (
     <FqPanelNote>{contactNote}</FqPanelNote>
   ) : null
@@ -216,6 +221,7 @@ export function FqListingDetail({
             canModerate={canModerate}
             myProfileId={myProfileId}
             isOwner={view.isOwner}
+            ownerHandle={view.seller?.handle}
             bare
           />
         </FqListingSection>

@@ -22,13 +22,17 @@
 
 import { createAdminClient } from '@/lib/supabase/admin'
 import type { Json, TablesUpdate } from '@/lib/database.types'
-import { getMyProfileId, getCallerProfile } from '@/lib/auth'
+import { getMyProfileId, getCallerProfile, getCachedUser } from '@/lib/auth'
+import { enqueueEmail } from '@/lib/email'
+import { rateLimitOk } from '@/lib/rate-limit'
+import { SITE_URL } from '@/lib/site'
 import { getSpaceById } from '@/lib/spaces/store'
 import { getSpaceCapabilities } from '@/lib/spaces/entitlements'
 import { isJanitor } from '@/lib/core/roles'
 import { type ActionResult, ok, fail, isError } from '@/lib/action-result'
 import { resolveAudiencePlan, type AudienceFilter } from '@/lib/spaces/audiences'
-import { sendSpaceCampaign as sendViaSeam } from '@/lib/spaces/email'
+import { storedAudience } from '@/lib/spaces/stored-audience'
+import { sendSpaceCampaign as sendViaSeam, SPACE_UNSUBSCRIBE_PLACEHOLDER } from '@/lib/spaces/email'
 import { normalizeEmailTopic } from '@/lib/spaces/email-topics'
 import type { NotificationTopic } from '@/lib/notification-preferences'
 import { campaignCarriesFrequencyFooter } from '@/lib/spaces/campaign-footer'
@@ -77,6 +81,8 @@ export interface CampaignInput {
   body: string
   /** The topic tag; absent -> 'marketing' (the pre-topic default). */
   topic?: NotificationTopic
+  /** Who it is for. Saved with the draft, so reopening it never falls back to everyone (LIVE-4735). */
+  filter?: AudienceFilter
 }
 
 const MAX_SUBJECT_LEN = 200
@@ -215,7 +221,7 @@ async function requireSpaceEditor(spaceId: string): Promise<{ ok: true } | Actio
   if (!profileId) return fail('Sign in to manage your campaigns.')
   const space = await getSpaceById(spaceId)
   if (!space) return fail('Space not found.')
-  const caps = await getSpaceCapabilities(space, profileId)
+  const caps = await getSpaceCapabilities(space, profileId, { freshMembership: true })
   if (!caps.canEditProfile) return fail('You do not have permission to manage campaigns for this space.')
   const [{ featureAllowed }, { featureGatesLive }, { asSpacePlan }] = await Promise.all([
     import('@/lib/pricing/gates'),
@@ -247,7 +253,7 @@ export async function listSpaceCampaigns(spaceId: string): Promise<SpaceCampaign
   const caller = await getCallerProfile()
   const space = await getSpaceById(spaceId)
   if (!space) return []
-  const caps = await getSpaceCapabilities(space, caller?.id ?? null)
+  const caps = await getSpaceCapabilities(space, caller?.id ?? null, { freshMembership: true })
   if (!caps.canEditProfile && !isJanitor(caller?.webRole)) return []
   try {
     const { data, error } = await campaignsTable()
@@ -288,6 +294,7 @@ export async function createSpaceCampaign(
           status: 'draft',
           created_by: profileId,
           topic: normalizeEmailTopic(input.topic),
+          ...(input.filter ? { audience_filter: input.filter as Json } : {}),
         },
       ])
       .select(CAMPAIGN_COLS)
@@ -325,15 +332,21 @@ export async function updateSpaceCampaign(
   }
   if (input.body !== undefined) patch.body = normalizeBody(input.body)
   if (input.topic !== undefined) patch.topic = normalizeEmailTopic(input.topic)
+  if (input.filter !== undefined) patch.audience_filter = input.filter as Json
   if (Object.keys(patch).length === 0) return ok()
 
+  // The status read above is not a lock: the send may start in between. The write itself only lands on a
+  // row that is still open, so a campaign going out is never changed underneath its send.
   try {
-    const { error } = await campaignsTable()
+    const { data, error } = await campaignsTable()
       .update(patch)
       .eq('id', id)
       .eq('space_id', spaceId)
+      .in('status', SENDABLE_STATUSES)
+      .select('id')
       .maybeSingle()
     if (error) return fail('Could not save the campaign. Try again.')
+    if (!data) return fail(`${MOVED_ON} It cannot be edited.`)
   } catch {
     return fail('Could not save the campaign. Try again.')
   }
@@ -376,17 +389,104 @@ export async function scheduleSpaceCampaign(
   })
   if (!meter.ok) return fail(meter.error)
 
+  // Only a row still open may go back to 'scheduled'. Without the status in the write, a schedule racing
+  // a send would flip a 'sending' or 'sent' row back and the cron would send the campaign a second time.
   try {
-    const { error } = await campaignsTable()
-      .update({ scheduled_for: iso, status: 'scheduled', audience_filter: filter as Json })
+    const { data, error } = await campaignsTable()
+      .update({ scheduled_for: iso, status: 'scheduled', audience_filter: filter as Json, send_error: null })
       .eq('id', id)
       .eq('space_id', spaceId)
+      .in('status', SENDABLE_STATUSES)
+      .select('id')
       .maybeSingle()
     if (error) return fail('Could not schedule the campaign. Try again.')
+    if (!data) return fail(`${MOVED_ON} It cannot be scheduled.`)
   } catch {
     return fail('Could not schedule the campaign. Try again.')
   }
   return ok()
+}
+
+/**
+ * Cancel a scheduled campaign: it goes back to a draft with no send time, so nothing goes out until the
+ * owner sends or schedules it again. Gated on canEditProfile. The write only matches a row that is still
+ * 'scheduled', so a cancel that loses the race to the cron says so instead of pretending it worked.
+ */
+export async function cancelScheduledSpaceCampaign(spaceId: string, id: string): Promise<ActionResult> {
+  const gate = await requireSpaceEditor(spaceId)
+  if ('error' in gate) return gate
+  const existing = await readCampaign(id, spaceId)
+  if (!existing) return fail('Campaign not found.')
+  try {
+    const { data, error } = await campaignsTable()
+      .update({ status: 'draft', scheduled_for: null })
+      .eq('id', id)
+      .eq('space_id', spaceId)
+      .eq('status', 'scheduled')
+      .select('id')
+      .maybeSingle()
+    if (error) return fail('Could not cancel the send. Try again.')
+    if (!data) return fail('This campaign is no longer waiting to send. Refresh to see where it is.')
+  } catch {
+    return fail('Could not cancel the send. Try again.')
+  }
+  return ok()
+}
+
+/** One campaign the owner can still write: a draft or a failed one, with its text. Null for anything
+ *  else (another Space's id, a scheduled or sent campaign, a caller who may not edit). */
+export async function loadEditableSpaceCampaign(
+  spaceId: string,
+  id: string,
+): Promise<(SpaceCampaign & { filter: AudienceFilter }) | null> {
+  const profileId = await getMyProfileId()
+  const space = profileId ? await getSpaceById(spaceId) : null
+  if (!space) return null
+  const caps = await getSpaceCapabilities(space, profileId, { freshMembership: true })
+  if (!caps.canEditProfile) return null
+  const row = await readCampaign(id, spaceId)
+  if (!row) return null
+  const campaign = mapCampaign(row)
+  if (campaign.status !== 'draft' && campaign.status !== 'failed') return null
+  // The saved audience comes back with it. If it cannot be read, do not open: an editor that quietly fell
+  // back to everyone would widen the send.
+  const plan = await readSendPlan(id, spaceId)
+  return plan ? { ...campaign, filter: storedAudience(plan.audience_filter) } : null
+}
+
+/**
+ * Send the editor one copy of what they are writing, to their own address (LIVE-4735). Gated on
+ * canEditProfile. It renders exactly as the campaign will, touches no contact, and saves nothing. Its
+ * unsubscribe link opens the Space's page, because a test has no contact to unsubscribe.
+ */
+export async function sendSpaceCampaignTest(
+  spaceId: string,
+  input: Pick<CampaignInput, 'subject' | 'body'>,
+): Promise<ActionResult<{ to: string }>> {
+  const gate = await requireSpaceEditor(spaceId)
+  if ('error' in gate) return gate
+  const subject = normalizeSubject(input.subject)
+  const body = normalizeBody(input.body)
+  if (!subject || !body.trim()) return fail('Add a subject and a message before sending a test.')
+
+  const user = await getCachedUser()
+  if (!user?.email) return fail('We could not find an email on your account to send the test to.')
+  if (!(await rateLimitOk('space-campaign-test', `${spaceId}:${user.id}`, 20, '1 h'))) {
+    return fail('That is a lot of tests. Try again in an hour.')
+  }
+  const space = await getSpaceById(spaceId)
+  const html = renderBrandedCampaignHtml(body, {
+    brand: space ? spaceEmailBrand(space) : undefined,
+    sentWithFrequency: campaignCarriesFrequencyFooter(space?.plan),
+  })
+    .split(SPACE_UNSUBSCRIBE_PLACEHOLDER)
+    .join(`${SITE_URL}/spaces/${encodeURIComponent(space?.slug ?? '')}`)
+  try {
+    await enqueueEmail({ to: user.email, subject: `[Test] ${subject}`, html, text: body })
+  } catch {
+    return fail('Could not send the test. Try again.')
+  }
+  return ok({ to: user.email })
 }
 
 /**
@@ -403,7 +503,7 @@ export async function sendSpaceCampaign(
   spaceId: string,
   id: string,
   filter: AudienceFilter = {},
-): Promise<ActionResult<{ recipientCount: number }>> {
+): Promise<ActionResult<{ recipientCount: number; notReached?: number }>> {
   const gate = await requireSpaceEditor(spaceId)
   if ('error' in gate) return gate
 
@@ -425,7 +525,8 @@ export async function sendSpaceCampaign(
   // audience (a tier, a circle, an event's RSVPs — LIVE-293) always rides `marketing`, the strictest
   // consent bar, whatever topic the composer picked. The rule lives in the resolver so no send path can
   // reach the recipients without it.
-  const { recipients, topic } = await resolveAudiencePlan(spaceId, filter, existing.topic)
+  const { recipients, topic, unreadable } = await resolveAudiencePlan(spaceId, filter, existing.topic)
+  if (unreadable) return fail('We could not read the whole audience, so nothing was sent. Try again in a moment.')
   if (recipients.length === 0)
     return fail('No one matched that audience yet. Add contacts or pick a different filter.')
 
@@ -442,8 +543,14 @@ export async function sendSpaceCampaign(
   // update flips the row to 'sending' only while it is still sendable, so exactly one caller gets the
   // row back and sends; the other is refused. It stamps the same lease the cron takes, so a send that
   // dies part way reads as stalled, not live.
+  // The claim also saves the audience and a send time of now. If this process dies part way, the
+  // scheduled-send cron finds the expired lease and finishes the send through the ledger, to the people
+  // the owner chose and nobody twice. Before this a Send now that died stayed 'sending' for good.
+  const prior = await readSendPlan(id, spaceId)
+  if (!prior) return fail('We could not start this send. Try again in a moment.')
   const priorStatus = existing.status
-  const claim = await claimCampaignForSend(id, spaceId)
+  const release = () => releaseCampaignClaim(id, spaceId, { status: priorStatus, ...prior })
+  const claim = await claimCampaignForSend(id, spaceId, filter)
   if (claim === 'error') return fail('We could not start this send. Try again in a moment.')
   if (claim === 'taken') return fail(lockedMessage('sending'))
 
@@ -461,19 +568,19 @@ export async function sendSpaceCampaign(
     })
   } catch (err) {
     log.error('spaces.campaign_send.seam_threw', { id, spaceId, error: briefError(err) })
-    await releaseCampaignClaim(id, spaceId, priorStatus)
+    await release()
     return fail('The send did not go out. Try again in a moment.')
   }
   // Nothing went out: hand the row back to its old status so the owner can fix it and retry.
   if (isError(res)) {
-    await releaseCampaignClaim(id, spaceId, priorStatus)
+    await release()
     return res
   }
 
   // SCAN-704: a campaign whose every recipient was suppressed (no opt-in yet) delivered nothing. It
   // is not sent; say so instead of stamping it and telling the owner it is on its way.
   if (!res.data.sent) {
-    await releaseCampaignClaim(id, spaceId, priorStatus)
+    await release()
     return fail('Nobody on this list has opted in to email yet, so nothing was sent.')
   }
 
@@ -492,20 +599,43 @@ export async function sendSpaceCampaign(
   }
 
   scheduleSpaceEvent('space.campaign_sent', { spaceId, recipientCount: res.data.sent }) // LIVE-2335
-  return ok({ recipientCount: res.data.sent })
+  return ok({ recipientCount: res.data.sent, ...(res.data.notReached ? { notReached: res.data.notReached } : {}) })
 }
 
 /** The statuses a campaign may be sent from by hand (LIVE-2329). 'sending' and 'sent' are absent, so a
  *  second claim on a row someone else holds or already sent matches nothing. */
 const SENDABLE_STATUSES = ['draft', 'scheduled', 'failed']
 
+/** The refusal when a write finds the row already taken by a send. */
+const MOVED_ON = 'This campaign is going out or has already gone out.'
+
+/** The schedule and audience a campaign holds before a send claims it, so a send that reached nobody can
+ *  put them back. Null when the read fails, and then nothing is sent. */
+async function readSendPlan(
+  id: string,
+  spaceId: string,
+): Promise<{ scheduled_for: string | null; audience_filter: Json } | null> {
+  try {
+    const { data, error } = await campaignsTable()
+      .select('scheduled_for, audience_filter')
+      .eq('id', id)
+      .eq('space_id', spaceId)
+      .maybeSingle()
+    if (error || !data) return null
+    return { scheduled_for: data.scheduled_for ?? null, audience_filter: data.audience_filter ?? null }
+  } catch {
+    return null
+  }
+}
+
 /** Atomically take a campaign for sending: flip it to 'sending' where it is still sendable and return
  *  whether this caller won. 'taken' means another send holds it or it has gone out; 'error' means the
  *  write itself failed, so nothing is sent. */
-async function claimCampaignForSend(id: string, spaceId: string): Promise<'claimed' | 'taken' | 'error'> {
+async function claimCampaignForSend(id: string, spaceId: string, filter: AudienceFilter): Promise<'claimed' | 'taken' | 'error'> {
+  const now = new Date().toISOString()
   try {
     const { data, error } = await campaignsTable()
-      .update({ status: 'sending', sending_started_at: new Date().toISOString() })
+      .update({ status: 'sending', sending_started_at: now, scheduled_for: now, audience_filter: filter as Json })
       .eq('id', id)
       .eq('space_id', spaceId)
       .in('status', SENDABLE_STATUSES)
@@ -522,12 +652,16 @@ async function claimCampaignForSend(id: string, spaceId: string): Promise<'claim
   }
 }
 
-/** Put a claimed campaign back to the status it had before the claim, after a send that delivered
+/** Put a claimed campaign back to the status, schedule and audience it had before the claim, after a send that delivered
  *  nothing, so the owner can retry. Only a row still 'sending' is touched. A failed write is logged. */
-async function releaseCampaignClaim(id: string, spaceId: string, status: string): Promise<void> {
+async function releaseCampaignClaim(
+  id: string,
+  spaceId: string,
+  before: { status: string; scheduled_for: string | null; audience_filter: Json },
+): Promise<void> {
   try {
     const { error } = await campaignsTable()
-      .update({ status, sending_started_at: null })
+      .update({ ...before, sending_started_at: null })
       .eq('id', id)
       .eq('space_id', spaceId)
       .eq('status', 'sending')

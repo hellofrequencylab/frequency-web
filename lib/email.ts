@@ -929,6 +929,170 @@ Unsubscribe from event emails: ${unsubscribeUrl}
 }
 
 
+// ── Event reinstated ──────────────────────────────────────────────────────────
+
+/** For everyone who was told the event was cancelled, member or guest (`recipientProfileId` null: no account, no
+ *  preferences). `refunded` is somebody whose ticket money went back, or is on its way: they need a new ticket. */
+export async function sendEventReinstatedEmail(params: {
+  to:                 string
+  recipientName:      string | null
+  recipientProfileId: string | null
+  eventTitle:         string
+  whenAbsolute:       string
+  eventUrl:           string
+  refunded:           boolean
+}) {
+  const { to, recipientName, recipientProfileId, eventTitle, whenAbsolute, eventUrl, refunded } = params
+  const greeting = guestGreeting(recipientName)
+  const place = refunded
+    ? 'Your refund still goes through, so you need a new ticket if you want to come.'
+    : 'Your place still stands. If you can no longer come, you can change your answer on the event page.'
+  const unsubscribeUrl = recipientProfileId
+    ? buildUnsubscribeUrl({ baseUrl: BASE_URL, profileId: recipientProfileId, category: 'events' })
+    : null
+  const footer = unsubscribeUrl
+    ? `You're receiving this because you RSVP'd or held a ticket.
+      <a href="${BASE_URL}/settings/notifications" style="color:${palette.textMuted};">Manage preferences</a>
+      · <a href="${unsubscribeUrl}" style="color:${palette.textMuted};">Unsubscribe from event emails</a>.`
+    : `You are getting this because this address was used to hold a place at ${escapeHtml(eventTitle)}.`
+
+  await enqueueEmail({
+    to,
+    subject: `Back on: ${eventTitle}`,
+    ...(unsubscribeUrl ? { headers: listUnsubscribeHeaders(unsubscribeUrl) } : {}),
+    html: emailShell(`
+      ${emailKicker(`Event back on`)}
+      <h1 data-fq="fq-h1" style="${h1Style}">${escapeHtml(eventTitle)}</h1>
+      <p data-fq="fq-p" style="${pStyle}">
+        ${escapeHtml(greeting)}we told you this event was cancelled. It is back on. ${place}
+      </p>
+      ${emailFacts([{ label: 'When', html: escapeHtml(whenAbsolute) }])}
+      ${emailButton(`View event`, `${eventUrl}`)}
+      <hr data-fq="fq-rule" style="${dividerStyle}">
+      <p data-fq="fq-muted" style="font-size:13px;color:${palette.textMuted};">${footer}</p>
+    `, ...(unsubscribeUrl ? [] : [{ text: `This email is about your place at ${escapeHtml(eventTitle)}.`, unsubscribe: false }])),
+    text: `Event back on: ${eventTitle}
+
+${greeting}we told you this event was cancelled. It is back on. ${place}
+
+When: ${whenAbsolute}
+
+View event: ${eventUrl}
+
+${unsubscribeUrl ? `You're receiving this because you RSVP'd or held a ticket.
+Manage preferences: ${BASE_URL}/settings/notifications
+Unsubscribe from event emails: ${unsubscribeUrl}` : `You are getting this because this address was used to hold a place at ${eventTitle}.`}
+`,
+  })
+}
+
+// ── Event request declined ────────────────────────────────────────────────────
+
+/** A host could not say yes to a request to join (LIVE-4626). Member or guest (`recipientProfileId` null). */
+export async function sendEventRequestDeclinedEmail(params: {
+  to:                 string
+  recipientName:      string | null
+  recipientProfileId: string | null
+  eventTitle:         string
+  whenAbsolute:       string
+  eventUrl:           string
+}) {
+  const { to, recipientName, recipientProfileId, eventTitle, whenAbsolute, eventUrl } = params
+  const line = `${guestGreeting(recipientName)}thank you for asking to join. The host could not say yes this time. You can ask again later from the event page.`
+  const unsubscribeUrl = recipientProfileId
+    ? buildUnsubscribeUrl({ baseUrl: BASE_URL, profileId: recipientProfileId, category: 'events' })
+    : null
+  const footer = unsubscribeUrl
+    ? `You're receiving this because you asked to join.
+      <a href="${BASE_URL}/settings/notifications" style="color:${palette.textMuted};">Manage preferences</a>
+      · <a href="${unsubscribeUrl}" style="color:${palette.textMuted};">Unsubscribe from event emails</a>.`
+    : `You are getting this because this address was used to ask to join ${escapeHtml(eventTitle)}.`
+
+  await enqueueEmail({
+    to,
+    subject: `About your request: ${eventTitle}`,
+    ...(unsubscribeUrl ? { headers: listUnsubscribeHeaders(unsubscribeUrl) } : {}),
+    html: emailShell(`
+      ${emailKicker(`Your request`)}
+      <h1 data-fq="fq-h1" style="${h1Style}">${escapeHtml(eventTitle)}</h1>
+      <p data-fq="fq-p" style="${pStyle}">${escapeHtml(line)}</p>
+      ${emailFacts([{ label: 'When', html: escapeHtml(whenAbsolute) }])}
+      ${emailButton(`View event`, `${eventUrl}`)}
+      <hr data-fq="fq-rule" style="${dividerStyle}">
+      <p data-fq="fq-muted" style="font-size:13px;color:${palette.textMuted};">${footer}</p>
+    `, ...(unsubscribeUrl ? [] : [{ text: `This email is about your request to join ${escapeHtml(eventTitle)}.`, unsubscribe: false }])),
+    text: `Your request: ${eventTitle}
+
+${line}
+
+When: ${whenAbsolute}
+
+View event: ${eventUrl}
+
+${unsubscribeUrl ? `You're receiving this because you asked to join.
+Manage preferences: ${BASE_URL}/settings/notifications
+Unsubscribe from event emails: ${unsubscribeUrl}` : `You are getting this because this address was used to ask to join ${eventTitle}.`}
+`,
+  })
+}
+
+// ── Event date changed ────────────────────────────────────────────────────────
+
+/** For everyone holding a place, member or guest (`recipientProfileId` null: no account, no preferences). */
+export async function sendEventDateChangedEmail(params: {
+  to:                 string
+  recipientName:      string | null
+  recipientProfileId: string | null
+  eventTitle:         string
+  was:                string
+  now:                string
+  eventUrl:           string
+  icsUrl:             string | null
+}) {
+  const { to, recipientName, recipientProfileId, eventTitle, was, now, eventUrl, icsUrl } = params
+  const greeting = guestGreeting(recipientName)
+  const unsubscribeUrl = recipientProfileId
+    ? buildUnsubscribeUrl({ baseUrl: BASE_URL, profileId: recipientProfileId, category: 'events' })
+    : null
+  const footer = unsubscribeUrl
+    ? `You're receiving this because you RSVP'd or held a ticket.
+      <a href="${BASE_URL}/settings/notifications" style="color:${palette.textMuted};">Manage preferences</a>
+      · <a href="${unsubscribeUrl}" style="color:${palette.textMuted};">Unsubscribe from event emails</a>.`
+    : `You are getting this because this address was used to hold a place at ${escapeHtml(eventTitle)}.`
+
+  await enqueueEmail({
+    to,
+    subject: `New time: ${eventTitle}`,
+    ...(unsubscribeUrl ? { headers: listUnsubscribeHeaders(unsubscribeUrl) } : {}),
+    html: emailShell(`
+      ${emailKicker(`New date or time`)}
+      <h1 data-fq="fq-h1" style="${h1Style}">${escapeHtml(eventTitle)}</h1>
+      <p data-fq="fq-p" style="${pStyle}">
+        ${escapeHtml(greeting)}the host changed when this event happens. Your RSVP or ticket still stands.
+        If the new time does not work, you can change your answer on the event page.
+      </p>
+      ${emailFacts([{ label: 'Now', html: escapeHtml(now) }, { label: 'Was', html: escapeHtml(was) }])}
+      ${icsUrl ? `<p data-fq="fq-p" style="${pStyle}">If you saved it to your calendar, <a href="${icsUrl}">add it again</a> to update the time.</p>` : ''}
+      ${emailButton(`View event`, `${eventUrl}`)}
+      <hr data-fq="fq-rule" style="${dividerStyle}">
+      <p data-fq="fq-muted" style="font-size:13px;color:${palette.textMuted};">${footer}</p>
+    `, ...(unsubscribeUrl ? [] : [{ text: `This email is about your place at ${escapeHtml(eventTitle)}.`, unsubscribe: false }])),
+    text: `New date or time: ${eventTitle}
+
+${greeting}the host changed when this event happens. Your RSVP or ticket still stands. If the new time does not work, you can change your answer on the event page.
+
+Now: ${now}
+Was: ${was}
+${icsUrl ? `\nIf you saved it to your calendar, add it again to update the time: ${icsUrl}\n` : ''}
+View event: ${eventUrl}
+
+${unsubscribeUrl ? `You're receiving this because you RSVP'd or held a ticket.
+Manage preferences: ${BASE_URL}/settings/notifications
+Unsubscribe from event emails: ${unsubscribeUrl}` : `You are getting this because this address was used to hold a place at ${eventTitle}.`}
+`,
+  })
+}
+
 // ── Guest event cancellation email ────────────────────────────────────────────
 //
 // The one email in the guest set that is NOT optional in any sense: a guest who is not told has no
@@ -1765,8 +1929,8 @@ interface HousingMatchEmailParams {
   recipientProfileId: string
   /** The member who lined up with the recipient, by display name. */
   counterpartName: string
-  /** `seeker`: they are looking too. `listing`: they line up with the recipient's room. */
-  kind: 'seeker' | 'listing'
+  /** `seeker`: they are looking too. `listing`: they line up with the recipient's room. `room`: they posted a room. */
+  kind: 'seeker' | 'listing' | 'room'
   city: string | null
   /** Site-relative path the button opens (made absolute here). */
   matchPath: string
@@ -1779,11 +1943,15 @@ export function buildHousingMatchEmail(params: HousingMatchEmailParams): EmailPa
   const where = city ? ` in ${city}` : ''
   const subject = kind === 'seeker'
     ? `New roommate match: ${counterpartName}`
-    : `${counterpartName} lines up with your room`
+    : kind === 'room'
+      ? 'A new room lines up with your search'
+      : `${counterpartName} lines up with your room`
   const lead = kind === 'seeker'
     ? `${counterpartName} is looking for a place${where} too, and their search lines up with yours on Roommate matches.`
-    : `${counterpartName} is looking for a room${where}, and their search lines up with your listing.`
-  const cta = kind === 'seeker' ? 'See the match' : 'See their profile'
+    : kind === 'room'
+      ? `${counterpartName} listed a room${where} that fits what you are looking for.`
+      : `${counterpartName} is looking for a room${where}, and their search lines up with your listing.`
+  const cta = kind === 'seeker' ? 'See the match' : kind === 'room' ? 'See the room' : 'See their profile'
   const name = escapeHtml(recipientName)
   return {
     to,

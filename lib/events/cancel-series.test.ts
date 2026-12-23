@@ -56,7 +56,7 @@ vi.mock('@/lib/supabase/admin', () => ({
         }
       }
       if (table === 'event_rsvps') {
-        return { select: () => ({ eq: () => ({ eq: async () => ({ data: [], error: null }) }) }) }
+        return { select: () => ({ eq: () => ({ in: async () => ({ data: [], error: null }) }) }) }
       }
       if (table === 'profiles') {
         return {

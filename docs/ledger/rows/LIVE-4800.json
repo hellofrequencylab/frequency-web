@@ -1,0 +1,24 @@
+{
+    "id": "LIVE-4800",
+    "title": "Naming a new Journey said nothing while it saved, and lost the page if the connection dropped",
+    "lane": "live",
+    "priority": "P2",
+    "size": "S",
+    "status": "done",
+    "source": {
+        "file": "components/journey/v2/journey-builder.tsx",
+        "ref": "App walk-through on a full local database, 2026-12-22."
+    },
+    "detail": "Typing a name and leaving the box creates the Journey and opens its editor, but the screen kept saying to name it first. It now says it is saving and opening, and explains a lost connection. The wizard shell also no longer scrolls to a message while someone is typing, which LIVE-4799 would have caused on the product form.",
+    "verify": {
+        "kind": "grep-present",
+        "pattern": "Saving your Journey and opening it",
+        "paths": [
+            "components/journey/v2/journey-builder.tsx"
+        ],
+        "evidence": "components/studio/spark/spark-shell.test.tsx; named one in Chrome on port 3000",
+        "checked": "2026-12-22"
+    },
+    "closed": "2026-12-22",
+    "wave": "W7"
+}

@@ -1,5 +1,6 @@
 'use client'
 
+import { askConfirm } from '@/lib/ui/ask'
 import '@/app/themes/active/pricing-box'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useTransition, type CSSProperties, type KeyboardEvent } from 'react'
 import Link from 'next/link'
@@ -389,12 +390,12 @@ export function MemberPricingBox({
     [space],
   )
 
-  const mintCrew = useCallback(() => {
+  const mintCrew = useCallback(async () => {
     if (!crewValid) {
       setError(`Choose ${money(data.crew.minCents)} a month or more.`)
       return
     }
-    if (crewAmount > data.crew.maxCents && !window.confirm(`That is ${money(crewAmount)} a month, every month. Is that what you meant?`)) return
+    if (crewAmount > data.crew.maxCents && !(await askConfirm(`That is ${money(crewAmount)} a month, every month. Is that what you meant?`))) return
     const key = `crew-${crewAmount}-month`
     const id = ++requestId.current
     setSession(null)

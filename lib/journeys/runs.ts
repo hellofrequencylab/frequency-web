@@ -9,6 +9,7 @@ import { spaceIdForCircle } from '@/lib/circles/store'
 import { adoptPlanForRunMembers } from '@/lib/journey-plans'
 import { eventStartInputToIso } from '@/lib/events/datetime'
 import { buildJourneyTree, type BlockRow } from './tree'
+import { takeJourneySeats } from './capacity'
 import { aggregateCohort, type MemberCompletion, type CohortProgress } from './cohort'
 
 function db() {
@@ -75,7 +76,15 @@ export async function startRun(input: {
   if (rows.length) {
     // JRN-007: a Run with nobody enrolled is not a started Run. Undo it and report failure, so the
     // host is not told it started.
-    const { error: enrolError } = await db().from('journey_enrollments').insert(rows)
+    // The whole roster is seated or nobody is, counted and written under one lock when the function
+    // is installed (lib/journeys/capacity.ts). A refusal means another request took the seats since
+    // the action's own roster check; the Run is undone like any other failed enrolment.
+    const seats = await takeJourneySeats(input.planId, rows.map((r) => r.profile_id), { runId })
+    if (!seats.ok) {
+      await db().from('journey_runs').delete().eq('id', runId)
+      return null
+    }
+    const { error: enrolError } = seats.locked ? { error: null } : await db().from('journey_enrollments').insert(rows)
     if (enrolError) {
       console.error('[journeys] run enrolment failed', { runId, planId: input.planId, error: enrolError.message })
       await db().from('journey_runs').delete().eq('id', runId)

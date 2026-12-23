@@ -6,7 +6,8 @@ import {
   type ContractErrorCode,
   type Envelope,
 } from '@/lib/contract'
-import { parseInput, type z } from '@/lib/validation'
+import type { z } from 'zod'
+import { parseInput } from '@/lib/validation'
 import { clientIp, rateLimitOk } from '@/lib/rate-limit'
 
 // THE WIRE HALF OF THE CONTRACT (LIVE-715, ADR-1643). Every /api/v1 route answers through `ok` or

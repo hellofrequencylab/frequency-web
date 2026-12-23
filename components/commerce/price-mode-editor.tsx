@@ -138,7 +138,7 @@ function PickAmountsField({
           onCents(out)
         }}
       />
-      <p className={HINT}>Buyers see these as quick-pick amounts. Enter dollars, like 25 or 25.50.</p>
+      <p className={HINT}>The first one starts out picked, and anyone can type their own. Enter dollars, like 25 or 25.50.</p>
     </div>
   )
 }
@@ -224,6 +224,8 @@ function PriceControl({
 
       {mode === 'choose' && (
         <div className="space-y-4 rounded-card border border-border/70 bg-surface p-3">
+          {/* A fund keeps its quick-pick amounts and nothing else, so these two were typed and lost (LIVE-4732). */}
+          {!lockDonation && (<>
           <DollarField
             id={`${idPrefix}-suggested`}
             label={
@@ -253,6 +255,7 @@ function PriceControl({
             disabled={disabled}
             onCents={(c) => onChange({ ...value, mode: 'choose', minCents: c })}
           />
+          </>)}
 
           {!lockDonation && (
             <Checkbox
@@ -286,7 +289,7 @@ function PriceControl({
                       placeholder="General fund"
                                     onChange={(e) => fund.onLabelChange(e.target.value)}
                     />
-                    <p className={HINT}>Name the fund. Buyers see where their gift goes.</p>
+                    <p className={HINT}>Name the fund. Supporters see where their gift goes.</p>
                   </div>
                   {fund.onDescriptionChange && (
                     <div>

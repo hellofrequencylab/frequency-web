@@ -57,3 +57,30 @@ export function canEnterJourney(facts: JourneyEntryFacts): boolean {
 export function entersAsLearner(facts: JourneyEntryFacts): boolean {
   return !!facts.viewerProfileId && facts.enrolled
 }
+
+/** What a surface that links to a lesson must know about the viewer as a LEARNER. */
+interface LessonLinkFacts {
+  /** The viewer's profile id. */
+  viewerProfileId: string
+  /** The Journey's author (`journey_plans.author_id`), or null. */
+  authorId: string | null
+  /** `journey_plans.visibility`. 'private' is the author's draft. */
+  visibility: string | null
+  /** A team onboarding track: private so it is never listed, and seated by assignment. */
+  teamTrack: boolean
+  /** The viewer's access record is live (the same fact the door reads as `enrolled`). */
+  enrolled: boolean
+}
+
+/** May a resume link send this learner to one of the Journey's lessons? The door's answer for
+ *  everyone who is not there on a manager's override: a private draft opens to its author only,
+ *  and a published Journey to a member whose access is live. A link that fails this lands on a
+ *  404 or the sales page, so the Library, Academy and the nudges offer the course home instead.
+ *  A team onboarding track is passed through: its seat is the assignment, and its door is
+ *  `privateTrackOpenTo`. PURE. */
+export function lessonLinkOpen(facts: LessonLinkFacts): boolean {
+  if (facts.authorId && facts.authorId === facts.viewerProfileId) return true
+  if (facts.teamTrack) return true
+  if (facts.visibility === 'private') return false
+  return facts.enrolled
+}

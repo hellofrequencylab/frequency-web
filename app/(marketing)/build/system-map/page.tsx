@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from 'next'
+import { getBuildViewer } from '@/lib/build-access/store'
 import { buildGate } from '@/app/(brief)/build/_library/gate'
 import { PrivatePageTracker } from '@/components/frequency/site/shell/private-page-tracker'
 import { LINK_ONLY_ROBOTS } from '@/lib/seo/link-only'
@@ -22,9 +23,15 @@ export default async function SystemMapPage() {
   const locked = await buildGate('system-map', { bare: true })
   if (locked) return locked
 
+  const { isStaff, openable } = await getBuildViewer()
+  const catalog = isStaff || openable.has('apps') ? {
+    library:'/build/apps',
+    pricing:isStaff || openable.has('app-catalog') ? '/build/app-catalog' : '/pricing',
+    overview:true,
+  } : undefined
   return (
     <>
-      <FrequencySystemMap />
+      <FrequencySystemMap catalog={catalog} />
       <PrivatePageTracker page="/build/system-map" />
     </>
   )

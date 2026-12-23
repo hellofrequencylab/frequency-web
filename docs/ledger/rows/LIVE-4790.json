@@ -1,0 +1,24 @@
+{
+    "id": "LIVE-4790",
+    "title": "Theme pages disagree on their label and hide the preview caption",
+    "lane": "live",
+    "priority": "P3",
+    "size": "S",
+    "status": "done",
+    "source": {
+        "file": "components/frequency/site/pages/themes/new-world-feature.css",
+        "ref": "App walk-through on a full local database, 2026-12-22."
+    },
+    "detail": "Some theme pages called themselves a Theme and others a Theme Kit, the line under each preview was too faint to read on the dark page, Training wore a pink icon, and the unsubscribe button drew an arrow by hand.",
+    "verify": {
+        "kind": "grep-present",
+        "pattern": "font-size:14px;line-height:1.5;color:inherit",
+        "paths": [
+            "components/frequency/site/pages/themes/new-world-feature.css"
+        ],
+        "evidence": "Read from phone photos on 2026-12-22.",
+        "checked": "2026-12-22"
+    },
+    "closed": "2026-12-22",
+    "wave": "W7"
+}

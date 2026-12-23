@@ -260,7 +260,7 @@ function DangerRow({
         <div className="mt-2">
           <DangerDelete
             entity="space"
-            warning="Permanently deletes this space and everything it owns: all its events (with their RSVPs and check-ins), members, circles, pages, and CRM. This cannot be undone."
+            warning="Permanently deletes this space and everything it owns: all its events (with their RSVPs and check-ins), members, circles, pages, and CRM. This cannot be undone. End the Space's plan and any paid memberships first, and cancel events with paid tickets. Deleting does not stop payments or refund anyone, so it is refused while people are still paying."
             onDelete={deleteSpace.bind(null, spaceId)}
             redirectTo="/spaces"
             confirmText="DELETE"

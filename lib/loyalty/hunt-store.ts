@@ -10,6 +10,9 @@ import { getSpaceBySlug } from '@/lib/spaces/store'
 import { memberDay } from '@/lib/member-day'
 import { huntLiveBlocker, huntSlug, type HuntInput, type HuntProgress, type HuntStop, type LoyaltyHunt } from './hunts'
 import { loyaltyEligibility, loyaltyOwnerGate } from './store'
+import { checkLoyaltyCampaignMeter } from '@/lib/spaces/counted-meters'
+import { featureGatesLive } from '@/lib/pricing/settings'
+import { notifyHuntInvite } from './hunt-notice'
 
 type HuntRow = {
   id: string
@@ -207,6 +210,76 @@ export async function writeHunt(spaceId: string, input: HuntInput): Promise<Loya
   return hunt ?? null
 }
 
+type HuntChange = { ok: true } | { error: string } | null
+const RUNNING = 'This hunt is live and members are already playing it, so it stays as it is. You can end it instead.'
+const OVER = 'This hunt has ended, so it stays as it was.'
+const settled = (status: string) => (status === 'live' ? RUNNING : OVER)
+
+/** The host's own hunt, or null. Only call it after the owner gate. */
+async function hostedStatus(spaceId: string, huntId: string): Promise<string | null> {
+  const { data } = await createAdminClient().from('loyalty_hunts').select('status').eq('id', huntId).eq('host_space_id', spaceId).maybeSingle()
+  return (data as { status: string } | null)?.status ?? null
+}
+
+/** The host changes a DRAFT's words, days and reward (LIVE-4802). A live hunt is a promise members are playing for,
+ *  so it is refused. The write itself is held to `draft`, so a hunt taken live in another tab is never changed. */
+export async function writeHuntEdit(spaceId: string, huntId: string, input: HuntInput): Promise<HuntChange> {
+  if (!(await loyaltyOwnerGate(spaceId))) return null
+  const { data, error } = await createAdminClient()
+    .from('loyalty_hunts')
+    .update({
+      title: input.title,
+      description: input.description,
+      starts_on: input.startsOn,
+      ends_on: input.endsOn,
+      reward_title: input.rewardTitle,
+      reward_value_cents: input.rewardValueCents,
+      reward_note: input.rewardNote,
+      updated_at: new Date().toISOString(),
+    })
+    .eq('id', huntId)
+    .eq('host_space_id', spaceId)
+    .eq('status', 'draft')
+    .select('id')
+  if (error) return null
+  if (data?.length) return { ok: true }
+  const status = await hostedStatus(spaceId, huntId)
+  return status ? { error: settled(status) } : null
+}
+
+/** The host deletes a DRAFT. Nobody can have played one, so nothing earned goes with it. A live or ended hunt holds
+ *  members' finishes and rewards and is never deleted here. */
+export async function writeHuntDelete(spaceId: string, huntId: string): Promise<HuntChange> {
+  if (!(await loyaltyOwnerGate(spaceId))) return null
+  const { data, error } = await createAdminClient()
+    .from('loyalty_hunts')
+    .delete()
+    .eq('id', huntId)
+    .eq('host_space_id', spaceId)
+    .eq('status', 'draft')
+    .select('id')
+  if (error) return null
+  if (data?.length) return { ok: true }
+  const status = await hostedStatus(spaceId, huntId)
+  return status ? { error: settled(status) } : null
+}
+
+/** The host withdraws an invite or takes a stop off. On a live hunt only a stop that never said yes may go: an
+ *  accepted one is a stop members are collecting. The host's own stop always stays. */
+export async function writeHuntStopRemoval(spaceId: string, huntId: string, stopSpaceId: string): Promise<HuntChange> {
+  if (!(await loyaltyOwnerGate(spaceId))) return null
+  const status = await hostedStatus(spaceId, huntId)
+  if (!status) return null
+  if (status === 'ended') return { error: OVER }
+  if (stopSpaceId === spaceId) return { error: 'Your own Space is always a stop on a hunt you host.' }
+  let removal = createAdminClient().from('loyalty_hunt_stops').delete().eq('hunt_id', huntId).eq('space_id', stopSpaceId)
+  if (status === 'live') removal = removal.neq('status', 'accepted')
+  const { data, error } = await removal.select('space_id')
+  if (error) return null
+  if (data?.length) return { ok: true }
+  return { error: status === 'live' ? 'Members are already collecting this stop, so it stays until the hunt ends.' : 'That Space is not on this hunt any more.' }
+}
+
 /** Invite a Space by slug to be a stop. The invited Space must run Regulars (its stamps are the progress).
  *  Returns 'done' | 'already' | 'unknown' | 'not_running' | 'full' | null (gate miss). */
 export async function writeHuntInvite(
@@ -217,7 +290,7 @@ export async function writeHuntInvite(
   const gate = await loyaltyOwnerGate(spaceId)
   if (!gate) return null
   const db = createAdminClient()
-  const { data: hunt } = await db.from('loyalty_hunts').select('id, status').eq('id', huntId).eq('host_space_id', spaceId).maybeSingle()
+  const { data: hunt } = await db.from('loyalty_hunts').select('id, status, title').eq('id', huntId).eq('host_space_id', spaceId).maybeSingle()
   if (!hunt || (hunt as { status: string }).status === 'ended') return null
   const stop = await getSpaceBySlug(stopSlug.trim().toLowerCase())
   if (!stop || stop.status !== 'active') return 'unknown'
@@ -227,28 +300,38 @@ export async function writeHuntInvite(
   if ((count ?? 0) >= 12) return 'full'
   const { error } = await db.from('loyalty_hunt_stops').insert({ hunt_id: huntId, space_id: stop.id, status: 'invited', position: count ?? 0 })
   if (error) return error.code === '23505' ? 'already' : null
+  await notifyHuntInvite({
+    actorId: gate.callerId,
+    huntId,
+    huntTitle: (hunt as { title: string }).title,
+    hostName: gate.space.brandName?.trim() || gate.space.name,
+    invitedSpace: { id: stop.id, slug: stop.slug, name: stop.brandName?.trim() || stop.name },
+  })
   return 'done'
 }
 
-/** An invited Space says yes or no. Gated on THAT Space's owner. Null on a gate miss or no invite. */
-export async function writeHuntReply(spaceId: string, huntId: string, accept: boolean): Promise<boolean | null> {
+/** An invited Space says yes, says no, or leaves a hunt it had joined (LIVE-4802). Gated on THAT Space's owner; the host
+ *  cannot leave its own hunt. A stop that said yes stays once the hunt is live, because members are collecting it.
+ *  Null on a gate miss or no invite. */
+export async function writeHuntReply(spaceId: string, huntId: string, accept: boolean): Promise<HuntChange> {
   const gate = await loyaltyOwnerGate(spaceId)
   if (!gate) return null
-  const { data, error } = await createAdminClient()
+  const db = createAdminClient()
+  const { data } = await db.from('loyalty_hunts').select('host_space_id, status').eq('id', huntId).maybeSingle()
+  const hunt = data as { host_space_id: string; status: string } | null
+  if (!hunt || hunt.host_space_id === spaceId) return null
+  if (hunt.status === 'ended') return { error: OVER }
+  let reply = db
     .from('loyalty_hunt_stops')
     .update({ status: accept ? 'accepted' : 'declined', responded_at: new Date().toISOString(), responded_by: gate.callerId })
     .eq('hunt_id', huntId)
     .eq('space_id', spaceId)
-    .neq('space_id', (await hostOf(huntId)) ?? '')
-    .select('space_id')
-    .maybeSingle()
-  if (error || !data) return null
-  return true
-}
-
-async function hostOf(huntId: string): Promise<string | null> {
-  const { data } = await createAdminClient().from('loyalty_hunts').select('host_space_id').eq('id', huntId).maybeSingle()
-  return (data as { host_space_id: string } | null)?.host_space_id ?? null
+  const heldByPlayers = !accept && hunt.status === 'live'
+  if (heldByPlayers) reply = reply.neq('status', 'accepted')
+  const { data: changed, error } = await reply.select('space_id')
+  if (error) return null
+  if (changed?.length) return { ok: true }
+  return heldByPlayers ? { error: 'This hunt is live and members are collecting your stop, so you stay on it until it ends. Ask the host if it needs to end early.' } : null
 }
 
 /** The host takes a draft live (three accepted stops and a window still ahead) or ends a live hunt.
@@ -265,6 +348,17 @@ export async function writeHuntStatus(spaceId: string, huntId: string, next: 'li
     if (hunt.status !== 'draft') return { error: 'This hunt is already past its draft.' }
     const blocker = huntLiveBlocker(hunt, memberDay(null))
     if (blocker) return { error: blocker }
+    // A hunt drafted on Business must not go live after the Space moved to a plan without Regulars
+    // (decisions 2026-12-21, answer 7: no new out-of-plan campaigns). Creating a hunt already asks
+    // this (writeHunt); taking one live did not. A hunt that is already live is never touched. Asked
+    // only once the limits are live, so nothing new is refused during the beta.
+    if ((await featureGatesLive()) && (await loyaltyEligibility(gate.space)) !== null) {
+      return { error: 'Regulars is a Business feature. Upgrade the Space to take this hunt live.' }
+    }
+    // Live loyalty campaigns (space_loyalty_campaigns). Only taking a draft live asks: a hunt that is
+    // already live stays live on any plan, and ending one is never refused.
+    const meter = await checkLoyaltyCampaignMeter(spaceId)
+    if (!meter.ok) return { error: meter.error }
   } else if (hunt.status !== 'live') {
     return { error: 'Only a live hunt can be ended.' }
   }

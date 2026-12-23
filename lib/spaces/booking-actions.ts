@@ -9,7 +9,7 @@
 //   booking-availability-form.tsx -> setSpaceAvailability
 //   booking-picker.tsx            -> createBooking
 //   booking-cancel-button.tsx     -> cancelBooking
-//   booking-no-show-button.tsx    -> markBookingNoShow (BOOK-012)
+//   booking-no-show-button.tsx    -> markBookingNoShow / undoBookingNoShow (BOOK-012)
 //   the website's Book page       -> listGuestOpenSlotsAction / createGuestBookingAction (LIVE-835)
 //   the website's confirm page    -> confirmGuestBookingFormAction (SCAN-834, SCAN-858)
 //   the guest's manage page       -> list/cancel/rescheduleGuestBooking*Action (BOOK-007)
@@ -39,6 +39,7 @@ import {
   rescheduleBooking as rescheduleBookingImpl,
   cancelBooking as cancelBookingImpl,
   markBookingNoShow as markBookingNoShowImpl,
+  undoBookingNoShow as undoBookingNoShowImpl,
   startServiceDeposit as startServiceDepositImpl,
   type DepositCheckoutStart,
   listPublicOpenSlots,
@@ -121,8 +122,9 @@ export async function createBooking(
   answers?: Record<string, string> | null,
   bookerTimeZone?: string | null,
   hostId?: string | null,
+  visitEventId?: string | null,
 ): Promise<ActionResult> {
-  return createBookingImpl(spaceId, startsAtISO, note, serviceTypeId, answers, bookerTimeZone, hostId ?? null)
+  return createBookingImpl(spaceId, startsAtISO, note, serviceTypeId, answers, bookerTimeZone, hostId ?? null, visitEventId)
 }
 
 /** Reschedule the member's own booking to a new time (P3). Atomic new-then-cancel, re-validated. */
@@ -136,13 +138,20 @@ export async function rescheduleBooking(
 
 /** Cancel a booking. The booker (within the policy window) or a space admin (gated in the
  *  implementation). `reason` (P3) is an optional member/owner-facing note. */
-export async function cancelBooking(bookingId: string, reason?: string): Promise<ActionResult> {
-  return cancelBookingImpl(bookingId, reason)
+export async function cancelBooking(bookingId: string, reason?: string): Promise<ActionResult<void | { refundNotice: string }>> {
+  const result = await cancelBookingImpl(bookingId, reason)
+  // The appointment was released even if payment confirmation is still pending.
+  return result.cancelled && 'error' in result ? ok({ refundNotice: result.error }) : result
 }
 
-/** Mark a past member booking as a no-show (BOOK-012). Space admins only (gated in the implementation). */
+/** Mark a past booking as a no-show (BOOK-012). Space admins only (gated in the implementation). */
 export async function markBookingNoShow(bookingId: string): Promise<ActionResult> {
   return markBookingNoShowImpl(bookingId)
+}
+
+/** Take a no-show mark back (LIVE-4803). Same gate. Moves no money. */
+export async function undoBookingNoShow(bookingId: string): Promise<ActionResult> {
+  return undoBookingNoShowImpl(bookingId)
 }
 
 /** Open deposit checkout for a paid Space service type (P4, DARK: double-gated off, no-ops until
@@ -152,7 +161,7 @@ export async function startServiceDeposit(
   spaceId: string,
   serviceTypeId: string,
   startsAtISO: string,
-  details?: { note?: string | null; answers?: Record<string, string> | null },
+  details?: { note?: string | null; answers?: Record<string, string> | null; hostId?: string | null; bookerTimeZone?: string | null; visitEventId?: string | null },
   opts?: { forceHosted?: boolean },
 ): Promise<DepositCheckoutStart> {
   return startServiceDepositImpl(spaceId, serviceTypeId, startsAtISO, details, opts)
@@ -290,4 +299,9 @@ export async function rescheduleGuestBookingAction(
 ): Promise<ActionResult<{ startsAt: string }>> {
   if (!(await guestManageAllowed())) return fail('Too many changes just now. Please try again in a few minutes.')
   return rescheduleGuestBookingByToken(token, typeof spaceId === 'string' ? spaceId : '', startsAtISO)
+}
+
+export async function updateVacancyAlert(spaceId: string, serviceId: string, join: boolean): Promise<ActionResult> {
+  const { setVacancyAlert } = await import('./booking-vacancies')
+  return setVacancyAlert(spaceId, serviceId, join)
 }

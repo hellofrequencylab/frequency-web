@@ -10,7 +10,7 @@ import { useEffect, useRef } from 'react'
 import { Waves } from 'lucide-react'
 import { Select } from '@/components/ui/select'
 import { BellCueIcon, VibrationIcon } from '@/components/on-air/icons'
-import { AMBIENT_TRACKS, BELL_INTERVALS, BELL_TONES, WARMUP_PRESETS, bellToneBySlug } from '@/lib/on-air'
+import { AMBIENT_TRACKS, BELL_INTERVALS, BELL_TONES, WARMUP_PRESETS, ambientPlaybackSrc, bellToneBySlug } from '@/lib/on-air'
 import { chime } from '@/lib/timer-audio'
 import { createAmbient, type AmbientHandle } from '@/lib/on-air-ambient'
 import type { CueSettings, TimerSettingsPatch } from '@/lib/on-air/timer-settings'
@@ -54,7 +54,7 @@ export function useDoorAudio() {
       const track = AMBIENT_TRACKS.find((t) => t.slug === slug)
       const c = ensure()
       if (!track || !c) return
-      ambient.current = createAmbient(c, track.src, { fadeInSec: 0.8, autoStopAfterSec: 6, volume })
+      ambient.current = createAmbient(c, ambientPlaybackSrc(track.slug), { fadeInSec: 0.8, autoStopAfterSec: 6, volume })
     },
     level(volume: number) {
       ambient.current?.setVolume(volume)

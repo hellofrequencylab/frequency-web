@@ -30,6 +30,9 @@ export function SeatCounter({
   /** Whether the viewer may manage seats (owner / admin); gates the "add a seat" link. */
   canManage: boolean
 }) {
+  if (usage.unavailable) {
+    return <p role="status" className="text-body-sm text-muted">Seat usage is unavailable. Refresh to check again.</p>
+  }
   const { used, licensed, full } = usage
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 rounded-card border border-border bg-surface px-5 py-4 lift-1">

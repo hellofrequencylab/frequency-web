@@ -7,6 +7,7 @@ import { NewTaskCompose } from '@/components/compose/new-task-compose'
 import { listCircleTasksByCircle } from '@/lib/crew/circle-tasks'
 import { listHeldCompletions } from '@/lib/crew/verification-queue'
 
+export const metadata = { title: 'Crew tasks · Admin' }
 
 export default async function AdminCrewTasksPage() {
   const { profileId } = await requireAdmin('host', { staff: 'community' })

@@ -6,7 +6,7 @@
 // Backed by the service-role admin client plus UNTYPED casts (space_id + splash are not in the
 // generated DB types yet, ADR-246, mirroring lib/crm/pipeline.ts and lib/spaces/memberships.ts). The
 // server is the authority for "which space" and "what may this caller do here" (P5): every
-// space-scoped read/write resolves the Space and re-checks getSpaceCapabilities(...).canEditProfile.
+// Space write requires its active owner or a fresh direct editing seat. Staff preview is read-only.
 // READS fail-safe ([] / null); WRITES fail-closed (a permission miss returns an error, writes
 // nothing).
 //
@@ -14,18 +14,18 @@
 // for Space A can never list or mutate Space B's codes. setCodeSplash re-resolves the code's OWN
 // space_id and gates on that Space, so a code id from another Space is rejected before any write.
 //
-// THE PER-PLAN CAP is enforced HERE, not in the DB (see the migration header): createSpaceCode reads
-// the Space's plan, counts the Space's existing codes, and refuses a create past the cap. The cap is
-// a product policy (it changes with plans), so it lives in app code, never a migration.
+// THE PER-PLAN CAP NUMBER is decided HERE, not in the DB: it is a product policy (it changes with plans),
+// so spaceCodeLimit reads it in app code. The COUNT against that number happens in the database, in the
+// same locked call as the insert (lib/qr/code-quota.ts), so two requests cannot both take the last place.
 //
 // VOICE: the owner-facing error strings obey CONTENT-VOICE (plain, no narrated feelings, no em/en
 // dashes). The owner types code titles/targets; the form + §10 checklist guard those.
 
 import { createAdminClient } from '@/lib/supabase/admin'
 import { getCallerProfile } from '@/lib/auth'
-import { getSpaceById } from '@/lib/spaces/store'
+import { getSpaceById, loadRootSpaceId } from '@/lib/spaces/store'
 import { getSpaceCapabilities } from '@/lib/spaces/entitlements'
-import { spaceFunctionAccess } from '@/lib/spaces/functions'
+import { getCurrentTeamAccess } from '@/lib/spaces/team-access'
 import { isJanitor } from '@/lib/core/roles'
 import { type ActionResult, ok, fail } from '@/lib/action-result'
 import { checkSpaceFunnelMeter } from '@/lib/spaces/counted-meters'
@@ -36,7 +36,11 @@ import {
   isValidTargetUrl,
   type DestinationType,
 } from './codes'
+import { createCodesWithinCap } from './code-quota'
+import { pointsToCode, validDestination } from './code-batch'
+import { appShortLinkUrl, shortLinkUrl, withMedium } from './links'
 import { normalizeSplash, type Splash } from './splash'
+import { completeReachRows } from '@/lib/spaces/reach-pages'
 import type { ScanRow } from './analytics'
 
 // ── Per-plan code cap ────────────────────────────────────────────────────────────────────────────
@@ -91,6 +95,16 @@ export async function spaceCodeCap(space: { plan?: string | null; ownerProfileId
   return (await profilePaysForCrew(space.ownerProfileId ?? null)) ? CREW_CODE_FLOOR : planCap
 }
 
+/** The number the quota writer enforces for this Space, or null when nothing is enforced (the platform root
+ *  hub, a Space staff exempted, an unlimited plan). Resolved through the shared meter seam (ADR-917), then
+ *  lifted to the Crew floor (LIVE-3683). `alwaysOn` because this cap is live today. */
+export async function spaceCodeLimit(spaceId: string, ownerProfileId: string | null | undefined): Promise<number | null> {
+  const verdict = await spaceAllowanceVerdict(spaceId, QR_METER_KEY, 0, { alwaysOn: true })
+  if (!verdict.enforced) return null
+  const crewLift = await spaceCodeCap({ plan: verdict.plan, ownerProfileId })
+  return Math.max(verdict.allowance ?? 0, crewLift)
+}
+
 // ── Types ────────────────────────────────────────────────────────────────────────────────────────
 
 /** One space-scoped managed code as the owner surface consumes it (camelCased). A subset of the
@@ -121,9 +135,9 @@ export interface CreateSpaceCodeInput {
    *  then captures the scanner as a sealed Space lead with the door auto-stamped, without changing where
    *  the code redirects. See app/q/[slug]/route.ts + lib/crm/lead-capture.ts. */
   leadGrab?: boolean
-  /** OFFER-UNLOCK: when the lead-grab code's destination is an offer/reward, the capture is
-   *  consent-native (the sealed lead becomes mailable). Stored as source_tag='offer'. Ignored unless
-   *  leadGrab is set. */
+  /** The lead-grab code opens an offer. A scan stops once at /unlock/offer/<slug> to ask about marketing
+   *  email (lib/qr/offer-ask.ts); opening the offer is not a yes. Stored as source_tag='offer'. Ignored
+   *  unless leadGrab is set. */
   offer?: boolean
 }
 
@@ -160,10 +174,6 @@ function codesTable(): {
       maybeSingle: () => Promise<{ data: CodeRow | null; error: unknown }>
     }
   }
-  insert: (rows: Record<string, unknown>[]) => {
-    select: (cols: string) => { maybeSingle: () => Promise<{ data: CodeRow | null; error: unknown }> }
-  }
-  update: (patch: Record<string, unknown>) => { eq: (col: string, val: string) => Promise<{ error: unknown }> }
 } {
   const db = createAdminClient() as unknown as {
     from: (t: string) => ReturnType<typeof codesTable>
@@ -205,17 +215,6 @@ async function readSpaceCodes(spaceId: string): Promise<SpaceCode[]> {
   }
 }
 
-/** Whether a slug is already taken by ANY code (service-role; slugs are globally unique on qr_codes).
- *  FAIL-CLOSED on error: treat as taken so a create never collides. */
-async function slugTaken(slug: string): Promise<boolean> {
-  try {
-    const { data } = await codesTable().select('id').eq('slug', slug).maybeSingle()
-    return !!data
-  } catch {
-    return true
-  }
-}
-
 // ── PUBLIC SERVER HELPERS (all gated / validated server-side) ─────────────────────────────────────
 
 /**
@@ -227,8 +226,8 @@ async function slugTaken(slug: string): Promise<boolean> {
 export async function listSpaceCodes(spaceId: string): Promise<SpaceCode[]> {
   const caller = await getCallerProfile()
   const space = await getSpaceById(spaceId)
-  if (!space) return []
-  const caps = await getSpaceCapabilities(space, caller?.id ?? null)
+  if (!caller?.id || !space || space.id !== spaceId || space.status !== 'active') return []
+  const caps = await getSpaceCapabilities(space, caller.id, { freshMembership: true })
   if (!caps.canEditProfile && !isJanitor(caller?.webRole)) return []
   return readSpaceCodes(spaceId)
 }
@@ -238,13 +237,14 @@ export async function listSpaceCodes(spaceId: string): Promise<SpaceCode[]> {
  * summarizeScans). Gated on canEditProfile OR a janitor staff preview; FAIL-SAFE to []. Tenant-scoped:
  * resolves THIS Space's code ids, then reads only their scans, so a caller never sees another Space's
  * scan log. Returns [] (not all scans) when the Space has no codes, so an empty filter can never leak
- * every Space's rows.
+ * every Space's rows. The database answers at most 1,000 rows at a time, so every page is read; NULL means
+ * the log could not be read whole, and must be shown as unavailable, never as a smaller total.
  */
-export async function listSpaceScanRows(spaceId: string): Promise<ScanRow[]> {
+export async function listSpaceScanRows(spaceId: string): Promise<ScanRow[] | null> {
   const caller = await getCallerProfile()
   const space = await getSpaceById(spaceId)
-  if (!space) return []
-  const caps = await getSpaceCapabilities(space, caller?.id ?? null)
+  if (!caller?.id || !space || space.id !== spaceId || space.status !== 'active') return []
+  const caps = await getSpaceCapabilities(space, caller.id, { freshMembership: true })
   if (!caps.canEditProfile && !isJanitor(caller?.webRole)) return []
 
   try {
@@ -253,13 +253,12 @@ export async function listSpaceScanRows(spaceId: string): Promise<ScanRow[]> {
     // No codes -> no scans. Returning [] here is the guard against an empty `.in([])` filter that
     // some clients treat as "no filter" (which would leak every Space's scans).
     if (codeIds.length === 0) return []
-    const { data } = (await createAdminClient()
+    return await completeReachRows(() => createAdminClient()
       .from('qr_scans')
-      .select('qr_code_id, profile_id, scanned_at, medium')
-      .in('qr_code_id', codeIds)) as { data: ScanRow[] | null }
-    return data ?? []
+      .select('id, qr_code_id, profile_id, scanned_at, medium', { count: 'exact' })
+      .in('qr_code_id', codeIds))
   } catch {
-    return []
+    return null
   }
 }
 
@@ -277,14 +276,10 @@ export async function createSpaceCode(
   const caller = await getCallerProfile()
   if (!caller?.id) return fail('Sign in to add a code.')
 
-  const space = await getSpaceById(spaceId)
-  if (!space) return fail('Space not found.')
-
-  const caps = await getSpaceCapabilities(space, caller.id)
-  if (!caps.canEditProfile) return fail('You do not have permission to add a code for this space.')
-  // PER-SPACE FUNCTION GATE (per-space-roles Phase 2, defense in depth) — see lib/spaces/booking.ts.
-  if (!spaceFunctionAccess(space, 'qr', caps.role))
-    return fail('QR codes is not turned on for this space, or your role cannot use it.')
+  const access = await getCurrentTeamAccess(spaceId, 'qr')
+  if (!access?.canEditProfile || access.actor !== caller.id)
+    return fail('You do not have permission to add a code for this space.')
+  const { space } = access
 
   // Validate the inputs (the form pre-checks, but the server is the authority).
   const title = input.title?.trim().slice(0, MAX_TITLE_LEN) ?? ''
@@ -292,72 +287,54 @@ export async function createSpaceCode(
   const targetUrl = input.targetUrl?.trim() ?? ''
   if (!isValidTargetUrl(targetUrl)) return fail('Use a full web address or a link that starts with /.')
 
-  // PER-PLAN CAP: count this Space's existing codes, refuse past the plan's allowance. Resolved
-  // through the shared meter seam (ADR-917), which reads the ONE quantity map, exempts the platform
-  // root hub, and applies the grandfather rule, so a Space already over its plan's number keeps every
-  // code it has and is only stopped from adding the next one. `alwaysOn` because this cap is live
-  // today and Phase 3b must not switch a working limit off.
-  const existing = await readSpaceCodes(spaceId)
-  const verdict = await spaceAllowanceVerdict(spaceId, QR_METER_KEY, existing.length, { alwaysOn: true })
-  // CREW FLOOR (LIVE-3683): a free Space whose owner pays for Crew may hold Crew's number of codes.
-  const crewLift = !verdict.allowed && existing.length < (await spaceCodeCap({ plan: verdict.plan, ownerProfileId: space.ownerProfileId }))
-  if (!verdict.allowed && !crewLift) {
-    if ((verdict.effective ?? 0) === 0) {
-      return fail('Editable QR codes come with Business, and one comes with Crew. You can download your stock Space code above.')
-    }
-    return fail(`Your plan allows ${(verdict.effective ?? existing.length).toLocaleString('en-US')} codes. Remove one or upgrade to add more.`)
+  // PER-PLAN CAP, counted and written in ONE locked database call (code-quota.ts), so two editors taking
+  // the last place cannot both get it. A Space already over its plan's number keeps every code it has
+  // and is only stopped from adding the next one.
+  const cap = await spaceCodeLimit(spaceId, space.ownerProfileId)
+  const custom = input.slug?.trim() ? normalizeSlug(input.slug) : ''
+  if (input.slug?.trim() && !isValidSlug(custom)) {
+    return fail('That custom link is not valid. Use letters, numbers, and hyphens.')
   }
 
-  // Resolve a unique slug: a normalized custom slug if given + valid + free, else a generated one
-  // (retried a few times against the unique constraint).
-  let slug = ''
-  if (input.slug && input.slug.trim()) {
-    const custom = normalizeSlug(input.slug)
-    if (!isValidSlug(custom)) return fail('That custom link is not valid. Use letters, numbers, and hyphens.')
-    if (await slugTaken(custom)) return fail('That custom link is taken. Pick another.')
-    slug = custom
-  } else {
-    for (let i = 0; i < 5; i++) {
-      const candidate = generateSlug()
-      if (!(await slugTaken(candidate))) {
-        slug = candidate
-        break
+  // A generated slug is retried when another code holds it; a custom one is the owner's to change.
+  for (let attempt = 0; attempt < (custom ? 1 : 5); attempt++) {
+    const slug = custom || generateSlug()
+    // ATTRIBUTION OWNER (mirrors the personal / marketing codes): the writer stamps the creator as
+    // owner_profile_id so a scan of this Space code credits their Zaps at signup — the /q resolver
+    // drops fq_ref = owner_profile_id for an anonymous scanner and applyReferralAttribution pays out
+    // on activation (lib/qr/referral.ts). Without it a Space code logged the scan but credited no one.
+    // purpose stays null for a plain marketing code (no QR contact capture in /q). A LEAD-GRAB code
+    // sets purpose='lead' so the resolver captures the scanner as a sealed Space lead (down-spill for
+    // a member, pending-grab cookie for an anonymous scanner) — the door is stamped once and
+    // immutable (lib/crm/lead-capture.ts). An offer rides source_tag='offer', which makes /q ask about email first.
+    // Quota checks and slug collisions can outlive an editor's seat or change of owner.
+    const latest = await getCurrentTeamAccess(spaceId, 'qr')
+    if (!latest?.canEditProfile || latest.actor !== caller.id || latest.space.ownerProfileId !== space.ownerProfileId)
+      return fail('You do not have permission to add a code for this space.')
+    const result = await createCodesWithinCap({
+      spaceId,
+      ownerId: caller.id,
+      cap,
+      codes: [{
+        slug,
+        title,
+        target_url: targetUrl,
+        purpose: input.leadGrab ? 'lead' : null,
+        source_tag: input.leadGrab && input.offer ? 'offer' : null,
+      }],
+    })
+    if (result.status === 'created' || result.status === 'replayed') return ok({ slug })
+    if (result.status === 'over_cap') {
+      const allowed = Math.max(cap ?? 0, result.used)
+      if (allowed === 0) {
+        return fail('Editable QR codes come with Business, and one comes with Crew. You can download your stock Space code above.')
       }
+      return fail(`Your plan allows ${allowed.toLocaleString('en-US')} codes. Remove one or upgrade to add more.`)
     }
-    if (!slug) return fail('Could not create a code right now. Try again.')
+    if (result.status === 'failed') break
+    if (custom) return fail('That custom link is taken. Pick another.')
   }
-
-  try {
-    const { data, error } = await codesTable()
-      .insert([
-        {
-          space_id: spaceId,
-          slug,
-          title,
-          destination_type: 'url',
-          target_url: targetUrl,
-          active: true,
-          created_by: caller.id,
-          // ATTRIBUTION OWNER (mirrors the personal / marketing codes): stamp the creator as the
-          // owner_profile_id so a scan of this Space code credits their Zaps at signup — the /q resolver
-          // drops fq_ref = owner_profile_id for an anonymous scanner and applyReferralAttribution pays out
-          // on activation (lib/qr/referral.ts). Without it a Space code logged the scan but credited no one.
-          // purpose stays null for a plain marketing code (no QR contact capture in /q). A LEAD-GRAB code
-          // sets purpose='lead' so the resolver captures the scanner as a sealed Space lead (down-spill for
-          // a member, pending-grab cookie for an anonymous scanner) — the door is stamped once and
-          // immutable (lib/crm/lead-capture.ts). An offer-unlock rides source_tag='offer' (consent-native).
-          purpose: input.leadGrab ? 'lead' : null,
-          ...(input.leadGrab && input.offer ? { source_tag: 'offer' } : {}),
-          owner_profile_id: caller.id,
-        },
-      ])
-      .select(CODE_COLS)
-      .maybeSingle()
-    if (error || !data) return fail('Could not create a code right now. Try again.')
-  } catch {
-    return fail('Could not create a code right now. Try again.')
-  }
-  return ok({ slug })
+  return fail('Could not create a code right now. Try again.')
 }
 
 /**
@@ -388,13 +365,9 @@ export async function setCodeSplash(
   }
   if (!row?.space_id) return fail('Code not found.')
 
-  const space = await getSpaceById(row.space_id)
-  if (!space) return fail('Space not found.')
-  const caps = await getSpaceCapabilities(space, caller.id)
-  if (!caps.canEditProfile) return fail('You do not have permission to edit this code.')
-  // PER-SPACE FUNCTION GATE (per-space-roles Phase 2, defense in depth) — see lib/spaces/booking.ts.
-  if (!spaceFunctionAccess(space, 'qr', caps.role))
-    return fail('QR codes is not turned on for this space, or your role cannot use it.')
+  const access = await getCurrentTeamAccess(row.space_id, 'qr')
+  if (!access?.canEditProfile || access.actor !== caller.id)
+    return fail('You do not have permission to edit this code.')
 
   // Normalize the incoming splash. null clears it; a non-null but unfixable splash is rejected (so a
   // half-built splash never lands on a scan).
@@ -407,14 +380,122 @@ export async function setCodeSplash(
     if (row.splash == null) {
       const meter = await checkSpaceFunnelMeter(row.space_id)
       if (!meter.ok) return fail(meter.error)
+      const latest = await getCurrentTeamAccess(row.space_id, 'qr')
+      if (!latest?.canEditProfile || latest.actor !== caller.id)
+        return fail('You do not have permission to edit this code.')
     }
   }
 
   try {
-    const { error } = await codesTable().update({ splash: stored }).eq('id', codeId)
-    if (error) return fail('Could not save the splash. Try again.')
+    const { data, error } = await createAdminClient().from('qr_codes')
+      .update({ splash: stored ? { ...stored, links: stored.links.map(link => ({ ...link })) } : null }).eq('space_id', row.space_id).eq('id', codeId)
+      .select('id').maybeSingle()
+    if (error || !data) return fail('Could not save the splash. Try again.')
   } catch {
     return fail('Could not save the splash. Try again.')
   }
+  return ok()
+}
+
+// ── One code's details and its destination ───────────────────────────────────────────────────────
+//
+// The implementations behind lib/qr/code-details-actions.ts (the 'use server' seam the browser calls).
+// They live here because they need the service-role client and this is the one Space codes module that
+// holds it. A session client cannot do this work: qr_codes lets a member read only the codes they own
+// (20260608140000), so a second editor of the Space could not open a colleague's code; UPDATE on
+// qr_codes is revoked from every session role (20270345020774); and qr_scans is closed to them
+// (20270218000000). So the gate is here, before any privileged read of a Space code is returned and
+// before any write: the caller's CURRENT seat in the code's own Space, re-read on every call.
+
+// Read the code's real scope. Space codes also have an attribution owner, who
+// might have left that Space, so owner_profile_id alone does not grant access.
+async function ownedCode(id: string) {
+  if (!id || typeof id !== 'string') return null
+  const caller = await getCallerProfile()
+  if (!caller?.id) return null
+  const db = createAdminClient()
+  const [{ data: row, error }, root] = await Promise.all([
+    db.from('qr_codes')
+      .select('id, slug, space_id, owner_profile_id, destination_type, target_url, purpose, campaign_id, template_id, source_tag, switch_at, alt_target_url, page_path, partner_id, splash, active')
+      .eq('id', id).maybeSingle(),
+    loadRootSpaceId(),
+  ])
+  if (error || !row) return null
+  if (row.space_id === null || row.space_id === root) {
+    if (row.owner_profile_id !== caller.id) return null
+    return { row, db, editable: false }
+  }
+  if (!root) return null
+  const access = await getCurrentTeamAccess(row.space_id, 'qr')
+  if (!access?.canEditProfile || access.actor !== caller.id) return null
+  // Only a plain Space redirect belongs to this editor. Leave specialized
+  // flows, campaigns, schedules, member codes and lead capture with their owners.
+  const editable = row.destination_type === 'url' && row.purpose == null && row.template_id == null &&
+    row.campaign_id == null && row.source_tag == null && row.switch_at == null && row.alt_target_url == null &&
+    row.page_path == null && row.partner_id == null && row.splash == null && !!row.target_url
+  return { row, db, editable, actor: caller.id }
+}
+
+export interface CodeDetails {
+  printLink: string
+  tagLink: string
+  active: boolean
+  qr: number | null
+  nfc: number | null
+  redirect: { target: string; version: string } | null
+}
+
+export async function readCodeDetails(id: string): Promise<ActionResult<CodeDetails>> {
+  const code = await ownedCode(id)
+  if (!code) return fail('This code is unavailable or you no longer manage it.')
+  const { db, row, editable } = code
+  // Exact count-only queries avoid the row limit and never send scanner
+  // identities to the browser. Unavailable counts must not appear as zero.
+  async function count(medium: 'qr' | 'nfc') {
+    try {
+      const result = await db.from('qr_scans').select('id', { count: 'exact', head: true })
+        .eq('qr_code_id', id).eq('medium', medium)
+      return result.error ? null : result.count
+    } catch {
+      return null
+    }
+  }
+  const [qr, nfc] = await Promise.all([count('qr'), count('nfc')])
+  if (code.actor && row.space_id) {
+    const latest = await getCurrentTeamAccess(row.space_id, 'qr')
+    if (!latest?.canEditProfile || latest.actor !== code.actor)
+      return fail('This code is unavailable or you no longer manage it.')
+  }
+  return ok({
+    printLink: shortLinkUrl(row.slug),
+    tagLink: withMedium(appShortLinkUrl(row.slug), 'nfc'),
+    active: row.active,
+    qr, nfc,
+    redirect: editable && row.target_url ? { target: row.target_url, version: row.target_url } : null,
+  })
+}
+
+// Edit in place, including when a grandfathered Space is at its creation cap.
+// The physical link, owner, existing scan history and design never change.
+//
+// `version` is the destination the editor was looking at. It is NOT updated_at: every scan bumps
+// scan_count, which moves updated_at, so a code people were scanning could not be changed at all. The
+// write repeats every condition that makes a code a plain redirect, so a schedule, campaign or splash
+// added since the page loaded is never overwritten.
+export async function retargetSpaceCode(id: string, target: string, version: string): Promise<ActionResult> {
+  const code = await ownedCode(id)
+  if (!code?.editable || !code.row.space_id) return fail('This code cannot be changed here.')
+  const { row, db } = code
+  if (row.target_url !== version) return fail('This code changed. Refresh its details and try again.')
+  const url = typeof target === 'string' ? target.trim() : ''
+  if (!validDestination(url) || !isValidTargetUrl(url)) return fail('Use a full web address or a link that starts with /.')
+  if (pointsToCode(url, row.slug)) return fail('Choose a destination other than this code’s own link.')
+  const { data, error } = await db.from('qr_codes')
+    .update({ target_url: url, updated_at: new Date().toISOString() })
+    .eq('id', id).eq('space_id', code.row.space_id).eq('target_url', version).eq('destination_type', 'url')
+    .is('purpose', null).is('splash', null).is('template_id', null).is('campaign_id', null)
+    .is('source_tag', null).is('switch_at', null).is('alt_target_url', null).is('page_path', null).is('partner_id', null)
+    .select('id').maybeSingle()
+  if (error || !data) return fail('Could not change the destination. Refresh the details and try again.')
   return ok()
 }

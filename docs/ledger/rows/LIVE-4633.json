@@ -1,0 +1,24 @@
+{
+  "id": "LIVE-4633",
+  "title": "Owners hear about a failed Space plan payment or a website their Network let go",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/billing/space-subscriptions.ts",
+    "ref": "Second audit, 2026-12-22, asked for by Daniel in the project thread."
+  },
+  "detail": "A failed Space plan payment told nobody, so an owner found out when the plan ended. A person who had been handed a client website was not told when the Network stopped paying for it. Still open for the owner to rule on: when an unpaid plan ends, and what client sites become when a Network cancels.",
+  "verify": {
+    "kind": "grep-present",
+    "pattern": "export async function notifyPlanPaymentFailed",
+    "paths": [
+      "lib/billing/plan-payment-failed.ts"
+    ],
+    "evidence": "Absent before. plan-payment-failed.test.ts and client-sites-actions.test.ts cover both.",
+    "checked": "2026-12-22"
+  },
+  "closed": "2026-12-22",
+  "wave": "W7"
+}

@@ -1,4 +1,6 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest'
+import { revalidatePath } from 'next/cache'
+import { STALE_ENTRY } from '@/lib/calendar/entries'
 import { isError } from '@/lib/action-result'
 
 // MOVE THE DATE, MOVE THE PREP LIST (PROG-CAL5, ADR-1386 P5).
@@ -15,6 +17,7 @@ vi.mock('@/lib/spaces/entitlements', () => ({ getSpaceCapabilities: vi.fn() }))
 vi.mock('@/lib/spaces/functions', () => ({ spaceFunctionAccess: vi.fn(() => true) }))
 vi.mock('@/lib/log', () => ({ log: { error: vi.fn(), warn: vi.fn(), info: vi.fn() } }))
 vi.mock('@/lib/events/store', () => ({ listSpaceCalendarEvents: vi.fn(async () => []) }))
+vi.mock('@/lib/calendar/bookings-store', () => ({ listBookingCalendarItems: vi.fn(async () => []) }))
 vi.mock('@/lib/calendar/due-dates-store', () => ({ listDueDateItems: vi.fn(async () => []) }))
 vi.mock('@/lib/calendar/day-notes-store', () => ({
   deleteDayNote: vi.fn(),
@@ -28,6 +31,7 @@ vi.mock('@/lib/calendar/entries-store', () => ({
   getCalendarEntryRow: vi.fn(),
   insertCalendarEntries: vi.fn(),
   keepPencilDateRow: vi.fn(),
+  splitCalendarSeriesRow: vi.fn(),
   listSpaceCalendarEntries: vi.fn(async () => []),
   listStaffCalendarItems: vi.fn(async () => []),
   updateCalendarEntryRow: vi.fn(),
@@ -41,10 +45,11 @@ import { getCallerProfile } from '@/lib/auth'
 import { getVisibleSpaceBySlug } from '@/lib/spaces/store'
 import { getSpaceCapabilities } from '@/lib/spaces/entitlements'
 import { log } from '@/lib/log'
-import { getCalendarEntryRow, updateCalendarEntryRow } from '@/lib/calendar/entries-store'
-import { reanchorPlanTodos } from './plan-actions'
-import { saveCalendarEntry } from './entry-actions'
+import { getCalendarEntryRow, listStaffCalendarItems, splitCalendarSeriesRow, updateCalendarEntryRow } from '@/lib/calendar/entries-store'
+import { reanchorPlanTodos, transitionPlanStage } from './plan-actions'
+import { reviewCalendarDates, saveCalendarEntry, saveCalendarEntryOccurrence } from './entry-actions'
 
+const REV = '2026-10-21T21:30:05.123456+00:00'
 const ENTRY = '33333333-3333-4333-8333-333333333333'
 const PLAN = '11111111-1111-4111-8111-111111111111'
 
@@ -52,6 +57,7 @@ const PLAN = '11111111-1111-4111-8111-111111111111'
 function currentRow(over: Record<string, unknown> = {}) {
   return {
     id: ENTRY,
+    updated_at: REV,
     space_id: 'space-1',
     kind: 'private',
     title: 'Autumn retreat',
@@ -79,6 +85,7 @@ function formInput(startDate: string, over: Record<string, unknown> = {}) {
     kind: 'private',
     title: 'Autumn retreat',
     allDay: true,
+    revision: REV,
     startDate,
     endDate: startDate,
     timeZone: 'UTC',
@@ -100,6 +107,19 @@ beforeEach(() => {
 })
 
 describe('saving a Plan-linked date onto a new day', () => {
+  it('rejects a revoked editor even if the current render cached an earlier grant', async () => {
+    vi.mocked(getSpaceCapabilities).mockImplementation(async (_space, _actor, options) => (
+      options?.freshMembership
+        ? { canEditProfile: false, role: null }
+        : { canEditProfile: true, role: 'editor' }
+    ) as never)
+    expect(await saveCalendarEntry('royal-temple', ENTRY, formInput('2026-10-29') as never))
+      .toEqual({ error: 'You do not have access to this calendar.' })
+    expect(getCalendarEntryRow).not.toHaveBeenCalled()
+    expect(updateCalendarEntryRow).not.toHaveBeenCalled()
+    expect(reanchorPlanTodos).not.toHaveBeenCalled()
+  })
+
   it('re-anchors that Plan to-do list', async () => {
     const res = await saveCalendarEntry('royal-temple', ENTRY, formInput('2026-10-29') as never)
     expect(isError(res)).toBe(false)
@@ -135,4 +155,76 @@ describe('saving a Plan-linked date onto a new day', () => {
       expect.objectContaining({ plan_id: PLAN, day_key: '2026-10-29' }),
     )
   })
+})
+
+describe('Calendar revision checks', () => {
+  it.each([undefined, '2026-10-21T21:30:05.123455+00:00'])('refuses missing or stale revisions before moving tasks (%s)', async revision => {
+    const result = await saveCalendarEntry('sample-studio', ENTRY, formInput('2026-10-29', { revision }) as never)
+    expect(result).toMatchObject({ error: expect.stringContaining('changed') })
+    expect(updateCalendarEntryRow).not.toHaveBeenCalled()
+    expect(reanchorPlanTodos).not.toHaveBeenCalled()
+  })
+
+  it('returns the new revision from the write for safe undo', async () => {
+    const revision = '2026-10-21T21:30:05.123457+00:00'
+    vi.mocked(updateCalendarEntryRow).mockResolvedValue({ data: true, revision } as never)
+    expect(await saveCalendarEntry('sample-studio', ENTRY, formInput('2026-10-29') as never)).toEqual({ data: { revision } })
+    expect(vi.mocked(updateCalendarEntryRow).mock.calls[0]).toContain(REV)
+  })
+
+  it('checks a revoked editor before reading their open entry', async () => {
+    vi.mocked(getSpaceCapabilities).mockResolvedValue({ canEditProfile: false } as never)
+    expect(await saveCalendarEntry('sample-studio', ENTRY, formInput('2026-10-29') as never)).toMatchObject({ error: expect.stringContaining('access') })
+    expect(getCalendarEntryRow).not.toHaveBeenCalled()
+    expect(updateCalendarEntryRow).not.toHaveBeenCalled()
+  })
+})
+
+it('does not replay a stale Pencil after the project transition advanced its revision', async () => {
+  vi.mocked(getCalendarEntryRow).mockResolvedValue(currentRow({ kind: 'pencil', stage: 'pencil' }) as never)
+  vi.mocked(transitionPlanStage).mockResolvedValue({ data: undefined })
+  const input = formInput('2026-10-22', { kind: 'pencil', stage: 'cancelled' })
+  expect(await saveCalendarEntry('sample-studio', ENTRY, input as never)).toEqual({ data: undefined })
+  expect(transitionPlanStage).toHaveBeenCalledWith('sample-studio', PLAN, 'cancelled')
+  expect(updateCalendarEntryRow).not.toHaveBeenCalled()
+})
+
+describe('calendar destination check', () => {
+  it('reads only the active Space and returns times without titles or notes', async () => {
+    vi.mocked(listStaffCalendarItems).mockResolvedValueOnce([{
+      dayKey: '2027-03-14', slug: 'busy', layer: 'unavailable', title: 'Private title', notes: 'Private notes',
+      timeLabel: '7 PM', endTimeLabel: '8 PM',
+    }] as never)
+    const result = await reviewCalendarDates('royal-temple', ENTRY, '2027-03-14', '2027-03-14')
+    expect(listStaffCalendarItems).toHaveBeenCalledExactlyOnceWith('space-1', '2027-03-14', '2027-03-15', { editable: true, requireComplete: true })
+    expect(result).toEqual({ data: [{
+      id: 'busy:2027-03-14', date: '2027-03-14', end: null, title: 'Unavailable', kind: 'unavailable', startMin: 1140, durMin: 60,
+    }] })
+  })
+
+  it('refuses an incomplete read and does not look up calendar times after revocation', async () => {
+    vi.mocked(listStaffCalendarItems).mockRejectedValueOnce(new Error('unavailable'))
+    expect(await reviewCalendarDates('royal-temple', ENTRY, '2027-03-14', '2027-03-14')).toHaveProperty('error')
+    vi.mocked(getSpaceCapabilities).mockResolvedValueOnce({ canEditProfile: false } as never)
+    expect(await reviewCalendarDates('royal-temple', ENTRY, '2027-03-14', '2027-03-14')).toHaveProperty('error')
+    expect(listStaffCalendarItems).toHaveBeenCalledTimes(1)
+  })
+
+  it('refuses a stale single-date edit before calling the split procedure', async () => {
+    const old = formInput('2026-10-29', { revision: 'old' })
+    expect(await saveCalendarEntryOccurrence('royal-temple', ENTRY, '2026-10-22', old as never)).toHaveProperty('error')
+    expect(splitCalendarSeriesRow).not.toHaveBeenCalled()
+  })
+})
+
+it('refreshes the calendar when a competing edit wins the series lock', async () => {
+  vi.mocked(getCalendarEntryRow).mockResolvedValueOnce(currentRow({
+    kind: 'pencil', recurrence_rule: 'FREQ=WEEKLY', exception_dates: [], stage: 'pencil',
+  }) as never)
+  vi.mocked(splitCalendarSeriesRow).mockResolvedValueOnce({ error: STALE_ENTRY })
+  const input = formInput('2026-10-29', { kind: 'pencil', stage: 'pencil', repeat: 'FREQ=WEEKLY' })
+  const result = await saveCalendarEntryOccurrence('sample-studio', ENTRY, '2026-10-29', input as never)
+  expect(result).toEqual({ error: STALE_ENTRY })
+  expect(splitCalendarSeriesRow).toHaveBeenCalledWith('space-1', ENTRY, '2026-10-29', expect.objectContaining({ recurrence_rule: null }), REV)
+  expect(revalidatePath).toHaveBeenCalled()
 })

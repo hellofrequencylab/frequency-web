@@ -43,12 +43,14 @@ interface SanitizedProfile {
   avatarUrl: string
 }
 
-export function sanitizeProfileInput(input: ProfileInput): SanitizedProfile {
+/** `currentHandle` is the one already on the row: keeping it is always allowed, so a handle older than the
+ *  rules never stops a member saving the rest of their profile (LIVE-4838). */
+export function sanitizeProfileInput(input: ProfileInput, currentHandle?: string | null): SanitizedProfile {
   const displayName = (input.displayName ?? '').trim().slice(0, DISPLAY_NAME_MAX)
   if (!displayName) throw new Error('Display name is required.')
 
   const handle = (input.handle ?? '').trim().toLowerCase()
-  if (!HANDLE_RE.test(handle)) {
+  if (!HANDLE_RE.test(handle) && handle !== currentHandle) {
     throw new Error('Handle must be 3 to 30 characters: lowercase letters, numbers, or underscores.')
   }
 

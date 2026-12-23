@@ -1,0 +1,24 @@
+{
+  "id": "LIVE-4622",
+  "title": "Keep a closed Circle's posts private after it is deleted",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "app/(main)/circles/admin-actions.ts",
+    "ref": "Critical audit, 2026-12-22, asked for by Daniel in the project thread."
+  },
+  "detail": "Deleting a closed Circle cleared the Circle from its posts but left them members-only, and the feed reads a post with no Circle as open. Private posts became readable by other members. They are now hidden before the Circle goes, and the delete stops if that fails. Deleting a Space does the same for its Circles.",
+  "verify": {
+    "kind": "grep-present",
+    "pattern": "export async function hidePostsOfClosedCircles",
+    "paths": [
+      "lib/circles/post-audience.ts"
+    ],
+    "evidence": "Absent before. delete-closed-circle.test.ts covers a closed Circle, an open one and each failure.",
+    "checked": "2026-12-22"
+  },
+  "closed": "2026-12-22",
+  "wave": "W7"
+}

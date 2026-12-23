@@ -6,6 +6,8 @@ import { createClient } from '@/lib/supabase/server'
 import { ArrowLeft, Zap, Megaphone } from 'lucide-react'
 import { relativeTime, getInitials } from '@/lib/utils'
 import { avatarSrc, avatarFocusStyle } from '@/lib/images/avatar-focus'
+import { isPlatformStaff } from '@/lib/auth'
+import { openableDispatchIds } from '@/lib/events/dispatch-audience'
 import { DispatchBody } from './dispatch-body'
 import { LikeButton } from './like-button'
 import { CommentSection } from './comment-section'
@@ -13,6 +15,8 @@ import { PollSection } from './poll-section'
 import { DetailTemplate } from '@/components/templates/detail-template'
 import { resolveDetailHero } from '@/lib/layout/detail-hero'
 import { StaffEditButton } from '@/components/ui/staff-edit-button'
+
+export const metadata = { title: 'Nearby' }
 
 interface Props {
   params: Promise<{ id: string }>
@@ -42,7 +46,7 @@ export default async function DispatchDetailPage({ params }: Props) {
     admin
       .from('dispatches')
       .select(`
-        id, title, body, audience_scope, audience_id, status, dispatch_type, published_at, created_at,
+        id, title, body, audience_scope, audience_id, author_id, status, dispatch_type, published_at, created_at,
         author:profiles!author_id ( id, display_name, handle, avatar_url, community_role ),
         linked_task:crew_tasks!linked_task_id ( id, name, zaps_value, task_type )
       `)
@@ -62,6 +66,8 @@ export default async function DispatchDetailPage({ params }: Props) {
   if (!dispatch) notFound()
 
   const myProfileId = myProfileRes.data?.id ?? null
+  // The admin client bypasses RLS, so the audience is asked here: a link is not an invitation (LIVE-4640).
+  if (!(await openableDispatchIds([dispatch], myProfileId)).has(dispatch.id) && !(await isPlatformStaff())) notFound()
 
   // Audience name, likes, comments, poll options. All parallel
   const [audienceRes, likesRes, myLikeRes, commentsRes, pollOptionsRes] = await Promise.all([

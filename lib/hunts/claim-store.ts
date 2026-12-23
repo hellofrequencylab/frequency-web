@@ -20,6 +20,7 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { signingSecret } from '@/lib/signing-secret'
 import { applyClaim } from './apply-claim'
 import { authorizeClaim, checkScope, type ClaimRefusal, type ScopeFacts } from './claim-guard'
+import { claimAtActiveSpace } from './claim-space-guard'
 import { huntSwitchOn } from './flags'
 import { evaluate, validateGraph } from './graph'
 import { judgeAnswer, MAX_ANSWER_ATTEMPTS } from './mystery'
@@ -27,6 +28,8 @@ import { issueClaimToken } from './placement'
 import { editionGraceEndsAt } from './editions'
 import { isPublishedTrailVersion, loadEditionTrail, loadPublishedTrail, loadRunProgressSnapshot } from './run-store'
 import { finishRunIfDone } from './run-finish'
+import { markClosed } from './closures'
+import { loadClosedPlacements } from './live-closures'
 import { huntRpc, loadUniquePlacementMission } from './staff-store'
 
 // eslint-disable-next-line no-restricted-syntax -- the FH-005 hunt tables are not in the generated types yet (ADR-246 exception)
@@ -208,12 +211,17 @@ export async function claimAsPlayer(
   const decision = authorizeClaim({ actorId, facts: scope.facts, token: input.token, secret: secret(), nowEpoch: input.nowEpoch, missionKey: scope.missionKey, idempotencyKey: input.idempotencyKey })
   if (!decision.ok) return decision
 
-  const [trail, first] = await Promise.all([
+  const [trail, first, closed] = await Promise.all([
     scope.inGrace ? loadEditionTrail(scope.huntId, scope.versionId) : loadPublishedTrail(scope.huntSlug),
     loadRunProgressSnapshot(scope.runId, actorId),
+    loadClosedPlacements(scope.huntId, scope.versionId),
   ])
   if (!trail || trail.huntId !== scope.huntId || trail.versionId !== scope.versionId || trail.huntState !== 'published'
     || !first || !validateGraph(trail.graph).ok) return { ok: false, reason: 'eligibility_unavailable' }
+  // The published graph is the one validated above. For eligibility it is read with the stops that have
+  // left counted out, so a stop behind a withdrawn venue does not lock the stops after it. A closure
+  // read that failed counts nothing out. The command still refuses a closed stop itself, under the run lock.
+  const route = markClosed(trail.graph, closed)
 
   // FH-042: an exclusive choice needs no command of its own. `evaluate` closes every other branch of a
   // choice group once one is credited, and the count check below is taken under the run lock, so of two
@@ -226,8 +234,12 @@ export async function claimAsPlayer(
   // reread and the graph reevaluated, once, before one more call: two attempts at most, never a loop.
   let snapshot = first
   for (let attempt = 0; attempt < 2; attempt++) {
-    const evaluation = evaluate(trail.graph, snapshot.credits, input.nowEpoch * 1000)
+    const evaluation = evaluate(route, snapshot.credits, input.nowEpoch * 1000)
     if (evaluation.credited.includes(scope.missionKey)) return { ok: true, result: 'already_credited', replayed: false }
+    // The scanned code itself is at a place the app already read as closed (its partnership ended or its
+    // Space is not active): say that, in the words of the command's own refusal, and call nothing. Without
+    // this a member at the door with a printed code read "not open for you yet", which is about the route.
+    if (closed?.includes(scope.placementId)) return { ok: true, result: 'venue_not_active', replayed: false }
     if (!evaluation.eligible.includes(scope.missionKey)) return { ok: false, reason: 'mission_not_eligible' }
     if (!answered) {
       // FH-048T: a Mystery is judged only while HUNTS_BRANCHES_ENABLED is on. Off, no guess is read or
@@ -238,7 +250,15 @@ export async function claimAsPlayer(
       if (!judged.ok) return judged
       answered = true
     }
-    const out = await applyClaim(huntRpc() as never, { ...decision.input, expectedProgressCount: snapshot.total })
+    // A venue Space that is not active takes no visit. The command decides that under its own lock once
+    // migration 20270402120100 is installed; until then this guard reads the Space immediately before
+    // the write and again after it, and voids a credit that landed after a suspension
+    // (lib/hunts/claim-space-guard.ts, which also lists what stays open without the migration).
+    const guarded = await claimAtActiveSpace(db(), huntRpc(), { huntId: scope.huntId, versionId: scope.versionId, runId: scope.runId, missionKey: scope.missionKey, placementId: scope.placementId, assurance: decision.input.assurance },
+      () => applyClaim(huntRpc() as never, { ...decision.input, expectedProgressCount: snapshot.total }))
+    if (guarded.step === 'unreadable') return { ok: false, reason: 'eligibility_unavailable' }
+    if (guarded.step !== 'answered') return { ok: true, result: 'venue_not_active', replayed: false }
+    const out = guarded.out
     if (out.result !== 'stale_progress' || attempt === 1) {
       // FH-050: the credit that meets the finish rule finishes the run. A miss here is caught by the Trail page.
       if (out.result === 'credited') await finishRunIfDone(scope.runId).catch(() => null)

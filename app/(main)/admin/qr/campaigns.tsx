@@ -1,5 +1,7 @@
 'use client'
 
+import { formatStampDay } from '@/lib/utils'
+import { askConfirm } from '@/lib/ui/ask'
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { Trophy, Plus, Trash2, Zap, CheckCircle2, Pencil } from 'lucide-react'
@@ -104,8 +106,8 @@ function CampaignRow({ campaign, codes, trailImportOpen }: { campaign: CampaignC
   const [editing, setEditing] = useState(false)
   const router = useRouter()
 
-  function remove() {
-    if (!confirm('Delete this campaign? Member progress toward it is removed too.')) return
+  async function remove() {
+    if (!(await askConfirm('Delete this campaign? Member progress toward it is removed too.'))) return
     start(async () => {
       await deleteCampaign(campaign.id)
       router.refresh()
@@ -152,10 +154,10 @@ function CampaignRow({ campaign, codes, trailImportOpen }: { campaign: CampaignC
         </span>
         <span>· {campaign.inProgress} in progress</span>
         {status.label === 'Scheduled' && campaign.validFrom && (
-          <span>· starts {new Date(campaign.validFrom).toLocaleDateString()}</span>
+          <span>· starts {formatStampDay(campaign.validFrom)}</span>
         )}
         {campaign.validUntil && (
-          <span>· ends {new Date(campaign.validUntil).toLocaleDateString()}</span>
+          <span>· ends {formatStampDay(campaign.validUntil)}</span>
         )}
       </div>
 

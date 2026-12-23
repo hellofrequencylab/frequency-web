@@ -14,7 +14,7 @@ if (!/<MembersBody className="fqm-market">/.test(cart) || !/Ready when <span cla
 if (!/Before you pay/.test(cart) || !/className="mk-csum"/.test(cart)) failures.push('the cart has no Before you pay summary')
 if (!/\blayer\b/.test(pay) || !/'Paying below'/.test(pay) || !/`Pay \$\{priceLabel\}`/.test(pay)) failures.push('the cart Pay button does not open the checkout layer')
 if (!/className="mk-cgroup"/.test(sellers) || !/data-cart-seller=/.test(sellers) || !/data-cart-line=/.test(sellers)) failures.push('the cart seller groups lost their cards or data hooks')
-if (!/<MembersBody className="fqm-market">/.test(orders) || !/What you&apos;ve <span className="serif">picked up\.<\/span>/.test(orders)) failures.push('orders is not on the redesign head')
+if (!/<MembersBody className="fqm-market(?: [\w-]+)*">/.test(orders) || !/What you&apos;ve <span className="serif">picked up\.<\/span>/.test(orders)) failures.push('orders is not on the redesign head')
 if (!/function orderPill\(/.test(orders) || !/'Dispute open'/.test(orders) || !/className="mk-order-steps"/.test(orders)) failures.push('orders draw no status pill or shipping steps')
 if (!/recordCommerceOrderFromSessionId/.test(orders) || !/listMyEventTickets\(profileId\)/.test(orders)) failures.push('orders lost the hosted settle or the event tickets')
 if (!/\.mk-csum\{/.test(css) || !/\.mk-order\{/.test(css)) failures.push('the sheet has no cart or order styles')

@@ -1,4 +1,7 @@
 import Link from 'next/link'
+import type { EventRow } from '@/app/(main)/events/index-data'
+import { eventCoverFallback } from '@/lib/feature-builder/covers'
+import { EventHostMark } from './event-host-mark'
 import type { EventsIndexData } from '@/app/(main)/events/index-data'
 import { scoreEventsForViewer } from '@/lib/events/matching'
 import { eventBlurb } from '@/lib/ai/event-blurb'
@@ -79,7 +82,7 @@ export async function FqAroundYou({ data, mapItems }: { data: EventsIndexData; m
   return (
     <section className="ay" aria-labelledby="ay-h">
       <div className="ay-top">
-        <article className={`ay-spot ${plan.spotlight.reason}`}>
+        <article className={`ay-spot is-${plan.spotlight.reason}`}>
           <Link
             href={`/events/${spot.slug}`}
             className="ay-spot-cover"
@@ -96,9 +99,12 @@ export async function FqAroundYou({ data, mapItems }: { data: EventsIndexData; m
                 alt=""
                 fetchPriority="high"
                 decoding="async"
+                data-fallback={eventCoverFallback(spot.title)}
+                suppressHydrationWarning
                 style={spot.coverFocus ? { objectPosition: spot.coverFocus } : undefined}
               />
             )}
+            <EventHostMark space={spotRow?.host_space} />
             {spotRow && (
               <span className="ev-date">
                 <b>{Number(spotRow.starts_at.slice(8, 10))}</b>
@@ -162,7 +168,7 @@ export async function FqAroundYou({ data, mapItems }: { data: EventsIndexData; m
         <ul className="ay-trio" aria-label="More around you">
           {plan.supporting.map(({ item, tag }) => (
             <li key={item.id}>
-              <AyCard item={item} tag={tag} />
+              <AyCard item={item} tag={tag} space={byRow.get(item.id)?.host_space} />
             </li>
           ))}
         </ul>
@@ -190,7 +196,7 @@ export async function FqAroundYou({ data, mapItems }: { data: EventsIndexData; m
   )
 }
 
-function AyCard({ item, tag }: { item: AyItem; tag: AyTag }) {
+function AyCard({ item, tag, space }: { item: AyItem; tag: AyTag; space: EventRow['host_space'] }) {
   return (
     <Link href={`/events/${item.slug}`} className="ay-card">
       <span className="ay-card-cover">
@@ -202,10 +208,13 @@ function AyCard({ item, tag }: { item: AyItem; tag: AyTag }) {
             src={item.cover}
             alt=""
             loading="lazy"
+            data-fallback={eventCoverFallback(item.title)}
+            suppressHydrationWarning
             decoding="async"
             style={item.coverFocus ? { objectPosition: item.coverFocus } : undefined}
           />
         )}
+        <EventHostMark space={space} />
         <span className={tag === 'Going' ? 'ev-badge feat' : tag === 'Filling up' ? 'ev-badge warm' : 'ev-badge'}>{tag}</span>
       </span>
       <span className="ay-card-b">

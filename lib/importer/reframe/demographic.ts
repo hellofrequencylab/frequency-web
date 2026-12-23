@@ -22,7 +22,8 @@ import { aiEnabled } from '@/lib/ai/client'
 
 import { featureOverBudget } from '@/lib/ai/usage'
 import { withVoice } from '@/lib/ai/voice'
-import { validateModelValue, z } from '@/lib/ai/schema'
+import { z } from 'zod'
+import { validateModelValue } from '@/lib/ai/schema'
 import type { BusinessProfile } from '../schema'
 import { buildGroundingBlock } from './prompt'
 

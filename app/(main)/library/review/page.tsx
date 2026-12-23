@@ -6,6 +6,8 @@ import { canReviewLibrarySubmission } from '@/lib/moderation/scope'
 import { FocusTemplate } from '@/components/templates'
 import { PageModules } from '@/components/widgets/page-modules'
 
+export const metadata = { title: 'Library review' }
+
 export const dynamic = 'force-dynamic'
 
 // Leadership review queue — a circle Host or any Guide+ approves community submissions (practices,

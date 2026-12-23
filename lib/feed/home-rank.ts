@@ -20,6 +20,8 @@
 // app/(main)/events/index-data.ts). Every comparison here is in that same frame: `nowWallMs` is
 // the community's current wall clock expressed as UTC parts, never Date.now().
 
+import type { EventAnswer } from '@/lib/events/event-answer'
+
 type HomeIntent = 'move' | 'sit' | 'social' | 'learn' | 'give'
 export type HomeSlot = 'now' | 'tonight' | 'tomorrow' | 'week'
 
@@ -43,7 +45,7 @@ export interface HomeEventInput {
   goingCount: number
   /** Orbit members who said Going (first names in the line, faces in the stack). */
   friends: { id: string; name: string; avatarUrl: string | null }[]
-  myStatus: 'going' | 'maybe' | 'not_going' | null
+  myStatus: EventAnswer | null
   /** False for an unclaimed listing Frequency put up (LIVE-3252): no Going button anywhere. Absent = true. */
   takesRsvp?: boolean
 }

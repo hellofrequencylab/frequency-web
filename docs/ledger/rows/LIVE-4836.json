@@ -1,0 +1,24 @@
+{
+    "id": "LIVE-4836",
+    "title": "The profile website box refused yoursite.com and kept addresses that cannot be a link",
+    "lane": "live",
+    "priority": "P2",
+    "size": "S",
+    "status": "done",
+    "source": {
+        "file": "app/(main)/settings/profile/actions.ts",
+        "ref": "App walk-through on a full local database, 2026-12-22."
+    },
+    "detail": "The box showed yoursite.com as its example but the browser refused it without https, while a script address was stored. Any plain address now works, a bad one is explained, and the partner, team and contact pages only link a real web address.",
+    "verify": {
+        "kind": "grep-present",
+        "pattern": "safeWebsite\\(typedWebsite\\)",
+        "paths": [
+            "app/(main)/settings/profile/actions.ts"
+        ],
+        "evidence": "settings/profile/actions.test.ts",
+        "checked": "2026-12-22"
+    },
+    "closed": "2026-12-22",
+    "wave": "W7"
+}

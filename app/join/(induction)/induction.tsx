@@ -9,6 +9,7 @@
 import { GoogleMark } from '@/components/google-mark'
 import { useState, useEffect, useId, useRef } from 'react'
 import Link from 'next/link'
+import { isRedirectError } from 'next/dist/client/components/redirect-error'
 import { getInitials } from '@/lib/utils'
 import { avatarSrc, avatarFocusStyle } from '@/lib/images/avatar-focus'
 import { downscaleImageFile } from '@/lib/images/downscale-image'
@@ -28,6 +29,8 @@ import { uploadProfileImageAction } from '@/app/(main)/settings/profile/actions'
 import { signInWithMagicLink, signInWithGoogle } from '@/app/sign-in/actions'
 import { BotCheck } from '@/components/frequency/auth/bot-check'
 import { BOT_CHECK_FIELD } from '@/lib/auth/bot-check'
+import { checkHandle } from '@/lib/onboarding/handle-check'
+import { NOT_FINISHED } from '@/lib/onboarding/join-copy'
 import { SITE_DESIGN } from '@/lib/theme/design'
 import { InductionWelcome } from '@/components/frequency/site/pages/funnel/induction-welcome'
 import { FrequencyJoin } from '@/components/frequency/site/pages/join/frequency-join'
@@ -53,7 +56,8 @@ import { Input } from '@/components/ui/field'
 import { safeUploadPreviewSrc } from '@/lib/safe-image-src'
 import { choiceTileClasses } from '@/components/ui/choice-tile'
 
-type HandleStatus = 'idle' | 'checking' | 'available' | 'taken'
+/** `unchecked`: nobody answered the check (LIVE-4670). They may go on; the profile's unique rule decides at the end. */
+type HandleStatus = 'idle' | 'checking' | 'available' | 'taken' | 'unchecked'
 
 type Props = {
   userId?: string
@@ -302,7 +306,7 @@ function DawnInduction({ userId = '', userEmail = '', initialHandle = '', previe
   // A parked handle counts as "touched": they already accepted it, so editing the name on a
   // resumed run must not silently re-derive it out from under them.
   const [handleTouched, setHandleTouched] = useState(!!parkedHandle)
-  const [check, setCheck] = useState<{ handle: string; result: 'available' | 'taken' | 'idle' } | null>(null)
+  const [check, setCheck] = useState<{ handle: string; result: 'available' | 'taken' | 'unchecked' } | null>(null)
   const [avatarFile, setAvatarFile] = useState<File | null>(null)
   const [avatarPreview, setAvatarPreview] = useState<string | null>(null)
   const [avatarUrl, setAvatarUrl] = useState('')
@@ -453,24 +457,35 @@ function DawnInduction({ userId = '', userEmail = '', initialHandle = '', previe
       ? `/join/complete?to=${encodeURIComponent(destination.url)}`
       : '/join/complete'
 
+  /** Park the answers, then sign in. Success leaves by a redirect, which arrives here as an error; anything else gives
+   *  the buttons back and says so (LIVE-4670). */
+  async function parkThen(signIn: () => Promise<unknown>) {
+    setSigningIn(true)
+    setSubmitError('')
+    try {
+      await persistForAuth()
+      await signIn()
+    } catch (err) {
+      if (isRedirectError(err)) return
+      setSigningIn(false)
+      setSubmitError('We could not sign you in just now. Check your connection and try again. Everything you entered is still here.')
+    }
+  }
+
   async function deferredMagicLink() {
     if (!email.trim() || signingIn) return
-    setSigningIn(true)
-    await persistForAuth()
     const fd = new FormData()
     fd.set('email', email.trim())
     fd.set('next', completeNext)
     if (botToken) fd.set(BOT_CHECK_FIELD, botToken)
-    await signInWithMagicLink(fd) // redirects to /sign-in/confirm
+    await parkThen(() => signInWithMagicLink(fd)) // redirects to /sign-in/confirm
   }
 
   async function deferredGoogle() {
     if (signingIn) return
-    setSigningIn(true)
-    await persistForAuth()
     const fd = new FormData()
     fd.set('next', completeNext)
-    await signInWithGoogle(fd) // redirects to the provider
+    await parkThen(() => signInWithGoogle(fd)) // redirects to the provider
   }
 
   // Debounced handle uniqueness check.
@@ -480,13 +495,8 @@ function DawnInduction({ userId = '', userEmail = '', initialHandle = '', previe
     if (!valid || handle === initialHandle) return
     let cancelled = false
     const timer = setTimeout(async () => {
-      try {
-        const res = await fetch(`/api/check-handle?handle=${encodeURIComponent(handle)}&userId=${encodeURIComponent(userId)}`)
-        const { available } = (await res.json()) as { available: boolean }
-        if (!cancelled) setCheck({ handle, result: available ? 'available' : 'taken' })
-      } catch {
-        if (!cancelled) setCheck({ handle, result: 'idle' })
-      }
+      const free = await checkHandle(handle, userId)
+      if (!cancelled) setCheck({ handle, result: free === null ? 'unchecked' : free ? 'available' : 'taken' })
     }, 500)
     return () => {
       cancelled = true
@@ -532,7 +542,7 @@ function DawnInduction({ userId = '', userEmail = '', initialHandle = '', previe
     : check && check.handle === handle
     ? check.result
     : 'checking'
-  const identityValid = displayName.trim().length > 0 && formatOk && handleStatus === 'available'
+  const identityValid = displayName.trim().length > 0 && formatOk && (handleStatus === 'available' || handleStatus === 'unchecked')
 
   // ── Helpers ────────────────────────────────────────────────────────────────
   async function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
@@ -656,7 +666,7 @@ function DawnInduction({ userId = '', userEmail = '', initialHandle = '', previe
     let finalAvatarUrl = avatarUrl
     if (avatarFile && !avatarUrl) finalAvatarUrl = await uploadAvatar()
     try {
-      await completeInduction(
+      const { error } = await completeInduction(
         {
           displayName: displayName.trim(),
           handle,
@@ -673,11 +683,13 @@ function DawnInduction({ userId = '', userEmail = '', initialHandle = '', previe
         // falls closed to the default Vera welcome. Absent = the General funnel's default.
         destination,
       )
-      // Redirects on success (the funnel destination, else /feed?welcome=vera); stops here.
+      // Redirects on success (the funnel destination, else /feed?welcome=vera), so an answer is a problem to show.
+      setSubmitError(error || NOT_FINISHED)
     } catch (err) {
-      setSubmitError(err instanceof Error ? err.message : 'Something went wrong.')
-      setSubmitting(false)
+      if (isRedirectError(err)) return // the redirect itself, on its way
+      setSubmitError(NOT_FINISHED)
     }
+    setSubmitting(false)
   }
 
   // Resolve a core feature's art (Beat 1, niche funnel). A `render` reuses the induction's product
@@ -1200,7 +1212,7 @@ function DawnInduction({ userId = '', userEmail = '', initialHandle = '', previe
                           value={handle}
                           onChange={(e) => {
                             setHandleTouched(true)
-                            setHandle(e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, ''))
+                            setHandle(e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, '').slice(0, 30))
                           }}
                           placeholder="yourname"
                           aria-invalid={handleStatus === 'taken'}
@@ -1214,13 +1226,15 @@ function DawnInduction({ userId = '', userEmail = '', initialHandle = '', previe
                         </span>
                       </div>
                       {/* Live status — read by assistive tech as availability resolves. */}
-                      <p id="induction-handle-status" role="status" aria-live="polite" className={handleStatus === 'taken' ? 'mt-1.5 text-left text-meta text-danger' : 'sr-only'}>
+                      <p id="induction-handle-status" role="status" aria-live="polite" className={handleStatus === 'taken' ? 'mt-1.5 text-left text-meta text-danger' : handleStatus === 'unchecked' ? 'mt-1.5 text-left text-meta text-muted' : 'sr-only'}>
                         {handleStatus === 'checking'
                           ? 'Checking availability…'
                           : handleStatus === 'available'
                           ? 'Handle is available.'
                           : handleStatus === 'taken'
                           ? 'That handle is already taken.'
+                          : handleStatus === 'unchecked'
+                          ? 'We could not check that handle just now. You can continue, and we will check it when you finish.'
                           : ''}
                       </p>
                     </div>
@@ -1326,7 +1340,7 @@ function DawnInduction({ userId = '', userEmail = '', initialHandle = '', previe
                   {/* copy + button under it, right */}
                   <div className="w-full max-w-xs text-center md:text-left">
                     <p className="text-body-lg leading-relaxed text-muted">{VERA.enter.body}</p>
-                    {submitError && <p className="mt-3 text-body-sm text-danger">{submitError}</p>}
+                    {submitError && <p role="alert" className="mt-3 text-body-sm text-danger">{submitError}</p>}
                     <div className="mt-6 flex flex-col items-center gap-3 md:items-start">
                       <Button onClick={submit} disabled={submitting} size="lg">
                         {submitting ? 'Stepping in…' : VERA.enter.cta}{!submitting && <ArrowRight />}
@@ -1371,6 +1385,7 @@ function DawnInduction({ userId = '', userEmail = '', initialHandle = '', previe
                       aria-label="Email address"
                       className={`${inputInset} mt-4`}
                     />
+                    {submitError && <p role="alert" className="mt-3 text-body-sm text-danger">{submitError}</p>}
                     <BotCheck onToken={setBotToken} />
                     <Button
                       onClick={deferredMagicLink}

@@ -19,7 +19,7 @@ import {
 } from '@/lib/library/store'
 import { similarLibraryAssets } from '@/lib/library/embeddings'
 import { searchLibraryAssetsHybrid } from '@/lib/library/hybrid-search'
-import { proofLibraryAssetUrl } from '@/lib/library/asset-urls'
+import { proofLibraryAssetUrl, studioMediaUrl } from '@/lib/library/asset-urls'
 import { recraftConfigured } from '@/lib/loom/recraft'
 import { RailGrid } from '@/components/templates'
 import { LibraryUploader } from './library-uploader'
@@ -34,6 +34,8 @@ import { IconsLaneView } from './icons-lane-view'
 import { SequenceLaneView } from './sequence-lane-view'
 import { Input } from '@/components/ui/field'
 import { Button } from '@/components/ui/button'
+
+export const metadata = { title: 'Loom Studio · Admin' }
 
 // Loom Studio — the admin surface for The Loom asset library. A full-width header (create +
 // context + search + sort + view mode) sits above two vertically-aligned columns: a folder rail
@@ -198,7 +200,10 @@ export default async function LoomStudioPage({
   // drawer and never written back (a stored signed URL is a stored expiry). No link to the master is
   // ever minted here. The original leaves only by the download door.
   assets = await Promise.all(
-    assets.map(async (a) => (a.isProtected ? { ...a, url: await proofLibraryAssetUrl(a) } : a)),
+    assets.map(async (a) => {
+      if (a.kind === 'audio' || a.kind === 'video') return { ...a, url: await studioMediaUrl(a) }
+      return a.isProtected ? { ...a, url: await proofLibraryAssetUrl(a) } : a
+    }),
   )
 
   const pageResult = { items: assets, total }

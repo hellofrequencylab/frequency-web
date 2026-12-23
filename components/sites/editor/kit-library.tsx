@@ -7,6 +7,7 @@ import type { KitChanges } from '@/lib/sites/kits/apply'
 import type { KitApplyMode, KitNiche, SiteKit } from '@/lib/sites/kits/types'
 import { k } from './skin'
 
+const NOT_LOADED = 'That kit could not be loaded. Check your connection and try again.'
 const MODES: { mode: KitApplyMode; label: string; help: string }[] = [
   { mode: 'add', label: 'Add its pages', help: 'Keeps every page you have and adds the kit’s pages next to them.' },
   { mode: 'replace', label: 'Replace my pages', help: 'Swaps all your pages for the kit’s. You can undo this.' },
@@ -49,13 +50,13 @@ export function KitLibrary({ onApply, onPreview, suggestedNiche, theme }: { them
   const [message, setMessage] = useState('')
   const [changes, setChanges] = useState<KitChanges | string | null>(null)
 
-  async function look(id: string) { setChanges(onPreview ? await onPreview(id) : null) }
+  async function look(id: string) { setChanges(onPreview ? await onPreview(id).catch(() => NOT_LOADED) : null) }
   const list = (pages: string[] | string) => typeof pages === 'string' ? pages : pages.join(', ')
 
   async function run(id: string, mode: KitApplyMode) {
     if (mode === 'replace' && !confirm) { setConfirm(true); return }
     setBusy(true)
-    setMessage(await onApply(id, mode))
+    setMessage(await onApply(id, mode).catch(() => NOT_LOADED))
     setBusy(false); setConfirm(false); setOpen(null); setChanges(null)
   }
 

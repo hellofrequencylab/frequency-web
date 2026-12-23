@@ -7,9 +7,12 @@
 // the generated types as of ADR-253 step 5).
 
 import { createAdminClient } from '@/lib/supabase/admin'
-import { buildJourneyTree, leafTitle, type BlockRow, type LeafType } from './tree'
+import { buildJourneyTree, leafTitle, stepTitle, type BlockRow, type LeafType } from './tree'
 import { cadenceUnit, phaseLockStates } from './schedule'
 import { whatsLeft, type WhatsLeft } from './whats-left'
+import { lessonLinkOpen } from './entry-gate'
+import { closedJourneyIds } from './access-boundaries'
+import { TEAM_ONBOARDING_CATEGORY } from '@/lib/team/onboarding/contract'
 
 function db() {
   return createAdminClient()
@@ -30,7 +33,9 @@ export interface MemberJourneyProgress {
   phasesTotal: number
   /** Whole program complete (every required leaf done). */
   complete: boolean
-  /** The next not-done lesson — the "current step" + its deep link into the player. */
+  /** The next not-done lesson — the "current step" + its deep link into the player. Null when
+   *  nothing is left, and when the lesson door would refuse this member (the Journey went back to
+   *  draft, or their access ended): the progress figures stay, the link is not offered. */
   nextLesson: { id: string; title: string; href: string; type?: LeafType; estMinutes?: number | null } | null
   /** Enrolled in a Circle Run (cohort) vs solo (run_id null). */
   inCohort: boolean
@@ -61,7 +66,7 @@ export interface MemberJourneyProgress {
   firstStepTitle?: string | null
 }
 
-const BLOCK_COLS = 'id, parent_id, block_type, sort_order, title, required, est_minutes, practice_id'
+const BLOCK_COLS = 'id, parent_id, block_type, sort_order, title, required, est_minutes, practice_id, practice:practices(title)'
 
 function toBlock(r: Record<string, unknown>): BlockRow {
   return {
@@ -69,7 +74,7 @@ function toBlock(r: Record<string, unknown>): BlockRow {
     parent_id: (r.parent_id as string) ?? null,
     block_type: (r.block_type as string) ?? 'practice',
     sort_order: Number(r.sort_order ?? 0),
-    title: (r.title as string) ?? null,
+    title: stepTitle(r.title as string | null, r.practice as { title: string | null } | null),
     required: (r.required as boolean) ?? true,
     est_minutes: (r.est_minutes as number) ?? null,
     practice_id: (r.practice_id as string) || null,
@@ -86,6 +91,9 @@ interface PlanLite {
   ongoing: boolean | null
   cover_focus: string | null
   drip_interval_days: number | null
+  visibility: string | null
+  author_id: string | null
+  category: string | null
 }
 
 /** Distinct member ids with at least one active (not-yet-completed) Journey enrollment — the
@@ -127,7 +135,7 @@ export async function getMemberJourneyProgress(
 
   let enrollQuery = admin
     .from('journey_enrollments')
-    .select('plan_id, run_id, completed_at, started_at, plan:journey_plans(id, slug, title, emoji, accent, cover_image, ongoing, cover_focus, drip_interval_days)')
+    .select('plan_id, run_id, completed_at, started_at, plan:journey_plans(id, slug, title, emoji, accent, cover_image, ongoing, cover_focus, drip_interval_days, visibility, author_id, category)')
     .eq('profile_id', profileId)
     .order('started_at', { ascending: false })
   if (activeOnly) enrollQuery = enrollQuery.is('completed_at', null)
@@ -189,12 +197,32 @@ export async function getMemberJourneyProgress(
     for (const r of (runRows ?? []) as { id: string; started_at: string | null; drip_interval_days: number | null }[]) runById.set(r.id, r)
   }
 
+  // The member's live access records, the fact the lesson door reads (isPlanAdopted). A seat can
+  // outlast it (a refund ends the access and leaves a Run seat; a leave that half-failed), and a
+  // Journey can go back to draft under its members. Either way the door refuses, so no lesson of
+  // it is offered below. A failed read offers nothing rather than a link that may not open.
+  const { data: accessRows } = await admin.from('journey_plan_adoptions').select('plan_id, active').eq('profile_id', profileId).in('plan_id', planIds)
+  const liveAccess = new Set(((accessRows ?? []) as { plan_id: string; active: boolean | null }[]).filter((a) => a.active === true).map((a) => a.plan_id))
+  // What still holds each Journey open, asked again on this read: a membership Journey needs the
+  // membership to be current and a team track needs the Team seat (lib/journeys/access-boundaries.ts).
+  // The door refuses without them, so no lesson link is offered. The Journey stays in the list with
+  // its progress; its link is the course home, which sends a refused member to the Journey's own
+  // page, where the membership line and its link are the way back in.
+  const closedNow = await closedJourneyIds(profileId, planIds)
+
   const out: MemberJourneyProgress[] = []
   for (const e of enrollments) {
     const plan = e.plan as PlanLite
     const blocks = blocksByPlan.get(e.plan_id) ?? []
     const tree = buildJourneyTree(blocks, doneByPlan.get(e.plan_id) ?? [])
-    const next = tree.currentLessonId
+    const linkOpen = lessonLinkOpen({
+      viewerProfileId: profileId,
+      authorId: plan.author_id ?? null,
+      visibility: plan.visibility ?? null,
+      teamTrack: plan.category === TEAM_ONBOARDING_CATEGORY && !closedNow.has(e.plan_id),
+      enrolled: liveAccess.has(e.plan_id) && !closedNow.has(e.plan_id),
+    })
+    const next = tree.currentLessonId && linkOpen
       ? blocks.find((b) => b.id === tree.currentLessonId) ?? null
       : null
     const leaves = tree.phases.flatMap((p) => p.modules.flatMap((m) => m.lessons))

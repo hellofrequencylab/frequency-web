@@ -20,7 +20,7 @@ vi.mock('@/lib/spaces/store', () => ({
 }))
 vi.mock('@/lib/spaces/entitlements', () => ({
   resolveSpaceManageAccess: async () => ({ canManage: true }),
-  getSpaceCapabilities: async () => ({ role: 'owner' }),
+  getSpaceCapabilities: async () => ({ role: 'admin', canEditProfile: true }),
 }))
 vi.mock('@/lib/spaces/functions', () => ({ spaceFunctionAccess: () => true }))
 vi.mock('@/lib/spaces/types', () => ({ isConsoleSpaceType: () => true }))

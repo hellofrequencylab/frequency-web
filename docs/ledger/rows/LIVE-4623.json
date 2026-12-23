@@ -1,0 +1,24 @@
+{
+  "id": "LIVE-4623",
+  "title": "Refund every paid ticket on a cancelled event, and say how many first",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/events/cancellation.ts",
+    "ref": "Critical audit, 2026-12-22, asked for by Daniel in the project thread."
+  },
+  "detail": "The cancel confirm never mentioned refunds. If the ticket read failed, or an event had more than 1,000 tickets, some buyers were never refunded and a second cancel could not retry. The confirm now counts the refunds, every page is read, and the half-hourly sweep queues any refund a cancel missed in the last week, once per ticket. An older cancel is only counted in the log, for a person to decide.",
+  "verify": {
+    "kind": "grep-present",
+    "pattern": "export async function queueMissingTicketRefunds",
+    "paths": [
+      "lib/events/cancellation.ts"
+    ],
+    "evidence": "Absent before. cancellation-refund-sweep.test.ts covers 2,300 tickets, a failed read, a repeat pass and a job that ran out of tries.",
+    "checked": "2026-12-22"
+  },
+  "closed": "2026-12-22",
+  "wave": "W7"
+}

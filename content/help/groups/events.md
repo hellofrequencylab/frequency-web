@@ -56,7 +56,7 @@ For a slower walk through your first one, see [How to RSVP](/help/getting-starte
 ## Full events and waitlists
 
 - Some gatherings have a **limited group size** so they stay intimate. When an event is full, tap **Join waitlist**.
-- If a spot opens up, the next person on the waitlist is moved to going automatically.
+- If a spot opens up, or the host makes the event bigger, the next people on the waitlist are moved to going automatically, in order, and told.
 - You only see a "filling up" note when spots are really running low. No fake countdowns.
 - Guests without an account take up a spot like anyone else, and land on the waitlist on a full event like anyone else. One set of rules.
 
@@ -163,7 +163,7 @@ Open the event, tap **Manage**, then **Settings**.
 - **Who can see this.** **Anyone** makes it public. **Anyone with the link** keeps it link-only, and search engines are told not to list it. **My circle** and **Invite only** keep it close.
 - **List this event publicly.** A separate switch. Leave it on and your public event shows when people browse. Turn it off and it stays public and shareable, it just is not in the listings.
 - **Group size.** Set a cap and a full event starts a waitlist.
-- **Approve each person before they are in.** Answers become requests and wait in the approvals queue. It applies to everyone, account or not. Turning it on later does not unseat anyone already going. A full event still sends approved people to the waitlist. Approving says "yes, you are welcome", not "there is room". People are emailed when you approve them.
+- **Approve each person before they are in.** Answers become requests and wait in the approvals queue. It applies to everyone, account or not. Turning it on later does not unseat anyone already going. A full event still sends approved people to the waitlist. Approving says "yes, you are welcome", not "there is room". People are emailed when you approve them. You can also decline: they get a short, kind note and may ask again later.
 - **RSVPs open** and **RSVPs close.** Set a window for answers.
 - **Hide the address until someone registers.** People browsing see the city only, including in the calendar link and the share preview. The venue, street, map pin, and directions appear once they RSVP or get a ticket.
 - **Let guests check in.** Leave it on for a class or a weekly cowork. Turn it off for a planning session where the only question is who is coming.

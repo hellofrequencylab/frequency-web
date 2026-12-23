@@ -9,6 +9,7 @@ const state = vi.hoisted(() => ({
   billing: vi.fn(),
   refresh: vi.fn(),
   revalidate: vi.fn(),
+  notice: vi.fn(),
 }))
 
 function fakeDb() {
@@ -49,6 +50,7 @@ vi.mock('./client-site-billing', () => ({
   setClientSiteBadgeRemoval: state.badge,
 }))
 vi.mock('@/lib/sites/site-cache', () => ({ refreshSite: state.refresh }))
+vi.mock('./notices', () => ({ scheduleClientSiteRemovedNotice: state.notice }))
 vi.mock('next/cache', () => ({ revalidatePath: state.revalidate }))
 
 import { removeClientSite, toggleClientSiteBadge } from './client-sites-actions'
@@ -92,5 +94,15 @@ describe('client site changes refresh the client website', () => {
     state.refresh.mockImplementation(() => { throw new Error('outside a request') })
     expect(await toggleClientSiteBadge('net', 'site', false)).toEqual({ data: undefined })
     expect(await removeClientSite('net', 'site')).toEqual({ data: undefined })
+  })
+})
+
+describe('letting go of a client website', () => {
+  it('tells its owner once the bill has changed, and says nothing when the bill refused', async () => {
+    state.billing.mockResolvedValueOnce({ error: 'no' })
+    await removeClientSite('net', 'site')
+    expect(state.notice).not.toHaveBeenCalled()
+    await removeClientSite('net', 'site')
+    expect(state.notice).toHaveBeenCalledExactlyOnceWith({ networkId: 'net', siteId: 'site', actorId: 'owner' })
   })
 })

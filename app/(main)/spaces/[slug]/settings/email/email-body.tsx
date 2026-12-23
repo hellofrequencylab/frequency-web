@@ -6,6 +6,7 @@ import { spaceFunctionAccessLive } from '@/lib/spaces/function-access'
 import { isSpaceEmailEnabled } from '@/lib/spaces/email-toggle'
 import { countMonthSends } from '@/lib/spaces/email'
 import { MeterUpsell } from '@/components/pricing/meter-upsell'
+import { loadEditableSpaceCampaign } from '@/lib/spaces/campaigns'
 import { listAudienceTags } from '@/lib/spaces/audiences'
 import { listSpaceSegments } from '@/lib/spaces/segments'
 import { loadSpaceBroadcastSegments } from '@/lib/spaces/broadcast-audience'
@@ -46,7 +47,7 @@ import { RecentSends } from '@/components/spaces/email/recent-sends'
 // composer / enable card render read-only. Every WRITE action stays gated on canEditProfile server-side.
 // VOICE (CONTENT-VOICE §10): plain labels, no narrated feelings, no em/en dashes.
 
-export async function EmailBody({ slug }: { slug: string }) {
+export async function EmailBody({ slug, editId }: { slug: string; editId?: string }) {
   const caller = await getCallerProfile()
   const viewerProfileId = caller?.id ?? null
 
@@ -69,7 +70,7 @@ export async function EmailBody({ slug }: { slug: string }) {
   // plan's `email` entitlement) with an `admin` default role. The LIVE resolver (ADR-370) folds the role +
   // entitlement check PLUS the featureAllowed('space_email') plan-ladder check. A staff janitor keeps the
   // read-only preview. The separate per-space email kill-switch (isSpaceEmailEnabled) still governs SENDING.
-  const caps = await getSpaceCapabilities(space, viewerProfileId)
+  const caps = await getSpaceCapabilities(space, viewerProfileId, { freshMembership: true })
   const isOwner = !staffViewing && space.ownerProfileId === viewerProfileId
   // EMAIL-022: the Space's own public address, for every plan, behind its rollout switch. The owner's
   // own-domain door (EMAIL-011/012) stays below it; a free plan sees the locked note there.
@@ -103,7 +104,7 @@ export async function EmailBody({ slug }: { slug: string }) {
   // RENDER is already gated on canManage || staffViewing above, so these per-Space reads (each
   // space_id-scoped + fail-safe) only run for an authorized viewer. Segments + templates (ADR-380) feed
   // the composer's audience + template pickers.
-  const [emailOn, tags, segments, memberSegments, templates] = await Promise.all([
+  const [emailOn, tags, segments, memberSegments, templates, editing] = await Promise.all([
     isSpaceEmailEnabled(space.id),
     listAudienceTags(space.id),
     listSpaceSegments(space.id),
@@ -111,6 +112,8 @@ export async function EmailBody({ slug }: { slug: string }) {
     // in them are listed by the resolver, so an empty tier or circle never appears as a dead option.
     loadSpaceBroadcastSegments(space.id),
     listSpaceEmailTemplates(space.id),
+    // A draft or failed campaign the owner reopened from the list below. Null when it is not theirs to edit.
+    editId && !staffViewing ? loadEditableSpaceCampaign(space.id, editId) : null,
   ])
 
   return (
@@ -133,8 +136,15 @@ export async function EmailBody({ slug }: { slug: string }) {
         </Suspense>
 
         <section>
-          <SectionHeader title="New campaign" />
+          <SectionHeader title={editing ? 'Edit campaign' : 'New campaign'} />
           <ComposerShell
+            key={editId ?? 'new'}
+            unavailable={Boolean(editId) && !editing && !staffViewing}
+            initial={
+              editing
+                ? { id: editing.id, subject: editing.subject, body: editing.body, topic: editing.topic, filter: editing.filter }
+                : undefined
+            }
             spaceId={space.id}
             slug={space.slug}
             tags={tags}
@@ -152,7 +162,6 @@ export async function EmailBody({ slug }: { slug: string }) {
         </section>
 
         <section>
-          <SectionHeader title="Deliverability" />
           <div className="space-y-6">
             <Suspense fallback={null}>
               <AnalyticsPanel spaceId={space.id} />
@@ -169,7 +178,8 @@ export async function EmailBody({ slug }: { slug: string }) {
         <section>
           <SectionHeader title="Campaigns" />
           <Suspense fallback={<CampaignsSkeleton />}>
-            <CampaignList spaceId={space.id} />
+            <CampaignList spaceId={space.id} editSlug={!staffViewing && caps.canEditProfile ? space.slug : undefined} showResponses={!staffViewing && caps.canEditProfile &&
+              await spaceFunctionAccessLive(space, 'inbox', caps.role, space.plan)} />
           </Suspense>
         </section>
       </div>

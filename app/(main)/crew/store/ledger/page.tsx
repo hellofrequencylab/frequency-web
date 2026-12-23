@@ -90,7 +90,12 @@ export default async function VaultLedgerPage() {
             title={weeks ? 'This week is the last 7 days; last week is the 7 days before that.' : undefined}
           />
           <StatCard label="Gems" value={totals.lifetimeGems.toLocaleString()} icon={Gem} />
-          <StatCard label="Streak" value={`${totals.currentStreak}w`} icon={Flame} />
+          {/* profiles.current_streak is the DAILY practice streak; the cards under Streaks count weeks. */}
+          <StatCard
+            label="Practice streak"
+            value={`${totals.currentStreak.toLocaleString()} ${totals.currentStreak === 1 ? 'day' : 'days'}`}
+            icon={Flame}
+          />
           <StatCard
             label={`Amplitude · L${amplitudeLevel(totals.amplitude)}`}
             value={
@@ -131,7 +136,7 @@ export default async function VaultLedgerPage() {
                   {current}
                   <span className="text-meta font-medium text-subtle">wk</span>
                 </p>
-                <p className="mt-2 text-meta text-subtle">Best {longest}w</p>
+                <p className="mt-2 text-meta text-subtle">Best {longest} wk</p>
               </div>
             )
           })}

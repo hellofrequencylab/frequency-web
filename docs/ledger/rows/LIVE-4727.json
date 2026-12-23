@@ -1,0 +1,24 @@
+{
+    "id": "LIVE-4727",
+    "title": "The team calendar feed left out bookings and put to-dos at 4am",
+    "lane": "live",
+    "priority": "P2",
+    "size": "S",
+    "status": "done",
+    "source": {
+        "file": "lib/calendar/entry-feed.ts",
+        "ref": "App walk-through on a full local database, 2026-12-22."
+    },
+    "detail": "A phone subscribed to the team feed never saw booked sessions, and a to-do with only a day arrived as a moment at noon UTC. Bookings now carry the service and time, never the name, and those to-dos are all-day. The Subscribe popup was also cut off inside Calendar settings.",
+    "verify": {
+        "kind": "grep-present",
+        "pattern": "export function bookingFeedFields",
+        "paths": [
+            "lib/calendar/entry-feed.ts"
+        ],
+        "evidence": "Preview, Dec 22: the team feed returned three entries and no bookings while the calendar showed four.",
+        "checked": "2026-12-22"
+    },
+    "closed": "2026-12-22",
+    "wave": "W7"
+}

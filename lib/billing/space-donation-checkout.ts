@@ -23,6 +23,8 @@
 // a Space on Business or above takes money (space_payments, lib/pricing/payments-gate.ts, outside the
 // grace window). Tips to a person stay open at 0% on every tier (lib/billing/tips.ts).
 
+import { enqueue } from '@/lib/queue/outbox'
+import { TerminalQueueError } from '@/lib/queue/terminal-error'
 import { notifyDonationRefund } from './sale-refund-notify'
 import type Stripe from 'stripe'
 import type { SupabaseClient } from '@supabase/supabase-js'
@@ -40,6 +42,7 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { recordFinancialTransaction, ENTITY_ID } from '@/lib/finance/record'
 import { receiptEmailFor } from './receipt-address'
 import { sendDonationReceipts } from './donation-receipt'
+import { DISPUTED_REFUND } from '@/lib/commerce/orders-view'
 import { checkoutGaMetadata } from '@/lib/analytics/ga-client-id'
 
 /** Frequency's fee on a donation: none, whoever the donor is (owner ruling 2026-11-19, LIVE-2449). */
@@ -296,65 +299,46 @@ export async function createSpaceDonationCheckout(opts: {
   }
 }
 
-/**
- * Flip the donation behind a completed Checkout session to `succeeded` and append its ledger row.
- * Idempotent: the update is keyed on the session id AND `status = 'pending'`, and `.select()` returns
- * only the rows actually flipped, so a redelivered webhook advances nothing and books nothing twice.
- * No-ops on a session that is not a donation or is not paid, so it is safe to run for every checkout.
- */
-export async function recordSpaceDonationFromSession(session: Stripe.Checkout.Session): Promise<void> {
-  if (session.metadata?.kind !== 'space_donation') return
-  if (session.payment_status !== 'paid') return
-  const paymentIntentId =
-    typeof session.payment_intent === 'string' ? session.payment_intent : session.payment_intent?.id ?? null
+type DonationLedgerRow = {
+  id: string
+  platform_fee_cents: number | null
+  donor_profile_id: string | null
+  currency: string | null
+  receipt_state: 'pending' | 'queued' | 'failed' | null
+  disputed_at?: string | null
+}
+type DonationReceiptRow = DonationLedgerRow & {
+  space_id: string
+  ask_id: string | null
+  amount_cents: number | null
+  message: string | null
+  succeeded_at: string
+  stripe_payment_intent_id: string | null
+  stripe_checkout_session_id: string
+}
 
-  const { data: updated, error } = await db()
-    .from('space_donations')
-    .update({
-      status: 'succeeded',
-      succeeded_at: new Date().toISOString(),
-      stripe_payment_intent_id: paymentIntentId,
-      updated_at: new Date().toISOString(),
-    })
-    .eq('stripe_checkout_session_id', session.id)
-    .eq('status', 'pending')
-    // space_id / ask_id / amount_cents / message ride along for the RECEIPTS (LIVE-344): the flip
-    // already holds every fact the gift receipt and the fund notice print.
-    .select('id, space_id, ask_id, platform_fee_cents, amount_cents, donor_profile_id, currency, message')
-  // The status flip is NOT best-effort: a settled payment the DB refuses to record would otherwise be
-  // acked 200 and lost. Throwing releases the webhook's claim and returns non-2xx, so Stripe
-  // redelivers into a working write. The LEDGER append below stays best-effort, as it is everywhere.
-  if (error && !isMissingTable(error)) {
-    throw new Error(`[space-donation] settle failed (session=${session.id}): ${error.message}`)
-  }
+const DONATION_LEDGER = 'id, platform_fee_cents, donor_profile_id, currency, receipt_state, disputed_at'
+const DONATION_RECEIPT = `${DONATION_LEDGER}, space_id, ask_id, amount_cents, message, succeeded_at, stripe_payment_intent_id, stripe_checkout_session_id`
 
-  const rows = (updated ?? []) as {
-    id: string
-    space_id: string
-    ask_id: string | null
-    platform_fee_cents: number | null
-    amount_cents: number | null
-    donor_profile_id: string | null
-    currency: string | null
-    message: string | null
-  }[]
-  for (const row of rows) {
-    await recordFinancialTransaction({
-      entityId: ENTITY_ID.labs,
-      revenueType: 'commerce',
-      amountCents: row.platform_fee_cents ?? 0,
-      profileId: row.donor_profile_id,
-      currency: row.currency ?? 'usd',
-      stripePaymentIntentId: paymentIntentId,
-      sourceTable: 'space_donations',
-      sourceId: row.id,
-      idempotencyKey: `space-donation:${row.id}`,
-    }).catch(() => {})
+async function recordGiftFee(row: DonationLedgerRow, paymentIntentId: string | null, refund = false) {
+  await recordFinancialTransaction({
+    entityId: ENTITY_ID.labs,
+    revenueType: refund ? 'refund' : 'commerce',
+    amountCents: (refund ? -1 : 1) * (row.platform_fee_cents ?? 0),
+    profileId: row.donor_profile_id,
+    currency: row.currency ?? 'usd',
+    stripePaymentIntentId: paymentIntentId,
+    sourceTable: 'space_donations',
+    sourceId: row.id,
+    idempotencyKey: refund ? `space-donation-refund:${row.id}` : `space-donation:${row.id}`,
+  })
+}
 
-    // TELL BOTH SIDES (LIVE-344). Runs once per row THIS delivery flipped, so a redelivered webhook
-    // flips nothing and sends nothing. Best-effort beside the ledger append, and the module logs
-    // every miss for itself: a donor who paid and heard nothing must leave a trace somewhere.
+async function queueGiftReceipts(row: DonationReceiptRow, donorEmail: string | null): Promise<boolean> {
+  let queued = false
+  try {
     await sendDonationReceipts({
+      strict: true,
       id: row.id,
       spaceId: row.space_id,
       askId: row.ask_id,
@@ -363,10 +347,80 @@ export async function recordSpaceDonationFromSession(session: Stripe.Checkout.Se
       platformFeeCents: row.platform_fee_cents ?? 0,
       currency: row.currency,
       message: row.message,
-      // Giving needs no account, so for a signed-out donor this is the only address there is.
-      donorEmail: session.customer_details?.email ?? null,
-    }).catch(() => {})
+      succeededAt: row.succeeded_at,
+      donorEmail,
+    })
+    queued = true
+  } catch {
+    // A refused transactional send stays refused. Do not store the reason,
+    // the address or the donor's note in a second place.
+    console.error('[space-donation] receipt needs attention', { donationId: row.id })
   }
+  // A slow failed attempt cannot replace an already queued receipt.
+  const { error } = await db().from('space_donations')
+    .update({ receipt_state: queued ? 'queued' : 'failed' })
+    .eq('id', row.id).eq('status', 'succeeded').in('receipt_state', ['pending', 'failed'])
+  if (error) throw new Error('Could not record gift receipt status')
+  return queued
+}
+
+/** Only settle paid donations. Redelivery repairs unfinished work, with the
+ * same unique keys in the ledger, both outbox jobs and the Space notice. */
+export async function recordSpaceDonationFromSession(session: Stripe.Checkout.Session): Promise<void> {
+  if (session.metadata?.kind !== 'space_donation' || session.payment_status !== 'paid') return
+  const paymentIntentId =
+    typeof session.payment_intent === 'string' ? session.payment_intent : session.payment_intent?.id ?? null
+
+  const { data: updated, error } = await db()
+    .from('space_donations')
+    .update({
+      status: 'succeeded',
+      receipt_state: 'pending',
+      succeeded_at: new Date().toISOString(),
+      stripe_payment_intent_id: paymentIntentId,
+      updated_at: new Date().toISOString(),
+    })
+    .eq('stripe_checkout_session_id', session.id)
+    .eq('status', 'pending')
+    .select(DONATION_RECEIPT)
+  if (error) {
+    if (isMissingTable(error)) return
+    throw new Error(`[space-donation] settle failed (session=${session.id}): ${error.message}`)
+  }
+  let rows = (updated ?? []) as DonationReceiptRow[]
+  if (!rows.length) {
+    const pending = await db().from('space_donations').select(DONATION_RECEIPT)
+      .eq('stripe_checkout_session_id', session.id).eq('status', 'succeeded')
+      .in('receipt_state', ['pending', 'failed'])
+    if (pending.error) throw new Error('Could not check pending gift receipts')
+    rows = (pending.data ?? []) as DonationReceiptRow[]
+  }
+  for (const row of rows) {
+    await recordGiftFee(row, paymentIntentId)
+    // No receipt while a bank holds the money in a chargeback. It can be sent again if the gift is won.
+    if (!row.disputed_at) await queueGiftReceipts(row, session.customer_details?.email ?? null)
+  }
+}
+
+/** Room for recovery after webhook retries. The owner supplies neither
+ * an address nor provider session id. No new charge, consent or subscription. */
+export async function retryDonationReceipt(spaceId: string, donationId: string): Promise<boolean> {
+  if (!stripe) return false
+  const { data, error } = await db().from('space_donations').select(DONATION_RECEIPT)
+    .eq('id', donationId).eq('space_id', spaceId).eq('status', 'succeeded')
+    .in('receipt_state', ['pending', 'failed']).maybeSingle()
+  if (error || !data) return false
+  const row = data as DonationReceiptRow
+  if (row.disputed_at || !row.stripe_checkout_session_id || !row.stripe_payment_intent_id) return false
+  const session = await stripe.checkout.sessions.retrieve(row.stripe_checkout_session_id)
+  const paymentId = typeof session.payment_intent === 'string' ? session.payment_intent : session.payment_intent?.id
+  if (
+    session.id !== row.stripe_checkout_session_id || session.payment_status !== 'paid' ||
+    session.metadata?.kind !== 'space_donation' || session.metadata.space_id !== spaceId ||
+    paymentId !== row.stripe_payment_intent_id
+  ) return false
+  await recordGiftFee(row, paymentId)
+  return queueGiftReceipts(row, session.customer_details?.email ?? null)
 }
 
 /** Webhook-independent reconcile on the success redirect: retrieve the session and settle it. Returns
@@ -403,82 +457,240 @@ export async function abandonSpaceDonationFromSession(session: Stripe.Checkout.S
  * Like the settle, the status flip throws rather than swallowing: a refund the DB refuses to record
  * would be acked 200 and lost.
  */
-async function recordSpaceDonationRefund(paymentIntentId: string | null): Promise<void> {
+async function recordSpaceDonationRefund(
+  paymentIntentId: string | null,
+  scope?: { donationId: string; spaceId: string },
+  notify = true,
+): Promise<void> {
   if (!paymentIntentId) return
-  const { data: updated, error } = await db()
+  let flip = db()
     .from('space_donations')
-    .update({ status: 'refunded', refunded_at: new Date().toISOString(), updated_at: new Date().toISOString() })
+    .update({ status: 'refunded', refund_ledger_pending: true, refunded_at: new Date().toISOString(), updated_at: new Date().toISOString() })
     .eq('stripe_payment_intent_id', paymentIntentId)
     .eq('status', 'succeeded')
-    .select('id, platform_fee_cents, donor_profile_id, currency')
+  if (scope) flip = flip.eq('id', scope.donationId).eq('space_id', scope.spaceId)
+  const { data: updated, error } = await flip.select(DONATION_LEDGER)
   if (error) {
-    if (isMissingTable(error)) return
+    if (!scope && isMissingTable(error)) return
     throw new Error(`[space-donation] refund flip failed (pi=${paymentIntentId}): ${error.message}`)
   }
-
-  const rows = (updated ?? []) as {
-    id: string
-    platform_fee_cents: number | null
-    donor_profile_id: string | null
-    currency: string | null
-  }[]
+  let rows = (updated ?? []) as DonationLedgerRow[]
+  const first = rows.length > 0
+  if (!first) {
+    let check = db().from('space_donations').select(DONATION_LEDGER)
+      .eq('stripe_payment_intent_id', paymentIntentId).eq('status', 'refunded').eq('refund_ledger_pending', true)
+    if (scope) check = check.eq('id', scope.donationId).eq('space_id', scope.spaceId)
+    const pending = await check
+    if (pending.error) throw new Error('Could not check gift reversal status')
+    rows = (pending.data ?? []) as DonationLedgerRow[]
+  }
   for (const row of rows) {
-    await recordFinancialTransaction({
-      entityId: ENTITY_ID.labs,
-      revenueType: 'refund',
-      amountCents: -(row.platform_fee_cents ?? 0),
-      profileId: row.donor_profile_id,
-      currency: row.currency ?? 'usd',
-      stripePaymentIntentId: paymentIntentId,
-      sourceTable: 'space_donations',
-      sourceId: row.id,
-      idempotencyKey: `space-donation-refund:${row.id}`,
-    }).catch(() => {})
-    // Flipped just now: the one time the donor and the Space hear of it (LIVE-2563). Never throws.
-    await notifyDonationRefund(row.id)
+    if (first && notify) await notifyDonationRefund(row.id)
+    // Settlement could have failed after the status flip but before the fee.
+    if (row.receipt_state === 'pending') await recordGiftFee(row, paymentIntentId)
+    await recordGiftFee(row, paymentIntentId, true)
+    const marker = await db().from('space_donations').update({ refund_ledger_pending: false })
+      .eq('id', row.id).eq('status', 'refunded')
+    if (marker.error) throw new Error('Could not confirm gift reversal')
   }
 }
 
-/**
- * A Space refunds a gift it received (LIVE-2550). Before this a donation could only go back from the
- * Stripe dashboard, which a Space owner cannot open for a destination charge. The donation is pinned
- * to the Space, so a manager of one Space cannot refund another's gift. A destination charge unwinds
- * with both flags: the transfer comes back from the Space's account and any fee Frequency kept is
- * returned, so the donor is made whole. Idempotent: an already refunded gift answers ok.
- */
+/** A gift lost to a chargeback: the same record as a refund, without telling the donor we refunded them.
+ *  The bank already paid them. Idempotent, and it finishes a ledger write an earlier attempt missed. */
+export async function recordLostSpaceDonation(paymentIntentId: string): Promise<void> {
+  await recordSpaceDonationRefund(paymentIntentId, undefined, false)
+}
+
+export const DONATION_REFUND_KIND = 'space-donation-refund'
+const giftKey = (id: string) => `space-donation-refund:${id}`
+const HOLD = 'This refund needs review. Check the original payment before retrying.'
+const WAIT = 'Refund confirmation is pending. We will check again automatically.'
+
+function holdForReview(): never {
+  throw new TerminalQueueError(HOLD)
+}
+
+/** Only the existing owner/admin action can start a refund. Persist its full-charge instruction
+ * before contacting the provider. A lost response then has the same recovery path as a failed
+ * ledger write, and a second click cannot start a second operation. */
 export async function refundSpaceDonation(donationId: string, spaceId: string): Promise<{ ok?: true; error?: string }> {
   if (!stripe || !(await payoutsLive())) return { error: 'Giving is not turned on yet.' }
-  const { data, error } = await db()
+  const { data: row, error } = await db()
     .from('space_donations')
-    .select('id, status, refunded_at, stripe_payment_intent_id')
+    .select('id, status, refunded_at, disputed_at, stripe_payment_intent_id, stripe_checkout_session_id, amount_cents, currency')
     .eq('id', donationId)
     .eq('space_id', spaceId)
     .maybeSingle()
   if (error) return { error: 'We could not read that donation. Try again.' }
-  const row = data as { id: string; status: string | null; refunded_at: string | null; stripe_payment_intent_id: string | null } | null
   if (!row) return { error: 'Donation not found.' }
-  if (row.status === 'refunded' || row.refunded_at) return { ok: true }
-  if (row.status !== 'succeeded') return { error: 'Only a completed donation can be refunded.' }
-  if (!row.stripe_payment_intent_id) return { error: 'This donation has no charge to refund.' }
+  if (row.status === 'refunded') return { ok: true }
+  if (row.status !== 'succeeded' || row.refunded_at) return { error: 'Only a completed donation can be refunded.' }
+  if (row.disputed_at) return { error: DISPUTED_REFUND }
+  const instruction = {
+    donationId,
+    spaceId,
+    intent: row.stripe_payment_intent_id,
+    session: row.stripe_checkout_session_id,
+    amount: row.amount_cents,
+    currency: row.currency,
+  }
+  if (
+    !instruction.intent ||
+    !instruction.session ||
+    !instruction.currency ||
+    !Number.isSafeInteger(instruction.amount) ||
+    instruction.amount <= 0
+  ) {
+    return { error: HOLD }
+  }
+  const dedupeKey = giftKey(donationId)
   try {
-    await stripe.refunds.create({
-      payment_intent: row.stripe_payment_intent_id,
-      reverse_transfer: true,
-      refund_application_fee: true,
-      metadata: { kind: 'space_donation', donation_id: row.id, space_id: spaceId },
+    const queued = await enqueue(DONATION_REFUND_KIND, instruction, {
+      dedupeKey,
+      runAfter: new Date(Date.now() + 60_000),
     })
-  } catch (err) {
-    console.error('[space-donation] refund failed', { donationId, err })
-    return { error: 'Refund failed at the payment processor.' }
+    if (!queued.enqueued) {
+      const { data: prior } = await db()
+        .from('notification_queue')
+        .select('status')
+        .eq('kind', DONATION_REFUND_KIND)
+        .eq('dedupe_key', dedupeKey)
+        .maybeSingle()
+      return { error: prior?.status === 'pending' || prior?.status === 'processing' ? WAIT : HOLD }
+    }
+  } catch {
+    return { error: 'We could not save the refund request. Please try again.' }
   }
-  // The money has moved. The charge.refunded webhook records the same flip, so a DB refusal here is
-  // logged and left for its redelivery, never reported as a failed refund.
   try {
-    await recordSpaceDonationRefund(row.stripe_payment_intent_id)
+    await runDonationRefund(instruction)
+    return { ok: true }
   } catch (err) {
-    console.error('[space-donation] refund not recorded yet; the charge.refunded webhook retries it', { donationId, err })
+    if (!(err instanceof TerminalQueueError)) return { error: WAIT }
+    // A definitive mismatch is not a transient failure. Retain the job for staff review.
+    const { error: failure } = await db()
+      .from('notification_queue')
+      .update({ status: 'failed', last_error: HOLD, updated_at: new Date().toISOString() })
+      .eq('kind', DONATION_REFUND_KIND)
+      .eq('dedupe_key', dedupeKey)
+      .eq('status', 'pending')
+    if (failure) console.error('[space-donation] could not hold refund for review', { donationId })
+    return { error: HOLD }
   }
-  return { ok: true }
+}
+
+/** Revalidate the durable instruction and current Space record on every attempt.
+ * No retry guesses a balance, changes a key, or issues a top-up for a partial refund. */
+export async function runDonationRefund(payload: Record<string, unknown>): Promise<void> {
+  try {
+    await settleDonationRefund(payload)
+  } catch (err) {
+    if (err instanceof TerminalQueueError) throw err
+    // Outbox failures persist in staff-visible rows. Never copy raw provider
+    // details, payment identifiers or donor data into those messages.
+    throw new Error('Donation refund has not been confirmed')
+  }
+}
+
+async function settleDonationRefund(payload: Record<string, unknown>): Promise<void> {
+  const { donationId, spaceId, intent, amount, currency, session } = payload
+  if (
+    typeof donationId !== 'string' ||
+    !donationId ||
+    typeof spaceId !== 'string' ||
+    !spaceId ||
+    typeof intent !== 'string' ||
+    !intent ||
+    typeof session !== 'string' ||
+    !session ||
+    typeof amount !== 'number' ||
+    !Number.isSafeInteger(amount) ||
+    amount <= 0 ||
+    typeof currency !== 'string' ||
+    !currency
+  )
+    holdForReview()
+  const [job, gift] = await Promise.all([
+    db()
+      .from('notification_queue')
+      .select('payload,status')
+      .eq('kind', DONATION_REFUND_KIND)
+      .eq('dedupe_key', giftKey(donationId))
+      .maybeSingle(),
+    db()
+      .from('space_donations')
+      .select(
+        'status, refunded_at, stripe_payment_intent_id, stripe_checkout_session_id, amount_cents, currency, refund_ledger_pending',
+      )
+      .eq('id', donationId)
+      .eq('space_id', spaceId)
+      .maybeSingle(),
+  ])
+  if (job.error || gift.error) throw new Error('Could not read the donation refund request')
+  const saved = job.data?.payload
+  const row = gift.data
+  if (
+    !saved ||
+    !row ||
+    !['pending', 'processing'].includes(job.data?.status) ||
+    saved.donationId !== donationId ||
+    saved.spaceId !== spaceId ||
+    saved.intent !== intent ||
+    saved.amount !== amount ||
+    saved.currency !== currency ||
+    saved.session !== session ||
+    row.stripe_payment_intent_id !== intent ||
+    row.stripe_checkout_session_id !== session ||
+    row.amount_cents !== amount ||
+    row.currency !== currency
+  )
+    holdForReview()
+  if (row.status === 'refunded') {
+    if (row.refund_ledger_pending) await recordSpaceDonationRefund(intent, { donationId, spaceId })
+    return
+  }
+  if (row.status !== 'succeeded' || row.refunded_at) holdForReview()
+  if (!stripe || !(await payoutsLive())) throw new Error('Donation payments unavailable')
+  const original = await stripe.checkout.sessions.retrieve(session)
+  const payment = typeof original.payment_intent === 'string' ? original.payment_intent : original.payment_intent?.id
+  if (
+    original.id !== session ||
+    original.metadata?.kind !== 'space_donation' ||
+    original.metadata.space_id !== spaceId ||
+    original.payment_status !== 'paid' ||
+    payment !== intent ||
+    original.amount_total !== amount ||
+    original.currency !== currency
+  )
+    holdForReview()
+  const history = await stripe.refunds.list({ payment_intent: intent, limit: 100 })
+  if (history.has_more !== false || !Array.isArray(history.data) || history.data.length > 1) holdForReview()
+  // Preserve the pre-queue key AND request shape. Omitting amount means the entire original
+  // charge, including any donor-covered processing fee. Check the returned gross before posting.
+  const receipt =
+    history.data[0] ??
+    (await stripe.refunds.create(
+      {
+        payment_intent: intent,
+        reverse_transfer: true,
+        refund_application_fee: true,
+        metadata: { kind: 'space_donation', donation_id: donationId, space_id: spaceId },
+      },
+      { idempotencyKey: giftKey(donationId) },
+    ))
+  if (receipt.payment_intent !== intent || receipt.amount !== amount || receipt.currency !== currency) holdForReview()
+  if (receipt.status === 'pending') throw new Error('Waiting for donation refund confirmation')
+  if (receipt.status !== 'succeeded') holdForReview()
+  await recordSpaceDonationRefund(intent, { donationId, spaceId })
+  const verified = await db()
+    .from('space_donations')
+    .select('status, refund_ledger_pending')
+    .eq('id', donationId)
+    .eq('space_id', spaceId)
+    .eq('stripe_payment_intent_id', intent)
+    .maybeSingle()
+  if (verified.error || verified.data?.status !== 'refunded' || verified.data.refund_ledger_pending !== false) {
+    throw new Error('Donation refund ledger unavailable')
+  }
 }
 
 /** The `charge.refunded` shape, matching recordTipRefundFromCharge: only a FULL refund flips the row

@@ -1,4 +1,5 @@
 import 'server-only'
+import { switchedOffAreas } from '@/lib/marketplace/visibility'
 import { cache } from 'react'
 import { createAdminClient } from '@/lib/supabase/admin'
 import {
@@ -316,6 +317,8 @@ const readBuilt = cache(async (profileId: string): Promise<AssociationStat[]> =>
     // (`lib/marketplace.ts` listListings), so count-equals-browse holds. `market_listings` carries
     // no `space_id`, so no Space wall applies and no fifth `.or(unwalled)` belongs here.
     (async (): Promise<Peek> => {
+      // While an operator holds the board back its listings have no page to link to.
+      if ((await switchedOffAreas()).has('market')) return { count: 0, approximate: false, peek: [] }
       const { data, count, error } = await admin
         .from('market_listings')
         .select('id, title', { count: 'exact' })

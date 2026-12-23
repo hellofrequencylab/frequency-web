@@ -83,6 +83,7 @@ function plan(over: Record<string, unknown> = {}) {
 function entryRow(over: Record<string, unknown> = {}) {
   return {
     id: ENTRY,
+    updated_at: '2026-10-22T12:00:00.000Z',
     space_id: 'space-1',
     kind: 'pencil',
     title: 'Sound bath',

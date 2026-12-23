@@ -5,6 +5,8 @@ import { AdminTemplate, AdminSection } from '@/components/templates'
 import { DispatchesClient } from './dispatches-client'
 import { BroadcastCompose } from '@/app/(main)/nearby/broadcast-compose'
 
+export const metadata = { title: 'Dispatches · Admin' }
+
 export default async function AdminDispatchesPage({ searchParams }: { searchParams: Promise<{ edit?: string }> }) {
   const { profileId, role, webRole } = await requireAdmin('host', { staff: 'community' })
   const { edit } = await searchParams

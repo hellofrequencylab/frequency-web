@@ -34,11 +34,16 @@ interface BirthRecord {
 
 /** Check one set of birth details and compute the stored chart. Returns an error message a person can act on. */
 export function buildBirthRecord(input: BirthInput): { record: BirthRecord } | { error: string } {
-  const d = (input.date ?? '').trim()
+  const d = typeof input?.date === 'string' ? input.date.trim() : ''
   if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) return { error: 'Enter the birth date as YYYY-MM-DD.' }
   const year = Number(d.slice(0, 4))
   if (year < 1900 || year > 2025) return { error: 'That birth year looks off.' }
 
+  const day = new Date(d + 'T00:00:00Z')
+  if (!Number.isFinite(day.getTime()) || day.toISOString().slice(0, 10) !== d) {
+    return { error: 'Choose a valid calendar date.' }
+  }
+  if (input.time != null && typeof input.time !== 'string') return { error: 'Enter the birth time as HH:MM.' }
   const t = (input.time ?? '').trim()
   if (t && !/^([01]\d|2[0-3]):[0-5]\d$/.test(t)) return { error: 'Enter the birth time as HH:MM.' }
 
@@ -58,8 +63,19 @@ export function buildBirthRecord(input: BirthInput): { record: BirthRecord } | {
   // A birth time only counts with a place: without the zone we would guess the instant, and Human Design would
   // invent a chart. Time + place gives a timed sky; anything less, a date-only one.
   const instantMs = t && tz ? localBirthToUtc(d, t, tz) : null
+  if (t && tz) {
+    if (instantMs === null) return { error: 'Check the birth date, local time and city.' }
+    const local = new Intl.DateTimeFormat('en-GB', { timeZone: tz, hourCycle: 'h23',
+      year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit',
+    }).formatToParts(instantMs)
+    const parts = Object.fromEntries(local.map(part => [part.type, part.value]))
+    if ([parts.year, parts.month, parts.day].join('-') !== d || parts.hour + ':' + parts.minute !== t) {
+      return { error: 'That local time was skipped by a clock change. Check the time or choose unknown.' }
+    }
+  }
   const at = (ms: number) => computeBirthSky({ instantMs: ms, lat: place?.lat ?? undefined, lng: place?.lng ?? undefined })
   const sky = instantMs !== null ? at(instantMs) : computeBirthSky({ date: d })
+  if (!sky) return { error: 'We could not calculate this sky. Check the birth details and try again.' }
   // An "about right" time (LIVE-4403): read the sky at both ends of the window and keep only what holds across it.
   if (t && input.timeConfidence) birth.timeConfidence = input.timeConfidence
   if (sky && instantMs !== null && input.timeConfidence === 'about') {

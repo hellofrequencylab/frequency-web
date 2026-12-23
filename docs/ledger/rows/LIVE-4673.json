@@ -1,0 +1,24 @@
+{
+  "id": "LIVE-4673",
+  "title": "A Space plan ends when Stripe gives up on the card",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/billing/space-subscriptions.ts",
+    "ref": "Owner ruling 2026-12-22 (Daniel), ADR-2038."
+  },
+  "detail": "A Space whose renewal failed kept its paid plan for good if Stripe left the subscription unpaid after its last retry. The plan and add-ons now stay while Stripe retries, end when it stops, and come back if the open invoice is paid. The subscription stays linked, so a second one cannot be bought beside it, and the billing page and one email say how to bring the plan back. Nothing the Space made is deleted. Crew already worked this way.",
+  "verify": {
+    "kind": "grep-present",
+    "pattern": "export const UNPAID_PLAN_REFUSAL",
+    "paths": [
+      "lib/billing/unpaid-plan.ts"
+    ],
+    "evidence": "Absent before. lib/billing/space-plan-unpaid.test.ts walks past_due, unpaid, a late payment and a cancel.",
+    "checked": "2026-12-22"
+  },
+  "closed": "2026-12-22",
+  "wave": "W7"
+}

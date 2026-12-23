@@ -1,8 +1,11 @@
 'use client'
 
 import { useEffect, useRef, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import { X } from 'lucide-react'
 import { useDialogFocusTrap } from '@/components/ui/use-dialog-focus-trap'
+import { usePortaledSpaceTheme } from '@/components/ui/use-portaled-space-theme'
+import { useIsClient } from '@/components/ui/use-is-client'
 // Under Frequency (ADR-1737) the window is the members kit's frosted sheet (`mu-window`,
 // app/themes/frequency/members-ui.css) and its kicker the kit's `.k`. Inlined at build.
 import { SITE_DESIGN } from '@/lib/theme/design'
@@ -52,7 +55,11 @@ export function StudioWindow({
   // Trap + restore focus while open (the "focus-trap-lite" the header promised but never
   // implemented). Esc + scroll-lock stay in the effect below; the hook adds only focus.
   const panelRef = useRef<HTMLDivElement>(null)
-  useDialogFocusTrap(open, panelRef)
+  const isClient = useIsClient()
+  useDialogFocusTrap(open && isClient, panelRef)
+  // Left in place so the window can carry the opener's Space theme across the portal.
+  const anchorRef = useRef<HTMLSpanElement>(null)
+  const applySpaceTheme = usePortaledSpaceTheme(anchorRef)
 
   // Esc to close + lock the page scroll behind the window while open.
   useEffect(() => {
@@ -69,10 +76,17 @@ export function StudioWindow({
     }
   }, [open, onClose])
 
-  if (!open) return null
+  if (!open || !isClient) return <span ref={anchorRef} hidden aria-hidden="true" />
 
+  // Portaled to the body, like Dialog: a fixed box anchors to the nearest animated or filtered
+  // ancestor, and the page column is one, so in place the window sat inside that column with its
+  // title under the site header (LIVE-4700).
   return (
+    <>
+    <span ref={anchorRef} hidden aria-hidden="true" />
+    {createPortal(
     <div
+      ref={applySpaceTheme}
       className="fixed inset-0 z-[80] flex items-stretch justify-center bg-ink/50 backdrop-blur-sm sm:items-center sm:p-4 motion-safe:animate-in motion-safe:fade-in motion-safe:duration-150"
       onMouseDown={(e) => {
         if (dismissOnBackdrop && e.target === e.currentTarget) onClose()
@@ -115,6 +129,9 @@ export function StudioWindow({
           <div className="shrink-0 border-t border-border bg-surface/80 px-4 py-3 backdrop-blur">{footer}</div>
         )}
       </div>
-    </div>
+    </div>,
+    document.body,
+    )}
+    </>
   )
 }

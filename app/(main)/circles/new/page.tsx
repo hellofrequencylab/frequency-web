@@ -4,6 +4,8 @@ import { canCreate } from '@/lib/core/load-capabilities'
 import { CircleWizard } from '@/components/circles/builder/circle-wizard'
 import { getActiveTemplates, templatesEnabled } from '@/lib/circles/templates-data'
 
+export const metadata = { title: 'Start a Circle' }
+
 // Start a Circle. A signed-in member lands on one choice: pick a Starter Circle (a ready
 // plan with a photo), or bring their own idea (describe it for Vera, or open a blank one).
 // Nothing persists until a path commits a draft, at which point the wizard routes into the

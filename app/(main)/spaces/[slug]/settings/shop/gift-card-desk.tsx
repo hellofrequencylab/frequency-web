@@ -108,6 +108,7 @@ export function GiftCardDesk({ slug }: { slug: string }) {
                   id={`gift-amount-${slug}`}
                   type="number"
                   min="0.01"
+                  max={card.balanceCents / 100}
                   step="0.01"
                   inputMode="decimal"
                   required

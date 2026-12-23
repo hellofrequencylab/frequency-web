@@ -6,6 +6,7 @@ import { storeSpaceImage } from '@/lib/spaces/space-image-store'
 import { getCallerProfile } from '@/lib/auth'
 import { getVisibleSpaceBySlug, stageSpaceDomain, activateSpaceDomain, patchSpacePreferences } from '@/lib/spaces/store'
 import { preferencesPatch } from '@/lib/spaces/preferences-patch'
+import { cancelScheduledPublish, type ScheduleClient } from '@/lib/sites/editor/cancel-schedule'
 import { readSiteDomainCandidate, siteDomainReady } from '@/lib/sites/domain-setup'
 import { getSpaceCapabilities, spaceCanUseFullWebsite, spaceHasEntitlement } from '@/lib/spaces/entitlements'
 import { isValidAccent } from '@/lib/spaces/accent'
@@ -478,6 +479,9 @@ export async function setWebsitePublished(slug: string, published: boolean): Pro
   if (published) {
     const sandbox = await sandboxRefusal(auth.spaceId)
     if (sandbox) return fail(sandbox)
+  } else if (!(await cancelScheduledPublish(createAdminClient() as unknown as ScheduleClient, auth.spaceId))) {
+    // LIVE-4649: a publish still waiting would put the website back online by itself.
+    return fail('Your website is still live. It has a scheduled publish we could not cancel. Try again.')
   }
 
   const saved = await patchSpacePreferences(auth.spaceId, { websitePublished: published === true })

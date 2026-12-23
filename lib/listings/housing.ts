@@ -2,12 +2,13 @@
 // SECURITY DEFINER and consent-gated server-side; callers pass no coordinates back
 // to the client beyond a coarse band. Used by the Housing surfaces (PR-followup).
 
+import { coarseCoords, type Coords } from '@/lib/listings-shared/coarse-coords'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { listReadFailClosed } from '@/lib/discover'
 import { resolveSeedOwnerProfileId } from '@/lib/listing-seeder/seed-owner'
 import { rowToListing } from './index'
-import { ACCESSIBILITY_TAGS, AMENITIES, LAUNDRY_OPTIONS, PARKING_OPTIONS, PROPERTY_TYPES } from './types'
+import { ACCESSIBILITY_TAGS, AMENITIES, LAUNDRY_OPTIONS, PARKING_OPTIONS, PROPERTY_TYPES, ROOMMATE_LISTING_TYPES } from './types'
 import type {
   AccessibilityTag,
   AddressPrecision,
@@ -242,7 +243,10 @@ export async function upsertHousingDetail(listingId: string, input: HousingDetai
     details: input.details ?? {},
     preferences: input.preferences ?? {},
   }
-  await db().from('housing_listings').upsert(row)
+  // A rejected write can leave the previous address visibility in force. Surface the
+  // failure without copying a private address or a database message into the response.
+  const { error } = await db().from('housing_listings').upsert(row)
+  if (error) throw new Error('Could not save housing details.')
 }
 
 export async function getHousingDetail(listingId: string): Promise<HousingDetail | null> {
@@ -251,14 +255,16 @@ export async function getHousingDetail(listingId: string): Promise<HousingDetail
 }
 
 // ── Match fits: the raw per-term values the v3 RPCs expose ──────────────────
-// (migration 20270108000000). Astrology and resonance are deliberately NOT here:
-// astrology is opt-in-sensitive and resonance is opaque; neither is ever a chip.
+// (migration 20270108000000). Resonance is deliberately NOT here: it is opaque, so it is never a
+// chip. The chart term is a band the database returns only when both people opted in (ADR-2036).
 
 interface MatchFits {
   budget: number
   geo: number
   timing: number
   lifestyle: number
+  /** 1 = the charts click, 0.5 = they balance. Absent unless both people opted in and it is worth saying. */
+  chart?: number
 }
 
 /** Read the four fit columns off an RPC row; a missing/invalid value falls back
@@ -271,13 +277,15 @@ function rowFits(r: Record<string, unknown>): MatchFits {
     geo: num(r.geo_fit),
     timing: num(r.timing_fit),
     lifestyle: num(r.lifestyle_fit),
+    ...(typeof r.chart_fit === 'number' ? { chart: r.chart_fit } : {}),
   }
 }
 
 /** Up to three plain-English compatibility chips from the strongest fit terms.
  *  PURE. Thresholds are deliberately high so a chip is a claim we can stand
- *  behind; the neutral 0.5 (unknown data) never earns one. Astrology and
- *  resonance never chip — the overall percentage carries those. */
+ *  behind; the neutral 0.5 (unknown data) never earns one. Resonance never
+ *  chips — the overall percentage carries it. The chart line comes last, on top
+ *  of the three, and never names a sign, a planet or a date. */
 export function fitChips(
   fits: MatchFits,
   opts: { city?: string | null; distanceKnown?: boolean } = {},
@@ -293,11 +301,14 @@ export function fitChips(
     { label: 'Timing lines up', value: fits.timing, min: 0.8, show: true },
     { label: 'Similar lifestyle', value: fits.lifestyle, min: 0.7, show: true },
   ]
-  return candidates
+  const chips = candidates
     .filter((c) => c.show && c.value >= c.min)
     .sort((a, b) => b.value - a.value)
     .slice(0, 3)
     .map((c) => c.label)
+  if (fits.chart === 1) chips.push('Your charts click')
+  else if (fits.chart === 0.5) chips.push('Your charts balance')
+  return chips
 }
 
 /** A roommate-listing match with the per-term fits alongside the blended score. */
@@ -358,6 +369,21 @@ export async function matchRoommateSeekers(
   limit = 12,
 ): Promise<RoommateSeekerMatch[]> {
   const { data } = await authedClient.rpc('housing_roommate_matches', { _limit: limit })
+  return withProfileCards(authedClient, data)
+}
+
+/** Members looking for a place, ranked against ONE room the caller listed. The RPC answers only for
+ *  the caller's own active room and only with people who opted in to matching. */
+export async function matchRoomSeekers(
+  authedClient: SeekerMatchClient,
+  listingId: string,
+  limit = 12,
+): Promise<RoommateSeekerMatch[]> {
+  const { data } = await authedClient.rpc('housing_room_seekers', { _listing_id: listingId, _limit: limit })
+  return withProfileCards(authedClient, data)
+}
+
+async function withProfileCards(authedClient: SeekerMatchClient, data: unknown): Promise<RoommateSeekerMatch[]> {
   const rows = (data ?? []) as Record<string, unknown>[]
   const ids = rows.map((r) => r.profile_id).filter((v): v is string => typeof v === 'string')
   if (ids.length === 0) return []
@@ -389,7 +415,49 @@ export async function matchRoommateSeekers(
   return out
 }
 
+/** What a home on a matched-room card shows: enough to recognise the place before opening it. */
+interface RoomCard {
+  id: string
+  title: string
+  image: string | null
+  neighborhood: string | null
+}
+
+/** The active listings behind a set of matches, by id. Fail-safe to an empty map. */
+export async function roomCards(ids: string[]): Promise<Map<string, RoomCard>> {
+  if (ids.length === 0) return new Map()
+  const { data } = await db().from('listings').select('id, title, images, neighborhood').in('id', ids).eq('status', 'active')
+  return new Map(
+    ((data ?? []) as { id: string; title: string; images: string[] | null; neighborhood: string | null }[]).map((r) => [
+      r.id,
+      { id: r.id, title: r.title, image: r.images?.[0] ?? null, neighborhood: r.neighborhood },
+    ]),
+  )
+}
+
+/** The caller's own live roommate rooms, newest first. */
+export async function listMyRooms(profileId: string, limit = 5): Promise<{ id: string; title: string }[]> {
+  const { data } = await db()
+    .from('listings')
+    .select('id, title, housing:housing_listings!inner(listing_type)')
+    .eq('owner_profile_id', profileId)
+    .eq('vertical', 'housing')
+    .eq('status', 'active')
+    .in('housing.listing_type', [...ROOMMATE_LISTING_TYPES])
+    .order('created_at', { ascending: false })
+    .limit(limit)
+  return ((data ?? []) as { id: string; title: string }[]).map((r) => ({ id: r.id, title: r.title }))
+}
+
 interface HousingFacets {
+  /** Any of these listing types; empty or absent means all. */
+  listingTypes?: readonly HousingType[]
+  /** At least this many bedrooms. */
+  minBedrooms?: number | null
+  petsOk?: boolean
+  furnished?: boolean
+  /** 'YYYY-MM-DD': free by this date. A home with no date is treated as available. */
+  availableBy?: string | null
   propertyType?: PropertyType | null
   /** Dollars-per-month bounds (inclusive), applied to rent_cents. */
   minPriceCents?: number | null
@@ -418,7 +486,7 @@ export async function listHousingListings(facets: HousingFacets = {}): Promise<L
     let query = db()
       .from('listings')
       .select(
-        'id, vertical, owner_profile_id, entity_id, title, description, status, images, price_note, category, neighborhood, city, latitude, longitude, circle_id, claim_token, claimed_at, created_at, updated_at, housing:housing_listings!inner(property_type, rent_cents, amenities)',
+        'id, vertical, owner_profile_id, entity_id, title, description, status, images, price_note, category, neighborhood, city, latitude, longitude, circle_id, claim_token, claimed_at, created_at, updated_at, housing:housing_listings!inner(property_type, listing_type, rent_cents, amenities, bedrooms, pets_ok, furnished, available_from)',
       )
       .eq('vertical', 'housing')
       .eq('status', 'active')
@@ -427,6 +495,12 @@ export async function listHousingListings(facets: HousingFacets = {}): Promise<L
     if (facets.propertyType) query = query.eq('housing.property_type', facets.propertyType)
     if (facets.minPriceCents != null) query = query.gte('housing.rent_cents', facets.minPriceCents)
     if (facets.maxPriceCents != null) query = query.lte('housing.rent_cents', facets.maxPriceCents)
+    if (facets.listingTypes?.length) query = query.in('housing.listing_type', [...facets.listingTypes])
+    if (facets.minBedrooms) query = query.gte('housing.bedrooms', facets.minBedrooms)
+    if (facets.petsOk) query = query.eq('housing.pets_ok', true)
+    if (facets.furnished) query = query.eq('housing.furnished', true)
+    if (facets.availableBy && /^\d{4}-\d{2}-\d{2}$/.test(facets.availableBy))
+      query = query.or(`available_from.is.null,available_from.lte.${facets.availableBy}`, { referencedTable: 'housing' })
     if (wanted.length) query = query.contains('housing.amenities', wanted)
     if (facets.offset === undefined) return query.limit(limit)
     const from = Math.max(Math.floor(facets.offset), 0)
@@ -439,6 +513,32 @@ export async function listHousingListings(facets: HousingFacets = {}): Promise<L
     resolveSeedOwnerProfileId(),
   ])
   return data.map((r) => rowToListing(r, seedOwnerId))
+}
+
+/** The first `count` homes for the board, read in pages of 100 because that is the most one read returns. */
+export async function listHousingBoard(facets: Omit<HousingFacets, 'limit' | 'offset'>, count: number): Promise<Listing[]> {
+  const pages = Array.from({ length: Math.ceil(count / 100) }, (_, i) =>
+    listHousingListings({ ...facets, offset: i * 100, limit: Math.min(100, count - i * 100) }),
+  )
+  return (await Promise.all(pages)).flat()
+}
+
+/** The rounded map point for each home on a board. A lister who chose "city only" gets a point about ten
+ *  kilometres wide; everyone else about one. A home whose choice cannot be read is treated as city only. */
+export async function housingBoardCoords(listings: Listing[]): Promise<Map<string, Coords>> {
+  const out = new Map<string, Coords>()
+  const placed = listings.filter((l) => l.latitude != null && l.longitude != null)
+  if (placed.length === 0) return out
+  const { data } = await db()
+    .from('housing_listings')
+    .select('listing_id, address_precision')
+    .in('listing_id', placed.map((l) => l.id))
+  const precision = new Map(((data ?? []) as { listing_id: string; address_precision: string }[]).map((r) => [r.listing_id, toAddressPrecision(r.address_precision)]))
+  for (const l of placed) {
+    const point = coarseCoords(l.latitude, l.longitude, (precision.get(l.id) ?? 'city') === 'city' ? 'city' : 'area')
+    if (point) out.set(l.id, point)
+  }
+  return out
 }
 
 // ── Seeker lifestyle preferences (Phase 3) ───────────────────────────────────
@@ -618,7 +718,7 @@ export async function upsertSeekerProfile(
     preferences?: Record<string, unknown>
   },
 ): Promise<void> {
-  await db()
+  const { error } = await db()
     .from('housing_seeker_profiles')
     .upsert({
       profile_id: profileId,
@@ -632,6 +732,7 @@ export async function upsertSeekerProfile(
       search_radius_m: input.searchRadiusM ?? 25000,
       preferences: input.preferences ?? {},
     })
+  if (error) throw new Error('Could not save your search.')
 }
 
 // ── Housing match ALERTS: the data access the alerts layer needs (ADR-1278) ─────────────────
@@ -643,7 +744,7 @@ export async function upsertSeekerProfile(
 interface HousingMatchClaim {
   recipientProfileId: string
   counterpartProfileId: string
-  kind: 'seeker' | 'listing'
+  kind: 'seeker' | 'listing' | 'room'
   listingId: string | null
   score: number
 }

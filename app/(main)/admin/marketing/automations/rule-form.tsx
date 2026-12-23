@@ -7,6 +7,7 @@ import type {
   AutomationCondition,
   AutomationConditionOp,
 } from '@/lib/automations'
+import { triggerLabel } from '@/lib/automation-labels'
 import { createRule, editRule, type RuleResult } from './actions'
 import { Input, Textarea } from '@/components/ui/field'
 import { Select } from '@/components/ui/select'
@@ -108,8 +109,8 @@ export function RuleForm({
   }
 
   return (
-    <div className="rounded-card border border-border bg-surface lift-1 p-4 max-w-2xl space-y-3">
-      <h2 className="text-body-sm font-semibold text-text">{editing ? 'Edit automation' : 'New automation'}</h2>
+    <div className="rounded-card border border-border bg-surface lift-1 p-4 space-y-3">
+      {editing && <h2 className="text-body-sm font-semibold text-text">Edit automation</h2>}
 
       <Input
         aria-label="Rule name"
@@ -119,14 +120,14 @@ export function RuleForm({
       />
 
       <label className="block text-meta text-subtle">
-        When this event happens:
+        When a member does this:
         <Select
           value={triggerEvent}
           onChange={(e) => setTriggerEvent(e.target.value)}
           wrapperClassName="mt-1"
         >
           {triggers.map((t) => (
-            <option key={t} value={t}>{t}</option>
+            <option key={t} value={t}>{triggerLabel(t)}</option>
           ))}
         </Select>
       </label>

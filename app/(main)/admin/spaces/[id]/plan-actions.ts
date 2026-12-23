@@ -6,7 +6,8 @@ import { logAdminAction } from '@/lib/admin/audit'
 import { type ActionResult, ok, fail } from '@/lib/action-result'
 import { setSpacePlan } from '@/lib/pricing/space-plan'
 import { SPACE_PLANS, SPACE_PLAN_LABEL, type SpacePlan } from '@/lib/pricing/plans'
-import { parseInput, z, uuid } from '@/lib/validation'
+import { z } from 'zod'
+import { parseInput, uuid } from '@/lib/validation'
 
 // THE OPERATOR PLAN CONTROL (ADR-1773), behind the "Plan" section on /admin/spaces/[id]. The manual
 // billing panel records the money and says "the plan itself is set separately"; until now separately

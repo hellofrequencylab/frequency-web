@@ -1,0 +1,24 @@
+{
+  "id": "LIVE-4649",
+  "title": "A website that is turned off stays off",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/sites/editor/cancel-schedule.ts",
+    "ref": "Found in the six-area audit, 2026-12-22."
+  },
+  "detail": "Turning a Space website off left a publish scheduled earlier in the editor in place, so the site came back online by itself when its time came. Turning it off now cancels the scheduled publish first and keeps the draft, and if that cannot be done the site stays live and the person is told. Also here: a practice sandbox, which Settings refuses to publish, could be published or scheduled from the editor; it is refused there too and its drafts still save.",
+  "verify": {
+    "kind": "grep-present",
+    "pattern": "export async function cancelScheduledPublish",
+    "paths": [
+      "lib/sites/editor/cancel-schedule.ts"
+    ],
+    "evidence": "Absent before. lib/sites/editor/cancel-schedule.test.ts.",
+    "checked": "2026-12-22"
+  },
+  "closed": "2026-12-22",
+  "wave": "W7"
+}

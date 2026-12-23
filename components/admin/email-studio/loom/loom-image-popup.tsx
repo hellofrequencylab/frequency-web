@@ -4,11 +4,8 @@ import { useCallback, useEffect, useRef, useState, useTransition, type DragEvent
 import { Check, Crop, ImagePlus, Loader2, Search, Trash2, Upload } from 'lucide-react'
 import { Dialog } from '@/components/ui/dialog'
 import { ImageCropper } from '@/components/ui/image-cropper'
-import {
-  listEmailLoomImages,
-  uploadEmailLoomImage,
-  type LoomImagePick,
-} from '@/lib/email-studio/loom-actions'
+import type { LoomImagePick } from '@/lib/email-studio/loom-actions'
+import { useEmailImageSource } from './email-image-source'
 import { isHeicFile, prepareImageForUpload } from '@/lib/library/image-shrink'
 import { Input, Textarea } from '@/components/ui/field'
 import { buttonClasses } from '@/components/ui/button'
@@ -56,6 +53,8 @@ export function LoomImagePopup({
   /** Commit the chosen photo: the URL (empty string clears the slot) and its alt text. */
   onSelect: (url: string, alt: string) => void
 }) {
+  // Frequency's library in the Email Studio, the Space's own Loom in a Space's editor.
+  const source = useEmailImageSource()
   const [images, setImages] = useState<LoomImagePick[]>([])
   const [query, setQuery] = useState('')
   const [loading, setLoading] = useState(false)
@@ -93,7 +92,7 @@ export function LoomImagePopup({
     const req = ++reqRef.current
     const t = setTimeout(() => {
       setLoading(true)
-      void listEmailLoomImages(query.trim() || undefined)
+      void source.list(query.trim() || undefined)
         .then((rows) => {
           if (req === reqRef.current) setImages(rows)
         })
@@ -105,12 +104,12 @@ export function LoomImagePopup({
         })
     }, 250)
     return () => clearTimeout(t)
-  }, [open, query])
+  }, [open, query, source])
 
   const refresh = useCallback(async () => {
-    const rows = await listEmailLoomImages(query.trim() || undefined).catch(() => [])
+    const rows = await source.list(query.trim() || undefined).catch(() => [])
     setImages(rows)
-  }, [query])
+  }, [query, source])
 
   // Upload one file into Loom; on success select it and fold it into the grid. Shared by the bulk file
   // input and the cropper's output. Guards were the bug (#5): a normal phone photo over the framework's
@@ -136,7 +135,7 @@ export function LoomImagePopup({
       try {
         const fd = new FormData()
         fd.append('file', file)
-        const res = await uploadEmailLoomImage(fd)
+        const res = await source.upload(fd)
         if ('error' in res) return res.error
         setSelectedUrl(res.url)
         setImages((prev) => [{ id: res.id, title: file.name, url: res.url, alt: null }, ...prev])
@@ -145,7 +144,7 @@ export function LoomImagePopup({
         return `${raw.name} did not upload. Try again.`
       }
     },
-    [],
+    [source],
   )
 
   // Shared by the Upload button AND a drop: one path, one set of guards.

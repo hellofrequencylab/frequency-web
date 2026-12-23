@@ -63,7 +63,7 @@ export interface StorageCopyDeps {
   exhausted(): boolean
 }
 
-export interface StorageCopyLimits {
+interface StorageCopyLimits {
   /** Objects listed per run (the cron budget's items). */
   maxItems: number
   /** Bytes copied per run. The first object is always taken, whatever its size, so one object
@@ -71,9 +71,9 @@ export interface StorageCopyLimits {
   maxBytes: number
 }
 
-export type StorageCopyStop = 'caught_up' | 'items' | 'bytes' | 'time' | 'error'
+type StorageCopyStop = 'caught_up' | 'items' | 'bytes' | 'time' | 'error'
 
-export interface StorageCopyReport {
+interface StorageCopyReport {
   listed: number
   copied: number
   /** Listed, then gone from Storage before it could be read. Passed over; nothing to keep. */

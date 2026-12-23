@@ -1,0 +1,24 @@
+{
+  "id": "LIVE-4804",
+  "title": "Pick 7, 30 or 90 days on Your reach",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "app/(main)/spaces/[slug]/settings/reach/page.tsx",
+    "ref": "Features audit I1, 2026-12-22, asked for by Daniel in the project thread."
+  },
+  "detail": "Your reach was fixed at 30 days. The period now comes from the URL, and the page counts, the scan report and the comparison with the period before all use it. Anything but 7, 30 or 90 reads as 30.",
+  "verify": {
+    "kind": "grep-present",
+    "pattern": "export function reachWindow",
+    "paths": [
+      "lib/spaces/reach-outcomes.ts"
+    ],
+    "evidence": "Absent before. reach-range.test.tsx beside the page covers the parsing, the matching windows, the links and the manage gate.",
+    "checked": "2026-12-22"
+  },
+  "closed": "2026-12-22",
+  "wave": "W7"
+}

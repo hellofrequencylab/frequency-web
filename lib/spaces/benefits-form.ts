@@ -24,6 +24,7 @@
 
 import { formatPriceCents } from '@/lib/commerce/types'
 import {
+  APPLIED_BENEFIT_SCOPES,
   benefitDiscountCents,
   type BenefitKind,
   type BenefitPeriod,
@@ -71,6 +72,18 @@ export const BENEFIT_SCOPE_OPTIONS: readonly { value: BenefitScope; label: strin
   { value: 'all', label: 'Everything you sell' },
 ]
 
+/** What one row may choose from: only targets a checkout applies, plus the one it was already saved with. */
+export function scopeOptionsFor(saved: BenefitScope): { value: BenefitScope; label: string }[] {
+  return BENEFIT_SCOPE_OPTIONS.filter((o) => APPLIED_BENEFIT_SCOPES.includes(o.value) || o.value === saved)
+}
+
+/** The plain note a saved benefit carries when its target does nothing, or less than it says. */
+export function scopeNote(scope: BenefitScope): string | null {
+  if (APPLIED_BENEFIT_SCOPES.includes(scope)) return null
+  if (scope === 'all') return 'For now this comes off tickets to your events only. Nothing else you sell uses it yet.'
+  return 'This does not apply at checkout yet, so members pay the full price. Choose Your events to use it now.'
+}
+
 /** The window a use cap counts over. A blank value is a lifetime total. */
 export const BENEFIT_PERIOD_OPTIONS: readonly { value: string; label: string }[] = [
   { value: '', label: 'Lifetime total' },
@@ -92,7 +105,8 @@ const SCOPE_NOUN: Record<BenefitScope, string> = {
   guest_events: 'guest host ticket',
   stays: 'stay',
   products: 'product',
-  all: 'item',
+  // Tickets are the only thing an 'all' benefit reaches today (see scopeNote).
+  all: 'ticket',
 }
 
 /** The list price the preview sentence prices against. One number, so every row's example reads the
@@ -240,6 +254,9 @@ export function draftEffectLine(
 
   const discount = benefitDiscountCents({ kind: draft.kind, value }, sampleCents)
   if (discount <= 0) return `Nothing comes off a ${sample} ${noun} yet.`
+
+  // A target no checkout reads gets no example: the number would be a price nobody is charged.
+  if (draft.scope !== 'all' && !APPLIED_BENEFIT_SCOPES.includes(draft.scope)) return `Members still pay ${sample} for a ${sample} ${noun}.`
 
   const paid = formatPriceCents(sampleCents - discount)
   return `Example: on a ${sample} ${noun}, ${joinNames(tierNames)} pay ${paid}.`

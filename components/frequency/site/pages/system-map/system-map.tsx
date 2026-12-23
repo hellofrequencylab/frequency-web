@@ -2,8 +2,8 @@ import { mapDocument } from './map-document'
 
 // The marketing layout already supplies the site header, main landmark and
 // footer. Keep the map's controls, gestures and offline export self-contained.
-export async function FrequencySystemMap() {
-  const html = await mapDocument()
+export async function FrequencySystemMap({ catalog }: { catalog?: Parameters<typeof mapDocument>[0] }) {
+  const html = await mapDocument(catalog)
   return (
     <section aria-labelledby="system-map-heading">
       <h1 id="system-map-heading" className="sr-only">Frequency system map</h1>

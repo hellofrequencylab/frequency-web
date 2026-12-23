@@ -1,0 +1,24 @@
+{
+    "id": "LIVE-4720",
+    "title": "After joining a Journey, every practice step was called Practice",
+    "lane": "live",
+    "priority": "P2",
+    "size": "S",
+    "status": "done",
+    "source": {
+        "file": "lib/journeys/store.ts",
+        "ref": "App walk-through on a full local database, 2026-12-22."
+    },
+    "detail": "The intro page fell back to the practice's own name; the course, the lesson player and the sidebar did not.",
+    "verify": {
+        "kind": "grep-present",
+        "pattern": "stepTitle\\(i.title, i.practice\\)",
+        "paths": [
+            "lib/journeys/store.ts"
+        ],
+        "evidence": "Preview, Dec 22: Quiet Mornings as Jonah Reyes.",
+        "checked": "2026-12-22"
+    },
+    "closed": "2026-12-22",
+    "wave": "W7"
+}

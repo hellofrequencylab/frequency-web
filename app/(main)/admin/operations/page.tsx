@@ -3,6 +3,8 @@ import { requireAdmin } from '@/lib/admin/guard'
 import { AdminTemplate } from '@/components/templates'
 import { PageModules } from '@/components/widgets/page-modules'
 
+export const metadata = { title: 'Operations · Admin' }
+
 // OPERATIONS, "the platform machine" as a single operator DASHBOARD (ADR-233 IA). Module-driven
 // (ADR-270/294): the page composes the AdminTemplate header, then renders <PageModules>, which lays
 // out the AI & assistant KPIs, the platform/system-health stats, the Manage grid (one card per working

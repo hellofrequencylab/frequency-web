@@ -96,22 +96,42 @@ export async function readSpaceMembershipFresh(
 
 export const getSpaceMembership = cache(readSpaceMembershipFresh)
 
-/** Every membership row of a Space (any status), newest first. Service-role read; FAIL-SAFE
- *  (empty array on any error). Unknown roles/statuses are dropped (fail-closed). */
-export async function listSpaceMembers(spaceId: string): Promise<SpaceMembership[]> {
+// PostgREST returns at most this many rows for one read (max_rows, supabase/config.toml), so a longer team is read in
+// pages. The ceiling only bounds a runaway read.
+const TEAM_PAGE = 1000
+const TEAM_MAX = 50_000
+
+/** Every membership row of a Space (any status), newest first, or NULL when any page could not be read, so a surface
+ *  can say so (listSpaceMembers `onUnreadable`) instead of showing a short team as the whole one. Unknown roles/statuses are dropped (fail-closed). */
+async function readSpaceMembers(spaceId: string): Promise<SpaceMembership[] | null> {
   try {
-    const { data, error } = await membersTable()
-      .select(MEMBER_COLS)
-      .eq('space_id', spaceId)
-      .order('created_at', { ascending: false })
-    if (error || !data) return []
-    return data.flatMap((r) => {
-      const m = mapMember(r)
-      return m ? [m] : []
-    })
+    const out: SpaceMembership[] = []
+    for (let from = 0; from < TEAM_MAX; from += TEAM_PAGE) {
+      const page = membersTable()
+        .select(MEMBER_COLS)
+        .eq('space_id', spaceId)
+        .order('created_at', { ascending: false })
+        .order('id')
+      const { data, error } = await (from === 0 ? page : page.range(from, from + TEAM_PAGE - 1))
+      if (error || !data) return null
+      for (const r of data) {
+        const m = mapMember(r)
+        if (m) out.push(m)
+      }
+      if (data.length < TEAM_PAGE) break
+    }
+    return out
   } catch {
-    return []
+    return null
   }
+}
+
+/** Every membership row of a Space (any status), newest first. FAIL-SAFE (empty array on any error); a surface that
+ *  shows the team passes `onUnreadable` so it can tell an empty team from one that could not be read. */
+export async function listSpaceMembers(spaceId: string, opts: { onUnreadable?: () => void } = {}): Promise<SpaceMembership[]> {
+  const members = await readSpaceMembers(spaceId)
+  if (members === null) opts.onUnreadable?.()
+  return members ?? []
 }
 
 /** A Space's team as names: the owner and every active member, each with a display name. The
@@ -158,6 +178,8 @@ export async function addSpaceMember(input: {
   role?: SpaceRole
   status?: SpaceMemberStatus
   invitedBy?: string | null
+  /** Invite acceptance supplies its observed seat or null. Never overwrite a concurrent role change. */
+  expected?: SpaceMembership | null
 }): Promise<SpaceMembership | null> {
   const role: SpaceRole = isSpaceRole(input.role) ? input.role : 'viewer'
   const status: SpaceMemberStatus = isSpaceMemberStatus(input.status) ? input.status : 'active'
@@ -169,10 +191,16 @@ export async function addSpaceMember(input: {
       status,
       invited_by: input.invitedBy ?? null,
     }
-    const { data, error } = await membersTable()
-      .upsert(payload, { onConflict: 'space_id,profile_id' })
-      .select(MEMBER_COLS)
-      .maybeSingle()
+    const { expected } = input
+    if (expected?.status === 'suspended') return null
+    const write = expected === undefined
+      ? membersTable().upsert(payload, { onConflict: 'space_id,profile_id' })
+      : expected === null
+        ? membersTable().insert(payload)
+        : membersTable().update({ role, status, invited_by: payload.invited_by })
+            .eq('space_id', input.spaceId).eq('profile_id', input.profileId)
+            .eq('id', expected.id).eq('role', expected.role).eq('status', expected.status)
+    const { data, error } = await write.select(MEMBER_COLS).maybeSingle()
     if (error || !data) return null
     await syncTeamRoom(input.spaceId)
     return mapMember(data)
@@ -187,15 +215,18 @@ export async function updateSpaceMemberRole(
   spaceId: string,
   profileId: string,
   role: SpaceRole,
+  expected?: SpaceMembership,
 ): Promise<boolean> {
   if (!isSpaceRole(role)) return false
   try {
-    const { error } = await membersTable()
-      .update({ role })
+    const write = membersTable().update({ role })
       .eq('space_id', spaceId)
       .eq('profile_id', profileId)
-    if (!error) await syncTeamRoom(spaceId)
-    return !error
+    if (expected) write.eq('id', expected.id).eq('role', expected.role).eq('status', expected.status)
+    const { data, error } = await write.select('id').maybeSingle()
+    if (error || !data) return false
+    await syncTeamRoom(spaceId)
+    return true
   } catch {
     return false
   }
@@ -209,15 +240,18 @@ export async function setSpaceMemberStatus(
   spaceId: string,
   profileId: string,
   status: SpaceMemberStatus,
+  expected?: SpaceMembership,
 ): Promise<boolean> {
   if (!isSpaceMemberStatus(status)) return false
   try {
-    const { error } = await membersTable()
-      .update({ status })
+    const write = membersTable().update({ status })
       .eq('space_id', spaceId)
       .eq('profile_id', profileId)
-    if (!error) await syncTeamRoom(spaceId)
-    return !error
+    if (expected) write.eq('id', expected.id).eq('role', expected.role).eq('status', expected.status)
+    const { data, error } = await write.select('id').maybeSingle()
+    if (error || !data) return false
+    await syncTeamRoom(spaceId)
+    return true
   } catch {
     return false
   }
@@ -226,15 +260,56 @@ export async function setSpaceMemberStatus(
 /** Remove a member from a Space (a hard delete of the membership row). Service-role write,
  *  server-mediated. Returns true on success. The Space owner is not a member row, so this can
  *  never remove ownership. */
-export async function removeSpaceMember(spaceId: string, profileId: string): Promise<boolean> {
+export async function removeSpaceMember(
+  spaceId: string,
+  profileId: string,
+  expected?: SpaceMembership,
+): Promise<boolean> {
   try {
-    const { error } = await membersTable()
-      .delete()
+    const write = membersTable().delete()
       .eq('space_id', spaceId)
       .eq('profile_id', profileId)
-    if (!error) await syncTeamRoom(spaceId)
-    return !error
+    if (expected) write.eq('id', expected.id).eq('role', expected.role).eq('status', expected.status)
+    const { data, error } = await write.select('id').maybeSingle()
+    if (error || !data) return false
+    await syncTeamRoom(spaceId)
+    return true
   } catch {
     return false
+  }
+}
+
+// ── Place counts for a capped membership tier (rules in lib/spaces/membership-places.ts) ──
+
+type CountQuery = PromiseLike<{ count: number | null; error: unknown }> & {
+  eq: (col: string, val: string) => CountQuery
+  is: (col: string, val: null) => CountQuery
+  neq: (col: string, val: string) => CountQuery
+  not: (col: string, op: 'is', val: null) => CountQuery
+}
+
+/** An exact head count of one tier's rows, for the caller to narrow. */
+export function countTierRows(table: string, spaceId: string, tierId: string): CountQuery {
+  const db = createAdminClient() as unknown as {
+    from: (t: string) => { select: (c: string, o: { count: 'exact'; head: true }) => CountQuery }
+  }
+  return db.from(table).select('id', { count: 'exact', head: true }).eq('space_id', spaceId).eq('tier_id', tierId)
+}
+
+/** The waitlist rows in a Space, or belonging to one person, that hold an offered place. Empty when unreadable, which
+ *  shows them as still waiting. */
+export async function offeredMembershipIds(by: { spaceId: string } | { profileId: string }): Promise<Set<string>> {
+  try {
+    const [column, value] = 'spaceId' in by ? ['space_id', by.spaceId] : ['member_profile_id', by.profileId]
+    const { data } = await createAdminClient()
+      .from('space_memberships')
+      .select('id')
+      .eq(column, value)
+      .eq('status', 'waitlist')
+      .not('place_offered_at', 'is', null)
+      .limit(1000)
+    return new Set((data ?? []).map((row) => row.id))
+  } catch {
+    return new Set()
   }
 }

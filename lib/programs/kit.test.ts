@@ -31,6 +31,14 @@ describe('program kit template', () => {
     expect(slots).toHaveLength(KIT_SLOTS.length)
   })
 
+  it('keeps blanks out of both the kit and its readiness count', () => {
+    const rows = ['cover', 'host_training', 'promise'].map((slot) => ({
+      slot, image_url: ' ', link_url: '\t', body: '  ', status: 'ready',
+    }))
+    expect(kitProgress(rows)).toEqual({ ready: 0, written: 0, total: KIT_SLOTS.length })
+    expect(kitView('Meld', rows).flatMap((g) => g.slots).every((s) => s.status === 'filler')).toBe(true)
+  })
+
   it('counts progress over the template only', () => {
     const p = kitProgress([
       { slot: 'promise', body: 'a', image_url: null, link_url: null, status: 'ready' },

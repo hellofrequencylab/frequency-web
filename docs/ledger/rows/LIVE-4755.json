@@ -1,0 +1,24 @@
+{
+    "id": "LIVE-4755",
+    "title": "The Events page no longer shows grey bars behind its search, and its photo swap no longer trips an error",
+    "lane": "live",
+    "priority": "P3",
+    "size": "S",
+    "status": "done",
+    "source": {
+        "file": "components/frequency/members/events/around-you.tsx",
+        "ref": "App walk-through on a full local database, 2026-12-22."
+    },
+    "detail": "The toolbar painted the flat canvas colour over the page wash. The featured card's class 'next' also picked up unrelated padding on the signed-out page. A photo whose small copy is missing is swapped before late sections hydrate, which logged a mismatch.",
+    "verify": {
+        "kind": "grep-present",
+        "pattern": "suppressHydrationWarning",
+        "paths": [
+            "components/frequency/members/events/around-you.tsx"
+        ],
+        "evidence": "Mismatch reproduced on /events, then the swap marked as expected; events tests pass.",
+        "checked": "2026-12-22"
+    },
+    "closed": "2026-12-22",
+    "wave": "W7"
+}

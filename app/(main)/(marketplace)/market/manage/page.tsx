@@ -2,11 +2,12 @@ import { formatDateMedium } from '@/lib/format-date'
 import type { ReactNode } from 'react'
 import { redirect } from 'next/navigation'
 import Link from 'next/link'
-import { Hammer, Plus, Rocket, PackageX, EyeOff, Trash2 } from 'lucide-react'
+import { Hammer, Plus, Rocket, PackageX, EyeOff, Pencil } from 'lucide-react'
 import { IndexTemplate } from '@/components/templates'
 import { resolveIndexHero } from '@/lib/layout/index-hero'
 import { EmptyState } from '@/components/ui/empty-state'
 import { buttonClasses } from '@/components/ui/button'
+import { ConfirmSubmitButton } from '@/components/ui/confirm-submit-button'
 import { IconButton } from '@/components/ui/icon-button'
 import { getMyProfileId } from '@/lib/auth'
 import { listMyMakerProducts } from '@/lib/commerce/products'
@@ -21,6 +22,9 @@ import { setMyProductStatusAction, deleteMyProductAction, setMyOrderFulfillmentA
 
 // Seller storefront manager — a maker's own products + payout readiness + recent sales.
 // Listing is free; getting paid needs a payout account (Stripe Connect) at /settings/billing.
+
+/** The most sales one read returns. Past it the summary says it covers the latest ones only. */
+const SALES_LIMIT = 200
 
 export const dynamic = 'force-dynamic'
 export const metadata = { title: 'My storefront' }
@@ -53,6 +57,7 @@ function SaleRow({ o }: { o: CommerceOrder }) {
           </p>
           <p className="text-meta text-muted">
             {when} · {ORDER_STATUS_LABEL[o.status] ?? o.status}
+            {o.partialRefundCents ? ` · ${usd(o.partialRefundCents, o.currency)} refunded` : null}
           </p>
         </div>
         <p className="shrink-0 text-body-sm font-semibold text-text">{usd(o.amountCents, o.currency)}</p>
@@ -69,9 +74,9 @@ function SaleRow({ o }: { o: CommerceOrder }) {
 // only thing left here is `type="submit"`, because each action is its own server-action
 // form. Everything else (the 32px floor, the 44px coarse target, the focus ring, the
 // press) belongs to the primitive.
-function IconSubmit({ label, danger = false, children }: { label: string; danger?: boolean; children: ReactNode }) {
+function IconSubmit({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <IconButton type="submit" label={label} tone={danger ? 'danger' : 'default'}>
+    <IconButton type="submit" label={label}>
       {children}
     </IconButton>
   )
@@ -85,10 +90,13 @@ function ProductRow({ p }: { p: CommerceProduct }) {
           {p.title}
         </Link>
         <p className="text-body-sm text-subtle">
-          {usd(p.priceCents, p.currency)} · <span className="uppercase tracking-wide">{STATUS_LABEL[p.status] ?? p.status}</span>
+          {usd(p.priceCents, p.currency)} · {STATUS_LABEL[p.status] ?? p.status}
         </p>
       </div>
       <div className="flex items-center gap-1">
+        <Link href={`/market/manage/${p.id}`} className={buttonClasses('ghost', 'sm')}>
+          <Pencil className="h-4 w-4" aria-hidden /> Edit
+        </Link>
         {p.status !== 'active' && (
           <form action={setMyProductStatusAction.bind(null, p.id, 'active')}>
             <IconSubmit label="Publish"><Rocket className="h-4 w-4" /></IconSubmit>
@@ -105,24 +113,27 @@ function ProductRow({ p }: { p: CommerceProduct }) {
           </>
         )}
         <form action={deleteMyProductAction.bind(null, p.id)}>
-          <IconSubmit label="Delete" danger><Trash2 className="h-4 w-4" /></IconSubmit>
+          <ConfirmSubmitButton label="Delete" confirm={`Delete "${p.title}"? This cannot be undone.`} />
         </form>
       </div>
     </div>
   )
 }
 
-export default async function MakerManagePage() {
+export default async function MakerManagePage({ searchParams }: { searchParams: Promise<{ ship?: string }> }) {
+  const { ship } = await searchParams
   const profileId = await getMyProfileId()
   if (!profileId) redirect('/sign-in?next=/market/manage')
 
   const [products, sales, connect, live] = await Promise.all([
     listMyMakerProducts(profileId),
-    listOrdersForSeller(profileId),
+    listOrdersForSeller(profileId, { limit: SALES_LIMIT }),
     getConnectStatus(profileId),
     payoutsLive(),
   ])
-  const salesTotal = sales.reduce((sum, o) => sum + o.amountCents, 0)
+  // What the seller kept: a refunded, cancelled or failed order is not a sale, and a part refund comes off.
+  const settled = sales.filter((o) => o.status === 'paid' || o.status === 'fulfilled')
+  const salesTotal = settled.reduce((sum, o) => sum + o.amountCents - (o.partialRefundCents ?? 0), 0)
   // The ONE prompt (LIVE-233). Resolved here rather than through <PayoutSetupPrompt> because this
   // page already read the maker's Connect status and the payouts flag for its own use; the pure
   // kernel turns those two reads into the same card every other money path renders.
@@ -154,11 +165,18 @@ export default async function MakerManagePage() {
           standing "you are fine" banner on a storefront is not worth a row of vertical space). */}
       <PayoutPromptCard prompt={payoutPromptForMaker} className="mb-6" />
 
+      {ship === 'refused' && (
+        <p role="alert" className="mb-6 text-body-sm text-danger">
+          That shipping step did not save. Check where the order stands below, then try again.
+        </p>
+      )}
+
       {sales.length > 0 && (
         <section className="mb-8" aria-labelledby="maker-sales">
           <p id="maker-sales" className="mb-3 text-body-sm text-muted">
-            <span className="font-semibold text-text">{sales.length}</span> {sales.length === 1 ? 'sale' : 'sales'} ·{' '}
-            <span className="font-semibold text-text">{usd(salesTotal)}</span> gross
+            <span className="font-semibold text-text">{settled.length}</span> {settled.length === 1 ? 'sale' : 'sales'} ·{' '}
+            <span className="font-semibold text-text">{usd(salesTotal)}</span> after refunds
+            {sales.length === SALES_LIMIT && `, from your latest ${SALES_LIMIT} orders`}
           </p>
           <div className="space-y-3">
             {sales.map((o) => (

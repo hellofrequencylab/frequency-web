@@ -10,7 +10,7 @@ import { describe, it, expect, beforeEach, vi } from 'vitest'
 //   5. The copy carries no em dash and says "payout account", never the processor's name.
 
 const m = vi.hoisted(() => ({
-  enqueueEmail: vi.fn(async (_p: Record<string, unknown>) => {}),
+  enqueueEmail: vi.fn(async (_p: Record<string, unknown>, _opts?: { dedupeKey?: string }) => {}),
   notificationsInsert: vi.fn(async (_row: Record<string, unknown>) => ({ error: null })),
   accountEmails: new Map<string, string>(),
   profiles: new Map<string, { display_name: string | null }>(),
@@ -22,7 +22,7 @@ const m = vi.hoisted(() => ({
 // so what this file asserts about the rendered message is what a mailbox actually receives.
 vi.mock('@/lib/email', async (importActual) => ({
   ...(await importActual<typeof import('@/lib/email')>()),
-  enqueueEmail: (p: Record<string, unknown>) => m.enqueueEmail(p),
+  enqueueEmail: m.enqueueEmail,
 }))
 vi.mock('@/lib/comms/send-gate', () => ({ resolveSendGate: async () => ({ allowed: true, reason: 'ok' }) }))
 vi.mock('@/lib/profiles/account-email', () => ({
@@ -142,4 +142,22 @@ describe('sendDonationReceipts', () => {
       expect(`${p.subject}${p.text}${p.html}`).not.toContain('—')
     }
   })
+})
+
+it('retries with stable donor, owner and bell keys even when one side failed', async () => {
+  const error = vi.spyOn(console, 'error').mockImplementation(() => {})
+  try {
+    m.enqueueEmail.mockRejectedValueOnce(new Error('outbox unavailable'))
+    await expect(sendDonationReceipts({ ...gift, strict: true })).rejects.toThrow('Donor receipt')
+    await sendDonationReceipts({ ...gift, strict: true })
+    expect(m.enqueueEmail.mock.calls.map(([, opts]) => opts?.dedupeKey)).toEqual([
+      'space-donation:gift-1:donor', 'space-donation:gift-1:owner:email',
+      'space-donation:gift-1:donor', 'space-donation:gift-1:owner:email',
+    ])
+    expect(m.notificationsInsert.mock.calls.map(([row]) => row.dedupe_key)).toEqual([
+      'space-donation:gift-1:owner:bell', 'space-donation:gift-1:owner:bell',
+    ])
+  } finally {
+    error.mockRestore()
+  }
 })

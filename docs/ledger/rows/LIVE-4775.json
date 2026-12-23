@@ -1,0 +1,24 @@
+{
+    "id": "LIVE-4775",
+    "title": "Messages list and settings panel cut names, Members hides its name search",
+    "lane": "live",
+    "priority": "P2",
+    "size": "S",
+    "status": "done",
+    "source": {
+        "file": "app/themes/frequency/members-a.css",
+        "ref": "App walk-through on a full local database, 2026-12-22."
+    },
+    "detail": "The conversation list was held to 220px, the settings panel cut its button labels, and Members led with a city field while name search sat in the side column. The list is wider, labels wrap, and name search leads.",
+    "verify": {
+        "kind": "grep-present",
+        "pattern": "fa-msg.ap-cols.l",
+        "paths": [
+            "app/themes/frequency/members-a.css"
+        ],
+        "evidence": "Seen in the 2026-12-22 walk of every page on the local preview.",
+        "checked": "2026-12-22"
+    },
+    "closed": "2026-12-22",
+    "wave": "W7"
+}

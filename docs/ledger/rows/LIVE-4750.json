@@ -9,7 +9,7 @@
         "file": "lib/events/visible-location.ts",
         "ref": "App walk-through on a full local database, 2026-12-22."
     },
-    "detail": "With Hide address on, the exact address still showed to people who were not going: the rail and Channel event lists, the feed banner, Nearby, Space, partner and Network calendars, the My Quest fallback, the weekly digest, follower reminders, the QR invite page, Circle pages, the community board and member profiles. The My Quest fallback also had no privacy filter, so it could show a draft or private event.",
+    "detail": "With Hide address on, the exact address still showed to people who were not going: the rail and Channel event lists, the feed banner, Nearby, Space, partner and Network calendars, the My Quest fallback, the weekly digest, follower reminders and the QR invite page. The My Quest fallback also had no privacy filter, so it could show a draft or private event.",
     "verify": {
         "kind": "grep-present",
         "pattern": "export function withVisibleLocation",

@@ -19,6 +19,7 @@ import { onPageCheckoutAvailable } from '@/lib/billing/stripe-browser'
 import {
   createDomainPurchaseCheckout,
   domainPurchaseOpen,
+  domainPurchaseStatus,
   recordDomainPurchaseFromSessionId,
   searchDomain,
 } from '@/lib/sites/domain-purchase'
@@ -103,8 +104,8 @@ export async function startDomainPurchaseCheckout(
 // authz-ok: STRIPE IS THE AUTHORITY. recordDomainPurchaseFromSessionId re-fetches the session from
 // Stripe and acts only on a paid `domain_purchase` session, claiming its row once, so the most a caller
 // can do with someone else's session id is settle a purchase that was really paid for, which the
-// webhook does unprompted seconds later. Nothing is read back but a boolean.
-export async function settleDomainPurchaseAction(sessionId: string): Promise<ActionResult<{ settled: boolean }>> {
+// webhook does unprompted seconds later. All that is read back is how far that purchase got.
+export async function settleDomainPurchaseAction(sessionId: string): Promise<ActionResult<{ settled: boolean; status: string | null }>> {
   if (!sessionId || !sessionId.startsWith('cs_')) return fail('Not a checkout session.')
   const ip = (await headers()).get('x-forwarded-for')?.split(',')[0]?.trim() || 'unknown'
   if (!(await rateLimitOk('settle_domain_purchase', ip, 30, '1 m', { whenUnconfigured: 'allow' }))) {
@@ -112,10 +113,11 @@ export async function settleDomainPurchaseAction(sessionId: string): Promise<Act
   }
   try {
     const status = await recordDomainPurchaseFromSessionId(sessionId)
-    return ok({ settled: status != null })
+    // Null also means the webhook claimed it first, so read where the row got to.
+    return ok({ settled: status != null, status: status ?? (await domainPurchaseStatus(sessionId)) })
   } catch (e) {
     // Never fatal to the buyer: they paid, and the webhook still settles. Loud, so a miss is seen.
     console.error('[domain-purchase] on-page settle failed; the webhook is now the only path', e instanceof Error ? e.message : '')
-    return ok({ settled: false })
+    return ok({ settled: false, status: null })
   }
 }

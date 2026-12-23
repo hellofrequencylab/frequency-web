@@ -2,13 +2,16 @@ import Link from 'next/link'
 import { Home, Plus, Users } from 'lucide-react'
 import { buttonClasses } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/empty-state'
+import { listMyListings } from '@/lib/marketplace/my-listings'
+import { YourListings } from '@/components/market/your-listings'
 import { getMyProfileId } from '@/lib/auth'
 import { listSavedListingIds, listSavedListings } from '@/lib/listings'
-import { listHousingListings } from '@/lib/listings/housing'
-import { PROPERTY_TYPES } from '@/lib/listings/types'
+import { housingBoardCoords, listHousingBoard } from '@/lib/listings/housing'
+import { HOUSING_KINDS, PROPERTY_TYPES } from '@/lib/listings/types'
 import type { AmenitySlug, PropertyType } from '@/lib/listings/types'
 import { MarketHero } from '@/components/marketplace/market-hero'
 import { MarketSearchProvider, MarketSearchBar } from '@/components/marketplace/market-search'
+import { showCount, showMoreHref } from '@/lib/marketplace/show-more'
 import { resolveMarketHero } from '@/lib/layout/index-hero'
 import { FqHousingBody } from '@/components/frequency/members/marketplace/marketplace-body'
 
@@ -41,7 +44,18 @@ type HousingSearchParams = {
   amenity?: string | string[]
   /** `?saved=1` narrows the grid to the member's hearted homes. */
   saved?: string
+  /** A HOUSING_KINDS key: rental, sublet, room or wanted. */
+  kind?: string
+  beds?: string
+  pets?: string
+  furnished?: string
+  /** Free by this date, YYYY-MM-DD. */
+  by?: string
+  /** How many homes to load. */
+  show?: string
 }
+
+const STEP = 40
 
 
 // Canonical quick-browse sub-menu: All + one tab per property type, then Roommates (its own route).
@@ -130,14 +144,26 @@ export default async function HousingPage({
   // Server-side narrowing through the Phase-2 facets. The hero search bar still filters the
   // returned set instantly on the client (text), so both layers compose. `?saved=1` swaps the
   // read to the member's hearted homes instead (still active listings only).
-  const listings = savedOnly
-    ? await listSavedListings(viewerProfileId, 'housing')
-    : await listHousingListings({
+  const kind = HOUSING_KINDS.find((k) => k.key === sp.kind)
+  const beds = ['1', '2', '3', '4'].includes(sp.beds ?? '') ? Number(sp.beds) : null
+  const by = sp.by && /^\d{4}-\d{2}-\d{2}$/.test(sp.by) && !Number.isNaN(Date.parse(sp.by)) ? sp.by : ''
+  const pets = sp.pets === '1'
+  const furnished = sp.furnished === '1'
+  const show = showCount(sp.show, STEP)
+  const found = savedOnly
+    ? await listSavedListings(viewerProfileId, 'housing', 100)
+    : await listHousingBoard({
         propertyType: (selectedType || null) as PropertyType | null,
         minPriceCents: minCents,
         maxPriceCents: maxCents,
         amenities: rawAmenities as AmenitySlug[],
-      })
+        listingTypes: kind?.types,
+        minBedrooms: beds,
+        petsOk: pets,
+        furnished,
+        availableBy: by || null,
+      }, show + 1) // one extra row answers "is there more"
+  const listings = savedOnly ? found : found.slice(0, show)
 
   // Which of the visible cards the viewer has hearted — ONE batched read for the grid.
   const savedIds = savedOnly
@@ -145,9 +171,15 @@ export default async function HousingPage({
     : await listSavedListingIds(viewerProfileId, listings.map((l) => l.id))
 
   const activeFacetCount =
-    (selectedType ? 1 : 0) + (minCents != null || maxCents != null ? 1 : 0) + selectedAmenities.size
+    (selectedType ? 1 : 0) + (minCents != null || maxCents != null ? 1 : 0) + selectedAmenities.size +
+    [kind, beds, by, pets, furnished].filter(Boolean).length
   const hasFacets = activeFacetCount > 0
+  const [coords, mine] = await Promise.all([
+    housingBoardCoords(listings),
+    listMyListings(viewerProfileId, 'housing'),
+  ])
   return (
+    <>
     <FqHousingBody
       homes={listings.map((l) => ({
         id: l.id,
@@ -157,18 +189,18 @@ export default async function HousingPage({
         priceNote: l.priceNote,
         category: l.category,
         city: l.city,
-        lat: l.latitude,
-        lng: l.longitude,
+        ...(coords.get(l.id) ?? { lat: null, lng: null }),
         createdAt: l.createdAt,
         unclaimed: l.seededUnclaimed,
       }))}
       savedIds={[...savedIds]}
       selectedType={selectedType}
       savedOnly={savedOnly}
-      min={sp.min ?? ''}
-      max={sp.max ?? ''}
-      amenities={rawAmenities}
+      filters={{ type: selectedType, kind: kind?.key ?? '', min: sp.min ?? '', max: sp.max ?? '', beds: beds ? String(beds) : '', by, pets, furnished, amenities: rawAmenities }}
+      moreHref={savedOnly ? null : showMoreHref('/housing', { ...sp }, show, STEP, found.length > show)}
       hasFacets={hasFacets}
     />
+    <YourListings listings={mine} />
+    </>
   )
 }

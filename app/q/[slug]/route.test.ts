@@ -82,9 +82,12 @@ vi.mock('@/lib/log', () => ({
 }))
 
 import { GET } from './route'
+import { confirmScan } from '@/app/(main)/scan/confirm/[slug]/actions'
 
+// A person's phone. With no browser name the scan reads as a machine, which is never asked to check in.
+const PHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1'
 async function scan(): Promise<URL> {
-  const res = await GET(new Request('https://frequency.test/q/moon'), { params: Promise.resolve({ slug: 'moon' }) })
+  const res = await GET(new Request('https://frequency.test/q/moon', { headers: { 'user-agent': PHONE } }), { params: Promise.resolve({ slug: 'moon' }) })
   expect(res.status).toBeGreaterThanOrEqual(300)
   expect(res.status).toBeLessThan(400)
   return new URL(res.headers.get('location') ?? '')
@@ -99,9 +102,16 @@ beforeEach(() => {
   fx.profileId = 'member-1'
 })
 
+// Checking in needs a yes (owner, 2026-12-21). So for a signed-in member the scan leads to the question,
+// and the outcome below is what the yes returns (app/(main)/scan/confirm/[slug]/actions.ts).
+async function door(): Promise<URL> {
+  expect((await scan()).pathname).toBe('/scan/confirm/moon')
+  return new URL((await confirmScan('moon', null)).to, 'https://frequency.test')
+}
+
 describe('the QR door carries its outcome to the event page', () => {
   it('success → the event page with NO flag', async () => {
-    const url = await scan()
+    const url = await door()
     expect(url.pathname).toBe('/events/moon-circle')
     expect(url.searchParams.has('door')).toBe(false)
     expect(fx.setRsvpStatus).toHaveBeenCalledWith('event-1', 'going')
@@ -111,7 +121,7 @@ describe('the QR door carries its outcome to the event page', () => {
 
   it('🔴 a refused RSVP write → ?door=rsvp_refused, logged at warn', async () => {
     fx.setRsvpStatus.mockResolvedValue({ error: 'Your seat could not be saved.' })
-    const url = await scan()
+    const url = await door()
     expect(url.pathname).toBe('/events/moon-circle')
     expect(url.searchParams.get('door')).toBe('rsvp_refused')
     expect(fx.warn).toHaveBeenCalledWith('qr.door.rsvp_refused', expect.objectContaining({ eventId: 'event-1' }))
@@ -119,7 +129,7 @@ describe('the QR door carries its outcome to the event page', () => {
 
   it('🔴 a refused check-in → ?door=<reason>', async () => {
     fx.checkInEvent.mockResolvedValue({ ok: false, reason: 'window_closed' })
-    const url = await scan()
+    const url = await door()
     expect(url.searchParams.get('door')).toBe('window_closed')
     expect(fx.warn).toHaveBeenCalledWith('qr.door.checkin_refused', expect.objectContaining({ reason: 'window_closed' }))
   })
@@ -127,20 +137,20 @@ describe('the QR door carries its outcome to the event page', () => {
   it('a refused RSVP wins over the not_going that follows from it', async () => {
     fx.setRsvpStatus.mockResolvedValue({ error: 'refused' })
     fx.checkInEvent.mockResolvedValue({ ok: false, reason: 'not_going' })
-    const url = await scan()
+    const url = await door()
     expect(url.searchParams.get('door')).toBe('rsvp_refused')
   })
 
   it('a silent void from setRsvpStatus (signed out / closed) is not a refusal', async () => {
     fx.setRsvpStatus.mockResolvedValue(undefined)
-    const url = await scan()
+    const url = await door()
     expect(url.searchParams.has('door')).toBe(false)
   })
 
   it('the door never 500s: a throwing action → ?door=failed, logged at warn', async () => {
     fx.setRsvpStatus.mockRejectedValue(new Error('boom'))
     fx.checkInEvent.mockRejectedValue(new Error('boom again'))
-    const url = await scan()
+    const url = await door()
     expect(url.pathname).toBe('/events/moon-circle')
     expect(url.searchParams.get('door')).toBe('failed')
     expect(fx.warn).toHaveBeenCalledWith('qr.door.rsvp_threw', expect.objectContaining({ error: 'boom' }))
@@ -160,13 +170,11 @@ describe('the QR door carries its outcome to the event page', () => {
     expect(fx.warn).not.toHaveBeenCalled()
   })
 
-  it('a signed-in scan is unchanged by the guest door: both actions run and no guest flag rides', async () => {
-    fx.profileId = 'member-1'
+  it('a signed-in scan by itself runs neither action: it stops at the question', async () => {
     const url = await scan()
-    expect(url.pathname).toBe('/events/moon-circle')
-    expect(url.searchParams.get('door')).not.toBe('guest')
-    expect(fx.setRsvpStatus).toHaveBeenCalledWith('event-1', 'going')
-    expect(fx.checkInEvent).toHaveBeenCalledWith('event-1')
+    expect(url.pathname).toBe('/scan/confirm/moon')
+    expect(fx.setRsvpStatus).not.toHaveBeenCalled()
+    expect(fx.checkInEvent).not.toHaveBeenCalled()
   })
 })
 
@@ -255,5 +263,28 @@ describe('a url code tags same-site landings for GA4 (LIVE-3982)', () => {
   it('an off-site target is untouched', async () => {
     const url = await asUrlCode('https://other.test/page', 'local-groups-dec')
     expect(url.toString()).toBe('https://other.test/page')
+  })
+})
+
+describe('QR attribution consent', () => {
+  it.each([
+    ['', false],
+    ['fq_consent=denied', false],
+    ['fq_consent=granted; fq_ga_optout=1', false],
+    ['fq_consent=granted; fq_consent=denied', false],
+    ['fq_consent=granted', true],
+  ] as const)('redirects and respects the cookie choice %s', async (cookie, consent) => {
+    const original = { ...CODE }
+    try {
+      fx.profileId = null
+      Object.assign(CODE, { destination_type: 'url', target_url: '/join', owner_profile_id: 'creator', event_id: null })
+      const response = await GET(new Request('https://frequency.test/q/moon', { headers: { cookie, 'user-agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36' } }), {
+        params: Promise.resolve({ slug: 'moon' }),
+      })
+      expect(new URL(response.headers.get('location')!).pathname).toBe('/join')
+      for (const key of ['fq_src', 'fq_attr', 'fq_ref']) expect(response.cookies.has(key), key).toBe(consent)
+    } finally {
+      Object.assign(CODE, original)
+    }
   })
 })

@@ -10,6 +10,8 @@ import { requireAdmin } from '@/lib/admin/guard'
 import { listSegmentOptions } from '@/lib/studio/campaigns'
 import { GuidedSetup } from './guided-client'
 
+export const metadata = { title: 'New message · Admin' }
+
 export const dynamic = 'force-dynamic'
 
 export default async function NewMessagePage() {

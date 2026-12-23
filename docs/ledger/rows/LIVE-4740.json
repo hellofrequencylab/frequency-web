@@ -1,0 +1,24 @@
+{
+    "id": "LIVE-4740",
+    "title": "A trail owner can print the code for each stop",
+    "lane": "live",
+    "priority": "P1",
+    "size": "S",
+    "status": "done",
+    "source": {
+        "file": "lib/hunts/stop-codes.ts",
+        "ref": "App walk-through on a full local database, 2026-12-22."
+    },
+    "detail": "Publishing a trail made a code for every stop, but no screen ever showed them, so an owner could not put up a sign and no player could finish. The publish step now opens a print page with one sign per stop, links to the trail, and says what each check means. A stale test stand-in for the lost chargeback change is brought up to date.",
+    "verify": {
+        "kind": "grep-present",
+        "pattern": "loadStopCodes",
+        "paths": [
+            "lib/hunts/stop-codes.ts"
+        ],
+        "evidence": "Chrome, a three stop trail published by Sample Studio on the sample preview, Dec 22",
+        "checked": "2026-12-22"
+    },
+    "closed": "2026-12-22",
+    "wave": "W7"
+}

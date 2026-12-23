@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { PLACEHOLDER_METER_LIMITS } from '@/lib/pricing/feature-meters'
+import { summarizeScans } from './analytics'
 
 // SPACE-SCOPED CODES (ENTITY-SPACES-BUILD §C, Phase 2). All network-free (the supabase admin client +
 // auth + store + capability seam are mocked). Locked here:
@@ -22,6 +23,7 @@ vi.mock('@/lib/pricing/paying-accounts', () => ({
 }))
 
 vi.mock('@/lib/auth', () => ({
+  getMyProfileId: async () => currentProfileId,
   getCallerProfile: async () =>
     currentProfileId ? { id: currentProfileId, webRole: currentWebRole } : null,
 }))
@@ -32,13 +34,19 @@ const spacesById: Record<string, { id: string; slug: string; ownerProfileId?: st
   'space-a': { id: 'space-a', slug: 'a', ownerProfileId: 'owner-a' },
   'space-b': { id: 'space-b', slug: 'b', ownerProfileId: 'owner-b' },
 }
+let spaceStatus = 'active'
 vi.mock('@/lib/spaces/store', () => ({
-  getSpaceById: async (id: string) => spacesById[id] ?? null,
+  getSpaceById: async (id: string) => spacesById[id] ? { ...spacesById[id], status: spaceStatus } : null,
 }))
 
 // canEditProfile is true for the Space whose id matches `editableSpaceId` (default space-a). This
 // models "the caller can edit Space A but not Space B".
 let editableSpaceId: string | null = 'space-a'
+vi.mock('@/lib/spaces/membership', async orig => ({
+  ...await orig<typeof import('@/lib/spaces/membership')>(),
+  readSpaceMembershipFresh: async (id: string, actor: string) =>
+    id === editableSpaceId && actor === currentProfileId ? { status: 'active', role: 'admin' } : null,
+}))
 // Keep the PURE entitlement readers real (createSpaceCode / setCodeSplash now call spaceFunctionAccess
 // for defense in depth, per-space-roles Phase 2); override only getSpaceCapabilities.
 vi.mock('@/lib/spaces/entitlements', async (orig) => ({
@@ -79,6 +87,9 @@ const db = {
   spaces: [] as SpaceRow[],
   inserts: [] as Record<string, unknown>[],
   updates: [] as { id: string; patch: Record<string, unknown> }[],
+  quotaCalls: [] as { cap: number | null }[],
+  rpcError: false,
+  scanReadFails: false,
 }
 
 function codesBuilder() {
@@ -94,12 +105,6 @@ function codesBuilder() {
       if (col === 'space_id') f.space_id = val
       if (col === 'slug') f.slug = val
       if (col === 'id') f.id = val
-      if (pendingUpdate && col === 'id') {
-        const row = db.codes.find((c) => c.id === val)
-        if (row) Object.assign(row, pendingUpdate)
-        db.updates.push({ id: val, patch: pendingUpdate })
-        return Promise.resolve({ error: null })
-      }
       return api
     },
     in(col: string, vals: string[]) {
@@ -139,6 +144,11 @@ function codesBuilder() {
       let rows = db.codes
       if (f.slug) rows = rows.filter((c) => c.slug === f.slug)
       if (f.id) rows = rows.filter((c) => c.id === f.id)
+      if (f.space_id) rows = rows.filter((c) => c.space_id === f.space_id)
+      if (pendingUpdate && rows[0]) {
+        Object.assign(rows[0], pendingUpdate)
+        db.updates.push({ id: rows[0].id, patch: pendingUpdate })
+      }
       return { data: rows[0] ?? null, error: null }
     },
   }
@@ -146,17 +156,30 @@ function codesBuilder() {
 }
 
 function scansBuilder() {
-  const f: { ids?: string[] } = {}
+  const f: { ids?: string[]; after?: string; ordered?: boolean } = {}
   const api = {
     select() {
       return api
     },
     in(_col: string, vals: string[]) {
       f.ids = vals
-      return Promise.resolve({
-        data: db.scans.filter((s) => (f.ids ?? []).includes(s.qr_code_id)),
-        error: null,
-      })
+      return api
+    },
+    order() {
+      f.ordered = true
+      return api
+    },
+    gt(_col: string, val: string) {
+      f.after = val
+      return api
+    },
+    // Like PostgREST: never more than 1,000 rows in one answer, and an exact count beside them.
+    limit(size: number) {
+      if (db.scanReadFails) return Promise.resolve({ data: null, count: null, error: { message: 'down' } })
+      const all = db.scans
+        .map((s, i) => ({ id: String(i).padStart(6, '0'), ...s }))
+        .filter((s) => (f.ids ?? []).includes(s.qr_code_id) && s.id > (f.after ?? ''))
+      return Promise.resolve({ data: all.slice(0, Math.min(size, 1000)), count: all.length, error: null })
     },
   }
   return api
@@ -188,6 +211,23 @@ vi.mock('@/lib/supabase/admin', () => ({
       if (table === 'spaces') return spacesBuilder()
       throw new Error(`unexpected table ${table}`)
     },
+    // Stands in for qr_codes_create_within_cap. The real function, and its lock, are proven on Postgres in
+    // test/local-db/qr_codes_quota.py; here it only has to answer in the same shape.
+    async rpc(fn: string, args: { _space: string; _owner: string; _cap: number | null; _codes: Record<string, unknown>[] }) {
+      expect(fn).toBe('qr_codes_create_within_cap')
+      db.quotaCalls.push({ cap: args._cap })
+      if (db.rpcError) return { data: null, error: { code: 'PGRST202', message: 'Could not find the function' } }
+      if (args._codes.some((c) => db.codes.some((x) => x.slug === c.slug))) return { data: { status: 'slug_taken' }, error: null }
+      const used = db.codes.filter((c) => c.space_id === args._space).length
+      if (args._cap !== null && used + args._codes.length > args._cap) return { data: { status: 'over_cap', used }, error: null }
+      const ids = args._codes.map((c) => {
+        const row = { ...c, space_id: args._space, created_by: args._owner, owner_profile_id: args._owner }
+        db.inserts.push(row)
+        db.codes.push({ id: `code-${db.codes.length}`, destination_type: 'url', active: true, scan_count: 0, splash: null, created_at: 'x', ...row } as unknown as CodeRow)
+        return db.codes.at(-1)!.id
+      })
+      return { data: { status: 'created', ids }, error: null }
+    },
   }),
 }))
 
@@ -197,12 +237,15 @@ import {
   listSpaceScanRows,
   createSpaceCode,
   setCodeSplash,
+  spaceCodeLimit,
 } from './space-codes'
+import { limits, startPlan } from '@/lib/apps/plan-preview'
 
 beforeEach(() => {
   currentProfileId = 'editor-0000-4000-a000-0000000editr'
   currentWebRole = 'none'
   editableSpaceId = 'space-a'
+  spaceStatus = 'active'
   db.codes = []
   db.scans = []
   db.spaces = [
@@ -213,6 +256,9 @@ beforeEach(() => {
   ]
   db.inserts = []
   db.updates = []
+  db.quotaCalls = []
+  db.rpcError = false
+  db.scanReadFails = false
 })
 
 function seedCode(over: Partial<CodeRow> = {}) {
@@ -394,6 +440,16 @@ describe('createSpaceCode (gating + cap + validation)', () => {
     expect(db.inserts).toHaveLength(0)
   })
 
+  it('hands the plan number to the locked writer and never writes around it', async () => {
+    await createSpaceCode('space-a', { title: 'Poster', targetUrl: 'https://x.com' })
+    expect(db.quotaCalls).toEqual([{ cap: 3 }])
+    db.rpcError = true
+    const r = await createSpaceCode('space-a', { title: 'Second', targetUrl: 'https://x.com' })
+    expect('error' in r).toBe(true)
+    expect(db.quotaCalls).toHaveLength(2)
+    expect(db.inserts).toHaveLength(1)
+  })
+
   it('a free Space that already has codes keeps them and adds no more (grandfathered)', async () => {
     db.spaces[0]!.plan = 'free'
     for (let i = 0; i < 5; i++) seedCode()
@@ -478,6 +534,144 @@ describe('listSpaceScanRows (read gating + tenancy)', () => {
     db.scans.push({ qr_code_id: 'code-b', profile_id: 'p2', scanned_at: 'x', medium: 'qr' })
     const rows = await listSpaceScanRows('space-a')
     expect(rows).toHaveLength(1)
-    expect(rows[0]!.qr_code_id).toBe('code-a')
+    expect(rows![0]!.qr_code_id).toBe('code-a')
   })
+
+  it('counts every scan past the 1,000 rows one answer carries', async () => {
+    seedCode({ id: 'code-a' })
+    for (let i = 0; i < 2345; i++) {
+      db.scans.push({ qr_code_id: 'code-a', profile_id: null, scanned_at: '2026-12-21T00:00:00Z', medium: i % 5 ? 'qr' : 'nfc' })
+    }
+    const summary = summarizeScans((await listSpaceScanRows('space-a'))!)
+    expect(summary.total).toBe(2345)
+    expect(summary.byMedium).toEqual({ qr: 1876, nfc: 469 })
+  })
+
+  it('answers null, never zero scans, when the log cannot be read', async () => {
+    seedCode({ id: 'code-a' })
+    db.scanReadFails = true
+    expect(await listSpaceScanRows('space-a')).toBeNull()
+  })
+})
+
+// ── The cap, one below, at and above (round 4) ──────────────────────────────────────────────────
+//
+// The number is the server's current one (space_qr in lib/pricing/meter-limits.ts): Business 3,
+// Collective 5. The planner is NOT read here: see the last test for the gap between the two.
+describe('the code cap at its edges', () => {
+  const AT_LIMIT = (n: number) => `Your plan allows ${n} codes. Remove one or upgrade to add more.`
+  const add = () => createSpaceCode('space-a', { title: 'One more', targetUrl: 'https://example.test/door' })
+
+  it.each([
+    ['business', 3],
+    ['collective', 5],
+  ])('a %s Space one below its %i codes adds the last one, then is told the limit in plain words', async (plan, cap) => {
+    db.spaces[0]!.plan = plan
+    for (let i = 0; i < cap - 1; i++) seedCode()
+    // Below: the last place is still free.
+    expect(await add()).toEqual({ data: { slug: expect.any(String) } })
+    expect(db.codes).toHaveLength(cap)
+    // At: what the member reads, word for word. Nothing is written and every code is kept.
+    expect(await add()).toEqual({ error: AT_LIMIT(cap) })
+    expect(db.codes).toHaveLength(cap)
+    expect(db.inserts).toHaveLength(1)
+    expect(db.quotaCalls).toEqual([{ cap }, { cap }])
+  })
+
+  it('a Space already above its number (after a downgrade) keeps every code and is told its own count', async () => {
+    db.spaces[0]!.plan = 'collective'
+    for (let i = 0; i < 5; i++) seedCode()
+    db.spaces[0]!.plan = 'business'
+    expect(await add()).toEqual({ error: AT_LIMIT(5) })
+    expect(db.codes).toHaveLength(5)
+    expect(db.inserts).toHaveLength(0)
+    // The writer is still handed the plan's 3, so removing one code does not open a place: 4 is above 3.
+    db.codes.pop()
+    expect(await add()).toEqual({ error: AT_LIMIT(4) })
+    expect(db.quotaCalls).toEqual([{ cap: 3 }, { cap: 3 }])
+  })
+
+  it('the same Space after an upgrade reads the new number on its next create', async () => {
+    for (let i = 0; i < 3; i++) seedCode()
+    expect(await add()).toEqual({ error: AT_LIMIT(3) })
+    db.spaces[0]!.plan = 'collective'
+    expect(await add()).toHaveProperty('data')
+    expect(db.codes).toHaveLength(4)
+  })
+
+  it('a Collective Space at 5 is refused the sixth, and one found holding 6 keeps all six and is told so', async () => {
+    db.spaces[0]!.plan = 'collective'
+    for (let i = 0; i < 5; i++) seedCode()
+    // At 5: refused twice, the same words, nothing written.
+    expect(await add()).toEqual({ error: AT_LIMIT(5) })
+    expect(await add()).toEqual({ error: AT_LIMIT(5) })
+    expect(db.codes).toHaveLength(5)
+    // At 6 (one more than the plan holds, however it got there): still refused, every code kept, its own count read back.
+    seedCode()
+    expect(await add()).toEqual({ error: AT_LIMIT(6) })
+    expect(db.codes).toHaveLength(6)
+    expect(db.inserts).toHaveLength(0)
+    expect(db.quotaCalls).toEqual([{ cap: 5 }, { cap: 5 }, { cap: 5 }])
+    // The second Space is on its own count.
+    expect(db.codes.every((c) => c.space_id === 'space-a')).toBe(true)
+  })
+
+  it('a Space that moves Business to Collective and back: 3, then 5, then no more, and no code is ever removed', async () => {
+    // Business: the third is the last.
+    for (let i = 0; i < 2; i++) seedCode()
+    expect(await add()).toHaveProperty('data')
+    expect(await add()).toEqual({ error: AT_LIMIT(3) })
+    // Collective: the fourth and fifth are added, the sixth is not.
+    db.spaces[0]!.plan = 'collective'
+    expect(await add()).toHaveProperty('data')
+    expect(await add()).toHaveProperty('data')
+    expect(await add()).toEqual({ error: AT_LIMIT(5) })
+    expect(db.codes).toHaveLength(5)
+    // Back to Business: all five stay, none can be added, and removing two (5 -> 3) still leaves it full.
+    db.spaces[0]!.plan = 'business'
+    expect(await add()).toEqual({ error: AT_LIMIT(5) })
+    expect(db.codes).toHaveLength(5)
+    db.codes.splice(0, 2)
+    expect(await add()).toEqual({ error: AT_LIMIT(3) })
+    // One below the Business number again: the place opens.
+    db.codes.pop()
+    expect(await add()).toHaveProperty('data')
+    expect(db.codes).toHaveLength(3)
+    expect(db.quotaCalls.map((q) => q.cap)).toEqual([3, 3, 5, 5, 5, 3, 3, 3])
+    expect(db.inserts).toHaveLength(4)
+  })
+
+  // REQUEST FOR PATH A, as its smallest failing example. The planner offers a Business Space at $99 on
+  // the Balanced mix 51 codes; the server allows 3, because spaces.plan is a label and no price or mix is
+  // stored. `it.fails` passes while the two disagree. When the planner allowance is connected at
+  // allowanceAt (lib/pricing/feature-meters.ts), reached from spaceAllowanceVerdict
+  // (lib/pricing/space-allowance.ts), which spaceCodeLimit calls, this turns red: delete `.fails` then.
+  it.fails('the server allows a $99 Balanced Business Space the 51 codes the planner shows', async () => {
+    const planned = limits(startPlan()).codes
+    expect(planned).toBe(51)
+    expect(await spaceCodeLimit('space-a', 'owner-a')).toBe(planned)
+  })
+})
+
+it.each(['suspended', 'archived'])('denies even the owner all Space QR operations when %s', async status => {
+  currentProfileId = 'owner-a'
+  spaceStatus = status
+  seedCode()
+  db.scans.push({ qr_code_id: 'code-0', profile_id: null, scanned_at: 'x', medium: 'qr' })
+  expect(await listSpaceCodes('space-a')).toEqual([])
+  expect(await listSpaceScanRows('space-a')).toEqual([])
+  expect(await setCodeSplash('code-0', null)).toHaveProperty('error')
+  expect(await createSpaceCode('space-a', { title: 'X', targetUrl: '/x' })).toHaveProperty('error')
+  expect(db.quotaCalls).toEqual([])
+  expect(db.updates).toEqual([])
+})
+it('prevents staff preview from granting writes without a local seat', async () => {
+  seedCode()
+  currentWebRole = 'janitor'
+  editableSpaceId = null
+  expect(await listSpaceCodes('space-a')).toHaveLength(1)
+  expect(await setCodeSplash('code-0', null)).toHaveProperty('error')
+  expect(await createSpaceCode('space-a', { title: 'X', targetUrl: '/x' })).toHaveProperty('error')
+  expect(db.updates).toEqual([])
+  expect(db.quotaCalls).toEqual([])
 })

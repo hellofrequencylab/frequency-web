@@ -6,6 +6,7 @@ import Link from 'next/link'
 import { Ban, Copy, Pencil, Trash2 } from 'lucide-react'
 import { RowCard } from '@/components/cards/row-card'
 import { EmptyState } from '@/components/ui/empty-state'
+import { CancelRefundNote } from '@/components/events/cancel-refund-note'
 import { DangerModal } from '@/components/admin/danger-modal'
 import { cancelEvent } from '@/app/(main)/events/actions'
 import { deleteEvent } from '@/app/(main)/events/admin-actions'
@@ -144,7 +145,8 @@ export function SpaceEventsManager({ events }: { events: ManagedEvent[] }) {
         body={
           <>
             This marks <span className="font-semibold text-text">{confirm?.ev.title}</span> as
-            cancelled for everyone, and refunds any paid tickets. You can&apos;t undo this from here.
+            cancelled for everyone. You can&apos;t undo this from here.
+            {confirm?.kind === 'cancel' && <CancelRefundNote eventId={confirm.ev.id} />}
             {error && <span className="mt-2 block font-medium text-danger">{error}</span>}
           </>
         }

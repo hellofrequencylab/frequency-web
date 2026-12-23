@@ -1,3 +1,4 @@
+import { safeWebsite } from '@/lib/profiles/website'
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import Link from 'next/link'
@@ -79,9 +80,9 @@ export default async function PartnerPage({
               </Link>
             )}
             {partner.address && <span>{partner.address}</span>}
-            {partner.website && (
+            {safeWebsite(partner.website) && (
               <a
-                href={partner.website}
+                href={safeWebsite(partner.website)?.href}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="flex items-center gap-1 hover:text-primary-strong transition-colors"

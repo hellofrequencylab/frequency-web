@@ -64,6 +64,7 @@ type PlanMomentInput =
     }
   | {
       event: 'plan.assign'
+      taskId: string
       planId: string
       planTitle: string
       hostSpaceId: string
@@ -200,19 +201,26 @@ async function notifyAssign(input: Extract<PlanMomentInput, { event: 'plan.assig
   if (!home) return out
   const actor = await recipientFor(input.actorProfileId)
   const copy = planAssignCopy(actor?.name ?? 'Someone on the Plan', input.todoTitle, input.planTitle)
-  const routed = await routeNotification(
-    'plan.assign',
-    { profileId: input.assigneeProfileId, subject: { subjectType: 'space', subjectId: home.id } },
-    { ...copy, url: planDrawerPath(home.slug, input.planId, home.id === input.hostSpaceId), tag: `plan-assign:${input.planId}` },
-  )
-  // The bell and Inbox row (LIVE-2526): a hand-over is Priority there.
-  await routeNotification(
-    'plan.bell',
-    { profileId: input.assigneeProfileId, subject: { subjectType: 'space', subjectId: home.id } },
-    { kind: 'plan_assign', planId: input.planId, actorId: input.actorProfileId, body: `handed you "${input.todoTitle}" on "${input.planTitle}"` },
-  )
+  const recipient = { profileId: input.assigneeProfileId, subject: { subjectType: 'space' as const, subjectId: home.id } }
+  // These have independent preferences and queues. A push failure must not swallow
+  // the in-app handoff. Group notices by task so two assignments remain distinct.
+  const deliveries = await Promise.allSettled([
+    routeNotification('plan.assign', recipient, {
+      ...copy, url: planDrawerPath(home.slug, input.planId, home.id === input.hostSpaceId),
+      tag: `plan-assign:${input.planId}:${input.taskId}`,
+    }),
+    routeNotification('plan.bell', recipient, {
+      kind: 'plan_assign', planId: input.planId, actorId: input.actorProfileId,
+      body: `handed you "${input.todoTitle}" on "${input.planTitle}"`,
+    }),
+  ])
   out.recipients = 1
-  out.enqueued = routed.enqueuedCount
+  deliveries.forEach((delivery, index) => {
+    if (delivery.status === 'fulfilled') out.enqueued += delivery.value.enqueuedCount
+    else log.warn('calendar.plan_notify.assignment_failed', {
+      plan_id: input.planId, task_id: input.taskId, channel: index === 0 ? 'push' : 'inapp',
+    })
+  })
   return out
 }
 

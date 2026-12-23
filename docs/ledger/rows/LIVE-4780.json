@@ -1,0 +1,24 @@
+{
+    "id": "LIVE-4780",
+    "title": "Members shows two search fields in two styles",
+    "lane": "live",
+    "priority": "P3",
+    "size": "S",
+    "status": "done",
+    "source": {
+        "file": "components/circles/circle-location-search.tsx",
+        "ref": "App walk-through on a full local database, 2026-12-22."
+    },
+    "detail": "The city search drew its own white box under the shared grey name search. Both now use the shared field.",
+    "verify": {
+        "kind": "grep-present",
+        "pattern": "input py-2.5 pl-10 pr-9",
+        "paths": [
+            "components/circles/circle-location-search.tsx"
+        ],
+        "evidence": "Seen in the 2026-12-22 walk of the local preview.",
+        "checked": "2026-12-22"
+    },
+    "closed": "2026-12-22",
+    "wave": "W7"
+}

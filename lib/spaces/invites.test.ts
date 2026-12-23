@@ -8,25 +8,29 @@ import { describe, it, expect, beforeEach, vi } from 'vitest'
 //   2. PERMISSION GATING on the actions: createInvite / listInvites / revokeInvite require
 //      canManageMembers (owner / admin). An anonymous or non-manager caller is rejected (nothing is
 //      written / [] is returned).
-//   3. ACCEPT seats the invitee: a pending, not-expired token seats them via addSpaceMember at the
+//   3. ACCEPT seats the invitee: a pending, not-expired token seats them through the service RPC at the
 //      invite's role and marks the invite accepted. An unknown / expired / already-used token, or an
 //      anonymous caller, seats no one (fail-closed).
 
 // ── Mock the caller identity + Space resolver + capability seam (toggled per test) ──────────────
 let currentProfileId: string | null = 'owner-0000-4000-a000-0000000ownr'
+let recipient = { id: 'local-user', email: 'teammate@example.com', email_confirmed_at: '2026-01-01T00:00:00Z' }
+vi.mock('@/lib/collective/network-tools-store', () => ({ networkCentralAdminReach: async () => false }))
 vi.mock('@/lib/auth', () => ({
+  getCachedUser: async () => recipient,
   getMyProfileId: async () => currentProfileId,
 }))
 
 let resolvedSpace: {
   id: string
   slug: string
+  status: string
   ownerProfileId?: string | null
   name?: string
   brandName?: string | null
 } | null = {
   id: 'space-1',
-  slug: 'river-studio',
+  slug: 'river-studio', status: 'active',
   ownerProfileId: 'owner-0000-4000-a000-0000000ownr',
   name: 'River Studio',
   brandName: null,
@@ -42,6 +46,8 @@ const { sendInviteEmail } = vi.hoisted(() => ({
   sendInviteEmail: vi.fn<(...args: unknown[]) => Promise<void>>(async () => {}),
 }))
 vi.mock('@/lib/email', () => ({ sendInviteEmail }))
+const teamInviteNotice = vi.hoisted(() => vi.fn())
+vi.mock('@/lib/collective/notices', () => ({ scheduleTeamInviteNotice: teamInviteNotice }))
 
 let canManageMembers = true
 vi.mock('./entitlements', () => ({
@@ -58,16 +64,17 @@ vi.mock('./entitlements', () => ({
 // addSpaceMember is the seat seam (spied so we can assert the invitee is seated at the invite's role
 // + active). isSpaceRole stays REAL so the row-mapper's fail-closed behaviour is exercised. The spy is
 // created via vi.hoisted so the (hoisted) vi.mock factory can close over it.
-const { addSpaceMember, existing } = vi.hoisted(() => ({
+const { addSpaceMember, existing, syncRooms } = vi.hoisted(() => ({
+  syncRooms: vi.fn(),
   addSpaceMember: vi.fn<(...args: unknown[]) => Promise<{ id: string } | null>>(async () => ({
     id: 'm1',
   })),
   // The invitee's current membership row at the Space, if any (acceptInvite reads it).
-  existing: { row: null as { role: string; status: string } | null },
+  existing: { row: null as { id?: string; role: string; status: string } | null },
 }))
 vi.mock('./membership', async () => {
   const actual = await vi.importActual<typeof import('./membership')>('./membership')
-  return { ...actual, addSpaceMember, getSpaceMembership: async () => existing.row }
+  return { ...actual, syncSpaceTeamRooms: syncRooms, getSpaceMembership: async () => existing.row, readSpaceMembershipFresh: async () => existing.row }
 })
 
 // ── A chainable admin-client mock backed by an in-memory invites store ──────────────────────────
@@ -93,7 +100,13 @@ function invitesBuilder() {
     {}
   let pendingInsert: Record<string, unknown> | null = null
   let pendingUpdate: Record<string, unknown> | null = null
+  let expiresAfter = ''
   const api = {
+    gt(col: string, value: string) {
+      expect(col).toBe('expires_at')
+      expiresAfter = value
+      return api
+    },
     select() {
       return api
     },
@@ -101,6 +114,7 @@ function invitesBuilder() {
       ;(filters as Record<string, string>)[col] = val
       return api
     },
+    limit() { return api },
     order() {
       return api
     },
@@ -136,7 +150,10 @@ function invitesBuilder() {
       if (pendingUpdate) {
         const patch = pendingUpdate
         pendingUpdate = null
-        const target = db.invites.find((r) => r.id === filters.id)
+        const target = db.invites.find(r =>
+          r.expires_at > expiresAfter &&
+          Object.entries(filters).every(([key, value]) => r[key as keyof InviteRow] === value),
+        )
         if (target) {
           Object.assign(target, patch)
           db.updates.push({ id: target.id, patch })
@@ -161,7 +178,10 @@ function invitesBuilder() {
       if (pendingUpdate) {
         const patch = pendingUpdate
         pendingUpdate = null
-        const target = db.invites.find((r) => r.id === filters.id)
+        const target = db.invites.find(r =>
+          r.expires_at > expiresAfter &&
+          Object.entries(filters).every(([key, value]) => r[key as keyof InviteRow] === value),
+        )
         if (target) {
           Object.assign(target, patch)
           db.updates.push({ id: target.id, patch })
@@ -180,8 +200,23 @@ function invitesBuilder() {
   return api
 }
 
+// Model the single RPC transaction. The PostgreSQL fixture separately exercises the actual locks.
+const rpc = vi.fn(async (name: string, args: Record<string, unknown>) => {
+  expect(name).toBe('accept_space_team_invite')
+  expect(args.p_auth_user_id).toBe('local-user')
+  const invitation = db.invites.find(row => row.id === args.p_invite_id && row.token === args.p_token &&
+    row.space_id === args.p_space_id && row.status === 'pending' && row.email === args.p_verified_email)
+  if (!invitation) return { data: 'unavailable', error: null }
+  invitation.status = 'accepted'
+  const seated = await addSpaceMember({
+    spaceId: args.p_space_id, profileId: args.p_profile_id, role: args.p_role, status: 'active',
+  })
+  if (seated) return { data: 'accepted', error: null }
+  invitation.status = args.p_expected ? 'revoked' : 'pending'
+  return { data: args.p_expected ? 'stale' : null, error: null }
+})
 vi.mock('@/lib/supabase/admin', () => ({
-  createAdminClient: () => ({ from: () => invitesBuilder() }),
+  createAdminClient: () => ({ from: () => invitesBuilder(), rpc }),
 }))
 
 import {
@@ -194,6 +229,7 @@ import {
   isInviteStatus,
   createInvite,
   listInvites,
+  listInvitationHistory,
   revokeInvite,
   acceptInvite,
 } from './invites'
@@ -220,21 +256,25 @@ function seedInvite(partial: Partial<InviteRow> = {}): InviteRow {
 }
 
 beforeEach(() => {
+  recipient = { id: 'local-user', email: 'teammate@example.com', email_confirmed_at: '2026-01-01T00:00:00Z' }
   existing.row = null
   db.invites = []
   db.updates = []
   currentProfileId = 'owner-0000-4000-a000-0000000ownr'
   resolvedSpace = {
     id: 'space-1',
-    slug: 'river-studio',
+    slug: 'river-studio', status: 'active',
     ownerProfileId: 'owner-0000-4000-a000-0000000ownr',
     name: 'River Studio',
     brandName: null,
   }
   canManageMembers = true
+  syncRooms.mockReset()
+  rpc.mockClear()
   addSpaceMember.mockClear()
   addSpaceMember.mockResolvedValue({ id: 'm1' })
   sendInviteEmail.mockClear()
+  teamInviteNotice.mockClear()
   sendInviteEmail.mockResolvedValue(undefined)
 })
 
@@ -420,6 +460,84 @@ describe('revokeInvite — gated on canManageMembers', () => {
 })
 
 describe('acceptInvite — seats the authenticated invitee, fail-closed otherwise', () => {
+  it('seats someone picked by name, whose address the inviter never sees (LIVE-4745)', async () => {
+    Object.assign(seedInvite(), { invited_profile_id: 'local-member', invitee: { display_name: 'Omar', handle: 'omar' } })
+    currentProfileId = 'local-member'
+    recipient.email = 'someone-else@example.com'
+    expect(await acceptInvite('tok-seed')).toHaveProperty('error')
+    recipient.email = 'teammate@example.com'
+    expect(await acceptInvite('tok-seed')).toMatchObject({ data: { spaceSlug: 'river-studio' } })
+  })
+
+  it('takes a teammate who opens their used invite again to the Space, and nobody else (LIVE-4747)', async () => {
+    seedInvite({ status: 'accepted' })
+    currentProfileId = 'local-member'
+    expect(await acceptInvite('tok-seed')).toHaveProperty('error')
+    existing.row = { status: 'suspended', role: 'editor' }
+    expect(await acceptInvite('tok-seed')).toHaveProperty('error')
+    existing.row = { status: 'active', role: 'editor' }
+    expect(await acceptInvite('tok-seed')).toMatchObject({ data: { spaceSlug: 'river-studio' } })
+    db.invites[0].status = 'revoked'
+    expect(await acceptInvite('tok-seed')).toHaveProperty('error')
+    expect(addSpaceMember).not.toHaveBeenCalled()
+  })
+
+  it('tells a person picked by name in the app, and never an address (LIVE-4745)', async () => {
+    await createInvite('space-1', 'teammate@example.com', 'editor', 'local-member')
+    expect(teamInviteNotice).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ profileId: 'local-member', spaceId: 'space-1' }))
+    await createInvite('space-1', 'stranger@example.com', 'editor')
+    expect(teamInviteNotice).toHaveBeenCalledTimes(1)
+  })
+
+  it('retries an interrupted transaction, including when the later room refresh fails', async () => {
+    seedInvite()
+    currentProfileId = 'local-member'
+    rpc.mockRejectedValueOnce(new Error('interrupted'))
+    expect(await acceptInvite('tok-seed')).toHaveProperty('error')
+    expect(db.invites[0].status).toBe('pending')
+    expect(syncRooms).not.toHaveBeenCalled()
+    syncRooms.mockRejectedValueOnce(new Error('room refresh interrupted'))
+    expect(await acceptInvite('tok-seed')).toMatchObject({ data: { spaceSlug: 'river-studio' } })
+    expect(syncRooms).toHaveBeenCalledWith(['space-1'])
+    expect(await acceptInvite('tok-seed')).toHaveProperty('error')
+    expect(addSpaceMember).toHaveBeenCalledTimes(1)
+  })
+
+  it('allows a single claim across concurrent accepts and blocks late revocation', async () => {
+    seedInvite({ id: 'once', token: 'same-token' })
+    currentProfileId = 'local-member'
+    recipient.email = ' TEAMMATE@example.com '
+    const results = await Promise.all([acceptInvite('same-token'), acceptInvite('same-token')])
+    expect(results.filter(isError)).toHaveLength(1)
+    expect(addSpaceMember).toHaveBeenCalledTimes(1)
+    expect(db.invites[0].status).toBe('accepted')
+    currentProfileId = resolvedSpace!.ownerProfileId!
+    expect(await revokeInvite('once')).toHaveProperty('error')
+    expect(db.invites[0].status).toBe('accepted')
+  })
+
+  it('keeps the invitation pending for the intended verified recipient only', async () => {
+    seedInvite()
+    recipient.email = 'someone-else@example.com'
+    expect(await acceptInvite('tok-seed')).toHaveProperty('error')
+    recipient.email = 'teammate@example.com'
+    recipient.email_confirmed_at = ''
+    expect(await acceptInvite('tok-seed')).toHaveProperty('error')
+    expect(db.invites[0].status).toBe('pending')
+    expect(addSpaceMember).not.toHaveBeenCalled()
+  })
+
+  it('never reactivates a suspended teammate or grants a removed manager’s old invite', async () => {
+    currentProfileId = 'local-member'
+    seedInvite()
+    existing.row = { status: 'suspended', role: 'editor' }
+    expect(await acceptInvite('tok-seed')).toHaveProperty('error')
+    existing.row = null
+    db.invites[0].invited_by = 'former-manager'
+    expect(await acceptInvite('tok-seed')).toHaveProperty('error')
+    expect(addSpaceMember).not.toHaveBeenCalled()
+  })
+
   it('seats the caller at the invite role + active, and marks the invite accepted', async () => {
     seedInvite({ id: 'acc', token: 'good-token', role: 'moderator', expires_at: FUTURE })
     currentProfileId = 'invitee-000-4000-a000-00000invtee'
@@ -473,6 +591,18 @@ describe('acceptInvite — seats the authenticated invitee, fail-closed otherwis
     const result = await acceptInvite('old-token')
     expect(isError(result)).toBe(true)
     expect(addSpaceMember).not.toHaveBeenCalled()
+  })
+
+  it('cannot reuse an upgrade if the existing membership changed during acceptance', async () => {
+    seedInvite({ token: 'old-upgrade', role: 'admin' })
+    currentProfileId = 'local-member'
+    existing.row = { status: 'active', role: 'viewer' }
+    addSpaceMember.mockResolvedValueOnce(null)
+    expect(await acceptInvite('old-upgrade')).toHaveProperty('error')
+    expect(db.invites[0].status).toBe('revoked')
+    existing.row = null
+    expect(await acceptInvite('old-upgrade')).toHaveProperty('error')
+    expect(addSpaceMember).toHaveBeenCalledTimes(1)
   })
 
   it('does not mark accepted if the seat fails', async () => {
@@ -557,15 +687,29 @@ describe('TeamCandidate — the shape is the privacy boundary', () => {
   })
 })
 
-// LIVE-4725: picking a member by handle listed their sign-in address on the team page.
+it('limits the history to the current Space, removes tokens and denies demoted staff', async () => {
+  seedInvite({ expires_at: PAST })
+  seedInvite({ id: 'other', space_id: 'elsewhere' })
+  const result = await listInvitationHistory('space-1')
+  expect(result).toMatchObject([{ id: 'inv-seed', role: 'editor', state: 'expired' }])
+  expect(result?.[0]).not.toHaveProperty('token')
+  expect(result?.[0]).not.toHaveProperty('invited_by')
+  canManageMembers = false
+  expect(await listInvitationHistory('space-1')).toBeNull()
+})
+
+// LIVE-4725: picking a member by handle listed their sign-in address on the team page and in the history.
 describe('somebody invited by handle is named, never addressed', () => {
   const picked = { invited_profile_id: 'p-1', invitee: { display_name: 'Priya Nair', handle: 'priya-nair' } }
 
-  it('hides the address in the pending list', async () => {
+  it('hides the address in the pending list and in the history', async () => {
     Object.assign(seedInvite({ email: 'private@example.com' }), picked)
     const [listed] = await listInvites('space-1')
-    expect(listed).toMatchObject({ email: null, invitee: { name: 'Priya Nair', handle: 'priya-nair' } })
-    expect(JSON.stringify(listed)).not.toContain('private@example.com')
+    const [past] = (await listInvitationHistory('space-1')) ?? []
+    for (const row of [listed, past]) {
+      expect(row).toMatchObject({ email: null, invitee: { name: 'Priya Nair', handle: 'priya-nair' } })
+      expect(JSON.stringify(row)).not.toContain('private@example.com')
+    }
   })
 
   it('hides the address in the answer to the invite itself', async () => {

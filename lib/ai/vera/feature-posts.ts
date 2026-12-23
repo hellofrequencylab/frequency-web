@@ -11,7 +11,8 @@
 import { createAdminClient } from '@/lib/supabase/admin'
 import { completeText } from '../complete'
 import { aiAvailable, featureOverBudget } from '../usage'
-import { parseModelJson, z } from '@/lib/ai/schema'
+import { z } from 'zod'
+import { parseModelJson } from '@/lib/ai/schema'
 
 const FEATURE = 'feature-posts'
 // How many recent posts Vera reads, and how many she features.

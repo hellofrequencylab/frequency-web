@@ -16,6 +16,7 @@ import { refreshSite } from '@/lib/sites/site-cache'
 import { ensureFullBlocks } from '@/lib/spaces/starter-site'
 import { ensureSpacePageBlocks } from '@/lib/spaces/page-blocks'
 import { NEW_SPACE_THEME } from '@/lib/theme/mega-theme'
+import { scheduleClientSiteRemovedNotice } from './notices'
 import { canManageClientSites, syncClientSiteBilling, setClientSiteBadgeRemoval } from './client-site-billing'
 
 // CREATE A CLIENT WEBSITE (ADR-1816). The Network's owner stands up a Business-level Space for one of their
@@ -136,6 +137,7 @@ export async function removeClientSite(networkId: string, siteId: string): Promi
     await db.from('spaces').update({ reseller_network_id: networkId, plan: site.plan, entitlements: site.entitlements } as never).eq('id', siteId)
     return billed
   }
+  scheduleClientSiteRemovedNotice({ networkId, siteId, actorId: profileId })
   // Now a free Space: its badge returns and its custom domain stops serving on the next request, not after
   // the cache's ten-minute ceiling. Best-effort: a cache hiccup never fails a removal that already billed.
   try {

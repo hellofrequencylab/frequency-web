@@ -1,0 +1,24 @@
+{
+    "id": "LIVE-4716",
+    "title": "Quick Go buttons said Going for a waitlist place or an open request",
+    "lane": "live",
+    "priority": "P2",
+    "size": "S",
+    "status": "done",
+    "source": {
+        "file": "components/frequency/members/go-button.tsx",
+        "ref": "App walk-through on a full local database, 2026-12-22."
+    },
+    "detail": "The Feed, Events, Search and Circle buttons lit Going on any successful save, though a full event gives a waitlist place and an approval event a request.",
+    "verify": {
+        "kind": "grep-absent",
+        "pattern": "setRsvpStatus\\(",
+        "paths": [
+            "components/frequency/members/go-button.tsx"
+        ],
+        "evidence": "Preview, Dec 22: a one-seat Circle walk, full.",
+        "checked": "2026-12-22"
+    },
+    "closed": "2026-12-22",
+    "wave": "W7"
+}

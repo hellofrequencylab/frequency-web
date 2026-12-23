@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
-import { z, parseInput } from '@/lib/validation'
+import { z } from 'zod'
+import { parseInput } from '@/lib/validation'
 import { rateLimitOk, clientIp, tooMany } from '@/lib/rate-limit'
 import { runConciergeTurn, type ConciergeTurnResult } from '@/lib/ai/vera/turn'
 import { VERA_TURN_BODY } from '@/lib/ai/vera/turn-input'

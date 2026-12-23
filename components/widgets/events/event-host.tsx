@@ -27,7 +27,7 @@ export const EventHost = async () => {
       eventId={ctx.event.id}
       // The viewer may message the host when signed in and not the host themselves.
       canMessage={!!ctx.myProfileId && !ctx.isHost}
-      signInHref={ctx.facts.signInHref}
+      signInHref={ctx.myProfileId ? null : ctx.facts.signInHref}
     />
   )
 }

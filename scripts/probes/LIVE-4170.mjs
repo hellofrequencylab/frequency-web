@@ -20,7 +20,9 @@ if (!/verifyTicketPass\(token\)/.test(store)) fail('the ticket page reads a seat
 if (!/setSeatAttended\(/.test(store) || /engagement_events|awardZaps|zaps/i.test(store)) fail('the door write is not just the host attendance mark')
 
 const actions = read('app/(main)/scan/door/[slug]/actions.ts')
-if ((actions.match(/caps\.has\('event\.editSettings'\)/g) ?? []).length < 1 || (actions.match(/await authorize\(eventId\)/g) ?? []).length < 2) fail('a door action runs without the manager gate')
+if (!/return \(await doorAccess\(eventId, profileId\)\) \? profileId : null/.test(actions) || (actions.match(/await authorize\(eventId\)/g) ?? []).length < 2) fail('a door action runs without the manager gate')
+const gate = read('lib/events/door-access.ts')
+if (!/ev\.host_id === profileId\) return 'host'/.test(gate) || !/isEventCohost\(eventId, profileId\)/.test(gate) || !/holdsEventsOnSpace\(spaceId, profileId\)/.test(gate)) fail('the door gate no longer asks for the host, a cohost or Events staff')
 read('app/(main)/scan/door/[slug]/page.tsx')
 read('app/(main)/events/[slug]/ticket/[token]/page.tsx')
 read('app/(main)/events/[slug]/ticket/page.tsx')

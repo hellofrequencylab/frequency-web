@@ -19,7 +19,6 @@ import {
 } from 'lucide-react'
 import { ContentReportDialog } from '@/components/report-dialog'
 import { deletePost, pinPost, unpinPost } from '@/app/(main)/feed/actions'
-import { toggleCancelEvent } from '@/app/(main)/admin/actions'
 import {
   unpublishDispatch,
   deleteDispatch,
@@ -236,8 +235,9 @@ function buildActions(
             key: 'uncancel',
             label: 'Reinstate event',
             icon: <RotateCcw className={iconCls} />,
-            kind: 'action',
-            onAction: () => startTransition(() => { toggleCancelEvent(context.id, false) }),
+            // To the event's own settings, where what happens to refunds is said first (LIVE-4623).
+            kind: 'link',
+            href: `/events/${context.slug}?edit=true`,
           })
         } else {
           items.push({
@@ -245,8 +245,8 @@ function buildActions(
             label: 'Cancel event',
             icon: <XCircle className={iconCls} />,
             destructive: true,
-            kind: 'action',
-            onAction: () => startTransition(() => { toggleCancelEvent(context.id, true) }),
+            kind: 'link',
+            href: `/events/${context.slug}/manage?section=settings`,
           })
         }
       }

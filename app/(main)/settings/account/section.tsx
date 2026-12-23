@@ -49,8 +49,8 @@ export async function AccountSection() {
       {setupHidden && (
         <div>
           <p className="eyebrow text-muted mb-2">Finish setup</p>
-          <form action={showSetupFromSettings} className="flex items-center justify-between gap-4 rounded-card border border-border bg-surface px-4 py-3">
-            <span className="text-body-sm text-text">You hid the Finish setup reminder. Your list is still here when you want it.</span>
+          <form action={showSetupFromSettings} className="flex flex-wrap items-center justify-between gap-4 rounded-card border border-border bg-surface px-4 py-3">
+            <span className="min-w-0 basis-full text-body-sm sm:flex-1 text-text">You hid the Finish setup reminder. Your list is still here when you want it.</span>
             <button type="submit" className="btn pa sm">Bring it back</button>
           </form>
         </div>
@@ -61,7 +61,7 @@ export async function AccountSection() {
           <form action={requestPasswordReset} className="flex flex-wrap items-center justify-between gap-4 rounded-card border border-border bg-surface px-4 py-3">
             <BotCheck />
             <input type="hidden" name="email" value={signInEmail} />
-            <span className="min-w-0 flex-1 text-body-sm text-text">
+            <span className="min-w-0 basis-full text-body-sm text-text sm:flex-1">
               Sign in with a magic link, Google, or a password. To set or change your password, we will email a link
               to <span className="font-semibold [overflow-wrap:anywhere]">{signInEmail}</span>.
             </span>
@@ -69,7 +69,7 @@ export async function AccountSection() {
           </form>
           {isStaff && (
             <div className="mt-3 flex flex-wrap items-center justify-between gap-4 rounded-card border border-border bg-surface px-4 py-3">
-              <span className="min-w-0 flex-1 text-body-sm text-text">
+              <span className="min-w-0 basis-full text-body-sm text-text sm:flex-1">
                 {hasTwoStep
                   ? 'Two-step code is on. Admin asks for a code from your authenticator app once per sign-in. New phone? Reset it and set it up again.'
                   : 'Staff need a two-step code from an authenticator app to open admin.'}

@@ -93,7 +93,7 @@ export const MAX_TRANSFER_ATTEMPTS = 8
 export const RECONCILE_STALE_MS = 10 * 60_000
 
 /** How far back the reconciler looks for a paid split order that was never planned. */
-export const RECONCILE_PLAN_WINDOW_MS = 3 * 24 * 60 * 60_000
+const RECONCILE_PLAN_WINDOW_MS = 3 * 24 * 60 * 60_000
 
 /** The one Stripe idempotency key for a row, identical on every attempt. */
 export function transferIdempotencyKey(rowId: string): string {
@@ -195,7 +195,7 @@ function toTransfer(r: TransferRow): OrderTransfer {
 
 /** The order fields a plan reads. `metadata.split` is what the checkout wrote (ADR-1576 §5): each
  *  seller's share as priced that day. */
-export interface TransferPlanOrder {
+interface TransferPlanOrder {
   id: string
   funds_flow: string | null
   amount_cents: number
@@ -205,7 +205,7 @@ export interface TransferPlanOrder {
 }
 
 /** One row the plan writes. */
-export interface TransferShare {
+interface TransferShare {
   sellerKey: string
   ownerKind: 'profile' | 'space'
   ownerProfileId: string | null
@@ -219,7 +219,7 @@ export interface TransferShare {
 
 /** Why an order owes no transfer rows. `destination` is the normal answer for every order that is
  *  not a split; the other three are an order the ledger refuses to pay from, logged by the caller. */
-export type TransferPlanRefusal = 'destination' | 'no_split' | 'bad_share' | 'sum_mismatch'
+type TransferPlanRefusal = 'destination' | 'no_split' | 'bad_share' | 'sum_mismatch'
 
 const int = (v: unknown): number | null => (typeof v === 'number' && Number.isInteger(v) ? v : null)
 const str = (v: unknown): string | null => (typeof v === 'string' && v.length > 0 ? v : null)
@@ -313,7 +313,7 @@ function orderIsPayable(o: Pick<OrderForTransfer, 'status'>): boolean {
 
 // ── Plan ────────────────────────────────────────────────────────────────────────────────────────
 
-export type PlanOutcome =
+type PlanOutcome =
   | {
       planned: number
       /** The ids of the rows THIS call inserted, and no others: a replay or a racing worker inserts
@@ -399,7 +399,7 @@ export async function noticeRecoveredSellers(
 
 // ── Execute ─────────────────────────────────────────────────────────────────────────────────────
 
-export interface ExecuteSummary {
+interface ExecuteSummary {
   created: number
   adopted: number
   failed: number

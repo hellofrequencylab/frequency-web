@@ -102,6 +102,7 @@ export async function LeadAttention(): Promise<React.ReactElement | null> {
         soonEvents.map((e) => e.id),
       )
       .eq('status', 'going')
+      .neq('approval_status', 'pending')
     for (const r of (rsvpRows ?? []) as { event_id: string }[]) {
       goingByEvent.set(r.event_id, (goingByEvent.get(r.event_id) ?? 0) + 1)
     }

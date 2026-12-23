@@ -74,7 +74,7 @@ export function PublicTimer() {
 
   return (
     <div className="mx-auto flex max-w-md flex-col items-center gap-5 text-center">
-      <div className="aspect-square w-full max-w-xs">
+      <div className="w-full max-w-xs">
         <BreathVisualizer
           pattern={PATTERN}
           startedAt={phase.kind === 'running' ? phase.startedAt : 0}

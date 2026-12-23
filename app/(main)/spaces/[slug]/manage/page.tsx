@@ -1,3 +1,5 @@
+import Link from 'next/link'
+import { LayoutGrid } from 'lucide-react'
 import { Suspense } from 'react'
 import { notFound } from 'next/navigation'
 import type { Metadata } from 'next'
@@ -83,6 +85,12 @@ export default async function SpaceManagePage({
   )
   return (
     <div className="max-md:pb-18">
+      {canManage && <div className="mb-2 flex justify-end">
+        <Link href={'/apps?space='+encodeURIComponent(space.slug)} prefetch={false}
+          className="inline-flex min-h-11 items-center gap-2 rounded-pill border border-border bg-surface px-4 text-body-sm font-semibold text-primary-strong hover:bg-primary-bg">
+          <LayoutGrid size={16} aria-hidden /> Space apps
+        </Link>
+      </div>}
       {staffViewing && <StaffPreviewBanner spaceName={brandName} />}
       {hub === 'dashboard' || hub === 'resonance' || hub === 'marketing' ? (
         <>

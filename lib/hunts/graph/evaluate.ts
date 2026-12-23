@@ -1,6 +1,7 @@
 import { settleBranches, type RawCredit } from './branches'
 import { missionBucket, playableKeys } from './count-rules'
 import { allGroupsSatisfied, parseInstant } from './rules'
+import { liveRules, openStopCount, withdrawnKeys } from './withdrawn'
 import type { Credit, Evaluation, HuntGraph, MissionState } from './types'
 
 export type Instant = Date | number | string
@@ -29,6 +30,9 @@ function toMs(now: Instant): number {
  * - Exclusive branches (branches.ts): one credit counts per choice group and per
  *   fallback group, the earliest accepted. The other members read `closed`, and a
  *   later credit for one of them is ignored, so a choice cannot be changed.
+ * - A stop whose place left the Trail (every placement closed, no credit yet) is counted out of every
+ *   rule (withdrawn.ts): the stop after it opens once the stop before it is done, and the finish rests
+ *   on the stops that are left. It reads `closed`. A Trail with no stop left is not finished by default.
  * - An unparseable `now` leaves every windowed mission closed (fail shut).
  * - Output is keys and states only. Titles, answers and locations are not part of
  *   the graph, so nothing locked can leak from here.
@@ -51,20 +55,22 @@ export function evaluate(graph: HuntGraph, credits: readonly Credit[], now: Inst
   const { counted, view: buckets, closedKeys } = settleBranches(missions, raw)
 
   const playable = playableKeys(graph)
+  const gone = withdrawnKeys(missions, buckets, closedKeys)
+  const satisfied = gone.size > 0 ? liveRules(missions, buckets, gone) : (groups: Parameters<typeof allGroupsSatisfied>[0]) => allGroupsSatisfied(groups, buckets)
   const status: Record<string, MissionState> = {}
   const eligible: string[] = []
   const unlocked: string[] = []
   const credited: string[] = []
 
   for (const m of missions) {
-    const isUnlocked = allGroupsSatisfied(m.rule_groups, buckets)
+    const isUnlocked = satisfied(m.rule_groups)
     if (isUnlocked) unlocked.push(m.mission_key)
     if (counted.has(m.mission_key)) {
       credited.push(m.mission_key)
       status[m.mission_key] = 'credited'
       continue
     }
-    if (closedKeys.has(m.mission_key)) {
+    if (closedKeys.has(m.mission_key) || gone.has(m.mission_key)) {
       status[m.mission_key] = 'closed'
       continue
     }
@@ -90,6 +96,10 @@ export function evaluate(graph: HuntGraph, credits: readonly Credit[], now: Inst
     }
   }
 
-  const finished = graph.finish.rule_groups.length > 0 && allGroupsSatisfied(graph.finish.rule_groups, buckets)
+  // The published rule, or the same rule with the withdrawn stops counted out. The second needs a credit
+  // to rest on and a stop that can still be visited: a Trail with no stop left has ended, not finished.
+  const finished = graph.finish.rule_groups.length > 0
+    && (allGroupsSatisfied(graph.finish.rule_groups, buckets)
+      || (gone.size > 0 && counted.size > 0 && openStopCount(graph) > 0 && satisfied(graph.finish.rule_groups)))
   return { eligible, unlocked, credited, status, finished }
 }

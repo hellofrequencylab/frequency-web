@@ -1,0 +1,24 @@
+{
+  "id": "LIVE-4667",
+  "title": "A Space's community wall can be read past its latest 30 posts",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "components/spaces/community-wall-feed.tsx",
+    "ref": "Left open by the last audit, fixed 2026-12-22."
+  },
+  "detail": "The Community tab showed the latest 30 posts and gave no way to reach anything older. Show more now adds 30 at a time, up to 990, and is offered only when there are more. Pinned posts stay on top and are never repeated. If the older posts fail to load, the ones already read stay and the page says so. The database still decides who may read each post.",
+  "verify": {
+    "kind": "grep-present",
+    "pattern": "_before: before",
+    "paths": [
+      "components/spaces/community-wall-feed.tsx"
+    ],
+    "evidence": "Absent before. components/spaces/community-wall-feed.test.tsx.",
+    "checked": "2026-12-22"
+  },
+  "closed": "2026-12-22",
+  "wave": "W7"
+}

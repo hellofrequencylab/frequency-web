@@ -1,0 +1,24 @@
+{
+  "id": "LIVE-4614",
+  "title": "Add a team meeting from the calendar",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "components/calendar-suite/suite-quick.tsx",
+    "ref": "Critical audit, 2026-12-22, asked for by Daniel in the project thread."
+  },
+  "detail": "The meeting kind, its agenda and its notes panel were all there, but nothing on the calendar could make a new meeting, so the panel only opened on old ones. Quick add now offers Team meeting, saved through the same action and entry kind, for the team only.",
+  "verify": {
+    "kind": "grep-present",
+    "pattern": "value: 'meeting', label: 'Team meeting'",
+    "paths": [
+      "components/calendar-suite/suite-quick.tsx"
+    ],
+    "evidence": "Absent before. quick-meeting.test.ts proves the saved kind, the team-only visibility and the refusal; suite-quick-meeting.render.test.tsx drives the card.",
+    "checked": "2026-12-22"
+  },
+  "closed": "2026-12-22",
+  "wave": "W7"
+}

@@ -19,6 +19,8 @@ import {
 } from '@/lib/events/crm-access'
 import { resolveEventBroadcastReach, guestEmailsNotHeldByMembers } from '@/lib/events/broadcast-audience'
 import { sendSpaceCampaignSystem } from '@/lib/spaces/email'
+import { notReachedNote } from '@/lib/spaces/send-limit-note'
+import { readEveryRow, readRowsForIds } from '@/lib/audience/read-every-row'
 import { renderCampaignHtml } from '@/lib/spaces/campaigns'
 import { sendBulkDm, resolveDmRecipients } from '@/lib/comms/bulk-dm'
 import { recordContactInteraction } from '@/lib/crm/interactions'
@@ -70,6 +72,7 @@ import type {
 
 const MAX_SUBJECT = 200
 const MAX_BODY = 5000
+const LIST_UNREADABLE = 'We could not read the whole guest list, so nothing was sent. Try again in a moment.'
 
 const CHANNEL_ORDER: readonly BroadcastChannelKey[] = ['email', 'dm', 'dispatch', 'sms']
 
@@ -182,12 +185,10 @@ async function sendEmailChannel(args: {
     try {
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const db = createAdminClient() as unknown as { from: (t: string) => any }
-      const { data } = await db
-        .from('contacts')
-        .select('id, email')
-        .eq('space_id', spaceId)
-        .in('email', [...emailable.map((r) => r.email), ...guests])
-      for (const c of (data ?? []) as { id: string; email: string | null }[]) {
+      // In parts: every address in one request made a URL too long to answer, so no one was matched.
+      const rows = await readRowsForIds('contacts', [...emailable.map((r) => r.email), ...guests], (part) =>
+        db.from('contacts').select('id, email').eq('space_id', spaceId).in('email', part))
+      for (const c of rows as { id: string; email: string | null }[]) {
         if (c.email) contactIdByEmail.set(c.email.toLowerCase(), c.id)
       }
     } catch {
@@ -213,7 +214,13 @@ async function sendEmailChannel(args: {
         ...guests.map((email) => ({ email, contactId: contactIdByEmail.get(email) })),
       ],
     })
-    if (isError(res)) return { channel: 'email', ok: false, detail: res.error }
+    if (isError(res)) {
+      // The seam refuses before it queues anything, so this row never became a campaign. Left behind it
+      // sat in the Space's drafts, one more for every press of Send.
+      const { error } = await campaignsTable().delete().eq('id', campaignId).eq('space_id', spaceId).eq('status', 'draft')
+      if (error) console.error('[eventBroadcast] refused draft not removed', { campaignId, error })
+      return { channel: 'email', ok: false, detail: res.error }
+    }
 
     // 3. Stamp the campaign sent (best-effort, mirroring lib/spaces/campaigns.ts).
     try {
@@ -232,16 +239,14 @@ async function sendEmailChannel(args: {
     try {
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const db = createAdminClient() as unknown as { from: (t: string) => any }
-      const { data } = await db
-        .from('outreach_sends')
-        .select('email')
-        .eq('campaign_id', campaignId)
-        .eq('status', 'sent')
-      const sentEmails = new Set(
-        ((data ?? []) as { email: string | null }[]).map((r) => r.email?.toLowerCase()).filter(Boolean),
+      // A row is 'queued' the moment it is on its way and 'sent' only when the outbox drains, minutes
+      // later, so asking for 'sent' here found nobody and no touch was ever logged (LIVE-4644).
+      const rows = await readEveryRow('send ledger', () =>
+        db.from('outreach_sends').select('id, email').eq('campaign_id', campaignId).in('status', ['queued', 'sent', 'delivered']),
       )
+      const sentEmails = new Set((rows as { email?: string | null }[]).map((r) => r.email?.toLowerCase()).filter(Boolean))
       for (const r of emailable) {
-        if (!sentEmails.has(r.email)) continue
+        if (!sentEmails.has(r.email.trim().toLowerCase())) continue
         await recordContactInteraction(
           {
             ownerProfileId: actorId,
@@ -263,10 +268,11 @@ async function sendEmailChannel(args: {
       // timeline mirroring is best-effort.
     }
 
-    const { sent, suppressed, failed } = res.data
+    const { sent, suppressed, failed, notReached } = res.data
     let detail = `Sent to ${people(sent)} through the host Space's campaign lane.`
     if (suppressed > 0) detail += ` ${suppressed} skipped (unsubscribed, or muted event emails).`
     if (failed > 0) detail += ` ${failed} failed.`
+    detail += notReachedNote(notReached)
     return { channel: 'email', ok: sent > 0 || (suppressed === 0 && failed === 0), detail }
   }
 
@@ -366,7 +372,13 @@ async function sendDmChannel(args: {
   // Audience leg, policy parity with lib/messages/scoped-dm canDmEventAttendee: the DM lane
   // reaches the Message Attendees audience ONLY (going or maybe, the owner ruling). A picked
   // segment member outside it (a ticket holder who never answered) is skipped, counted.
-  const attendeeSet = await listEventCrmMemberIds(event.id)
+  let attendeeSet: Set<string>
+  try {
+    attendeeSet = await listEventCrmMemberIds(event.id, { strict: true })
+  } catch {
+    // Email may already have gone by now, so this only speaks for the messages.
+    return { channel: 'dm', ok: false, detail: 'We could not read the whole guest list, so no direct messages were sent. Try again in a moment.' }
+  }
   const eligible = args.audience.filter((id) => id !== actorId && attendeeSet.has(id))
   const outsideAudience = args.audience.filter((id) => id !== actorId).length - eligible.length
 
@@ -436,13 +448,23 @@ export async function sendEventBroadcast(
     : []
   // Members by profile id, guest ticket holders by address (LIVE-320). A guest-only audience is
   // still an audience: the email lane can reach it.
-  const reach = await resolveEventBroadcastReach(event.id, segments)
+  let reach: Awaited<ReturnType<typeof resolveEventBroadcastReach>>
+  try {
+    reach = await resolveEventBroadcastReach(event.id, segments)
+  } catch {
+    return fail(LIST_UNREADABLE)
+  }
   const audience = reach.profileIds
   if (audience.length === 0 && reach.guestEmails.length === 0) return fail('No one is in that audience yet.')
 
   // Emails + names are needed by both the email lane and the DM thread keys.
   const needsRecipients = channels.includes('email') || channels.includes('dm')
-  const recipients = needsRecipients ? await resolveDmRecipients(audience) : new Map<string, { displayName: string; email: string | null }>()
+  let recipients = new Map<string, { displayName: string; email: string | null }>()
+  try {
+    if (needsRecipients) recipients = await resolveDmRecipients(audience)
+  } catch {
+    return fail(LIST_UNREADABLE)
+  }
 
   const results: BroadcastChannelResult[] = []
   let dispatched = false
@@ -535,7 +557,14 @@ export async function sendEventReinvite(
 
   // The list = the Message Attendees roster (going/maybe, the owner ruling), re-resolved
   // server-side. sendDmChannel re-intersects with the same set, so nothing widens it.
-  const audience = [...(await listEventCrmMemberIds(event.id))]
+  let audience: string[]
+  let recipients: Awaited<ReturnType<typeof resolveDmRecipients>>
+  try {
+    audience = [...(await listEventCrmMemberIds(event.id, { strict: true }))]
+    recipients = await resolveDmRecipients(audience)
+  } catch {
+    return fail(LIST_UNREADABLE)
+  }
   if (audience.length === 0) return fail('No one is on this list yet.')
 
   const admin = createAdminClient()
@@ -557,7 +586,6 @@ export async function sendEventReinvite(
     .join('\n\n')
     .slice(0, MAX_BODY)
 
-  const recipients = await resolveDmRecipients(audience)
   const result = await sendDmChannel({
     event,
     actorId,

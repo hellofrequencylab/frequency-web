@@ -39,7 +39,7 @@ Pencil and Planning dates stay on your team's view only. They never show on the 
 
 In a Plan's comments, or in the notes under a to-do, type **@** and pick a name. Everyone who works the Plan is on the list, including the team of a Space you planned it with. The person you tag gets a notice that opens the Plan right where you left it, so you don't have to chase them in a text.
 
-The same card also adds a **To-do** or a **Busy** block. Tick **The whole day** to close a day, or **Only me** to keep what it is to yourself.
+The same card also adds a **Team meeting**, a **To-do** or a **Busy** block. On a Busy block, tick **The whole day** to close a day, or **Only me** to keep what it is to yourself. Only your team sees a team meeting. Open it to write the agenda and notes.
 
 ## Switch views
 

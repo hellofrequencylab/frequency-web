@@ -3,7 +3,7 @@
 import { HOME_TZ } from '@/lib/time/home-zone'
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { moveSpaceTodo } from '@/app/(main)/spaces/[slug]/settings/calendar/task-actions'
-import { deleteCalendarEntry, saveCalendarEntry, saveCalendarEntryOccurrence } from '@/app/(main)/spaces/[slug]/settings/calendar/entry-actions'
+import { deleteCalendarEntry, reviewCalendarDates, saveCalendarEntry, saveCalendarEntryOccurrence } from '@/app/(main)/spaces/[slug]/settings/calendar/entry-actions'
 import { archiveSpacePlan, ensurePrivateCalendarFeed, transitionPlanStage } from '@/app/(main)/spaces/[slug]/settings/calendar/plan-actions'
 import { addQuickItem, pencilItIn } from '@/app/(main)/spaces/[slug]/settings/calendar/pencil-actions'
 import type { AstroMarker } from '@/lib/calendar/astro-markers'
@@ -142,6 +142,7 @@ export function CalendarSuite(props: CalendarSuiteProps) {
   const actions = useMemo<SuiteActions>(
     () =>
       props.actions ?? {
+        reviewDates: (entryId, from, through) => reviewCalendarDates(slug, entryId, from, through),
         saveEntry: (entryId, input) => saveCalendarEntry(slug, entryId, input),
         saveOccurrence: (entryId, day, input) => saveCalendarEntryOccurrence(slug, entryId, day, input),
         moveTodo: (id, due, startMin) => moveSpaceTodo(slug, id, due, startMin),
@@ -517,6 +518,7 @@ export function CalendarSuite(props: CalendarSuiteProps) {
           teamRoomHref={props.teamRoomHref ?? null}
           home={props.home}
         />
+        {moves.history}
         <div className="cal-view">
           {view === 'month' ? (
             <SuiteMonth
@@ -569,6 +571,7 @@ export function CalendarSuite(props: CalendarSuiteProps) {
             onSelect={select}
             onClose={() => setSel(null)}
             planHref={(planId) => plansPlaceHref(props.slug, { plan: planId })}
+            slug={slug}
           />
         ) : null}
       </aside>

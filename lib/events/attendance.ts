@@ -50,6 +50,8 @@ interface SetSeatAttendedInput {
   byProfileId: string
   /** Now, for the stamp. Injected so a test can pin it. */
   now?: Date
+  /** Door stations compete to claim a live seat. Manual roster corrections retain their original semantics. */
+  firstScanOnly?: boolean
 }
 
 export interface SetSeatAttendedResult {
@@ -77,7 +79,8 @@ export function attendancePatch(attended: boolean, byProfileId: string, now: Dat
 /**
  * Mark (or clear) one seat as attended. Scoped to the event AND the seat id, so a seat id from
  * another event cannot be marked here even by a caller who holds it. Idempotent: marking a marked
- * seat re-stamps it, clearing a clear seat is a no-op.
+ * seat keeps the first time and marker (keep_first_admission, migration 20270402030000), and clearing
+ * a clear seat is a no-op.
  */
 export async function setSeatAttended(db: AttendanceDb, input: SetSeatAttendedInput): Promise<SetSeatAttendedResult> {
   const { eventId, seat, attended, byProfileId } = input
@@ -85,6 +88,20 @@ export async function setSeatAttended(db: AttendanceDb, input: SetSeatAttendedIn
   if (seat.kind !== 'rsvp' && seat.kind !== 'ticket') return { ok: false, error: 'unknown_seat_kind' }
 
   const patch = attendancePatch(attended, byProfileId, input.now)
+  if (input.firstScanOnly) {
+    if (!attended) return { ok: false, error: 'invalid_scan' }
+    // Keep eligibility and the unclaimed test in the UPDATE itself. A concurrent station can
+    // read the same pass, but only one can return the row and show a successful admission.
+    const { data, error } = seat.kind === 'rsvp'
+      ? await db.from('event_rsvps').update(patch)
+          .eq('event_id', eventId).eq('id', seat.id).is('attended_at', null)
+          .eq('status', 'going').neq('approval_status', 'pending').select('id').maybeSingle()
+      : await db.from('event_tickets').update(patch)
+          .eq('event_id', eventId).eq('id', seat.id).is('attended_at', null)
+          .eq('status', 'succeeded').is('refunded_at', null).is('disputed_at', null).select('id').maybeSingle()
+    if (error) return { ok: false, error: error.message }
+    return data ? { ok: true } : { ok: false, error: 'seat_changed' }
+  }
   // Two literal chains rather than one over SEAT_TABLE[kind]: the typed client resolves a
   // literal table name cheaply and a union expensively (TS2589), and the schema-contract guard
   // reads a literal without following the map.

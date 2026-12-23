@@ -8,6 +8,8 @@ import { buildTimeline } from '@/lib/crm/timeline'
 import { DealDetail } from './deal-detail'
 import { resolveDetailHero } from '@/lib/layout/detail-hero'
 
+export const metadata = { title: 'Deal · Admin' }
+
 export const dynamic = 'force-dynamic'
 
 export default async function PipelineCardPage({ params }: { params: Promise<{ id: string }> }) {

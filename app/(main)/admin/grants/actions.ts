@@ -85,7 +85,7 @@ export async function saveGrantAction(formData: FormData): Promise<void> {
   let moved = true
   if (deal && deal.status !== stage.kind) {
     const column = (await getStages(rootId)).filter((s) => s.kind === stage.kind).sort((a, b) => a.sort_order - b.sort_order)[0]
-    moved = column ? !('error' in (await moveDeal(dealId, column.id))) : false
+    moved = column ? !('error' in (await moveDeal(dealId, column.id, deal.stage_id))) : false
   }
 
   const details = detailsFromForm({ ...form, kind }, stage.id)

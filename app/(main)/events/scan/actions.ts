@@ -26,6 +26,7 @@ import { checkCreateDraft } from '@/lib/ai/vera/create-tools'
 import { downloadImageBase64, removeObject } from '@/lib/connections/store'
 import { mergePosterLinks } from '@/lib/events/seed/draft'
 import { stageScannedEvent } from '@/lib/events/seed/from-scan'
+import { scheduleNetworkEventWaitingNotice } from '@/lib/collective/chapter-notices'
 import { normalizeSeedFidelity, type SeedFidelity } from '@/lib/studio/kernel/fidelity'
 import { coerceEventDetails, coerceDomain, coerceIsoDate, clampImageBox } from '@/lib/events/normalize'
 import {
@@ -412,6 +413,7 @@ export async function publishDraft(id: string, ownership: DraftOwnership): Promi
 
   const res = await publishEventDraft(profileId, id, kind)
   if (!res) return { ok: false, error: 'Could not publish. The draft may already be live.' }
+  scheduleNetworkEventWaitingNotice(id, profileId)
 
   revalidatePath('/events')
   revalidatePath('/drafts')

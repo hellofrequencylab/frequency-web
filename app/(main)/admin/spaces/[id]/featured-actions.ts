@@ -5,7 +5,8 @@ import { requireAdmin } from '@/lib/admin/guard'
 import { logAdminAction } from '@/lib/admin/audit'
 import { type ActionResult, ok, fail } from '@/lib/action-result'
 import { patchSpacePreferences } from '@/lib/spaces/store'
-import { parseInput, z, uuid } from '@/lib/validation'
+import { z } from 'zod'
+import { parseInput, uuid } from '@/lib/validation'
 
 // THE FEATURED SWITCH for the Business Spaces directory (LIVE-1018), behind the "Directory" section on
 // /admin/spaces/[id]. Janitor-gated and audited (`space.directory_featured`). It writes ONE key,

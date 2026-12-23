@@ -8,6 +8,7 @@ import { FeatureLockedNotice } from '@/components/spaces/feature-locked-notice'
 import { SectionHeader } from '@/components/ui/section-header'
 import Link from 'next/link'
 import { listSpaceTicketAndDonationSales } from '@/lib/commerce/space-sales'
+import { SALE_STATUS_LABEL } from '@/lib/commerce/orders-view'
 import { formatPriceCents } from '@/lib/commerce/types'
 import type { Space } from '@/lib/spaces/types'
 
@@ -104,7 +105,7 @@ async function EventTicketSales({ spaceId, slug }: { spaceId: string; slug: stri
               <p className="truncate text-body-sm font-semibold text-text">{s.title}</p>
               <p className="truncate text-meta text-muted">
                 {s.buyer ?? 'Guest'}
-                {s.qty > 1 ? ` · ${s.qty} tickets` : ''} · {s.status === 'refunded' ? 'Refunded' : 'Paid'}
+                {s.qty > 1 ? ` · ${s.qty} tickets` : ''} · {SALE_STATUS_LABEL[s.status]}
               </p>
             </div>
             <span className="text-body-sm font-semibold text-text">{formatPriceCents(s.amountCents, s.currency)}</span>

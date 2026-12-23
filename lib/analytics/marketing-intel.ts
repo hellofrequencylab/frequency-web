@@ -5,6 +5,7 @@
 // only ever narrates them (same convention as lib/analytics/engagement-read.ts).
 
 import { createAdminClient } from '@/lib/supabase/admin'
+import { answered } from './whole-read'
 
 export interface GrowthWeek {
   week: string
@@ -69,10 +70,10 @@ export async function getMarketingIntel(windowDays = 90, contentDays = 30): Prom
   return {
     windowDays,
     contentDays,
-    growth: (growth.data ?? []) as GrowthWeek[],
-    demand: (demand.data ?? []) as InterestDemand[],
-    geo: (geo.data ?? []) as GeoRow[],
-    content: (content.data ?? []) as ContentRow[],
-    leaders: (leaders.data ?? []) as LeaderRow[],
+    growth: answered<GrowthWeek[] | null>('growth', growth) ?? [],
+    demand: answered<InterestDemand[] | null>('interest demand', demand) ?? [],
+    geo: answered<GeoRow[] | null>('cities', geo) ?? [],
+    content: answered<ContentRow[] | null>('post performance', content) ?? [],
+    leaders: answered<LeaderRow[] | null>('leader activity', leaders) ?? [],
   }
 }

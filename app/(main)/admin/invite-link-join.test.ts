@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest'
+import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest'
 
 // SCAN-744 (2026-10-05). Redeeming an invite link used to add one to circles.member_count by hand
 // on top of trg_memberships_member_count (migration 20270345000500), so every invite-link join
@@ -13,6 +13,7 @@ let existing: Row = null
 let insertError: { code: string; message: string } | null = null
 let updateError: { code: string; message: string } | null = null
 let usedCountMatches = true
+let linkError: { message: string } | null = null
 const writes: { table: string; op: string; row: unknown; filters?: Record<string, unknown> }[] = []
 
 const link = {
@@ -35,10 +36,10 @@ vi.mock('@/lib/supabase/admin', () => {
     const node: Record<string, unknown> = {}
     node.eq = () => node
     node.maybeSingle = async () => {
-      if (table === 'invite_links') return { data: link, error: null }
+      if (table === 'invite_links') return linkError ? { data: null, error: linkError } : { data: link, error: null }
       if (table === 'profiles') return { data: { id: 'member-1' }, error: null }
       if (table === 'memberships') return { data: existing, error: null }
-      if (table === 'circles') return { data: { member_count: 2 }, error: null }
+      if (table === 'circles') return { data: { member_count: 2, slug: 'sunset' }, error: null }
       return { data: null, error: null }
     }
     return node
@@ -68,6 +69,7 @@ vi.mock('@/lib/supabase/admin', () => {
   }
 })
 
+import { fail, ok } from '@/lib/action-result'
 import { joinViaInviteLink } from './actions'
 
 beforeEach(() => {
@@ -75,6 +77,7 @@ beforeEach(() => {
   insertError = null
   updateError = null
   usedCountMatches = true
+  linkError = null
   writes.length = 0
 })
 
@@ -85,7 +88,7 @@ const linkWrites = () => writes.filter((w) => w.table === 'invite_links')
 describe('joinViaInviteLink: member_count is the trigger\'s job', () => {
   it('inserts the active row and never writes circles.member_count', async () => {
     const res = await joinViaInviteLink('tok')
-    expect(res).toEqual({ circleId: 'circle-1' })
+    expect(res).toEqual(ok({ circleId: 'circle-1', slug: 'sunset' }))
     expect(membershipWrites()).toEqual([
       { table: 'memberships', op: 'insert', row: { circle_id: 'circle-1', profile_id: 'member-1', status: 'active' } },
     ])
@@ -101,7 +104,7 @@ describe('joinViaInviteLink: member_count is the trigger\'s job', () => {
 
   it('maps the cap trigger raise on insert to "This circle is full."', async () => {
     insertError = { code: 'P0001', message: 'circle_full' }
-    await expect(joinViaInviteLink('tok')).rejects.toThrow('This circle is full.')
+    expect(await joinViaInviteLink('tok')).toEqual(fail('This circle is full.'))
     expect(linkWrites()).toHaveLength(0)
   })
 })
@@ -110,7 +113,7 @@ describe('joinViaInviteLink: only an ACTIVE row is already a member', () => {
   it('an active row is a no-op: nothing inserted, nothing counted, still a success', async () => {
     existing = { id: 'm-1', status: 'active' }
     const res = await joinViaInviteLink('tok')
-    expect(res).toEqual({ circleId: 'circle-1' })
+    expect(res).toEqual(ok({ circleId: 'circle-1', slug: 'sunset' }))
     expect(membershipWrites()).toHaveLength(0)
     expect(linkWrites()).toHaveLength(0)
     expect(circleWrites()).toHaveLength(0)
@@ -119,7 +122,7 @@ describe('joinViaInviteLink: only an ACTIVE row is already a member', () => {
   it('a pending row is woken up with the reactivation UPDATE, and the redemption counts', async () => {
     existing = { id: 'm-1', status: 'pending' }
     const res = await joinViaInviteLink('tok')
-    expect(res).toEqual({ circleId: 'circle-1' })
+    expect(res).toEqual(ok({ circleId: 'circle-1', slug: 'sunset' }))
     expect(membershipWrites()).toEqual([
       { table: 'memberships', op: 'update', row: { status: 'active' }, filters: { id: 'm-1' } },
     ])
@@ -130,7 +133,41 @@ describe('joinViaInviteLink: only an ACTIVE row is already a member', () => {
   it('an inactive row waking into a full circle is refused as full', async () => {
     existing = { id: 'm-1', status: 'inactive' }
     updateError = { code: 'P0001', message: 'circle_full' }
-    await expect(joinViaInviteLink('tok')).rejects.toThrow('This circle is full.')
+    expect(await joinViaInviteLink('tok')).toEqual(fail('This circle is full.'))
     expect(linkWrites()).toHaveLength(0)
+  })
+})
+
+// Removed from the Circle (migration 20270402040000): the membership trigger raises circle_removed.
+describe('joinViaInviteLink for someone the Circle removed', () => {
+  const removed = { code: 'P0001', message: 'circle_removed' }
+
+  it('refuses a new row in plain words and does not count a use', async () => {
+    existing = null
+    insertError = removed
+    expect(await joinViaInviteLink('tok')).toEqual(fail('This Circle is not open to you. Ask its Host.'))
+    expect(writes.filter((w) => w.table === 'invite_links')).toHaveLength(0)
+  })
+
+  it('refuses to wake a dormant row the same way', async () => {
+    existing = { id: 'm-1', status: 'inactive' }
+    updateError = removed
+    expect(await joinViaInviteLink('tok')).toEqual(fail('This Circle is not open to you. Ask its Host.'))
+    expect(writes.filter((w) => w.table === 'invite_links')).toHaveLength(0)
+  })
+})
+
+// A thrown server-action message never reaches the browser in production, so each refusal is returned.
+describe('joinViaInviteLink says what went wrong', () => {
+  afterEach(() => { link.is_active = true; link.max_uses = 0 })
+  it('tells a retired link, a used-up link and a failed read apart', async () => {
+    link.is_active = false
+    expect(await joinViaInviteLink('tok')).toEqual(fail('This invite link no longer works. Ask the Host for a new one.'))
+    link.is_active = true
+    link.max_uses = 4
+    expect(await joinViaInviteLink('tok')).toEqual(fail('This invite link has been used up. Ask the Host for a new one.'))
+    linkError = { message: 'timeout' }
+    expect(await joinViaInviteLink('tok')).toEqual(fail('Could not check that invite. Try again in a moment.'))
+    expect(membershipWrites()).toHaveLength(0)
   })
 })

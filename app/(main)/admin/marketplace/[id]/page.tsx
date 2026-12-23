@@ -7,6 +7,8 @@ import { Field, Input, Textarea } from '@/components/ui/field'
 import { getProduct } from '@/lib/commerce/products'
 import { updateShopProductAction } from '../actions'
 
+export const metadata = { title: 'Listing · Admin' }
+
 export const dynamic = 'force-dynamic'
 
 const LABEL = 'text-body-sm text-text'
