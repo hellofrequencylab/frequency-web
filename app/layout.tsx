@@ -1,5 +1,4 @@
 import type { Metadata, Viewport } from "next";
-import { Suspense } from "react";
 import localFont from "next/font/local";
 import "./globals.css";
 // The ACTIVE design's sheets (ADR-1737). Each is a stub in app/themes/active/ that
@@ -21,7 +20,6 @@ import { siteVerification } from '@/lib/seo/verification'
 import { DESIGN_FONT_CLASS, FONTS_DESIGN } from '@/lib/theme/design-fonts/active'
 import { INSTALL_CAPTURE_SCRIPT } from '@/lib/pwa/install-capture'
 import { POPOVER_DISMISS_SCRIPT } from '@/lib/ui/popover-dismiss'
-import { ThemeModeSync } from '@/components/layout/theme-mode-sync'
 import { JsonLd } from "@/components/json-ld";
 import { organizationSchema, websiteSchema } from "@/lib/jsonld";
 import { FirstPartyAnalyticsPolicy, GoogleAnalytics } from "@/components/analytics/google-analytics";
@@ -100,10 +98,9 @@ if (FONTS_DESIGN !== SITE_DESIGN) {
   console.warn(`[design] fonts are ${FONTS_DESIGN}'s but SITE_DESIGN is ${SITE_DESIGN}: run node --experimental-strip-types scripts/write-design-assets.mjs`)
 }
 
-// The first-paint theme-color values and the pre-paint bootstrap both come from lib/theme/mode.ts,
-// which is the single statement of the light/dark law (see its header). This file used to re-declare
-// the two literals AND hand-roll the script; both are now imported, so the viewport metadata, the
-// bootstrap and the induction's light lock cannot disagree about what "light" is.
+// The first-paint theme-color value and the pre-paint bootstrap both come from lib/theme/mode.ts,
+// which is the single statement of the light/dark law (see its header): member surfaces are always
+// light, marketing pages are dark by their Stage surface (ADR-2033).
 
 export const viewport: Viewport = {
   width: "device-width",
@@ -124,8 +121,8 @@ export const viewport: Viewport = {
   //      thing that no longer decides mode here. A signed-out visitor is light now (they have no
   //      account, so they cannot be in dark), and their status bar has to agree with their page.
   //
-  // So the static value is the canonical light canvas, unconditionally, and the bootstrap repaints
-  // it to --color-ink for the one viewer who actually resolves dark. One tag, one writer, no race.
+  // So the static value is the canonical light canvas, unconditionally. Since 2026-12-22 nobody
+  // resolves dark (ADR-2033), so the bootstrap only ever writes the same light value.
   themeColor: THEME_COLOR_LIGHT,
 };
 
@@ -198,8 +195,8 @@ export const metadata: Metadata = {
 // discover pages keep prerendering (static/ISR). All data-driven theming — the personal
 // `fxtheme` cookie, the active DB skin/occasion `<style>`, and the data-* axis attributes — is
 // resolved in the authed in-app shell instead (app/(main)/layout.tsx), which is dynamic by
-// nature. The public site renders the canonical default look; the `.dark` mode and a `freq-skin`
-// design preview are still applied client-side by the pre-paint script below (no SSR cost).
+// nature. The public site renders the canonical default look; a `freq-skin` design preview is still
+// applied client-side by the pre-paint script below (no SSR cost).
 export default function RootLayout({
   children,
 }: Readonly<{
@@ -209,7 +206,7 @@ export default function RootLayout({
     <html
       lang="en"
       data-design={SITE_DESIGN}
-      // The pre-paint script may re-stamp data-design (the `?design=` preview) and .dark before React
+      // The pre-paint script may re-stamp data-skin and strip a stale .dark before React
       // hydrates; both are deliberate, so the root element alone is exempt from the attribute diff.
       suppressHydrationWarning
       className={`${nunito.variable} ${geistMono.variable} ${anton.variable} ${playfair.variable} ${caveat.variable} ${spaceGrotesk.variable} ${fraunces.variable} ${ptSerif.variable} ${fredoka.variable} ${lexend.variable} ${atkinson.variable} ${sofiaCondensed.variable} ${barlow.variable} ${plexMono.variable}${DESIGN_FONT_CLASS ? ` ${DESIGN_FONT_CLASS}` : ''} h-full antialiased`}
@@ -238,14 +235,6 @@ export default function RootLayout({
       <body className="min-h-full flex flex-col">
         {/* Anonymous Core Web Vitals capture (no cookies, no profile link — keeps the
             root layout static). Member-tied trackers stay in the (main) layout. */}
-        {/* Keeps the resolved mode true after the first paint — client-side navigations into the
-            public community tree, rotation across the mobile breakpoint, OS changes, other tabs.
-            Renders null. In <Suspense> because usePathname suspends on unresolved dynamic params
-            once `cacheComponents` is on (next/dist/docs .../use-pathname.md); it is off today, so
-            this costs nothing and stops the flag flip from failing the build later. */}
-        <Suspense fallback={null}>
-          <ThemeModeSync />
-        </Suspense>
         <WebVitals />
         {/* The acquisition funnel's first step (EMAIL-089): one cookie-free count per outside arrival. */}
         <FunnelLanding />

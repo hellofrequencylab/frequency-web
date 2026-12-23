@@ -122,20 +122,20 @@ export function visualStatesFor(surface: Surface, states: readonly RenderState[]
   return states.filter((s) => s.skin === DEFAULT_STATE.skin)
 }
 
-/** The states that are MEANINGFUL inside the member shell — see applyRenderState's note:
- *  the authed shell renders `[data-skin]` server-side on the shell root (a DESCENDANT of
- *  <html>), so it wins over anything we stamp on <html>. Only the mode axis is ours there,
- *  and capturing the two midnight variants would just duplicate these two baselines. */
-export const SHELL_RENDER_STATES: readonly RenderState[] = [DAWN_LIGHT, DAWN_DARK]
+/** The states that are MEANINGFUL inside the member shell: light only since 2026-12-22 (ADR-2033,
+ *  "all apps and pages on the member surfaces light"). The pre-paint bootstrap strips `.dark` for
+ *  every viewer, so a dark shell baseline would photograph a state no member can load. The authed
+ *  shell renders `[data-skin]` server-side on the shell root, so the midnight variants would only
+ *  duplicate this one baseline. */
+export const SHELL_RENDER_STATES: readonly RenderState[] = [DAWN_LIGHT]
 
 /**
  * Stamp a render state so it is live on the FIRST paint of the first navigation.
  *
  * We do this THROUGH the app's own pre-paint bootstrap rather than against it. The inline
  * script in app/layout.tsx runs synchronously in <head> on every document and applies the mode law
- * in lib/theme/mode.ts (see resolveDarkMode there for the full ordering):
- *   dark  = not light-locked && not (/discover on a phone) && HAS AN ACCOUNT
- *           && (freq-theme === 'dark' || ('system' && prefers-color-scheme: dark))
+ * in lib/theme/mode.ts. Since 2026-12-22 (ADR-2033) it never resolves dark:
+ *   dark  = false, for every viewer on every path
  *   skin  = localStorage['freq-skin'] → documentElement[data-skin]
  * An init script that only set the class/attribute would therefore be OVERWRITTEN a few
  * milliseconds later. Seeding storage instead makes the app's own script compute exactly the state
