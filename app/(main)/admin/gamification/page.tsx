@@ -1,6 +1,8 @@
 import { requireAdmin } from '@/lib/admin/guard'
 import { FqStandingBody } from '@/components/frequency/admin/pages/standing/standing-body'
 
+export const metadata = { title: 'Standing · Admin' }
+
 // GAMIFICATION — achievements, challenges, and engagement stats as an operator surface (ADR-233 §3.3),
 // drawn as the Member Admin Standing page, which keeps every module as its own controls.
 //

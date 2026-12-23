@@ -1,5 +1,6 @@
 'use client'
 
+import { askConfirm } from '@/lib/ui/ask'
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
@@ -110,9 +111,9 @@ function ResetButton({ slug, pageSlug }: { slug: string; pageSlug: string }) {
   async function handleReset() {
     if (status === 'working') return
     if (
-      !window.confirm(
+      !(await askConfirm(
         'Reset this page to its starting layout? Your saved version is cleared and the page reverts to the default. You can build it up again anytime.',
-      )
+      ))
     )
       return
     setStatus('working')

@@ -1,0 +1,24 @@
+{
+    "id": "LIVE-4732",
+    "title": "A Donate button opened the booking calendar, and two donation fields were never saved",
+    "lane": "live",
+    "priority": "P2",
+    "size": "S",
+    "status": "done",
+    "source": {
+        "file": "lib/spaces/header-cta.ts",
+        "ref": "App walk-through on a full local database, 2026-12-22."
+    },
+    "detail": "On a Space that takes bookings the Book page leads with booking, so the Donate button never reached the fund and the owner had no page to look at. It now asks for the fund by name. The editor also asked for a suggested gift and a minimum that nothing stored; both are gone and the first quick-pick starts out picked.",
+    "verify": {
+        "kind": "grep-present",
+        "pattern": "give=1",
+        "paths": [
+            "lib/spaces/header-cta.ts"
+        ],
+        "evidence": "Preview, Dec 22: saved a fund on Sample Studio; no public page showed it, and the two fields were dropped on save.",
+        "checked": "2026-12-22"
+    },
+    "closed": "2026-12-22",
+    "wave": "W7"
+}

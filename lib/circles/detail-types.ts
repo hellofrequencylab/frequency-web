@@ -4,6 +4,8 @@ import { type CommunityRole } from '@/lib/community-roles'
 // the request-scoped context (active-circle.ts), and every circle module read one shape.
 
 export type CircleDetail = {
+  /** `circles.access` as stored; read it through asCircleAccess. */
+  access?: string | null
   id: string
   name: string
   slug: string

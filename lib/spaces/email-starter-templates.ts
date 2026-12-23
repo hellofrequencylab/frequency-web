@@ -158,3 +158,11 @@ export function parseTextTemplate(text: string): ParsedTemplateFile {
   const body = lines.join('\n').replace(BLANK_RUN, '\n\n').trim()
   return { subject: subject.slice(0, 200), body }
 }
+
+const BLANKS = new Set(STARTER_EMAIL_TEMPLATES.flatMap((t) => `${t.subject}\n${t.body}`.match(/\[[^\]\n]+\]/g) ?? []))
+
+/** The first starter blank still in a message, such as "[Your name]", or null. Only the blanks these
+ *  templates print count, so an owner's own [brackets] are left alone (LIVE-4735). */
+export function unfilledBlank(subject: string, body: string): string | null {
+  return `${subject}\n${body}`.match(/\[[^\]\n]+\]/g)?.find((b) => BLANKS.has(b)) ?? null
+}

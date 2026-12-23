@@ -6,6 +6,8 @@ import { TYPE_LABELS, STATUS_LABELS } from '@/lib/support/types'
 import { getAllCategories, getSearchIndex } from '@/lib/help/content'
 import { HelpBody } from '@/components/frequency/members/help/help-body'
 
+export const metadata = { title: 'Support' }
+
 export const dynamic = 'force-dynamic'
 
 // A member's support history (ADR-159) — every report they've filed and its status,
