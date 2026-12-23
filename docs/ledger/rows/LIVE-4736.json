@@ -1,0 +1,24 @@
+{
+    "id": "LIVE-4736",
+    "title": "A Space page loads without redrawing its breadcrumb",
+    "lane": "live",
+    "priority": "P3",
+    "size": "S",
+    "status": "done",
+    "source": {
+        "file": "lib/spaces/owner-nav.ts",
+        "ref": "App walk-through on a full local database, 2026-12-22."
+    },
+    "detail": "The server builds a Space page at /full while the browser shows /spaces/slug, so the two drew different breadcrumbs and the page threw a hydration error and redrew itself on load.",
+    "verify": {
+        "kind": "grep-present",
+        "pattern": "all\\[0\\] === 'full'",
+        "paths": [
+            "lib/spaces/owner-nav.ts"
+        ],
+        "evidence": "Chrome, Sample Studio public page on the sample preview, Dec 22",
+        "checked": "2026-12-22"
+    },
+    "closed": "2026-12-22",
+    "wave": "W7"
+}

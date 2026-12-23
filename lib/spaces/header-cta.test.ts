@@ -76,10 +76,13 @@ describe('readHeaderCtaPreference', () => {
 })
 
 describe('headerCtaFunctionHref', () => {
+  it('asks the Book page for the fund, which a Space that takes bookings would not lead with (LIVE-4732)', () => {
+    expect(headerCtaFunctionHref('donate', BASE)).toBe(`${BASE}/book?give=1`)
+  })
+
   it('keeps the transactional keys on /book', () => {
     expect(headerCtaFunctionHref('book', BASE)).toBe(`${BASE}/book`)
     expect(headerCtaFunctionHref('tickets', BASE)).toBe(`${BASE}/book`)
-    expect(headerCtaFunctionHref('donate', BASE)).toBe(`${BASE}/book`)
   })
 
   // Owner instruction 2026-09-25: "make the Contact me button go to the Contact page by default."

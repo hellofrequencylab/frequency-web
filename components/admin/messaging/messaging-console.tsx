@@ -110,9 +110,8 @@ export function MessagingConsole({
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 rounded-card border border-border bg-surface px-4 py-3">
         <span className="text-2xs font-bold uppercase tracking-wide text-muted">Status</span>
         {MESSAGING_STATUS_LEGEND.map((s) => (
-          <span key={s.key} className="inline-flex items-center gap-1.5 text-meta text-muted" title={s.hint}>
-            <span aria-hidden>{s.glyph}</span>
-            {s.label}
+          <span key={s.key} title={s.hint}>
+            <StatusChip tone={s.tone} size="sm">{s.label}</StatusChip>
           </span>
         ))}
       </div>
@@ -300,7 +299,7 @@ function CampaignsPanel({
           const m = messagingStatusMeta(k)
           return (
             <FilterChip key={k} active={statusFilter === k} onClick={() => setStatusFilter(k)}>
-              <span aria-hidden>{m.glyph}</span> {m.label}
+              {m.label}
             </FilterChip>
           )
         })}
@@ -364,7 +363,7 @@ function CampaignsPanel({
                       <td className="px-4 py-2.5 text-muted">{c.segment}</td>
                       <td className="px-4 py-2.5">
                         <StatusChip tone={meta.tone} size="sm">
-                          {meta.glyph} {meta.label}
+                          {meta.label}
                         </StatusChip>
                       </td>
                       <td className="px-4 py-2.5 text-right tabular-nums text-muted">{c.recipientCount.toLocaleString()}</td>
@@ -513,7 +512,7 @@ export const FunnelCard = forwardRef<HTMLElement, {
           <Activity className="h-4 w-4" aria-hidden />
         </span>
         <StatusChip tone={meta.tone} size="sm">
-          {meta.glyph} {meta.label}
+          {meta.label}
         </StatusChip>
       </div>
       <div className="min-w-0">

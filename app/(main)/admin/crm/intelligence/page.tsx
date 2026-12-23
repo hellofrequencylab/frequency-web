@@ -18,6 +18,8 @@ import { CrmCockpitStats } from '@/components/widgets/crm/cockpit-stats'
 import { CrmRising } from '@/components/widgets/crm/rising'
 import { CrmTrust } from '@/components/widgets/crm/trust'
 
+export const metadata = { title: 'Intelligence · Admin' }
+
 // INTELLIGENCE — the unified Resonance CRM operator surface (owner merge of Vera Today + Playbooks +
 // the Resonance Graph, PLUS the platform health cockpit). Resonance Engine · docs/NEXT-GEN-CRM.md.
 //

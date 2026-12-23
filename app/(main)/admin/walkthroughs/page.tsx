@@ -12,6 +12,8 @@ import {
 } from '@/lib/walkthroughs'
 import { EditNextStepsButton, NewWalkthroughButton, WalkthroughRowActions } from './row-actions'
 
+export const metadata = { title: 'Walkthroughs · Admin' }
+
 export const dynamic = 'force-dynamic'
 
 // The Walkthroughs management suite (Phase A) — every operator-authored instructional

@@ -11,6 +11,8 @@ import { challengeCompletionRates } from '@/lib/admin/content-signals'
 import { activeSeasonJourneys } from '../actions'
 import { ChallengeEditor, ChallengeCreateLauncher, type ChallengeRow } from './challenge-editor'
 
+export const metadata = { title: 'Challenges · Admin' }
+
 // Season challenges editor: tune the active season's challenges (name, story,
 // difficulty, target, Zap reward) and add new ones. Completion numbers ride
 // along so tuning is grounded in what members actually finish.
