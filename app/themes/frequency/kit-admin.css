@@ -15,7 +15,7 @@
 [data-design="frequency"] [data-kit="admin"] .ad-nav a svg{width:18px;height:18px}
 [data-design="frequency"] [data-kit="admin"] .ad-nav b{margin-left:auto;font:600 11px/1 var(--fq-font-sans);padding:4px 7px;border-radius:999px;background:var(--fq-text-strong);color:#fff}
 [data-design="frequency"] [data-kit="admin"] .ad-top{position:sticky;top:0;z-index:30;height:68px;display:flex;align-items:center;gap:14px;padding:0 40px;background:color-mix(in oklab,var(--fq-surface-card) 82%,transparent);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);box-shadow:0 1px 0 var(--fq-border-hair)}
-[data-design="frequency"] [data-kit="admin"] .ad-top .crumb{font:500 14px/1 var(--fq-font-sans);color:var(--fq-text-muted)}
+[data-design="frequency"] [data-kit="admin"] .ad-top .crumb{white-space:nowrap;font:500 14px/1 var(--fq-font-sans);color:var(--fq-text-muted)}
 [data-design="frequency"] [data-kit="admin"] .ad-top .crumb b{color:var(--fq-text-strong);font-weight:500}
 [data-design="frequency"] [data-kit="admin"] .ad-main{padding:40px 40px 128px;max-width:1280px}
 [data-design="frequency"] [data-kit="admin"] .kpi{display:flex;flex-direction:column;gap:8px}

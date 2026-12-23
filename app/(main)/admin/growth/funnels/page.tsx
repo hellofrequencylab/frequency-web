@@ -16,6 +16,8 @@ import { listFunnels, funnelCounts } from '@/lib/funnels/store'
 import { FUNNEL_TEMPLATES } from '@/lib/funnels/templates'
 import { FunnelsManager } from './funnels-client'
 
+export const metadata = { title: 'Funnels · Admin' }
+
 export const dynamic = 'force-dynamic'
 
 export default async function FunnelsPage() {

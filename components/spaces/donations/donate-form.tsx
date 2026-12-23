@@ -9,7 +9,7 @@ import { warmStripeBrowser } from '@/lib/billing/stripe-browser'
 import { isError } from '@/lib/action-result'
 import { formatPriceCents } from '@/lib/commerce/types'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/field'
+import { Input, Textarea } from '@/components/ui/field'
 
 // THE DONATE CHECKOUT CONTROL (LIVE-235). The member half of the fund: quick-pick chips from the
 // owner's ask, a custom amount, and a button that opens the card form RIGHT HERE (LIVE-359) or,
@@ -47,6 +47,7 @@ export function DonateForm({
   const chips = suggestedAmountsCents.filter((c) => Number.isFinite(c) && c >= MIN_CENTS)
   const [selected, setSelected] = useState<number | null>(chips[0] ?? null)
   const [custom, setCustom] = useState('')
+  const [note, setNote] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [clientSecret, setClientSecret] = useState<string | null>(null)
   const [sessionId, setSessionId] = useState<string | null>(null)
@@ -66,7 +67,7 @@ export function DonateForm({
     setSessionId(null)
     setError('Opening secure checkout…')
     start(async () => {
-      const result = await startSpaceDonationCheckout(spaceId, cents ?? 0, null, { forceHosted: true, huntId })
+      const result = await startSpaceDonationCheckout(spaceId, cents ?? 0, note.trim() || null, { forceHosted: true, huntId })
       if (!isError(result) && result.data.url) window.location.href = result.data.url
       else setError('Could not start your gift. Please try again.')
     })
@@ -80,7 +81,7 @@ export function DonateForm({
       return
     }
     start(async () => {
-      const result = await startSpaceDonationCheckout(spaceId, cents, null, huntId ? { huntId } : undefined)
+      const result = await startSpaceDonationCheckout(spaceId, cents, note.trim() || null, huntId ? { huntId } : undefined)
       if (isError(result)) {
         setError(result.error)
         return
@@ -144,6 +145,14 @@ export function DonateForm({
             className="w-32"
           />
         </div>
+      </div>
+
+      <div>
+        <label htmlFor={`${idPrefix}-note`} className="mb-1 block text-meta font-semibold text-text">
+          Add a note (optional)
+        </label>
+        {/* 280 is what the server keeps (lib/billing/space-donation-checkout.ts). */}
+        <Textarea id={`${idPrefix}-note`} rows={2} maxLength={280} value={note} onChange={(e) => setNote(e.target.value)} />
       </div>
 
       <Button

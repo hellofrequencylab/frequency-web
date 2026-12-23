@@ -1,0 +1,24 @@
+{
+    "id": "LIVE-4789",
+    "title": "Phone pages clip names, squeeze settings text and overlap the breath timer",
+    "lane": "live",
+    "priority": "P3",
+    "size": "S",
+    "status": "done",
+    "source": {
+        "file": "app/themes/frequency/site-funnel.css",
+        "ref": "App walk-through on a full local database, 2026-12-22."
+    },
+    "detail": "At 390px Settings squeezed its sign-in text to a few words a line beside the button, member names were cut in two-column cards, two search hints ran out of room, Around You stretched its day tags, Partner programs still used emoji, and the Mindless breath word sat on top of the clock at every width.",
+    "verify": {
+        "kind": "grep-absent",
+        "pattern": "fn-vis{width:100%;max-width:320px;aspect-ratio:1}",
+        "paths": [
+            "app/themes/frequency/site-funnel.css"
+        ],
+        "evidence": "Read from phone photos on 2026-12-22.",
+        "checked": "2026-12-22"
+    },
+    "closed": "2026-12-22",
+    "wave": "W7"
+}
