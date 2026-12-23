@@ -1,5 +1,5 @@
 import { notFound } from 'next/navigation'
-import { CreditCard, Nfc } from 'lucide-react'
+import { CreditCard } from 'lucide-react'
 import { FocusTemplate } from '@/components/templates'
 import { EmptyState } from '@/components/ui/empty-state'
 import { requireProfileId } from '@/lib/auth'
@@ -56,11 +56,9 @@ function Shell({ children }: { children: React.ReactNode }) {
     <FocusTemplate
       width="wide"
       back={{ href: '/crew', label: 'My Quest' }}
-      title={
-        <span className="flex items-center gap-2">
-          <Nfc className="h-5 w-5 text-primary-strong" aria-hidden /> My card
-        </span>
-      }
+      accent
+      eyebrow="The Quest"
+      title="My card"
       description="Your Frequency member card. Choose what a tap opens, see who saved you, and pause it if it goes missing."
     >
       {children}

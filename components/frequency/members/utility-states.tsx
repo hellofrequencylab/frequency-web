@@ -1,5 +1,6 @@
 import { MembersBody } from '@/components/frequency/members/shared/members-body'
 import { MemberHead } from '@/components/frequency/members/shared/member-head'
+import { accentTitle } from '@/components/templates/page-heading'
 
 // THE WAIT FOR THE MEMBER UTILITY SCREENS, IN THE KIT (Settings, My orders, Your codes). Under the
 // Frequency design these routes' loading.tsx drew DAWN skeletons (a bordered card list under a rule)
@@ -23,9 +24,11 @@ function Rows({ rows }: { rows: number }) {
   )
 }
 
-function Head({ kicker, title }: { kicker: string; title: string }) {
+// The same serif accent the finished page's head draws (accentTitle), so the title does not change
+// face when the page arrives.
+function Head({ kicker, title }: { kicker: string; title: React.ReactNode }) {
   return (
-    <MemberHead kicker={kicker} title={title} />
+    <MemberHead kicker={kicker} title={accentTitle(title)} />
   )
 }
 
@@ -37,7 +40,7 @@ export function FqUtilityLoading({
   rows = 4,
 }: {
   kicker?: string
-  title: string
+  title: React.ReactNode
   label: string
   rows?: number
 }) {

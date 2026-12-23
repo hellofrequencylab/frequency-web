@@ -8,7 +8,7 @@ import { buttonClasses } from '@/components/ui/button'
 
 export function InviteMemberCompose({
   inviterName,
-  buttonLabel = 'Invite Member',
+  buttonLabel = 'Invite member',
   buttonClass = buttonClasses('primary', 'sm', 'gap-1.5 whitespace-nowrap'),
 }: {
   inviterName: string
