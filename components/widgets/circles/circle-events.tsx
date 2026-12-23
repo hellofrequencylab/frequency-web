@@ -1,3 +1,4 @@
+import { VISIBLE_LOCATION_COLUMNS, withVisibleLocation } from '@/lib/events/visible-location'
 import { Suspense } from 'react'
 import Link from 'next/link'
 import { ModuleCard } from '@/components/modules/module-card'
@@ -84,7 +85,7 @@ async function CircleUpcomingEvents({
     const { data } = await admin
       .from('events')
       .select(
-        `id, title, slug, location, starts_at, scope_id, scope_type, scope_circle_id, ${SERIES_COLUMNS}`,
+        `id, title, slug, location, ${VISIBLE_LOCATION_COLUMNS}, starts_at, scope_id, scope_type, scope_circle_id, ${SERIES_COLUMNS}`,
       )
       // Belongs to THIS Circle: created for it (scope_id) or placed on it (scope_circle_id).
       // Both are equality matches on this circle's own uuid, so the shared sentinel scope_id
@@ -98,7 +99,7 @@ async function CircleUpcomingEvents({
       .gte('starts_at', floor)
       .order('starts_at', { ascending: true })
       .limit(fetchLimit)
-    rows = (data ?? []) as unknown as (CircleEventRow & SeriesFields)[]
+    rows = ((data ?? []) as unknown as (CircleEventRow & SeriesFields)[]).map(withVisibleLocation)
   }
 
   // A repeating event is ONE line in this block, showing its next date (ADR-897). The fold runs

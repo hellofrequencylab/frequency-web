@@ -3,6 +3,7 @@ import type { Metadata } from 'next'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { verifyEventInviteToken } from '@/lib/qr/event-invite'
 import { formatEventDateTime } from '@/lib/utils'
+import { withVisibleLocation } from '@/lib/events/visible-location'
 import { FnColumn, FnHero, FnOutcomePage, FnOutcomeSkeleton } from '@/components/frequency/site/pages/funnel/parts'
 import { FrequencyRsvpForm } from '@/components/frequency/site/pages/funnel/rsvp-form'
 
@@ -53,14 +54,14 @@ async function loadInvite(token: string): Promise<InvitePublic | null> {
   const [{ data: event }, { data: inviter }] = await Promise.all([
     admin
       .from('events')
-      .select('title, slug, visibility, starts_at, ends_at, location, is_cancelled')
+      .select('title, slug, visibility, starts_at, ends_at, location, hide_address, city, region, is_cancelled')
       .eq('id', invite.eventId)
       .maybeSingle(),
     admin.from('profiles').select('display_name, is_active, is_system').eq('id', invite.inviterProfileId).maybeSingle(),
   ])
   if (!event) return null
 
-  const ev = event as { title: string; slug: string | null; visibility: string | null; starts_at: string; ends_at: string | null; location: string | null; is_cancelled: boolean | null }
+  const ev = event as { title: string; slug: string | null; visibility: string | null; starts_at: string; ends_at: string | null; location: string | null; hide_address: boolean | null; city: string | null; region: string | null; is_cancelled: boolean | null }
   const inv = inviter as { display_name: string | null; is_active: boolean | null; is_system: boolean | null } | null
 
   return {
@@ -73,7 +74,8 @@ async function loadInvite(token: string): Promise<InvitePublic | null> {
         return null
       }
     })(),
-    eventLocation: ev.location,
+    // Whoever holds this link has not answered yet, so a hidden address stays hidden (LIVE-4750).
+    eventLocation: withVisibleLocation(ev).location,
     cancelled: ev.is_cancelled === true,
     eventHref: ev.slug && (ev.visibility === 'public' || ev.visibility === 'unlisted') ? `/events/${ev.slug}` : null,
   }

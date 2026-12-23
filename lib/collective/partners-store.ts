@@ -7,6 +7,7 @@ import type { CalendarEvent } from '@/lib/calendar/item'
 import { acceptedCrossListingSubjects } from './cross-listing-store'
 import { canBePartner, collectiveListings, isPartnerHub, LIVE_PARTNER_STATUSES, partnerSlotsLeft, partnershipLive, type PartnerListing } from './partners'
 import { partnershipRows, partnerSpacesById, type PartnerSpaceRow } from './partners-live-store'
+import { withVisibleLocation } from '@/lib/events/visible-location'
 
 // The Partners tab read (SCAN-982). authz-delegated: the page resolves the hub's visibility for the
 // caller first. It reads partner Spaces as public directory entries only: no member list across
@@ -45,7 +46,7 @@ export async function loadPartnersView(hubId: string): Promise<PartnersView | nu
   }
 }
 
-const EVENT_COLS = 'id, slug, title, starts_at, ends_at, location, time_zone, is_cancelled, plan_id, status, visibility, removed_at, space_id, scope_id, scope_type'
+const EVENT_COLS = 'id, slug, title, starts_at, ends_at, location, time_zone, is_cancelled, plan_id, status, visibility, removed_at, space_id, scope_id, scope_type, hide_address, city, region'
 type ListedEventRow = SpaceCalendarEventRow & { space_id: string | null; scope_id: string | null; scope_type: string | null }
 
 /** The shared calendar: public events of every cross-listed Circle and Journey in [fromDay, toDay).
@@ -71,7 +72,7 @@ export async function loadPartnersCalendarWindow(view: Pick<PartnersView, 'listi
         if (!subject || row.space_id !== sourceOf.get(`${kind}:${subject}`)) continue
         if (!passesCalendarPaintGate(row, `${fromDay}T00:00:00Z`)) continue
         const day = eventDayKey(row.starts_at)
-        if (day && day >= fromDay && day < toDay) rows.set(row.id, row)
+        if (day && day >= fromDay && day < toDay) rows.set(row.id, withVisibleLocation(row))
       }
       if (page.length < 500) break
     }

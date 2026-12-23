@@ -19,6 +19,7 @@ import { DEFAULT_OBJECT_POSITION } from '@/lib/images/focal-point'
 import { upcomingEventFloor } from './upcoming-floor'
 import { SERIES_COLUMNS, SERIES_WIDE_READ, seriesUpcomingFloor } from './series'
 import { seriesAnchorIsLive, type RepeatAnchorRow } from './calendar-repeats'
+import { VISIBLE_LOCATION_COLUMNS, withVisibleLocation } from '@/lib/events/visible-location'
 
 /** An event as the by-space read returns it (the columns the offerings/schedule modules need). */
 export interface SpaceEvent {
@@ -86,7 +87,7 @@ export interface SpaceCalendarEvent {
   plan_id?: string | null
 }
 
-const CALENDAR_COLS = 'id, slug, title, starts_at, ends_at, location, time_zone, is_cancelled, plan_id'
+const CALENDAR_COLS = `id, slug, title, starts_at, ends_at, location, time_zone, is_cancelled, plan_id, ${VISIBLE_LOCATION_COLUMNS}`
 
 /** A MASTER-calendar row: the display fields plus the three recurrence columns the feed RPCs have
  *  carried since 20261203000000. The .ics route already reads them to collapse a series to one
@@ -374,7 +375,7 @@ export async function listSpaceCalendarEvents(
       fromDayIso,
       opts.exhaustive ? Number.MAX_SAFE_INTEGER : limit,
       { paintCancelled: opts.paintCancelled === true },
-    )
+    ).map(withVisibleLocation) // every reader of this is a public or cross-Space calendar (LIVE-4750)
   } catch (error) {
     if (opts.exhaustive) throw error
     return []

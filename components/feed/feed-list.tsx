@@ -25,6 +25,7 @@ import { EmptyState } from '@/components/ui/empty-state'
 import { buttonClasses } from '@/components/ui/button'
 import { readFeedRpc, type FeedLoad } from '@/lib/feed/load-feed'
 import { capsLabel } from '@/components/ui/caps-label'
+import { withVisibleLocation } from '@/lib/events/visible-location'
 
 // Day bucketing for the Story lens (matches /journal's grouping voice).
 //
@@ -330,7 +331,7 @@ function dispatchCandidates(admin: AdminClient) {
 // published, non-circle/space events. Without these, a private / draft / circle-only /
 // standalone event would surface in every member's feed.
 function nearestPublicEvent(admin: AdminClient) {
-  return admin.from('events').select('id, title, starts_at, location, slug')
+  return admin.from('events').select('id, title, starts_at, location, slug, hide_address, city, region')
     .eq('status', 'published')
     .eq('visibility', 'public')
     .eq('scope_type', 'public')
@@ -440,7 +441,8 @@ export async function FeedList({
   if (furnitureFor && viewer) {
     const candidates = ((dispatchR?.data ?? []) as unknown as RawDispatchRow[])
     latestDispatch = await pickLeadDispatch(candidates, viewer)
-    nearestEvent = (eventR?.data?.[0] as unknown as typeof nearestEvent) ?? null
+    const next = (eventR?.data?.[0] as unknown as typeof nearestEvent) ?? null
+    nearestEvent = next && withVisibleLocation(next)
   }
 
   // ── Merge + render ────────────────────────────────────────────────────────

@@ -26,6 +26,7 @@ import { DispatchMarquee } from '@/components/nearby/dispatch-marquee'
 import { AroundYouBoard, parseBoardTab } from '@/components/nearby/around-you-board'
 import { loadNearbyMapPins } from '@/lib/nearby/map-pins'
 import { upcomingEventFloor } from '@/lib/events/upcoming-floor'
+import { VISIBLE_LOCATION_COLUMNS, withVisibleLocation } from '@/lib/events/visible-location'
 
 // /nearby is the Community Dashboard — the counterpart to the Quest Dashboard
 // (/crew), but for community life: what's being announced, what's coming up, and
@@ -176,7 +177,7 @@ export default async function NearbyPage({
     // weekly series — which is the same bug the map had and the reason TEASER_CARDS_PER_SERIES
     // exists: a fixed block answers "which gathering", not "which date". Reading only 5 rows and
     // folding afterwards would leave 2 cards, so the read is multiplied first.
-    admin.from('events').select(`id, title, slug, location, starts_at, is_cancelled, ${SERIES_COLUMNS}`)
+    admin.from('events').select(`id, title, slug, location, starts_at, is_cancelled, ${VISIBLE_LOCATION_COLUMNS}, ${SERIES_COLUMNS}`)
       .eq('is_cancelled', false).gte('starts_at', upcomingEventFloor())
       .eq('status', 'published').eq('visibility', 'public').is('removed_at', null)
       .order('starts_at', { ascending: true }).limit(seriesFetchLimit(COMING_UP_COUNT)),
@@ -350,7 +351,7 @@ export default async function NearbyPage({
         day: eventDay(e.starts_at),
         when: eventDate(e.starts_at),
         badge: dayBadge(e.starts_at, now),
-        where: e.location,
+        where: withVisibleLocation(e).location,
       }))}
       circles={newCircles.map((c) => ({
         id: c.id,

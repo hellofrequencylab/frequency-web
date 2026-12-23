@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { VISIBLE_LOCATION_COLUMNS, withVisibleLocation } from '@/lib/events/visible-location'
 import { CalendarDays, MapPin, AtSign, Megaphone, Zap, ArrowRight, MessageSquare } from 'lucide-react'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { relativeTime, eventDateBadge, formatEventDate } from '@/lib/utils'
@@ -83,7 +84,7 @@ export async function ProfileFeed({
     .from('event_rsvps')
     .select(`
       events!event_id (
-        id, title, starts_at, ends_at, location, slug, is_cancelled
+        id, title, starts_at, ends_at, location, ${VISIBLE_LOCATION_COLUMNS}, slug, is_cancelled
       )
     `)
     .eq('profile_id', profileId)
@@ -91,7 +92,7 @@ export async function ProfileFeed({
 
   const hostedEventsP = admin
     .from('events')
-    .select('id, title, starts_at, ends_at, location, slug, is_cancelled')
+    .select(`id, title, starts_at, ends_at, location, ${VISIBLE_LOCATION_COLUMNS}, slug, is_cancelled`)
     .eq('host_id', profileId)
     .eq('is_cancelled', false)
     .order('starts_at', { ascending: false })
@@ -146,7 +147,7 @@ export async function ProfileFeed({
   const hostedEvents = (hostedEventsR.data ?? []) as unknown as EventItem[]
 
   const eventSeen = new Set<string>()
-  const allEvents = [...rsvpEvents, ...hostedEvents].filter(e => {
+  const allEvents = [...rsvpEvents, ...hostedEvents].map(withVisibleLocation).filter(e => {
     if (eventSeen.has(e.id)) return false
     eventSeen.add(e.id)
     return true

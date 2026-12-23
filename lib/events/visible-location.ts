@@ -63,6 +63,17 @@ export function publicVisibleLocation(ev: EventLocationFields): string | null {
   )
 }
 
+/** The columns a list has to read beside `location` to apply the rule. Never the street: a list has no use
+ *  for it, and a column nobody read cannot leak. */
+export const VISIBLE_LOCATION_COLUMNS = 'hide_address, city, region'
+
+/** The row as someone who is NOT attending may hold it: the exact line gives way to the city when the host
+ *  hid the address. For lists, reminders and emails, applied where the row is READ, so no card, page
+ *  payload or template downstream ever holds the address (LIVE-4750). */
+export function withVisibleLocation<T extends EventLocationFields>(row: T): T {
+  return row.hide_address === true ? { ...row, location: cityLine(row) } : row
+}
+
 /** The venue parts the public page may receive: what lib/events/public-venue.ts returns. */
 interface PublicPageVenue {
   name?: string | null
