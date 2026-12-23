@@ -10,6 +10,8 @@ import { listTemplateGovernance } from '@/lib/entry-points/template-settings'
 import { FunnelsManager } from './funnels-client'
 import { TemplateGovernance } from './template-governance'
 
+export const metadata = { title: 'Flyer campaigns · Admin' }
+
 export const dynamic = 'force-dynamic'
 
 export default async function FunnelsPage() {
@@ -19,8 +21,8 @@ export default async function FunnelsPage() {
 
   return (
     <AdminTemplate
-      eyebrow="Funnels"
-      title="Campaigns"
+      eyebrow="Marketing"
+      title="Flyer campaigns"
       description="Group entry points into campaigns, generate branded flyers + QR, and track scans. Entry points point at persona lead flows, circles/events, or pages."
     >
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">

@@ -7,6 +7,7 @@
 import { createAdminClient } from '@/lib/supabase/admin'
 import { parseStyle, type QrStyle } from '@/lib/qr/style'
 import { ROLE_HIERARCHY } from '@/lib/core/roles'
+import { loadRootSpaceId } from '@/lib/spaces/store'
 import { getEntryTemplate, type EntrySlots, type EntryTemplateId } from './templates'
 
 interface EntryPoint {
@@ -61,10 +62,12 @@ const COLS = 'id, slug, title, target_url, template_id, flyer, style, scan_count
  *  too (not just `owner_profile_id`) and no longer require a `template_id`, so codes
  *  made in the older QR flow — before the entry-point model set an owner/template —
  *  still surface here. Templateless rows render with the default template, and the
- *  first edit claims ownership (see updateEntryPoint). */
+ *  first edit claims ownership (see updateEntryPoint). A Space's codes are left out, even ones this member
+ *  made: they are managed in that Space, by whoever holds a role there now. */
 export async function listMyEntryPoints(ownerId: string): Promise<EntryPoint[]> {
   const db = createAdminClient()
-  const { data } = await db
+  const rootId = await loadRootSpaceId()
+  const mine = db
     .from('qr_codes')
     .select(COLS)
     // A code the member only CREATED counts when no machine stamped a source_tag on it. The outreach
@@ -72,6 +75,7 @@ export async function listMyEntryPoints(ownerId: string): Promise<EntryPoint[]> 
     // created_by = the sender, and those are not entry points: a staff sender had 758 of them, so /codes
     // rendered 758 QR codes into a 28 MB page that never finished loading (LIVE-4661).
     .or(`owner_profile_id.eq.${ownerId},and(created_by.eq.${ownerId},source_tag.is.null)`)
+  const { data } = await (rootId ? mine.or(`space_id.is.null,space_id.eq.${rootId}`) : mine.is('space_id', null))
     .order('created_at', { ascending: false })
   return ((data as EntryRow[] | null) ?? []).map(toEntryPoint)
 }

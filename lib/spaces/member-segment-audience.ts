@@ -1,5 +1,6 @@
 import 'server-only'
 import { createAdminClient } from '@/lib/supabase/admin'
+import { readRowsForIds } from '@/lib/audience/read-every-row'
 import { resolveSpaceBroadcastAudience } from '@/lib/spaces/broadcast-audience'
 import { loadRootSpaceId } from '@/lib/spaces/store'
 import {
@@ -27,12 +28,9 @@ import {
 // (their platform CRM row), and a member is emailable only when THIS Space already holds a contact of
 // its own for that address. Nothing new is disclosed to the operator.
 //
-// Every read is service-role BEHIND the caller's editor gate, bounded by the audience, and FAIL-SAFE:
-// a broken read degrades to nobody, never a throw and never a wider send.
-
-/** How many profile ids one root-contact read will ask for. A segment is already capped upstream
- *  (lib/spaces/broadcast-audience.ts), so this is the second belt, not the first. */
-const ROOT_LOOKUP_CAP = 5000
+// Every read is service-role BEHIND the caller's editor gate and bounded by the audience. Nothing here
+// can widen a send: an unknown key is nobody. A read that FAILS throws AudienceReadError, so the resolver
+// above can tell "nobody" from "could not look" and stop the send.
 
 /** Untyped admin handle: `contacts` is not in the generated types (ADR-246 convention). */
 function db(): { from: (t: string) => any } { // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -48,8 +46,7 @@ function db(): { from: (t: string) => any } { // eslint-disable-line @typescript
  * `space_id = spaceId`; pairing against them keeps the read count at one extra query and keeps the
  * "contacts of THIS Space only" rule structural rather than repeated.
  *
- * Returns the matching contact ids. FAIL-SAFE to an EMPTY set, which narrows to nobody: on a send
- * surface, too few recipients is a missing email and too many is one that cannot be recalled.
+ * Returns the matching contact ids; an EMPTY set narrows to nobody. Throws when a read fails.
  */
 export async function contactIdsInMemberSegment(
   spaceId: string,
@@ -60,30 +57,15 @@ export async function contactIdsInMemberSegment(
   if (!spaceId || !segmentKey || spaceContacts.length === 0) return empty
 
   // 1. The segment's members, re-resolved from the key alone.
-  let profileIds: string[] = []
-  try {
-    profileIds = await resolveSpaceBroadcastAudience(spaceId, [segmentKey])
-  } catch {
-    return empty
-  }
-  if (profileIds.length === 0) return empty
-  const wanted = profileIds.slice(0, ROOT_LOOKUP_CAP)
+  const wanted = await resolveSpaceBroadcastAudience(spaceId, [segmentKey])
+  if (wanted.length === 0) return empty
 
   // 2. Their ROOT contact records, for their addresses only. profile_id is legitimate HERE and only
   //    here: the root space is the one space where a contact carries a profile link.
   const rootSpaceId = await loadRootSpaceId()
   if (!rootSpaceId) return empty
-  let rootRows: RootContactRow[] | null = null
-  try {
-    const { data } = await db()
-      .from('contacts')
-      .select('profile_id, email')
-      .eq('space_id', rootSpaceId)
-      .in('profile_id', wanted)
-    rootRows = (data ?? null) as RootContactRow[] | null
-  } catch {
-    return empty
-  }
+  const rootRows = (await readRowsForIds('member addresses', wanted, (part) =>
+    db().from('contacts').select('profile_id, email').eq('space_id', rootSpaceId).in('profile_id', part))) as unknown as RootContactRow[]
   const emailByProfile = audienceEmailsByProfile(rootRows, wanted)
   if (emailByProfile.size === 0) return empty
 

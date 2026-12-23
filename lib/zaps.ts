@@ -11,6 +11,7 @@
 // move and the season rank advances (mirrors gems / gem_transactions). This is
 // also what powers the Vault "how you earned" log (ADR-139). Server-only.
 
+import { boundRpc } from '@/lib/supabase/bound-rpc'
 import { createAdminClient } from '@/lib/supabase/admin'
 import type { Database } from '@/lib/database.types'
 
@@ -270,7 +271,7 @@ export async function awardZapsForAction(
   // opens by reading `this.rest`, and a detached alias threw `Cannot read properties of
   // undefined (reading 'rest')` in production for six weeks (LIVE-053 / LIVE-061, digest
   // 3920664382). scripts/check-detached-client-methods.test.ts fails the build if it comes back.
-  const rpc = admin.rpc.bind(admin) as unknown as (
+  const rpc = boundRpc<(
     name: 'award_zaps_atomic',
     args: {
       _profile: string
@@ -279,7 +280,7 @@ export async function awardZapsForAction(
       _daily_cap: number | null
       _metadata: Record<string, unknown>
     },
-  ) => Promise<{ data: { awarded?: boolean; capped?: boolean } | null; error: { message: string } | null }>
+  ) => Promise<{ data: { awarded?: boolean; capped?: boolean } | null; error: { message: string } | null }>>(admin)
 
   const { data, error } = await rpc('award_zaps_atomic', {
     _profile: profileId,

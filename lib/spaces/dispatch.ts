@@ -1,4 +1,5 @@
 import { createAdminClient } from '@/lib/supabase/admin'
+import { log } from '@/lib/log'
 import { routeNotification } from '@/lib/notifications/router'
 import type { PreferenceSubject } from '@/lib/notification-preferences'
 import { listActiveSpaceMemberIds } from '@/lib/spaces/resonance-roster'
@@ -59,7 +60,17 @@ export async function composeSpaceDispatch(
     spaceName = space?.name?.trim() || null
   }
 
-  // 1. Publish the Dispatch on the existing rail, scoped to the Space
+  // 1. Who hears about it, read in full BEFORE anything is published. If that fails nothing goes out, so
+  //    the owner can simply send it again without posting twice or telling half the Space.
+  let members: string[]
+  try {
+    members = await listActiveSpaceMemberIds(args.spaceId, { strict: true })
+  } catch (error) {
+    log.error('spaces.dispatch.audience_unreadable', { space_id: args.spaceId, error: error instanceof Error ? error.message : String(error) })
+    return result
+  }
+
+  // 2. Publish the Dispatch on the existing rail, scoped to the Space
   //    (audience_scope 'space' requires the audience_id — 20270106000000).
   const { data: disp } = await admin
     .from('dispatches')
@@ -78,9 +89,9 @@ export async function composeSpaceDispatch(
   result.dispatchId = disp?.id ?? null
   if (!result.dispatchId) return result
 
-  // 2. Fan out push to the Space's members. Fail-soft: push never fails the Dispatch.
+  // 3. Fan out push to the Space's members. Fail-soft: push never fails the Dispatch.
   try {
-    result.enqueued = await fanOutSpaceDispatchPush(args.spaceId, args.authorId, {
+    result.enqueued = await fanOutSpaceDispatchPush(args.spaceId, args.authorId, members, {
       title: title ?? `From ${spaceName ?? 'your Space'}`,
       body,
       url: args.spaceUrl ?? '/spaces',
@@ -105,9 +116,10 @@ export async function composeSpaceDispatch(
 async function fanOutSpaceDispatchPush(
   spaceId: string,
   authorId: string,
+  members: readonly string[],
   payload: { title: string; body: string; url: string },
 ): Promise<number> {
-  const recipients = (await listActiveSpaceMemberIds(spaceId)).filter((id) => id !== authorId)
+  const recipients = members.filter((id) => id !== authorId)
 
   // 🔴 THE SUBJECT IS WHAT MAKES "MUTE A CIRCLE OR SPACE" DO ANYTHING. The gate only consults a
   // member's per-subject mute when the send names its subject (lib/comms/send-gate.ts
