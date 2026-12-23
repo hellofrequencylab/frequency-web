@@ -5,6 +5,7 @@
 
 import { boundRpc } from '@/lib/supabase/bound-rpc'
 import { createAdminClient } from '@/lib/supabase/admin'
+import { boundRpc } from '@/lib/supabase/bound-rpc'
 import { awardZapsForAction } from '@/lib/zaps'
 import { captureQrContact } from '@/lib/connections/qr-capture'
 import { loyaltyEnabled } from '@/lib/loyalty/store'

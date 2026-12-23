@@ -1,6 +1,7 @@
 import 'server-only'
 import { boundRpc } from '@/lib/supabase/bound-rpc'
 import { createAdminClient } from '@/lib/supabase/admin'
+import { boundRpc } from '@/lib/supabase/bound-rpc'
 import { log } from '@/lib/log'
 import { enqueue } from '@/lib/queue/outbox'
 import { routeNotification } from '@/lib/notifications/router'

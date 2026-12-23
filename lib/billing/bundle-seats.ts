@@ -33,6 +33,7 @@
 import { boundRpc } from '@/lib/supabase/bound-rpc'
 import type Stripe from 'stripe'
 import { createAdminClient } from '@/lib/supabase/admin'
+import { boundRpc } from '@/lib/supabase/bound-rpc'
 import { getHouseholdBundle } from '@/lib/pricing/settings'
 import { HOUSEHOLD_BUNDLE_DEFAULT } from '@/lib/pricing/bundle'
 import type { EntitlementTier } from '@/lib/core/entitlement'
