@@ -1,4 +1,5 @@
 import { formatDateShort } from '@/lib/format-date'
+import { getCurrentSeason } from '@/lib/seasons'
 import { CheckCircle2, Circle, Zap, Target, Trophy, Flame } from 'lucide-react'
 import { getMyProfileId } from '@/lib/auth'
 import { createAdminClient } from '@/lib/supabase/admin'
@@ -33,7 +34,10 @@ export async function ChallengesSeason() {
   if (!profileId) return null
 
   const admin = createAdminClient()
-  const season = 1
+  // The live season's challenges, not a fixed number (the Quest rolled to Season 2 on 2026-12-21 and this
+  // still read Season 1's rows). Falls back to 1 only when no season is active yet.
+  const current = await getCurrentSeason()
+  const season = current?.season_number ?? 1
   // SCAN-767: the Expression share control is only offered for Journeys the viewer is enrolled
   // in (journey_enrollments, the same record lib/quest/expression.ts gates the payout on).
   const [{ data: challengeRows }, { data: progress }, { data: enrollmentRows }] = await Promise.all([
@@ -55,7 +59,8 @@ export async function ChallengesSeason() {
 
   const stats = {
     total: challenges.length,
-    completed: (progress ?? []).filter((p) => p.completed_at).length,
+    // Only this season's challenges count: progress rows from an earlier season stay in the table.
+    completed: challenges.filter((c) => c.completedAt).length,
   }
 
   // ── Derived season metrics (drive the KPI band) ──────────────────────────────
@@ -87,7 +92,7 @@ export async function ChallengesSeason() {
               <Target className="h-5 w-5" />
             </span>
             <div>
-              <p className="text-body-sm font-semibold text-text">Season 1 progress</p>
+              <p className="text-body-sm font-semibold text-text">Season {season} progress</p>
               <p className="text-meta text-muted">{stats.completed} of {stats.total} challenges complete</p>
             </div>
           </div>
