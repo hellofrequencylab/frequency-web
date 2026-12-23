@@ -1,5 +1,11 @@
 # LIVE-763: service-role-only capacity reservation and same-owner attachment mutations.
 # LIVE-882: service-only paid-order recovery RPCs and a client mutation guard.
+housing_area_fit                     internal
+housing_chart_band                   internal
+housing_chart_term                   internal
+housing_distance_m                   internal
+housing_match_score                  internal
+housing_room_seekers                 authenticated
 transition_space_plan_stage  authenticated
 block_type_usage                     internal
 create_penciled_plan         authenticated
@@ -95,12 +101,19 @@ after_store_redemption               internal
 after_zap_transaction                internal
 apply_bundle_seating_atomic          internal
 apply_membership_event_atomic        internal
+apply_space_plan_allocation          internal
 award_gems_atomic                    internal
 award_zaps_atomic                    internal
 award_zaps_atomic_on_day             internal
+guard_listing_takedown               internal
+marketplace_put_back_listing         internal
+marketplace_take_down_listing        internal
+note_listing_takedown_status         internal
 settle_expression_purse              internal
 settle_journey_finish_purse          internal
 grant_store_item_once                internal
+repair_unpaid_quest_claims           internal
+quest_reward_recovery_candidates     internal
 backup_storage_objects_since         internal
 block_type_usage                     internal
 capture_guest_rsvp                   public
@@ -471,6 +484,9 @@ revoke_departing_partner_listings internal
 replace_member_card  internal
 # Airwaves (20270402090000): save one episode for one profile under a per-profile lock. Service role only; the migration revokes public, anon and authenticated.
 airwaves_save_episode  internal
+# Device Studio (20270402130000): the two insert triggers that hold the card cap and the scanner cap. Trigger functions, never called as an RPC; the migration revokes public, anon and authenticated.
+member_cards_hold_cap  internal
+scanner_devices_hold_cap  internal
 
 recover_relay_inquiries internal
 
@@ -480,8 +496,12 @@ detach_reversed_booking_visit  internal
 # Membership Card (20270402060100): a Space switches a holder-paused card back on, and the trigger that keeps the holder's mark honest. Service role only; the migration revokes public, anon and authenticated.
 space_switch_member_card_on  internal
 member_cards_track_holder_pause  internal
+
+airwaves_listener_grant  internal
 # Membership Card (20270402060200): the trigger that keeps a Space's own pause mark on its team cards honest. A trigger function, never called as an RPC; the migration revokes public, anon and authenticated.
 member_cards_track_space_pause  internal
+# Hunts (20270402120000): mark a run finished once, under the run lock, on facts checked at the write. Service role only; the migration revokes public, anon and authenticated.
+hunt_run_finish  internal
 # Hunts (20270402120100): redefines hunt_claim_apply and hunt_run_finish so an inactive venue Space closes its stops. Same signatures; both stay service role only (the migration revokes public, anon and authenticated). Both names are already listed above.
 # Events locked allowance (20270402020200): the create is service role only. The yes runs on the member's own session (SECURITY INVOKER, row security and the seat guards apply; anon revoked). The trigger function is not callable.
 events_create_within_allowance  internal
@@ -490,6 +510,38 @@ enforce_event_guest_allowance  internal
 # Journeys (20270402070000): publish a Journey, and seat people in one, counted and written under one advisory lock per allotment owner. Service role only; the migration revokes public, anon and authenticated.
 journey_publish_within_cap  internal
 journey_seats_take_within_cap  internal
+# Reward notices (20270403020100): one notice accepted, or given back, under the Space's monthly lock. Service role only.
+space_reward_notice_accept  internal
+space_reward_notice_release  internal
+# Mindmap to Calendar (20270403030000): one to-do per hand-off key, the sender's undo, and the trigger that forgets an erased sender. Service role only; the migration revokes public, anon and authenticated.
+receive_mindmap_task  internal
+remove_mindmap_task  internal
+mindmap_task_handoffs_forget_sender  internal
+# Member handle history (20270403030100): the two profiles triggers and the staff release. Service role only; the migration revokes public, anon and authenticated. handle_is_available keeps its existing public verdict above.
+profiles_handle_history_on_write  internal
+profiles_handle_history_on_delete  internal
+release_profile_handle  internal
+# Sales archive search (20270404030000): match ids across one Space's sales. Service role only; the migration revokes public, anon and authenticated.
+search_space_sales  internal
+# One live booking per person, service and start (20270404010000): trigger only. The migration revokes public, anon and authenticated.
+space_bookings_same_booker  internal
+# Chargebacks on tickets and gifts (20270404030100): record one and hold or release the sale. Service role only; the migration revokes public, anon and authenticated.
+record_sale_dispute  internal
+# Waiting for a place in a full Circle (20270404030200): record a wait, offer open places, leave the line, and the two triggers. Service role only; the migration revokes public, anon and authenticated.
+wait_for_circle_place  internal
+offer_circle_places  internal
+leave_circle_place_line  internal
+circle_place_opened  internal
+end_circle_place_wait  internal
+# The use limit of a member benefit (20270404060000): two RPCs the checkout calls, three trigger functions.
+event_cancel_benefit_use  internal
+hold_benefit_use  internal
+release_benefit_use  internal
+rsvp_benefit_use  internal
+ticket_benefit_use  internal
+# Relay threads with no contact behind them (20270404150000): a question past the contact allowance, and deleting a contact while keeping their messages. Service role only; the migration revokes public, anon and authenticated.
+intake_relay_question_without_contact  internal
+delete_space_contact  internal
 # LIVE-4554: the database alone runs this memory and consent trigger.
 guard_vera_memory_write  internal
 # LIVE-4599: the two Fifth Seat writes (a seat and its log line in one transaction); called only by lib/fifth-seat/reservations.ts on the service role.

@@ -320,9 +320,35 @@ airwaves_saved_episodes
 
 # Concierge recovery holds a private question until its queue receipt is durable.
 relay_pending_inquiries
+membership_billing_reviews
 
 booking_visit_reversals
 booking_vacancy_alerts
+
+airwaves_access_rules
+# The purchased-allowance ledger (20270403010000): written by the Stripe webhook through
+# apply_space_plan_allocation and read by the meter seam, both on the service client. No browser reads it.
+space_plan_allocations
+# Reward notices sent per Space per month (20270403020100): written and counted on the service client only.
+space_reward_notices
+
+# Mindmap to Calendar (20270403030000): the receipt beside each to-do sent from a map branch; service role only (lib/crm/tasks.ts, receive_mindmap_task), no policies.
+mindmap_task_handoffs
+
+# Member handle history (20270403030100): handles members gave up, held for a year; service role only (lib/profiles/public-profile.ts, the profiles triggers), no policies.
+profile_handle_history
+
+# Chargebacks on tickets and gifts (20270404030100): one row per chargeback; service role only (lib/billing/dispute-notify.ts, record_sale_dispute), no policies.
+sale_disputes
+
+# Waiting for a place in a full Circle (20270404030200): paying members a full Circle turned away; service role only (lib/spaces/tier-circle.ts, wait_for_circle_place), no policies.
+circle_place_waits
+
+# Lost chargebacks a single seller gives back (20270404140000): one row per dispute; service role only (lib/commerce/dispute-reversal.ts), no policies.
+commerce_dispute_reversals
+
+# Edits to a repeating event kept for the dates not made yet (20270404130000): holds private addresses and online links; service role only (lib/events/series-edits.ts), no policies.
+event_series_edits
 space_rental_rooms
 space_room_members
 space_room_reservations

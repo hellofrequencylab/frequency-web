@@ -356,6 +356,55 @@ export type Database = {
           },
         ]
       }
+      airwaves_access_rules: {
+        Row: {
+          entitlement_key: string | null
+          expires_at: string | null
+          product_id: string | null
+          recording_id: string
+          tier_id: string | null
+          valid_from: string
+        }
+        Insert: {
+          entitlement_key?: string | null
+          expires_at?: string | null
+          product_id?: string | null
+          recording_id: string
+          tier_id?: string | null
+          valid_from?: string
+        }
+        Update: {
+          entitlement_key?: string | null
+          expires_at?: string | null
+          product_id?: string | null
+          recording_id?: string
+          tier_id?: string | null
+          valid_from?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "airwaves_access_rules_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "commerce_products"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "airwaves_access_rules_recording_id_fkey"
+            columns: ["recording_id"]
+            isOneToOne: true
+            referencedRelation: "recordings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "airwaves_access_rules_tier_id_fkey"
+            columns: ["tier_id"]
+            isOneToOne: false
+            referencedRelation: "space_membership_tiers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       analytics_experiment_assignments: {
         Row: {
           assigned_at: string
@@ -833,6 +882,76 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      booking_vacancy_alerts: {
+        Row: {
+          created_at: string
+          expires_at: string
+          id: string
+          profile_id: string
+          service_id: string
+          space_id: string
+        }
+        Insert: {
+          created_at?: string
+          expires_at?: string
+          id?: string
+          profile_id: string
+          service_id: string
+          space_id: string
+        }
+        Update: {
+          created_at?: string
+          expires_at?: string
+          id?: string
+          profile_id?: string
+          service_id?: string
+          space_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "booking_vacancy_alerts_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "booking_vacancy_alerts_service_id_fkey"
+            columns: ["service_id"]
+            isOneToOne: false
+            referencedRelation: "space_service_types"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "booking_vacancy_alerts_space_id_fkey"
+            columns: ["space_id"]
+            isOneToOne: false
+            referencedRelation: "spaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      booking_visit_reversals: {
+        Row: {
+          booking_id: string
+          detached_at: string
+          event_id: string
+          source: string
+        }
+        Insert: {
+          booking_id: string
+          detached_at?: string
+          event_id: string
+          source: string
+        }
+        Update: {
+          booking_id?: string
+          detached_at?: string
+          event_id?: string
+          source?: string
+        }
+        Relationships: []
       }
       build_access_grants: {
         Row: {
@@ -1540,6 +1659,52 @@ export type Database = {
           },
         ]
       }
+      circle_place_waits: {
+        Row: {
+          circle_id: string
+          created_at: string
+          id: string
+          profile_id: string
+          tier_id: string
+        }
+        Insert: {
+          circle_id: string
+          created_at?: string
+          id?: string
+          profile_id: string
+          tier_id: string
+        }
+        Update: {
+          circle_id?: string
+          created_at?: string
+          id?: string
+          profile_id?: string
+          tier_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "circle_place_waits_circle_id_fkey"
+            columns: ["circle_id"]
+            isOneToOne: false
+            referencedRelation: "circles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "circle_place_waits_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "circle_place_waits_tier_id_fkey"
+            columns: ["tier_id"]
+            isOneToOne: false
+            referencedRelation: "space_membership_tiers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       circle_practices: {
         Row: {
           active: boolean
@@ -2173,6 +2338,71 @@ export type Database = {
           },
         ]
       }
+      commerce_dispute_reversals: {
+        Row: {
+          attempts: number
+          created_at: string
+          currency: string
+          dispute_id: string
+          disputed_cents: number
+          last_error: string | null
+          next_attempt_at: string
+          order_id: string | null
+          refusals: number
+          reversed_cents: number
+          staff_told_at: string | null
+          status: string
+          stripe_charge_id: string
+          stripe_payment_intent_id: string
+          stripe_reversal_id: string | null
+          updated_at: string
+        }
+        Insert: {
+          attempts?: number
+          created_at?: string
+          currency?: string
+          dispute_id: string
+          disputed_cents: number
+          last_error?: string | null
+          next_attempt_at?: string
+          order_id?: string | null
+          refusals?: number
+          reversed_cents?: number
+          staff_told_at?: string | null
+          status?: string
+          stripe_charge_id: string
+          stripe_payment_intent_id: string
+          stripe_reversal_id?: string | null
+          updated_at?: string
+        }
+        Update: {
+          attempts?: number
+          created_at?: string
+          currency?: string
+          dispute_id?: string
+          disputed_cents?: number
+          last_error?: string | null
+          next_attempt_at?: string
+          order_id?: string | null
+          refusals?: number
+          reversed_cents?: number
+          staff_told_at?: string | null
+          status?: string
+          stripe_charge_id?: string
+          stripe_payment_intent_id?: string
+          stripe_reversal_id?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "commerce_dispute_reversals_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "commerce_orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       commerce_disputes: {
         Row: {
           created_at: string
@@ -2428,6 +2658,7 @@ export type Database = {
           owner_space_id: string | null
           paid_at: string | null
           platform_fee_cents: number
+          refund_notice_due: boolean
           refunded_at: string | null
           seller_stripe_account_id: string | null
           settlement_lease: string | null
@@ -2456,6 +2687,7 @@ export type Database = {
           owner_space_id?: string | null
           paid_at?: string | null
           platform_fee_cents?: number
+          refund_notice_due?: boolean
           refunded_at?: string | null
           seller_stripe_account_id?: string | null
           settlement_lease?: string | null
@@ -2484,6 +2716,7 @@ export type Database = {
           owner_space_id?: string | null
           paid_at?: string | null
           platform_fee_cents?: number
+          refund_notice_due?: boolean
           refunded_at?: string | null
           seller_stripe_account_id?: string | null
           settlement_lease?: string | null
@@ -6346,6 +6579,7 @@ export type Database = {
           comped_by: string | null
           created_at: string
           currency: string
+          disputed_at: string | null
           entity_id: string
           event_id: string
           guest_email: string | null
@@ -6380,6 +6614,7 @@ export type Database = {
           comped_by?: string | null
           created_at?: string
           currency?: string
+          disputed_at?: string | null
           entity_id?: string
           event_id: string
           guest_email?: string | null
@@ -6414,6 +6649,7 @@ export type Database = {
           comped_by?: string | null
           created_at?: string
           currency?: string
+          disputed_at?: string | null
           entity_id?: string
           event_id?: string
           guest_email?: string | null
@@ -12167,6 +12403,8 @@ export type Database = {
           owner_profile_id: string | null
           price_note: string | null
           status: string
+          taken_down_at: string | null
+          taken_down_from: string | null
           title: string
           updated_at: string
           vertical: string
@@ -12191,6 +12429,8 @@ export type Database = {
           owner_profile_id?: string | null
           price_note?: string | null
           status?: string
+          taken_down_at?: string | null
+          taken_down_from?: string | null
           title: string
           updated_at?: string
           vertical: string
@@ -12215,6 +12455,8 @@ export type Database = {
           owner_profile_id?: string | null
           price_note?: string | null
           status?: string
+          taken_down_at?: string | null
+          taken_down_from?: string | null
           title?: string
           updated_at?: string
           vertical?: string
@@ -12595,6 +12837,39 @@ export type Database = {
           },
         ]
       }
+      market_listing_saves: {
+        Row: {
+          created_at: string
+          listing_id: string
+          profile_id: string
+        }
+        Insert: {
+          created_at?: string
+          listing_id: string
+          profile_id: string
+        }
+        Update: {
+          created_at?: string
+          listing_id?: string
+          profile_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "market_listing_saves_listing_id_fkey"
+            columns: ["listing_id"]
+            isOneToOne: false
+            referencedRelation: "market_listings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "market_listing_saves_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       market_listings: {
         Row: {
           author_id: string | null
@@ -12617,6 +12892,8 @@ export type Database = {
           pickup_precision: string
           price_note: string | null
           status: string
+          taken_down_at: string | null
+          taken_down_from: string | null
           title: string
           updated_at: string
         }
@@ -12641,6 +12918,8 @@ export type Database = {
           pickup_precision?: string
           price_note?: string | null
           status?: string
+          taken_down_at?: string | null
+          taken_down_from?: string | null
           title: string
           updated_at?: string
         }
@@ -12665,6 +12944,8 @@ export type Database = {
           pickup_precision?: string
           price_note?: string | null
           status?: string
+          taken_down_at?: string | null
+          taken_down_from?: string | null
           title?: string
           updated_at?: string
         }
@@ -12902,6 +13183,7 @@ export type Database = {
           chart_public: boolean
           chart_resonance_opt_in: boolean
           connect_intent: string[]
+          housing_chart_opt_in: boolean
           natal_chart: Json | null
           profile_id: string
           romance_mode: boolean
@@ -12914,6 +13196,7 @@ export type Database = {
           chart_public?: boolean
           chart_resonance_opt_in?: boolean
           connect_intent?: string[]
+          housing_chart_opt_in?: boolean
           natal_chart?: Json | null
           profile_id: string
           romance_mode?: boolean
@@ -12926,6 +13209,7 @@ export type Database = {
           chart_public?: boolean
           chart_resonance_opt_in?: boolean
           connect_intent?: string[]
+          housing_chart_opt_in?: boolean
           natal_chart?: Json | null
           profile_id?: string
           romance_mode?: boolean
@@ -13138,6 +13422,36 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      membership_billing_reviews: {
+        Row: {
+          created_at: string
+          dedupe_key: string
+          linked_subscription: string
+          member_profile_id: string
+          other_subscription: string
+          resolved_at: string | null
+          space_id: string
+        }
+        Insert: {
+          created_at?: string
+          dedupe_key: string
+          linked_subscription: string
+          member_profile_id: string
+          other_subscription: string
+          resolved_at?: string | null
+          space_id: string
+        }
+        Update: {
+          created_at?: string
+          dedupe_key?: string
+          linked_subscription?: string
+          member_profile_id?: string
+          other_subscription?: string
+          resolved_at?: string | null
+          space_id?: string
+        }
+        Relationships: []
       }
       memberships: {
         Row: {
@@ -13565,6 +13879,58 @@ export type Database = {
             columns: ["sender_id"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      mindmap_task_handoffs: {
+        Row: {
+          created_at: string
+          detached_at: string | null
+          handoff_key: string
+          profile_id: string | null
+          source_ref: string | null
+          space_id: string
+          task_id: string
+        }
+        Insert: {
+          created_at?: string
+          detached_at?: string | null
+          handoff_key: string
+          profile_id?: string | null
+          source_ref?: string | null
+          space_id: string
+          task_id: string
+        }
+        Update: {
+          created_at?: string
+          detached_at?: string | null
+          handoff_key?: string
+          profile_id?: string | null
+          source_ref?: string | null
+          space_id?: string
+          task_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mindmap_task_handoffs_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "mindmap_task_handoffs_space_id_fkey"
+            columns: ["space_id"]
+            isOneToOne: false
+            referencedRelation: "spaces"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "mindmap_task_handoffs_task_id_fkey"
+            columns: ["task_id"]
+            isOneToOne: true
+            referencedRelation: "crm_tasks"
             referencedColumns: ["id"]
           },
         ]
@@ -16813,6 +17179,35 @@ export type Database = {
           },
         ]
       }
+      profile_handle_history: {
+        Row: {
+          old_handle: string
+          profile_id: string | null
+          released_at: string
+          reserved_until: string
+        }
+        Insert: {
+          old_handle: string
+          profile_id?: string | null
+          released_at?: string
+          reserved_until: string
+        }
+        Update: {
+          old_handle?: string
+          profile_id?: string | null
+          released_at?: string
+          reserved_until?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "profile_handle_history_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profile_personas: {
         Row: {
           created_at: string
@@ -17696,6 +18091,48 @@ export type Database = {
           },
         ]
       }
+      relay_pending_inquiries: {
+        Row: {
+          contact_id: string
+          email: string
+          inquiry_id: string
+          question: string
+          retry_at: string
+          space_id: string
+        }
+        Insert: {
+          contact_id: string
+          email: string
+          inquiry_id: string
+          question: string
+          retry_at?: string
+          space_id: string
+        }
+        Update: {
+          contact_id?: string
+          email?: string
+          inquiry_id?: string
+          question?: string
+          retry_at?: string
+          space_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "relay_pending_inquiries_contact_id_fkey"
+            columns: ["contact_id"]
+            isOneToOne: false
+            referencedRelation: "contacts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "relay_pending_inquiries_space_id_fkey"
+            columns: ["space_id"]
+            isOneToOne: false
+            referencedRelation: "spaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       reports: {
         Row: {
           created_at: string | null
@@ -18156,6 +18593,33 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      sale_disputes: {
+        Row: {
+          amount_cents: number
+          decided_at: string | null
+          dispute_id: string
+          opened_at: string
+          outcome: string
+          stripe_payment_intent_id: string
+        }
+        Insert: {
+          amount_cents: number
+          decided_at?: string | null
+          dispute_id: string
+          opened_at?: string
+          outcome: string
+          stripe_payment_intent_id: string
+        }
+        Update: {
+          amount_cents?: number
+          decided_at?: string | null
+          dispute_id?: string
+          opened_at?: string
+          outcome?: string
+          stripe_payment_intent_id?: string
+        }
+        Relationships: []
       }
       scanner_devices: {
         Row: {
@@ -18908,25 +19372,34 @@ export type Database = {
           amount_cents: number
           benefit_id: string
           created_at: string
+          held_until: string | null
           id: string
           member_profile_id: string
           period_key: string
+          released_at: string | null
+          source_key: string | null
         }
         Insert: {
           amount_cents?: number
           benefit_id: string
           created_at?: string
+          held_until?: string | null
           id?: string
           member_profile_id: string
           period_key?: string
+          released_at?: string | null
+          source_key?: string | null
         }
         Update: {
           amount_cents?: number
           benefit_id?: string
           created_at?: string
+          held_until?: string | null
           id?: string
           member_profile_id?: string
           period_key?: string
+          released_at?: string | null
+          source_key?: string | null
         }
         Relationships: [
           {
@@ -19028,11 +19501,14 @@ export type Database = {
           note: string | null
           order_id: string | null
           product_id: string | null
+          refund_by_space: boolean | null
           rescheduled_from: string | null
+          room_key: string | null
           service_type_id: string | null
           space_id: string
           starts_at: string
           status: string
+          visit_event_id: string | null
         }
         Insert: {
           answers?: Json | null
@@ -19051,11 +19527,14 @@ export type Database = {
           note?: string | null
           order_id?: string | null
           product_id?: string | null
+          refund_by_space?: boolean | null
           rescheduled_from?: string | null
+          room_key?: string | null
           service_type_id?: string | null
           space_id: string
           starts_at: string
           status?: string
+          visit_event_id?: string | null
         }
         Update: {
           answers?: Json | null
@@ -19074,11 +19553,14 @@ export type Database = {
           note?: string | null
           order_id?: string | null
           product_id?: string | null
+          refund_by_space?: boolean | null
           rescheduled_from?: string | null
+          room_key?: string | null
           service_type_id?: string | null
           space_id?: string
           starts_at?: string
           status?: string
+          visit_event_id?: string | null
         }
         Relationships: [
           {
@@ -19720,10 +20202,13 @@ export type Database = {
           ask_id: string | null
           created_at: string
           currency: string
+          disputed_at: string | null
           donor_profile_id: string | null
           id: string
           message: string | null
           platform_fee_cents: number
+          receipt_state: string | null
+          refund_ledger_pending: boolean
           refunded_at: string | null
           source: string
           space_id: string
@@ -19738,10 +20223,13 @@ export type Database = {
           ask_id?: string | null
           created_at?: string
           currency?: string
+          disputed_at?: string | null
           donor_profile_id?: string | null
           id?: string
           message?: string | null
           platform_fee_cents?: number
+          receipt_state?: string | null
+          refund_ledger_pending?: boolean
           refunded_at?: string | null
           source?: string
           space_id: string
@@ -19756,10 +20244,13 @@ export type Database = {
           ask_id?: string | null
           created_at?: string
           currency?: string
+          disputed_at?: string | null
           donor_profile_id?: string | null
           id?: string
           message?: string | null
           platform_fee_cents?: number
+          receipt_state?: string | null
+          refund_ledger_pending?: boolean
           refunded_at?: string | null
           source?: string
           space_id?: string
@@ -20493,6 +20984,83 @@ export type Database = {
           },
         ]
       }
+      space_guest_memberships: {
+        Row: {
+          billing_interval: string
+          claimed_at: string | null
+          claimed_membership_id: string | null
+          claimed_profile_id: string | null
+          created_at: string
+          guest_email: string
+          id: string
+          payment_status: string | null
+          space_id: string
+          status: string
+          stripe_subscription_id: string
+          tier_id: string
+          updated_at: string
+        }
+        Insert: {
+          billing_interval?: string
+          claimed_at?: string | null
+          claimed_membership_id?: string | null
+          claimed_profile_id?: string | null
+          created_at?: string
+          guest_email: string
+          id?: string
+          payment_status?: string | null
+          space_id: string
+          status?: string
+          stripe_subscription_id: string
+          tier_id: string
+          updated_at?: string
+        }
+        Update: {
+          billing_interval?: string
+          claimed_at?: string | null
+          claimed_membership_id?: string | null
+          claimed_profile_id?: string | null
+          created_at?: string
+          guest_email?: string
+          id?: string
+          payment_status?: string | null
+          space_id?: string
+          status?: string
+          stripe_subscription_id?: string
+          tier_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "space_guest_memberships_claimed_membership_id_fkey"
+            columns: ["claimed_membership_id"]
+            isOneToOne: false
+            referencedRelation: "space_memberships"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "space_guest_memberships_claimed_profile_id_fkey"
+            columns: ["claimed_profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "space_guest_memberships_space_id_fkey"
+            columns: ["space_id"]
+            isOneToOne: false
+            referencedRelation: "spaces"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "space_guest_memberships_tier_id_fkey"
+            columns: ["tier_id"]
+            isOneToOne: false
+            referencedRelation: "space_membership_tiers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       space_inbox_addresses: {
         Row: {
           created_at: string
@@ -20923,6 +21491,7 @@ export type Database = {
           id: string
           member_profile_id: string
           payment_status: string | null
+          place_offered_at: string | null
           space_id: string
           started_at: string
           status: string
@@ -20935,6 +21504,7 @@ export type Database = {
           id?: string
           member_profile_id: string
           payment_status?: string | null
+          place_offered_at?: string | null
           space_id: string
           started_at?: string
           status?: string
@@ -20947,6 +21517,7 @@ export type Database = {
           id?: string
           member_profile_id?: string
           payment_status?: string | null
+          place_offered_at?: string | null
           space_id?: string
           started_at?: string
           status?: string
@@ -21142,6 +21713,74 @@ export type Database = {
             columns: ["profile_id"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      space_plan_allocations: {
+        Row: {
+          billing_interval: string | null
+          closed_at: string | null
+          closed_by_event_id: string | null
+          created_at: string
+          effective_from: string
+          effective_to: string | null
+          feature_key: string
+          id: string
+          period_end: string | null
+          period_start: string | null
+          plan_code: string | null
+          quantity: number
+          source_event_id: string
+          source_kind: string
+          space_id: string
+          stripe_subscription_id: string
+          version: number
+        }
+        Insert: {
+          billing_interval?: string | null
+          closed_at?: string | null
+          closed_by_event_id?: string | null
+          created_at?: string
+          effective_from: string
+          effective_to?: string | null
+          feature_key: string
+          id?: string
+          period_end?: string | null
+          period_start?: string | null
+          plan_code?: string | null
+          quantity: number
+          source_event_id: string
+          source_kind: string
+          space_id: string
+          stripe_subscription_id: string
+          version: number
+        }
+        Update: {
+          billing_interval?: string | null
+          closed_at?: string | null
+          closed_by_event_id?: string | null
+          created_at?: string
+          effective_from?: string
+          effective_to?: string | null
+          feature_key?: string
+          id?: string
+          period_end?: string | null
+          period_start?: string | null
+          plan_code?: string | null
+          quantity?: number
+          source_event_id?: string
+          source_kind?: string
+          space_id?: string
+          stripe_subscription_id?: string
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "space_plan_allocations_space_id_fkey"
+            columns: ["space_id"]
+            isOneToOne: false
+            referencedRelation: "spaces"
             referencedColumns: ["id"]
           },
         ]
@@ -21674,6 +22313,7 @@ export type Database = {
           price_cents: number | null
           product_id: string | null
           questions: Json
+          room_key: string | null
           sort_order: number
           space_id: string
         }
@@ -21689,6 +22329,7 @@ export type Database = {
           price_cents?: number | null
           product_id?: string | null
           questions?: Json
+          room_key?: string | null
           sort_order?: number
           space_id: string
         }
@@ -21704,6 +22345,7 @@ export type Database = {
           price_cents?: number | null
           product_id?: string | null
           questions?: Json
+          room_key?: string | null
           sort_order?: number
           space_id?: string
         }
@@ -24525,6 +25167,20 @@ export type Database = {
         }
         Returns: Json
       }
+      accept_space_team_invite: {
+        Args: {
+          p_auth_user_id: string
+          p_expected: Json
+          p_invite_id: string
+          p_profile_id: string
+          p_role: string
+          p_seat_limit: number
+          p_space_id: string
+          p_token: string
+          p_verified_email: string
+        }
+        Returns: string
+      }
       add_network_central_admin: {
         Args: { p_added_by: string; p_parent_id: string; p_profile_id: string }
         Returns: undefined
@@ -24653,6 +25309,10 @@ export type Database = {
           unsplit_rows: number
         }[]
       }
+      airwaves_listener_grant: {
+        Args: { _listener: string; _recording: string; _space: string }
+        Returns: Json
+      }
       analytics_experiment_arm_totals: {
         Args: { _experiment: string; _variant: string }
         Returns: Json
@@ -24696,6 +25356,21 @@ export type Database = {
           _payment_status?: string
           _profile: string
           _tier: string
+        }
+        Returns: Json
+      }
+      apply_space_plan_allocation: {
+        Args: {
+          _billing_interval?: string
+          _close_at?: string
+          _event_at: string
+          _event_id: string
+          _period_end?: string
+          _period_start?: string
+          _plan_code?: string
+          _rows?: Json
+          _space_id: string
+          _subscription_id: string
         }
         Returns: Json
       }
@@ -24761,6 +25436,14 @@ export type Database = {
           placements: number
           store: string
           tenants: number
+        }[]
+      }
+      booking_visit_choices: {
+        Args: { p_member: string; p_space: string }
+        Returns: {
+          event_day: string
+          event_id: string
+          title: string
         }[]
       }
       capture_guest_rsvp: {
@@ -24839,9 +25522,38 @@ export type Database = {
         }
         Returns: Json
       }
+      claim_delivery_jobs: {
+        Args: { _limit?: number }
+        Returns: {
+          attempts: number
+          created_at: string
+          dedupe_key: string | null
+          id: string
+          kind: string
+          last_error: string | null
+          max_attempts: number
+          payload: Json
+          run_after: string
+          status: string
+          updated_at: string
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "notification_queue"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
       claim_founder_flags: {
         Args: { p_complete?: boolean; p_profile_id: string; p_tasks: string[] }
         Returns: Json
+      }
+      claim_guest_memberships: {
+        Args: never
+        Returns: {
+          space_id: string
+          tier_id: string
+        }[]
       }
       claim_guest_orders: { Args: never; Returns: string[] }
       claim_guest_rsvps: { Args: { p_profile_id: string }; Returns: undefined }
@@ -24982,6 +25694,10 @@ export type Database = {
       decrement_commerce_stock_atomic: {
         Args: { _order: string }
         Returns: undefined
+      }
+      delete_space_contact: {
+        Args: { p_contact_id: string; p_space_id: string }
+        Returns: string
       }
       delete_topical_channel: {
         Args: { p_channel_id: string }
@@ -25266,6 +25982,17 @@ export type Database = {
         Returns: Json
       }
       handle_is_available: { Args: { check_handle: string }; Returns: boolean }
+      hold_benefit_use: {
+        Args: {
+          _amount_cents: number
+          _benefit_id: string
+          _hold_minutes: number
+          _member: string
+          _period_key: string
+          _source_key: string
+        }
+        Returns: Json
+      }
       housing_aspect_score: {
         Args: { lon_a: number; lon_b: number }
         Returns: number
@@ -25280,6 +26007,7 @@ export type Database = {
         Args: { _limit?: number }
         Returns: {
           budget_fit: number
+          chart_fit: number
           city: string
           geo_fit: number
           lifestyle_fit: number
@@ -25296,6 +26024,7 @@ export type Database = {
         Args: { _limit?: number }
         Returns: {
           budget_fit: number
+          chart_fit: number
           city: string
           geo_fit: number
           lifestyle_fit: number
@@ -25303,6 +26032,17 @@ export type Database = {
           resonance: number
           score: number
           timing_fit: number
+        }[]
+      }
+      housing_room_seekers: {
+        Args: { _limit?: number; _listing_id: string }
+        Returns: {
+          chart_fit: number
+          city: string
+          lifestyle_fit: number
+          profile_id: string
+          resonance: number
+          score: number
         }[]
       }
       housing_safe_date: { Args: { t: string }; Returns: string }
@@ -25540,6 +26280,14 @@ export type Database = {
         }
         Returns: Json
       }
+      hunt_run_finish: {
+        Args: {
+          p_closed_placements: string[]
+          p_expected_credited_count: number
+          p_run_id: string
+        }
+        Returns: Json
+      }
       hunt_sponsor_freeze: {
         Args: {
           p_agreement_id: string
@@ -25606,6 +26354,28 @@ export type Database = {
         Args: { p_actor: string; p_team_id: string }
         Returns: Json
       }
+      intake_relay_inquiry: {
+        Args: {
+          p_contact_id: string
+          p_email: string
+          p_inquiry_id: string
+          p_question: string
+          p_source: string
+          p_space_id: string
+        }
+        Returns: string
+      }
+      intake_relay_question_without_contact: {
+        Args: {
+          p_email: string
+          p_inquiry_id: string
+          p_name: string
+          p_question: string
+          p_source: string
+          p_space_id: string
+        }
+        Returns: string
+      }
       interaction_surface_stats: {
         Args: { _days?: number; _limit?: number }
         Returns: {
@@ -25633,6 +26403,7 @@ export type Database = {
         Args: { p_entry_id: string; p_space_id: string }
         Returns: number
       }
+      leave_circle_place_line: { Args: { _wait: string }; Returns: undefined }
       library_asset_usage: {
         Args: { p_asset_id: string }
         Returns: {
@@ -25670,6 +26441,14 @@ export type Database = {
           p_profile_id: string
         }
         Returns: boolean
+      }
+      marketplace_put_back_listing: {
+        Args: { p_listing: string; p_taken_down_at: string }
+        Returns: string | null
+      }
+      marketplace_take_down_listing: {
+        Args: { p_listing: string }
+        Returns: string | null
       }
       match_help_chunks: {
         Args: {
@@ -25948,6 +26727,7 @@ export type Database = {
           proximity_m: number
         }[]
       }
+      offer_circle_places: { Args: { _circle: string }; Returns: number }
       open_share_link: {
         Args: { p_count?: boolean; p_slug: string }
         Returns: {
@@ -26199,6 +26979,15 @@ export type Database = {
           version_id: string
         }[]
       }
+      publish_website_editor: {
+        Args: {
+          p_effects: Json
+          p_expected_revision: number
+          p_space_id: string
+          p_state: Json
+        }
+        Returns: boolean
+      }
       qr_stats_summary: { Args: { p_days?: number }; Returns: Json }
       read_accepted_email_provider_attempt: {
         Args: { p_queue_job_id: string }
@@ -26212,6 +27001,16 @@ export type Database = {
         }[]
       }
       read_guest_seat: { Args: { p_token: string }; Returns: Json }
+      receive_mindmap_task: {
+        Args: {
+          p_key: string
+          p_profile: string
+          p_ref: string
+          p_space: string
+          p_title: string
+        }
+        Returns: Json
+      }
       recompute_community_level: {
         Args: { p_profile: string }
         Returns: undefined
@@ -26229,6 +27028,15 @@ export type Database = {
         }
         Returns: undefined
       }
+      record_sale_dispute: {
+        Args: {
+          _amount_cents: number
+          _dispute_id: string
+          _outcome: string
+          _payment_intent_id: string
+        }
+        Returns: string
+      }
       record_streak_tick: {
         Args: { _profile: string; _streak_type: string; _window_days: number }
         Returns: Json
@@ -26240,6 +27048,10 @@ export type Database = {
           rsvp_id: string
           seat_status: string
         }[]
+      }
+      recover_relay_inquiries: {
+        Args: never
+        Returns: number
       }
       redeem_store_item_atomic: {
         Args: { _cost: number; _item: string; _profile: string }
@@ -26278,6 +27090,10 @@ export type Database = {
           space_id: string
         }[]
       }
+      release_benefit_use: {
+        Args: { _source_key: string }
+        Returns: boolean
+      }
       release_commerce_settlement: {
         Args: { _order: string; _token: string }
         Returns: undefined
@@ -26288,6 +27104,10 @@ export type Database = {
       }
       release_guest_seat: { Args: { p_token: string }; Returns: string }
       remove_item_comment: { Args: { p_comment_id: string }; Returns: boolean }
+      remove_mindmap_task: {
+        Args: { p_key: string; p_profile: string }
+        Returns: string
+      }
       remove_plan_comment: { Args: { p_comment_id: string }; Returns: boolean }
       remove_profile_meta_keys: {
         Args: { p_keys: string[]; p_profile_id: string }
@@ -26422,6 +27242,20 @@ export type Database = {
           vec_rank: number
         }[]
       }
+      search_space_sales: {
+        Args: {
+          _limit?: number
+          _offset?: number
+          _source?: string
+          _space_id: string
+          _words: string[]
+        }
+        Returns: {
+          at: string
+          id: string
+          kind: string
+        }[]
+      }
       set_collective_member_space: {
         Args: {
           p_attach: boolean
@@ -26535,15 +27369,26 @@ export type Database = {
           visibility: string
         }[]
       }
-      split_calendar_series: {
-        Args: {
-          p_day: string
-          p_entry_id: string
-          p_override: Json
-          p_space_id: string
-        }
-        Returns: string
-      }
+      split_calendar_series:
+        | {
+            Args: {
+              p_day: string
+              p_entry_id: string
+              p_override: Json
+              p_space_id: string
+            }
+            Returns: string
+          }
+        | {
+            Args: {
+              p_day: string
+              p_entry_id: string
+              p_expected_revision: string
+              p_override: Json
+              p_space_id: string
+            }
+            Returns: string
+          }
       st_3dclosestpoint: {
         Args: { geom1: unknown; geom2: unknown }
         Returns: unknown
@@ -27264,6 +28109,10 @@ export type Database = {
           prev_samples: number
           samples: number
         }[]
+      }
+      wait_for_circle_place: {
+        Args: { _circle: string; _profile: string; _tier: string }
+        Returns: undefined
       }
       website_editor_public_stub: { Args: { p_state: Json }; Returns: Json }
       welcome_targets: {
