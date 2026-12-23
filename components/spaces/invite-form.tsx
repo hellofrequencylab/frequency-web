@@ -19,6 +19,7 @@ import {
 // supabase/server), which would fail this client component's bundle.
 import {
   inviteAcceptUrl,
+  inviteeLabel,
   type SpaceInvite,
   type TeamCandidate,
 } from '@/lib/spaces/invites-shared'
@@ -124,7 +125,7 @@ function TeamPicker({
   onInvited,
 }: {
   spaceId: string
-  onInvited: (invite: SpaceInvite, who: string) => void
+  onInvited: (invite: SpaceInvite) => void
 }) {
   const [q, setQ] = useState('')
   const [role, setRole] = useState<SpaceRole>('editor')
@@ -132,6 +133,7 @@ function TeamPicker({
   const [searched, setSearched] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [invitingId, setInvitingId] = useState<string | null>(null)
+  const [sent, setSent] = useState<string | null>(null)
   const [pending, start] = useTransition()
   const debounce = useRef<ReturnType<typeof setTimeout> | null>(null)
   // Every search is a round trip, so a slow one can land after a faster later one and overwrite
@@ -142,6 +144,7 @@ function TeamPicker({
   function onQuery(value: string) {
     setQ(value)
     setError(null)
+    setSent(null)
     if (debounce.current) clearTimeout(debounce.current)
     // The server floor is 2 characters after the @ is stripped, so mirror it here: a shorter term
     // would always come back empty and "no members match" would be a lie about the search.
@@ -163,6 +166,7 @@ function TeamPicker({
   function invite(person: TeamCandidate) {
     const who = person.displayName ?? (person.handle ? `@${person.handle}` : 'that member')
     setError(null)
+    setSent(null)
     setInvitingId(person.id)
     start(async () => {
       const result = await inviteByProfile(spaceId, person.id, role)
@@ -171,10 +175,14 @@ function TeamPicker({
         setError(result.error)
         return
       }
-      // Drop the person from the results: they are on the team's invite list now, and the next
-      // search would exclude them anyway.
-      setHits((prev) => prev.filter((h) => h.id !== person.id))
-      onInvited(result.data.invite, who)
+      // Start the next search clean, and say it worked here, beside the button that was pressed. Emptying the
+      // results alone left "No members match that search" as the answer to a successful invite.
+      seq.current++
+      setQ('')
+      setHits([])
+      setSearched(false)
+      setSent(who)
+      onInvited(result.data.invite)
     })
   }
 
@@ -284,6 +292,12 @@ function TeamPicker({
         </ul>
       )}
 
+      {sent && (
+        <p className="inline-flex items-center gap-1 text-body-sm font-medium text-success" role="status">
+          <Check className="h-4 w-4" aria-hidden /> Invite sent to {sent}. Their link is under Pending invites.
+        </p>
+      )}
+
       {searched && hits.length === 0 && (
         <p className="rounded-card border border-dashed border-border px-3 py-4 text-center text-body-sm text-muted">
           No members match that search, and anyone already on your team is left out of it. If they
@@ -311,14 +325,13 @@ export function InviteForm({
   const [revoking, startRevoke] = useTransition()
 
   /** Fold a created invite into the pending list, from either path. The server refreshes a live
-   *  invite for the same address in place rather than adding a second, so replace by email. */
-  function recordInvite(invite: SpaceInvite, who: string) {
+   *  invite for the same person in place rather than adding a second, so replace by id. */
+  function recordInvite(invite: SpaceInvite) {
     setError(null)
     setInvites((prev) => [
       invite,
-      ...prev.filter((i) => i.email.toLowerCase() !== invite.email.toLowerCase()),
+      ...prev.filter((i) => i.id !== invite.id),
     ])
-    setJustInvited(who)
     router.refresh()
   }
 
@@ -338,7 +351,8 @@ export function InviteForm({
         return
       }
       setEmail('')
-      recordInvite(result.data.invite, result.data.invite.email)
+      recordInvite(result.data.invite)
+      setJustInvited(trimmed)
     })
   }
 
@@ -467,7 +481,7 @@ export function InviteForm({
               >
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
-                    <p className="truncate font-medium text-text">{invite.email}</p>
+                    <p className="truncate font-medium text-text">{inviteeLabel(invite)}</p>
                     <p className="text-meta text-muted">
                       Invited as {ROLE_LABEL[invite.role]}
                     </p>
@@ -475,7 +489,7 @@ export function InviteForm({
                   <IconButton
                     variant="bordered"
                     tone="danger"
-                    label={`Revoke the invite for ${invite.email}`}
+                    label={`Revoke the invite for ${inviteeLabel(invite)}`}
                     onClick={() => revoke(invite.id)}
                     disabled={revoking}
                     className="shrink-0"

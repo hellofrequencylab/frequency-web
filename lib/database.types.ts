@@ -20551,6 +20551,7 @@ export type Database = {
           expires_at: string
           id: string
           invited_by: string | null
+          invited_profile_id: string | null
           role: string
           space_id: string
           status: string
@@ -20563,6 +20564,7 @@ export type Database = {
           expires_at?: string
           id?: string
           invited_by?: string | null
+          invited_profile_id?: string | null
           role?: string
           space_id: string
           status?: string
@@ -20575,12 +20577,20 @@ export type Database = {
           expires_at?: string
           id?: string
           invited_by?: string | null
+          invited_profile_id?: string | null
           role?: string
           space_id?: string
           status?: string
           token?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "space_invites_invited_profile_id_fkey"
+            columns: ["invited_profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "space_invites_invited_by_fkey"
             columns: ["invited_by"]

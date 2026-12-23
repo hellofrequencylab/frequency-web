@@ -81,6 +81,7 @@ type InviteRow = {
   invited_by: string | null
   expires_at: string
   created_at: string
+  invited_profile_id?: string | null
 }
 const db = {
   invites: [] as InviteRow[],
@@ -126,6 +127,7 @@ function invitesBuilder() {
           invited_by: (row.invited_by as string | null) ?? null,
           expires_at: String(row.expires_at),
           created_at: new Date().toISOString(),
+          invited_profile_id: (row.invited_profile_id as string | null) ?? null,
         }
         db.invites.push(stored)
         return { data: stored, error: null }
@@ -195,6 +197,7 @@ import {
   revokeInvite,
   acceptInvite,
 } from './invites'
+import { inviteeLabel } from './invites-shared'
 import { isError } from '@/lib/action-result'
 
 const FUTURE = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString()
@@ -526,7 +529,7 @@ describe('TeamCandidate — the shape is the privacy boundary', () => {
     expect(fn, 'inviteByProfile not found').not.toBe('')
     // One authority for permission, seats, token and expiry. A second implementation is how the
     // two drift and one of them stops checking seats.
-    expect(fn).toMatch(/return createInvite\(spaceId, email, role\)/)
+    expect(fn).toMatch(/return createInvite\(spaceId, email, role, profileId\)/)
     expect(fn).toMatch(/profileAccountEmail/)
     // It must not hand the resolved address back to the caller in any branch.
     expect(fn).not.toMatch(/ok\(\s*\{[^}]*email/)
@@ -551,5 +554,41 @@ describe('TeamCandidate — the shape is the privacy boundary', () => {
     expect(picker).not.toMatch(/type="email"/)
     // createInvite takes an address. Reaching for it here is how the handle path would grow one.
     expect(picker).not.toMatch(/createInvite/)
+  })
+})
+
+// LIVE-4725: picking a member by handle listed their sign-in address on the team page.
+describe('somebody invited by handle is named, never addressed', () => {
+  const picked = { invited_profile_id: 'p-1', invitee: { display_name: 'Priya Nair', handle: 'priya-nair' } }
+
+  it('hides the address in the pending list', async () => {
+    Object.assign(seedInvite({ email: 'private@example.com' }), picked)
+    const [listed] = await listInvites('space-1')
+    expect(listed).toMatchObject({ email: null, invitee: { name: 'Priya Nair', handle: 'priya-nair' } })
+    expect(JSON.stringify(listed)).not.toContain('private@example.com')
+  })
+
+  it('hides the address in the answer to the invite itself', async () => {
+    const made = await createInvite('space-1', 'private@example.com', 'editor', 'p-1')
+    expect(JSON.stringify(made)).not.toContain('private@example.com')
+    expect(db.invites[0].invited_profile_id).toBe('p-1')
+  })
+
+  it('does not fall back to the address when the name cannot be read', async () => {
+    Object.assign(seedInvite({ email: 'private@example.com' }), { invited_profile_id: 'p-1', invitee: null })
+    const [listed] = await listInvites('space-1')
+    expect(listed.email).toBeNull()
+    expect(inviteeLabel(listed)).toBe('Member')
+  })
+
+  it('still shows an address the owner typed', async () => {
+    seedInvite({ email: 'typed@example.com' })
+    const [listed] = await listInvites('space-1')
+    expect(inviteeLabel(listed)).toBe('typed@example.com')
+  })
+
+  it('the browser-facing action cannot mark an invite as picked', async () => {
+    const src = await import('node:fs').then((fs) => fs.readFileSync('lib/spaces/invites-actions.ts', 'utf8'))
+    expect(src).toMatch(/return createInviteImpl\(spaceId, email, role\)/)
   })
 })
