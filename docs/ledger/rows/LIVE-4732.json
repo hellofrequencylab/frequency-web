@@ -1,24 +1,23 @@
 {
-    "id": "LIVE-4732",
-    "title": "A Donate button opened the booking calendar, and two donation fields were never saved",
-    "lane": "live",
-    "priority": "P2",
-    "size": "S",
-    "status": "done",
-    "source": {
-        "file": "lib/spaces/header-cta.ts",
-        "ref": "App walk-through on a full local database, 2026-12-22."
-    },
-    "detail": "On a Space that takes bookings the Book page leads with booking, so the Donate button never reached the fund and the owner had no page to look at. It now asks for the fund by name. The editor also asked for a suggested gift and a minimum that nothing stored; both are gone and the first quick-pick starts out picked.",
-    "verify": {
-        "kind": "grep-present",
-        "pattern": "give=1",
-        "paths": [
-            "lib/spaces/header-cta.ts"
-        ],
-        "evidence": "Preview, Dec 22: saved a fund on Sample Studio; no public page showed it, and the two fields were dropped on save.",
-        "checked": "2026-12-22"
-    },
-    "closed": "2026-12-22",
-    "wave": "W7"
+  "id": "LIVE-4732",
+  "title": "A Donate button opens the booking calendar on a Space that takes bookings",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "open",
+  "source": {
+    "file": "lib/spaces/header-cta.ts",
+    "ref": "App walk-through on a full local database, 2026-12-22."
+  },
+  "detail": "On a Space that takes bookings the Book page leads with booking, so the Donate button never reaches the fund. The button now asks for the fund by name (?give=1), and the Space call to action can open it, but the Book page does not pass that on yet: BOOK-036 pins the exact line it would change, and the owner chose on 2026-12-23 to leave that check as written. Two donation fields that nothing stored are gone, and the first quick-pick starts out picked.",
+  "verify": {
+    "kind": "grep-present",
+    "pattern": "give={query.give",
+    "paths": [
+      "app/(main)/spaces/[slug]/(profile)/book/page.tsx"
+    ],
+    "evidence": "The Book page renders EntityCta without the give flag, so ?give=1 changes nothing.",
+    "checked": "2026-12-23"
+  },
+  "wave": "W7"
 }
