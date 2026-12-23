@@ -17,7 +17,8 @@ import {
   type UpdateRecordingInput,
 } from '@/lib/airwaves/recordings'
 import { readRecordingDetails, type RecordingDetailsErrors, type RecordingDetailsForm } from '@/lib/airwaves/recording-details'
-import { parseInput, z } from '@/lib/validation'
+import { z } from 'zod'
+import { parseInput } from '@/lib/validation'
 import {
   createShow,
   updateShow,

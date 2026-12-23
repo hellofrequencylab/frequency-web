@@ -23,7 +23,8 @@ import {
   settingsFromForm,
   spendEntrySchema,
 } from '@/lib/ops/budget-core'
-import { parseInput, z } from '@/lib/validation'
+import { z } from 'zod'
+import { parseInput } from '@/lib/validation'
 
 // One parse seam (lib/validation parseInput, HYG-101): a bad form comes back as a value, not a throw.
 const attempt = <T>(run: () => T): { success: true; data: T } | { success: false; message: string } => {

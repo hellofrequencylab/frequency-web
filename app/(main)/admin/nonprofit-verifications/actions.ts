@@ -11,7 +11,8 @@ import { getCallerProfile } from '@/lib/auth'
 import { isJanitor } from '@/lib/core/roles'
 import { fail, type ActionResult } from '@/lib/action-result'
 import { approveVerification, rejectVerification } from '@/lib/spaces/nonprofit-verification'
-import { parseInput, z, uuid, requiredText } from '@/lib/validation'
+import { z } from 'zod'
+import { parseInput, uuid, requiredText } from '@/lib/validation'
 
 /** Platform-staff (janitor axis) gate, matching /admin/pricing + /admin/payments. Returns the caller id
  *  or a human-readable error. */

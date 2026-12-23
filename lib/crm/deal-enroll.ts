@@ -11,12 +11,7 @@ import { isLivePrivateDraft } from '@/lib/events/private-draft'
 import { dripMergeValues } from '@/lib/spaces/drip-merge'
 import { checkDripDraft, dripEditKeys, dripStepDraft } from '@/lib/spaces/drip-check'
 import { enrollContactsInSequence } from '@/lib/spaces/drip-enroll'
-import { completeText } from '@/lib/ai/complete'
-import { withVoice } from '@/lib/ai/voice'
-import { aiAvailable, featureOverBudget } from '@/lib/ai/usage'
-import { aiRateLimited } from '@/lib/ai/rate-limit'
 import {
-  VERA_LINE_SYSTEM,
   claimTokensInNotes,
   cleanPersonalLine,
   dealPersonName,
@@ -26,7 +21,6 @@ import {
   isLeadStage,
   openerFromNotes,
   screenDeal,
-  veraLinePrompt,
   type DealEnrollFacts,
   type DealHoldReason,
   type DealSkipReason,
@@ -138,7 +132,7 @@ async function isFrequencySpace(spaceId: string): Promise<boolean> {
 }
 
 /** Every open Deal in the Space with what the screen needs: contact, notes, and the event its claim link names. */
-async function readDealFacts(spaceId: string, dealIds?: string[]): Promise<DealEnrollFacts[]> {
+export async function readDealFacts(spaceId: string, dealIds?: string[]): Promise<DealEnrollFacts[]> {
   let q = db()
     .from('crm_deals')
     .select('id, title, source, stage_id, status, contact_id, contact_name')
@@ -395,33 +389,6 @@ async function contactFor(spaceId: string, f: DealEnrollFacts, email: string, ke
     return contactId
   } catch (err) {
     log.warn('crm.deal_enroll.contact_failed', { spaceId, dealId: f.dealId, error: briefError(err) })
-    return null
-  }
-}
-
-/**
- * Vera's one line for a Deal, from its notes, cleaned to the rule. It lands in the row's editable box; a
- * person still reads it and presses Enroll. Null when Vera is off, over budget, rate limited, or wrote
- * nothing usable (the row keeps its line from the notes).
- */
-export async function veraDealLine(spaceId: string, dealId: string, actorProfileId: string): Promise<string | null> {
-  const FEATURE = 'deal-email' // the same Vera Deal-draft budget as the drawer's first email.
-  try {
-    const [facts] = await readDealFacts(spaceId, [dealId])
-    if (!facts) return null
-    if (!(await aiAvailable())) return null
-    if (await featureOverBudget(FEATURE, spaceId)) return null
-    if (await aiRateLimited(FEATURE, actorProfileId)) return null
-    const res = await completeText({
-      accounting: { feature: FEATURE, profileId: actorProfileId, spaceId },
-      system: withVoice(VERA_LINE_SYSTEM),
-      messages: [{ role: 'user', content: veraLinePrompt(facts) }],
-      tier: 'haiku',
-      maxTokens: 120,
-    })
-    const line = cleanPersonalLine(res.text.split('\n').find((l) => l.trim()) ?? '')
-    return line || null
-  } catch {
     return null
   }
 }

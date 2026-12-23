@@ -9,7 +9,8 @@ import { redirect } from 'next/navigation'
 import { requireAdmin } from '@/lib/admin/guard'
 import { saveCheckIn } from '@/lib/ops/check-in'
 import { CHECK_IN_HREF, MAX_ACTION_ITEMS, MAX_ITEM_CHARS, MAX_NOTES_CHARS, NEW_ITEM_ROWS, cleanList } from '@/lib/ops/check-in-core'
-import { parseInput, z } from '@/lib/validation'
+import { z } from 'zod'
+import { parseInput } from '@/lib/validation'
 
 // One parse seam (lib/validation parseInput, HYG-101): a bad form comes back as a value, not a throw.
 const attempt = <T>(run: () => T): { success: true; data: T } | { success: false; message: string } => {

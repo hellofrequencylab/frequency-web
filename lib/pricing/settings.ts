@@ -20,7 +20,7 @@
 
 import { cache } from 'react'
 import { createAdminClient } from '@/lib/supabase/admin'
-import { billingEnabled } from '@/lib/billing/stripe'
+import { billingEnabled } from '@/lib/billing/enabled'
 import { crewFloorPrice, planPriceFromAmounts, PRICING_DEFAULTS, type PricingDefaults } from './defaults'
 import { networkTakeRateFromStored, type StoredTakeRateFields } from '@/lib/billing/pricing-keys'
 import { asPwywConfig, catalogConfigKey, PWYW_CONFIG_KEY, resolveCatalogItem } from './catalog-config'

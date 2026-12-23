@@ -96,11 +96,11 @@ export async function FqAroundYou({ data, mapItems }: { data: EventsIndexData; m
               <img
                 className="ev-ph"
                 src={spot.cover}
-                data-fallback={eventCoverFallback(spot.title)}
-            suppressHydrationWarning
                 alt=""
                 fetchPriority="high"
                 decoding="async"
+                data-fallback={eventCoverFallback(spot.title)}
+                suppressHydrationWarning
                 style={spot.coverFocus ? { objectPosition: spot.coverFocus } : undefined}
               />
             )}

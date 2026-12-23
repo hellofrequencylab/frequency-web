@@ -6,7 +6,8 @@ import { createClient } from '@/lib/supabase/server'
 import { mergeProfileMetaPath } from '@/lib/profiles/meta'
 import { logAdminAction } from '@/lib/admin/audit'
 import { isJanitor, asWebRole } from '@/lib/core/roles'
-import { parseInput, z, uuid } from '@/lib/validation'
+import { z } from 'zod'
+import { parseInput, uuid } from '@/lib/validation'
 
 // Janitor-only: turn a member's Spotlight (their opt-in public mini-site) ON or OFF.
 // This is the per-user switch — the whole feature is dark by default, and a janitor

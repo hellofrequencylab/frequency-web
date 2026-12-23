@@ -39,7 +39,6 @@ import { HOME_TZ } from '@/lib/time/home-zone'
 import {
   loadDealEnrollQueue,
   enrollApprovedDeals,
-  veraDealLine,
   type DealQueue,
   type DealEnrollApproval,
 } from '@/lib/crm/deal-enroll'
@@ -751,12 +750,17 @@ export async function enrollDealsInSequence(
 }
 
 /** Vera's one line for a Deal, for the person to read and edit. */
-export async function dealLineWithVera(spaceId: string, dealId: string): Promise<ActionResult<{ line: string }>> {
+export async function dealLineWithVera(
+  spaceId: string,
+  dealId: string,
+  /** Vera's drafter (lib/crm/deal-line.ts), handed in by the action so this module carries no AI SDK. */
+  draftLine: (spaceId: string, dealId: string, actorProfileId: string) => Promise<string | null>,
+): Promise<ActionResult<{ line: string }>> {
   const gate = await requireAutomationEditor(spaceId)
   if ('error' in gate) return gate
   const profileId = await getMyProfileId()
   if (!profileId) return fail('Sign in to manage automation.')
-  const line = await veraDealLine(spaceId, dealId, profileId)
+  const line = await draftLine(spaceId, dealId, profileId)
   return line ? ok({ line }) : fail('Vera could not write a line for this one. Write it yourself.')
 }
 

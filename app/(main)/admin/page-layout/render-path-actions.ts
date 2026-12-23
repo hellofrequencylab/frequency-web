@@ -4,7 +4,8 @@ import { revalidatePath } from 'next/cache'
 import { requireAdmin } from '@/lib/admin/guard'
 import { type ActionResult, ok, fail } from '@/lib/action-result'
 import { setPlatformFlag } from '@/lib/platform-flags'
-import { parseInput, z } from '@/lib/validation'
+import { z } from 'zod'
+import { parseInput } from '@/lib/validation'
 import { RENDER_PATH_SURFACES, renderPathKey } from '@/lib/render-path'
 
 /** Flip one surface onto (or back off) the node render path. Staff admin+; audited in platform_flag_events.

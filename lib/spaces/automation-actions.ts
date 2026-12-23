@@ -31,6 +31,7 @@ import {
   skipHeldDripEmailAction as skipHeldDripEmailImpl,
 } from '@/lib/spaces/automation'
 import type { DealQueue, DealEnrollApproval } from '@/lib/crm/deal-enroll'
+import { veraDealLine } from '@/lib/crm/deal-line'
 import { type ActionResult } from '@/lib/action-result'
 
 // The automation surface lives at /spaces/<slug>/settings/automation. Revalidate it so the rule +
@@ -234,7 +235,7 @@ export async function enrollDealsInSequence(
 
 /** Vera's one line for a Deal, for the person to edit. Gated like Start. */
 export async function writeDealLineWithVera(spaceId: string, dealId: string): Promise<ActionResult<{ line: string }>> {
-  return dealLineWithVeraImpl(spaceId, dealId)
+  return dealLineWithVeraImpl(spaceId, dealId, veraDealLine)
 }
 
 // ── Held by the email check (LIVE-3052) ─────────────────────────────────────────────────────────

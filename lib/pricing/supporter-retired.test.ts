@@ -48,7 +48,7 @@ const input: PricingGridInput = {
  *  anywhere. */
 async function loadSettingsWithEverythingOn() {
   vi.resetModules()
-  vi.doMock('@/lib/billing/stripe', () => ({ billingEnabled: () => true }))
+  vi.doMock('@/lib/billing/enabled', () => ({ billingEnabled: () => true }))
   vi.doMock('@/lib/supabase/admin', () => ({
     createAdminClient: () => ({
       from: (table: string) => {
@@ -79,7 +79,7 @@ async function loadSettingsWithEverythingOn() {
 }
 
 afterEach(() => {
-  vi.doUnmock('@/lib/billing/stripe')
+  vi.doUnmock('@/lib/billing/enabled')
   vi.doUnmock('@/lib/supabase/admin')
   vi.resetModules()
 })

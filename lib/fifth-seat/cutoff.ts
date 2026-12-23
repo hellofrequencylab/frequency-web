@@ -18,7 +18,8 @@
 
 import { addDays, dayStart, type PersonClass } from '@/lib/metrics/core'
 import { isDay } from '@/lib/ops/goals-core'
-import { z } from '@/lib/validation'
+import { z } from 'zod'
+
 import { countsTowardTest, holdsSeat, isFifthSeatStatus, tallySeats, type FifthSeatStatus, type SeatTally } from './core'
 import type { ClassedSeat, FifthSeatEvent } from './reservations'
 

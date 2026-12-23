@@ -6,7 +6,7 @@ import { describe, it, expect, beforeEach, vi } from 'vitest'
 const s = vi.hoisted(() => ({ rows: [] as { key: string; value: unknown }[], throws: false, billingEnabled: true }))
 
 vi.mock('react', async (importOriginal) => ({ ...(await importOriginal<typeof import('react')>()), cache: <T,>(fn: T) => fn }))
-vi.mock('@/lib/billing/stripe', () => ({ billingEnabled: () => s.billingEnabled }))
+vi.mock('@/lib/billing/enabled', () => ({ billingEnabled: () => s.billingEnabled }))
 vi.mock('@/lib/supabase/admin', () => ({
   createAdminClient: () => ({
     from: () => {

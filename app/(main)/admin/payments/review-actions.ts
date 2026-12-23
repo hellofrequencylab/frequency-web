@@ -3,7 +3,8 @@
 import { revalidatePath } from 'next/cache'
 import { requireAdmin } from '@/lib/admin/guard'
 import { recheckMembershipReview } from '@/lib/billing/membership-billing-review'
-import { parseInput, z } from '@/lib/validation'
+import { z } from 'zod'
+import { parseInput } from '@/lib/validation'
 
 // The review key is the row's dedupe_key: a JSON list of the Space, the member and the two
 // subscription ids. It is only ever matched against the pending rows, never run or stored.

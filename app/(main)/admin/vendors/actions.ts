@@ -15,7 +15,8 @@ import { logAdminAction } from '@/lib/admin/audit'
 import { parseDollars } from '@/lib/ops/budget-core'
 import { addUsualVendors, markVendorReviewed, saveVendor, setVendorArchived } from '@/lib/ops/vendors'
 import { MAX_ACCESS, NO_SECRETS, USUAL_VENDORS, VENDORS_HREF, vendorFormSchema, type VendorInput } from '@/lib/ops/vendors-core'
-import { parseInput, uuid, z } from '@/lib/validation'
+import { z } from 'zod'
+import { parseInput, uuid } from '@/lib/validation'
 
 const text = (v: FormDataEntryValue | null): string => (typeof v === 'string' ? v : '')
 

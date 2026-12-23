@@ -8,7 +8,8 @@ import { redirect } from 'next/navigation'
 import { requireAdmin } from '@/lib/admin/guard'
 import { logAdminAction } from '@/lib/admin/audit'
 import { refundThemeExclusiveSale } from '@/lib/theme/exclusive-refund'
-import { parseInput, z } from '@/lib/validation'
+import { z } from 'zod'
+import { parseInput } from '@/lib/validation'
 
 const schema = z.object({ id: z.string().uuid(), note: z.string().max(500), confirm: z.literal('yes') })
 

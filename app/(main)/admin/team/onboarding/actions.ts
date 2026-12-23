@@ -8,7 +8,8 @@
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { requireAdmin } from '@/lib/admin/guard'
-import { parseInput, z } from '@/lib/validation'
+import { z } from 'zod'
+import { parseInput } from '@/lib/validation'
 import { enrollAssigned, mintOnboardingLink, revokeOnboardingLink, saveOnboardingPicks } from '@/lib/team/onboarding/assign-store'
 
 const PATH = '/admin/team/onboarding'

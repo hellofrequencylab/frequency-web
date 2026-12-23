@@ -7,7 +7,8 @@
 
 import { revalidatePath } from 'next/cache'
 import { deleteSpaceContact as deleteSpaceContactImpl } from '@/lib/crm/delete-contact'
-import { parseInput, uuid, z } from '@/lib/validation'
+import { z } from 'zod'
+import { parseInput, uuid } from '@/lib/validation'
 import { type ActionResult, fail } from '@/lib/action-result'
 
 const target = z.object({ spaceId: uuid, contactId: uuid, slug: z.string().trim().min(1).max(120).regex(/^[a-z0-9-]+$/i) })

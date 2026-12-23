@@ -2,7 +2,8 @@
 
 import { revalidatePath } from 'next/cache'
 import { requireAdmin } from '@/lib/admin/guard'
-import { parseInput, uuid, z } from '@/lib/validation'
+import { z } from 'zod'
+import { parseInput, uuid } from '@/lib/validation'
 import { bareHost, cleanKeyword, locationFor, MAX_ACTIVE_KEYWORDS } from '@/lib/seo-tracker/core'
 import { addCompetitor, addKeyword, deactivateKeyword, removeCompetitor } from '@/lib/seo-tracker/store'
 import { briefError, log } from '@/lib/log'

@@ -6,7 +6,8 @@ import { createClient } from '@/lib/supabase/server'
 import { logAdminAction } from '@/lib/admin/audit'
 import { isJanitor, asWebRole } from '@/lib/core/roles'
 import type { Database } from '@/lib/database.types'
-import { parseInput, z, uuid, positiveIntAmount, requiredText } from '@/lib/validation'
+import { z } from 'zod'
+import { parseInput, uuid, positiveIntAmount, requiredText } from '@/lib/validation'
 
 // Shared auth guard — janitor-only for manual economy adjustments. Crown-jewel gate:
 // the STAFF axis (web_role janitor, ADR-208).
