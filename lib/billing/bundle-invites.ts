@@ -37,7 +37,6 @@
 
 import { boundRpc } from '@/lib/supabase/bound-rpc'
 import { createAdminClient } from '@/lib/supabase/admin'
-import { boundRpc } from '@/lib/supabase/bound-rpc'
 import { getHouseholdBundle } from '@/lib/pricing/settings'
 import { bundleSeatsRemaining, type HouseholdBundleConfig } from '@/lib/pricing/bundle'
 import type { EntitlementTier } from '@/lib/core/entitlement'
