@@ -17,6 +17,8 @@ import {
 } from '@/lib/theme/new-world-templates'
 import { NEW_WORLD_TEMPLATES_CSS, newWorldTemplatesHoverCss } from './templates-css'
 
+export const metadata = { title: 'New World templates · Admin' }
+
 export const dynamic = 'force-dynamic'
 
 // NEW WORLD TEMPLATES (BLD-214F; the acceptance handoff's Templates.dc.html, screen 6 of 6). Staff only. One kit, drawn four

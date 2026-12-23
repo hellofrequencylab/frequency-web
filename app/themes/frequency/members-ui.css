@@ -41,7 +41,9 @@
 [data-design="frequency"] [data-kit="members"] .head>.mu-actions{flex-direction:row;align-items:center;flex-wrap:wrap;gap:10px}
 [data-design="frequency"] [data-kit="members"] .head .meta{margin:0;max-width:62ch;text-wrap:pretty}
 [data-design="frequency"] [data-kit="members"] .head .h1{overflow-wrap:anywhere}
+[data-design="frequency"] .head>.mu-actions:empty{display:none}
 [data-design="frequency"] [data-kit="members"] .mu-back{align-self:flex-start;display:inline-flex;align-items:center;gap:6px;font:500 var(--fq-text-body-s)/1 var(--fq-font-sans);color:var(--fq-text-muted)}
+[data-design="frequency"] [data-kit="members"] .head .mu-back{margin-bottom:10px}
 [data-design="frequency"] [data-kit="members"] .mu-back:hover{color:var(--fq-text-strong)}
 [data-design="frequency"] [data-kit="members"] .mu-back svg{width:16px;height:16px}
 [data-design="frequency"] [data-kit="members"] .mu-toolbar{margin-bottom:28px}
@@ -132,12 +134,16 @@
 
 /* StatCard: a `.panel` with the kit's `.k` label and `.num` reading; two denser sizes. */
 [data-design="frequency"] [data-kit="members"] .panel.mu-stat{display:flex;flex-direction:column;gap:8px;min-width:0}
+[data-design="frequency"] [data-kit="members"] .mu-stat .k{line-height:1.3;min-width:0;overflow-wrap:anywhere}
+[data-design="frequency"] [data-kit="members"] .mu-stat>.row{align-items:flex-start;gap:6px}
 [data-design="frequency"] [data-kit="members"] .mu-stat .num{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 [data-design="frequency"] [data-kit="members"] .mu-stat.mu-sm{padding:16px 18px}
 [data-design="frequency"] [data-kit="members"] .mu-stat.mu-sm .num{font-size:20px;letter-spacing:-.03em}
 [data-design="frequency"] [data-kit="members"] .mu-stat.mu-xs{padding:12px 14px;gap:4px;border-radius:18px}
 [data-design="frequency"] [data-kit="members"] .mu-stat.mu-xs .num{font-size:18px;letter-spacing:-.03em}
 [data-design="frequency"] [data-kit="members"] .mu-stat .row svg{width:16px;height:16px;color:var(--fq-text-muted)}
+/* Two tiles share a phone row: a long one-word label needs the room its picture takes. */
+@media (max-width:480px){[data-design="frequency"] [data-kit="members"] .mu-stat .row svg{display:none}}
 [data-design="frequency"] [data-kit="members"] .mu-up{color:var(--fq-success)}
 [data-design="frequency"] [data-kit="members"] .mu-down{color:var(--fq-danger)}
 
@@ -302,7 +308,7 @@
    Frequency kits are untouched. */
 [data-design="frequency"] [data-kit="members"] :is(a,button).bg-primary.text-on-primary{background:var(--fq-pa);color:var(--fq-text-strong);border-radius:var(--fq-radius-orb);box-shadow:var(--fq-pa-glow),inset 0 0 0 1px color-mix(in oklab,var(--fq-surface-raised) 50%,transparent)}
 [data-design="frequency"] [data-kit="members"] :is(h1,h2,h3,h4):is(.font-bold,.font-extrabold,.font-black){font-weight:500}
-[data-design="frequency"] [data-kit="members"] .eyebrow{font:500 var(--fq-text-label)/1 var(--fq-font-display);letter-spacing:.14em;text-transform:uppercase;color:var(--fq-text-muted)}
+[data-design="frequency"] [data-kit="members"] .eyebrow{overflow-wrap:anywhere;font:500 var(--fq-text-label)/1 var(--fq-font-display);letter-spacing:.14em;text-transform:uppercase;color:var(--fq-text-muted)}
 
 /* The DAWN surfaces a member body still nests (the Profile side, the event page's original layout,
    Journey details, the Circle's menus; the Vault's trophies and store left for the kit in LIVE-1103/1104), read as the kit's surfaces, the
@@ -318,7 +324,7 @@
 [data-design="frequency"] [data-kit="members"] .fqm-center .mc-pane :is(.rounded-card, .rounded-2xl, .rounded-xl).border:is(.bg-surface, .bg-surface-elevated):not(:is([data-space-theme], [data-space-page]) *){background:none;border-color:var(--fq-border-hair);box-shadow:none}
 [data-design="frequency"] [data-kit="members"] .fqm-center :is(.bg-primary-bg, .bg-primary\/5, .bg-primary\/10, .bg-primary\/15):not(:is([data-space-theme], [data-space-page]) *){background:var(--fq-pa-soft)}
 [data-design="frequency"] [data-kit="members"] .fqm-center :is(.border-primary, .border-primary\/40, .border-primary\/50):not(:is([data-space-theme], [data-space-page]) *){border-color:color-mix(in oklab, var(--fq-x-sky-neon) 45%, transparent)}
-[data-design="frequency"] [data-kit="members"] .fqm-center :is(a, button).rounded-control.border.bg-surface:not(:is([data-space-theme], [data-space-page]) *){border-radius:var(--fq-radius-orb);border-color:transparent;background:transparent;box-shadow:inset 0 0 0 1px var(--fq-border-strong)}
+[data-design="frequency"] [data-kit="members"] .fqm-center :is(a, button).rounded-control.border.bg-surface:not(:is(.flex-col, .text-left, .items-start, .p-1\.5, .p-2, .p-3, .p-3\.5, .p-4, .p-6)):not(:is([data-space-theme], [data-space-page]) *){border-radius:var(--fq-radius-orb);border-color:transparent;background:transparent;box-shadow:inset 0 0 0 1px var(--fq-border-strong)}
 [data-design="frequency"] [data-kit="members"] .fqm-center .border-b.bg-surface-elevated:not(:is([data-space-theme], [data-space-page]) *){background:none;border-color:var(--fq-border-hair)}
 
 /* ── Loading placeholders, one look everywhere (owner, 2026-10-14) ───────────────────────────────────
@@ -511,3 +517,20 @@
 [data-design="frequency"] [data-kit="members"] .fqm-tools{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:24px}
 [data-design="frequency"] [data-kit="members"] .fqm-tools .fqm-end{margin-left:auto}
 @media (max-width:720px){[data-design="frequency"] [data-kit="members"] .fqm-tools .fqm-end{margin-left:0}}
+
+/* A person or Space with no photo shows their initials in the circle, never a blank disc. */
+[data-design="frequency"] [data-kit] :is(.av,.ap-me){display:inline-flex;align-items:center;justify-content:center;font:600 var(--fq-text-label)/1 var(--fq-font-sans);color:var(--fq-text-body);text-decoration:none}
+
+/* ── Fold-outs: a plain <summary> wears the kit's chevron, never the browser's black triangle. A summary that
+   draws its own control (a button, a menu, `list-none`) keeps it. ─────────────────────────────────────── */
+@layer components {
+[data-design="frequency"] :is([data-kit="members"],[data-kit="admin"]) summary.cursor-pointer:not(.list-none):not(.btn):not(:has(>svg)){list-style:none}
+[data-design="frequency"] :is([data-kit="members"],[data-kit="admin"]) summary.cursor-pointer:not(.list-none):not(.btn):not(:has(>svg))::-webkit-details-marker{display:none}
+[data-design="frequency"] :is([data-kit="members"],[data-kit="admin"]) summary.cursor-pointer:not(.list-none):not(.btn):not(:has(>svg))::before{content:"";display:inline-block;width:.45em;height:.45em;margin:0 .7em .12em .15em;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(-45deg);opacity:.6;transition:transform var(--fq-dur-fast)}
+[data-design="frequency"] :is([data-kit="members"],[data-kit="admin"]) details[open]>summary.cursor-pointer:not(.list-none):not(.btn):not(:has(>svg))::before{transform:rotate(45deg)}
+}
+
+/* A cover with no photo wears the brand's soft wash, not the kit's beige block. */
+@layer components {
+[data-design="frequency"] [data-kit="members"] .ph:not([style*="background-image"]):not(.fqm-sk){background:var(--fq-pa-soft)}
+}

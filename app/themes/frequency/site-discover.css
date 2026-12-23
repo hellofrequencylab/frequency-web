@@ -9,7 +9,7 @@
 @layer components {
 /* ── page tone: the decorative side colour, falling back to the accent when no side is set ── */
 [data-design="frequency"] [data-kit="site"] .dx-page{display:contents;--dx-hi:var(--fq-side,var(--fq-accent));--dx-hi-soft:var(--fq-side-soft,var(--fq-accent-soft))}
-[data-design="frequency"] [data-kit="site"] .phero .crumbs .dx-crumb{display:inline-flex;gap:8px}
+[data-design="frequency"] [data-kit="site"] .phero .crumbs .dx-crumb{display:inline-flex;align-items:center;gap:8px}
 [data-design="frequency"] [data-kit="site"] .phero .dx-hp{margin:-10px 0 28px;font-size:var(--fq-text-body-size)}
 [data-design="frequency"] [data-kit="site"] .phero .dx-hp b{font-weight:600}
 [data-design="frequency"] [data-kit="site"] .phero .dx-av{display:inline-grid;place-items:center;width:64px;height:64px;margin-bottom:18px;border-radius:50%;overflow:hidden;background:var(--fq-accent-soft);font:600 22px/1 var(--fq-font-display);color:var(--fq-text-strong);box-shadow:0 0 0 2px var(--fq-border-strong)}

@@ -993,6 +993,7 @@ lib/commerce/transfer-retry.ts
 lib/commerce/transfers.ts
 lib/commerce/variants.ts
 lib/comms/bulk-dm.ts
+lib/comms/campaign-responses.ts  # After email and inbox checks, aggregate scoped replies across assignees. No message bodies. Same-Space sends use session permissions.
 lib/comms/contact-preferences.ts
 lib/comms/conversations.ts
 lib/comms/email-brand.ts

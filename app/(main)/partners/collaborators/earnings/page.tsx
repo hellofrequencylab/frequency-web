@@ -34,12 +34,12 @@ export default async function CollaboratorEarningsPage() {
       title="Your Journey earnings"
       description="What your paid Journeys settled, after the platform fee and any refunds. Payouts go to your payout account on your usual schedule."
       stats={
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <>
           <StatCard label="Earned" value={money(e.netCents)} detail="after the platform fee" bordered />
           <StatCard label="Sales" value={e.sales} detail={e.sales === 1 ? 'Journey sold' : 'Journeys sold'} bordered />
           <StatCard label="Platform fee" value={money(e.feeCents)} bordered />
           <StatCard label="Refunded" value={money(e.refundedCents)} bordered />
-        </div>
+        </>
       }
     >
       {e.journeys.length === 0 ? (

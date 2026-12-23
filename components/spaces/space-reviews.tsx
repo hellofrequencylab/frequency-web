@@ -120,7 +120,7 @@ export function SpaceReviews({
   const hasReviews = reviews.count > 0
 
   return (
-    <div className="mx-auto max-w-2xl space-y-6">
+    <div className="w-full space-y-6">
       {/* Rating summary: big average + stars + count, beside the per-star distribution. */}
       <section className="rounded-card border border-border bg-surface p-5 lift-1">
         {hasReviews ? (
