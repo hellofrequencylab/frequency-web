@@ -496,6 +496,8 @@ detach_reversed_booking_visit  internal
 # Membership Card (20270402060100): a Space switches a holder-paused card back on, and the trigger that keeps the holder's mark honest. Service role only; the migration revokes public, anon and authenticated.
 space_switch_member_card_on  internal
 member_cards_track_holder_pause  internal
+
+airwaves_listener_grant  internal
 # Membership Card (20270402060200): the trigger that keeps a Space's own pause mark on its team cards honest. A trigger function, never called as an RPC; the migration revokes public, anon and authenticated.
 member_cards_track_space_pause  internal
 # Hunts (20270402120000): mark a run finished once, under the run lock, on facts checked at the write. Service role only; the migration revokes public, anon and authenticated.

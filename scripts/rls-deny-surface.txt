@@ -71,6 +71,8 @@ hunt_sponsor_snapshots               money      select,insert,update,delete
 # The one money table with member-authored writes: an offer is made and withdrawn by its author,
 # so insert and update are policied. Delete is not -- an offer is history once it exists.
 listing_offers                       money      delete
+# Provider subscription conflicts are held for internal reconciliation only (20270404160100).
+membership_billing_reviews           money      select,insert,update,delete
 partner_redemptions                  money      insert,update,delete
 pricing_stripe_prices                money      select,insert,update,delete
 profile_personas                     money      insert,update,delete

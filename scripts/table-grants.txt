@@ -523,9 +523,12 @@ airwaves_saved_episodes  internal
 
 # Short-lived Concierge recovery, only the capture server and queue worker.
 relay_pending_inquiries internal
+membership_billing_reviews  internal
 
 booking_visit_reversals  internal
 booking_vacancy_alerts  internal
+
+airwaves_access_rules  internal
 
 space_reward_notices  internal
 # Mindmap to Calendar (20270403030000): hand-off receipts; service role only, the migration revokes anon and authenticated.
