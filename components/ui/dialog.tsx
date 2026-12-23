@@ -1,22 +1,11 @@
 'use client'
 
-import { useEffect, useRef, useSyncExternalStore, type ReactNode } from 'react'
+import { useEffect, useRef, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
+import { useIsClient } from '@/components/ui/use-is-client'
 import { cn } from '@/lib/utils'
 import { usePortaledSpaceTheme } from './use-portaled-space-theme'
 import { isTopModal, modalDepth, popModal, pushModal } from '@/lib/ui/modal-stack'
-
-// True on the client, false during SSR + the first hydration pass — without a setState-in-effect (which the
-// repo's lint forbids). Lets the portal render only once we're safely on the client, matching the server's
-// null so hydration never mismatches.
-const emptySubscribe = () => () => {}
-function useIsClient() {
-  return useSyncExternalStore(
-    emptySubscribe,
-    () => true,
-    () => false,
-  )
-}
 
 // A stack of the currently-open dialogs, innermost last. Only the TOPMOST dialog reacts to ESC / Tab, so a
 // stacked dialog (e.g. the Loom picker opened over the on-canvas photo popup — both portal to document.body,
@@ -44,6 +33,7 @@ export function Dialog({
   ariaLabelledBy,
   className,
   align = 'top',
+  topmost = false,
 }: {
   open: boolean
   onClose: () => void
@@ -87,6 +77,9 @@ export function Dialog({
    *    panel supplies its own width (`max-w-md`); the primitive makes it `h-full`. Same ESC, Tab trap,
    *    focus return and backdrop close as every other Dialog. */
   align?: 'top' | 'center' | 'sheet' | 'bottom' | 'overlay' | 'drawer'
+  /** Paints over the lightboxes and drawers too (z-[190]). Only the "are you sure?" dialog wants it: it can be
+   *  raised from inside any of them. */
+  topmost?: boolean
 }) {
   const panelRef = useRef<HTMLDivElement>(null)
   // A stable identity for this instance, used to find it in the dialog stack (topmost check).
@@ -233,7 +226,7 @@ export function Dialog({
         //
         // The smaller aligns keep it: a centred card covers little, so the filter is cheap there
         // and the separation is worth more.
-        align === 'overlay' ? 'z-[70] overflow-hidden' : align === 'drawer' ? 'z-[80] justify-end overflow-hidden' : 'z-[80] overflow-y-auto backdrop-blur-sm',
+        topmost ? 'z-[190] overflow-y-auto backdrop-blur-sm' : align === 'overlay' ? 'z-[70] overflow-hidden' : align === 'drawer' ? 'z-[80] justify-end overflow-hidden' : 'z-[80] overflow-y-auto backdrop-blur-sm',
         // `sheet` goes edge-to-edge on mobile (panel fills the viewport), then a centered card at sm+.
         //
         // SAFE AREAS BELONG HERE, not in each caller. This primitive padded by a flat 16px (and

@@ -39,12 +39,14 @@ export function EmptyState({
   variant?: Variant
 }) {
   const Glyph = Icon ?? VARIANT_ICON[variant]
+  // A one-line title is a heading, so it takes no closing full stop. Two sentences keep theirs.
+  const heading = /^[^.!?]*\.$/.test(title) ? title.slice(0, -1) : title
   return (
     <div className="empty mu-empty" data-tone={variant}>
       <span className="ic" aria-hidden>
         <Glyph />
       </span>
-      <p className="h3">{title}</p>
+      <p className="h3">{heading}</p>
       {description && <p className="t2">{description}</p>}
       {action && <div className="mu-act">{action}</div>}
     </div>
