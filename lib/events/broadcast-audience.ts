@@ -1,5 +1,6 @@
 import 'server-only'
 import { createAdminClient } from '@/lib/supabase/admin'
+import { AudienceReadError, orEmpty, readEveryRow, type AudienceReadOptions } from '@/lib/audience/read-every-row'
 import { listEventCrmMemberIds } from '@/lib/events/crm-roster'
 import type { BroadcastSegment } from '@/components/comms/broadcast-types'
 
@@ -20,7 +21,8 @@ import type { BroadcastSegment } from '@/components/comms/broadcast-types'
 // Every segment is deduped by profile id; the composer unions selected segments client-side
 // for the live count, and resolveEventBroadcastReach re-unions them server-side at send
 // (never trusting client ids). Service-role reads behind the caller's event-manage gate.
-// FAIL-SAFE: any read degrades to an empty segment, never a throw.
+// Every row is read (lib/audience/read-every-row.ts). The composer is FAIL-SAFE: a broken read shows
+// an empty segment. The send resolver THROWS instead, so nothing goes to half a guest list.
 //
 // ── THE GUEST TICKET HOLDER (LIVE-320) ──────────────────────────────────────────────────
 // Since the guest door (20270345003400) a succeeded ticket row can carry `guest_email` and a NULL
@@ -42,10 +44,6 @@ import type { BroadcastSegment } from '@/components/comms/broadcast-types'
 const ATTENDEES_SEGMENT_KEY = 'attendees'
 export const TICKET_HOLDERS_SEGMENT_KEY = 'tickets'
 const CHECKED_IN_SEGMENT_KEY = 'checked-in'
-
-/** Read caps, mirroring the CRM roster's posture (lib/events/crm-roster.ts). */
-const TICKET_ROWS_CAP = 2000
-const CHECKIN_ROWS_CAP = 2000
 
 // ── PURE helpers (no IO, unit-tested in broadcast-audience.test.ts) ─────────────────────
 
@@ -201,46 +199,35 @@ function db(): { from: (t: string) => any } { // eslint-disable-line @typescript
 }
 
 async function readTicketSegments(eventId: string): Promise<BroadcastSegment[]> {
-  try {
-    const [ticketsRes, tiersRes] = await Promise.all([
-      // guest_email beside the buyer (LIVE-320): a null buyer with an address is a guest, not a
-      // deleted account. status + refunded_at are read so the pure half can refuse a refund on its
-      // own, even though the filter below already keeps this read to live purchases.
-      db()
-        .from('event_tickets')
-        .select('buyer_profile_id, ticket_type_id, guest_email, status, refunded_at')
-        .eq('event_id', eventId)
-        .eq('status', 'succeeded')
-        .limit(TICKET_ROWS_CAP),
-      db().from('event_ticket_types').select('id, name').eq('event_id', eventId),
-    ])
-    const tiers = ((tiersRes?.data ?? []) as { id: string; name: string | null }[]).map((t) => ({
-      id: t.id,
-      name: t.name || 'Unnamed tier',
-    }))
-    return ticketSegments(tiers, ticketsRes?.data ?? [])
-  } catch {
-    return []
-  }
+  const [tickets, tiersRes] = await Promise.all([
+    // guest_email beside the buyer (LIVE-320): a null buyer with an address is a guest, not a
+    // deleted account. status + refunded_at are read so the pure half can refuse a refund on its
+    // own, even though the filter below already keeps this read to live purchases.
+    readEveryRow('ticket list', () => db()
+      .from('event_tickets')
+      .select('id, buyer_profile_id, ticket_type_id, guest_email, status, refunded_at')
+      .eq('event_id', eventId)
+      .eq('status', 'succeeded')),
+    db().from('event_ticket_types').select('id, name').eq('event_id', eventId),
+  ])
+  if (tiersRes?.error) throw new AudienceReadError('ticket types')
+  const tiers = ((tiersRes?.data ?? []) as { id: string; name: string | null }[]).map((t) => ({
+    id: t.id,
+    name: t.name || 'Unnamed tier',
+  }))
+  return ticketSegments(tiers, tickets)
 }
 
 async function readCheckedInIds(eventId: string): Promise<string[]> {
-  try {
-    // The exact verified check-in query loadEventCoreStats runs (lib/events/event-stats.ts).
-    const { data } = await db()
-      .from('engagement_events')
-      .select('actor_profile_id')
-      .eq('event_type', 'practice.verified')
-      .like('idempotency_key', `event_checkin:${eventId}:%`)
-      .limit(CHECKIN_ROWS_CAP)
-    const ids = new Set<string>()
-    for (const r of (data ?? []) as { actor_profile_id: string | null }[]) {
-      if (r.actor_profile_id) ids.add(r.actor_profile_id)
-    }
-    return [...ids]
-  } catch {
-    return []
-  }
+  // The exact verified check-in query loadEventCoreStats runs (lib/events/event-stats.ts).
+  const rows = await readEveryRow('check-in list', () => db()
+    .from('engagement_events')
+    .select('id, actor_profile_id')
+    .eq('event_type', 'practice.verified')
+    .like('idempotency_key', `event_checkin:${eventId}:%`))
+  const ids = new Set<string>()
+  for (const r of rows as { actor_profile_id: string | null }[]) if (r.actor_profile_id) ids.add(r.actor_profile_id)
+  return [...ids]
 }
 
 /**
@@ -248,11 +235,11 @@ async function readCheckedInIds(eventId: string): Promise<string[]> {
  * the summary line can say so honestly), then ticket segments when anyone holds a ticket,
  * then checked-in when anyone has checked in. Caller gates event-manage first.
  */
-export async function loadEventBroadcastSegments(eventId: string): Promise<BroadcastSegment[]> {
+export async function loadEventBroadcastSegments(eventId: string, options: AudienceReadOptions = {}): Promise<BroadcastSegment[]> {
   const [attendeeIds, tickets, checkedIn] = await Promise.all([
-    listEventCrmMemberIds(eventId),
-    readTicketSegments(eventId),
-    readCheckedInIds(eventId),
+    listEventCrmMemberIds(eventId, options),
+    orEmpty(readTicketSegments(eventId), [], options),
+    orEmpty(readCheckedInIds(eventId), [], options),
   ])
 
   const segments: BroadcastSegment[] = [
@@ -277,14 +264,14 @@ interface EventBroadcastReach {
 /**
  * SEND-TIME RESOLUTION: re-load the segments and union the selected keys server-side, so
  * the action never trusts a client-supplied id list. Unknown keys resolve to nothing;
- * no keys defaults to the attendees segment. FAIL-SAFE to an empty reach.
+ * no keys defaults to the attendees segment. A read that fails THROWS (AudienceReadError).
  */
 export async function resolveEventBroadcastReach(
   eventId: string,
   selectedKeys: readonly string[],
 ): Promise<EventBroadcastReach> {
   const keys = selectedKeys.length > 0 ? selectedKeys : [ATTENDEES_SEGMENT_KEY]
-  const segments = await loadEventBroadcastSegments(eventId)
+  const segments = await loadEventBroadcastSegments(eventId, { strict: true })
   return {
     profileIds: unionSegmentIds(segments, keys),
     guestEmails: unionSegmentGuestEmails(segments, keys),

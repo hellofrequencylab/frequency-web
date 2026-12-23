@@ -13,6 +13,7 @@
 // Every grant goes through awardZapsForAction (the capped entry point). FAIL-SAFE: nothing here throws
 // to the tap that called it. The pure half (pair key, week, day) is exported for the tests.
 
+import { boundRpc } from '@/lib/supabase/bound-rpc'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { awardZapsForAction } from '@/lib/zaps'
 import { processGamificationEvent } from '@/lib/achievements'
@@ -41,7 +42,7 @@ type Rpc = (
 async function recordCardMeet(tapperProfileId: string, ownerProfileId: string, day: string): Promise<MeetTapReply | null> {
   const db = createAdminClient()
   // Newer than the generated types; `.bind` is mandatory (scripts/check-detached-client-methods.test.ts).
-  const rpc = db.rpc.bind(db) as unknown as Rpc
+  const rpc = boundRpc<Rpc>(db)
   const { data, error } = await rpc('card_meet', { _tapper: tapperProfileId, _owner: ownerProfileId, _day: day })
   if (error) return null
   return readTapReply(data)

@@ -5,6 +5,8 @@
 // point gives a short link and a branded QR (PNG/SVG). The flyer builder was ruled
 // deleted (OWN-059 item 3 / LIVE-216).
 
+import { TemplateIcon } from '@/components/admin/template-icon'
+import { askConfirm } from '@/lib/ui/ask'
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { Plus, Pencil, Trash2, Download, Copy, Check, ArrowLeft } from 'lucide-react'
@@ -36,7 +38,9 @@ function destinationLabel(groups: DestinationGroup[], value: string): string {
     const hit = g.items.find((i) => i.value === value)
     if (hit) return hit.label
   }
-  return value
+  // The front door reads as a name; any other address loses only its https prefix.
+  const bare = value.replace(/^https?:\/\//, '')
+  return /^[^/]*\/?$/.test(bare) ? 'the Frequency home page' : bare
 }
 
 export function EntryPointsManager({
@@ -119,7 +123,7 @@ function TemplatePicker({ templates, onPick, onCancel }: { templates?: EntryTemp
             onClick={() => onPick(t)}
             className="flex items-start gap-3 rounded-card border border-border bg-canvas/40 px-4 py-3 text-left transition-colors hover:border-primary/40"
           >
-            <span className="text-page-title leading-none" aria-hidden>{t.emoji}</span>
+            <TemplateIcon id={t.id} />
             <span>
               <span className="block text-body-sm font-bold text-text">{t.label}</span>
               <span className="mt-0.5 block text-meta text-muted">{t.blurb}</span>
@@ -247,8 +251,8 @@ export function EntryRow({ card, destinationGroups }: { card: EntryCard; destina
     })
   }
 
-  function remove() {
-    if (!confirm('Delete this entry point? Its scan history goes too.')) return
+  async function remove() {
+    if (!(await askConfirm('Delete this entry point? Its scan history goes too.'))) return
     start(async () => {
       await deleteEntryPoint(card.id)
       router.refresh()
@@ -267,10 +271,8 @@ export function EntryRow({ card, destinationGroups }: { card: EntryCard; destina
           dangerouslySetInnerHTML={{ __html: card.qrSvg }}
         />
         <div className="min-w-0 flex-1">
-          <h3 className="flex items-center gap-1.5 truncate text-body-sm font-bold text-text">
-            <span aria-hidden>{template.emoji}</span> {card.title}
-          </h3>
-          <p className="truncate text-meta text-muted">→ {destinationLabel(destinationGroups, card.destination)}</p>
+          <h3 className="truncate text-body-sm font-bold text-text">{card.title}</h3>
+          <p className="truncate text-meta text-muted">Opens {destinationLabel(destinationGroups, card.destination)}</p>
           <p className="mt-0.5 text-meta text-muted">
             <span className="font-semibold text-text">{card.scans}</span> scan{card.scans === 1 ? '' : 's'}
           </p>

@@ -77,12 +77,13 @@ export async function awardGems(
   // count-then-insert here was a race: N concurrent awards at cap-1 all read the same count
   // and all inserted, over-paying past daily_cap. The RPC is not in the generated types yet,
   // so the call is cast (repo convention for not-yet-typed DB objects).
-  const rpc = admin.rpc.bind(admin) as unknown as (
+  // The client is cast, not its bound method: binding rpc over every typed function is too deep for tsc.
+  const db = admin as unknown as { rpc: (
     name: 'award_gems_atomic',
     args: { _profile: string; _action: string; _amount: number; _daily_cap: number | null; _metadata: Record<string, unknown>; _day_key?: string | null; _timezone?: string | null },
-  ) => Promise<{ data: { awarded?: boolean; capped?: boolean } | null; error: { message: string } | null }>
+  ) => Promise<{ data: { awarded?: boolean; capped?: boolean } | null; error: { message: string } | null }> }
 
-  const { data, error } = await rpc('award_gems_atomic', {
+  const { data, error } = await db.rpc('award_gems_atomic', {
     _profile: profileId,
     _action: action,
     _amount: amount,

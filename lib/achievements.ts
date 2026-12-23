@@ -73,10 +73,10 @@ async function advanceChallengeProgress(
   challengeId: string,
   target: number,
 ): Promise<{ current: number; completed: boolean; just_completed: boolean } | null> {
-  const rpc = admin.rpc.bind(admin) as unknown as (
+  const rpc = (admin as unknown as { rpc: (
     name: 'advance_challenge_progress',
     args: { _profile: string; _challenge: string; _target: number },
-  ) => Promise<{ data: { current: number; completed: boolean; just_completed: boolean } | null; error: { message: string } | null }>
+  ) => Promise<{ data: { current: number; completed: boolean; just_completed: boolean } | null; error: { message: string } | null }> }).rpc.bind(admin)
   const { data, error } = await rpc('advance_challenge_progress', {
     _profile: profileId,
     _challenge: challengeId,
@@ -168,10 +168,10 @@ export async function recordStreakActivity(
   // dedups to one tick per home-zone week, and extends-or-resets by the grace window in a single
   // statement — closing the old read-compute-write race (lost increments, double streak_update
   // events, insert-race errors). Not in the generated types yet, so call it untyped (repo convention).
-  const rpc = admin.rpc.bind(admin) as unknown as (
+  const rpc = (admin as unknown as { rpc: (
     name: 'record_streak_tick',
     args: { _profile: string; _streak_type: string; _window_days: number },
-  ) => Promise<{ data: { current: number; longest: number; ticked: boolean } | null; error: { message: string } | null }>
+  ) => Promise<{ data: { current: number; longest: number; ticked: boolean } | null; error: { message: string } | null }> }).rpc.bind(admin)
 
   const { data, error } = await rpc('record_streak_tick', {
     _profile: profileId,

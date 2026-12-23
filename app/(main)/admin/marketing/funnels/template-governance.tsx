@@ -3,6 +3,7 @@
 // Operator template curation (ADR-126 Phase 2b): toggle which entry-point templates
 // crew may use in their builder. Disabled templates stay available to operators.
 
+import { TemplateIcon } from '@/components/admin/template-icon'
 import { useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { setTemplateEnabled } from './actions'
@@ -44,7 +45,7 @@ function Row({ t }: { t: TemplateGov }) {
 
   return (
     <div className="flex items-center gap-3 px-4 py-2.5">
-      <span className="text-lead leading-none" aria-hidden>{t.emoji}</span>
+      <TemplateIcon id={t.id} />
       <div className="min-w-0 flex-1">
         <p className="text-body-sm font-semibold text-text">{t.label}</p>
         <p className="truncate text-meta text-muted">{t.blurb}</p>

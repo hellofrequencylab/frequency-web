@@ -1,5 +1,6 @@
 import 'server-only'
 import { createAdminClient } from '@/lib/supabase/admin'
+import { AudienceReadError, orEmpty, readEveryRow, type AudienceReadOptions } from '@/lib/audience/read-every-row'
 import { rosterFromProfileIds } from '@/lib/people/roster-from-ids'
 import type { MemberSummary } from '@/components/people/member-viewer'
 
@@ -33,25 +34,25 @@ export function unionRosterIds(memberIds: unknown[], hostId?: string | null): st
 }
 
 /** The circle's TENANCY set: every ACTIVE membership plus the host. The detail + DM actions check a
- *  profile id against this set before building anything. FAIL-SAFE to an empty set. */
-export async function listActiveCircleMemberIds(circleId: string): Promise<Set<string>> {
+ *  profile id against this set before building anything. FAIL-SAFE to an empty set; a send asks `strict`,
+ *  and a read that fails then throws. */
+export async function listActiveCircleMemberIds(circleId: string, options: AudienceReadOptions = {}): Promise<Set<string>> {
   if (!circleId) return new Set()
-  try {
+  return orEmpty((async () => {
     const admin = createAdminClient()
-    const [{ data: circle }, { data: mems }] = await Promise.all([
+    const [circle, members] = await Promise.all([
       admin.from('circles').select('host_id').eq('id', circleId).maybeSingle(),
-      admin.from('memberships').select('profile_id').eq('circle_id', circleId).eq('status', 'active'),
+      readEveryRow('circle member list', () =>
+        admin.from('memberships').select('id, profile_id').eq('circle_id', circleId).eq('status', 'active')),
     ])
-    const hostId = (circle as { host_id: string | null } | null)?.host_id ?? null
-    return new Set(unionRosterIds((mems ?? []).map((m) => m.profile_id), hostId))
-  } catch {
-    return new Set()
-  }
+    if (circle.error) throw new AudienceReadError('circle host')
+    return new Set(unionRosterIds(members.map((m) => m.profile_id), circle.data?.host_id ?? null))
+  })(), new Set<string>(), options)
 }
 
 /** The Message Circle display roster: active members ∪ host, through the shared roster pipeline.
  *  Small by construction (circles are capped). [] on any failure. */
 export async function loadCircleCrmRoster(circleId: string): Promise<MemberSummary[]> {
   const ids = await listActiveCircleMemberIds(circleId)
-  return rosterFromProfileIds([...ids])
+  return rosterFromProfileIds([...ids].slice(0, 1000))
 }
