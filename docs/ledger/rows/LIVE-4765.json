@@ -1,0 +1,24 @@
+{
+    "id": "LIVE-4765",
+    "title": "Event times read hours off on the Space home and thirteen other places",
+    "lane": "live",
+    "priority": "P1",
+    "size": "S",
+    "status": "done",
+    "source": {
+        "file": "lib/time/zone.ts",
+        "ref": "App walk-through on a full local database, 2026-12-22."
+    },
+    "detail": "An event keeps its own clock as UTC parts. The Space home, Circle manage list, Crew page, Journey pages, tag picker, drafts, member network and three seeding screens printed it in the reader's zone or the event's, so a 5:00 AM walk read Tue 9:00pm. They all read the event's own clock now, and past events are judged by the real instant.",
+    "verify": {
+        "kind": "grep-present",
+        "pattern": "function storedParts",
+        "paths": [
+            "lib/time/zone.ts"
+        ],
+        "evidence": "lib/events/event-clock-readers.test.ts covers the reader and nine of the screens.",
+        "checked": "2026-12-22"
+    },
+    "closed": "2026-12-22",
+    "wave": "W7"
+}

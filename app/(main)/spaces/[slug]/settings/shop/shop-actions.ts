@@ -20,6 +20,7 @@ import {
 } from '@/lib/commerce/products'
 import { cartEnabled } from '@/lib/commerce/cart-flag'
 import { saveSpaceShippingProfile } from '@/lib/commerce/shipping-profiles-store'
+import { paidPriceFloorSentence } from '@/lib/billing/paid-price-floor'
 import { upsertVariants } from '@/lib/commerce/variants'
 import { setOrderFulfillment, lookupGiftCardForSpace, redeemGiftCardForSpace } from '@/lib/commerce/fulfilment'
 import type { GiftCardLookup } from '@/lib/commerce/digital-delivery'
@@ -313,16 +314,29 @@ async function gateSpaceItem(slug: string, productId: string): Promise<boolean> 
   return (await productOwnerSpaceId(productId)) === gate.spaceId
 }
 
-export async function setSpaceProductStatusAction(slug: string, id: string, status: ProductStatus): Promise<void> {
-  if (!(await gateSpaceItem(slug, id))) return
-  await setProductStatus(id, status)
+export async function setSpaceProductStatusAction(slug: string, id: string, status: ProductStatus): Promise<ItemSaveResult> {
+  if (!(await gateSpaceItem(slug, id))) return { error: ITEM_REFUSED }
+  try {
+    await setProductStatus(id, status)
+  } catch (e) {
+    return { error: itemSaveError(e) }
+  }
   revalidateItem(slug, id)
+  return { ok: true }
 }
 
 export async function deleteSpaceProductAction(slug: string, id: string): Promise<void> {
   if (!(await gateSpaceItem(slug, id))) return
   await deleteProduct(id)
   revalidateItem(slug, id)
+}
+
+type ItemSaveResult = { ok: true } | { error: string }
+const ITEM_REFUSED = 'You can no longer edit this item. Reload the page and try again.'
+
+/** The price floor is written for the seller; anything else the writer throws is not. */
+function itemSaveError(e: unknown): string {
+  return e instanceof Error && e.message === paidPriceFloorSentence('item') ? e.message : 'That did not save. Try again.'
 }
 
 /** Edit a catalog item in place (F5). Owner-gated to this Space's item, then hands the patch (title,
@@ -333,8 +347,8 @@ export async function updateProductAction(
   id: string,
   patch: ProductPatch,
   variants?: VariantInput[],
-): Promise<void> {
-  if (!(await gateSpaceItem(slug, id))) return
+): Promise<ItemSaveResult> {
+  if (!(await gateSpaceItem(slug, id))) return { error: ITEM_REFUSED }
   // Re-sanitize the client-supplied taxonomy + tags server-side (defense in depth); images and tag
   // counts are also capped in the writer.
   const safe: ProductPatch = { ...patch }
@@ -350,32 +364,37 @@ export async function updateProductAction(
   }
   if (patch.category !== undefined) safe.category = normalizeCategory(patch.category)
   if (patch.tags !== undefined) safe.tags = normalizeTags(patch.tags)
-  await updateProduct(id, safe)
-  // Variants (Etsy-Grade Phase 2): when the editor sends a set, REPLACE the product's variants to
-  // exactly it (rows added/edited/removed). undefined means the editor did not touch variants, so leave
-  // them as-is. Re-sanitize each row server-side, then upsert the whole set.
-  if (variants !== undefined) {
-    await upsertVariants(
-      id,
-      variants.map((v, i) => ({
-        id: v.id,
-        name: String(v.name ?? '').trim(),
-        options:
-          v.options && typeof v.options === 'object'
-            ? Object.fromEntries(
-                Object.entries(v.options)
-                  .map(([k, val]) => [String(k).trim().slice(0, 40), String(val ?? '').trim().slice(0, 80)])
-                  .filter(([k, val]) => k && val),
-              )
-            : {},
-        priceCents: v.priceCents != null && Number.isFinite(v.priceCents) ? v.priceCents : null,
-        stock: v.stock != null && Number.isFinite(v.stock) ? v.stock : null,
-        sku: v.sku != null && String(v.sku).trim() ? String(v.sku).trim() : null,
-        sortOrder: i,
-      })),
-    )
+  try {
+    await updateProduct(id, safe)
+    // Variants (Etsy-Grade Phase 2): when the editor sends a set, REPLACE the product's variants to
+    // exactly it (rows added/edited/removed). undefined means the editor did not touch variants, so leave
+    // them as-is. Re-sanitize each row server-side, then upsert the whole set.
+    if (variants !== undefined) {
+      await upsertVariants(
+        id,
+        variants.map((v, i) => ({
+          id: v.id,
+          name: String(v.name ?? '').trim(),
+          options:
+            v.options && typeof v.options === 'object'
+              ? Object.fromEntries(
+                  Object.entries(v.options)
+                    .map(([k, val]) => [String(k).trim().slice(0, 40), String(val ?? '').trim().slice(0, 80)])
+                    .filter(([k, val]) => k && val),
+                )
+              : {},
+          priceCents: v.priceCents != null && Number.isFinite(v.priceCents) ? v.priceCents : null,
+          stock: v.stock != null && Number.isFinite(v.stock) ? v.stock : null,
+          sku: v.sku != null && String(v.sku).trim() ? String(v.sku).trim() : null,
+          sortOrder: i,
+        })),
+      )
+    }
+  } catch (e) {
+    return { error: itemSaveError(e) }
   }
   revalidateItem(slug, id)
+  return { ok: true }
 }
 
 /** Duplicate a catalog item into a new private draft (Phase 1). Owner-gated to this Space's item; the

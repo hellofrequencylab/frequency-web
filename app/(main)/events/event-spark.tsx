@@ -21,6 +21,7 @@
 // Duplicate-event prefill (`initial` + `startInManual`). Degrades cleanly when Vera is off.
 // ─────────────────────────────────────────────────────────────────────────────
 
+import { wallClockToIso } from '@/lib/events/datetime'
 import type { UpgradeOffer, UpgradeTarget } from '@/lib/pricing/business-offer'
 import { useRef, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
@@ -118,23 +119,20 @@ const scalar = (v: string | string[]): string => (Array.isArray(v) ? v[0] ?? '' 
 // ── The manifest ⇄ draft seam ─────────────────────────────────────────────────────────────
 //
 // The manifest's paths mirror the persisted event, and the screen holds an `ExtractedEvent`. Two
-// of them need a unit change on the way through: a `datetime` control speaks wall-clock local
-// time while the draft holds an ISO instant, and a `price` control speaks money while the draft
+// of them need a unit change on the way through: a `datetime` control speaks wall-clock
+// digits while the draft holds the same digits as ISO, and a `price` control speaks money while the draft
 // holds cents. Both are pure and total.
 
-/** An ISO instant → the `YYYY-MM-DDTHH:mm` a datetime-local input needs, in the viewer's zone. */
-function toLocalInput(iso: string): string {
-  const d = new Date(iso)
-  if (!iso || Number.isNaN(d.getTime())) return ''
-  const pad = (n: number) => String(n).padStart(2, '0')
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`
+/** A start as printed on the poster → the `YYYY-MM-DDTHH:mm` a datetime-local input needs. The digits
+ *  ARE the event's wall clock, so an offset the reader added is dropped rather than applied. */
+function toWallInput(iso: string): string {
+  const m = /^(\d{4}-\d{2}-\d{2})(?:T(\d{2}:\d{2}))?/.exec(iso.trim())
+  return m ? `${m[1]}T${m[2] ?? '00:00'}` : ''
 }
 
-/** The same trip back: a datetime-local value is parsed as LOCAL time, stored as an instant. */
-function fromLocalInput(value: string): string {
-  if (!value.trim()) return ''
-  const d = new Date(value)
-  return Number.isNaN(d.getTime()) ? '' : d.toISOString()
+/** The trip back keeps the same digits (lib/events/datetime.ts): 7 PM typed is 7 PM stored. */
+function fromWallInput(value: string): string {
+  return wallClockToIso(value.trim()) ?? ''
 }
 
 function readField(draft: ExtractedEvent, path: string): string {
@@ -144,7 +142,7 @@ function readField(draft: ExtractedEvent, path: string): string {
     case 'description':
       return draft.description
     case 'startsAt':
-      return toLocalInput(draft.startsAt)
+      return toWallInput(draft.startsAt)
     case 'location':
       return draft.location
     case 'isFree':
@@ -163,7 +161,7 @@ function writeField(draft: ExtractedEvent, path: string, next: string): Extracte
     case 'description':
       return { ...draft, description: next }
     case 'startsAt': {
-      const startsAt = fromLocalInput(next)
+      const startsAt = fromWallInput(next)
       return { ...draft, startsAt, endsAt: startsAt && draft.endsAt && Date.parse(draft.endsAt) >= Date.parse(startsAt) ? draft.endsAt : '' }
     }
     case 'location':
@@ -416,8 +414,8 @@ export function EventSpark({
       const res = await saveDraft({
         title: draft.title.trim(),
         description: draft.description,
-        startsAt: draft.startsAt || null,
-        endsAt: draft.endsAt || null,
+        startsAt: fromWallInput(toWallInput(draft.startsAt)) || null,
+        endsAt: fromWallInput(toWallInput(draft.endsAt ?? '')) || null,
         location: draft.location,
         isFree: draft.isFree,
         priceCents: draft.priceCents,

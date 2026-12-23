@@ -61,7 +61,7 @@ export const dynamic = 'force-dynamic'
 export const metadata = { title: 'Drafts' }
 
 const dayLabel = (iso: string): string =>
-  formatDateWeekday(iso)
+  formatDateWeekday(iso, 'UTC')
 
 /** A dimension-matched stand-in for the list, so streaming in the real rows shifts nothing. */
 function DraftsSkeleton() {

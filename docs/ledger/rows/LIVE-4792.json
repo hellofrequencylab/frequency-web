@@ -1,0 +1,24 @@
+{
+    "id": "LIVE-4792",
+    "title": "Create pop-ups open with their title scrolled out of sight",
+    "lane": "live",
+    "priority": "P2",
+    "size": "S",
+    "status": "done",
+    "source": {
+        "file": "components/studio/wizard-modal.tsx",
+        "ref": "App walk-through on a full local database, 2026-12-22."
+    },
+    "detail": "Opening New Circle from the Create menu slid the title under the bar, because the router scrolls new content into view inside the window. The pop-up now holds its top until the member acts.",
+    "verify": {
+        "kind": "grep-present",
+        "pattern": "Open at the top. The wizard arrives",
+        "paths": [
+            "components/studio/wizard-modal.tsx"
+        ],
+        "evidence": "Seen in Chrome on 2026-12-22; the test in wizard-modal.test.tsx pins it.",
+        "checked": "2026-12-22"
+    },
+    "closed": "2026-12-22",
+    "wave": "W7"
+}

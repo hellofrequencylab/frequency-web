@@ -202,6 +202,25 @@ export function WizardModal({
     first?.focus()
   }, [])
 
+  // Open at the top. The wizard arrives by a client navigation, and the router scrolls new page
+  // content into view, which inside this window slid the title under the bar. Hold the top until the
+  // member does anything at all; from then on the scroll is theirs.
+  useEffect(() => {
+    const box = bodyRef.current?.parentElement
+    if (!box) return
+    const hold = () => {
+      if (box.scrollTop !== 0) box.scrollTop = 0
+    }
+    const acts = ['wheel', 'touchstart', 'pointerdown', 'keydown'] as const
+    const release = () => {
+      box.removeEventListener('scroll', hold)
+      acts.forEach((t) => window.removeEventListener(t, release, true))
+    }
+    box.addEventListener('scroll', hold)
+    acts.forEach((t) => window.addEventListener(t, release, true))
+    return release
+  }, [])
+
   /**
    * Leave for real. Interception only ever happens on a client-side navigation, so there is always
    * an entry behind this one. When the sentinel is armed we must step over BOTH it and the wizard

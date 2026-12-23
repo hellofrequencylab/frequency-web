@@ -27,7 +27,7 @@ type EventData = {
   description: string | null
   location: string | null
   // Nullable since drafts (20261191): a draft event may have no start yet; the
-  // datetime input renders empty (toLocalInput already handles null).
+  // datetime input renders empty (toWallInput already handles null).
   starts_at: string | null
   ends_at: string | null
   is_cancelled: boolean | null
@@ -75,13 +75,11 @@ const centsToDollars = (c: number | null | undefined) => (c != null ? (c / 100).
 
 const lbl   = 'block text-meta font-medium text-muted mb-1'
 
-// ISO → the `YYYY-MM-DDTHH:mm` a <input type="datetime-local"> expects, in local time.
-function toLocalInput(iso: string | null): string {
-  if (!iso) return ''
-  const d = new Date(iso)
-  if (Number.isNaN(d.getTime())) return ''
-  const pad = (n: number) => String(n).padStart(2, '0')
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`
+// The stored start is the event's own wall clock kept as UTC parts (lib/events/datetime.ts), so the
+// input takes those digits as they are. Reading them in the viewer's zone moved the event (LIVE-4791).
+function toWallInput(iso: string | null): string {
+  const d = iso ? new Date(iso) : null
+  return d && !Number.isNaN(d.getTime()) ? d.toISOString().slice(0, 16) : ''
 }
 
 export function EventEditClient({
@@ -199,7 +197,7 @@ export function EventEditClient({
             <Input
               name="starts_at"
               type="datetime-local"
-              defaultValue={toLocalInput(event.starts_at)}
+              defaultValue={toWallInput(event.starts_at)}
               required
               disabled={isPending}
             />
@@ -208,7 +206,7 @@ export function EventEditClient({
             <Input
               name="ends_at"
               type="datetime-local"
-              defaultValue={toLocalInput(event.ends_at)}
+              defaultValue={toWallInput(event.ends_at)}
               disabled={isPending}
             />
           </Field>

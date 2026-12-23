@@ -9,6 +9,7 @@
 // loads the circle and throws unless circle.host_id === the caller before
 // invoking, so the Host-ownership gate lives at the call site.
 
+import { dayInZone } from '@/lib/time/zone'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { spaceIdForCircle } from '@/lib/circles/store'
 
@@ -16,9 +17,11 @@ import { spaceIdForCircle } from '@/lib/circles/store'
  *  N days out at a fixed hour (Meetup midweek evening, Gathering weekend late
  *  morning). The Host edits these in the event editor. */
 function defaultDate(daysOut: number, hour: number): string {
-  const d = new Date()
-  d.setDate(d.getDate() + daysOut)
-  d.setHours(hour, 0, 0, 0)
+  // An event start is its wall clock kept as UTC parts, so the day is the home zone's and the hour is
+  // written as is. The server's own zone never enters it.
+  const d = new Date(`${dayInZone()}T00:00:00Z`)
+  d.setUTCDate(d.getUTCDate() + daysOut)
+  d.setUTCHours(hour, 0, 0, 0)
   return d.toISOString()
 }
 

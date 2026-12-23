@@ -14,6 +14,7 @@ import type { JourneyMeeting, JourneyTouchpoint, PlanAuthor } from '@/lib/journe
 import { avatarSrc, avatarFocusStyle } from '@/lib/images/avatar-focus'
 import { SectionHeader } from '@/components/ui/section-header'
 import type { LinkedEvent } from '@/lib/journeys/learn'
+import { formatEventWhen } from '@/lib/time/zone'
 
 // Journeys v2 — the course home's practical blocks: "How it meets" (format · when · timezone ·
 // where · join · linked Event) and the guide. The "About this Journey" hero that used to open the
@@ -105,13 +106,7 @@ function TouchpointDetails({
               <span className="block truncate font-medium text-text">{event.title}</span>
               {event.startsAt && (
                 <span className="block text-2xs text-muted">
-                  {new Date(event.startsAt).toLocaleString(undefined, {
-                    weekday: 'short',
-                    month: 'short',
-                    day: 'numeric',
-                    hour: 'numeric',
-                    minute: '2-digit',
-                  })}
+                  {formatEventWhen(event.startsAt, null, { withZone: false })}
                 </span>
               )}
             </span>
