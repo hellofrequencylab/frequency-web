@@ -6,7 +6,7 @@ import { signingSecret } from '@/lib/signing-secret'
 const TOKEN_TTL_MS = 10 * 60 * 1000
 const CLOCK_SKEW_MS = 30 * 1000
 
-export type SpaceCtaSurface = 'session' | 'ticket-reserve' | 'enroll' | 'donate'
+type SpaceCtaSurface = 'session' | 'ticket-reserve' | 'enroll' | 'donate'
 
 interface SpaceCtaClickClaims {
   v: 1

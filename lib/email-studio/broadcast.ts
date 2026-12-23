@@ -249,7 +249,7 @@ export async function sendCampaignAsBroadcast(
 // ── The send, on each person's timeline (SCAN-1386) ─────────────────────────────────────────────
 
 /** One person a campaign went to: their contact row, their member profile, or both. */
-export interface CampaignTraceRecipient {
+interface CampaignTraceRecipient {
   contactId?: string | null
   profileId?: string | null
 }

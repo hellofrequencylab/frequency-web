@@ -44,7 +44,7 @@ export const CURATE_TAG_FLOOR = PRACTICE_TAG_FLOOR
 /** The most tags one proposal carries. */
 export const MAX_CURATE_TAGS = 3
 /** The most tags in one proposal that are not already canonical. */
-export const MAX_NEW_TAGS = 1
+const MAX_NEW_TAGS = 1
 /** The card hook column's cap (updatePractice writes summary at 140). */
 const HOOK_MAX = 140
 /** A tag label's cap (setPracticeTags stores labels at 40). */

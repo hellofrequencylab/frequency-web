@@ -28,7 +28,7 @@ import type { RoomVisibility } from './room-access'
 type AdminClient = SupabaseClient<Database>
 
 /** The scoped kinds: a room of one of these is joinable only from inside its place. */
-export type ScopedRoomVisibility = Exclude<RoomVisibility, 'public' | 'private'>
+type ScopedRoomVisibility = Exclude<RoomVisibility, 'public' | 'private'>
 
 const SCOPED: readonly ScopedRoomVisibility[] = ['circle', 'hub', 'nexus', 'outpost', 'channel']
 

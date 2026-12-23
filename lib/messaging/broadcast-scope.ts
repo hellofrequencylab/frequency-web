@@ -12,7 +12,7 @@
 import { createAdminClient } from '@/lib/supabase/admin'
 import { atLeastRole, type CommunityRole } from '@/lib/core/roles'
 
-export type BroadcastCaller = { id: string; community_role: CommunityRole }
+type BroadcastCaller = { id: string; community_role: CommunityRole }
 
 /** Throws a plain-sentence Error when `caller` may not broadcast to `audienceId` under `scope`. */
 export async function assertCanBroadcastTo(

@@ -18,7 +18,7 @@ export const MAX_NODES = 20
 const GHOST_ROUND = 1000
 const GHOST_MIN_FENCE_M = 150
 
-export interface NearbyNode {
+interface NearbyNode {
   id: string
   type: string
   label: string | null

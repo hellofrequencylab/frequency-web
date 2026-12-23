@@ -93,7 +93,7 @@ export async function promoteNextChannels(client: SupabaseClient, circleIds: rea
 }
 
 /** One (Circle, Channel) pair where the Channel sits in position 2 or 3. */
-export interface SecondaryCarrier {
+interface SecondaryCarrier {
   circle_id: string
   topical_channel_id: string
 }

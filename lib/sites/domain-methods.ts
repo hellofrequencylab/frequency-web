@@ -9,9 +9,9 @@
 //              template, or the signing key is not set, the panel shows the dns steps instead.
 //   buy        Buy a new domain inside Frequency; it is configured with no DNS step (LIVE-781).
 
-export type DomainMethodKey = 'dns' | 'one-click' | 'buy'
+type DomainMethodKey = 'dns' | 'one-click' | 'buy'
 
-export interface DomainMethod {
+interface DomainMethod {
   key: DomainMethodKey
   label: string
   description: string

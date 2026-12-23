@@ -30,7 +30,7 @@ export const LIBRARY_PUBLIC_BUCKET = 'library-media'
 export const LIBRARY_PRIVATE_BUCKET = 'library-private'
 
 /** The asset row fields the plan reads. */
-export type ProtectAssetRow = {
+type ProtectAssetRow = {
   id: string
   kind: string
   storage_bucket: string | null
@@ -49,13 +49,13 @@ export type ProtectVersionRow = {
   recipe: Record<string, unknown> | null
 }
 
-export type VersionRewrite = {
+type VersionRewrite = {
   id: string
   before: { storage_bucket: string | null; recipe: Record<string, unknown> | null }
   after: { storage_bucket: string; recipe: Record<string, unknown> | null }
 }
 
-export type ProtectPlan =
+type ProtectPlan =
   | { ok: false; error: string }
   /** Nothing to move: the file already sits where the flag says. Only the flag may change. */
   | { ok: true; move: false; isProtected: boolean }

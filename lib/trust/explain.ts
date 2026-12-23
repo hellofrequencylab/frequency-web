@@ -24,7 +24,7 @@ export const SIGNAL_LABELS: Record<string, string> = {
   'sponsorship.received': 'You were sponsored',
 }
 
-export interface TrustExplanationLine {
+interface TrustExplanationLine {
   key: string
   label: string
   /** What one of these adds (negative for a penalty). */
@@ -34,7 +34,7 @@ export interface TrustExplanationLine {
   total: number
 }
 
-export interface TrustExplanation {
+interface TrustExplanation {
   /** The global score, floored at 0, exactly as the projection computes it. */
   score: number
   /** Biggest effect first, credit before penalty on a tie. Zero-weight signals are left out. */

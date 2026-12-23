@@ -3,7 +3,7 @@ import { isAppHost, normalizeHost } from './host'
 // THE SITE DOMAIN SHAPE (PROG-E10). PURE: what an owner types in the Domain section becomes the bare
 // apex domain stored in spaces.domain, or a plain reason it cannot.
 
-export type DomainParse = { ok: true; domain: string } | { ok: false; error: string }
+type DomainParse = { ok: true; domain: string } | { ok: false; error: string }
 
 const LABEL = /^(?!-)[a-z0-9-]{1,63}(?<!-)$/
 

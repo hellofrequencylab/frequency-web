@@ -19,12 +19,12 @@ import { withPracticeShape } from './practice-shape'
 const FEATURE = 'practice-remix'
 
 /** How many directions the dialog offers. Three is enough to choose from on a phone. */
-export const REMIX_DIRECTION_COUNT = 3
+const REMIX_DIRECTION_COUNT = 3
 /** One direction is a chip label, not a paragraph. */
 export const REMIX_DIRECTION_MAX = 60
 
 /** The practice as Vera sees it when proposing directions. Only what a member can already read. */
-export interface PracticeForRemix {
+interface PracticeForRemix {
   title: string
   summary: string | null
   cadence: string | null

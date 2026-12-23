@@ -13,7 +13,7 @@ import { createAdminClient } from '@/lib/supabase/admin'
 
 export const VERIFICATION_QUEUE_LIMIT = 50
 
-export interface HeldCompletion {
+interface HeldCompletion {
   id: string
   completed_at: string
   zaps_earned: number

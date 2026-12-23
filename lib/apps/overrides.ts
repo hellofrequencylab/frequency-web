@@ -156,7 +156,7 @@ export function mergeAppOverrides(apps: readonly App[], overrides: AppOverrides)
 // about the global rail's order and floor and does not travel.
 
 /** The scope key whose disables apply on every scope. */
-export const GLOBAL_SCOPE_KEY = 'global'
+const GLOBAL_SCOPE_KEY = 'global'
 
 /**
  * A scope's own overrides with every App the operator disabled at global scope also disabled. PURE.
